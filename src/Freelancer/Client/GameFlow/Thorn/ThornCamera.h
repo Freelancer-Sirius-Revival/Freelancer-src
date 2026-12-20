@@ -38,20 +38,25 @@ struct GFCameraPool
 {
     static const int SLOT_COUNT = 256;
     static const int EMPTY_PRIORITY = -256;
+    // A slot index for none: the active slot when no slot is, Allocate's answer when all are
+    // taken.
+    static const int NO_SLOT = -1;
+    // The priority of a free slot.
+    static const int FREE_PRIORITY = -1;
 
     GFCameraSlot Slots[SLOT_COUNT];
-    int Priority[SLOT_COUNT];               // -1 when free
+    int Priority[SLOT_COUNT];               // FREE_PRIORITY when free
     unsigned char CanBeActive[SLOT_COUNT];
     unsigned char Occupied[SLOT_COUNT];
-    int ActiveIndex;                   // -1 when none
+    int ActiveIndex;                   // NO_SLOT when none
 
-    // Every slot back to the defaults, every priority -1, both byte arrays 0, no active slot
+    // Every slot back to the defaults, every priority FREE_PRIORITY, both byte arrays 0, no active slot
     // (constructor and destructor alike).
     GFCameraPool();
     ~GFCameraPool();
     void Reset();
 
-    // Takes the first free slot; returns -1 when all 256
+    // Takes the first free slot; returns NO_SLOT when all 256
     // are taken. The new slot becomes active when it may and outranks the active one. Nothing
     // is pushed into the camera here.
     int Allocate(int slotPriority, CRoomCamera* camera, unsigned char slotCanBeActive);
@@ -66,7 +71,7 @@ extern GFCameraPool g_GFCameraPool;
 
 struct CThornCamera : CThornComponent
 {
-    // Base ctor, then m_PoolSlot = -1 (no pool slot yet).
+    // Base ctor, then m_PoolSlot = GFCameraPool::NO_SLOT (no pool slot yet).
     CThornCamera(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // g_GFCameraPool.Allocate(priority, camera, canBeActive) into m_PoolSlot.
@@ -95,7 +100,7 @@ struct CThornCamera : CThornComponent
     InstanceIndex GetEngineInstance() override;
 
 private:
-    int m_PoolSlot; // index into g_GFCameraPool, -1 until Register
+    int m_PoolSlot; // index into g_GFCameraPool, GFCameraPool::NO_SLOT until Register
 };
 
 struct CThornCameraReference : CThornReference

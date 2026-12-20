@@ -19,8 +19,14 @@
 // Helpers local to this file.
 namespace
 {
-    void* const COMPOUND_NO_ANIM_SCRIPT = reinterpret_cast<void*>((intptr_t)(-1));
+    // IAnimation2::PlayScript's answer when no playback started, and a free slot's playback.
     unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
+
+    // The event id of a free motion slot.
+    constexpr int NO_MOTION_EVENT = -1;
+
+    // The motion slot search found none.
+    constexpr int NO_MOTION_SLOT = -1;
 
     // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* s_ThornCompoundMath = nullptr;
@@ -98,7 +104,7 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
                                ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Object(nullptr),
-      m_Instance(-1),
+      m_Instance(INVALID_INSTANCE_INDEX),
       m_AnimScript(COMPOUND_NO_ANIM_SCRIPT),
       m_Category(-1),
       m_Offset(offset)
@@ -109,7 +115,7 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
     for (; slot < MOTION_SLOTS; ++slot)
     {
         m_Playback[slot] = COMPOUND_NO_PLAYBACK;
-        m_EventID[slot] = -1;
+        m_EventID[slot] = NO_MOTION_EVENT;
         m_Playing[slot] = 0;
     }
     m_Hardpoints.Clear();
@@ -129,7 +135,7 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
     if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
 
-    int slot = -1;
+    int slot = NO_MOTION_SLOT;
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
@@ -142,7 +148,7 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
 
     // With all sixteen slots busy no motion starts, as for a compound without an animation
     // script. The original goes on with the index at -1 and writes in front of the arrays.
-    if (slot == -1)
+    if (slot == NO_MOTION_SLOT)
         return GR_OK;
 
     m_EventID[slot] = desc->UniqueID;
@@ -168,7 +174,7 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
     if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
 
-    int slot = -1;
+    int slot = NO_MOTION_SLOT;
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
@@ -180,7 +186,7 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
     }
     // When no slot matches it returns, as for a slot that is not playing. The original goes on
     // with the index at -1 and stops a playback whose id it reads in front of the arrays.
-    if (slot == -1)
+    if (slot == NO_MOTION_SLOT)
         return GR_OK;
     if (m_Playing[slot] == 0)
         return GR_OK;
@@ -188,7 +194,7 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
     DALib::g_Anim->StopPlayback(m_Playback[slot]);
     DALib::g_Anim->DestroyScript(m_Playback[slot]);
     m_Playback[slot] = COMPOUND_NO_PLAYBACK;
-    m_EventID[slot] = -1;
+    m_EventID[slot] = NO_MOTION_EVENT;
     m_Playing[slot] = 0;
     return GR_OK;
 }
@@ -269,7 +275,7 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
         }
     }
 
-    if (m_Instance == -1)
+    if (m_Instance == INVALID_INSTANCE_INDEX)
         return GR_GENERIC;
     out->translation = *DALib::g_Engine->GetInstancePosition(m_Instance);
     out->rotation = *DALib::g_Engine->GetInstanceOrientation(m_Instance);
@@ -368,7 +374,7 @@ void CThornCompound::Stop()
         DALib::g_Anim->StopPlayback(m_Playback[slot]);
         DALib::g_Anim->DestroyScript(m_Playback[slot]);
         m_Playback[slot] = COMPOUND_NO_PLAYBACK;
-        m_EventID[slot] = -1;
+        m_EventID[slot] = NO_MOTION_EVENT;
         m_Playing[slot] = 0;
     }
     ResetMotionSlots();
@@ -423,7 +429,7 @@ void CThornCompound::ResetMotionSlots()
     for (; slot < MOTION_SLOTS; ++slot)
     {
         m_Playback[slot] = COMPOUND_NO_PLAYBACK;
-        m_EventID[slot] = -1;
+        m_EventID[slot] = NO_MOTION_EVENT;
         m_Playing[slot] = 0;
     }
 }

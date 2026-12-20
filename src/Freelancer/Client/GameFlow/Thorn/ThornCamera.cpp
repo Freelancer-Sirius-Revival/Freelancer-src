@@ -49,11 +49,11 @@ void GFCameraPool::Reset()
     for (int index = 0; index < SLOT_COUNT; ++index)
     {
         ResetSlot(Slots[index]);
-        Priority[index] = -1;
+        Priority[index] = FREE_PRIORITY;
         CanBeActive[index] = 0;
         Occupied[index] = 0;
     }
-    ActiveIndex = -1;
+    ActiveIndex = NO_SLOT;
 }
 
 // A new monitor takes over only if it outranks the active one. Ties keep the current view.
@@ -67,7 +67,7 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char 
             break;
     }
     if (slot == SLOT_COUNT)
-        return -1;
+        return NO_SLOT;
 
     ResetSlot(Slots[slot]);
     Slots[slot].Camera = camera;
@@ -76,7 +76,7 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char 
     Occupied[slot] = 1;
 
     int activePriority = EMPTY_PRIORITY;
-    if (ActiveIndex != -1)
+    if (ActiveIndex != NO_SLOT)
         activePriority = Priority[ActiveIndex];
     if (slotCanBeActive != 0 && slotPriority > activePriority)
         ActiveIndex = slot;
@@ -89,13 +89,13 @@ void GFCameraPool::Free(int slot)
 {
     const bool wasActive = slot == ActiveIndex;
     ResetSlot(Slots[slot]);
-    Priority[slot] = -1;
+    Priority[slot] = FREE_PRIORITY;
     CanBeActive[slot] = 0;
     Occupied[slot] = 0;
     if (!wasActive)
         return;
 
-    int best = -1;
+    int best = NO_SLOT;
     int bestPriority = EMPTY_PRIORITY;
     for (int index = 0; index < SLOT_COUNT; ++index)
     {
@@ -108,7 +108,7 @@ void GFCameraPool::Free(int slot)
         }
     }
     ActiveIndex = best;
-    if (best == -1)
+    if (best == NO_SLOT)
         return;
 
     GFCameraSlot& next = Slots[best];
@@ -125,8 +125,8 @@ namespace
     char const* const INVALID_CAMERA_REFERENCE =
         "%s(%d) : *** ERROR: Using invalid camera reference %s\n";
 
-    // The pool slot of a camera. A camera has slot -1 when Allocate found the 256 slots full;
-    // its getters then read a spare slot of zeros and its setters change nothing.
+    // The pool slot of a camera. A camera has slot GFCameraPool::NO_SLOT when Allocate found the
+    // 256 slots full; its getters then read a spare slot of zeros and its setters change nothing.
     GFCameraSlot& PoolSlotAt(int slot)
     {
         static GFCameraSlot s_NoSlot = {};
@@ -189,7 +189,7 @@ namespace
 CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
                            ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc),
-      m_PoolSlot(-1)
+      m_PoolSlot(GFCameraPool::NO_SLOT)
 {
 }
 
@@ -321,12 +321,12 @@ void CThornCamera::Stop()
 // Retail: 0x00450870
 InstanceIndex CThornCamera::GetEngineInstance()
 {
-    return (intptr_t)(-1);
+    return INVALID_INSTANCE_INDEX;
 }
 
 // ---------------------------------------------------------------------------------------
 // CThornCameraReference -- every forwarder: no target -> the "Using invalid camera reference"
-// FDUMP and -1; otherwise the target's function of the same name.
+// FDUMP and THORN_REFERENCE_MISSING; otherwise the target's function of the same name.
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00450c60
@@ -438,7 +438,7 @@ InstanceIndex CThornCameraReference::GetEngineInstance()
     if (GetTarget() == nullptr)
     {
         ReportInvalidReference(GetName(), __LINE__);
-        return (intptr_t)(-1);
+        return INVALID_INSTANCE_INDEX;
     }
     return GetTarget()->GetEngineInstance();
 }

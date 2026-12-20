@@ -405,6 +405,6 @@ void CThornReference::Stop()
 InstanceIndex CThornReference::GetEngineInstance()
 {
     if (m_Target == nullptr)
-        return (intptr_t)(-1);
+        return INVALID_INSTANCE_INDEX;
     return m_Target->GetEngineInstance();
 }

@@ -23,6 +23,10 @@
 namespace
 {
     const int GF_LIGHT_REGISTRY_SIZE = 0x40;
+
+    // GFLightRegistryAdd's answer with every slot taken, and CThornLight's index without a slot.
+    constexpr int NO_LIGHT_REGISTRY_SLOT = -1;
+
     GFLightWrapper* s_GFLightRegistry[GF_LIGHT_REGISTRY_SIZE] = {};
     unsigned char s_GFLightEnabled[GF_LIGHT_REGISTRY_SIZE] = {};
 } // namespace
@@ -54,12 +58,12 @@ int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
             return index;
         }
     }
-    return -1;
+    return NO_LIGHT_REGISTRY_SLOT;
 }
 
 void GFLightRegistrySetEnabled(int index, bool on)
 {
-    // index must not be -1.
+    // index must not be NO_LIGHT_REGISTRY_SLOT.
     s_GFLightEnabled[index] = on ? 1 : 0;
 }
 
@@ -104,6 +108,23 @@ void GFLightWrapperDestroy(GFLightWrapper** field)
     *field = nullptr;
 }
 
+// Constants local to this file.
+namespace
+{
+    // The nearest-light score: a directional light always scores DIRECTIONAL_LIGHT_SCORE; a point
+    // or spot light starts at POSITIONAL_LIGHT_BASE_SCORE, less dist^2 / range^2. A spot light
+    // closer than sqrt(CONE_TEST_MIN_DIST_SQ) skips the cone test.
+    constexpr float DIRECTIONAL_LIGHT_SCORE = 3.0f;
+    constexpr double POSITIONAL_LIGHT_BASE_SCORE = 2.0;
+    constexpr double CONE_TEST_MIN_DIST_SQ = 1e-5;
+
+    // GFLightsApplyNearest: the scratch entries of the selection, the lights applied at most,
+    // and the radius it passes (GFLightScore never reads it).
+    constexpr int NEAREST_LIGHT_CANDIDATES = 64;
+    constexpr int MAX_APPLIED_LIGHTS = 4;
+    constexpr float NEAREST_LIGHT_RADIUS = 10000.0f;
+} // namespace
+
 // Rank directional lights first. Other lights lose score with squared distance relative to range.
 // Retail: 0x005586f0
 bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
@@ -114,7 +135,7 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
     if (light->Type == LIGHT_DIRECTIONAL)
     {
         // Directional: always taken.
-        *outScore = 3.0f;
+        *outScore = DIRECTIONAL_LIGHT_SCORE;
         return true;
     }
 
@@ -134,17 +155,18 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
     float const dz = (float)dzWide;
     double const distSq = (dzWide * dz + (double)dx * dx) + (double)dy * dy;
 
-    // A point light keeps the base 2.
-    double base = 2.0;
+    // A point light keeps the base POSITIONAL_LIGHT_BASE_SCORE.
+    double base = POSITIONAL_LIGHT_BASE_SCORE;
     if (light->Type != LIGHT_POINT)
     {
-        // The cone test runs unless distSq < 1e-5.
-        if (!(distSq < 1e-5))
+        // The cone test runs unless distSq < CONE_TEST_MIN_DIST_SQ.
+        if (!(distSq < CONE_TEST_MIN_DIST_SQ))
         {
             double const dot = ((double)dir3->z * dz + (double)dir3->y * dy) + (double)dx * dir3->x;
             double const cosAngle = dot / sqrt(distSq);
             float const cosAngleStored = (float)cosAngle;
-            // 2.0 is kept only when the angle is strictly inside the half cone.
+            // POSITIONAL_LIGHT_BASE_SCORE is kept only when the angle is strictly inside the half
+            // cone.
             double const cosHalfPhi = cos((double)light->Phi * 0.5);
             if (!(cosAngle > cosHalfPhi))
                 base = cosAngleStored;
@@ -211,13 +233,11 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
                           unsigned char group, ICamera* camera)
 {
     const Vector* pos = DALib::g_Engine->GetInstancePosition(instance);
-    int const CANDIDATE_SLOTS = 64;
-    int const MAX_APPLIED_LIGHTS = 4;
-    CEngineLight* lights[CANDIDATE_SLOTS];
-    float scores[CANDIDATE_SLOTS];
-    int selected = CANDIDATE_SLOTS;
+    CEngineLight* lights[NEAREST_LIGHT_CANDIDATES];
+    float scores[NEAREST_LIGHT_CANDIDATES];
+    int selected = NEAREST_LIGHT_CANDIDATES;
     float const posCopy[3] = {pos->x, pos->y, pos->z};
-    GFLightsSelectNearest(list, count, posCopy, 10000.0f, group, MAX_APPLIED_LIGHTS,
+    GFLightsSelectNearest(list, count, posCopy, NEAREST_LIGHT_RADIUS, group, MAX_APPLIED_LIGHTS,
                           lights, scores, &selected);
     EngineLightApplyList(lights, (unsigned)selected, camera, nullptr);
 }
@@ -266,7 +286,7 @@ void CThornLight::PushLightOrientation()
 CThornLight::CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Wrapper(nullptr),
-      m_RegistryIndex(-1)
+      m_RegistryIndex(NO_LIGHT_REGISTRY_SLOT)
 {
     ThornLightProps const* const props = &desc->Light;
     Csys const frame = CsysInit(desc->Pos, desc->Orient);
@@ -342,7 +362,7 @@ Genresult DACOM_API CThornLight::GetOrientation(Matrix* outOrient9)
 // Retail: 0x00453310
 Genresult DACOM_API CThornLight::SetOn(int on)
 {
-    if (m_RegistryIndex != -1)
+    if (m_RegistryIndex != NO_LIGHT_REGISTRY_SLOT)
         GFLightRegistrySetEnabled(m_RegistryIndex, on != 0);
     return GR_OK;
 }
@@ -368,7 +388,7 @@ Genresult DACOM_API CThornLight::SetDirection(Vector* dir)
 Genresult DACOM_API CThornLight::GetOn(int* outOn)
 {
     *outOn = 0;
-    if (m_RegistryIndex != -1)
+    if (m_RegistryIndex != NO_LIGHT_REGISTRY_SLOT)
         *outOn = GFLightRegistryIsEnabled(m_RegistryIndex) ? 1 : 0;
     return GR_OK;
 }
@@ -390,19 +410,19 @@ Genresult DACOM_API CThornLight::GetDirection(Vector* outDir)
     return GR_OK;
 }
 
-// No -1 test on the registry index.
+// No NO_LIGHT_REGISTRY_SLOT test on the registry index.
 // Retail: 0x00453100
 void CThornLight::Stop()
 {
     GFLightRegistryRemove(m_RegistryIndex);
-    m_RegistryIndex = -1;
+    m_RegistryIndex = NO_LIGHT_REGISTRY_SLOT;
     GFLightWrapperDestroy(&m_Wrapper);
 }
 
 // Retail: 0x00450870
 InstanceIndex CThornLight::GetEngineInstance()
 {
-    return (intptr_t)(-1);
+    return INVALID_INSTANCE_INDEX;
 }
 
 // ---------------------------------------------------------------------------------------

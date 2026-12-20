@@ -27,20 +27,6 @@ namespace Archetype
     struct ISound;
 }
 
-// The mask bits of ISoundControl::SetAudioProps / GetAudioProps (CThornSound::SetAudioProps /
-// GetAudioProps): bit i selects props8[i].
-enum ThornAudioProp
-{
-    THORN_AUDIO_ATTENUATION = 0x01,
-    THORN_AUDIO_PAN = 0x02,
-    THORN_AUDIO_MIN_DISTANCE = 0x04,
-    THORN_AUDIO_MAX_DISTANCE = 0x08,
-    THORN_AUDIO_CONE_INSIDE_ANGLE = 0x10,
-    THORN_AUDIO_CONE_OUTSIDE_ANGLE = 0x20,
-    THORN_AUDIO_CONE_OUTSIDE_ATTENUATION = 0x40,
-    THORN_AUDIO_REVERB_MIX = 0x80
-};
-
 struct CThornSound : CThornComponent
 {
     CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);

@@ -93,6 +93,12 @@ namespace
     float const SEQUENCE_DUCK_DB = -20.0f;
     float const SEQUENCE_DUCK_RATE = 2.5f;
     float const USE_DUCKING_CONFIG = 1.0e10f;
+
+    // GFScriptSequence::m_Current when no entry is current.
+    constexpr int NO_CURRENT_ENTRY = -1;
+
+    // The script entries of a sequence (CreateSequence).
+    constexpr int SEQUENCE_ENTRY_CAPACITY = 32;
 } // namespace
 
 // =========================================================================================
@@ -190,7 +196,7 @@ GFScriptSequence::GFScriptSequence()
       m_Entries(nullptr),
       m_Capacity(0),
       m_Count(0),
-      m_Current(-1),
+      m_Current(NO_CURRENT_ENTRY),
       m_Active(0),
       m_OfferType(0),
       m_OfferID(0),
@@ -336,7 +342,7 @@ void GFScriptSequence::StartEntry(int index)
         ShowOfferDialog(OfferHasOnlyAcceptBranch());
         if (m_Letterbox != 0)
         {
-            SetLetterboxTarget(0.0f, 3.0f);
+            SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
             SetClientMouseCursorDrawFlag(1);
         }
         m_OfferShown = 1;
@@ -357,7 +363,7 @@ void GFScriptSequence::StartEntry(int index)
     m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogDescription, true, &GFScriptSequence::OnInfoDialogClosed, this);
     if (m_Letterbox != 0)
     {
-        SetLetterboxTarget(0.0f, 3.0f);
+        SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
         SetClientMouseCursorDrawFlag(1);
     }
     m_InfoShown = 1;
@@ -428,7 +434,7 @@ void GFScriptSequence::Setup()
     }
     if (m_Letterbox != 0)
     {
-        SetLetterboxTarget(1.0f, 3.0f);
+        SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
         LockHotspotInput();
         SetClientMouseCursorDrawFlag(0);
     }
@@ -476,7 +482,7 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
 
     if (m_Letterbox != 0 && !moved)
     {
-        SetLetterboxTarget(0.0f, 3.0f);
+        SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
         UnlockHotspotInput();
         SetClientMouseCursorDrawFlag(1);
         m_Room->RequestCharacterScripts();
@@ -547,7 +553,7 @@ void GFScriptSequence::CloseDialog(CNNOfferDialog*& dialog, unsigned char& shown
     dialog = nullptr;
     if (m_Letterbox != 0)
     {
-        SetLetterboxTarget(1.0f, 3.0f);
+        SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
         SetClientMouseCursorDrawFlag(0);
     }
     m_Entries[m_Current].Script->SkipToEnd();
@@ -807,7 +813,7 @@ bool GFScriptSequence::Update(int ms)
         m_Current = NextEntryIndex();
         if (m_Current >= m_Count)
         {
-            m_Current = -1;
+            m_Current = NO_CURRENT_ENTRY;
             skippedToEnd = true;
             break;
         }
@@ -830,11 +836,11 @@ bool GFScriptSequence::Update(int ms)
             StartEntry(m_Current);
             return m_Active == 0;
         }
-        m_Current = -1;
+        m_Current = NO_CURRENT_ENTRY;
     }
 
     StopPlayback(0);
-    m_Current = -1;
+    m_Current = NO_CURRENT_ENTRY;
     m_Active = 0;
     return m_Active == 0;
 }
@@ -858,14 +864,13 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 // CGFScriptManager
 // =========================================================================================
 
-// The entries are one array of 32.
+// The entries are one array of SEQUENCE_ENTRY_CAPACITY.
 // Retail: 0x00456540
 GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, unsigned char findable)
 {
     GFScriptSequence* const sequence = new GFScriptSequence();
-    int const ENTRY_CAPACITY = 32;
-    sequence->m_Entries = new GFScriptEntry[ENTRY_CAPACITY];
-    sequence->m_Capacity = ENTRY_CAPACITY;
+    sequence->m_Entries = new GFScriptEntry[SEQUENCE_ENTRY_CAPACITY];
+    sequence->m_Capacity = SEQUENCE_ENTRY_CAPACITY;
     sequence->m_Count = 0;
     sequence->m_Room = room;
     sequence->m_Findable = findable;
@@ -900,7 +905,7 @@ void CGFScriptManager::Update(int ms)
         GFScriptSequence* const sequence = *it;
         if (sequence->m_SoundsUseFade == 0)
             continue;
-        if (sequence->m_Current == -1)
+        if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
         GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
@@ -913,7 +918,7 @@ void CGFScriptManager::Update(int ms)
     }
 }
 
-// No -1 test on m_Current: a playing sequence has one.
+// No NO_CURRENT_ENTRY test on m_Current: a playing sequence has one.
 // Retail: 0x00456740
 void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 {
@@ -939,7 +944,7 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entit
         GFScriptSequence* const sequence = *it;
         if (sequence->m_Findable == 0)
             continue;
-        if (sequence->m_Current == -1)
+        if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
         GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)

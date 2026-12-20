@@ -58,8 +58,8 @@ struct GFScriptSoundEvent
     CThornSound* Sound;      // the CThornSound that plays it
     int StartMs;             // the event's start
     int EndMs;               // start + duration
-    unsigned char Loop;     // event Flags bit 3
-    unsigned char Spatial;  // entity Flags bit 1
+    unsigned char Loop;     // event Flags THORN_FLAG_SOUND_LOOP
+    unsigned char Spatial;  // entity Flags THORN_ENTITY_FLAG_SOUND_SPATIAL
     int EventID;             // the event's unique id
     ISoundSource* Handle;    // the streamed sound's source, or null
     unsigned char Started;

@@ -20,7 +20,17 @@
 // Helpers local to this file.
 namespace
 {
+    // CharacterInfoDB::AcquireScript's answer for an animation it does not have.
     void* const DEFORM_NO_SCRIPT = reinterpret_cast<void*>((intptr_t)(-1));
+
+    // The handle of a free motion slot (IDeformable::Play writes the real one).
+    constexpr int NO_MOTION_HANDLE = -1;
+
+    // The event id of a free motion slot.
+    constexpr int NO_MOTION_EVENT = -1;
+
+    // A motion or aim slot search found none.
+    constexpr int NO_SLOT = -1;
 
     Vector InstancePosition(InstanceIndex instance)
     {
@@ -34,7 +44,8 @@ namespace
 } // namespace
 
 // Retail: 0x00451f50
-CThornDeformable::MotionSlot::MotionSlot() : Handle(-1), ScriptID(0), EventID(-1), Active(0)
+CThornDeformable::MotionSlot::MotionSlot()
+    : Handle(NO_MOTION_HANDLE), ScriptID(0), EventID(NO_MOTION_EVENT), Active(0)
 {
 }
 
@@ -70,7 +81,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
     unsigned const scriptID = CreateID(desc->Animation);
     int const eventID = desc->UniqueID;
 
-    int slot = -1;
+    int slot = NO_SLOT;
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
@@ -86,7 +97,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
 
     // With all 32 slots busy no motion starts, with StartIk's answer for a full table. The
     // original goes on with the index at -1 and writes the handle in front of m_Motions.
-    if (slot == -1)
+    if (slot == NO_SLOT)
         return GR_GENERIC;
 
     void* const animScript = GetCharacterInfoDB()->AcquireScript(scriptID);
@@ -108,7 +119,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
     if (lockedBone == nullptr)
         return playResult;
     long const part = m_Character->FindPart(lockedBone);
-    if (part == -1)
+    if (part == INVALID_INSTANCE_INDEX)
         return playResult;
     unsigned long const blockResult =
         DALib::g_Anim->RegisterHandle((unsigned long)part);
@@ -127,7 +138,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
 Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
 {
     ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
-    int slot = -1;
+    int slot = NO_SLOT;
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
@@ -141,13 +152,13 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
     if (desc->LockedBone != nullptr)
     {
         long const part = m_Character->FindPart(desc->LockedBone);
-        if (part != -1)
+        if (part != INVALID_INSTANCE_INDEX)
             DALib::g_Anim->UnregisterHandle((unsigned long)part);
     }
 
     // When no slot matches it returns, as for a slot that is not active. The original uses the
     // slot in front of m_Motions then.
-    if (slot == -1)
+    if (slot == NO_SLOT)
         return GR_OK;
     MotionSlot& motion = m_Motions[slot];
     m_Character->RemoveMotionHandle(motion.Handle);
@@ -156,9 +167,9 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
 
     DALib::g_Deform->DestroyHandle(m_Character->GetLOD().Instance, motion.Handle);
     GetCharacterInfoDB()->ReleaseScript(motion.ScriptID);
-    motion.Handle = -1;
+    motion.Handle = NO_MOTION_HANDLE;
     motion.ScriptID = 0;
-    motion.EventID = -1;
+    motion.EventID = NO_MOTION_EVENT;
     motion.Active = 0;
     return GR_OK;
 }
@@ -223,7 +234,7 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
     else if (targetType == THORN_TARGET_PART)
     {
         long const part = m_Character->FindPart(name);
-        if (part == -1)
+        if (part == INVALID_INSTANCE_INDEX)
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Invalid part name %s in get_sub_part_transform()\n",
@@ -296,13 +307,13 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
     ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
     long const endPart = m_Character->FindPart(desc->EndEffector);
     const InstanceIndex root = GFEngineInstanceAncestor(endPart, desc->CountToRoot);
-    if (endPart == -1 || root == INVALID_INSTANCE_INDEX)
+    if (endPart == INVALID_INSTANCE_INDEX || root == INVALID_INSTANCE_INDEX)
         return GR_GENERIC;
 
     Vector const targetPos = GetFrame().TransFromFrame(*position);
     Matrix const targetOrient = GetFrame().TransFromFrame(*orientation);
 
-    int slot = -1;
+    int slot = NO_SLOT;
     int index = 0;
     for (; index < AIM_SLOTS; ++index)
     {
@@ -312,7 +323,7 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
             break;
         }
     }
-    if (slot == -1)
+    if (slot == NO_SLOT)
         return GR_GENERIC;
 
     AimSlot& aim = m_Aims[slot];
@@ -347,7 +358,7 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
     Genresult const result = DALib::g_Deform->StartAim(
         m_Character->GetLOD().Instance, &aim.Handle, &aimDesc, desc->TransitionDuration);
     m_Character->AddAimHandle(aim.Handle);
-    if (result == 0)
+    if (result == GR_OK)
     {
         aim.Started = 1;
         return GR_OK;
@@ -363,7 +374,7 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
 Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
 {
     ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
-    int slot = -1;
+    int slot = NO_SLOT;
     int index = 0;
     for (; index < AIM_SLOTS; ++index)
     {
@@ -375,7 +386,7 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
     }
 
     // When no aim matches it returns GR_GENERIC, the answer for an aim that is not active.
-    if (slot == -1)
+    if (slot == NO_SLOT)
         return GR_GENERIC;
     AimSlot& aim = m_Aims[slot];
     m_Character->RemoveAimHandle(aim.Handle);
@@ -394,7 +405,7 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
 Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, Matrix* orientation)
 {
     ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
-    int slot = -1;
+    int slot = NO_SLOT;
     int index = 0;
     for (; index < AIM_SLOTS; ++index)
     {
@@ -406,7 +417,7 @@ Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, 
     }
 
     // When no aim matches it returns GR_GENERIC, the answer for an aim that was not started.
-    if (slot == -1)
+    if (slot == NO_SLOT)
         return GR_GENERIC;
     AimSlot& aim = m_Aims[slot];
     if (aim.Started == 0)
@@ -461,9 +472,9 @@ void CThornDeformable::Stop()
             continue;
         DALib::g_Deform->DestroyHandle(m_Character->GetLOD().Instance, motion.Handle);
         GetCharacterInfoDB()->ReleaseScript(motion.ScriptID);
-        motion.Handle = -1;
+        motion.Handle = NO_MOTION_HANDLE;
         motion.ScriptID = 0;
-        motion.EventID = -1;
+        motion.EventID = NO_MOTION_EVENT;
         motion.Active = 0;
     }
     for (index = 0; index < AIM_SLOTS; ++index)

@@ -63,9 +63,9 @@ struct CThornDeformable : CThornComponent
     {
         MotionSlot();
 
-        int Handle;           // -1; IDeformable::Play's out handle
+        int Handle;           // NO_MOTION_HANDLE; IDeformable::Play's out handle
         unsigned ScriptID;     // 0; CreateID of the animation name
-        int EventID;
+        int EventID;          // NO_MOTION_EVENT; the START_MOTION's unique id
         unsigned char Active;
     };
 

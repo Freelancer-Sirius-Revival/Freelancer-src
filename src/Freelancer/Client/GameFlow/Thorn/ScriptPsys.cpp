@@ -116,7 +116,7 @@ Genresult DACOM_API CThornPsys::Tick(int deltaMs)
     Transform xform;
     xform.rotation = m_Local.Orient;
     xform.translation = m_Local.Pos;
-    m_Particles.GetEffect()->SetTransform(1, &xform);
+    m_Particles.GetEffect()->SetTransform(FX_TRANSFORM_LOCAL, &xform);
     // ComposeTransforms and Update take the float dt through a pointer-sized argument.
     m_Particles.GetEffect()->ComposeTransforms(BitCast<void*>(dt));
     m_Particles.GetEffect()->Update(BitCast<void*>(dt));
@@ -152,7 +152,7 @@ void CThornPsys::Stop()
 // Retail: 0x00450870
 InstanceIndex CThornPsys::GetEngineInstance()
 {
-    return (intptr_t)(-1);
+    return INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x00453e50

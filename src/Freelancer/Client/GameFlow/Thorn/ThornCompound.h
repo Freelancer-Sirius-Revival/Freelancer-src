@@ -14,6 +14,9 @@
 
 struct CRoomObject;
 
+// The animation script of a compound that plays no motions (CThornCompound::SetAnimScript).
+void* const COMPOUND_NO_ANIM_SCRIPT = reinterpret_cast<void*>((intptr_t)(-1));
+
 struct CThornCompound : CThornComponent
 {
     CThornCompound(Csys const& scriptFrame, Csys const& offset, GFScript* owner,
@@ -46,7 +49,7 @@ struct CThornCompound : CThornComponent
     // The instance, and its hardpoints re-analyzed. GFScript::SpawnCompound calls it.
     void SetInstance(long instance);
 
-    // Every motion slot back to {-1, -1, 0}.
+    // Every motion slot back to {COMPOUND_NO_PLAYBACK, NO_MOTION_EVENT, 0}.
     void ResetMotionSlots();
 
     static const int MOTION_SLOTS = 16;
@@ -66,15 +69,15 @@ private:
 
 
     CRoomObject* m_Object;               // the room object owning m_Instance, or null
-    long m_Instance;
-    void* m_AnimScript;                  // IAnimation2 script, -1 = none
+    long m_Instance;                     // INVALID_INSTANCE_INDEX until SetInstance
+    void* m_AnimScript;                  // IAnimation2 script, COMPOUND_NO_ANIM_SCRIPT = none
     // -1; the spawn's Petal category (GetCategory of the "category" property, 6 for a prop).
     int m_Category;
     unsigned char m_UseScene;           // not written by the ctor (the spawn sets it)
     Csys m_Offset;                       // the instance frame relative to the entity
     Csys m_Local;                        // identity; the last frame the script set
-    unsigned long m_Playback[MOTION_SLOTS]; // IAnimation2 playback ids, -1
-    int m_EventID[MOTION_SLOTS];         // the START_MOTION's unique id, -1
+    unsigned long m_Playback[MOTION_SLOTS]; // IAnimation2 playback ids, COMPOUND_NO_PLAYBACK
+    int m_EventID[MOTION_SLOTS];         // the START_MOTION's unique id, NO_MOTION_EVENT
     unsigned char m_Playing[MOTION_SLOTS];
     CHardpointSummary m_Hardpoints;       // of m_Instance
 };

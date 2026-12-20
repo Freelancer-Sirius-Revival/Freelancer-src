@@ -36,6 +36,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // The SetAudioProps mask with every bit set: all eight audio props of the snapshot.
+    constexpr int ALL_AUDIO_PROPS = -1;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -147,7 +154,7 @@ void GFScript::Spawn()
             break;
         }
         default:
-            // 8 (hardpoint), 10, 11, 12 and anything else: no object.
+            // HARDPOINT, SUB_SCENE, MOTION_PATH, DELETED and anything else: no object.
             break;
         }
 
@@ -192,7 +199,7 @@ void GFScript::Spawn()
         }
         else if (type == THORN_ENTITY_SOUND)
         {
-            object->SetAudioProps(snap->Audio, -1);
+            object->SetAudioProps(snap->Audio, ALL_AUDIO_PROPS);
         }
 
         if (m_ApplySpatial != 0)
@@ -407,7 +414,7 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     }
 
     CRoomObject* object = nullptr;
-    long instance = -1;
+    long instance = INVALID_INSTANCE_INDEX;
     void* animScript = nullptr;
     Csys offset;
     // The category starts at the CThornCompound default, -1, for the case that
@@ -554,7 +561,7 @@ CThornComponent* GFScript::SpawnPlayerEnginePsys(ThornEntitySnap const* snap)
 }
 
 // The category is not written up front. A reference takes the room prop of that name
-// (FindProp). Category 1 on the "PlayerShip" template takes the Gf ship and its "HpMount"
+// (FindProp). PETAL_CATEGORY_SPACESHIP on the "PlayerShip" template takes the Gf ship and its "HpMount"
 // offset (GFShipMountOffset). Anything else creates a CObjectProp, handed to the sequence unless
 // m_PropsToRoom sends it to the room.
 // Retail: 0x0044e430
@@ -563,8 +570,8 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
                                       unsigned char* outUseScene)
 {
     *outObject = nullptr;
-    *outInstance = -1;
-    *outAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
+    *outInstance = INVALID_INSTANCE_INDEX;
+    *outAnimScript = COMPOUND_NO_ANIM_SCRIPT;
     outOffset->SetIdentity();
     *outUseScene = 0;
 
@@ -600,7 +607,7 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         }
         *outObject = ship;
         *outInstance = ship->GetEngineInstance();
-        *outAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
+        *outAnimScript = COMPOUND_NO_ANIM_SCRIPT;
         const InstanceIndex shipInstance = ship->GetEngineInstance();
         *outOffset = GFShipMountOffset(ship->GetHardpointSummary(), "HpMount", shipInstance);
         return;

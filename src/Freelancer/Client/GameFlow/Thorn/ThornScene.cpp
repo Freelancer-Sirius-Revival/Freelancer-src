@@ -160,7 +160,7 @@ void GFFogApply()
         return;
     }
     IRenderPipeline* pipe = DALib::g_Pipeline;
-    pipe->SetRenderState(D3DRS_FOGENABLE, 1);
+    pipe->SetRenderState(D3DRS_FOGENABLE, TRUE);
     pipe->SetRenderState(D3DRS_FOGCOLOR, (int)g_GFFog.Color);
     pipe->SetRenderState(D3DRS_FOGSTART, BitCast<int>(g_GFFog.Start));
     pipe->SetRenderState(D3DRS_FOGEND, BitCast<int>(g_GFFog.End));
@@ -292,7 +292,7 @@ Genresult DACOM_API CThornScene::GetReverb(unsigned int* outEnvironment, float* 
 // Retail: 0x00450870
 InstanceIndex CThornScene::GetEngineInstance()
 {
-    return (intptr_t)(-1);
+    return INVALID_INSTANCE_INDEX;
 }
 
 // The float interface carries raw integer colour bits in both directions.

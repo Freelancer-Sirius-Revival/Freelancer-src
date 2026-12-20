@@ -25,6 +25,18 @@
 #include <cstdlib>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // A script pan unit in the pan units of the sound source, which clamps its pan to
+    // [-10000, 10000].
+    constexpr double SOURCE_PAN_PER_SCRIPT_PAN = 100.0;
+
+    // The bits of a rand() value: RAND_MAX is 2^RAND_VALUE_BITS - 1.
+    constexpr int RAND_VALUE_BITS = 15;
+    static_assert(RAND_MAX == (1 << RAND_VALUE_BITS) - 1, "rand() range");
+} // namespace
+
 // ---------------------------------------------------------------------------------------
 // CThornSound
 // ---------------------------------------------------------------------------------------
@@ -172,9 +184,10 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
         char* const underscore = strrchr(scratch, '_');
         int const count = MsvcrtAtoi(underscore + 1);
         int const product = rand() * count;
-        int const pick = (product + ((product >> 31) & 0x7fff)) >> 15;
+        // product / (RAND_MAX + 1), rounded toward zero: an index from 0 to count - 1.
+        int const pick = (product + ((product >> 31) & RAND_MAX)) >> RAND_VALUE_BITS;
         _ltoa(pick, underscore, 10);
-        messageName = scratch + 2;
+        messageName = scratch + (sizeof("$B") - 1);
         m_HoldScript = 0;
     }
 
@@ -301,27 +314,27 @@ Genresult DACOM_API CThornSound::GetPan(float* outPan)
 // Retail: 0x00457760
 Genresult DACOM_API CThornSound::SetAudioProps(float const* props8, int mask)
 {
-    if ((mask & THORN_AUDIO_ATTENUATION) != 0)
+    if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
     {
-        float const value = props8[0];
+        float const value = props8[THORN_AUDIO_SLOT_ATTENUATION];
         m_Attenuation = value;
         if (m_Ambient != 0)
             SnapClientAudioFade(value);
     }
-    if ((mask & THORN_AUDIO_PAN) != 0)
-        BitCopy(m_Pan, props8[1]);
-    if ((mask & THORN_AUDIO_MIN_DISTANCE) != 0)
-        BitCopy(m_MinDistance, props8[2]);
-    if ((mask & THORN_AUDIO_MAX_DISTANCE) != 0)
-        BitCopy(m_MaxDistance, props8[3]);
-    if ((mask & THORN_AUDIO_CONE_INSIDE_ANGLE) != 0)
-        BitCopy(m_ConeInsideAngle, props8[4]);
-    if ((mask & THORN_AUDIO_CONE_OUTSIDE_ANGLE) != 0)
-        BitCopy(m_ConeOutsideAngle, props8[5]);
-    if ((mask & THORN_AUDIO_CONE_OUTSIDE_ATTENUATION) != 0)
-        BitCopy(m_ConeOutsideAttenuation, props8[6]);
-    if ((mask & THORN_AUDIO_REVERB_MIX) != 0)
-        BitCopy(m_ReverbMix, props8[7]);
+    if ((mask & THORN_AUDIO_BIT_PAN) != 0)
+        BitCopy(m_Pan, props8[THORN_AUDIO_SLOT_PAN]);
+    if ((mask & THORN_AUDIO_BIT_DMIN) != 0)
+        BitCopy(m_MinDistance, props8[THORN_AUDIO_SLOT_DMIN]);
+    if ((mask & THORN_AUDIO_BIT_DMAX) != 0)
+        BitCopy(m_MaxDistance, props8[THORN_AUDIO_SLOT_DMAX]);
+    if ((mask & THORN_AUDIO_BIT_AIN) != 0)
+        BitCopy(m_ConeInsideAngle, props8[THORN_AUDIO_SLOT_AIN]);
+    if ((mask & THORN_AUDIO_BIT_AOUT) != 0)
+        BitCopy(m_ConeOutsideAngle, props8[THORN_AUDIO_SLOT_AOUT]);
+    if ((mask & THORN_AUDIO_BIT_ATOUT) != 0)
+        BitCopy(m_ConeOutsideAttenuation, props8[THORN_AUDIO_SLOT_ATOUT]);
+    if ((mask & THORN_AUDIO_BIT_RMIX) != 0)
+        BitCopy(m_ReverbMix, props8[THORN_AUDIO_SLOT_RMIX]);
     RefreshSound();
     return GR_OK;
 }
@@ -330,22 +343,22 @@ Genresult DACOM_API CThornSound::SetAudioProps(float const* props8, int mask)
 // Retail: 0x00457810
 Genresult DACOM_API CThornSound::GetAudioProps(float* props8, int mask)
 {
-    if ((mask & THORN_AUDIO_ATTENUATION) != 0)
-        BitCopy(props8[0], m_Attenuation);
-    if ((mask & THORN_AUDIO_PAN) != 0)
-        BitCopy(props8[1], m_Pan);
-    if ((mask & THORN_AUDIO_MIN_DISTANCE) != 0)
-        BitCopy(props8[2], m_MinDistance);
-    if ((mask & THORN_AUDIO_MAX_DISTANCE) != 0)
-        BitCopy(props8[3], m_MaxDistance);
-    if ((mask & THORN_AUDIO_CONE_INSIDE_ANGLE) != 0)
-        BitCopy(props8[4], m_ConeInsideAngle);
-    if ((mask & THORN_AUDIO_CONE_OUTSIDE_ANGLE) != 0)
-        BitCopy(props8[5], m_ConeOutsideAngle);
-    if ((mask & THORN_AUDIO_CONE_OUTSIDE_ATTENUATION) != 0)
-        BitCopy(props8[6], m_ConeOutsideAttenuation);
-    if ((mask & THORN_AUDIO_REVERB_MIX) != 0)
-        BitCopy(props8[7], m_ReverbMix);
+    if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_ATTENUATION], m_Attenuation);
+    if ((mask & THORN_AUDIO_BIT_PAN) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_PAN], m_Pan);
+    if ((mask & THORN_AUDIO_BIT_DMIN) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_DMIN], m_MinDistance);
+    if ((mask & THORN_AUDIO_BIT_DMAX) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_DMAX], m_MaxDistance);
+    if ((mask & THORN_AUDIO_BIT_AIN) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_AIN], m_ConeInsideAngle);
+    if ((mask & THORN_AUDIO_BIT_AOUT) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_AOUT], m_ConeOutsideAngle);
+    if ((mask & THORN_AUDIO_BIT_ATOUT) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_ATOUT], m_ConeOutsideAttenuation);
+    if ((mask & THORN_AUDIO_BIT_RMIX) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_RMIX], m_ReverbMix);
     return GR_OK;
 }
 
@@ -410,10 +423,11 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
 // Retail: 0x00450870
 InstanceIndex CThornSound::GetEngineInstance()
 {
-    return (intptr_t)(-1);
+    return INVALID_INSTANCE_INDEX;
 }
 
-// The script fade applies only to opted-in foreground sounds. Pan is scaled by 100 in double.
+// The script fade applies only to opted-in foreground sounds. Pan is scaled by
+// SOURCE_PAN_PER_SCRIPT_PAN in double.
 // Retail: 0x00457630
 void CThornSound::RefreshSound()
 {
@@ -423,7 +437,7 @@ void CThornSound::RefreshSound()
     if (m_Handle == nullptr)
         return;
     m_Handle->SetAttenuation(fade + m_Attenuation);
-    m_Handle->SetPan((float)((double)m_Pan * 100.0));
+    m_Handle->SetPan((float)((double)m_Pan * SOURCE_PAN_PER_SCRIPT_PAN));
     m_Handle->SetPosition(&m_Local.Pos);
 }
 
@@ -484,9 +498,9 @@ Genresult DACOM_API CThornPlayerEngineSound::GetAttenuation(float* outAttenuatio
 // Retail: 0x00457a30
 Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(float const* props8, int mask)
 {
-    if ((mask & THORN_AUDIO_ATTENUATION) == 0)
+    if ((mask & THORN_AUDIO_BIT_ATTENUATION) == 0)
         return GR_OK;
-    BitCopy(m_Attenuation, props8[0]);
+    BitCopy(m_Attenuation, props8[THORN_AUDIO_SLOT_ATTENUATION]);
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
         ship->SetEngineSoundAttenuation(m_Attenuation);
@@ -497,8 +511,8 @@ Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(float const* props8, 
 // Retail: 0x00457a60
 Genresult DACOM_API CThornPlayerEngineSound::GetAudioProps(float* props8, int mask)
 {
-    if ((mask & THORN_AUDIO_ATTENUATION) != 0)
-        BitCopy(props8[0], m_Attenuation);
+    if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
+        BitCopy(props8[THORN_AUDIO_SLOT_ATTENUATION], m_Attenuation);
     return GR_OK;
 }
 
@@ -513,7 +527,7 @@ void CThornPlayerEngineSound::Stop()
 // Retail: 0x00450870
 InstanceIndex CThornPlayerEngineSound::GetEngineInstance()
 {
-    return (intptr_t)(-1);
+    return INVALID_INSTANCE_INDEX;
 }
 
 // ---------------------------------------------------------------------------------------

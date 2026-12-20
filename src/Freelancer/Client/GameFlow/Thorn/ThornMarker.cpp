@@ -72,7 +72,7 @@ Genresult DACOM_API CThornMarker::GetOrientation(Matrix* outOrient9)
 // Retail: 0x00450870
 InstanceIndex CThornMarker::GetEngineInstance()
 {
-    return (intptr_t)(-1);
+    return INVALID_INSTANCE_INDEX;
 }
 
 // ---------------------------------------------------------------------------------------

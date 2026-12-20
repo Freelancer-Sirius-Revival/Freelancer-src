@@ -47,6 +47,13 @@
 #include <math.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // The engine runs this many milliseconds more once the script has finished.
+    constexpr int SCRIPT_END_EXTRA_TICK_MS = 100;
+} // namespace
+
 // =========================================================================================
 // GFScript
 // =========================================================================================
@@ -149,7 +156,7 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
         return false;
     out->StartMs = event->StartMs;
     out->EndMs = event->StartMs + event->DurationMs;
-    out->Loop = (unsigned char)(((unsigned)event->Flags >> 3) & 1);
+    out->Loop = (unsigned char)((event->Flags & THORN_FLAG_SOUND_LOOP) != 0);
     int const entityIndex = event->PrimaryIndex;
     ThornEntitySnap const* const snap = m_Engine->GetEntityDesc(entityIndex);
     if (snap->Type != THORN_ENTITY_SOUND)
@@ -351,7 +358,7 @@ void GFScript::Start(IScriptEngine* engine, char const* scriptFile, int bindMode
 }
 
 // A skip advances the engine through all remaining events. Both normal playback
-// and skips give the engine another 100 ms once the script finishes.
+// and skips give the engine another SCRIPT_END_EXTRA_TICK_MS once the script finishes.
 // Retail: 0x0044f7f0
 bool GFScript::Update(int ms)
 {
@@ -401,7 +408,7 @@ bool GFScript::Update(int ms)
     if (m_Finished == 0)
         return m_Finished != 0;
 
-    m_Engine->TickPlayback(100);
+    m_Engine->TickPlayback(SCRIPT_END_EXTRA_TICK_MS);
     if (m_Fade != 0)
     {
         SetFadeImmediate(1.0f);
