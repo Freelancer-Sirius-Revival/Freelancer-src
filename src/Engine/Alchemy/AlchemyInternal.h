@@ -559,7 +559,6 @@ namespace AlchemyImpl
         virtual unsigned long DACOM_API GetMode() = 0;
         virtual Genresult DACOM_API SetMode(unsigned long mode) = 0;
         virtual int DACOM_API GetKeyCount() = 0;
-        virtual Genresult DACOM_API GetKeyFactoryName(const char** out) = 0;
         virtual int DACOM_API AddKeyPacked(float time, const unsigned long* packed) = 0;
         virtual Genresult DACOM_API GetKeyPacked(int index, unsigned long* out) = 0;
         virtual Genresult DACOM_API SetKeyPacked(int index,

@@ -271,7 +271,6 @@ namespace AlchemyImpl
         unsigned long DACOM_API GetMode() override;
         Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
-        Genresult DACOM_API GetKeyFactoryName(const char** out) override;
         int DACOM_API AddKeyPacked(float time, const unsigned long* packed) override;
         Genresult DACOM_API GetKeyPacked(int index, unsigned long* out) override;
         Genresult DACOM_API SetKeyPacked(int index, const unsigned long* packed) override;

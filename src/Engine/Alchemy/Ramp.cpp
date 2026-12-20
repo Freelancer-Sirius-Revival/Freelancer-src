@@ -762,13 +762,6 @@ namespace AlchemyImpl
         return m_Keys.Count();
     }
 
-    // A flat ramp has no key objects to create; Out is not written.
-    // Retail: 0x062097b0
-    Genresult DACOM_API CRampColor::GetKeyFactoryName(const char** /*Out*/)
-    {
-        return GR_NOT_IMPLEMENTED;
-    }
-
     // The AddKey body over a caller-packed value.
     // Retail: 0x06209310
     int DACOM_API CRampColor::AddKeyPacked(float time, const unsigned long* packed)
