@@ -420,7 +420,8 @@ namespace
             while (knot <= last && !(knot->t > *t))
                 ++knot;
             left = knot - 1;
-            right = knot;
+            // A NaN time passes every knot; the pair then stays on the last knot.
+            right = knot <= last ? knot : last;
         }
         Hermite1D(*left, *right, t, output);
     }
