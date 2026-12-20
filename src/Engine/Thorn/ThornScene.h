@@ -467,9 +467,6 @@ public:
     int GetEndTimeMs() const { return m_EndTimeMs; }
     const ThornEventDesc& GetMonitorCameraDesc() const { return m_MonitorCameraDesc; }
     void SetTargetType(int value) { m_TargetType = value; }
-    void AddPsysMaskBits(int bits) { m_PsysMask |= bits; }
-    void AddAudioMaskBits(int bits) { m_AudioMask |= bits; }
-    void AddCamMaskBits(int bits) { m_CamMask |= bits; }
 
     // Each assigns the event-owned string and returns its published pointer.
     char* PublishSpatialTargetPart(const char* source);

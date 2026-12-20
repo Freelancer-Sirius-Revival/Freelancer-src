@@ -15,6 +15,7 @@
 #include "Decomp/TextOrEmpty.h"
 #include "Decomp/BitCast.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -23,6 +24,7 @@
 #include <memory>
 #include <map>
 #include <string>
+#include <vector>
 #include <cstdint>
 
 extern "C"
@@ -37,13 +39,21 @@ namespace
     lua_State* s_ThornLuaState = nullptr;
     bool s_LuaConstantsRegistered = false; // Module lifetime.
     lua_Object s_ThornLuaNil = LUA_NOOBJECT; // Parser fallback object.
-    // Handle that AddEntity returns for the entity being parsed; -1 otherwise.
-    int s_LoadEntityHandle = -1;
-    IScriptEngine* s_LoadScriptEngine = nullptr; // Borrowed module state.
-    // Borrowed current context; nested Builds replace it.
-    IThornComContext* s_LoadComContext = nullptr;
     // Module-lifetime map from entity name to its last published handle; loads do not clear it.
     std::map<std::string, int> s_LuaEntityHandles;
+
+    // The state of the load in progress. The Lua callbacks read it here because the Lua 3.2 C API
+    // passes them no user data. Every Load and Build writes its fields, a nested one started from
+    // a Lua callback included, and nothing restores them.
+    struct ThornLoadState
+    {
+        IScriptEngine* Engine = nullptr;        // Borrowed from Build.
+        IThornComContext* ComContext = nullptr; // Borrowed from Build, without AddRef.
+        int EntityHandle = -1;                  // AddEntity's handle for the entity being parsed; -1 otherwise.
+        unsigned int DurationMs = 0;            // The script's duration, for SCENE entities.
+        unsigned int TableEntryCount = 0;       // Load's count of table entries.
+    };
+    ThornLoadState s_Load;
 
     bool FindLuaEntityHandle(const char* name, int* outHandle)
     {
@@ -53,34 +63,17 @@ namespace
         *outHandle = found->second;
         return true;
     }
-    unsigned int s_LoadDurationMs = 0; // SCENE descriptor duration.
-    unsigned int s_TableEntryCount = 0; // First-pass table entries.
 
     // Count argument 2 only when it is a table.
     // Retail: 0x06f25320
     void CountTableEntry()
     {
         if (lua_istable(lua_lua2C(2)) != 0)
-            ++s_TableEntryCount;
+            ++s_Load.TableEntryCount;
     }
-
 
     void FdumpLuaError(int line, const char* message);
     void LuaErrorMethod();
-
-    lua_Object GetField(lua_Object table, const char* key)
-    {
-        lua_pushobject(table);
-        lua_pushstring(const_cast<char*>(key));
-        return lua_gettable();
-    }
-
-    lua_Object GetIndex(lua_Object table, double index)
-    {
-        lua_pushobject(table);
-        lua_pushnumber(index);
-        return lua_gettable();
-    }
 
     // The product is truncated to a 64-bit integer; the result is its low 32 bits.
     int LuaSecondsToMilliseconds(lua_Object object)
@@ -96,22 +89,10 @@ namespace
         return (int)(unsigned int)(long long)number;
     }
 
-    // The inline LIGHT vectors use three float locals, then integer copies.
-    __declspec(noinline) void StoreLuaNumberFloat(lua_Object object, float* destination)
+    // The low 32 bits of the value truncated to a 64-bit integer. Colours are stored this way.
+    int FloatToLowInt(float value)
     {
-        *destination = (float)lua_getnumber(object);
-    }
-
-    // Each float is read before the preceding integer is stored; each integer is
-    // the low 32 bits of the float truncated to 64 bits.
-    void StoreLightColorIntegers(const float* source, int* output)
-    {
-        const float red = source[0];
-        const float green = source[1];
-        output[0] = (int)(long long)red;
-        const float blue = source[2];
-        output[1] = (int)(long long)green;
-        output[2] = (int)(long long)blue;
+        return (int)(long long)value;
     }
 
     void ScaleLightAngle(const float* source, float* destination)
@@ -121,15 +102,50 @@ namespace
         *destination = *source * DEGREES_TO_RADIANS_FLOAT;
     }
 
-    // The parser's readers test the parent table before each lookup.
+    // The readers test the parent table before each lookup; a value that is not a table gives nil.
     lua_Object GetFieldOrNil(lua_Object table, const char* key)
     {
-        return lua_istable(table) != 0 ? GetField(table, key) : s_ThornLuaNil;
+        if (lua_istable(table) == 0)
+            return s_ThornLuaNil;
+        lua_pushobject(table);
+        lua_pushstring(const_cast<char*>(key));
+        return lua_gettable();
     }
 
-    lua_Object GetIndexOrNil(lua_Object table, double index)
+    // Retail: 0x06f27c10
+    lua_Object GetIndexOrNil(lua_Object table, int index)
     {
-        return lua_istable(table) != 0 ? GetIndex(table, index) : s_ThornLuaNil;
+        if (lua_istable(table) == 0)
+            return s_ThornLuaNil;
+        lua_pushobject(table);
+        lua_pushnumber((double)index);
+        return lua_gettable();
+    }
+
+    // table[1..count] as floats. All entries are looked up first, up to the first nil; if one is
+    // nil, all outputs are zero and no entry is read again. Otherwise each entry is looked up a
+    // second time and converted.
+    // Retail: 0x06f28750
+    void ReadLuaFloats(lua_Object table, float* out, int count)
+    {
+        for (int index = 1; index <= count; ++index)
+        {
+            if (lua_isnil(GetIndexOrNil(table, index)) != 0)
+            {
+                std::fill(out, out + count, 0.0f);
+                return;
+            }
+        }
+        for (int index = 1; index <= count; ++index)
+            out[index - 1] = (float)lua_getnumber(GetIndexOrNil(table, index));
+    }
+
+    // table[1..3] as a vector, as ReadLuaFloats reads it.
+    Vector ReadLuaVector(lua_Object table)
+    {
+        float coordinates[3];
+        ReadLuaFloats(table, coordinates, 3);
+        return {coordinates[0], coordinates[1], coordinates[2]};
     }
 
     // Leave the caller's default intact if the lookup yields nil.
@@ -143,15 +159,29 @@ namespace
         return true;
     }
 
-    // The float store happens before caller-side conversion.
+    // Leave the caller's default intact if the lookup yields nil.
     // Retail: 0x06f2e060
     bool ReadFloatField(lua_Object table, const char* key, float* outValue)
     {
         const lua_Object value = GetFieldOrNil(table, key);
         if (lua_isnil(value) != 0)
             return false;
-        StoreLuaNumberFloat(value, outValue);
+        *outValue = (float)lua_getnumber(value);
         return true;
+    }
+
+    // A present key stores its value and sets `bit` in `mask`. The test is lua_isnil only: a
+    // value that is not a number still sets the bit and stores what lua_getnumber gives.
+    void ReadMaskedFloat(lua_Object table, const char* key, float* out, int* mask, int bit)
+    {
+        if (ReadFloatField(table, key, out))
+            *mask |= bit;
+    }
+
+    void ReadMaskedInt(lua_Object table, const char* key, int* out, int* mask, int bit)
+    {
+        if (ReadIntField(table, key, out))
+            *mask |= bit;
     }
 
     // The component is temporary; QueryInterface writes the curve to `output`.
@@ -191,31 +221,26 @@ namespace
             if (component.Object->QueryInterface(IID_IParamCurve,
                     reinterpret_cast<void**>(output)) == GR_OK)
             {
-                unsigned int point = 1;
-                lua_Object row = GetIndexOrNil(points, 1.0);
+                // Unlike ReadLuaFloats, each row is read as it is looked up: time and value,
+                // then each tangent looked up and converted, then the nil test of the time
+                // (made twice; the value is not tested), then value and time converted.
+                int point = 1;
+                lua_Object row = GetIndexOrNil(points, 1);
                 while (lua_isnil(row) == 0)
                 {
-                    const lua_Object field1 = GetIndexOrNil(row, 1.0);
-                    const lua_Object field2 = GetIndexOrNil(row, 2.0);
-                    const lua_Object field3 = GetIndexOrNil(row, 3.0);
-                    float tangentIn;
-                    StoreLuaNumberFloat(field3, &tangentIn);
-                    const lua_Object field4 = GetIndexOrNil(row, 4.0);
-                    float tangentOut;
-                    StoreLuaNumberFloat(field4, &tangentOut);
-                    // Both nil tests are on field1, including the repeated call; field2 is not
-                    // tested.
-                    if (lua_isnil(field1) == 0 && lua_isnil(field1) == 0)
+                    const lua_Object timeObject = GetIndexOrNil(row, 1);
+                    const lua_Object valueObject = GetIndexOrNil(row, 2);
+                    const float tangentIn = (float)lua_getnumber(GetIndexOrNil(row, 3));
+                    const float tangentOut = (float)lua_getnumber(GetIndexOrNil(row, 4));
+                    if (lua_isnil(timeObject) == 0 && lua_isnil(timeObject) == 0)
                     {
-                        float value;
-                        StoreLuaNumberFloat(field2, &value);
-                        float time;
-                        StoreLuaNumberFloat(field1, &time);
+                        const float value = (float)lua_getnumber(valueObject);
+                        const float time = (float)lua_getnumber(timeObject);
                         // Numeric conversion cannot run Lua callbacks or change this curve.
                         (*output)->AddKey(time, value, tangentIn, tangentOut);
                     }
                     ++point;
-                    row = GetIndexOrNil(points, (double)point);
+                    row = GetIndexOrNil(points, point);
                 }
                 return 0;
             }
@@ -357,7 +382,7 @@ namespace
     void ForeachUserProp()
     {
         // Tests value nil, key nil, then value string, in that order.
-        if (s_LoadEntityHandle == -1)
+        if (s_Load.EntityHandle == -1)
             return;
         lua_Object keyObj = lua_lua2C(1);
         lua_Object valueObj = lua_lua2C(2);
@@ -370,11 +395,8 @@ namespace
         const char* value = lua_getstring(valueObj);
         const char* key = lua_getstring(keyObj);
         // Nested loads may change the receiver; every engine uses the same implementation.
-        s_LoadScriptEngine->SetUserProp(s_LoadEntityHandle, key, value);
+        s_Load.Engine->SetUserProp(s_Load.EntityHandle, key, value);
     }
-
-    lua_Object GetLightDoubleProbe(lua_Object table, unsigned int index);
-    lua_Object GetLightFloatIndex(lua_Object table, const float* index);
 
     // Holds the queried IPersistString through AddEntity and the user properties of
     // ForeachEntity; it is released after the descriptor is deleted.
@@ -447,44 +469,11 @@ namespace
         const lua_Object points = GetFieldOrNil(pathTable, "control_pts");
         if (lua_isnil(points) != 0)
             return;
-        unsigned int point = 1;
-        if (lua_isnil(GetIndexOrNil(points, 1.0)) == 0)
-        {
-            do
-            {
-                ++point;
-            }
-            while (lua_isnil(GetLightDoubleProbe(points, point)) == 0);
-        }
-        const unsigned int count = point - 1;
-        const unsigned int bytes = count * 12;
-        float* packed = static_cast<float*>(::operator new(bytes));
-        float* output = packed;
-        for (unsigned int index = 1; index <= count; ++index)
-        {
-            const lua_Object row = GetLightDoubleProbe(points, index);
-            bool complete = true;
-            for (unsigned int axis = 1; axis <= 3; ++axis)
-            {
-                if (lua_isnil(GetLightDoubleProbe(row, axis)) != 0)
-                {
-                    complete = false;
-                    break;
-                }
-            }
-            float coordinates[3];
-            if (complete)
-            {
-                // Float-index reads after the double probes.
-                const float indices[3] = {1.0f, 2.0f, 3.0f};
-                for (int axis = 0; axis < 3; ++axis)
-                    StoreLuaNumberFloat(GetLightFloatIndex(row, &indices[axis]), &coordinates[axis]);
-            }
-            else
-                std::memset(coordinates, 0, sizeof(coordinates));
-            std::memcpy(output, coordinates, sizeof(coordinates));
-            output += 3;
-        }
+        unsigned int count = 0;
+        while (lua_isnil(GetIndexOrNil(points, (int)count + 1)) == 0)
+            ++count;
+        // The spline owner comes before the points, so that the points are freed before the
+        // spline and the component are released.
         struct SplineOwner
         {
             ICRSpline* Spline = nullptr;
@@ -497,15 +486,13 @@ namespace
                 }
             }
         } spline;
+        std::vector<Vector> controlPoints(count);
+        for (unsigned int index = 0; index < count; ++index)
+            controlPoints[index] = ReadLuaVector(GetIndexOrNil(points, (int)index + 1));
         component.Object->QueryInterface(IID_ICRSpline, reinterpret_cast<void**>(&spline.Spline));
         if (spline.Spline != nullptr)
-            spline.Spline->LoadPoints(packed, count);
-        // `packed` is freed only on the normal path; on unwind the spline and then the
-        // component are released.
-        ::operator delete(packed);
+            spline.Spline->LoadPoints(reinterpret_cast<const float*>(controlPoints.data()), count);
     }
-
-    void StoreSceneAmbientIntegers(const float* source, void* output);
 
     // Zero gives 0; any other value, NaN included, gives 1. The relational operators
     // raise the invalid-operation flag for a NaN.
@@ -533,143 +520,23 @@ namespace
         const lua_Object fogColor = GetFieldOrNil(fog, "fogcolor");
         if (lua_isnil(fogColor) == 0)
         {
-            bool complete = true;
-            for (unsigned int index = 1; index <= 3; ++index)
-            {
-                if (lua_isnil(GetLightDoubleProbe(fogColor, index)) != 0)
-                {
-                    complete = false;
-                    break;
-                }
-            }
-            float coordinates[3];
-            if (complete)
-            {
-                const float numericIndices[3] = {1.0f, 2.0f, 3.0f};
-                for (int index = 0; index < 3; ++index)
-                    StoreLuaNumberFloat(GetLightFloatIndex(fogColor, &numericIndices[index]), &coordinates[index]);
-            }
-            else
-                std::memset(coordinates, 0, sizeof(coordinates));
-            // All numeric callbacks and float stores precede any RGB output.
-            // The integer conversion is shared with the SCENE ambient color.
-            StoreSceneAmbientIntegers(coordinates, target->Color);
+            float color[3];
+            ReadLuaFloats(fogColor, color, 3);
+            for (int index = 0; index < 3; ++index)
+                target->Color[index] = FloatToLowInt(color[index]);
             loadedMask |= THORN_FOG_BIT_COLOR;
         }
         const lua_Object fogMode = GetFieldOrNil(fog, "fogmode");
         if (lua_isnil(fogMode) == 0)
         {
-            target->Mode = LuaNumberToInt(fogMode);
+            target->Mode = (unsigned int)LuaNumberToInt(fogMode);
             loadedMask |= THORN_FOG_BIT_MODE;
         }
-        const lua_Object fogStart = GetFieldOrNil(fog, "fogstart");
-        if (lua_isnil(fogStart) == 0)
-        {
-            StoreLuaNumberFloat(fogStart, &target->Start);
-            loadedMask |= THORN_FOG_BIT_START;
-        }
-        const lua_Object fogEnd = GetFieldOrNil(fog, "fogend");
-        if (lua_isnil(fogEnd) == 0)
-        {
-            StoreLuaNumberFloat(fogEnd, &target->End);
-            loadedMask |= THORN_FOG_BIT_END;
-        }
-        const lua_Object fogDensity = GetFieldOrNil(fog, "fogdensity");
-        if (lua_isnil(fogDensity) == 0)
-        {
-            StoreLuaNumberFloat(fogDensity, &target->Density);
-            loadedMask |= THORN_FOG_BIT_DENSITY;
-        }
+        ReadMaskedFloat(fog, "fogstart", &target->Start, &loadedMask, THORN_FOG_BIT_START);
+        ReadMaskedFloat(fog, "fogend", &target->End, &loadedMask, THORN_FOG_BIT_END);
+        ReadMaskedFloat(fog, "fogdensity", &target->Density, &loadedMask, THORN_FOG_BIT_DENSITY);
         if (mask != nullptr)
             *mask = loadedMask;
-    }
-
-    // LIGHT color/diffuse and ReadVec3Complete probes convert the unsigned index only
-    // after the table test and the lua_pushobject callback. The index counts
-    // table entries, below 2^31, so its conversion to double is exact.
-    lua_Object GetLightDoubleProbe(lua_Object table, unsigned int index)
-    {
-        if (lua_istable(table) == 0)
-            return s_ThornLuaNil;
-        lua_pushobject(table);
-        lua_pushnumber((double)index);
-        return lua_gettable();
-    }
-
-    // Shared by the LIGHT and entity readers. The index comes by pointer so that it is
-    // loaded only after lua_pushobject.
-    // Retail: 0x06f27c10
-    lua_Object GetLightFloatIndex(lua_Object table, const float* index)
-    {
-        if (lua_istable(table) == 0)
-            return s_ThornLuaNil;
-        lua_pushobject(table);
-        // The float is widened only after lua_pushobject.
-        lua_pushnumber((double)(*index));
-        return lua_gettable();
-    }
-
-    // Specular/ambient/direction convert their loop index before the table test of
-    // GetLightFloatIndex, even when that test selects the cached nil.
-    lua_Object GetLightFloatProbe(lua_Object table, unsigned int index)
-    {
-        const float floatIndex = (float)index;
-        return GetLightFloatIndex(table, &floatIndex);
-    }
-
-    // A missing component zeroes the whole vector. Both paths return true.
-    // Retail: 0x06f28750
-    bool ReadVec3Complete(lua_Object table, float* output)
-    {
-        for (unsigned int index = 1; index <= 3; ++index)
-        {
-            const lua_Object value = GetLightDoubleProbe(table, index);
-            if (lua_isnil(value) != 0)
-            {
-                std::memset(output, 0, 3 * sizeof(float));
-                return true;
-            }
-        }
-        float coordinates[2];
-        StoreLuaNumberFloat(GetIndexOrNil(table, 1.0), &coordinates[0]);
-        StoreLuaNumberFloat(GetIndexOrNil(table, 2.0), &coordinates[1]);
-        const lua_Object z = GetIndexOrNil(table, 3.0);
-        const double number = lua_getnumber(z);
-        output[0] = coordinates[0];
-        output[2] = (float)number;
-        output[1] = coordinates[1];
-        return true;
-    }
-
-    // ForeachEntity writes one column after its own callbacks. Row 1 probes convert
-    // the index to double after lua_pushobject; rows 2 and 3 convert it to float
-    // before the repeated table test of GetLightFloatIndex.
-    void ReadEntityOrientationColumn(lua_Object table, int column, Matrix* orientation)
-    {
-        float coordinates[3];
-        bool complete = true;
-        for (unsigned int index = 1; index <= 3; ++index)
-        {
-            const lua_Object value = column == 0
-                ? GetLightDoubleProbe(table, index)
-                : GetLightFloatProbe(table, index);
-            if (lua_isnil(value) != 0)
-            {
-                complete = false;
-                break;
-            }
-        }
-        if (complete)
-        {
-            const float indices[3] = {1.0f, 2.0f, 3.0f};
-            for (int index = 0; index < 3; ++index)
-                StoreLuaNumberFloat(GetLightFloatIndex(table, &indices[index]), &coordinates[index]);
-        }
-        else
-            std::memset(coordinates, 0, sizeof(coordinates));
-        // Raw bit copies.
-        for (int index = 0; index < 3; ++index)
-            BitCopy(orientation->e[index][column], coordinates[index]);
     }
 
     // The entity-only SPATIAL block runs after all typed tails.
@@ -682,46 +549,21 @@ namespace
             return;
         const lua_Object position = GetFieldOrNil(spatial, "pos");
         if (lua_isnil(position) == 0)
-        {
-            float coordinates[3];
-            ReadVec3Complete(position, coordinates);
-            std::memcpy(&descriptor->Pos, coordinates, sizeof(coordinates));
-        }
+            descriptor->Pos = ReadLuaVector(position);
         const lua_Object orientation = GetFieldOrNil(spatial, "orient");
         if (lua_isnil(orientation) != 0)
             return;
-        const double rowIndices[3] = {1.0, 2.0, 3.0};
+        // Script row n is matrix column n.
         for (int column = 0; column < 3; ++column)
         {
-            const lua_Object row = GetIndexOrNil(orientation, rowIndices[column]);
-            if (lua_isnil(row) == 0)
-                ReadEntityOrientationColumn(row, column, &descriptor->Orient);
+            const lua_Object row = GetIndexOrNil(orientation, column + 1);
+            if (lua_isnil(row) != 0)
+                continue;
+            float coordinates[3];
+            ReadLuaFloats(row, coordinates, 3);
+            for (int index = 0; index < 3; ++index)
+                BitCopy(descriptor->Orient.e[index][column], coordinates[index]);
         }
-    }
-
-    // The inline vectors in the SPATIAL event case use complete double probes, then
-    // independent GetLightFloatIndex numeric reads staged as float locals.
-    void ReadSpatialEventVector(lua_Object table, void* output, unsigned int count)
-    {
-        float coordinates[4];
-        bool complete = true;
-        for (unsigned int index = 1; index <= count; ++index)
-        {
-            if (lua_isnil(GetLightDoubleProbe(table, index)) != 0)
-            {
-                complete = false;
-                break;
-            }
-        }
-        if (complete)
-        {
-            const float indices[4] = {1.0f, 2.0f, 3.0f, 4.0f};
-            for (unsigned int index = 0; index < count; ++index)
-                StoreLuaNumberFloat(GetLightFloatIndex(table, &indices[index]), &coordinates[index]);
-        }
-        else
-            std::memset(coordinates, 0, count * sizeof(float));
-        std::memcpy(output, coordinates, count * sizeof(float));
     }
 
     // SPATIAL event case: axisrot, pos, q_orient, else orient; nil and
@@ -735,20 +577,26 @@ namespace
         if (lua_isnil(axisRot) == 0 && lua_istable(axisRot) != 0)
         {
             descriptor->Mask |= THORN_SPATIAL_BIT_AXIS_ROT;
-            StoreLuaNumberFloat(GetIndexOrNil(axisRot, 1.0), &descriptor->AxisRotAngle);
-            descriptor->AxisRotAxis = LuaNumberToInt(GetIndexOrNil(axisRot, 2.0));
+            descriptor->AxisRotAngle = (float)lua_getnumber(GetIndexOrNil(axisRot, 1));
+            descriptor->AxisRotAxis = LuaNumberToInt(GetIndexOrNil(axisRot, 2));
         }
         const lua_Object position = GetFieldOrNil(spatial, "pos");
         if (lua_isnil(position) == 0)
         {
             descriptor->Mask |= THORN_SPATIAL_BIT_POS;
-            ReadSpatialEventVector(position, &descriptor->Position, 3);
+            descriptor->Position = ReadLuaVector(position);
         }
         const lua_Object quaternion = GetFieldOrNil(spatial, "q_orient");
         if (lua_isnil(quaternion) == 0)
         {
             descriptor->Mask |= THORN_SPATIAL_BIT_ORIENT;
-            ReadSpatialEventVector(quaternion, &descriptor->Rotation, 4);
+            // The script order is w, x, y, z.
+            float components[4];
+            ReadLuaFloats(quaternion, components, 4);
+            descriptor->Rotation.w = components[0];
+            descriptor->Rotation.x = components[1];
+            descriptor->Rotation.y = components[2];
+            descriptor->Rotation.z = components[3];
             descriptor->Flags |= THORN_FLAG_QUAT_ORIENT;
             return;
         }
@@ -757,22 +605,18 @@ namespace
             return;
 
         descriptor->Mask |= THORN_SPATIAL_BIT_ORIENT;
-        Matrix orient;
-        // Preserve the existing columns for missing rows.
-        orient = descriptor->Orient;
-        const double rowIndices[3] = {1.0, 2.0, 3.0};
+        // Script row n is matrix column n; a missing row keeps its column.
         for (int column = 0; column < 3; ++column)
         {
-            const lua_Object row = GetIndexOrNil(orientation, rowIndices[column]);
+            const lua_Object row = GetIndexOrNil(orientation, column + 1);
             if (lua_isnil(row) != 0)
                 continue;
 
             float coordinates[3];
-            ReadSpatialEventVector(row, coordinates, 3);
+            ReadLuaFloats(row, coordinates, 3);
             for (int index = 0; index < 3; ++index)
-                orient.e[index][column] = coordinates[index];
+                descriptor->Orient.e[index][column] = coordinates[index];
         }
-        descriptor->Orient = orient;
     }
 
     // The case continues with target_part/target_type even when spatialprops
@@ -791,124 +635,64 @@ namespace
             descriptor->TargetType = LuaNumberToInt(targetType);
     }
 
-    // The five inline vectors in LoadLightProps instead store all three numeric results
-    // before publishing the complete vector. The probe loop still stops at nil.
-    void ReadLightInlineVector(lua_Object table, float* out, bool floatProbe)
+    // A D3d colour of a light: three floats from the script and an alpha of 1.
+    void ReadMaskedLightColor(lua_Object light, const char* key, float* color, int* mask, int bit)
     {
-        for (unsigned int index = 1; index <= 3; ++index)
-        {
-            const lua_Object value = floatProbe
-                ? GetLightFloatProbe(table, index)
-                : GetLightDoubleProbe(table, index);
-            if (lua_isnil(value) != 0)
-            {
-                std::memset(out, 0, 3 * sizeof(float));
-                return;
-            }
-        }
-        static const float numericIndices[3] = {1.0f, 2.0f, 3.0f};
-        float coordinates[3];
-        for (int index = 0; index < 3; ++index)
-            StoreLuaNumberFloat(GetLightFloatIndex(table, &numericIndices[index]), &coordinates[index]);
-        std::memcpy(out, coordinates, sizeof(coordinates));
+        const lua_Object value = GetFieldOrNil(light, key);
+        if (lua_isnil(value) != 0)
+            return;
+        ReadLuaFloats(value, color, 3);
+        color[3] = 1.0f;
+        *mask |= bit;
     }
 
-    void ReadLightInlineVector(lua_Object table, Vector* out, bool floatProbe)
-    {
-        ReadLightInlineVector(table, &out->x, floatProbe);
-    }
-
-    // Entity LIGHT and THORN_TYPE_LIGHT_PROP_ANIM events share this table.
+    // Entity LIGHT and THORN_TYPE_LIGHT_PROP_ANIM events share this table. Every key is tested
+    // with lua_isnil only: a present value that is not a number still sets its mask bit.
     // Retail: 0x06f27fe0
     void LoadLightProps(lua_Object light, ThornLightProps* props, int* mask)
     {
         int loadedMask = 0;
-        // on/infinite: the gate is lua_isnil, not lua_isnumber -- any present,
-        // non-nil value is read with LuaNumberToInt and still sets the mask bit
-        // even when it is not actually numeric.
-        lua_Object on = GetFieldOrNil(light, "on");
-        if (lua_isnil(on) == 0)
-        {
-            props->On = LuaNumberToInt(on);
-            loadedMask = loadedMask | THORN_LIGHT_BIT_ON;
-        }
-        lua_Object infinite = GetFieldOrNil(light, "infinite");
-        if (lua_isnil(infinite) == 0)
-        {
-            props->Infinite = LuaNumberToInt(infinite);
-            loadedMask = loadedMask | THORN_LIGHT_BIT_INFINITE;
-        }
-        lua_Object color = GetFieldOrNil(light, "color");
+        ReadMaskedInt(light, "on", &props->On, &loadedMask, THORN_LIGHT_BIT_ON);
+        ReadMaskedInt(light, "infinite", &props->Infinite, &loadedMask, THORN_LIGHT_BIT_INFINITE);
+        const lua_Object color = GetFieldOrNil(light, "color");
         if (lua_isnil(color) == 0)
         {
             float rgb[3];
-            rgb[0] = 0.0f;
-            rgb[1] = 0.0f;
-            rgb[2] = 0.0f;
-            ReadLightInlineVector(color, rgb, false);
-            StoreLightColorIntegers(rgb, props->Color);
-            loadedMask = loadedMask | THORN_LIGHT_BIT_COLOR;
+            ReadLuaFloats(color, rgb, 3);
+            for (int index = 0; index < 3; ++index)
+                props->Color[index] = FloatToLowInt(rgb[index]);
+            loadedMask |= THORN_LIGHT_BIT_COLOR;
         }
-        lua_Object diffuse = GetFieldOrNil(light, "diffuse");
-        if (lua_isnil(diffuse) == 0)
+        ReadMaskedLightColor(light, "diffuse", props->D3d.Diffuse, &loadedMask, THORN_LIGHT_BIT_DIFFUSE);
+        ReadMaskedLightColor(light, "specular", props->D3d.Specular, &loadedMask, THORN_LIGHT_BIT_SPECULAR);
+        ReadMaskedLightColor(light, "ambient", props->D3d.Ambient, &loadedMask, THORN_LIGHT_BIT_AMBIENT);
+        const lua_Object direction = GetFieldOrNil(light, "direction");
+        if (lua_isnil(direction) == 0)
         {
-            ReadLightInlineVector(diffuse, props->D3d.Diffuse, false);
-            props->D3d.Diffuse[3] = 1.0f;
-            loadedMask = loadedMask | THORN_LIGHT_BIT_DIFFUSE;
+            props->Direction = ReadLuaVector(direction);
+            loadedMask |= THORN_LIGHT_BIT_DIRECTION;
         }
-        lua_Object spec = GetFieldOrNil(light, "specular");
-        if (lua_isnil(spec) == 0)
+        const lua_Object attenuation = GetFieldOrNil(light, "atten");
+        if (lua_isnil(attenuation) == 0)
         {
-            ReadLightInlineVector(spec, props->D3d.Specular, true);
-            props->D3d.Specular[3] = 1.0f;
-            loadedMask = loadedMask | THORN_LIGHT_BIT_SPECULAR;
+            ReadLuaFloats(attenuation, props->D3d.Attenuation, 3);
+            loadedMask |= THORN_LIGHT_BIT_ATTEN;
         }
-        lua_Object amb = GetFieldOrNil(light, "ambient");
-        if (lua_isnil(amb) == 0)
-        {
-            ReadLightInlineVector(amb, props->D3d.Ambient, true);
-            props->D3d.Ambient[3] = 1.0f;
-            loadedMask = loadedMask | THORN_LIGHT_BIT_AMBIENT;
-        }
-        lua_Object dir = GetFieldOrNil(light, "direction");
-        if (lua_isnil(dir) == 0)
-        {
-            ReadLightInlineVector(dir, &props->Direction, true);
-            loadedMask = loadedMask | THORN_LIGHT_BIT_DIRECTION;
-        }
-        lua_Object atten = GetFieldOrNil(light, "atten");
-        if (lua_isnil(atten) == 0)
-        {
-            float coordinates[3];
-            ReadVec3Complete(atten, coordinates);
-            std::memcpy(props->D3d.Attenuation, coordinates, sizeof(coordinates));
-            loadedMask = loadedMask | THORN_LIGHT_BIT_ATTEN;
-        }
-        // "type" (ReadIntField): the same nil gate as on/infinite -- not
-        // lua_isnumber. A present, non-nil value is still read with
-        // LuaNumberToInt and sets the mask bit even when it is not actually numeric.
-        if (ReadIntField(light, "type", &props->D3d.Type))
-        {
-            loadedMask = loadedMask | THORN_LIGHT_BIT_TYPE;
-        }
-        // range/cutoff/theta (ReadFloatField): the gate is lua_isnil, not
-        // lua_isnumber -- any present,
-        // non-nil value is read via lua_getnumber (which itself defaults a
-        // non-numeric value to 0.0) and still sets the mask bit.
+        ReadMaskedInt(light, "type", &props->D3d.Type, &loadedMask, THORN_LIGHT_BIT_TYPE);
         if (ReadFloatField(light, "range", &props->ScriptRange))
         {
             props->D3d.Range = props->ScriptRange;
-            loadedMask = loadedMask | THORN_LIGHT_BIT_RANGE;
+            loadedMask |= THORN_LIGHT_BIT_RANGE;
         }
         if (ReadFloatField(light, "cutoff", &props->ScriptCutoff))
         {
             ScaleLightAngle(&props->ScriptCutoff, &props->D3d.Phi);
-            loadedMask = loadedMask | THORN_LIGHT_BIT_CUTOFF;
+            loadedMask |= THORN_LIGHT_BIT_CUTOFF;
         }
         if (ReadFloatField(light, "theta", &props->D3d.Theta))
         {
             ScaleLightAngle(&props->D3d.Theta, &props->D3d.Theta);
-            loadedMask = loadedMask | THORN_LIGHT_BIT_THETA;
+            loadedMask |= THORN_LIGHT_BIT_THETA;
         }
         if (mask != nullptr)
             *mask = loadedMask;
@@ -960,28 +744,12 @@ namespace
         const lua_Object environment = GetFieldOrNil(reverb, "env");
         if (lua_isnil(environment) == 0)
         {
-            const int value = LuaNumberToInt(environment);
-            target->Environment = (unsigned int)value;
-            loadedMask = THORN_REVERB_BIT_ENVIRONMENT;
+            target->Environment = (unsigned int)LuaNumberToInt(environment);
+            loadedMask |= THORN_REVERB_BIT_ENVIRONMENT;
         }
-        const lua_Object volume = GetFieldOrNil(reverb, "vol");
-        if (lua_isnil(volume) == 0)
-        {
-            StoreLuaNumberFloat(volume, &target->Volume);
-            loadedMask |= THORN_REVERB_BIT_VOLUME;
-        }
-        const lua_Object decay = GetFieldOrNil(reverb, "decay");
-        if (lua_isnil(decay) == 0)
-        {
-            StoreLuaNumberFloat(decay, &target->Decay);
-            loadedMask |= THORN_REVERB_BIT_DECAY;
-        }
-        const lua_Object damping = GetFieldOrNil(reverb, "damping");
-        if (lua_isnil(damping) == 0)
-        {
-            StoreLuaNumberFloat(damping, &target->Damping);
-            loadedMask |= THORN_REVERB_BIT_DAMPING;
-        }
+        ReadMaskedFloat(reverb, "vol", &target->Volume, &loadedMask, THORN_REVERB_BIT_VOLUME);
+        ReadMaskedFloat(reverb, "decay", &target->Decay, &loadedMask, THORN_REVERB_BIT_DECAY);
+        ReadMaskedFloat(reverb, "damping", &target->Damping, &loadedMask, THORN_REVERB_BIT_DAMPING);
         if (mask != nullptr)
             *mask = loadedMask;
     }
@@ -1004,9 +772,7 @@ namespace
         value = GetFieldOrNil(props, "target_part");
         if (lua_isnil(value) == 0)
             destination->TargetPart = lua_getstring(value);
-        value = GetFieldOrNil(props, "target_type");
-        if (lua_isnil(value) == 0)
-            destination->TargetType = LuaNumberToInt(value);
+        ReadIntField(props, "target_type", &destination->TargetType);
         value = GetFieldOrNil(props, "ik_id");
         if (lua_isnil(value) == 0)
         {
@@ -1015,24 +781,10 @@ namespace
             const unsigned int idBits = (unsigned int)LuaNumberToInt(value);
             destination->Key = reinterpret_cast<const void*>((std::uintptr_t)idBits);
         }
-        value = GetFieldOrNil(props, "count_to_root");
-        if (lua_isnil(value) == 0)
-            destination->CountToRoot = LuaNumberToInt(value);
-        value = GetFieldOrNil(props, "damping");
-        if (lua_isnil(value) == 0)
-            StoreLuaNumberFloat(value, &destination->Damping);
-
-        int up = destination->LookAtUpAxis;
-        value = GetFieldOrNil(props, "up");
-        if (lua_isnil(value) == 0)
-            up = LuaNumberToInt(value);
-        destination->LookAtUpAxis = up;
-        int front = destination->LookAtFrontAxis;
-        value = GetFieldOrNil(props, "front");
-        if (lua_isnil(value) == 0)
-            front = LuaNumberToInt(value);
-        destination->LookAtFrontAxis = front;
-
+        ReadIntField(props, "count_to_root", &destination->CountToRoot);
+        ReadFloatField(props, "damping", &destination->Damping);
+        ReadIntField(props, "up", &destination->LookAtUpAxis);
+        ReadIntField(props, "front", &destination->LookAtFrontAxis);
         value = GetFieldOrNil(props, "point_at");
         if (lua_isnil(value) == 0)
         {
@@ -1042,9 +794,7 @@ namespace
         value = GetFieldOrNil(props, "move_to");
         if (lua_isnil(value) == 0)
             destination->MoveTo = IsIkLuaNumberNonzero(value);
-        value = GetFieldOrNil(props, "transition_duration");
-        if (lua_isnil(value) == 0)
-            StoreLuaNumberFloat(value, &destination->TransitionDuration);
+        ReadFloatField(props, "transition_duration", &destination->TransitionDuration);
         return 0;
     }
 
@@ -1076,15 +826,11 @@ namespace
                 std::memcpy(&descriptor->Audio[index], &bits, sizeof(bits));
             }
             else
-                StoreLuaNumberFloat(value, &descriptor->Audio[index]);
+                descriptor->Audio[index] = (float)lua_getnumber(value);
         }
         // attenuation and pan are read again after all eight callbacks.
         for (int index = 0; index < 2; ++index)
-        {
-            const lua_Object value = GetFieldOrNil(audio, keys[index]);
-            if (lua_isnil(value) == 0)
-                StoreLuaNumberFloat(value, &descriptor->Audio[index]);
-        }
+            ReadFloatField(audio, keys[index], &descriptor->Audio[index]);
         return descriptor;
     }
 
@@ -1096,24 +842,11 @@ namespace
         return (int)(unsigned int)(long long)(number * 1000.0);
     }
 
-    // All three floats are read before the first integer is stored; each integer
-    // is the low 32 bits of the float truncated to 64 bits.
-    void StoreSceneAmbientIntegers(const float* source, void* output)
-    {
-        const float z = source[2];
-        const float x = source[0];
-        const float y = source[1];
-        int* const words = static_cast<int*>(output);
-        words[0] = (int)(long long)x;
-        words[1] = (int)(long long)y;
-        words[2] = (int)(long long)z;
-    }
-
     void LoadSceneEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
     {
         // Defaults and the saved duration precede every property callback.
         std::memset(descriptor->SceneBlob, 0, 3 * sizeof(unsigned int));
-        descriptor->SceneBlob[THORN_SCENE_WORD_DURATION] = s_LoadDurationMs;
+        descriptor->SceneBlob[THORN_SCENE_WORD_DURATION] = s_Load.DurationMs;
         descriptor->SceneBlob[THORN_SCENE_WORD_START] = 0;
         descriptor->SceneBlob[THORN_SCENE_WORD_UP] = THORN_AXIS_UNSET;
         descriptor->SceneBlob[THORN_SCENE_WORD_FRONT] = THORN_AXIS_UNSET;
@@ -1123,25 +856,10 @@ namespace
         const lua_Object ambient = GetFieldOrNil(table, "ambient");
         if (lua_isnil(ambient) == 0)
         {
-            float coordinates[3];
-            bool complete = true;
-            for (unsigned int index = 1; index <= 3; ++index)
-            {
-                if (lua_isnil(GetLightFloatProbe(ambient, index)) != 0)
-                {
-                    complete = false;
-                    break;
-                }
-            }
-            if (complete)
-            {
-                const float indices[3] = {1.0f, 2.0f, 3.0f};
-                for (int index = 0; index < 3; ++index)
-                    StoreLuaNumberFloat(GetLightFloatIndex(ambient, &indices[index]), &coordinates[index]);
-            }
-            else
-                std::memset(coordinates, 0, sizeof(coordinates));
-            StoreSceneAmbientIntegers(coordinates, descriptor->SceneBlob);
+            float rgb[3];
+            ReadLuaFloats(ambient, rgb, 3);
+            for (int index = 0; index < 3; ++index)
+                descriptor->SceneBlob[index] = (unsigned int)FloatToLowInt(rgb[index]);
         }
         const lua_Object up = GetFieldOrNil(table, "up");
         if (lua_isnil(up) == 0)
@@ -1176,11 +894,7 @@ namespace
         float* const outputs[4] = {&descriptor->Camera.Fovh, &descriptor->Camera.Aspect,
                                    &descriptor->Camera.NearPlane, &descriptor->Camera.FarPlane};
         for (int index = 0; index < 4; ++index)
-        {
-            const lua_Object value = GetFieldOrNil(camera, keys[index]);
-            if (lua_isnil(value) == 0)
-                StoreLuaNumberFloat(value, outputs[index]);
-        }
+            ReadFloatField(camera, keys[index], outputs[index]);
     }
 
     // ForeachEntity LIGHT case: the light defaults, then the "lightprops" keys; a table without
@@ -1258,11 +972,7 @@ namespace
                 *output = 0.0f;
                 const lua_Object properties = GetFieldOrNil(table, type == THORN_ENTITY_PSYS ? "psysprops" : "compoundprops");
                 if (lua_istable(properties) != 0)
-                {
-                    const lua_Object value = GetFieldOrNil(properties, type == THORN_ENTITY_PSYS ? "sparam" : "floor_height");
-                    if (lua_isnil(value) == 0)
-                        StoreLuaNumberFloat(value, output);
-                }
+                    ReadFloatField(properties, type == THORN_ENTITY_PSYS ? "sparam" : "floor_height", output);
                 break;
             }
             case THORN_ENTITY_CAMERA:
@@ -1308,7 +1018,7 @@ namespace
                 descriptor->SrtGrp = sortGroup;
                 descriptor->UsrFlg = userFlags;
                 LoadEntitySpatialDesc(table, descriptor);
-                s_LoadScriptEngine->AddEntity(descriptor, &s_LoadEntityHandle);
+                s_Load.Engine->AddEntity(descriptor, &s_Load.EntityHandle);
                 {
                     // Name is read before the key is built; the shared handle is
                     // read after map[] and before the key is destroyed.
@@ -1316,7 +1026,7 @@ namespace
                     std::string key;
                     key.assign(publishedName);
                     int& publishedHandle = s_LuaEntityHandles[key];
-                    publishedHandle = s_LoadEntityHandle;
+                    publishedHandle = s_Load.EntityHandle;
                 }
                 const lua_Object userProperties = GetFieldOrNil(table, "userprops");
                 if (lua_istable(userProperties) != 0)
@@ -1325,7 +1035,7 @@ namespace
                     lua_pushcfunction(&ForeachUserProp);
                     lua_callfunction(lua_getglobal(const_cast<char*>("foreach")));
                 }
-                s_LoadEntityHandle = -1;
+                s_Load.EntityHandle = -1;
                 // No descriptor unwind owner exists after typed construction.
                 delete descriptor;
             }
@@ -1337,7 +1047,7 @@ namespace
     // then replaces all flags, including that default.
     lua_Object ParseEventCommon(lua_Object table, ThornEventDesc& common)
     {
-        const lua_Object props = GetIndexOrNil(table, 4.0);
+        const lua_Object props = GetIndexOrNil(table, 4);
         if (lua_istable(props) == 0)
             return props;
 
@@ -1371,15 +1081,15 @@ void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
     if (lua_istable(props) != 0)
     {
         const lua_Object stringObject = GetFieldOrNil(props, "user_event_string");
-        if (lua_isnil(stringObject) == 0 && s_LoadComContext != nullptr)
+        if (lua_isnil(stringObject) == 0 && s_Load.ComContext != nullptr)
         {
             ThornUserEventDesc* descriptor = &temporary->m_UserEventDesc;
             int resultID;
-            s_LoadScriptEngine->AddEvent(descriptor, &resultID);
+            s_Load.Engine->AddEvent(descriptor, &resultID);
             // Changes only the temporary packet after the published copy.
             temporary->m_UserEventDesc.UniqueID = resultID;
             const char* string = lua_getstring(stringObject);
-            s_LoadComContext->SetUserEventString(descriptor, string);
+            s_Load.ComContext->SetUserEventString(descriptor, string);
         }
     }
     // Normal temporary delete, then the common curve Release.
@@ -1397,18 +1107,13 @@ void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
     const lua_Object psysProps = GetFieldOrNil(props, "psysprops");
     if (lua_istable(psysProps) != 0)
     {
-        const lua_Object sparam = GetFieldOrNil(psysProps, "sparam");
-        if (lua_isnil(sparam) == 0)
-        {
-            // The mask bit is set before the numeric callback.
-            temporary->AddPsysMaskBits(THORN_PSYS_BIT_SPARAM);
-            StoreLuaNumberFloat(sparam, &temporary->m_SparamTarget);
-        }
+        ReadMaskedFloat(psysProps, "sparam", &temporary->m_SparamTarget, &temporary->m_PsysMask,
+                        THORN_PSYS_BIT_SPARAM);
     }
     ThornPsysPropEventDesc* descriptor = &temporary->m_PsysPropDesc;
     int resultID;
-    // The module engine is read after all property callbacks.
-    s_LoadScriptEngine->AddEvent(descriptor, &resultID);
+    // The load's engine is read after all property callbacks.
+    s_Load.Engine->AddEvent(descriptor, &resultID);
     // Changes only this temporary packet, after the factory copy.
     descriptor->UniqueID = resultID;
     DestroyNative(temporary);
@@ -1425,7 +1130,7 @@ namespace
         if (descriptor != nullptr)
         {
             int resultID;
-            s_LoadScriptEngine->AddEvent(descriptor, &resultID);
+            s_Load.Engine->AddEvent(descriptor, &resultID);
             // Exact common object, not a spanning array view.
             descriptor->UniqueID = resultID;
         }
@@ -1441,54 +1146,16 @@ void CThornEvent::ParseAudioPropEvent(lua_Object props, ThornEventDesc& common)
     const lua_Object audio = GetFieldOrNil(props, "audioprops");
     if (lua_istable(audio) != 0)
     {
-        const lua_Object attenuation = GetFieldOrNil(audio, "attenuation");
-        if (lua_isnil(attenuation) == 0)
-        {
-            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_ATTENUATION);
-            StoreLuaNumberFloat(attenuation, &temporary->m_AudioTarget.Attenuation);
-        }
-        const lua_Object pan = GetFieldOrNil(audio, "pan");
-        if (lua_isnil(pan) == 0)
-        {
-            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_PAN);
-            StoreLuaNumberFloat(pan, &temporary->m_AudioTarget.Pan);
-        }
-        const lua_Object dmin = GetFieldOrNil(audio, "dmin");
-        if (lua_isnil(dmin) == 0)
-        {
-            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_DMIN);
-            StoreLuaNumberFloat(dmin, &temporary->m_AudioTarget.Dmin);
-        }
-        const lua_Object dmax = GetFieldOrNil(audio, "dmax");
-        if (lua_isnil(dmax) == 0)
-        {
-            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_DMAX);
-            StoreLuaNumberFloat(dmax, &temporary->m_AudioTarget.Dmax);
-        }
-        const lua_Object ain = GetFieldOrNil(audio, "ain");
-        if (lua_isnil(ain) == 0)
-        {
-            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_AIN);
-            temporary->m_AudioTarget.Ain = LuaNumberToInt(ain);
-        }
-        const lua_Object aout = GetFieldOrNil(audio, "aout");
-        if (lua_isnil(aout) == 0)
-        {
-            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_AOUT);
-            temporary->m_AudioTarget.Aout = LuaNumberToInt(aout);
-        }
-        const lua_Object atout = GetFieldOrNil(audio, "atout");
-        if (lua_isnil(atout) == 0)
-        {
-            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_ATOUT);
-            StoreLuaNumberFloat(atout, &temporary->m_AudioTarget.Atout);
-        }
-        const lua_Object rmix = GetFieldOrNil(audio, "rmix");
-        if (lua_isnil(rmix) == 0)
-        {
-            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_RMIX);
-            StoreLuaNumberFloat(rmix, &temporary->m_AudioTarget.Rmix);
-        }
+        ThornAudio8& target = temporary->m_AudioTarget;
+        int* const mask = &temporary->m_AudioMask;
+        ReadMaskedFloat(audio, "attenuation", &target.Attenuation, mask, THORN_AUDIO_BIT_ATTENUATION);
+        ReadMaskedFloat(audio, "pan", &target.Pan, mask, THORN_AUDIO_BIT_PAN);
+        ReadMaskedFloat(audio, "dmin", &target.Dmin, mask, THORN_AUDIO_BIT_DMIN);
+        ReadMaskedFloat(audio, "dmax", &target.Dmax, mask, THORN_AUDIO_BIT_DMAX);
+        ReadMaskedInt(audio, "ain", &target.Ain, mask, THORN_AUDIO_BIT_AIN);
+        ReadMaskedInt(audio, "aout", &target.Aout, mask, THORN_AUDIO_BIT_AOUT);
+        ReadMaskedFloat(audio, "atout", &target.Atout, mask, THORN_AUDIO_BIT_ATOUT);
+        ReadMaskedFloat(audio, "rmix", &target.Rmix, mask, THORN_AUDIO_BIT_RMIX);
     }
     ThornEventDesc* descriptor = &temporary->m_AudioPropDesc;
     RegisterParsedEvent(temporary, descriptor, common);
@@ -1539,15 +1206,7 @@ void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
     {
         static const char* const keys[4] = {"fovh", "aspect", "near", "far"};
         for (int index = 0; index < 4; ++index)
-        {
-            const lua_Object value = GetFieldOrNil(camera, keys[index]);
-            if (lua_isnil(value) == 0)
-            {
-                // The mask bit is set before the numeric callback.
-                temporary->AddCamMaskBits(1 << index);
-                StoreLuaNumberFloat(value, &temporary->m_CamTarget[index]);
-            }
-        }
+            ReadMaskedFloat(camera, keys[index], &temporary->m_CamTarget[index], &temporary->m_CamMask, 1 << index);
     }
     ThornEventDesc* descriptor = &temporary->m_CameraDesc;
     RegisterParsedEvent(temporary, descriptor, common);
@@ -1558,11 +1217,7 @@ void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common
 {
     CThornEvent* temporary = new CThornEvent(THORN_TYPE_FLOOR_HEIGHT_ANIM, &common);
     if (lua_istable(props) != 0)
-    {
-        const lua_Object floor = GetFieldOrNil(props, "floor_height");
-        if (lua_isnil(floor) == 0)
-            StoreLuaNumberFloat(floor, &temporary->m_FloorTarget);
-    }
+        ReadFloatField(props, "floor_height", &temporary->m_FloorTarget);
     // Check both target keys even when props fails the floor-height test.
     const lua_Object targetPart = GetFieldOrNil(props, "target_part");
     if (lua_isnil(targetPart) == 0)
@@ -1686,15 +1341,11 @@ namespace
             ReadFloatField(props, "percent1", &descriptor->StartPercent);
             ReadFloatField(props, "stop_percent", &descriptor->StopPercent);
             ReadFloatField(props, "percent2", &descriptor->StopPercent);
-            int upAxis = descriptor->LookAtUpAxis;
-            ReadIntField(props, "up", &upAxis);
-            descriptor->LookAtUpAxis = upAxis;
-            int frontAxis = descriptor->LookAtFrontAxis;
-            ReadIntField(props, "front", &frontAxis);
-            descriptor->LookAtFrontAxis = frontAxis;
+            ReadIntField(props, "up", &descriptor->LookAtUpAxis);
+            ReadIntField(props, "front", &descriptor->LookAtFrontAxis);
             const lua_Object offset = GetFieldOrNil(props, "offset");
             if (lua_isnil(offset) == 0)
-                ReadSpatialEventVector(offset, &descriptor->Offset, 3);
+                descriptor->Offset = ReadLuaVector(offset);
         }
         RegisterParsedEvent(temporary, descriptor, common);
     }
@@ -1707,19 +1358,15 @@ namespace
         {
             const lua_Object offset = GetFieldOrNil(props, "offset");
             if (lua_isnil(offset) == 0)
-                ReadSpatialEventVector(offset, &descriptor->Offset, 3);
+                descriptor->Offset = ReadLuaVector(offset);
             const lua_Object part = GetFieldOrNil(props, "target_part");
             if (lua_isnil(part) == 0)
             {
                 descriptor->TargetPart = temporary->PublishAttachTargetPart(lua_getstring(part));
             }
             ReadIntField(props, "target_type", &descriptor->TargetType);
-            int upAxis = descriptor->UpAxis;
-            ReadIntField(props, "up", &upAxis);
-            descriptor->UpAxis = upAxis;
-            int frontAxis = descriptor->FrontAxis;
-            ReadIntField(props, "front", &frontAxis);
-            descriptor->FrontAxis = frontAxis;
+            ReadIntField(props, "up", &descriptor->UpAxis);
+            ReadIntField(props, "front", &descriptor->FrontAxis);
         }
         RegisterParsedEvent(temporary, descriptor, common);
     }
@@ -1796,9 +1443,9 @@ namespace
             lua_endblock();
             return;
         }
-        int type = LuaNumberToInt(GetIndexOrNil(table, 2.0));
+        int type = LuaNumberToInt(GetIndexOrNil(table, 2));
         ThornEventDesc common = {};
-        common.StartMs = LuaSecondsToMilliseconds(GetIndexOrNil(table, 1.0));
+        common.StartMs = LuaSecondsToMilliseconds(GetIndexOrNil(table, 1));
         common.UniqueID = -1;
         common.PrimaryIndex = -1;
         common.SecondaryIndex = -1;
@@ -1808,7 +1455,7 @@ namespace
             lua_endblock();
             return;
         }
-        const lua_Object names = GetIndexOrNil(table, 3.0);
+        const lua_Object names = GetIndexOrNil(table, 3);
         if (lua_istable(names) == 0)
         {
             lua_endblock();
@@ -1816,18 +1463,18 @@ namespace
         }
         const ThornEntitySnap* primaryDesc = nullptr;
         const ThornEntitySnap* secondaryDesc = nullptr;
-        const lua_Object primaryName = GetIndexOrNil(names, 1.0);
+        const lua_Object primaryName = GetIndexOrNil(names, 1);
         if (lua_isnil(primaryName) == 0 &&
             FindLuaEntityHandle(lua_getstring(primaryName), &common.PrimaryIndex))
         {
-            primaryDesc = s_LoadScriptEngine->GetEntityDesc(common.PrimaryIndex);
+            primaryDesc = s_Load.Engine->GetEntityDesc(common.PrimaryIndex);
         }
-        const lua_Object secondaryName = GetIndexOrNil(names, 2.0);
+        const lua_Object secondaryName = GetIndexOrNil(names, 2);
         if (lua_isnil(secondaryName) == 0)
         {
             if (FindLuaEntityHandle(lua_getstring(secondaryName), &common.SecondaryIndex))
             {
-                secondaryDesc = s_LoadScriptEngine->GetEntityDesc(common.SecondaryIndex);
+                secondaryDesc = s_Load.Engine->GetEntityDesc(common.SecondaryIndex);
             }
             else
             {
@@ -1871,7 +1518,7 @@ namespace
                 const unsigned int positionBits = (unsigned int)spatialSnap.Flags | 2;
                 BitCopy(spatialSnap.Pos.x, positionBits);
                 // The copy goes to UpdateEntity before any temporary event exists.
-                s_LoadScriptEngine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
+                s_Load.Engine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
             }
             common.Flags &= ~(THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION);
         }
@@ -2017,7 +1664,7 @@ namespace
             FdumpLuaError(__LINE__, "LUA unable to parse file \n");
             return GR_GENERIC;
         }
-        s_TableEntryCount = 0;
+        s_Load.TableEntryCount = 0;
         lua_beginblock();
         const lua_Object entities = lua_getglobal("entities");
         // This block stays open on the invalid-entities return.
@@ -2026,8 +1673,8 @@ namespace
         lua_pushobject(entities);
         lua_pushcfunction(CountTableEntry);
         lua_callfunction(lua_getglobal("foreach"));
-        m_EntityCount = s_TableEntryCount;
-        s_TableEntryCount = 0;
+        m_EntityCount = s_Load.TableEntryCount;
+        s_Load.TableEntryCount = 0;
         const lua_Object events = lua_getglobal("events");
         if (lua_isnil(events) == 0 && lua_istable(events) != 0)
         {
@@ -2035,9 +1682,9 @@ namespace
             lua_pushcfunction(CountTableEntry);
             lua_callfunction(lua_getglobal("foreach"));
         }
-        m_EventCount = s_TableEntryCount;
+        m_EventCount = s_Load.TableEntryCount;
         m_DurationMs = (unsigned int)LuaSecondsToMilliseconds(lua_getglobal("duration"));
-        s_LoadDurationMs = m_DurationMs;
+        s_Load.DurationMs = m_DurationMs;
         lua_endblock();
         return GR_OK;
     }
@@ -2048,12 +1695,11 @@ namespace
     {
         if (m_EntityCount == 0 && m_DurationMs == 0 && Load(fileSystem) < 0)
             return GR_GENERIC;
-        s_LoadScriptEngine = engine;
-        // Keeps the borrowed current parser context after a successful Load.
-        // Nested Builds replace this module state; no AddRef, Release or restoration.
-        // USER_EVENT reads it across AddEvent and the Lua string callbacks.
-        s_LoadComContext = comContext;
-        s_LoadEntityHandle = -1; // Before lua_beginblock/foreach.
+        // A nested Build replaces these; nothing restores them. USER_EVENT reads the context
+        // across AddEvent and the Lua string callbacks.
+        s_Load.Engine = engine;
+        s_Load.ComContext = comContext;
+        s_Load.EntityHandle = -1; // Before lua_beginblock/foreach.
         lua_beginblock();
         if (m_EntityCount != 0)
         {
