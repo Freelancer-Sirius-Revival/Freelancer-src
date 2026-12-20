@@ -118,8 +118,8 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     FindHardpointPS(Solar->GetIndex(), arch->JumpOutHP.Value, hpHandle, info);
     JumpOutPosition = info.Position;
 
-    // Each descriptor ring (count re-read every lap, the descriptor used with no test).
-    for (int ring = 0; ring < Desc->RingCount; ++ring)
+    // Each descriptor ring (count re-read every lap). Without a descriptor the gate has no rings.
+    for (int ring = 0; Desc != nullptr && ring < Desc->RingCount; ++ring)
     {
         FindHardpointPS(Solar->GetIndex(), Desc->Rings[ring].HP.Value, hpHandle, info);
         Rings[ring].Position = info.Position;
@@ -130,9 +130,8 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
 // Retail: 0x00502e40
 JumpGateEffect::~JumpGateEffect()
 {
-    // The descriptor is used with no test; the rings and companions follow as
-    // member destruction.
-    if (Solar != nullptr)
+    // The rings and companions follow as member destruction.
+    if (Solar != nullptr && Desc != nullptr)
     {
         for (int ring = 0; ring < Desc->RingCount; ++ring)
             Solar->RemoveEffect(&Rings[ring].FX);
@@ -147,8 +146,8 @@ void JumpGateEffect::Update(float dt)
     if (Firing == 0)
         Clock = Clock + dt;
 
-    // The count is re-read after each lap and the descriptor used with no test.
-    for (int ring = 0; ring < Desc->RingCount; ++ring)
+    // The count is re-read after each lap. Without a descriptor there are no rings.
+    for (int ring = 0; Desc != nullptr && ring < Desc->RingCount; ++ring)
     {
         JumpGateRingFX& ringFX = Rings[ring];
         // Once only, and only when the clock is above the ring's create time (NaN skips).

@@ -47,18 +47,15 @@ bool s_FontWholeStringExtent = true;
 // Once-guard of that probe, set before GetVersionExA is called.
 bool s_FontOsVersionProbed = false;
 
-// FixedString<64> formatting: vsprintf into a 0x40-byte stack buffer, then the FixedString<64>
-// assignment (strlen clamped to 0x3f, copy, terminator, length).
+// FixedString<64> formatting into a 0x40-byte stack buffer, cut at 0x3f characters, then the
+// FixedString<64> assignment (strlen clamped to 0x3f, copy, terminator, length).
 // Retail: 0x004183c0
 void FontIDFormat(FixedString<64>* dst, char const* fmt, ...)
 {
     char buffer[0x40];
     va_list args;
     va_start(args, fmt);
-#pragma warning(push)
-#pragma warning(disable : 4996) // vsprintf is deprecated; retail calls it here.
-    vsprintf(buffer, fmt, args);
-#pragma warning(pop)
+    vsnprintf(buffer, sizeof(buffer), fmt, args);
     va_end(args);
     *dst = buffer;
 }

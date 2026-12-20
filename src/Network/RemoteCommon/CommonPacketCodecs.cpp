@@ -216,8 +216,14 @@ unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&TitleSize, 4)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.PutBlock(TitleData, TitleSize)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TextSize, 4)) return PACKET_ENCODE_OVERFLOW;
-    // TextSize is announced but TitleSize bytes are reserved and copied from the second block.
-    if (!stream.PutBlock(TextData, TitleSize)) return PACKET_ENCODE_OVERFLOW;
+    // TextSize is announced but TitleSize bytes are reserved and taken from the second block.
+    // A text shorter than the title is followed by zeros instead of the bytes after the block.
+    if (!stream.Reserve(TitleSize, PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
+    const unsigned int textBytes = TextSize < TitleSize ? TextSize : TitleSize;
+    stream.PutReserved(TextData, textBytes);
+    static const unsigned char ZERO_BYTE = 0;
+    for (unsigned int index = textBytes; index < TitleSize; ++index)
+        stream.PutReserved(&ZERO_BYTE, 1);
     if (!stream.Put(&Buttons, 4)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }

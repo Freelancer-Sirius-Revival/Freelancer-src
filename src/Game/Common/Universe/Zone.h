@@ -19,6 +19,9 @@ struct CZone : Universe::IZone  // retail: ZONE
     CZone();
     // Member-wise copy.
     CZone(CZone const& other);
+    // Member-wise copy that takes over the mesh handle and the loot record: other keeps neither,
+    // so only the new zone releases them.
+    CZone(CZone&& other);
     // Non-virtual.
     // Releases the mesh handle through DALib::g_Engine and frees
     // the owned loot record; the population buffer goes with IZone::m_Population.

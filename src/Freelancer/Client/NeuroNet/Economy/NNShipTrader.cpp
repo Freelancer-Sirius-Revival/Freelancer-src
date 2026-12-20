@@ -172,10 +172,26 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         CGoodInfo const* const package = GoodList::FindByID(goodID);
         m_RowPackages[row] = package;
         m_RowShipClasses[row] = 0;
+        // A package whose hull good or ship archetype is missing gives a row without a ship, as
+        // an unknown package does.
+        CGoodInfo const* hull = nullptr;
+        Archetype::CShipArchetype const* ship = nullptr;
         if (package != nullptr)
         {
-            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
-            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
+            hull = GoodList::FindByID(package->HullGoodID);
+            if (hull != nullptr)
+                ship = Archetype::GetShip(hull->ShipArchID);
+            if (ship == nullptr)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: ship package %u has no hull good or ship archetype; "
+                      "the dealer row stays empty\n",
+                      __FILE__, __LINE__, goodID);
+                m_RowPackages[row] = nullptr;
+            }
+        }
+        if (ship != nullptr)
+        {
             m_RowShipClasses[row] = ship->ShipClass;
             if (m_RowShipClasses[row] < 0 || m_RowShipClasses[row] >= 4)
                 m_RowShipClasses[row] = 0;

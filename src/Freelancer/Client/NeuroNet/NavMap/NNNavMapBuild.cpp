@@ -64,11 +64,14 @@ void CNNNavMap::BuildSystemItems()
     Universe::SystemObject object;
     ClearSystemObject(&object);
 
-    // The object count is read before the null test.
-    unsigned count = (unsigned)m_CurrentSystem->GetObjectCount();
-    if (m_CurrentSystem == nullptr || IsSkippedSystem(m_CurrentSystem))
-        count = 0;
-    m_SystemScale = m_CurrentSystem->GetNavMapScale();
+    // Without a current system there are no objects and the scale is kept.
+    unsigned count = 0;
+    if (m_CurrentSystem != nullptr)
+    {
+        if (!IsSkippedSystem(m_CurrentSystem))
+            count = (unsigned)m_CurrentSystem->GetObjectCount();
+        m_SystemScale = m_CurrentSystem->GetNavMapScale();
+    }
 
     for (unsigned index = 0; index < count; ++index)
     {

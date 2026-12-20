@@ -266,6 +266,22 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         maneuver.GrayMontageTile = FindButtonMontageTile(std::string(maneuver.GrayMesh.Data));
     }
 
+    // Fewer than four lines: the missing buttons get an empty maneuver of no behaviour, which the
+    // panel shows as unavailable.
+    if (m_Maneuvers.size() < MANEUVER_BUTTON_COUNT)
+    {
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: [Maneuvers] has %u maneuver lines, the panel needs %d; "
+              "empty buttons fill the rest\n",
+              __FILE__, __LINE__, (unsigned)m_Maneuvers.size(), (int)MANEUVER_BUTTON_COUNT);
+        while (m_Maneuvers.size() < MANEUVER_BUTTON_COUNT)
+        {
+            HUDManeuver empty = {};
+            empty.BehaviorID = BEHAVIOR_NONE;
+            m_Maneuvers.push_back(empty);
+        }
+    }
+
     CHUDItem::m_Name = "Maneuvers";
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Maneuvers");
@@ -298,7 +314,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     m_FrameButtonCount = 9;
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
-    // The first four elements, whatever the vector holds (no size check).
+    // The first four elements (the constructor fills the vector to four).
     Vector const buttonHalf = {0.014f, 0.014f, 0.0f};
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {

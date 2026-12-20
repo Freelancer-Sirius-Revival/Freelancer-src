@@ -204,12 +204,13 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
     } while (divisor > 0);
 }
 
-// Cache an absent display name by expanding the pilot name. The copy ignores end.
+// Cache an absent display name by expanding the pilot name. A name that does not fit before end
+// is cut and leaves the cursor at end, as MiscUtilAppendIDs does.
 // Retail: 0x0041d440
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
 {
-    // end is never read: the copy is an unbounded wcscpy.
-    (void)end;
+    if (*cursor >= end)
+        return;
 
     FmtStr name;
     FmtStr pilotName;
@@ -226,8 +227,18 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
     }
 
     size_t const length = wcslen(displayName);
-    wcscpy(*cursor, displayName);
-    *cursor += length;
+    size_t const room = (size_t)(end - *cursor);
+    if (length < room)
+    {
+        wcscpy(*cursor, displayName);
+        *cursor += length;
+        return;
+    }
+    // The name is cut to room - 1 characters and terminated; Sprintf then reports the text as
+    // too long.
+    wmemcpy(*cursor, displayName, room - 1);
+    (*cursor)[room - 1] = L'\0';
+    *cursor = end;
 }
 
 // Resolve placeholders by type and index. Missing values consume the placeholder without adding

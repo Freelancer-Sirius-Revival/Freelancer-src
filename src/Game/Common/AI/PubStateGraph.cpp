@@ -163,9 +163,9 @@ int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
 // Retail: 0x062df4c0
 int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 {
-    // As above with the name of record graphID. Count <= 0 answers -1 before the record is
-    // touched. graphID is not range-checked, so an id outside [0, count) reads past the array.
-    if (s_StateGraphCount <= 0)
+    // As above with the name of record graphID. An id outside [0, count) answers -1 before the
+    // record is touched (pub::AI::GetStateGraphID gives -1 for a missing state graph).
+    if (graphID < 0 || graphID >= s_StateGraphCount)
         return -1;
 
     char const* name = s_StateGraphs[graphID].Name;

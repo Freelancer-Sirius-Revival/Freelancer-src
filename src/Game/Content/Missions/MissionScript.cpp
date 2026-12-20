@@ -252,8 +252,8 @@ namespace
     };
 } // namespace
 
-// Keep actions in file order. A second Cnd_* replaces the condition and leaves both sets
-// of event ids in the list. The first condition leaks.
+// Keep actions in file order. A second Cnd_* replaces the condition: the first is deleted and
+// its event ids leave the list.
 // An unknown InitState and "repeatable = false" leave the field.
 // Retail: 0x06ebb850
 void Trigger::Load(INIReader* reader)
@@ -266,6 +266,16 @@ void Trigger::Load(INIReader* reader)
             CndFactoryEntry const& entry = CND_FACTORY[index];
             if (!reader->IsValue(entry.Name))
                 continue;
+            if (this->Condition != nullptr)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: %s: [Trigger] has a second condition %s; it replaces "
+                      "the first\n",
+                      __FILE__, __LINE__, reader->GetFileName(), entry.Name);
+                delete this->Condition;
+                this->Condition = nullptr;
+                EventIDs.clear();
+            }
             CCnd* const newCondition = entry.Create(Mission);
             this->Condition = newCondition;
             newCondition->Parse(*reader);

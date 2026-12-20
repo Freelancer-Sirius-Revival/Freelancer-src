@@ -1129,12 +1129,18 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
 // The base is entered later, by the client's own BaseEnter after FLPACKET_SERVER_LAND.
 void Server_LandPlayer(unsigned int baseID, unsigned int sessionID)
 {
-    // No validation of sessionID. The system out-parameter is used below untested, and an
-    // in-transit ship leaves it 0.
+    // No validation of sessionID. A ship in transit between systems (no system) is not landed.
     PlayerData& slot = g_Players[sessionID];
     CSrvGameObject* shipObj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindObject(slot.ShipObjectID, shipObj, system)) return;
+    if (system == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: landing player %u during a jump; the player is not landed\n",
+              __FILE__, __LINE__, sessionID);
+        return;
+    }
 
     Universe::IBase const* const base = Universe::GetBase(baseID);
     if (base == nullptr) return;

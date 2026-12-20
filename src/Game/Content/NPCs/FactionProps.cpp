@@ -938,8 +938,16 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
             }
             else if (reader->IsValue("MarketGood"))
             {
-                // props is null before a known faction line; a MarketGood there crashes.
+                // props is null before a known faction line; such a MarketGood is left out.
                 pub::GetGoodID(good, reader->GetValueString(0));
+                if (props == nullptr)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [FactionGood] MarketGood %s comes before a "
+                            "known faction line; the line is left out\n",
+                            __FILE__, __LINE__, reader->GetFileName(), reader->GetValueString(0));
+                    continue;
+                }
                 props->MarketGoods.insert(props->MarketGoods.end(), 1, good);
             }
         }

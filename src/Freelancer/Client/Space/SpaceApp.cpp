@@ -666,6 +666,24 @@ namespace
     {
         if (s_PendingJumpSystem != 0)
         {
+            // A jump into a system this client does not have (a gate or hole whose goto names
+            // a system missing from the client's data) leaves space as for a server that did not
+            // answer.
+            if (Universe::GetSystem(s_PendingJumpSystem) == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: jump to system %u, which this client does not have; "
+                      "leaving space\n",
+                      __FILE__, __LINE__, s_PendingJumpSystem);
+                if (SinglePlayer())
+                    SetClientQuitRequested(true);
+                else
+                    g_ServerDisconnected = true;
+                s_PendingJumpFlag = 0;
+                s_PendingJumpSystem = 0;
+                return;
+            }
+
             // The player's object when its class has bit 0 set, else null.
             IObjRW* const playerRW = GetPlayerObjRW();
             CObject* object = nullptr;

@@ -139,13 +139,21 @@ void SetpointProperties::Destroy()
 }
 
 // This sets the uppercase name token in NameBuffer. Segment holds a separate token.
-// The copy is unbounded (a source longer than 15 characters runs into Posture). toupper
-// through unsigned char gives MSVCRT's C-locale result for a sign-extended char.
+// A source longer than 15 characters is cut to 15. toupper through unsigned char gives MSVCRT's
+// C-locale result for a sign-extended char.
 // Retail: 0x0627b250
 void SetpointProperties::SetSegment(char const* newSegment)
 {
-    strcpy(NameBuffer, newSegment);
-    size_t length = strlen(NameBuffer);
+    size_t length = strlen(newSegment);
+    if (length >= sizeof(NameBuffer))
+    {
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: setpoint name %s is longer than %u characters and is cut\n",
+              __FILE__, __LINE__, newSegment, (unsigned)(sizeof(NameBuffer) - 1));
+        length = sizeof(NameBuffer) - 1;
+    }
+    memcpy(NameBuffer, newSegment, length);
+    NameBuffer[length] = '\0';
     for (size_t index = 0; index < length; ++index)
         NameBuffer[index] = (char)toupper((unsigned char)NameBuffer[index]);
 }

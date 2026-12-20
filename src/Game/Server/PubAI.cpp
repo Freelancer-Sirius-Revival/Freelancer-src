@@ -504,7 +504,7 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
 // leader whose Cobject() is a player CShip, via SendServerMiscObjUpdateFormation.
 // The old leader drops the ship unless it is the ship (compared by GetID); the new leader
 // adds it unless it is the ship (compared by pointer).
-// followers[i] is read for i < count with no bound against the 16-entry array.
+// Only the first 16 followers are read and told.
 // Retail: 0x06d5d7a0
 SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset)
 {
@@ -521,7 +521,9 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
     if (!SinglePlayer() && oldLeader != nullptr)
     {
         std::vector<unsigned int> ids;
-        int const count = oldLeader->GetFormationFollowerCount();
+        int count = oldLeader->GetFormationFollowerCount();
+        if (count > FOLLOWER_CAPACITY)
+            count = FOLLOWER_CAPACITY;
         IObjRW* followers[FOLLOWER_CAPACITY];
         oldLeader->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
         if (count != 0)
@@ -546,7 +548,9 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
     if (SinglePlayer() || newLeader == nullptr)
         return FORMATION_RTYPE_OK;
     std::vector<unsigned int> ids;
-    int const count = newLeader->GetFormationFollowerCount();
+    int count = newLeader->GetFormationFollowerCount();
+    if (count > FOLLOWER_CAPACITY)
+        count = FOLLOWER_CAPACITY;
     IObjRW* followers[FOLLOWER_CAPACITY];
     newLeader->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
     ids.push_back(newLeader->GetID());

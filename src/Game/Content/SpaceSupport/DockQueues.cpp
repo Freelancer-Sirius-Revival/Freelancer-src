@@ -959,6 +959,8 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
 {
     std::vector<CContentShipBase*> members;
     CSystemInfo* system = FindSystemInfo(systemID);
+    if (system == nullptr)
+        return;
     CContentShipBase* leader = static_cast<CContentShipBase*>(system->FindShip(*shipID));
     if (leader == nullptr)
         return;
@@ -978,8 +980,19 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
             npcMembers.push_back(static_cast<CContentShipBase*>(object));
             continue;
         }
+        // A member that is neither a ship of this system nor a player's ship is left in the
+        // formation.
         unsigned int memberID = members[index]->SpaceObjID;
-        playerMembers.push_back(FindContentPlayerStateByShip(&memberID)->GetShipObject());
+        CContentPlayerState* const playerState = FindContentPlayerStateByShip(&memberID);
+        if (playerState == nullptr)
+        {
+            g_Fdump(FDUMP_WARNING,
+                    "%s(%d) : *** WARNING: formation member %u at dock is neither in this system "
+                    "nor a player's ship; it stays in the formation\n",
+                    __FILE__, __LINE__, memberID);
+            continue;
+        }
+        playerMembers.push_back(playerState->GetShipObject());
     }
 
     for (int index = 0; index < (int)npcMembers.size(); ++index)

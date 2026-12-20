@@ -88,6 +88,7 @@ namespace
         float m_BlinkBrightness;
         unsigned char m_LightSource;         // the constructor's argument: a light source
         unsigned long m_TexFrame[TEXTURE_FRAME_WORDS];          // the texture frame of "shine"
+        bool m_HasShine = false;              // the "shine" shape was found (Init)
         CCliEquipGameLight* m_EngineLight;    // the real light (light sources only)
 
     public:
@@ -309,9 +310,11 @@ namespace
         m_BlinkBrightness = 1.0f;
         m_BlinkPhase = (float)((double)rand() * RAND_UNIT);
 
-        // The ShapeDB lookup FDUMPs a miss.
+        // The ShapeDB lookup FDUMPs a miss. Without the shape DrawFlare draws no flare.
         TexShape* const shine = g_EffectShapeDB.Find("shine");
-        DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, m_TexFrame);
+        m_HasShine = shine != nullptr;
+        if (m_HasShine)
+            DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, m_TexFrame);
 
         // Only an intensity above zero.
         if (!(view->Intensity > 0.0f))
@@ -370,6 +373,9 @@ namespace
     // Retail: 0x004fdda0
     unsigned char CCliEquipLight::DrawFlare(CSpaceCamera* cam)
     {
+        // No "shine" shape (see Init): no flare.
+        if (!m_HasShine)
+            return 1;
         Transform world;
         GetWorldTransform(&world);
         ScreenQuadBeginBatchFrame(m_TexFrame, SCREEN_QUAD_BLEND_ONE_ONE, true);

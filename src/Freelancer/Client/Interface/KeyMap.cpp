@@ -402,8 +402,17 @@ char const* EnsureUserKeyMapPath()
     if (s_UserKeyMapPath[0] == '\0')
     {
         GetUserDataPath(s_UserKeyMapPath);
-        // An unconditional strcat (no length check).
+        // A user data path too long for the file name leaves the path empty, so the user key map
+        // is neither read nor written.
         size_t len = strlen(s_UserKeyMapPath);
+        if (len + sizeof("/UserKeyMap.ini") > sizeof(s_UserKeyMapPath))
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: user data path %s is too long for UserKeyMap.ini\n",
+                  __FILE__, __LINE__, s_UserKeyMapPath);
+            s_UserKeyMapPath[0] = '\0';
+            return s_UserKeyMapPath;
+        }
         memcpy(s_UserKeyMapPath + len, "/UserKeyMap.ini", sizeof("/UserKeyMap.ini"));
     }
     return s_UserKeyMapPath;

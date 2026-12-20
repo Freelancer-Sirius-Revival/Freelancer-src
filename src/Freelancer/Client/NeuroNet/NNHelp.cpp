@@ -318,10 +318,21 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end();
              ++it)
         {
-            // The package good's hull good, its ship archetype and its ids_name.
+            // The package good's hull good, its ship archetype and its ids_name. The market holds
+            // known goods only, so the package is found; a missing hull good or ship archetype
+            // leaves the entry out.
             CGoodInfo const* const package = GoodList::FindByID((*it)->Info.GoodID);
             CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
-            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
+            Archetype::CShipArchetype const* const ship =
+                hull != nullptr ? Archetype::GetShip(hull->ShipArchID) : nullptr;
+            if (ship == nullptr)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: ship package %u has no hull good or ship archetype; "
+                      "it is left out of the base's ship list\n",
+                      __FILE__, __LINE__, (*it)->Info.GoodID);
+                continue;
+            }
             LoadIDsIntoRdl((unsigned)ship->IDsName, *card);
             AppendText(*card, ITEM_TAIL);
             ++listed;

@@ -407,6 +407,33 @@ The decomp checks about 300 places where invalid data or an unexpected state can
 - **Object lifetime.** Error paths release their allocations. A freed block is neither read nor freed again.
 - **Missing return values.** Empty interface slots and functions with unset results return fixed values. For example, Server.dll's `pub::Reputation::GetAttitude` and `SetAttitude` return -3 for an unknown second vibe. The original can return a leftover address or the bits of a float.
 
+Guards of this kind, one row per fix:
+
+| Module, function | Bug in the original | Decomp |
+|---|---|---|
+| freelancer.exe, `MiscUtilAppendRepInstanceName` | A `%R` name near the end of a formatted text is written past the buffer. | The name is cut at the end of the buffer. |
+| RemoteClient.dll, RemoteServer.dll, `RPCServerPutWideText` | A character name or description that does not fit the 0x2800-byte stack buffer of CHARACTERINFO is written past it. | The encode fails before the copy, and the packet is encoded into the larger heap buffer. |
+| Common.dll, `SetpointProperties::SetSegment` | A setpoint name of 16 or more characters in a .thn file overruns a 16-byte buffer. | The name is cut to 15 characters, with a warning. |
+| freelancer.exe, `FontIDFormat` | A font face name of more than about 50 characters overruns a 64-byte stack buffer. | The font ID is cut at 63 characters, the length it keeps anyway. |
+| Server.dll, new character from the template | An unknown loadout in the new-character package crashes the server. | The character gets no equipment, with a warning. |
+| Server.dll, `pub::AI::UpdateFormationState` | A formation with more than 16 followers reads unwritten stack slots as objects. | Only the first 16 followers are sent the formation. |
+| Common.dll, `ICRSplineSegment::GetTFromPoint` | A spline whose second and third points are equal makes the search loop forever. | The search stops at the start point. |
+| Content.dll, `LoadFactionGoods` | A `MarketGood` line before a known `faction` line crashes the server. | The line is left out, with an error. |
+| freelancer.exe, the system switch | A jump into a system missing from the client's data crashes the client. | The client leaves space as on a lost connection, with an error. |
+| freelancer.exe, `JumpGateEffect` | A gate whose jump effect is missing from the jump effect INI crashes the client. | The gate has no ring effects. |
+| freelancer.exe, `CCliEquipLight::Init` | Effect shapes without `shine` crash the client at the first light. | The light has no flare. |
+| freelancer.exe, ship dealer and base infocard | A ship package whose hull good or ship archetype is missing crashes the client. | The dealer row stays empty and the infocard leaves the ship out, with a warning. |
+| freelancer.exe, `CHUD_Maneuvers` | A `hud.ini` with fewer than four `maneuver` lines reads past the list. | Unavailable empty buttons fill the panel, with a warning. |
+| freelancer.exe, `EnsureUserKeyMapPath` | A user data path of more than about 244 characters overruns the path buffer. | The user key map is neither read nor written, with an error. |
+| Content.dll, `BreakFormationAtDock` | A formation member that is neither in the system nor a player's ship crashes the server. | The member stays in the formation, with a warning. |
+| freelancer.exe, `CNNNavMap::BuildSystemItems` | The nav map crashes without a current system. | The map shows no system objects. |
+| Server.dll, `pub::Player::AddCargo`, `RemoveCargo`, `ForceLand` | A call for a ship in a jump crashes the server. | The call fails, with a warning. |
+| Common.dll, `pub::StateGraph::GetStateGraph` | The id -1 of a missing state graph reads before the array. | The id -1 gives -1. |
+| Common.dll, the universe loader | A zone's mesh handle is released twice at load, and the zone keeps the released handle. | The zone in the zone map keeps the handle. |
+| Content.dll, `Trigger::Load` | A second `Cnd_` line in a `[Trigger]` leaks the first condition and keeps its messages, which the second condition then reads as its own. | The second condition replaces the first, with a warning. |
+| RemoteClient.dll, RemoteServer.dll, `CPopUpDialogPacket::Encode` | A pop-up whose title is longer than its text sends bytes read past the text block. | Zero bytes are sent in their place. The packet layout is unchanged. |
+| freelancer.exe, loading a game | A failed reconnect or character selection leaves the client running a destroyed state. | The client returns to the main menu. |
+
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
 ### Chat command matching in Server.dll

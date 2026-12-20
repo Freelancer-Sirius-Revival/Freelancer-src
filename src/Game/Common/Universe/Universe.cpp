@@ -512,19 +512,16 @@ namespace
 {
     // LoadUniverseINI after the [Zone] value loop. Returns the map's zone, or null when it was
     // not inserted (empty id, or a duplicate: no overwrite, no error), which decides whether it
-    // goes onto its CSystem's zone list. The pair's destructor (~CZone) releases the mesh
-    // handle the map node still holds, and the stack zone's destructor does again -- a zone
-    // mesh is released twice for the one Archetype::LoadMesh.
-    Universe::IZone* InsertZone(CZone const& record)
+    // goes onto its CSystem's zone list. The map's zone takes over the mesh handle from record,
+    // so the handle is released once, by whichever zone holds it last.
+    Universe::IZone* InsertZone(CZone& record)
     {
         if (record.GetNicknameID() == 0)
             return nullptr;
 
-        std::pair<std::map<unsigned, CZone>::iterator, bool> inserted;
-        {
-            std::pair<unsigned, CZone> const pair(record.GetNicknameID(), record);
-            inserted = s_Zones.insert(pair);
-        }
+        unsigned const nicknameID = record.GetNicknameID();
+        std::pair<std::map<unsigned, CZone>::iterator, bool> const inserted =
+            s_Zones.emplace(nicknameID, std::move(record));
         if (!inserted.second)
             return nullptr;
         return &inserted.first->second;

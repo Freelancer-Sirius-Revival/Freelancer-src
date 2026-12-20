@@ -139,14 +139,21 @@ namespace
     {
         CLoadingScreen::SetClear(1);
         LoadingScreenStart();
-        // The failure exits below return this same, already destroyed, state.
+        // The failure exits below go to the main menu without a server connection, since the
+        // previous state is already destroyed.
         DestroyPreviousState(previousState);
 
         ShutdownServerConnection();
         if (!ConnectAndLogin(g_Display.INIPath.Text))
-            return previousState;
+        {
+            ShutdownServerConnection();
+            return EnterMenuState(nullptr);
+        }
         if (g_LoginMgr.RequestCharacterInfo() == 0)
-            return previousState;
+        {
+            ShutdownServerConnection();
+            return EnterMenuState(nullptr);
+        }
 
         if (!g_LoginMgr.SelectCharacterByID(g_LoadGameCharacterID))
         {
@@ -154,7 +161,8 @@ namespace
                   __FILE__, __LINE__,
                   g_LoadGameCharacterID.Buffer);
             SetClientQuitRequested(true);
-            return previousState;
+            ShutdownServerConnection();
+            return EnterMenuState(nullptr);
         }
 
         // The player's base is set.

@@ -9,6 +9,7 @@
 #include "Common/AISteer.h"
 #include "Common/ICRSplineSegment.h"
 
+#include <cfloat>
 #include <cmath>
 
 // Every Vector helper result (scale, negate, add, subtract, three-float constructor) is stored
@@ -119,10 +120,13 @@ float ICRSplineSegment::GetSplineLength()
 float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float stepT)
 {
     // A forward line search: step t while the squared distance to point does not get worse,
-    // and return the last accepted t. Can loop forever.
+    // and return the last accepted t.
     // The first distance sums dx^2 + dz^2 + dy^2 and is stored as float; the loop sums
-    // dz^2 + dy^2 + dx^2 and compares the unstored value, stopping only when greater (equal or
-    // unordered keeps going).
+    // dz^2 + dy^2 + dx^2 and compares the unstored value, stopping when greater. A step that is
+    // not a finite positive number (a spline of length 0 gives +inf), a NaN distance and a t
+    // that no longer grows end the search, so it cannot run forever.
+    if (!(stepT > 0.0f && stepT <= FLT_MAX))
+        return startT;
     Vector const start = CalculateSplineVector(startT);
     double const startDx = (double)start.x - point.x;
     double const startDy = (double)start.y - point.y;
@@ -133,12 +137,14 @@ float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float s
     for (;;)
     {
         float const nextT = t + stepT;
+        if (!(nextT > t))
+            break;
         Vector const v = CalculateSplineVector(nextT);
         double const dx = (double)v.x - point.x;
         double const dy = (double)v.y - point.y;
         double const dz = (double)v.z - point.z;
         double const nextDistanceSq = dz * dz + dy * dy + dx * dx;
-        if (nextDistanceSq > bestDistanceSq)
+        if (!(nextDistanceSq <= bestDistanceSq))
             break;
         bestDistanceSq = (float)nextDistanceSq;
         t = nextT;

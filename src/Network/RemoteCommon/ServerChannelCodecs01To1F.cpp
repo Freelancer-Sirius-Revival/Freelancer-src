@@ -655,16 +655,15 @@ void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest
 // Helpers local to this file.
 namespace
 {
-    // For CharacterName and Description: the length word in characters is checked; the
-    // 2*length run is counted (the overflow error is recorded) but not tested before the copy,
-    // so an oversized string is written past the buffer and the next field fails. Reproduced on
-    // purpose.
+    // For CharacterName and Description: the length word in characters, then the 2*length run.
+    // A run that does not fit fails the encode before the copy, so the caller can retry with a
+    // larger buffer.
     bool RPCServerPutWideText(RPCWireStream& stream, const std::wstring& text)
     {
         const unsigned short length = (unsigned short)(text.size() & 0xffff);
         if (!stream.Put(&length, 2)) return false;
         const unsigned int bytes = (unsigned int)length * 2;
-        stream.Reserve(bytes, PACKET_ENCODE_OVERFLOW);
+        if (!stream.Reserve(bytes, PACKET_ENCODE_OVERFLOW)) return false;
         stream.PutReserved(text.c_str(), bytes);
         return true;
     }

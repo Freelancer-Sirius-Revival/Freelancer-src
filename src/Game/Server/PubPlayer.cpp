@@ -222,12 +222,20 @@ SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int
 
     if (player->ShipObjectID != 0)
     {
-        // A failed lookup is the only PUB_RESULT_NOT_FOUND. The system is used untested, and it
-        // is null for an in-transit ship.
+        // A failed lookup, or a ship in transit between systems (no system), is
+        // PUB_RESULT_NOT_FOUND.
         CSrvGameObject* shipObj = nullptr;
         CStarSystem* shipSys = nullptr;
         if (!Server_FindObject(player->ShipObjectID, shipObj, shipSys))
             return PUB_RESULT_NOT_FOUND;
+        if (shipSys == nullptr)
+        {
+            g_Fdump(FDUMP_WARNING,
+                  "%s(%d) : *** WARNING: AddCargo for player %u during a jump; the cargo is "
+                  "not added\n",
+                  __FILE__, __LINE__, playerID);
+            return PUB_RESULT_NOT_FOUND;
+        }
         // Good2Arch only after the lookup succeeded.
         shipSys->AddCargo(shipObj, Good2Arch(goodID), quantity, health,
                            missionFlag);
@@ -241,8 +249,8 @@ SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int
     return 0;
 }
 
-// In space: CStarSystem::RemoveCargo on the ship's system, used untested; a failed lookup
-// is the only PUB_RESULT_NOT_FOUND. Docked: PlayerData::RemoveEquipment.
+// In space: CStarSystem::RemoveCargo on the ship's system; a failed lookup or a ship in transit
+// is PUB_RESULT_NOT_FOUND. Docked: PlayerData::RemoveEquipment.
 // Retail: 0x06d54fb0
 SERVER_API int __cdecl RemoveCargo(const unsigned int& playerID, unsigned short cargoSlot, unsigned int quantity)
 {
@@ -255,6 +263,14 @@ SERVER_API int __cdecl RemoveCargo(const unsigned int& playerID, unsigned short 
         CStarSystem* shipSys = nullptr;
         if (!Server_FindObject(player->ShipObjectID, shipObj, shipSys))
             return PUB_RESULT_NOT_FOUND;
+        if (shipSys == nullptr)
+        {
+            g_Fdump(FDUMP_WARNING,
+                  "%s(%d) : *** WARNING: RemoveCargo for player %u during a jump; the cargo is "
+                  "not removed\n",
+                  __FILE__, __LINE__, playerID);
+            return PUB_RESULT_NOT_FOUND;
+        }
         shipSys->RemoveCargo(shipObj, cargoSlot, (int)quantity);
         return 0;
     }

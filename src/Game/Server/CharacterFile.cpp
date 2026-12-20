@@ -1788,6 +1788,15 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
                                 fprintf(out, "%s = %s\n", "ship_archetype", package->Ship.c_str());
                                 Loadout::Map const* map =
                                     Loadout::Get(Loadout::GetID(package->Loadout.c_str()));
+                                // An unknown loadout leaves the new character without equipment.
+                                if (map == nullptr)
+                                {
+                                    g_Fdump(FDUMP_WARNING,
+                                          "%s(%d) : *** WARNING: new character package loadout (%s) "
+                                          "not found; no equipment written\n",
+                                          __FILE__, __LINE__, package->Loadout.c_str());
+                                    continue;
+                                }
                                 for (std::vector<EquipDesc>::const_iterator it = map->Items.begin();
                                      it != map->Items.end(); ++it)
                                 {
