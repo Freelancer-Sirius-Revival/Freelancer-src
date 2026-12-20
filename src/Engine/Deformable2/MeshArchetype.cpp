@@ -386,7 +386,10 @@ void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs)
         int index = 0;
         while (index < skin->BoneCount)
         {
-            lists[skin->Pairs[index].BoneID].PushBack((unsigned short)vertex);
+            // A bone id the holder has not bound is left out.
+            const int boneID = skin->Pairs[index].BoneID;
+            if (boneID >= 0 && boneID < boneCount)
+                lists[boneID].PushBack((unsigned short)vertex);
             index += 1;
         }
         vertex += 1;
