@@ -762,11 +762,13 @@ SERVER_API int __cdecl SendNNMessage(unsigned int playerID, unsigned int msgID)
 }
 
 // Lands the player at baseID as IServerImpl::Dock does in single player; the network slot's
-// multiplayer test of the dock queue does not apply to the server's own landings. No player
-// validation here.
+// multiplayer test of the dock queue does not apply to the server's own landings.
 // Retail: 0x06d56780
 SERVER_API int __cdecl ForceLand(unsigned int playerID, unsigned int baseID)
 {
+    // Decomp-only: an unknown player id is refused.
+    if (!g_Players.IsValid(playerID))
+        return PUB_RESULT_NOT_FOUND;
     Server_LandPlayer(baseID, playerID);
     return 0;
 }
