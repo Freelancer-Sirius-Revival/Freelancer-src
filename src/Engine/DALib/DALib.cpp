@@ -27,13 +27,10 @@
 // Helpers local to this file.
 namespace
 {
-    // Debug print: a null format does nothing; otherwise vsprintf into a 0x100-byte stack
-    // buffer (unbounded) and OutputDebugStringA.
+    // Debug print: vsprintf into a 0x100-byte stack buffer (unbounded) and OutputDebugStringA.
     // Retail: 0x065c15d0
     void DebugPrint(const char* format, ...)
     {
-        if (format == nullptr)
-            return;
         char buffer[0x100];
         va_list args;
         va_start(args, format);

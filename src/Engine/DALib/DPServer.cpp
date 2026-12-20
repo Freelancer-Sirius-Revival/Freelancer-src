@@ -246,17 +246,13 @@ CDPServer::CDPServer()
 
     m_Server->Initialize(this, &HandleDPServerMsg, 0);
 
-    m_AppDesc = DPN_APPLICATION_DESC{};
     m_AppDesc.dwSize = sizeof(m_AppDesc);
     m_AppDesc.dwFlags = DPNSESSION_CLIENT_SERVER;
     m_AppDesc.dwMaxPlayers = 0x10;
     m_AppDesc.pwszSessionName = m_SessionName;
     wcscpy(m_SessionName, L"DPServer Generic");
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
-    // The password and the password flag are cleared, both already clear, and the description
-    // is set a second time.
-    m_AppDesc.pwszPassword = nullptr;
-    m_AppDesc.dwFlags &= ~DPNSESSION_REQUIREPASSWORD;
+    // The description is set a second time.
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
 
     // The default guidApplication.
@@ -283,7 +279,6 @@ CDPServer::~CDPServer()
     {
         m_Server->Close(0);
         m_Server->Release();
-        m_Server = nullptr;
     }
     // The connections of the closed session are forgotten.
     s_ConnectionGate.Clear();
@@ -689,10 +684,10 @@ void CDPServer::DispatchMsgs()
                     (unsigned char)(0xff - (long)(saturation * 255.0));
                 DPN_BUFFER_DESC bufferDesc{sizeof(quality), (unsigned char*)(&quality)};
                 DPNHANDLE asyncHandle = 0;
-                if (m_Server != nullptr && proxy != nullptr)
+                if (m_Server != nullptr)
                     m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
             }
-            else if (proxy != nullptr)
+            else
             {
                 proxy->OnReceive(msg->Data, msg->Size);
             }
@@ -701,12 +696,9 @@ void CDPServer::DispatchMsgs()
             break;
         }
         case MSG_PLAYER_CREATED:
-            if (proxy != nullptr)
-            {
-                proxy->OnConnect(0);
-                // The connection's login time starts.
-                s_ConnectionGate.Created(proxy);
-            }
+            proxy->OnConnect(0);
+            // The connection's login time starts.
+            s_ConnectionGate.Created(proxy);
             break;
         case MSG_CONNECT_ABORTED:
         {
@@ -719,8 +711,7 @@ void CDPServer::DispatchMsgs()
         }
         case MSG_PLAYER_DESTROYED:
         {
-            if (proxy != nullptr)
-                proxy->OnDisconnect();
+            proxy->OnDisconnect();
             s_ConnectionGate.Closed(proxy);
             EnterCriticalSection(&s_ClientProxiesCs);
             s_ClientProxies.remove(proxy);

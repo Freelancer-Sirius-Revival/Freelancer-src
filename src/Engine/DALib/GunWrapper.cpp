@@ -38,7 +38,6 @@ namespace
 CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverNameIn, unsigned long portIn,
                          wchar_t* cdKey)
 {
-    m_Module = nullptr;
     m_Connection = nullptr;
     m_Host = nullptr;
     m_Browser = nullptr;
@@ -73,9 +72,8 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
 }
 
 // Retail: 0x065c5b30
-long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* message)
+long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* /*message*/)
 {
-    (void)message;
     return 0;
 }
 
@@ -98,16 +96,7 @@ CGunWrapper::~CGunWrapper()
         }
         FreeLibrary(m_Module);
     }
-    m_Module = nullptr;
-    m_Connection = nullptr;
-    m_Host = nullptr;
-    m_Browser = nullptr;
-
-    if (m_ServerName != nullptr)
-    {
-        free(m_ServerName);
-        m_ServerName = nullptr;
-    }
+    free(m_ServerName);
     Field_0x08 = 0;
 }
 

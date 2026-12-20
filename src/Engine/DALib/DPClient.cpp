@@ -95,16 +95,10 @@ CDPClient::~CDPClient()
         m_Client->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
         m_Client->Close(DPNCLOSE_IMMEDIATE);
         m_Client->Release();
-        m_Client = nullptr;
     }
 
     if (m_CoInitialized)
-    {
         CoUninitialize();
-        m_CoInitialized = false;
-    }
-
-    m_PendingConnectAttempts.clear();
 }
 
 // The copy constructor and operator= are the compiler's memberwise ones (implicit).
@@ -580,17 +574,13 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         const DWORD now = timeGetTime();
         if (now - s_PingSendTime > PING_WAIT_MS)
         {
-            // The time is read again for the stored send time and the connected flag is tested
-            // a second time.
+            // The time is read again for the stored send time.
             s_PingSendTime = timeGetTime();
             s_PingSendCount++;
-            if (m_Connected)
-            {
-                unsigned char pingByte = PING_REQUEST_BYTE;
-                DPN_BUFFER_DESC bufferDesc{sizeof(pingByte), &pingByte};
-                DPNHANDLE asyncHandle = 0;
-                m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
-            }
+            unsigned char pingByte = PING_REQUEST_BYTE;
+            DPN_BUFFER_DESC bufferDesc{sizeof(pingByte), &pingByte};
+            DPNHANDLE asyncHandle = 0;
+            m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
         }
     }
 
@@ -650,8 +640,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
             // SDK exposes a const descriptor; this queue owns its malloc allocation.
             free(response->pApplicationDescription->pwszSessionName);
             free((DPN_APPLICATION_DESC*)(response->pApplicationDescription));
-            if (response->pvResponseData != nullptr)
-                free(response->pvResponseData);
+            free(response->pvResponseData);
             free(response);
             break;
         }
@@ -661,6 +650,4 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         delete msg;
     }
     m_WorkingMsgs.Unlock();
-
-    (void)timeoutMs; // unused
 }

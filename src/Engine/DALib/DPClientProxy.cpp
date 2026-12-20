@@ -38,8 +38,6 @@ CDPClientProxy::~CDPClientProxy()
         free(msg->Data);
         delete msg;
     }
-    m_Owner = nullptr;
-    m_PlayerID = 0;
 }
 
 // The copy constructor and operator= are the compiler's memberwise ones (implicit).
@@ -132,15 +130,10 @@ bool CDPClientProxy::SendMsgs()
                     const unsigned long compressedMsgCapacity = msg->Size * 101 / 100 + 13;
                     unsigned char* const compressedMsg = (unsigned char*)(malloc(compressedMsgCapacity));
 
-                    // The batch is sent here although it is empty (batchSize is 0 on this path),
-                    // with the same deflated-or-raw choice as every batch: a zero-length send,
-                    // made even when the malloc failed, whose result the next send overwrites.
-                    if (codec.Compress(batch, 0, compressedBatch, sizeof(compressedBatch)) &&
-                        codec.GetLastCompressedSize() == 0)
-                        // Not reached: Compress refuses fewer than MIN_COMPRESS_SIZE bytes.
-                        m_Connected = m_Owner->SendTo(this, compressedBatch, codec.GetLastCompressedSize());
-                    else
-                        m_Connected = m_Owner->SendTo(this, batch, 0);
+                    // The empty batch is sent here (batchSize is 0 on this path): a zero-length
+                    // send, made even when the malloc failed, whose result the next send
+                    // overwrites.
+                    m_Connected = m_Owner->SendTo(this, batch, 0);
 
                     if (compressedMsg != nullptr)
                     {
@@ -209,9 +202,8 @@ double CDPClientProxy::GetLinkSaturation()
 
 // Empty. Called for DPN_MSGID_SEND_COMPLETE by CDPServer::HandleDPServerMsg.
 // Retail: 0x065c3af0
-void CDPClientProxy::OnMsgSent(unsigned long sendTime)
+void CDPClientProxy::OnMsgSent(unsigned long /*sendTime*/)
 {
-    (void)sendTime;
 }
 
 // A 3-slot rolling history of queued bytes (own + CDPServer-side, via GetSendQBytes), refreshed

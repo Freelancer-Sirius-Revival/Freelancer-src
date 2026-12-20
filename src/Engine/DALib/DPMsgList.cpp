@@ -23,7 +23,6 @@ CDPMsgList::~CDPMsgList()
 {
     DeleteCriticalSection(&m_Cs);
     CloseHandle(m_EmptyEvent);
-    m_Messages.clear();
 }
 
 // Retail: 0x065c4300
