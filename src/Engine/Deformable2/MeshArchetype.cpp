@@ -729,6 +729,48 @@ namespace
                                       (unsigned int**)(&vb->Listing.VertexBuffer),
                                       0) >= 0;
     }
+
+    // source moved by the world matrices of its bones: by the one bone directly, or by the
+    // weighted sum of the bone matrices with the normal renormalised.
+    DeformVertex BlendVertex(const CBoneRuntime* bones, const SkinVertex& skinVertex,
+                             const DeformVertex& source)
+    {
+        const SkinPair* const pairs = skinVertex.Pairs;
+        const Transform& first = bones[pairs[0].BoneID].WorldMatrix;
+        DeformVertex skinned;
+        const int count = skinVertex.BoneCount;
+        if (count == 1)
+        {
+            skinned.Position = TransformPoint(first, source.Position);
+            skinned.Normal = TransformDirection(first, source.Normal);
+        }
+        else
+        {
+            Transform blend;
+            ScaleTransform(&blend, first, pairs[0].Weight);
+            if (count == 4)
+                AccumulateTransform(&blend, bones[pairs[3].BoneID].WorldMatrix, pairs[3].Weight);
+            if (count == 4 || count == 3)
+                AccumulateTransform(&blend, bones[pairs[2].BoneID].WorldMatrix, pairs[2].Weight);
+            if (count == 4 || count == 3 || count == 2)
+                AccumulateTransform(&blend, bones[pairs[1].BoneID].WorldMatrix, pairs[1].Weight);
+            skinned.Position = TransformPoint(blend, source.Position);
+            Vector& normal = skinned.Normal;
+            normal = TransformDirection(blend, source.Normal);
+            const float lenSq = (float)(
+                ((double)normal.y * normal.y + (double)normal.z * normal.z) +
+                (double)normal.x * normal.x);
+            const int bits = (int)(INV_SQRT_MAGIC - (unsigned int)(BitCast<int>(lenSq) >> 1));
+            const float estimate = BitCast<float>(bits);
+            const double y0 = (double)estimate;
+            const double invLen =
+                (1.5 - y0 * y0 * (double)lenSq * 0.5) * y0;
+            normal.x = (float)((double)normal.x * invLen);
+            normal.y = (float)((double)normal.y * invLen);
+            normal.z = (float)((double)normal.z * invLen);
+        }
+        return skinned;
+    }
 } // namespace
 
 // Changed bones mark their vertices in m_VertexDirtyFlags. Blend each marked vertex once, then copy its
@@ -746,32 +788,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
 
     m_SkinnedVertexCount = 0;
     m_SkinnedBoneCount = 0;
-    int boneIndex = 0;
-    while (boneIndex < holder->GetBindCursor())
-    {
-        CBoneRuntime* const bone = &holder->GetBoneSlots()[boneIndex];
-        const std::vector<unsigned short>& list = m_BoneVerts[(size_t)boneIndex];
-        const unsigned char boneFlags = bone->Flags;
-        if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force)
-        {
-            bone->ClearPoseChanged();
-            if (!list.empty())
-            {
-                m_SkinnedBoneCount += 1;
-                if (m_Skinned == 0)
-                {
-                    bone->ResetWorldMatrix();
-                }
-                else
-                {
-                    bone->ComposeWorldMatrix(&inverseRoot);
-                    for (const unsigned short vertex : list)
-                        m_VertexDirtyFlags[vertex] = 1;
-                }
-            }
-        }
-        boneIndex += 1;
-    }
+    MarkChangedBones(holder, inverseRoot, force);
 
     // m_VertexFormat is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1, the DeformBufferVertex layout.
     DeformBufferVertex* locked = nullptr;
@@ -809,43 +826,8 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
         {
             dirty[vertex] = 0;
             m_SkinnedVertexCount += 1;
-            const SkinVertex* const skinVertex = &m_SkinTable[vertex];
-            const SkinPair* const pairs = skinVertex->Pairs;
-            const DeformVertex& source = m_Vertices[vertex];
-            const CBoneRuntime* const bones = holder->GetBoneSlots();
-            const Transform& first = bones[pairs[0].BoneID].WorldMatrix;
-            DeformVertex skinned;
-            const int count = skinVertex->BoneCount;
-            if (count == 1)
-            {
-                skinned.Position = TransformPoint(first, source.Position);
-                skinned.Normal = TransformDirection(first, source.Normal);
-            }
-            else
-            {
-                Transform blend;
-                ScaleTransform(&blend, first, pairs[0].Weight);
-                if (count == 4)
-                    AccumulateTransform(&blend, bones[pairs[3].BoneID].WorldMatrix, pairs[3].Weight);
-                if (count == 4 || count == 3)
-                    AccumulateTransform(&blend, bones[pairs[2].BoneID].WorldMatrix, pairs[2].Weight);
-                if (count == 4 || count == 3 || count == 2)
-                    AccumulateTransform(&blend, bones[pairs[1].BoneID].WorldMatrix, pairs[1].Weight);
-                skinned.Position = TransformPoint(blend, source.Position);
-                Vector& normal = skinned.Normal;
-                normal = TransformDirection(blend, source.Normal);
-                const float lenSq = (float)(
-                    ((double)normal.y * normal.y + (double)normal.z * normal.z) +
-                    (double)normal.x * normal.x);
-                const int bits = (int)(INV_SQRT_MAGIC - (unsigned int)(BitCast<int>(lenSq) >> 1));
-                const float estimate = BitCast<float>(bits);
-                const double y0 = (double)estimate;
-                const double invLen =
-                    (1.5 - y0 * y0 * (double)lenSq * 0.5) * y0;
-                normal.x = (float)((double)normal.x * invLen);
-                normal.y = (float)((double)normal.y * invLen);
-                normal.z = (float)((double)normal.z * invLen);
-            }
+            const DeformVertex skinned =
+                BlendVertex(holder->GetBoneSlots(), m_SkinTable[vertex], m_Vertices[vertex]);
             // The position and normal of every buffer vertex made from this vertex.
             for (const unsigned int slot : m_Remap[vertex])
                 std::memcpy(&locked[slot], &skinned, sizeof(skinned));
@@ -854,6 +836,37 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
     }
     g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
     return true;
+}
+
+void CMeshArchetype::MarkChangedBones(FLODHolder* holder, const Transform& inverseRoot,
+                                      bool force)
+{
+    int boneIndex = 0;
+    while (boneIndex < holder->GetBindCursor())
+    {
+        CBoneRuntime* const bone = &holder->GetBoneSlots()[boneIndex];
+        const std::vector<unsigned short>& list = m_BoneVerts[(size_t)boneIndex];
+        const unsigned char boneFlags = bone->Flags;
+        if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force)
+        {
+            bone->ClearPoseChanged();
+            if (!list.empty())
+            {
+                m_SkinnedBoneCount += 1;
+                if (m_Skinned == 0)
+                {
+                    bone->ResetWorldMatrix();
+                }
+                else
+                {
+                    bone->ComposeWorldMatrix(&inverseRoot);
+                    for (const unsigned short vertex : list)
+                        m_VertexDirtyFlags[vertex] = 1;
+                }
+            }
+        }
+        boneIndex += 1;
+    }
 }
 
 // Helpers local to this file.

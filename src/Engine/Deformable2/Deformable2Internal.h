@@ -219,6 +219,10 @@ public:
     void SetSkinned(unsigned char value) { m_Skinned = value; }
 
     void BuildVertexRemap();
+
+    // The first step of Skin: clears the changed flag of every bound bone that has it (all of
+    // them when force is set) and marks the vertices of those that move vertices.
+    void MarkChangedBones(FLODHolder* holder, const Transform& inverseRoot, bool force);
     void BindUVBoneIDsToFaceGroups();
 
     void FillStreamDesc(RpVertexSrcDesc* out);
