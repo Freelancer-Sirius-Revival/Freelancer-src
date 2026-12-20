@@ -23,5 +23,6 @@ Changes to `src` for this are kept to the minimum that parity needs: the plugin 
 hooks a plugin calls and the settings it reads. Each such change is marked `Decomp-only` in a
 source comment, and the documentation describes it.
 
-No features beyond this parity are planned. Most new features would be changes to `src`, not
-plugins.
+No features beyond this parity are planned. The plugin interface exists to carry this existing
+work over, not as the way to extend the game: with the source available, a new feature is better
+made in `src`.
