@@ -184,6 +184,7 @@ Routine null checks, bounds checks and initial values are listed in the [error h
 | <span id="cb-208">CB-208</span> | - | freelancer.exe, `CFontImp::Init` | A second call loses the previous device context and font. | Releases the handles before creating the new ones. | Initialising one font more than once. | None (GDI handles). |
 | <span id="cb-209">CB-209</span> | - | freelancer.exe, `MouseCursor::LoadCursors` | Allocates each cursor after the twentieth without storing or freeing it. | Stops after 20 and logs a warning on the next named cursor. | More than 20 named cursors in `mouse.ini`. | None (memory). |
 | <span id="en-215">EN-215</span> | - | Shading.dll, `CImaData::Release` | Frees the animation record alone. | Frees both key buffers with the record. | The last instance or group releases a material animation. | None (memory). |
+| <span id="en-216">EN-216</span> | - | Shading.dll, `CMaterialBatcher::StartupFromOuter` | Replaces the opaque and translucent bins without freeing the old pair. | Destroys the previous bins on replacement. | Starting the batcher twice. | None (memory). |
 
 ## Before and after screenshots
 

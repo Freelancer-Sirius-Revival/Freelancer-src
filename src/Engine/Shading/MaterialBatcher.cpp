@@ -450,15 +450,11 @@ Genresult CMaterialBatcher::StartupFromOuter()
     m_Bin1SortOrder = ReadBatcherProfileUnsigned(parser, "Bin1SortOrder", BATCH_SORT_ASCENDING);
     m_BinOrder[0] = BATCH_BIN_OPAQUE;
     BatchBin* opaqueBin = new BatchBin();
-    // The old bin pointer is overwritten without destroying it; the leak on a repeated
-    // startup is kept.
-    m_Bins[BATCH_BIN_OPAQUE].release();
     m_Bins[BATCH_BIN_OPAQUE].reset(opaqueBin);
     m_Bins[BATCH_BIN_OPAQUE]->OrderKey = BATCH_ORDER_IMMEDIATE;
     m_Bins[BATCH_BIN_OPAQUE]->SortKind = BATCH_SORT_STATE;
     m_BinOrder[1] = BATCH_BIN_TRANSLUCENT;
     BatchBin* translucentBin = new BatchBin();
-    m_Bins[BATCH_BIN_TRANSLUCENT].release();
     m_Bins[BATCH_BIN_TRANSLUCENT].reset(translucentBin);
     m_Bins[BATCH_BIN_TRANSLUCENT]->OrderKey = BATCH_ORDER_QUEUED;
     m_Bins[BATCH_BIN_TRANSLUCENT]->SortKind = m_Bin1SortOrder;
