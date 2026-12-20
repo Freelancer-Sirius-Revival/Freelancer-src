@@ -9,6 +9,7 @@
 
 #include "Server/Pub.h"
 #include "Common/Hierarchy.h"
+#include "Common/DirectiveOps.h"
 #include "Server/PlayerDB.h"
 #include "Server/IServerImpl.h"
 #include "SrvGameObject.h"
@@ -40,9 +41,13 @@
 #include <cstring>
 #include <cstddef>
 
-// Types and helpers local to this file.
+// Constants, types and helpers local to this file.
 namespace
 {
+constexpr float PLAYER_LAUNCH_THROTTLE = 0.2f;
+constexpr double MIN_MUNITION_HIT_HEALTH = 0.0001;
+constexpr float DOCK_QUEUE_STEP_SECONDS = 0.2f;
+constexpr unsigned int MP_RANK_UNAVAILABLE = 0xffffffff;
 
 // One entry of the block RequestGroupPositions sends (SendCommonRequestGroupPositions), after
 // a dword count of the entries. The client reads it as NavMapGroupMember.
@@ -361,7 +366,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
     unsigned int launchObjID = 0;
-    int launchKind = -1;
+    int launchKind = pub::AI::NO_DOCK_PORT;
     Server_GetLaunchPosition(sessionID, &launchObjID, &launchKind, &req.Position,
                              &req.Orientation);
 
@@ -426,7 +431,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
 
     unsigned int rank = 0;
     ::Reputation::Vibe::GetRank(req.VibeGroupID, rank);
-    req.Throttle = 0.2f;
+    req.Throttle = PLAYER_LAUNCH_THROTTLE;
     req.ReputationRank = rank;
     req.MarkPlayerID = 0;
 
@@ -493,7 +498,7 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
     if ((player->ShipObjectID & FLIDMaker::ID_VALUE_MASK) == 0) return;
     double const health = (double)player->GetRelativeHealth();
     // x87 compare against 0.0001: an unordered health continues.
-    if (health < 0.0001 || health == 0.0001) return;
+    if (health < MIN_MUNITION_HIT_HEALTH || health == MIN_MUNITION_HIT_HEALTH) return;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(info.ObjectID, obj, sys))
@@ -767,6 +772,12 @@ void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)
 // Helpers local to this file.
 namespace
 {
+    constexpr char WEAPON_GROUP_PREFIX[] = "wg = ";
+    constexpr int WEAPON_GROUP_PREFIX_LENGTH = sizeof(WEAPON_GROUP_PREFIX) - 1;
+    constexpr int WEAPON_GROUP_LINE_SIZE = 0x1f0; // includes newline and terminator
+    constexpr int MAX_INT_DIGITS = 10;
+    constexpr int ASCII_DELETE = 0x7f;
+
     // True when text has the shape of the weapon-group block a stock client sends
     // (WeaponGroups::SendToServer): zero or more lines
     // "wg = <int>, <hardpoint>\n", each at most 0x1ee characters before its '\n' (the client's own
@@ -780,22 +791,22 @@ namespace
         {
             if (line[0] == '\n')
                 return line[1] == '\0';
-            if (strncmp(line, "wg = ", 5) != 0)
+            if (strncmp(line, WEAPON_GROUP_PREFIX, WEAPON_GROUP_PREFIX_LENGTH) != 0)
                 return false;
-            const char* cursor = line + 5;
+            const char* cursor = line + WEAPON_GROUP_PREFIX_LENGTH;
             if (*cursor == '-')
                 ++cursor;
             const char* const digits = cursor;
             while (*cursor >= '0' && *cursor <= '9')
                 ++cursor;
-            if (cursor == digits || cursor - digits > 10)
+            if (cursor == digits || cursor - digits > MAX_INT_DIGITS)
                 return false;
             if (cursor[0] != ',' || cursor[1] != ' ')
                 return false;
             cursor += 2;
-            while ((unsigned char)(*cursor) >= 0x20 && *cursor != 0x7f)
+            while ((unsigned char)(*cursor) >= ' ' && *cursor != ASCII_DELETE)
                 ++cursor;
-            if (*cursor != '\n' || cursor - line > 0x1ee)
+            if (*cursor != '\n' || cursor - line > WEAPON_GROUP_LINE_SIZE - 2)
                 return false;
             line = cursor + 1;
         }
@@ -1027,7 +1038,7 @@ void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int
     // not fit the save writer's line. The original reads them without looking at dataLen.
     if (dataLen < (int)sizeof(MissionLogDataHeader)) return;
     const MissionLogDataHeader* const header = reinterpret_cast<const MissionLogDataHeader*>(data);
-    if (header->Type == 1)
+    if (header->Type == MISSION_LOG_DATA_ONE_FMTSTR)
     {
         unsigned int left = (unsigned int)dataLen - sizeof(MissionLogDataHeader);
         unsigned char const* walk = data + sizeof(MissionLogDataHeader);
@@ -1070,7 +1081,7 @@ void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, 
     }
     else
     {
-        *rankBlock = 0xFFFFFFFF;
+        *rankBlock = MP_RANK_UNAVAILABLE;
     }
     g_ClientInterface->SendCommonRequestRankLevel(
         sessionID, reinterpret_cast<unsigned char*>(rankBlock), sizeof(*rankBlock));
@@ -1235,7 +1246,7 @@ void Server_LandPlayer(unsigned int baseID, unsigned int sessionID)
 
     // Otherwise update the ship's system right now with 0.2f: the dock queue is
     // processed, the LAND goes out and the player leaves that system.
-    system->Update(0.2f);
+    system->Update(DOCK_QUEUE_STEP_SECONDS);
 
     g_Players[sessionID].FlushPendingVisits();
 
@@ -1630,7 +1641,7 @@ bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix
     ServerLaunchInfo launch;
     launch.ShipID = shipID;
     launch.LaunchObjID = 0;
-    launch.LaunchPosIndex = 0xffffffff;
+    launch.LaunchPosIndex = (unsigned int)pub::AI::NO_DOCK_PORT;
     Server_MatrixToQuat(launch.Orientation, rotation);
     launch.Position = position;
     g_ClientInterface->SendServerLaunch(playerID, launch);

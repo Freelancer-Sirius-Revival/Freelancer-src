@@ -6,6 +6,7 @@
 
 #include "Server/Pub.h"
 #include "Common/Hierarchy.h"
+#include "Common/DirectiveOps.h"
 #include "Common/FLIDMaker.h"
 #include "Common/GoodList.h"
 #include "Common/Loadout.h"
@@ -50,6 +51,10 @@ namespace GlobalReputation = ::Reputation;
 namespace
 {
     unsigned int const MAX_SCAN_OBJECTS = 1024;
+    constexpr float UNLIMITED_SCAN_RADIUS = -1.0f;
+    constexpr int POSITION_ATTEMPTS_PER_RADIUS = 10;
+    constexpr int SPACE_SCRIPTS_DISABLED = -4;
+    constexpr int INSTANT_DOCK_RESULT = -2; // also returned when docking succeeds
 
     // The two file-static trees, written by pub::SpaceObj::Create, erased by
     // pub::SpaceObj::Destroy, and referenced nowhere else:
@@ -1030,7 +1035,7 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
                                           RequestSpaceScriptCameraMode cameraMode, unsigned int clientID,
                                           const char* scriptName)
 {
-    if (!s_PlaySpaceScripts) return -4;  // [Missions] play_space_scripts off
+    if (!s_PlaySpaceScripts) return SPACE_SCRIPTS_DISABLED;
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     ServerRequestSpaceScriptInfo payload;
     payload.ObjectID = objIDRef;
@@ -1067,15 +1072,14 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
         CStarSystem* system = SysDB_LookupSystem(systemIDRef);
         if (system != nullptr)
             count = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &baseTransform.translation, radius,
-                                         0xffffffff);
+                                         ALL_OBJECT_TYPES);
         if (count == 0)
         {
-            float const noRadius = -1.0f;
             count = 0;
             system = SysDB_LookupSystem(systemIDRef);
             if (system != nullptr)
                 count = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &baseTransform.translation,
-                                             noRadius, OBJ_PLANET);
+                                             UNLIMITED_SCAN_RADIUS, OBJ_PLANET);
         }
         int attempts = 0;
         for (;;)
@@ -1083,20 +1087,18 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
             unsigned int const selection = (unsigned int)selectionType;
             if (selection > POS_SEL_3D_VOLUME) return result;
             Vector offset;
-            double const step = 3.0517578125e-05;                        // 2^-15
             double const twoPi = TWO_PI_FLOAT;
             if (selection == POS_SEL_3D_VOLUME)
             {
-                double const u1 = (double)rand() * step;
-                double const u2 = (double)rand() * step;
-                offset.x = (float)((double)rand() * step *
-                                              (double)radius);
+                double const u1 = (double)rand() * RAND_SCALE_DOUBLE;
+                double const u2 = (double)rand() * RAND_SCALE_DOUBLE;
+                offset.x = (float)((double)rand() * RAND_SCALE_DOUBLE * (double)radius);
                 offset.y = (float)((double)radius * u2);
                 offset.z = (float)((double)radius * u1);
             }
             else
             {
-                double const angle = (double)rand() * step * twoPi;
+                double const angle = (double)rand() * RAND_SCALE_DOUBLE * twoPi;
                 float const c = (float)(std::cos(angle) * (double)radius);
                 float const s = (float)(std::sin(angle) * (double)radius);
                 if (selection == POS_SEL_XY_PLANE)
@@ -1169,7 +1171,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
             ++attempts;
             empty = false;
             result = -1;
-            if (attempts >= 10)
+            if (attempts >= POSITION_ATTEMPTS_PER_RADIUS)
                 break;
         }
         radius = (float)((double)radius + (double)radius);
@@ -1198,10 +1200,10 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
     }
     unsigned int ids[MAX_SCAN_OBJECTS];
     unsigned int const nearbyCount =
-        system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, 0xffffffff);
+        system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, ALL_OBJECT_TYPES);
     if (nearbyCount == 0)
     {
-        searchRadius = -1.0f;
+        searchRadius = UNLIMITED_SCAN_RADIUS;
         system = SysDB_LookupSystem(systemIDRef);                      // looked up again
         if (system != nullptr)
         {
@@ -1413,7 +1415,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
                 block.ShipID = shipID;
                 block.TargetID = targetID;
                 target->GetType(block.TargetType);
-                block.HasPort = (dockPort != -1) ? 1 : 0;
+                block.HasPort = (dockPort != pub::AI::NO_DOCK_PORT) ? 1 : 0;
                 BehaviorManagerEvent event;
                 event.EventType = BehaviorManagerEvent::EVENT_DOCK_REQUEST;
                 event.Data = &block;
@@ -1452,7 +1454,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
     if ((shipID & FLIDMaker::ID_VALUE_MASK) == 0 || (targetID & FLIDMaker::ID_VALUE_MASK) == 0)
         return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(shipID);
-    if (obj == nullptr) return -2;
+    if (obj == nullptr) return INSTANT_DOCK_RESULT;
 
     ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
     if (shipRw == nullptr)
@@ -1461,20 +1463,20 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
               "%s(%d) : *** ERROR: Object 0x%08x asked to dock instantly with 0x%08x is not a ship; "
               "the request is refused\n",
               __FILE__, __LINE__, shipID, targetID);
-        return -2;
+        return INSTANT_DOCK_RESULT;
     }
     CSrvGameObject* host = nullptr;
     CStarSystem* owner = nullptr;
     Server_FindLiveObject(targetID, host, owner);
     ::CSrvEqObj* const hostEq = dynamic_cast< ::CSrvEqObj*>(host);
-    if (hostEq == nullptr) return -2;
-    if (owner == nullptr) return -2;
+    if (hostEq == nullptr) return INSTANT_DOCK_RESULT;
+    if (owner == nullptr) return INSTANT_DOCK_RESULT;
 
     unsigned int const flags = hostEq->GetTypeBits();
     if (flags == (flags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)))
     {
         owner->CompleteDock(shipRw, hostEq);
-        return -2;
+        return INSTANT_DOCK_RESULT;
     }
 
     CEqObj* const hostCeq = hostEq->Ceqobj();
@@ -1487,12 +1489,12 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
               "which has %u docking spheres; the request is refused\n",
               __FILE__, __LINE__, shipID, dockPort, targetID,
               (unsigned int)arch->DockingSpheres.size());
-        return -2;
+        return INSTANT_DOCK_RESULT;
     }
     unsigned int const kind = arch->DockingSpheres[dockPort].Type;
     bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
     owner->QueueDock(shipRw, hostEq, &hostCeq->GetDockTarget(), &land);
-    return -2;
+    return INSTANT_DOCK_RESULT;
 }
 
 // Retail: 0x06cfa9f0
@@ -1596,7 +1598,7 @@ SERVER_API int __cdecl LightFuse(const unsigned int& objIDRef, const char* fuseN
     IDString fuseID;
     fuseID.ID = CreateID(fuseName);
     bool const lit = static_cast< ::CSrvEqObj*>(obj)->LightFuse(0, fuseID, SUBOBJ_ID_NONE,
-                                                              delay, -1.0f);
+                                                              delay, FUSE_KEEP_LIFETIME);
     return lit ? 0 : PUB_RESULT_INVALID_ARGUMENT;
 }
 
