@@ -10,12 +10,12 @@
 #include "ThornInternal.h"
 #include "Decomp/BitCast.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <list>
 #include <map>
 #include <new>
-#include <memory>
+#include <vector>
 
 // Types and helpers local to this file.
 namespace
@@ -36,25 +36,6 @@ namespace
         int ID;
     };
 
-    typedef std::map<int, ParamKey*> ParamKeyMap;
-
-    struct ParamKeyStorage
-    {
-        ParamKeyMap Items;
-        bool BaseConstructed = false;
-
-        ~ParamKeyStorage()
-        {
-            // Until both endpoint keys are adopted, unwinding destroys only the nodes; after that
-            // the storage owns the payloads, also while a derived curve unwinds.
-            if (BaseConstructed)
-            {
-                for (ParamKeyMap::iterator key = Items.begin(); key != Items.end(); ++key)
-                    delete key->second;
-            }
-        }
-    };
-
     void StoreParamFloat(ThornExtendedProgress* output, const float* value)
     {
         __asm
@@ -66,77 +47,10 @@ namespace
         }
     }
 
-    typedef std::list<ParamKey> ParamEvaluationList;
-
-    bool ParamStrictLess(const float* left, const float* right)
+    // Orders keys by time. AddKey and ReplaceKey refuse a NaN time, so the times are ordered.
+    bool KeyTimeLess(const ParamKey& left, const ParamKey& right)
     {
-        // Ordered less-than: equal, greater and unordered are false.
-        return *left < *right;
-    }
-
-    void MergeEvaluationLists(ParamEvaluationList& destination, ParamEvaluationList& source)
-    {
-        // Only a strictly lesser source element moves before the current destination element.
-        // Never std::list::sort: NaNs make the order dependent on the exact merge schedule.
-        if (&destination == &source)
-            return;
-        ParamEvaluationList::iterator into = destination.begin();
-        ParamEvaluationList::iterator from = source.begin();
-        while (into != destination.end())
-        {
-            if (from == source.end())
-                return;
-            if (ParamStrictLess(&from->t, &into->t))
-            {
-                ParamEvaluationList::iterator next = from;
-                ++next;
-                destination.splice(into, source, from);
-                from = next;
-            }
-            else
-            {
-                ++into;
-            }
-        }
-        destination.splice(destination.end(), source, from, source.end());
-    }
-
-    // The merge order determines where keys with unordered times end up.
-    void SortEvaluationList(ParamEvaluationList& values)
-    {
-        // The carry list is constructed before all sixteen buckets. The saturation branch merges
-        // into bucket 15 without extending fill; the final descending loop visits fill-1..0.
-        if (values.size() < 2)
-            return;
-        ParamEvaluationList carry;
-        ParamEvaluationList buckets[16];
-        unsigned int fill = 0;
-        while (!values.empty())
-        {
-            carry.splice(carry.begin(), values, values.begin());
-            unsigned int bucket = 0;
-            while (bucket < fill && !buckets[bucket].empty())
-            {
-                MergeEvaluationLists(buckets[bucket], carry);
-                buckets[bucket].swap(carry);
-                ++bucket;
-            }
-            if (bucket == 15)
-            {
-                MergeEvaluationLists(buckets[15], carry);
-            }
-            else
-            {
-                buckets[bucket].swap(carry);
-                if (bucket == fill)
-                    ++fill;
-            }
-        }
-        while (fill != 0)
-        {
-            --fill;
-            MergeEvaluationLists(values, buckets[fill]);
-        }
+        return left.t < right.t;
     }
 
     struct HermiteKnot
@@ -272,34 +186,6 @@ namespace
         }
     }
 
-    struct ParamHermiteDeleter
-    {
-        void operator()(HermiteKnot* buffer) const
-        {
-            ::operator delete(buffer);
-        }
-    };
-
-    // Value and t are copied raw; the tangents are plain assignments (docs/deviations.md,
-    // "Float copies through the x87 stack are plain assignments"). Assignment is a different
-    // path.
-    // Retail: 0x06f33df0
-    void ConstructHermiteRecord(HermiteKnot* destination, const HermiteKnot* source)
-    {
-        if (destination == nullptr)
-            return;
-        BitCopy(destination->Value, source->Value);
-        BitCopy(destination->t, source->t);
-        destination->MIn = source->MIn;
-        destination->MOut = source->MOut;
-    }
-
-    // Assigns four raw words, without loading the tangents as floats.
-    void AssignHermiteRecord(HermiteKnot* destination, const HermiteKnot* source)
-    {
-        *destination = *source;
-    }
-
     // Only the normalized S is stored as float.
     // Retail: 0x06f30480
     __declspec(naked) void __cdecl Hermite1D(const HermiteKnot& a, const HermiteKnot& b, const float* t, ThornExtendedProgress* output)
@@ -428,11 +314,9 @@ namespace
 
     // Set the outgoing and incoming tangents of each interval. Free-form keys
     // retain the two tangents supplied by the script.
-    void ApplyHermiteTangents(HermiteKnot* knots, int count, HermiteType tangentMode)
+    void ApplyHermiteTangents(std::vector<HermiteKnot>& knots, HermiteType tangentMode)
     {
-        if (count == 0 || count == 1)
-            return;
-
+        const int count = (int)knots.size();
         for (int index = 0; index < count - 1; ++index)
         {
             HermiteKnot* current = &knots[index];
@@ -536,38 +420,14 @@ namespace
     class CParamCurve final : public IParamCurve
     {
     public:
+        // A new curve has the two endpoint keys: ID 0 at time 0 with value 0, and ID 1 at time 1
+        // with value 1.
         CParamCurve(const CurveSpec* spec)
-            : m_RefCount(1), m_Spec(spec),
-              m_Knots(nullptr), m_KnotCount(0), m_KnotCapacity(0), m_NextID(2)
+            : m_RefCount(1), m_Spec(spec), m_NextID(2)
         {
-            const CurveSpec* requestedSpec = m_Spec;
-            const bool derivedHermiteConstruction = m_Spec->Eval == EVAL_HERMITE && m_Spec->HermiteMode != HERMITE_SMOOTH;
-            // Each derived Hermite curve is first built and rebuilt as HERMITE_SMOOTH; then its
-            // own mode is installed and the same buffers are rebuilt again.
-            if (derivedHermiteConstruction)
-                m_Spec = SpecFor("SmoothPCurve", false);
-            InsertDefaultKeys();
-            m_KeysOwner.BaseConstructed = true;
+            m_Keys[0] = {0.0f, 0.0f, 0.0f, 0.0f, 0};
+            m_Keys[1] = {1.0f, 1.0f, 0.0f, 0.0f, 1};
             Rebuild();
-            if (derivedHermiteConstruction)
-            {
-                m_Spec = requestedSpec;
-                Rebuild();
-            }
-        }
-
-        // Owner members also unwind if construction/rebuild throws:
-        // derived knots, ID payload storage, then evaluation list.
-        ~CParamCurve()
-        {
-            if (m_Spec->Eval != EVAL_HERMITE)
-                return;
-
-            m_Spec = SpecFor("SmoothPCurve", false);
-            m_KnotsOwner.reset();
-            m_Knots = nullptr;
-            m_KnotCount = 0;
-            m_KnotCapacity = 0;
         }
 
         // One QueryInterface for every curve type, walking a one-entry IID table.
@@ -682,7 +542,7 @@ namespace
             return true;
         }
 
-        // Adding an endpoint replaces its reserved key and rebuilds the curve twice.
+        // Adding an endpoint replaces its reserved key.
         // Retail: 0x06f2f560
         int DACOM_API AddKey(float time, float value, float tangentIn, float tangentOut) override
         {
@@ -704,30 +564,26 @@ namespace
             {
                 // Returns the reserved endpoint ID 0, whatever ReplaceKey does.
                 ReplaceKey(0, time, value, tangentIn, tangentOut);
-                Rebuild();
                 return 0;
             }
             if (timeClass == 1)
             {
                 // Returns the reserved endpoint ID 1, not m_NextID.
                 ReplaceKey(1, time, value, tangentIn, tangentOut);
-                Rebuild();
                 return 1;
             }
 
             const int returnedID = m_NextID;
-            ParamKey* record = new ParamKey;
+            ParamKey key;
             // Raw word copies.
-            BitCopy(record->t, time);
-            BitCopy(record->Value, value);
-            BitCopy(record->TangentIn, tangentIn);
-            BitCopy(record->TangentOut, tangentOut);
-            record->ID = returnedID;
-            // The payload is not freed here if a list or map allocation throws.
-            m_EvaluationKeys.push_back(*record);
-            // A wrapped collision overwrites the pointer without freeing it.
-            m_KeysOwner.Items[returnedID] = record;
-            // The counter is read again only after the map entry is stored.
+            BitCopy(key.t, time);
+            BitCopy(key.Value, value);
+            BitCopy(key.TangentIn, tangentIn);
+            BitCopy(key.TangentOut, tangentOut);
+            key.ID = returnedID;
+            // After the ID counter wraps, a new key replaces the key that has its ID.
+            m_Keys[returnedID] = key;
+            // The next ID skips -1 and the endpoint IDs 0 and 1.
             do
             {
                 const unsigned int nextBits = (unsigned int)m_NextID + 1;
@@ -742,37 +598,25 @@ namespace
         {
             if (id == 0 || id == 1)
                 return false;
-            ParamKeyMap::iterator key = m_KeysOwner.Items.find(id);
-            if (key == m_KeysOwner.Items.end())
+            if (m_Keys.erase(id) == 0)
                 return false;
-            ParamKey* payload = key->second;
-            m_KeysOwner.Items.erase(key);
-            delete payload;
-            // Removes the tail of the evaluation list, not the deleted key's entry; Rebuild
-            // refills the list from the map.
-            m_EvaluationKeys.pop_back();
             Rebuild();
             return true;
         }
 
-        // Returns the number of keys in the ID map.
+        // Returns the number of keys.
         // Retail: 0x06f2f7b0
         unsigned int DACOM_API GetKeyCount() override
         {
-            return (unsigned int)m_KeysOwner.Items.size();
+            return (unsigned int)m_Keys.size();
         }
 
-        // The index follows evaluation order even though edits use the permanent ID.
+        // The index counts keys in time order; the edits take the ID.
         int DACOM_API GetKeyID(int index) override
         {
-            ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
-            unsigned int remaining = (unsigned int)index;
-            while (remaining != 0 && key != m_EvaluationKeys.end())
-            {
-                --remaining;
-                ++key;
-            }
-            return key == m_EvaluationKeys.end() ? -1 : key->ID;
+            if ((unsigned int)index >= (unsigned int)m_SortedKeys.size())
+                return -1;
+            return m_SortedKeys[(unsigned int)index].ID;
         }
 
         const char* DACOM_API GetClassID() override
@@ -794,150 +638,73 @@ namespace
         }
 #pragma warning(pop)
 
-        // Every curve kind copies the ID map into the evaluation list and runs the same merge
-        // sort. Hermite knots are rebuilt separately in signed ID order, with the tangents
-        // applied after EACH insertion, not once after the entire map.
+        // Copies the keys into the time-ordered list; keys of equal time keep their ID order.
+        // A Hermite curve then builds its knots from the keys and sets their tangents.
         void DACOM_API Rebuild() override
         {
-            ParamEvaluationList::iterator key = m_EvaluationKeys.begin();
-            for (ParamKeyMap::const_iterator mapped = m_KeysOwner.Items.begin();
-                 mapped != m_KeysOwner.Items.end(); ++mapped)
+            m_SortedKeys.clear();
+            for (std::map<int, ParamKey>::const_iterator key = m_Keys.begin(); key != m_Keys.end();
+                 ++key)
             {
-                *key = *mapped->second;
-                ++key;
+                m_SortedKeys.push_back(key->second);
             }
-            SortEvaluationList(m_EvaluationKeys);
+            std::stable_sort(m_SortedKeys.begin(), m_SortedKeys.end(), KeyTimeLess);
             if (m_Spec != nullptr && m_Spec->ClampNonNegative)
                 ClampNonNegative();
             if (m_Spec == nullptr || m_Spec->Eval != EVAL_HERMITE)
                 return;
 
-            // Erases the knot range and keeps its capacity.
-            m_KnotCount = 0;
-            for (ParamKeyMap::const_iterator mapped = m_KeysOwner.Items.begin();
-                 mapped != m_KeysOwner.Items.end(); ++mapped)
+            m_Knots.clear();
+            for (std::map<int, ParamKey>::const_iterator key = m_Keys.begin(); key != m_Keys.end();
+                 ++key)
             {
-                const ParamKey* key = mapped->second;
-                HermiteKnot record;
-                // Packed as raw words; the x87 loads of the tangents belong to
-                // ConstructHermiteRecord, not to this temporary record.
-                BitCopy(record.Value, key->Value);
-                BitCopy(record.t, key->t);
-                BitCopy(record.MIn, key->TangentIn);
-                BitCopy(record.MOut, key->TangentOut);
-                InsertDerivedRecord(record);
-                ApplyHermiteTangents(m_Knots, m_KnotCount, m_Spec->HermiteMode);
+                HermiteKnot knot;
+                BitCopy(knot.Value, key->second.Value);
+                BitCopy(knot.t, key->second.t);
+                BitCopy(knot.MIn, key->second.TangentIn);
+                BitCopy(knot.MOut, key->second.TangentOut);
+                InsertKnot(knot);
             }
+            ApplyHermiteTangents(m_Knots, m_Spec->HermiteMode);
         }
 
         int DACOM_API Slot15PersistStub(void* /*param1*/) override { return 0; }
         int DACOM_API Slot16PersistStub(void* /*param1*/) override { return 0; }
 
     private:
-        // Inserts one Hermite knot into the sorted contiguous array: before equal t values,
-        // growing 0→1, 1→2, then doubling, and shifting the suffix in place.
+        // Inserts one Hermite knot into the time-ordered knots, before the first knot whose time
+        // is equal or greater.
         // Retail: 0x06f302b0
-        int InsertDerivedRecord(const HermiteKnot& record)
+        void InsertKnot(const HermiteKnot& knot)
         {
-            int insertAt = 0;
-            while (insertAt < m_KnotCount)
-            {
-                // Less or equal breaks; greater and unordered advance.
-                if (record.t <= m_Knots[insertAt].t)
-                    break;
-                ++insertAt;
-            }
-
-            const unsigned int available = (unsigned int)m_KnotCapacity -
-                                           (unsigned int)m_KnotCount;
-            if (available < 1)
-            {
-                const unsigned int countBits = m_Knots == nullptr ? 0 : (unsigned int)m_KnotCount;
-                const unsigned int growth = countBits <= 1 ? 1 : countBits;
-                const unsigned int newCapacityBits = countBits + growth;
-                int newCapacity;
-                newCapacity = (int)newCapacityBits;
-                // A negative capacity becomes zero, then the multiply by 16 wraps.
-                const unsigned int allocationBytes = (newCapacity < 0 ? 0 : newCapacityBits) << 4;
-                std::unique_ptr<HermiteKnot, ParamHermiteDeleter> grown(
-                    static_cast<HermiteKnot*>(::operator new(allocationBytes)));
-                HermiteKnot* newKnots = grown.get();
-                for (int index = 0; index < insertAt; ++index)
-                    ConstructHermiteRecord(&newKnots[index], &m_Knots[index]);
-                ConstructHermiteRecord(&newKnots[insertAt], &record);
-                for (int index = insertAt; index < m_KnotCount; ++index)
-                    ConstructHermiteRecord(&newKnots[index + 1], &m_Knots[index]);
-
-                // Old records have no destructor; the old storage is deleted before capacity,
-                // begin and end are stored.
-                m_KnotsOwner = std::move(grown);
-                m_KnotCapacity = newCapacity;
-                m_Knots = newKnots;
-            }
-            else if (insertAt == m_KnotCount)
-            {
-                // Empty suffix: nothing moves; one record is constructed.
-                ConstructHermiteRecord(&m_Knots[m_KnotCount], &record);
-            }
-            else
-            {
-                // Nonempty suffix: construct last, raw-assign backward, then
-                // raw-assign the insertion slot. Constructors can quiet SNaNs.
-                ConstructHermiteRecord(&m_Knots[m_KnotCount], &m_Knots[m_KnotCount - 1]);
-                for (int index = m_KnotCount - 1; index > insertAt; --index)
-                    AssignHermiteRecord(&m_Knots[index], &m_Knots[index - 1]);
-                AssignHermiteRecord(&m_Knots[insertAt], &record);
-            }
-
-            const unsigned int countAfterBits = (unsigned int)m_KnotCount + 1;
-            m_KnotCount = (int)countAfterBits;
-            return insertAt + 1;
+            std::vector<HermiteKnot>::iterator position = m_Knots.begin();
+            while (position != m_Knots.end() && !(knot.t <= position->t))
+                ++position;
+            m_Knots.insert(position, knot);
         }
 
-        void InsertDefaultKeys()
+        ParamKey* FindKeyByID(int id)
         {
-            ParamKey* first = new ParamKey;
-            first->t = 0.0f;
-            first->Value = 0.0f;
-            first->TangentIn = 0.0f;
-            first->TangentOut = 0.0f;
-            ParamKey* second = new ParamKey;
-            second->t = 1.0f;
-            second->Value = 1.0f;
-            second->TangentIn = 0.0f;
-            second->TangentOut = 0.0f;
-            first->ID = 0;
-            second->ID = 1;
-            m_EvaluationKeys.push_back(*first);
-            m_EvaluationKeys.push_back(*second);
-            m_KeysOwner.Items[0] = first;
-            m_KeysOwner.Items[1] = second;
-        }
-
-        ParamKey* FindKeyByID(int id) const
-        {
-            ParamKeyMap::const_iterator key = m_KeysOwner.Items.find(id);
-            return key == m_KeysOwner.Items.end() ? nullptr : key->second;
+            std::map<int, ParamKey>::iterator key = m_Keys.find(id);
+            return key == m_Keys.end() ? nullptr : &key->second;
         }
 
         // Clamp each value to at least the previous value, starting at zero.
         void ClampNonNegative()
         {
-            // In list time order; a strict decrease writes BOTH the evaluation value and the
-            // ID-map payload.
+            // In time order; a clamped value is written to the list and to the key.
             float tracker = 0.0f;
-            ParamEvaluationList::iterator key = m_EvaluationKeys.begin();
-            while (key != m_EvaluationKeys.end())
+            for (std::vector<ParamKey>::iterator key = m_SortedKeys.begin();
+                 key != m_SortedKeys.end(); ++key)
             {
-                if (ParamStrictLess(&key->Value, &tracker))
+                if (key->Value < tracker)
                 {
                     key->Value = tracker;
-                    ParamKey* payload = FindKeyByID(key->ID);
-                    if (payload != nullptr)
-                        payload->Value = tracker;
+                    ParamKey* stored = FindKeyByID(key->ID);
+                    if (stored != nullptr)
+                        stored->Value = tracker;
                 }
                 tracker = key->Value;
-                ++key;
             }
         }
 
@@ -945,7 +712,7 @@ namespace
         {
             if (m_Spec != nullptr && m_Spec->Eval == EVAL_HERMITE)
             {
-                EvaluateHermite(t, output);
+                HermiteEvaluate(m_Knots.data(), (int)m_Knots.size(), t, output);
                 return;
             }
             if (m_Spec != nullptr && m_Spec->Eval == EVAL_LERP)
@@ -956,24 +723,22 @@ namespace
 
             // Breaks only for key t > T; otherwise ordered equality returns this key's value.
             // Unordered continues the walk.
-            ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
-            ParamEvaluationList::const_iterator previous = m_EvaluationKeys.end();
-            while (key != m_EvaluationKeys.end())
+            const std::size_t count = m_SortedKeys.size();
+            for (std::size_t index = 0; index < count; ++index)
             {
-                if (key->t > *t)
+                const ParamKey& key = m_SortedKeys[index];
+                if (key.t > *t)
                 {
-                    if (previous == m_EvaluationKeys.end())
+                    if (index == 0)
                         break;
-                    EvaluateCatmull(previous, key, t, output);
+                    EvaluateCatmull(index - 1, t, output);
                     return;
                 }
-                if (key->t == *t)
+                if (key.t == *t)
                 {
-                    StoreParamFloat(output, &key->Value);
+                    StoreParamFloat(output, &key.Value);
                     return;
                 }
-                previous = key;
-                ++key;
             }
             const float zero = 0.0f;
             StoreParamFloat(output, &zero);
@@ -983,68 +748,41 @@ namespace
         {
             // Finds the FIRST key strictly greater than T. Equal and unordered continue, so even
             // T == last returns zero.
-            ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
-            ParamEvaluationList::const_iterator previous = m_EvaluationKeys.end();
-            while (key != m_EvaluationKeys.end())
+            const std::size_t count = m_SortedKeys.size();
+            for (std::size_t index = 0; index < count; ++index)
             {
-                if (key->t > *t)
+                if (m_SortedKeys[index].t > *t)
                 {
-                    if (previous == m_EvaluationKeys.end())
+                    if (index == 0)
                         break;
-                    const ParamKey* left = &*previous;
-                    const ParamKey* right = &*key;
-                    ParamLerp(left, right, t, output);
+                    ParamLerp(&m_SortedKeys[index - 1], &m_SortedKeys[index], t, output);
                     return;
                 }
-                previous = key;
-                ++key;
             }
             const float zero = 0.0f;
             StoreParamFloat(output, &zero);
         }
 
-        void EvaluateCatmull(ParamEvaluationList::const_iterator left,
-                             ParamEvaluationList::const_iterator right, const float* t,
-                             ThornExtendedProgress* output) const
+        // Evaluates the interval from key `left` to the next key. A missing outside key passes
+        // null.
+        void EvaluateCatmull(std::size_t left, const float* t, ThornExtendedProgress* output) const
         {
-            const float* t0 = &left->t;
-            const float* t1 = &right->t;
+            const std::size_t right = left + 1;
+            const float* t0 = &m_SortedKeys[left].t;
+            const float* t1 = &m_SortedKeys[right].t;
             // Unrounded differences and quotient, one float store.
             const float u = (*t - *t0) / (*t1 - *t0);
-            const float* p0 = nullptr;
-            const float* p3 = nullptr;
-            ParamEvaluationList::const_iterator outside = left;
-            if (outside != m_EvaluationKeys.begin())
-            {
-                --outside;
-                p0 = &outside->Value;
-            }
-            outside = right;
-            ++outside;
-            if (outside != m_EvaluationKeys.end())
-                p3 = &outside->Value;
-            const float* p1 = &left->Value;
-            const float* p2 = &right->Value;
-            CatmullRom1D(p0, p1, p2, p3, u, output);
-        }
-
-        void EvaluateHermite(const float* t, ThornExtendedProgress* output) const
-        {
-            const HermiteKnot* begin = m_Knots;
-            const int count = m_KnotCount;
-            HermiteEvaluate(begin, count, t, output);
+            const float* p0 = left > 0 ? &m_SortedKeys[left - 1].Value : nullptr;
+            const float* p3 = right + 1 < m_SortedKeys.size() ? &m_SortedKeys[right + 1].Value
+                                                               : nullptr;
+            CatmullRom1D(p0, &m_SortedKeys[left].Value, &m_SortedKeys[right].Value, p3, u, output);
         }
 
         unsigned long m_RefCount;
         const CurveSpec* m_Spec;
-        // The ID payloads and map are destroyed before the evaluation list.
-        // Declaration order also constructs the list before ID storage.
-        ParamEvaluationList m_EvaluationKeys;
-        ParamKeyStorage m_KeysOwner;
-        HermiteKnot* m_Knots;
-        std::unique_ptr<HermiteKnot, ParamHermiteDeleter> m_KnotsOwner;
-        int m_KnotCount;
-        int m_KnotCapacity;
+        std::map<int, ParamKey> m_Keys;        // By ID.
+        std::vector<ParamKey> m_SortedKeys;    // Copies of the keys in time order.
+        std::vector<HermiteKnot> m_Knots;      // Hermite curves only, in time order.
         int m_NextID;
     };
 

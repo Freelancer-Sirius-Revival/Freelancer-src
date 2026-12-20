@@ -544,15 +544,15 @@ namespace
         // One index past the end shows the result for a missing point.
         for (unsigned long index = 0; index <= count; ++index)
         {
-            float point[3] = {};
+            Vector point = {};
             float time = 0;
-            float orientation[4] = {};
-            const Genresult pointResult = spline->GetPoint(index, point);
+            Quaternion orientation = {};
+            const Genresult pointResult = spline->GetPoint(index, &point);
             const Genresult timeResult = spline->GetPointTime(index, &time);
-            const Genresult orientResult = spline->GetOrientation(index, orientation);
+            const Genresult orientResult = spline->GetOrientation(index, &orientation);
             g_Log.Line("  point %lu %ld %s time %ld %s orient %ld %s", index, pointResult,
-                       FloatsBitsText(point, 3).c_str(), timeResult, FloatBitsText(time).c_str(),
-                       orientResult, FloatsBitsText(orientation, 4).c_str());
+                       FloatsBitsText(&point.x, 3).c_str(), timeResult, FloatBitsText(time).c_str(),
+                       orientResult, FloatsBitsText(&orientation.w, 4).c_str());
         }
     }
 
@@ -672,15 +672,15 @@ namespace
             return;
         }
         // Calls before any point exists.
-        float point[3] = {1, 2, 3};
+        const Vector point = {1, 2, 3};
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetPoint(0, point);
+            const Genresult result = path.Spline->SetPoint(0, &point);
             g_Log.Line("  empty setpoint = %ld", result);
         }
         LogPath(path);
 
-        const float points[] = {0, 0, 0, 10, 0, 0, 10, 0, 10, 0, 5, 10, -5, 5, 5};
+        const Vector points[] = {{0, 0, 0}, {10, 0, 0}, {10, 0, 10}, {0, 5, 10}, {-5, 5, 5}};
         ScrubStack();
         const Genresult loaded5 = path.Spline->LoadPoints(points, 5);
         g_Log.Line("  loadpoints 5 = %ld", loaded5);
@@ -703,25 +703,25 @@ namespace
             const Genresult result = path.Spline->SetClosed(true);
             g_Log.Line("  setclosed 1 = %ld", result);
         }
-        float moved[3] = {20, 20, 20};
+        const Vector moved = {20, 20, 20};
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetPoint(0, moved);
+            const Genresult result = path.Spline->SetPoint(0, &moved);
             g_Log.Line("  setpoint 0 = %ld", result);
         }
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetPoint(3, moved);
+            const Genresult result = path.Spline->SetPoint(3, &moved);
             g_Log.Line("  setpoint 3 = %ld", result);
         }
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetPoint(4, moved);
+            const Genresult result = path.Spline->SetPoint(4, &moved);
             g_Log.Line("  setpoint 4 = %ld", result);
         }
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetPoint(99, moved);
+            const Genresult result = path.Spline->SetPoint(99, &moved);
             g_Log.Line("  setpoint 99 = %ld", result);
         }
         LogPath(path);
@@ -730,21 +730,22 @@ namespace
             const Genresult result = path.Spline->SetClosed(false);
             g_Log.Line("  setclosed 0 = %ld", result);
         }
-        float quaternions[] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.5f, 0.5f, 0.5f, 0.5f};
+        const Quaternion quaternions[] = {
+            {1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0.5f, 0.5f, 0.5f, 0.5f}};
         {
             ScrubStack();
             const Genresult result = path.Spline->SetOrientations(4, quaternions);
             g_Log.Line("  setorientations 4 = %ld", result);
         }
-        float quaternion[4] = {0, 0, 0, 1};
+        const Quaternion quaternion = {0, 0, 0, 1};
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetOrientation(2, quaternion);
+            const Genresult result = path.Spline->SetOrientation(2, &quaternion);
             g_Log.Line("  setorientation 2 = %ld", result);
         }
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetOrientation(9, quaternion);
+            const Genresult result = path.Spline->SetOrientation(9, &quaternion);
             g_Log.Line("  setorientation 9 = %ld", result);
         }
         LogPath(path);

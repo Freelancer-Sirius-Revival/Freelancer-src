@@ -495,19 +495,22 @@ namespace abi
     // The Catmull-Rom spline facet of the path components (ThornInternal.h).
     struct ICRSpline : IDAComponent
     {
-        virtual Genresult __stdcall SetPoint(unsigned int index, float* point) = 0;
-        virtual Genresult __stdcall LoadPoints(const float* points, unsigned long count) = 0;
+        virtual Genresult __stdcall SetPoint(unsigned int index, const Vector* point) = 0;
+        virtual Genresult __stdcall LoadPoints(const Vector* points, unsigned long count) = 0;
         virtual unsigned long __stdcall GetPointCount() = 0;
-        virtual Genresult __stdcall GetPoint(unsigned int index, float* outPoint) = 0;
-        virtual Genresult __stdcall GetPointTime(unsigned int index, float* outValue) = 0;
+        virtual Genresult __stdcall GetPoint(unsigned int index, Vector* outPoint) = 0;
+        virtual Genresult __stdcall GetPointTime(unsigned int index, float* outTime) = 0;
         virtual Genresult __stdcall SetClosed(bool closed) = 0;
         virtual bool __stdcall IsClosed() = 0;
-        virtual Genresult __stdcall SetOrientation(unsigned int index, float* orientation) = 0;
-        virtual Genresult __stdcall SetOrientations(unsigned int count, float* orientations) = 0;
-        virtual Genresult __stdcall GetOrientation(unsigned int index, float* outOrientation) = 0;
-        virtual Genresult __stdcall SetTransform(unsigned int index, const float* records) = 0;
-        virtual Genresult __stdcall SetTransforms(unsigned int count, const Transform* records) = 0;
-        virtual Genresult __stdcall GetTransform(unsigned int index, float* outTransform) = 0;
+        virtual Genresult __stdcall SetOrientation(unsigned int index,
+                                                   const Quaternion* orientation) = 0;
+        virtual Genresult __stdcall SetOrientations(unsigned int count,
+                                                    const Quaternion* orientations) = 0;
+        virtual Genresult __stdcall GetOrientation(unsigned int index,
+                                                   Quaternion* outOrientation) = 0;
+        virtual Genresult __stdcall SetTransform(unsigned int index, const Transform* transform) = 0;
+        virtual Genresult __stdcall SetTransforms(unsigned int count, const Transform* transforms) = 0;
+        virtual Genresult __stdcall GetTransform(unsigned int index, Transform* outTransform) = 0;
     };
 
     struct IThornComContext : IDAComponent

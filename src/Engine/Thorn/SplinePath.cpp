@@ -13,24 +13,20 @@
 #include "Decomp/BitCast.h"
 #include "SplineMath.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <map>
-#include <memory>
 #include <new>
-#include <optional>
 #include <vector>
 
 // Position: two Catmull-Rom samples, then a lerp.
 // Tangent: two Catmull-Rom tangent samples, then a lerp.
 // Orientation: two Catmull-Rom quaternion samples, then the math engine's QuatSlerp.
-// Look-at: X is the negated tangent, Y comes from the existing Y column of the output; there is
-// no identity fill.
-// IMotionPath::GetOrientationAt: the position variant turns the tangent into a quaternion, the
-// orientation variant evaluates the orientation spline. CSplinePath's IMotionPath overrides
-// branch on m_Orientation.
+// IMotionPath::GetOrientationAt and GetTransformAt: the position variant turns the tangent into
+// a rotation, the orientation variant evaluates the orientation spline. CSplinePath's
+// IMotionPath overrides branch on m_Orientation.
 
 // Helpers local to this file.
 namespace
@@ -41,6 +37,8 @@ namespace
     const int CR_SAMPLES = 16;
     const float CR_STEP = 0.0625f;
     const int SAMPLES_PER_SEGMENT = CR_SAMPLES + 1;
+    const int FIRST_LIVE = 1; // Index 0 is the start ghost.
+    const Quaternion IDENTITY_QUATERNION = {1.0f, 0.0f, 0.0f, 0.0f};
 } // namespace
 
 void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
@@ -271,55 +269,6 @@ namespace
         return true;
     }
 
-    // The ordered index-to-point map LoadPersist fills. The containers free themselves.
-    struct PersistPointTree
-    {
-        std::map<unsigned int, Vector> Entries;
-
-        PersistPointTree() = default;
-        // Takes the key, the point and the out pointer to the stored point, and returns whether
-        // a new entry was inserted.
-        bool Insert(unsigned int key, const Vector& point, Vector*& outPoint);
-        // Hands out the first point (null when empty) and returns whether there is one.
-        bool Begin(Vector*& outPoint);
-    };
-
-    // Inserts with unique keys. outPoint receives the existing value for a duplicate key,
-    // otherwise the newly inserted value; insertion is ordered by the key.
-    // Retail: 0x06f35e40
-    bool PersistPointTree::Insert(unsigned int key, const Vector& point, Vector*& outPoint)
-    {
-        std::map<unsigned int, Vector>::iterator found = Entries.lower_bound(key);
-        if (found != Entries.end() && found->first == key)
-        {
-            outPoint = &found->second;
-            return false;
-        }
-        std::pair<std::map<unsigned int, Vector>::iterator, bool> result =
-            Entries.insert(std::make_pair(key, point));
-        if (!result.second)
-        {
-            outPoint = &result.first->second;
-            return false;
-        }
-        outPoint = &result.first->second;
-        return true;
-    }
-
-    // Returns the first in-order node.
-    // Retail: 0x06f35cc0
-    bool PersistPointTree::Begin(Vector*& outPoint)
-    {
-        std::map<unsigned int, Vector>::iterator found = Entries.begin();
-        if (found == Entries.end())
-        {
-            outPoint = nullptr;
-            return false;
-        }
-        outPoint = &found->second;
-        return true;
-    }
-
     // The chord differences and their norm stay in x87 registers at extended precision; plain
     // C++ spills them to double and rounds differently between Debug and Release. The sample is
     // stored directly, because reloading a returned subnormal float raises the denormal flag.
@@ -379,14 +328,35 @@ namespace
             table[index] = one / total * table[index];
     }
 
-    struct SplineCoreStorage
+    // The points, orientations, times and arc-length sample rows of a loaded path, N + 3 entries
+    // each for N points. Index 0 is the start ghost, FIRST_LIVE the first real point; the entries
+    // after the last real point are the closing duplicate (closed paths) and the end ghost.
+    struct SplineCore
     {
-        // Construction/unwind order: Points, Quats, Times, sample rows.
         std::vector<Vector> Points;
         std::vector<Quaternion> Quats;
         std::vector<float> Times;
-        std::vector<std::vector<float>> SampleRows;
+        std::vector<std::vector<float>> SampleRows; // Row s: the 17 samples of segment s.
     };
+
+    // Repairs the ghost entries after an entry changed. A closed path wraps around: the entries at
+    // lastLive and lastLive + 1 repeat the first two real ones, and the start ghost repeats the
+    // one before lastLive. An open path duplicates its two ends.
+    template<typename ValueType>
+    void ApplyEndGhosts(std::vector<ValueType>& values, int lastLive, bool closed)
+    {
+        if (closed)
+        {
+            values[lastLive] = values[FIRST_LIVE];
+            values[lastLive + 1] = values[FIRST_LIVE + 1];
+            values[0] = values[lastLive - 1];
+        }
+        else
+        {
+            values[0] = values[FIRST_LIVE];
+            values[lastLive + 1] = values[lastLive];
+        }
+    }
 
     // A spline path, position or orientation variant (m_Orientation), with three real bases:
     // ICRSpline, IMotionPath and IPersistString.
@@ -396,19 +366,13 @@ namespace
         CSplinePath(bool orientation)
             : m_Outer(nullptr),
               m_Inner(this),
-              m_Points(nullptr), m_Times(nullptr),
-              m_Quats(nullptr), m_LiveCount(0), m_PointCount(0), m_FirstLive(1), m_LastLive(0),
-              m_SampleTableRows(0), m_TotalLength(0.0f), m_Orientation(orientation),
+              m_LiveCount(0), m_LastLive(0), m_TotalLength(0.0f), m_Orientation(orientation),
               m_OrientationReady(false), m_Closed(false), m_InnerAllocated(false)
         {
             // The controlling unknown is the inner unknown until Aggregate() installs the
             // caller's outer.
             m_Outer = &m_Inner;
         }
-
-        // FreePath() frees the spline core: the per-segment sample rows, then the times,
-        // quaternions and points. The core is part of this object.
-        ~CSplinePath() { FreePath(); }
 
         // Aggregation step: the controlling unknown is the caller's outer when aggregated, else
         // the embedded inner unknown. Returns the inner unknown, which the factory writes to the
@@ -459,48 +423,35 @@ namespace
         // Rejects a missing inner spline or an index at or beyond m_LastLive, then forwards to
         // SetPointInternal.
         // Retail: 0x06f34950
-        Genresult DACOM_API SetPoint(unsigned int index, float* point) override
+        Genresult DACOM_API SetPoint(unsigned int index, const Vector* point) override
         {
             if (!m_InnerAllocated || index >= (unsigned int)m_LastLive)
                 return GR_GENERIC;
             return SetPointInternal((int)index, point);
         }
 
-        Genresult DACOM_API LoadPoints(const float* pts, unsigned long count) override
+        Genresult DACOM_API LoadPoints(const Vector* points, unsigned long count) override
         {
-            return LoadPointsInternal(pts, (int)count);
+            return LoadPointsInternal(points, (int)count);
         }
 
         // Update one live point, repair the endpoint ghosts, and
         // rebuild the arc-length samples. The public wrapper validates the
         // live-point index before reaching this mutator.
         // Retail: 0x06f22880
-        Genresult SetPointInternal(int index, const float* point)
+        Genresult SetPointInternal(int index, const Vector* point)
         {
-            // m_PointCount is the complete allocated point count (N+3).
             // SetPoint already restricts index < m_LastLive, so index+1 is valid.
-            if ((unsigned int)index >= (unsigned int)m_PointCount)
+            if ((unsigned int)index >= (unsigned int)PointCount())
                 return GR_INVALID_PARMS;
-            int storageIndex = (int)((unsigned int)index + 1);
-            // The closing duplicate itself is redirected to m_FirstLive; the final real point at
+            int storageIndex = index + 1;
+            // The closing duplicate itself is redirected to FIRST_LIVE; the final real point at
             // m_LastLive-1 remains a separate record.
             if (m_Closed && storageIndex == m_LastLive)
-                storageIndex = m_FirstLive;
+                storageIndex = FIRST_LIVE;
 
-            m_Points[storageIndex] = {*point, point[1], point[2]};
-
-            if (!m_Closed)
-            {
-                m_Points[0] = m_Points[1];
-                m_Points[m_LastLive + 1] = m_Points[m_LastLive];
-            }
-            else
-            {
-                m_Points[m_LastLive] = m_Points[m_FirstLive];
-                m_Points[m_LastLive + 1] = m_Points[m_FirstLive + 1];
-                m_Points[0] = m_Points[m_LastLive - 1];
-            }
-
+            m_Core.Points[storageIndex] = *point;
+            ApplyEndGhosts(m_Core.Points, m_LastLive, m_Closed);
             RebuildSampleTables();
             return GR_OK;
         }
@@ -518,7 +469,7 @@ namespace
         // Wrapper-level failure is -1; the inner accessors use -2 only after a valid wrapper
         // dispatch.
         // Retail: 0x06f34990
-        Genresult DACOM_API GetPoint(unsigned int index, float* outPoint) override
+        Genresult DACOM_API GetPoint(unsigned int index, Vector* outPoint) override
         {
             if (!m_InnerAllocated || index > (unsigned int)m_LastLive)
                 return GR_GENERIC;
@@ -526,12 +477,13 @@ namespace
         }
 
         // Retail: 0x06f349d0
-        Genresult DACOM_API GetPointTime(unsigned int index, float* outValue) override
+        Genresult DACOM_API GetPointTime(unsigned int index, float* outTime) override
         {
             if (!m_InnerAllocated || index > (unsigned int)m_LastLive)
                 return GR_GENERIC;
-            return GetKeyTime(index, outValue);
+            return GetKeyTime(index, outTime);
         }
+
         // Forward the requested open/closed state to the inner
         // path, repair its ghost points and rebuild normalized arc lengths.
         // Retail: 0x06f347a0
@@ -542,16 +494,18 @@ namespace
             RebuildSampleTables();
             return GR_OK;
         }
+
         // Retail: 0x06f347c0
         bool DACOM_API IsClosed() override
         {
             return m_Closed;
         }
+
         // A missing inner spline or an index at or beyond m_LastLive gives -1; otherwise the
         // result of the orientation setter is returned. The position variant returns -7 without
         // reading its inputs.
         // Retail: 0x06f351e0
-        Genresult DACOM_API SetOrientation(unsigned int index, float* orientation) override
+        Genresult DACOM_API SetOrientation(unsigned int index, const Quaternion* orientation) override
         {
             if (!m_Orientation)
                 return SPLINE_POSITION_ONLY;
@@ -559,24 +513,27 @@ namespace
                 return GR_GENERIC;
             return SetOrientationInternal(index, orientation);
         }
-        // Requires an inner spline and count equal to m_LastLive. Each four-word source record
-        // is forwarded; the setter results are ignored. The position variant returns -7 without
-        // reading its inputs.
+
+        // Requires an inner spline and count equal to m_LastLive. Each orientation is forwarded;
+        // the setter results are ignored. The position variant returns -7 without reading its
+        // inputs.
         // Retail: 0x06f35220
-        Genresult DACOM_API SetOrientations(unsigned int count, float* records) override
+        Genresult DACOM_API SetOrientations(unsigned int count,
+                                            const Quaternion* orientations) override
         {
             if (!m_Orientation)
                 return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated || count != (unsigned int)m_LastLive)
                 return GR_GENERIC;
             for (unsigned int index = 0; index < count; ++index)
-                SetOrientationInternal(index, records + index * 4);
+                SetOrientationInternal(index, &orientations[index]);
             return GR_OK;
         }
+
         // A missing inner spline or an index beyond m_LastLive fails; otherwise the raw getter's
         // result is returned. The position variant returns -7.
         // Retail: 0x06f353d0
-        Genresult DACOM_API GetOrientation(unsigned int index, float* outOrientation) override
+        Genresult DACOM_API GetOrientation(unsigned int index, Quaternion* outOrientation) override
         {
             if (!m_Orientation)
                 return SPLINE_POSITION_ONLY;
@@ -584,297 +541,170 @@ namespace
                 return GR_GENERIC;
             return GetKeyOrientation(index, outOrientation);
         }
-        // The position variant returns -7. The orientation variant converts the 3x3 matrix in
-        // matrixRecords[0..8] to a quaternion (MatrixToQuaternion of the shared spline math
-        // engine), takes the position from the next three floats, sets the point through
-        // SetPoint (failure -> -1) and then the orientation through SetOrientation, returning
-        // that result.
+
+        // The position variant returns -7. The orientation variant converts the rotation to a
+        // quaternion (MatrixToQuaternion of the shared spline math engine), sets the point
+        // through SetPoint (failure -> -1) and then the orientation through SetOrientation,
+        // returning that result.
         // Retail: 0x06f35270
-        Genresult DACOM_API SetTransform(unsigned int index, const float* matrixRecords) override
+        Genresult DACOM_API SetTransform(unsigned int index, const Transform* transform) override
         {
             if (!m_Orientation)
                 return SPLINE_POSITION_ONLY;
-            CI3DMathEngine* math = AcquireThornMathEngine();
-            Matrix matrixInput;
-            Quaternion quaternionResult;
-            std::memcpy(&matrixInput, matrixRecords, sizeof(matrixInput));
-            math->MatrixToQuaternion(quaternionResult, matrixInput);
-            Quaternion quat = quaternionResult;
-
-            const float* nextRecord = matrixRecords + 9;
-            float position[3];
-            std::memcpy(position, nextRecord, sizeof(position));
-            Genresult positionResult = SetPoint(index, position);
-            if (positionResult != GR_OK)
+            Quaternion orientation;
+            AcquireThornMathEngine()->MatrixToQuaternion(orientation, transform->rotation);
+            if (SetPoint(index, &transform->translation) != GR_OK)
                 return GR_GENERIC;
-
-            return SetOrientation(index, &quat.w);
+            return SetOrientation(index, &orientation);
         }
-        // The raw position copy precedes math acquisition; the results of both bulk setters are
-        // ignored. The position variant returns -7.
+
+        // Loads the positions as the path's points, then sets the orientations; the results of
+        // both are ignored. The position variant returns -7.
         // Retail: 0x06f352f0
-        Genresult DACOM_API SetTransforms(unsigned int count, const Transform* transformRecords) override
+        Genresult DACOM_API SetTransforms(unsigned int count, const Transform* transforms) override
         {
             if (!m_Orientation)
                 return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated)
                 return GR_GENERIC;
 
-            float* positionBuffer = new float[count * 3];
-            float* quatBuffer = new float[count * 4];
+            std::vector<Vector> positions(count);
+            std::vector<Quaternion> orientations(count);
             for (unsigned int index = 0; index < count; ++index)
             {
-                const Transform& record = transformRecords[index];
-                std::memcpy(positionBuffer + index * 3, &record.translation, sizeof(record.translation));
-
-                CI3DMathEngine* math = AcquireThornMathEngine();
-                Matrix matrixInput;
-                Quaternion quaternionResult;
-                matrixInput = record.rotation;
-                math->MatrixToQuaternion(quaternionResult, matrixInput);
-                std::memcpy(quatBuffer + index * 4, &quaternionResult, sizeof(quaternionResult));
+                positions[index] = transforms[index].translation;
+                AcquireThornMathEngine()->MatrixToQuaternion(orientations[index],
+                                                             transforms[index].rotation);
             }
 
-            LoadPoints(positionBuffer, count);
-            SetOrientations(count, quatBuffer);
-
-            delete[] positionBuffer;
-            delete[] quatBuffer;
+            LoadPoints(positions.data(), count);
+            SetOrientations(count, orientations.data());
             return GR_OK;
         }
+
         // The position variant returns -7. The orientation variant accepts index == m_LastLive
-        // (as GetOrientation does); the getter results are discarded; the position goes to
-        // floats 9..11 and the matrix (QuaternionToMatrix) to 0..8. The result is -1 even after
-        // the record is written.
+        // (as GetOrientation does); the getter results are discarded; the rotation comes from
+        // QuaternionToMatrix. The result is -1 even after the transform is written.
         // Retail: 0x06f35410
-        Genresult DACOM_API GetTransform(unsigned int index, float* outTransform) override
+        Genresult DACOM_API GetTransform(unsigned int index, Transform* outTransform) override
         {
             if (!m_Orientation)
                 return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated || (unsigned int)m_LastLive < index)
                 return GR_GENERIC;
-            Quaternion quat;
+            Quaternion orientation;
             Vector position;
-            // Both getter results are discarded and their outputs consumed.
-            GetKeyOrientation(index, &quat.w);
-            GetKeyPoint(index, &position.x);
-            std::memcpy(outTransform + 9, &position, sizeof(position));
-
-            CI3DMathEngine* math = AcquireThornMathEngine();
-            Quaternion quaternionInput;
-            Matrix matrixResult;
-            quaternionInput = quat;
-            math->QuaternionToMatrix(matrixResult, quaternionInput);
-            std::memcpy(outTransform, &matrixResult, sizeof(matrixResult));
+            GetKeyOrientation(index, &orientation);
+            GetKeyPoint(index, &position);
+            outTransform->translation = position;
+            AcquireThornMathEngine()->QuaternionToMatrix(outTransform->rotation, orientation);
             return GR_GENERIC;
         }
 
-        // The un-normalised total arc length, which RebuildSampleTables accumulates and divides
-        // the time table by.
-        Genresult PathLength(float* outLength) const
-        {
-            if (!m_InnerAllocated)
-                return GR_GENERIC;
-            *outLength = GetCoreLength();
-            return GR_OK;
-        }
+        // IMotionPath facet. QueryInterface / AddRef / Release are the forwarding overrides
+        // above.
 
-        float GetCoreLength() const
-        {
-            return m_TotalLength;
-        }
-
-        // The raw spline accessors. They have their own bounds and error values even though the
-        // public interface uses higher-level evaluation methods.
-        Genresult GetKeyPoint(unsigned int index, float* out) const
-        {
-            if (index >= (unsigned int)m_PointCount)
-                return GR_INVALID_PARMS;
-            const Vector& point = m_Points[index + 1];
-            // One component at a time, preserving overlap.
-            *out = point.x;
-            out[1] = point.y;
-            out[2] = point.z;
-            return GR_OK;
-        }
-
-        Genresult GetKeyTime(unsigned int index, float* out) const
-        {
-            if (index >= (unsigned int)m_PointCount)
-                return GR_INVALID_PARMS;
-            *out = m_Times[index + 1];
-            return GR_OK;
-        }
-
-        Genresult GetKeyOrientation(unsigned int index, float* out) const
-        {
-            if (!m_OrientationReady)
-                return SPLINE_ORIENTATION_NOT_READY;
-            if (index >= (unsigned int)m_PointCount)
-                return GR_INVALID_PARMS;
-            const Quaternion& orientation = m_Quats[index + 1];
-            *out = orientation.w;
-            out[1] = orientation.x;
-            out[2] = orientation.y;
-            out[3] = orientation.z;
-            return GR_OK;
-        }
-
-        // Frees the spline core, then builds a fresh one from (pts, count) and, for the
-        // orientation variant, fills identity orientations.
-        // Deviation: with count 0 the core stays empty. The original's sample-table rebuild
-        // stores through a null time vector there and faults. With count 1 the point storage is
-        // zeroed, and the start ghost reads it as P2.
-        // Retail: 0x06f350d0
-        Genresult LoadPointsInternal(const float* pts, int count)
-        {
-            FreePath();
-            m_CoreStorage = std::make_unique<SplineCoreStorage>();
-            struct ConstructionCleanup
-            {
-                CSplinePath* Owner;
-                bool Complete;
-                ~ConstructionCleanup()
-                {
-                    if (!Complete)
-                        Owner->FreePath();
-                }
-            } cleanup = {this, false};
-            m_Closed = false;
-            const unsigned int unsignedCount = (unsigned int)count;
-            if (unsignedCount != 0)
-            {
-                m_LiveCount = count;
-                m_FirstLive = 1;
-                m_LastLive = count;
-                m_PointCount = (int)(unsignedCount + 3);
-                AllocStorage();
-                for (unsigned int index = 0; index < unsignedCount; ++index)
-                    std::memcpy(m_Points + m_FirstLive + index, pts + index * 3, sizeof(Vector));
-                ApplyCtorGhosts();
-                RebuildSampleTables();
-            }
-            // The core counts as present only after construction.
-            m_InnerAllocated = true;
-            cleanup.Complete = true;
-            if (m_Orientation)
-                FillIdentityQuats();
-            return GR_OK;
-        }
-
-        bool HasInnerSpline() const { return m_InnerAllocated; }
-
-        Genresult EvaluatePosition(const float* t, float* outVec3) const
-        {
-            EvalPosition(t, outVec3);
-            return GR_OK;
-        }
-
-        // Evaluates the tangent, not the full transform.
-        Genresult EvaluateLookAt(const float* t, float* outVec3) const
-        {
-            if (!m_InnerAllocated)
-                return GR_GENERIC;
-            EvalTangent(t, outVec3);
-            return GR_OK;
-        }
-
-        // Position-only paths take the rotation GetOrientationAt gives for the tangent.
-        // Orientation paths take the rotation of the orientation spline.
-        Genresult EvaluateTransform(const float* t, float* outXform)
+        // Position paths take the rotation GetOrientationAt gives for the tangent; orientation
+        // paths take the rotation of the orientation spline.
+        // Retail: 0x06f34180
+        Genresult DACOM_API GetTransformAt(float t, Transform* outTransform) override
         {
             if (!m_InnerAllocated)
                 return GR_GENERIC;
             Vector position;
             if (m_Orientation)
             {
-                EvalPosition(t, &position.x);
-                std::memcpy(outXform + 9, &position, sizeof(position));
+                EvalPosition(&t, &position);
+                outTransform->translation = position;
                 // A path whose orientation cannot be evaluated (an open one-point path) keeps the
                 // caller's rotation.
                 Quaternion orientation;
-                if (!EvalOrientation(t, &orientation.w))
+                if (!EvalOrientation(&t, &orientation))
                     return GR_GENERIC;
-                CI3DMathEngine* math = AcquireThornMathEngine();
-                Quaternion quaternionInput = orientation;
-                Matrix matrixResult;
-                math->QuaternionToMatrix(matrixResult, quaternionInput);
-                std::memcpy(outXform, &matrixResult, sizeof(matrixResult));
+                AcquireThornMathEngine()->QuaternionToMatrix(outTransform->rotation, orientation);
                 return GR_OK;
             }
 
             // Allocated valid rows cannot fail these evaluations; the guards
             // cover only the missing-row and no-output cases.
-            if (!EvalPosition(t, &position.x))
+            if (!EvalPosition(&t, &position))
                 return GR_GENERIC;
-            std::memcpy(outXform + 9, &position, sizeof(position));
+            outTransform->translation = position;
             Vector tangent;
-            if (!EvalTangent(t, &tangent.x))
+            if (!EvalTangent(&t, &tangent))
                 return GR_GENERIC;
-            Matrix rotation;
-            BuildTangentMatrix(tangent, &rotation);
-            std::memcpy(outXform, &rotation, sizeof(rotation));
+            BuildTangentMatrix(tangent, &outTransform->rotation);
             return GR_OK;
         }
 
-        // Writes the quaternion as W, X, Y, Z.
-        Genresult EvaluateOrientation(const float* t, float* out)
+        // Checks the inner core, not the public facade.
+        // Retail: 0x06f343f0
+        Genresult DACOM_API GetPositionAt(float t, Vector* outPosition) override
         {
-            // Both variants test for the inner spline first.
+            if (!m_InnerAllocated)
+                return GR_GENERIC;
+            EvalPosition(&t, outPosition);
+            return GR_OK;
+        }
+
+        // The orientation variant evaluates the orientation spline; an open one-point path
+        // writes nothing and fails. The position variant converts the tangent's rotation.
+        // Retail: 0x06f34420
+        Genresult DACOM_API GetOrientationAt(float t, Quaternion* outOrientation) override
+        {
             if (!m_InnerAllocated)
                 return GR_GENERIC;
             if (m_Orientation)
-            {
-                // Writes straight into the caller's output; an open one-point path writes
-                // nothing and fails.
-                return EvalOrientation(t, out) ? GR_OK : GR_GENERIC;
-            }
+                return EvalOrientation(&t, outOrientation) ? GR_OK : GR_GENERIC;
 
             Vector tangent;
             // A failed inner path has no defined tangent: empty or open one-point cores, or
             // segment zero, would read outside the row or neighbor array. It returns GR_GENERIC.
-            if (!EvalTangent(t, &tangent.x))
+            if (!EvalTangent(&t, &tangent))
                 return GR_GENERIC;
-            Matrix mat9;
-            BuildTangentMatrix(tangent, &mat9);
-            CI3DMathEngine* math = AcquireThornMathEngine();
-            Matrix matrixInput = mat9;
-            Quaternion quaternionResult;
-            math->MatrixToQuaternion(quaternionResult, matrixInput);
-            std::memcpy(out, &quaternionResult, sizeof(quaternionResult));
+            Matrix rotation;
+            BuildTangentMatrix(tangent, &rotation);
+            AcquireThornMathEngine()->MatrixToQuaternion(*outOrientation, rotation);
             return GR_OK;
         }
 
-        unsigned long PersistEstimateSize() const
+        // Evaluates the tangent, not the full transform.
+        // Retail: 0x06f34640
+        Genresult DACOM_API GetTangentAt(float t, Vector* outTangent) override
         {
-            const unsigned long positionCount = m_InnerAllocated
-                ? (unsigned long)m_LastLive : 0ul;
-            if (!m_Orientation)
-                return positionCount * PERSIST_VEC3_BYTES + PERSIST_PREFIX_BYTES;
-
-            const unsigned long orientationCount = m_InnerAllocated
-                ? (unsigned long)m_LastLive : 0ul;
-            return positionCount * PERSIST_ORIENT_VEC3_BYTES
-                + orientationCount * PERSIST_QUAT_BYTES + PERSIST_PREFIX_BYTES;
+            if (!m_InnerAllocated)
+                return GR_GENERIC;
+            EvalTangent(&t, outTangent);
+            return GR_OK;
         }
 
-        // A missing quaternion switches the rest of the input to positions only.
-        // Every orientation then becomes identity, including those already parsed.
-        Genresult LoadPersist(const char* text)
+        // The un-normalised total arc length, which RebuildSampleTables accumulates and divides
+        // the time table by. Without an inner spline the result is -1.
+        // Retail: 0x06f34670
+        Genresult DACOM_API GetPathLength(float* outLength) override
+        {
+            if (!m_InnerAllocated)
+                return GR_GENERIC;
+            *outLength = m_TotalLength;
+            return GR_OK;
+        }
+
+        // IPersistString facet. QueryInterface / AddRef / Release are the forwarding overrides
+        // above.
+
+        // Reads "OPEN, " or "CLOSED, " and the points, in the orientation variant each followed
+        // by its quaternion. A missing quaternion switches the rest of the input to positions
+        // only; every orientation then becomes identity, including those already parsed.
+        // Retail: 0x06f34cc0
+        Genresult DACOM_API Load(const char* text) override
         {
             if (text == nullptr)
                 return GR_GENERIC;
 
-            PersistPointTree tree;
-            std::optional<std::vector<Quaternion>> parsedQuats;
-            if (m_Orientation)
-                parsedQuats.emplace();
-
-            // Both containers exist before the CLOSED comparison.
             const bool closed = (strncmp(text, PERSIST_CLOSED, sizeof(PERSIST_CLOSED) - 1) == 0);
-            unsigned int pointIndex = 0;
+            std::vector<Vector> points;
+            std::vector<Quaternion> orientations;
             bool readQuaternions = m_Orientation;
-            bool missingQuaternion = false;
             const char* cursor = text;
             while (cursor != nullptr)
             {
@@ -885,74 +715,45 @@ namespace
                     // later number which leaves that cursor nonnull.
                     continue;
                 }
-                Vector* storedPoint = nullptr;
-                tree.Insert(pointIndex, point, storedPoint);
-                std::memcpy(storedPoint, &point, sizeof(point));
+                points.push_back(point);
                 if (readQuaternions)
                 {
                     const char* savedCursor = cursor;
-                    Quaternion quat;
-                    if (ParsePersistFloats(&cursor, &quat.w, 4))
-                        parsedQuats->push_back(quat);
+                    Quaternion orientation;
+                    if (ParsePersistFloats(&cursor, &orientation.w, 4))
+                        orientations.push_back(orientation);
                     else
                     {
                         cursor = savedCursor;
                         readQuaternions = false;
-                        missingQuaternion = true;
                     }
                 }
-                pointIndex += 1;
             }
 
             // With one point or none, nothing is loaded and the result is -1.
-            if (pointIndex <= 1)
+            const unsigned int count = (unsigned int)points.size();
+            if (count <= 1)
                 return GR_GENERIC;
+            if (m_Orientation && !readQuaternions)
+                orientations.assign(count, IDENTITY_QUATERNION);
 
-            const unsigned int count = pointIndex;
-            float* packed = new float[count * 3];
-            float* packedQuats = nullptr;
+            LoadPointsInternal(points.data(), (int)count);
             if (m_Orientation)
-                packedQuats = new float[count * 4];
-
-            // Enumerates the ordered tree by keys 0..count-1.
-            Vector* firstPoint = nullptr;
-            tree.Begin(firstPoint);
-            unsigned int written = 0;
-            for (std::map<unsigned int, Vector>::const_iterator it = tree.Entries.begin();
-                 it != tree.Entries.end(); ++it)
-            {
-                std::memcpy(packed + written * 3, &it->second, sizeof(Vector));
-                if (m_Orientation)
-                {
-                    if (missingQuaternion)
-                    {
-                        const unsigned int identityWords[4] = {0x3f800000u, 0u, 0u, 0u};
-                        std::memcpy(packedQuats + written * 4, identityWords, sizeof(identityWords));
-                    }
-                    else
-                        std::memcpy(packedQuats + written * 4, &(*parsedQuats)[written], sizeof(Quaternion));
-                }
-                written++;
-            }
-
-            LoadPointsInternal(packed, (int)written);
-            if (m_Orientation)
-                SetOrientations(written, packedQuats);
+                SetOrientations(count, orientations.data());
             m_Closed = closed;
             ApplyPersistGhosts();
             RebuildSampleTables();
-            delete[] packed;
-            delete[] packedQuats;
             return GR_OK;
         }
 
         // Save the original count and closed flag, then leave the path open with
         // rebuilt endpoints even if the buffer fills during output.
-        Genresult SavePersist(char* buffer, unsigned long size)
+        // Retail: 0x06f34bc0
+        Genresult DACOM_API Save(char* buffer, unsigned long size) override
         {
             // The point count, then the size check against EstimateSize.
             const unsigned long savedCount = GetPointCount();
-            const unsigned long requiredSize = PersistEstimateSize();
+            const unsigned long requiredSize = EstimateSize();
             if (savedCount == 0 || requiredSize > size)
                 return GR_GENERIC;
 
@@ -971,7 +772,7 @@ namespace
             while (written < savedCount)
             {
                 Vector point;
-                GetKeyPoint(written, &point.x);
+                GetKeyPoint(written, &point);
                 volatile double pointZ = (double)point.z;
                 volatile double pointY = (double)point.y;
                 volatile double pointX = (double)point.x;
@@ -985,7 +786,7 @@ namespace
                 if (m_Orientation)
                 {
                     Quaternion quat;
-                    GetKeyOrientation(written, &quat.w);
+                    GetKeyOrientation(written, &quat);
                     volatile double quatZ = (double)quat.z;
                     volatile double quatY = (double)quat.y;
                     volatile double quatX = (double)quat.x;
@@ -1007,151 +808,127 @@ namespace
             return GR_OK;
         }
 
-        // IMotionPath facet. QueryInterface / AddRef / Release are the forwarding overrides
-        // above. No facet method tests its `this`; the inner-core tests live in the helpers they
-        // call.
-        // Retail: 0x06f34180
-        Genresult DACOM_API GetTransformAt(float t, Transform* outXform) override
+        // Retail: 0x06f34ca0
+        unsigned long DACOM_API EstimateSize() override
         {
-            return EvaluateTransform(&t, &outXform->rotation.e[0][0]);
+            const unsigned long positionCount = m_InnerAllocated
+                ? (unsigned long)m_LastLive : 0ul;
+            if (!m_Orientation)
+                return positionCount * PERSIST_VEC3_BYTES + PERSIST_PREFIX_BYTES;
+
+            const unsigned long orientationCount = m_InnerAllocated
+                ? (unsigned long)m_LastLive : 0ul;
+            return positionCount * PERSIST_ORIENT_VEC3_BYTES
+                + orientationCount * PERSIST_QUAT_BYTES + PERSIST_PREFIX_BYTES;
         }
 
-        // Checks the inner core, not the public facade.
-        // Retail: 0x06f343f0
-        Genresult DACOM_API GetPositionAt(float t, Vector* outVec3) override
+    private:
+        // The number of entries of each core vector: N + 3, or 0 without points.
+        int PointCount() const { return (int)m_Core.Points.size(); }
+
+        // The raw spline accessors. They have their own bounds and error values even though the
+        // public interface uses higher-level evaluation methods.
+        Genresult GetKeyPoint(unsigned int index, Vector* outPoint) const
         {
-            if (!HasInnerSpline())
-                return GR_GENERIC;
-            EvaluatePosition(&t, &outVec3->x);
+            if (index >= (unsigned int)PointCount())
+                return GR_INVALID_PARMS;
+            *outPoint = m_Core.Points[index + 1];
             return GR_OK;
         }
 
-        // The orientation variant forces success once its inner spline exists.
-        // EvaluateOrientation keeps both contracts.
-        // Retail: 0x06f34420
-        Genresult DACOM_API GetOrientationAt(float t, Quaternion* out) override
+        Genresult GetKeyTime(unsigned int index, float* outTime) const
         {
-            return EvaluateOrientation(&t, &out->w);
+            if (index >= (unsigned int)PointCount())
+                return GR_INVALID_PARMS;
+            *outTime = m_Core.Times[index + 1];
+            return GR_OK;
         }
 
-        // Retail: 0x06f34640
-        Genresult DACOM_API GetTangentAt(float t, Vector* outVec3) override
+        Genresult GetKeyOrientation(unsigned int index, Quaternion* outOrientation) const
         {
-            return EvaluateLookAt(&t, &outVec3->x);
+            if (!m_OrientationReady)
+                return SPLINE_ORIENTATION_NOT_READY;
+            if (index >= (unsigned int)PointCount())
+                return GR_INVALID_PARMS;
+            *outOrientation = m_Core.Quats[index + 1];
+            return GR_OK;
         }
 
-        // Without an inner spline the result is -1; see PathLength.
-        // Retail: 0x06f34670
-        Genresult DACOM_API GetPathLength(float* outLength) override
+        // Frees the spline core, then builds a fresh one from the points and, for the
+        // orientation variant, fills identity orientations.
+        // Deviation: with count 0 the core stays empty. The original's sample-table rebuild
+        // stores through a null time vector there and faults. With count 1 the point storage is
+        // zeroed, and the start ghost reads it as P2.
+        // Retail: 0x06f350d0
+        Genresult LoadPointsInternal(const Vector* points, int count)
         {
-            return PathLength(outLength);
+            FreePath();
+            m_Closed = false;
+            if (count != 0)
+            {
+                try
+                {
+                    AllocateCore((unsigned int)count + 3);
+                    m_LiveCount = count;
+                    m_LastLive = count;
+                    std::copy(points, points + count, m_Core.Points.begin() + FIRST_LIVE);
+                    ApplyCtorGhosts();
+                    RebuildSampleTables();
+                }
+                catch (...)
+                {
+                    FreePath();
+                    throw;
+                }
+            }
+            // The core counts as present only after construction.
+            m_InnerAllocated = true;
+            if (m_Orientation)
+                FillIdentityQuats();
+            return GR_OK;
         }
 
-        // IPersistString facet. QueryInterface / AddRef / Release are the forwarding overrides
-        // above.
-        // Retail: 0x06f34cc0
-        Genresult DACOM_API Load(const char* text) override { return LoadPersist(text); }
-        // Retail: 0x06f34bc0
-        Genresult DACOM_API Save(char* buffer, unsigned long size) override
-        {
-            return SavePersist(buffer, size);
-        }
-        // Retail: 0x06f34ca0
-        unsigned long DACOM_API EstimateSize() override { return PersistEstimateSize(); }
-
-    private:
-        // The real core owns Points, Quats, Times and individual sample rows.
-        // Both normal destruction and constructor unwind release rows first,
-        // then Times, Quats and Points. No contiguous replacement row block.
         void FreePath()
         {
-            if (m_CoreStorage != nullptr)
-            {
-                SplineCoreStorage& storage = *m_CoreStorage;
-                // Each row is destroyed in forward order before its container.
-                for (std::size_t index = 0; index < storage.SampleRows.size(); ++index)
-                    std::vector<float>().swap(storage.SampleRows[index]);
-                std::vector<std::vector<float>>().swap(storage.SampleRows);
-                std::vector<float>().swap(storage.Times);
-                std::vector<Quaternion>().swap(storage.Quats);
-                std::vector<Vector>().swap(storage.Points);
-                m_CoreStorage.reset();
-            }
-            m_Points = nullptr;
-            m_Times = nullptr;
-            m_Quats = nullptr;
+            m_Core = SplineCore();
             m_LiveCount = 0;
-            m_PointCount = 0;
             m_LastLive = 0;
-            m_SampleTableRows = 0;
             m_TotalLength = 0.0f;
             m_InnerAllocated = false;
             m_OrientationReady = false;
         }
 
-        void AllocStorage()
+        void AllocateCore(unsigned int size)
         {
-            SplineCoreStorage& storage = *m_CoreStorage;
-            const unsigned int size = (unsigned int)m_PointCount;
-            storage.Points.resize(size);
-            m_Points = storage.Points.data();
-            storage.Times.resize(size);
-            m_Times = storage.Times.data();
-            storage.SampleRows.resize(size);
-            m_SampleTableRows = m_LastLive;
-            storage.Quats.resize(size);
-            m_Quats = storage.Quats.data();
+            m_Core.Points.resize(size);
+            m_Core.Times.resize(size);
+            m_Core.SampleRows.resize(size);
+            m_Core.Quats.resize(size);
         }
 
         void FillIdentityQuats()
         {
-            // Snapshots m_LastLive once and calls the ordinary setter for each point.
-            const unsigned int last = (unsigned int)m_LastLive;
-            if (last == 0)
+            if (m_LastLive == 0)
                 return;
             m_OrientationReady = true;
-            const unsigned int identityWords[4] = {0x3f800000u, 0u, 0u, 0u};
-            Quaternion identity;
-            std::memcpy(&identity, identityWords, sizeof(identity));
-            for (unsigned int index = 0; index < last; ++index)
-                SetOrientationInternal(index, &identity.w);
-        }
-
-        // Copies each component before reading the next (source and destination may partly
-        // overlap).
-        static void CopyQuaternionWords(Quaternion* destination, const float* source)
-        {
-            destination->w = *source;
-            destination->x = source[1];
-            destination->y = source[2];
-            destination->z = source[3];
+            for (unsigned int index = 0; index < (unsigned int)m_LastLive; ++index)
+                SetOrientationInternal(index, &IDENTITY_QUATERNION);
         }
 
         // Indexed orientation write followed by endpoint ghosts.
         // Retail: 0x06f22a20
-        Genresult SetOrientationInternal(unsigned int index, const float* orientation)
+        Genresult SetOrientationInternal(unsigned int index, const Quaternion* orientation)
         {
             if (!m_OrientationReady)
                 return SPLINE_ORIENTATION_NOT_READY;
-            if (index >= (unsigned int)m_PointCount)
+            if (index >= (unsigned int)PointCount())
                 return GR_GENERIC;
 
             unsigned int storageIndex = index + 1;
-            if (m_Closed)
-            {
-                if (storageIndex == (unsigned int)m_LastLive)
-                    storageIndex = (unsigned int)m_FirstLive;
-                CopyQuaternionWords(m_Quats + storageIndex, orientation);
-                CopyQuaternionWords(m_Quats + m_LastLive, &m_Quats[m_FirstLive].w);
-                CopyQuaternionWords(m_Quats + m_LastLive + 1, &m_Quats[m_FirstLive + 1].w);
-                CopyQuaternionWords(m_Quats, &m_Quats[m_LastLive - 1].w);
-            }
-            else
-            {
-                CopyQuaternionWords(m_Quats + storageIndex, orientation);
-                CopyQuaternionWords(m_Quats, &m_Quats[1].w);
-                CopyQuaternionWords(m_Quats + m_LastLive + 1, &m_Quats[m_LastLive].w);
-            }
+            if (m_Closed && storageIndex == (unsigned int)m_LastLive)
+                storageIndex = FIRST_LIVE;
+            m_Core.Quats[storageIndex] = *orientation;
+            ApplyEndGhosts(m_Core.Quats, m_LastLive, m_Closed);
             return GR_OK;
         }
 
@@ -1166,19 +943,20 @@ namespace
         // OPEN construction uses CR at 0.1/0.9, with different endpoint staging.
         void ApplyCtorGhosts()
         {
+            std::vector<Vector>& points = m_Core.Points;
             m_LastLive = m_LiveCount;
-            CatmullRomVec3(m_Points[1], m_Points[1], m_Points[2], m_Points[2], 0.1f, m_Points[0]);
+            CatmullRomVec3(points[1], points[1], points[2], points[2], 0.1f, points[0]);
             Vector difference;
-            SubtractGhostVector(difference, m_Points[0], m_Points[1]);
+            SubtractGhostVector(difference, points[0], points[1]);
             Vector startGhost;
-            SubtractGhostVector(startGhost, m_Points[1], difference);
-            m_Points[0] = startGhost;
+            SubtractGhostVector(startGhost, points[1], difference);
+            points[0] = startGhost;
 
             const int endGhost = m_LiveCount + 1;
-            CatmullRomVec3(m_Points[m_LiveCount - 1], m_Points[m_LiveCount - 1], m_Points[m_LiveCount],
-                           m_Points[m_LiveCount], 0.9f, m_Points[endGhost]);
-            const Vector* lastPoint = &m_Points[m_LiveCount];
-            Vector* ghostPoint = &m_Points[endGhost];
+            CatmullRomVec3(points[m_LiveCount - 1], points[m_LiveCount - 1], points[m_LiveCount],
+                           points[m_LiveCount], 0.9f, points[endGhost]);
+            const Vector* lastPoint = &points[m_LiveCount];
+            Vector* ghostPoint = &points[endGhost];
             // X and Y add the unrounded differences, Z the difference rounded to float.
             const float differenceZ = lastPoint->z - ghostPoint->z;
             const float x = lastPoint->x - ghostPoint->x + lastPoint->x;
@@ -1196,37 +974,16 @@ namespace
             // copies apply to the successfully constructed nonempty core.
             if (m_LiveCount <= 0)
                 return;
-            if (m_Closed)
-            {
-                m_LastLive = (int)((unsigned int)m_PointCount - 2);
-                m_Points[m_LastLive] = m_Points[m_FirstLive];
-                m_Points[m_LastLive + 1] = m_Points[m_FirstLive + 1];
-                m_Points[0] = m_Points[m_LastLive - 1];
-                return;
-            }
-
-            m_LastLive = (int)((unsigned int)m_PointCount - 3);
-            m_Points[0] = m_Points[m_FirstLive];
-            m_Points[m_LastLive + 1] = m_Points[m_LastLive];
-        }
-
-        float* SegmentTable(int seg)
-        {
-            return m_CoreStorage->SampleRows[seg].data();
+            m_LastLive = PointCount() - (m_Closed ? 2 : 3);
+            ApplyEndGhosts(m_Core.Points, m_LastLive, m_Closed);
         }
 
         // Rebuilds the arc-length sample rows and the normalised time table.
         // Retail: 0x06f22630
-        bool RebuildSampleTables()
+        void RebuildSampleTables()
         {
-            // Per-row owners retain capacity across rebuilds. Each segment
-            // below constructs a distinct temporary table, then assigns it.
-            m_SampleTableRows = m_LastLive;
             m_TotalLength = 0.0f;
-
-            unsigned int rowIndex = 1;
-            for (unsigned int segment = (unsigned int)m_FirstLive;
-                 segment < (unsigned int)m_LastLive; ++segment, ++rowIndex)
+            for (unsigned int segment = FIRST_LIVE; segment < (unsigned int)m_LastLive; ++segment)
             {
                 Vector p0;
                 Vector p1;
@@ -1235,55 +992,47 @@ namespace
                 NeighborPoints((int)segment, p0, p1, p2, p3);
 
                 float segmentLength = 0.0f;
-                float incomingTotal;
-                incomingTotal = m_TotalLength;
+                const float incomingTotal = m_TotalLength;
+                std::vector<float>& row = m_Core.SampleRows[segment];
+                row.assign(SAMPLES_PER_SEGMENT, 0.0f);
+                Vector prev;
+                CatmullRomVec3(p0, p1, p2, p3, 0.0f, prev);
+                row[0] = incomingTotal;
+                for (int sample = 1; sample <= CR_SAMPLES; ++sample)
                 {
-                    std::vector<float> segmentSamples(SAMPLES_PER_SEGMENT, 0.0f);
-                    float* table = segmentSamples.data();
-                    Vector prev;
-                    CatmullRomVec3(p0, p1, p2, p3, 0.0f, prev);
-                    table[0] = incomingTotal;
-                    for (int sample = 1; sample <= CR_SAMPLES; ++sample)
-                    {
-                        Vector cur;
-                        CatmullRomVec3(p0, p1, p2, p3, (float)sample * CR_STEP, cur);
-                        AccumulateSegmentSample(prev, cur, incomingTotal, segmentLength, table[sample]);
-                    }
-                    m_CoreStorage->SampleRows[rowIndex] = segmentSamples;
+                    Vector cur;
+                    CatmullRomVec3(p0, p1, p2, p3, (float)sample * CR_STEP, cur);
+                    AccumulateSegmentSample(prev, cur, incomingTotal, segmentLength, row[sample]);
                 }
                 // The total is stored before the time entry.
                 m_TotalLength += segmentLength;
-                m_Times[segment + 1] = ReadPublishedTotal(m_TotalLength);
+                m_Core.Times[segment + 1] = ReadPublishedTotal(m_TotalLength);
             }
-            for (unsigned int index = 1; index < rowIndex; ++index)
-            {
-                float* table = SegmentTable((int)index);
-                NormalizeSegmentSamples(table, m_TotalLength);
-            }
+            for (unsigned int segment = FIRST_LIVE; segment < (unsigned int)m_LastLive; ++segment)
+                NormalizeSegmentSamples(m_Core.SampleRows[segment].data(), m_TotalLength);
             // These three stores follow all row normalizations.
-            m_Times[1] = 0.0f;
-            m_Times[0] = 0.0f;
-            m_Times[(unsigned int)m_LastLive + 1] = 0.0f;
+            m_Core.Times[FIRST_LIVE] = 0.0f;
+            m_Core.Times[0] = 0.0f;
+            m_Core.Times[(unsigned int)m_LastLive + 1] = 0.0f;
             // The separate time normalization stage.
-            for (unsigned int index = 0; index < (unsigned int)m_PointCount; ++index)
-                m_Times[index] /= m_TotalLength;
-            return true;
+            for (unsigned int index = 0; index < (unsigned int)PointCount(); ++index)
+                m_Core.Times[index] /= m_TotalLength;
         }
 
         void NeighborPoints(int seg, Vector& p0, Vector& p1, Vector& p2, Vector& p3) const
         {
-            p0 = m_Points[seg - 1];
-            p1 = m_Points[seg];
-            p2 = m_Points[seg + 1];
-            p3 = m_Points[seg + 2];
+            p0 = m_Core.Points[seg - 1];
+            p1 = m_Core.Points[seg];
+            p2 = m_Core.Points[seg + 1];
+            p3 = m_Core.Points[seg + 2];
         }
 
         void NeighborQuats(int seg, Quaternion& q0, Quaternion& q1, Quaternion& q2, Quaternion& q3) const
         {
-            CopyQuaternionWords(&q0, &m_Quats[seg - 1].w);
-            CopyQuaternionWords(&q1, &m_Quats[seg].w);
-            CopyQuaternionWords(&q2, &m_Quats[seg + 1].w);
-            CopyQuaternionWords(&q3, &m_Quats[seg + 2].w);
+            q0 = m_Core.Quats[seg - 1];
+            q1 = m_Core.Quats[seg];
+            q2 = m_Core.Quats[seg + 1];
+            q3 = m_Core.Quats[seg + 2];
         }
 
         bool FindPathSegment(const float* t, int& seg) const;
@@ -1291,7 +1040,7 @@ namespace
 
         // Interpolate adjacent samples by arc length. Tangent samples are unit
         // vectors, but the interpolated result is passed on without normalisation.
-        bool EvalTwoSample(const float* t, float* out, bool tangent) const
+        bool EvalTwoSample(const float* t, Vector* out, bool tangent) const
         {
             if (m_LiveCount <= 0)
                 return false;
@@ -1301,20 +1050,16 @@ namespace
                 // one-point path reaches the missing-row failure below.
                 if (*t <= 0.0f)
                 {
-                    *out = m_Points[m_FirstLive].x;
-                    out[1] = m_Points[m_FirstLive].y;
-                    out[2] = m_Points[m_FirstLive].z;
+                    *out = m_Core.Points[FIRST_LIVE];
                     return true;
                 }
                 if (*t >= 1.0f)
                 {
-                    *out = m_Points[m_LastLive].x;
-                    out[1] = m_Points[m_LastLive].y;
-                    out[2] = m_Points[m_LastLive].z;
+                    *out = m_Core.Points[m_LastLive];
                     return true;
                 }
             }
-            else if (m_LastLive <= m_FirstLive)
+            else if (m_LastLive <= FIRST_LIVE)
             {
                 // An OPEN one-point core has no segment. CLOSED one-point
                 // persistence owns [1,2): four initialized duplicate points
@@ -1350,16 +1095,16 @@ namespace
                 CatmullRomVec3(p0, p1, p2, p3, u0, a);
                 CatmullRomVec3(p0, p1, p2, p3, u1, b);
             }
-            ThornSplineMath::Lerp3D(&a.x, &b.x, fraction, out);
+            ThornSplineMath::Lerp3D(&a.x, &b.x, fraction, &out->x);
             return true;
         }
 
-        bool EvalPosition(const float* t, float* out) const { return EvalTwoSample(t, out, false); }
+        bool EvalPosition(const float* t, Vector* out) const { return EvalTwoSample(t, out, false); }
 
-        bool EvalTangent(const float* t, float* out) const { return EvalTwoSample(t, out, true); }
+        bool EvalTangent(const float* t, Vector* out) const { return EvalTwoSample(t, out, true); }
 
         // Use the position path's distance table to blend two quaternion samples.
-        bool EvalOrientation(const float* t, float* out) const
+        bool EvalOrientation(const float* t, Quaternion* out) const
         {
             // Only the ready flag is tested. FreePath and a failed allocation clear it; the
             // identity setup for count 0 leaves it clear, so no count guard precedes the exit.
@@ -1369,18 +1114,12 @@ namespace
             // reaches the missing-row failure below.
             if (*t <= 0.0f)
             {
-                *out = m_Quats[m_FirstLive].w;
-                out[1] = m_Quats[m_FirstLive].x;
-                out[2] = m_Quats[m_FirstLive].y;
-                out[3] = m_Quats[m_FirstLive].z;
+                *out = m_Core.Quats[FIRST_LIVE];
                 return true;
             }
             if (*t >= 1.0f)
             {
-                *out = m_Quats[m_LastLive].w;
-                out[1] = m_Quats[m_LastLive].x;
-                out[2] = m_Quats[m_LastLive].y;
-                out[3] = m_Quats[m_LastLive].z;
+                *out = m_Core.Quats[m_LastLive];
                 return true;
             }
             int seg = 0;
@@ -1403,12 +1142,7 @@ namespace
             Quaternion sampleB;
             EvalCrOrientation(q0, q1, q2, q3, u0, sampleA);
             EvalCrOrientation(q0, q1, q2, q3, u1, sampleB);
-            Quaternion result;
-            CoreQuatSlerp(result, sampleA, sampleB, &fraction);
-            *out = result.w;
-            out[1] = result.x;
-            out[2] = result.y;
-            out[3] = result.z;
+            CoreQuatSlerp(*out, sampleA, sampleB, &fraction);
             return true;
         }
 
@@ -1416,16 +1150,12 @@ namespace
         // count.
         IDAComponent* m_Outer;
         CDacomInnerUnknown<CSplinePath> m_Inner;
-        Vector* m_Points;
-        float* m_Times;
-        std::unique_ptr<SplineCoreStorage> m_CoreStorage;
-        Quaternion* m_Quats;
-        int m_LiveCount;
-        int m_PointCount;
-        int m_FirstLive;
-        int m_LastLive;
-        int m_SampleTableRows;
-        float m_TotalLength;
+        // The point count, the first live index and the sample row count are not stored: they
+        // are the size of m_Core's vectors, FIRST_LIVE and m_LastLive.
+        SplineCore m_Core;
+        int m_LiveCount;         // N, the number of points loaded.
+        int m_LastLive;          // N for an open path, N + 1 (the closing duplicate) for a closed one.
+        float m_TotalLength;     // The arc length before normalisation.
         bool m_Orientation;
         bool m_OrientationReady; // Orientation storage is set up; separate from m_Orientation.
         bool m_Closed;
@@ -1449,20 +1179,20 @@ namespace
     // Walks the time table to the segment that contains T.
     inline bool CSplinePath::FindPathSegment(const float* t, int& seg) const
     {
-        unsigned int tableIndex = (unsigned int)m_FirstLive;
+        unsigned int tableIndex = FIRST_LIVE;
         unsigned int segment = 0;
         const unsigned int last = (unsigned int)m_LastLive;
         while (tableIndex < last)
         {
             // Stops only on ordered Times[Index] > T; equal, less and unordered advance.
-            if (m_Times[tableIndex] > *t)
+            if (m_Core.Times[tableIndex] > *t)
                 break;
             ++segment;
             ++tableIndex;
         }
         seg = (int)segment;
         // An absent row or point -1 fails; it is never clamped to another row.
-        return segment >= (unsigned int)m_FirstLive && segment < last;
+        return segment >= FIRST_LIVE && segment < last;
     }
 
     // Locate sample i and lerp fraction inside the 17-entry table.
@@ -1470,12 +1200,13 @@ namespace
     inline bool CSplinePath::FindSample(int seg, const float* t,
         int& sampleIndex, float& fraction) const
     {
-        if (m_CoreStorage == nullptr || seg < 0 || seg >= m_SampleTableRows)
+        // The rows of segments FIRST_LIVE to m_LastLive - 1 hold samples.
+        if (seg < 0 || seg >= m_LastLive)
             return false;
-        std::vector<float> sampleCopy(m_CoreStorage->SampleRows[seg]);
-        const float* table = sampleCopy.data();
+        const std::vector<float>& row = m_Core.SampleRows[seg];
+        const float* table = row.data();
         // An exact table hit selects the preceding interval.
-        int index = (int)sampleCopy.size() / 2;
+        int index = (int)row.size() / 2;
         int step = index;
         do
         {
@@ -1498,8 +1229,6 @@ namespace
         float ratio;
         (void)CalculateSampleRatio(t, interval, ratio);
         sampleIndex = index;
-        // The copied row is freed before the rounded ratio is returned.
-        std::vector<float>().swap(sampleCopy);
         fraction = ReadPublishedRatio(ratio);
         return true;
     }

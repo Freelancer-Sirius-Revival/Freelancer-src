@@ -491,7 +491,7 @@ namespace
             controlPoints[index] = ReadLuaVector(GetIndexOrNil(points, (int)index + 1));
         component.Object->QueryInterface(IID_ICRSpline, reinterpret_cast<void**>(&spline.Spline));
         if (spline.Spline != nullptr)
-            spline.Spline->LoadPoints(reinterpret_cast<const float*>(controlPoints.data()), count);
+            spline.Spline->LoadPoints(controlPoints.data(), count);
     }
 
     // Zero gives 0; any other value, NaN included, gives 1. The relational operators

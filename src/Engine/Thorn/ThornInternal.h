@@ -75,26 +75,27 @@ IThornLoadParser* ThornCreateLuaLoadParser(ThornScene* scene);
 struct ICRSpline : IDAComponent
 {
     // The index operations validate the index against the inner spline and forward to it.
-    virtual Genresult DACOM_API SetPoint(unsigned int index, float* point) = 0;
-    virtual Genresult DACOM_API LoadPoints(const float* pts, unsigned long count) = 0;
+    virtual Genresult DACOM_API SetPoint(unsigned int index, const Vector* point) = 0;
+    virtual Genresult DACOM_API LoadPoints(const Vector* points, unsigned long count) = 0;
     virtual unsigned long DACOM_API GetPointCount() = 0;
-    virtual Genresult DACOM_API GetPoint(unsigned int index, float* outPoint) = 0;
-    virtual Genresult DACOM_API GetPointTime(unsigned int index, float* outValue) = 0;
+    virtual Genresult DACOM_API GetPoint(unsigned int index, Vector* outPoint) = 0;
+    virtual Genresult DACOM_API GetPointTime(unsigned int index, float* outTime) = 0;
     virtual Genresult DACOM_API SetClosed(bool closed) = 0;
     virtual bool DACOM_API IsClosed() = 0;
     // Orientation-spline extension, implemented by the orientation variant; the position
-    // variant returns -7. SetOrientation and SetOrientations write one or all orientation
-    // records of four floats.
-    virtual Genresult DACOM_API SetOrientation(unsigned int index, float* orientation) = 0;
-    virtual Genresult DACOM_API SetOrientations(unsigned int count, float* orientations) = 0;
-    virtual Genresult DACOM_API GetOrientation(unsigned int index, float* outOrientation) = 0;
-    // Set the point and orientation from a matrix record; the position variant stubs them.
-    virtual Genresult DACOM_API SetTransform(unsigned int index, const float* matrixRecords) = 0;
-    virtual Genresult DACOM_API SetTransforms(unsigned int count, const Transform* transformRecords) = 0;
-    // The position variant is a constant -7 stub; the orientation variant is the inverse of
-    // SetTransform -- it writes the indexed point's [3x3 rotation | position] 12-float record
-    // into outTransform and always returns -1.
-    virtual Genresult DACOM_API GetTransform(unsigned int index, float* outTransform) = 0;
+    // variant returns -7. SetOrientation and SetOrientations write one or all orientations.
+    virtual Genresult DACOM_API SetOrientation(unsigned int index,
+                                               const Quaternion* orientation) = 0;
+    virtual Genresult DACOM_API SetOrientations(unsigned int count,
+                                                const Quaternion* orientations) = 0;
+    virtual Genresult DACOM_API GetOrientation(unsigned int index, Quaternion* outOrientation) = 0;
+    // Set the point and orientation from a transform; the position variant returns -7.
+    virtual Genresult DACOM_API SetTransform(unsigned int index, const Transform* transform) = 0;
+    virtual Genresult DACOM_API SetTransforms(unsigned int count, const Transform* transforms) = 0;
+    // The position variant returns -7; the orientation variant is the inverse of SetTransform --
+    // it writes the indexed point's rotation and position into outTransform and always returns
+    // -1.
+    virtual Genresult DACOM_API GetTransform(unsigned int index, Transform* outTransform) = 0;
 };
 
 // Diagnostic name of an event type (separate from the THN save names).
