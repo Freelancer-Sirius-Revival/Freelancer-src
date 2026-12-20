@@ -162,7 +162,10 @@ namespace
 // Retail: 0x06f6d5d0
 void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const* gateID)
 {
-    if (*playerID == 0)
+    // The gate id that selects every gate.
+    constexpr unsigned int EVERY_GATE = 0;
+
+    if (*playerID == EVERY_PLAYER)
     {
         for (std::vector<GateLock>::iterator it = s_ContentGateLocks.begin();
              it != s_ContentGateLocks.end(); ++it)
@@ -177,7 +180,7 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
         return;
     }
 
-    if (*gateID == 0)
+    if (*gateID == EVERY_GATE)
     {
         std::vector<GateLock>::iterator it = s_ContentGateLocks.begin();
         while (it != s_ContentGateLocks.end())

@@ -36,6 +36,25 @@
 
 std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
 
+// Constants local to this file.
+namespace
+{
+    // The share of a near zone's density that counts against the zones at the ship, and the
+    // share of its own density a zone ahead of the ship is filled to.
+    constexpr float NEAR_ZONE_DENSITY_FACTOR = 0.6f;
+    constexpr float AHEAD_ZONE_DENSITY_FACTOR = 0.33f;
+    // The distance within which a zone is at the ship.
+    constexpr float AT_SHIP_ZONE_DISTANCE = 10.0f;
+    // The depth of the view frustum ahead of the ship, and the distance within which the
+    // surface of a zone in it must lie.
+    constexpr float AHEAD_VIEW_DEPTH = 4000.0f;
+    constexpr float AHEAD_ZONE_DISTANCE = 4000.0f;
+    // Two exclusion spheres match when each coordinate differs by at most 0.01 (compared
+    // squared) and the radius by less than 1.
+    constexpr float SPHERE_POSITION_TOLERANCE_SQUARED = 0.0001f;
+    constexpr double SPHERE_RADIUS_TOLERANCE = 1.0;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -159,7 +178,7 @@ namespace
         {
             repopSum = (*it)->Population.RepopTime + repopSum;
             unsigned int const density = (unsigned int)(__int64)(
-                (double)(*it)->Population.GetDensity() * (double)0.6f);
+                (double)(*it)->Population.GetDensity() * (double)NEAR_ZONE_DENSITY_FACTOR);
             if (density > maxDensity)
                 maxDensity = density;
         }
@@ -350,7 +369,7 @@ namespace
         {
             unsigned int const density = (*it)->Population.GetDensity();
             if (!((double)maxDensity >=
-                  (double)density * (double)0.6f))
+                  (double)density * (double)NEAR_ZONE_DENSITY_FACTOR))
                 maxDensity = density;
         }
         float const time = (float)GetContentGameTime();
@@ -397,7 +416,7 @@ namespace
             SpawnRequest request(false, SPAWN_ZONES_AHEAD, g_SpacePopControllerID, ship, aheadPlacement, noVelocity,
                                   &spheres);
             unsigned int const limit = (unsigned int)(__int64)(
-                (double)(*it)->Population.GetDensity() * (double)0.33f);
+                (double)(*it)->Population.GetDensity() * (double)AHEAD_ZONE_DENSITY_FACTOR);
             float const scale = 1.0f;
             spawned = (*it)->Population.Populate(&request, &time, &scale, &limit);
         }
@@ -423,7 +442,7 @@ namespace
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
             unsigned int const density = (unsigned int)(__int64)(
-                (double)(*it)->Population.GetDensity() * (double)0.6f);
+                (double)(*it)->Population.GetDensity() * (double)NEAR_ZONE_DENSITY_FACTOR);
             if (density > maxDensity)
                 maxDensity = density;
         }
@@ -665,7 +684,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     // survives -- the ids of the rest are zeroed so the later lists do not skip them.
     unsigned int atShipIDs[MAX_ZONES_PER_QUERY];
     unsigned int atShipCount = 0;
-    pub::System::InZones(system->GetSystemID(), *position, 10.0f, atShipIDs,
+    pub::System::InZones(system->GetSystemID(), *position, AT_SHIP_ZONE_DISTANCE, atShipIDs,
                          MAX_ZONES_PER_QUERY, atShipCount);
     int best = -1;
     float bestRadius = -1.0f;
@@ -744,7 +763,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     unsigned int aheadCount = 0;
     float const angleX = 1.2217305f;
     float const angleY = 0.9671219f;
-    pub::System::InZones(system->GetSystemID(), view, angleX, angleY, 4000.0f, aheadIDs,
+    pub::System::InZones(system->GetSystemID(), view, angleX, angleY, AHEAD_VIEW_DEPTH, aheadIDs,
                          MAX_ZONES_PER_QUERY, aheadCount);
     for (unsigned int index = 0; index < aheadCount; ++index)
     {
@@ -768,7 +787,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
         if (zone == nullptr)
             continue;
         // Skipped when farther than 4000 (or NaN).
-        if (!(pub::Zone::GetDistance(aheadIDs[index], *position) <= 4000.0f))
+        if (!(pub::Zone::GetDistance(aheadIDs[index], *position) <= AHEAD_ZONE_DISTANCE))
             continue;
         if (zone->Unpopulated || !zone->Population.PopulationAdditive)
             continue;
@@ -892,16 +911,16 @@ namespace
         if (sphere.SystemID != systemID)
             return false;
         double const deltaX = (double)sphere.x - (double)x;
-        if (!(deltaX * deltaX <= (double)0.0001f))
+        if (!(deltaX * deltaX <= (double)SPHERE_POSITION_TOLERANCE_SQUARED))
             return false;
         double const deltaY = (double)sphere.y - (double)y;
-        if (!(deltaY * deltaY <= (double)0.0001f))
+        if (!(deltaY * deltaY <= (double)SPHERE_POSITION_TOLERANCE_SQUARED))
             return false;
         double const deltaZ = (double)sphere.z - (double)z;
-        if (!(deltaZ * deltaZ <= (double)0.0001f))
+        if (!(deltaZ * deltaZ <= (double)SPHERE_POSITION_TOLERANCE_SQUARED))
             return false;
         double const deltaRadius = (double)sphere.Radius - (double)radius;
-        return deltaRadius < 1.0 && deltaRadius > -1.0;
+        return deltaRadius < SPHERE_RADIUS_TOLERANCE && deltaRadius > -SPHERE_RADIUS_TOLERANCE;
     }
 } // namespace
 

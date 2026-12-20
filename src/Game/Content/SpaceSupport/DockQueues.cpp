@@ -308,6 +308,7 @@ void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bo
 // Retail: 0x06f6c250
 void __cdecl UpdateDockQueues()
 {
+    constexpr double DOCKING_TIMEOUT_SECONDS = 90.0;
     std::vector<DockKick> kicks;
 
     std::list<DockQueueEntry>::iterator it = g_DockingShips.begin();
@@ -318,7 +319,7 @@ void __cdecl UpdateDockQueues()
         {
             double now = GetContentGameTime();
             // x87: unordered does not time out.
-            if (GetContentTimeDistance(&now, &entry.Time) > 90.0)
+            if (GetContentTimeDistance(&now, &entry.Time) > DOCKING_TIMEOUT_SECONDS)
             {
                 CSystemInfo* system = FindSystemInfo(&entry.SystemID);
                 CContentShipBase* ship =
@@ -402,7 +403,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
         if (pub::SpaceObj::GetType(wait->DockTargetID, targetType) == 0)
         {
             if ((targetType & OBJ_DOCKING_RING) != 0)
-                dockIndex = wait->FinishOnClear ? 1 : 0;
+                dockIndex = wait->FinishOnClear ? RING_LAUNCH_TERMINAL : RING_DOCK_TERMINAL;
             response = TryStartDocking(wait->SystemID, &wait->ShipID, &wait->DockTargetID,
                                        &dockIndex, wait->NoTimeout);
             if (response == DOCK_HOST_RESPONSE_PROCEED)
@@ -557,6 +558,8 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
 
     pub::SpaceObj::TerminalInfo info;
     pub::SpaceObj::GetTerminalInfo(*dockTargetID, *dockIndex, info);
+    // A target that moves or turns faster than this is busy.
+    constexpr double MOVING_TARGET_SPEED = 0.01;
     Vector linear;
     Vector angular;
     if (pub::SpaceObj::GetMotion(*dockTargetID, linear, angular) != 0)
@@ -564,12 +567,12 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
     double linearSpeed = std::sqrt((double)linear.y * linear.y +
                                    (double)linear.z * linear.z +
                                    (double)linear.x * linear.x);
-    if (linearSpeed > 0.01)
+    if (linearSpeed > MOVING_TARGET_SPEED)
         return DOCK_HOST_RESPONSE_BUSY;
     double angularSpeed = std::sqrt((double)angular.y * angular.y +
                                     (double)angular.z * angular.z +
                                     (double)angular.x * angular.x);
-    if (angularSpeed > 0.01)
+    if (angularSpeed > MOVING_TARGET_SPEED)
         return DOCK_HOST_RESPONSE_BUSY;
     return DOCK_HOST_RESPONSE_PROCEED;
 }
@@ -679,6 +682,19 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
 bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID,
                                unsigned int const* dockTargetID, int const* dockIndex)
 {
+    // The squared distances from the hardpoint at which a ship is at the dock point: 200 m for
+    // a berth or moor, 2500 m for a jump gate or hole, 500 m for an airlock.
+    constexpr float BERTH_DOCK_DISTANCE_SQUARED = 40000.0f;
+    constexpr float JUMP_DOCK_DISTANCE_SQUARED = 6250000.0f;
+    constexpr float AIRLOCK_DOCK_DISTANCE_SQUARED = 250000.0f;
+    // A ring terminal: the length of the segment behind the hardpoint, the tolerance on the
+    // sum of the distances to its ends, the horizontal tolerance at the hardpoint, and the
+    // multiple of the target's radius within which a ship is at the terminal.
+    constexpr float RING_SEGMENT_LENGTH = 5000.0f;
+    constexpr double RING_SEGMENT_TOLERANCE = 25.0;
+    constexpr double RING_HORIZONTAL_TOLERANCE = 10.0;
+    constexpr float RING_RADIUS_FACTOR = 1.85f;
+
     pub::SpaceObj::TerminalInfo info;
     if (pub::SpaceObj::GetTerminalInfo(*dockTargetID, *dockIndex, info) != 0)
         return false;
@@ -704,26 +720,26 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
         // x87 sum order (z*z + y*y) + x*x.
         Vector const delta = SubtractVectors(shipPosition, hardpoint);
         return ((double)delta.z * delta.z + (double)delta.y * delta.y) +
-                   (double)delta.x * delta.x < 40000.0f;
+                   (double)delta.x * delta.x < BERTH_DOCK_DISTANCE_SQUARED;
     }
     case TERM_JUMP:
-        return DistanceSquared(shipPosition, hardpoint) < 6250000.0f;
+        return DistanceSquared(shipPosition, hardpoint) < JUMP_DOCK_DISTANCE_SQUARED;
     case TERM_AIRLOCK:
-        return DistanceSquared(shipPosition, hardpoint) < 250000.0f;
+        return DistanceSquared(shipPosition, hardpoint) < AIRLOCK_DOCK_DISTANCE_SQUARED;
     case TERM_RING:
         break;
     default:
         return false;
     }
 
-    if (std::fabs((double)hardpoint.x - shipPosition.x) < 10.0 &&
-        std::fabs((double)hardpoint.z - shipPosition.z) < 10.0)
+    if (std::fabs((double)hardpoint.x - shipPosition.x) < RING_HORIZONTAL_TOLERANCE &&
+        std::fabs((double)hardpoint.z - shipPosition.z) < RING_HORIZONTAL_TOLERANCE)
         return true;
 
     Transform hardpointXform;
     hardpointXform.rotation = hardpointOrientation;
     hardpointXform.translation = hardpoint;
-    Vector back = {0.0f, 0.0f, -5000.0f};
+    Vector back = {0.0f, 0.0f, -RING_SEGMENT_LENGTH};
     Vector farPoint;
     ContentMathEngine()->TransformXform(farPoint, hardpointXform, back);
     Vector farObject = farPoint;
@@ -733,7 +749,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     double toHardpointSquare = DistanceSquared(shipPosition, hardpoint);
     double toHardpoint = ApproximateSqrt((float)toHardpointSquare, toHardpointSquare);
     double toFar = ApproximateSqrt(toFarStored, toFarStored);
-    if (std::fabs(5000.0f - (toFar + toHardpoint)) < 25.0)
+    if (std::fabs(RING_SEGMENT_LENGTH - (toFar + toHardpoint)) < RING_SEGMENT_TOLERANCE)
         return true;
 
     float radius = 0.0f;
@@ -745,7 +761,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     double const deltaZ = (double)shipPosition.z - hardpoint.z;
     double distanceSquare = deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX;
     double distance = ApproximateSqrt((float)distanceSquare, distanceSquare);
-    return (double)radius * 1.85f > distance;
+    return (double)radius * RING_RADIUS_FACTOR > distance;
 }
 
 // Server's GetType zeroes the type first, so a failure reads 0.
@@ -856,7 +872,7 @@ int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
 {
     unsigned int targetType = 0;
     pub::SpaceObj::GetType(request->DockTargetID, targetType);
-    int dockIndex = (targetType & OBJ_DOCKING_RING) != 0 ? 0 : -1;
+    int dockIndex = (targetType & OBJ_DOCKING_RING) != 0 ? RING_DOCK_TERMINAL : -1;
     int const response = TryStartDocking(request->SystemID, &request->ShipID,
                                          &request->DockTargetID, &dockIndex,
                                          request->NoTimeout);
@@ -1043,7 +1059,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
         else if (entry != g_DockingShips.end())
         {
             pub::AI::CDirectiveDockOp op;
-            op.Priority = 1;
+            op.Priority = pub::AI::DIR_PRI_LOW;
             op.DockObjectID = entry->DockTargetID;
             op.HasDockPortIndex = 1;
             op.DockPortIndex = entry->DockIndex;

@@ -129,6 +129,9 @@ namespace
     // Retail: 0x06f68960
     void CSpaceSupport::SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
+        // The largest difference of attitude and feeling that is left as it is.
+        constexpr double ATTITUDE_TOLERANCE = 0.01;
+
         unsigned int shipID = 0;
         pub::Player::GetShip(spaceEnter->PlayerID, shipID);
         if (shipID == 0)
@@ -163,8 +166,8 @@ namespace
             pub::Reputation::GetAttitude(solarRep, playerRep, attitude);
             pub::Reputation::GetReputation(playerRep, affiliation, feeling);
 
-            // Ignore differences of 0.01 or less and unordered comparisons.
-            if (std::fabs((double)attitude - (double)feeling) > 0.01)
+            // Ignore differences of ATTITUDE_TOLERANCE or less and unordered comparisons.
+            if (std::fabs((double)attitude - (double)feeling) > ATTITUDE_TOLERANCE)
                 pub::Reputation::SetAttitude(solarRep, playerRep, feeling);
         }
     }
@@ -345,6 +348,11 @@ namespace
     void CSpaceSupport::PrepareLoot(CSystemInfo* system, unsigned int shipID,
                                     std::vector<EquipDesc>* items, bool addPhantomLoot)
     {
+        // The health of a dropped item: at least LOOT_HEALTH_MIN, plus a random part of
+        // LOOT_HEALTH_RANGE.
+        constexpr double LOOT_HEALTH_MIN = 0.5;
+        constexpr float LOOT_HEALTH_RANGE = 0.3f;
+
         // VC6's std::sort (Vc6Sort) with an unsigned ArchID compare.
         Vc6Sort::Sort(items->data(), items->data() + items->size(),
                       [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
@@ -459,11 +467,12 @@ namespace
                         newCount = props->MaxDrops;
                 }
 
-                // Health 0.5 + rand()/32768 * 0.3 (0.3f widened to double).
+                // Health LOOT_HEALTH_MIN + rand()/32768 * LOOT_HEALTH_RANGE (the range widened
+                // to double).
                 float const status = (float)(
                     (double)rand() * (double)(1.0f / 32768.0f) *
-                        (double)0.3f +
-                    0.5);
+                        (double)LOOT_HEALTH_RANGE +
+                    LOOT_HEALTH_MIN);
                 item->SetStatus(status);
                 item->SetCount(newCount);
             }

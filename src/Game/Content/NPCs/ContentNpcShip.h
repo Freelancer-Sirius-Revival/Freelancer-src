@@ -26,6 +26,9 @@ struct NpcShipArch;            // NpcArchetypes.h
 struct CContentPlayerState;     // ContentPlayerState.h
 class CContentNpcShip;
 
+// The call-back comm lines an NPC ship plays before its controller gets GUIDE_NOT_FOLLOWED.
+constexpr int NPC_COMM_LINE_LIMIT = 5;
+
 // CContentNpcShipParams::CreationType / CContentNpcShip::m_CreationKind: what created the ship
 // (GetCreationType maps it to the CContentCallback enum).
 enum NpcCreationKind
@@ -196,9 +199,9 @@ private:
     // params CreationType, mapped by GetCreationType (the name CreationType is taken by
     // CContentCallback's enum).
     unsigned int m_CreationKind;
-    // 5 from the ctor and from the event list's timer; each call-back comm line that has
-    // played counts it down, at 0 the owning controller gets GUIDE_NOT_FOLLOWED.
-    int m_CommLinesLeft = 5;
+    // NPC_COMM_LINE_LIMIT from the ctor and from the event list's timer; each call-back comm
+    // line that has played counts it down, at 0 the owning controller gets GUIDE_NOT_FOLLOWED.
+    int m_CommLinesLeft = NPC_COMM_LINE_LIMIT;
 public:
     // params Longevity: the life LifeTime is refilled to while a player is near or the
     // ship flies in a formation; -1 = never expires (CSystemInfo::UpdateNpcShipLives).

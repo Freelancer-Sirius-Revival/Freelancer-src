@@ -154,7 +154,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
 
     if (formationID == NO_FORMATION_ID)
         return;
-    ship->SetFormation(NO_FORMATION_ID, 0xffffffff, nullptr);
+    ship->SetFormation(NO_FORMATION_ID, NO_FORMATION_SLOT, nullptr);
     ResetFormationState(ship);
 }
 
@@ -435,6 +435,8 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
                               float const* radius, float const* coneRange,
                               unsigned int const* classID)
 {
+    // The half angle of the cone ahead of the placement: 35 degrees.
+    constexpr double CONE_HALF_ANGLE_RADIANS = 0.6108652334660292;
     float radiusSquare = (float)((double)(*radius) * *radius);
     int count = 0;
     for (std::list<CContentSpaceObj*>::const_iterator it = system->GetSpaceObjs().begin();
@@ -474,7 +476,7 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
             float vLength = (float)(FastReciprocalSqrt(vSquare) * vSquare);
             double fLength = FastReciprocalSqrt(fSquare) * fSquare;
             double cosine = dot / (fLength * vLength);
-            if (!(std::cos(0.6108652334660292) <= cosine))
+            if (!(std::cos(CONE_HALF_ANGLE_RADIANS) <= cosine))
                 continue;
         }
         if (classID != nullptr && !ship->HasClassID(classID))

@@ -51,7 +51,7 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
             event.Speaker = request->RingID;
             event.Listener = request->ShipID;
             event.DockIndex = -1;
-            event.DockType = 0;
+            event.DockType = TERM_NONE;
             event.WaitedInQueue = false;
             event.Response = response;
             g_GcsConversations.QueueConversation(&event);

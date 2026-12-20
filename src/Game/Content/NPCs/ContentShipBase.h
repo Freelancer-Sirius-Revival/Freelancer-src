@@ -22,13 +22,15 @@ struct Formation;         // Formations.h (a formations.ini record)
 // CContentShipBase::m_FormationID of a ship in no formation group; AllocateFormationID hands
 // out the others.
 unsigned int const NO_FORMATION_ID = 0xffffffff;
+// CContentShipBase::m_FormationSlot of a ship that holds no slot.
+unsigned int const NO_FORMATION_SLOT = 0xffffffff;
 
 // Parameter block read by the CContentShipBase ctor. No constructor of its own: the NPC ship
 // parameters' ctor and the player ship's setup in GameSupport initialise it inline.
 struct CContentShipParams : public CContentSpaceObjParams
 {
     Formation* FormationArch = nullptr;       // -> ship m_Formation
-    unsigned int FormationSlot = 0xffffffff; // -> ship m_FormationSlot
+    unsigned int FormationSlot = NO_FORMATION_SLOT; // -> ship m_FormationSlot
     unsigned int FormationID = NO_FORMATION_ID; // -> ship m_FormationID
     std::vector<unsigned int> ClassIDs;    // -> ship m_ClassIDs
     // The directives the NPC ship starts with (handed to SetDirectives).

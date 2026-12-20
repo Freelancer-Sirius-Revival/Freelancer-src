@@ -163,6 +163,25 @@ namespace
     float const DOCK_LAUNCH_DISTANCE_SQ = 12250000.0f;
     // 2^-15 (rand() to [0, 1)).
     float const RAND_SCALE = 1.0f / 32768.0f;
+    // The radius of IsClearOfObjects' ship scan.
+    constexpr float OBJECT_SCAN_RADIUS = 300.0f;
+    // A spawn point or destination has no ship or solar within this radius (solar detection
+    // only).
+    constexpr float SPAWN_POINT_SCAN_RADIUS = 200.0f;
+    // The maxZoneDistance of the spawn point searches that turns the zone distance test off.
+    constexpr float NO_ZONE_DISTANCE_LIMIT = -1.0f;
+    // pub::Zone::ClassifyPoint at or below this: the point is inside or on the zone.
+    constexpr double ZONE_CLASSIFY_INSIDE = 1.0;
+    // The steps of a walk along a patrol path segment (FindSegmentSpawnPoint).
+    constexpr int SEGMENT_STEP_COUNT = 15;
+    // The destination draws of FindSphereSpawnPoint that count; one more draw always fails.
+    constexpr unsigned int DESTINATION_DRAW_LIMIT = 3;
+    // The random part added to s_SpawnRadius: up to 50 m.
+    constexpr double SPAWN_RADIUS_JITTER = 50.0;
+    // The reach of the dock target picks around a trade lane end, an anchor or the leader.
+    constexpr float TARGET_SEARCH_RANGE = 20000.0f;
+    // The chance that the first guide target is picked near the anchor or the leader.
+    constexpr double NEAR_TARGET_CHANCE = 0.5;
 
     bool const TRUE_VALUE = true;
     bool const FALSE_VALUE = false;
@@ -256,7 +275,7 @@ namespace
         unsigned int const MAX_SHIPS = 64;
         unsigned int ids[MAX_SHIPS];
         unsigned int count;
-        pub::System::ScanObjects(systemID, ids, MAX_SHIPS, *position, 300.0f, OBJ_SHIP_MASK, count);
+        pub::System::ScanObjects(systemID, ids, MAX_SHIPS, *position, OBJECT_SCAN_RADIUS, OBJ_SHIP_MASK, count);
         for (unsigned int index = 0; index < count; ++index)
         {
             float radius;
@@ -278,6 +297,9 @@ namespace
     // Samples per angle in the polar grid.
     int const SPHERE_GRID_SIDE = 16;
     int const SPHERE_POINT_COUNT = SPHERE_GRID_SIDE * SPHERE_GRID_SIDE;
+    // The grid steps: pi/16 of polar angle and pi/8 of azimuth.
+    constexpr float SPHERE_POLAR_STEP = PI_FLOAT / 16.0f;
+    constexpr double SPHERE_AZIMUTH_STEP = PI_FLOAT / 8.0;
 
     // out[256] = center + *radius * the unit directions of a 16 x 16 polar grid (polar angle
     // i * pi/16, azimuth j * pi/8; entry j * 16 + i). The table is a function-local static
@@ -291,12 +313,12 @@ namespace
         {
             for (int polar = 0; polar < SPHERE_GRID_SIDE; ++polar)
             {
-                double const polarAngle = polar * (double)0.19634954631328583f;
+                double const polarAngle = polar * (double)SPHERE_POLAR_STEP;
                 double const sinPolar = std::sin(polarAngle);
                 float const cosPolar = (float)std::cos(polarAngle);
                 for (int azimuth = 0; azimuth < SPHERE_GRID_SIDE; ++azimuth)
                 {
-                    double const azimuthAngle = azimuth * 0.39269909262657166;
+                    double const azimuthAngle = azimuth * SPHERE_AZIMUTH_STEP;
                     Vector& direction = directions[azimuth * SPHERE_GRID_SIDE + polar];
                     direction = {(float)(std::cos(azimuthAngle) * sinPolar),
                                  (float)(std::sin(azimuthAngle) * sinPolar), cosPolar};
@@ -382,7 +404,7 @@ namespace
                 step = Scale(step, -1.0f);
                 *outDirection = -*outDirection;
             }
-            for (int stepIndex = 0; stepIndex < 15; ++stepIndex)
+            for (int stepIndex = 0; stepIndex < SEGMENT_STEP_COUNT; ++stepIndex)
             {
                 Vector offset;
                 offset.x = (float)((double)step.x * stepIndex);
@@ -408,7 +430,7 @@ namespace
                          zone != nearZones->end(); ++zone)
                     {
                         // -1 turns the distance test off.
-                        if (maxZoneDistance == -1.0f)
+                        if (maxZoneDistance == NO_ZONE_DISTANCE_LIMIT)
                             continue;
                         if (pub::Zone::GetDistance((*zone)->ZoneID, *outPosition) > maxZoneDistance)
                         {
@@ -425,7 +447,7 @@ namespace
                          zone != avoidZones->end(); ++zone)
                     {
                         // Inside or on the zone.
-                        if (pub::Zone::ClassifyPoint((*zone)->ZoneID, *outPosition) <= 1.0)
+                        if (pub::Zone::ClassifyPoint((*zone)->ZoneID, *outPosition) <= ZONE_CLASSIFY_INSIDE)
                         {
                             zoneFailed = true;
                             break;
@@ -440,7 +462,7 @@ namespace
                     unsigned int const systemID = system->GetSystemID();
                     unsigned int ids[MAX_NEARBY_OBJECTS];
                     unsigned int count;
-                    pub::System::ScanObjects(systemID, ids, MAX_NEARBY_OBJECTS, *outPosition, 200.0f,
+                    pub::System::ScanObjects(systemID, ids, MAX_NEARBY_OBJECTS, *outPosition, SPAWN_POINT_SCAN_RADIUS,
                                              OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK, count);
                     if (count != 0)
                         continue;
@@ -518,7 +540,7 @@ namespace
                 for (std::vector<SystemZone*>::const_iterator zone = nearZones->begin();
                      zone != nearZones->end(); ++zone)
                 {
-                    if (maxZoneDistance == -1.0f)
+                    if (maxZoneDistance == NO_ZONE_DISTANCE_LIMIT)
                         continue;
                     if (pub::Zone::GetDistance((*zone)->ZoneID, *outPosition) > maxZoneDistance)
                     {
@@ -535,7 +557,7 @@ namespace
                 for (std::vector<SystemZone*>::const_iterator zone = avoidZones->begin();
                      zone != avoidZones->end(); ++zone)
                 {
-                    if (pub::Zone::ClassifyPoint((*zone)->ZoneID, *outPosition) <= 1.0)
+                    if (pub::Zone::ClassifyPoint((*zone)->ZoneID, *outPosition) <= ZONE_CLASSIFY_INSIDE)
                         break;
                 }
             }
@@ -559,14 +581,14 @@ namespace
                         unsigned int const systemID = system->GetSystemID();
                         unsigned int ids[MAX_NEARBY_OBJECTS];
                         unsigned int count;
-                        pub::System::ScanObjects(systemID, ids, MAX_NEARBY_OBJECTS, *outFrom, 200.0f,
+                        pub::System::ScanObjects(systemID, ids, MAX_NEARBY_OBJECTS, *outFrom, SPAWN_POINT_SCAN_RADIUS,
                                                  OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK, count);
                         if (count != 0)
                             scanClear = false;
                     }
-                } while (!scanClear && tries <= 3);
+                } while (!scanClear && tries <= DESTINATION_DRAW_LIMIT);
                 // A fourth draw fails even when its scan is clear.
-                if (scanClear && tries <= 3 && IsSegmentClear(outFrom, outPosition, system) &&
+                if (scanClear && tries <= DESTINATION_DRAW_LIMIT && IsSegmentClear(outFrom, outPosition, system) &&
                     IsClearOfObjects(outPosition, system))
                 {
                     found = true;
@@ -759,7 +781,7 @@ namespace
             while (lane != lanes.end())
             {
                 // The first ring in or on the zone (<= 1.0, unordered too) keeps it.
-                if (!(pub::Zone::ClassifyPoint(zone->ZoneID, lane->front().Position) > 1.0f))
+                if (!(pub::Zone::ClassifyPoint(zone->ZoneID, lane->front().Position) > (float)ZONE_CLASSIFY_INSIDE))
                     ++lane;
                 else
                     lane = lanes.erase(lane);
@@ -994,6 +1016,10 @@ namespace
                      std::vector<unsigned char> const* methods, SpawnPlan* plan,
                      unsigned int faction, std::list<CContentNpcShipParams>* blocks)
     {
+        // The search range of a ship that can use moorings, and the dock target picks.
+        constexpr float MOORING_DOCK_SEARCH_RANGE = 4000.0f;
+        constexpr int DOCK_TARGET_PICKS = 3;
+
         (void)zone;
         if (blocks->size() != 1)
             return false;
@@ -1014,7 +1040,7 @@ namespace
         if (Contains(classes, ID_CAN_USE_SMALL_MOORS) || Contains(classes, ID_CAN_USE_MEDIUM_MOORS) ||
             Contains(classes, ID_CAN_USE_LARGE_MOORS))
         {
-            range = 4000.0f;
+            range = MOORING_DOCK_SEARCH_RANGE;
             useEncounterRange = false;
         }
         else if (Contains(classes, ID_CAN_USE_BERTHS))
@@ -1042,7 +1068,7 @@ namespace
         plan->DockTarget = 0;
         std::vector<SpacePopExclusionSphere> spheres;
         bool found = false;
-        for (int attempt = 0; attempt < 3; ++attempt)
+        for (int attempt = 0; attempt < DOCK_TARGET_PICKS; ++attempt)
         {
             if (found || !canLaunch)
                 break;
@@ -1111,6 +1137,16 @@ namespace
                        double const* zoneCreationDistance, SpawnPlan* plan,
                        std::list<CContentNpcShipParams>* blocks)
     {
+        // The exclusion sphere around an arriving patrol path leader's request.
+        constexpr float ARRIVAL_PATROL_PATH_EXCLUSION = 200.0f;
+        // A non-arriving formation is placed around the position the request reaches in the
+        // first time and looks from the position it reaches in the second (seconds).
+        constexpr float CRUISE_CENTER_LEAD_SECONDS = 5.0f;
+        constexpr float CRUISE_LOOK_LEAD_SECONDS = 7.0f;
+        // The range of the leader's GotoVec on a patrol path and elsewhere.
+        constexpr float PATH_GOTO_RANGE = 500.0f;
+        constexpr float CRUISE_GOTO_RANGE = 100.0f;
+
         std::vector<SpacePopExclusionSphere> spheres;
         std::vector<SystemZone*> zones;
         if (zone != nullptr)
@@ -1137,7 +1173,7 @@ namespace
             }
             SpacePopExclusionSphere const around = {
                 requestPosition.x, requestPosition.y, requestPosition.z,
-                request->Arrival ? 200.0f : s_PatrolPathMinDistance};
+                request->Arrival ? ARRIVAL_PATROL_PATH_EXCLUSION : s_PatrolPathMinDistance};
             spheres.push_back(around);
             std::vector<PatrolPathSegment> segments;
             path->GetZoneSegments(zone->ZoneID, &segments);
@@ -1180,12 +1216,12 @@ namespace
             }
             else
             {
-                radius = (float)((double)rand() * RAND_SCALE * 50.0 + s_SpawnRadius);
-                center = Add(requestPosition, Scale(request->Velocity, 5.0f));
+                radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+                center = Add(requestPosition, Scale(request->Velocity, CRUISE_CENTER_LEAD_SECONDS));
                 Vector ahead;
-                ahead.x = request->Velocity.x * 7.0f;
-                ahead.y = request->Velocity.y * 7.0f;
-                ahead.z = request->Velocity.z * 7.0f;
+                ahead.x = request->Velocity.x * CRUISE_LOOK_LEAD_SECONDS;
+                ahead.y = request->Velocity.y * CRUISE_LOOK_LEAD_SECONDS;
+                ahead.z = request->Velocity.z * CRUISE_LOOK_LEAD_SECONDS;
                 lookFrom = Add(requestPosition, ahead);
                 SpacePopExclusionSphere const around = {
                     requestPosition.x, requestPosition.y, requestPosition.z,
@@ -1233,14 +1269,31 @@ namespace
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-        objListGotoVec->Op.Priority = 1;
+        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         // The guide type is read again from the leader's description (not null-tested).
-        float const range = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH ? 500.0f : 100.0f;
+        float const range = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH ? PATH_GOTO_RANGE : CRUISE_GOTO_RANGE;
         objListGotoVec->SetDestination(&destination, range, -1.0f, 0, false, false);
         objListGotoVec->Op.FlyThrough = 1;
         AddLeaderDirective(&blocks->front(), directive);
         return true;
     }
+
+    // At or below this speed the formation may approach from anywhere around the player.
+    constexpr double BUZZ_SLOW_SPEED = 5.0;
+    // A moving player: the track is aimed this many seconds ahead beyond the spawn radius
+    // and starts this far behind the player; the sphere centre is raised by the height
+    // above the track and has the radius.
+    constexpr double BUZZ_LEAD_SECONDS = 2.5;
+    constexpr float BUZZ_REAR_DISTANCE = 5000.0f;
+    constexpr float BUZZ_TRACK_HEIGHT = 150.0f;
+    constexpr float BUZZ_SPHERE_RADIUS = 45.0f;
+    // The cylinder the destination is drawn in.
+    constexpr float BUZZ_DESTINATION_RADIUS = 50.0f;
+    constexpr float BUZZ_DESTINATION_HEIGHT = 50.0f;
+    // The leader starts this far above the formation's planned position.
+    constexpr float BUZZ_LEADER_RISE = 50.0f;
+    // The range of the leader's GotoVec.
+    constexpr float BUZZ_GOTO_RANGE = 401.0f;
 
     // A buzz formation crosses the player's projected path. At low speed it can
     // approach from anywhere around the player.
@@ -1267,33 +1320,33 @@ namespace
         Vector lookFrom;
         float radius;
         // Slow only when the speed is at most 5 (unordered counts as moving).
-        if (speed <= 5.0)
+        if (speed <= BUZZ_SLOW_SPEED)
         {
             center = requestPosition;
             lookFrom = requestPosition;
-            radius = (float)((double)rand() * RAND_SCALE * 50.0 + s_SpawnRadius);
+            radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
         }
         else
         {
             // Aim 2.5 seconds ahead beyond the spawn radius. A point 5 km behind
             // the player sets the approach direction even on a vertical flight path.
             Vector const direction = UnitDirection(velocity);
-            float const aheadDistance = (float)(speed * 2.5 + s_SpawnRadius);
+            float const aheadDistance = (float)(speed * BUZZ_LEAD_SECONDS + s_SpawnRadius);
             center = Add(requestPosition, Scale(direction, aheadDistance));
-            lookFrom = SubtractVectors(requestPosition, Scale(direction, 5000.0f));
+            lookFrom = SubtractVectors(requestPosition, Scale(direction, BUZZ_REAR_DISTANCE));
             Vector const trackDirection = UnitDirection(SubtractVectors(center, lookFrom));
             Vector const right = FormationRight(trackDirection);
             if (right.x == 0.0 && right.y == 0.0 && right.z == 0.0)
             {
                 // A vertical track has no unique right axis. Keep the rear viewpoint.
                 center = requestPosition;
-                radius = (float)((double)rand() * RAND_SCALE * 50.0 + s_SpawnRadius);
+                radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
             }
             else
             {
                 Vector const up = FormationUp(UnitDirection(right), trackDirection);
-                center = Add(center, Scale(up, 150.0f));
-                radius = 45.0f;
+                center = Add(center, Scale(up, BUZZ_TRACK_HEIGHT));
+                radius = BUZZ_SPHERE_RADIUS;
             }
         }
         if (!request->Arrival)
@@ -1307,7 +1360,7 @@ namespace
         Vector destination;
         if (!FindSphereSpawnPoint(&spheres, nullptr, nullptr, &zones,
                                   (float)(*zoneCreationDistance), center, radius,
-                                  lookFrom, 50.0f, 50.0f, &spawnPosition, &destination, system))
+                                  lookFrom, BUZZ_DESTINATION_RADIUS, BUZZ_DESTINATION_HEIGHT, &spawnPosition, &destination, system))
         {
             return false;
         }
@@ -1324,13 +1377,13 @@ namespace
         SetBlocksOrientation(blocks, BuildColumnMatrix(right, up, forward));
 
         // Only the leader starts 50 m above the formation's planned position.
-        leader.Position = Add(leader.Position, Scale(up, 50.0f));
+        leader.Position = Add(leader.Position, Scale(up, BUZZ_LEADER_RISE));
 
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-        objListGotoVec->SetDestination(&destination, 401.0f, -1.0f, 0, false, false);
-        objListGotoVec->Op.Priority = 1;
+        objListGotoVec->SetDestination(&destination, BUZZ_GOTO_RANGE, -1.0f, 0, false, false);
+        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         objListGotoVec->Op.FlyThrough = 1;
         AddLeaderDirective(&leader, directive);
         return true;
@@ -1446,6 +1499,9 @@ namespace
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                    CContentNpcShipParams* leader)
 {
+    // The squared distance the second path target keeps from the first.
+    constexpr float SECOND_TARGET_MIN_DISTANCE_SQ = 5000.0f;
+
     CGuideDesc* desc = static_cast<CGuideDesc*>(leader->GuideDesc.Pointer);
     bool const wander = desc->Type == GUIDE_TYPE_WANDER;
     // Zeroed per pick.
@@ -1515,7 +1571,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         {
             anchor = lane->StartPosition;
             target2 = PickLeaderDockTarget(system, leader, &NO_OBJECT_ID, &lane->EndPosition,
-                                           20000.0f);
+                                           TARGET_SEARCH_RANGE);
         }
         else if (order == 0)
         {
@@ -1525,7 +1581,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         {
             anchor = lane->EndPosition;
             target2 = PickLeaderDockTarget(system, leader, &NO_OBJECT_ID, &lane->StartPosition,
-                                           20000.0f);
+                                           TARGET_SEARCH_RANGE);
         }
 
         if (wander)
@@ -1537,11 +1593,11 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         else
         {
             std::vector<TradeLane*> nearbyLanes;
-            system->FindTradeLanesNear(&anchor, 20000.0f, &nearbyLanes);
+            system->FindTradeLanesNear(&anchor, TARGET_SEARCH_RANGE, &nearbyLanes);
             bool const oneLane = nearbyLanes.size() == 1;
             // Below 0.5, or the only lane.
-            if ((double)rand() * RAND_SCALE < 0.5 || oneLane)
-                target1 = PickLeaderDockTarget(system, leader, &target2, &anchor, 20000.0f);
+            if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE || oneLane)
+                target1 = PickLeaderDockTarget(system, leader, &target2, &anchor, TARGET_SEARCH_RANGE);
             std::vector<TradeLane*>::iterator own =
                 std::find(nearbyLanes.begin(), nearbyLanes.end(), lane);
             if (own != nearbyLanes.end())
@@ -1565,7 +1621,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                      (double)toEnd.x * toEnd.x;
                 // The end only when it is farther.
                 Vector const* farEnd = endSq > startSq ? &other->EndPosition : &other->StartPosition;
-                target1 = PickLeaderDockTarget(system, leader, &target2, farEnd, 20000.0f);
+                target1 = PickLeaderDockTarget(system, leader, &target2, farEnd, TARGET_SEARCH_RANGE);
                 nearbyLanes.erase(nearbyLanes.begin() + pick);
             }
             if (target2 == 0)
@@ -1647,7 +1703,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         }
         unsigned int const secondAffiliation = leader->ReputationHandle->GetAffiliation();
         target2 = system->PickPathDockTarget(&leader->ClassIDs, &NO_SHIP_REP, &secondAffiliation,
-                                             &target1, path, secondFirst, secondLast, 5000.0f,
+                                             &target1, path, secondFirst, secondLast, SECOND_TARGET_MIN_DISTANCE_SQ,
                                              &ANY_OBJECT_TYPE);
         if (target2 == 0)
             target2 = target1;
@@ -1655,8 +1711,8 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
     else
     {
         // Below 0.5 the first target is near the leader.
-        if ((double)rand() * RAND_SCALE < 0.5)
-            target1 = PickLeaderDockTarget(system, leader, &NO_OBJECT_ID, &leader->Position, 20000.0f);
+        if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE)
+            target1 = PickLeaderDockTarget(system, leader, &NO_OBJECT_ID, &leader->Position, TARGET_SEARCH_RANGE);
         if (target1 == 0)
             target1 = PickLeaderDockTarget(system, leader, &NO_OBJECT_ID, &origin, -1.0f);
         target2 = PickLeaderDockTarget(system, leader, &target1, &origin, -1.0f);

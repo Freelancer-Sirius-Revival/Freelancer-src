@@ -36,6 +36,10 @@ class CContentShipBase;
 class Vector;
 struct CSystemInfo;
 
+// The terminal indices of a docking ring: ships dock at the first and launch from the second.
+constexpr int RING_DOCK_TERMINAL = 0;
+constexpr int RING_LAUNCH_TERMINAL = 1;
+
 // An entry of both dock lists (waiting and docking).
 struct DockQueueEntry
 {

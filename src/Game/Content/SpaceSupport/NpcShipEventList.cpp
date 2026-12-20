@@ -25,6 +25,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/GameObjectEvents.h"
+#include "Server/IServerTypes.h"
 
 #include <cstring>
 
@@ -34,6 +35,13 @@
 // ---------------------------------------------------------------------------------------
 
 NpcShipEventList g_NpcShipEvents;
+
+// Constants local to this file.
+namespace
+{
+    // The interval at which a lead or tether line repeats while the status holds.
+    constexpr float EVENT_REPEAT_SECONDS = 30.0f;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -62,7 +70,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
             if (it->Ship->SpaceObjID == done->SpeakerID && it->CommLineID == done->LastTextID &&
-                done->Result == 0)
+                done->Result == (unsigned int)CommResult::SUCCESS)
             {
                 it->Ship->OnCommLineDone();
                 return;
@@ -171,7 +179,7 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 {
     unsigned int id = g_ContentNextUniqueID++;
     ship->SetCommMuted(true);
-    ship->SetCommLinesLeft(5);
+    ship->SetCommLinesLeft(NPC_COMM_LINE_LIMIT);
 
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
@@ -231,7 +239,7 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
     pub::Controller::TimerExpired timer;
     timer.TimerID = id;
     timer.UserData = 0;
-    pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
+    pub::SetTimer(g_SpaceSupportControllerID, timer, EVENT_REPEAT_SECONDS);
     m_LastLeadProgress = progress;
 }
 
@@ -266,6 +274,6 @@ void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int obje
     pub::Controller::TimerExpired timer;
     timer.TimerID = id;
     timer.UserData = 0;
-    pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
+    pub::SetTimer(g_SpaceSupportControllerID, timer, EVENT_REPEAT_SECONDS);
     m_LastTetherStatus = status;
 }

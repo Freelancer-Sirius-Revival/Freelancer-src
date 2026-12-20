@@ -31,6 +31,10 @@ namespace
     // A trade lane end within 11000 of a point joins a route from it (compared squared).
     const double LANE_JOIN_RANGE_SQUARED = 11000.0 * 11000.0;
 
+    // The speeds of the route cost: free flight and trade lane travel, in metres per second.
+    constexpr float FREE_FLIGHT_SPEED = 300.0f;
+    constexpr float TRADE_LANE_SPEED = 2500.0f;
+
     // A subtraction that rounds each difference to float in x, y, z order. The shared
     // SubtractVectors (ContentInternal.h) computes z first.
     Vector Subtract(Vector const& a, Vector const& b)
@@ -409,13 +413,13 @@ namespace
                     FindEntryRing(&entry, &Start, &rings, &End);
                     Vector const toEntry = SubtractVectors(Start, entry.Position);
                     double const lengthSquared = LengthSquaredZyx(toEntry);
-                    total = static_cast<float>(FastLengthOver(lengthSquared, 300.0f) + total);
+                    total = static_cast<float>(FastLengthOver(lengthSquared, FREE_FLIGHT_SPEED) + total);
                 }
             }
             if (leg->Kind == NN_PATH_LEG_FLIGHT)
             {
                 Vector const along = Subtract(leg->PointA, leg->PointB);
-                total = static_cast<float>(FastLengthOver(LengthSquaredZyx(along), 300.0f) + total);
+                total = static_cast<float>(FastLengthOver(LengthSquaredZyx(along), FREE_FLIGHT_SPEED) + total);
             }
             else
             {
@@ -423,7 +427,7 @@ namespace
                 double const dy = (double)leg->PointA.y - leg->PointB.y;
                 double const dz = (double)leg->PointA.z - leg->PointB.z;
                 double const lengthSquared = (dz * dz + dy * dy) + dx * dx;
-                total = static_cast<float>(FastLengthOver(lengthSquared, 2500.0f) + total);
+                total = static_cast<float>(FastLengthOver(lengthSquared, TRADE_LANE_SPEED) + total);
             }
         }
         return total;
@@ -477,6 +481,12 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip* ship)
 // Retail: 0x06f60e10
 bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* system)
 {
+    // A segment shorter than twice the first value is scanned with the second as radius.
+    constexpr double SHORT_SEGMENT_HALF_LENGTH = 1000.0;
+    constexpr float SHORT_SEGMENT_SCAN_RADIUS = 2000.0f;
+    // The clearance added to the radius of a moon or planet.
+    constexpr double PLANET_CLEARANCE = 600.0;
+
     if (SpacePopGetSolarDetection() == 0)
         return true;
 
@@ -488,8 +498,8 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
                                     (double)dy * dy);
     // (600 + 400) against length * 0.5: below it the radius is 2000, else length.
     float scanRadius = (float)length;
-    if (length * 0.5 < 1000.0)
-        scanRadius = 2000.0f;
+    if (length * 0.5 < SHORT_SEGMENT_HALF_LENGTH)
+        scanRadius = SHORT_SEGMENT_SCAN_RADIUS;
 
     struct ScanCenter
     {
@@ -514,7 +524,7 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
         pub::SpaceObj::GetType(objects[index], type);
         double reach = radius;
         if ((type & (OBJ_MOON | OBJ_PLANET)) != 0)
-            reach = (200.0 + 400.0) + radius;
+            reach = PLANET_CLEARANCE + radius;
         float const reachSquared = (float)(reach * reach);
         Vector closest;
         // Blocked when the distance is below the reach.
@@ -530,6 +540,9 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
 bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float range,
                                 Vector* outCenter)
 {
+    // The margin added to the radius of a moon or planet.
+    constexpr double PLANET_MARGIN = 400.0;
+
     unsigned int objects[MAX_SOLAR_OBJECTS];
     unsigned int count = 0;
     float const scanRadius = (float)(((400.0 + 600.0) + range) * 0.5);
@@ -548,7 +561,7 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
         pub::SpaceObj::GetType(objects[index], type);
         double reach = radius;
         if ((type & (OBJ_MOON | OBJ_PLANET)) != 0)
-            reach = 400.0 + radius;
+            reach = PLANET_MARGIN + radius;
         float const limit = (float)(halfRange + reach);
 
         double const dx = (double)center.x - objectCenter.x;
@@ -589,11 +602,14 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
 void __cdecl PickPointsAround(Vector const* center, float const* minRange, float maxRange,
                               Vector* outPoints)
 {
+    // The angle between two neighbouring fixed directions: 22.5 degrees.
+    constexpr double WANDER_DIRECTION_STEP = PI_FLOAT / 8.0;
+
     if (!s_RingDirectionsBuilt)
     {
         for (int index = 0; index < WANDER_POINT_COUNT; ++index)
         {
-            double const angle = (double)index * 0.3926990926265717;
+            double const angle = (double)index * WANDER_DIRECTION_STEP;
             s_RingDirections[index] = {(float)std::cos(angle), 0.0f,
                                       (float)std::sin(angle)};
         }
@@ -706,7 +722,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     planner.Start = *from;
     planner.End = *to;
     planner.DirectCost = (float)(
-        FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / 300.0f);
+        FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / FREE_FLIGHT_SPEED);
 
     // Every lane as a trade lane leg between its end rings.
     std::vector<TradeLane>* lanes = system->GetTradeLanes();
@@ -837,7 +853,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     // The lanes must beat flying straight (the route stays unless cost > direct; unordered
     // keeps it too).
     float const cost = (float)planner.GetRouteCost(system, legs);
-    double const direct = FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / 300.0f;
+    double const direct = FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / FREE_FLIGHT_SPEED;
     if (cost > direct)
     {
         // Straight flight, unless the destination is within *range (no path unless
@@ -891,7 +907,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
             CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
             CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
             dock->SetTarget(&leg->ObjectA, &leg->ObjectB);
-            dock->Op.Priority = 1;
+            dock->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->push_back(directive.Pointer);
             directive->AddRef();
         }
@@ -901,7 +917,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
             CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
             CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
             objListGotoVec->SetDestination(&leg->PointB, *range, -1.0f, 0, false, false);
-            objListGotoVec->Op.Priority = 1;
+            objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->push_back(directive.Pointer);
             directive->AddRef();
         }

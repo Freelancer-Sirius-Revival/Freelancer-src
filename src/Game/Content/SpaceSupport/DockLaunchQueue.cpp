@@ -56,8 +56,10 @@ namespace
     {
         if ((*targetType & OBJ_DOCKING_RING) != 0)
         {
+            constexpr double RING_LAUNCH_HEIGHT_MIN = 10000.0;
+            constexpr double RING_LAUNCH_HEIGHT_RANGE = 10000.0;
             double const fraction = (double)rand() / (RAND_MAX + 1.0);
-            float const height = (float)(10000.0 + fraction * 10000.0);
+            float const height = (float)(RING_LAUNCH_HEIGHT_MIN + fraction * RING_LAUNCH_HEIGHT_RANGE);
             params->Position = *hardpointPosition;
             params->Position.y += height;
             return;
@@ -192,7 +194,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             else if ((targetType & LAUNCH_TERMINALS) != 0)
             {
                 if ((targetType & OBJ_DOCKING_RING) != 0)
-                    dockIndex = 1;
+                    dockIndex = RING_LAUNCH_TERMINAL;
                 int shipRep = params.ReputationHandle->GetReputation();
                 int response = CheckDockPermission(&params.ClassIDs, &shipRep, &LAUNCH_NO_SHIP_ID,
                                                    nullptr, dockTargetID, &dockIndex);
