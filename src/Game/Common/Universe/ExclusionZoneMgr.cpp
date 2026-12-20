@@ -132,7 +132,6 @@ NebulaExclusionZone::NebulaExclusionZone()
     , MaxDistSq(FAR_AWAY_DIST_SQ)
     , FogFar(NO_VALUE)
 {
-    // ZoneShellName is cleared twice (before and after the stores).
     ZoneShellName.Clear();
 }
 
@@ -320,20 +319,16 @@ namespace
         end = out;
     }
 
-    // The body of both managers' destructors.
+    // The body of both managers' destructors: the zones, then the array.
     template <typename ZoneType>
-    void ZoneArrayDestroy(ZoneType**& first, ZoneType**& last, ZoneType**& end)
+    void ZoneArrayDestroy(ZoneType** first, ZoneType** last)
     {
         for (ZoneType** it = first; it != last; ++it)
         {
             if (*it != nullptr)
                 delete *it;
         }
-        last = first;
         operator delete(first);
-        first = nullptr;
-        last = nullptr;
-        end = nullptr;
     }
 
     // The comparison of the zone sort: the closer zone goes first (unordered compares false).
@@ -384,7 +379,7 @@ CAsteroidExclusionZoneMgr& CAsteroidExclusionZoneMgr::operator=(const CAsteroidE
 // Retail: 0x062bbd70
 CAsteroidExclusionZoneMgr::~CAsteroidExclusionZoneMgr()
 {
-    ZoneArrayDestroy(m_Begin, m_End, m_CapacityEnd);
+    ZoneArrayDestroy(m_Begin, m_End);
 }
 
 // Retail: 0x062bbe70
@@ -589,7 +584,7 @@ CNebulaExclusionZoneMgr& CNebulaExclusionZoneMgr::operator=(const CNebulaExclusi
 // Retail: 0x062bc6b0
 CNebulaExclusionZoneMgr::~CNebulaExclusionZoneMgr()
 {
-    ZoneArrayDestroy(m_Begin, m_End, m_CapacityEnd);
+    ZoneArrayDestroy(m_Begin, m_End);
 }
 
 // Retail: 0x062bc840

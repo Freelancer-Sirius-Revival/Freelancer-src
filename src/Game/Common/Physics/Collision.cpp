@@ -105,5 +105,5 @@ float __cdecl Collision::CalcCollisionDamage(float speed, float mass, float othe
     {
         return (float)(scaled * ((double)otherMass / (double)mass));
     }
-    return (float)(scaled * 1.0);
+    return (float)scaled;
 }

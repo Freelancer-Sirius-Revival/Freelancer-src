@@ -65,10 +65,7 @@ namespace CmnUniverse
     CSystem::~CSystem()
     {
         if (m_Spatial != nullptr)
-        {
             FreeSpatial(m_Spatial);
-            m_Spatial = nullptr;
-        }
     }
 
     // Retail: 0x062969c0

@@ -45,11 +45,8 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // Zeroed by every sphere / ray query, read nowhere.
-    unsigned s_SpatialQueryStatA = 0;
-    unsigned s_SpatialQueryStatB = 0;
-    // +1 per Add, -1 per Remove, over all partitions; read nowhere.
-    int s_SpatialObjectCount = 0;
+    // The original had two query counters zeroed by every sphere and ray query and an object
+    // count kept by Add and Remove, none of them read.
 
     // Retail: 0x062c47a0
     double Dot(Vector const& a, Vector const& b)
@@ -572,25 +569,23 @@ namespace
             SpatialNode Value;
         };
 
-        // One malloc block of m_Blocks.
+        // One malloc block of m_Blocks. The original also kept its byte size, never read.
         struct Block
         {
-            FListNode* Memory; // 200 nodes
-            unsigned Bytes;
+            FListNode* Memory; // BSP_NODES_PER_BLOCK nodes
         };
 
         FListNode* BuyNode();
 
         std::list<Block> m_Blocks;
         FListNode* m_FreeNodes;
-        unsigned m_LiveNodes;       // nodes handed out by BuyNode, the head included
         FListNode* m_Head;
-        unsigned m_Size;
+        // The original also counted the nodes handed out and the list size, never read.
     };
 
     // Retail: 0x0632e850
     SpatialNodeList::SpatialNodeList()
-        : m_FreeNodes(nullptr), m_LiveNodes(0), m_Head(nullptr), m_Size(0)
+        : m_FreeNodes(nullptr), m_Head(nullptr)
     {
         m_Head = BuyNode();
         m_Head->Next = m_Head;
@@ -609,23 +604,14 @@ namespace
             node->Next->Prev = node->Prev;
             node->Next = m_FreeNodes;
             m_FreeNodes = node;
-            --m_LiveNodes;
-            --m_Size;
             node = next;
         }
         m_Head->Next = m_FreeNodes;
         m_FreeNodes = m_Head;
-        --m_LiveNodes;
-        m_Head = nullptr;
-        m_Size = 0;
         for (std::list<Block>::iterator it = m_Blocks.begin(); it != m_Blocks.end(); ++it)
         {
             if (it->Memory != nullptr)
-            {
                 free(it->Memory);
-                it->Memory = nullptr;
-                it->Bytes = 0;
-            }
         }
         m_Blocks.clear();
     }
@@ -638,12 +624,10 @@ namespace
         {
             Block block;
             block.Memory = nullptr;
-            block.Bytes = 0;
             m_Blocks.push_back(block);
             Block& added = m_Blocks.back();
             unsigned const bytes = (unsigned)sizeof(FListNode) * BSP_NODES_PER_BLOCK;
             added.Memory = static_cast<FListNode*>(malloc(bytes));
-            added.Bytes = bytes;
             for (unsigned index = 0; index < BSP_NODES_PER_BLOCK; ++index)
             {
                 FListNode* const node = &added.Memory[index];
@@ -651,7 +635,6 @@ namespace
                 m_FreeNodes = node;
             }
         }
-        ++m_LiveNodes;
         FListNode* const node = m_FreeNodes;
         if (node != nullptr)
         {
@@ -670,7 +653,6 @@ namespace
         m_Head->Prev = node;
         node->Prev->Next = node;
         node->Value = templateObject;
-        ++m_Size;
         return &m_Head->Prev->Value;
     }
 
@@ -685,8 +667,6 @@ namespace
             node->Next->Prev = node->Prev;
             node->Next = m_FreeNodes;
             m_FreeNodes = node;
-            --m_LiveNodes;
-            --m_Size;
             return;
         }
     }
@@ -711,26 +691,24 @@ public:
     // Retail: 0x06325390
     virtual int Slot04() override { return 0; }
 
-    // erase(begin, end). The object count is not touched.
+    // erase(begin, end).
     // Retail: 0x0632ea80
     virtual void Clear() override
     {
         m_Entries.clear();
     }
 
-    // Only the global object count drops; the entry stays in the array.
+    // Does nothing; the entry stays in the array.
     // Retail: 0x0632eae0
     virtual void Remove(void*) override
     {
-        --s_SpatialObjectCount;
     }
 
-    // insert(end(), 1, *Entry), then count it.
+    // insert(end(), 1, *Entry).
     // Retail: 0x0632eaf0
     virtual void Add(SpatialEntry const* entry) override
     {
         m_Entries.push_back(*entry);
-        ++s_SpatialObjectCount;
     }
 
     // Add for each entry.
@@ -751,8 +729,6 @@ public:
     // Retail: 0x0632ed50
     virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) override
     {
-        s_SpatialQueryStatB = 0;
-        s_SpatialQueryStatA = 0;
         for (size_t index = 0; index < m_Entries.size(); ++index)
         {
             SpatialEntry const& entry = m_Entries[index];
@@ -788,10 +764,10 @@ struct CBspPartition : public ISpatialPartition  // retail: BspPartition
 {
 private:
     SpatialNode* m_Root;
-    int m_EntryCount;     // entries stored in the leaves
+    // The original also counted the entries stored in the leaves, never read.
 
 public:
-    CBspPartition() : m_Root(nullptr), m_EntryCount(0) {}
+    CBspPartition() : m_Root(nullptr) {}
 
     // The same teardown as Clear.
     // Retail: 0x06331890
@@ -929,7 +905,6 @@ void CBspPartition::Release()
     }
     s_SpatialNodes.Erase(m_Root);
     m_Root = nullptr;
-    m_EntryCount = 0;
 }
 
 // Retail: 0x0632efa0
@@ -949,7 +924,7 @@ void CBspPartition::FreeNode(SpatialNode* node)
     s_SpatialNodes.Erase(node);
 }
 
-// Remove the first match without rebalancing the tree or reducing m_EntryCount.
+// Remove the first match without rebalancing the tree.
 // Retail: 0x0632f060
 void CBspPartition::Remove(void* object)
 {
@@ -983,7 +958,7 @@ void CBspPartition::Remove(void* object)
         }
     }
 
-    // The last used slot moves into the hole and is cleared. m_EntryCount is not touched.
+    // The last used slot moves into the hole and is cleared.
     unsigned const used = node->CountUsed();
     for (unsigned index = 0; index < used; ++index)
     {
@@ -994,7 +969,6 @@ void CBspPartition::Remove(void* object)
             break;
         }
     }
-    --s_SpatialObjectCount;
 }
 
 // A single insertion into an empty partition starts with a split at x = 0.
@@ -1011,7 +985,6 @@ void CBspPartition::Add(SpatialEntry const* entry)
         else if (node->HasFreeSlot())
         {
             node->AddEntry(*entry);
-            ++m_EntryCount;
         }
         else
         {
@@ -1031,14 +1004,11 @@ void CBspPartition::Add(SpatialEntry const* entry)
                     child = s_SpatialNodes.PushBack();
                     node->Children[side] = child;
                     child->AddEntry(slot);
-                    ++m_EntryCount;
                 }
                 slot.Object = nullptr;
-                --m_EntryCount;
             }
             InsertWalk(node, entry);
         }
-        ++s_SpatialObjectCount;
         return;
     }
 
@@ -1066,7 +1036,6 @@ void CBspPartition::Add(SpatialEntry const* entry)
     else if (node->HasFreeSlot())
     {
         node->AddEntry(*entry);
-        ++m_EntryCount;
     }
     else
     {
@@ -1075,11 +1044,9 @@ void CBspPartition::Add(SpatialEntry const* entry)
         {
             InsertWalk(node, &node->Slots[index]);
             node->Slots[index].Object = nullptr;
-            --m_EntryCount;
         }
         InsertWalk(node, entry);
     }
-    ++s_SpatialObjectCount;
 }
 
 // Descend from a split node, redistributing each full leaf before inserting the new entry.
@@ -1096,7 +1063,6 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
             child = s_SpatialNodes.PushBack();
             node->Children[side] = child;
             child->AddEntry(*entry);
-            ++m_EntryCount;
             return;
         }
         if (!child->IsSplit())
@@ -1104,7 +1070,6 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
             if (child->HasFreeSlot())
             {
                 child->AddEntry(*entry);
-                ++m_EntryCount;
                 return;
             }
             child->Plane.ComputeInitialSplit(child->Slots, BSP_LEAF_CAPACITY);
@@ -1112,7 +1077,6 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
             {
                 InsertWalk(child, &child->Slots[index]);
                 child->Slots[index].Object = nullptr;
-                --m_EntryCount;
             }
         }
         node = child;
@@ -1130,7 +1094,6 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
             if (node->HasFreeSlot())
             {
                 node->AddEntry(*entry);
-                ++m_EntryCount;
                 return;
             }
 
@@ -1180,10 +1143,8 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
                     child = s_SpatialNodes.PushBack();
                     node->Children[side] = child;
                     child->AddEntry(slot);
-                    ++m_EntryCount;
                 }
                 slot.Object = nullptr;
-                --m_EntryCount;
             }
         }
 
@@ -1197,7 +1158,6 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
         child = s_SpatialNodes.PushBack();
         node->Children[side] = child;
         child->AddEntry(*entry);
-        ++m_EntryCount;
         return;
     }
 }
@@ -1298,7 +1258,6 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
         for (size_t index = 0; index < all.size(); ++index)
         {
             m_Root->AddEntry(all[index]);
-            ++m_EntryCount;
         }
         return;
     }
@@ -1334,7 +1293,6 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
         for (size_t index = 0; index < entries.size(); ++index)
         {
             node->AddEntry(entries[index]);
-            ++m_EntryCount;
         }
         return;
     }
@@ -1411,7 +1369,6 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
             child = s_SpatialNodes.PushBack();
             node->Children[side] = child;
             child->AddEntry(entry);
-            ++m_EntryCount;
         }
     }
     if (!beyond.empty())
@@ -1466,8 +1423,6 @@ int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryRe
 // Retail: 0x063315b0
 int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result)
 {
-    s_SpatialQueryStatB = 0;
-    s_SpatialQueryStatA = 0;
     SpatialNode* node = m_Root;
     while (node != nullptr)
     {
@@ -1563,8 +1518,6 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
 // Retail: 0x06330e70
 int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 {
-    s_SpatialQueryStatB = 0;
-    s_SpatialQueryStatA = 0;
     SpatialNode* const node = m_Root;
     if (node == nullptr)
     {
@@ -1726,8 +1679,7 @@ void __cdecl FreeSpatial(ISpatialPartition* spatial)
     delete spatial;
 }
 
-// "QuadTree" is compared but has no partition behind it: it returns null like an unknown
-// name.
+// "BSP" or "Linear"; any other name, "QuadTree" included, returns null.
 // Retail: 0x0632e9f0
 ISpatialPartition* __cdecl NewSpatial(char const* type)
 {
@@ -1739,6 +1691,5 @@ ISpatialPartition* __cdecl NewSpatial(char const* type)
     {
         return new CLinearPartition();
     }
-    CallDacomStricmp(type, "QuadTree");
     return nullptr;
 }

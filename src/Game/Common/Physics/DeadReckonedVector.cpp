@@ -153,7 +153,6 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
     double const dt01 = timestamp - m_Timestamps[1];
     ++m_SampleCount;
     bool nearStraight = false;
-    m_ConvergeWindow = 0.0;
     double const dt12 = m_Timestamps[1] - m_Timestamps[2];
     m_BasePosition = m_Samples[0];
     double const span = dt12 + dt01;

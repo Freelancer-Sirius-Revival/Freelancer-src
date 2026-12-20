@@ -337,9 +337,6 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
     // A miss builds into the map head node's unconstructed storage (see PhySys_FindSystem).
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
-    if (bodyTemplate.Material == nullptr)
-        bodyTemplate.Material = g_PhySysMaterial;
-
     IVP_Ball* const body =
         system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &bodyTemplate);
     object->SetBody(body, system.SystemID);
@@ -411,7 +408,6 @@ namespace
             bodyTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
             bodyTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
             bodyTemplate.Material = g_PhySysMaterial;
-            bodyTemplate.FlagsHi = 0;
 
             // A ball keeps its radius.
             if (body->object_type == IVP_BALL)
@@ -711,9 +707,8 @@ namespace
     {
         IVP_RealObjectConstructionTemplate bodyTemplate;
         bodyTemplate.set_short_name(parms.Name);
-        // FlagsHi is 0 here (the build paths copy PhysicalUnmoveable instead).
+        // FlagsHi keeps the constructor's 0 (the build paths copy PhysicalUnmoveable instead).
         PhySys_FillTemplateDamping(bodyTemplate, parms);
-        bodyTemplate.FlagsHi = 0;
         if (parms.HasInertia != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
@@ -726,8 +721,6 @@ namespace
         }
         else
         {
-            if (bodyTemplate.Material == nullptr)
-                bodyTemplate.Material = g_PhySysMaterial;
             IVP_Ball* const body =
                 system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &bodyTemplate);
             object->SetBody(body, system.SystemID);
@@ -866,7 +859,6 @@ namespace
         newObject->CollisionStateMgr = new PhySys::CPhyCollisionStateManager(newObject);
 
         IVP_RealObjectConstructionTemplate bodyTemplate;
-        bodyTemplate.FlagsHi = 0;
         bodyTemplate.MassInput = parms.Mass;
         bodyTemplate.SpeedDampInput = parms.LinearDamping;
         bodyTemplate.RotSpeedDampInputX = parms.AngularDamping.x;

@@ -202,11 +202,10 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
         for (int index = 0; index < 8; ++index)
             points.Add(&corners[index]);
 
-        // The hull goes into the soup, compiled with options {0, 1, 0, 1}.
+        // The hull goes into the soup, compiled with the default options.
         IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
         soup.InsertLedge(hull);
-        const int32_t compileOptions[4] = { 0, 1, 0, 1 };
-        newPhantom->Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
+        newPhantom->Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(nullptr));
     }
 
     // The plain IVP_SurfaceManager_Polygon over the new surface.
@@ -219,8 +218,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     IVP_U_Quat rotation;
     PhySys_OrientationToIvpQuat(parms.Orientation, rotation);
 
-    if (bodyTemplate.Material == nullptr)
-        bodyTemplate.Material = g_PhySysMaterial;
+    bodyTemplate.Material = g_PhySysMaterial;
 
     newPhantom->Body = system.Environment->create_polygon(newPhantom->SurfaceManager, &bodyTemplate,
                                                           &rotation, &position);
@@ -287,8 +285,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     IVP_U_Quat rotation;
     PhySys_OrientationToIvpQuat(parms.Orientation, rotation);
 
-    if (bodyTemplate.Material == nullptr)
-        bodyTemplate.Material = g_PhySysMaterial;
+    bodyTemplate.Material = g_PhySysMaterial;
 
     newPhantom->Body = system.Environment->create_polygon(newPhantom->SurfaceManager, &bodyTemplate,
                                                           &rotation, &position);
@@ -645,11 +642,8 @@ namespace
 
             Vector edge0;  // v1 - v0
             Vector edge1;  // v2 - v0
-            Vector edge2;  // v2 - v1  -- computed and never read.
             PhySys_Vec3AddMul(edge0, v1, v0, -1.0f);
             PhySys_Vec3AddMul(edge1, v2, v0, -1.0f);
-            PhySys_Vec3AddMul(edge2, v2, v1, -1.0f);
-            (void)edge2;
 
             // Note the operand order: cross(edge1, edge0).
             Vector normal;

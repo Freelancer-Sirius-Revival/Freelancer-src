@@ -627,7 +627,7 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
 }
 
 // x87: dx, dy, dy*t and dz*t stay unrounded; dz and dx*t are rounded to float. Orientation:
-// MatrixToQuaternion of b then a, QuatSlerp, a temporary copy, QuaternionToMatrix; return
+// MatrixToQuaternion of b then a, QuatSlerp, QuaternionToMatrix; return
 // codes are ignored.
 // Retail: 0x06307b40
 Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
@@ -650,8 +650,7 @@ Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
     Acquire3DMathEngine()->MatrixToQuaternion(quatB, b.Orient);
     Acquire3DMathEngine()->MatrixToQuaternion(quatA, a.Orient);
     Acquire3DMathEngine()->QuatSlerp(quatOut, quatA, quatB, t);
-    Quaternion const quatTmp = quatOut;
-    Acquire3DMathEngine()->QuaternionToMatrix(result.Orient, quatTmp);
+    Acquire3DMathEngine()->QuaternionToMatrix(result.Orient, quatOut);
     return result;
 }
 

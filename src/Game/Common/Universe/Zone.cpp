@@ -469,18 +469,14 @@ CZone::CZone()
     m_Shape = Universe::ZONE_SHAPE_INVALID;
     m_PropertyFlags = 0;
     m_Size = MakeVector(0.0f, 0.0f, 0.0f);
-    m_MeshHandle = INVALID_ARCHETYPE_INDEX;
     m_EdgeFraction = 0.0f;
-    m_PhysicalEffect = -1;
     m_DragModifier = 1.0f;
     m_Damage = 0.0f;
     m_Interference = 0.0f;
-    m_CachedRadius = -1.0f;
     m_MusicID = 0;
     m_Spacedust.Clear();
     m_SpacedustMaxParticles = 0;
     m_FogColor = MakeVector(1.0f, 1.0f, 1.0f);
-    m_OwnedLootEntry = nullptr;
     m_PathLabel = false;
     m_Visit = VISIT_ZONE;
     m_IDsName = 0;
@@ -503,10 +499,7 @@ CZone::CZone(CZone&& other)
 CZone::~CZone()
 {
     if (m_MeshHandle != INVALID_ARCHETYPE_INDEX)
-    {
         DALib::g_Engine->ReleaseHandle(m_MeshHandle);
-        m_MeshHandle = INVALID_ARCHETYPE_INDEX;
-    }
     if (m_OwnedLootEntry != nullptr)
         free(m_OwnedLootEntry);
 }

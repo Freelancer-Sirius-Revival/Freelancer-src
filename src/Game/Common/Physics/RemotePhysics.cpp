@@ -55,8 +55,8 @@ void CRemotePhysicsController::RemoteUpdate(Vector const& position,
 }
 
 // Overrides the golem's PD servo. It does not servo: it runs the dead reckoning one PSI
-// forward, copies the result into the golem's target fields, keeps the golem's error
-// accumulator up to date, and then beams the body onto the target every time.
+// forward, copies the result into the golem's target fields, and then beams the body onto the
+// target every time.
 // Retail: 0x062923e0
 void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
                                                         IVP_U_Vector<IVP_Core>* affectedCores)
@@ -83,8 +83,6 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
     CurrentTargetQuat.z = m_Orientation.z;
     CurrentTargetQuat.w = m_Orientation.w;
 
-    IVP_U_Point delta;
-    update_position_error(delta);
     beam_to_current_target(eventSim);
 }
 

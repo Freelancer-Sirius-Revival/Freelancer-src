@@ -23,13 +23,6 @@ namespace PhySys
     class CPhyPerfCounter : public IVP_PerformanceCounter  // retail: PhyPerfCounter
     {
     public:
-        // Retail: 0x06285df0
-        CPhyPerfCounter()
-            : Field_0x04(0)
-            , Field_0x08(0)
-        {
-        }
-
         virtual void start_pcount() override {}
         virtual void pcount(int32_t /*element*/) override {}
         virtual void stop_pcount() override {}
@@ -47,10 +40,7 @@ namespace PhySys
         // Retail: 0x063602c0
         virtual ~CPhyPerfCounter() {}
 
-    private:
-        // Zeroed by the ctor, never read.
-        int32_t Field_0x04;
-        uint8_t Field_0x08;
+        // The original had an int and a byte here, zeroed by its constructor and never read.
     };
 }
 
@@ -697,7 +687,6 @@ int CPhysicalSystem::FindSphereCollisions(Vector const& center, float radius, CO
     record.Center.x = center.x;
     record.Center.y = center.y;
     record.Center.z = center.z;
-    record.Unwritten_0x0c = 0.0f;  // never read
     record.Radius = radius;
     record.MaxLedgeTreeDepth = 4;
 

@@ -48,14 +48,10 @@ FLControllerGolemParms::FLControllerGolemParms()
     MaxTranslationForce[0] = 1.0e6f;
     MaxTranslationForce[1] = 1.0e6f;
     MaxTranslationForce[2] = 1.0e6f;
-    Field_0x1c = 0.0f;
     MaxTorque = 1.0e6f;
 
     MaxDeltaPosition = 10.0f;
     DeltaOrientation = HALF_PI_FLOAT;
-    Field_0x2c = 10.0f;
-    Field_0x30 = 1.0e20f;
-    Field_0x34 = 5.0f;
 }
 
 // IVP_Event_Sim, the context every controller's do_simulation_controller receives, is declared
@@ -74,15 +70,12 @@ FLControllerGolemParms::FLControllerGolemParms()
 // - Motion's limits and factors come from the parms (MaxTranslationForce, MaxTorque broadcast
 //   to all three axes, the four factors) and the body (Environment, Core). Its padding floats
 //   are unwritten.
-// - SmoothedPositionErrorSq: an exponentially decaying (0.9f) sum of the squared position
-//   error, written by do_simulation_controller. Nothing in the golem code reads it back.
 // - TargetPositionTime / TargetQuatTime: an IVP_Time copied as two raw dwords.
 //   do_simulation_controller subtracts the halves as two separate floats. Kept as float[2]:
 //   [0] time_base, [1] time_offset.
 // - InvRotDeltaTime (1.0f default), bHasTargetRotQuat, TargetQuat and TargetRotQuat
-//   (identity), TargetPosition and TargetSpeed (zeroed, padding unwritten), MaxDeltaPosition,
-//   DeltaOrientation, and Field_0xc4/c8/cc from the parms' Field_0x2c/0x30/0x34
-//   (10.0f / 1e20f / 5.0f in practice).
+//   (identity), TargetPosition and TargetSpeed (zeroed, padding unwritten), MaxDeltaPosition
+//   and DeltaOrientation.
 
 // The leaf. Its constructor is inlined into AttachGolemController, and its destructor adds
 // nothing to the base's.
@@ -114,7 +107,6 @@ IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* body,
     : IVP_Controller_Motion(body, parms)
 {
     // This level's own fields.
-    SmoothedPositionErrorSq = 0.0f;
     InvRotDeltaTime = 1.0f;
     bHasTargetRotQuat = 0;
 
@@ -133,9 +125,6 @@ IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* body,
 
     MaxDeltaPosition = parms.MaxDeltaPosition;
     DeltaOrientation = parms.DeltaOrientation;
-    Field_0xc4 = parms.Field_0x2c;
-    Field_0xc8 = parms.Field_0x30;
-    Field_0xcc = parms.Field_0x34;
 
     // The two IVP_Time stamps are not written here either; every creator
     // primes them at once with set_target_position / set_target_quaternion.
@@ -229,7 +218,7 @@ void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* targetQuat,
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 }
 
-// The snap threshold uses the current error before it is added to the running total.
+// The target's offset from the body in delta, and its squared length.
 double IVP_Controller_Golem::update_position_error(IVP_U_Point& delta)
 {
     delta.k[0] = CurrentTargetPosition.k[0] - Core->MWorldFCore.vv.k[0];
@@ -243,12 +232,10 @@ double IVP_Controller_Golem::update_position_error(IVP_U_Point& delta)
         delta.subtract(&delta, &shiftWorld);
     }
 
-    // Both controllers accumulate squared distances in the same order.
+    // The squares are summed y, z, then x.
     double const errorSq =
         ((double)(delta.k[1]) * delta.k[1] + (double)(delta.k[2]) * delta.k[2])
         + (double)(delta.k[0]) * delta.k[0];
-
-    SmoothedPositionErrorSq = (float)(SmoothedPositionErrorSq * (double)0.9f + errorSq);
     return errorSq;
 }
 
@@ -605,8 +592,6 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         golemParms.MaxTorque = PhySys::g_GolemMaxTorque;
         golemParms.MaxDeltaPosition = PhySys::g_GolemMaxDeltaPosition;
         golemParms.DeltaOrientation = PhySys::g_GolemDeltaOrientation;
-
-        // Field_0x1c keeps the 0.0f default. Nothing reads that field.
 
         // A failed allocation leaves the part without a golem.
         CFLControllerGolem* const golem = new (std::nothrow) CFLControllerGolem(object->BodyPtr, golemParms);

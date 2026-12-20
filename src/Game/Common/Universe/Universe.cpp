@@ -567,7 +567,6 @@ namespace
     void ReadSystemObject(Universe::SystemObject& record, INIReader& reader)
     {
         memset(&record, 0, sizeof(record));
-        record.Visit = 0;
         bool star = false;
         if (!reader.ReadValue())
             return;

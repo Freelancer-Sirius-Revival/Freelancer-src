@@ -111,9 +111,6 @@ namespace CmnPhySys
             if (PhySys_InstanceObject(child) != object)
                 continue;
 
-            // Called once with the result unused.
-            engine->GetInstanceRelative(child);
-
             // GetInstanceRelative hands back the child's joint block; only the fix, prismatic
             // and revolute types change the pose (anything else: it is left as the parent's).
             Transform local = *parentTransform;
@@ -235,11 +232,10 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
         for (int index = 0; index < 5; ++index)
             points.Add(&pyramid[index]);
 
-        // Compiled with options {0, 1, 0, 1}.
+        // Compiled with the default options.
         IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
         soup.InsertLedge(hull);
-        const int32_t compileOptions[4] = { 0, 1, 0, 1 };
-        s_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
+        s_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(nullptr));
 
         // NotFixed keeps the constructor's 1; the hardpoint list stays empty.
         s_DefaultPartStorage.ExtentsMin = {-0.5f, -0.5f, -0.5f};
