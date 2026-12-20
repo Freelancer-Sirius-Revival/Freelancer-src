@@ -177,11 +177,16 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                         OpenMappedFileNode(&indexNode, "Tristrip_indices");
                         if (indexNode.Size != 0)
                         {
+                            // A strip of fewer than three indices leaves the group without
+                            // indices.
                             const int stripCount = (int)(indexNode.Size >> 1);
-                            group->Indices = (unsigned short*)new unsigned char[(size_t)(stripCount * 6 - 12)];
-                            ExpandTristrip((const unsigned short*)indexNode.View,
-                                           stripCount, group->Indices,
-                                           (int*)(&group->IndexCount));
+                            if (stripCount >= 3)
+                            {
+                                group->Indices = (unsigned short*)new unsigned char[(size_t)(stripCount * 6 - 12)];
+                                ExpandTristrip((const unsigned short*)indexNode.View,
+                                               stripCount, group->Indices,
+                                               (int*)(&group->IndexCount));
+                            }
                         }
                         else
                         {
@@ -209,7 +214,8 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                             }
                         }
                         group->Kind = D3DPT_TRIANGLELIST;
-                        RebaseFaceIndices(group);
+                        if (group->IndexCount != 0)
+                            RebaseFaceIndices(group);
                         indexNode.Close();
                         materialNode.Close();
                         DropFileSystem(&child);
