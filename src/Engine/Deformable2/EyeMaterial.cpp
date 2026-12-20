@@ -4,6 +4,7 @@
 // Retail: Deformable2.dll, EyeMaterial.
 
 #include "EyeMaterial.h"
+#include "DeformMath.h"
 #include "Render/PixelFormat.h"
 
 #include <cstdint>

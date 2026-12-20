@@ -53,10 +53,8 @@ struct FaceGroup
     unsigned long IndexCount;
     unsigned long UVBoneIndex; // m_UVDeform row: -1 none; 0 for EyeMaterial groups
 
-    // Defined in DeformablePartArchetype.cpp.
     void Construct();
 
-    // Defined in DeformPart.cpp.
     int Draw(MaterialSubmitContext* context, int startIndex);
 };
 
@@ -109,10 +107,9 @@ struct BoneVertexList
     unsigned short* Finish;
     unsigned short* CapacityEnd;
 
-    // Defined in DeformablePartArchetype.cpp.
     void Destroy();
 
-    // Appends one index. Defined in DeformablePartArchetype.cpp.
+    // Appends one index.
     void PushBack(unsigned short vertexIndex);
 };
 
@@ -124,7 +121,7 @@ struct VertexRemapList
     unsigned int* Finish;
     unsigned int* CapacityEnd;
 
-    // Frees the index storage. Defined in DeformablePartArchetype.cpp.
+    // Frees the index storage.
     void Destroy();
 };
 
@@ -161,10 +158,8 @@ public:
     virtual unsigned char Draw(ICamera* camera, DeformPart* part) = 0;
     virtual ~CDeformMesh();
 
-    // Defined in DeformMesh.cpp.
     void AddRef();
 
-    // Defined in DeformMesh.cpp.
     int Release();
 };
 
@@ -225,27 +220,20 @@ private:
 public:
     void SetSkinned(unsigned char value) { m_Skinned = value; }
 
-    // Defined in DeformPart.cpp.
     void BuildVertexRemap();
-    // Defined in DeformPart.cpp.
     void BindUVBoneIDsToFaceGroups();
 
-    // Defined in DeformablePartArchetype.cpp.
     void FillStreamDesc(RpVertexSrcDesc* out);
 
-    // Defined in DeformablePartArchetype.cpp.
     bool LoadGeometry(IFileSystem* fs);
 
-    // Defined in DeformablePartArchetype.cpp.
     bool LoadUVDeformTables(IFileSystem* fs);
 
-    // Defined in DeformablePartArchetype.cpp.
     bool LoadTables(FLODHolder* holder, IFileSystem* fs);
 
-    // Defined in DeformablePartArchetype.cpp.
     bool LoadFaceGroups(IFileSystem* fs);
 
-    // The tail of LoadTables. Defined in DeformablePartArchetype.cpp.
+    // The tail of LoadTables.
     void BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs);
 };
 
@@ -266,9 +254,8 @@ private:
 
 // The EyeMaterial classes live in EyeMaterial.h/.cpp.
 
-// Shared between the Deformable2 source files and EyeMaterial.cpp (module-internal, not exported).
+// EngBase's IEngine, borrowed (Deformable.cpp).
 extern IEngine* g_Engine;
-void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in);
 
 // Shared implementation and its concrete DACOM aggregate wrapper.
 struct CDeformable : IDeformable, IEngineComponent
@@ -371,7 +358,6 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    // Defined in Deformable.cpp.
     Genresult ApplyCreateInstanceInit(EngineComponentDesc* desc);
 };
 
@@ -391,16 +377,12 @@ struct Skeleton
     ArchetypeIndex EngineHandle;
     int RefCount;
 
-    // Defined in Deformable.cpp.
     void DestroyHandles();
 
-    // Defined in Deformable.cpp.
     bool Load(const char* name, IFileSystem* fs);
 
-    // Defined in Deformable.cpp.
     int Release();
 
-    // Defined in Deformable.cpp.
     void AddRef();
 };
 
@@ -445,7 +427,6 @@ struct CBoneRuntime : IEngineInstance
     unsigned long DACOM_API GetInstanceFlags(long inst) const override;
     bool DACOM_API JointChanged(long inst) override;
 
-    // Defined in Deformable.cpp.
     void ComposeWorldMatrix(const Transform* inverseRoot);
 };
 
@@ -474,67 +455,15 @@ public:
 
     unsigned char AttachSkeleton(Skeleton* skel);
 
-    // Defined in Deformable.cpp.
     CBoneRuntime* BindOneBoneRuntime(int index, InstanceIndex boneInst);
 
-    // Defined in Deformable.cpp.
     bool LinkBoneByArchetype(InstanceIndex boneInst, int archetype);
 
-    // Defined in Deformable.cpp.
     void AddRef();
 
-    // Defined in Deformable.cpp.
     int Release();
 
-    // Defined in Deformable.cpp.
     void DestroyBody();
-};
-
-// The 12-stride Golub SVD of the IK Jacobian (at most 4 joints of 3 rows).
-static const int SVD_MAX_DIM = 12;
-static const int SVD_MAX_ITER = 30;
-static const int IK_MAX_JOINTS = 4;
-
-struct SvdMatrix
-{
-private:
-    float m_Cell[SVD_MAX_DIM][SVD_MAX_DIM]; // first member: IkDlsCells reads the cells flat
-    int m_RowCount;
-    int m_ColCount;
-
-    struct LayoutCheck;
-
-public:
-    int GetRowCount() const { return m_RowCount; }
-    int GetColCount() const { return m_ColCount; }
-    void SetSize(int rows, int cols)
-    {
-        m_RowCount = rows;
-        m_ColCount = cols;
-    }
-
-    // Matrix products and updates (DeformIK.cpp).
-    void ScaleColumns(const float* w, SvdMatrix* out) const;
-    void MulABt(const SvdMatrix* right, SvdMatrix* out) const;
-    void MulAB(const SvdMatrix* right, SvdMatrix* out) const;
-    void MulVec(const struct IkVec* vec, struct IkVec* out) const;
-    void Damp(float damp);
-
-    // Defined in DeformIK.cpp.
-    unsigned char SvdCmp(float* a, float* w, float* v);
-
-    // Defined in DeformIK.cpp.
-    void PseudoInverse(SvdMatrix* out);
-
-    // Defined in DeformIK.cpp.
-    void Transpose(SvdMatrix* out) const;
-};
-
-static_assert(sizeof(SvdMatrix) == 0x248, "SVD matrix must be 0x248");
-struct SvdMatrix::LayoutCheck
-{
-    static_assert(offsetof(SvdMatrix, m_RowCount) == 0x240, "SVD rows +240");
-    static_assert(offsetof(SvdMatrix, m_ColCount) == 0x244, "SVD cols +244");
 };
 
 // The list holds both animation handles and aim events.
@@ -617,16 +546,13 @@ public:
     unsigned char* GetLockBytes() const { return m_LockBytes; }
     float GetDamping() const { return m_Damping; }
 
-    // Defined in DeformIK.cpp.
     void SolveDls();
 
-    // Defined in DeformIK.cpp.
     void SolveDlsAlt();
 
-    // Defined in DeformIK.cpp.
     bool SetJointCount(unsigned int jointCount);
 
-    // The single-joint path of Apply. Defined in DeformIK.cpp.
+    // The single-joint path of Apply.
     void SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone);
 };
 
@@ -663,19 +589,14 @@ struct DeformPart
     unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count);
     void Reset();
 
-    // Defined in DeformPart.cpp.
     bool SelectLOD(int lodIndex);
 
-    // Defined in DeformPart.cpp.
     void MarkSkinDirty();
 
-    // Defined in DeformPart.cpp.
     void Construct();
 
-    // Defined in DeformPart.cpp.
     unsigned char BoundSphere(float* outRadius, Vector* outCenter);
 
-    // Defined in DeformPart.cpp.
     unsigned char DrawLive(ICamera* camera, void* /*renderArg*/);
 };
 
@@ -698,7 +619,7 @@ struct CDeformInstance : IChannelSink
     float TimeUntilSkin;
 
 private:
-    // List primitives (DeformInstance.cpp).
+    // List primitives.
     void UnlinkListNode(IkListNode* node);
     void LinkListNode(IkListNode* node);
     void DeleteListNode(IkListNode* node);
@@ -711,43 +632,32 @@ public:
     void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
                           void* context) override;
 
-    // Defined in DeformInstance.cpp.
     void DestroyAllList();
 
-    // `this` is not read. Defined in DeformInstance.cpp.
+    // `this` is not read.
     void StopAimNode(IkListNode* node);
 
-    // Defined in DeformInstance.cpp.
     void DestroyListByHandle(int handle);
 
-    // Defined in DeformInstance.cpp.
     void SweepExpiredList();
 
-    // Defined in DeformInstance.cpp.
     IkListNode* AllocAimEvent(const DeformAimDesc* aim, float blendDuration);
 
-    // Defined in DeformInstance.cpp.
     void ConstructBody();
 
-    // Defined in DeformInstance.cpp.
     bool ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript);
 
-    // Defined in DeformInstance.cpp.
     void Teardown();
 
-    // Defined in DeformInstance.cpp.
     void DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, void* renderArg,
                    unsigned long flags);
 
-    // Defined in DeformInstance.cpp.
     int PlayAnim(void* name, void* extra, void* startTime, void* blendDuration, void* speed,
                  void* weight, void* eventFlags, void* heading, void* scriptOrNull);
 
-    // Defined in DeformInstance.cpp.
     int PlayAnimChain(void* name, void* extra, void* startTime, void* blendDuration, void* speed,
                       void* weight, void* eventFlags, void* heading, InstanceIndex joint);
 
-    // Defined in DeformInstance.cpp.
     unsigned char WalkHardpoints(HardpointUserFn userFn, void* userData);
 };
 
@@ -763,24 +673,16 @@ extern IRPVertexBuffer* g_VertexBuffer;
 extern IRPIndexBuffer* g_IndexBuffer;
 extern float g_DeformRate; // seconds between skin updates, zero for every update
 
-// DeformablePartArchetype.cpp
-extern const char* const PARENT_NODE;
+// Skeleton.cpp
+extern bool (__cdecl* g_BoneLinkFn)(InstanceIndex, int, FLODHolder*);
+extern FLODHolder* g_BoneLinkHolder;
 
-// VmeshWrapper.cpp
-int FsFindFirst(IFileSystem* fs, const char* pattern, WIN32_FIND_DATAA* findData);
-int FsFindNext(IFileSystem* fs, int finder, WIN32_FIND_DATAA* findData);
-void FsFindClose(IFileSystem* fs, int finder);
-CI3DMathEngine* AcquireMathEngine();
+// MeshArchetype.cpp
+extern const char* const PARENT_NODE;
 
 // DeformMesh.cpp
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             unsigned char skinned);
 
 // DeformInstance.cpp
-void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat);
 InstanceIndex FirstBoneInstance(CDeformInstance* instance);
-void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll);
-void WriteVec3(float* dest, float x, float y, float z);
-void ScaleVec3(float* out, const float* in, float scale);
-void SubVec3(float* out, const float* a, const float* b);
-

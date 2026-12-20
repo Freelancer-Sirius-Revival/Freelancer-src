@@ -50,6 +50,7 @@
   <ItemGroup>
     <ClInclude Include="Deformable2Internal.h" />
     <ClInclude Include="EyeMaterial.h" />
+    <ClInclude Include="DeformMath.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\DACOM\DacomComponentFactory.h" />
     <ClInclude Include="..\..\include\Render\PixelFormat.h" />
@@ -57,13 +58,15 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Deformable.cpp" />
+    <ClCompile Include="Skeleton.cpp" />
     <ClCompile Include="VmeshWrapper.cpp" />
     <ClCompile Include="DeformMesh.cpp" />
     <ClCompile Include="DeformInstance.cpp" />
     <ClCompile Include="DeformPart.cpp" />
-    <ClCompile Include="DeformablePartArchetype.cpp" />
+    <ClCompile Include="MeshArchetype.cpp" />
     <ClCompile Include="DeformIK.cpp" />
     <ClCompile Include="EyeMaterial.cpp" />
+    <ClCompile Include="DeformMath.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DACOM\dacom.vcxproj">

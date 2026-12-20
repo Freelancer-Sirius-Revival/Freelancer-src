@@ -105,3 +105,41 @@ int CDeformMesh::Release()
     delete this;
     return remaining;
 }
+
+// Retail: 0x065f8ca0
+int CDeformMesh::GetIndexCount()
+{
+    return 0;
+}
+
+// The same body as GetIndexCount.
+// Retail: 0x065f8ca0
+int CDeformMesh::GetVertexCapacity()
+{
+    return 0;
+}
+
+// Retail: 0x065f8cb0
+unsigned char CDeformMesh::FillIndexBuffer(DeformIBDesc* /*Ib*/)
+{
+    return 0;
+}
+
+// Retail: 0x065f8cc0
+unsigned char CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
+                                unsigned char /*force*/)
+{
+    return 0;
+}
+
+// Retail: 0x065f8cd0
+unsigned char CDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
+{
+    return 0;
+}
+
+// No fields to free.
+// Retail: 0x065f8ce0
+CDeformMesh::~CDeformMesh()
+{
+}

@@ -4,6 +4,7 @@
 // Retail: Deformable2.dll, Src\Deformable2\deformIK.cpp and Mat.h.
 
 #include "Deformable2Internal.h"
+#include "DeformMath.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
@@ -19,6 +20,64 @@
 #include <map>
 #include <new>
 #include <vector>
+
+// Types local to this file.
+namespace
+{
+    // The 12-stride Golub SVD of the IK Jacobian (at most 4 joints of 3 rows).
+    static const int SVD_MAX_DIM = 12;
+    static const int SVD_MAX_ITER = 30;
+    static const int IK_MAX_JOINTS = 4;
+
+    // SvdMatrix-shaped vectors; MulVec writes its row count into Count.
+    struct IkVec
+    {
+        float Cell[SVD_MAX_DIM];
+        int Count;
+    };
+
+    struct SvdMatrix
+    {
+    private:
+        float m_Cell[SVD_MAX_DIM][SVD_MAX_DIM]; // first member: IkDlsCells reads the cells flat
+        int m_RowCount;
+        int m_ColCount;
+
+        struct LayoutCheck;
+
+    public:
+        int GetRowCount() const { return m_RowCount; }
+        int GetColCount() const { return m_ColCount; }
+        void SetSize(int rows, int cols)
+        {
+            m_RowCount = rows;
+            m_ColCount = cols;
+        }
+
+        // Matrix products and updates (DeformIK.cpp).
+        void ScaleColumns(const float* w, SvdMatrix* out) const;
+        void MulABt(const SvdMatrix* right, SvdMatrix* out) const;
+        void MulAB(const SvdMatrix* right, SvdMatrix* out) const;
+        void MulVec(const IkVec* vec, IkVec* out) const;
+        void Damp(float damp);
+
+        // Defined in DeformIK.cpp.
+        unsigned char SvdCmp(float* a, float* w, float* v);
+
+        // Defined in DeformIK.cpp.
+        void PseudoInverse(SvdMatrix* out);
+
+        // Defined in DeformIK.cpp.
+        void Transpose(SvdMatrix* out) const;
+    };
+
+    static_assert(sizeof(SvdMatrix) == 0x248, "SVD matrix must be 0x248");
+    struct SvdMatrix::LayoutCheck
+    {
+        static_assert(offsetof(SvdMatrix, m_RowCount) == 0x240, "SVD rows +240");
+        static_assert(offsetof(SvdMatrix, m_ColCount) == 0x244, "SVD cols +244");
+    };
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -57,52 +116,49 @@ void SvdMatrix::Transpose(SvdMatrix* out) const
 
 // Shared helpers for the two damped-least-squares solvers.
 
-// SvdMatrix-shaped vectors; MulVec writes its row count into Count.
-struct IkVec
+// Types local to this file.
+namespace
 {
-    float Cell[SVD_MAX_DIM];
-    int Count;
-};
+    // Keep Rest9 adjacent: a locked first joint writes into the preceding cells.
+    struct IkDlsJacobian
+    {
+        Matrix Rest9;
+        SvdMatrix j;
+    };
 
-// Keep Rest9 adjacent: a locked first joint writes into the preceding cells.
-struct IkDlsJacobian
-{
-    Matrix Rest9;
-    SvdMatrix j;
-};
+    static_assert(offsetof(IkDlsJacobian, j) == 0x24, "the Jacobian sits right after the scratch");
 
-static_assert(offsetof(IkDlsJacobian, j) == 0x24, "the Jacobian sits right after the scratch");
-
-// The locals both solvers share. Nothing in the frame is cleared: the Jacobian, the vectors,
-// TargetPos / TargetMat when their flag is clear and JointStep before the first unlocked joint
-// hold whatever was there.
-struct IkDlsFrame
-{
-    bool Pos;               // m_AimFlags bit 5
-    bool Ori;               // m_AimFlags bit 6
-    int PosDim;              // Pos ? 3 : 0
-    int TaskDim;             // PosDim + (Ori ? 3 : 0)
-    int Dof;
-    int JointIters;
-    int EndIndex;            // m_JointCount, the chain end's scratch row
-    int Counter;
-    int CounterFloor;
-    float Alpha;
-    float Accum;
-    Vector TargetPos;        // m_TargetPosition, copied when Pos
-    Matrix TargetMat;        // m_TargetOrientation, copied when Ori
-    Quaternion TargetQ;
-    Vector JointStep;
-    IkDlsJacobian Block;
-    SvdMatrix JtJ;
-    SvdMatrix Jt;
-    SvdMatrix Pinv;
-    IkVec Error;
-    IkVec Achieved;
-    IkVec JtE;
-    IkVec Delta;
-    IkVec Pull;
-};
+    // The locals both solvers share. Nothing in the frame is cleared: the Jacobian, the vectors,
+    // TargetPos / TargetMat when their flag is clear and JointStep before the first unlocked joint
+    // hold whatever was there.
+    struct IkDlsFrame
+    {
+        bool Pos;               // m_AimFlags bit 5
+        bool Ori;               // m_AimFlags bit 6
+        int PosDim;              // Pos ? 3 : 0
+        int TaskDim;             // PosDim + (Ori ? 3 : 0)
+        int Dof;
+        int JointIters;
+        int EndIndex;            // m_JointCount, the chain end's scratch row
+        int Counter;
+        int CounterFloor;
+        float Alpha;
+        float Accum;
+        Vector TargetPos;        // m_TargetPosition, copied when Pos
+        Matrix TargetMat;        // m_TargetOrientation, copied when Ori
+        Quaternion TargetQ;
+        Vector JointStep;
+        IkDlsJacobian Block;
+        SvdMatrix JtJ;
+        SvdMatrix Jt;
+        SvdMatrix Pinv;
+        IkVec Error;
+        IkVec Achieved;
+        IkVec JtE;
+        IkVec Delta;
+        IkVec Pull;
+    };
+} // namespace
 
 // Helpers local to this file.
 namespace

@@ -1,26 +1,31 @@
-// The loading half of CMeshArchetype, the deformable mesh read from a part's UTF file: face
-// groups, geometry (points, normals, UVs, bone weights), the UV deformation tables, and the
-// size and vertex stream queries. Skinning and drawing are in DeformPart.cpp.
+// CMeshArchetype, the deformable mesh read from a part's UTF file, and its face groups: loading
+// (face groups, geometry, bone weights, the UV deformation tables), skinning into the part's
+// vertex buffer, the index buffer fill and the draw of each face group through its material.
 //
-// Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp.
+// Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp and DeformablePart.cpp.
 
 #include "Deformable2Internal.h"
+#include "DeformMath.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
+#include "Render/Slots.h"
+#include "Render/FvfSize.h"
 #include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"
 
-#include <cstddef>
-#include <cstdarg>
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <map>
 #include <new>
-#include <vector>
+
+// Constants local to this file.
+namespace
+{
+    // The magic number of the fast inverse square root: the bits of the first estimate are this
+    // minus half the bits of the input.
+    constexpr unsigned int INV_SQRT_MAGIC = 0x5F3759DF;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -32,28 +37,30 @@ namespace
     void HoldFileSystem(IFileSystem** slot, IFileSystem* fs);
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
     void DropFileSystem(IFileSystem** slot);
+    void NegateVec3(const Vector* source, Vector* dest);
+    void Transpose3X3(const Matrix* source, Matrix* dest);
 } // namespace
 
-// A mapped UTF node: an open handle, its size, a read-only file mapping and a view of it, and
-// the file system they came from, with a reference held.
-struct MappedFileNode
-{
-    int Handle;         // -1 none
-    unsigned long Size;
-    int Mapping;        // -1 none
-    void* View;
-    IFileSystem* Fs;
-
-    void Close();
-
-    void Init(IFileSystem* fs);
-
-    int Map(const char* nodeName, unsigned long findHandle);
-};
-
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
+    // A mapped UTF node: an open handle, its size, a read-only file mapping and a view of it,
+    // and the file system they came from, with a reference held.
+    struct MappedFileNode
+    {
+        int Handle;         // -1 none
+        unsigned long Size;
+        int Mapping;        // -1 none
+        void* View;
+        IFileSystem* Fs;
+
+        void Close();
+
+        void Init(IFileSystem* fs);
+
+        int Map(const char* nodeName, unsigned long findHandle);
+    };
+
     // The open-and-map sequence of the loaders.
     void OpenMappedFileNode(MappedFileNode* node, const char* nodeName)
     {
@@ -106,7 +113,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     m_FaceGroups = groups;
 
     WIN32_FIND_DATAA findData;
-    const int finder = FsFindFirst(fs, "Group*", &findData);
+    const int finder = fs->FindFirst("Group*", &findData);
     if (finder != -1)
     {
         for (;;)
@@ -213,10 +220,10 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
             m_FaceGroupCount += 1;
             if (m_FaceGroupCount >= count)
                 break;
-            if (FsFindNext(fs, finder, &findData) == 0)
+            if (fs->FindNext((unsigned long)finder, &findData) == 0)
                 break;
         }
-        FsFindClose(fs, finder);
+        fs->FindClose((unsigned long)finder);
     }
     fs->OpenNode(PARENT_NODE);
     return true;
@@ -779,44 +786,6 @@ CMeshArchetype::~CMeshArchetype()
     m_UVDeform = nullptr;
 }
 
-// Retail: 0x065f8ca0
-int CDeformMesh::GetIndexCount()
-{
-    return 0;
-}
-
-// The same body as GetIndexCount.
-// Retail: 0x065f8ca0
-int CDeformMesh::GetVertexCapacity()
-{
-    return 0;
-}
-
-// Retail: 0x065f8cb0
-unsigned char CDeformMesh::FillIndexBuffer(DeformIBDesc* /*Ib*/)
-{
-    return 0;
-}
-
-// Retail: 0x065f8cc0
-unsigned char CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
-                                unsigned char /*force*/)
-{
-    return 0;
-}
-
-// Retail: 0x065f8cd0
-unsigned char CDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
-{
-    return 0;
-}
-
-// No fields to free.
-// Retail: 0x065f8ce0
-CDeformMesh::~CDeformMesh()
-{
-}
-
 // Cache the sphere of the undeformed mesh. The final pass expands only its radius.
 // Retail: 0x065f8d00
 unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
@@ -1045,4 +1014,451 @@ void VertexRemapList::Destroy()
     Start = nullptr;
     Finish = nullptr;
     CapacityEnd = nullptr;
+}
+
+
+// Helpers local to this file.
+namespace
+{
+    // Out[i] = weight * matrix[i] (12 floats).
+    // Retail: 0x065f6ad0
+    void ScaleBoneMatrix(Transform* out, const Transform* bone, float weight)
+    {
+        float* const outFloats = &out->rotation.e[0][0];
+        const float* const boneFloats = &bone->rotation.e[0][0];
+        int index = 0;
+        while (index < 12)
+        {
+            outFloats[index] = weight * boneFloats[index];
+            index += 1;
+        }
+    }
+
+    // Out[i] += weight * matrix[i], one float rounding per element.
+    // Retail: 0x065f6b00
+    void AccumulateBoneMatrix(Transform* out, const Transform* bone, float weight)
+    {
+        float* const outFloats = &out->rotation.e[0][0];
+        const float* const boneFloats = &bone->rotation.e[0][0];
+        int index = 0;
+        while (index < 12)
+        {
+            outFloats[index] = (float)((double)weight * boneFloats[index] +
+                                            (double)outFloats[index]);
+            index += 1;
+        }
+    }
+
+    // Out = M3x4 * point (translation m[9..11]).
+    // Retail: 0x065f6b30
+    void TransformPoint(float* out, const Transform* xform, const float* point)
+    {
+        // point is re-read per row (matters only if out aliases it).
+        out[0] = (float)((((double)xform->rotation.e[0][2] * point[2] +
+                                      (double)xform->rotation.e[0][1] * point[1]) +
+                                     (double)xform->rotation.e[0][0] * point[0]) +
+                                    xform->translation.x);
+        out[1] = (float)((((double)xform->rotation.e[1][2] * point[2] +
+                                      (double)xform->rotation.e[1][0] * point[0]) +
+                                     (double)xform->rotation.e[1][1] * point[1]) +
+                                    xform->translation.y);
+        out[2] = (float)((((double)xform->rotation.e[2][2] * point[2] +
+                                      (double)xform->rotation.e[2][0] * point[0]) +
+                                     (double)xform->rotation.e[2][1] * point[1]) +
+                                    xform->translation.z);
+    }
+
+    // out = M3x3 * direction; TransformPoint without the translation, same summation order.
+    // Retail: 0x065f6b90
+    void TransformDirection(float* out, const Transform* xform, const float* direction)
+    {
+        out[0] = (float)(((double)xform->rotation.e[0][2] * direction[2] +
+                                     (double)xform->rotation.e[0][1] * direction[1]) +
+                                    (double)xform->rotation.e[0][0] * direction[0]);
+        out[1] = (float)(((double)xform->rotation.e[1][2] * direction[2] +
+                                     (double)xform->rotation.e[1][0] * direction[0]) +
+                                    (double)xform->rotation.e[1][1] * direction[1]);
+        out[2] = (float)(((double)xform->rotation.e[2][2] * direction[2] +
+                                     (double)xform->rotation.e[2][0] * direction[0]) +
+                                    (double)xform->rotation.e[2][1] * direction[1]);
+    }
+
+    // Reuse a valid VB or recreate it at the descriptor capacity.
+    unsigned char EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
+                                         unsigned long fvf, int /*Count*/)
+    {
+        vb->Listing.Fvf = fvf;
+        vb->Listing.BaseVertex = 0;
+        if (vertexBuffer->IsVBValid(vb->Listing.VertexBuffer) != 0)
+            return 1;
+        vertexBuffer->DestroyVB(&vb->Listing.VertexBuffer);
+        return vertexBuffer->CreateVB((unsigned int)vb->Listing.Fvf,
+                                      (unsigned int)vb->Capacity,
+                                      (unsigned int**)(&vb->Listing.VertexBuffer),
+                                      0) >= 0
+                   ? 1
+                   : 0;
+    }
+} // namespace
+
+// Changed bones mark their vertices in m_VertexDirtyFlags. Blend each marked vertex once, then copy its
+// position and normal to every remapped destination.
+// Retail: 0x065f6bf0
+unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
+{
+    const Transform* const root =
+        &holder->GetBoneSlots()[0].LocalTransform;
+    Vector rootPos;
+    MathTransformVec3(&rootPos, &root->rotation, &root->translation);
+    Transform inverseRoot;
+    NegateVec3(&rootPos, &inverseRoot.translation);
+    Transpose3X3(&root->rotation, &inverseRoot.rotation);
+
+    m_SkinnedVertexCount = 0;
+    m_SkinnedBoneCount = 0;
+    int boneIndex = 0;
+    while (boneIndex < holder->GetBindCursor())
+    {
+        CBoneRuntime* const bone = &holder->GetBoneSlots()[boneIndex];
+        const BoneVertexList* const list = &m_BoneVerts[boneIndex];
+        const unsigned char boneFlags = bone->Flags;
+        if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force != 0)
+        {
+            bone->Flags = (unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED);
+            if (list->Start != nullptr && (list->Finish - list->Start) != 0)
+            {
+                m_SkinnedBoneCount += 1;
+                if (m_Skinned == 0)
+                {
+                    bone->ResetWorldMatrix();
+                }
+                else
+                {
+                    bone->ComposeWorldMatrix(&inverseRoot);
+                    unsigned char* const dirty = m_VertexDirtyFlags;
+                    const unsigned short* cursor = list->Start;
+                    while (list->Finish != cursor)
+                    {
+                        dirty[*cursor] = 1;
+                        cursor += 1;
+                    }
+                }
+            }
+        }
+        boneIndex += 1;
+    }
+
+    // m_VertexFormat is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1: 32 bytes per vertex.
+    const int stride = (int)FvfStride(m_VertexFormat);
+    const VertexRemapList* const remap = m_RemapStart;
+    unsigned char* locked = nullptr;
+    const int capacity = GetVertexCapacity();
+    IRPVertexBuffer* const vertexBuffer = g_VertexBuffer;
+    if (EnsurePartVertexBuffer(vb, vertexBuffer, m_VertexFormat, capacity) == 0)
+        return 0;
+    vb->Listing.BaseVertex = 0;
+    if (vertexBuffer->LockVB(vb->Listing.VertexBuffer,
+                             (unsigned int*)(&vb->Listing.BaseVertex),
+                             (void**)(&locked),
+                             (unsigned int)capacity) < 0)
+        return 0;
+
+    if (force != 0)
+    {
+        RpVertexSrcDesc streamDesc;
+        FillStreamDesc(&streamDesc);
+        if (g_VertexBuffer->CopyVertices(
+                vb->Listing.VertexBuffer, (unsigned int*)&vb->Listing.BaseVertex, &streamDesc, 0,
+                (unsigned int)m_PointIndexCount) < 0)
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
+                  "failed to copy deformable verts during update_verts");
+            g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
+            return 0;
+        }
+    }
+
+    unsigned char* const dirty = m_VertexDirtyFlags;
+    const unsigned char* const positions = (const unsigned char*)m_Vertices;
+    unsigned int vertex = 0;
+    while (vertex < (unsigned int)m_VertexCount)
+    {
+        if (dirty[vertex] != 0)
+        {
+            dirty[vertex] = 0;
+            m_SkinnedVertexCount += 1;
+            const SkinVertex* const skinVertex = &m_SkinTable[vertex];
+            const SkinPair* const pairs = skinVertex->Pairs;
+            const float* const source =
+                (const float*)(positions + (size_t)vertex * 0x18);
+            const Transform* const first = &holder->GetBoneSlots()[pairs[0].BoneID].WorldMatrix;
+            float out[6];
+            const int count = skinVertex->BoneCount;
+            if (count == 1)
+            {
+                TransformPoint(out, first, source);
+                TransformDirection(out + 3, first, source + 3);
+            }
+            else
+            {
+                Transform blend;
+                ScaleBoneMatrix(&blend, first, pairs[0].Weight);
+                if (count == 4)
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[3].BoneID].WorldMatrix,
+                                         pairs[3].Weight);
+                if (count == 4 || count == 3)
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[2].BoneID].WorldMatrix,
+                                         pairs[2].Weight);
+                if (count == 4 || count == 3 || count == 2)
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[1].BoneID].WorldMatrix,
+                                         pairs[1].Weight);
+                TransformPoint(out, &blend, source);
+                TransformDirection(out + 3, &blend, source + 3);
+                const float lenSq = (float)(
+                    ((double)out[4] * out[4] + (double)out[5] * out[5]) +
+                    (double)out[3] * out[3]);
+                const int bits = (int)(INV_SQRT_MAGIC - (unsigned int)(BitCast<int>(lenSq) >> 1));
+                const float estimate = BitCast<float>(bits);
+                const double y0 = (double)estimate;
+                const double invLen =
+                    (1.5 - y0 * y0 * (double)lenSq * 0.5) * y0;
+                out[3] = (float)((double)out[3] * invLen);
+                out[4] = (float)((double)out[4] * invLen);
+                out[5] = (float)((double)out[5] * invLen);
+            }
+            const unsigned int* cursor = remap[vertex].Start;
+            const unsigned int* const end = remap[vertex].Finish;
+            while (cursor != end)
+            {
+                std::memcpy(locked + (size_t)(*cursor) * (size_t)stride,
+                            out, 6 * sizeof(float));
+                cursor += 1;
+            }
+        }
+        vertex += 1;
+    }
+    g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
+    return 1;
+}
+
+// Helpers local to this file.
+namespace
+{
+    // dest = -source.
+    // Retail: 0x065f70b0
+    void NegateVec3(const Vector* source, Vector* dest)
+    {
+        dest->x = -source->x;
+        dest->y = -source->y;
+        dest->z = -source->z;
+    }
+
+    // 3x3 transpose. Every element is loaded before the first store, so an in-place transpose
+    // works.
+    // Retail: 0x065f70d0
+    void Transpose3X3(const Matrix* source, Matrix* dest)
+    {
+        Matrix copy = *source;
+        dest->e[0][0] = copy.e[0][0];
+        dest->e[0][1] = copy.e[1][0];
+        dest->e[0][2] = copy.e[2][0];
+        dest->e[1][0] = copy.e[0][1];
+        dest->e[1][1] = copy.e[1][1];
+        dest->e[1][2] = copy.e[2][1];
+        dest->e[2][0] = copy.e[0][2];
+        dest->e[2][1] = copy.e[1][2];
+        dest->e[2][2] = copy.e[2][2];
+    }
+} // namespace
+
+// Undo each group's local index rebasing while appending it to the shared index buffer.
+// Retail: 0x065f7240
+unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
+{
+    const int indexCount = GetIndexCount();
+    IRPIndexBuffer* const indexBuffer = g_IndexBuffer;
+    unsigned short* locked = nullptr;
+    if (indexBuffer->IsIBValid(ib->Scratch.IndexBuffer) == 0)
+    {
+        indexBuffer->DestroyIB(&ib->Scratch.IndexBuffer);
+        if (indexBuffer->CreateIB((unsigned int)ib->Capacity,
+                                  (unsigned int**)(&ib->Scratch.IndexBuffer),
+                                  0) < 0)
+            return 0;
+    }
+    ib->Scratch.Bias = 0;
+    if (indexBuffer->LockIB(ib->Scratch.IndexBuffer,
+                            (unsigned int*)(&ib->Scratch.Bias),
+                            (void**)(&locked),
+                            (unsigned int)indexCount) < 0)
+        return 0;
+    int groupIndex = 0;
+    while (groupIndex < m_FaceGroupCount)
+    {
+        const FaceGroup* const group = &m_FaceGroups[groupIndex];
+        unsigned long index = 0;
+        while (index < group->IndexCount)
+        {
+            *locked = (unsigned short)(group->Indices[index] +
+                                                  (unsigned short)group->IndexMin);
+            locked += 1;
+            index += 1;
+        }
+        groupIndex += 1;
+    }
+    g_IndexBuffer->UnlockIB(ib->Scratch.IndexBuffer);
+    return 1;
+}
+
+// startIndex is the accumulated index buffer start. No tests of the context or the material.
+// Retail: 0x065f7340
+int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
+{
+    if (IndexCount == 0)
+        return 0;
+    const int numVerts =
+        (int)IndexMax - (int)IndexMin + 1;
+    context->MaterialContext = UVBinding;
+    IMaterial* groupMaterial = this->Material;
+    groupMaterial->Bind(context);
+    groupMaterial->Submit(context, Kind, IndexMin, (unsigned long)numVerts,
+                     (unsigned long)startIndex, IndexCount, MATERIAL_SUBMIT_USE_BUFFERS);
+    groupMaterial->Teardown(context);
+    return numVerts;
+}
+
+// Pass the UV binding to the material only for the duration of the draw. All groups share
+// the eye transform counter.
+// Retail: 0x065f73a0
+unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
+{
+    CBoneRuntime* const boneSlots = part->LOD->GetBoneSlots();
+    const Transform* const root =
+        &boneSlots[0].LocalTransform;
+    const Transform* const view = camera->GetViewTransform();
+    int viewSpaceLights = 1;
+    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
+    if (viewSpaceLights != 0)
+    {
+        Transform composed;
+        AcquireMathEngine()->MulTransform(composed,
+                                          *view,
+                                          *root);
+        Transform modelview = composed;
+        g_Pipeline->SetModelview(&modelview);
+    }
+    else
+    {
+        Transform identity;
+        TransformSetIdentity(identity);
+        g_Pipeline->SetWorld(&identity);
+    }
+
+    MaterialSubmitContext context;
+    context.Inst = boneSlots[0].Instance;
+    context.World = root;
+    context.View = view;
+    context.SourceVertices = nullptr;
+    context.Indices = nullptr;
+    context.VertexListing = &part->VB.Listing;
+    context.IndexScratch = &part->IB.Scratch;
+    context.ReplacedMaterial = nullptr;
+    context.MaterialContext = nullptr;
+
+    UVDeformBinding binding;
+    binding.Record = nullptr;
+    binding.Bone = nullptr;
+    binding.EyeUVTransformCount = 0;
+    unsigned long start = 0;
+    int groupIndex = 0;
+    while (groupIndex < m_FaceGroupCount)
+    {
+        FaceGroup* const group = &m_FaceGroups[groupIndex];
+        if (m_UVDeformCount != 0 && (long)group->UVBoneIndex >= 0)
+        {
+            UVDeformRecord* const record = &m_UVDeform[group->UVBoneIndex];
+            binding.Record = record;
+            binding.Bone = &part->LOD->GetBoneSlots()[record->BoneID];
+            group->UVBinding = &binding;
+        }
+        group->Draw(&context, (int)start);
+        start += group->IndexCount;
+        groupIndex += 1;
+    }
+    m_EyeUVTransformCount = binding.EyeUVTransformCount;
+    return 1;
+}
+
+// A face group whose material's ClassName is "EyeMaterial" gets UVBoneIndex 0.
+// Retail: 0x065f7590
+void CMeshArchetype::BindUVBoneIDsToFaceGroups()
+{
+    for (int index = 0; index < m_FaceGroupCount; ++index)
+    {
+        FaceGroup* group = &m_FaceGroups[index];
+        if (group->Material == nullptr)
+            continue;
+        const char* name = group->Material->ClassName();
+        // The 12th byte of "EyeMaterial" is its terminator, so comparing 12 bytes compares the
+        // whole name.
+        if (std::strncmp(name, EYE_MATERIAL_NAME, 12) == 0)
+            group->UVBoneIndex = 0;
+    }
+}
+
+// Helpers local to this file.
+namespace
+{
+    void RemapListPush(VertexRemapList* list, unsigned int pointIndex)
+    {
+        if (list == nullptr)
+            return;
+        int used = 0;
+        int cap = 0;
+        if (list->Start != nullptr && list->Finish != nullptr)
+            used = (int)(list->Finish - list->Start);
+        if (list->Start != nullptr && list->CapacityEnd != nullptr)
+            cap = (int)(list->CapacityEnd - list->Start);
+        if (used >= cap)
+        {
+            int newCap = (cap <= 0) ? 4 : cap * 2;
+            unsigned int* newBuf = (unsigned int*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned int)];
+            if (newBuf == nullptr)
+                return;
+            if (list->Start != nullptr && used > 0)
+                std::memcpy(newBuf, list->Start, (size_t)used * sizeof(unsigned int));
+            if (list->Start != nullptr)
+                delete[] (unsigned char*)list->Start;
+            list->Start = newBuf;
+            list->Finish = newBuf + used;
+            list->CapacityEnd = newBuf + newCap;
+        }
+        if (list->Finish == nullptr)
+            return;
+        *list->Finish = pointIndex;
+        list->Finish += 1;
+    }
+} // namespace
+
+// Record every output slot for each source vertex so Skin can update all its copies.
+// Retail: 0x065f75f0
+void CMeshArchetype::BuildVertexRemap()
+{
+    if (m_VertexCount == 0)
+        return;
+
+    const size_t vertexCount = (size_t)((unsigned int)m_VertexCount);
+    VertexRemapList* lists = new VertexRemapList[vertexCount]();
+    m_RemapStart = lists;
+    m_RemapFinish = lists + vertexCount;
+    m_RemapCapacity = m_RemapFinish;
+
+    const unsigned long* indices = m_PointIndices;
+    const unsigned int count = (unsigned int)m_PointIndexCount;
+    for (unsigned int index = 0; index < count; ++index)
+    {
+        const unsigned int vertex = indices[index];
+        if (vertex < (unsigned int)m_VertexCount)
+            RemapListPush(&lists[vertex], index);
+    }
 }

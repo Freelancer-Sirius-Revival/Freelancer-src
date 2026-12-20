@@ -4,6 +4,7 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp.
 
 #include "Deformable2Internal.h"
+#include "DeformMath.h"
 #include "Decomp/BitCast.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
@@ -28,22 +29,22 @@ namespace
 
 } // namespace
 
-// Pair bone instances by hardpoint-name CRC for connection.
-struct HardpointInstancePair
-{
-    InstanceIndex First;
-    InstanceIndex Second;
-};
-
-struct HardpointConnectContext
-{
-    std::map<unsigned long, HardpointInstancePair> Pairs;
-    IHardpoint* Hardpoint;
-};
-
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
+    // Pair bone instances by hardpoint-name CRC for connection.
+    struct HardpointInstancePair
+    {
+        InstanceIndex First;
+        InstanceIndex Second;
+    };
+
+    struct HardpointConnectContext
+    {
+        std::map<unsigned long, HardpointInstancePair> Pairs;
+        IHardpoint* Hardpoint;
+    };
+
     // Pairs the two bones that carry the same hardpoint name and connects them.
     // Retail: 0x065f3540
     void __cdecl HardpointConnectCallback(InstanceIndex boneInst, char const* name, void* context)
@@ -241,7 +242,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                     CDeformMesh* loaded[_countof(fractions)];
                     int loadedCount = 0;
                     WIN32_FIND_DATAA findData;
-                    const int finder = FsFindFirst(rootFs, "Mesh*", &findData);
+                    const int finder = rootFs->FindFirst("Mesh*", &findData);
                     if (finder != -1)
                     {
                         unsigned int lodIndex = 0;
@@ -282,10 +283,10 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                             lodIndex += 1;
                             if (lodIndex == 0)
                                 break;
-                            if (FsFindNext(rootFs, finder, &findData) == 0)
+                            if (rootFs->FindNext((unsigned long)finder, &findData) == 0)
                                 break;
                         }
-                        FsFindClose(rootFs, finder);
+                        rootFs->FindClose((unsigned long)finder);
                     }
                     entry->LODCount = loadedCount;
                     if (!PartArray[partIndex].BindMeshes(holder, loaded, loadedCount))
@@ -581,22 +582,6 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
     return handle;
 }
 
-// Retail: 0x065f4580
-void WriteVec3(float* dest, float x, float y, float z)
-{
-    dest[0] = x;
-    dest[1] = y;
-    dest[2] = z;
-}
-
-// Retail: 0x065f45a0
-void ScaleVec3(float* out, const float* in, float scale)
-{
-    out[0] = in[0] * scale;
-    out[1] = in[1] * scale;
-    out[2] = in[2] * scale;
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -734,14 +719,6 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* startTime, voi
     delta.z = (float)((double)diffZ - (double)tail[2]);
     g_Animation->AddOverlayPos(play, &delta);
     return playHandle;
-}
-
-// Retail: 0x065f4c50
-void SubVec3(float* out, const float* a, const float* b)
-{
-    out[0] = a[0] - b[0];
-    out[1] = a[1] - b[1];
-    out[2] = a[2] - b[2];
 }
 
 // Helpers local to this file.
@@ -894,40 +871,11 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     ForwardSink->OnLoop(channelKey, xform, context);
 }
 
-// The Euler rebuild AllocAimEvent and the IK code share.
-void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
-{
-    const double sinY = std::sin((double)yaw);
-    const double cosY = std::cos((double)yaw);
-    const double sinP = std::sin((double)pitch);
-    const double cosP = std::cos((double)pitch);
-    const double sinR = std::sin((double)roll);
-    const double cosR = std::cos((double)roll);
-    const double sinPSinY = sinP * sinY;
-    const float sinRCosY = (float)(sinR * cosY);
-    const float cosRCosY = (float)(cosR * cosY);
-    out->e[0][0] = (float)(cosR * cosP);
-    out->e[0][1] = (float)(sinPSinY * cosR - (double)sinRCosY);
-    out->e[0][2] = (float)((double)cosRCosY * sinP + sinR * sinY);
-    out->e[1][0] = (float)(sinR * cosP);
-    out->e[1][1] = (float)(sinPSinY * sinR + (double)cosRCosY);
-    out->e[1][2] = (float)((double)sinRCosY * sinP - cosR * sinY);
-    out->e[2][0] = (float)-sinP;
-    out->e[2][1] = (float)(cosP * sinY);
-    out->e[2][2] = (float)(cosP * cosY);
-}
-
 // Constants local to this file.
 namespace
 {
     const char* const START_AIM_BLOCKED = "deform::start_aim(): instance blocked -- exiting";
 } // namespace
-
-void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
-{
-    AcquireMathEngine()->QuaternionToMatrix(*out,
-                                            *quat);
-}
 
 // Register joints from the end up to the excluded root, then create channels in reverse
 // order. The event borrows the target pointers.
@@ -1096,17 +1044,17 @@ void CDeformInstance::StopAimNode(IkListNode* node)
     }
 }
 
-// Context for HardpointWalkCallback.
-struct HardpointWalkCtx
-{
-    HardpointUserFn UserFn;
-    void* UserData;
-    InstanceIndex BoneInst;
-};
-
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
+    // Context for HardpointWalkCallback.
+    struct HardpointWalkCtx
+    {
+        HardpointUserFn UserFn;
+        void* UserData;
+        InstanceIndex BoneInst;
+    };
+
     // Calls userFn(bone instance, hardpoint name, user data).
     // Retail: 0x065f59b0
     void __cdecl HardpointWalkCallback(char const* name, void* context)

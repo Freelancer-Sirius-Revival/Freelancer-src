@@ -1,9 +1,9 @@
-// Shared helpers of the deformable module: file-system enumeration wrappers, the 3DMathEngine
-// accessor, and CVmeshWrapper, which lets a VMesh part serve as a deformable mesh.
+// CVmeshWrapper, which lets a VMesh part serve as a deformable mesh.
 //
 // Retail: Deformable2.dll.
 
 #include "Deformable2Internal.h"
+#include "DeformMath.h"
 #include "Render/Slots.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
@@ -20,28 +20,6 @@
 #include <map>
 #include <new>
 #include <vector>
-
-// Helpers local to this file.
-namespace
-{
-    CI3DMathEngine* s_MathEngine = nullptr;
-} // namespace
-
-// Enumerate FileSystem children using the published ReadFile contract.
-int FsFindFirst(IFileSystem* fs, const char* pattern, WIN32_FIND_DATAA* findData)
-{
-    return fs->FindFirst(pattern, findData);
-}
-
-int FsFindNext(IFileSystem* fs, int finder, WIN32_FIND_DATAA* findData)
-{
-    return fs->FindNext((unsigned long)finder, findData);
-}
-
-void FsFindClose(IFileSystem* fs, int finder)
-{
-    fs->FindClose((unsigned long)finder);
-}
 
 // Retail: 0x065fdc60
 CVmeshWrapper::~CVmeshWrapper()
@@ -66,37 +44,32 @@ CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart
         part->AddRef();
 }
 
-// One lazily filled math engine cache, shared by every call site.
-CI3DMathEngine* AcquireMathEngine()
+// Types local to this file.
+namespace
 {
-    if (s_MathEngine != nullptr)
-        return s_MathEngine;
-    s_MathEngine = Create3DMathEngine();
-    return s_MathEngine;
-}
-
-// Saves one render state on construction and puts it back on destruction: CVmeshWrapper::Draw
-// keeps three of them and restores them in reverse order on return.
-struct SavedRenderState
-{
-    IRenderPipeline* Pipeline;
-    D3DRENDERSTATETYPE State;
-    int Old;
-
-    SavedRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state)
-        : Pipeline(pipeline)
-        , State(state)
-        , Old(0)
+    // Saves one render state on construction and puts it back on destruction: CVmeshWrapper::Draw
+    // keeps three of them and restores them in reverse order on return.
+    struct SavedRenderState
     {
-        Pipeline->GetRenderState(State, &Old);
-    }
-    ~SavedRenderState()
-    {
-        Pipeline->SetRenderState(State, Old);
-    }
-    SavedRenderState(const SavedRenderState&) = delete;
-    SavedRenderState& operator=(const SavedRenderState&) = delete;
-};
+        IRenderPipeline* Pipeline;
+        D3DRENDERSTATETYPE State;
+        int Old;
+
+        SavedRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state)
+            : Pipeline(pipeline)
+            , State(state)
+            , Old(0)
+        {
+            Pipeline->GetRenderState(State, &Old);
+        }
+        ~SavedRenderState()
+        {
+            Pipeline->SetRenderState(State, Old);
+        }
+        SavedRenderState(const SavedRenderState&) = delete;
+        SavedRenderState& operator=(const SavedRenderState&) = delete;
+    };
+} // namespace
 
 // Variables local to this file.
 namespace
