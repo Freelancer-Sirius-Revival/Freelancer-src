@@ -8,9 +8,6 @@
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
-
-typedef void (*NNDialogResultFn)(void* resultArg, int result);
-
 class CNNExit : public CWinControl, public CEventHandler
 {
 public:
@@ -35,9 +32,6 @@ public:
     };
 
 private:
-    // The result callback (resultArg, result): 0 = quit confirmed, 1 = cancelled.
-    NNDialogResultFn m_ResultFn;
-    void* m_ResultArg;
     // Update closes at once (NNExitOpen's argument).
     unsigned char m_Immediate;
     // The software-cursor draw flag NNModalPauseGame returns.
@@ -47,9 +41,9 @@ private:
     CWinControl* m_ButtonText[EXIT_BUTTON_COUNT];
 
 private:
-    // The close sequence every exit path shares: NNModalResumeGame(m_CursorDrawFlag), the
-    // callback with result, ReleaseMouse, then the window tree deleted.
-    void Close(int result);
+    // The close sequence every exit path shares: NNModalResumeGame(m_CursorDrawFlag),
+    // ReleaseMouse, then the window tree deleted.
+    void Close();
 };
 
 // The player's ship is gone: a MISSION_MSG_SHIP_LOST mission message to the story star whose

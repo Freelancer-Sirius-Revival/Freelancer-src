@@ -35,9 +35,7 @@ namespace
 } // namespace
 
 CNNExit::CNNExit()
-    : m_ResultFn(nullptr)
-    , m_ResultArg(nullptr)
-    , m_Immediate(0)
+    : m_Immediate(0)
 {
     // Nothing else is written before Create.
 }
@@ -122,11 +120,9 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-void CNNExit::Close(int result)
+void CNNExit::Close()
 {
     NNModalResumeGame(m_CursorDrawFlag);
-    if (m_ResultFn != nullptr)
-        m_ResultFn(m_ResultArg, result);
     ReleaseMouse();
     CWin3D::DeleteTree(this);
 }
@@ -138,7 +134,7 @@ void CNNExit::Update()
     // the same sequence as the confirm button, DestroyWindow included.
     if (m_Immediate == 0)
         return;
-    Close(0);
+    Close();
     DestroyWindow(g_ClientGlobals.Window);
 }
 
@@ -171,11 +167,11 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         // Yes confirms and closes the game window, No cancels.
         if (index == EXIT_BUTTON_YES)
         {
-            Close(0);
+            Close();
             DestroyWindow(g_ClientGlobals.Window);
             return 0;
         }
-        Close(1);
+        Close();
         return 0;
     }
     if (msg != WIN_PROP_PLACE_AT_OFFSET)
@@ -195,11 +191,11 @@ bool CNNExit::OnEvent(unsigned msgID)
     {
     case USER_CANCEL:
     case USER_NO:
-        Close(1);
+        Close();
         return true;
     case USER_ENTER:
     case USER_YES:
-        Close(0);
+        Close();
         DestroyWindow(g_ClientGlobals.Window);
         return true;
     default:

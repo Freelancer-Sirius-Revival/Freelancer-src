@@ -116,9 +116,7 @@ void CNNNews::NewsIconFor(unsigned category, char const** outPath, int* outIDs) 
 
 // Retail: 0x004a3ff0
 CNNNews::CNNNews()
-    : m_ResultCallback(nullptr)
-    , m_ResultContext(nullptr)
-    , m_TickerText(nullptr)
+    : m_TickerText(nullptr)
     , m_TickerWidths(nullptr)
     , m_TickerLength(0)
     , m_TickerScroll(0.0f)
@@ -148,15 +146,10 @@ CNNNews::~CNNNews()
     ::operator delete(static_cast<void*>(m_IconPaths));
     free(m_TickerText);
     ::operator delete(static_cast<void*>(m_TickerWidths));
-    m_TickerText = nullptr;
-    m_TickerWidths = nullptr;
-    m_TickerLength = 0;
     MallocStrfree(&m_VideoTexture);
     m_VideoMaterial.Release();
-    m_VideoTexture = nullptr;
     m_VideoMaterial.Reset();
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
-    m_MaterialGroup = -1;
 }
 
 // The control of a visible row (0..4) in one of the row columns; null for a row outside them,
@@ -770,8 +763,6 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     {
         if (param2 == PointerArg(m_CloseButton))
         {
-            if (m_ResultCallback != nullptr)
-                m_ResultCallback(m_ResultContext);
             CNavBar::CloseBarService(false);
             CWin3D::DeleteTree(this);
             return 0;
@@ -805,8 +796,6 @@ bool CNNNews::OnEvent(unsigned msgID)
     // USER_STACKABLE_CANCEL closes the window like the close button.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
-    if (m_ResultCallback != nullptr)
-        m_ResultCallback(m_ResultContext);
     CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
     return true;

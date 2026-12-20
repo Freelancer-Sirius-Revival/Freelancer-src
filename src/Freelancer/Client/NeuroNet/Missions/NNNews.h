@@ -33,10 +33,6 @@ int const NEWS_ICON_COUNT = 7;
 class CNNNews : public CWinControl, public CEventHandler
 {
 public:
-    // (context): called when the window is closed by its button or USER_STACKABLE_CANCEL.
-    // Nothing sets m_ResultCallback or m_ResultContext besides the constructor's zero.
-    typedef void (*ResultCallback)(void* context);
-
     CNNNews();
     ~CNNNews() override;
 
@@ -61,8 +57,6 @@ private:
     static constexpr int TICKER_VIEW_CHARS = 0x100;
 
     Vector m_BasePosition;                  // {0, -0.1, -1.498}, set by Create
-    ResultCallback m_ResultCallback;
-    void* m_ResultContext;
     wchar_t* m_TickerText;                  // _wcsdup (CRT free)
     int* m_TickerWidths;                    // width of each ticker character in pixels
     int m_TickerLength;

@@ -197,8 +197,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     // The disabled buttons still pulse between the HUD colour and amber.
     for (int index = 0; index < BUTTON_COUNT; ++index)
-        m_ButtonEnabled[index] = 0;
-    for (int index = 0; index < BUTTON_COUNT; ++index)
     {
         CNNTextControl* const text = m_ButtonTexts[index];
         text->SetBlinkColourOn(g_HUDChromeColorRGBA);
@@ -494,7 +492,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             {
                 if (row < m_NameList.ItemCount)
                     m_NameList.SelectedIndex = row;
-                if (row >= -1 && row < m_TimeList.ItemCount)
+                if (row < m_TimeList.ItemCount)
                     m_TimeList.SelectedIndex = row;
             }
             int const selected = m_NameList.SelectedIndex;
@@ -512,7 +510,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             {
                 if (row < m_NameList.ItemCount)
                     m_NameList.SelectedIndex = row;
-                if (row >= -1 && row < m_TimeList.ItemCount)
+                if (row < m_TimeList.ItemCount)
                     m_TimeList.SelectedIndex = row;
             }
             int const selected = m_NameList.SelectedIndex;
@@ -1061,7 +1059,7 @@ void CNNLoadSave::Update()
         {
             if (row < m_NameList.ItemCount)
                 m_NameList.HighlightIndex = row;
-            if (row >= -1 && row < m_TimeList.ItemCount)
+            if (row < m_TimeList.ItemCount)
                 m_TimeList.HighlightIndex = row;
         }
     }

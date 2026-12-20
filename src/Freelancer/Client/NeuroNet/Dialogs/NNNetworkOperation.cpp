@@ -25,8 +25,6 @@ namespace
 } // namespace
 
 CNNNetworkOperation::CNNNetworkOperation()
-    : m_ResultFn(nullptr)
-    , m_ResultArg(nullptr)
 {
     PushClientTimingPause();
     ++g_ModalCaptureCount;
@@ -77,8 +75,6 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
 void CNNNetworkOperation::Close()
 {
     NNModalResumeGame(m_CursorDrawFlag);
-    if (m_ResultFn != nullptr)
-        m_ResultFn(m_ResultArg, 0);
     ReleaseMouse();
     CWin3D::DeleteTree(this);
 }

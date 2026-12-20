@@ -222,8 +222,6 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     }
 
     unsigned titleIDs = 0x412;
-    if (m_Kind == 3 || m_Kind == 1)
-        titleIDs = 0x4cf;
     if (m_Kind == KIND_SCAN_NOTICE)
         titleIDs = 0;
     Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
@@ -473,18 +471,10 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t control, uintptr_t pa
     else if (clicked == m_CloseButton || clicked == m_OkButton)
     {
         // The kind is read from s_NNMissionMessageKind, not m_Kind. A pop-up answers "close"
-        // (8); kinds 0 and 5 (no builder sets either) end the game loop.
-        int const currentKind = s_NNMissionMessageKind;
+        // (8).
         g_NNScreenUp = false;
-        if (currentKind == KIND_POP_UP)
-        {
+        if (s_NNMissionMessageKind == KIND_POP_UP)
             g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_CLOSE);
-            g_NNScreenUp = false;
-        }
-        else if (currentKind == 0 || currentKind == 5)
-        {
-            SetClientQuitRequested(true);
-        }
     }
     else
     {

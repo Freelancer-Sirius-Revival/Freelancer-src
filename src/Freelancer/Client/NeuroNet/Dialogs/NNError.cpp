@@ -29,10 +29,6 @@ CWinfactory<CNNError> g_NNErrorFactory("NN_Error");
 // Helpers local to this file.
 namespace
 {
-    // Zeroed by every NN_Error dismiss path and read by RunModalMessage. Nothing writes
-    // anything else to it, so RunModalMessage's result is always true.
-    int s_NNErrorPending = 0;
-
     char const ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
 
     // The wait between two frames of the blocking error loops.
@@ -109,7 +105,6 @@ bool CNNError::Create(CWin3D* newParent, void* data)
 // Notify the parent before resuming the game and releasing mouse capture.
 void CNNError::Dismiss()
 {
-    s_NNErrorPending = 0;
     if (m_Parent != nullptr)
         m_Parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, 0, 0);
     NNModalResumeGame(m_CursorDrawFlag);
@@ -258,29 +253,25 @@ bool CNNError::RunModalMessage(char const* message)
     if (Win3DFindByClassName("NN_Error") != nullptr)
         return true;
 
-    // The lookup runs a second time.
-    if (Win3DFindByClassName("NN_Error") == nullptr)
+    CWin3D* const created = WinFactoryCreate("NN_Error", "NN_Error", nullptr, nullptr);
+    if (created != nullptr)
     {
-        CWin3D* const created = WinFactoryCreate("NN_Error", "NN_Error", nullptr, nullptr);
-        if (created != nullptr)
-        {
-            CNNError* const dialog = static_cast<CNNError*>(created);
-            Vector const zero = {0.0f, 0.0f, 0.0f};
-            dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
-            if (dialog->GetTitle() != nullptr)
-                dialog->GetTitle()->ShowAndActivate();
-            wchar_t wide[0x400];
-            mbstowcs(wide, message, sizeof(wide) / sizeof(wide[0]));
-            if (dialog->GetText() != nullptr)
-                dialog->GetText()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(wide), 0);
-            dialog->CaptureMouse();
-        }
+        CNNError* const dialog = static_cast<CNNError*>(created);
+        Vector const zero = {0.0f, 0.0f, 0.0f};
+        dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+        if (dialog->GetTitle() != nullptr)
+            dialog->GetTitle()->ShowAndActivate();
+        wchar_t wide[0x400];
+        mbstowcs(wide, message, sizeof(wide) / sizeof(wide[0]));
+        if (dialog->GetText() != nullptr)
+            dialog->GetText()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(wide), 0);
+        dialog->CaptureMouse();
     }
 
     int exitCode = 0;
     Sleep(MODAL_FRAME_SLEEP_MS);
     if (!PumpMessages(&exitCode))
-        return s_NNErrorPending == 0;
+        return true;
 
     do
     {
@@ -299,5 +290,5 @@ bool CNNError::RunModalMessage(char const* message)
         Sleep(MODAL_FRAME_SLEEP_MS);
     } while (PumpMessages(&exitCode));
 
-    return s_NNErrorPending == 0;
+    return true;
 }

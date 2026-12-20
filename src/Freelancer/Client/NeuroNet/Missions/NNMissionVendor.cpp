@@ -114,9 +114,7 @@ namespace
 
 // Retail: 0x0048b2e0
 CNNMissionVendor::CNNMissionVendor()
-    : m_ResultCallback(nullptr)
-    , m_ResultContext(nullptr)
-    , m_CloseRequested(0)
+    : m_CloseRequested(0)
     , m_ScrollOffset(0)
     , m_Selected(0)
     , m_Offers(nullptr)
@@ -141,7 +139,6 @@ CNNMissionVendor::~CNNMissionVendor()
     ::operator delete(static_cast<void*>(m_IconPaths));
     ResetVideo();
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
-    m_MaterialGroup = -1;
 }
 
 // The control of a visible row (0..4) in one of the row columns; null for a row outside them,
@@ -157,7 +154,6 @@ void CNNMissionVendor::ResetVideo()
 {
     m_VideoTexture.clear();
     m_VideoMaterial.Release();
-    m_VideoTexture.clear();
     m_VideoMaterial.Reset();
 }
 
@@ -394,8 +390,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     LoadOffers();
     RefreshRows();
     ShowSelected();
-    if (m_Selected != -1)
-        RevealSelectedOffer();
+    RevealSelectedOffer();
 
     PushCancelHandler(0);
     return CWin3D::Create(newParent, data);
@@ -591,12 +586,10 @@ void CNNMissionVendor::Draw()
 // Retail: 0x0048d440
 void CNNMissionVendor::Update()
 {
-    // The frame time is fetched and dropped; then a close OnAcceptResult asked for.
-    (void)GetClientFrameTimeCapped();
+    // A close OnAcceptResult asked for.
     CWin3D::Update();
     if (m_CloseRequested != 0)
     {
-        m_CloseRequested = 0;
         CNavBar::CloseBarService(false);
         CWin3D::DeleteTree(this);
     }
@@ -653,8 +646,6 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
     {
         if (param2 == PointerArg(m_CloseButton))
         {
-            if (m_ResultCallback != nullptr)
-                m_ResultCallback(m_ResultContext, 0);
             CNavBar::CloseBarService(false);
             CWin3D::DeleteTree(this);
             return 0;
@@ -664,8 +655,6 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
             // The window stays open until OnAcceptResult.
             if (m_Selected < 0)
                 return 0;
-            if (m_ResultCallback != nullptr)
-                m_ResultCallback(m_ResultContext, 1);
             MissionVendorProperties const& offer = m_Offers[m_Selected];
             g_Server->MissionResponse(offer.OfferID, offer.OfferKind, true, GetPlayerConnectionID());
             return 0;
@@ -700,8 +689,6 @@ bool CNNMissionVendor::OnEvent(unsigned msgID)
     // USER_STACKABLE_CANCEL closes the window like the close button.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
-    if (m_ResultCallback != nullptr)
-        m_ResultCallback(m_ResultContext, 0);
     CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
     return true;
@@ -738,6 +725,4 @@ void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)
     window->m_StatusText = result.Reason;
     window->RefreshRows();
     window->ShowSelected();
-    if (window->m_Selected != -1)
-        window->RevealSelectedOffer();
 }

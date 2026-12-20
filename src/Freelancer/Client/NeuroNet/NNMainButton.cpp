@@ -510,10 +510,9 @@ void CNNMainButton::OnMoveFinished()
         // The opening button arrived: grow the background from the slot's collapsed scale
         // (0.05 in the info-card layout) to 1.
         NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
-        float scale = m_InfoCardLayout != 0 ? INFO_CARD_PANEL_SCALE : m_PanelScale[slot];
+        float const scale = m_InfoCardLayout != 0 ? INFO_CARD_PANEL_SCALE : m_PanelScale[slot];
         MakeScaledBackground(scale);
         CButtonScaler::Start(s_BarAnimationSeconds);
-        scale = m_InfoCardLayout != 0 ? INFO_CARD_PANEL_SCALE : m_PanelScale[slot];
         CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
         return;
     }

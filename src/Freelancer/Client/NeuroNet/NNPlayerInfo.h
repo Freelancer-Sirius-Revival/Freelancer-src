@@ -54,8 +54,8 @@ class CNNPlayerInfo : public CWinControl
 {
 public:
     // Also gives the configured groups the visit flags 0x41 (told to the server) and sets
-    // g_NNPlayerInfo. payloadByte is the factory payload's low byte.
-    explicit CNNPlayerInfo(unsigned char payloadByte);
+    // g_NNPlayerInfo.
+    CNNPlayerInfo();
     // Clears g_NNPlayerInfo (no test that it is this one).
     ~CNNPlayerInfo() override;
 
@@ -100,8 +100,6 @@ private:
     CRichTextWin* m_FactionInfoCard;            // "FactionInfoCard"
     CWinControl* m_CloseInfocardButton;         // "NavMapCloseInfocardButton"
     CWinControl* m_CloseInfocardText;           // "NavMapCloseInfocardText"
-    // The factory payload's low byte; never read.
-    unsigned char m_FactionsAllocator;
     std::vector<NNPlayerInfoFaction> m_Factions;
     int m_FactionCount;
     int m_FirstRow;                            // the scroll's value
@@ -112,18 +110,6 @@ private:
     CNNPlayerInfo& operator=(CNNPlayerInfo const&) = delete;
 };
 
-// The "NN_PlayerInfo" window factory. Its Create is not the generic CWinfactory<T>::Create: the
-// constructor takes the payload's low byte.
-class CNNPlayerInfoFactory : public CWinFactory
-{
-public:
-    explicit CNNPlayerInfoFactory(char const* name)
-        : CWinFactory(name)
-    {
-    }
-
-    CWin3D* Create(CWin3D* parent, void* payload) override;
-};
 
 // The open CNNPlayerInfo, or null. Written by its constructor and destructor; read only by
 // NNPlayerInfoOnPlayerStats.

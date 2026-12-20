@@ -48,7 +48,7 @@
 #include <string.h>
 #include <wchar.h>
 
-CNNPlayerInfoFactory g_NNPlayerInfoFactory("NN_PlayerInfo");
+CWinfactory<CNNPlayerInfo> g_NNPlayerInfoFactory("NN_PlayerInfo");
 
 CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 
@@ -153,29 +153,14 @@ namespace
     }
 } // namespace
 
-// Retail: 0x004a9100
-CWin3D* CNNPlayerInfoFactory::Create(CWin3D* parent, void* payload)
-{
-    CNNPlayerInfo* const window =
-        new CNNPlayerInfo((unsigned char)reinterpret_cast<uintptr_t>(payload));
-    window->ClassName = ClassName;
-    if (!window->Create(parent, payload))
-    {
-        delete window;
-        return nullptr;
-    }
-    return window;
-}
-
 // Opening the sheet marks the configured factions as visited on the server.
-CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
+CNNPlayerInfo::CNNPlayerInfo()
     : m_CloseButton(nullptr)
     , m_PlayerStatsTitle(nullptr)
     , m_Scroll(nullptr)
     , m_FactionInfoCard(nullptr)
     , m_CloseInfocardButton(nullptr)
     , m_CloseInfocardText(nullptr)
-    , m_FactionsAllocator(payloadByte)
     , m_FactionCount(0)
     , m_FirstRow(0)
     , m_StatsRequestTimer(0.0f)

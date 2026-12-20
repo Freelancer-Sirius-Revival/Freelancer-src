@@ -7,7 +7,6 @@
 #pragma once
 
 #include "Interface/EventHandler.h"
-#include "NNExit.h"
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
@@ -30,15 +29,12 @@ public:
     CNNTextControl* GetWaitText() const { return m_WaitText; }
 
 private:
-    // The result callback (resultArg, result) -- only ever called with 0.
-    NNDialogResultFn m_ResultFn;
-    void* m_ResultArg;
     // The software-cursor draw flag NNModalPauseGame returns.
     unsigned char m_CursorDrawFlag;
     CNNTextControl* m_WaitText;
 
-    // The close of OnEvent, KeyEvent and NNNetworkOperationClose: resume, the callback with 0,
-    // release the mouse, delete the window.
+    // The close of OnEvent, KeyEvent and NNNetworkOperationClose: resume, release the mouse,
+    // delete the window.
 public:
     void Close();
 };
@@ -48,7 +44,7 @@ public:
 // the mouse.
 void NNNetworkOperationOpen(unsigned ids);
 // Close the registered NN_NetworkOperation, if any: the same sequence as
-// its own cancel path, callback included.
+// its own cancel path.
 void NNNetworkOperationClose();
 // True while an NN_NetworkOperation is registered.
 bool NNNetworkOperationIsOpen();

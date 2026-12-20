@@ -48,9 +48,6 @@ namespace
         unsigned Payload;   // a player id (low word) or a connection id
     };
 
-    // m_BtnLeave's X is 0.0f. The other button coordinates are constants.
-    float s_GroupBtnLeaveX = 0.0f;
-
     // clock() in milliseconds, rounded down to whole seconds.
     int GroupNowMsRounded()
     {
@@ -243,9 +240,9 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_DECLINE]);
         (*m_BtnDecline->GetTextWinRef())->AppendNode(ref);
     }
-    // m_BtnLeave: half extents {0.089, 0.021} at {s_GroupBtnLeaveX, -0.1}.
+    // m_BtnLeave: half extents {0.089, 0.021} at {0, -0.1}.
     {
-        Vector const position = {s_GroupBtnLeaveX, -0.1f, 0.0f};
+        Vector const position = {0.0f, -0.1f, 0.0f};
         Vector const half = {0.089f, 0.021f, 0.0f};
         CRichTextWireButtonControl* const leave = CreateRichTextWireButtonControl(
             WIRE_FLAGS_NONE, "BtnLeave", "ui_select_item", &position, &half,
@@ -550,7 +547,6 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     // The sender is the ship's owning player when its object is a CSimple, else the local
     // player's connection id; no object leaves CHAT_ID_NONE.
     NNGroupRequest request;
-    request.TimestampMs = 0;
     request.From = CHAT_ID_NONE;
     request.ShipID = shipID;
     CClientGameobj* const go = ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);

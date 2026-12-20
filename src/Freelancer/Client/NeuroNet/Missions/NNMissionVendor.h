@@ -36,10 +36,6 @@ int const MISSION_VENDOR_ICON_COUNT = 7;
 class CNNMissionVendor : public CWinControl, public CEventHandler
 {
 public:
-    // (context, accepted): 0 when the window is closed or cancelled, 1 on accept. Nothing sets
-    // m_ResultCallback or m_ResultContext besides the constructor's zero.
-    typedef void (*ResultCallback)(void* context, int accepted);
-
     CNNMissionVendor();
     ~CNNMissionVendor() override;
 
@@ -65,8 +61,6 @@ public:
 
 private:
     Vector m_BasePosition;                  // {0, -0.1, -1.498}, set by Create
-    ResultCallback m_ResultCallback;
-    void* m_ResultContext;
     unsigned char m_CloseRequested;         // OnAcceptResult -> Update
     // MV_videoscreen.3db's material group; the ctor leaves it unwritten
     int m_MaterialGroup;
