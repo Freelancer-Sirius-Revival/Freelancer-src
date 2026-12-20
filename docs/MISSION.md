@@ -12,3 +12,16 @@ For readability, the implementation can differ in source structure, memory layou
 names. The [comparison with the original](deviations.md) covers Windows support and changes to
 default settings. [Fixed bugs](retail_bugs_fixed.md), [features from Freelancer: HD Edition](hd_edition.md)
 and [server checks](security.md) have their own pages.
+
+## Features beyond the original
+
+The decomp adds features only to reach parity with what Freelancer development offered before
+the decomp existed: the fixes and options of [Freelancer: HD Edition](hd_edition.md), its single
+player console and its FLHook server extension. The console and FLHook are ported as plugins.
+
+Changes to `src` for this are kept to the minimum that parity needs: the plugin interface, the
+hooks a plugin calls and the settings it reads. Each such change is marked `Decomp-only` in a
+source comment, and the documentation describes it.
+
+No features beyond this parity are planned. Most new features would be changes to `src`, not
+plugins.
