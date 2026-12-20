@@ -62,7 +62,7 @@ namespace
     LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 } // namespace
 
-// Approach 0. Run() is inside this function; it returns while playback continues.
+// Run() is inside this function; it returns while playback continues.
 // Retail: 0x06ac1e50
 long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 {

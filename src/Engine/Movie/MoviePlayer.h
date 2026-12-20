@@ -18,6 +18,3 @@ bool __cdecl Movie_IsPlaying();
 
 // Releases the COM pointers and restores the window procedure.
 void __cdecl Movie_ReleaseComAndRestoreWndProc();
-
-// Empty.
-void __cdecl Movie_Nop();

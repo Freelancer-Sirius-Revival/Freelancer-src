@@ -1,24 +1,16 @@
 // The seven exported MediaPlayer functions of movie.dll and the module state they share.
 //
-// PlayMovie hands off to BuildAndRunWmAsfGraph (MoviePlayer.cpp) for the DirectShow path, or to the
-// MCI player of Approach2Player.cpp when the approach flag is 2. UpdateMovie returns true while the
-// movie plays, and Movie_ReleaseComAndRestoreWndProc tears the graph down and restores the
+// PlayMovie hands off to BuildAndRunWmAsfGraph (MoviePlayer.cpp). UpdateMovie returns true while
+// the movie plays, and Movie_ReleaseComAndRestoreWndProc tears the graph down and restores the
 // window procedure. Declared in MediaPlayer.h.
 //
 // Retail: movie.dll, namespace MediaPlayer.
 
 #include "MediaPlayer.h"
 #include "MoviePlayer.h"
-#include "Approach2Player.h"
-#include "Runtime.h"
 #include <dshow.h>
-#include <stdio.h>
-#include <cstring>
-#include <new>
 
 // Global state variables initialization
-MediaPlayer::Approach g_StateFlag = MediaPlayer::APPROACH_STANDARD;
-CApproach2Player* g_PlayerObject = nullptr;
 IGraphBuilder* g_GraphBuilder = nullptr;
 IMediaEventEx* g_MediaEventEx = nullptr;
 IMediaControl* g_MediaControl = nullptr;
@@ -29,7 +21,6 @@ unsigned char g_Playing = 0;
 HWND g_HwndParent = nullptr;
 WNDPROC g_OriginalWndProc = nullptr;
 IUnknown* g_ServiceProvider = nullptr;
-HMODULE g_MovieModule = nullptr;
 
 // Retail: 0x06ac16a0
 bool __cdecl Movie_LogNegativeCode(long code, const char* file, int line)
@@ -54,39 +45,6 @@ bool __cdecl Movie_IsPlaying()
 {
     return g_Playing != 0;
 }
-
-// Retail: 0x06ac1ce0
-void __cdecl Movie_Nop()
-{
-}
-
-// Helpers local to this file.
-namespace
-{
-    // Read the player pointer again after each call that can dispatch window messages.
-    void ReleaseApproach2Object()
-    {
-        CApproach2Player* object = g_PlayerObject;
-        if (object == nullptr)
-        {
-            return;
-        }
-
-        object->MciClose();
-
-        object = g_PlayerObject;
-        if (object == nullptr)
-        {
-            return;
-        }
-
-        object->DestroyWindows();
-
-        object = g_PlayerObject;
-        delete object;
-        g_PlayerObject = nullptr;
-    }
-} // namespace
 
 // Disable graph notifications before stopping playback and detaching the video window.
 // Retail: 0x06ac1be0
@@ -169,233 +127,36 @@ namespace MediaPlayer
 
 void __cdecl Startup()
 {
-    g_MovieModule = GetModuleHandleA(nullptr);
-    if (g_StateFlag == APPROACH_MCI)
-    {
-        Approach2RegisterParentClass();
-    }
 }
 
 // Wait 300 milliseconds before each poll, including the final one.
 bool __cdecl UpdateMovie()
 {
     Sleep(300);
-    if (g_StateFlag == APPROACH_STANDARD)
-    {
-        return Movie_IsPlaying();
-    }
-
-    CApproach2Player* object = g_PlayerObject;
-    if (object == nullptr)
-        return false;
-
-    unsigned char status = object->GetError();
-    if (status == 0)
-    {
-        object = g_PlayerObject;
-        return object->IsPlaying();
-    }
-    return false;
+    return Movie_IsPlaying();
 }
 
-// MCI keeps the player object until FreeMovie, Shutdown or the next PlayMovie.
 void __cdecl StopMovie()
 {
-    if (g_StateFlag == APPROACH_STANDARD)
-    {
-        Movie_ReleaseComAndRestoreWndProc();
-        return;
-    }
-
-    CApproach2Player* object = g_PlayerObject;
-    if (object != nullptr)
-    {
-        object->MciClose();
-    }
+    Movie_ReleaseComAndRestoreWndProc();
 }
 
-// Only the alternate playback path expands names without a drive prefix against the current
-// directory and folds parent directory references.
 long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 {
-    if (g_StateFlag == APPROACH_STANDARD)
-    {
-        return BuildAndRunWmAsfGraph(hwnd, (int)fullscreen, path);
-    }
-
-    const char* pathForPlay = path;
-    char pathBuf[0x208];
-    if (path[1] != ':')
-    {
-        GetCurrentDirectoryA(MAX_PATH, pathBuf);
-        char* term = pathBuf;
-        while (*term != 0)
-        {
-            term++;
-        }
-        *reinterpret_cast<unsigned short*>(term) = 0x005C;
-
-        char* dest = pathBuf;
-        const char* src = path;
-        while (*dest != 0)
-        {
-            dest++;
-        }
-        while (*src != 0)
-        {
-            *dest = *src;
-            dest++;
-            src++;
-        }
-        *dest = 0;
-
-        pathForPlay = pathBuf;
-        if (pathBuf[0] != 0)
-        {
-            char* cursor = pathBuf;
-            for (;;)
-            {
-                bool advance = true;
-                if (cursor[0] == '\\' && cursor[1] == '.' && cursor[2] == '.')
-                {
-                    char* previous = cursor - 1;
-                    if (previous != pathBuf)
-                    {
-                        bool collapsed = false;
-                        for (;;)
-                        {
-                            if (*previous == '\\')
-                            {
-                                const char* tail = cursor + 3;
-                                size_t count = 0;
-                                const char* scan = tail;
-                                while (*scan != 0)
-                                {
-                                    scan++;
-                                    count++;
-                                }
-                                ++count;
-                                memmove(previous, tail, count);
-                                cursor = previous;
-                                collapsed = true;
-                                break;
-                            }
-                            previous--;
-                            if (previous == pathBuf)
-                            {
-                                break;
-                            }
-                        }
-                        if (collapsed)
-                        {
-                            if (cursor == pathBuf)
-                            {
-                                cursor++;
-                            }
-                            advance = false;
-                        }
-                    }
-                }
-                if (advance)
-                {
-                    cursor++;
-                }
-                if (*cursor == 0)
-                {
-                    break;
-                }
-            }
-        }
-    }
-
-    if (g_StateFlag == APPROACH_STANDARD)
-    {
-        Movie_Nop();
-    }
-    else
-    {
-        ReleaseApproach2Object();
-    }
-
-    RECT clientRect;
-    GetClientRect(hwnd, &clientRect);
-    char debugBuf[0x400];
-    sprintf(debugBuf, "Client rect: %d, %d, %d, %d\n",
-            clientRect.left, clientRect.top, clientRect.right, clientRect.bottom);
-    OutputDebugStringA(debugBuf);
-
-    int flag = g_StateFlag;
-    --flag;
-    if (flag == 0)
-    {
-        return 1;
-    }
-    --flag;
-    if (flag != 0)
-    {
-        return 1;
-    }
-
-    CApproach2Player* object = nullptr;
-    void* allocated = MovieOperatorNew(sizeof(CApproach2Player));
-    if (allocated != nullptr)
-    {
-        try
-        {
-            object = new (allocated) CApproach2Player();
-        }
-        catch (...)
-        {
-            MovieOperatorDelete(allocated);
-            throw;
-        }
-    }
-    // The player cannot be allocated when memory is exhausted; the movie is not played.
-    if (object == nullptr)
-        return 1;
-
-    object->Open(hwnd, &clientRect, pathForPlay);
-    g_PlayerObject = object;
-    object->Play((int)fullscreen);
-    return 0;
+    return BuildAndRunWmAsfGraph(hwnd, (int)fullscreen, path);
 }
 
 void __cdecl FreeMovie()
 {
-    if (g_StateFlag == APPROACH_STANDARD)
-    {
-        Movie_Nop();
-        return;
-    }
-    ReleaseApproach2Object();
 }
 
 void __cdecl Shutdown()
 {
-    if (g_StateFlag == APPROACH_STANDARD)
-    {
-        Movie_Nop();
-    }
-    else
-    {
-        ReleaseApproach2Object();
-    }
-
-    if (g_StateFlag == APPROACH_STANDARD)
-    {
-        Movie_Nop();
-        return;
-    }
-    if (g_StateFlag == APPROACH_MCI)
-    {
-        Approach2UnregisterParentClass();
-    }
 }
 
-// Always selects DirectShow regardless of the argument.
+// Ignores its argument: the decomp has only the DirectShow player.
 void __cdecl SetApproach(Approach)
 {
-    g_StateFlag = APPROACH_STANDARD;
 }
 
 } // namespace MediaPlayer

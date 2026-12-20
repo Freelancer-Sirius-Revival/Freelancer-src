@@ -25,18 +25,20 @@ namespace MediaPlayer
     enum Approach
     {
         APPROACH_STANDARD = 0, // the DirectShow player
-        APPROACH_MCI = 2,      // the MCI player (CApproach2Player)
+        APPROACH_MCI = 2,      // the MCI player of the original, which the decomp does not have
     };
 
+    // Has no effect.
     MOVIE_API void __cdecl Startup();
     // Wait 300 ms, then return true while playback continues.
     MOVIE_API bool __cdecl UpdateMovie();
-    // Release the DirectShow graph and restore the window procedure, or close the MCI movie.
+    // Release the DirectShow graph and restore the window procedure.
     MOVIE_API void __cdecl StopMovie();
     MOVIE_API long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path);
-    // Destroy the MCI player and its windows. This has no effect on DirectShow.
+    // Has no effect.
     MOVIE_API void __cdecl FreeMovie();
+    // Has no effect.
     MOVIE_API void __cdecl Shutdown();
-    // The exported setter ignores its argument and always selects DirectShow.
+    // Ignores its argument; the DirectShow player is the only one.
     MOVIE_API void __cdecl SetApproach(Approach approach);
 }
