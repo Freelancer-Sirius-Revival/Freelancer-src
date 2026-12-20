@@ -1085,7 +1085,7 @@ void CClientImpl::SendServerObjectCargoUpdate(const unsigned int& clientID, unsi
     packet->ArchID = item.ArchID;
     packet->Count = (unsigned short)item.Count;
     packet->Status = item.Health;
-    packet->Mission = *reinterpret_cast<const unsigned char*>(&item.Mission);
+    packet->Mission = item.Mission;
     PushToClient(clientID, packet);
 }
 
