@@ -47,6 +47,21 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // CRmVignetteNode::FirstChildChance meaning 1 / child count.
+    constexpr float UNIFORM_CHILD_CHANCE = -1.0f;
+
+    // The SpawnTriggerParam of a follow-up ship group (RM_SPAWN_SHIPS_LEFT): it spawns when
+    // this many ships of the groups before it are left.
+    constexpr int FOLLOW_UP_SHIPS_LEFT = 1;
+    // The SpawnTriggerParam, in seconds, of hostile waves and reinforcements.
+    constexpr int HOSTILE_WAVE_DELAY = 240;
+    // The factor on an assassination's per-group difficulty share for the target's group.
+    constexpr float TARGET_GROUP_SHARE_FACTOR = 1.5f;
+} // namespace
+
 // =======================================================================================
 // Solar formation pick
 // =======================================================================================
@@ -119,9 +134,15 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
 {
     Vector const where = *position;
     unsigned int const MAX_ZONES = 20;
+    // The distance from position within which a zone counts.
+    constexpr float ZONE_REACH = 1.0f;
+    // Half the width of the nav map at nav map scale 1, and its grid: 8 cells along each
+    // side, each a quarter of the half width.
+    constexpr float NAV_MAP_HALF_WIDTH = 133333.0f;
+    constexpr int NAV_MAP_GRID_CELLS = 8;
     unsigned int zones[MAX_ZONES];
     unsigned int zoneCount = 0;
-    pub::System::InZones(system->GetSystemID(), where, 1.0f, zones, MAX_ZONES, zoneCount);
+    pub::System::InZones(system->GetSystemID(), where, ZONE_REACH, zones, MAX_ZONES, zoneCount);
 
     std::vector<std::pair<unsigned int, float>> named;
     if (zoneCount > 0)
@@ -152,7 +173,7 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
 
     float scale = 0.0f;
     pub::GetNavMapScale(system->GetSystemID(), scale);
-    float const size = 133333.0f / scale;
+    float const size = NAV_MAP_HALF_WIDTH / scale;
     float const cell = size * 0.25f;
     int const column = (int)(
         std::floor(((double)where.x + (double)size) /
@@ -160,7 +181,7 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
     int const row = (int)(
         std::floor(((double)where.z + (double)size) /
                    (double)cell));
-    return (unsigned int)(row + column * 8 + 1);
+    return (unsigned int)(row + column * NAV_MAP_GRID_CELLS + 1);
 }
 
 // =======================================================================================
@@ -810,7 +831,7 @@ RmCommLine::RmCommLine()
 }
 
 RmCommSequence::RmCommSequence()
-    : Trigger(0)
+    : Trigger(RM_COMM_NONE)
     , Target(RM_TARGET_BASE)
     , MinDelay(0.0f)
     , MaxDelay(0.0f)
@@ -823,6 +844,9 @@ RmCommSequence::RmCommSequence()
 // Retail: 0x06f98df0
 void RmCommSequence::Parse(INIReader* reader)
 {
+    // The longest delay, in seconds, of a comm sequence of an RM_COMM_GLOBAL_* trigger.
+    constexpr float MAX_GLOBAL_DELAY = 5.0f;
+
     char const* triggerName = reader->GetValueString(0);
     for (int row = 0; row < RM_COMM_TRIGGER_NAME_COUNT; ++row)
     {
@@ -849,11 +873,11 @@ void RmCommSequence::Parse(INIReader* reader)
     if (Trigger == RM_COMM_GLOBAL_SUCCESS || Trigger == RM_COMM_GLOBAL_FAIL_COMBAT_RANGE ||
         Trigger == RM_COMM_GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT || Trigger == RM_COMM_GLOBAL_FAIL_OTHER)
     {
-        if (MaxDelay > 5.0f)
+        if (MaxDelay > MAX_GLOBAL_DELAY)
         {
-            MaxDelay = 5.0f;
-            if (!(MinDelay < 5.0f))
-                MinDelay = 5.0f;
+            MaxDelay = MAX_GLOBAL_DELAY;
+            if (!(MinDelay < MAX_GLOBAL_DELAY))
+                MinDelay = MAX_GLOBAL_DELAY;
         }
     }
 
@@ -1004,7 +1028,7 @@ char CRmVignetteParams::ParseKey(INIReader* reader)
 CRmVignetteNode::CRmVignetteNode()
     : NodeID(0xffffffff)
     , Implemented(true)
-    , FirstChildChance(-1.0f)
+    , FirstChildChance(UNIFORM_CHILD_CHANCE)
 {
     Nickname.Clear();
 }
@@ -1211,10 +1235,11 @@ CRmPathFilter* CRmPathFilter::Specialize() const
 // Retail: 0x06f9a430
 bool CRmPathFilter::SupportsTextParam(int param) const
 {
-    unsigned int const index = (unsigned int)param - 1;
-    if (index > 0xc)
+    unsigned int const index = (unsigned int)param - RM_TEXT_PARAM_OFFER_GROUP;
+    if (index > RM_TEXT_PARAM_TARGET_ZONE - RM_TEXT_PARAM_OFFER_GROUP)
         return false;
-    return index <= 2 || index >= 8;
+    return index <= RM_TEXT_PARAM_BIG_SOLAR - RM_TEXT_PARAM_OFFER_GROUP ||
+           index >= RM_TEXT_PARAM_FACTION_HIT - RM_TEXT_PARAM_OFFER_GROUP;
 }
 
 CRmDestroySolarsFilter::CRmDestroySolarsFilter()
@@ -1245,13 +1270,14 @@ bool CRmDestroySolarsFilter::HasMissionType() const
 // Retail: 0x06f9a470
 bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
-    static char const* const names[14] = {
+    constexpr int NODE_COUNT = 14;
+    static char const* const names[NODE_COUNT] = {
         "big_solar", "pk_big_solar", "defensive_solars", "pk_defensive_solars", "cavalry",
         "hostile_ships", "pk_hostile_ships", "hostile_ships_at_installation",
         "hostile_ships_after_30_s", "hostile_waves", "friendly_ships",
         "friendly_ships_at_installation", "friendly_ships_after_30_s", "friendly_waves",
     };
-    bool* const flags[14] = {
+    bool* const flags[NODE_COUNT] = {
         &m_BigSolar, &m_PkBigSolar, &m_DefensiveSolars, &m_PkDefensiveSolars, &m_Cavalry,
         &m_HostileShips, &m_PkHostileShips, &m_HostileShipsAtInstallation,
         &m_HostileShipsAfter30S, &m_HostileWaves, &m_FriendlyShips,
@@ -1261,7 +1287,7 @@ bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, char bit)
     if (bit == 0)
         return false;
     IDString const& nickname = node->Nickname;
-    for (int index = 0; index < 14; ++index)
+    for (int index = 0; index < NODE_COUNT; ++index)
     {
         if (nickname.ID == CreateID(names[index]))
         {
@@ -1553,7 +1579,7 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
              bitIt != pathIt->Bits.end(); ++bitIt)
         {
             CRmVignetteNode const& node = m_Nodes.find(currentID)->second;
-            bool const uniform = (node.FirstChildChance == -1.0f);
+            bool const uniform = (node.FirstChildChance == UNIFORM_CHILD_CHANCE);
             double const chance =
                 uniform ? 1.0 / (double)node.Children.size()
                          : (double)node.FirstChildChance;
@@ -1883,7 +1909,9 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
     {
         if (size.Level == 0)
             return false;
-        if (std::abs(arch->Level - size.Level) >= 2)
+        // The most an arch's level may differ from the requested one.
+        constexpr int MAX_LEVEL_OFFSET = 1;
+        if (std::abs(arch->Level - size.Level) > MAX_LEVEL_OFFSET)
             return false;
     }
 
@@ -1995,7 +2023,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
     group->SpawnTriggerMode = block->SpawnTriggerMode;
     group->SpawnTriggerParam = block->SpawnTriggerParam;
     group->Position = *position;
-    group->Attitude = friendly ? 0.9f : -0.9f;
+    group->Attitude = friendly ? RM_ATTITUDE_FRIENDLY : RM_ATTITUDE_HOSTILE;
     group->System = FindSystemInfo(&query->DestSys);
 
     int firstTargetFlags = 0;
@@ -2062,13 +2090,16 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
     }
     if (hasLoot)
     {
+        // The loot's hit points scale is drawn between the minimum and 1.
+        constexpr float MIN_LOOT_HIT_POINTS_SCALE = 0.3f;
+        constexpr float LOOT_HIT_POINTS_SCALE_SPREAD = 0.7f;
         loot.RelPos = 1;
         loot.Info.SystemID = query->DestSys;
         loot.RelPosOffset = {0.0f, 0.0f, 0.0f};
         loot.Info.HitPtsScale = (float)(
             (double)rand() * (double)(1.0f / 32768.0f) *
-                (double)0.7f +
-            (double)0.3f);
+                (double)LOOT_HIT_POINTS_SCALE_SPREAD +
+            (double)MIN_LOOT_HIT_POINTS_SCALE);
     }
 
     int const firstShipKind = (block->HasTargetShip != 0) ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
@@ -2095,6 +2126,13 @@ bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, CRmOffer** outOff
 // Retail: 0x06f9a700
 bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
 {
+    // The share of the mission difficulty the hostile ship groups get together.
+    constexpr float HOSTILE_SHIPS_DIFFICULTY_SHARE = 0.6f;
+    // Seconds after the phase starts at which a delayed group spawns.
+    constexpr int FRIENDLY_AT_INSTALLATION_DELAY = 1;
+    constexpr int HOSTILE_AFTER_30_S_DELAY = 8;
+    constexpr int FRIENDLY_AFTER_30_S_DELAY = 9;
+
     CRmVignetteOffer* const newOffer = new CRmVignetteOffer(RM_MACHINE_DESTROY_SOLARS);
     RmRef<CRmVignetteOffer> holder(newOffer);
     newOffer->Release();
@@ -2113,7 +2151,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
     if (!(1.0 <= divisor))
         divisor = 1.0;
     float const hostileShare =
-        (float)((double)0.6f / divisor * query->Difficulty);
+        (float)((double)HOSTILE_SHIPS_DIFFICULTY_SHARE / divisor * query->Difficulty);
     float const friendlyShare = hostileShare * 0.5f;
 
     if (m_HostileShipsAtInstallation)
@@ -2134,7 +2172,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
         RmShipBlock block = {};
         block.Size.Difficulty = 0.0f;
         block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-        block.SpawnTriggerParam = 1;
+        block.SpawnTriggerParam = FRIENDLY_AT_INSTALLATION_DELAY;
         PickRmShipFormationSize(&block.Size, friendlyShare, (unsigned int)query->OfferGroup);
         RmShipBlock friendly = block;
         if (block.Size.Count == 0)
@@ -2157,12 +2195,12 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
         if (m_HostileShipsAtInstallation)
         {
             block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-            block.SpawnTriggerParam = 1;
+            block.SpawnTriggerParam = FOLLOW_UP_SHIPS_LEFT;
         }
         else
         {
             block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            block.SpawnTriggerParam = 8;
+            block.SpawnTriggerParam = HOSTILE_AFTER_30_S_DELAY;
         }
         PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
         bool const built =
@@ -2175,7 +2213,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
         RmShipBlock block = {};
         block.Size.Difficulty = 0.0f;
         block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-        block.SpawnTriggerParam = 9;
+        block.SpawnTriggerParam = FRIENDLY_AFTER_30_S_DELAY;
         PickRmShipFormationSize(&block.Size, friendlyShare, (unsigned int)query->OfferGroup);
         RmShipBlock friendly = block;
         if (block.Size.Count == 0)
@@ -2197,12 +2235,12 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
         if ((m_HostileShipsAtInstallation || m_HostileShipsAfter30S) && (rand() % 2) != 0)
         {
             block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-            block.SpawnTriggerParam = 1;
+            block.SpawnTriggerParam = FOLLOW_UP_SHIPS_LEFT;
         }
         else
         {
             block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            block.SpawnTriggerParam = 240;
+            block.SpawnTriggerParam = HOSTILE_WAVE_DELAY;
         }
         PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
         bool const built =
@@ -2248,6 +2286,12 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
     unsigned long nestedProps = 0;
     pub::System::GetNestedProperties(query->DestSys, query->ObjectivePos, nestedProps);
 
+    // The share of the mission difficulty a solar type keeps when hostile ships at the
+    // installation or the other solar type take part.
+    constexpr float SOLAR_SHARE_WITH_HOSTILE_SHIPS = 0.4f;
+    constexpr float BIG_SOLAR_SHARE_WITH_DEFENSIVE_SOLARS = 0.6f;
+    constexpr float DEFENSIVE_SOLAR_SHARE_WITH_BIG_SOLAR = 0.39999998f;
+
     std::vector<std::pair<RmKillableSolar*, float>> entries;
     for (std::vector<int>::const_iterator type = types.begin(); type != types.end(); ++type)
     {
@@ -2255,16 +2299,16 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
         if (*type == RM_SOLAR_BIG)
         {
             if (m_HostileShipsAtInstallation)
-                scaled = scaled * 0.4f;
+                scaled = scaled * SOLAR_SHARE_WITH_HOSTILE_SHIPS;
             if (m_DefensiveSolars)
-                scaled = scaled * 0.6f;
+                scaled = scaled * BIG_SOLAR_SHARE_WITH_DEFENSIVE_SOLARS;
         }
         else if (*type == RM_SOLAR_DEFENSIVE)
         {
             if (m_HostileShipsAtInstallation)
-                scaled = scaled * 0.4f;
+                scaled = scaled * SOLAR_SHARE_WITH_HOSTILE_SHIPS;
             if (m_BigSolar)
-                scaled = scaled * 0.39999998f;
+                scaled = scaled * DEFENSIVE_SOLAR_SHARE_WITH_BIG_SOLAR;
         }
         RmKillableSolar* const entry = PickKillableSolar(
             query->EnemyGroup, *type, (unsigned int)nestedProps, scaled);
@@ -2324,8 +2368,8 @@ namespace
                     std::sprintf(s_RmVignetteSolarName, "Vignette_solar_%X", s_RmVignetteSolarCounter);
                     ++s_RmVignetteSolarCounter;
                     unsigned int length = (unsigned int)std::strlen(s_RmVignetteSolarName);
-                    if (length > 0x2f)
-                        length = 0x2f;
+                    if (length > sizeof(solar.Nickname.Data) - 1)
+                        length = sizeof(solar.Nickname.Data) - 1;
                     std::memcpy(solar.Nickname.Data, s_RmVignetteSolarName, length);
                     solar.Nickname.Data[length] = '\0';
                     solar.Nickname.Length = length;
@@ -2348,7 +2392,7 @@ namespace
                     unsigned int pilotID = CreateID(RM_SOLAR_PILOT_NAMES[pilotIndex]);
                     GetPilotPersonality(&pilotID, &solar.PilotPersonality);
 
-                    solar.Attitude = -0.9f;
+                    solar.Attitude = RM_ATTITUDE_HOSTILE;
                     solar.Pilot = 1;
                     solar.DestSys = query->DestSys;
                     solar.ModeFlag = mode;
@@ -2408,9 +2452,11 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
         offer->Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
     }
 
+    // The difficulty factor of a mission whose target's critical loot is brought back.
+    constexpr float BRING_BACK_LOOT_DIFFICULTY_FACTOR = 0.9f;
     RmOfferQuery scaled = *query;
     if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT] && m_Flags[RM_ASN_BRING_BACK_LOOT])
-        scaled.Difficulty = scaled.Difficulty * 0.9f;
+        scaled.Difficulty = scaled.Difficulty * BRING_BACK_LOOT_DIFFICULTY_FACTOR;
 
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])
     {
@@ -2518,12 +2564,23 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                                            CRmTargetShipComponent* targetShips, float share,
                                            NpcNameParams* targetName) const
 {
+    // The width and half height of the ring the target's ships are placed in.
+    constexpr float TARGET_RING_WIDTH = 500.0f;
+    constexpr float TARGET_RING_HALF_HEIGHT = 300.0f;
+    // The end of the pre-battle: the ships left of a running wave, and the target's health
+    // percent at which it runs.
+    constexpr int WAVE_RUN_SHIPS_LEFT = 1;
+    constexpr int TARGET_RUN_HEALTH_PERCENT = 99;
+    // Seconds after the wave before it at which the target's group spawns.
+    constexpr int TARGET_AFTER_WAVE_DELAY = 8;
+
     RmEndTriggerMode endTriggerMode = RM_END_NONE;
     int endTriggerParam = -1;
     bool success = true;
 
     Vector const offset = RandomInsideRing(s_RmAssassinateTargetDistance,
-                                           s_RmAssassinateTargetDistance - 500.0f, 300.0f);
+                                           s_RmAssassinateTargetDistance - TARGET_RING_WIDTH,
+                                           TARGET_RING_HALF_HEIGHT);
     Vector position;
     position.x = query->ObjectivePos.x + offset.x;
     position.y = query->ObjectivePos.y + offset.y;
@@ -2536,7 +2593,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
         if (m_Flags[RM_ASN_PRE_BATTLE_WAVE_RUNS])
         {
             endTriggerMode = RM_END_SHIP_COUNT;
-            endTriggerParam = 1;
+            endTriggerParam = WAVE_RUN_SHIPS_LEFT;
         }
         ResetRmShipBlock(&block, 1, 0, 1, 0, 0, RM_SPAWN_DEFAULT, -1);
         PickRmShipFormationSize(&block.Size, share, query->EnemyGroup);
@@ -2544,7 +2601,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
         if (m_Flags[RM_ASN_PRE_BATTLE_WAVE2])
         {
             block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-            block.SpawnTriggerParam = 1;
+            block.SpawnTriggerParam = FOLLOW_UP_SHIPS_LEFT;
             PickRmShipFormationSize(&block.Size, share, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, targetShips, &block, &position, false, nullptr);
@@ -2561,7 +2618,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                 if (m_Flags[RM_ASN_PRE_BATTLE_WAVE_RUNS])
                 {
                     endTriggerMode = RM_END_SHIP_COUNT;
-                    endTriggerParam = 1;
+                    endTriggerParam = WAVE_RUN_SHIPS_LEFT;
                 }
                 else
                 {
@@ -2583,12 +2640,12 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                 if (ships.size() > 1)
                 {
                     block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-                    block.SpawnTriggerParam = 1;
+                    block.SpawnTriggerParam = FOLLOW_UP_SHIPS_LEFT;
                 }
                 else
                 {
                     block.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-                    block.SpawnTriggerParam = 8;
+                    block.SpawnTriggerParam = TARGET_AFTER_WAVE_DELAY;
                 }
             }
             else
@@ -2596,8 +2653,9 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                 block.SpawnTriggerMode = RM_SPAWN_DEFAULT;
             }
             endTriggerMode = RM_END_SHIP_HEALTH;
-            endTriggerParam = 99;
-            PickRmShipFormationSize(&block.Size, share * 1.5f, query->EnemyGroup);
+            endTriggerParam = TARGET_RUN_HEALTH_PERCENT;
+            PickRmShipFormationSize(&block.Size, share * TARGET_GROUP_SHARE_FACTOR,
+                                    query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, targetShips, &block, &position, false, targetName);
             success = success && built;
@@ -2615,6 +2673,22 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
                                           float share, CRmSolarComponent* solars,
                                           NpcNameParams* targetName) const
 {
+    // SpawnTriggerParam values, in seconds: the friendly groups at the main battle, the
+    // second hostile wave, the friendly ships "after 30 s", the first and the later
+    // whoop-up waves, the target after the non-target wave and the continuous
+    // reinforcements without pk_all_ships.
+    constexpr int FRIENDLY_AT_MAIN_BATTLE_DELAY = 1;
+    constexpr int SECOND_WAVE_DELAY = 8;
+    constexpr int FRIENDLY_AFTER_30_S_DELAY = 60;
+    constexpr int FIRST_WHOOP_UP_DELAY = 9;
+    constexpr int LATER_WHOOP_UP_DELAY = 25;
+    constexpr int TARGET_AFTER_NON_TARGET_WAVE_DELAY = 45;
+    constexpr int REINFORCEMENT_DELAY = 120;
+    // The number of friendly whoop-up waves.
+    constexpr int WHOOP_UP_WAVES = 3;
+    // The extra factor on the target group's share when no other wave is at the main battle.
+    constexpr float LONE_TARGET_SHARE_FACTOR = 1.3f;
+
     Vector const position = query->ObjectivePos;
     bool success = true;
     if (m_Flags[RM_ASN_DEFENSIVE_SOLARS_AT_MAIN_BATTLE])
@@ -2628,7 +2702,8 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     if (m_Flags[RM_ASN_PK_ALL_SHIPS])
     {
         ResetRmShipBlock(&hostile, 1, 0, 1, 0, 0, RM_SPAWN_DEFAULT, -1);
-        ResetRmShipBlock(&friendly, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY, 1);
+        ResetRmShipBlock(&friendly, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY,
+                         FRIENDLY_AT_MAIN_BATTLE_DELAY);
         if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
         {
             PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
@@ -2648,12 +2723,12 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
             if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
             {
                 hostile.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-                hostile.SpawnTriggerParam = 1;
+                hostile.SpawnTriggerParam = FOLLOW_UP_SHIPS_LEFT;
             }
             else
             {
                 hostile.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-                hostile.SpawnTriggerParam = 8;
+                hostile.SpawnTriggerParam = SECOND_WAVE_DELAY;
             }
             PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
             bool const built =
@@ -2663,7 +2738,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AFTER30S])
         {
             friendly.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            friendly.SpawnTriggerParam = 60;
+            friendly.SpawnTriggerParam = FRIENDLY_AFTER_30_S_DELAY;
             PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
             RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
             bool const built = BuildRmShipGroup(query, ships, &copy, &position, true, nullptr);
@@ -2674,7 +2749,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
             hostile.Required = 0;
             hostile.KillAllShips = 1;
             hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-            hostile.SpawnTriggerParam = 240;
+            hostile.SpawnTriggerParam = HOSTILE_WAVE_DELAY;
             PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
@@ -2684,12 +2759,12 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
             return success;
 
         friendly.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-        friendly.SpawnTriggerParam = 9;
+        friendly.SpawnTriggerParam = FIRST_WHOOP_UP_DELAY;
         PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
-        for (int wave = 0; wave < 3; ++wave)
+        for (int wave = 0; wave < WHOOP_UP_WAVES; ++wave)
         {
             if (wave != 0)
-                friendly.SpawnTriggerParam = 25;
+                friendly.SpawnTriggerParam = LATER_WHOOP_UP_DELAY;
             RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
             bool const built =
                 BuildRmShipGroup(query, ships, &copy, &position, true, nullptr);
@@ -2712,7 +2787,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         if (m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
         {
             hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-            hostile.SpawnTriggerParam = 45;
+            hostile.SpawnTriggerParam = TARGET_AFTER_NON_TARGET_WAVE_DELAY;
         }
         else
         {
@@ -2721,9 +2796,9 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         hostile.DropsCriticalLoot = m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT] ? 1 : 0;
         if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT])
             hostile.CriticalLootMode = GetRmCriticalLootKind(m_Flags);
-        friendlyShare = share * 1.5f;
+        friendlyShare = share * TARGET_GROUP_SHARE_FACTOR;
         if (!m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
-            friendlyShare = friendlyShare * 1.3f;
+            friendlyShare = friendlyShare * LONE_TARGET_SHARE_FACTOR;
         PickRmShipFormationSize(&hostile.Size, friendlyShare, query->EnemyGroup);
         bool const built =
             BuildRmShipGroup(query, ships, &hostile, &position, false, targetName);
@@ -2731,7 +2806,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     }
     if (m_Flags[RM_ASN_WAVE_JUST_AFTER_MAIN_BATTLE_STARTS])
     {
-        ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY, 240);
+        ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY, HOSTILE_WAVE_DELAY);
         PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
         bool const built = BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
         success = success && built;
@@ -2739,7 +2814,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     if (!m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS])
         return success;
 
-    ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY, 120);
+    ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY, REINFORCEMENT_DELAY);
     PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
     bool const built = BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
     success = success && built;
@@ -2751,7 +2826,11 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
 bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
                                                CRmSolarComponent* solars) const
 {
-    int const count = RandomIndex(3) + 1;
+    // The most defensive solars, and their share of the mission difficulty.
+    constexpr int MAX_DEFENSIVE_SOLARS = 3;
+    constexpr float DEFENSIVE_SOLARS_DIFFICULTY_SHARE = 0.25f;
+
+    int const count = RandomIndex(MAX_DEFENSIVE_SOLARS) + 1;
     solars->Active = true;
     solars->Position = query->ObjectivePos;
 
@@ -2767,7 +2846,7 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
     pub::System::GetNestedProperties(query->DestSys, query->ObjectivePos, nestedProps);
 
     std::vector<std::pair<RmKillableSolar*, float>> entries;
-    float const total = query->Difficulty * 0.25f;
+    float const total = query->Difficulty * DEFENSIVE_SOLARS_DIFFICULTY_SHARE;
     float const perSolar =
         (float)((double)total / (double)count);
     RmKillableSolar* const entry = PickKillableSolar(

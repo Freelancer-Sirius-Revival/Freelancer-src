@@ -34,6 +34,19 @@
 #include <set>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    // Room for the zone ids of one pub::System::InZones query.
+    constexpr unsigned int ZONE_QUERY_CAPACITY = 0x100;
+
+    // Units of the zone search range spent on each step of the search: a search around a
+    // point, entering a trade lane, using a jump.
+    constexpr float ZONE_SEARCH_RANGE_COST = 10.0f;
+    constexpr float TRADE_LANE_RANGE_COST = 10.0f;
+    constexpr float JUMP_RANGE_COST = 45.0f;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -95,9 +108,10 @@ namespace
     void CollectMissionZones(CSystemInfo* system, Vector const& position, float radius,
                              std::vector<unsigned int>* outZones)
     {
-        unsigned int zoneIDs[0x100];
+        unsigned int zoneIDs[ZONE_QUERY_CAPACITY];
         unsigned int count = 0;
-        pub::System::InZones(system->GetSystemID(), position, radius, zoneIDs, 0x100, count);
+        pub::System::InZones(system->GetSystemID(), position, radius, zoneIDs,
+                             ZONE_QUERY_CAPACITY, count);
         for (unsigned int index = 0; index < count; ++index)
         {
             SystemZone* zone = system->FindZone(zoneIDs[index]);
@@ -297,8 +311,9 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission
                                                MissionVendorOfferDescription* outDescription)
 {
     outDescription->BaseID = mission->OfferBase;
+    // The mission classes follow the RmMissionType values in order.
     outDescription->MissionClass =
-        (unsigned int)mission->Offers.front()->Type + 1;
+        (unsigned int)mission->Offers.front()->Type + MISSION_CLASS_DESTROY;
 
     outDescription->Title.BeginMadLib(0x734);
     outDescription->Title.AppendSystem(m_Mission->DestSys);
@@ -391,7 +406,7 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
                                                        Vector const* position, float range,
                                                        std::vector<unsigned int>* outZones)
 {
-    if (!(range > 10.0f))
+    if (!(range > TRADE_LANE_RANGE_COST))
         return;
 
     std::vector<TradeLane*> lanes;
@@ -435,12 +450,12 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
         if (!(distance > 0.0f))
             continue;
         double const remaining = (double)range -
-                                 (double)distance / s_RmZoneRangeScale - 10.0;
+                                 (double)distance / s_RmZoneRangeScale - TRADE_LANE_RANGE_COST;
         if (!(remaining > 0.0))
             continue;
 
         // The recursion gets the float, the compare uses the unrounded value.
-        double const exitRangeExact = remaining - 10.0;
+        double const exitRangeExact = remaining - ZONE_SEARCH_RANGE_COST;
         float const exitRange = (float)exitRangeExact;
         if (exitRangeExact > 0.0)
             CollectMissionZones(system, exit, exitRange * s_RmZoneRangeScale, outZones);
@@ -457,11 +472,14 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
                                                     Vector const* position, float range,
                                                     std::vector<unsigned int>* outZones)
 {
-    if (!(range > 45.0f))
+    if (!(range > JUMP_RANGE_COST))
         return;
 
     // Never used.
     std::list<unsigned int> unusedList;
+
+    // The coordinate of an arrival point not found yet.
+    constexpr float NO_ARRIVAL = 1e10f;
 
     // The offering faction's jump preference (PickObjectiveZone has made sure the faction has
     // props); 0 = any jump type.
@@ -485,7 +503,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
             continue;
 
         double const remainingExact = (double)range -
-                                      (double)distance / s_RmZoneRangeScale - 45.0;
+                                      (double)distance / s_RmZoneRangeScale - JUMP_RANGE_COST;
         float const remaining = (float)remainingExact;
         if (!(remainingExact > 0.0))
             continue;
@@ -510,7 +528,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         RegisterRmDestSystem(target->GetSystemID());
 
         bool found = false;
-        Vector arrival = {1e10f, 1e10f, 1e10f};
+        Vector arrival = {NO_ARRIVAL, NO_ARRIVAL, NO_ARRIVAL};
         for (unsigned int backIndex = 0; backIndex < target->GetJumps().size(); ++backIndex)
         {
             if (target->GetJumps()[backIndex].ObjectID == jump.GotoObject)
@@ -523,10 +541,10 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         if (!found)
             continue;
         // Equal skips, unordered goes on.
-        if (arrival.x == 1e10f || arrival.y == 1e10f || arrival.z == 1e10f)
+        if (arrival.x == NO_ARRIVAL || arrival.y == NO_ARRIVAL || arrival.z == NO_ARRIVAL)
             continue;
 
-        double const arrivalRangeExact = (double)remaining - 10.0;
+        double const arrivalRangeExact = (double)remaining - ZONE_SEARCH_RANGE_COST;
         float const arrivalRange = (float)arrivalRangeExact;
         if (arrivalRangeExact > 0.0)
             CollectMissionZones(target, arrival, arrivalRange * s_RmZoneRangeScale, outZones);
@@ -562,7 +580,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
         return picked;
     }
 
-    float const searchRange = range - 10.0f;
+    float const searchRange = range - ZONE_SEARCH_RANGE_COST;
     CollectZonesInRange(playerID, system, position, searchRange, &zones);
     CollectZonesAlongTradeLanes(playerID, system, position, searchRange, &zones);
     CollectZonesThroughJumps(playerID, system, position, searchRange, &zones);
@@ -609,9 +627,13 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
     RegisterRmDestSystem(system->GetSystemID());
     std::vector<unsigned int> groups;
 
-    unsigned int zoneIDs[0x100];
+    // Radius around the objective searched for hostile populations first.
+    constexpr float ENEMY_SEARCH_RADIUS = 7500.0f;
+
+    unsigned int zoneIDs[ZONE_QUERY_CAPACITY];
     unsigned int count = 0;
-    pub::System::InZones(system->GetSystemID(), *position, 7500.0f, zoneIDs, 0x100, count);
+    pub::System::InZones(system->GetSystemID(), *position, ENEMY_SEARCH_RADIUS, zoneIDs,
+                         ZONE_QUERY_CAPACITY, count);
     for (unsigned int index = 0; index < count; ++index)
         CollectHostileGroups(zoneIDs[index], offerGroup, &groups);
 
@@ -643,6 +665,14 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
                                         CRandomMissionData** outMission)
 {
     int const noObjective = RM_CREATE_NO_OBJECTIVE;
+    // The rep_reward and rep_hit of every new random mission.
+    constexpr float REP_REWARD = 0.15f;
+    constexpr float REP_HIT = -0.15f;
+    // The zone search range around the offering base: the single player value, raised per
+    // other player in the system in multiplayer up to the maximum.
+    constexpr float BASE_SEARCH_RANGE = 90.0f;
+    constexpr float SEARCH_RANGE_PER_OTHER_PLAYER = 30.0f;
+    constexpr float MAX_SEARCH_RANGE = 300.0f;
     if (m_Mission != nullptr)
     {
         m_Mission->Release();
@@ -661,8 +691,8 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     m_Mission->OfferGroup = request->OfferGroup;
     m_Mission->Difficulty = request->Difficulty;
     m_Mission->Reward = (int)RmDifficultyToMoney(m_Mission->Difficulty);
-    m_Mission->RepReward = 0.15f;
-    m_Mission->RepHit = -0.15f;
+    m_Mission->RepReward = REP_REWARD;
+    m_Mission->RepHit = REP_HIT;
 
     // Zero when the base has no dock object.
     Vector dockPosition = {};
@@ -678,15 +708,15 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     }
     RegisterRmDestSystem(system->GetSystemID());
 
-    float range = 90.0f;
+    float range = BASE_SEARCH_RANGE;
     if (!pub::SinglePlayer())
     {
         // The players in the system; a null begin counts 0.
         int const otherPlayers = (int)(
             FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord()->GetPlayers()->size()) - 1;
-        double scaled = (double)otherPlayers * 30.0 + 90.0;
-        if (scaled > 300.0)
-            scaled = 300.0;
+        double scaled = (double)otherPlayers * SEARCH_RANGE_PER_OTHER_PLAYER + BASE_SEARCH_RANGE;
+        if (scaled > MAX_SEARCH_RANGE)
+            scaled = MAX_SEARCH_RANGE;
         range = (float)scaled;
     }
 

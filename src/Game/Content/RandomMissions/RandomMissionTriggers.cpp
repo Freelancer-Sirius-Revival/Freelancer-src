@@ -153,8 +153,10 @@ void CRmTrigger::Fire()
     bool final = false;
     if (m_LastFireTime != -1.0 && m_OneShot)
         final = true;
+    // Seconds before the owner gets the fired message.
+    constexpr float FIRED_MESSAGE_DELAY = 0.01f;
     CRmTriggerFiredMessage message(m_Cookie, final, m_Activator);
-    SendDelayedMessage(&message, 0.01f, m_OwnerID);
+    SendDelayedMessage(&message, FIRED_MESSAGE_DELAY, m_OwnerID);
 }
 
 // =======================================================================================
@@ -166,7 +168,7 @@ CRmProximityTrigger::CRmProximityTrigger(unsigned int cookie, unsigned int owner
                                          unsigned int systemID, Vector const* center,
                                          float radius,
                                          std::vector<CContentPlayerState*> const* players)
-    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Center(*center)
     , m_RadiusSq(radius * radius)
     , m_SystemID(systemID)
@@ -203,7 +205,7 @@ bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 
 // Retail: 0x06f714d0
 CRmTimerTrigger::CRmTimerTrigger(unsigned int cookie, unsigned int ownerID, float delay)
-    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Delay(delay)
 {
 }
@@ -236,7 +238,7 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
     unsigned int cookie, unsigned int ownerID, unsigned int systemID,
     Vector const* center, float radius, std::vector<CContentPlayerState*> const* players)
-    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Center(*center)
     , m_RadiusSq(radius * radius)
     , m_SystemID(systemID)
@@ -251,6 +253,8 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
     if (state != RM_TRIGGER_ARMED ||
         !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
+    // Squared distance (100 km) within which a ship outside the radius can be the activator.
+    constexpr double ACTIVATOR_RANGE_SQ = 1.0e10;
     CContentPlayerState* last = nullptr;
     for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();
          it != m_Players->end(); ++it)
@@ -261,7 +265,7 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
         double const distanceSq = RmTriggerDistanceSq(player, m_Center);
         if (distanceSq <= (double)m_RadiusSq)
             return true;
-        if (distanceSq < 1.0e10)
+        if (distanceSq < ACTIVATOR_RANGE_SQ)
             last = player;
     }
     if (last != nullptr)

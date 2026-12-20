@@ -132,8 +132,8 @@ public:
     // RmRecordState (RM_RECORD_TRACTORED only for loot).
     int State = RM_RECORD_ALIVE;
     unsigned int Flags = 0;                         // RmRecordFlags
-    // The attitude towards the players (SetPlayerAttitudes); -2.0 means none.
-    float Attitude = -2.0f;
+    // The attitude towards the players (SetPlayerAttitudes).
+    float Attitude = RM_ATTITUDE_NONE;
     unsigned int ObjectID = 0;                      // the SpaceObj id
     // Set only on ship records (read by CRmVignetteMachine::Shutdown and SetPlayerAttitudes).
     CContentNpcShip* NpcShip = nullptr;
@@ -276,7 +276,7 @@ public:
 class CRmShipCountTrigger : public CRmTrigger
 {
 public:
-    // The base with m_OneShot true and m_RearmDelay 1.0.
+    // The base with m_OneShot true and m_RearmDelay RM_ONE_SHOT_REARM_DELAY.
     CRmShipCountTrigger(unsigned int cookie, unsigned int ownerID, CRmRecordList* records,
                         int threshold);
 
@@ -295,7 +295,7 @@ private:
 class CRmShipHealthTrigger : public CRmTrigger
 {
 public:
-    // The base with m_OneShot true and m_RearmDelay 1.0.
+    // The base with m_OneShot true and m_RearmDelay RM_ONE_SHOT_REARM_DELAY.
     CRmShipHealthTrigger(unsigned int cookie, unsigned int ownerID, CRmRecordList* records,
                          int threshold, int kind);
 
@@ -312,6 +312,12 @@ private:
     int m_Threshold;
     int m_Kind;                                       // CRmShipRecord::Kind
 };
+
+// The range around the target and the main battle within which a player has reached the
+// mission area: the population is kept out of a sphere of this radius around it, a player
+// ship lost within it counts, and the players within it of the mission area get the success
+// countdown.
+constexpr float RM_AREA_RANGE = 10000.0f;
 
 // The combat area radius of a random mission up to its main battle ([RandomMission]
 // combat_area_radius of decomp_extended.ini).
@@ -429,7 +435,7 @@ protected:
     unsigned char m_DefensiveShipSpawnSent = 0;
     unsigned char m_BigShipSpawnSent = 0;
     unsigned char m_FriendlySpawnSent = 0;
-    // A player reached the 10000 range of the target or the main battle (an exclusion sphere
+    // A player reached RM_AREA_RANGE of the target or the main battle (an exclusion sphere
     // was added); a DOCK_EVENT fails the mission only after it.
     unsigned char m_AreaReached = 0;
     // The fail reason the failed state sends.

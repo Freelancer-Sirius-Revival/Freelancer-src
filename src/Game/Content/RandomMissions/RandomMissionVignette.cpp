@@ -31,6 +31,15 @@
 
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The seconds the succeeded and the failed state wait before they report to the mission,
+    // and the delay of that report.
+    constexpr float END_WAIT_SECONDS = 5.0f;
+    constexpr float RESULT_MESSAGE_DELAY = 0.001f;
+} // namespace
+
 float g_RmCombatAreaRadius = 3500.0f;
 float g_RmVignetteOuterRadius = 3500.0f + 6000.0f;
 
@@ -158,7 +167,7 @@ namespace
 
 CRmShipCountTrigger::CRmShipCountTrigger(unsigned int cookie, unsigned int ownerID,
                                          CRmRecordList* records, int threshold)
-    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Records(records)
     , m_Threshold(threshold)
 {
@@ -200,7 +209,7 @@ int CRmShipCountTrigger::CountAlive()
 
 CRmShipHealthTrigger::CRmShipHealthTrigger(unsigned int cookie, unsigned int ownerID,
                                            CRmRecordList* records, int threshold, int kind)
-    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Records(records)
     , m_Threshold(threshold)
     , m_Kind(kind)
@@ -480,7 +489,8 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
     if (flagged != nullptr)
     {
         // Defensive ships RM_OBJ_KILL_SHIPS, any other kind RM_OBJ_KILL_BIG_SHIPS.
-        int const key = (flagged->Kind != RM_SHIP_KIND_DEFENSIVE ? 1 : 0) + RM_OBJ_KILL_SHIPS;
+        int const key = flagged->Kind != RM_SHIP_KIND_DEFENSIVE ? RM_OBJ_KILL_BIG_SHIPS
+                                                                : RM_OBJ_KILL_SHIPS;
         std::vector<CRmObjective*>::iterator active = FindObjective(key);
         unsigned int const systemID = m_Offer->MissionSystem->GetSystemID();
         if (active == m_ActiveObjectives.end())
@@ -790,7 +800,7 @@ void CRmVignetteMachine::OnCriticalLootSpawned(unsigned int lootID)
     }
 }
 
-// OBJECT_DESTROYED: a mapped player's ship destroyed inside 1e8 squared of the area counts
+// OBJECT_DESTROYED: a mapped player's ship destroyed within RM_AREA_RANGE of the area counts
 // the players down; at 0 the mission fails (RM_FAIL_PLAYER_LOST_SP or
 // RM_FAIL_PLAYER_LOST_MP).
 void CRmVignetteMachine::OnPlayerShipDestroyed(ObjectDestroyedMessage const* destroyed)
@@ -806,7 +816,7 @@ void CRmVignetteMachine::OnPlayerShipDestroyed(ObjectDestroyedMessage const* des
     double const distanceSq = ((double)delta.x * delta.x +
                                (double)delta.z * delta.z) +
                               (double)delta.y * delta.y;
-    if (!(distanceSq < 100000000.0))
+    if (!(distanceSq < (double)RM_AREA_RANGE * RM_AREA_RANGE))
         return;
     if (m_Mission->DecrementPlayerCount() > 0)
         return;
@@ -827,7 +837,8 @@ void CRmVignetteMachine::OnLeftCombatArea(CRmTriggerFiredMessage const* fired,
     m_VignetteOffer->General.SendConversations(
         RM_COMM_LEFT_COMBAT_AREA, this, FindContentPlayerStateByShip(&fired->Activator));
     CRmObjectiveCountdown* countdown = new CRmObjectiveCountdown();
-    countdown->SetObjectiveType(0xda);
+    countdown->SetObjectiveType(OBJECTIVE_REQUEST_RESET | 0x40 | OBJECTIVE_REQUEST_PENDING |
+                                OBJECTIVE_STATE_NUMBERED);
     countdown->StrID = 
         RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_TO_BATTLE)->StrID;
     unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
@@ -950,7 +961,7 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
     return true;
 }
 
-// Reserve the target area at 10 km. Enter the target battle at the ship spawn range.
+// Reserve the target area at RM_AREA_RANGE. Enter the target battle at the ship spawn range.
 bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
 {
     static unsigned int const cookieTargetFar = RmNextVignetteCookie();
@@ -965,19 +976,20 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
                                                 GetMissionPlayers()));
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieTargetFar, GetID(),
                                                 m_VignetteOffer->MissionSystem->GetSystemID(),
-                                                &m_VignetteOffer->TargetShips.Position, 10000.0f,
+                                                &m_VignetteOffer->TargetShips.Position, RM_AREA_RANGE,
                                                 GetMissionPlayers()));
         return true;
     }
 
-    // A player within 10000: the population is kept out of the target's 10000 sphere.
+    // A player within RM_AREA_RANGE: the population is kept out of the target's sphere of that
+    // radius.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieTargetFar))
     {
         if (fired->Final)
             RemoveMachine(fired->Sender);
         Vector const& target = m_VignetteOffer->TargetShips.Position;
         SpacePopAddExclusionSphere(m_VignetteOffer->MissionSystem->GetSystemID(), target.x,
-                                   target.y, target.z, 10000.0f);
+                                   target.y, target.z, RM_AREA_RANGE);
         m_AreaReached = 1;
         return true;
     }
@@ -1162,10 +1174,13 @@ void CRmVignetteMachine::SendShipsToMainBattle()
     CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &stayInRange.Pointer);
     static_cast<CObjListStayInRange*>(stayInRange.Pointer)
         ->SetSphere(RmMainBattleCenter(m_VignetteOffer.Get()), g_RmNpcLeashRange);
+    // The ships fly to within this range of the main battle's centre.
+    constexpr float GOTO_MAIN_BATTLE_RANGE = 750.0f;
     RefHandle<CObjListDirective> gotoCenter;
     CreateObjListDirective(OBJLIST_GOTO_VEC, &gotoCenter.Pointer);
     static_cast<CObjListGotoVec*>(gotoCenter.Pointer)
-        ->SetDestination(RmMainBattleCenter(m_VignetteOffer.Get()), 750.0f, -1.0f, 0, false, true);
+        ->SetDestination(RmMainBattleCenter(m_VignetteOffer.Get()), GOTO_MAIN_BATTLE_RANGE, -1.0f, 0,
+                         false, true);
     CRmRecordList alive = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = alive.Records.begin();
          it != alive.Records.end(); ++it)
@@ -1223,7 +1238,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
                                                 GetMissionPlayers()));
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieMainFar, GetID(),
                                                 m_VignetteOffer->MissionSystem->GetSystemID(),
-                                                RmMainBattleCenter(m_VignetteOffer.Get()), 10000.0f,
+                                                RmMainBattleCenter(m_VignetteOffer.Get()), RM_AREA_RANGE,
                                                 GetMissionPlayers()));
         return true;
     }
@@ -1267,14 +1282,14 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         return true;
     }
 
-    // A player within 10000.
+    // A player within RM_AREA_RANGE.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieMainFar))
     {
         if (fired->Final)
             RemoveMachine(fired->Sender);
         Vector const* center = RmMainBattleCenter(m_VignetteOffer.Get());
         SpacePopAddExclusionSphere(m_VignetteOffer->MissionSystem->GetSystemID(), center->x,
-                                   center->y, center->z, 10000.0f);
+                                   center->y, center->z, RM_AREA_RANGE);
         m_AreaReached = 1;
         return true;
     }
@@ -1675,7 +1690,7 @@ void CRmVignetteMachine::OnCriticalLootDropped(unsigned int lootID)
     RebuildObjective(objective->Key);
 }
 
-// Play the success conversation and wait five seconds before reporting success.
+// Play the success conversation and wait END_WAIT_SECONDS before reporting success.
 bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
 {
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
@@ -1683,14 +1698,14 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
     {
         m_VignetteOffer->General.SendConversations(RM_COMM_GLOBAL_SUCCESS, this, nullptr);
         CStateMachineMessage timeout(SMM_TIMEOUT);
-        SendDelayedMessageToMe(&timeout, 5.0f, SMMS_SELF, 0);
+        SendDelayedMessageToMe(&timeout, END_WAIT_SECONDS, SMMS_SELF, 0);
         return true;
     }
     if (RmMessageOf(this, event, SMM_TIMEOUT) != nullptr)
     {
         OnSucceeded();
         CStateMachineMessage done(RM_MSG_MACHINE_SUCCEEDED);
-        SendDelayedMessage(&done, 0.001f, static_cast<CMessageHandler*>(m_Mission)->GetID());
+        SendDelayedMessage(&done, RESULT_MESSAGE_DELAY, static_cast<CMessageHandler*>(m_Mission)->GetID());
         SetState(RM_STATE_DONE);
         return true;
     }
@@ -1703,20 +1718,20 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
     return false;
 }
 
-// Wait five seconds before sending the stored failure reason to the mission.
+// Wait END_WAIT_SECONDS before sending the stored failure reason to the mission.
 bool CRmVignetteMachine::HandleFailed(CSMEventData const* event)
 {
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
     if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
     {
         CStateMachineMessage timeout(SMM_TIMEOUT);
-        SendDelayedMessageToMe(&timeout, 5.0f, SMMS_SELF, 0);
+        SendDelayedMessageToMe(&timeout, END_WAIT_SECONDS, SMMS_SELF, 0);
         return true;
     }
     if (RmMessageOf(this, event, SMM_TIMEOUT) != nullptr)
     {
         CRmMachineFailedMessage failed(m_FailReason);
-        SendDelayedMessage(&failed, 0.001f, static_cast<CMessageHandler*>(m_Mission)->GetID());
+        SendDelayedMessage(&failed, RESULT_MESSAGE_DELAY, static_cast<CMessageHandler*>(m_Mission)->GetID());
         SetState(RM_STATE_DONE);
         return true;
     }

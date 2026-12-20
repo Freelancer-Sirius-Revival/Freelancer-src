@@ -179,6 +179,8 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
                                       float maxDifficulty)
 {
     double const rankStep = RM_DIFFICULTY_STEP;
+    // The single player window: this many difficulty steps either side of the story stage.
+    constexpr double STAGE_WINDOW_STEPS = 3.0;
     if (!pub::SinglePlayer())
     {
         if (s_MpEvenDifficulty)
@@ -197,7 +199,7 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     }
 
     float const stageDifficulty = GetRmStageDifficulty((int)player->GetMissionNumber());
-    double const window = pow(rankStep, 3.0);
+    double const window = pow(rankStep, STAGE_WINDOW_STEPS);
     float const windowLow = ClampRmDifficulty((double)stageDifficulty / window);
     float const windowHigh = ClampRmDifficulty((double)stageDifficulty * window);
     if (windowHigh <= minDifficulty)
@@ -480,7 +482,8 @@ void __cdecl LoadSolarFormations(INIReader* reader)
             else if (reader->IsValue("type"))
             {
                 int type = 0;
-                if (LookupNamedValue(RM_SOLAR_FORMATION_TYPES, reader->GetValueString(), &type, 4))
+                if (LookupNamedValue(RM_SOLAR_FORMATION_TYPES, reader->GetValueString(), &type,
+                                     (unsigned int)_countof(RM_SOLAR_FORMATION_TYPES)))
                     formation.Type = type;
             }
             else if (reader->IsValue("pos"))
@@ -494,7 +497,8 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                 else if (_stricmp(reader->GetValueString(0), "optional") == 0)
                     mandatory = 0;
 
-                LookupNamedValue(RM_SOLAR_TYPES, reader->GetValueString(1), &solarType, 4);
+                LookupNamedValue(RM_SOLAR_TYPES, reader->GetValueString(1), &solarType,
+                                 (unsigned int)_countof(RM_SOLAR_TYPES));
 
                 float const x = reader->GetValueFloat(2);
                 float const y = reader->GetValueFloat(3);

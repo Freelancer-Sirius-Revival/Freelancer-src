@@ -67,6 +67,8 @@ namespace
     double const RM_PATH_REACH_SQ = 1000000.0;
     // FadeBits of the victory / failure music.
     float const RM_MUSIC_FADE = 0.25f;
+    // Seconds between the heartbeats of a random mission.
+    float const RM_HEARTBEAT_SECONDS = 1.0f;
 
     // The axis tests of UpdateDockedObjective and UpdatePathObjectives: any axis whose square
     // is not <= 1.0f (unordered included) makes the position usable.
@@ -100,8 +102,8 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
     , m_Data(data)
 {
     MissionOffer = m_Data->Description;
-    HeartbeatInterval = 1.0f;
-    pub::Controller::SetHeartbeatInterval(ControllerID, 1.0f);
+    HeartbeatInterval = RM_HEARTBEAT_SECONDS;
+    pub::Controller::SetHeartbeatInterval(ControllerID, RM_HEARTBEAT_SECONDS);
     SetPlayer(m_Data->PlayerID);
     ++s_RmMissionObjectCount;
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
@@ -168,9 +170,12 @@ void CRandomMissionObject::SetPlayer(unsigned int playerID)
 // The count grows only while fewer than 8 names are listed.
 void CRandomMissionObject::AddPlayerName(std::wstring const& name)
 {
+    // The most names that add to the count.
+    constexpr unsigned int MAX_COUNTED_NAMES = 8;
+
     if (std::find(m_PlayerNames.begin(), m_PlayerNames.end(), name) != m_PlayerNames.end())
         return;
-    if (m_PlayerNames.size() < 8)
+    if (m_PlayerNames.size() < MAX_COUNTED_NAMES)
         ++m_PlayerCount;
     if (std::find(m_PlayerNames.begin(), m_PlayerNames.end(), name) == m_PlayerNames.end())
         m_PlayerNames.insert(m_PlayerNames.end(), name);
@@ -237,7 +242,7 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
             return *changed;
 
         existing->Count = (unsigned int)(m_PlayerCount - 1);
-        existing->Objective.Type |= 0x50;
+        existing->Objective.Type |= 0x40 | OBJECTIVE_REQUEST_PENDING;
         existing->BuildDescription();
         *changed = true;
         return *changed;
@@ -380,7 +385,7 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
         CreateMissionObjective(NNOBJ_NAVMARKER, this, &created);
         created->Hidden = 0;
         created->IDs = 0x3319;
-        created->Objective.Type = 0x10;
+        created->Objective.Type = OBJECTIVE_REQUEST_PENDING;
         CNNObjectiveNavMarker* marker = static_cast<CNNObjectiveNavMarker*>(created);
         marker->SetMarker(state->GetSystemID(), 0, position);
         player->GetObjectives().PushFront(created);
@@ -460,8 +465,12 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     // BuildNNPath's result is not read.
     float const noRange = 0.0f;
     BuildNNPath(system, &position, &jumpPosition, &legs, 0x19, &noRange, 1);
-    *changed = BuildPathObjectives(system, &legs, list, 0x330e + RandomIndex(5), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
-                                    jumpObject, 0x5a, 9, 0x1a, nullptr);
+    // The first objective's text is one of five variants.
+    constexpr int PATH_TEXT_VARIANTS = 5;
+    *changed = BuildPathObjectives(system, &legs, list, 0x330e + RandomIndex(PATH_TEXT_VARIANTS), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
+                                    jumpObject, 0x40 | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED,
+                                    OBJECTIVE_STATE_NO_NUMBER,
+                                    OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED, nullptr);
     return *changed;
 }
 
@@ -633,6 +642,9 @@ void CRandomMissionObject::AddGroupMember(unsigned int playerID)
 // Retail: 0x06f4bf30
 bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& state)
 {
+    // m_ElapsedTime once the flag time has run out.
+    constexpr float FLAG_TIME_OVER = -1.0f;
+
     if (m_PlayerStates.empty())
         return false;
     if (state >= 0)
@@ -673,7 +685,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
             count = true;
         else if (!pub::SinglePlayer())
             count = true;
-        if (count && m_ElapsedTime != -1.0f)
+        if (count && m_ElapsedTime != FLAG_TIME_OVER)
         {
             if (!(m_ElapsedTime >= m_Data->FlagTime))
             {
@@ -681,7 +693,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
             }
             else
             {
-                m_ElapsedTime = -1.0f;
+                m_ElapsedTime = FLAG_TIME_OVER;
                 for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
                     m_PlayerStates[index]->SetFlags(m_PlayerStates[index]->GetFlags() &
                                                  ~PLAYER_FLAG_MISSION_AREA);

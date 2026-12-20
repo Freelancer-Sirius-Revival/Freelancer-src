@@ -13,6 +13,7 @@
 #include "RandomMissionDB.h"
 #include "Common/INIReader.h"
 #include "Common/StateMachine.h"
+#include "Server/Pub.h"
 
 #include <vector>
 
@@ -60,6 +61,7 @@ extern RmNamedValue const RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT];
 // passes to CRmOfferComponent::SendConversations. Names are the VignetteParams.ini strings.
 enum RmCommTrigger
 {
+    RM_COMM_NONE = 0,                                    // NONE
     RM_COMM_IN_SPACE_IN_SYSTEM = 1,                      // IN_SPACE_IN_SYSTEM
     RM_COMM_IN_SPACE_NOT_IN_SYSTEM = 2,                   // IN_SPACE_NOT_IN_SYSTEM
     RM_COMM_PRE_BATTLE_SPAWN_RANGE = 3,                  // PLAYER_IN_PRE_BATTLE_SPAWN_RANGE
@@ -160,6 +162,9 @@ enum RmTriggerState
     RM_TRIGGER_REARM_WAIT = 3,   // OnRearmWait: m_RearmDelay passed -> RM_TRIGGER_ARMED
     RM_TRIGGER_DONE = 4,        // OnDone
 };
+
+// The rearm delay the one-shot triggers pass, which never re-arm.
+constexpr float RM_ONE_SHOT_REARM_DELAY = 1.0f;
 
 // A trigger: a state machine that sends a CRmTriggerFiredMessage to its owner once the
 // subclass's condition (OnArmed) holds. The three trigger classes below and the two in
@@ -354,6 +359,15 @@ enum RmObjectiveKey
     RM_OBJ_MB_DONT_KILL_SHIPS = 0x18,            // "mb_dont_kill_ships"
 };
 
+// CRmObjective::GetType values, one per objective class.
+enum RmObjectiveKind
+{
+    RM_OBJECTIVE_KIND_TEXT = 1,                  // CRmObjective
+    RM_OBJECTIVE_KIND_NAV_MARKER = 2,            // CRmObjectiveNavMarker
+    RM_OBJECTIVE_KIND_TARGETS = 3,               // CRmObjectiveTargets
+    RM_OBJECTIVE_KIND_COUNTDOWN = 4,             // CRmObjectiveCountdown
+};
+
 class CRmObjective : public CRmParamText
 {
 public:
@@ -362,6 +376,7 @@ public:
 
     // A new member copy; null when new fails.
     virtual CRmObjective* Clone() const;
+    // An RmObjectiveKind.
     virtual int GetType() const;
     // An NNOBJ_TEXT mission objective whose Type is m_ObjectiveType and whose text is Build
     // with machine as the text-parameter source (null without a machine).
@@ -377,8 +392,9 @@ public:
     void SetObjectiveType(int value) { m_ObjectiveType = value; }
 
 private:
-    // The mission objective's Type (pub::Player::MissionObjective, 0x3a by default).
-    int m_ObjectiveType = 0x3a;
+    // The mission objective's Type (pub::Player::MissionObjective).
+    int m_ObjectiveType =
+        OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED;
 public:
     int Key = 0;                    // the CRmObjectiveMap key (AddObjective writes it)
 private:

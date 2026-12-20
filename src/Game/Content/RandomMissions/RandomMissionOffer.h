@@ -54,6 +54,12 @@ enum RmRecordFlags
     RM_RECORD_FLAG_TARGET = 0x2,
 };
 
+// The Attitude of a ship group or solar towards the players: none (the spawn sets no
+// attitude), friendly or hostile.
+constexpr float RM_ATTITUDE_NONE = -2.0f;
+constexpr float RM_ATTITUDE_FRIENDLY = 0.9f;
+constexpr float RM_ATTITUDE_HOSTILE = -0.9f;
+
 // CRmOffer::MachineType: the runtime machine CreateRmRuntimeMachine builds for the offer (all
 // three are the vignette machine); it also picks the objective texts.
 enum RmMachineType
@@ -317,7 +323,7 @@ struct RmShipGroup
     CSystemInfo* System = nullptr;              // FindSystemInfo(query DestSys)
     Matrix Orientation;                        // identity
     Vector Position;                            // the objective position
-    float Attitude = -2.0f;                     // -2.0 = none; 0.9 friendly / -0.9 hostile
+    float Attitude = RM_ATTITUDE_NONE;          // or RM_ATTITUDE_FRIENDLY / RM_ATTITUDE_HOSTILE
     FixedString<0x30> Name;                         // arrival solar nickname (read by SpawnShipGroup)
     int ArrivalObjID = 0;                       // fallback arrival dock object ID
     int ArrivalDockIndex = -1;                  // arrival dock hardpoint index
@@ -335,10 +341,10 @@ struct RmSolarSpawn : public MissionSolar
 {
     RmSolarSpawn() = default;
 
-    // The solar's attitude towards the players (-2.0 = none; the generator sets -0.9).
+    // The solar's attitude towards the players (the generator sets RM_ATTITUDE_HOSTILE).
     // SpawnSolar sets it with pub::Reputation::SetAttitude and keeps it in the record's
     // Attitude.
-    float Attitude = -2.0f;
+    float Attitude = RM_ATTITUDE_NONE;
     RmKillableSolar const* Arch = nullptr;     // KillableSolars entry
     int SolarType = -1;                         // RM_SOLAR_TYPES value
     unsigned int DestSys = 0;                   // the mission system

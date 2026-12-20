@@ -12,6 +12,7 @@
 #include "RandomMissionEvents.h"
 #include "Core/ContentMessageRouter.h"
 #include "Common/CmnMisc.h"
+#include "Resources/StringIDs.h"
 
 #include "Bases/BaseDB.h"
 #include "Core/StaticIDs.h"
@@ -190,7 +191,7 @@ unsigned int CDestroyMission::GetReasonIDs(int reason)
     case RM_FAIL_LEFT_COMBAT_MP: return 0x3326;
     case RM_FAIL_DOCKED: return 0x3325;
     case RM_FAIL_LOGGED_OUT: return 0x3327;
-    default: return 1;
+    default: return IDS_BLANK;
     }
 }
 
@@ -222,6 +223,11 @@ void CDestroyMission::CreateRuntimeMachines()
 // Retail: 0x06eef740
 bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
 {
+    // Seconds the mission title shows before the runtime machines are created.
+    constexpr float BRIEF_SECONDS = 1.1f;
+    // Seconds before a pending runtime machine gets its start message.
+    constexpr float MACHINE_START_DELAY = 0.01f;
+
     if (state < 0)
     {
         using pub::Controller::Message;
@@ -315,7 +321,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             MissionTitle.EndMadLib();
             MissionOffer = m_MissionData->Description;
             CStateMachineMessage timeout(SMM_TIMEOUT);
-            SendDelayedMessageToMe(&timeout, 1.1f, SMMS_SELF, 0);
+            SendDelayedMessageToMe(&timeout, BRIEF_SECONDS, SMMS_SELF, 0);
             return true;
         }
         if (IsRmMessage(this, event, SMM_TIMEOUT))
@@ -338,7 +344,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
         AppendUnique(&m_StartingMachines, id);
         DmEraseFirst(&m_PendingMachines, id);
         CStateMachineMessage start(RM_MSG_START_MACHINE);
-        SendDelayedMessage(&start, 0.01f, id);
+        SendDelayedMessage(&start, MACHINE_START_DELAY, id);
         return true;
     }
 
@@ -386,7 +392,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
     AppendUnique(&m_StartingMachines, id);
     DmEraseFirst(&m_PendingMachines, id);
     CStateMachineMessage start(RM_MSG_START_MACHINE);
-    SendDelayedMessage(&start, 0.01f, id);
+    SendDelayedMessage(&start, MACHINE_START_DELAY, id);
     return true;
 }
 

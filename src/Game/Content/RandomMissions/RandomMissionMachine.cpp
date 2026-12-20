@@ -43,6 +43,13 @@
 #include <cstdlib>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The squared range (10000) of RM_TARGET_PLAYERS_IN_RANGE / _OUT_OF_RANGE comm listeners.
+    constexpr double PLAYER_RANGE_SQ = 100000000.0;
+} // namespace
+
 // =======================================================================================
 // CRmObjective
 // =======================================================================================
@@ -57,7 +64,7 @@ CRmObjective* CRmObjective::Clone() const
 // Retail: 0x06ee9e10
 int CRmObjective::GetType() const
 {
-    return 1;
+    return RM_OBJECTIVE_KIND_TEXT;
 }
 
 // The NNOBJ_TEXT factory always builds an objective.
@@ -134,7 +141,7 @@ CRmObjective* CRmObjectiveNavMarker::Clone() const
 // Retail: 0x06ee9660
 int CRmObjectiveNavMarker::GetType() const
 {
-    return 2;
+    return RM_OBJECTIVE_KIND_NAV_MARKER;
 }
 
 // Retail: 0x06f86060
@@ -198,7 +205,7 @@ CRmObjective* CRmObjectiveTargets::Clone() const
 // Retail: 0x06f5e540
 int CRmObjectiveTargets::GetType() const
 {
-    return 3;
+    return RM_OBJECTIVE_KIND_TARGETS;
 }
 
 // The text is reset so the next Build rebuilds it.
@@ -292,7 +299,7 @@ FmtStr* CRmObjectiveCountdown::Build(IRmTextParamSource* source)
 // Retail: 0x06f25080
 int CRmObjectiveCountdown::GetType() const
 {
-    return 4;
+    return RM_OBJECTIVE_KIND_COUNTDOWN;
 }
 
 // Retail: 0x06f861c0
@@ -453,7 +460,7 @@ namespace
                 double const distanceSq = (double)dz * dz +
                                           (double)dy * dy +
                                           (double)dx * dx;
-                if (distanceSq > 100000000.0)
+                if (distanceSq > PLAYER_RANGE_SQ)
                     line->AddPlayerID(other->GetPlayerID());
             }
             else
@@ -462,8 +469,8 @@ namespace
                 double const distanceSq = (double)delta.z * delta.z +
                                           (double)delta.y * delta.y +
                                           (double)delta.x * delta.x;
-                bool const inRange = solar ? distanceSq <= 100000000.0
-                                             : distanceSq < 100000000.0;
+                bool const inRange = solar ? distanceSq <= PLAYER_RANGE_SQ
+                                             : distanceSq < PLAYER_RANGE_SQ;
                 if (inRange)
                     line->AddPlayerID(other->GetPlayerID());
             }
@@ -830,14 +837,21 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         pub::SpaceObj::GetMotion(playerShip, linear, angular);
         Vector shipPosition;
         player->GetShipObject()->GetPosition(&shipPosition);
-        info.Position = Vector{shipPosition.x, shipPosition.y + 10.0f, shipPosition.z};
-        info.Velocity = Vector{linear.x, linear.y + 10.0f, linear.z};
+        // The dropped loot starts above the ship and rises; its hit points scale is between
+        // the minimum and 1.
+        constexpr float DROP_HEIGHT = 10.0f;
+        constexpr float DROP_RISE_SPEED = 10.0f;
+        constexpr double MIN_DROP_HIT_POINTS_SCALE = 0.5;
+        constexpr double DROP_HIT_POINTS_SCALE_SPREAD = 0.5;
+        info.Position = Vector{shipPosition.x, shipPosition.y + DROP_HEIGHT, shipPosition.z};
+        info.Velocity = Vector{linear.x, linear.y + DROP_RISE_SPEED, linear.z};
         info.AngularVelocity = angular;
         info.Units = 1;
         // rand() * 2^-15 in float, then * 0.5 + 0.5 in double.
         int const roll = std::rand();
         float const scaled = (float)roll * 3.0517578125e-05f;
-        info.HitPtsScale = (float)((double)scaled * 0.5 + 0.5);
+        info.HitPtsScale =
+            (float)((double)scaled * DROP_HIT_POINTS_SCALE_SPREAD + MIN_DROP_HIT_POINTS_SCALE);
         info.CanAITractor = 0;
         info.Mission = 1;
         pub::SpaceObj::CreateLoot(record->ObjectID, info);
@@ -1203,8 +1217,9 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             (*it)->GetShipObject()->GetPosition(&other);
             double const distanceSq = RmDistanceSq(other, center);
             // Unordered is skipped by both kinds.
-            bool const keep = line->TargetKind == RM_TARGET_PLAYERS_IN_RANGE ? distanceSq <= 100000000.0
-                                                     : distanceSq > 100000000.0;
+            bool const keep = line->TargetKind == RM_TARGET_PLAYERS_IN_RANGE
+                                  ? distanceSq <= PLAYER_RANGE_SQ
+                                  : distanceSq > PLAYER_RANGE_SQ;
             if (keep)
                 line->AddPlayerID((*it)->GetPlayerID());
         }
@@ -1378,7 +1393,8 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int playerID)
                     double const distanceSq = (double)delta.z * delta.z +
                                               (double)delta.y * delta.y +
                                               (double)delta.x * delta.x;
-                    if (distanceSq < 1000000.0)
+                    constexpr double PATH_REACH_SQ = 1000000.0;
+                    if (distanceSq < PATH_REACH_SQ)
                     {
                         player->GetObjectives().PopFront();
                         pathChanged = true;
@@ -1441,14 +1457,16 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             state->GetPosition(&from);
             BuildNNPath(system, &from, &target, &legs, 0x19, &range, 1);
 
+            // A random one of the machine type's three "dock with the marked Trade Lane" texts.
+            constexpr int PATH_TEXT_VARIANTS = 3;
             int ids = 0;
             RmMachineType const machineType = m_Offer->MachineType;
             if (machineType == RM_MACHINE_DESTROY_SOLARS)
-                ids = ((std::rand() * 3) >> 15) + 0x3307;
+                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + 0x3307;
             else if (machineType == RM_MACHINE_ASSASSINATE_SHIP)
-                ids = ((std::rand() * 3) >> 15) + 0x3304;
+                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + 0x3304;
             else if (machineType == RM_MACHINE_ASSASSINATE_SOLAR)
-                ids = ((std::rand() * 3) >> 15) + 0x330a;
+                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + 0x330a;
 
             bool useDockedInsertPoint = false;
             if (state->GetShipObject() == nullptr && !list->IsEmpty())
@@ -1469,9 +1487,13 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
                                          OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, count);
                 targetObjectID = buffer[0];
             }
-            int const firstType = state->GetShipObject() != nullptr ? 0x5a : 0x0a;
+            int const firstType = state->GetShipObject() != nullptr
+                                      ? 0x40 | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED
+                                      : OBJECTIVE_STATE_NUMBERED;
             *changed = m_Mission->BuildPathObjectives(system, &legs, list, ids, IDS_BLANK, IDS_BLANK,
-                                                     targetObjectID, firstType, 9, 0xa,
+                                                     targetObjectID, firstType,
+                                                     OBJECTIVE_STATE_NO_NUMBER,
+                                                     OBJECTIVE_STATE_NUMBERED,
                                                      useDockedInsertPoint ? &where : nullptr);
         }
         return *changed;
@@ -1497,7 +1519,7 @@ void CRmRuntimeMachine::OnPlayerJoined(unsigned int playerID)
     for (size_t index = 0; index < m_ActiveObjectives.size(); ++index)
     {
         CRmObjective* const objective = m_ActiveObjectives[index];
-        if (objective->GetType() != 3)
+        if (objective->GetType() != RM_OBJECTIVE_KIND_TARGETS)
             continue;
         CRmObjectiveTargets* const targets = static_cast<CRmObjectiveTargets*>(objective);
         unsigned int systemID = 0;
@@ -1510,7 +1532,7 @@ void CRmRuntimeMachine::OnPlayerJoined(unsigned int playerID)
     RefreshObjectives();
 }
 
-// An attitude of -2.0 means none.
+// Records with RM_ATTITUDE_NONE are skipped.
 // Retail: 0x06f8b930
 void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
 {
@@ -1519,7 +1541,7 @@ void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
          it != shipList.Records.end(); ++it)
     {
         CRmSpawnRecord* const record = *it;
-        if (record->Attitude == -2.0f)
+        if (record->Attitude == RM_ATTITUDE_NONE)
             continue;
         int const playerRep = player->GetReputation();
         int const shipRep = record->NpcShip->GetReputation();
@@ -1530,7 +1552,7 @@ void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
          it != solarList.Records.end(); ++it)
     {
         CRmSolarRecord* const record = static_cast<CRmSolarRecord*>(*it);
-        if (record->Attitude == -2.0f)
+        if (record->Attitude == RM_ATTITUDE_NONE)
             continue;
         int const playerRep = player->GetReputation();
         pub::Reputation::SetAttitude(record->Reputation, playerRep, record->Attitude);
@@ -1583,7 +1605,8 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
     }
     info.VisitValue = 0;
 
-    // The reputation is named by the killable solar's string (StringID + 0x507d0).
+    // The reputation is named by the killable solar's string (StringID + 0x507d0, the first
+    // installation name).
     FmtStr name;
     name.BeginMadLib((unsigned int)(solar->Arch->StringID + 0x507d0));
     name.EndMadLib();
@@ -1620,7 +1643,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
             pub::SpaceObj::SetInvincible(record.ObjectID, true, solar->PlayerCanDamage != 0,
                                          solar->MaxHPLoss);
         }
-        if (!(record.Attitude == -2.0f))
+        if (!(record.Attitude == RM_ATTITUDE_NONE))
         {
             std::vector<CContentPlayerState*>* players = GetMissionPlayers();
             for (std::vector<CContentPlayerState*>::iterator it = players->begin();
@@ -1675,17 +1698,21 @@ namespace
     }
 
     // The stores into the copied JobStruct of SpawnShipGroup;
-    // AttackPreferences gets four rows and the terminator class 12.
+    // AttackPreferences gets four rows and the terminator class.
     void RmTuneShipJob(pub::AI::Personality::JobStruct* job)
     {
+        using JobStruct = pub::AI::Personality::JobStruct;
         float const range = g_RmNpcLeashRange + g_RmNpcLeashRange;
-        int const kinds[4] = {8, 0xa, 0xb, 0xc};
-        int const flags = 0xf;
-        pub::AI::Personality::JobStruct::AttackPreference* const prefs = job->AttackPreferences;
-        job->FleeSceneThreatStyle = 4;
-        job->SceneToughnessThreshold = 4;
+        int const kinds[4] = {JobStruct::ATTACK_CLASS_WEAPONS_PLATFORM,
+                              JobStruct::ATTACK_CLASS_SOLAR, JobStruct::ATTACK_CLASS_ANYTHING,
+                              JobStruct::ATTACK_CLASS_END};
+        int const flags = JobStruct::ATTACK_WEAPON_GUNS | JobStruct::ATTACK_WEAPON_GUIDED |
+                          JobStruct::ATTACK_WEAPON_UNGUIDED | JobStruct::ATTACK_WEAPON_TORPEDO;
+        JobStruct::AttackPreference* const prefs = job->AttackPreferences;
+        job->FleeSceneThreatStyle = pub::AI::Personality::TOUGHNESS_HARDEST;
+        job->SceneToughnessThreshold = pub::AI::Personality::TOUGHNESS_HARDEST;
         job->RangeThreshold = 0;
-        prefs[0].ShipClass = 0;
+        prefs[0].ShipClass = JobStruct::ATTACK_CLASS_FIGHTER;
         prefs[0].Range = range;
         prefs[1].Range = range;
         prefs[2].Range = range;
@@ -1718,13 +1745,22 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
 
     // The point is not initialised, and need not be: GetEmptyPos fails only on a negative
     // radius / clearance or a selection type above 3, and every other exit writes the point.
+    // The empty-position search of the first group (start radius, clearance, lift of the
+    // second try) and of every later wave (clearance, clearance of the second try, lift).
+    constexpr float FIRST_GROUP_SEARCH_RADIUS = 350.0f;
+    constexpr float FIRST_GROUP_CLEARANCE = 50.0f;
+    constexpr float FIRST_GROUP_LIFT = 250.0f;
+    constexpr float WAVE_CLEARANCE = 1000.0f;
+    constexpr float WAVE_SECOND_CLEARANCE = 250.0f;
+    constexpr float WAVE_LIFT = 150.0f;
     Vector spawnPoint;
     if (!notFirst)
-        RmFindSpawnPoint(group, 350.0f, 50.0f, 50.0f, 250.0f,
+        RmFindSpawnPoint(group, FIRST_GROUP_SEARCH_RADIUS, FIRST_GROUP_CLEARANCE,
+                         FIRST_GROUP_CLEARANCE, FIRST_GROUP_LIFT,
                          pub::SpaceObj::POS_SEL_3D_VOLUME, &spawnPoint);
     else
-        RmFindSpawnPoint(group, s_RmWaveSpawnDistance, 1000.0f, 250.0f, 150.0f,
-                         pub::SpaceObj::POS_SEL_XZ_PLANE, &spawnPoint);
+        RmFindSpawnPoint(group, s_RmWaveSpawnDistance, WAVE_CLEARANCE, WAVE_SECOND_CLEARANCE,
+                         WAVE_LIFT, pub::SpaceObj::POS_SEL_XZ_PLANE, &spawnPoint);
 
     for (std::vector<CRmShipSpawn>::iterator ship = group->Ships.begin();
          ship != group->Ships.end(); ++ship)
@@ -1813,8 +1849,10 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         RefHandle<CObjListDirective> gotoGroup;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &gotoGroup.Pointer);
         CObjListGotoVec* const objListGotoVec = static_cast<CObjListGotoVec*>(gotoGroup.Pointer);
-        objListGotoVec->SetDestination(&group->Position, 500.0f, -1.0f, 0, false, false);
-        objListGotoVec->Op.Priority = 1;
+        // The first ship flies to within this range of the group's position.
+        constexpr float GOTO_GROUP_RANGE = 500.0f;
+        objListGotoVec->SetDestination(&group->Position, GOTO_GROUP_RANGE, -1.0f, 0, false, false);
+        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         CObjListDirective* const added = gotoGroup.Pointer;
         block->Directives.Items.push_back(added);
         added->AddRef();
@@ -1856,12 +1894,13 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         m_Ships->Records.Records.push_back(new CRmShipRecord(*record));
     }
 
-    // -0.9 is set both ways with every other alive ship of a different attitude.
+    // RM_ATTITUDE_HOSTILE is set both ways with every other alive ship of a different
+    // attitude.
     std::vector<CContentPlayerState*>* players = GetMissionPlayers();
     for (std::vector<CRmShipRecord>::iterator record = records.begin(); record != records.end();
          ++record)
     {
-        if (record->Attitude == -2.0f)
+        if (record->Attitude == RM_ATTITUDE_NONE)
             continue;
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
@@ -1883,12 +1922,12 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
             {
                 int const otherRep = other->NpcShip->GetReputation();
                 int const shipRep = record->NpcShip->GetReputation();
-                pub::Reputation::SetAttitude(shipRep, otherRep, -0.9f);
+                pub::Reputation::SetAttitude(shipRep, otherRep, RM_ATTITUDE_HOSTILE);
             }
             {
                 int const shipRep = record->NpcShip->GetReputation();
                 int const otherRep = other->NpcShip->GetReputation();
-                pub::Reputation::SetAttitude(otherRep, shipRep, -0.9f);
+                pub::Reputation::SetAttitude(otherRep, shipRep, RM_ATTITUDE_HOSTILE);
             }
         }
     }
@@ -2093,29 +2132,31 @@ bool CRmVignetteMachine::GetTextParam(int param, FmtStr* out)
 // Retail: 0x06f8a820
 void CRmVignetteMachine::Shutdown()
 {
-    // The population exclusion spheres (10000.0) of the mission's system.
+    // The population exclusion spheres (RM_AREA_RANGE) of the mission's system.
     CSystemInfo const* const system = m_VignetteOffer->MissionSystem;
     unsigned int const systemID = system != nullptr ? system->GetSystemID() : 0;
     if (m_VignetteOffer->TargetShips.Active)
     {
         Vector const& center = m_VignetteOffer->TargetShips.Position;
-        SpacePopRemoveExclusionSphere(systemID, center.x, center.y, center.z, 10000.0f);
+        SpacePopRemoveExclusionSphere(systemID, center.x, center.y, center.z, RM_AREA_RANGE);
     }
     {
         Vector const& center = m_VignetteOffer->Solars.Active ? m_VignetteOffer->Solars.Position
                                                               : m_VignetteOffer->Ships.Position;
-        SpacePopRemoveExclusionSphere(systemID, center.x, center.y, center.z, 10000.0f);
+        SpacePopRemoveExclusionSphere(systemID, center.x, center.y, center.z, RM_AREA_RANGE);
     }
 
     // A ship that is not a formation wingman also gets a GUIDE_TYPE_WANDER guide.
+    // The life, in seconds, the released ships keep while no player is near.
+    constexpr float RELEASED_SHIP_LONGEVITY = 24.0f;
     CRmRecordList shipList = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
     pub::AI::CSetZoneBehaviorParams zoneParams;
-    zoneParams.ZoneInvertMode = 2;
+    zoneParams.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE;
     for (std::list<CRmSpawnRecord*>::iterator it = shipList.Records.begin();
          it != shipList.Records.end(); ++it)
     {
         CContentNpcShip* const ship = (*it)->NpcShip;
-        ship->Longevity = 24.0f;
+        ship->Longevity = RELEASED_SHIP_LONGEVITY;
         pub::AI::SubmitState(ship->SpaceObjID, &zoneParams);
         if (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID)
         {
@@ -2143,10 +2184,12 @@ void CRmVignetteMachine::Shutdown()
     UnmarkObjects(GetMissionPlayers());
 }
 
-// Set a two-minute mission area timer for ships within 10 km and broadcast the reward.
+// Set the mission area timer for ships within RM_AREA_RANGE and broadcast the reward.
 // Retail: 0x06f8bb80
 void CRmVignetteMachine::OnSucceeded()
 {
+    // The seconds the players in the mission area keep PLAYER_FLAG_MISSION_AREA.
+    constexpr float MISSION_AREA_SECONDS = 120.0f;
     FmtStr* text = m_VignetteOffer->RewardText.Build(this);
     std::vector<CContentPlayerState*>* players = GetMissionPlayers();
     for (std::vector<CContentPlayerState*>::iterator it = players->begin(); it != players->end();
@@ -2159,13 +2202,13 @@ void CRmVignetteMachine::OnSucceeded()
         {
             Vector where;
             player->GetPosition(&where);
-            double const limit = 10000.0 * 10000.0;
+            double const limit = (double)RM_AREA_RANGE * RM_AREA_RANGE;
             inMissionArea = RmDistanceSq(where, m_Position) < limit;
         }
         if (inMissionArea)
         {
             player->SetFlags(PLAYER_FLAG_MISSION_AREA);
-            player->SetCountdown(120.0f);
+            player->SetCountdown(MISSION_AREA_SECONDS);
         }
         else
         {
