@@ -20,7 +20,7 @@ DeformPart::DeformPart()
 {
 }
 
-// Release the two references to the LOD holder on either side of the mesh array.
+// Release the meshes, then the part's reference to the LOD holder.
 // Retail: 0x065f6760
 void DeformPart::Reset()
 {
@@ -29,9 +29,6 @@ void DeformPart::Reset()
     g_IndexBuffer->DestroyIB(&IB.Scratch.IndexBuffer);
     IB.Capacity = 0;
 
-    // Releases the holder.
-    if (LOD != nullptr)
-        LOD->Release();
     // The meshes, last to first.
     if (Meshes != nullptr)
     {
@@ -48,8 +45,6 @@ void DeformPart::Reset()
         delete[] Meshes;
         Meshes = nullptr;
     }
-    // The holder is released a second time when still set. It carries two references for the
-    // part -- it is created with one and BindMeshes adds one -- so this is not a double free.
     if (LOD != nullptr)
     {
         LOD->Release();
@@ -57,7 +52,8 @@ void DeformPart::Reset()
     }
 }
 
-// Take over the mesh references and reserve capacity for the largest LOD in each buffer.
+// Take over the holder's creation reference and the mesh references, and reserve capacity for
+// the largest LOD in each buffer.
 // Retail: 0x065f67f0
 bool DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
 {
@@ -69,8 +65,6 @@ bool DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
             LOD = nullptr;
         }
         LOD = holder;
-        if (holder != nullptr)
-            holder->AddRef();
     }
 
     MeshCount = count;
