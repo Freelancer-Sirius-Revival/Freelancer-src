@@ -482,6 +482,7 @@ Guards of this kind, one row per fix:
 | Deformable2.dll, `CIkEvent::StepJoints` | A position-only aim without a sphere axis measures its trial step against an end position an earlier solve left behind (or zero). | The trial end position is computed from the chain. |
 | Deformable2.dll, `CIkEvent::HasLeftMixer` | A stopped aim whose end part is its root part, so that its chain has no joints, reads the first channel key past the end of an empty array. | An event without joints has left the mixer. |
 | Deformable2.dll, `CDeformInstance::ConnectParts`, `LoadPart` | A character part whose file cannot be opened, whose skeleton cannot be loaded or that has no meshes leaves the part without a LOD holder; `Create` then crashes on it, and the part's holder is never released. | `Create` fails for the whole character with an error line that names the file. The bone instances of the parts loaded so far are destroyed (unparented bones, then the root) before their holders are released. |
+| alchemy.dll, `CFLBeamAppearance::SpawnParticle` | An `FLBeamAppearance.poolSize` of 0 in the Alchemy INI crashes the first beam spawn. | The spawn is dropped. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
