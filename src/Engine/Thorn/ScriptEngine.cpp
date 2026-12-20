@@ -182,38 +182,7 @@ namespace
             if (result < 0)
                 return result;
 
-            // Exactly one monitor and camera, with no existing SET_CAMERA event, produces a
-            // zero-time default event.
-            int monitorCount = 0;
-            int cameraCount = 0;
-            int monitorIndex = 0;
-            int cameraIndex = 0;
-            for (unsigned long index = 0; index < m_Scene.EntityCount(); ++index)
-            {
-                const CThornEntity* entity = m_Scene.EntityAt(GetEntityHandle((int)index));
-                if (entity->GetType() == THORN_ENTITY_MONITOR)
-                {
-                    ++monitorCount;
-                    monitorIndex = (int)index;
-                }
-                else if (entity->GetType() == THORN_ENTITY_CAMERA)
-                {
-                    ++cameraCount;
-                    cameraIndex = (int)index;
-                }
-            }
-            if (monitorCount != 1 || cameraCount != 1 || m_Scene.HasEventType(THORN_TYPE_SET_CAMERA))
-                return result;
-
-            ThornEventDesc desc = {};
-            desc.Type = THORN_TYPE_SET_CAMERA;
-            desc.UniqueID = -1;
-            desc.PrimaryIndex = monitorIndex;
-            desc.SecondaryIndex = cameraIndex;
-            // AddEvent copies the temporary event's descriptor.
-            const CThornEvent temporary(THORN_TYPE_SET_CAMERA, &desc);
-            int eventID;
-            AddEvent(&temporary.GetMonitorCameraDesc(), &eventID);
+            m_Scene.AddDefaultSetCamera();
             return result;
         }
 

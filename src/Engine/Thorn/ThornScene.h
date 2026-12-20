@@ -2,17 +2,17 @@
 // data that a loaded .thn file fills.
 //
 // ThornScene owns the entity and event lists and the playback state. The entities are declared in
-// ThornEntity.h; CThornEvent is one timed event with its descriptor. Both are plain C++ classes,
-// not DACOM objects. The layout is described in docs/re/thorn.md and docs/re/thorn_thn_format.md.
-// The implementation is in ThornScene.cpp, ThornEvent.cpp, ThornEventPlayback.cpp, ThornEntity.cpp,
-// ThornLight.cpp and ThornSceneSave.cpp.
+// ThornEntity.h, the events in ThornEvent.h; both are plain C++ classes, not DACOM objects. The
+// layout is described in docs/re/thorn.md and docs/re/thorn_thn_format.md. The implementation is
+// in ThornScene.cpp, ThornSceneSave.cpp and ThornLight.cpp.
 //
-// Retail: Thorn.dll, the scene, entity and event classes.
+// Retail: Thorn.dll, the scene class of Src\THORN\Thorn.cpp.
 
 #pragma once
 
 #include "ThornInternal.h"
 #include "ThornEntity.h"
+#include "ThornEvent.h"
 #include "Thorn/Controls.h"
 #include <list>
 #include <map>
@@ -24,7 +24,7 @@
 
 // The entity / event type constants, ThornLightProps, ThornMotionPathDesc and
 // ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h); ThornCsys and the
-// entity classes are in ThornEntity.h.
+// entity classes are in ThornEntity.h, the event classes in ThornEvent.h.
 
 static const int THORN_FLAG_USE_SCRIPT_DURATION = 1;
 static const int THORN_FLAG_POSITION = 2;
@@ -68,355 +68,6 @@ static const int THORN_LIGHT_BIT_SPECULAR = 0x200;
 static const int THORN_LIGHT_BIT_AMBIENT = 0x400;
 static const int THORN_LIGHT_BIT_DIFFUSE = 0x800;
 
-class ThornScene;
-
-// Lua 3.2 object handle, as lua32/include/lua.h declares it; the script loader's members of
-// CThornEvent take it.
-typedef unsigned int lua_Object;
-
-// Owned event string; the published descriptor pointers are separate.
-struct ThornConnectString
-{
-    std::unique_ptr<char[]> Data;
-    size_t Length = 0;
-    size_t Capacity = 0;
-    ThornConnectString() = default;
-    ThornConnectString(const ThornConnectString&) = delete;
-    ThornConnectString& operator=(const ThornConnectString&) = delete;
-    bool Assign(const char* source);
-    char* GetPublishedData();
-    void Reset();
-};
-
-// A timed script event (plain C++, not DACOM). GetDesc hands out the descriptor of the event's
-// type.
-class CThornEvent
-{
-public:
-    explicit CThornEvent(int descriptorStorageType); // storage selection only; no descriptor callbacks
-    CThornEvent(int type, const void* desc);
-    virtual ~CThornEvent() noexcept(false);
-    virtual void ApplyDesc(const void* desc);
-    void ApplyCommonDesc(const void* desc);
-    void FinalizeDesc();
-    void ApplySetCameraDesc(const void* desc);
-    void ApplyCameraPropAnimDesc(const void* desc);
-    void ApplyStartSoundDesc(const void* desc);
-    void ApplyFloorHeightDesc(const void* desc);
-    void ApplyStartPsysDesc(const void* desc);
-    void ApplyAudioPropAnimDesc(const void* desc);
-    void ApplyPsysPropAnimDesc(const void* desc);
-    void ApplyUserEventDesc(const void* desc);
-    virtual ThornEventDesc* GetDesc();
-    virtual bool Start(ThornScene* scene, int timeMs);
-    void DispatchSubtitleControl(ThornScene* scene, bool show);
-    virtual bool Stop(ThornScene* scene);
-    virtual bool StillRunning(int timeMs, ThornScene* scene);
-
-    // The deleting destructor the scene calls.
-    static void DestroyNative(CThornEvent*& event);
-
-    // Subtitle descriptor; a type mismatch keeps the old strid.
-    void ApplySubtitleDesc(const void* desc);
-
-    // The event's progress at timeMs, in 80 bits. With noPeriodWrap (REVERB) the curve period is
-    // ignored and the ratio is always rounded to float before the curve call or the store.
-    void EvaluateProgressExtended(int timeMs, ThornExtendedProgress* result,
-                                  bool noPeriodWrap) const;
-
-    // Resolve both endpoints, link the monitor, copy camera
-    // properties, then the source's live pose.
-    bool StartSetCamera(ThornScene* scene);
-    bool StartCameraPropAnim(ThornScene* scene);
-    bool StartFogPropAnim(ThornScene* scene);
-    bool StartPsysPropAnim(ThornScene* scene);
-    bool StartReverbPropAnim(ThornScene* scene);
-    bool TickReverbPropAnim(int timeMs, ThornScene* scene);
-    bool StartAudioPropAnim(ThornScene* scene);
-    bool TickAudioPropAnim(int timeMs, ThornScene* scene);
-    bool TickFogPropAnim(int timeMs, ThornScene* scene);
-    bool StartAttachEntity(ThornScene* scene);
-    bool StartSpatialPropAnim(ThornScene* scene);
-    bool TickCameraPropAnim(int timeMs, ThornScene* scene);
-    bool TickPsysPropAnim(int timeMs, ThornScene* scene);
-    bool TickLightPropAnim(int timeMs, ThornScene* scene);
-    bool TickSpatialPropAnim(int timeMs, ThornScene* scene);
-    bool TickAttachEntity(int timeMs, ThornScene* scene);
-    bool TickPathAnim(int timeMs, ThornScene* scene);
-    bool StartFloorHeightAnim(ThornScene* scene);
-    bool TickFloorHeightAnim(int timeMs, ThornScene* scene);
-
-    void ApplyStartIkDesc(const void* desc);
-
-    // START_SUB_SCENE, one descriptor word after the common eleven.
-    void ApplySubSceneDesc(const void* desc, float startTimeValue);
-
-    // ATTACH_ENTITY, six words after the common eleven
-    // (offset xyz, TargetType, LookAtUpAxis, LookAtFrontAxis) plus a
-    // ref-counted target-part string. A type mismatch resets the six words
-    // to the constructor defaults.
-    void ApplyAttachDesc(const void* desc);
-    void ApplyConnectDesc(const void* desc);
-    // The setter runs twice, then the event ID is written.
-    void InitializeConnectDesc(const void* desc);
-    void SetConnectHardpoint(const char* name);
-    void SetConnectParentHardpoint(const char* name);
-
-    // PATH_ANIM, eight words after the common
-    // eleven (StartPercent, StopPercent, PercentDelta, m_PathOffset xyz,
-    // LookAtUpAxis, LookAtFrontAxis). A type mismatch resets them to the
-    // constructor defaults.
-    void ApplyPathAnimDesc(const void* desc);
-
-    // Audio event cleanup: releases the curve (m_ParamCurve).
-    void ReleaseAudioOwnedState();
-
-    // Releases only the curve before common cleanup.
-    void ReleaseCameraOwnedState();
-
-    // Releases the curve and the ref-counted target-part
-    // string before common cleanup.
-    void ReleaseSpatialOwnedState();
-
-    // Attach subclass cleanup: curve and target-part string.
-    void ReleaseAttachOwnedState();
-
-    // Releases the two IK strings.
-    void ReleaseIkOwnedState();
-
-    // Releases the two motion strings.
-    void ReleaseMotionOwnedState();
-
-    // PATH_ANIM progress: curve * scale + StartPercent.
-    float EvaluateControlBackedCurve(float scale, int timeMs);
-
-    // LIGHT_PROP_ANIM descriptor.
-    void ApplyLightEventDesc(const void* desc);
-
-    // SPATIAL_PROP_ANIM. After the common eleven: mask,
-    // target orientation/position, optional quaternion (only with
-    // THORN_FLAG_QUAT_ORIENT, else derived from the matrix), axis-rotation
-    // angle/axis, target part/type.
-    void ApplySpatialPropAnimDesc(const void* desc);
-
-    // START_MOTION descriptor.
-    void ApplyMotionDesc(const void* desc);
-
-    // FOG_PROP_ANIM / REVERB_PROP_ANIM: mask plus eight / four words after the common eleven.
-    void ApplyFogPropAnimDesc(const void* descIn);
-    void ApplyReverbPropAnimDesc(const void* descIn);
-
-    // Effector pose of an IK event from the primary's hardpoint and the secondary's position.
-    void BuildIkPose(CThornCompoundEntity* primary, CThornEntity** secondaryEntry, Vector* pos,
-                     Matrix* orient);
-    void ApplyEndTime();
-    void FloorWrapScale(const ThornExtendedProgress* progress, float* scaleOutput);
-    void EvaluateAnimT(int timeMs, ThornExtendedProgress* result);
-    static ThornPathEventDesc* GetPathEventDesc(CThornEvent* event);
-    template <typename DescriptorType>
-    void ApplyIkPayload(const DescriptorType* descriptor);
-
-    void BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis);
-    int GetStartTimeMs() const { return m_StartTimeMs; }
-    int GetUniqueID() const { return m_UniqueID; }
-    int GetType() const { return m_Type; }
-    int GetPrimaryIndex() const { return m_PrimaryIndex; }
-    int GetSecondaryIndex() const { return m_SecondaryIndex; }
-    int GetEndTimeMs() const { return m_EndTimeMs; }
-    const ThornEventDesc& GetMonitorCameraDesc() const { return m_MonitorCameraDesc; }
-    void SetTargetType(int value) { m_TargetType = value; }
-
-    // Each assigns the event-owned string and returns its published pointer.
-    char* PublishSpatialTargetPart(const char* source);
-    char* PublishAttachTargetPart(const char* source);
-    char* PublishIkEndEffector(const char* source);
-    char* PublishIkTargetPart(const char* source);
-    char* PublishMotionAnimation(const char* source);
-    char* PublishMotionLockedBone(const char* source);
-    // Assigns the floor target-part string and points TargetPart at it.
-    void PublishFloorTargetPart(const char* name);
-
-    // The script loader (ThornLuaLoadParser.cpp): each builds a temporary event of its type from
-    // the common words and the props table, registers its descriptor and destroys it.
-    static void ParseUserEvent(lua_Object props, ThornEventDesc& common);
-    static void ParsePsysPropEvent(lua_Object props, ThornEventDesc& common);
-    static void ParseAudioPropEvent(lua_Object props, ThornEventDesc& common);
-    static void ParseFogPropEvent(lua_Object props, ThornEventDesc& common);
-    static void ParseLightPropEvent(lua_Object props, ThornEventDesc& common);
-    static void ParseSetCameraEvent(lua_Object props, ThornEventDesc& common);
-    static void ParseCameraPropEvent(lua_Object props, ThornEventDesc& common);
-    static void ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common);
-    static void ParseReverbPropEvent(lua_Object props, ThornEventDesc& common);
-
-    void AdoptConnectStringStorage();
-    void ReleaseConnectStringStorage();
-    void AdoptSpatialStringStorage();
-    void AdoptFloorStringStorage();
-    void SetFloorTargetPart(const char* name);
-    void ReleaseFloorOwnedState();
-    void PackAttachDesc();
-    void PackSoundDesc();
-    void PackMotionDesc();
-    void PackIkDesc();
-    void PackConnectDesc();
-
-private:
-    // Writes the secondary's target-part hardpoint into xform, brought into the parent csys.
-    // Returns false, with xform untouched, when there is no target part, the part is ROOT, or
-    // the secondary has no compound control.
-    bool ReadTargetHardpoint(CThornEntity* secondary, Transform* xform);
-
-    // The original also keeps an owns-parent flag, a word after the end time and a user event
-    // text; they stay zero or null.
-    ThornCsys* m_ParentCsys;
-    const unsigned int* m_SceneUpAxis;
-    const unsigned int* m_SceneFrontAxis;
-    int m_StartTimeMs;
-    int m_UniqueID;
-    int m_Type;
-    int m_PrimaryIndex;
-    int m_SecondaryIndex;
-    int m_EndTimeMs;
-    const bool m_FloorEventOwner;
-    // Type the event was constructed as; Type may change later.
-    const int m_NativeEventType;
-    // Per-type descriptor storage; m_Desc/m_ParamCurve/... below reference the
-    // one selected at construction.
-    ThornUserEventDesc m_UserEventDesc;
-    ThornFogEventDesc m_FogDesc;
-    ThornPsysPropEventDesc m_PsysPropDesc;
-    ThornAudioPropEventDesc m_AudioPropDesc;
-    ThornLightEventDesc m_LightDesc;
-    ThornReverbEventDesc m_ReverbDesc;
-    ThornCameraEventDesc m_CameraDesc;
-    // SET_CAMERA (the secondary camera feeds the primary monitor), common words only.
-    ThornEventDesc m_MonitorCameraDesc;
-    ThornFloorEventDesc m_FloorDesc; // FLOOR_HEIGHT_ANIM.
-    ThornPathEventDesc m_PathDesc; // PATH_ANIM.
-    IParamCurve*& m_ParamCurve;
-    ThornEventDesc& m_Desc;
-    int& m_PcurvePeriod;
-    Vector m_TargetPos;
-    Matrix m_TargetOrient;
-    Vector m_CapturePos;
-    Matrix m_CaptureOrient;
-    Quaternion m_TargetQuat;
-    Quaternion m_CaptureQuat;
-    int m_SpatialMask;
-    ThornSpatialEventDesc m_SpatialDesc;
-    float m_AxisRotAngle;
-    int m_AxisRotAxis;
-    float m_AxisRotApplied;
-    float m_SpatialWrapLast;
-    bool m_HasTargetPos;
-    bool m_HasTargetOrient;
-    bool m_Captured;
-
-    int& m_CamMask;
-    // fovh/aspect/near/far. The Start capture reads fovh/near/far/aspect into m_CamCapture.
-    float (&m_CamTarget)[4];
-    float m_CamCapture[4];
-    int& m_LightMask;
-    ThornLightProps& m_LightTarget;
-    ThornLightProps m_LightCapture;
-    float& m_StartPercent;
-    float& m_StopPercent;
-    float& m_PercentDelta;
-    Vector& m_PathOffset;
-    char* m_Animation;
-    char* m_LockedBone;
-    float m_TransTime;
-    float m_TimeScale;
-    float m_Weight;
-    float m_Heading;
-    float m_TransScale;
-    float m_MotionStartTime;
-    // The motion descriptor's Field_0x40, copied through; never set by the loader nor read by a
-    // control.
-    unsigned char Field_0x40;
-    // The motion descriptor's Field_0x50, copied through; never set by the loader nor read by a
-    // control.
-    int Field_0x50;
-    float m_SubSceneStartTime;
-    char* m_Hardpoint;
-    char* m_ParentHardpoint;
-    ThornConnectString m_ConnectHardpointStorage;
-    ThornConnectString m_ConnectParentHardpointStorage;
-    bool m_ConnectStorageActive = false;
-    char* m_EndEffector;
-    const char* m_LegacyTargetPart;
-    const char*& m_TargetPart;
-    ThornConnectString m_IkEndEffectorStorage;
-    ThornConnectString m_IkTargetPartStorage;
-    bool m_IkStorageActive = false;
-    ThornConnectString m_MotionAnimationStorage;
-    ThornConnectString m_MotionLockedBoneStorage;
-    bool m_MotionStorageActive = false;
-    ThornConnectString m_AttachTargetPartStorage;
-    bool m_AttachStorageActive = false;
-    ThornConnectString m_SpatialTargetPartStorage;
-    bool m_SpatialStorageActive = false;
-    ThornConnectString m_FloorTargetPartStorage;
-    bool m_FloorStorageActive = false;
-    int m_LegacyTargetType;
-    int& m_TargetType;
-    int& m_LookAtUpAxis;
-    int& m_LookAtFrontAxis;
-    float m_PointAt[3];
-    unsigned char m_PointAtFlag;
-    unsigned char m_MoveTo;
-    Transform m_AttachXform;
-    // Written by the primary hardpoint callback; kept between IK ticks.
-    Transform m_IkEffectorXform;
-    int m_IkID;
-    int m_CountToRoot;
-    float m_Damping;
-    float m_TransitionDuration;
-    float& m_SparamTarget;
-    float m_SparamCapture;
-    int& m_PsysMask;
-    int& m_AudioMask;
-    ThornAudio8& m_AudioTarget;
-    ThornAudio8 m_AudioCapture;
-    int& m_FogMask;
-    ThornFog8& m_FogTarget;
-    int m_FogCaptureOn;
-    float m_FogCaptureColor[3];
-    float m_FogCaptureStart;
-    float m_FogCaptureEnd;
-    float m_FogCaptureDensity;
-    ThornFog8 m_FogCapturePacked;
-    int& m_ReverbMask;
-    ThornReverb4& m_ReverbTarget;
-    ThornReverb4 m_ReverbCapture;
-    float& m_FloorTarget;
-    float m_FloorCapture;
-    float m_FloorWrapLast;
-    int m_Strid;
-    ThornSubtitleEventDesc m_SubtitleDesc;
-    ThornAttachEventDesc m_AttachDesc;
-    bool m_UserDescriptorOwner = false; // USER_EVENT: its cleanup releases no curve.
-    int m_SoundStartTime;
-    ThornSubSceneEventDesc m_SubSceneDesc;
-    ThornSoundEventDesc m_SoundDesc;
-
-    // START_MOTION's published descriptor (Thorn.h ThornMotionEventDesc): the common words and
-    // the motion fields in one record, handed to ICompoundControl's motion methods and to
-    // IScriptEngine::GetEventByIndex / GetEventByID. PackMotionDesc refreshes it before each use.
-    ThornMotionEventDesc m_MotionDesc;
-
-    // START_IK's published descriptor (Thorn.h ThornStartIkDesc), the IK twin of
-    // m_MotionDesc: the IK fields after the common words, with the event's own address in Key;
-    // IIKControl and IScriptEngine::GetEventByIndex / GetEventByID receive it. Refreshed by
-    // PackIkDesc before each use.
-    ThornStartIkDesc m_IkDesc;
-
-    // CONNECT_HARDPOINTS' published descriptor (Thorn.h ThornConnectEventDesc): the common
-    // words and the two hardpoint name pointers in one record, handed to ICompoundControl's
-    // connect methods. Refreshed by PackConnectDesc before each use.
-    ThornConnectEventDesc m_ConnectDesc;
-};
-
 class ThornScene
 {
 public:
@@ -456,6 +107,9 @@ public:
     Genresult RemoveEntityAt(int index);
     Genresult UpdateEntityFromDesc(int index, const ThornEntitySnap* desc);
     Genresult AddEventFromDesc(const ThornEventDesc* desc, int* outID);
+    // A scene with exactly one monitor, one camera and no SET_CAMERA event gets a SET_CAMERA
+    // event at time 0 that shows the camera on the monitor.
+    void AddDefaultSetCamera();
     Genresult RemoveEventByID(int id);
     Genresult SaveToFileSystem(IFileSystem* fileSystem, IThornComContext* comContext,
                                unsigned int savedDurationMs);

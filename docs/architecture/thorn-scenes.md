@@ -9,9 +9,9 @@ audience:
 symbols:
   - CActCallThorn::Execute
   - CScriptCamera::Activate
-  - CThornEvent::TickPathAnim
-  - CThornEvent::TickAttachEntity
-  - CThornEvent::TickSpatialPropAnim
+  - CThornPathEvent::StillRunning
+  - CThornAttachEvent::StillRunning
+  - CThornSpatialPropEvent::StillRunning
   - CScriptCamera::Update
   - IClientImpl::SendServerRequestSpaceScript
   - CActRevertCam::Execute
@@ -27,7 +27,7 @@ This guide documents how a mission script starts a Thorn cutscene in space and h
 | Start request on the server | `Act_CallThorn`, [[CActCallThorn::Execute]], [[pub::SpaceObj::RequestSpaceScript]] |
 | Placement and playback on the client | [[IClientImpl::SendServerRequestSpaceScript]], [[CScriptCamera::Activate]], [[CScriptCamera::Update]] |
 | Script file | `.thn` (Lua 3.2), [[src/Engine/Thorn/ThornLuaLoadParser.cpp]]; spotlight cones of `LIGHT` entities in [[CEngineLight::SetLight]] |
-| Camera path and aim | `START_PATH_ANIMATION`, `ATTACH_ENTITY`, `START_SPATIAL_PROP_ANIM`; [[CThornEvent::TickPathAnim]], [[CThornEvent::TickAttachEntity]], [[CThornEvent::TickSpatialPropAnim]] |
+| Camera path and aim | `START_PATH_ANIMATION`, `ATTACH_ENTITY`, `START_SPATIAL_PROP_ANIM`; [[CThornPathEvent::StillRunning]], [[CThornAttachEvent::StillRunning]], [[CThornSpatialPropEvent::StillRunning]] |
 | End of a scene | [[CSpaceApp::HandleFinishedCamera]], `Act_RevertCam`, [[CMissionScript::RevertStaticCam]] |
 
 The triggers in `m01a.ini` set when a shot starts and when the next `Act_CallThorn` replaces it. The `.thn` file sets where the camera travels and where it looks.
@@ -154,7 +154,7 @@ The other events move the transport and escort entities of the script: a 74 s pa
 :::media media/thorn-scenes/timeline.svg
 caption: Camera events of m01a_fp7_01.thn: SET_CAMERA at 0 s, path animation from 0 to 35 s, marker animation from 0 to 20 s, LOOK_AT attachment from 0 to 47.967 s.
 alt: Horizontal timeline chart showing SET_CAMERA at 0 s, START_PATH_ANIMATION from 0 to 35 s, START_SPATIAL_PROP_ANIM from 0 to 20 s, and ATTACH_ENTITY LOOK_AT from 0 to 47.967 s.
-symbols: [CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity, CThornEvent::TickSpatialPropAnim]
+symbols: [CThornPathEvent::StillRunning, CThornAttachEvent::StillRunning, CThornSpatialPropEvent::StillRunning]
 :::
 
 ## Camera path: START_PATH_ANIMATION and Path_shot1
@@ -163,9 +163,9 @@ In `START_PATH_ANIMATION`, the first entity is the one that moves and the second
 
 The event has no `param_curve`, so the path parameter rises linearly from `start_percent` to `stop_percent` over `duration`. `stop_percent = 0.5` stops the camera at the middle of the parameter range after 35 s at half the rate; with `duration = 17.5` as well, it stops there at the original rate.
 
-The `MOTION_PATH` entity `Path_shot1` has `path_type = "CV_CROrientationSplinePath"`. Its `pathprops.path_data` string starts with `OPEN` and alternates four positions with four orientation quaternions. The positions are in the coordinates of the path entity. [[CThornEvent::TickPathAnim]] rotates a path point by `spatialprops.orient` of `Path_shot1` and adds its `pos`, so the first point `{-236.642, -60.018, 365.302}` (rounded to three decimals) becomes `{2721.359, 1357.490, -21798.830}` in system coordinates. Changing `spatialprops` of the path entity moves all four points together; changing a triple in `path_data` moves one point.
+The `MOTION_PATH` entity `Path_shot1` has `path_type = "CV_CROrientationSplinePath"`. Its `pathprops.path_data` string starts with `OPEN` and alternates four positions with four orientation quaternions. The positions are in the coordinates of the path entity. [[CThornPathEvent::StillRunning]] rotates a path point by `spatialprops.orient` of `Path_shot1` and adds its `pos`, so the first point `{-236.642, -60.018, 365.302}` (rounded to three decimals) becomes `{2721.359, 1357.490, -21798.830}` in system coordinates. Changing `spatialprops` of the path entity moves all four points together; changing a triple in `path_data` moves one point.
 
-:::excerpt CThornEvent::TickPathAnim
+:::excerpt CThornPathEvent::StillRunning
 from: const float percent = EvaluateControlBackedCurve
 to: position = worldPosition;
 caption: TickPathAnim converts a point on Path_shot1 from path coordinates to system coordinates.
@@ -174,7 +174,7 @@ caption: TickPathAnim converts a point on Path_shot1 from path coordinates to sy
 :::media media/thorn-scenes/path.png
 caption: The path of Camera_shot1 seen from above. Yellow: the four Path_shot1 positions in system coordinates. Cyan: the recorded camera position every 5 s; the camera passes the second position at 15 s and the last at 35 s. Green: Lookat_FP7 rising over 20 s. The test mission plays only this script.
 alt: Freeport 7 and the curved camera approach, with timestamps from 0 to 35 seconds.
-symbols: [CThornEvent::TickPathAnim]
+symbols: [CThornPathEvent::StillRunning]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
 :::
 
@@ -187,14 +187,14 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
     front = NEG_Z_AXIS, up = Y_AXIS } }
 ```
 
-With `flags = LOOK_AT`, [[CThornEvent::TickAttachEntity]] turns the camera towards the position of `Lookat_FP7` plus `offset`. The event has no `ENTITY_RELATIVE` flag, so the offset is in system axes and the aim point is 28 m below the marker. `offset = {0, 0, 0}` aims higher without moving the camera. `target_type = ROOT` selects the entity itself, so `target_part = "hpfx10"` has no effect.
+With `flags = LOOK_AT`, [[CThornAttachEvent::StillRunning]] turns the camera towards the position of `Lookat_FP7` plus `offset`. The event has no `ENTITY_RELATIVE` flag, so the offset is in system axes and the aim point is 28 m below the marker. `offset = {0, 0, 0}` aims higher without moving the camera. `target_type = ROOT` selects the entity itself, so `target_part = "hpfx10"` has no effect.
 
-The marker moves too. `START_SPATIAL_PROP_ANIM` with `Lookat_FP7` and `Lookat_FP7_b` moves `Lookat_FP7` from Y = 1025 to Y = 1114.433, the height of `Lookat_FP7_b`, over 20 s ([[CThornEvent::TickSpatialPropAnim]]). A shorter `duration` on this event finishes the upward tilt sooner; a shorter `duration` on the attachment ends the tracking sooner.
+The marker moves too. `START_SPATIAL_PROP_ANIM` with `Lookat_FP7` and `Lookat_FP7_b` moves `Lookat_FP7` from Y = 1025 to Y = 1114.433, the height of `Lookat_FP7_b`, over 20 s ([[CThornSpatialPropEvent::StillRunning]]). A shorter `duration` on this event finishes the upward tilt sooner; a shorter `duration` on the attachment ends the tracking sooner.
 
 :::media media/thorn-scenes/shot1.mp4
 caption: Camera_shot1 in the recipe's test mission, which spawns Freeport 7 and its domes but no transport or escorts. The camera approaches the station and tilts up towards the tower while Lookat_FP7 rises.
 alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up towards the central tower.
-symbols: [CScriptCamera::Update, CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity]
+symbols: [CScriptCamera::Update, CThornPathEvent::StillRunning, CThornAttachEvent::StillRunning]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
 :::
 

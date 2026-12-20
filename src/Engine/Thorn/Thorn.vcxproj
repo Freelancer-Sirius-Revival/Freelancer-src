@@ -55,6 +55,7 @@
     <ClInclude Include="..\..\include\Render\D3DLight8.h" />
     <ClInclude Include="ThornScene.h" />
     <ClInclude Include="ThornEntity.h" />
+    <ClInclude Include="ThornEvent.h" />
     <ClInclude Include="ThornSceneInternal.h" />
     <ClInclude Include="SplineMath.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />

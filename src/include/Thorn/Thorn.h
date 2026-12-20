@@ -441,10 +441,9 @@ struct ThornStartIkDesc : ThornEventDesc
     int TargetType;               // "target_type"
 };
 
-// CONNECT_HARDPOINTS' descriptor, as ICompoundControl's connect methods receive it
-// (CThornEvent::PackConnectDesc). freelancer reads exactly these four fields: CThornCompound
-// hands (PrimaryIndex, Hardpoint, SecondaryIndex, ParentHardpoint) on; CThornDeformable swaps
-// the pairs.
+// CONNECT_HARDPOINTS' descriptor, as ICompoundControl's connect methods receive it. freelancer
+// reads exactly these four fields: CThornCompound hands (PrimaryIndex, Hardpoint, SecondaryIndex,
+// ParentHardpoint) on; CThornDeformable swaps the pairs.
 struct ThornConnectEventDesc : ThornEventDesc
 {
     char const* Hardpoint;       // on the primary entity

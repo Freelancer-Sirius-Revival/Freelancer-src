@@ -479,6 +479,7 @@ Guards of this kind, one row per fix:
 | Thorn.dll, the Hermite curves' evaluation | A NaN time reads past the end of the knot array. | The knot pair stops at the last knot. |
 | Thorn.dll, `IParamCurve::AddKey`, `ReplaceKey` | A key with a NaN time is accepted; the evaluation then reads past the knot array, and the curve's values depend on memory contents. | A NaN time is refused like a time outside 0..1. A curve's keys are ordered with a stable sort; keys with a NaN time cannot occur. |
 | Thorn.dll, `ICRSpline::SetClosed` of a spline path | On a path that has no points yet, the rebuild of the sample tables writes the first time entries of an empty table and faults. | The rebuild does nothing on a path without points; the closed flag is stored. |
+| Thorn.dll, the Lua loader's `START_IK` event (`ForeachEvent`) | An `ik` props table without `end_effector` or `target_part` passes a null string to the string copy, which takes its length and faults. | A missing name stays null in the event record. |
 | Thorn.dll, `IMotionPath::GetTransformAt`, `GetOrientationAt` of `CV_CROrientationSplinePath` | On an open path with one point the call succeeds with a rotation or quaternion from stack memory it never wrote. | The call fails and leaves the rotation or quaternion as the caller had it. |
 | Deformable2.dll, `CMeshArchetype::LoadFaceGroups` | A `.dfm` mesh with `Group` nodes but a missing or zero face group count writes its first group past the end of the face group array. | The mesh has no face groups. |
 | Deformable2.dll, `CIkEvent::SolveChain` (the original's sphere-axis solver) | With a position target, the last link of a sphere-axis aim reads the joint id one past the joint array and asks the engine for its bone; an id without a parent bone crashes. | The last link's arm is zero, as in the solver without a sphere axis. |
@@ -636,7 +637,7 @@ The original CAMERA PROP ANIM event keeps progress in an 80-bit x87 register. Fo
 
 The decomp rounds progress to a float before interpolation. At 53- or 64-bit precision, the difference for values below 2048 can reach 1.2e-4, or 2.4e-4 with directed rounding. When cancellation puts the result near zero, the relative difference can reach 6.6e-3.
 
-Code: `src/Engine/Thorn/ThornEventPlayback.cpp` (`InterpolateCameraProps`, called from `CThornEvent::TickCameraPropAnim`).
+Code: `src/Engine/Thorn/ThornEventPlayback.cpp` (`InterpolateCameraProps`, called from `CThornCameraPropEvent::StillRunning`).
 
 ### RendComp: planet sphere vertices interpolated in double
 

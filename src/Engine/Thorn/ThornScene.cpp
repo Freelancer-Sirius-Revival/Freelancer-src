@@ -130,8 +130,8 @@ void ThornScene::Clear()
     m_FrameEntities.clear();
     // PENDING borrows MASTER's events and is emptied before they are destroyed.
     m_Pending.clear();
-    for (CThornEvent*& event : m_Master)
-        CThornEvent::DestroyNative(event);
+    for (CThornEvent* event : m_Master)
+        delete event;
     m_Master.clear();
     for (std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
          entry != m_Entities.end(); ++entry)
@@ -197,7 +197,7 @@ void ThornScene::EraseMasterEventAt(std::size_t masterIndex)
             ++activeIndex;
             continue;
         }
-        event->Stop(this);
+        event->Stop(*this);
         m_Active.erase(m_Active.begin() + activeIndex);
     }
 
@@ -206,7 +206,7 @@ void ThornScene::EraseMasterEventAt(std::size_t masterIndex)
         std::find(m_Pending.begin(), m_Pending.end(), event);
     if (pending != m_Pending.end())
         m_Pending.erase(pending);
-    CThornEvent::DestroyNative(event);
+    delete event;
 }
 
 void ThornScene::FinalizeLoad(int durationMs)
@@ -507,10 +507,9 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
 
     // The type is reread after validation. An unknown type returns success
     // with *outID still -1.
-    const int type = ReadEventWord(desc, offsetof(ThornEventDesc, Type));
-    if (type < THORN_EVENT_TYPE_MIN || type > THORN_EVENT_TYPE_MAX)
+    CThornEvent* event = CreateThornEvent(ReadEventWord(desc, offsetof(ThornEventDesc, Type)), desc);
+    if (event == nullptr)
         return GR_OK;
-    CThornEvent* event = new CThornEvent(type, desc);
 
     BindEventSceneAxes(event);
     // Insert after equal start times (unsigned compare). A failed insert throws std::bad_alloc
@@ -523,6 +522,40 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
     m_Master.insert(m_Master.begin() + position, event);
     *outID = event->GetUniqueID();
     return GR_OK;
+}
+
+// The entities are counted by ordinal; the event names the monitor and the camera by their
+// ordinals.
+void ThornScene::AddDefaultSetCamera()
+{
+    int monitorCount = 0;
+    int cameraCount = 0;
+    int monitorIndex = 0;
+    int cameraIndex = 0;
+    for (unsigned long index = 0; index < EntityCount(); ++index)
+    {
+        const CThornEntity* entity = EntityAt(EntityHandle((int)index));
+        if (entity->GetType() == THORN_ENTITY_MONITOR)
+        {
+            ++monitorCount;
+            monitorIndex = (int)index;
+        }
+        else if (entity->GetType() == THORN_ENTITY_CAMERA)
+        {
+            ++cameraCount;
+            cameraIndex = (int)index;
+        }
+    }
+    if (monitorCount != 1 || cameraCount != 1 || HasEventType(THORN_TYPE_SET_CAMERA))
+        return;
+
+    ThornEventDesc desc = {};
+    desc.Type = THORN_TYPE_SET_CAMERA;
+    desc.UniqueID = -1;
+    desc.PrimaryIndex = monitorIndex;
+    desc.SecondaryIndex = cameraIndex;
+    int eventID;
+    AddEventFromDesc(&desc, &eventID);
 }
 
 // Retail: 0x06f3a330
@@ -579,7 +612,7 @@ void ThornScene::StopAll()
     m_StopTimes.clear();
     while (!m_Active.empty())
     {
-        m_Active.front()->Stop(this);
+        m_Active.front()->Stop(*this);
         m_Active.erase(m_Active.begin());
     }
 }
@@ -658,19 +691,7 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
             updatedTimes.insert(event->GetStartTimeMs());
         }
 
-        // Types outside THORN_EVENT_TYPE_MIN..THORN_EVENT_TYPE_MAX are rejected here, before
-        // Start. The type is read from the slot again after UpdateActive, but Start gets the
-        // event read earlier.
-        const int currentType = m_Pending[pendingIndex]->GetType();
-        if (currentType < THORN_EVENT_TYPE_MIN || currentType > THORN_EVENT_TYPE_MAX)
-        {
-            char diagnostic[128];
-            std::sprintf(diagnostic,
-                "Start attempted on event with unknown event type %d.\n", currentType);
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                __FILE__, __LINE__, diagnostic);
-        }
-        else if (event->Start(this, m_ClockAfterDt))
+        if (event->Start(*this, m_ClockAfterDt))
         {
             // Into ACTIVE before the end time is read.
             m_Active.push_back(event);
@@ -772,13 +793,13 @@ void ThornScene::UpdateActive(int timeMs)
     // The size is read again after each StillRunning and Stop.
     for (std::size_t activeIndex = 0; activeIndex < m_Active.size();)
     {
-        if (m_Active[activeIndex]->StillRunning(timeMs, this))
+        if (m_Active[activeIndex]->StillRunning(timeMs, *this))
         {
             ++activeIndex;
             continue;
         }
         // The slot is read again after StillRunning.
-        m_Active[activeIndex]->Stop(this);
+        m_Active[activeIndex]->Stop(*this);
         m_Active.erase(m_Active.begin() + activeIndex);
     }
 }

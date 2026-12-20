@@ -621,15 +621,12 @@ namespace
 
     // The case continues with target_part/target_type even when spatialprops
     // is absent. These are nil gates, so numeric strings pass them too.
-    void LoadSpatialPropAnim(lua_Object props, CThornEvent* event,
-                             ThornSpatialEventDesc* descriptor)
+    void LoadSpatialPropAnim(lua_Object props, ThornSpatialEventDesc* descriptor)
     {
         LoadSpatialEventPose(props, descriptor);
         const lua_Object part = GetFieldOrNil(props, "target_part");
         if (lua_isnil(part) == 0)
-        {
-            descriptor->TargetPart = event->PublishSpatialTargetPart(lua_getstring(part));
-        }
+            descriptor->TargetPart = lua_getstring(part);
         const lua_Object targetType = GetFieldOrNil(props, "target_type");
         if (lua_isnil(targetType) == 0)
             descriptor->TargetType = LuaNumberToInt(targetType);
@@ -1053,351 +1050,283 @@ namespace
             common.ParamCurvePeriod = LuaNumberToInt(period);
         return props;
     }
-} // namespace
 
-// Only a user_event_string with a context publishes a USER_EVENT.
-void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_USER_EVENT,
-                                           &common);
-    temporary->m_UserEventDesc.ExternalPayloadWord = 0; // After typed ctor callbacks.
-    if (lua_istable(props) != 0)
+    // The descriptor record of an event of type: the script event's common words, the type, and
+    // a payload of zeros.
+    template <typename DescType>
+    DescType NewEventDesc(int type, const ThornEventDesc& common)
     {
-        const lua_Object stringObject = GetFieldOrNil(props, "user_event_string");
-        if (lua_isnil(stringObject) == 0 && s_Load.ComContext != nullptr)
-        {
-            ThornUserEventDesc* descriptor = &temporary->m_UserEventDesc;
-            int resultID;
-            s_Load.Engine->AddEvent(descriptor, &resultID);
-            // Changes only the temporary packet after the published copy.
-            temporary->m_UserEventDesc.UniqueID = resultID;
-            const char* string = lua_getstring(stringObject);
-            s_Load.ComContext->SetUserEventString(descriptor, string);
-        }
+        DescType desc = {};
+        static_cast<ThornEventDesc&>(desc) = common;
+        desc.Type = type;
+        return desc;
     }
-    // Normal temporary delete, then the common curve Release.
-    // Exceptions from Lua or COM after construction skip both cleanup steps.
-    DestroyNative(temporary);
-    if (common.ParamCurve != nullptr)
-        static_cast<IParamCurve*>(common.ParamCurve)->Release();
-}
 
-// THORN_TYPE_PSYS_PROP_ANIM: a temporary event, then the same registration as
-// RegisterParsedEvent.
-void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_PSYS_PROP_ANIM, &common);
-    const lua_Object psysProps = GetFieldOrNil(props, "psysprops");
-    if (lua_istable(psysProps) != 0)
+    // AddEvent copies the record and its Lua strings and retains the curve; the reference that
+    // ParseEventCommon created is released after it.
+    void AddParsedEvent(ThornEventDesc* desc, const ThornEventDesc& common)
     {
-        ReadMaskedFloat(psysProps, "sparam", &temporary->m_SparamTarget, &temporary->m_PsysMask,
-                        THORN_PSYS_BIT_SPARAM);
-    }
-    ThornPsysPropEventDesc* descriptor = &temporary->m_PsysPropDesc;
-    int resultID;
-    // The load's engine is read after all property callbacks.
-    s_Load.Engine->AddEvent(descriptor, &resultID);
-    // Changes only this temporary packet, after the factory copy.
-    descriptor->UniqueID = resultID;
-    DestroyNative(temporary);
-    if (common.ParamCurve != nullptr)
-        common.ParamCurve->Release();
-}
-
-namespace
-{
-    // AddEvent copies the descriptor before the temporary and its curve reference go away.
-    void RegisterParsedEvent(CThornEvent* temporary, ThornEventDesc* descriptor,
-                             ThornEventDesc& common)
-    {
-        if (descriptor != nullptr)
-        {
-            int resultID;
-            s_Load.Engine->AddEvent(descriptor, &resultID);
-            // Exact common object, not a spanning array view.
-            descriptor->UniqueID = resultID;
-        }
-        CThornEvent::DestroyNative(temporary);
+        int resultID;
+        s_Load.Engine->AddEvent(desc, &resultID);
         if (common.ParamCurve != nullptr)
             common.ParamCurve->Release();
     }
-} // namespace
 
-void CThornEvent::ParseAudioPropEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_AUDIO_PROP_ANIM, &common);
-    const lua_Object audio = GetFieldOrNil(props, "audioprops");
-    if (lua_istable(audio) != 0)
+    // Only a user_event_string with a context adds a USER_EVENT. The context gets the record with
+    // the new event's ID.
+    void ParseUserEvent(lua_Object props, const ThornEventDesc& common)
     {
-        ThornAudio8& target = temporary->m_AudioTarget;
-        int* const mask = &temporary->m_AudioMask;
-        ReadMaskedFloat(audio, "attenuation", &target.Attenuation, mask, THORN_AUDIO_BIT_ATTENUATION);
-        ReadMaskedFloat(audio, "pan", &target.Pan, mask, THORN_AUDIO_BIT_PAN);
-        ReadMaskedFloat(audio, "dmin", &target.Dmin, mask, THORN_AUDIO_BIT_DMIN);
-        ReadMaskedFloat(audio, "dmax", &target.Dmax, mask, THORN_AUDIO_BIT_DMAX);
-        ReadMaskedInt(audio, "ain", &target.Ain, mask, THORN_AUDIO_BIT_AIN);
-        ReadMaskedInt(audio, "aout", &target.Aout, mask, THORN_AUDIO_BIT_AOUT);
-        ReadMaskedFloat(audio, "atout", &target.Atout, mask, THORN_AUDIO_BIT_ATOUT);
-        ReadMaskedFloat(audio, "rmix", &target.Rmix, mask, THORN_AUDIO_BIT_RMIX);
+        ThornUserEventDesc desc = NewEventDesc<ThornUserEventDesc>(THORN_TYPE_USER_EVENT, common);
+        if (lua_istable(props) != 0)
+        {
+            const lua_Object stringObject = GetFieldOrNil(props, "user_event_string");
+            if (lua_isnil(stringObject) == 0 && s_Load.ComContext != nullptr)
+            {
+                int resultID;
+                s_Load.Engine->AddEvent(&desc, &resultID);
+                desc.UniqueID = resultID;
+                const char* string = lua_getstring(stringObject);
+                s_Load.ComContext->SetUserEventString(&desc, string);
+            }
+        }
+        if (common.ParamCurve != nullptr)
+            common.ParamCurve->Release();
     }
-    ThornEventDesc* descriptor = &temporary->m_AudioPropDesc;
-    RegisterParsedEvent(temporary, descriptor, common);
-}
 
-void CThornEvent::ParseFogPropEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_FOG_PROP_ANIM, &common);
-    const lua_Object fog = GetFieldOrNil(props, "fogprops");
-    if (lua_istable(fog) != 0)
+    void ParsePsysPropEvent(lua_Object props, const ThornEventDesc& common)
     {
-        // Writes straight into the target and mask: no local copy, deferred memcpy,
-        // or second apply step.
-        LoadFogKeys(fog, &temporary->m_FogTarget, &temporary->m_FogMask);
+        ThornPsysPropEventDesc desc = NewEventDesc<ThornPsysPropEventDesc>(THORN_TYPE_PSYS_PROP_ANIM, common);
+        const lua_Object psysProps = GetFieldOrNil(props, "psysprops");
+        if (lua_istable(psysProps) != 0)
+            ReadMaskedFloat(psysProps, "sparam", &desc.Sparam, &desc.Mask, THORN_PSYS_BIT_SPARAM);
+        AddParsedEvent(&desc, common);
     }
-    ThornEventDesc* descriptor = &temporary->m_FogDesc;
-    RegisterParsedEvent(temporary, descriptor, common);
-}
 
-void CThornEvent::ParseLightPropEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_LIGHT_PROP_ANIM, &common);
-    const lua_Object light = GetFieldOrNil(props, "lightprops");
-    if (lua_istable(light) != 0)
+    void ParseAudioPropEvent(lua_Object props, const ThornEventDesc& common)
     {
-        LoadLightProps(light, &temporary->m_LightTarget, &temporary->m_LightMask);
-        // Called unconditionally after the accepted light table.
-        ApplyLightEventPost(&temporary->m_LightTarget, &temporary->m_LightMask);
+        ThornAudioPropEventDesc desc = NewEventDesc<ThornAudioPropEventDesc>(THORN_TYPE_AUDIO_PROP_ANIM, common);
+        CThornAudioPropEvent::SetPayloadDefaults(desc);
+        const lua_Object audio = GetFieldOrNil(props, "audioprops");
+        if (lua_istable(audio) != 0)
+        {
+            ThornAudio8& target = desc.Target;
+            int* const mask = &desc.Mask;
+            ReadMaskedFloat(audio, "attenuation", &target.Attenuation, mask, THORN_AUDIO_BIT_ATTENUATION);
+            ReadMaskedFloat(audio, "pan", &target.Pan, mask, THORN_AUDIO_BIT_PAN);
+            ReadMaskedFloat(audio, "dmin", &target.Dmin, mask, THORN_AUDIO_BIT_DMIN);
+            ReadMaskedFloat(audio, "dmax", &target.Dmax, mask, THORN_AUDIO_BIT_DMAX);
+            ReadMaskedInt(audio, "ain", &target.Ain, mask, THORN_AUDIO_BIT_AIN);
+            ReadMaskedInt(audio, "aout", &target.Aout, mask, THORN_AUDIO_BIT_AOUT);
+            ReadMaskedFloat(audio, "atout", &target.Atout, mask, THORN_AUDIO_BIT_ATOUT);
+            ReadMaskedFloat(audio, "rmix", &target.Rmix, mask, THORN_AUDIO_BIT_RMIX);
+        }
+        AddParsedEvent(&desc, common);
     }
-    ThornEventDesc* descriptor = &temporary->m_LightDesc;
-    RegisterParsedEvent(temporary, descriptor, common);
-}
 
-// SET_CAMERA has no own property lookups after common parsing.
-void CThornEvent::ParseSetCameraEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_SET_CAMERA, &common);
-    ThornEventDesc* descriptor = &temporary->m_MonitorCameraDesc;
-    RegisterParsedEvent(temporary, descriptor, common);
-}
-
-// The CAMERA case owns only these four property probes.
-void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_CAMERA_PROP_ANIM, &common);
-    const lua_Object camera = GetFieldOrNil(props, "cameraprops");
-    if (lua_istable(camera) != 0)
+    void ParseFogPropEvent(lua_Object props, const ThornEventDesc& common)
     {
-        static const char* const keys[4] = {"fovh", "aspect", "near", "far"};
-        for (int index = 0; index < 4; ++index)
-            ReadMaskedFloat(camera, keys[index], &temporary->m_CamTarget[index], &temporary->m_CamMask, 1 << index);
+        ThornFogEventDesc desc = NewEventDesc<ThornFogEventDesc>(THORN_TYPE_FOG_PROP_ANIM, common);
+        const lua_Object fog = GetFieldOrNil(props, "fogprops");
+        if (lua_istable(fog) != 0)
+            LoadFogKeys(fog, &desc.Target, &desc.Mask);
+        AddParsedEvent(&desc, common);
     }
-    ThornEventDesc* descriptor = &temporary->m_CameraDesc;
-    RegisterParsedEvent(temporary, descriptor, common);
-}
 
-// Keep the target name alive in the temporary until AddEvent copies it.
-void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_FLOOR_HEIGHT_ANIM, &common);
-    if (lua_istable(props) != 0)
-        ReadFloatField(props, "floor_height", &temporary->m_FloorTarget);
-    // Check both target keys even when props fails the floor-height test.
-    const lua_Object targetPart = GetFieldOrNil(props, "target_part");
-    if (lua_isnil(targetPart) == 0)
+    void ParseLightPropEvent(lua_Object props, const ThornEventDesc& common)
     {
-        const char* name = lua_getstring(targetPart);
-        // Assign the constructor-owned string first, then
-        // publish its pointer; the descriptor setter's early clear is absent.
-        temporary->PublishFloorTargetPart(name);
+        ThornLightEventDesc desc = NewEventDesc<ThornLightEventDesc>(THORN_TYPE_LIGHT_PROP_ANIM, common);
+        const lua_Object light = GetFieldOrNil(props, "lightprops");
+        if (lua_istable(light) != 0)
+        {
+            LoadLightProps(light, &desc.Target, &desc.Mask);
+            ApplyLightEventPost(&desc.Target, &desc.Mask);
+        }
+        AddParsedEvent(&desc, common);
     }
-    const lua_Object targetType = GetFieldOrNil(props, "target_type");
-    if (lua_isnil(targetType) == 0)
-        temporary->SetTargetType(LuaNumberToInt(targetType));
 
-    ThornEventDesc* descriptor = &temporary->m_FloorDesc;
-    RegisterParsedEvent(temporary, descriptor, common);
-}
+    // SET_CAMERA has no properties of its own.
+    void ParseSetCameraEvent(const ThornEventDesc& common)
+    {
+        ThornEventDesc desc = NewEventDesc<ThornEventDesc>(THORN_TYPE_SET_CAMERA, common);
+        AddParsedEvent(&desc, common);
+    }
 
-void CThornEvent::ParseReverbPropEvent(lua_Object props, ThornEventDesc& common)
-{
-    CThornEvent* temporary = new CThornEvent(THORN_TYPE_REVERB_PROP_ANIM, &common);
-    const lua_Object reverb = GetFieldOrNil(props, "reverbprops");
-    if (lua_istable(reverb) != 0)
-        LoadReverbProps(reverb, &temporary->m_ReverbTarget, &temporary->m_ReverbMask);
-    ThornEventDesc* descriptor = &temporary->m_ReverbDesc;
-    RegisterParsedEvent(temporary, descriptor, common);
-}
+    void ParseCameraPropEvent(lua_Object props, const ThornEventDesc& common)
+    {
+        ThornCameraEventDesc desc = NewEventDesc<ThornCameraEventDesc>(THORN_TYPE_CAMERA_PROP_ANIM, common);
+        const lua_Object camera = GetFieldOrNil(props, "cameraprops");
+        if (lua_istable(camera) != 0)
+        {
+            static const char* const keys[4] = {"fovh", "aspect", "near", "far"};
+            for (int index = 0; index < 4; ++index)
+                ReadMaskedFloat(camera, keys[index], &desc.Target[index], &desc.Mask, 1 << index);
+        }
+        AddParsedEvent(&desc, common);
+    }
 
-namespace
-{
-    // An IK event at zero starts one millisecond into the scene.
+    // Both target keys are read even when props is no table.
+    void ParseFloorHeightEvent(lua_Object props, const ThornEventDesc& common)
+    {
+        ThornFloorEventDesc desc = NewEventDesc<ThornFloorEventDesc>(THORN_TYPE_FLOOR_HEIGHT_ANIM, common);
+        if (lua_istable(props) != 0)
+            ReadFloatField(props, "floor_height", &desc.FloorHeight);
+        const lua_Object targetPart = GetFieldOrNil(props, "target_part");
+        if (lua_isnil(targetPart) == 0)
+            desc.TargetPart = lua_getstring(targetPart);
+        const lua_Object targetType = GetFieldOrNil(props, "target_type");
+        if (lua_isnil(targetType) == 0)
+            desc.TargetType = LuaNumberToInt(targetType);
+        AddParsedEvent(&desc, common);
+    }
+
+    void ParseReverbPropEvent(lua_Object props, const ThornEventDesc& common)
+    {
+        ThornReverbEventDesc desc = NewEventDesc<ThornReverbEventDesc>(THORN_TYPE_REVERB_PROP_ANIM, common);
+        const lua_Object reverb = GetFieldOrNil(props, "reverbprops");
+        if (lua_istable(reverb) != 0)
+            LoadReverbProps(reverb, &desc.Target, &desc.Mask);
+        AddParsedEvent(&desc, common);
+    }
+
+    // An IK event at zero starts one millisecond into the scene. The script's ik_id goes to
+    // AddEvent in Key; the event replaces it with its own address.
     void ParseStartIkEvent(lua_Object props, ThornEventDesc& common)
     {
         if (common.StartMs == 0)
-            common.StartMs = 1; // Before the typed temporary.
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_IK, &common);
-        ThornStartIkDesc* descriptor = static_cast<ThornStartIkDesc*>(temporary->GetDesc());
+            common.StartMs = 1;
+        ThornStartIkDesc desc = NewEventDesc<ThornStartIkDesc>(THORN_TYPE_START_IK, common);
+        CThornIKEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
-        {
-            LoadIkProps(props, descriptor);
-            // Both unconditional string assignments happen only
-            // inside the outer table branch, after the borrowed Lua pointers.
-            descriptor->EndEffector = temporary->PublishIkEndEffector(descriptor->EndEffector);
-            descriptor->TargetPart = temporary->PublishIkTargetPart(descriptor->TargetPart);
-        }
-        // Keep this exact packet: GetDesc would repack and replace transient ik_id.
-        RegisterParsedEvent(temporary, descriptor, common);
+            LoadIkProps(props, &desc);
+        AddParsedEvent(&desc, common);
     }
 
-    // Each ordinary case owns one unpublished typed packet until AddEvent copies it.
-    void ParseMotionEvent(lua_Object props, ThornEventDesc& common,
+    void ParseMotionEvent(lua_Object props, const ThornEventDesc& common,
                           const ThornEntitySnap* primaryDesc)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_MOTION, &common);
-        ThornMotionEventDesc* descriptor = static_cast<ThornMotionEventDesc*>(temporary->GetDesc());
+        ThornMotionEventDesc desc = NewEventDesc<ThornMotionEventDesc>(THORN_TYPE_START_MOTION, common);
+        CThornMotionEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
         {
             const lua_Object animation = GetFieldOrNil(props, "animation");
             if (lua_isstring(animation) != 0)
-            {
-                descriptor->Animation = temporary->PublishMotionAnimation(lua_getstring(animation));
-            }
-            else
-                descriptor->Animation = nullptr;
+                desc.Animation = lua_getstring(animation);
             const lua_Object lockedBone = GetFieldOrNil(props, "locked_bone");
             if (lua_isstring(lockedBone) != 0)
-            {
-                descriptor->LockedBone = temporary->PublishMotionLockedBone(lua_getstring(lockedBone));
-            }
-            else
-                descriptor->LockedBone = nullptr;
-            ReadFloatField(props, "start_time", &descriptor->StartTime);
-            ReadFloatField(props, "trans_time", &descriptor->TransTime);
-            ReadFloatField(props, "time_scale", &descriptor->TimeScale);
-            ReadFloatField(props, "weight", &descriptor->Weight);
+                desc.LockedBone = lua_getstring(lockedBone);
+            ReadFloatField(props, "start_time", &desc.StartTime);
+            ReadFloatField(props, "trans_time", &desc.TransTime);
+            ReadFloatField(props, "time_scale", &desc.TimeScale);
+            ReadFloatField(props, "weight", &desc.Weight);
             const lua_Object loop = GetFieldOrNil(props, "loop");
             // Only a value greater than zero sets THORN_FLAG_MOTION_LOOP; NaN does not.
             if (lua_isnil(loop) == 0 && lua_getnumber(loop) > 0.0)
-                descriptor->Flags |= THORN_FLAG_MOTION_LOOP;
+                desc.Flags |= THORN_FLAG_MOTION_LOOP;
             // The primary type is read after all preceding property callbacks.
             if (primaryDesc->Type == THORN_ENTITY_COMPOUND)
-                ReadFloatField(props, "trans_scale", &descriptor->TransScale);
+                ReadFloatField(props, "trans_scale", &desc.TransScale);
             else
-                ReadFloatField(props, "heading", &descriptor->Heading);
+                ReadFloatField(props, "heading", &desc.Heading);
         }
-        RegisterParsedEvent(temporary, descriptor, common);
+        AddParsedEvent(&desc, common);
     }
 
     // start_time is already in milliseconds, unlike the event's start in seconds.
-    void ParseSoundEvent(lua_Object props, ThornEventDesc& common)
+    void ParseSoundEvent(lua_Object props, const ThornEventDesc& common)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_SOUND, &common);
-        ThornSoundEventDesc* descriptor = static_cast<ThornSoundEventDesc*>(temporary->GetDesc());
-        descriptor->SoundStartTime = 0; // After the typed constructor.
+        ThornSoundEventDesc desc = NewEventDesc<ThornSoundEventDesc>(THORN_TYPE_START_SOUND, common);
         if (lua_istable(props) != 0)
-            ReadIntField(props, "start_time", &descriptor->SoundStartTime);
-        RegisterParsedEvent(temporary, descriptor, common);
+            ReadIntField(props, "start_time", &desc.SoundStartTime);
+        AddParsedEvent(&desc, common);
     }
 
-    void ParseSubtitleEvent(lua_Object props, ThornEventDesc& common)
+    void ParseSubtitleEvent(lua_Object props, const ThornEventDesc& common)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_SUBTITLE, &common);
-        ThornSubtitleEventDesc* descriptor = static_cast<ThornSubtitleEventDesc*>(temporary->GetDesc());
-        descriptor->Strid = 0; // Raw integer default after construction.
+        ThornSubtitleEventDesc desc = NewEventDesc<ThornSubtitleEventDesc>(THORN_TYPE_SUBTITLE, common);
         if (lua_istable(props) != 0)
         {
             const lua_Object strid = GetFieldOrNil(props, "strid");
             if (lua_isnil(strid) == 0)
-                descriptor->Strid = (unsigned int)LuaNumberToInt(strid);
+                desc.Strid = (unsigned int)LuaNumberToInt(strid);
         }
-        RegisterParsedEvent(temporary, descriptor, common);
+        AddParsedEvent(&desc, common);
     }
 
-    void ParsePathEvent(lua_Object props, ThornEventDesc& common)
+    void ParsePathEvent(lua_Object props, const ThornEventDesc& common)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_PATH_ANIM, &common);
-        ThornPathEventDesc* descriptor = static_cast<ThornPathEventDesc*>(temporary->GetDesc());
+        ThornPathEventDesc desc = NewEventDesc<ThornPathEventDesc>(THORN_TYPE_PATH_ANIM, common);
+        CThornPathEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
         {
             // Both aliases are always probed, and overwrite the first value when present.
-            ReadFloatField(props, "start_percent", &descriptor->StartPercent);
-            ReadFloatField(props, "percent1", &descriptor->StartPercent);
-            ReadFloatField(props, "stop_percent", &descriptor->StopPercent);
-            ReadFloatField(props, "percent2", &descriptor->StopPercent);
-            ReadIntField(props, "up", &descriptor->LookAtUpAxis);
-            ReadIntField(props, "front", &descriptor->LookAtFrontAxis);
+            ReadFloatField(props, "start_percent", &desc.StartPercent);
+            ReadFloatField(props, "percent1", &desc.StartPercent);
+            ReadFloatField(props, "stop_percent", &desc.StopPercent);
+            ReadFloatField(props, "percent2", &desc.StopPercent);
+            ReadIntField(props, "up", &desc.LookAtUpAxis);
+            ReadIntField(props, "front", &desc.LookAtFrontAxis);
             const lua_Object offset = GetFieldOrNil(props, "offset");
             if (lua_isnil(offset) == 0)
-                descriptor->Offset = ReadLuaVector(offset);
+                desc.Offset = ReadLuaVector(offset);
         }
-        RegisterParsedEvent(temporary, descriptor, common);
+        AddParsedEvent(&desc, common);
     }
 
-    void ParseAttachEvent(lua_Object props, ThornEventDesc& common)
+    void ParseAttachEvent(lua_Object props, const ThornEventDesc& common)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_ATTACH_ENTITY, &common);
-        ThornAttachEventDesc* descriptor = static_cast<ThornAttachEventDesc*>(temporary->GetDesc());
+        ThornAttachEventDesc desc = NewEventDesc<ThornAttachEventDesc>(THORN_TYPE_ATTACH_ENTITY, common);
+        CThornAttachEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
         {
             const lua_Object offset = GetFieldOrNil(props, "offset");
             if (lua_isnil(offset) == 0)
-                descriptor->Offset = ReadLuaVector(offset);
+                desc.Offset = ReadLuaVector(offset);
             const lua_Object part = GetFieldOrNil(props, "target_part");
             if (lua_isnil(part) == 0)
-            {
-                descriptor->TargetPart = temporary->PublishAttachTargetPart(lua_getstring(part));
-            }
-            ReadIntField(props, "target_type", &descriptor->TargetType);
-            ReadIntField(props, "up", &descriptor->UpAxis);
-            ReadIntField(props, "front", &descriptor->FrontAxis);
+                desc.TargetPart = lua_getstring(part);
+            ReadIntField(props, "target_type", &desc.TargetType);
+            ReadIntField(props, "up", &desc.UpAxis);
+            ReadIntField(props, "front", &desc.FrontAxis);
         }
-        RegisterParsedEvent(temporary, descriptor, common);
+        AddParsedEvent(&desc, common);
     }
 
-    void ParseConnectEvent(lua_Object props, ThornEventDesc& common)
+    void ParseConnectEvent(lua_Object props, const ThornEventDesc& common)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_CONNECT_HARDPOINTS, &common);
-        ThornConnectEventDesc* descriptor = static_cast<ThornConnectEventDesc*>(temporary->GetDesc());
+        ThornConnectEventDesc desc = NewEventDesc<ThornConnectEventDesc>(THORN_TYPE_CONNECT_HARDPOINTS, common);
         if (lua_istable(props) != 0)
         {
-            // Borrowed Lua names are published; the factory copies them later.
             const lua_Object hardpoint = GetFieldOrNil(props, "hardpoint");
             if (lua_isnil(hardpoint) == 0)
-                descriptor->Hardpoint = lua_getstring(hardpoint);
+                desc.Hardpoint = lua_getstring(hardpoint);
             const lua_Object parentHardpoint = GetFieldOrNil(props, "parent_hardpoint");
             if (lua_isnil(parentHardpoint) == 0)
-                descriptor->ParentHardpoint = lua_getstring(parentHardpoint);
+                desc.ParentHardpoint = lua_getstring(parentHardpoint);
         }
-        RegisterParsedEvent(temporary, descriptor, common);
+        AddParsedEvent(&desc, common);
     }
 
-    void ParseSpatialEvent(lua_Object props, ThornEventDesc& common)
+    void ParseSpatialEvent(lua_Object props, const ThornEventDesc& common)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_SPATIAL_PROP_ANIM, &common);
-        ThornSpatialEventDesc* descriptor = static_cast<ThornSpatialEventDesc*>(temporary->GetDesc());
+        ThornSpatialEventDesc desc = NewEventDesc<ThornSpatialEventDesc>(THORN_TYPE_SPATIAL_PROP_ANIM, common);
+        CThornSpatialPropEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
-            LoadSpatialPropAnim(props, temporary, descriptor);
-        RegisterParsedEvent(temporary, descriptor, common);
+            LoadSpatialPropAnim(props, &desc);
+        AddParsedEvent(&desc, common);
     }
 
-    void ParseSubSceneEvent(lua_Object props, ThornEventDesc& common)
+    void ParseSubSceneEvent(lua_Object props, const ThornEventDesc& common)
     {
-        // Supply a start time of zero for the constructor before reading start_time.
-        ThornSubSceneEventDesc input = {};
-        static_cast<ThornEventDesc&>(input) = common;
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_SUB_SCENE, &input);
-        ThornSubSceneEventDesc* descriptor = static_cast<ThornSubSceneEventDesc*>(temporary->GetDesc());
-        descriptor->StartTime = 0.0f; // After the constructor.
+        ThornSubSceneEventDesc desc = NewEventDesc<ThornSubSceneEventDesc>(THORN_TYPE_START_SUB_SCENE, common);
         if (lua_istable(props) != 0)
-            ReadFloatField(props, "start_time", &descriptor->StartTime);
-        RegisterParsedEvent(temporary, descriptor, common);
+            ReadFloatField(props, "start_time", &desc.StartTime);
+        AddParsedEvent(&desc, common);
     }
 
-    void ParseStartPsysEvent(ThornEventDesc& common)
+    void ParseStartPsysEvent(const ThornEventDesc& common)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_PSYS, &common);
-        ThornEventDesc* descriptor = temporary->GetDesc();
-        RegisterParsedEvent(temporary, descriptor, common);
+        ThornEventDesc desc = NewEventDesc<ThornEventDesc>(THORN_TYPE_START_PSYS, common);
+        AddParsedEvent(&desc, common);
     }
 
     // The event names a primary entity the scene does not have, or none.
@@ -1466,7 +1395,6 @@ namespace
                              "THORN: Failed to create event of type %d(%s).  Secondary entity not found.\n",
                              type, ThornEventTypeDebugName((unsigned int)type));
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
-                common.Type = 0;
             }
         }
         // Script starts and motions read the primary entity's descriptor, as does a sound with
@@ -1500,18 +1428,17 @@ namespace
                 ThornEntitySnap spatialSnap = *primaryDesc;
                 const unsigned int positionBits = (unsigned int)spatialSnap.Flags | 2;
                 BitCopy(spatialSnap.Pos.x, positionBits);
-                // The copy goes to UpdateEntity before any temporary event exists.
                 s_Load.Engine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
             }
             common.Flags &= ~(THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION);
         }
         switch (type)
         {
-        case THORN_TYPE_USER_EVENT: CThornEvent::ParseUserEvent(props, common); break;
-        case THORN_TYPE_SET_CAMERA: CThornEvent::ParseSetCameraEvent(props, common); break;
+        case THORN_TYPE_USER_EVENT: ParseUserEvent(props, common); break;
+        case THORN_TYPE_SET_CAMERA: ParseSetCameraEvent(common); break;
         case THORN_TYPE_START_SOUND: ParseSoundEvent(props, common); break;
-        case THORN_TYPE_LIGHT_PROP_ANIM: CThornEvent::ParseLightPropEvent(props, common); break;
-        case THORN_TYPE_CAMERA_PROP_ANIM: CThornEvent::ParseCameraPropEvent(props, common); break;
+        case THORN_TYPE_LIGHT_PROP_ANIM: ParseLightPropEvent(props, common); break;
+        case THORN_TYPE_CAMERA_PROP_ANIM: ParseCameraPropEvent(props, common); break;
         case THORN_TYPE_PATH_ANIM: ParsePathEvent(props, common); break;
         case THORN_TYPE_SPATIAL_PROP_ANIM: ParseSpatialEvent(props, common); break;
         case THORN_TYPE_ATTACH_ENTITY: ParseAttachEvent(props, common); break;
@@ -1520,11 +1447,11 @@ namespace
         case THORN_TYPE_START_IK: ParseStartIkEvent(props, common); break;
         case THORN_TYPE_START_SUB_SCENE: ParseSubSceneEvent(props, common); break;
         case THORN_TYPE_START_PSYS: ParseStartPsysEvent(common); break;
-        case THORN_TYPE_PSYS_PROP_ANIM: CThornEvent::ParsePsysPropEvent(props, common); break;
-        case THORN_TYPE_AUDIO_PROP_ANIM: CThornEvent::ParseAudioPropEvent(props, common); break;
-        case THORN_TYPE_FOG_PROP_ANIM: CThornEvent::ParseFogPropEvent(props, common); break;
-        case THORN_TYPE_REVERB_PROP_ANIM: CThornEvent::ParseReverbPropEvent(props, common); break;
-        case THORN_TYPE_FLOOR_HEIGHT_ANIM: CThornEvent::ParseFloorHeightEvent(props, common); break;
+        case THORN_TYPE_PSYS_PROP_ANIM: ParsePsysPropEvent(props, common); break;
+        case THORN_TYPE_AUDIO_PROP_ANIM: ParseAudioPropEvent(props, common); break;
+        case THORN_TYPE_FOG_PROP_ANIM: ParseFogPropEvent(props, common); break;
+        case THORN_TYPE_REVERB_PROP_ANIM: ParseReverbPropEvent(props, common); break;
+        case THORN_TYPE_FLOOR_HEIGHT_ANIM: ParseFloorHeightEvent(props, common); break;
         case THORN_TYPE_SUBTITLE: ParseSubtitleEvent(props, common); break;
         default:
             if (common.ParamCurve != nullptr)
