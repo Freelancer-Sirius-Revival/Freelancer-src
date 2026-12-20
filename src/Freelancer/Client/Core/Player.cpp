@@ -17,6 +17,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/BitCast.h"
 #include "GameFlow/ObjectShip.h"
 #include "FrameTimer.h"
 #include "Network/LoginMgr.h"
@@ -797,9 +798,8 @@ void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
         Reputation::Vibe::SetClientID(response.VibeHandle, GetPlayerConnectionID());
     }
 
-    // Both paths store the server time into the client clock double UpdateClientTiming advances
-    // every frame (FrameTimer.cpp), copied bit for bit.
-    double clientTime = 0.0;
-    memcpy(&clientTime, &response.ServerTime, sizeof(clientTime));
+    // UpdateClientTiming advances this clock every frame.
+    double clientTime;
+    BitCopy(clientTime, response.ServerTime);
     SeedClientAccumulatedTime(clientTime);
 }
