@@ -123,17 +123,8 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
                 if (fileSystem->OpenNode(inner.cFileName) == 0)
                     continue;
                 if (entry == m_Archetypes.end())
-                {
-                    entry = m_Archetypes
-                                .insert(HardpointMap::value_type(archetype,
-                                                                  HardpointList()))
+                    entry = m_Archetypes.insert(HardpointMap::value_type(archetype, HardpointList()))
                                 .first;
-                    if (entry != m_Archetypes.end())
-                    {
-                        m_CachedNode = entry;
-                        m_CacheValid = 1;
-                    }
-                }
                 {
                     HardpointRecord temp(DACOM_CRC::GetCRC32(inner.cFileName), inner.cFileName);
                     entry->second.push_back(temp);
@@ -193,28 +184,13 @@ HardpointRecord::HardpointRecord(unsigned long crc, char const* name)
     std::memset(&Data, 0, sizeof(Data));
 }
 
-// The cached lookup every IHardpoint / IEngineComponent method of this object makes.
-HardpointMap::iterator CHardpointObject::Lookup(ArchetypeIndex archetype)
-{
-    const long key = archetype;
-    if (m_CacheValid != 0 && m_CachedNode->first == key)
-        return m_CachedNode;
-    HardpointMap::iterator found = m_Archetypes.find(key);
-    if (found != m_Archetypes.end())
-    {
-        m_CachedNode = found;
-        m_CacheValid = 1;
-    }
-    return found;
-}
-
 // Copy the first record with a matching CRC. A miss leaves the output unchanged.
 // Retail: 0x06626350
 unsigned long DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetype,
                                                        NameKey const* key,
                                                        void* out)
 {
-    HardpointMap::iterator entry = Lookup(archetype);
+    HardpointMap::iterator entry = m_Archetypes.find(archetype);
     if (entry == m_Archetypes.end())
         return 0;
     HardpointList& list = entry->second;
@@ -235,20 +211,9 @@ unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetype,
                                                        NameKey const* key,
                                                        const void* data)
 {
-    HardpointMap::iterator entry = Lookup(archetype);
+    HardpointMap::iterator entry = m_Archetypes.find(archetype);
     if (entry == m_Archetypes.end())
-    {
-        entry = m_Archetypes
-                    .insert(HardpointMap::value_type(archetype, HardpointList()))
-                    .first;
-        if (entry != m_Archetypes.end())
-        {
-            m_CachedNode = entry;
-            m_CacheValid = 1;
-        }
-        if (entry == m_Archetypes.end())
-            return 0;
-    }
+        entry = m_Archetypes.insert(HardpointMap::value_type(archetype, HardpointList())).first;
     HardpointList& list = entry->second;
     for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
     {
@@ -270,7 +235,7 @@ Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc call
                                                           ArchetypeIndex archetype,
                                                           void* context)
 {
-    HardpointMap::iterator entry = Lookup(archetype);
+    HardpointMap::iterator entry = m_Archetypes.find(archetype);
     if (entry == m_Archetypes.end())
         return GR_OK;
     HardpointList& list = entry->second;
@@ -356,7 +321,7 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
 char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex archetype,
                                                       unsigned long const* crc)
 {
-    HardpointMap::iterator entry = Lookup(archetype);
+    HardpointMap::iterator entry = m_Archetypes.find(archetype);
     if (entry == m_Archetypes.end())
         return nullptr;
     HardpointList& list = entry->second;
@@ -372,31 +337,20 @@ char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex archetype,
 // Retail: 0x06626a30
 int DACOM_API CHardpointObject::DestroyArchetype(ArchetypeIndex archetype)
 {
-    if (Lookup(archetype) == m_Archetypes.end())
-        return GR_OK;
-    const long key = archetype;
-    if (m_CacheValid != 0 && m_CachedNode->first == key)
-        m_CacheValid = 0;
-    m_Archetypes.erase(key);
+    m_Archetypes.erase(archetype);
     return GR_OK;
 }
 
 // Retail: 0x06626b90
 int DACOM_API CHardpointObject::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
-    HardpointMap::iterator source = Lookup(oldArchetype);
+    HardpointMap::iterator source = m_Archetypes.find(oldArchetype);
     if (source == m_Archetypes.end())
         return GR_OK;
     HardpointList copy;
     for (HardpointList::iterator it = source->second.begin(); it != source->second.end(); ++it)
         copy.push_back(*it);
-    HardpointMap::iterator inserted =
-        m_Archetypes.insert(HardpointMap::value_type(newArchetype, copy)).first;
-    if (inserted != m_Archetypes.end())
-    {
-        m_CachedNode = inserted;
-        m_CacheValid = 1;
-    }
+    m_Archetypes.insert(HardpointMap::value_type(newArchetype, copy));
     return GR_OK;
 }
 

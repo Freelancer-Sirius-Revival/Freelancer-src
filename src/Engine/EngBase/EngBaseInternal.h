@@ -237,17 +237,12 @@ public:
     }
 };
 
-// A node of a circular list with a sentinel.
-struct EngineChildNode
+// An entry of the engine's component lists.
+struct EngineComponentEntry
 {
-    EngineChildNode* Next;
-    EngineChildNode* Prev;
-    char Name[0x30];
+    std::string Name;      // the [Engine] key name
     // An inner unknown (component list) or an IEngineComponent facet (engine-component list).
     IDAComponent* Object;
-
-    // Defined in EngineObject.cpp.
-    void Insert(unsigned long* count, const char* name, IDAComponent* object);
 };
 
 inline IEngineComponent* AsEngineComponent(IDAComponent* object)

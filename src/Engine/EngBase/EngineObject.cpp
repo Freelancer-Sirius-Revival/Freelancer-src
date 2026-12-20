@@ -26,31 +26,12 @@
 Transform g_IdentityTransform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                  {0.0f, 0.0f, 0.0f}};
 
-// Helpers local to this file.
-namespace
-{
-    void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count);
-    void DestroyChildNodeValue(EngineChildNode* node);
-
-    // The list sentinel the constructor builds for both component lists.
-    EngineChildNode* CreateListSentinel()
-    {
-        EngineChildNode* sentinel =
-            new EngineChildNode;
-        sentinel->Next = sentinel;
-        sentinel->Prev = sentinel;
-        return sentinel;
-    }
-} // namespace
-
-// Separate lists for aggregates and engine components.
 // Retail: 0x0661f550
 CEngineObject::CEngineObject()
 {
-    m_ComponentList = CreateListSentinel();
-    m_EngineComponentList = CreateListSentinel();
 }
 
+// The pools are drained, then each aggregated component is released in list order.
 // Retail: 0x0661f750
 CEngineObject::~CEngineObject()
 {
@@ -58,38 +39,17 @@ CEngineObject::~CEngineObject()
     g_InstancePool.Drain();
     g_TransformPool.Drain();
     if (m_SearchPath != nullptr)
-    {
         m_SearchPath->Release();
-        m_SearchPath = nullptr;
-    }
-    m_InstanceCacheValid = 0;
     m_Instances.clear();
     m_Archetypes.clear();
 
-    EngineChildNode* sentinel = m_ComponentList;
-    EngineChildNode* node = sentinel->Next;
-    while (node != sentinel)
+    // Each component leaves the list right after its release.
+    while (!m_Components.empty())
     {
-        node->Object->Release();
-        EngineChildNode* next = node->Next;
-        node->Prev->Next = next;
-        next->Prev = node->Prev;
-        DestroyChildNodeValue(node);
-        delete node;
-        m_ComponentCount -= 1;
-        node = next;
+        m_Components.front().Object->Release();
+        m_Components.pop_front();
     }
-
-    EraseChildNodes(m_EngineComponentList->Next, m_EngineComponentList,
-                    &m_EngineComponentCount);
-    m_Initialized = 0;
-    delete m_EngineComponentList;
-    m_EngineComponentList = nullptr;
-    m_EngineComponentCount = 0;
-    EraseChildNodes(m_ComponentList->Next, m_ComponentList, &m_ComponentCount);
-    delete m_ComponentList;
-    m_ComponentList = nullptr;
-    m_ComponentCount = 0;
+    m_EngineComponents.clear();
 }
 
 // Helpers local to this file.
@@ -98,18 +58,6 @@ namespace
     // The status word of the load_engine_components aggregation NOTICE.
     const char* const STATUS_OK_TEXT = "[OK]";
     const char* const STATUS_FAILED_TEXT = "[FAILED]";
-
-    // Node names occupy 0x30 bytes; preserve the existing bounded-copy policy.
-    void BuildNodeName(char* buffer, const char* source)
-    {
-        if (source == nullptr)
-        {
-            buffer[0] = '\0';
-            return;
-        }
-        const size_t length = std::strlen(source) + 1;
-        std::memcpy(buffer, source, length < 0x30 ? length : 0x30);
-    }
 
     // Keep the first token as the name and the last token after '=' as the value.
     // A token starting with a semicolon ends the line.
@@ -182,7 +130,6 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
     }
 
     char line[0x100];
-    char nodeName[0x30];
     int lineIndex = 0;
     while (parser->ReadLine(section, lineIndex++, line, sizeof(line)) != 0)
     {
@@ -206,9 +153,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         if (dacom->CreateInstance(&desc, &created) >= 0)
         {
             status = STATUS_OK_TEXT;
-            BuildNodeName(nodeName, name);
-            m_ComponentList->Insert(&m_ComponentCount, nodeName,
-                                        componentInner);
+            m_Components.push_back({name, componentInner});
         }
 
         char notice[0x1FF0];
@@ -217,11 +162,11 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, notice);
     }
 
-    // Restart initialization at the head after removing a failed component.
-    EngineChildNode* sentinel = m_ComponentList;
+    // Restart initialization at the head after removing a failed component. The removed
+    // component is not released.
     IAggregateComponent* aggregate = nullptr;
-    EngineChildNode* node = sentinel->Next;
-    while (node != sentinel)
+    std::list<EngineComponentEntry>::iterator node = m_Components.begin();
+    while (node != m_Components.end())
     {
         if (aggregate != nullptr)
         {
@@ -232,7 +177,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
                                          (void**)(&aggregate)) >= 0 &&
             aggregate->Initialize() >= 0)
         {
-            node = node->Next;
+            ++node;
             continue;
         }
 
@@ -240,14 +185,10 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         std::sprintf(warning,
                      "ENGINE::load_engine_components: initialization of '%s' failed, removing "
                      "from aggregate\n",
-                     node->Name);
+                     node->Name.c_str());
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, warning);
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        DestroyChildNodeValue(node);
-        delete node;
-        m_ComponentCount -= 1;
-        node = m_ComponentList->Next;
+        m_Components.erase(node);
+        node = m_Components.begin();
     }
     if (aggregate != nullptr)
     {
@@ -256,17 +197,14 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
     }
 
     // The aggregate keeps each component alive after the query reference is released.
-    sentinel = m_ComponentList;
-    for (node = sentinel->Next; node != sentinel; node = node->Next)
+    for (EngineComponentEntry& entry : m_Components)
     {
         IDAComponent* engineComponent = nullptr;
-        if (node->Object->QueryInterface(IID_IEngineComponent,
+        if (entry.Object->QueryInterface(IID_IEngineComponent,
                                          (void**)(&engineComponent)) < 0)
             continue;
         engineComponent->Release();
-        BuildNodeName(nodeName, node->Name);
-        m_EngineComponentList->Insert(&m_EngineComponentCount, nodeName,
-                                          engineComponent);
+        m_EngineComponents.push_back({entry.Name, engineComponent});
     }
 
     m_Initialized = 1;
@@ -280,16 +218,15 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
 unsigned long DACOM_API CEngineObject::EnumerateEngineComponents(
     int(__cdecl* callback)(const char*, void*))
 {
-    if (callback == nullptr)
-        return m_EngineComponentCount;
-
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+    if (callback != nullptr)
     {
-        if ((unsigned char)(callback(node->Name, node->Object)) == 0)
-            break;
+        for (EngineComponentEntry& entry : m_EngineComponents)
+        {
+            if ((unsigned char)(callback(entry.Name.c_str(), entry.Object)) == 0)
+                break;
+        }
     }
-    return m_EngineComponentCount;
+    return (unsigned long)m_EngineComponents.size();
 }
 
 // Retail: 0x0661fdf0
@@ -427,10 +364,9 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
     if (archetype == INVALID_ARCHETYPE_INDEX || iid == nullptr)
         return GR_INVALID_PARMS;
 
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+    for (EngineComponentEntry& entry : m_EngineComponents)
     {
-        const Genresult result = AsEngineComponent(node->Object)->QueryArchetype(
+        const Genresult result = AsEngineComponent(entry.Object)->QueryArchetype(
             archetype, iid, out);
         if (result >= 0)
             return GR_OK;
@@ -468,10 +404,9 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex instanceIndex, co
     *out = nullptr;
     if (instanceIndex == INVALID_INSTANCE_INDEX || iid == nullptr)
         return GR_INVALID_PARMS;
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+    for (EngineComponentEntry& entry : m_EngineComponents)
     {
-        const Genresult result = AsEngineComponent(node->Object)->QueryInstance(instanceIndex, iid, out);
+        const Genresult result = AsEngineComponent(entry.Object)->QueryInstance(instanceIndex, iid, out);
         if (result >= 0)
             return GR_OK;
     }
@@ -643,10 +578,9 @@ Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
     }
 
     *out = nullptr;
-    EngineChildNode* sentinel = m_ComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+    for (EngineComponentEntry& entry : m_Components)
     {
-        if (node->Object->QueryInterface(iid, out) >= 0)
+        if (entry.Object->QueryInterface(iid, out) >= 0)
             return GR_OK;
     }
     *out = nullptr;
@@ -739,41 +673,6 @@ EngineJointBlock* DACOM_API CEngineObject::GetInstanceRelative(InstanceIndex ins
     return &instance->Relative;
 }
 
-// List insert before this node: a new node with a copy of the name and the object.
-// Retail: 0x066235d0
-void EngineChildNode::Insert(unsigned long* count, const char* childName, IDAComponent* childObject)
-{
-    EngineChildNode* node = new EngineChildNode;
-    node->Next = this;
-    node->Prev = Prev != nullptr ? Prev : node;
-    Prev = node;
-    node->Prev->Next = node;
-    std::memcpy(node->Name, childName, sizeof(node->Name));
-    node->Object = childObject;
-    *count += 1;
-}
-
-// Helpers local to this file.
-namespace
-{
-    // List erase of [First, Last).
-    // Retail: 0x06623620
-    void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count)
-    {
-        EngineChildNode* node = first;
-        while (node != last)
-        {
-            EngineChildNode* next = node->Next;
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            DestroyChildNodeValue(node);
-            delete node;
-            *count -= 1;
-            node = next;
-        }
-    }
-} // namespace
-
 // Retail: 0x06625380
 Genresult DACOM_API CEngineFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
@@ -812,17 +711,6 @@ unsigned long DACOM_API CEngineObject::Release()
     delete this;
     return 0;
 }
-
-// Helpers local to this file.
-namespace
-{
-    // The node value's destructor: zeroes Name[0] and Object.
-    void DestroyChildNodeValue(EngineChildNode* node)
-    {
-        node->Name[0] = '\0';
-        node->Object = nullptr;
-    }
-} // namespace
 
 // Empty; returns GR_GENERIC. NoOp43 and the hardpoint's UpdateInstance share the address.
 // Retail: 0x06626ce0

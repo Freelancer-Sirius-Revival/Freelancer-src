@@ -50,7 +50,7 @@ Inner `QueryInterface` of Animation: `IAnimation2` and `IAnimation` give +0, `IC
 5. Pass 2: QI `IAggregateComponent` on each node and `Initialize`. On failure, WARNING, and the node is dropped from the list (name and pointer are zeroed; the original does not `Release`).
 6. Pass 3: for the remaining nodes, QI `IEngineComponent` (with an immediate `Release`). On success the node goes into the separate list at +0x58 (non-owning pointer). Hardpoint implements `IEngineComponent`, and Animation does not.
 
-The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, Deformable, RenderManager, FLAppearance, VMeshWire). A list node is `0x3C` bytes: Next, Prev, name (up to +0x38), pointer to the component (+0x38).
+The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, Deformable, RenderManager, FLAppearance, VMeshWire). In the original a list node is `0x3C` bytes: Next, Prev, name (up to +0x38), pointer to the component (+0x38); the decomp keeps the name as a whole string.
 
 `SetSearchPath` creates `SearchPath` (`{size 8, "SearchPath"}`) and calls `ISearchPath::SetPath(path)`. The original pushes one more stack argument before the call, which does not belong to this frame. The decomp passes two (`this, path`), as the ReadFile side requires.
 

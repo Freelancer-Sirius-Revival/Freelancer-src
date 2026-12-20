@@ -321,9 +321,8 @@ EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngi
     AddRefHandle(ToIndex(handle));
     EngineInstance* instance = AllocEngineInstance(handle);
     SetInstanceTransform(ToIndex(instance), callbacks);
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->CreateInstance(ToIndex(instance), ToIndex(handle));
+    ForEachEngineComponent([&](IEngineComponent* component)
+    { component->CreateInstance(ToIndex(instance), ToIndex(handle)); });
     instance->Callbacks->CreateInstance(ToIndex(instance));
     return instance;
 }
@@ -354,9 +353,8 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
     instance->Callbacks->DestroyInstance(ToIndex(instance));
     if (instance->Parent != nullptr)
         instance->Parent->UnlinkChild(instance);
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->DestroyInstance(ToIndex(instance));
+    ForEachEngineComponent([&](IEngineComponent* component)
+    { component->DestroyInstance(ToIndex(instance)); });
     if ((instance->Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && instance->Callbacks != nullptr)
         static_cast<CInstanceTransform*>(instance->Callbacks)->Free();
     instance->Callbacks = nullptr;
@@ -392,9 +390,8 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex instanceIndex)
 // UpdateInstance on every engine component, no tests.
 void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* deltaBits)
 {
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->UpdateInstance(ToIndex(instance), deltaBits);
+    ForEachEngineComponent([&](IEngineComponent* component)
+    { component->UpdateInstance(ToIndex(instance), deltaBits); });
 }
 
 // Components see the updated parent before its children receive their world transforms.
@@ -420,9 +417,8 @@ void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long f
 // Retail: 0x06621de0
 Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* deltaBits)
 {
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->Notify(deltaBits);
+    ForEachEngineComponent([&](IEngineComponent* component)
+    { component->Notify(deltaBits); });
     for (EngineInstanceMap::iterator it = m_Instances.begin(); it != m_Instances.end();
          ++it)
         UpdateInstanceTree(it->second, 0, nullptr);
@@ -552,21 +548,8 @@ InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex instance
             return INVALID_INSTANCE_INDEX;
         return m_Instances.begin()->first;
     }
-    const long key = EngineInstanceKey(InstanceFromIndex(instanceIndex));
-    EngineInstanceMap::iterator it;
-    if (m_InstanceCacheValid != 0 && m_CachedInstance->first == key)
-    {
-        it = m_CachedInstance;
-    }
-    else
-    {
-        it = m_Instances.find(key);
-        if (it != m_Instances.end())
-        {
-            m_CachedInstance = it;
-            m_InstanceCacheValid = 1;
-        }
-    }
+    EngineInstanceMap::iterator it =
+        m_Instances.find(EngineInstanceKey(InstanceFromIndex(instanceIndex)));
     if (it == m_Instances.end())
         return INVALID_INSTANCE_INDEX;
     ++it;
@@ -728,26 +711,14 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngi
     return root;
 }
 
-// The map insert with the pair {Instance, Instance}, then the cache update.
 void CEngineObject::InsertRootInstance(EngineInstance* instance)
 {
-    EngineInstanceMap::iterator it =
-        m_Instances.insert(EngineInstanceMap::value_type(EngineInstanceKey(instance), instance))
-            .first;
-    if (it != m_Instances.end())
-    {
-        m_CachedInstance = it;
-        m_InstanceCacheValid = 1;
-    }
+    m_Instances.insert(EngineInstanceMap::value_type(EngineInstanceKey(instance), instance));
 }
 
-// The erase, then the cache reset.
 void CEngineObject::EraseRootInstance(EngineInstance* instance)
 {
-    const long key = EngineInstanceKey(instance);
-    if (m_InstanceCacheValid != 0 && m_CachedInstance->first == key)
-        m_InstanceCacheValid = 0;
-    m_Instances.erase(key);
+    m_Instances.erase(EngineInstanceKey(instance));
 }
 
 // Helpers local to this file.

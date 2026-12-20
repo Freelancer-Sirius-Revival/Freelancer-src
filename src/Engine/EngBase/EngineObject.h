@@ -226,15 +226,21 @@ struct CEngineObject : IEngine
 private:
     IDAComponent* m_SearchPath = nullptr;
     EngineInstanceMap m_Instances;
-    EngineInstanceMap::iterator m_CachedInstance;
-    unsigned char m_InstanceCacheValid = 0;
     ArchetypeMap m_Archetypes;
     unsigned char m_Initialized = 0;
-    EngineChildNode* m_ComponentList = nullptr;
-    unsigned long m_ComponentCount = 0;
-    EngineChildNode* m_EngineComponentList = nullptr;
-    unsigned long m_EngineComponentCount = 0;
+    // The aggregated components in [Engine] order; the engine holds a reference to each.
+    std::list<EngineComponentEntry> m_Components;
+    // Their IEngineComponent facets, borrowed.
+    std::list<EngineComponentEntry> m_EngineComponents;
     unsigned long m_RefCount = 1;
+
+    // Call Function on every engine component, in list order.
+    template<typename FunctionType>
+    void ForEachEngineComponent(FunctionType function)
+    {
+        for (EngineComponentEntry& entry : m_EngineComponents)
+            function(AsEngineComponent(entry.Object));
+    }
 
 public:
     CEngineObject();

@@ -14,8 +14,6 @@ struct CHardpointObject : IHardpoint, IEngineComponent
 {
 private:
     HardpointMap m_Archetypes;
-    HardpointMap::iterator m_CachedNode;
-    unsigned char m_CacheValid = 0;
     IEngine* m_Engine = nullptr;
     IDAComponent* m_Controller;    // the aggregating outer, or &m_Inner
     InnerUnknown<CHardpointObject> m_Inner;
@@ -51,8 +49,4 @@ public:
     int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) override;
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
     int DACOM_API Notify(void* deltaBits) override;
-
-private:
-    // The cached lookup every IHardpoint / IEngineComponent method makes (HardpointObject.cpp).
-    HardpointMap::iterator Lookup(ArchetypeIndex archetype);
 };

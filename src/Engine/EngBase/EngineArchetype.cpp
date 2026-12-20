@@ -413,9 +413,8 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
 // component. No checks.
 void CEngineObject::FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem)
 {
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->CreateArchetype(ToIndex(handle), fileSystem);
+    ForEachEngineComponent([&](IEngineComponent* component)
+    { component->CreateArchetype(ToIndex(handle), fileSystem); });
 }
 
 // Reuse a known CRC. For new names, try compound parts before calling the components.
@@ -450,9 +449,8 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFi
 void CEngineObject::FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle)
 {
     // DuplicateArchetype on every engine component, no tests.
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->DuplicateArchetype(ToIndex(newHandle), ToIndex(oldHandle));
+    ForEachEngineComponent([&](IEngineComponent* component)
+    { component->DuplicateArchetype(ToIndex(newHandle), ToIndex(oldHandle)); });
 }
 
 // Only a leaf can be duplicated, and the destination name must be unused.
@@ -503,9 +501,8 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex archetypeInd
     if (count != 0)
         return count;
 
-    EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->DestroyArchetype(ToIndex(handle));
+    ForEachEngineComponent([&](IEngineComponent* component)
+    { component->DestroyArchetype(ToIndex(handle)); });
 
     if (m_Archetypes.erase(handle->CRC) == 0)
     {
