@@ -916,10 +916,11 @@ public:
     }
 
     // Draw the face most aligned with the camera direction and its visible neighbours. A material
-    // override suppresses the separate atmosphere pass.
+    // override suppresses the separate atmosphere pass. A sphere without material slots (no
+    // "Sides") is not drawn.
     bool Draw(ICamera* camera, const Transform* mat, IMaterial* override)
     {
-        if (m_Arch == nullptr || m_InstID == INVALID_INSTANCE_INDEX)
+        if (m_Arch == nullptr || m_InstID == INVALID_INSTANCE_INDEX || m_MaterialSlots.empty())
             return false;
         const Transform* view = (camera->GetViewTransform());
         const Transform* world =
