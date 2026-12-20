@@ -405,6 +405,14 @@ struct CBoneRuntime : IEngineInstance
 
     void ResetWorldMatrix() { TransformSetIdentity(WorldMatrix); }
 
+    // Sets BONE_FLAG_POSE_CHANGED when the bone tracks its setters.
+    void MarkPoseChanged()
+    {
+        if ((Flags & BONE_FLAG_TRACK_SETTERS) != 0)
+            Flags = (unsigned char)(Flags | BONE_FLAG_POSE_CHANGED);
+    }
+    void ClearPoseChanged() { Flags = (unsigned char)(Flags & ~BONE_FLAG_POSE_CHANGED); }
+
     CBoneRuntime();
 
     void DACOM_API InitializeInstance(long inst) override;

@@ -754,7 +754,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
         const unsigned char boneFlags = bone->Flags;
         if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force)
         {
-            bone->Flags = (unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED);
+            bone->ClearPoseChanged();
             if (!list.empty())
             {
                 m_SkinnedBoneCount += 1;

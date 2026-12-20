@@ -282,10 +282,8 @@ void DACOM_API CBoneRuntime::DestroyInstance(long /*Inst*/)
 // Retail: 0x065f16b0
 void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, Vector const& pos)
 {
-    Vector* const dest = &LocalTransform.translation;
-    *dest = pos;
-    if ((Flags & BONE_FLAG_TRACK_SETTERS) != 0)
-        Flags = (unsigned char)(Flags | BONE_FLAG_POSE_CHANGED);
+    LocalTransform.translation = pos;
+    MarkPoseChanged();
 }
 
 // Retail: 0x065f16e0
@@ -294,15 +292,11 @@ Vector const& DACOM_API CBoneRuntime::GetPosition(long /*Inst*/) const
     return LocalTransform.translation;
 }
 
-// The copy is unconditional; bit 0 of Flags, read before it, only decides whether
-// BONE_FLAG_POSE_CHANGED is set after it.
 // Retail: 0x065f16f0
 void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
 {
-    const unsigned char flags = this->Flags;
     LocalTransform.rotation = orient;
-    if ((flags & BONE_FLAG_TRACK_SETTERS) != 0)
-        this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
+    MarkPoseChanged();
 }
 
 // Retail: 0x065f1720
@@ -322,10 +316,8 @@ Transform const& DACOM_API CBoneRuntime::GetTransform(long /*Inst*/) const
 // Retail: 0x065f1730
 void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
 {
-    const unsigned char flags = this->Flags;
     LocalTransform = xform;
-    if ((flags & BONE_FLAG_TRACK_SETTERS) != 0)
-        this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
+    MarkPoseChanged();
 }
 
 // Clears the radius and the center. The instance is not read.
@@ -333,10 +325,8 @@ void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
 void DACOM_API CBoneRuntime::GetCenteredRadius(long /*Inst*/, float* outRadius,
                                                  Vector* outCenter) const
 {
-    *(unsigned long*)outRadius = 0;
-    ((unsigned long*)outCenter)[0] = 0;
-    ((unsigned long*)outCenter)[1] = 0;
-    ((unsigned long*)outCenter)[2] = 0;
+    *outRadius = 0.0f;
+    *outCenter = {0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x065f1780
