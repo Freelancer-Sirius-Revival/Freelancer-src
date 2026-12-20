@@ -31,17 +31,6 @@ namespace
     // The KeyMap nickname table, 0xcc entries.
     unsigned const KEY_CMD_NICKNAME_COUNT = 0xCC;
 
-    // The string ids of the mouse key names, one per MOUSE_KEY_* code.
-    constexpr unsigned IDS_MOUSE_WHEEL = 0x4ea;
-    constexpr unsigned IDS_MOUSE_BUTTON0 = 0x3a6;
-    constexpr unsigned IDS_MOUSE_BUTTON1 = 0x3a7;
-    constexpr unsigned IDS_MOUSE_BUTTON2 = 0x3a8;
-    constexpr unsigned IDS_MOUSE_BUTTON3 = 0x3a9;
-    constexpr unsigned IDS_MOUSE_BUTTON4 = 0x3aa;
-    constexpr unsigned IDS_MOUSE_BUTTON5 = 0x3ab;
-    constexpr unsigned IDS_MOUSE_BUTTON6 = 0x3ac;
-    constexpr unsigned IDS_MOUSE_BUTTON7 = 0x3ad;
-
     // The largest key code a keymap.ini line can give as a decimal number.
     constexpr int MAX_KEY_CODE = 0xff;
     // A command has at most this many bindings, the primary and the alternate.

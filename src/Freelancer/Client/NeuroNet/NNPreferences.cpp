@@ -1580,8 +1580,8 @@ void CNNPreferences::LoadKeyList(char const* path)
                 caption.Primary.NicknameID = 0;
                 caption.Primary.VirtualKey = MOUSE_KEY_BUTTON0;
                 caption.Primary.Modifiers = 0;
-                caption.NameIDs = 0xc2e;
-                caption.InfoIDs = 0xcf7;
+                caption.NameIDs = IDS_SELECT_MOVE;
+                caption.InfoIDs = IDS_SELECTS_TARGET_TURNS_SHIP;
                 caption.CommandID = 0;
                 caption.BindingKind = KEY_BINDING_PRIMARY_ONLY;
                 caption.Editable = 0;

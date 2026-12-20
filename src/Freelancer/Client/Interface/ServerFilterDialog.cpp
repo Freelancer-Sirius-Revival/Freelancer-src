@@ -41,18 +41,6 @@ namespace
     // The height of a row's label and edit box; both are centred on the row's y.
     constexpr float FILTER_ROW_HEIGHT = 0.0299999993f;
 
-    // The rows' label and tool tip string ids, one pair per CServerFilter flag.
-    constexpr unsigned IDS_FILTER_PING = 0x60078;
-    constexpr unsigned IDS_FILTER_KNOWN = 0x60074;
-    constexpr unsigned IDS_FILTER_VERSION = 0x60073;
-    constexpr unsigned IDS_FILTER_PASSWORD = 0x60077;
-    constexpr unsigned IDS_FILTER_LAN = 0x60075;
-    constexpr unsigned IDS_TIP_FILTER_PING = 0x1b58;
-    constexpr unsigned IDS_TIP_FILTER_KNOWN = 0x1b59;
-    constexpr unsigned IDS_TIP_FILTER_VERSION = 0x1b5a;
-    constexpr unsigned IDS_TIP_FILTER_PASSWORD = 0x1b5c;
-    constexpr unsigned IDS_TIP_FILTER_LAN = 0x1b5d;
-
     // The rows are, in order, FilterPing, FilterKnown, FilterVersion, FilterPassword and
     // FilterLan.
     ServerFilterRowDesc const SERVER_FILTER_ROWS[SERVER_FILTER_ROW_COUNT] = {
