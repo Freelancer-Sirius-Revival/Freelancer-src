@@ -127,7 +127,6 @@ public:
     void SetFleePosition(Vector const* position, float const* distance);
     // Flee from / to an object.
     void SetFleeObject(unsigned int const* objectID, float const* distance, bool dock);
-    // Only caller the GCS player hail conversation.
     void SetLastHailPlayer(CContentPlayerState* player);
     // No flee destination.
     void ClearFlee();
@@ -150,8 +149,7 @@ public:
     // The guide's type, 0 without a guide.
     int GetGuideType() const;
     CContentGuide* GetGuide() const;
-    // Whether m_LabelIDs holds labelID. The original writes this walk out at each use, like
-    // the HasLabel of the mission solar and mission loot.
+    // Whether m_LabelIDs holds labelID.
     bool HasLabel(unsigned int labelID) const
     {
         std::list<unsigned int>::const_iterator it = m_LabelIDs.begin();

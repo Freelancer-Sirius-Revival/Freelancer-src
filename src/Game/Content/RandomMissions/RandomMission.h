@@ -97,8 +97,7 @@ struct CRandomMissionData final : public CRmMissionDataBase
 public:
     Vector ObjectivePos = {};               // "objective_pos = %g,%g,%g"
     unsigned int ObjectiveZone = 0;         // "objective_zone = %u"
-    // "random_seed = %u". The original leaves it unset in the ctor (CreateMission writes it,
-    // a save without the key keeps the unset value); here it starts at 0.
+    // "random_seed = %u". CreateMission writes it; a save without the key leaves 0.
     unsigned int RandomSeed = 0;
     CRmTreePath TreePath;                   // written by BuildOffer
     // The offers built for this mission; each holds one reference taken by FinalizeMission
@@ -178,8 +177,7 @@ public:
     // vendor offers call it when they drop their mission, before Release on the loader. The
     // body is empty; nothing is freed here.
     virtual void ReleaseMission(CRandomMissionData* mission);
-    // The mission vendor offer of inMission (the caller then runs
-    // pub::GF::MissionVendorOfferCreate).
+    // The mission vendor offer of inMission, for pub::GF::MissionVendorOfferCreate.
     virtual void GetOfferDescription(CRandomMissionData const* inMission,
                                      MissionVendorOfferDescription* outDescription);
     // False (with a reason text and code 2) when the route from the offer base to the

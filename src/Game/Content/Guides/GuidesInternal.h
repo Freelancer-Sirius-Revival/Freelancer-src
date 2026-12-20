@@ -499,8 +499,7 @@ public:
     bool IsTargetOnPath(int kind, unsigned int objectID);
     bool FindLaneEntryNearTarget();
     bool FindLegPointNearTarget();
-    // The first leg of m_Path; an empty m_Path gives a zeroed leg (the original reads the list
-    // head's node unconditionally).
+    // The first leg of m_Path; an empty m_Path gives a zeroed leg.
     NNPathLeg GetFirstLeg() const;
 
 protected:
@@ -522,7 +521,6 @@ protected:
     int m_PrevState = 0;
     int m_Priority = 0;                            // desc Priority -> Op.Priority
     std::list<NNPathLeg> m_Path;
-    // The original's constructor leaves it unset; here it starts at zero.
     Vector m_Waypoint = {};
     float m_Timer = 0.0f;                          // GOTO_WAIT_FOR_TARGET nag timer
     int m_NagCount = 0;                            // GOTO_WAIT_FOR_TARGET "get going" count

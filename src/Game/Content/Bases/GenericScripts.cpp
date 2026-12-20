@@ -296,8 +296,7 @@ namespace
     }
 
     // The bribe text -- mad-lib TextIDs with the bribe's group, its price, then up to three
-    // hostile groups until the first -1. The original reads the field after the third id
-    // before the count test; nothing depends on it.
+    // hostile groups until the first -1.
     // Retail: 0x06f019c0
     void FormatBribeOfferText(FmtStr* text, CBarBribeOffer const* bribe)
     {
@@ -346,8 +345,7 @@ namespace
 
         FmtStr reason;
         CBarMissionOffer const* offer = static_cast<CBarMissionOffer const*>(character->Offer.Object);
-        // The original writes the code into the storage of the posture argument (the posture
-        // itself is kept elsewhere), so a code left unwritten is the posture.
+        // The code starts as the posture, so a code left unwritten is the posture.
         int code = posture;
         if (!offer->GetData().Loader->CanAccept(offer->GetData().Mission, &reason, &code))
         {
@@ -475,7 +473,7 @@ namespace
             AppendGenericScript(behavior, GSEG_F07AP, character, posture, SCRIPT_ENTRY_ACCEPT);
             AppendGenericScript(behavior, GSEG_F07CP, character, posture, SCRIPT_ENTRY_DECLINE);
             CBarBribeOffer const* bribe = static_cast<CBarBribeOffer const*>(character->Offer.Object);
-            // The original reads the cash into the storage of the posture argument.
+            // The cash starts as the posture.
             int cash = posture;
             pub::Player::InspectCash(character->PlayerID, cash);
             AppendGenericScript(behavior,
@@ -509,7 +507,7 @@ namespace
                 break;
             }
             AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
-            // The original reads the cash into the storage of the character argument.
+            // The cash starts as the bits of the character pointer.
             int cash = (int)reinterpret_cast<intptr_t>(character);
             pub::Player::InspectCash(character->PlayerID, cash);
             if ((unsigned int)cash < (unsigned int)know->Price)
@@ -538,7 +536,7 @@ namespace
             AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
             AppendGenericScript(behavior, GSEG_F09BP, character, posture, SCRIPT_ENTRY_PLAIN);
             AppendGenericScript(behavior, GSEG_F10AR, character, posture, SCRIPT_ENTRY_PLAIN);
-            // No bound on the eight slots, as in retail (the data never fills them).
+            // No bound on the eight slots (the data never fills them).
             BaseNpcRumor const* rumor = character->Offer.Rumor;
             behavior->DescFmtStr.BeginMadLib((unsigned int)rumor->IDs[0]);
             for (int const* id = &rumor->IDs[1]; *id != 0; ++id)
@@ -602,15 +600,15 @@ namespace
         behavior.Filter = character->PlayerID;
 
         CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
-        // Retail leaves it unset when the query fails.
+        // 0 when the query fails.
         unsigned long postureValue = 0;
         pub::GF::GetCharacterPlacementPosture(character->RoomID, character->Placement,
                                               postureValue);
         int const posture = (int)postureValue;
         unsigned int const vnpcTalkCount =
             state->GetVnpcTalkCount(state->GetBaseRecord()->BaseID, character->Nickname.ID);
-        // Status ignored; the original leaves the attitude unset when it fails. An unordered
-        // attitude does not count as friendly.
+        // Status ignored: the attitude stays 0 when the query fails. An unordered attitude does
+        // not count as friendly.
         int const reputation = state->GetReputation();
         unsigned int const affiliation = character->Affiliation;
         float attitude = 0.0f;
@@ -659,7 +657,7 @@ namespace
                     AppendGenericScript(&behavior, GSEG_D02APM, character, posture, SCRIPT_ENTRY_PLAIN);
                 }
                 AppendGenericScript(&behavior, GSEG_D06AG, character, posture, SCRIPT_ENTRY_PLAIN);
-                // Retail looks the player state up again here.
+                // The player state is looked up again.
                 CContentBase const* base =
                     FindContentPlayerState(character->PlayerID)->GetBaseRecord();
                 AppendGenericScript(&behavior,
@@ -717,8 +715,8 @@ void __cdecl LoadGcsExclusions(char const* path)
 {
     INIReader reader;
     // One value for the whole load, written only by pub::GetVoiceID, which leaves it
-    // untouched for an empty name -- an empty "voice" reuses the previous voice's id. The
-    // original leaves it unset before the first voice line; here it starts at 0.
+    // untouched for an empty name -- an empty "voice" reuses the previous voice's id. It
+    // starts at 0.
     unsigned int voiceID = 0;
     if (!OpenContentDataINI(path, &reader))
         return;

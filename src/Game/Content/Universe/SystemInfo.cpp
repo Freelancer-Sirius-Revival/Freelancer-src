@@ -118,7 +118,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             }
             else
             {
-                // A repeated id keeps its node; the old object leaks, as in the original.
+                // A repeated id keeps its node; the old object leaks.
                 EncounterParameters* parameters =
                     new EncounterParameters(&encounterReader, &encounterID, &m_SystemID);
                 std::pair<std::map<unsigned int, EncounterParameters*>::iterator, bool> const
@@ -137,7 +137,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             placement.translation = {0.0f, 0.0f, 0.0f};
             unsigned int prevRing = 0;
             unsigned int nextRing = 0;
-            unsigned int reputation = 0;   // the original leaves it unset
+            unsigned int reputation = 0;
             bool tradeLaneRing = false;
             bool jumpGate = false;
             bool jumpHole = false;
@@ -151,8 +151,6 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             {
                 if (reader->IsValue("nickname"))
                 {
-                    // The original also copies value 0 into a local string that nothing reads
-                    // afterwards.
                     objectID = pub::GetNicknameID(reader->GetValueString(0));
                 }
                 else if (reader->IsValue("pos"))
@@ -166,7 +164,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
                 else if (reader->IsValue("rotate"))
                 {
                     // Degrees -> radians, then the rotation matrix in x87 precision; the float
-                    // casts are the original's float stores.
+                    // casts are float stores.
                     float rotZ = reader->GetValueFloat(2);
                     float rotY = reader->GetValueFloat(1);
                     float rotX = reader->GetValueFloat(0);
@@ -610,8 +608,7 @@ void CSystemInfo::SendPendingComms(unsigned int speakerID, unsigned int unused2,
 namespace
 {
     // Squared distance from point to position as the proximity loops compute it: the three
-    // differences are not rounded to float, summed as (z*z + x*x) + y*y (IsPlayerShipNear's
-    // (x*x + z*z) + y*y in the original is the same sum).
+    // differences are not rounded to float, summed as (z*z + x*x) + y*y.
     double DistanceSquaredBetween(Vector const* point, Vector const* position)
     {
         double const deltaX = (double)point->x - position->x;
@@ -1097,8 +1094,8 @@ namespace
 // Retail: 0x06f76380
 int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 {
-    // Vc6Sort keeps the original std::sort's order of labels with equal ids -- the zones of
-    // one path_label reach the PatrolPath ctor in it.
+    // Vc6Sort fixes the order of labels with equal ids, the order in which the zones of one
+    // path_label reach the PatrolPath ctor.
     Vc6Sort::Sort(labels->data(), labels->data() + labels->size(), PathLabelLess);
 
     m_Paths.clear();
@@ -1121,8 +1118,8 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
         labels->erase(labels->begin() + (first - begin), labels->begin() + (last - begin));
     }
 
-    // Every zone of a path points at it. Retail dereferences the zone without a test (the
-    // path's zones all came from this system's zone list).
+    // Every zone of a path points at it (the path's zones all came from this system's zone
+    // list).
     for (std::vector<PatrolPath>::iterator path = m_Paths.begin(); path != m_Paths.end(); ++path)
     {
         std::vector<unsigned int> pathZoneIDs;
@@ -1294,7 +1291,7 @@ bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* vie
     float const lengthGuess2 = ReciprocalSqrtGuess(storedLengthSq);
 
     double const dot = forwardZ * deltaZ + forwardY * deltaY + forwardX * deltaX;
-    // Both Newton steps, then |F| * |d| in retail's multiplication order.
+    // Both Newton steps, then |F| * |d| in this multiplication order.
     double const forwardStep = 1.5 - (double)forwardGuess * forwardGuess * forwardSq * 0.5;
     double const lengthStep = 1.5 - (double)lengthGuess2 * lengthGuess2
                                     * lengthSqRounded * 0.5;
@@ -1382,7 +1379,7 @@ void __cdecl LoadDynSysInfo(INIReader* reader)
             if (!reader->IsValue("nickname"))
                 continue;
 
-            // The find result is discarded, as in the original.
+            // The find result is discarded.
             unsigned int systemID;
             pub::GetSystemID(systemID, reader->GetValueString());
             std::map<unsigned int, CSystemInfo>::iterator found =
@@ -1404,8 +1401,8 @@ void __cdecl VisitSystemInfos()
 }
 
 // "Player" uses FindContentPlayerStateByLiveMission, else in single player the first state of
-// the player map. The object is tested for null only after the name compare, as in the
-// original. The fallback id is kept when IsSpaceObjTypeSet accepts it.
+// the player map. The object is tested for null only after the name compare. The fallback
+// id is kept when IsSpaceObjTypeSet accepts it.
 // Retail: 0x06f73ac0
 unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsigned int controllerID)
 {
@@ -1442,7 +1439,7 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsi
 }
 
 // ---------------------------------------------------------------------------------------
-// Spawn placement helpers (callers in SpawnPlacement.cpp)
+// Spawn placement helpers (for SpawnPlacement.cpp)
 // ---------------------------------------------------------------------------------------
 
 // Constants local to this file.
@@ -1480,7 +1477,7 @@ int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const* classIDs, i
                                                            : *group;
             if (!IsGroupAtDockBase(&ownerGroup, id))
                 continue;
-            // Retail tests the type again (always clear here).
+            // The type is tested again (always clear here).
             if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
             {
                 unsigned int dockingTarget;

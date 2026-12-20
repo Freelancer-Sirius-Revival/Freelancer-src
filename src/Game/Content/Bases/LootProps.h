@@ -52,6 +52,6 @@ FLootProps* __cdecl FindDefaultEquipmentLootProps();
 // First record whose nickname is *nickname, or null.
 FLootProps* __cdecl FindLootProps(unsigned int const* nickname);
 
-// Caller: the SpaceSupport loot code. Every [PhantomLoot] record whose toughness_range
-// holds *toughness (signed, both ends inclusive), appended to out in file order.
+// Every [PhantomLoot] record whose toughness_range holds *toughness (signed, both ends
+// inclusive), appended to out in file order.
 void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot const*>* out);

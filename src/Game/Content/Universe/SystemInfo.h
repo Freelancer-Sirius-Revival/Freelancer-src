@@ -42,21 +42,20 @@ struct ZonePathLabel;
 
 // Squared distance from point to the segment start-end; outClosest receives the nearest point
 // of the segment. Lives here because the trade-lane queries of CSystemInfo need it;
-// SpaceSupport calls this one too. The original returns the unrounded x87 value; double keeps
-// the extended-precision compare of the callers.
+// SpaceSupport calls this one too. The unrounded x87 value is returned as double.
 double __cdecl DistanceSquaredToSegment(Vector const* point, Vector const* start,
                                         Vector const* end, Vector* outClosest);
 
 // True when point is no farther than *maxDistance from the viewer and inside the cone of full
 // angle *coneAngle degrees around the viewer's -z axis (the third orientation column,
-// negated). Both lengths use the 0x5f3759df reciprocal square root with one Newton step, as
-// in the original. Lives here with its only callers.
+// negated). Both lengths use the 0x5f3759df reciprocal square root with one Newton step.
+// Lives here with its only callers.
 bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* viewer,
                                float const* maxDistance, float const* coneAngle);
 
 // A weighted draw over a range: the x87 sum of the weights is compared
 // with 0 before its float store, and rand() is scaled by 2^-15. An empty range, a zero sum or
-// no match give end, which the callers dereference as it is, as in the original.
+// no match give end, which the callers dereference as it is.
 template <typename T, typename WeightFnType>
 T* PickByWeight(T* begin, T* end, WeightFnType getWeight)
 {
@@ -135,19 +134,17 @@ public:
     // [Object] sections -> m_SolarNpcs, [SystemInfo] rpop_solar_detection; ends
     // with reader->Reset().
     void LoadSolarNpcs(INIReader* reader);
-    // The full load (solar NPCs, then LoadFromReader with encounters). Caller
-    // SpaceSupport.
+    // The full load (solar NPCs, then LoadFromReader with encounters).
     void LoadFull();
-    // The full unload. Caller SpaceSupport.
+    // The full unload.
     void UnloadFull();
 
     // Append player unless it is already listed.
     void AddPlayer(CContentPlayerState* player);
     // Drop player from m_Players (when listed); in single player then
-    // DestroyObjectsIfUnoccupied. Caller SpaceSupport.
+    // DestroyObjectsIfUnoccupied.
     void RemovePlayer(CContentPlayerState* player);
     // The argument is not read: in single player, DestroyObjectsIfUnoccupied.
-    // Caller SpaceSupport.
     void OnPlayerChanged(CContentPlayerState* unused);
     // When no player of m_Players has a ship, destroys the space objects of m_SpaceObjs and
     // the mission objects.
@@ -180,7 +177,7 @@ public:
     // The first object of m_SpaceObjs whose nickname equals nickname, or null.
     CContentSpaceObj* FindSpaceObjByNickname(char const* nickname);
     // Every object of m_SpaceObjs, every solar NPC and every player's ship gets
-    // SendPendingComm(speakerID, key, 1). Caller SpaceSupport.
+    // SendPendingComm(speakerID, key, 1).
     void SendPendingComms(unsigned int speakerID, unsigned int unused2, unsigned int key);
 
     // True when the ship of a player of m_Players is within *radius
@@ -188,7 +185,7 @@ public:
     // *outDistanceSq = -1. Otherwise false and *outDistanceSq = the smallest squared
     // distance to a player's ship (-1 when no player has a ship).
     bool IsPlayerShipNear(Vector const* point, float const* radius, float* outDistanceSq);
-    // Caller SpaceSupport: out is cleared, then receives every player of m_Players whose ship
+    // out is cleared, then receives every player of m_Players whose ship
     // is within *radius of point.
     void FindPlayersNear(Vector const* point, float const* radius,
                          std::vector<CContentPlayerState*>* out);
@@ -226,12 +223,12 @@ public:
     // m_DeferredDestroyObjects with no player ship within 10000 are destroyed (DESTROY_VANISH)
     // and removed (RemoveMissionObject).
     void DestroyFlaggedObjectsAwayFromPlayers(float unused);
-    // Caller SpaceSupport with the tick: runs down the remaining life of the NPC ships of
+    // Per tick: runs down the remaining life of the NPC ships of
     // m_SpaceObjs. Formations expire together. In single player a player's target is spared.
     void UpdateNpcShipLives(float deltaTime);
 
     // *out = a copy of (*m_EncounterParameters)[id], true; false (out untouched) for an id
-    // with no [EncounterParameters]. Caller: the zone "encounter" key (ZonePopulation).
+    // with no [EncounterParameters].
     bool GetEncounterParameters(unsigned int id, EncounterParameters* out);
 
     // The zone with this id, or null.
@@ -255,17 +252,17 @@ public:
     // ring lists, unique by their first ring.
     void FindTradeLaneRingListsNear(Vector const* position, float radius,
                                     std::vector<std::vector<TradeLaneRing>>* out);
-    // Callers GameSupport, SpacePop and the spawn code: *outLane = the lane of the ring
+    // *outLane = the lane of the ring
     // *ringID (m_TradeLaneByRing), true; null and false when the ring is unknown.
     bool FindTradeLaneByRing(unsigned int const* ringID, TradeLane** outLane);
-    // Caller the goto guide: *outRings = the rings of the lane of the ring *ringID
+    // *outRings = the rings of the lane of the ring *ringID
     // (m_TradeLaneByRing), true; false (outRings untouched) when the ring is unknown.
     bool GetTradeLaneRingsByRing(unsigned int const* ringID,
                                  std::vector<TradeLaneRing>* outRings);
     // Rebuilds m_TradeLanes from the loader's ring map by following prev_ring /
     // next_ring; empties rings. Returns the lane count.
     int BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* rings);
-    // Caller LoadFull: m_TradeLanes rebuilt from the live trade lane rings of the system
+    // m_TradeLanes rebuilt from the live trade lane rings of the system
     // (ScanObjects with OBJ_TRADELANE_RING, chained with GetTradelaneNextAndPrev); then every
     // ring enters m_TradeLaneByRing (emptied first, with the lanes) and gets its attack
     // candidates (CollectRingCandidates); each lane's MaxWeight = the largest candidate
@@ -276,7 +273,7 @@ public:
     // positive go to out->Candidates with that weight.
     void CollectRingCandidates(TradeLaneRing const* ring, Vector const* position,
                                unsigned int const* affiliation, TradeLaneRingCandidates* out);
-    // Caller SpacePop TRADELANE_ENTER: a player ship (playerShip) entered *lane at ring entryIndex
+    // On TRADELANE_ENTER: a player ship (playerShip) entered *lane at ring entryIndex
     // travelling *direction (1 / -1). Unless the player's flags hold
     // PLAYER_FLAG_MISSION_DEST_SYSTEM, at most every 180 s and with the lane's MaxWeight as
     // chance, a ring ahead (beyond the next one) with no player ship within 5000 is drawn by
@@ -286,12 +283,11 @@ public:
     // may be on the lane.
     void SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const* direction,
                               int entryIndex, TradeLane** lane);
-    // Caller GameSupport TRADELANE_ENTER: *shipID joins the ForwardShips (*direction == 1) or
-    // BackwardShips of the lane of ring *ringID. The original reads the map's head node for
-    // an unknown ring.
+    // On TRADELANE_ENTER: *shipID joins the ForwardShips (*direction == 1) or BackwardShips of
+    // the lane of ring *ringID, which must be a known ring.
     void AddTradeLaneShip(unsigned int const* ringID, int const* direction,
                           unsigned int const* shipID);
-    // Callers GameSupport TRADELANE_EXIT, SpaceSupport: *shipID leaves the lane of ring *ringID
+    // *shipID leaves the lane of ring *ringID
     // (every lane when *ringID is 0): the first match in ForwardShips
     // (LastForwardLeaveTime = now), and -- until some lane matched -- in BackwardShips
     // (LastBackwardLeaveTime = now).
@@ -304,7 +300,7 @@ public:
                  unsigned int voiceID, unsigned int captionIDs, Costume const* commCostume,
                  float duration);
 
-    // Callers the mission directives and others: the space object id a mission name stands
+    // The space object id a mission name stands
     // for. Empty -> 0; "Player" -> the ship of the player whose live mission is controllerID
     // (FindContentPlayerStateByLiveMission), else in single player the first player's ship;
     // else the first m_SpaceObjs entry with this nickname; else pub::GetNicknameID(name) when
@@ -312,7 +308,7 @@ public:
     unsigned int FindObjectIDByName(FixedString<0x30> const* name, unsigned int controllerID);
 
     // --- Spawn placement helpers (for SpawnPlacement.cpp) ---
-    // Caller PickDockTarget: out gets every object of the system within range of *position
+    // out gets every object of the system within range of *position
     // (ScanObjects, 32 at most, type *typeMask) that is not *excludeID, not a gate locked for
     // NPCs, a dock target ships of classIDs could use (CanUseDockTarget with ship id 0) and --
     // unless its type has OBJ_JUMP_GATE, OBJ_AIRLOCK_GATE or OBJ_JUMP_HOLE -- a base of the
@@ -336,20 +332,19 @@ public:
                                     int first, int last, float minDistanceSq,
                                     unsigned int const* typeMask);
     // 0 when either ring id is 0; else 1 when *secondRing is the ring right after *firstRing
-    // on *firstRing's lane, -1 otherwise. An unknown ring dereferences a null lane, as in the
-    // original.
+    // on *firstRing's lane, -1 otherwise. An unknown ring dereferences a null lane.
     int GetTradeLaneRingOrder(unsigned int const* firstRing, unsigned int const* secondRing);
     // *outDistance = the distance from *position to the nearest ship travelling ring
     // *ringID's lane in *direction (1 forward), negative when *position lies behind it along
     // the lane's z axis; false (untouched) when no ship travels that way.
     bool GetLaneShipDistance(int const* direction, unsigned int const* ringID,
                              Vector const* position, float* outDistance);
-    // x87 result in the original: the game time since a ship last left ring *ringID's lane
+    // x87 result: the game time since a ship last left ring *ringID's lane
     // in *direction, -1 when none has.
     double GetTimeSinceLaneLeave(int const* direction, unsigned int const* ringID);
 };
 
-// Forwards to pub::SpaceObj::SendComm. The first argument (the caller's CSystemInfo) is not
+// Forwards to pub::SpaceObj::SendComm. The first argument (a CSystemInfo) is not
 // read. Lives here with the CSystemInfo wrapper; SpaceSupport calls this one too.
 int __cdecl SendSpaceComm(void const* unused, unsigned int senderID, unsigned int targetID,
                           unsigned int* textIDs, int const* textCount, unsigned int voiceID,

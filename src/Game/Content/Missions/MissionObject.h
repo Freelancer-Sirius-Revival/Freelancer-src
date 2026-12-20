@@ -219,8 +219,7 @@ struct MissionRandEnc
     // The handle copies AddRef Params and Populator.
     MissionRandEnc(MissionRandEnc const& other) = default;
     MissionRandEnc& operator=(MissionRandEnc const&) = delete;
-    // Populator, then Params, then the arms. The original also nulls each handle; RefHandle
-    // does not (the record is dead at that point).
+    // Populator, then Params, then the arms.
     ~MissionRandEnc() = default;
 
     FixedString<0x20> Nickname;                           // "nickname" (at most 0x20 chars)
@@ -263,8 +262,7 @@ struct MissionJumper
 // CRandEncParams::SpawnFormation.
 struct MissionRandEncRespawn
 {
-    // The template of SnapshotMissionObjects. The original leaves Priority unset (every writer
-    // stores it); here it starts at 0.
+    // The template of SnapshotMissionObjects. Priority starts at 0 (every writer stores it).
     MissionRandEncRespawn();
 
     IDString EncounterID;                            // the [MsnRandEnc] NicknameID
@@ -365,7 +363,7 @@ extern unsigned int const ID_MISSION_RANDOM_ENCOUNTER;   // CreateID("Mission_Ra
 class CMissionObject : public IDLL
 {
 public:
-    // The original reads parms only for the allocator byte of the containers; here it is unused.
+    // parms is unused.
     CMissionObject(unsigned int const* inControllerID, void const* parms);
     ~CMissionObject() override;
 
@@ -568,20 +566,17 @@ public:
     // Create the ships in the group's system or the player's current system.
     // An unknown formation cancels the group. A missing NPC or ship archetype skips one slot.
     void SpawnMissionShipGroup(MissionShipGroup* group);
-    // (caller SpawnMissionSolar): create a [MsnSolar] record's solar in
-    // the player's system (id = pub::GetNicknameID of its nickname; moved to an empty spot when
-    // its place is taken; reputation from its name and faction; the faction's costume / voice
-    // when it has none), then its pilot state, labels, [Invulnerables], [Decloaked], [MarkObj]
-    // and the system record's mission objects. False without a player / system or when
-    // CreateSolar fails.
+    // Create a [MsnSolar] record's solar in the player's system (id = pub::GetNicknameID of its
+    // nickname; moved to an empty spot when its place is taken; reputation from its name and
+    // faction; the faction's costume / voice when it has none), then its pilot state, labels,
+    // [Invulnerables], [Decloaked], [MarkObj] and the system record's mission objects. False
+    // without a player / system or when CreateSolar fails.
     bool SpawnMissionSolarRecord(MissionSolar* solar);
-    // (caller Act_SpawnLoot): create a [MsnLoot] loot in
-    // the player's system (at rel_pos_obj + rel_pos_offset when set), then its labels and
-    // [Invulnerables].
+    // Create a [MsnLoot] loot in the player's system (at rel_pos_obj + rel_pos_offset when
+    // set), then its labels and [Invulnerables].
     void SpawnMissionLoot(MissionLoot* loot);
-    // (callers Act_SpawnSolar, HandleMissionMessage with null):
     // SpawnMissionSolarRecord for every [MsnSolar] named name (stricmp), at placement when given
-    // (the record's own transform restored afterwards); the last result.
+    // (placement may be null; the record's own transform restored afterwards); the last result.
     bool SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement);
     // Reset the solar spawn states before destroying mission objects in the player's system.
     void DestroyMissionObjects();
@@ -619,8 +614,7 @@ public:
 
     std::list<MissionJumper> Jumpers;                // appended on NPC_SHIP_CREATED
     // pub::SpaceObj::GetJumpTarget of the gate the player's ship jumped through (OnShipJump):
-    // the destination system and the exit gate. The original constructor leaves them unset;
-    // here they start at 0.
+    // the destination system and the exit gate.
     unsigned int JumpSystemID = 0;
     unsigned int JumpGateID = 0;
     // JumpPending: a JUMPER_WAITING_FOR_TIMER jumper waits (set by PlaceJumpersAtLaunch on

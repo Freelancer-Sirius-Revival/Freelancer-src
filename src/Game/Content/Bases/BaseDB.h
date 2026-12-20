@@ -70,8 +70,8 @@ struct BaseNpcKnow
     bool IsOffered(CContentPlayerState const* player, float feeling) const;
 };
 
-// "rumor" / "rumor_type2 = from stage, to stage, level, ids..." of a [GF_NPC]. The caller
-// zeroes the whole record before Parse.
+// "rumor" / "rumor_type2 = from stage, to stage, level, ids..." of a [GF_NPC]. The whole
+// record is zeroed before Parse.
 struct BaseNpcRumor
 {
     int FromStage;              // value 0, CONTENT_STAGE_NAMES lookup

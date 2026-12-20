@@ -55,7 +55,7 @@ namespace
         return result;
     }
 
-    // Squared length summed x, z, y, the order of the original's x87 sums.
+    // Squared length summed x, z, y, in double.
     double LengthSquaredXZY(Vector const& v)
     {
         return (double)v.x * v.x + (double)v.z * v.z
@@ -241,7 +241,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
         }
         else
         {
-            // Inserted at the end; the original's re-find afterwards is dropped.
+            // Inserted at the end.
             entry.PointIndices.insert(entry.PointIndices.end(), 1, (int)index);
             Objects.insert(Objects.end(), entry);
         }

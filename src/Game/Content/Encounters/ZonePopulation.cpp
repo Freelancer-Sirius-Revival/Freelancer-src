@@ -138,8 +138,8 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
     }
     else if (reader->IsValue("relief_time"))
     {
-        // Retail tests RepopTime (not ReliefTime): a negative repop time zeroes the relief
-        // time just read.
+        // RepopTime is tested, not ReliefTime: a negative repop time zeroes the relief time
+        // just read.
         ReliefTime = reader->GetValueFloat(0);
         if (RepopTime < 0.0f)
             ReliefTime = 0.0f;

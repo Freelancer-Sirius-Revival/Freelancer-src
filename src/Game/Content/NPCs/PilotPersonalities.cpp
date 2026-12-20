@@ -39,7 +39,7 @@ namespace
         IDString Job;               // job_id
     };
 
-    // Construction order of the original: pilots first, Job last.
+    // Construction order: pilots first, Job last.
     std::map<unsigned int, PilotRefs> s_Pilots;
     std::map<unsigned int, Personality::EvadeDodgeUseStruct> s_EvadeDodgeBlocks;
     std::map<unsigned int, Personality::EvadeBreakUseStruct> s_EvadeBreakBlocks;
@@ -502,8 +502,8 @@ namespace
                 out->AutoTurretNoBurstIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_style"))
             {
-                // Retail compares "SINGLE" and discards the result: anything but
-                // MULTIPLE stores 1.
+                // "SINGLE" is compared and the result discarded: anything but MULTIPLE
+                // stores 1.
                 char const* style = reader->GetValueString();
                 if (_stricmp(style, "MULTIPLE") == 0)
                     out->GunFireStyle = Personality::GunUseStruct::FIRE_STYLE_MULTIPLE;
@@ -712,7 +712,7 @@ namespace
     // Retail: 0x06f3c9b0
     void LoadAttackPreference(Personality::JobStruct* job, INIReader* reader, int index)
     {
-        // The last slot holds the terminator. The original checks equality only.
+        // The last slot holds the terminator.
         int const MAX_PREFERENCES =
             (int)(sizeof(job->AttackPreferences) / sizeof(AttackPreference)) - 1;
         if (index == MAX_PREFERENCES)
@@ -844,7 +844,7 @@ namespace
                     if (_stricmp(token, "ANYTHING") == 0)
                         records[count++].ShipClass = JobStruct::ATTACK_CLASS_ANYTHING;
                     // The table also holds ANYTHING (11): an ANYTHING token takes
-                    // two records, as in retail.
+                    // two records.
                     for (int classIndex = 0; classIndex < SHIP_CLASS_NAME_COUNT; ++classIndex)
                     {
                         if (_stricmp(token, SHIP_CLASS_NAMES[classIndex].Name) != 0)
@@ -1339,7 +1339,6 @@ bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* ou
     }
 
     // With a job_id, the inherited pilot's job is applied first, then our own.
-    // Retail also default-constructs an unused local Personality on the inherit path.
     if (refs.Job.IsEmpty())
         return true;
 

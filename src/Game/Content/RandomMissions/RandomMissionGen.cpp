@@ -204,15 +204,13 @@ unsigned int __cdecl RmDifficultyToMoney(float difficulty)
 
     if (hi == g_RmDiff2Money.end())
     {
-        // The original returns the map head node's unconstructed value; here the result is
-        // 0.
+        // A difficulty at or above the last key gives 0. The original returns uninitialised
+        // memory here.
         return 0;
     }
 
-    // The original decrements begin() (no nil check) onto the head node and reads its
-    // unconstructed key and value (or, when begin() is the root, lo == hi: NaN -> 0). This
-    // needs difficulty below the first Diff2Money key (0 in the data); here the
-    // interpolation starts from {0, 0}.
+    // A difficulty below the first Diff2Money key (0 in the data) interpolates from {0, 0}.
+    // The original reads the map head node's unconstructed key and value there.
     float loKey = 0.0f;
     int loMoney = 0;
     if (hi != g_RmDiff2Money.begin())
@@ -493,7 +491,7 @@ void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* c
     }
 }
 
-// The equal-window search of an empty list is the original's (it never matches). The
+// The equal-window search of an empty list never matches. The
 // recursion goes into the child's NodeID, not the child id. A child that VignetteParams.ini
 // does not define is created by Link's operator[] with NodeID -1; the recursion finds no
 // node for it and ends there.
@@ -756,8 +754,8 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
     }
 }
 
-// A repeated objective re-parses the existing text. As in the original, an unknown name uses
-// the bits of this as the key.
+// A repeated objective re-parses the existing text. An unknown name uses the bits of this as
+// the key.
 // Retail: 0x06f99560
 char CRmObjectiveText::Parse(INIReader* reader, unsigned int index)
 {
@@ -1094,7 +1092,6 @@ void CRmTreePath::Save(FILE* file)
     fprintf(file, "tree_path = %s\n", text);
 }
 
-// The repeated IsValue test is the original's.
 // Retail: 0x06f99f10
 void CRmTreePath::Load(INIReader* reader)
 {
@@ -1142,7 +1139,7 @@ bool CRmPathFilter::HasMissionType() const
     return m_DestroySolars || m_Assassinate || m_DestroyShips || m_LootItem;
 }
 
-// Only a taken branch (bit != 0) is looked at. The unused IsEmpty call is the original's.
+// Only a taken branch (bit != 0) is looked at.
 // Retail: 0x06f9a1a0
 bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
@@ -1244,7 +1241,7 @@ bool CRmDestroySolarsFilter::HasMissionType() const
     return m_Cavalry;
 }
 
-// The names are in field order. The unused IsEmpty call is the original's.
+// The names are in field order.
 // Retail: 0x06f9a470
 bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
@@ -1308,7 +1305,6 @@ bool CRmDestroySolarsFilter::SupportsTextParam(int param) const
     }
 }
 
-// The original shares this body with other functions that return 1.
 // Retail: 0x06ee9e10
 int CRmDestroySolarsFilter::Slot06() const
 {
@@ -1383,7 +1379,7 @@ bool CRmAssassinateFilter::HasMissionType() const
     return false;
 }
 
-// Same shape as CRmDestroySolarsFilter::ApplyNode; the unused IsEmpty call is the original's.
+// Same shape as CRmDestroySolarsFilter::ApplyNode.
 // Retail: 0x06f9b3f0
 bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
@@ -1488,7 +1484,7 @@ unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
     std::pair<unsigned int, float> const* picked = candidates.Pick();
     if (picked != candidates.Items.data() + candidates.Items.size())
         return picked->first;
-    // The original reads past the last candidate on a failed draw. Return the missing node ID.
+    // A failed draw gives the missing node ID.
     return 0xffffffff;
 }
 
@@ -1727,10 +1723,9 @@ namespace
     }
 } // namespace
 
-// The level flags have no bound check, as in the original; a count past the weight list
-// (npcranktodiff.ini gives up to eight values per rank) weighs 0. The class-id local is a bare
-// vector<uint> in the original; GetFactionShipLineArchs reads only that vector, which is
-// EncounterShip::ShipClasses here. The weighted pick follows WeightedVector::Pick.
+// The level flags have no bound check; a count past the weight list (npcranktodiff.ini gives
+// up to eight values per rank) weighs 0. GetFactionShipLineArchs reads only
+// EncounterShip::ShipClasses. The weighted pick follows WeightedVector::Pick.
 // Retail: 0x06f98780
 void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned int faction)
 {
@@ -2855,8 +2850,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** o
 }
 
 // Each decision can specialize the filter. Only a complete walk attempts to create the offer.
-// The system / zone lookups and GetFactionProps are unchecked, as in the original. Filters
-// are freed with plain operator delete.
+// Filters are freed with plain operator delete.
 // Retail: 0x06f9e9b0
 bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
                                                  RmOfferQuery const* query,
@@ -3059,8 +3053,8 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
             break;
         }
 
-        // The original's map insert after the key switch reads through the null map for a key
-        // no case names (an unknown objective_text name). Here that objective is dropped.
+        // A key no case names (an unknown objective_text name) drops the objective. The
+        // original reads through the null map here.
         if (map == nullptr)
         {
             delete objective;

@@ -140,8 +140,7 @@ struct CMissionScript : CMissionObject
     // m_JoinSaveStringID).
     void SetChapter(int startChapter, int joinedChapter, unsigned int titleStringID,
                     unsigned int joinSaveStringID);
-    // The tail of every mission ctor: OpenContentDataINI (the result is not tested), then
-    // LoadMission.
+    // The tail of every mission ctor: OpenContentDataINI, then LoadMission.
     void LoadMissionINI(char const* iniPath);
 
     // Start scenes for this base and refresh objectives.
@@ -248,9 +247,8 @@ protected:
     int m_PreviousMissionState;                                 // (ctor 2)
     int m_MissionState;                                         // desired (ctor 2)
 
-    // When 1, SetDesiredMissionState drops FAIL requests. Only the ctor writes it: the
-    // original stores 0; here it stores freelancer.ini [Developer] missions_cannot_fail
-    // (ContentMissionsCannotFail).
+    // When 1, SetDesiredMissionState drops FAIL requests. Only the ctor writes it, from
+    // freelancer.ini [Developer] missions_cannot_fail (ContentMissionsCannotFail).
     unsigned char m_IgnoreFail;
     // (mission ctor): the story chapter that starts this mission (CStory::StartMission's
     // STORY_CHAPTER_MISSIONxx). Nothing reads it.
@@ -283,14 +281,12 @@ protected:
     unsigned int m_StateMessageID;
     // (ctor 0): objectives need a renumber (base enter / space enter clear it).
     unsigned char m_NeedsObjectiveRenumber;
-    // Started RTC scripts. Pushed by Mission_01b and StartRTCScript's callers; walked by
-    // ReleaseRTCScripts, OnBaseExit and Cnd_RTCDone.
+    // Started RTC scripts. Walked by ReleaseRTCScripts, OnBaseExit and Cnd_RTCDone.
     std::list<MissionRTC> m_RTCScripts;
     // Labels named by Act_DisableFriendlyFire (which appends each one not yet listed).
     std::list<FixedString<0x30>> m_FriendlyFireOffLabels;
-    // Location id of the player's last location enter on a base (LOCATION_ENTER). The
-    // original ctor does not write it; here it starts at 0. Read by Cnd_CharSelect /
-    // Cnd_RumorHeard.
+    // Location id of the player's last location enter on a base (LOCATION_ENTER). Read by
+    // Cnd_CharSelect / Cnd_RumorHeard.
     unsigned int m_CurrentLocationID = 0;
     // Mission time in seconds (ctor 0; each HEARTBEAT adds the frame time).
     // Read by Cnd_NPCSystemEnter and Cnd_TetherBroke.

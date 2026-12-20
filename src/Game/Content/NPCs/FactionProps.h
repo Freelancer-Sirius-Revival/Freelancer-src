@@ -57,7 +57,6 @@ struct CFactionProps : public CCommReferrable
     // g_FactionGroups (once each).
     static void __cdecl LoadFactionProps(INIReader* reader);
 
-    // The named faction's props are not null-checked (as retail).
     static void __cdecl LoadFactionGoods(INIReader* reader);
 
 
@@ -257,8 +256,7 @@ CFactionProps* __cdecl GetFactionProps(unsigned int const* group);
 FactionNames* __cdecl GetFactionNames(unsigned int const* group);
 
 // Called from the SpaceSupport timer case, before the message router: the group's oldest
-// queued name of that kind is released now. The group lookup is not null-checked (as in the
-// original).
+// queued name of that kind is released now.
 void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer);
 
 std::vector<unsigned int>* __cdecl GetFactionGroups();

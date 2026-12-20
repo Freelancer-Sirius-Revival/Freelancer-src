@@ -3,8 +3,7 @@
 //
 // Each class derives from the script mission CMissionScript (MissionScript.h), sets its
 // chapter numbers and loads its mission ini; a few add their own message handling or save
-// block (Mission_01a, Mission_01b, Mission_13). The original builds each mission from its own
-// source; this file holds them all.
+// block (Mission_01a, Mission_01b, Mission_13).
 //
 // Retail: Content.dll.
 
@@ -279,8 +278,8 @@ namespace
         char const* INIPath;
     };
 
-    // Mission_02 .. Mission_12 in this order. The original has one class per chapter; their
-    // ctors differ only in the four stores and the ini.
+    // Mission_02 .. Mission_12 in this order. The chapters differ only in the four stores and
+    // the ini.
     StoryChapterRow const STORY_CHAPTER_ROWS[11] = {
         {STORY_CHAPTER_MISSION02, STORY_CHAPTER_MISSION02_ACCEPTED, 0x56b8, 0x7dc8, "Missions\\M02\\m02.ini"},
         {STORY_CHAPTER_MISSION03, STORY_CHAPTER_MISSION03_ACCEPTED, 0x5780, 0x7e2c, "Missions\\M03\\m03.ini"},

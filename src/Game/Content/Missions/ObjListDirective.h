@@ -70,10 +70,9 @@ public:
     }
 };
 
-// A list of [ObjList] directives holding one reference on each element. The original keeps
-// these as bare lists of directive pointers and inlines the reference handling at every use.
-// Used by the mission ship slot, the [ObjList] map, the guides' directive lists and
-// CContentShipBase's directive queue. Lives here rather than in MissionObject.h so that
+// A list of [ObjList] directives holding one reference on each element. Used by the mission
+// ship slot, the [ObjList] map, the guides' directive lists and CContentShipBase's directive
+// queue. Lives here rather than in MissionObject.h so that
 // ContentShipBase.h can hold one.
 class MissionDirectiveList
 {
@@ -97,7 +96,7 @@ inline MissionDirectiveList::MissionDirectiveList(MissionDirectiveList const& ot
 }
 
 // Only the list copy skips a self-assignment; Clear runs first, so a = a releases and drops
-// every directive. The original does the same.
+// every directive.
 inline MissionDirectiveList& MissionDirectiveList::operator=(MissionDirectiveList const& other)
 {
     Clear();

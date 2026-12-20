@@ -173,7 +173,6 @@ void CGcsConversationManager::QueueMessage(unsigned int const* systemID, unsigne
 // Retail: 0x06ee9140
 bool CGcsConversationManager::Add(CRmConversationBase* conversation)
 {
-    // The clone is not null-tested.
     if (!m_Enabled)
         return false;
     CRmConversationBase* const clone = conversation->Clone();
@@ -219,7 +218,7 @@ void CGcsConversationManager::Update(float deltaTime)
     std::vector<GcsDelayedMessage>::iterator it = m_DelayedMessages.begin();
     while (it != m_DelayedMessages.end())
     {
-        // Retail compares the unrounded double sum, not the stored float.
+        // The unrounded double sum is compared, not the stored float.
         double const sum = (double)deltaTime + (double)it->Elapsed;
         it->Elapsed = (float)sum;
         if (sum < (double)it->Delay)
@@ -227,7 +226,6 @@ void CGcsConversationManager::Update(float deltaTime)
             ++it;
             continue;
         }
-        // Retail leaves the result unwritten; the decomp zeroes it.
         pub::Controller::CommCompleteMessage message;
         message.ListenerID = it->Listener;
         message.SystemID = it->SystemID;
@@ -345,8 +343,7 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
 // Retail: 0x06ee93f0
 CGcsHandler* __cdecl GetGcsHandler(int const* type)
 {
-    // Find, else create and insert. Retail reads the value back through a second insert of
-    // {*type, 0}, which returns the existing node.
+    // Find, else create and insert.
     switch (*type)
     {
     case GCS_HANDLER_DOCK_HAIL:
@@ -403,8 +400,8 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
     CGcsPlayerObjectEvent event;
     event.System = FindSystemInfo(&hail->SystemID);
     event.Player = FindContentPlayerStateByShip(&hail->ShipID);
-    // Retail calls FindSpaceObj on the record without a test; the system id comes from the
-    // client, so the decomp drops a hail for a system without a record.
+    // The system id comes from the client, so a hail for a system without a record is
+    // dropped.
     if (event.System == nullptr)
         return;
     event.Object = event.System->FindSpaceObj(hail->TargetID);
@@ -650,7 +647,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             return;
         if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, system, damaged->InflictorID, damaged->ObjID))
             return;
-        // Relative health (status not tested; a failure gives 0) below 1.0; unordered fails.
+        // Relative health (0 on a failure) below 1.0; unordered fails.
         float health = 0.0f;
         pub::SpaceObj::GetRelativeHealth(damaged->ObjID, health);
         if (!(health < 1.0f))
@@ -728,7 +725,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         case 1:
         case pub::AI::CContentCallback::CSN_NO_ENGAGE:
         {
-            // Only a ship (GetType's status not tested, a failure gives 0).
+            // Only a ship (a failed GetType gives 0).
             if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, msg->ObjectID, msg->TargetID))
                 return;
             unsigned int type = 0;
@@ -979,7 +976,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
                 if (!busy)
                 {
                     // It speaks; every player whose ship is within 2500 m of it counts as
-                    // handled (retail's redundant second find is left out).
+                    // handled.
                     speaker = *pick;
                     for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator
                              otherIt = players.begin();
@@ -1101,9 +1098,7 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
     }
 
     // Categories 1..4 need the speaker as a ship or a solar: a solar NPC must not be in
-    // combat, a ship must not be an NPC ship; a player listener is then always allowed. The
-    // original calls one virtual here, which is IsInCombat on a solar and IsNpcShip on a ship,
-    // so NPC ship speakers are refused there too.
+    // combat, a ship must not be an NPC ship; a player listener is then always allowed.
     if (category > 0 && category <= GCS_EVENT_UNUSED_4)
     {
         CContentSpaceObj* const speakerObject = system->FindShipOrSolar(speaker);

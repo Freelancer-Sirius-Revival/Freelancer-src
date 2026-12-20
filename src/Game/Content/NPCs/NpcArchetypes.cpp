@@ -242,7 +242,7 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
 // Helpers local to this file.
 namespace
 {
-    // FmtStr::Val::Value of a value node read as an int, as the original loads it.
+    // FmtStr::Val::Value of a value node read as an int.
     int NameValue(FmtStr::Val const* node)
     {
         return (int)node->Value;
@@ -368,7 +368,7 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
 {
     npc->Voice = 0;
 
-    // A fixed 0x50-char string in the original; the voice name is truncated to 0x4f.
+    // The voice name is truncated to 0x4f chars.
     char voiceName[0x50];
     voiceName[0] = '\0';
 

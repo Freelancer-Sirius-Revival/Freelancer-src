@@ -644,8 +644,7 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
         return false;
     if ((objectID & ID_VALUE_MASK) == 0)
         return false;
-    // m_LastPosition takes the position even when GetLocation fails; the original leaves it
-    // indeterminate then, here it is zero.
+    // m_LastPosition takes the position even when GetLocation fails; it is zero then.
     Vector position;
     position.x = position.y = position.z = 0.0f;
     Matrix orientation;
@@ -1106,7 +1105,6 @@ bool CCndEncLaunched::Matches(pub::Controller::Message /*eventID*/, void const* 
 // Cnd_HasMsn
 // ---------------------------------------------------------------------------------------
 
-// The original leaves m_WantsNoMission unset; here it starts at 0.
 CCndHasMsn::CCndHasMsn(CMissionScript* inMission)
     : CCnd(inMission)
     , m_WantsNoMission(0)
@@ -1273,7 +1271,7 @@ void CCndInTradelane::Parse(INIReader& reader)
     m_ObjectLabel = reader.GetValueString(1);
 }
 
-// IsInTradeLane is called twice, as in the original.
+// IsInTradeLane is called twice.
 // Retail: 0x06ec27c0
 bool CCndInTradelane::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -1596,7 +1594,7 @@ void CCndLootAcquired::Load(INIReader* reader)
 // Cnd_MsnResponse
 // ---------------------------------------------------------------------------------------
 
-// The original leaves m_Response unset; here it starts at CND_MSN_RESPONSE_ACCEPT.
+// m_Response starts at CND_MSN_RESPONSE_ACCEPT.
 CCndMsnResponse::CCndMsnResponse(CMissionScript* inMission)
     : CCnd(inMission)
     , m_Response(CND_MSN_RESPONSE_ACCEPT)
@@ -1800,7 +1798,7 @@ void CCndNpcSystemEnter::OnActivate()
     m_Pending = m_Ships;
 }
 
-// No trailing newline, as in the original.
+// No trailing newline.
 // Retail: 0x06ec3920
 void CCndNpcSystemEnter::Save(FILE* file)
 {
@@ -1947,7 +1945,7 @@ void CCndNpcSystemExit::Save(FILE* file)
 }
 
 // Unlike Cnd_NPCSystemEnter's, it stops at an empty label and reads the system
-// ids as floats, as the original does (ids above 2^24 lose precision).
+// ids as floats (ids above 2^24 lose precision).
 // Retail: 0x06ec3fd0
 void CCndNpcSystemExit::Load(INIReader* reader)
 {
@@ -2514,7 +2512,7 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
         if (!(distanceSqChange >= 0.0))
             return false;
     }
-    // The unrounded sum is compared, as in the original.
+    // The unrounded sum is compared.
     double const accumulated = (double)timeStep + m_ElapsedBeyond;
     m_ElapsedBeyond = (float)accumulated;
     return !(accumulated < m_BreakDuration);
@@ -2572,8 +2570,8 @@ void CCndTetherBroke::Load(INIReader* reader)
 // Cnd_Timer
 // ---------------------------------------------------------------------------------------
 
-// The original leaves m_Elapsed and m_Duration unset (Parse and OnActivate write them before
-// the first Matches); here they start at zero.
+// m_Elapsed and m_Duration start at zero (Parse and OnActivate write them before the first
+// Matches).
 // Retail: 0x06ec1560
 CCndTimer::CCndTimer(CMissionScript* inMission)
     : CCnd(inMission)

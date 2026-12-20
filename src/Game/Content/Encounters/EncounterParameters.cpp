@@ -119,7 +119,6 @@ bool EncounterFormation::ParseSection(INIReader* reader)
         }
         else if (reader->IsValue("pilot_job"))
         {
-            // Retail also calls IsEmpty on the last line's id and discards the result.
             if (Ships.empty())
                 continue;
             Ships.back().PilotJob.ID = CreateID(reader->GetValueString());
@@ -178,8 +177,8 @@ bool EncounterFormation::ParseSection(INIReader* reader)
     return !Ships.empty();
 }
 
-// Its only caller passes the four feeling_* / explicit_group keys, so the
-// group_reroll_frequency branch is unreachable there; every call first resets FeelingValue.
+// Reached only for the four feeling_* / explicit_group keys, so the group_reroll_frequency
+// branch is unreachable. FeelingValue is reset before each call.
 // Retail: 0x06ef3cf0
 void EncounterFormation::ParseFeeling(INIReader* reader)
 {

@@ -536,8 +536,7 @@ namespace
                 break;
             TradeLane* lane;
             system->FindTradeLaneByRing(&entered->EntranceRingID, &lane);
-            // The original reads the lane without a test; here a ring that has no lane is
-            // skipped.
+            // A ring that has no lane is skipped.
             if (lane == nullptr)
                 break;
             // The indices of both rings (the loop stops once both are known); -1 when a ring

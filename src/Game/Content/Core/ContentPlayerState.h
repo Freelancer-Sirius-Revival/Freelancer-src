@@ -24,7 +24,7 @@ class INIReader;
 struct PlayerStatsShipKills;   // Server/IServerTypes.h
 
 // VnpcRecord::MissionState: the outcome of the mission a bar character gave
-// (JoinMissionAsGroup sets VNPC_MISSION_ACTIVE; EndLiveMission turns it into the callers'
+// (JoinMissionAsGroup sets VNPC_MISSION_ACTIVE; EndLiveMission turns it into the given
 // VNPC_MISSION_SUCCEEDED, VNPC_MISSION_FAILED, or VNPC_MISSION_ABORTED on abort or when
 // another mission replaces it).
 enum VnpcMissionState : unsigned int
@@ -201,8 +201,7 @@ private:
     std::vector<RumorRecord> m_Rumors;
 
 public:
-    // As in the original, the destructor only destroys the containers: it does not delete
-    // m_ShipObject.
+    // The destructor only destroys the containers: it does not delete m_ShipObject.
     explicit CContentPlayerState(unsigned int inPlayerID);
 
     unsigned int GetPlayerID() const { return m_PlayerID; }
@@ -276,11 +275,10 @@ public:
     // offer.
     unsigned int AllocateVendorOfferID();
     // pub::Player::InspectCash + pub::Player::GetAssetValue of the player, returned in double
-    // as (double)cash + asset value. Callers: SpaceSupport loot; CStory has its own copy of
-    // the sum.
+    // as (double)cash + asset value.
     double GetWorth() const;
 
-    // Only caller Act_AdjAcct: pub::Player::AdjustCash(m_PlayerID, amount).
+    // pub::Player::AdjustCash(m_PlayerID, amount).
     void AdjustCash(int amount);
 
     // Mission end.
@@ -368,11 +366,9 @@ CContentPlayerState* FindContentPlayerState(unsigned int playerID);
 CContentPlayerState* GetFirstContentPlayerState();
 // The player whose ship object carries this id, or null.
 CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID);
-// The first player state in key order whose live mission is *controllerID, or null. Caller
-// CSystemInfo::FindObjectIDByName.
+// The first player state in key order whose live mission is *controllerID, or null.
 CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* controllerID);
-// The player-state map itself, for the SpaceSupport code that walks it (inline in the
-// original).
+// The player-state map itself, for the SpaceSupport code that walks it.
 std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates();
 // SpaceSupport Message::SPACE_EXIT / Message::SYSTEM_EXIT: the system's record (not
 // null-tested) has players.

@@ -12,5 +12,5 @@ struct ContentStageName
 int const CONTENT_STAGE_NAME_COUNT = 43;  // 42 named stages and the null entry
 extern ContentStageName const CONTENT_STAGE_NAMES[CONTENT_STAGE_NAME_COUNT];
 
-// Unknown names keep the caller's default, which may be the previous stage.
+// Unknown names return defaultValue, which may be the previous stage.
 int FindContentStageValue(char const* name, int defaultValue);

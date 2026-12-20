@@ -149,9 +149,8 @@ namespace
     }
 } // namespace
 
-// Parse of types 5 and 6. As in the original, the position is stored x = value 8,
-// y = value 7, z = value 6, the reverse of the x, y, z order Save writes, so such a save
-// reloads swapped.
+// Parse of types 5 and 6. The position is stored x = value 8, y = value 7, z = value 6, the
+// reverse of the x, y, z order Save writes, so such a save reloads swapped.
 void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
                                    FmtStr::NavMarker& marker)
 {
@@ -228,7 +227,7 @@ void CNNObjectiveBase::Save(FILE* file)
     fprintf(file, "%d", IDs);
 }
 
-// The FmtStr is destroyed twice, as in the original.
+// The FmtStr is destroyed twice.
 // Retail: 0x06f1aab0
 bool CNNObjectiveBase::BuildDescription()
 {
@@ -550,16 +549,15 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
     nicknameID.Clear();
     unsigned char hiddenValue = 0;
     CMissionObjective* objective = nullptr;
-    // The original leaves this unset; every [NNObjective] in the shipped data has a state
-    // key, so the 0 here is never observed.
+    // Every [NNObjective] in the shipped data has a state key, so the 0 here is never observed.
     int state = 0;
 
     while (reader->ReadValue())
     {
         if (reader->IsValue("nickname"))
         {
-            // Retail uses MSVCRT atoi, which keeps all 32 bits of a saved hash id; UCRT atoi
-            // saturates above INT_MAX and would break the later Act_SetNNObj lookup.
+            // MsvcrtAtoi keeps all 32 bits of a saved hash id. UCRT atoi saturates above
+            // INT_MAX and would break the later Act_SetNNObj lookup.
             nicknameID.ID = (unsigned int)MsvcrtAtoi(reader->GetValueString(0));
             if (nicknameID.ID == 0)
                 nicknameID.ID = CreateID(reader->GetValueString(0));

@@ -50,8 +50,8 @@ namespace
 } // namespace
 
 // Each message acts on the first matching record only. The COMM_COMPLETE that the GCS manager
-// sends itself (CGcsConversationManager::Update) carries result 0 here; the original leaves
-// it unset. So for those messages the result test always passes.
+// sends itself (CGcsConversationManager::Update) carries result 0, so for those messages the
+// result test always passes.
 // Retail: 0x06f683e0
 void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const* parms)
 {
@@ -131,8 +131,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
     }
 }
 
-// The original leaves the fields after TimerID of a new record unset; here they start at
-// zero.
+// The fields after TimerID of a new record start at zero.
 // Retail: 0x06f68570
 void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineID)
 {

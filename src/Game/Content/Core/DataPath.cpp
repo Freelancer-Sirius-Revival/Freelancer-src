@@ -38,8 +38,8 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     GetRelativeSpawnPosition(*anchor, *heading, *range, position);
     out->translation = position;
 
-    // Forward = normalize(out position - anchor position). The sum order under the sqrt is
-    // the original's.
+    // Forward = normalize(out position - anchor position). The sum under the sqrt is
+    // (y*y + z*z) + x*x.
     float forwardX = (float)((double)out->translation.x - anchor->translation.x);
     float forwardY = (float)((double)out->translation.y - anchor->translation.y);
     float forwardZ = (float)((double)out->translation.z - anchor->translation.z);
@@ -50,8 +50,7 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     forwardY = (float)(forwardY * inverse);
     forwardZ = (float)(forwardZ * inverse);
 
-    // Right = (z - y * 0, x * 0 - z * 0, y * 0 - x) with the products by 0.0f kept, as in the
-    // original.
+    // Right = (z - y * 0, x * 0 - z * 0, y * 0 - x) with the products by 0.0f kept.
     double const zero = 0.0f;
     double const yZero = forwardY * zero;
     float rightX = (float)(forwardZ - yZero);

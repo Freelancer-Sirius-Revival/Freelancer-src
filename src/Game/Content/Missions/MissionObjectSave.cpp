@@ -114,9 +114,8 @@ namespace
     }
 
     // A ship with a guide writes the guide's [MetaBehavior] line (CFLineGuide's line; only the
-    // goto / dock guides a [MetaBehavior] gives have one). The original passes the line to
-    // fprintf as the format; here it is printed with "%s", so a '%' in the text is written as
-    // is. A ship without one writes its directives under [MObjective].
+    // goto / dock guides a [MetaBehavior] gives have one), printed with "%s", so a '%' in the
+    // text is written as is. A ship without one writes its directives under [MObjective].
     void SaveGuideOrDirectives(FILE* file, CContentGuide* guide, MissionDirectiveList const* directives)
     {
         if (guide != nullptr)
@@ -134,8 +133,6 @@ namespace
     }
 } // namespace
 
-// Retail leaves both reputations unset before GetRep
-// (which writes its out-parameter on every path); the decomp starts them at 0.
 // Retail: 0x06f68360
 bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* outAttitude)
 {
@@ -237,13 +234,12 @@ void CMissionObject::SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo* playe
     CSystemInfo* npcSystem = npc->GetSystem();
     if (npc->GetFormation() != nullptr)
         copy.Formation = npc->GetFormation()->Nickname;
-    // Retail does not test the ship for null.
     CMissionShip* ship = FindMissionShip(&npc->Nickname);
     ship->Priority = npc->GetPriority();
     ship->HitPoints = ReadHitPoints(npc);
     SaveShipPlacement(copy, npc, npcSystem, playerSystem, ship->Jumper);
 
-    // Re-read the ship after clearing the template's list, as the original does.
+    // Re-read the ship after clearing the template's list.
     copy.Ships.clear();
     CMissionShip* savedShip = FindMissionShip(&npc->Nickname);
     if (savedShip == nullptr)
@@ -297,7 +293,7 @@ void CMissionObject::SnapshotEncounterShip(CContentNpcShip* npc)
     record.FormationRef = npc->GetFormationID();
     record.Priority = npc->GetPriority();
     record.Count = 1;
-    // The class-id copy outlives the record's push, as in retail.
+    // The class-id copy outlives the record's push.
     std::vector<unsigned int> classes(npc->GetClassIDs());
     {
         RandEncShipChoice const choice{classes, 1.0f};
@@ -421,8 +417,7 @@ void CMissionObject::SnapshotMissionObjects()
     SnapshotVibeInfos();
 }
 
-// The label rows leave RepA / RepB unset in retail (only read for an empty
-// name); the decomp zeroes them.
+// The label rows have RepA / RepB zero (only read for an empty name).
 // Retail: 0x06f11ff0
 void CMissionObject::SnapshotVibeInfos()
 {
@@ -758,7 +753,7 @@ void CMissionObject::SaveMission(FILE* file)
         }
     }
 
-    // The first player's objectives; retail does not test the record for null.
+    // The first player's objectives.
     SaveNNObjectives(file, &GetFirstPlayer()->GetObjectives());
 }
 
@@ -855,10 +850,10 @@ void CMissionObject::LoadSavedShip(INIReader* reader, std::vector<CMissionShip>&
         ship.InitMetaBehavior.ID = ID_LOCAL_OBJECTIVE;
         CreateGuide(metaList.Items.front(), &ship.Guide.Pointer);
     }
-    // The slot waits for its [MsnWingSave]; the directives are dropped. The original
-    // clears only the objective list here, so every later ship gets a guide from the
-    // first [MetaBehavior] of the file; here the meta list is emptied as well, which the
-    // save writer fills with the one section written before each ship.
+    // The slot waits for its [MsnWingSave]. The directives are dropped and the meta list is
+    // emptied (the save writer writes one [MetaBehavior] before each ship). The original clears
+    // only the objective list, so every later ship gets a guide from the first [MetaBehavior]
+    // of the file.
     pendingShips.push_back(ship);
     objectiveList.Clear();
     for (std::list<CMetaBehavior*>::iterator it = metaList.Items.begin();
@@ -946,9 +941,8 @@ void CMissionObject::LoadSavedWing(INIReader* reader, std::vector<CMissionShip>&
     RespawnShips.push_back(group);
 }
 
-
-// The original never empties the [MetaBehavior] list inside the loop, so every later ship gets
-// the first entry's guide; here it is emptied after each [MsnShipSave].
+// The [MetaBehavior] list is emptied after each [MsnShipSave]. The original never empties it
+// inside the loop, so every later ship gets the first entry's guide.
 // Retail: 0x06f106e0
 void CMissionObject::LoadMissionSave(INIReader* reader)
 {
@@ -1011,10 +1005,10 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
     }
 }
 
-// The values of one [RandomEncounter] section of the save. The original leaves the nickname
-// buffer unset until "nickname" strncpy's it (0x20, possibly unterminated); here it starts
-// zeroed. "enabled" updates every RandEncs record of that name (not for
-// "RandomMission"); "encounter_type" creates a new record only for the name "RandomMission".
+// The values of one [RandomEncounter] section of the save. The nickname buffer starts zeroed
+// until "nickname" strncpy's it (0x20, possibly unterminated). "enabled" updates every RandEncs
+// record of that name (not for "RandomMission"); "encounter_type" creates a new record only for
+// the name "RandomMission".
 // Retail: 0x06f11b90
 void CMissionObject::LoadRandEncsSave(INIReader* reader)
 {
@@ -1078,7 +1072,6 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
                 CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
                 record.Populator->Parse(reader, record.Params);
             }
-            // No null test, as in retail.
             record.Params->ControllerID = ControllerID;
             record.Params->Player = PlayerState;
             RandEncs.push_back(record);

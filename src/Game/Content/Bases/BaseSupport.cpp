@@ -42,9 +42,8 @@ namespace
     // Retail: 0x06eb40c0
     void __cdecl LoadNewsItemValues(INIReader* reader, NewsItem* item)
     {
-        // One stage value shared by both "rank" lookups and kept across values. The original
-        // never initialises it; it is read uninitialised only when the first rank name is
-        // unknown (every rank in news.ini is a table name).
+        // One stage value shared by both "rank" lookups and kept across values. It starts at 0,
+        // which an unknown first rank name keeps (every rank in news.ini is a table name).
         int stageValue = 0;
 
         while (reader->ReadValue())
@@ -255,17 +254,16 @@ namespace
     {
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
         CContentBase* base = FindContentBaseInfo(&msg->BaseID);
-        // Retail uses both below without a test; the decomp records no visit for a player
-        // Content has no state for or a base it has no record of.
+        // No visit is recorded for a player Content has no state for or a base it has no
+        // record of.
         if (state == nullptr || base == nullptr)
             return;
-        // Left unset by retail when the query fails.
+        // 0 when the query fails.
         unsigned int shipID = 0;
         pub::Player::GetShipID(msg->PlayerID, shipID);
         BaseVisit visit;
         if (shipID != 0)
             BuildMissionVendorOffers(base, &visit, state);
-        // No null test on Base or State in retail.
         unsigned int const baseID = base->BaseID;
         for (std::vector<NewsItem>::iterator item = g_NewsItems.begin();
              item != g_NewsItems.end(); ++item)
@@ -293,9 +291,8 @@ namespace
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
         if (msg->Kind == pub::Controller::MISSION_OFFER_VENDOR)
         {
-            // A vendor offer. The original tests neither the visit lookup for end() nor state
-            // for null; the decomp ignores the answer of a player who is not on a base or has no
-            // state.
+            // A vendor offer. The answer of a player who is not on a base or has no state is
+            // ignored.
             std::map<unsigned int, BaseVisit>::iterator visit =
                 g_BaseVisits.find(msg->PlayerID);
             if (visit == g_BaseVisits.end() || state == nullptr)
@@ -395,9 +392,7 @@ namespace
             FindContentPlayerState(msg->PlayerID);                            // result unused
             CContentBase* base = FindContentBaseInfo(&msg->BaseID);
             std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
-            // The original asserts when the player has no visit record, then goes on to the
-            // base test. Without a debugger the assertion ends the process in the original;
-            // the decomp goes on without it.
+            // A player without a visit record still reaches the base test.
             if (visit != g_BaseVisits.end())
             {
                 for (std::vector<unsigned long>::iterator handle =
@@ -412,9 +407,8 @@ namespace
                 break;
             if (BasePopHasPlayer(msg->PlayerID))
             {
-                // The original asserts here (BasePop must have let the player go), which ends
-                // the process without a debugger; with one it unloads the base anyway. The decomp
-                // goes on without the assertion.
+                // BasePop is expected to have let the player go. The base is unloaded either
+                // way.
             }
             base->Unload();
             break;
@@ -457,9 +451,9 @@ namespace
         case pub::Controller::Message::LOCATION_ENTER:
         case pub::Controller::Message::PLAYER_MISSION_CHANGED:
         {
-            // One body in the original for both messages: the player's room restarts. The read
-            // through LocationMessage serves PLAYER_MISSION_CHANGED too:
-            // PlayerMissionChangedMessage holds its PlayerID at the same place.
+            // One body for both messages: the player's room restarts. The read through
+            // LocationMessage serves PLAYER_MISSION_CHANGED too: PlayerMissionChangedMessage
+            // holds its PlayerID at the same place.
             unsigned int const playerID =
                 static_cast<pub::Controller::LocationMessage const*>(parms)->PlayerID;
             CContentPlayerState* state = FindContentPlayerState(playerID);

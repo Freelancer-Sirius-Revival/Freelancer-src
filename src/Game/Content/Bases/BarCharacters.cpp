@@ -113,7 +113,7 @@ BarOffer::BarOffer(BarOffer const& other)
         Object->AddRef();
 }
 
-// No self-assignment test, as in the original.
+// A self-assignment leaves the offer empty.
 // Retail: 0x06ea8cd0
 BarOffer& BarOffer::operator=(BarOffer const& other)
 {
@@ -198,7 +198,7 @@ BarCharacter::~BarCharacter()
 // Retail: 0x06ea7d20
 void BarCharacter::Create(BarCharacterDesc const* desc)
 {
-    // The original leaves the accessory slots past the count unset; here they are zero.
+    // The accessory slots past the count are zero.
     CharacterDescription character = {};
     character.RoomID = desc->RoomID;
     // The count is cut to the accessory slots.
@@ -213,8 +213,8 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
 
     if (desc->Fidget.Length == 0)
     {
-        // The original reuses the storage of the desc argument for the posture and ignores
-        // the call's result: a failed lookup leaves the pointer bits.
+        // The posture starts as the bits of the desc pointer and the call's result is
+        // ignored: a failed lookup leaves the pointer bits.
         unsigned long posture = (unsigned long)reinterpret_cast<uintptr_t>(desc);
         pub::GF::GetCharacterPlacementPosture(desc->RoomID, desc->Placement, posture);
         character.Script = PickFidgetScript(Gender, (int)posture);
@@ -265,8 +265,8 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
     {
     case BAR_OFFER_KNOW:
     {
-        // The original reads the cash into the storage of the state argument, so a failed
-        // InspectCash compares the price against the pointer bits; the compare is unsigned.
+        // The cash starts as the bits of the state pointer, so a failed InspectCash compares
+        // the price against the pointer bits. The compare is unsigned.
         int cash = (int)reinterpret_cast<intptr_t>(state);
         pub::Player::InspectCash(state->GetPlayerID(), cash);
         if ((unsigned int)cash < (unsigned int)Know->Price)
@@ -278,7 +278,6 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_MISSION:
     {
-        // Retail builds a zeroed FmtStr local and never uses it.
         CBarMissionOffer* missionOffer = static_cast<CBarMissionOffer*>(Object);
         BarMissionOfferData const* data = &missionOffer->GetData();
         FmtStr unused;
@@ -301,8 +300,8 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_BRIBE:
     {
-        // The original reads the cash into the storage of the character argument, so a
-        // failed InspectCash compares the price against the pointer bits.
+        // The cash starts as the bits of the character pointer, so a failed InspectCash
+        // compares the price against the pointer bits.
         CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(Object);
         int cash = (int)reinterpret_cast<intptr_t>(character);
         pub::Player::InspectCash(state->GetPlayerID(), cash);
@@ -409,7 +408,7 @@ void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator
 
     if (keepRoles != nullptr)
     {
-        // Case-sensitive (inline strcmp in retail).
+        // Case-sensitive.
         for (std::vector<RTCScriptRole>::const_iterator keep = keepRoles->begin();
              keep != keepRoles->end(); ++keep)
         {
@@ -418,8 +417,7 @@ void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator
         }
     }
 
-    // The character lives in its room's state, so the find always succeeds (the original
-    // does not test it either).
+    // The character lives in its room's state, so the find always succeeds.
     BaseRoomState& state = RoomStates.find(character->RoomID)->second;
     if (character->Offer.Kind != BAR_OFFER_NONE)
     {
@@ -718,7 +716,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         return;
 
     // The weights are all positive and the pick is below their sum, so an element is always
-    // found; retail would read *end() otherwise.
+    // found.
     std::vector<BarOfferChoice>::const_iterator chosen = PickWeighted(choices);
     if (chosen == choices.end())
         return;
@@ -729,7 +727,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     {
         std::vector<BaseNpcMission>::const_iterator mission = PickRandom(Missions);
         unsigned int playerID = player->GetPlayerID();
-        // The original leaves this unset when the query fails; here it starts at 0 (no offer).
+        // 0 (no offer) when the query fails.
         unsigned int shipID = 0;
         pub::Player::GetShipID(playerID, shipID);
         if (mission == Missions.end() || shipID == 0)
@@ -744,8 +742,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         }
         else
         {
-            // The original does not test the loader (it is null only when its allocation
-            // fails).
+            // The loader is null only when its allocation fails.
             offerData.Loader->ReleaseMission(offerData.Mission);
             offerData.Loader->Release();
         }

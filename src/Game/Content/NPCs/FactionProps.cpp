@@ -144,7 +144,7 @@ namespace
         pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     }
 
-    // The original's second linear find has no effect. A group with no [FactionProps] flies
+    // A group with no [FactionProps] flies
     // no NPC ships; it is left out, so that the faction lookups over all groups find props for
     // every group.
     struct CFactionGroupCollector : public pub::Reputation::CEnumerator
@@ -204,8 +204,8 @@ namespace
     DecompExtended::Registration s_ReputationLimitKeysRegistration(REPUTATION_LIMIT_KEYS);
 
     // The reputation clamp of ApplyFactionReputationChange to -s_ReputationChangeLimit ..
-    // s_ReputationChangeLimit (x87). The original tests the upper bound twice, once on the
-    // unrounded sum and once on the stored float.
+    // s_ReputationChangeLimit (x87). The upper bound is tested twice, once on the unrounded
+    // sum and once on the stored float.
     float ClampFactionReputation(double sum)
     {
         double const upper = s_ReputationChangeLimit;
@@ -254,7 +254,7 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
     if (!SpaceCostumes.empty())
         matches.reserve(SpaceCostumes.size());
 
-    // The out-gender starts as gender, as in the original.
+    // The out-gender starts as gender.
     for (unsigned int index = 0; index < SpaceCostumes.size(); ++index)
     {
         int skeletonGender = gender;
@@ -472,7 +472,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
     {
         if (outFirst != nullptr && outLast != nullptr)
         {
-            // Retail quirk: the inner walk compares the counter before its increment, so a
+            // The inner walk compares the counter before its increment, so a
             // first name whose last names are all taken ends with the counter at
             // lastCount + 1 and is accepted like a free pair.
             int outer = 0;
@@ -554,7 +554,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
         if (outLast != nullptr)
             last = m_LastNames.GetName((unsigned int)RandomIndex(lastCount));
         else
-            first = 1;                                      // the original writes first, not last
+            first = 1;                                      // writes first, not last
         result = false;
     }
 
@@ -742,8 +742,7 @@ void FactionNames::ReleaseFirstPendingFormationDesig()
 // Retail: 0x06f4f870
 void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
-    // Locals that outlive a section. The original never initialises them; here they start
-    // at 0.
+    // Locals that outlive a section.
     unsigned int group = 0;
     unsigned int good = 0;
     unsigned int voice = 0;
@@ -862,8 +861,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("jump_preference"))
             {
-                // Retail compares a TString<0x20> copy case-sensitively; a truncated copy can
-                // never equal either word, so comparing the value itself is the same test.
+                // The value is compared case-sensitively.
                 char const* value = reader->GetValueString(0);
                 if (value != nullptr && strcmp(value, "jumpgate") == 0)
                     props.JumpPreference = FACTION_JUMP_GATE;
@@ -917,7 +915,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 // Retail: 0x06f503d0
 void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
 {
-    // The good id outlives the section; retail never initialises it.
+    // The good id outlives the section.
     unsigned int good = 0;
 
     while (reader->ReadHeader())
@@ -940,7 +938,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
             }
             else if (reader->IsValue("MarketGood"))
             {
-                // No null check on the props (retail faults without a faction line).
+                // props is null before a known faction line; a MarketGood there crashes.
                 pub::GetGoodID(good, reader->GetValueString(0));
                 props->MarketGoods.insert(props->MarketGoods.end(), 1, good);
             }
@@ -959,7 +957,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
     CFactionGroupCounter counter;
     pub::Reputation::EnumerateGroups(counter);
 
-    // Frame locals of the empathy_rate line; retail never initialises them.
+    // Frame locals of the empathy_rate line.
     FactionEmpathyRate rate;
     rate.Group = 0;
     rate.Rate = 0.0f;
@@ -1007,8 +1005,8 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             }
         }
 
-        // The original's sort algorithm is kept because it fixes the order of equal rates,
-        // which GetFactionHostileGroups exposes.
+        // The sort algorithm fixes the order of equal rates, which GetFactionHostileGroups
+        // exposes.
         if (!empathy.EmpathyRates.empty())
         {
             FactionEmpathyRate* first = &empathy.EmpathyRates[0];

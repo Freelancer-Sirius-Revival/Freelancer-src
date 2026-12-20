@@ -20,7 +20,7 @@ CContentGuide* GetShipGuide(CContentSpaceObj* ship);
 // The dock hails a launching ship (speaker: the dock, listener: the ship); needs
 // VOICE_ROLE_DOCKREQUEST_DOCK. Texts: the listener's faction prefix + "_short", its formation
 // designation, number, "gcs_misc_dash", number-, "gcs_misc_thisis+", the dock's own prefix-,
-// the clearance for terminalType and "gcs_misc_wellwish". Caller CGcsLaunchConversation.
+// the clearance for terminalType and "gcs_misc_wellwish".
 class CGcsLineLaunchClearance : public CGcsLine
 {
 public:
@@ -28,8 +28,7 @@ public:
                             unsigned int inListener, unsigned int terminalType);
 };
 
-// "gcs_misc_ack"; needs VOICE_ROLE_MISC_CHATTER. Callers CGcsCombatConversation and
-// CGcsLaunchConversation.
+// "gcs_misc_ack"; needs VOICE_ROLE_MISC_CHATTER.
 class CGcsLineAck : public CGcsLine
 {
 public:
@@ -165,15 +164,14 @@ public:
 };
 
 // "gcs_misc_goingto" (_p with formation wingmen, else _s) and the place of the guide's
-// second target. Callers the dock hail and player hail conversations.
+// second target.
 class CGcsLineGoingTo : public CGcsLine
 {
 public:
     CGcsLineGoingTo(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
 };
 
-// "gcs_patrol_idhome" (_p / _s) and the place of the guide's first target. Callers the dock
-// hail and player hail conversations.
+// "gcs_patrol_idhome" (_p / _s) and the place of the guide's first target.
 class CGcsLinePatrolIDHome : public CGcsLine
 {
 public:
@@ -183,7 +181,7 @@ public:
 
 // The patrol's progress read from the patrol path guide (CPatrolGuide::GetPathPointsToGo):
 // 0 -> "gcs_patrol_finished" (_p / _s); n -> "gcs_patrol_(i|we)have(only)+", the number n,
-// "gcs_patrol_morewp(s)togo-". Callers the dock hail and player hail conversations.
+// "gcs_patrol_morewp(s)togo-".
 class CGcsLinePatrolStatus : public CGcsLine
 {
 public:
@@ -236,7 +234,7 @@ public:
 };
 
 // The combat conversation's lines (CGcsCombatConversation). Every ctor takes (system, speaker,
-// listener) and, where noted, a fourth value; the callers pass listener 0 unless noted. Voice
+// listener) and, where noted, a fourth value; the listener is 0 unless noted. Voice
 // roles: VOICE_ROLE_COMBAT_LEV_1 the chatter, VOICE_ROLE_COMBAT_LEV_2 the orders
 // (VOICE_ROLE_COMBAT_LEV_3 with the wingman roles), VOICE_ROLE_COMBAT_DOCK the station's.
 
@@ -707,7 +705,7 @@ private:
 // type (GCS_EVENT_SCAN_JETTISONED: a scanned NPC complies first; GCS_EVENT_SCAN_RESPONSE the
 // scanned NPC refuses); a line that cannot play is deleted and clears System.
 // GCS_EVENT_SCAN_UNUSED_17 (and GCS_EVENT_SCAN_RESPONSE with a player listener) reaches the
-// common tail with no line: retail calls through a null pointer there (the scan worker never
+// common tail with no line, which counts as a line that cannot play (the scan worker never
 // sends them).
 class CGcsScanConversation : public CGcsConversation
 {

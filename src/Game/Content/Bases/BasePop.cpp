@@ -165,7 +165,6 @@ namespace
                 std::vector<unsigned int>::iterator id = faction->Npcs.begin();
                 while (id != faction->Npcs.end())
                 {
-                    // The find is not tested.
                     std::vector<unsigned int> const& rooms = base->Npcs.find(*id)->second.Rooms;
                     if (!rooms.empty() && std::find(rooms.begin(), rooms.end(), roomID) == rooms.end())
                         id = faction->Npcs.erase(id);
@@ -211,9 +210,7 @@ namespace
         pub::Controller::SetHeartbeatInterval(m_ControllerID, -1.0f);
         if (s_BasePopInstance != nullptr)
         {
-            // The original asserts on a second BasePop, which ends the process without a
-            // debugger; with one it takes over s_BasePopInstance. The decomp takes over without
-            // the assertion.
+            // A second BasePop takes over s_BasePopInstance.
         }
         s_BasePopInstance = this;
     }

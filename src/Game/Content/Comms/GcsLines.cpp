@@ -103,8 +103,8 @@ namespace
 // Retail: 0x06eec2b0
 void FormatTString64(FixedString<0x40>* out, char const* format, ...)
 {
-    // vsprintf unbounded as in retail (no caller formats more than 63 characters); the
-    // clamped copy is FixedString::operator=.
+    // vsprintf unbounded (the formatted text must fit in 63 characters); the clamped copy is
+    // FixedString::operator=.
     char buffer[0x40];
     va_list args;
     va_start(args, format);
@@ -172,7 +172,6 @@ FixedString<0x40> MakeTString64(char const* str)
 // Retail: 0x06eeb110
 int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 {
-    // Retail's null test of the prefix's chars cannot fire.
     CContentBase* const base = FindContentBaseInfo(&baseID);
     if (base == nullptr)
         return -4;
@@ -448,8 +447,8 @@ bool CGcsLine::CanPlay()
 // Retail: 0x06ed6a40
 void CGcsLine::Play()
 {
-    // The texts go into a 16-dword stack array; retail has no bound and no line ctor adds
-    // more than eleven texts (CGcsLineScanAnnounce reserves eleven).
+    // The texts go into a 16-dword stack array without a bound. No line ctor adds more than
+    // eleven texts (CGcsLineScanAnnounce reserves eleven).
     unsigned int texts[16];
     int const textCount = (int)TextIDs.size();
     for (int index = 0; index < textCount; ++index)
@@ -540,7 +539,7 @@ void CGcsLine::PushText(char const* name)
 
 void CGcsLine::BuildSingleVoiceLine(unsigned int roles, char const* name)
 {
-    // rand() / 32768 is always 0 for the CRT's 15-bit rand, kept as in retail.
+    // rand() / 32768 is always 0 for the CRT's 15-bit rand, but the draw is made.
     if (!HasVoiceRoles(roles))
         return;
     if (rand() / 32768 != 0)
@@ -1066,7 +1065,6 @@ CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* inSystem, unsign
         return;
     BeginText(5);
     PushText("gcs_misc_thisis+");
-    // Retail calls GetFactionProps directly here; same outcome as GetFactionMsgIDPrefix.
     PushText(MakeShortFactionName(ship).Data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
@@ -1132,8 +1130,8 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int i
 {
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    // The ship is not null-tested; callers only get here for GUIDE_TYPE_PATROL_PATH. No
-    // rand() test in either branch.
+    // The speaker must be a ship with a GUIDE_TYPE_PATROL_PATH guide. No rand() test in either
+    // branch.
     CContentSpaceObj* const ship = System->FindShip(Speaker);
     int const pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
     if (pointsToGo == 0)
@@ -1274,7 +1272,6 @@ CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
         return;
     BeginText(4);
     PushText("gcs_misc_thisis+");
-    // Retail calls GetFactionProps directly here; same outcome.
     PushText(MakeShortFactionName(ship).Data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
@@ -1285,8 +1282,8 @@ CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
 // ---------------------------------------------------------------------------------------
 
 // The voice test of CGcsLineCombatScream / CGcsLineCombatTakingDamage:
-// VOICE_ROLE_COMBAT_LEV_1 for a ship, VOICE_ROLE_COMBAT_DOCK for anything else. GetType's
-// status is not tested; retail leaves the local uninitialised on failure, the decomp uses 0.
+// VOICE_ROLE_COMBAT_LEV_1 for a ship, VOICE_ROLE_COMBAT_DOCK for anything else. A failed
+// GetType gives type 0.
 bool CGcsLine::HasCombatVoiceRoles()
 {
     pub::SpaceObj::GetVoiceID(Speaker, VoiceID);
@@ -1594,7 +1591,6 @@ CGcsLineCombatAskForHelp::CGcsLineCombatAskForHelp(CSystemInfo* inSystem,
     if (rand() / 32768 != 0)
         return;
     BeginText(4);
-    // Retail calls GetFactionProps directly here; same outcome.
     PushText(MakeShortFactionName(ship).Data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
@@ -1647,12 +1643,11 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem
                                                            unsigned int inListener, int reason)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    // The caller tests no guide type: a leader whose guide is done, or that never had one, has
-    // no place to retreat towards, and the line is not played.
+    // Any guide type reaches here: a leader whose guide is done, or that never had one, has no
+    // place to retreat towards, and the line is not played.
     CContentGuide* const guide = GetShipGuide(ship);
     if (guide == nullptr)
     {
@@ -1926,7 +1921,7 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
-    // The health (status not tested; GetRelativeHealth writes 0 first, so a failure gives 0).
+    // The health (GetRelativeHealth writes 0 first, so a failure gives 0).
     float health = 0.0f;
     pub::SpaceObj::GetRelativeHealth(ship->SpaceObjID, health);
     // 0.3 / 0.75 / 1.0 in double; unordered falls through to "none".
@@ -1964,8 +1959,6 @@ CGcsLineFidgetWaypointQuery::CGcsLineFidgetWaypointQuery(CSystemInfo* inSystem,
                                                          unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // Retail looks the ship up (not null-tested) between GetVoiceID and the voice record;
-    // both are plain lookups, so the decomp asks after the voice test.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);

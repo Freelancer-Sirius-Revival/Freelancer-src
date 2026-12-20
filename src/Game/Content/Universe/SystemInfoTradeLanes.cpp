@@ -241,8 +241,7 @@ void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector co
     bool blocked;
     CollectSpacePopZones(this, &placement, &atShip, &nearObject, &ahead, &blocked);
 
-    // The zones at the ring, then the near ones. Retail keeps a running maximum that is
-    // never read.
+    // The zones at the ring, then the near ones.
     for (int pass = 0; pass < 2; ++pass)
     {
         std::vector<SystemZone*> const& zones = pass == 0 ? atShip : nearObject;
@@ -335,7 +334,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
         return;
 
     // A destroyed ring (relative health equal to 0) stops it. A failed call leaves health
-    // non-zero, as in the original, so it goes on.
+    // non-zero, so it goes on.
     for (std::vector<TradeLaneRing>::iterator ring = theLane->Rings.begin();
          ring != theLane->Rings.end(); ++ring)
     {
@@ -381,8 +380,8 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     std::vector<int> indices;
     indices.reserve(zone->Population.Encounters.size());
 
-    // The ring's owner (return codes ignored; GetAffiliation stores -1 on failure). The
-    // original leaves rep unset when GetSolarRep fails; here it starts at -1.
+    // The ring's owner (return codes ignored; GetAffiliation stores -1 on failure). rep starts
+    // at -1 for a failed GetSolarRep.
     TradeLaneRing const ring = theLane->Rings[selected->RingIndex];
     int rep = -1;
     unsigned int affiliation = 0;
@@ -416,8 +415,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     WeightedVector<unsigned int> hostileFactions;
     CollectHostileFactions(formation->Factions, affiliation, &hostileFactions);
 
-    // A "TLParams" object (RAND_ENC_PARAMS_TL); the result is not tested. The ref holder
-    // releases it.
+    // A "TLParams" object (RAND_ENC_PARAMS_TL). The ref holder releases it.
     RefHandle<CRandEncParams> params;
     CreateRandEncParamsByType(RAND_ENC_PARAMS_TL, &params.Pointer);
     CRandEncTLParams* attack = static_cast<CRandEncTLParams*>(params.Pointer);
@@ -499,7 +497,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     attack->Spawn(false);
 }
 
-// Retail reads the head node's value for an unknown ring.
+// *ringID must be a known ring (the find is not tested).
 // Retail: 0x06f78110
 void CSystemInfo::AddTradeLaneShip(unsigned int const* ringID, int const* direction,
                                    unsigned int const* shipID)
@@ -515,9 +513,9 @@ void CSystemInfo::AddTradeLaneShip(unsigned int const* ringID, int const* direct
 // Retail: 0x06f78dd0
 void CSystemInfo::RemoveTradeLaneShip(unsigned int const* shipID, unsigned int const* ringID)
 {
-    // The ring's lane, else the first. Retail reads the find result without testing it; the
-    // ring comes from the client (IServerImpl::StopTradelane), so the decomp returns for a ring
-    // that has no lane.
+    // The ring's lane, else the first. The ring comes from the client
+    // (IServerImpl::StopTradelane), so a ring that has no lane returns. The original reads the
+    // find result without testing it.
     TradeLane* theLane = m_TradeLanes.data();
     if (*ringID != 0)
     {
@@ -701,7 +699,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
 
         // Walk next_ring from the first ring; each ring goes right after the one reached
         // before it. That one is always in the list (it was inserted in this pass), so the
-        // original's insert past the end for a miss is never taken.
+        // insert past the end for a miss is never taken.
         lastID = firstID;
         it = rings->find(nextKey);
         while (it != rings->end())
@@ -730,7 +728,7 @@ int CSystemInfo::GetTradeLaneRingOrder(unsigned int const* firstRing,
 {
     if (*firstRing == 0 || *secondRing == 0)
         return 0;
-    // End gives a null lane, not tested, as retail.
+    // An unknown ring gives a null lane, which is dereferenced.
     std::map<unsigned int, TradeLane*>::iterator found = m_TradeLaneByRing.find(*firstRing);
     TradeLane* theLane = found != m_TradeLaneByRing.end() ? found->second : nullptr;
     std::vector<TradeLaneRing> const& rings = theLane->Rings;
@@ -749,7 +747,7 @@ int CSystemInfo::GetTradeLaneRingOrder(unsigned int const* firstRing,
 bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* ringID,
                                       Vector const* position, float* outDistance)
 {
-    // The find is not tested, as retail.
+    // *ringID must be a known ring (the find is not tested).
     TradeLane* theLane = m_TradeLaneByRing.find(*ringID)->second;
     std::vector<unsigned int> const& ships =
         *direction == 1 ? theLane->ForwardShips : theLane->BackwardShips;
@@ -794,7 +792,7 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
     }
     else
     {
-        // Negative only when it is above 0 (ordered); retail's operand order differs here.
+        // Negative only when it is above 0 (ordered).
         double const dot = (az * zz + zy * ay) + zx * ax;
         if (dot > 0.0)
             *outDistance = -distance;
@@ -805,7 +803,7 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
 // Retail: 0x06f78070
 double CSystemInfo::GetTimeSinceLaneLeave(int const* direction, unsigned int const* ringID)
 {
-    // The find is not tested, as retail.
+    // *ringID must be a known ring (the find is not tested).
     TradeLane* theLane = m_TradeLaneByRing.find(*ringID)->second;
     float const leaveTime =
         *direction == 1 ? theLane->LastForwardLeaveTime : theLane->LastBackwardLeaveTime;
@@ -814,8 +812,7 @@ double CSystemInfo::GetTimeSinceLaneLeave(int const* direction, unsigned int con
     return GetContentGameTime() - leaveTime;
 }
 
-// The original leaves the position unset (it is read only when a ring is found); here it is
-// zeroed.
+// The position is zeroed (it is read only when a ring is found).
 // Retail: 0x06f67050
 void TradeLaneRing::InitEmpty()
 {

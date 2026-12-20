@@ -250,7 +250,6 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
         }
         else if (reader->IsValue("npc_ship_file"))
         {
-            // The OpenContentDataINI result is not tested.
             INIReader npcShipReader;
             OpenContentDataINI(reader->GetValueString(0), &npcShipReader);
             LoadNpcShipArchs(&npcShipReader, &NpcShipArchs);
@@ -263,8 +262,8 @@ namespace
 {
     // The values of one [MsnShip]/[MsnFormation] section into group, the new last
     // record of groups. The template ship slot is appended first and current is that
-    // slot; "formation" and "ship" drop it (current = null). The keys that write through current
-    // have no null test, as in the original.
+    // slot; "formation" and "ship" drop it (current = null). A key that writes through current
+    // after them dereferences null.
     // Retail: 0x06f18eb0
     void LoadMissionShipValues(INIReader* reader, MissionShipGroup* group,
                                std::list<MissionShipGroup>* groups)
@@ -425,7 +424,6 @@ MissionLoot::MissionLoot()
     , CannotJettison(0)
 {
     Nickname.Clear();
-    // The original leaves two bytes of LootInfo unwritten; the memset here zeroes them.
     std::memset(&Info, 0, sizeof(Info));
     MatrixSetIdentity(Info.Orientation);
     Info.CanAITractor = 1;
@@ -560,7 +558,6 @@ CMissionShip::~CMissionShip()
     }
 }
 
-// Retail writes the matrix and the position twice, with the same values.
 // Retail: 0x06f0e2d0
 MissionShipGroup::MissionShipGroup()
     : System(nullptr)
@@ -652,7 +649,7 @@ void CMissionObject::LoadMission(INIReader* reader)
                         CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
                         record.Populator->Parse(reader, record.Params);
                     }
-                    // Retail does this for every type and does not test the object.
+                    // For every type.
                     record.Params->Labels.push_back(record.NicknameID.ID);
                     record.Params->Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
                     record.Params->ControllerID = ControllerID;

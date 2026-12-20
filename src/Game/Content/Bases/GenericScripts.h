@@ -17,7 +17,7 @@
 struct CharacterBehaviorDescription;   // IObjInspectImpl.h
 
 // The [GenericScripts] set_segment names: the {value, name} table that LoadGenericScripts
-// matches (stricmp); each value is its index. The codes are the original's own.
+// matches (stricmp); each value is its index.
 enum GenericScriptSegmentType
 {
     GSEG_FIDGET = 0x00,

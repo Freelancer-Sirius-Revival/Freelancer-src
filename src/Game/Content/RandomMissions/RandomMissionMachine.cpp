@@ -60,7 +60,7 @@ int CRmObjective::GetType() const
     return 1;
 }
 
-// The NNOBJ_TEXT factory always builds, so its result is not tested.
+// The NNOBJ_TEXT factory always builds an objective.
 // Retail: 0x06f85590
 CMissionObjective* CRmObjective::CreateMissionObjective(CMissionObject* inMission,
                                                         CRmRuntimeMachine* machine)
@@ -352,7 +352,6 @@ CRmConversationMessage::~CRmConversationMessage()
     delete Conversation;
 }
 
-// The copy is not tested for null, as in the original.
 // Retail: 0x06f87e10
 CStateMachineMessage* CRmConversationMessage::Clone() const
 {
@@ -1214,9 +1213,9 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
     case RM_TARGET_PLAYERS_IN_SYSTEM:
     case RM_TARGET_PLAYERS_OUT_OF_SYSTEM:
     {
-        // The original advances the player index only past a player without a ship, so its
-        // loop never ends once a mission player has one; here every player is stepped past,
-        // like the range kinds above.
+        // Every player is stepped past, like the range kinds above. The original advances the
+        // index only past a player without a ship, so its loop never ends once a mission
+        // player has one.
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
         std::vector<CContentPlayerState*>::iterator it = players->begin();
         while (it != players->end())
@@ -1248,7 +1247,6 @@ bool CRmRuntimeMachine::CanSave()
     return true;
 }
 
-// The original shares this body with CRmTrigger::OnIdle.
 // Retail: 0x06f71100
 bool CRmRuntimeMachine::OnIdle(CSMEventData const* event, int const& state)
 {
@@ -1318,8 +1316,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     // after the path objectives; it ends at an NNOBJ_COUNT or NNOBJ_PATH objective.
     std::list<CMissionObjective*>::iterator first = list.begin();
     bool replaced = false;
-    // The original has no end check: on an empty list it steps from the list's head node onto
-    // itself. std::list forbids ++end(), so here the iterator stays at end(), the same position.
+    // On an empty list the iterator stays at end().
     if (player->PlayerState->GetShipObject() == nullptr && first != list.end())
         ++first;
     while (first != list.end() && (*first)->GetType() == NNOBJ_PATH)
@@ -1458,9 +1455,8 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
                 useDockedInsertPoint = true;
             std::list<CMissionObjective*>::iterator where = list->GetMutableObjectives().begin();
 
-            // RM_OBJ_RETURN_LOOT: the first object found at the target. The original reads the
-            // buffer's first word even when nothing was found and gets an unset value; here
-            // the buffer starts at 0.
+            // RM_OBJ_RETURN_LOOT: the first object found at the target, 0 when nothing was
+            // found.
             unsigned int targetObjectID = 0;
             if (first->Key == RM_OBJ_RETURN_LOOT)
             {
@@ -1678,7 +1674,7 @@ namespace
                                    *outPosition);
     }
 
-    // The stores into the copied JobStruct of SpawnShipGroup, in the original's order;
+    // The stores into the copied JobStruct of SpawnShipGroup;
     // AttackPreferences gets four rows and the terminator class 12.
     void RmTuneShipJob(pub::AI::Personality::JobStruct* job)
     {
@@ -1708,7 +1704,7 @@ namespace
     }
 } // namespace
 
-// Locals in the original's construction order. Ships launched from a dock (dockTarget != 0)
+// Ships launched from a dock (dockTarget != 0)
 // get no record here and the result is false.
 // Retail: 0x06f915a0
 bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
@@ -1773,7 +1769,6 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
             CreateMsnNpcReputation(&ship->Npc, &block->ReputationHandle);
         }
 
-        // The npc_ship_arch result is not tested.
         block->Nickname = ship->Nickname.Data;
         ApplyNpcShipArchByID(block, &ship->Npc.NpcShipArch.ID, nullptr, nullptr);
         ApplyNpcShipFaction(ship->Npc.Affiliation, name.Gender, block);
@@ -1843,8 +1838,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     if (dockTarget != 0)
         return spawnedFlag;
 
-    // Block i's ship goes with record i; the created list is walked without an end test, as in
-    // the original.
+    // Block i's ship goes with record i; the created list is walked without an end test.
     std::list<CContentNpcShip*>::iterator spawned = created.begin();
     for (std::vector<CRmShipRecord>::iterator record = records.begin(); record != records.end();
          ++record, ++spawned)
@@ -2045,7 +2039,7 @@ bool CRmRuntimeMachine::RebuildObjective(int key)
     return true;
 }
 
-// Remove the built objective and detach its source. The caller retains the source.
+// Remove the built objective and detach its source, which is not freed.
 // Retail: 0x06f8b030
 bool CRmRuntimeMachine::RemoveObjective(int key)
 {
@@ -2213,7 +2207,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
             pub::Player::MarkObj((*player)->GetPlayerID(), (*it)->ObjectID, 0);
     }
     // The held critical loot (RM_RECORD_TRACTORED) leaves its holder's cargo; the query is
-    // assigned into the loot list above, as in the original.
+    // assigned into the loot list above.
     lootList.Records = m_Loot->Query(0, 0, 0, RM_RECORD_TRACTORED, 0).Records;
     for (std::list<CRmSpawnRecord*>::iterator it = lootList.Records.begin();
          it != lootList.Records.end(); ++it)

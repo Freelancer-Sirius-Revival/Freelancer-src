@@ -1,7 +1,6 @@
 // The event tests of the random-mission state machines (CDestroyMission, the runtime machine
 // and its sub-machines, the triggers, the vignette machine): a controller event of one message,
 // a state-machine message of one type for the current state, a fired trigger, the enter event.
-// The original writes them inline in every OnStateEvent.
 //
 // Retail: Content.dll, inline.
 
@@ -33,7 +32,7 @@ inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
     return message;
 }
 
-// RmMessageOf's tests alone, for a caller that does not read the message.
+// RmMessageOf's tests alone, without the message.
 inline bool IsRmMessage(CStateMachine const* machine, CSMEventData const* event,
                         unsigned int const& type)
 {
@@ -71,7 +70,7 @@ inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
     return controller;
 }
 
-// RmControllerOf's tests alone, for a caller that does not read the event.
+// RmControllerOf's tests alone, without the event.
 inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Message messageID)
 {
     if (event->GetEventType() != SMET_CONTROLLER)
@@ -80,7 +79,7 @@ inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Mess
            messageID;
 }
 
-// The enter event, tested in the original's order: a state-machine event (type below
+// The enter event, tested in this order: a state-machine event (type below
 // SMET_CONTROLLER), then the type itself.
 inline bool RmIsEnterEvent(CSMEventData const* event)
 {

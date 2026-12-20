@@ -86,8 +86,7 @@ namespace
     }
 } // namespace
 
-// The original leaves ControllerID, Player and TargetObjectID unset; here they start at
-// 0 / null.
+// ControllerID, Player and TargetObjectID start at 0 / null.
 // Retail: 0x06efb550
 CRandEncParams::CRandEncParams()
 {
@@ -171,8 +170,7 @@ void CRandEncParams::Spawn(bool forced)
             }
         }
 
-        // Retail unlinks the picked node unconditionally; with nothing picked that is the
-        // list's own head (undefined), which the decomp does not erase.
+        // With nothing picked, no node is erased.
         Transform placement = around;
         if (picked != freePositions.end())
             freePositions.erase(picked);
@@ -189,8 +187,7 @@ void CRandEncParams::Spawn(bool forced)
 
 // The ship class id of the chosen classes (FindShipClassByMembers) forms a one-id line that
 // is tried first, the classes themselves second (PickFactionShipLineArch with level -1); no
-// arch drops the blocks and returns false. The original also builds an unused name block
-// (unusedName) and an unused default name request, which is not reproduced.
+// arch drops the blocks and returns false.
 // Retail: 0x06efba30
 bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
                                     std::list<CObjListDirective*> const* directives,
@@ -247,8 +244,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
              ++label)
             params.LabelIDs.push_back(*label);
 
-        // Retail reads the classes of the list's head when nothing is picked (undefined);
-        // the decomp leaves them empty.
+        // With nothing picked the classes stay empty.
         EncounterShip memberLine;
         if (choices == nullptr)
         {
@@ -359,8 +355,7 @@ namespace
 {
     // The "formation" lines of both dumps: header with (nickname, ParsedWeight, MinCount,
     // MaxCount), then ", %u, %f" (ship class id from FindShipClassByMembers, weight) per ship
-    // choice, then "\n". nameAsNumber: the TL format prints GetString()'s pointer with %u, as
-    // in the original.
+    // choice, then "\n". nameAsNumber: the TL format prints GetString()'s pointer with %u.
     void DumpRandEncFormations(FILE* file, CRandEncParams* params, char const* header,
                                bool nameAsNumber)
     {
@@ -409,7 +404,7 @@ namespace
         *out = result;
     }
 
-    // Only caller the SP Accept: the squared distance from the object to point (by value),
+    // The squared distance from the object to point (by value),
     // -1.0 when pub::SpaceObj::GetLocation fails. Summed in x87 precision as
     // (dz^2 + dy^2) + dx^2 and returned unrounded.
     // Retail: 0x06f24370
@@ -437,8 +432,8 @@ namespace
     }
 
     // The stretch of the lane the player travelled, used twice in the TL Accept: the first
-    // ring equal to ExitRing gets pub::SpaceObj::GetTradelaneNextAndPrev (the result is not
-    // tested; the original leaves the two out values unset, here they start at 0). Its
+    // ring equal to ExitRing gets pub::SpaceObj::GetTradelaneNextAndPrev (the two out values
+    // start at 0, so a failure gives 0). Its
     // "next" being EntryRing means travel towards the lane's start: Direction = -1 and the
     // rings before the exit stay, without the first; otherwise Direction = 1 and the rings
     // from the exit on stay, without the last. The second erase needs a non-empty vector. No
@@ -562,7 +557,7 @@ namespace
     }
 
     // The attacker of a TL attack without attacker_rep. The zone at the attacked ring
-    // (GetLocation's result is not tested) must be populated. Per formation to spawn, a
+    // must be populated. Per formation to spawn, a
     // weighted formation; the factions flying any of its ship classes, each once. Of the
     // zone's population pairs of those factions, those hostile to the player. None -> the ring
     // is dropped (TargetTradelane = 0); else a random attacker and the ship choices it cannot
@@ -621,9 +616,9 @@ namespace
     // The attacker of an SP attack without attacker_rep. Every faction that flies one of the
     // ship classes of any formation, each once; of the zone's population pairs of those
     // factions, those hostile to the target -- the player's reputation when the target is the
-    // player's ship, else pub::SpaceObj::GetRep (its result is not tested; the decomp's GetRep
-    // writes 0 before any failure). None -> no spawn; else a random one becomes the attacker
-    // and the ship choices it cannot fly are erased. Returns false when there is none.
+    // player's ship, else pub::SpaceObj::GetRep (which writes 0 before any failure). None -> no
+    // spawn; else a random one becomes the attacker and the ship choices it cannot fly are
+    // erased. Returns false when there is none.
     bool PickSpaceAttacker(CRandEncSPParams* space, CContentPlayerState* player,
                            WeightedVector<unsigned int> const* population)
     {
@@ -689,7 +684,7 @@ namespace
     }
 
     // A new GUIDE_TYPE_PATROL_PATH guide description held by the leader's block (its own
-    // reference from new is never dropped, as in retail), the plan copied into it and the
+    // reference from new is never dropped), the plan copied into it and the
     // zone to wander in.
     void GivePatrolGuide(CContentNpcShipParams* leader, SpawnPlan const* plan,
                          unsigned int* wanderZone)
@@ -711,8 +706,8 @@ namespace
     }
 
     // The formation values shared by both parses (SP "formation", TL "formation" /
-    // "saved_formation"); the caller has set the nickname id and the formation
-    // (FindFormation). Value 1 float, values 2 / 3 the ship count range, then from value 4
+    // "saved_formation"); the nickname id and the formation (FindFormation) are already
+    // set. Value 1 float, values 2 / 3 the ship count range, then from value 4
     // pairs of (ship class name, weight): a known, non-empty ship class (FindShipClass) adds a
     // choice {its members, weight}. SP copies the name through a 0x40 string first; TL skips
     // a pair whose weight value is empty. The copy pushed into Formations gets
@@ -783,7 +778,7 @@ void CRandEncTLParams::Spawn(bool forced)
         return;
     }
 
-    // Retail leaves the location unset when GetLocation fails; the decomp starts it at zero.
+    // The location stays zero when GetLocation fails.
     Vector targetPosition = {0.0f, 0.0f, 0.0f};
     Matrix targetRotation;
     std::memset(&targetRotation, 0, sizeof(targetRotation));
@@ -810,7 +805,7 @@ void CRandEncTLParams::Spawn(bool forced)
     SetMatrixIdentity(&placement.rotation);
     placement.translation = {0.0f, 0.0f, 0.0f};
 
-    // The list, then the directive holder (retail releases it while still empty, a no-op).
+    // The list, then the directive holder.
     MissionDirectiveList leaderDirectives;
     RefHandle<CObjListDirective> leader;
     CreateObjListDirective(OBJLIST_DELAY, &leader.Pointer);
@@ -822,9 +817,7 @@ void CRandEncTLParams::Spawn(bool forced)
 
     for (int index = 0; index < FormationsToSpawn; ++index)
     {
-        // Deviation: with nothing picked (an empty copy or a zero sum) retail goes on with the
-        // list head's uninitialised value and frees the head itself (undefined); the decomp
-        // skips that formation.
+        // With nothing picked (an empty copy or a zero sum) the formation is skipped.
         std::list<RandEncPosition>::iterator const picked =
             RandEncPickWeighted(&freePositions, &RandEncPosition::Weight);
         if (picked == freePositions.end())
@@ -881,8 +874,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
         return true;
     }
 
-    // Deviation: with nothing picked retail writes the count into the list head's
-    // uninitialised value and spawns from it (undefined); the decomp creates nothing.
+    // With nothing picked nothing is created.
     std::list<RandEncFormation>::iterator const picked =
         RandEncPickWeighted(&Formations, &RandEncFormation::Weight);
     if (picked == Formations.end())
@@ -929,9 +921,9 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
              ++label)
             params.LabelIDs.push_back(*label);
 
-        // The ship classes -- a weighted ship choice (deviation: retail reads the list head's
-        // value when nothing is picked; the decomp leaves them empty) or choices' index-th
-        // element -- passed straight to PickFactionShipLineArch (only its classes are read).
+        // The ship classes -- a weighted ship choice (empty when nothing is picked) or choices'
+        // index-th element -- passed straight to PickFactionShipLineArch (only its classes are
+        // read).
         EncounterShip line;
         if (choices == nullptr)
         {

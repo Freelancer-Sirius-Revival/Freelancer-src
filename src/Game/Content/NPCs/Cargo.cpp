@@ -58,7 +58,6 @@ namespace
     }
 } // namespace
 
-// The original leaves the local unset on a failed lookup; here it starts at 0.
 // Retail: 0x06f350f0
 unsigned int __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int toGroup)
 {
@@ -67,8 +66,7 @@ unsigned int __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int 
     return GetFeelingMask(feeling);
 }
 
-// The vibe is the second argument. The original leaves the local unset on a failed lookup;
-// here it starts at 0.
+// The vibe is the second argument.
 // Retail: 0x06f35140
 unsigned int __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle)
 {
@@ -272,7 +270,7 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
     NpcShipArch* closest = nullptr;
     if (GetFactionProps(&group) != nullptr)
     {
-        // Retail looks the props up a second time for the loop.
+        // The props are looked up a second time for the loop.
         candidates.clear();
         CFactionProps* const props = GetFactionProps(&group);
         for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
@@ -446,10 +444,7 @@ void __cdecl FilterCargoPicks(std::vector<unsigned int> const* goods,
 
 // The total is the x87 sum kept as a float; the roll is rand() * (1/32768 as a float) *
 // total, kept as a float; the first pick whose running sum reaches the roll wins.
-// The original returns end() for an empty list, a zero total or a roll past the last sum, and
-// every caller reads the good at the result. Callers always pass a non-empty list with
-// weights >= 1, so end() is never reached; here the last pick is returned instead of reading
-// past the buffer.
+// A zero total or a roll past the last sum gives the last pick. picks must not be empty.
 // Retail: 0x06f36c60
 CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks)
 {
@@ -472,16 +467,15 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks)
 }
 
 // Only the outbound good fills the hold. A return good stays on the guide for later.
-// The loop runs once, as in the original (the counter is incremented first and compared
-// with 1).
+// The loop runs once (the counter is incremented first and compared with 1).
 // Retail: 0x06f36050
 void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                            std::vector<CargoPick>* out)
 {
     (void)unused;
     out->clear();
-    // params->GuideDesc taken as a CGuideDesc without a type check, as in the original: this
-    // path only runs for encounter ships.
+    // params->GuideDesc taken as a CGuideDesc without a type check: this path only runs for
+    // encounter ships.
     CGuideDesc* const desc = static_cast<CGuideDesc*>(params->GuideDesc.Pointer);
     unsigned int fromTargetID;                                             // unused
     unsigned int toTargetID;                                               // unused

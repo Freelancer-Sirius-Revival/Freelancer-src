@@ -25,7 +25,7 @@ class CRandomMissionObject;         // RandomMissionObject.h
 struct CContentPlayerState;         // ContentPlayerState.h
 
 // =======================================================================================
-// Messages of the sub-machines. The message type is the caller's (the RM_MSG_* constants).
+// Messages of the sub-machines. The message type is one of the RM_MSG_* constants.
 // =======================================================================================
 
 // A solar the solar machine tracked was destroyed (RM_MSG_SOLAR_DESTROYED).

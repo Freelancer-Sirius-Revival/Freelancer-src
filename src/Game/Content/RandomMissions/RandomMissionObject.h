@@ -92,8 +92,7 @@ protected:
     // An m_ReputationChanges entry at or after the player's name holds group.
     bool HasReputationEntry(unsigned int inPlayerID, unsigned int group);
     // The unique-name insert of SetPlayer and AddGroupMember: m_PlayerCount grows while fewer
-    // than 8 names are listed. The name is the caller's local: the original frees it at the
-    // end of each SetPlayer loop pass but only at the very end of AddGroupMember.
+    // than 8 names are listed.
     void AddPlayerName(std::wstring const& name);
 
     // Player name -> group whose reputation ChangePlayerReputation already changed.

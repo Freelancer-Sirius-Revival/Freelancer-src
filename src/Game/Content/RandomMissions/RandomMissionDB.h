@@ -92,7 +92,7 @@ struct RmNamedValue
     int Value;
 };
 
-// The solar types of RM_SOLAR_TYPES (the retail names of the "solar" keys): RmSolarSpawn /
+// The solar types of RM_SOLAR_TYPES (the names of the "solar" keys): RmSolarSpawn /
 // CRmSolarRecord / RmKillableSolar SolarType.
 enum RmSolarType
 {

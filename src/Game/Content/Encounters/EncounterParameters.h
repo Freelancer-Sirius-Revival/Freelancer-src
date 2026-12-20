@@ -149,8 +149,8 @@ private:
     std::vector<EncounterPermutation> m_Permutations;   // [Creation] "permutation"
     // The permutation picked by Refresh (read by Spawn). The constructor sets it to the
     // (null) end of the empty m_Permutations; the copy constructor and
-    // CSystemInfo::GetEncounterParameters copy the pointer as is, as the original does, so a
-    // copy points into the source's list until its own Refresh picks again.
+    // CSystemInfo::GetEncounterParameters copy the pointer as is, so a copy points into the
+    // source's list until its own Refresh picks again.
     EncounterPermutation* m_CurrentPermutation;
     std::vector<EncounterFormation> m_Formations;
 public:
@@ -166,9 +166,8 @@ public:
     void SetZoneID(unsigned int value) { m_ZoneID = value; }
     std::vector<EncounterFormation> const& GetFormations() const { return m_Formations; }
 
-    // The zone key's local. The original leaves m_SystemID..m_Difficulty and
-    // m_CurrentPermutation unset; here they start at zero. CSystemInfo::GetEncounterParameters
-    // overwrites every field before use.
+    // The zone key's local. m_SystemID..m_Difficulty and m_CurrentPermutation start at zero.
+    // CSystemInfo::GetEncounterParameters overwrites every field before use.
     EncounterParameters();
     // Defaults, then Load(reader).
     EncounterParameters(INIReader* reader, unsigned int const* id, unsigned int const* inSystemID);
@@ -186,7 +185,6 @@ public:
     // Drops the formations' dead objects, re-picks the factions of the formations whose
     // reroll_frequency asks for it, re-picks m_CurrentPermutation when the reroll interval
     // has passed; m_LastRerollTime = time. False when a faction pick fails.
-    // Callers: ZonePopulation::Validate (time 0) and the zone spawn path.
     bool Refresh(float time);
     // formation->Factions = the pairs of Factions whose faction may fly every ship line of
     // the formation (GetShipLineFactions / GetNpcArchFactions). True when any remain.
@@ -196,9 +194,8 @@ public:
     // of formation FeelingValue matches FeelingMask ("same": that very faction).
     bool PickFaction(EncounterFormation* formation);
 
-    // Callers ZonePopulation::Populate / PopulateUpTo. Walks
-    // m_CurrentPermutation and spawns the formations whose '*' flag equals *starred and that
-    // the player's relation, the zone's battle size / relief time, simultaneous creation,
+    // Walks m_CurrentPermutation and spawns the formations whose '*' flag equals *starred and
+    // that the player's relation, the zone's battle size / relief time, simultaneous creation,
     // times_to_create, the faction, the ship archs and (unstarred) the density restrictions
     // allow. Returns the last SpawnFormation block count, even if zero.
     // The unstarred pass stops at the first nonempty result.
@@ -218,16 +215,16 @@ public:
     void SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
                         EncounterFormation* formation,
                         std::list<CContentNpcShipParams>* blocks);
-    // Does not read this; caller SpawnFormation. One parameter block per ship of every ship
-    // line of formation (count = MinCount..MaxCount by rand), appended to blocks. The first
-    // ship of the first line carries a guide description of the formation's behavior with
-    // zone as its wander zone; Longevity goes to Longevity and, doubled, to InitialLifeTime.
+    // Does not read this. One parameter block per ship of every ship line of formation
+    // (count = MinCount..MaxCount by rand), appended to blocks. The first ship of the first
+    // line carries a guide description of the formation's behavior with zone as its wander
+    // zone; Longevity goes to Longevity and, doubled, to InitialLifeTime.
     void BuildFormationBlocks(EncounterFormation const* formation,
                               std::list<CContentNpcShipParams>* blocks, SystemZone* zone,
                               unsigned int controllerID);
 };
-// Caller SpawnFormation: every block gets a name and reputation from the formation's
-// faction; the first block's name fixes the formation designation for the others.
+// Every block gets a name and reputation from the formation's faction; the first block's name
+// fixes the formation designation for the others.
 void __cdecl NameFormationBlocks(std::list<CContentNpcShipParams>* blocks,
                                  EncounterFormation const* formation);
 

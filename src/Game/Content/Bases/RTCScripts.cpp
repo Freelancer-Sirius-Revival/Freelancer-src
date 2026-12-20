@@ -15,7 +15,7 @@
 #include <cstring>
 #include <stdlib.h>
 
-// LocationID and BaseID are left unset, as in the original.
+// LocationID and BaseID are left unset.
 // Retail: 0x06ed4420
 CharacterEncounter::CharacterEncounter()
     : Autoplay(false)
@@ -95,7 +95,6 @@ bool CharacterEncounter::Load(char const* path)
                     }
                     else if (reader.IsValue("mission_text_id"))
                     {
-                        // Retail reads value 0 twice.
                         LoadedMissionTextID = reader.GetValueInt(0);
                         MissionTextID = reader.GetValueInt(0);
                     }
@@ -173,7 +172,6 @@ bool CharacterEncounter::Load(char const* path)
                 }
                 else if (reader.IsValue("spot"))
                 {
-                    // The result is not tested.
                     pub::GF::GetCharacterPlacementByName(LocationID, reader.GetValueString(),
                                                          role.Spot);
                 }

@@ -45,9 +45,7 @@ struct SystemZone
     SystemZone() = default;
     // Every member, VignetteType included -- the implicit copy.
     SystemZone(SystemZone const& other) = default;
-    // Member-wise, EXCEPT VignetteType, which keeps the destination's value. The original
-    // only reaches it through the zone vector's shifting copies, which neither the loader's
-    // push_back at the end nor the full clear performs.
+    // Member-wise, EXCEPT VignetteType, which keeps the destination's value.
     SystemZone& operator=(SystemZone const& other);
 
     // The zone's centre moved by +/- half its y size along its own y axis.
@@ -58,7 +56,7 @@ struct SystemZone
     // pub::Zone::GetPopulation(ZoneID) -- the zone's faction weights (the result code is
     // ignored).
     WeightedVector<unsigned int> const* GetPopulationFactions();
-    // x87 result in the original: 0 for an unpopulated zone, else Population.TradelaneAttack.
+    // x87 result: 0 for an unpopulated zone, else Population.TradelaneAttack.
     float GetTradelaneAttack() const;
 
     // Parse one [Zone] section into this zone / pathLabel; false = drop.
@@ -73,8 +71,7 @@ struct ZonePathLabel
     IDString Label;                    // CreateID(value 0)
     std::vector<int> Indices;           // values 1.., unique, in first-seen order
     // The zone's two path ends, written by the PatrolPath ctor through
-    // SystemZone::GetPathEnds; the enumerator leaves them unset (uninitialised in the
-    // original).
+    // SystemZone::GetPathEnds; the enumerator leaves them zero.
     Vector Start = {};
     Vector End = {};
     unsigned int Usage = 0;             // "usage": PATH_USAGE_TRADE, PATH_USAGE_PATROL

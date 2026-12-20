@@ -11,7 +11,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* event);
 void __cdecl OnDamageReputation(ObjectDamagedMessage const* event);
 
 // Apply the victim faction's destruction penalty and its allies' empathy changes.
-// The caller selects the killer or the player who dealt the most damage.
+// killerID is the killer or the player who dealt the most damage.
 void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int const* killerID);
 
 // On each heartbeat, inspect conflicts between nearby allies and their opponents.

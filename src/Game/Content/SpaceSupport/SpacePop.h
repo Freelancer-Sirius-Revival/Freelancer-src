@@ -65,8 +65,6 @@ struct SpawnRequest
     // A copy of the exclusion spheres applicable to this system.
     std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
-    // The original writes the identity placement first and then overwrites it with
-    // the by-value argument.
     SpawnRequest(bool inArrival, unsigned int inZoneList, unsigned int inControllerID,
                   CContentPlayerShip* inPlayerShip, SpaceObjPlacement const& inPlacement,
                   Vector const& inVelocity,
@@ -78,10 +76,7 @@ struct SpawnRequest
 // SpacePop has this controller id).
 extern unsigned int g_SpacePopControllerID;
 
-// The random-population attack clamp. The original has no accessor function: the byte is
-// read and written in place -- set by the Mission_01a/01b constructors, the mission code and
-// Act_RpopAttClamp; read by the mission code (save "att_clamp"), SpacePopClampBlockAttitudes
-// and others.
+// The random-population attack clamp, read and written in place (saved as "att_clamp").
 extern unsigned char g_SpacePopAttackClamp;
 
 // The hostile clamp, 1 at start: set by the mission code and by Act_HostileClamp, read by the

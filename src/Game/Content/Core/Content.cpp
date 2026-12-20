@@ -45,9 +45,7 @@ void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte)
     ContentSetGcsClampEnabled(enabledByte);
 }
 
-// The original keeps one lazily filled engine pointer per source file, each filled by its own
-// Create3DMathEngine call the first time that file needs it, and every user fetches it in place.
-// Here the module keeps one.
+// The module's one math engine, created by Create3DMathEngine on first use.
 CI3DMathEngine* ContentMathEngine()
 {
     static CI3DMathEngine* engine = nullptr;

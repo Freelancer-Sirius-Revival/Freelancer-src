@@ -95,7 +95,7 @@ namespace
     // it equals the previous end point (any unequal or unordered component adds it) --
     // dropped again when it is the block's first point and has no object -- then its end
     // point. Last is the previous end point (all zero at the start); Index the block's point
-    // count, which the caller caps. Returns the last point written (null when none).
+    // count, not capped here. Returns the last point written (null when none).
     BestPathPoint* AppendLegPoints(BestPathPoint* points, int* index, Vector* last,
                                     NNPathLeg const* leg, unsigned int systemID)
     {
@@ -161,10 +161,9 @@ namespace
         }
 
         // A block of the header and 99 points, and the jump gate path between the systems.
-        // The block has room for two points more than the original's: the cap test sits only
-        // at the loop top, so a leg that starts at point 98 writes point 99, one point past the
-        // original's block, and the reply then reads it. The send size is the original's; only
-        // the overrun lands in owned memory.
+        // The block has room for two points more: the cap test sits only at the loop top, so a
+        // leg that starts at point 98 writes point 99, one point past the 99, and the reply
+        // then reads it. The two spare points keep that overrun in owned memory.
         int const MAX_POINTS = 99;
         std::vector<unsigned char> data(
             sizeof(BestPathHeader) + (MAX_POINTS + 2) * sizeof(BestPathPoint));
@@ -443,10 +442,8 @@ namespace
     // on the side of its exit ring.
     void CGameSupport::OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane)
     {
-        // The original tests neither the system record nor the lane; here both are tested.
         CSystemInfo* system = FindSystemInfo(&lane->SystemID);
-        // The original calls FindShip on the record without a null test; here a message for a
-        // system without a record is skipped.
+        // A message for a system without a record is skipped.
         if (system == nullptr)
             return;
         CContentShipBase* ship =
@@ -455,8 +452,7 @@ namespace
             return;
         TradeLane* tradeLane;
         system->FindTradeLaneByRing(&lane->EntranceRingID, &tradeLane);
-        // The original reads the lane without a test; the entry ring comes from the client, so
-        // here a ring that has no lane is skipped.
+        // The entry ring comes from the client, so a ring that has no lane is skipped.
         if (tradeLane == nullptr)
             return;
         std::vector<TradeLaneRing> const& rings = tradeLane->Rings;
@@ -515,8 +511,7 @@ namespace
         {
             pub::Controller::BaseMessage const* message =
                 static_cast<pub::Controller::BaseMessage const*>(parms);
-            // The original calls OnBaseChange on the lookup without a test; here it is skipped
-            // for a player Content has no state for.
+            // OnBaseChange is skipped for a player Content has no state for.
             CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
             if (state != nullptr)
                 state->OnBaseChange(message->BaseID);
@@ -655,8 +650,6 @@ namespace
             pub::Controller::TradelaneMessage const* lane =
                 static_cast<pub::Controller::TradelaneMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&lane->SystemID);
-            // The original tests the system record only after FindShip used it; here it is
-            // tested first.
             if (system == nullptr)
                 break;
             CContentShipBase* ship =

@@ -33,8 +33,7 @@ namespace
         _makepath(iniPath, drive, dir, "freelancer.ini", nullptr);
 
         // The file is read into memory and parsed with INIReader::OpenMemory. INIReader::Open
-        // calls RefreshLoadingProgress, which can draw a loading screen frame; the original's
-        // CMissionScript constructor opens no file.
+        // calls RefreshLoadingProgress, which can draw a loading screen frame.
         HANDLE const file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
                                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file == INVALID_HANDLE_VALUE)

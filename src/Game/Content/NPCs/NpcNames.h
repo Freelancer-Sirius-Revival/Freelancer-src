@@ -17,8 +17,7 @@ struct MsnNpc;                   // NpcArchetypes.h
 struct NpcNameRequest
 {
     NpcNameRequest();
-    // Only one caller; the argument order is the original's. RankLevel and ShipArchID are
-    // left unwritten, as in the original.
+    // RankLevel and ShipArchID are left unwritten.
     NpcNameRequest(int inNameIndex, int inFormationSize, int inEscortNumber, int inDesig,
                     int inDesigNumber);
 

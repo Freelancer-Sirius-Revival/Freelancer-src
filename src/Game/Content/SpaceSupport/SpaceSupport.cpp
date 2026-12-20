@@ -221,8 +221,7 @@ namespace
             }
         }
 
-        // The leader moves to the front. With no NPC ship the original would unlink the list
-        // head itself; the only caller always has one.
+        // The leader moves to the front. ships must hold an NPC ship.
         ships->erase(bestIt);
         ships->push_front(best);
         return best;
@@ -342,13 +341,11 @@ namespace
         }
     }
 
-    // Callers: case EQUIP_DROP_LOOT (one item, no phantom loot) and OnObjectDestroyed (the
-    // dropped equipment, phantom loot on).
     // Retail: 0x06f5cfa0
     void CSpaceSupport::PrepareLoot(CSystemInfo* system, unsigned int shipID,
                                     std::vector<EquipDesc>* items, bool addPhantomLoot)
     {
-        // The original's std::sort (Vc6Sort) with an unsigned ArchID compare.
+        // VC6's std::sort (Vc6Sort) with an unsigned ArchID compare.
         Vc6Sort::Sort(items->data(), items->data() + items->size(),
                       [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
 
@@ -365,8 +362,7 @@ namespace
             current = next;
         }
 
-        // Neither caller tests the FindSystemInfo result; a ship in a system with no record
-        // keeps its loot as it is.
+        // A ship in a system with no record keeps its loot as it is.
         if (system == nullptr)
             return;
         CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
@@ -394,8 +390,7 @@ namespace
             {
                 // The loot properties of the item's good, else the default commodity /
                 // equipment record. With neither, the item is not dropped.
-                // The original keeps the previous item's values when a query fails; here each
-                // item starts at good 0, not a commodity.
+                // Each item starts at good 0, not a commodity.
                 unsigned int const archID = item->ArchID;
                 unsigned int goodID = 0;
                 bool commodity = false;

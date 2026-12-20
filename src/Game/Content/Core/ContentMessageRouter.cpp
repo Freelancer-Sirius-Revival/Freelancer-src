@@ -110,8 +110,8 @@ CMessageHandler* CContentMessageRouter::LookupHandlerByID(unsigned int id)
 }
 
 // Only the timer armed by this router is handled: the earliest queued message is delivered
-// like an immediate one, then deleted. As in the original, the first node is taken without an
-// emptiness test: every queued message arms exactly one timer.
+// like an immediate one, then deleted. The first node is taken without an emptiness test:
+// every queued message arms exactly one timer.
 // Retail: 0x06f05b90
 void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* timer)
 {

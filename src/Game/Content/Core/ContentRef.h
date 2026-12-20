@@ -8,7 +8,7 @@
 
 // The ref-counted base shared by Content.dll's reference-held objects (the base fixtures,
 // CContentPlayerStateBase, the bar offers, the guide descriptions, the ObjList directives,
-// ...). The original's name for the class is not known.
+// ...).
 class CContentRefObject
 {
 public:
@@ -25,11 +25,9 @@ protected:
 
 // The ref-holding pointer to a refcounted object (directives, guides, guide descriptions).
 //
-// The original writes it out inline as a member or local whose copy AddRefs and whose
-// destructor or unwind step Releases when set. Here such members and locals use this type, so
-// the release runs in the same member / local order and on the exception path. A raw-pointer
-// assignment does not touch the count: the callers do their own AddRef / Release around the
-// handle, as in the original.
+// A copy AddRefs, and the destructor Releases when set, so the release of members and locals
+// runs in member / local order and on the exception path. A raw-pointer assignment
+// does not touch the count: the code around the handle does its own AddRef / Release.
 
 template <typename T>
 class RefHandle

@@ -199,16 +199,15 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
     }
     float const total = (float)sum;
 
-    // A zero total skips the draw. The original then dereferences the end iterator (reads
-    // past the candidate buffer); here the result is null for that case.
+    // A zero total gives null without a draw. The original reads past the candidate buffer
+    // then.
     if (sum == 0.0)
         return picked;
 
     float const target = (float)(
         (double)std::rand() * 3.0517578125e-05 * total);
     double accumulated = 0.0;
-    // Loop end without a hit also dereferences end in the original; unreachable because
-    // target < total.
+    // Every draw hits a candidate, because target < total.
     for (std::vector<RmBonusLootCandidate>::const_iterator it = candidates.begin();
          it != candidates.end(); ++it)
     {
@@ -234,8 +233,7 @@ std::vector<RmCriticalLoot> g_RmCriticalLoot;
 void __cdecl LoadKillableSolars(INIReader* reader)
 {
     // GetMaxHitPoints' output, one variable for every section, so a failed lookup compares
-    // against the previous section's value (the original leaves it unset before the first
-    // successful call; here it starts at 0).
+    // against the previous section's value (0 before the first successful call).
     int maxHitPoints = 0;
 
     while (reader->ReadHeader())
@@ -337,7 +335,6 @@ void __cdecl LoadKillableSolars(INIReader* reader)
                         entry.ZoneTypeMask |= RM_ZONE_LAVA;
                     else if (_stricmp(value, "crystal") == 0)
                         entry.ZoneTypeMask |= RM_ZONE_CRYSTAL;
-                    // The original ends with a stricmp against "all" whose result is discarded.
                 }
             }
             else if (reader->IsValue("pilot_choices"))
@@ -346,8 +343,8 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
         }
 
-        // Reject incomplete or out-of-range entries; the !(...) forms keep the original's
-        // unordered (NaN) outcomes.
+        // Reject incomplete or out-of-range entries; the !(...) forms fix the outcome for NaN
+        // values.
         if (entry.Nickname.IsEmpty())
             continue;
         if (entry.SolarType == -1)
@@ -434,9 +431,8 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         if (!reader->IsHeader("critical_loot"))
             continue;
 
-        // push_back of a fresh record, then fill the new back() element. The original leaves
-        // WhyDesired and ArchetypeID of the temporary unset; here they are zeroed. The
-        // temporary dies right after the insert.
+        // push_back of a fresh record (WhyDesired and ArchetypeID zero), then fill the new
+        // back() element. The temporary dies right after the insert.
         {
             RmCriticalLoot fresh;
             fresh.WhyDesired[0] = 0;

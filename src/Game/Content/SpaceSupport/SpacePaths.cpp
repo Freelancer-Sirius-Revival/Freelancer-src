@@ -31,8 +31,8 @@ namespace
     // A trade lane end within 11000 of a point joins a route from it (compared squared).
     const double LANE_JOIN_RANGE_SQUARED = 11000.0 * 11000.0;
 
-    // A subtraction that rounds each difference to float in x, y, z order. Where the original
-    // computes z first, the shared SubtractVectors (ContentInternal.h) is used.
+    // A subtraction that rounds each difference to float in x, y, z order. The shared
+    // SubtractVectors (ContentInternal.h) computes z first.
     Vector Subtract(Vector const& a, Vector const& b)
     {
         Vector out;
@@ -429,7 +429,7 @@ namespace
         return total;
     }
 
-    // NN_PATH_LEG_FLIGHT, ObjectA / ObjectB 0 (the points are the caller's).
+    // NN_PATH_LEG_FLIGHT between two points, ObjectA / ObjectB 0.
     // Retail: 0x06f5ea20
     NNPathLeg MakeFreeLeg(Vector const& pointA, Vector const& pointB)
     {
@@ -741,8 +741,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
 
         // The start lane (the one the exit ring belongs to) becomes the
         // first route, oriented towards the exit; entryPoint is where that lane is joined.
-        // The original leaves entryPoint unset when no lane matches (which cannot happen: the
-        // exit ring is a lane end); here it starts at 0.
+        // entryPoint stays 0 when no lane matches (which cannot happen: the exit ring is a lane
+        // end).
         Vector entryPoint = {0.0f, 0.0f, 0.0f};
         for (std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
              lane != planner.Lanes.end(); ++lane)
@@ -803,8 +803,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     }
 
     // The ring the best route ends on; its lane leg leaves the pool. The
-    // ring starts as id 0 with the identity transform; the original leaves its position
-    // unset, here it is zeroed.
+    // ring starts as id 0 with the identity transform and a zero position.
     TradeLaneRing current;
     current.InitEmpty();
     planner.PickBestRoute(system, &current);
@@ -876,7 +875,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
 
 // Per leg a dock (lane) or goto (free flight) directive from the factory, its setter,
 // Op.Priority = 1, then appended with an AddRef; the holder releases its own reference at the
-// end of the branch. The original returns the leg count; no caller reads it.
+// end of the branch.
 // Retail: 0x06f60020
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector const* to,
                                  std::list<CObjListDirective*>* directives, int flags,
@@ -941,7 +940,7 @@ namespace
 
 // IsNpcShip tells an NPC ship from a player ship; an NPC's reputation is its handle's, a
 // player ship's pub::SpaceObj::GetRep (not checked inside the loops). SetAttitude(A, B) sets
-// A's attitude towards B. As in the original, neither FindShip result is null-checked.
+// A's attitude towards B.
 // Retail: 0x06f67d80
 void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, unsigned int otherID,
                                    bool formations, bool mutual, float attitude)
@@ -967,7 +966,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
                            static_cast<CContentShipBase*>(system->FindShip(shipID)));
 
     // otherID is a ship when its type has a bit of OBJ_SHIP_MASK. GetType's result is ignored;
-    // the original leaves the type unset on a failure, here it starts at 0.
+    // the type is 0 on a failure.
     unsigned int otherType = 0;
     pub::SpaceObj::GetType(otherID, otherType);
     if ((otherType & OBJ_SHIP_MASK) == 0)

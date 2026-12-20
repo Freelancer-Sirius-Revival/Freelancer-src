@@ -41,7 +41,7 @@ struct Formation               // one [Formation] block, the g_Formations value
     // when the slot vector is unallocated or index is out of range.
     bool GetSlotTransform(unsigned int index, Vector* outPosition,
                           Matrix* outOrientation) const;
-    // No range check, as in the original.
+    // No range check.
     bool IsPlayerSlot(int index) const;
 };
 

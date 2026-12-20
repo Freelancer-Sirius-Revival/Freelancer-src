@@ -165,8 +165,7 @@ void CRandomMissionObject::SetPlayer(unsigned int inPlayerID)
     }
 }
 
-// The count grows only while fewer than 8 names are listed; the second lookup is the
-// original's.
+// The count grows only while fewer than 8 names are listed.
 void CRandomMissionObject::AddPlayerName(std::wstring const& name)
 {
     if (std::find(m_PlayerNames.begin(), m_PlayerNames.end(), name) != m_PlayerNames.end())
@@ -301,7 +300,6 @@ void CRandomMissionObject::FailMission(int reason)
         owner->EndLiveMission(ControllerID, VNPC_MISSION_FAILED, true);
 }
 
-// The original erases the map's find result without an end test; here the erase is by key.
 // Retail: 0x06f4c830
 void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
 {
@@ -319,8 +317,6 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reas
         CMissionObject::SetPlayer(m_PlayerStateMap.begin()->first);
     else
         CMissionObject::SetPlayer(0);
-    // The original tests the state only around SetFlags and uses it untested below; here the
-    // function returns when the player has no state.
     CContentPlayerState* state = FindContentPlayerState(inPlayerID);
     if (state == nullptr)
         return;
@@ -400,8 +396,8 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
 }
 
 // In a trade lane, once per trip, a first path objective within 1000 units is popped;
-// otherwise the path is rebuilt towards the next jump of the route. The early returns that
-// leave *changed unset are the original's.
+// otherwise the path is rebuilt towards the next jump of the route. Some early returns leave
+// *changed unset.
 // Retail: 0x06f4b9e0
 bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
@@ -457,8 +453,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     player->ClearTradelanePathChecked();
     unsigned int const jumpObject =
         GetNextHopConnectionObject(system->GetSystemID(), targetSystem, GetJumpPreference());
-    // The original leaves the position unset when GetConnectionPosition finds no connection;
-    // here it starts at zero.
+    // Zero when GetConnectionPosition finds no connection.
     Vector jumpPosition = {0.0f, 0.0f, 0.0f};
     GetConnectionPosition(system->GetSystemID(), jumpObject, &jumpPosition);
     std::list<NNPathLeg> legs;
@@ -515,7 +510,7 @@ void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float
         ChangePlayerReputationAlways(it->first, group, delta);
 }
 
-// As in the original, the walk from the name's first entry runs to the end of the multimap,
+// The walk from the name's first entry runs to the end of the multimap,
 // not of the name's range: any entry from there on with value group answers true.
 // Retail: 0x06f4d090
 bool CRandomMissionObject::HasReputationEntry(unsigned int inPlayerID, unsigned int group)

@@ -220,8 +220,7 @@ void MissionNNPath::Rebuild()
         return;
 
     unsigned int target = 0;
-    // The original leaves the destination indeterminate when GetConnectionPosition finds no
-    // connection; here it is zero.
+    // The destination stays zero when GetConnectionPosition finds no connection.
     Vector destination = {0.0f, 0.0f, 0.0f};
     bool const hasShip = owner->PlayerState->GetShipObject() != nullptr;
     if (system->GetSystemID() == m_SystemID)
@@ -318,7 +317,7 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
                                       m_Mission->MissionType, m_Mission->MissionOffer);
 }
 
-// The label is cleared twice and the list's Owner is left alone, as in the original.
+// The label is cleared twice and the list's Owner is left alone.
 // Retail: 0x06f1c990
 void MissionNNPath::Reset()
 {

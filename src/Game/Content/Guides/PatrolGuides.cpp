@@ -80,8 +80,8 @@ namespace
 
     // The scan request of SCAN_SCANNING: an EQInfo of EQINFO_TYPE_SCAN_CARGO for the scanned
     // ship whose CargoOut holds a local EquipDescVector the server fills with the scanned
-    // cargo. The original leaves one field of the EQInfo unset; here it starts at zero. The
-    // vector's buffer is freed at the end of the state.
+    // cargo. Every field of the EQInfo starts at zero. The vector's buffer is freed at the end
+    // of the state.
     struct CargoScanRequest
     {
         pub::SpaceObj::EQInfo Info = {};
@@ -196,8 +196,8 @@ int CPatrolRoute::Update(std::list<CObjListDirective*>* out)
 // PATROL_ROUTE_START..PATROL_ROUTE_FLEE: m_State = PATROL_ROUTE_FLEE, FLEE_DEST_POINT towards
 // Points[m_NextPoint]: the point itself when within 10000 of the ship
 // (g_GuideLaneEntryRangeSquared; NaN counts as within), else 10000 from the ship in its
-// direction (each product rounded to float, as in the original).
-// As in the original, a GotoVec to that position is then built and released unused.
+// direction (each product rounded to float).
+// A GotoVec to that position is then built and released unused.
 // Retail: 0x06f0bc40
 bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                           Vector& outPosition, unsigned int& outParam,
@@ -308,8 +308,8 @@ int CPatrolRoute::GetPointsToGo() const
 // ---------------------------------------------------------------------------------------
 
 // Built by the patrol guide's constructor: m_Ship and the member initializers, then
-// SetShip(inShip) called directly. The original leaves m_ScanChance unset (SetShip sets it
-// before any reader when scanning is possible); here it starts at 0.
+// SetShip(inShip) called directly. m_ScanChance starts at 0 (SetShip sets it before any reader
+// when scanning is possible).
 CCargoScanRoute::CCargoScanRoute(CContentNpcShip* inShip)
 {
     m_Ship = inShip;
@@ -317,8 +317,8 @@ CCargoScanRoute::CCargoScanRoute(CContentNpcShip* inShip)
 }
 
 // m_Ship; the directives copied and each AddRef'ed; m_State through m_Cargo; the two vectors
-// are not copied (empty); m_AnswerTimer, m_ScanChance, m_ScanEnabled, m_ScanAnnounce. The
-// original leaves m_LootTimer unset; here it starts at -1.0f (off).
+// are not copied (empty); m_AnswerTimer, m_ScanChance, m_ScanEnabled, m_ScanAnnounce.
+// m_LootTimer starts at -1.0f (off).
 // Retail: 0x06f0c2c0
 CCargoScanRoute::CCargoScanRoute(CCargoScanRoute const& other)
     : CGuideRoute(other)
@@ -475,8 +475,8 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int inTargetID,
     pub::AI::SubmitForcedTarget(m_Ship->SpaceObjID, inTargetID);
 }
 
-// Replace the caller's directives with the pending scan orders. Acquire the caller's
-// references before releasing the scanner's copies.
+// Replace the directives in out with the pending scan orders. Acquire out's references before
+// releasing the scanner's copies.
 // Retail: 0x06f0dbd0
 int CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
 {
@@ -546,8 +546,7 @@ bool CCargoScanRoute::FindScanTarget()
         if (pub::SpaceObj::GetRep(firstID, reputation) != 0)
             continue;
         int const ownReputation = m_Ship->ReputationHandle->GetReputation();
-        // GetAttitude's result is not checked (the original reads an unset local on a failure;
-        // here it is 0).
+        // A failed GetAttitude gives 0.
         float attitude = 0.0f;
         pub::Reputation::GetAttitude(ownReputation, reputation, attitude);
         float const minAttitude = g_PatrolScanMinAttitude;
@@ -653,7 +652,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
                 m_State = SCAN_COLLECTING;
                 break;
             }
-            // Retail divides as integers, so only a full hold passes 0.7f.
+            // An integer division, so only a full hold passes 0.7f.
             unsigned int const ratio = occupied / hold;
             if ((double)ratio > 0.7f)
                 m_State = SCAN_COLLECTING;
@@ -859,7 +858,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
         case SCAN_CLOSING_IN:
         case SCAN_CLOSING_IN_AGAIN:
         {
-            // Retail sums (x*x + z*z) + y*y.
+            // Summed (x*x + z*z) + y*y.
             Vector targetPosition;
             Matrix orientation;
             pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
@@ -976,7 +975,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
         }
         case SCAN_WAIT_ANSWER:
         {
-            // Retail truncates the unrounded sum before the compare.
+            // The unrounded sum is truncated before the compare.
             double const sum = (double)m_AnswerTimer + *deltaSeconds;
             m_AnswerTimer = (float)sum;
             int const whole = (int)sum;
@@ -1093,7 +1092,7 @@ CContentGuide* CPatrolGuide::Clone()
     return new CPatrolGuide(*this);
 }
 
-// The state loop (an m_State above PATROL_GUIDE_SCAN spins, as in the original):
+// The state loop (an m_State above PATROL_GUIDE_SCAN spins):
 //   PATROL_GUIDE_BEGIN -> PATROL_GUIDE_ROUTE.
 //   PATROL_GUIDE_ROUTE  the route's next directives (local list, released afterwards): route
 //      finished -> PATROL_GUIDE_DOCK; else the ship takes them (SetDirectives, priority 0).
@@ -1245,9 +1244,9 @@ void CPatrolGuide::OnScanStateChange(bool scanning)
     m_Scanner->SetScanEnabled(scanning && m_Undocked);
 }
 
-// The original first makes an empty local leg list, the ship's position and m_DestinationID's
-// location, none of which it reads; they are kept here. The route's RequestFleeDestination
-// answers; when it refuses: FLEE_DEST_DOCK at m_DestinationID. Always true.
+// An empty local leg list, the ship's position and m_DestinationID's location are made first
+// and never read. The route's RequestFleeDestination answers; when it refuses: FLEE_DEST_DOCK
+// at m_DestinationID. Always true.
 // Retail: 0x06f0b1e0
 bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                           Vector& outPosition, unsigned int& outParam,

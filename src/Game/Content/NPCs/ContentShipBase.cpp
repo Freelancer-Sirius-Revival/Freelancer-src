@@ -15,7 +15,6 @@
 #include "Core/ContentInternal.h"
 #include "Server/Pub.h"
 
-// The original leaves m_CurrentDirective unset (see ContentShipBase.h).
 // Retail: 0x06f571a0
 CContentShipBase::CContentShipBase(CContentShipParams const* params)
     : CContentSpaceObj(params)
@@ -30,8 +29,7 @@ CContentShipBase::CContentShipBase(CContentShipParams const* params)
     m_CurrentDirective = m_Directives.Items.end();
 }
 
-// The members (queued directives released without a null check), then the CContentSpaceObj
-// dtor, follow.
+// The members (queued directives released), then the CContentSpaceObj dtor, follow.
 // Retail: 0x06f33d20
 CContentShipBase::~CContentShipBase()
 {
@@ -90,7 +88,6 @@ int CContentShipBase::GetReputationRank() const
     return (int)rank;
 }
 
-// Retail's local is uninitialised; the Server export writes it.
 // Retail: 0x06f57150
 unsigned int CContentShipBase::GetCargoHoldSize() const
 {
@@ -215,7 +212,6 @@ void CContentShipBase::GetTradeLaneRings(unsigned int* entryRing, unsigned int* 
     *endRing = m_TradeLaneEndRing;
 }
 
-// No null check on the released directives.
 // Retail: 0x06f57740
 void CContentShipBase::CancelDirectives()
 {
@@ -231,7 +227,6 @@ void CContentShipBase::CancelDirectives()
     m_CurrentDirective = items.end();
 }
 
-// No null check.
 // Retail: 0x06f577d0
 void CContentShipBase::AddDirective(CObjListDirective* directive)
 {
@@ -239,8 +234,7 @@ void CContentShipBase::AddDirective(CObjListDirective* directive)
     directive->AddRef();
 }
 
-// No SetDirectivePriority here. The second release + clear pass over the now
-// empty list is kept as in the original.
+// No SetDirectivePriority here. A second release + clear pass runs over the now empty list.
 // Retail: 0x06f57840
 void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newList, int inPriority)
 {

@@ -629,9 +629,8 @@ public:
 private:
     FixedString<0x30> m_Target; // s0: "Player" or "Everyone"
     FixedString<0x30> m_Gate;   // s1: gate nickname (pub::GetNicknameID)
-    // s2: "lock" gives LOCK_DOCK_LOCK, "unlock" LOCK_DOCK_UNLOCK, anything else leaves it. The
-    // original constructor never writes it; here it starts at -1, a value Execute ignores like
-    // any other that is not a LockDockMode.
+    // s2: "lock" gives LOCK_DOCK_LOCK, "unlock" LOCK_DOCK_UNLOCK, anything else leaves it. It
+    // starts at -1, a value Execute ignores like any other that is not a LockDockMode.
     int m_Mode;
 };
 
@@ -773,7 +772,6 @@ private:
     FixedString<0x30> m_Npc;
     // (ctor SET_FLEE_CLEAR) s0 "SET_POS", "SET_OBJ" or "CLEAR".
     int m_Mode;
-    // The original constructor leaves m_Position, m_Distance and m_Dock unset.
     Vector m_Position;          // SET_POS f2..f4
     FixedString<0x30> m_Target;     // SET_OBJ s2
     float m_Distance;           // f5 / f3
@@ -1035,7 +1033,7 @@ public:
     bool Execute() override;
 
 private:
-    FixedString<0x20> m_LoadoutName; // with value 1 present: value 0 again (as in the original)
+    FixedString<0x20> m_LoadoutName; // with value 1 present: value 0 again
     FixedString<0x20> m_ShipName;
     EquipDescVector m_Loadout;   // pub::GetLoadout of GetLoadoutID(s1) unless "none"
     unsigned int m_ShipArchID;   // (ctor 0) pub::GetShipID(s0) unless "none"
@@ -1124,7 +1122,7 @@ private:
     Transform m_Placement;
     unsigned char m_Position;   // (ctor 0) value 2 present
     unsigned char m_Orientation; // (ctor 0) value 5 present
-    // (ctor 0) Parse never sets it, as in the original, so Execute's rename branch never runs.
+    // (ctor 0) Parse never sets it, so Execute's rename branch never runs.
     unsigned char m_Rename;
     unsigned int m_ObjList;      // CreateID(s1): the first slot's init_objectives
 };
@@ -1150,9 +1148,9 @@ private:
     FixedString<0x30> m_RelObj;      // s2: label of the reference object
     FixedString<0x30> m_NewNickname; // s8 (with m_Rename)
     Transform m_Offset;         // rotation identity (never parsed), offset f4..f6
-    // s3: "POINT", "DIRECTIONAL" or "RELATIVE" (SpawnRelMode), else unchanged. The original
-    // constructor never writes it; here it starts at -1, a mode ComputeSpawnPlacement treats
-    // like any other that is not a SpawnRelMode (rotation only).
+    // s3: "POINT", "DIRECTIONAL" or "RELATIVE" (SpawnRelMode), else unchanged. It starts at
+    // -1, a mode ComputeSpawnPlacement treats like any other that is not a SpawnRelMode
+    // (rotation only).
     int m_Mode;
     // The original has a byte here that the constructor zeroes; nothing reads it.
     unsigned char m_Rename;     // (ctor 0) value 8 present

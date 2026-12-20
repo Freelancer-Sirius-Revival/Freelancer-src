@@ -96,7 +96,6 @@ namespace
                              std::vector<unsigned int>* outZones)
     {
         unsigned int zoneIDs[0x100];
-        // Retail leaves the count uninitialised; pub::System::InZones always writes it.
         unsigned int count = 0;
         pub::System::InZones(system->GetSystemID(), position, radius, zoneIDs, 0x100, count);
         for (unsigned int index = 0; index < count; ++index)
@@ -109,7 +108,7 @@ namespace
 
     // The population filter run twice by PickEnemyGroup: every populating group outside
     // [RandomMission] excluded_enemy_groups that offerGroup feels at or below -0.2 (greater and
-    // unordered skip) is appended once. pub::Zone::GetPopulation's result is not tested.
+    // unordered skip) is appended once.
     void CollectHostileGroups(unsigned int zoneID, int offerGroup,
                               std::vector<unsigned int>* outGroups)
     {
@@ -122,8 +121,7 @@ namespace
         {
             if (IsExcludedEnemyGroup(it->first))
                 continue;
-            // The original leaves the value unset when GetReputation fails (-4, unknown
-            // group); here it starts at 0.
+            // 0 when GetReputation fails (-4, unknown group).
             float feeling = 0.0f;
             pub::Reputation::GetReputation(offerGroupID, it->first, feeling);
             if (feeling < -0.2f || feeling == -0.2f)
@@ -184,7 +182,7 @@ void CRandomMissionData::Save(FILE* file)
 }
 
 // The position is saved as floating point but read back as integers. The zone is
-// appended once; the find that follows it in the original has no effect.
+// appended once.
 // Retail: 0x06ef0890
 void CRandomMissionData::LoadValue(INIReader* reader)
 {
@@ -358,7 +356,6 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*Unused*/, FmtSt
                                      int* outCode)
 {
     bool blocked = false;
-    // The original leaves it unset; pub::GetSystem always writes it.
     unsigned int offerSystem = 0;
     pub::GetSystem(offerSystem, m_Mission->OfferBase);
     if (offerSystem == m_Mission->DestSys)
@@ -405,8 +402,6 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
         TradeLane const* lane = *laneIt;
         Vector const& start = lane->StartPosition;
         Vector const& end = lane->EndPosition;
-        // The original builds start - end and never reads it.
-
         // Each difference is stored as a float; the sums of squares (z, y, x order) are
         // stored as floats too.
         float const startDx = start.x - position->x;
@@ -465,8 +460,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
     if (!(range > 45.0f))
         return;
 
-    // The original builds an empty std::list of a 4-byte element and never uses it;
-    // unsigned int stands in for the unknown element type.
+    // Never used.
     std::list<unsigned int> unusedList;
 
     // The offering faction's jump preference (PickObjectiveZone has made sure the faction has
@@ -639,7 +633,7 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
 }
 
 // A failed allocation of the mission gives RM_CREATE_NO_OFFER and a null *outMission. The
-// search starts at the dock object of the offering base (the caller's base, so it exists) in
+// search starts at the dock object of the offering base (which must exist) in
 // the player's system with range 90, in multiplayer 90 + 30 per other player there, at most
 // 300 (<= and unordered keep it). No zone, or a player without a system record, gives
 // RM_CREATE_NO_OBJECTIVE, no enemy group RM_CREATE_NO_ENEMY_GROUP, else FinalizeMission's
@@ -670,12 +664,12 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     m_Mission->RepReward = 0.15f;
     m_Mission->RepHit = -0.15f;
 
-    // Retail's local is uninitialised when the base has no dock object.
+    // Zero when the base has no dock object.
     Vector dockPosition = {};
     FindContentBaseInfo(&m_Mission->OfferBase)->FindDockObject(&dockPosition);
 
-    // The requesting player has a state (the caller's); between two systems it has no system
-    // record and no zone to search.
+    // The requesting player must have a state. Between two systems it has no system record and
+    // no zone to search.
     CSystemInfo* system = FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord();
     if (system == nullptr)
     {
@@ -823,7 +817,7 @@ CRandomMissionLoader::~CRandomMissionLoader()
     }
 }
 
-// Empty; the original shares the body with other empty functions.
+// Empty.
 // Retail: 0x06ebf6f0
 void CRandomMissionLoader::ReleaseMission(CRandomMissionData* /*Mission*/)
 {

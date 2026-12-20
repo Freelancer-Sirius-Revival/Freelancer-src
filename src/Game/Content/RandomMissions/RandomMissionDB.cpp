@@ -82,7 +82,7 @@ namespace
 // Retail: 0x06f4a9f0
 void __cdecl LoadRankDifficulties(INIReader* reader)
 {
-    // As in the original, the matched stage carries over: a name missing from the table
+    // The matched stage carries over: a name missing from the table
     // reuses the previous line's stage, and the very first line reuses the reader pointer's
     // bits.
     int lastStage = (int)reinterpret_cast<intptr_t>(reader);
@@ -119,8 +119,8 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
         } while (reader->ReadValue());
     }
 
-    // The VC6 std::sort, ordered by Stage only. Vc6Sort runs the same steps, so records with
-    // an equal Stage keep the original's order.
+    // The VC6 std::sort (Vc6Sort), ordered by Stage only. Records with an equal Stage keep the
+    // order VC6's sort gives them.
     RmRankDifficulty* const first = s_RankDifficulties.data();
     Vc6Sort::Sort(first, first + s_RankDifficulties.size(),
                   [](RmRankDifficulty const& left, RmRankDifficulty const& right)
@@ -453,7 +453,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
 {
     // These live for the whole call: a "pos" line whose first value is neither "mandatory"
     // nor "optional", or whose solar type is unknown, reuses the value of the previous "pos"
-    // line. The original leaves both unset at first; here they start at 0.
+    // line. Both start at 0.
     unsigned char mandatory = 0;
     int solarType = 0;
 

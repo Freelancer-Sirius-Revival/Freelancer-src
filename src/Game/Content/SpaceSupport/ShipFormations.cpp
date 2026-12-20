@@ -22,8 +22,8 @@
 #include <cstdlib>
 #include <cstring>
 
-// The whole vector is sorted by the signed slot with Vc6Sort, the original's std::sort, so
-// ties keep the original order.
+// The whole vector is sorted by the signed slot with Vc6Sort (VC6's std::sort, which fixes
+// the order of ties).
 // Retail: 0x06f66220
 void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID)
 {
@@ -61,8 +61,7 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
                   });
 }
 
-// The player walk sits inside the system loop (as in the original, the players are
-// rescanned per system).
+// The player walk sits inside the system loop, so the players are rescanned per system.
 // Retail: 0x06f67660
 CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
 {
@@ -159,7 +158,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
     ResetFormationState(ship);
 }
 
-// Keep the other player ships in the caller's list as they leave the old formation.
+// Keep the other player ships in ships as they leave the old formation.
 // Retail: 0x06f66dc0
 void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentShipBase*>* ships)
 {
@@ -178,7 +177,7 @@ void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentS
     }
 }
 
-// As in the original: in pass 1 an NPC ship that meets a player slot is skipped without
+// In pass 1 an NPC ship that meets a player slot is skipped without
 // advancing slot, so it gets no formation; in pass 2 slot is not advanced, so every player
 // shares one slot.
 // Retail: 0x06f66ec0
@@ -269,7 +268,7 @@ float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, 
 // Two paths: single player or NPC-only uses freighter_basic and a player / non-player slot
 // match; multiplayer with a player uses multiplayer_freighter and moves the ship's whole
 // formation when it leads one.
-// As in the original, the leader formation's element 0 is read without an empty test; in the
+// The leader formation's element 0 is read without an empty test; in the
 // multiplayer path the members list is not refreshed per joiner, so several joiners can get
 // the same slot (a full formation -> FULL at that joiner).
 // Retail: 0x06f66690
@@ -485,7 +484,6 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
     return count;
 }
 
-// GetSlotTransform's result is not tested.
 // Retail: 0x06f66c80
 void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Formation* formation,
                                   Transform const* placement)
@@ -504,10 +502,9 @@ void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Form
         ++slot;
     }
 
-    // As in the original, only GetSlotTransform writes these locals, so a block whose slot it
-    // rejects (a player slot left at -1 by pass 1, or an index past the slots) gets the
-    // previous block's transform. Declared outside the loop for the same carry-over; the
-    // original's first values are indeterminate, here they are zero.
+    // Only GetSlotTransform writes these locals, so a block whose slot it rejects (a player
+    // slot left at -1 by pass 1, or an index past the slots) gets the previous block's
+    // transform. Declared outside the loop for that carry-over; they start at zero.
     Vector slotPosition = {0.0f, 0.0f, 0.0f};
     Matrix slotOrientation;
     std::memset(&slotOrientation, 0, sizeof(slotOrientation));

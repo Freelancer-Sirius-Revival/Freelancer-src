@@ -23,8 +23,7 @@ unsigned int const RM_MSG_TRIGGER_FIRED = CStateMachineMessage::GenerateUniqueMe
 // Helpers local to this file.
 namespace
 {
-    // The squared distance of both proximity triggers, summed in the original's order on the
-    // FPU.
+    // The squared distance of both proximity triggers, summed on the FPU.
     double RmTriggerDistanceSq(CContentPlayerState const* player, Vector const& center)
     {
         Vector position;
@@ -90,7 +89,6 @@ bool CRmTrigger::OnStateEvent(CSMEventData const* event, int const& state)
     return false;
 }
 
-// The original shares this body with CRmConversation::SetTrigger.
 // Retail: 0x06f71080
 void CRmTrigger::SetActivator(unsigned int inActivator)
 {

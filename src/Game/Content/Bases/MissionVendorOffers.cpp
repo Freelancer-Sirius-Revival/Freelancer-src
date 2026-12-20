@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-// The caller takes the loader even on failure. Each retry draws a new difficulty.
+// out keeps the loader even on failure. Each retry draws a new difficulty.
 // Retail: 0x06f041c0
 bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState* player,
                                    unsigned int baseID, unsigned int group,
@@ -59,9 +59,8 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
 namespace
 {
     // {[BaseFaction] faction, its weight}: the candidate of CollectVendorFactions /
-    // GenerateVendorMissions -- an element of Common's WeightedVector<unsigned int>. The
-    // original calls no other WeightedVector member, not even Pick: every use is inline
-    // vector code on the pairs.
+    // GenerateVendorMissions -- an element of Common's WeightedVector<unsigned int>. Every
+    // use is plain vector code on the pairs.
     typedef std::pair<unsigned int, float> VendorFaction;
 
     // One candidate per [BaseFaction] of base that has a mission_type, minus those the
@@ -303,8 +302,6 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
 
         visit->VendorOffers.push_back(record);
     }
-
-    // Retail frees both blocks without element dtors.
 }
 
 // Withdraw each offer before releasing the mission and its loader.

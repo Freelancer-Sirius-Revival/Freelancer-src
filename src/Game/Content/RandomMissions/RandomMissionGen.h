@@ -27,8 +27,7 @@ struct RmSolarFormation;
 struct CSystemInfo;
 
 // Random pick among the solar formations whose mandatory slot types are all in spawnTypes
-// and whose mandatory + optional types cover spawnTypes. Callers:
-// CRmDestroySolarsFilter::FillSolarSpawns, CRmAssassinateFilter::FillDefensiveSolars.
+// and whose mandatory + optional types cover spawnTypes.
 RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes);
 
 // The zone shown as TARGET_ZONE for position in system -- of the named zones within 1.0 of it
@@ -52,7 +51,7 @@ extern std::map<float, int> g_RmDiff2Money;
 unsigned int __cdecl RmDifficultyToMoney(float difficulty);
 
 // Above 100 keep two leading digits. For a leading digit below five, also keep a third
-// digit of five if the original third digit was at least five.
+// digit of five if the amount's third digit was at least five.
 unsigned int __cdecl RoundRmMoney(unsigned int amount);
 
 // ---------------------------------------------------------------------------------------
@@ -62,7 +61,7 @@ unsigned int __cdecl RoundRmMoney(unsigned int amount);
 // ---------------------------------------------------------------------------------------
 struct CRmAllGroupsEnumerator : public pub::Reputation::CEnumerator
 {
-    bool Enumerated;                           // set by the caller after EnumerateGroups
+    bool Enumerated;                           // set after EnumerateGroups
 private:
     std::vector<unsigned int> m_Groups;
 
@@ -144,8 +143,7 @@ public:
     virtual bool IsEmpty() const;
     // Per entry whose Form passes (see the .cpp), a mad-lib FmtStr is appended to *out. The
     // two flags are the offer group's and the hostile group's
-    // CFactionProps::SingularNickname (the only caller is
-    // CRandomMissionGenerator::BuildOfferTexts).
+    // CFactionProps::SingularNickname.
     virtual void Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
                        IRmTextParamSource* source);
 
@@ -278,7 +276,7 @@ struct RmShipBlock
     unsigned char Required;                   // -> RmShipGroup::Required (pk flag)
     // BuildRmShipGroup: non-zero -> the first ship's TargetFlags = RM_RECORD_FLAG_TARGET, the
     // others' 0, and the first ship's ShipKind = RM_SHIP_KIND_BIG (its random name off,
-    // TargetName = the caller's last argument).
+    // TargetName = BuildRmShipGroup's last argument).
     unsigned char HasTargetShip;
     // BuildRmShipGroup: TargetFlags = RM_RECORD_FLAG_TARGET for every ship; pk flag.
     unsigned char KillAllShips;
@@ -535,8 +533,8 @@ public:
     // component; the holder argument is released on return.
     void BuildCommSequences(CRmTreePath const* path, RmRef<CRmOffer> offer);
     // The offer text, the reward and failure texts and the objective texts of every node on
-    // path, then the objectives (BuildObjectives). source is the caller's *outOffer read
-    // before the call.
+    // path, then the objectives (BuildObjectives). source is *outOffer as it was before the
+    // call.
     void BuildOfferTexts(RmOfferQuery const* query, CRmTreePath const* path,
                          CRmPathFilter* filter, CRmOffer* source, CRmOffer** outOffer);
     // One objective per objective text into the vignette offer's component maps. this and

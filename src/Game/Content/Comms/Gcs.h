@@ -31,7 +31,7 @@ class CRmConversationBase;  // RandomMissionOffer.h
 // Voice line names.
 // ---------------------------------------------------------------------------------------
 
-// vsprintf into a 64-byte local (unbounded, as in the original), then the FixedString
+// vsprintf into a 64-byte local (unbounded), then the FixedString
 // copy clamped to 63 characters.
 void FormatTString64(FixedString<0x40>* out, char const* format, ...);
 
@@ -197,7 +197,7 @@ protected:
     }
     // The one-name ctor body shared by the lines that differ only in the role mask and the
     // name: HasVoiceRoles(roles); rand() / 32768 == 0; BeginText(1); the voice line of name
-    // (copied to a FixedString first, as in the original) with "-". The single-text ctors
+    // (copied to a FixedString first) with "-". The single-text ctors
     // that pass the literal straight to the name builder (e.g. CGcsLineAck) are written out.
     void BuildSingleVoiceLine(unsigned int roles, char const* name);
 };
@@ -273,7 +273,7 @@ private:
 
 protected:
     // The conversation ctors' common step: a line that CanPlay is appended,
-    // otherwise it is deleted and false is returned (the caller then
+    // otherwise it is deleted and false is returned (the ctor then
     // clears its system, which makes IsValid false).
     bool AddLine(CGcsLine* line);
 };
@@ -605,8 +605,8 @@ public:
     // handler in order.
     virtual void HandleMessage(pub::Controller::Message messageID, void const* parms);
 
-    // GetGcsHandler(type) appended (no null test). SpaceSupport adds the three handler
-    // types.
+    // GetGcsHandler(type) appended (null for an unknown type). SpaceSupport adds the three
+    // handler types.
     void AddHandler(int const* type);
 
 private:

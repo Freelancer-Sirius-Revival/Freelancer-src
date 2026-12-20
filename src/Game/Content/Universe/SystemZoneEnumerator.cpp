@@ -110,7 +110,7 @@ float SystemZone::GetTradelaneAttack() const
     return Population.TradelaneAttack;
 }
 
-// VignetteType is not copied, as in the original.
+// VignetteType is not copied.
 // Retail: 0x06fa7e40
 SystemZone& SystemZone::operator=(SystemZone const& other)
 {

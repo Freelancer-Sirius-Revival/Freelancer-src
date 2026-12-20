@@ -51,7 +51,7 @@ public:
     explicit CContentShipBase(CContentShipParams const* params);
     ~CContentShipBase() override;
 
-    // Only CContentNpcShip answers true, and the callers cast to it on that answer.
+    // Only CContentNpcShip answers true, so true allows the cast to it.
     virtual bool IsNpcShip();
     // m_InCombat.
     virtual bool IsInCombat();
@@ -93,7 +93,7 @@ public:
     // Dock directive is pointed at this ship's own docking terminal when it is in the docking
     // list.
     void FollowDirectivesOf(CContentShipBase* leader);
-    // Each copied directive AddRef'ed (the caller releases them).
+    // Each copied directive AddRef'ed; the receiver releases them.
     std::list<CObjListDirective*> CopyDirectives() const;
     bool HasNoDirectives() const;
     bool SubmitDirective(pub::AI::CBaseOp* op);
@@ -133,8 +133,7 @@ private:
     // The queued directives, one reference held on each. Torn down after the dtor body's
     // m_ActiveDirective release, before m_Damage / m_ClassIDs.
     MissionDirectiveList m_Directives;
-    // The original leaves it unset in the ctor (every user stores end() first); here it
-    // starts at end() so the iterator is never singular.
+    // Starts at end() so the iterator is never singular.
     std::list<CObjListDirective*>::iterator m_CurrentDirective;
     int m_Priority;
 

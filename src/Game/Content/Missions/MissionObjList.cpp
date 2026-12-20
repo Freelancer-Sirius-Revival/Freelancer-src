@@ -173,7 +173,7 @@ namespace
         int Type;
     };
 
-    // The directive keys LoadObjList tests, in the original order.
+    // The directive keys LoadObjList tests, in test order.
     ObjListKey const OBJ_LIST_DIRECTIVE_KEYS[] = {
         {"Avoidance", OBJLIST_AVOIDANCE},
         {"BreakFormation", OBJLIST_BREAK_FORMATION},
@@ -539,8 +539,7 @@ CObjListTrail::CObjListTrail()
     m_TargetName.Clear();
 }
 
-// Calls IsNpcShip() and drops the result, as in the original. A name that does not resolve
-// finishes the directive.
+// Calls IsNpcShip() and drops the result. A name that does not resolve finishes the directive.
 // Retail: 0x06f27520
 bool CObjListTrail::Execute(CContentShipBase* ship)
 {
@@ -646,8 +645,7 @@ CObjListGuide::CObjListGuide()
     m_TargetName.Clear();
 }
 
-// Calls IsNpcShip() and drops the result, as in the original. A name that does not resolve
-// finishes the directive.
+// Calls IsNpcShip() and drops the result. A name that does not resolve finishes the directive.
 // Retail: 0x06f266a0
 bool CObjListGuide::Execute(CContentShipBase* ship)
 {
@@ -737,8 +735,8 @@ CObjListGuideShip::CObjListGuideShip()
     m_TargetName.Clear();
 }
 
-// Calls IsNpcShip() and drops the result, as in the original. No Length test here: an empty
-// name resolves to 0 and finishes the directive. The GetLocation result is never read.
+// Calls IsNpcShip() and drops the result. No Length test here: an empty name resolves to 0
+// and finishes the directive. The GetLocation result is never read.
 // Retail: 0x06f26a90
 bool CObjListGuideShip::Execute(CContentShipBase* ship)
 {
@@ -816,8 +814,7 @@ CObjListFace::CObjListFace()
     m_TargetName.Clear();
 }
 
-// Calls IsNpcShip() and drops the result, as in the original. A name that does not resolve
-// finishes the directive.
+// Calls IsNpcShip() and drops the result. A name that does not resolve finishes the directive.
 // Retail: 0x06f27150
 bool CObjListFace::Execute(CContentShipBase* ship)
 {
@@ -872,7 +869,7 @@ int CObjListFace::GetType()
 // ---------------------------------------------------------------------------------------
 
 // Sets Longevity and LifeTime of an NPC ship and of its formation mates. Calls IsNpcShip()
-// twice and drops the first result, as in the original.
+// twice and drops the first result.
 // Retail: 0x06f282e0
 bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
 {
@@ -949,8 +946,8 @@ int CObjListSetPriority::GetType()
 // Helpers local to this file.
 namespace
 {
-    // The Execute of CObjListStayInRange and CObjListStayOutOfRange. As in the original,
-    // ZONE_BOX computes BoxMax - BoxMin into a local nothing reads. A name that does not
+    // The Execute of CObjListStayInRange and CObjListStayOutOfRange. ZONE_BOX computes
+    // BoxMax - BoxMin into a local nothing reads. A name that does not
     // resolve finishes the directive.
     bool ExecuteZone(CContentShipBase* ship, pub::AI::CSetZoneBehaviorParams* op,
                      FixedString<0x30> const* objectName)
@@ -996,8 +993,8 @@ namespace
             op->BoxMax.z = reader->GetValueFloat(5);
             index = 6;
         }
-        // As in the original, the box is followed by the IsValueEmpty(3) test, not an else
-        // branch, so value 3 decides the mode even after a box.
+        // The box is followed by the IsValueEmpty(3) test, not an else branch, so value 3
+        // decides the mode even after a box.
         if (!reader->IsValueEmpty(3))
         {
             op->Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
@@ -1079,7 +1076,7 @@ int CObjListStayOutOfRange::GetType()
 // 0xf MakeNewFormation, 0x10 FollowPlayer, 0x11 BreakFormation, 0x12 CancelObjective
 // ---------------------------------------------------------------------------------------
 
-// Calls IsNpcShip() and drops the result, as in the original.
+// Calls IsNpcShip() and drops the result.
 // Retail: 0x06f283b0
 bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
 {
@@ -1107,8 +1104,7 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
     return true;
 }
 
-// The two slot counts are dropped, as in the original. "Player" is appended to the names
-// like any other.
+// The two slot counts are dropped. "Player" is appended to the names like any other.
 // Retail: 0x06f28560
 void CObjListMakeNewFormation::Parse(INIReader* reader)
 {
@@ -1139,12 +1135,11 @@ int CObjListMakeNewFormation::GetType()
     return OBJLIST_MAKE_NEW_FORMATION;
 }
 
-// As in the original, calls IsNpcShip() and drops the result, and builds a local list holding
-// only the ship that nothing reads. A formation that formations.ini does not define, or one
-// without slots, gives no member a directive. The leader slot is the last slot when
-// IsPlayerSlot says it is the player's, else -1. The ship's system is not null-checked. Each
-// member follows the ship at FOLLOW_PLAYER_DISTANCE with the offset slot(n) - slot(leader).
-// Returns the last SubmitDirective result (true without members).
+// Calls IsNpcShip() and drops the result, and builds a local list holding only the ship that
+// nothing reads. A formation that formations.ini does not define, or one without slots, gives
+// no member a directive. The leader slot is the last slot when IsPlayerSlot says it is the
+// player's, else -1. Each member follows the ship at FOLLOW_PLAYER_DISTANCE with the offset
+// slot(n) - slot(leader). Returns the last SubmitDirective result (true without members).
 // Retail: 0x06f28840
 bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
 {
@@ -1315,7 +1310,7 @@ void CObjListDock::SetTarget(unsigned int const* dockObjectID, unsigned int cons
     Op.NextRingID = *nextRingID;
 }
 
-// Calls IsNpcShip() and drops the result, as in the original.
+// Calls IsNpcShip() and drops the result.
 // Retail: 0x06f27830
 bool CObjListInstantTradelane::Execute(CContentShipBase* ship)
 {
@@ -1352,8 +1347,8 @@ void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float of
     Op.SpawnOffset = offset;
 }
 
-// Calls IsNpcShip() and drops the result, as in the original. Without a launch object (or
-// dock index -1) GetShipDockingTarget picks one.
+// Calls IsNpcShip() and drops the result. Without a launch object (or dock index -1)
+// GetShipDockingTarget picks one.
 // Retail: 0x06f27970
 bool CObjListLaunch::Execute(CContentShipBase* ship)
 {
@@ -1421,9 +1416,8 @@ CObjListWaitForPlayerManeuver::CObjListWaitForPlayerManeuver()
     m_BehaviorName[0] = '\0';
 }
 
-// Calls IsNpcShip() and drops the result, as in the original. No player: the directive stays
-// current. A player in BEHAVIOR_FORMATION in the ship's formation finishes it; the player
-// state is not null-checked.
+// Calls IsNpcShip() and drops the result. No player: the directive stays current. A player in
+// BEHAVIOR_FORMATION in the ship's formation finishes it.
 // Retail: 0x06f27b80
 bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
 {
@@ -1446,8 +1440,8 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// The original copies with an unbounded strcpy into the 0x20-byte m_BehaviorName, past the
-// end of the object for 32 or more characters; here the copy stops at 31.
+// The copy into the 0x20-byte m_BehaviorName stops at 31 characters. The original copies
+// with an unbounded strcpy, past the end of the object for 32 or more characters.
 // Retail: 0x06f27c80
 void CObjListWaitForPlayerManeuver::Parse(INIReader* reader)
 {

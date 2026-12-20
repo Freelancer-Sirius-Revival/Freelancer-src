@@ -104,9 +104,8 @@ bool BaseNpcKnow::Parse(INIReader* reader)
 // Retail: 0x06ed4010
 bool BaseNpcRumor::Parse(INIReader* reader)
 {
-    // The original reuses the storage of the reader argument for the stage, never
-    // initialised: a name missing from the table leaves the reader pointer bits, and a
-    // missing second name repeats the first result.
+    // The stage starts as the bits of the reader pointer: a name missing from the table
+    // leaves the reader pointer bits, and a missing second name repeats the first result.
     int stage = (int)reinterpret_cast<intptr_t>(reader);
     stage = FindContentStageValue(reader->GetValueString(0), stage);
     FromStage = stage;

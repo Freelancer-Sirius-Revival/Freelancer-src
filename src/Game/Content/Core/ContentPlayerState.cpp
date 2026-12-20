@@ -28,10 +28,9 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The player states by player id. As in the original, the destructor only frees the
-    // nodes: a state still in the map at unload is never deleted. Logout
-    // (Message::PLAYER_LOGOUT) and CGameSupport::OnPlayerLoad are the only places that delete
-    // a state.
+    // The player states by player id. The destructor only frees the nodes: a state still in
+    // the map at unload is never deleted. Logout (Message::PLAYER_LOGOUT) and
+    // CGameSupport::OnPlayerLoad are the only places that delete a state.
     struct ContentPlayerStateMap : public std::map<unsigned int, std::unique_ptr<CContentPlayerState>>
     {
         ~ContentPlayerStateMap()
@@ -72,8 +71,8 @@ CContentPlayerStateBase::CContentPlayerStateBase()
 {
 }
 
-// The original does not initialise the out value; the Server export always writes it
-// (0xffffffff on failure).
+// The out value is not initialised; the Server export always writes it (0xffffffff on
+// failure).
 // Retail: 0x06eb6bb0
 unsigned int CContentPlayerStateBase::GetAffiliation() const
 {
@@ -285,7 +284,7 @@ void CContentPlayerState::Save(FILE* file)
     for (int index = 0; index < (int)m_Vnpcs.size(); ++index)
     {
         VnpcRecord const& record = m_Vnpcs[index];
-        // As in the original, the buffer is printed uninitialized when the lookup misses.
+        // The buffer is printed uninitialized when the lookup misses.
         char baseNickname[0x40];
         pub::GetBaseNickname(baseNickname, 0x40, record.BaseID);
         IDString vnpcID;
@@ -418,8 +417,6 @@ void CContentPlayerState::AddRumor(unsigned int id)
     m_Rumors.push_back(record);
 }
 
-// The original searches the records twice with the same test; one search finds the same
-// record.
 // Retail: 0x06f48ca0
 void CContentPlayerState::RecordVnpcTalk(unsigned int baseID, unsigned int npcID)
 {
@@ -454,9 +451,8 @@ unsigned int CContentPlayerState::AllocateVendorOfferID()
     return id;
 }
 
-// The original leaves the cash local uninitialised (pub::Player::InspectCash writes it on
-// every path); here it starts at 0. The asset value starts at 0.0. The sum is returned in
-// double, as the x87 stack holds it.
+// The cash starts at 0, the asset value at 0.0. The sum is returned in double, as the x87
+// stack holds it.
 // Retail: 0x06f48070
 double CContentPlayerState::GetWorth() const
 {
@@ -546,7 +542,7 @@ void CContentPlayerState::SetTradelaneAccess(unsigned char can,
 }
 
 // The default is !can_tl. With a system record and a non-empty exception list, the lane of
-// ringA is read (GetTradeLaneRingsByRing, its result not tested). For every ring of that lane
+// ringA is read (GetTradeLaneRingsByRing). For every ring of that lane
 // and every exception pair whose first ring is both that ring and ringA: ringB being either
 // end of the pair, or a ring of the lane reached while the toggle (flipped at both pair ends,
 // in lane order) is set, gives can_tl ? 1 : 0; a full scan without such a hit gives 2. The
@@ -612,7 +608,6 @@ CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID)
     return nullptr;
 }
 
-// No null check on the value.
 // Retail: 0x06f49b50
 CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* controllerID)
 {
@@ -665,7 +660,7 @@ CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
     return inserted.first->second.get();
 }
 
-// GameSupport Message::PLAYER_LOGOUT (inline there in the original).
+// The player state removal of GameSupport's Message::PLAYER_LOGOUT.
 void RemoveContentPlayerState(unsigned int playerID)
 {
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
@@ -706,8 +701,8 @@ unsigned int CContentPlayerState::GetLiveMission() const
     return m_LiveMissionID;
 }
 
-// EndLiveMission's leave-mission step for one state (inline twice in the original: per group
-// member and for the player alone).
+// EndLiveMission's leave-mission step for one state (per group member and for the player
+// alone).
 void CContentPlayerState::LeaveLiveMission()
 {
     m_LiveMissionID = 0;
@@ -845,9 +840,7 @@ void CContentPlayerState::CountRandomMissionFailed(unsigned char missionType)
         ++entry->second;
 }
 
-// vnpcOwner is only the vnpc key. The original writes the vnpc state at the found record or,
-// when none matches, one record past the end of the vector; here only a found record is
-// written.
+// vnpcOwner is only the vnpc key. The vnpc state is written only to a found record.
 // Retail: 0x06f488b0
 void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned int vnpcOwner,
                                              IDString const* vnpc, bool notify,

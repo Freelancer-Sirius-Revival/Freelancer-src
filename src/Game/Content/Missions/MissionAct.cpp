@@ -68,7 +68,6 @@ float GetRepValueFromName(CMissionScript* /*Script*/, FixedString<0x40> name)
     return -2.0f;
 }
 
-// The original has no function of its own for this; each Act_* constructor sets the fields.
 CAct::CAct(CMissionScript* inMission)
     : m_Mission(inMission)
     , m_TriggerID(0)
@@ -198,7 +197,6 @@ bool CActGcsClamp::Execute()
 // Act_RandomPop
 // ---------------------------------------------------------------------------------------
 
-// The original constructor leaves m_Enabled to Parse; here it starts at zero.
 // Retail: 0x06ecdb10
 CActRandomPop::CActRandomPop(CMissionScript* inMission)
     : CAct(inMission)
@@ -223,7 +221,6 @@ bool CActRandomPop::Execute()
 // Act_RandomPopSphere
 // ---------------------------------------------------------------------------------------
 
-// The original constructor leaves the fields to Parse; here they start at zero.
 // Retail: 0x06ecdb70
 CActRandomPopSphere::CActRandomPopSphere(CMissionScript* inMission)
     : CAct(inMission)
@@ -338,7 +335,7 @@ bool CActSave::Execute()
 {
     m_Mission->TriggerSavePending = 1;
     m_Mission->SetSaveTriggerID(m_SaveTriggerID);
-    // Retail does this lookup and discards the result.
+    // The lookup's result is discarded.
     (void)m_Mission->GetTriggerMap().lower_bound(m_SaveTriggerID);
     FmtStr text;
     text.BeginMadLib(SAVE_MESSAGE_STRID);
@@ -895,7 +892,6 @@ bool CActPlayerEnemyClamp::Execute()
 // Act_MovePlayer / Act_RemoveRTC
 // ---------------------------------------------------------------------------------------
 
-// The original constructor leaves the fields to Parse; here they start at zero.
 // Retail: 0x06ecb350
 CActMovePlayer::CActMovePlayer(CMissionScript* inMission)
     : CAct(inMission)
@@ -1149,7 +1145,6 @@ bool CActPlayMusic::Execute()
 // Act_PlayerCanDock / Act_PlayerCanTradelane
 // ---------------------------------------------------------------------------------------
 
-// The original constructor leaves m_CanDock unset; here it starts at zero.
 // Retail: 0x06ecc8b0
 CActPlayerCanDock::CActPlayerCanDock(CMissionScript* inMission)
     : CAct(inMission)
@@ -1180,7 +1175,6 @@ CActPlayerCanTradelane::CActPlayerCanTradelane(CMissionScript* inMission)
 {
 }
 
-// Retail also calls IsValueEmpty(slot + 1) and drops the result.
 // Retail: 0x06eccc50
 void CActPlayerCanTradelane::Parse(INIReader& reader)
 {
@@ -1302,8 +1296,7 @@ void CActAdjHealth::Parse(INIReader& reader)
 }
 
 // Collect all changes before writing health in object id order. The clamp lets NaN through.
-// Recheck the upper bound each pass. The original also looks up each member's mission name
-// and discards it. That lookup has no side effect and is omitted here.
+// Recheck the upper bound each pass.
 // Retail: 0x06ec4f00
 bool CActAdjHealth::Execute()
 {
@@ -1453,7 +1446,7 @@ bool CActCloak::Execute()
 // Act_LockDock
 // ---------------------------------------------------------------------------------------
 
-// The original constructor leaves m_Mode unset (see the header).
+// m_Mode starts at -1 (see the header).
 // Retail: 0x06ec5cb0
 CActLockDock::CActLockDock(CMissionScript* inMission)
     : CAct(inMission)
@@ -1714,7 +1707,6 @@ namespace
     };
 } // namespace
 
-// The original constructor leaves m_FleeMode unset; here it starts at zero.
 // Retail: 0x06ecd3e0
 CActPilotParams::CActPilotParams(CMissionScript* inMission)
     : CAct(inMission)
@@ -1976,8 +1968,7 @@ void CActGiveMb::Parse(INIReader& reader)
     m_ListID = CreateID(reader.GetValueString(1));
 }
 
-// On an empty list retail still writes the Ship field through the list head's unset value;
-// the decomp skips both writes.
+// On an empty list both writes are skipped.
 // Retail: 0x06ecace0
 bool CActGiveMb::Execute()
 {
@@ -2131,7 +2122,7 @@ bool CActInvulnerable::Execute()
         {
             m_Mission->Invulnerables.erase(listed);
         }
-        // Retail makes the lookup and drops the result.
+        // The lookup's result is discarded.
         if (result != 0)
             (void)m_Mission->FindNpcByID(&member->second);
         ++member;
@@ -2159,10 +2150,9 @@ void CActMarkObj::Parse(INIReader& reader)
     m_Mode = reader.GetValueInt(1);
 }
 
-// Lower bound == end: retail guards the call by testing the end iterator's mapped word, the
-// multimap head node's uninitialised value (a retail bug: heap garbage); on zero it returns
-// false without the call. The decomp takes the nonzero case, which puts the name on the
-// [MarkObj] list so a later-spawned NPC is marked on creation.
+// Lower bound == end: the name goes on the [MarkObj] list, so a later-spawned NPC is marked on
+// creation. The original decides this case by the multimap head node's uninitialised value
+// (a bug: heap garbage) and on zero returns false without the call.
 // Otherwise each member's name comes from the NPC, solar or loot lookup; an unset member id
 // makes the result false.
 // Retail: 0x06ec60c0
@@ -2272,7 +2262,6 @@ bool CActJumper::Execute()
 // Act_SendComm
 // ---------------------------------------------------------------------------------------
 
-// Retail does not write the costume's accessory slots; the decomp zeroes them.
 // Retail: 0x06ec4910
 CActSendComm::CActSendComm(CMissionScript* inMission)
     : CAct(inMission)
@@ -2288,8 +2277,8 @@ CActSendComm::CActSendComm(CMissionScript* inMission)
     memset(&m_SpeakerCostume, 0, sizeof(m_SpeakerCostume));
 }
 
-// The accessory count is bounded at 8 (retail has no bound). A "Player" receiver adds the
-// costume, or without slot 6 the sender's, to the mission's dialog costumes.
+// The accessory count is bounded at 8. A "Player" receiver adds the costume, or without slot 6
+// the sender's, to the mission's dialog costumes.
 // Retail: 0x06ec49f0
 void CActSendComm::Parse(INIReader& reader)
 {
@@ -2319,9 +2308,8 @@ void CActSendComm::Parse(INIReader& reader)
             m_SpeakerCostume.PartIDs[COSTUME_BODY] =
                 (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(7), BODYPART_BODY);
             int index = 8;
-            // Retail stores every further value, so a ninth accessory overwrites
-            // AccessoryCount and the next ones land past the costume; the decomp stops at the
-            // eight AccessoryIDs.
+            // The loop stops at the eight AccessoryIDs. The original stores every further
+            // value, so a ninth accessory overwrites AccessoryCount.
             while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
             {
                 m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
@@ -2341,8 +2329,7 @@ void CActSendComm::Parse(INIReader& reader)
     }
 }
 
-// Retail's 1.0f duration needs the receiver to be the player's ship with a masked id of 0,
-// which is kept as is.
+// The 1.0f duration needs the receiver to be the player's ship with a masked id of 0.
 // Retail: 0x06ec4cf0
 bool CActSendComm::Execute()
 {
@@ -2386,7 +2373,6 @@ bool CActSendComm::Execute()
 // Act_EtherComm
 // ---------------------------------------------------------------------------------------
 
-// Retail does not write the costume's accessory slots; the decomp zeroes them.
 // Retail: 0x06ec8730
 CActEtherComm::CActEtherComm(CMissionScript* inMission)
     : CAct(inMission)
@@ -2400,8 +2386,8 @@ CActEtherComm::CActEtherComm(CMissionScript* inMission)
     memset(&m_SpeakerCostume, 0, sizeof(m_SpeakerCostume));
 }
 
-// The accessory count is bounded at 8 (retail has no bound). AddDialogCostume adds the
-// costume to the mission's dialog costumes.
+// The accessory count is bounded at 8. AddDialogCostume adds the costume to the mission's
+// dialog costumes.
 // Retail: 0x06ec87c0
 void CActEtherComm::Parse(INIReader& reader)
 {
@@ -2421,9 +2407,8 @@ void CActEtherComm::Parse(INIReader& reader)
     m_SpeakerCostume.PartIDs[COSTUME_BODY] =
         (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), BODYPART_BODY);
     int index = 7;
-    // Retail stores every further value, so a ninth accessory overwrites
-    // AccessoryCount and the next ones land past the costume; the decomp stops at the eight
-    // AccessoryIDs.
+    // The loop stops at the eight AccessoryIDs. The original stores every further value, so a
+    // ninth accessory overwrites AccessoryCount.
     while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
     {
         m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
@@ -2458,7 +2443,6 @@ bool CActEtherComm::Execute()
 // Act_SetOrient
 // ---------------------------------------------------------------------------------------
 
-// Retail leaves m_Orientation unset; the decomp zeroes it.
 // Retail: 0x06ec93a0
 CActSetOrient::CActSetOrient(CMissionScript* inMission)
     : CAct(inMission)
@@ -2563,8 +2547,7 @@ void CActRelocateForm::Parse(INIReader& reader)
     ParseRelocation(reader, &m_Label, &m_Placement);
 }
 
-// GetSlotTransform's result is not tested; the decomp's outputs start at zero where retail's
-// are indeterminate.
+// A failed GetSlotTransform leaves the slot transform at zero.
 // Retail: 0x06ecdea0
 bool CActRelocateForm::Execute()
 {
@@ -2612,7 +2595,6 @@ void CActRelocateShip::Parse(INIReader& reader)
     ParseRelocation(reader, &m_Label, &m_Placement);
 }
 
-// The player's system record is not tested.
 // Retail: 0x06ece100
 bool CActRelocateShip::Execute()
 {
@@ -2828,7 +2810,6 @@ namespace
     };
 } // namespace
 
-// Retail leaves m_Position, m_TravelIDs and m_TargetIDs unset; the decomp zeroes them.
 // Retail: 0x06ecc3f0
 CActNNPath::CActNNPath(CMissionScript* inMission)
     : CAct(inMission)
@@ -2901,7 +2882,6 @@ bool CActNNPath::Execute()
 // Act_PlayerForm
 // ---------------------------------------------------------------------------------------
 
-// Retail leaves m_Formation unset; the decomp starts it null.
 // Retail: 0x06eccec0
 CActPlayerForm::CActPlayerForm(CMissionScript* inMission)
     : CAct(inMission)
@@ -2977,8 +2957,8 @@ void CActSetRep::Parse(INIReader& reader)
     m_Value = GetRepValueFromName(m_Mission, name);
 }
 
-// "Player" is compared exactly (case-sensitive). Retail calls FindNpcByName after
-// SpaceObj::GetRep and drops the result.
+// "Player" is compared exactly (case-sensitive). FindNpcByName after SpaceObj::GetRep has its
+// result dropped.
 // Retail: 0x06ec97e0
 bool CActSetRep::Execute()
 {
@@ -3013,7 +2993,7 @@ CActSetShipAndLoadout::CActSetShipAndLoadout(CMissionScript* inMission)
     m_ShipName.Clear();
 }
 
-// m_LoadoutName takes value 0 again, as retail.
+// m_LoadoutName takes value 0 again.
 // Retail: 0x06ec9940
 void CActSetShipAndLoadout::Parse(INIReader& reader)
 {
@@ -3050,7 +3030,7 @@ bool CActSetShipAndLoadout::Execute()
 namespace
 {
     // The tail of SetObjectVibe for one object: a non-mission solar's rep is appended to the
-    // mission's SolarReps unless listed. GetType's result is not tested.
+    // mission's SolarReps unless listed. A failed GetType gives type 0.
     void RecordVibeSolar(CMissionScript* script, unsigned int objID)
     {
         if ((objID & ID_VALUE_MASK) == 0)
@@ -3210,7 +3190,6 @@ bool CActSetVibeLbl::Execute()
     return true;
 }
 
-// Retail leaves m_Lo and m_Hi unset; the decomp zeroes them.
 // Retail: 0x06eca550
 CActSetVibeLblToShip::CActSetVibeLblToShip(CMissionScript* inMission)
     : CAct(inMission)
@@ -3247,7 +3226,6 @@ bool CActSetVibeLblToShip::Execute()
     return true;
 }
 
-// Retail leaves m_Lo and m_Hi unset; the decomp zeroes them.
 // Retail: 0x06eca860
 CActSetVibeShipToLbl::CActSetVibeShipToLbl(CMissionScript* inMission)
     : CAct(inMission)
@@ -3316,12 +3294,11 @@ namespace
         return it;
     }
 
-    // The placement of Act_SpawnShipRel relative to *relObjID. Retail's fifth argument is the
-    // record's orientation and position together; the decomp passes the two members.
-    // GetLocation's result is not tested; the decomp's outputs start at zero where retail's are
-    // indeterminate. A negative or NaN heading means none. POINT places the ship 2500 from the
-    // object towards the offset point, using the fast inverse square root approximation with
-    // one Newton step. DIRECTIONAL adds a world offset and RELATIVE rotates it first.
+    // The placement of Act_SpawnShipRel relative to *relObjID. A failed GetLocation leaves the
+    // object's location at zero. A negative or NaN heading means none. POINT places the ship
+    // 2500 from the object towards the offset point, using the fast inverse square root
+    // approximation with one Newton step. DIRECTIONAL adds a world offset and RELATIVE rotates
+    // it first.
     // Retail: 0x06ecebc0
     void ComputeSpawnPlacement(int const* mode, unsigned int const* relObjID,
                                Transform const* offset, float heading, Matrix* outOrientation,
@@ -3458,7 +3435,7 @@ bool CActSpawnShip::Execute()
     return true;
 }
 
-// The original constructor leaves m_Mode unset (see the header).
+// m_Mode starts at -1 (see the header).
 // Retail: 0x06ec69c0
 CActSpawnShipRel::CActSpawnShipRel(CMissionScript* inMission)
     : CAct(inMission)

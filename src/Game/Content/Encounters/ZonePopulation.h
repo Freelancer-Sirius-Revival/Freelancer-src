@@ -48,10 +48,10 @@ struct ZonePopulation
     // Valid = every encounter passes Refresh(0).
     bool Validate();
 
-    // Caller SpacePop. Every encounter refreshes at *time
-    // (failures are erased; Valid drops when none is left) and spawns its starred
-    // formations; then, when RollSpawnChance allows, encounters are drawn by chance (rand)
-    // until one spawns. Returns the sum of the block counts reported by Spawn.
+    // Every encounter refreshes at *time (failures are erased; Valid drops when none is left)
+    // and spawns its starred formations; then, when RollSpawnChance allows, encounters are
+    // drawn by chance (rand) until one spawns. Returns the sum of the block counts reported by
+    // Spawn.
     int Populate(SpawnRequest const* request, float const* time, float const* densityScale,
                  unsigned int const* maxDensity);
     // The chance of a spawn -- clamp((*maxDensity * *densityScale - ships within the density
@@ -59,12 +59,11 @@ struct ZonePopulation
     // the zone's own density. False (without rand) when the zone is already full.
     bool RollSpawnChance(SpaceObjPlacement const* placement, float const* densityScale,
                          unsigned int const* maxDensity);
-    // Caller SpacePop. As Populate without the chance roll; the
-    // draw repeats (a successful encounter stays in the pool) until the reported block counts reach
-    // *maxCount or the pool empties.
+    // As Populate without the chance roll; the draw repeats (a successful encounter stays in
+    // the pool) until the reported block counts reach *maxCount or the pool empties.
     int PopulateUpTo(SpawnRequest const* request, float const* time, unsigned int const* maxCount);
-    // The density; the callers compare it unsigned and widen it to 64 bits
-    // before converting it to floating point.
+    // The density; it is compared unsigned and widened to 64 bits before any conversion to
+    // floating point.
     unsigned int GetDensity() const
     {
         return (unsigned int)Density;

@@ -4,9 +4,8 @@
 //
 // PlaceSpawnFormation picks one of the formation's arrival methods at random until one places
 // the blocks and fills the SpawnPlan (Guides.h): 1 trade lane, 2..6 dock launch, 7 cruising
-// in, 8 buzzing. x87: the original keeps intermediate values in extended precision and rounds
-// only on a float store; here double holds the unrounded values and float is used where the
-// original stores a float.
+// in, 8 buzzing. x87: double holds the unrounded intermediate values and float is used for
+// each float store.
 //
 // Retail: Content.dll.
 
@@ -186,8 +185,7 @@ namespace
                 __FILE__, __LINE__, systemName, zone->ZoneID, problem);
     }
 
-    // Each difference rounded to float in x, y, z order. Where the original computes z first,
-    // SubtractVectors is used.
+    // Each difference rounded to float in x, y, z order. SubtractVectors computes z first.
     Vector Subtract(Vector const& a, Vector const& b)
     {
         Vector out;
@@ -533,7 +531,7 @@ namespace
                 continue;
             if (avoidZones != nullptr)
             {
-                // As in the original, both exits of this loop continue the same way.
+                // Both exits of this loop continue the same way.
                 for (std::vector<SystemZone*>::const_iterator zone = avoidZones->begin();
                      zone != avoidZones->end(); ++zone)
                 {
@@ -1450,7 +1448,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
 {
     CGuideDesc* desc = static_cast<CGuideDesc*>(leader->GuideDesc.Pointer);
     bool const wander = desc->Type == GUIDE_TYPE_WANDER;
-    // The original zeroes it per pick.
+    // Zeroed per pick.
     Vector origin = {0.0f, 0.0f, 0.0f};
 
     if (plan->Kind == SPAWN_PLAN_DOCK)
@@ -1486,11 +1484,10 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
             std::vector<int> points;
             path->GetObjectPointIndices(&target2, &points);
             KeepPointsInRange(&points, first, last);
-            // The original picks from the list without an emptiness test. Its filter does not
-            // treat -1 as open, so for a non-trade path and for direction 1 (last stays -1) the
-            // list always ends up empty and the original reads a stale point index from it.
-            // Here PathPoint stays -1 (no end point) for an empty list. The branch is not
-            // reached: a dock plan never carries a path (the path is set with the cruise plan).
+            // PathPoint stays -1 (no end point) for an empty list. The filter does not treat -1
+            // as open, so for a non-trade path and for direction 1 (last stays -1) the list is
+            // always empty. The branch is not reached: a dock plan never carries a path (the
+            // path is set with the cruise plan).
             if (!points.empty())
                 plan->PathPoint = points.data()[RandomIndex((int)points.size())];
             if (target2 == 0)
@@ -1614,8 +1611,8 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         path->GetObjectPointIndices(&target1, &points);
         KeepPointsInRange(&points, first, last);
         // The ranges are those of PickPathDockTarget's own search, so the list is empty only
-        // when no usable dock object was found (target1 == 0), where the original reads index
-        // 0 of a null list and crashes. Here PathPoint stays -1 (no end point).
+        // when no usable dock object was found (target1 == 0). PathPoint stays -1 (no end
+        // point) then. The original crashes there.
         if (!points.empty())
             plan->PathPoint = points.data()[RandomIndex((int)points.size())];
 

@@ -40,7 +40,7 @@ namespace
     // The ship id CheckDockPermission gets for a ship that does not exist yet.
     unsigned int const LAUNCH_NO_SHIP_ID = 0;
 
-    // The queue needs its own reference after the caller's RefHandle goes out of scope.
+    // The queue holds its own reference.
     void AddLeadingDirective(CContentNpcShipParams* params, CObjListDirective* directive)
     {
         params->Directives.Items.push_front(directive);
@@ -99,7 +99,7 @@ namespace
         mountPoint.y = rotated.y + hardpointPosition->y;
         mountPoint.z = rotated.z + hardpointPosition->z;
 
-        // Retail also computes the mount rotation but uses only its position.
+        // The mount rotation is computed but only its position is used.
         Matrix mountProduct;
         GetSpaceMathEngine()->MulMatrix(mountProduct, current, mountOrientation);
 
@@ -290,7 +290,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 }
             }
 
-            // Retail advances once more after a launch. Skip the next ship this pass
+            // After a launch the walk advances once more. Skip the next ship this pass
             // unless we just removed the last one, in which case restart at the front.
             it = queue.erase(it);
             if (it == queue.end())

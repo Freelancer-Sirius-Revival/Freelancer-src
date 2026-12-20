@@ -2,8 +2,8 @@
 // helpers, with the two trigger classes it builds (CRmShipCountTrigger,
 // CRmShipHealthTrigger).
 //
-// Declarations are in RandomMissionMachine.h. OnStateEvent is one function in the original;
-// here it is split by state (Handle*, RmMachineState).
+// Declarations are in RandomMissionMachine.h. OnStateEvent is split by state (Handle*,
+// RmMachineState).
 //
 // Retail: Content.dll.
 
@@ -143,8 +143,7 @@ namespace
         return component->Objectives.Objectives[key];
     }
 
-    // The position and system of a space object (the results are not tested; the orientation
-    // is not used).
+    // The position and system of a space object (the orientation is not used).
     void RmGetObjectPlace(unsigned int objectID, Vector& where, unsigned int& systemID)
     {
         Matrix orientation;
@@ -331,8 +330,7 @@ void CRmVignetteMachine::ClearSolarTargets()
     }
 }
 
-// No end test after the group search, as in the original; every caller passes the serial of
-// one of component's groups.
+// serial must be the serial of one of component's groups.
 // Retail: 0x06f8beb0
 void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComponent* component,
                                                 unsigned int cookie)
@@ -462,8 +460,7 @@ void CRmVignetteMachine::SendSystemConversations(unsigned int inPlayerID, unsign
         m_VignetteOffer->General.SendConversations(RM_COMM_IN_SPACE_NOT_IN_SYSTEM, this, player);
 }
 
-// The first record of members is read without an empty test, as in the original; the spawn
-// always gives the group a record.
+// members must not be empty (the spawn always gives the group a record).
 // Retail: 0x06f90b70
 void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map)
 {
@@ -805,7 +802,7 @@ void CRmVignetteMachine::OnPlayerShipDestroyed(ObjectDestroyedMessage const* des
         return;
     Vector const* killed = &destroyed->Position;
     Vector const delta = SubtractVectors(*killed, m_Position);
-    // x87 sum in the original's order.
+    // x87 sum in this order.
     double const distanceSq = ((double)delta.x * delta.x +
                                (double)delta.z * delta.z) +
                               (double)delta.y * delta.y;
@@ -890,8 +887,7 @@ void CRmVignetteMachine::OnReturnCountdownOver(CRmTriggerFiredMessage const* fir
 
 // The tick every s_RmReturnToBattleTick: the countdown objective is taken out and, while
 // time is left (unordered stops), put back at the front with the remaining seconds. The
-// objective is read without an end test, as in the original: the tick only runs while it
-// is active.
+// objective is read without an end test: the tick only runs while it is active.
 void CRmVignetteMachine::OnReturnCountdownTick()
 {
     if (m_LeftAreaTime == -1.0f)
@@ -1124,7 +1120,7 @@ void CRmVignetteMachine::OnTargetBattleOver(CRmTriggerFiredMessage const* fired)
         RemoveMachine(fired->Sender);
     if (RmHasUnspawnedGroup(&m_VignetteOffer->TargetShips.Groups))
         return;
-    // Built and kept to the end unread, as in the original.
+    // Built and kept to the end unread.
     CRmRecordList flagged = m_Ships->Query(0, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
     bool noneAlive = false;
     {
@@ -1480,7 +1476,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
 
     // A mapped player with a ship left (RM_MSG_PLAYER_LEFT): the critical loot he holds is
     // dropped next to his ship. False: the "any state" handler runs as well. The first
-    // FindContentPlayerState call's result is unused, as in the original.
+    // FindContentPlayerState call's result is unused.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_PLAYER_LEFT))
     {
         unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
@@ -1554,8 +1550,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     }
 
     // OBJECT_DESTROYED of a ship of a mapped player holding the first critical loot. False
-    // either way. The first record is read without an empty test, as in the original: in
-    // RM_STATE_CRITICAL_LOOT a critical loot record exists.
+    // either way. The first record is read without an empty test: in RM_STATE_CRITICAL_LOOT a
+    // critical loot record exists.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
     {
         ObjectDestroyedMessage const* destroyed =
@@ -1643,7 +1639,7 @@ void CRmVignetteMachine::OnCriticalLootPickedUp(CRmLootMessage const* picked)
 // The loot created again (RM_MSG_LOOT_DROPPED): RM_CRITICAL_LOOT_RETURN -> the offer's
 // RM_OBJ_TRACTOR_LOOT marks the loot; RM_CRITICAL_LOOT_DESTROY / RM_CRITICAL_LOOT_TRACTOR
 // -> the active RM_OBJ_DESTROY_LOOT / RM_OBJ_TRACTOR_LOOT marks every alive critical loot of
-// the mode (no end test on the find, as in the original).
+// the mode (no end test on the find).
 void CRmVignetteMachine::OnCriticalLootDropped(unsigned int lootID)
 {
     CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->Records.FindByID(lootID));

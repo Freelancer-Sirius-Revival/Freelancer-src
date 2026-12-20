@@ -116,7 +116,7 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable
             SystemPathsFrom::iterator to = from->second.find(lastSystemID);
             if (to == from->second.end())
             {
-                // As in the original, {lastSystemID, path} goes into a throw-away map first,
+                // {lastSystemID, path} goes into a throw-away map first,
                 // then into the inner map.
                 SystemPathsFrom scratch;
                 scratch.insert(SystemPathsFrom::value_type(lastSystemID, path));
@@ -307,7 +307,7 @@ void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
 {
     unsigned int toSystemID = 0;
     unsigned int fromSystemID = 0;
-    unsigned int pathSystemID = 0;      // unset in the original; kept across lines
+    unsigned int pathSystemID = 0;      // kept across lines
     std::list<unsigned int> path;
     SystemPathsFrom paths;
     while (reader->ReadValue())
@@ -420,7 +420,7 @@ int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* paths, std::lis
     return bestLength;
 }
 
-// As in the original, the loops run over a full copy of g_SystemInfos and read only its keys.
+// The loops run over a full copy of g_SystemInfos and read only its keys.
 // Retail: 0x06f2a400
 void __cdecl BuildSystemPathTables(bool write)
 {
@@ -452,7 +452,7 @@ void __cdecl WriteSystemPathTables()
     std::map<unsigned int, FixedString<0x10>> names;
     INIReader reader;
     OpenContentDataINI("Universe\\universe.ini", &reader);
-    unsigned int systemID = 0;          // unset in the original
+    unsigned int systemID = 0;
     while (reader.ReadHeader())
     {
         if (!reader.IsHeader("System"))
@@ -477,11 +477,8 @@ void __cdecl WriteSystemPathTables()
         fclose(allFile);
     }
 
-    // In the original the second file's ", %s" lines go through the FIRST file's closed FILE*.
-    // The runtime's fopen takes the first free stream slot and nothing opens a stream in
-    // between, so the second fopen gets the first file's slot back and the lines land in the
-    // second file, where they belong. When the first fopen failed, the original writes to a
-    // null stream; here those lines are dropped and the closed stream is never touched.
+    // The second file's ", %s" lines go to the second file, and only when the first file
+    // opened.
     FILE* gateFile = fopen("..\\data\\Universe\\shortest_legal_path.ini", "wt");
     if (gateFile != nullptr)
     {

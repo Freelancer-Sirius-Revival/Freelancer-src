@@ -73,7 +73,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
         }
     }
 
-    // The VC6 std::sort, so equal keys keep retail's order.
+    // The VC6 std::sort, which fixes the order of equal keys.
     Vc6Sort::Sort(g_VoiceLines.data(), g_VoiceLines.data() + g_VoiceLines.size(), VoiceLineLess);
     return (int)g_VoiceLines.size();
 }
@@ -199,8 +199,8 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             }
         }
 
-        // The record is dereferenced unconditionally, as in retail (a section without a
-        // "voice" key has none).
+        // The record is dereferenced unconditionally (a section without a "voice" key has
+        // none).
         if (!existing)
             g_VoiceProperties.insert(g_VoiceProperties.end(), *record);
     }

@@ -178,7 +178,6 @@ std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQue
     return list->end();
 }
 
-// GetTerminalInfo's result is not tested.
 // Retail: 0x06f6ee40
 void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int formationID)
 {
@@ -224,7 +223,7 @@ bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dock
     return false;
 }
 
-// The original writes only Type and EquipID of EQInfo; here the rest is zero-filled.
+// EQInfo is zero-filled apart from Type and EquipID.
 // Retail: 0x06f6dff0
 void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSystemInfo* system)
 {
@@ -338,7 +337,7 @@ void __cdecl UpdateDockQueues()
                 {
                     DockKick kick;
                     kick.Ship = ship;
-                    kick.ShipID = 0;   // the original leaves it unwritten
+                    kick.ShipID = 0;
                     kick.DockTargetID = entry.DockTargetID;
                     kick.DockIndex = entry.DockIndex;
                     kick.Redock = true;
@@ -460,8 +459,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
             ++wait;
             break;
         default:
-            // Unreachable: TryStartDocking returns only the responses above. The original does
-            // not advance here.
+            // Unreachable: TryStartDocking returns only the responses above.
             break;
         }
     }
@@ -579,7 +577,7 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
 // With index -1 the terminals are walked until GetTerminalInfo fails (failing at
 // 0 -> DOCK_HOST_RESPONSE_NO_TERMINAL); none fitting -> DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL,
 // none free -> DOCK_HOST_RESPONSE_BUSY. The nearest pick needs a strictly smaller squared
-// distance (GetHardpoint results not tested); without a Position a random candidate
+// distance; without a Position a random candidate
 // (rand() * n / 32768, no rand() for one). Every refusal also stores -1.
 // Retail: 0x06f6c580
 int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
@@ -640,10 +638,8 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
     {
         int bestIndex = -1;
         float bestDistanceSquared = FLT_MAX;
-        // As in the original, one local is kept across the loop and overwritten with the
-        // difference; a failed GetHardpoint writes nothing and leaves the previous difference
-        // in it. Before the first call the original holds whatever was there; here it starts
-        // at zero.
+        // One local is kept across the loop and overwritten with the difference; a failed
+        // GetHardpoint writes nothing and leaves the previous difference (zero at first) in it.
         Vector work = {0.0f, 0.0f, 0.0f};
         for (std::list<int>::iterator it = candidates.begin(); it != candidates.end(); ++it)
         {
@@ -752,8 +748,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     return (double)radius * 1.85f > distance;
 }
 
-// GetType's result is not tested; Server's GetType zeroes the type first, so a
-// failure reads 0.
+// Server's GetType zeroes the type first, so a failure reads 0.
 // Retail: 0x06f6e420
 int __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
                                   std::vector<unsigned int> const* classIDs)
@@ -853,7 +848,6 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
     pub::SpaceObj::Dock(shipID, dockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
 }
 
-// GetType's status is not tested; with index -1 FindShip is not null-tested.
 // On DOCK_HOST_RESPONSE_BUSY a player's ship, a ship with a player in its formation, or a
 // mission or random mission ship queues behind the players already waiting. Other ships
 // go to the end.
@@ -955,13 +949,10 @@ int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
     return response;
 }
 
-// The system is not null-tested, nor the player state of a non-NPC member.
-// The original reads the leader's guide whatever the ship is (for a player's ship that is part
-// of m_CalmSince); here a guide is read from NPC ships only. In the original InstantTradelane
-// directives also answer GetType with OBJLIST_DOCK: their bytes (and some past the end of the
-// object) are copied as a dock op that keeps their own op type, which Server's SubmitDirective
-// refuses for a player's ship without sending anything. Here only Dock directives are copied,
-// so neither gives a dock order.
+// A guide is read from NPC leaders only, and only Dock directives are copied. The original
+// reads the leader's guide whatever the ship is (for a player's ship that is part of
+// m_CalmSince) and also copies InstantTradelane directives as dock ops, reading past the end of
+// the object.
 // Retail: 0x06f6d920
 void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int const* shipID,
                                   bool redirectPlayers, bool releasePlayers)
@@ -1088,7 +1079,6 @@ bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* ob
     return base->FindFaction(*group) != nullptr;
 }
 
-// The original has two copies of one body that differ only in the attitude source.
 // x87: an unordered attitude refuses.
 // Retail: 0x06f6cb90
 bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int const* shipRep,
@@ -1098,10 +1088,9 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
     if (IsGateLockedForShip(*shipID, *dockTargetID))
         return false;
 
-    // As in the original, GetRep's result is not checked and the out-values start as argument
-    // pointers: a failed GetRep (it writes only on success) leaves the pointer value, and the
-    // next call reads it as the rep. GetAffiliation always writes its out-value (-1 on
-    // failure).
+    // The out-values start as argument pointers: a failed GetRep (it writes only on success)
+    // leaves the pointer value, and the next call reads it as the rep. GetAffiliation always
+    // writes its out-value (-1 on failure).
     float attitude = 1.0f;
     if (*shipRep != -1)
     {

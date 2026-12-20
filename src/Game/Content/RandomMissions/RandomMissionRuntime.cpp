@@ -21,8 +21,8 @@
 #include <string.h>
 
 // =======================================================================================
-// Message types, made in this order at static initialisation. The original increments the
-// exported generator inline; here the exported Common function that does the same is called.
+// Message types, made in this order at static initialisation by the exported Common
+// generator function.
 // =======================================================================================
 
 unsigned int const RM_MSG_START_MACHINE = CStateMachineMessage::GenerateUniqueMessageType();
@@ -146,8 +146,8 @@ CRmParamText::~CRmParamText()
 {
 }
 
-// A name not in the table appends the previous lookup's value. The original leaves the value
-// unset before the first lookup; here it is 0 (RM_TEXT_PARAM_NONE).
+// A name not in the table appends the previous lookup's value, RM_TEXT_PARAM_NONE before the
+// first lookup.
 // Retail: 0x06f84540
 void CRmParamText::Parse(INIReader* reader, unsigned int index)
 {
@@ -197,8 +197,7 @@ bool CRmParamText::IsEmpty() const
 
 unsigned int g_RmShipGroupSerial = 0;
 
-// The members' defaults are the constructor's stores; Difficulty, Reward, RepHit and
-// RepReward are not written by the original (see the header).
+// The members' defaults are the constructor's stores.
 // Retail: 0x06f89400
 CRmOffer::CRmOffer(RmMachineType inMachineType)
     : MachineType(inMachineType)
@@ -323,7 +322,6 @@ CRmConversationBase* CRmConversation::Clone()
     return copy;
 }
 
-// The original shares this body with CRmTrigger::SetActivator.
 // Retail: 0x06f71080
 void CRmConversation::SetTrigger(int inTrigger)
 {
@@ -391,7 +389,6 @@ CRmShipComponent::~CRmShipComponent()
 {
 }
 
-// The original shares the ship component's destructor body.
 // Retail: 0x06f88500
 CRmTargetShipComponent::~CRmTargetShipComponent()
 {
@@ -519,7 +516,7 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
 
 // RM_TEXT_PARAM_OTHER_SOLAR with more than one solar uses the second one's string id + 1 (the
 // plural text). RM_TEXT_PARAM_TARGET_FULL_NAME for a large ship appends the second value the
-// first reader left, as in the original.
+// first reader left.
 // Retail: 0x06f896f0
 bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
 {

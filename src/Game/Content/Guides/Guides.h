@@ -200,9 +200,8 @@ public:
     // "NORMAL" 1, "ALWAYS_EXECUTE" 0, else 0 from the constructor.
     int Priority = 0;
     std::list<NNPathLeg> Legs;                  // copied into the guide's path
-    // The original's constructor leaves FirstPosition and Destination unset (the dock
-    // description never sets Destination; the dock guide replaces the copied value with its
-    // target's position); here they start at 0.
+    // FirstPosition and Destination start at 0 (the dock description never sets Destination;
+    // the dock guide replaces the copied value with its target's position).
     Vector FirstPosition = {};                   // values 1-3; guide m_FirstPosition
     Vector Destination = {};                     // values 4-6 (goto only)
     float Range = 0.0f;                          // value 7 (int); dock guide: value 5

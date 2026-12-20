@@ -322,8 +322,8 @@ void CTargetGuide::SwapTargets()
     m_DestinationBase = oldOriginBase;
 }
 
-// A 20..30 s delay; as in the original, the seconds go through a 64-bit integer into the
-// float argument of SetDelay.
+// A 20..30 s delay; the seconds go through a 64-bit integer into the float argument of
+// SetDelay.
 // Retail: 0x06f06a50
 void CTargetGuide::IssueDelayDirective()
 {
@@ -403,8 +403,8 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     if (directives.Items.empty())
         return false;
 
-    // As in the original, the front is held in a ref-holding local (raw store + AddRef), and
-    // the OBJLIST_GOTO_VEC / OBJLIST_DOCK branches take a second, typed copy before both are
+    // The front is held in a ref-holding local (raw store + AddRef), and the
+    // OBJLIST_GOTO_VEC / OBJLIST_DOCK branches take a second, typed copy before both are
     // released, then the list.
     RefHandle<CObjListDirective> first;
     first = directives.Items.front();
@@ -434,8 +434,7 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
 
 // CreateGuide case 1: the Delay directive is built with its own constructor (as the factory
 // does) and assigned through AssignDirective, which AddRefs it: the creation reference is
-// never released, so the directive keeps one reference more than the guide's (a leak, as in
-// the original).
+// never released, so the directive keeps one reference more than the guide's (a leak).
 CNothingGuide::CNothingGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
 {
@@ -513,7 +512,7 @@ int CTradeRoute::GetStatus()
     return m_State == TRADE_ROUTE_DONE ? GUIDE_ROUTE_FINISHED : GUIDE_ROUTE_BUSY;
 }
 
-// As in the original, an m_State above TRADE_ROUTE_DONE spins the loop forever.
+// An m_State above TRADE_ROUTE_DONE spins the loop forever.
 // Rebuild from the previous goto destination. After a lane, wait for the other formation
 // members to leave their lanes before continuing.
 // Retail: 0x06f077b0
@@ -644,9 +643,8 @@ CContentGuide* CTradeGuide::Clone()
     return new CTradeGuide(*this);
 }
 
-// The original also builds an outer local directive list that nothing fills and tears it
-// down on the way out; it is kept here as the same local. An m_State above TRADE_GUIDE_LAUNCH
-// spins the loop, as in the original.
+// An outer local directive list that nothing fills is built and torn down on the way out. An
+// m_State above TRADE_GUIDE_LAUNCH spins the loop.
 // Fly to the destination and request docking. Without a docking entry, begin the return
 // trip immediately. Otherwise wait for the delay and launch first.
 // Retail: 0x06f07240
@@ -799,9 +797,9 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     float const nx = (float)((double)dx * inverse);
     float const ny = (float)((double)dy * inverse);
     double const nz = dz * inverse;
-    // The original stores the scaled direction itself, which FleeBehavior reads as an
-    // absolute point 10000 from the system origin; here the ship's position is added, as the
-    // patrol route's flee does.
+    // The flee point is the ship's position plus the scaled direction, as in the patrol
+    // route's flee. The original stores the scaled direction alone, a point 10000 from the
+    // system origin.
     float const sx = (float)((double)nx * 10000.0);
     float const sy = (float)((double)ny * 10000.0);
     float const sz = (float)(nz * 10000.0);

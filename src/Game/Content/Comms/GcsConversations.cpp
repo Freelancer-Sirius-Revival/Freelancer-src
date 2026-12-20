@@ -716,9 +716,8 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
         break;
     }
 
-    // Retail calls CanPlay through the null line for GCS_EVENT_SCAN_UNUSED_17 and for
-    // GCS_EVENT_SCAN_RESPONSE with a player listener (the scan worker never sends either); the
-    // decomp treats a missing line like one that cannot play.
+    // GCS_EVENT_SCAN_UNUSED_17 and GCS_EVENT_SCAN_RESPONSE with a player listener have no line
+    // (the scan worker never sends either). A missing line counts as one that cannot play.
     if (line != nullptr && line->CanPlay())
     {
         m_Lines.insert(m_Lines.end(), 1, line);

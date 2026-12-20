@@ -30,7 +30,6 @@
 // Parameters
 // ---------------------------------------------------------------------------------------
 
-// The member initializers in ContentNpcShip.h carry the retail ctor values.
 // Retail: 0x06f33500
 CContentNpcShipParams::CContentNpcShipParams()
 {
@@ -162,7 +161,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     m_EncounterParamsID.Clear();
 
     // The CContentSpaceObj base copied the handle raw; the NPC ship takes a reference
-    // (released by the dtor). No null check.
+    // (released by the dtor).
     ReputationHandle->AddRef();
 
     pub::SpaceObj::ShipInfo info;
@@ -179,7 +178,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     info.CostumeLeftHand = 0;
     info.CostumeRightHand = 0;
     for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-        info.CostumeAccessory[index] = 0;   // the original leaves these unset
+        info.CostumeAccessory[index] = 0;
     info.CostumeAccessoryCount = 0;
     info.VibeGroupID = -1;
     info.VoiceID = 0;
@@ -190,7 +189,6 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     info.ReputationRank = 0;
     MatrixSetIdentity(info.Orientation);
 
-    // No null check on the system.
     info.ShipArchID = GetShipArchID();
     info.LoadoutID = params->Loadout;
     info.HitPts = params->HitPoints;
@@ -223,7 +221,6 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     for (int index = 0; index < info.CostumeAccessoryCount; ++index)
         info.CostumeAccessory[index] = params->CommCostume.AccessoryIDs[index];
 
-    // No null check on the handle.
     info.VibeGroupID = params->ReputationHandle->GetReputation();
     info.VoiceID = params->Voice;
     info.ReputationRank = (unsigned int)params->Level;
@@ -238,8 +235,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     personalize.Value = params->PilotPersonality;
 
     // The faction's scan_for_cargo archetypes (at most 16) go into the personality, which
-    // the copy from the parameters right after overwrites again. No null check on the
-    // faction properties.
+    // the copy from the parameters right after overwrites again.
     unsigned int affiliation = ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
     m_Personality.JobParams.ScanForCargoCount = 0;
@@ -297,7 +293,6 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
                     m_Guide = nullptr;
                 }
             }
-            // No null check before Start().
             if (desc->Type != GUIDE_TYPE_NONE)
             {
                 CreateGuide(desc, &m_Guide.Pointer);
@@ -313,8 +308,8 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     m_FleeDistance = 0.0f;
 }
 
-// The reputation handle is released first (no null check); then the member destructors of
-// m_LabelIDs and m_Guide, then the base dtor.
+// The reputation handle is released first, then the member destructors of m_LabelIDs and
+// m_Guide, then the base dtor.
 // Retail: 0x06f34680
 CContentNpcShip::~CContentNpcShip()
 {
@@ -333,7 +328,6 @@ pub::AI::Personality* CContentNpcShip::GetPersonality()
     return &m_Personality;
 }
 
-// No null check on the faction properties.
 // Retail: 0x06f341f0
 int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
 {
@@ -524,7 +518,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
             result = m_Guide->RequestFleeDestination(outType, outPosition, outParam, outFloat);
             if (result)
             {
-                // The original leaves the destination unset for other kinds; here it is zero.
+                // Zero for other kinds.
                 Vector destination = {0.0f, 0.0f, 0.0f};
                 int kind = (int)outType;
                 if (kind > FLEE_DEST_NONE)
@@ -539,7 +533,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                         destination = outPosition;
                     }
                 }
-                // A ref-holding local; the new GotoVec is set without a null check.
+                // A ref-holding local.
                 RefHandle<CObjListDirective> directive;
                 CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
                 static_cast<CObjListGotoVec*>(directive.Pointer)
@@ -728,9 +722,9 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SYSTEM_EXIT, &msg);
     }
 
-    // The original leaves the locals unset when no position / orientation is given; here they
-    // start at zero / identity. Never read: the only callers passing null also pass no
-    // system, and pub::SpaceObj::Relocate ignores them for system 0.
+    // Zero / identity when no position / orientation is given. Never read then: a null
+    // position or orientation comes with no system, and pub::SpaceObj::Relocate ignores them
+    // for system 0.
     // RelocateShip is pub::SpaceObj::Relocate plus the dock queues.
     Vector localPosition = {0.0f, 0.0f, 0.0f};
     Matrix localOrientation(1.0f, 0.0f, 0.0f,
@@ -763,7 +757,6 @@ void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
             m_Guide = nullptr;
         }
     }
-    // No null check before Start().
     if (desc->Type == GUIDE_TYPE_NONE)
         return;
     CreateGuide(desc, &m_Guide.Pointer);

@@ -89,8 +89,8 @@ public:
     // The values as INI text.
     virtual void Dump(FILE* file) = 0;
 
-    // Callers Spawn and CMissionObject::RespawnMissionObjects. Creates one weighted-picked
-    // formation of the encounter at placement, through the player's system.
+    // Creates one weighted-picked formation of the encounter at placement, through the
+    // player's system.
     // count -1 picks the ship count from the formation's range. A null choices picks a
     // weighted ship choice per ship, else ship i takes the classes of choices' i-th element.
     // A null names numbers the ships "rand_enc_ship_%d", else each ship takes (and removes)
@@ -107,11 +107,9 @@ public:
 
     // Null at first; CSystemInfo::SpawnTradeLaneAttack writes the trade lane's system.
     CSystemInfo* System = nullptr;
-    // The controller id given to every ship. The original constructor leaves it unset; here
-    // it starts at 0.
+    // The controller id given to every ship.
     unsigned int ControllerID = 0;
-    // The player the encounter belongs to (GetSystemRecord on it gives the system). The
-    // original constructor leaves it unset; here it starts at null.
+    // The player the encounter belongs to (GetSystemRecord on it gives the system).
     CContentPlayerState* Player = nullptr;
     int AttackerRep = -1;                   // "attacker_rep" -- the ships' faction group
     IDString PilotID;                      // "pilot_id" (cleared)
@@ -126,8 +124,7 @@ public:
     // The object the leader's goto directive heads for (Spawn:
     // CObjListGotoShip::SetTarget(&GotoTargetID, 200, -1)); both populators' Reset zero it.
     unsigned int GotoTargetID = 0;
-    // The object the encounter spawns around (pub::SpaceObj::GetLocation in Spawn). The
-    // original constructor leaves it unset; here it starts at 0.
+    // The object the encounter spawns around (pub::SpaceObj::GetLocation in Spawn).
     unsigned int TargetObjectID = 0;
     // "arrival_obj" (a number or a nickname, SP parse): SpawnFormation's dockTarget in
     // Spawn.
@@ -153,11 +150,10 @@ public:
     void Spawn(bool forced) override;
     void Dump(FILE* file) override;
 
-    // Only caller Spawn: the lane counterpart of
-    // SpawnFormation -- a weighted formation, its ships through the attacker faction's
-    // npc_ship archs (a ship without an arch is skipped), named pilots, then the leader's
-    // guide description (GUIDE_TYPE_PATROL_PATH) walking the path of the ring's zone, and the
-    // ships created in System. Always true.
+    // The lane counterpart of SpawnFormation -- a weighted formation, its ships through the
+    // attacker faction's npc_ship archs (a ship without an arch is skipped), named pilots, then
+    // the leader's guide description (GUIDE_TYPE_PATROL_PATH) walking the path of the ring's
+    // zone, and the ships created in System. Always true.
     bool SpawnLaneFormation(Transform const* placement, int count,
                             std::list<CObjListDirective*> const* directives,
                             std::list<RandEncShipChoice> const* choices,
@@ -209,8 +205,7 @@ public:
     // ActivationTime[0]] (Parse, and Accept whenever it is 0).
     float CumulativeTime = 0.0f;
     // The smallest zone around the target when the attacker faction was last picked
-    // (CSystemInfo::FindSmallestZoneAt in Accept). The original constructor leaves it unset;
-    // here it starts at null.
+    // (CSystemInfo::FindSmallestZoneAt in Accept).
     SystemZone* TargetZone = nullptr;
 };
 
@@ -270,10 +265,8 @@ private:
 // The weighted pick of the random encounters: the weights are summed into a float; only an
 // exactly zero sum picks nothing; otherwise R = sum * (rand() * 1/32768) as a float, and the
 // first element whose running float sum reaches R is picked (an unordered compare keeps
-// walking); none -> end.
-// Deviation: where retail then uses the list's head node (an empty list, a zero sum, a walk
-// past the end), it reads the sentinel's uninitialised value; every caller in the decomp stops
-// on end() instead.
+// walking); none -> end. Every user stops on end() (an empty list, a zero sum, a walk past the
+// end).
 template <typename ElementType>
 typename std::list<ElementType>::iterator RandEncPickWeighted(std::list<ElementType>* elements,
                                                            float ElementType::*weight)

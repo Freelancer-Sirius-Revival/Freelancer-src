@@ -69,8 +69,8 @@ namespace
     }
 } // namespace
 
-// m_Directive replaced (AssignDirective), then the list takes one reference. The caller's
-// ref-holding local releases the creation reference.
+// m_Directive replaced (AssignDirective), then the list takes one reference. The creation
+// reference is not released here.
 void CGotoGuide::KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList* list)
 {
     AssignDirective(&m_Directive.Pointer, newObject);
@@ -609,8 +609,8 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
         break;
     case GOTO_APPROACH:
     {
-        // Retail sums (x*x + z*z) + y*y here, unlike DistanceSquaredZyx; not within reach
-        // when r^2 <= distance or NaN.
+        // Summed (x*x + z*z) + y*y here, unlike DistanceSquaredZyx; not within reach when
+        // r^2 <= distance or NaN.
         Vector const shipPosition = GetShipPosition(m_Ship);
         Vector const delta = SubtractVectors(shipPosition, leg.PointA);
         double const distanceSquared =
@@ -757,8 +757,8 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
     }
 }
 
-// The first leg is read before the tests (retail reads the head's first node
-// even when m_Path is empty; GetFirstLeg gives the zeroed leg then).
+// The first leg is read before the tests (GetFirstLeg gives the zeroed leg when m_Path is
+// empty).
 // Only runs when a restart was requested and the ship is not in a trade lane; the
 // directives built for the state (possibly none) replace the ship's list with priority 0.
 // Retail: 0x06f099f0
@@ -815,7 +815,7 @@ void CGotoGuide::Start()
         if (system == nullptr)
             break;
         std::vector<TradeLaneRing> rings;
-        system->GetTradeLaneRingsByRing(&leg.ObjectB, &rings);         // result not tested
+        system->GetTradeLaneRingsByRing(&leg.ObjectB, &rings);
         Vector const shipPosition = GetShipPosition(m_Ship);
         TradeLaneRing entry;
         FindEntryRing(&entry, &shipPosition, &rings, nullptr);

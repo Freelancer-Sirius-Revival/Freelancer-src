@@ -43,7 +43,7 @@ struct TradeLaneRingInfo
     Transform Placement;
     unsigned int PrevRing;          // "prev_ring"
     unsigned int NextRing;          // "next_ring"
-    unsigned int Reputation;        // "reputation" (zero when absent, unset in the original)
+    unsigned int Reputation;        // "reputation" (zero when absent)
 };
 
 // One ring of a trade lane. Built by CSystemInfo::BuildTradeLanes from the loader's ring map
@@ -55,8 +55,7 @@ struct TradeLaneRing
     Transform Placement;           // translation always zero
     unsigned int Reputation;        // ring "reputation"; -1 from RebuildTradeLanes
 
-    // The default constructor in the original: id 0, identity rotation, zero translation,
-    // reputation -1.
+    // The empty ring: id 0, identity rotation, zero translation, reputation -1.
     void InitEmpty();
 };
 

@@ -303,7 +303,6 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
     CContentPlayerState* killer = FindContentPlayerStateByShip(killerID);
     if (killer == nullptr)
         return;
-    // Retail passes uninitialised slots; both calls always write them.
     int shipRep;
     pub::SpaceObj::GetRep(ship->SpaceObjID, shipRep);
     unsigned int affiliation;

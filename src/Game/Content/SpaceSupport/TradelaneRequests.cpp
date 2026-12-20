@@ -20,8 +20,8 @@
 // Retail: 0x06f6fcb0
 void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request)
 {
-    // The original starts with the request pointer. Server's GetType clears the output
-    // even on failure, so an unknown object fails the ring test.
+    // Starts with the request pointer. Server's GetType clears the output even on failure, so
+    // an unknown object fails the ring test.
     unsigned int ringType = (unsigned int)reinterpret_cast<std::uintptr_t>(request);
     pub::SpaceObj::GetType(request->RingID, ringType);
     int response = DOCK_HOST_RESPONSE_NO_TERMINAL;

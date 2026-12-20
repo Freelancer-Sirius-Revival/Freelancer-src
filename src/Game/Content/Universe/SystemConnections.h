@@ -48,7 +48,7 @@ int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsign
 // ---------------------------------------------------------------------------------------
 
 // DATA\Universe\systems_shortest_path.ini exists -> LoadSystemPathTables,
-// else BuildSystemPathTables(true). Caller GameSupport LOAD_GAME.
+// else BuildSystemPathTables(true).
 void __cdecl InitSystemPathTables();
 
 // The three tables are emptied and read back from

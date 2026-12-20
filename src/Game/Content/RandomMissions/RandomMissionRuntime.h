@@ -414,7 +414,6 @@ public:
     virtual void SetMarker(unsigned int inSystemID, int inValue, Vector inPosition);
 
 protected:
-    // The original's constructors leave the marker unset; here it starts at 0.
     unsigned int m_MarkerSystemID = 0;    // NavMarker SystemID
     int m_MarkerValue = 0;                // NavMarker Field04 (IDS_TIP_MISSION_WAYPOINT)
     Vector m_MarkerPosition = {};         // NavMarker Position
@@ -429,7 +428,7 @@ class CRmRecordList;                // RandomMissionMachine.h
 class CRmObjectiveTargets : public CRmObjectiveNavMarker
 {
 public:
-    // As CRmObjectiveNavMarker's. The original leaves m_Players unset; here it starts null.
+    // As CRmObjectiveNavMarker's. m_Players starts null.
     explicit CRmObjectiveTargets(CRmParamText const* source);
     // Every id unmarked for every player of m_Players.
     ~CRmObjectiveTargets() override;
@@ -485,7 +484,6 @@ public:
                               Vector inPosition);
 
 private:
-    // The seconds shown (AppendInt). The original leaves it unset at construction; here it
-    // starts at 0.
+    // The seconds shown (AppendInt).
     int m_Seconds = 0;
 };

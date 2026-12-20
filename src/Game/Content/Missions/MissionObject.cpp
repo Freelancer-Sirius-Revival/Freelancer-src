@@ -61,7 +61,7 @@ extern unsigned int const ID_LOCAL_OBJECTIVE = CreateID("LOCAL_OBJECTIVE");
 extern FixedString<0x30> const PLAYER_LABEL = MakePlayerLabel();
 extern unsigned int const ID_MISSION_RANDOM_ENCOUNTER = CreateID("Mission_Random_Encounter");
 
-// type starts as objID, as in the original.
+// type starts as objID.
 // Retail: 0x06f683b0
 bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* unused)
 {
@@ -464,7 +464,6 @@ void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state
     }
 }
 
-// No null test on the records.
 // Retail: 0x06f1b3d0
 void CMissionObject::ClearObjectives()
 {
@@ -640,8 +639,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     }
 
     case Message::GROUP_MEMBER_JOINED:
-        // A group member of the player joins the mission (JoinMission); as in the original,
-        // the member's state is not null-tested.
+        // A group member of the player joins the mission (JoinMission).
         if (FindContentPlayerState(PlayerID) == nullptr)
             break;
         if (!PlayerState->IsGroupMember(parms[0]))
@@ -1027,8 +1025,7 @@ CContentNpcShip* CMissionObject::FindNpcByName(FixedString<0x30> const* label)
         std::map<unsigned int, CContentNpcShip*>::iterator it = NpcObjects.begin();
         for (; it != NpcObjects.end(); ++it)
         {
-            // The original reads the nickname before any null test; here a null entry is
-            // skipped first.
+            // A null entry is skipped before its nickname is read.
             if (it->second == nullptr)
                 continue;
             if (_stricmp(it->second->Nickname.Data, label->Data) != 0)
@@ -1057,8 +1054,7 @@ CContentNpcShip* CMissionObject::FindFormationNpc(FixedString<0x30> const* label
             std::map<unsigned int, CContentNpcShip*>::iterator it = NpcObjects.begin();
             for (; it != NpcObjects.end(); ++it)
             {
-                // The original reads the nickname before any null test; here a null entry is
-                // skipped first.
+                // A null entry is skipped before its nickname is read.
                 if (it->second == nullptr)
                     continue;
                 if (_stricmp(it->second->Nickname.Data, slotIt->Nickname.Data) == 0)
@@ -1403,8 +1399,8 @@ void CMissionObject::UpdateJumpers(float deltaTime)
         jumpSystem->AddJumpingInSpaceObj(it->Npc, JumpGateID);
         it->Npc->CancelDirectives();
         it->Npc->SetGuide(nullptr, false, false);
-        // The original passes the message with ArrivalObjID unwritten. Writing 0 changes
-        // nothing: Cnd_NPCSystemEnter reads it only for the player's own ship, never a jumper.
+        // ArrivalObjID is 0: Cnd_NPCSystemEnter reads it only for the player's own ship, never a
+        // jumper.
         pub::Controller::NpcSystemEnterMessage arrival;
         arrival.ShipID = it->Npc->SpaceObjID;
         arrival.SystemID = jumpSystem->GetSystemID();
@@ -1416,8 +1412,7 @@ void CMissionObject::UpdateJumpers(float deltaTime)
     JumpTimer = -1.0f;
 }
 
-// Without a player state the original leaves the selection kind and the orientation
-// unset; here they start at 0 / identity.
+// Without a player state the selection kind and the orientation stay 0 / identity.
 // Retail: 0x06f14c10
 void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter)
 {
@@ -1698,8 +1693,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
                     }
                 }
             }
-            // With nothing picked the original passes an indeterminate Formation* (the list
-            // sentinel's value); here it passes null.
+            // With nothing picked the formation passed is null.
             FormFormation(&members, picked != nullptr ? picked->FormationArch : nullptr, false);
         }
     }

@@ -79,9 +79,9 @@ void CMissionPlayer::SendObjectives()
         return;
     }
 
-    // Every element starts active. As in the original, the fill loop below writes one
-    // entry per visible objective without the BuildDescription test, so it would write past
-    // the array if a BuildDescription failed above (every override returns true).
+    // Every element starts active. The fill loop below writes one entry per visible objective
+    // without the BuildDescription test, so it would write past the array if a
+    // BuildDescription failed above (every override returns true).
     pub::Player::MissionObjective* sent = new pub::Player::MissionObjective[count];
     for (unsigned int slot = 0; slot < count; ++slot)
         sent[slot].Type = NN_OBJECTIVE_ACTIVE;
@@ -158,8 +158,7 @@ void CMissionPlayer::ClearObjectives()
     m_Objectives.Clear();
 }
 
-// The placeholder gets its Type with no null test. temp is destroyed before
-// backup; both delete their elements.
+// temp is destroyed before backup; both delete their elements.
 // Retail: 0x06f1cee0
 void CMissionPlayer::SendPlaceholderObjective()
 {

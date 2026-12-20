@@ -115,7 +115,7 @@ BaseFixtureList::BaseFixtureList(BaseFixtureList const& other)
 
 // Release every own element and erase them, then -- unless self-assigned -- copy other's
 // pointers, then AddRef every element now held. A self-assignment therefore leaves the
-// list empty, as in the original.
+// list empty.
 // Retail: 0x06f20230
 BaseFixtureList& BaseFixtureList::operator=(BaseFixtureList const& other)
 {
@@ -223,8 +223,7 @@ void CContentBase::LoadFactions(INIReader* reader)
                         faction.Npcs.push_back(npcID);
                 }
             }
-            // The original inserts a temporary copy carrying Weight; the local's own Weight is
-            // never written.
+            // A copy carrying Weight is inserted. The local's own Weight is never written.
             BaseFaction element(faction);
             element.Weight = weight;
             Factions.push_back(element);
@@ -333,9 +332,6 @@ void CContentBase::Load(INIReader* reader)
                         {
                             fixture->Fidget = current->GetValueString(2);
                             fixture->Role = current->GetValueString(3);
-                            // For the roles "trader", "shipdealer" and "equipment" the
-                            // original computes a value from the npc's missions into a
-                            // local that is overwritten before any read -- no effect.
                             room.Fixtures.Add(fixture);
                         }
                     }
@@ -496,8 +492,7 @@ void __cdecl SaveContentBases(FILE* /*File*/)
 // so that its static initialiser keeps its place in this TU.
 std::map<int, CContentBase*> g_BarSceneBases;
 
-// CContentRefObject (ContentRef.h) is defined here, in the unit that holds the original
-// body.
+// CContentRefObject (ContentRef.h) is defined here.
 // Retail: 0x06eacd40
 unsigned int CContentRefObject::AddRef()
 {
@@ -584,8 +579,7 @@ int CContentBase::GetRoomDensity(unsigned int roomID) const
     return 0;
 }
 
-// The original leaves the count unset when the first Market call fails; here it starts
-// at 0.
+// The count is 0 when the first Market call fails.
 // Retail: 0x06eaa0f0
 void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
 {
@@ -608,8 +602,7 @@ void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
 }
 
 // As GetCommoditiesForSale over the goods in demand; Count is
-// pub::Market::GetMinInventory(BaseID, good) (the original leaves it unset on a failure;
-// here it starts at 0).
+// pub::Market::GetMinInventory(BaseID, good), 0 on a failure.
 // Retail: 0x06eaa250
 void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
 {
@@ -697,7 +690,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
             desc.Nickname = npc->Desc.Nickname;
 
             BarCharacterList::iterator character = AddBarCharacter(&desc);
-            // Retail does not test this find (AddBarCharacter has just created the state).
+            // The find always succeeds: AddBarCharacter has just created the state.
             RoomStates.find(room->RoomID)->second.CharacterRefs.push_back(character);
 
             BarOffer offer;

@@ -81,8 +81,7 @@ std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQue
 // terminal, cancel ship's docking.
 void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int formationID);
 
-// The first docking entry of *shipID; outTerminalType's GetTerminalInfo result is
-// not tested. False when the ship is not docking.
+// The first docking entry of *shipID. False when the ship is not docking.
 bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dockTargetID,
                                   int* dockIndex, unsigned int* outTerminalType);
 
@@ -150,8 +149,7 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship);
 // True when shipID is a player's ship or any member of its formation is.
 bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID);
 
-// SpaceSupport message 0x12. A method of the support object in the original, but the body
-// never uses the object, so here it is a free function. Returns the DockHostResponse.
+// SpaceSupport message 0x12. Returns the DockHostResponse.
 int HandleDockRequest(pub::Controller::DockRequestMessage const* request);
 
 // Members of the ship's formation that are players for whom dockTargetID is a

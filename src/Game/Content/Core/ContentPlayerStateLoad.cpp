@@ -282,8 +282,8 @@ void CContentPlayerState::RecalculateRank()
 // Retail: 0x06f483d0
 void CContentPlayerState::Load(INIReader* reader)
 {
-    // Both collections are empty after construction; as in the original, the loader erases
-    // them before scanning.
+    // Both collections are empty after construction; the loader still erases them before
+    // scanning.
     m_Vnpcs.clear();
     m_Rumors.clear();
 
@@ -353,8 +353,7 @@ void CContentPlayerState::Load(INIReader* reader)
                 char missionType[0x3c];
                 std::strncpy(missionType, reader->GetValueString(0), sizeof(missionType));
 
-                // CreateRandomMissionLoader always produces a loader; as in the original, it
-                // is called through without a null check.
+                // CreateRandomMissionLoader always produces a loader.
                 CRandomMissionLoader* loader = nullptr;
                 CreateRandomMissionLoader(missionType, &loader);
 

@@ -2,10 +2,9 @@
 // "fighters", "freighters", "can_use_berths", ...), a header of internal-linkage globals
 // included by every source file.
 //
-// Every Content source file of the original starts with the same 16 static ids, each
-// CreateID(<literal>) stored into a file-private global. Each including source file gets its
-// own copy, initialized in this declaration order. ("default", present only in some files, is
-// DefaultID.h.)
+// Each id is CreateID(<literal>) stored into a file-private global. Each including source file
+// gets its own copy, initialized in this declaration order. ("default", present only in some
+// files, is DefaultID.h.)
 //
 // Retail: Content.dll.
 

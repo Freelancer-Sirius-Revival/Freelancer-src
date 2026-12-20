@@ -56,8 +56,7 @@ namespace
     // The "any state" passed to CRandomMissionObject::OnStateEvent.
     int const DM_ANY_STATE = -1;
 
-    // The router lookup of a runtime machine id; a missing id gives null. The callers take a
-    // running machine the router no longer holds as no running machine.
+    // The router lookup of a runtime machine id; a missing id gives null.
     CRmRuntimeMachine* DmLookupMachine(unsigned int id)
     {
         CMessageHandler* const handler = g_MessageRouter->LookupHandlerByID(id);
@@ -89,8 +88,8 @@ CDestroyMission::CDestroyMission(unsigned int const* inControllerID, CRandomMiss
 }
 
 // Every running machine is removed from the group, then RemoveDyingMachines runs. The members
-// then die in reverse declaration order, which gives the original order (three vectors, the
-// objective list, the parms holder, the base class).
+// then die in reverse declaration order (three vectors, the objective list, the parms holder,
+// the base class).
 // Retail: 0x06eef550
 CDestroyMission::~CDestroyMission()
 {
@@ -243,8 +242,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
                 return true;
             case Message::DOCK_REQUEST:
             case Message::SHIP_LEFT_SYSTEM:
-                // As in the original, the players are scanned for one with a ship and the
-                // result is never read.
+                // The players are scanned for one with a ship and the result is never read.
                 for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
                 {
                     if (m_PlayerStates[index]->HasShip())

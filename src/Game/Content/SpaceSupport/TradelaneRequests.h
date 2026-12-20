@@ -1,8 +1,6 @@
 // The trade lane request handlers of the space support controller.
 //
-// The original has them as methods of the support object (SpaceSupport messages 0x14 / 0x15),
-// but neither body uses the object, so here they are free functions taking only the message
-// parameters.
+// SpaceSupport messages 0x14 / 0x15, free functions taking only the message parameters.
 //
 // Retail: Content.dll.
 

@@ -107,7 +107,7 @@ bool Formation::IsPlayerSlot(int index) const
     return Slots.data()[index].PlayerSlot;
 }
 
-// One [Formation] block; the caller already matched the header. Values: nickname, pos
+// One [Formation] block whose header is already matched. Values: nickname, pos
 // (ship slot), pl_pos (player slot).
 // Retail: 0x06efccf0
 void __cdecl LoadFormation(INIReader* reader)

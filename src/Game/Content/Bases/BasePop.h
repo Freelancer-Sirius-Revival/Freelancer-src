@@ -6,5 +6,5 @@
 
 #pragma once
 
-// True when the BasePop instance tracks room NPCs for this player. Caller: BaseSupport.
+// True when the BasePop instance tracks room NPCs for this player.
 bool __cdecl BasePopHasPlayer(unsigned int playerID);

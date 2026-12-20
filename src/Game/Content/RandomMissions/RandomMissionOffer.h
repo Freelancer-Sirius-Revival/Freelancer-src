@@ -100,8 +100,7 @@ public:
     unsigned int OfferBase = 0;                 // OFFER_BASE
     int OfferGroup = -1;                        // OFFER_GROUP
     unsigned int HostileGroup = NO_AFFILIATION; // HOSTILE_GROUP
-    // The original's constructor leaves the next four unset; BuildOfferFromPath writes all
-    // four before the offer is handed out. Here they start at 0.
+    // BuildOfferFromPath writes the next four before the offer is handed out.
     float Difficulty = 0.0f;                    // MISSION_DIFFICULTY (remapped rank)
     int Reward = 0;                             // REWARD_MONEY
     float RepHit = 0.0f;                        // FACTION_HIT (x 100)
@@ -184,7 +183,7 @@ public:
 };
 
 // A comm sequence conversation. Kept by value in the offer components' Conversations list;
-// the copy into the list shares the line pointers, as in the original.
+// the copy into the list shares the line pointers.
 class CRmConversation : public CRmConversationBase
 {
 public:
@@ -367,8 +366,7 @@ public:
                      CContentPlayerState* player) override;
 
     std::vector<RmShipGroup> Groups;
-    // The objective position. The original's constructors leave it unset; here it starts
-    // at 0.
+    // The objective position.
     Vector Position = {};
 };
 
@@ -397,8 +395,7 @@ public:
     bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                      CContentPlayerState* player) override;
 
-    // The objective position. The original's constructor leaves it unset; here it starts
-    // at 0.
+    // The objective position.
     Vector Position = {};
     std::list<RmSolarSpawn> Solars;
 };

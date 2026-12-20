@@ -162,8 +162,7 @@ namespace
         CAct* (*Create)(CMissionScript* mission);
     };
 
-    // The table follows the original key lookup order. The script's line order determines
-    // the order of the actions in the trigger.
+    // The script's line order determines the order of the actions in the trigger.
     ActFactoryEntry const ACT_FACTORY[] = {
         {"Act_ActTrig", &NewTriggerAction<CActActTrig>},
         {"Act_AddAmbient", &NewTriggerAction<CActAddAmbient>},
@@ -254,7 +253,7 @@ namespace
 } // namespace
 
 // Keep actions in file order. A second Cnd_* replaces the condition and leaves both sets
-// of event ids in the list. The original also leaks the first condition.
+// of event ids in the list. The first condition leaks.
 // An unknown InitState and "repeatable = false" leave the field.
 // Retail: 0x06ebb850
 void Trigger::Load(INIReader* reader)
@@ -309,7 +308,7 @@ void Trigger::Load(INIReader* reader)
                 Repeatable = 1;
             continue;
         }
-        // Tests "system" and ignores the result, as in the original.
+        // Tests "system" and ignores the result.
         reader->IsValue("system");
     }
 }
@@ -525,8 +524,7 @@ void CMissionScript::ActivateInitialMissionTriggers()
 // Helpers local to this file.
 namespace
 {
-    // The script's first role, passed as FindCharacter's role; null for an empty role list,
-    // as in the original.
+    // The script's first role, passed as FindCharacter's role; null for an empty role list.
     FixedString<32> const* GetFirstRTCRole(CharacterEncounter const* script)
     {
         if (script->Roles.empty())
@@ -605,8 +603,7 @@ CMissionScript::CMissionScript(unsigned int const* inControllerID,
     , m_StoryEvents(nullptr)
     , m_PreviousMissionState(MISSION_STATE_NO_STATE)
     , m_MissionState(MISSION_STATE_NO_STATE)
-    // The original stores 0; here it is freelancer.ini [Developer] missions_cannot_fail
-    // (0 when absent).
+    // freelancer.ini [Developer] missions_cannot_fail (0 when absent).
     , m_IgnoreFail(ContentMissionsCannotFail())
     , m_StartChapter(0)
     , m_JoinedChapter(0)
@@ -830,8 +827,7 @@ void CMissionScript::EndMission()
     }
     // The timer actions stay owned by their triggers.
     m_Timers.clear();
-    // As in the original, only a player without a ship gets LockManeuvers(false), with that
-    // (unset) ship id. The player state is not null-tested.
+    // Only a player without a ship gets LockManeuvers(false), with that (unset) ship id.
     if ((PlayerState->GetShipID() & ID_VALUE_MASK) == 0)
         pub::AI::LockManeuvers(PlayerState->GetShipID(), false);
     std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
@@ -1257,7 +1253,6 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
         {
             if (it->Encounter != nullptr)
             {
-                // The handle is not tested for -1 here.
                 base->RemoveBarScene(it->BarSceneHandle, nullptr);
                 it->BarSceneHandle = -1;
                 delete it->Encounter;
@@ -1664,8 +1659,6 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 }
                 if (reader->IsValue("ambi_scene"))
                 {
-                    // The original also fills an AmbientScriptDescription on the stack that is
-                    // never passed anywhere.
                     MissionAmbientScene scene;
                     scene.Path.Clear();
                     scene.Handle = -1;

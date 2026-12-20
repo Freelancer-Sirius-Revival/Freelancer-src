@@ -286,10 +286,10 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     info.SystemID = playerSystem != nullptr ? playerSystem->GetSystemID() : 0;
 
     // A solar with a positive radius whose record position is taken moves to an empty spot.
-    // As in the original, the gender starts as the system record pointer, or as
-    // POS_SEL_3D_VOLUME after the GetEmptyPos branch. PickGender overwrites it only when the
-    // faction has voices, so otherwise PickSpaceCostume compares this leftover (a heap pointer
-    // or 3) with the costume genders (0/1/2) and never matches.
+    // The gender starts as the system record pointer, or as POS_SEL_3D_VOLUME after the
+    // GetEmptyPos branch. PickGender overwrites it only when the faction has voices, so
+    // otherwise PickSpaceCostume compares this leftover (a heap pointer or 3) with the costume
+    // genders (0/1/2) and never matches.
     int genderSlot = (int)reinterpret_cast<uintptr_t>(system);
     Vector position = solar->Position;
     if (playerSystem != nullptr && solar->Radius > 0.0f)
@@ -343,8 +343,8 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
             faction->PickGender(&gender);
             if ((solar->SpaceCostume.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0)
             {
-                // The original passes info's costume fields as a Costume; the pick writes it
-                // only on success, so the copy round trip leaves info as it was otherwise.
+                // info's costume fields go through a Costume copy. The pick writes it only on
+                // success, so the round trip leaves info as it was otherwise.
                 Costume infoCostume;
                 infoCostume.PartIDs[COSTUME_HEAD] = info.CostumeHead;
                 infoCostume.PartIDs[COSTUME_BODY] = info.CostumeBody;

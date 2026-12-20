@@ -63,9 +63,8 @@ public:
 
 protected:
     // The type 5 and 6 Parse / Save / BuildDescription bodies, shared by both classes on their
-    // own fields. As in the original, the parse stores the position as x = value 8, y = value 7,
-    // z = value 6, the reverse of the x, y, z order the save writes, so such a save reloads
-    // swapped.
+    // own fields. The parse stores the position as x = value 8, y = value 7, z = value 6, the
+    // reverse of the x, y, z order the save writes, so such a save reloads swapped.
     void ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
                      FmtStr::NavMarker& marker);
     void SaveType56(FILE* file, int repInstance, unsigned int systemID,
@@ -258,8 +257,7 @@ public:
     MissionObjectiveList& operator=(MissionObjectiveList const& other);
     // Delete every element and erase its node.
     void Clear();
-    // Delete and erase [first, last). The original's null last means the node
-    // after first; callers pass std::next(first) for that.
+    // Delete and erase [first, last).
     void EraseRange(std::list<CMissionObjective*>::iterator first,
                     std::list<CMissionObjective*>::iterator last);
     // Insert before where a clone of each of source's objectives, each

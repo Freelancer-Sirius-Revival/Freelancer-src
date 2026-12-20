@@ -25,10 +25,8 @@
 namespace
 {
     // The [NPC] record of the speaker: its [MsnShip] (FindMissionShip), then MissionNpcs at
-    // the ship's NpcID.
-    // The original Act_NagGreet and Act_NagDistLeaving do not test for end(), so a ship whose
-    // npc has no [NPC] section reads uninitialised storage; Act_NagDistTowards tests it. Here
-    // all three take Act_NagDistTowards' null branch.
+    // the ship's NpcID. Null when the npc has no [NPC] section; Act_NagGreet,
+    // Act_NagDistLeaving and Act_NagDistTowards all take the null branch then.
     MsnNpc* FindNagSpeakerNpc(CMissionScript* mission, FixedString<0x30> const* speaker)
     {
         CMissionShip* const slot = mission->FindMissionShip(speaker);
@@ -86,7 +84,6 @@ void CMissionScript::ReplaceNag(unsigned int id, CMissionNag* nag)
         delete nag;
 }
 
-// The original leaves SpeakerCostume unset; every creator writes it.
 CMissionNag::CMissionNag()
     : SpeakerID(0)
     , PlayerID(0)
@@ -191,7 +188,6 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, voi
     return true;
 }
 
-// The original leaves Threshold unset (the timer start writes it before any reader).
 // Retail: 0x06ecf3a0
 CMissionNagDist::CMissionNagDist()
     : Mission(nullptr)
@@ -487,7 +483,7 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
         }
         nag->HandleMessage(messageID, messageParms);
         // A done nag is unlinked and deleted, as every other nag removal does (CActNagOff,
-        // ReplaceNag, EndMission); the original only unlinks it, so it leaks.
+        // ReplaceNag, EndMission). The original only unlinks it, so it leaks.
         if (it->second->Done != 0)
         {
             delete it->second;

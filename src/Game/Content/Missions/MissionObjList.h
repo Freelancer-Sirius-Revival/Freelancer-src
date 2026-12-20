@@ -11,10 +11,10 @@
 
 #pragma once
 
-// The original factory does not write every member (the goto directives' m_FailTextID,
-// CObjListSetPriority::m_Priority). Parse writes them before any reader runs; here they start
-// at 0 so no member is indeterminate. The guide directives' m_FailTextID starts at
-// DEFAULT_FAIL_TEXT_ID, the text a guide built without a script line gives.
+// Members the factory does not write (the goto directives' m_FailTextID,
+// CObjListSetPriority::m_Priority) start at 0; Parse writes them before any reader runs. The
+// guide directives' m_FailTextID starts at DEFAULT_FAIL_TEXT_ID, the text a guide built without
+// a script line gives.
 
 #include "ObjListDirective.h"
 #include "Common/PubAI.h"
