@@ -619,12 +619,21 @@ namespace
             EvaluateExtended(t, output);
         }
 
+        // The signed remainder of elapsed / period, divided by period and stored once as float.
+        // Period 0 gives time 0, and period -1 gives -0 also for INT_MIN, where the division
+        // would fault.
+        static float WrapTime(int elapsed, int period)
+        {
+            if (period == 0)
+                return 0.0f;
+            const int remainder = period == -1 ? 0 : elapsed % period;
+            return (float)(remainder / (double)period);
+        }
+
         void DACOM_API WrapEvaluateToExtended(int elapsed, int period,
                                               ThornExtendedProgress* output) override
         {
-            // Signed remainder, then one float store of remainder / period.
-            const int remainder = elapsed % period;
-            const float normalized = (float)(remainder / (double)period);
+            const float normalized = WrapTime(elapsed, period);
             EvaluateToExtended(&normalized, output);
         }
 
@@ -780,10 +789,7 @@ namespace
         // Retail: 0x06f2f810
         float DACOM_API WrapEvaluate(int elapsed, int period) override
         {
-            // Signed remainder, then one float store of remainder / period.
-            const int remainder = elapsed % period;
-            const float normalized = (float)(remainder / (double)period);
-            return Evaluate(normalized);
+            return Evaluate(WrapTime(elapsed, period));
         }
 #pragma warning(pop)
 
