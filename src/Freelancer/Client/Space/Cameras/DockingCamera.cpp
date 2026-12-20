@@ -103,14 +103,8 @@ void CDockingCamera::Update(float deltaSeconds)
         direction.y = targetPosition.y - cameraPosition->y;
         direction.z = targetPosition.z - cameraPosition->z;
 
-        const Matrix look = LookMatrixYup(direction);
-
-        // Re-read after the call; it is the camera's OWN position -- the docking camera only
-        // turns, never moves.
-        const Vector* const holdPosition = AsCamera(base)->GetPosition();
-
-        base->WorldXform.rotation = look;
-        base->WorldXform.translation = *holdPosition;
+        // The docking camera only turns, never moves.
+        base->WorldXform.rotation = LookMatrixYup(direction);
         base->MarkViewDirty();
     }
 
@@ -140,9 +134,4 @@ void CDockingCamera::BeginSequence(float seconds)
     m_FadePending = 1;
     m_TotalSeconds = seconds;
     m_ElapsedSeconds = DOCKING_ELAPSED_SEED;
-}
-
-bool CDockingCamera::IsFinished()
-{
-    return false;
 }

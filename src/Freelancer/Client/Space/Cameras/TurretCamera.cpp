@@ -201,9 +201,8 @@ bool CTurretCamera::Activate(int const* viewRect4)
 
 // A missing ship returns true and leaves the caller's identity transform intact.
 // Retail: 0x0051a7d0
-bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
+bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
 {
-    // The third argument (true from the attach, false from the update) is never read.
     CHUDCamera* const hud = this;
 
     // Not a watched ship (CObject::CLASS_SHIP) -> true.
@@ -326,23 +325,13 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
         }
     }
 
-    // CameraOrientFromForwardAndUp() with the ship's up column into a matrix nothing reads; the
-    // call is dead.
-    {
-        const Vector up = {shipRot->e[0][1], shipRot->e[1][1], shipRot->e[2][1]};
-        Matrix discarded;
-        CameraOrientFromForwardAndUp(&discarded, &m, &up);
-    }
-
     hud->ApplyShake(&m);
 
     // The tether through the orientation, using the math engine the cockpit cameras share.
     Vector offset;
     MathEngineCached(g_FirstPersonMathEngine)->TransformMatrix(offset, m, m_Tether);
 
-    // The watcher is read again.
-    IObjRW* const again = GameCameraGetTarget(hud);
-    Vector const& shipPos = again->GetPosition();
+    Vector const& shipPos = object->GetPosition();
 
     outView->rotation = m;
     outView->translation.x = offset.x + shipPos.x;
@@ -364,7 +353,7 @@ void CTurretCamera::Attach(IObjRW* object)
 
     Transform view;
     TransformSetIdentity(view);
-    ComputeView(&view, 0.0f, true);
+    ComputeView(&view, 0.0f);
     SpaceCameraOf(this)->MarkViewDirty();
     StoreWorldView(this, &view);
 }
@@ -374,7 +363,7 @@ void CTurretCamera::Update(float deltaSeconds)
 {
     Transform view;
     TransformSetIdentity(view);
-    ComputeView(&view, deltaSeconds, false);
+    ComputeView(&view, deltaSeconds);
     StoreWorldView(this, &view);
     SpaceCameraOf(this)->MarkViewDirty();
     CHUDCamera::Update(deltaSeconds);

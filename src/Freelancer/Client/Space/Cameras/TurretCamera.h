@@ -52,8 +52,8 @@ public:
     // into `outView`. The targets (m_TargetYaw / m_TargetPitch) move by the key rates
     // (m_YawKeyRate / m_PitchKeyRate) or, after 0.25s of left-button / locked mouse flight, by
     // the cursor's offset from the surface centre. Answers true (`outView` untouched) when the
-    // watcher does not hold a client ship; false otherwise. The last argument is never read.
-    bool ComputeView(Transform* outView, float deltaSeconds, bool attach);
+    // watcher does not hold a client ship; false otherwise.
+    bool ComputeView(Transform* outView, float deltaSeconds);
 
     // Taking the cockpit ini path. Reads [TurretCamera] and warns about
     // the obsolete [Turret] section. Returns false when the file could not be opened.

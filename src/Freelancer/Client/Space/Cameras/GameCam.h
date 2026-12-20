@@ -33,26 +33,6 @@
 
 struct SpaceCommand; // SpaceCamera.h
 
-// The methods the CGameCamera layer adds past the base's twenty, by their slot offsets.
-// GetSoundMode() reports the sound environment the frame uses: 2 in CHUDCamera and the
-// four cockpit cameras, 1 in CGameCamera and the cameras built on it.
-enum GameCameraSlot
-{
-    GAME_CAM_SLOT_SCALE_ENV_FX   = 0x50,
-    GAME_CAM_SLOT_GET_NAME      = 0x54,
-    GAME_CAM_SLOT_ATTACH       = 0x58,
-    GAME_CAM_SLOT_APPLY_VIEWPORT = 0x5c,
-    GAME_CAM_SLOT_HAS_NO_TARGET  = 0x60,
-    GAME_CAM_SLOT_ACTIVATE     = 0x64,
-    GAME_CAM_SLOT_DEACTIVATE   = 0x68,
-    GAME_CAM_SLOT_UPDATE       = 0x6c,
-    GAME_CAM_SLOT_FILTER_COMMAND = 0x70,
-    GAME_CAM_SLOT_HANDLE_COMMAND = 0x74,
-    GAME_CAM_SLOT_DRAW_SCENE    = 0x78,
-    GAME_CAM_SLOT_SOUND_MODE    = 0x7c,
-    GAME_CAM_SLOT_COUNT        = 32          // the table has 32 slots
-};
-
 // CGameCamera::m_Flags, read by CGameCamera::Clear().
 enum GameCameraFlag
 {
@@ -78,6 +58,8 @@ struct CGameCamera : CSpaceCamera
     virtual int FilterCommand(SpaceCommand* command);
     virtual int HandleCommand(SpaceCommand* command);
     virtual void DrawScene(unsigned layerFlags, unsigned param2);
+    // The sound environment the frame uses: 2 in CHUDCamera and the four cockpit cameras, 1 in
+    // CGameCamera and the cameras built on it.
     virtual int GetSoundMode();
 
     const BaseWatcher& GetWatched() const { return m_Watched; }

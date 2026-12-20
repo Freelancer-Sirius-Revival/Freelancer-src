@@ -177,7 +177,7 @@ IEnvironment* GetSpaceState();
 // Stores the base a landing ship asked for.
 void SetPendingLandBase(unsigned const* baseID);
 
-// Stores the system a jumping ship asked for and the flag argument. The space frame consumes
+// Stores the system a jumping ship asked for; the flag is not read. The space frame consumes
 // it.
 void SetPendingJumpSystem(unsigned const* systemID, bool flag);
 

@@ -34,10 +34,6 @@
 #include <math.h>
 #include <string.h>
 
-// Written only by the [Cockpit] head_turn loader; nothing reads them.
-float g_CockpitHeadTurnX = 30.0f;
-float g_CockpitHeadTurnY = 25.0f;
-
 // The lazily-filled math engine cache the cockpit cameras share.
 CI3DMathEngine* g_FirstPersonMathEngine = nullptr;
 
@@ -124,16 +120,6 @@ const char* FirstPersonCameraGetName()
     return "FirstPerson";
 }
 
-// Retail: 0x005183e0
-bool CFirstPersonCamera::OnEvent(unsigned msgID)
-{
-    // A blocked mouse pick -> false; otherwise CHUDCamera's handler, its answer normalised to
-    // 0 / 1.
-    if (HUDIsMousePickBlocked())
-        return false;
-    return CHUDCamera::OnEvent(msgID) != false;
-}
-
 // Retail: 0x00518410
 void CFirstPersonCamera::ReleaseMesh()
 {
@@ -153,11 +139,8 @@ void CFirstPersonCamera::Attach(IObjRW* object)
     {
         IObjInspect* const inspect = watched;
 
-        // The whole transform goes into the world rotation + position.
-        Transform const& objectXform = inspect->GetTransform();
-        space->MarkViewDirty();
-        space->WorldXform.rotation = objectXform.rotation;
-        space->WorldXform.translation = objectXform.translation;
+        // The object's rotation goes into the world rotation.
+        space->WorldXform.rotation = inspect->GetTransform().rotation;
 
         long handle = 0;
         HardpointInfo info;
@@ -174,20 +157,12 @@ void CFirstPersonCamera::Attach(IObjRW* object)
             m_CockpitHPPosition = {0.0f, 0.0f, NO_COCKPIT_HARDPOINT_Z};
             MatrixSetIdentity(m_CockpitHPOrientation);
         }
-    }
 
-    // The watcher is tested again.
-    IObjRW* const again = GameCameraGetTarget(this);
-    if (again != nullptr)
-    {
-        CI3DMathEngine* const math = FirstPersonMathEngine();
+        // The head's base orientation in world space.
+        Matrix head;
+        FirstPersonMathEngine()->MulMatrix(head, space->WorldXform.rotation, m_CockpitHPOrientation);
 
-        // The head's base orientation in world space; kept in a second copy.
-        Matrix product;
-        math->MulMatrix(product, space->WorldXform.rotation, m_CockpitHPOrientation);
-        Matrix const head = product;
-
-        Vector const& objectPosition = static_cast<IObjInspect*>(again)->GetPosition();
+        Vector const& objectPosition = inspect->GetPosition();
         Vector position = {objectPosition.x, objectPosition.y, objectPosition.z};
 
         // + world rotation x hardpoint position.
@@ -230,9 +205,8 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         Matrix const& shipRot = shipXform.rotation;
 
         // Ship rotation x cockpit hardpoint orientation -> this frame's mesh rotation.
-        Matrix cockpitRot;
-        FirstPersonMathEngine()->MulMatrix(cockpitRot, shipRot, m_CockpitHPOrientation);
-        Matrix meshRot = cockpitRot;
+        Matrix meshRot;
+        FirstPersonMathEngine()->MulMatrix(meshRot, shipRot, m_CockpitHPOrientation);
 
         Vector const& shipPos = object->GetPosition();
         Vector eye = {shipPos.x, shipPos.y, shipPos.z};
@@ -242,15 +216,12 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         if (m_JustAttached != 0 && manager != nullptr)
             manager->SetCameraMode(IBehaviorManager::CAMERA_MODE_NORMAL);
 
-        // + ship rotation x cockpit hardpoint position, kept in m_EyePosition.
+        // + ship rotation x cockpit hardpoint position.
         Vector offset;
         FirstPersonMathEngine()->TransformMatrix(offset, shipRot, m_CockpitHPPosition);
         eye.x = offset.x + eye.x;
-        m_EyePosition.x = eye.x;
         eye.y = offset.y + eye.y;
-        m_EyePosition.y = eye.y;
         eye.z = offset.z + eye.z;
-        m_EyePosition.z = eye.z;
 
         // The cockpit mesh follows.
         m_Mesh.SetPosition(&eye);
@@ -366,19 +337,16 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             m_EyePosition = eye;
             Matrix head;
             FirstPersonMathEngine()->MulMatrix(head, meshRot, m_HeadOrientation);
-            const Matrix headCopy = head;
-            FirstPersonMathEngine()->MulMatrix(final, headCopy, m_EyeOrientation);
+            FirstPersonMathEngine()->MulMatrix(final, head, m_EyeOrientation);
         }
         else
         {
             // The same product, then x the roll.
             Matrix head;
             FirstPersonMathEngine()->MulMatrix(head, meshRot, m_HeadOrientation);
-            const Matrix headCopy = head;
             Matrix offsetted;
-            FirstPersonMathEngine()->MulMatrix(offsetted, headCopy, m_EyeOrientation);
-            const Matrix offsettedCopy = offsetted;
-            FirstPersonMathEngine()->MulMatrix(final, offsettedCopy, rollMatrix);
+            FirstPersonMathEngine()->MulMatrix(offsetted, head, m_EyeOrientation);
+            FirstPersonMathEngine()->MulMatrix(final, offsetted, rollMatrix);
         }
 
         ApplyShake(&final);
@@ -468,11 +436,10 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
 void CFirstPersonCamera::Load(const char* cockpitINIPath)
 {
 
-    // Two length-prefixed 0x104-byte strings, both {0, ""} before the reader opens.
+    // Two 0x104-byte strings, both empty before the reader opens; the mesh name keeps its length.
     unsigned meshLength = 0;
     char meshName[INI_STRING_CAPACITY];
     meshName[0] = 0;
-    unsigned materialLibraryLength = 0;
     char materialLibrary[INI_STRING_CAPACITY];
     materialLibrary[0] = 0;
 
@@ -509,20 +476,9 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
                 {
                     const char* const value = reader.GetValueString();
                     if (value == nullptr)
-                    {
-                        materialLibraryLength = 0;
                         materialLibrary[0] = 0;
-                    }
                     else
-                    {
-                        materialLibraryLength =
-                            CopyBoundedString(materialLibrary, INI_STRING_CAPACITY, value);
-                    }
-                }
-                else if (reader.IsValue("head_turn"))
-                {
-                    g_CockpitHeadTurnX = reader.GetValueFloat(0);
-                    g_CockpitHeadTurnY = reader.GetValueFloat(1);
+                        CopyBoundedString(materialLibrary, INI_STRING_CAPACITY, value);
                 }
             }
             continue;
@@ -535,7 +491,6 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
               "%s(%d) : *** WARNING: header [Camera] is no longer supported, found in file (%s)\n",
               __FILE__, __LINE__, cockpitINIPath);
     }
-    (void)materialLibraryLength;
 
     // Loaded only when the stored LENGTH is non-zero; the material library is passed as an
     // empty string, never null, when not given.

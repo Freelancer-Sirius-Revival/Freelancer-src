@@ -43,10 +43,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Set to 1 by every SwitchCameraMode() call, including the ones that select nothing. It starts
-// at 1; nothing reads it.
-unsigned char g_SpaceCameraSwitched = 1;
-
 // Helpers local to this file.
 namespace
 {
@@ -85,11 +81,6 @@ namespace
 
     // The camera code's lazily acquired 3DMathEngine (Acquire3DMathEngine() on first use).
     CI3DMathEngine* s_CameraMathEngine = nullptr;
-
-    // ---------------------------------------------------------------- mode dispatch state
-    // The rest of it lives on the in-flight controller g_SpaceApp (SpaceApp.h), built at static
-    // init.
-    bool         s_LastModeWasScript = false;  // set by SwitchCameraMode()
 } // namespace
 
 // The camera for one of SwitchCameraMode()'s names.
@@ -388,10 +379,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
         name[i] = 0;
     }
 
-    // Set unconditionally, before any name test.
-    g_SpaceCameraSwitched = 1;
-
-    s_LastModeWasScript = false;
+    bool script = false;
 
     int selected = SPACE_CAMERA_NONE;
     bool crosshair = false;
@@ -437,7 +425,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     }
     else if (strcmp(name, "script") == 0)
     {
-        s_LastModeWasScript = true;
+        script = true;
         selected = SPACE_CAMERA_SCRIPT;
     }
     else if (strcmp(name, "static") == 0)
@@ -474,7 +462,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     CGameCamera* cam = CameraForSlot(selected);
 
     // The "script" flag is the force argument.
-    InstallCamera(cam, s_LastModeWasScript);
+    InstallCamera(cam, script);
 
     if (attachTarget != nullptr)
     {

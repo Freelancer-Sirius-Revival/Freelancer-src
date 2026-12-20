@@ -101,11 +101,9 @@ namespace
     // it (the base recorded, the location cleared, next state CLIENT_STATE_BASE, then zeroed).
     unsigned s_PendingLandBase = 0;
 
-    // The system a jumping ship asked for and a flag beside it (SetPendingJumpSystem).
-    // ProcessPendingSystemSwitch consumes the system and zeroes both; nothing reads
-    // s_PendingJumpFlag (two writers only).
+    // The system a jumping ship asked for (SetPendingJumpSystem). ProcessPendingSystemSwitch
+    // consumes and zeroes it.
     unsigned s_PendingJumpSystem = 0;
-    unsigned s_PendingJumpFlag = 0;
 
     // The radius around the camera in which a solar makes the death camera's surroundings
     // crowded: its drift is then limited to DEATH_CROWDED_MAX_DRIFT_SPEED, else
@@ -659,10 +657,9 @@ void EnterBaseFromDock(unsigned const* baseID)
 }
 
 // Retail: 0x00548ed0
-void SetPendingJumpSystem(unsigned const* systemID, bool flag)
+void SetPendingJumpSystem(unsigned const* systemID, bool /*flag*/)
 {
     s_PendingJumpSystem = *systemID;
-    s_PendingJumpFlag = flag ? 1u : 0u;
 }
 
 // Helpers local to this file.
@@ -687,7 +684,6 @@ namespace
                     SetClientQuitRequested(true);
                 else
                     g_ServerDisconnected = true;
-                s_PendingJumpFlag = 0;
                 s_PendingJumpSystem = 0;
                 return;
             }
@@ -749,7 +745,6 @@ namespace
             if (server != nullptr)
                 server->SystemSwitchOutComplete(GetPlayerShipID(), GetPlayerConnectionID());
 
-            s_PendingJumpFlag = 0;
             s_PendingJumpSystem = 0;
             return;
         }
@@ -934,10 +929,10 @@ bool CSpaceApp::Init(int param)
             g_ServerDisconnected = true;
     }
 
-    // Outside single player, or with chat in single player (Decomp-only; the next state being
-    // CLIENT_STATE_STAY, which it always is here), the chat window is shown.
+    // Outside single player, or with chat in single player (Decomp-only), the chat window is
+    // shown.
     s_SpaceNextState = CLIENT_STATE_STAY;
-    if (ChatWindowAllowed() && s_SpaceNextState == CLIENT_STATE_STAY)
+    if (ChatWindowAllowed())
         ChatShowMsgWin(true);
 
     RefreshLoadingProgress();
@@ -983,7 +978,7 @@ void CSpaceApp::DrawSpaceFrame(float deltaSeconds)
     if (camera != nullptr)
     {
         camera->BeginFrame();
-        GetActiveCamera()->DrawScene(SCENE_LAYER_ALL, 0);
+        camera->DrawScene(SCENE_LAYER_ALL, 0);
     }
 
     Win3DImmedBatchFlushAll();
@@ -1050,7 +1045,7 @@ int CSpaceApp::Update(float deltaSeconds)
     if (player != nullptr)
     {
         SetPlayerLastPosition(&player->GetPosition().x);
-        SetPlayerLastOrientation(&GetPlayerObjRW()->GetTransform().rotation.e[0][0]);
+        SetPlayerLastOrientation(&player->GetTransform().rotation.e[0][0]);
     }
 
     HandleFinishedCamera();
@@ -1088,12 +1083,9 @@ void CSpaceApp::Destroy()
 
     HUDElementListShutdown();
 
-    // m_DockingPending is tested and only then cleared (the compare is on the value before the
-    // other two stores).
     m_SpaceReady = 0;
     m_ScriptCameraLatch = 0;
-    if (m_DockingPending != 0)
-        m_DockingPending = 0;
+    m_DockingPending = 0;
     g_NNScreenUp = false;
     m_DockingActive = 0;
 

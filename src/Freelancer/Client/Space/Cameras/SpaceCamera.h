@@ -14,31 +14,6 @@ struct CSpaceCamera;
 struct CGameCamera;
 struct IObjRW;
 
-// Slot ids, in bytes. GetVelocity and SetProperty are plain virtuals; the rest are DACOM_API.
-enum SpaceCameraSlot
-{
-    CAM_SLOT_QUERY0            = 0x00,  // *out = 0; return -1
-    CAM_SLOT_IS_A               = 0x04,  // return 1
-    CAM_SLOT_IS_A2              = 0x08,  // the same function, second slot
-    CAM_SLOT_GET_POSITION       = 0x0c,  // &WorldXform.translation
-    CAM_SLOT_GET_ORIENTATION    = 0x10,  // &WorldXform.rotation
-    CAM_SLOT_GET_VIEWPORT       = 0x14,  // Viewport
-    CAM_SLOT_GET_HALF_FOV_X_DEG    = 0x18,  // HalfFovXDeg
-    CAM_SLOT_GET_FOV_Y_DEG        = 0x1c,  // FovYDeg
-    CAM_SLOT_GET_Z_NEAR          = 0x20,  // ZNear
-    CAM_SLOT_GET_Z_FAR           = 0x24,  // ZFar
-    CAM_SLOT_GET_ASPECT         = 0x28,  // Aspect
-    CAM_SLOT_GET_X_SCALE_OVER_NEAR = 0x2c,  // XScale / ZNear
-    CAM_SLOT_GET_Y_SCALE_OVER_NEAR = 0x30,  // YScale / ZNear
-    CAM_SLOT_PROJECT           = 0x34,  // (this, &x, &y, &z, worldPoint)
-    CAM_SLOT_UNPROJECT         = 0x38,
-    CAM_SLOT_CLASSIFY_SPHERE    = 0x3c,  // 1 = out, 3 = straddling, 4 = in
-    CAM_SLOT_GET_VIEW_TRANSFORM  = 0x40,  // lazily rebuilds ViewXform
-    CAM_SLOT_PROJECT_VEC        = 0x44,  // (this, outVec, worldPoint)
-    CAM_SLOT_GET_VELOCITY       = 0x48,  // writes a zero vector
-    CAM_SLOT_SET_PROPERTY       = 0x4c   // "fovx" / "fovy" / "znear" / "zfar"
-};
-
 // The four ints of a view rectangle (Viewport and the viewRect4 arguments), inclusive pixel
 // edges.
 enum ViewRectEdge
@@ -269,6 +244,3 @@ extern const float SPACE_CAMERA_CUT_COSINE;
 // unconditionally.
 bool SpaceCameraIsHardCut(const float* oldOrientation, const float* newOrientation,
                           bool hadNoPreviousCamera);
-
-// Raised by every CSpaceApp::SwitchCameraMode call, even the ones that select nothing.
-extern unsigned char g_SpaceCameraSwitched;

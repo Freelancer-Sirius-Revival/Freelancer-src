@@ -6,8 +6,7 @@
 
 // This is the only one of the four cockpit cameras that owns a mesh, and the only one whose
 // ScaleEnvironmentEffects() is an empty stub rather than the shared one. Its own methods are
-// GetName(), Attach(), Update(), DrawScene() and the key handler OnEvent(); the rest it shares
-// with its siblings.
+// GetName(), Attach(), Update() and DrawScene(); the rest it shares with its siblings.
 //
 // Its ini loader is the one the in-flight init calls FIRST; all four loaders are handed the
 // same cockpit path.
@@ -29,8 +28,6 @@ struct CFirstPersonCamera : CHUDCamera
     void Deactivate() override;
     void Update(float deltaSeconds) override;
     void DrawScene(unsigned layerFlags, unsigned param2) override;
-    bool OnEvent(unsigned msgID) override;
-
 
 private:
     Vector m_CockpitHPPosition;        // zeroed; the attach writes the "HpCockpit" hardpoint
@@ -59,17 +56,11 @@ public:
     void ReleaseMesh();
 
     // Taking the cockpit ini path. Reads [Cockpit] (mesh and
-    // material_library into 0x104-byte local strings, head_turn into two globals), warns about the
-    // obsolete [Camera] header, loads the cockpit mesh, takes the head transform from its "cam"
+    // material_library into 0x104-byte local strings), warns about the obsolete [Camera] header, loads the cockpit mesh, takes the head transform from its "cam"
     // part and finishes with the same 4:3 sanity check the third-person loader runs. Returns
     // nothing: a missing file and an odd aspect are FDUMP warnings only.
     void Load(const char* cockpitINIPath);
 };
-
-// [Cockpit] head_turn, kept in two globals rather than on the camera (30.0f / 25.0f at start;
-// written by the loader, read by nothing).
-extern float g_CockpitHeadTurnX;
-extern float g_CockpitHeadTurnY;
 
 // The cockpit cameras' lazily-filled CI3DMathEngine cache (Acquire3DMathEngine() on first use),
 // read by the first-person attach/update and by the rear-view and turret updates.

@@ -25,14 +25,12 @@ struct CThirdPersonCamera : CHUDCamera
     bool OnEvent(unsigned msgID) override;
 
 private:
-    // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, -4.0f) and identity. The
-    // solver adds the position to the look offset; the orientation is never read back.
+    // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, NO_COCKPIT_HARDPOINT_Z).
+    // The solver adds it to the look offset.
     Vector m_HardpointPos;
-    Matrix m_HardpointOrient;
+    // The original's hardpoint orientation was here; nothing read it.
 
-    // The placement Solve() produced; the output transform's translation is also copied from
-    // it.
-    Vector m_TranslationCache;
+    // The original's copy of Solve()'s placement was here; Solve() returns it in the view.
     // The level-camera toggle that gates the auto-level branch is freelancer.exe's
     // PlayerStart::g_LevelCamera (Common/PlayerStartStates.h): the camera lives in g_SpaceApp,
     // which is built before decomp_extended.ini is read.
@@ -42,19 +40,15 @@ private:
     float m_LookOffsetX;                  // always 0
     float m_LookOffsetY;                  // ICliObj camera_offset[0]
     float m_LookOffsetZ;                  // ICliObj camera_offset[1]
-    // A second offset vector added to it; zeroed by the ctor and on every attach, never
-    // written otherwise.
-    float m_ExtraOffsetX;
-    float m_ExtraOffsetY;
-    float m_ExtraOffsetZ;
+    // The original's second offset vector, always zero and added to it, was here.
 
     // The camera orientation as of the last solve; seeded from the target on a reset.
     Matrix m_ResetOrient;
 
-    Matrix m_TargetOrientB;               // second copy of the target's orientation
+    // The original's second copy of the target's orientation was here; nothing read it.
     Vector m_LevelAxis;                 // reset to (0, 0, -1)
     float m_PrevAngularRate;              // the last frame's turn rate (rad/s)
-    Matrix m_TargetOrientA;               // first copy of the target's orientation
+    // The original's first copy of the target's orientation was here; Attach() uses a local.
 
     float m_AngularAcceleration;          // companion CamAngularAccel
     float m_AngularSlerpMultiplier;       // companion CamAngularSlerp
@@ -96,11 +90,9 @@ private:
     // Solve()'s phases.
     void ResetTracking(float speed, IBehaviorManager* manager);
     float TrackSpeed(float speed, float deltaSeconds);
-    void AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds,
-                   Quaternion& qSlerp, Quaternion& qSlerpCopy);
+    void AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds);
     void TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector const& offsetPlusLookAhead,
-                      Vector const& cameraOffset, float deltaSeconds, Vector& pos, Quaternion& qSlerp,
-                      Quaternion& qSlerpCopy);
+                      Vector const& cameraOffset, float deltaSeconds, Vector& pos);
 };
 
 

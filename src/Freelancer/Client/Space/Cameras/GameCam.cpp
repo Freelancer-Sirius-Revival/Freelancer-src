@@ -157,10 +157,6 @@ void CGameCamera::Construct()
 {
     CSpaceCamera::Construct();
 
-    // The watcher just zeroed is tested again; it is never non-null.
-    if (m_Watched.Target() != nullptr)
-        m_Watched.Set(nullptr);
-
     m_Flags = (unsigned char)(m_Flags & ~(GAME_CAMERA_CLEAR_COLOUR | GAME_CAMERA_CLEAR_DEPTH));
 
     // The resting half-FOV is cached BEFORE it is applied, through the base's non-virtual
@@ -333,14 +329,12 @@ CEqObj* GameCameraWatchedShip(const CGameCamera* cam)
 // Retail: 0x0051b450
 bool CGameCamera::Activate(int const* viewRect4)
 {
-    const bool applied = CSpaceCamera::SetViewport(viewRect4);
+    CSpaceCamera::SetViewport(viewRect4);
 
-    // Guarded on that result (always true, see the header). ApplyViewport() is VIRTUAL: a
-    // CHUDCamera also hands the rectangle to every HUD element.
-    if (applied)
-        ApplyViewport(viewRect4);
+    // ApplyViewport() is VIRTUAL: a CHUDCamera also hands the rectangle to every HUD element.
+    ApplyViewport(viewRect4);
 
-    return applied;
+    return true;
 }
 
 // Retail: 0x0051b490

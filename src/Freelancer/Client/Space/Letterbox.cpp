@@ -239,11 +239,6 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     cam->m_HalfWidth = (float)(cam->m_Viewport[2] - cam->m_Viewport[0]) * 0.5f;
     cam->m_HalfHeight = (float)(cam->m_Viewport[3] - cam->m_Viewport[1]) * 0.5f;
 
-    // Both scales against the tangents the camera had BEFORE this call. Both are overwritten
-    // below and nothing reads them in between; the stores are still made.
-    cam->m_XScale = cam->m_HalfWidth / cam->m_TanHalfFovX;
-    cam->m_YScale = -(cam->m_HalfHeight / cam->m_TanHalfFovY);
-
     // The X side plane is normalised through RoomVec3Normalize.
     const double tanX =
         tan(((double)halfFovXDeg + (double)halfFovXDeg) * PI_OVER360);

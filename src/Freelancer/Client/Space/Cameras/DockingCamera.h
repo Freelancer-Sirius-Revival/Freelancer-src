@@ -28,7 +28,6 @@
 struct CDockingCamera : CGameCamera
 {
     void Attach(IObjRW* object) override;
-    bool IsFinished() override;
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;

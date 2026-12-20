@@ -110,11 +110,10 @@ void CDeathCamera::Attach(IObjRW* object)
     if (target != this->m_Watched.Target())
         this->m_Watched.Set(target);
 
-    // With nothing watched, everything is zeroed and the drift points along -X.
+    // With nothing watched, the drift points along -X.
     IObjRW* const watchee = WatchedObject(this->m_Watched);
     if (watchee == nullptr)
     {
-        BasePosition = {0.0f, 0.0f, 0.0f};
         DriftDirection = {DEATH_FALLBACK_DIRECTION_X, 0.0f, 0.0f};
         return;
     }
@@ -136,9 +135,6 @@ void CDeathCamera::Attach(IObjRW* object)
     }
 
     IObjInspect* const inspect = watchee;
-    const Vector& world = inspect->GetPosition();
-    BasePosition = world;
-
     const Vector velocity = inspect->GetVelocity();
     DriftDirection = velocity;
 
@@ -214,7 +210,6 @@ void CDeathCamera::Update(float deltaSeconds)
     const double speed = (double)DriftSpeed -
                          (double)deltaSeconds * (double)DriftDamping;
     DriftSpeed = (float)speed;
-    base->MarkViewDirty();
     if (speed < 0.0)
         DriftSpeed = 0.0f;
 

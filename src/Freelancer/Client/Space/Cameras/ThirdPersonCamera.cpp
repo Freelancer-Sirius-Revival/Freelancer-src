@@ -258,17 +258,10 @@ void CThirdPersonCamera::Construct()
 
     m_HardpointPos = {0.0f, 0.0f, 0.0f};
 
-    MatrixSetIdentity(m_HardpointOrient);
-
     // The look offset {0, 7, 60}.
     m_LookOffsetX = 0.0f;
     m_LookOffsetY = 7.0f;
     m_LookOffsetZ = 60.0f;
-
-    // The second offset vector.
-    m_ExtraOffsetX = 0.0f;
-    m_ExtraOffsetY = 0.0f;
-    m_ExtraOffsetZ = 0.0f;
 
     // The speed tracker.
     m_SpeedSlack = 0.0f;
@@ -297,8 +290,7 @@ void CThirdPersonCamera::Construct()
     m_AngularSlerpMultiplier = 2.0f;
     m_AngularAcceleration = 0.049087385f;  // pi / 64
 
-    // Not written by the constructor (the controller is zeroed static storage):
-    // m_TranslationCache, m_TargetOrientB, m_TargetOrientA and the pad bytes.
+    // The pad bytes are not written (the controller is zeroed static storage).
 }
 
 // Retail: 0x00518ad0
@@ -315,69 +307,6 @@ void CThirdPersonCamera::Attach(IObjRW* object)
 {
     CHUDCamera::Attach(object);
 
-    // The second offset vector, on every attach.
-    m_ExtraOffsetX = 0.0f;
-    m_ExtraOffsetY = 0.0f;
-    m_ExtraOffsetZ = 0.0f;
-
-    if (WatchedObject(m_Watched) != nullptr)
-    {
-        // With a client ship, the camera block of its archetype's companion.
-        CEqObj* const ship = WatchedShip(this);
-        if (ship != nullptr)
-        {
-            const Archetype::CCliShipArchetype* const companion = static_cast<const Archetype::CCliShipArchetype*>(
-                ship->GetArchetype()->Companion);
-            if (companion != nullptr)
-            {
-                m_AngularSlerpMultiplier = companion->CamAngularSlerp;
-                m_AngularAcceleration = companion->CamAngularAccel;
-                m_HorizontalTurnAngle = companion->CamHorizontalTurnAngle;
-                m_VerticalTurnUpAngle = companion->CamVerticalTurnUpAngle;
-                m_VerticalTurnDownAngle = companion->CamVerticalTurnDownAngle;
-                m_TurnLookAheadSlerpAmount = companion->CamTurnLookAhead;
-                m_LookOffsetX = 0.0f;
-                m_LookOffsetY = companion->CameraOffsetX;
-                m_LookOffsetZ = companion->CameraOffsetY;
-            }
-        }
-
-        // Two copies of the object's orientation; the up axis is the first one's column 1.
-        IObjRW* const target = WatchedObject(this);
-        m_TargetOrientA = target->GetTransform().rotation;
-        m_TargetOrientB = WatchedObject(this)->GetTransform().rotation;
-        m_UpAxis.x = m_TargetOrientA.e[0][1];
-        m_UpAxis.y = m_TargetOrientA.e[1][1];
-        m_UpAxis.z = m_TargetOrientA.e[2][1];
-
-        // The watched object's transform to the world transform, view dirty first.
-        CSpaceCamera* const space = SpaceCameraOf(this);
-        const Transform& xform = WatchedObject(this)->GetTransform();
-        space->MarkViewDirty();
-        memcpy(&space->WorldXform.rotation, &xform.rotation, sizeof(space->WorldXform.rotation));
-        space->WorldXform.translation.x = xform.translation.x;
-        space->WorldXform.translation.y = xform.translation.y;
-        space->WorldXform.translation.z = xform.translation.z;
-
-        // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0,
-        // NO_COCKPIT_HARDPOINT_Z) and identity.
-        long hardpointHandle = 0;
-        HardpointInfo info;
-        if (FindHardpointPS(WatchedObject(this)->GetIndex(), "HpCockpit", hardpointHandle, info))
-        {
-            m_HardpointPos.x = info.Position.x;
-            m_HardpointPos.y = info.Position.y;
-            m_HardpointPos.z = info.Position.z;
-            m_HardpointOrient = info.Orient;
-        }
-        else
-        {
-            m_HardpointPos = {0.0f, 0.0f, NO_COCKPIT_HARDPOINT_Z};
-            MatrixSetIdentity(m_HardpointOrient);
-        }
-    }
-
-    // The watcher is tested again.
     if (WatchedObject(m_Watched) == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
@@ -386,9 +315,49 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         return;
     }
 
-    // A reset solve (dt 0) from an identity view, whatever it answers; its translation is also
-    // cached in m_TranslationCache. The ship moves on during the frame of the switch, so the
-    // camera is placed ahead by that movement; otherwise the view jumps back on the next frame.
+    // With a client ship, the camera block of its archetype's companion.
+    CEqObj* const ship = WatchedShip(this);
+    if (ship != nullptr)
+    {
+        const Archetype::CCliShipArchetype* const companion = static_cast<const Archetype::CCliShipArchetype*>(
+            ship->GetArchetype()->Companion);
+        if (companion != nullptr)
+        {
+            m_AngularSlerpMultiplier = companion->CamAngularSlerp;
+            m_AngularAcceleration = companion->CamAngularAccel;
+            m_HorizontalTurnAngle = companion->CamHorizontalTurnAngle;
+            m_VerticalTurnUpAngle = companion->CamVerticalTurnUpAngle;
+            m_VerticalTurnDownAngle = companion->CamVerticalTurnDownAngle;
+            m_TurnLookAheadSlerpAmount = companion->CamTurnLookAhead;
+            m_LookOffsetX = 0.0f;
+            m_LookOffsetY = companion->CameraOffsetX;
+            m_LookOffsetZ = companion->CameraOffsetY;
+        }
+    }
+
+    // The up axis is the object's orientation's column 1.
+    const Matrix& targetOrient = WatchedObject(this)->GetTransform().rotation;
+    m_UpAxis.x = targetOrient.e[0][1];
+    m_UpAxis.y = targetOrient.e[1][1];
+    m_UpAxis.z = targetOrient.e[2][1];
+
+    // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0, NO_COCKPIT_HARDPOINT_Z).
+    long hardpointHandle = 0;
+    HardpointInfo info;
+    if (FindHardpointPS(WatchedObject(this)->GetIndex(), "HpCockpit", hardpointHandle, info))
+    {
+        m_HardpointPos.x = info.Position.x;
+        m_HardpointPos.y = info.Position.y;
+        m_HardpointPos.z = info.Position.z;
+    }
+    else
+    {
+        m_HardpointPos = {0.0f, 0.0f, NO_COCKPIT_HARDPOINT_Z};
+    }
+
+    // A reset solve (dt 0) from an identity view, whatever it answers. The ship moves on during
+    // the frame of the switch, so the camera is placed ahead by that movement; otherwise the view
+    // jumps back on the next frame.
     Transform view;
     TransformSetIdentity(view);
     s_SwitchOffsetSet = SwitchOffset(WatchedObject(this), s_SwitchOffset);
@@ -397,9 +366,6 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     CSpaceCamera* const space = SpaceCameraOf(this);
     space->WorldXform.rotation = view.rotation;
     space->WorldXform.translation = view.translation;
-    m_TranslationCache.x = view.translation.x;
-    m_TranslationCache.y = view.translation.y;
-    m_TranslationCache.z = view.translation.z;
     space->MarkViewDirty();
     m_JustAttached = 1;
 }
@@ -449,29 +415,8 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
     Vector pos = {shipPosRef.x, shipPosRef.y, shipPosRef.z};
 
     // The speed, rounded to float.
-    const Vector velocity = WatchedObject(this)->GetVelocity();
-    Vector heading = {velocity.x, velocity.y, velocity.z};
-    const double speedExact = LengthX87(heading);
-    const float speed = (float)speedExact;
-
-    // Over 1.0f (not for a NaN): the velocity again, normalised, and the heading replaced by
-    // minus the rotation's column 2. Neither the direction nor `heading` is read afterwards.
-    if (speedExact > 1.0f)
-    {
-        const Vector again = WatchedObject(this)->GetVelocity();
-        Vector velocityDir;
-        velocityDir.x = again.x;
-        velocityDir.y = again.y;
-        velocityDir.z = again.z;
-        const double inv = 1.0f / LengthX87(velocityDir);
-        velocityDir.x = (float)(velocityDir.x * inv);
-        velocityDir.y = (float)(velocityDir.y * inv);
-        velocityDir.z = (float)(velocityDir.z * inv);
-        const Matrix& rotation = WatchedObject(this)->GetTransform().rotation;
-        heading.x = -rotation.e[0][2];
-        heading.y = -rotation.e[1][2];
-        heading.z = -rotation.e[2][2];
-    }
+    Vector velocity = WatchedObject(this)->GetVelocity();
+    const float speed = (float)LengthX87(velocity);
 
     // Null allowed.
     IBehaviorManager* const manager = GetBehaviorManager(WatchedObject(this));
@@ -485,8 +430,8 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
 
     const float lookAhead = TrackSpeed(speed, deltaSeconds);
 
-    // The camera offset = hardpoint + ((look offset + extra offset) + (0, 0, look-ahead)), each
-    // sum rounded to float.
+    // The camera offset = hardpoint + (look offset + (0, 0, look-ahead)), each sum rounded to
+    // float.
     Vector cameraOffset = {m_HardpointPos.x, m_HardpointPos.y, m_HardpointPos.z};
     Vector lookAheadOffset;
     lookAheadOffset.x = 0.0f;
@@ -498,23 +443,17 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
         lookAheadOffset.y += s_SwitchOffset.y;
         lookAheadOffset.z += s_SwitchOffset.z;
     }
-    Vector lookOffsetSum;
-    Vec3AddStored(&lookOffsetSum, &m_LookOffsetX, &m_ExtraOffsetX);
     Vector offsetPlusLookAhead;
-    Vec3AddStored(&offsetPlusLookAhead, &lookOffsetSum.x, &lookAheadOffset.x);
+    Vec3AddStored(&offsetPlusLookAhead, &m_LookOffsetX, &lookAheadOffset.x);
     cameraOffset.x = (float)((double)offsetPlusLookAhead.x + cameraOffset.x);
     cameraOffset.y = (float)((double)cameraOffset.y + offsetPlusLookAhead.y);
     cameraOffset.z = (float)((double)cameraOffset.z + offsetPlusLookAhead.z);
-
-    // Every slerp below writes qSlerp and converts back from the copy qSlerpCopy.
-    Quaternion qSlerp;
-    Quaternion qSlerpCopy;
 
     // Auto-level only with the level-camera toggle set, a manager, and the manager's
     // camera-level status.
     if (PlayerStart::g_LevelCamera && manager != nullptr && manager->GetCameraLevelStatus())
     {
-        AutoLevel(m, shipRot, manager, deltaSeconds, qSlerp, qSlerpCopy);
+        AutoLevel(m, shipRot, manager, deltaSeconds);
     }
 
     if (reset)
@@ -528,18 +467,13 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
     }
     else
     {
-        TurnAndPlace(m, shipRot, offsetPlusLookAhead, cameraOffset, deltaSeconds, pos, qSlerp, qSlerpCopy);
+        TurnAndPlace(m, shipRot, offsetPlusLookAhead, cameraOffset, deltaSeconds, pos);
     }
 
-    m_TranslationCache.x = pos.x;
-    m_TranslationCache.y = pos.y;
-    m_TranslationCache.z = pos.z;
     m_PrevSpeed = speed;
     CHUDCamera::ApplyShake(&m);
     outView->rotation = m;
-    outView->translation.x = m_TranslationCache.x;
-    outView->translation.y = m_TranslationCache.y;
-    outView->translation.z = m_TranslationCache.z;
+    outView->translation = pos;
     return true;
 }
 
@@ -612,8 +546,7 @@ float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
 }
 
 // While steering, follow the previous camera up axis. Otherwise follow the ship's requested up.
-void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds,
-                                    Quaternion& qSlerp, Quaternion& qSlerpCopy)
+void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds)
 {
     if (manager->GetUserTurningInputState())
     {
@@ -638,12 +571,12 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         CockpitMathEngine()->MatrixToQuaternion(qFromHistory, levelled);
 
         const float t = (float)((double)deltaSeconds * m_TurnRateScale);
+        Quaternion qSlerp;
         CockpitMathEngine()->QuatSlerp(qSlerp, qFromUpAxis, qFromHistory, t);
 
         // Back to a matrix; up = its column 1; M = it.
-        qSlerpCopy = qSlerp;
         Matrix slerped;
-        CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerpCopy);
+        CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerp);
         Vector slerpedUp;
         GetColumn(&slerpedUp, slerped, 1);
         m = slerped;
@@ -711,10 +644,10 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
                     dot = 0.0f;
                 const float t = (float)(
                     ((double)dot + 1.0f) * m_TurnRateScale * deltaSeconds * 0.5f);
+                Quaternion qSlerp;
                 CockpitMathEngine()->QuatSlerp(qSlerp, qFrom, qTowards, t);
-                qSlerpCopy = qSlerp;
                 Matrix turned;
-                CockpitMathEngine()->QuaternionToMatrix(turned, qSlerpCopy);
+                CockpitMathEngine()->QuaternionToMatrix(turned, qSlerp);
                 Vector turnedUp;
                 GetColumn(&turnedUp, turned, 1);
                 levelled = turned;
@@ -745,8 +678,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
 
 // Place the camera using the limited turn before blending its orientation for look-ahead.
 void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector const& offsetPlusLookAhead,
-                                       Vector const& cameraOffset, float deltaSeconds, Vector& pos,
-                                       Quaternion& qSlerp, Quaternion& qSlerpCopy)
+                                       Vector const& cameraOffset, float deltaSeconds, Vector& pos)
 {
     // The frame's turn (the throttle, then a slerp towards the level frame), the placement and
     // the new level axis and history.
@@ -866,10 +798,10 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     }
     m_PrevAngularRate = (float)rate;
 
+    Quaternion qSlerp;
     CockpitMathEngine()->QuatSlerp(qSlerp, qTarget, qTurned, fraction);
-    qSlerpCopy = qSlerp;
     Matrix slerped;
-    CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerpCopy);
+    CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerp);
     m = slerped;
 
     // The offset through M onto the position -- via the Win3D engine cache, not the cockpit
@@ -895,8 +827,7 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     CockpitMathEngine()->MatrixToQuaternion(qAfterTurn, m);
     const float lookAheadSlerp = m_TurnLookAheadSlerpAmount;
     CockpitMathEngine()->QuatSlerp(qSlerp, qAfterTurn, qBeforeTurn, lookAheadSlerp);
-    qSlerpCopy = qSlerp;
-    CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerpCopy);
+    CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerp);
     m = slerped;
 }
 
