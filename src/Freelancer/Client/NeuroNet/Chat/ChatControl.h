@@ -57,7 +57,7 @@ public:
     void RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled);
 
 private:
-    // The original has an int here that the constructor zeroes; nothing reads it.
+    // The constructor zeroes it; nothing reads it.
     int m_TableGeneration;
     RenderDisplayList m_HistoryTitleText;
     RenderDisplayList m_BroadcastTitleText;

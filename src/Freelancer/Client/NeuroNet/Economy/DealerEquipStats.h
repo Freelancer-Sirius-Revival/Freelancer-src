@@ -10,6 +10,6 @@
 #include "Common/RenderDisplayList.h"
 
 // outRdl receives one AppendTextMaybeXMLRdl per finished line.
-// emitLabels / emitValues select the label and the value column (the caller builds them apart).
+// emitLabels / emitValues select the label and the value column, so the two can be built apart.
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
                                   bool emitValues);

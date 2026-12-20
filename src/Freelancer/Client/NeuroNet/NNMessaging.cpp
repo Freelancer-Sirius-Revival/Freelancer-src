@@ -83,8 +83,8 @@ namespace
         {
             return;
         }
-        // The play key: the flags take the entry's flag in bit 2. The original leaves bits 3..31
-        // of the flags uninitialized; here they are 0. The other fields are 0.
+        // The play key: the flags take the entry's flag in bit 2. The other bits and fields are
+        // 0.
         SoundPlayKey playKey = {};
         playKey.Flags = (unsigned)((KeyBit2 << 2) & 4);
         ISoundSource* handle = nullptr;

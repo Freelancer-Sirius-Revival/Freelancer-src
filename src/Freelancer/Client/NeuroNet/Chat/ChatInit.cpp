@@ -192,7 +192,7 @@ void ChatRegisterTextStyles()
     ChatStyleTakeColor(s_ChatStyleAttrsBody, g_NNPaletteAmber);
     StyleCollection::SetStyle(TEXT_STYLE_BODY_HIGHLIGHT, s_ChatStyleAttrsBody);
 
-    // TEXT_STYLE_LIST is a list; the original clones each node twice and deletes the first clone.
+    // TEXT_STYLE_LIST is a list.
     RenderDisplayList style;
     {
         TextRenderAttributes attrs;
@@ -279,8 +279,8 @@ namespace
     }
 
     // The miss path of the same three: name filled from ids (haveIDs false: no object) with
-    // the "????" fallback, inserted under id. As in the original, the callers look the object up
-    // after the find and the allocation.
+    // the "????" fallback, inserted under id. The callers look the object up after the find and
+    // the allocation.
     RenderDisplayList* CacheNewName(std::map<unsigned, RenderDisplayList*>& cache, unsigned id,
                                     RenderDisplayList* name, bool haveIDs, unsigned ids)
     {
@@ -715,7 +715,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
         ChatCommitEntries();
     }
 
-    // As in the original, g_ChatChannelTable is read again and the key looked up again.
+    // g_ChatChannelTable is read again and the key looked up again.
     table = g_ChatChannelTable;
     ChatChannelTable::NameMap::iterator it = table->Names.find(key.ID);
     if (it == table->Names.end())

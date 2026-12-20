@@ -43,7 +43,7 @@ enum PromptAnswer : int
     PROMPT_ANSWER_SECOND_CHOICE = 3, // a choice prompt's second button
 };
 
-// The Create payload (three dwords on the caller's stack).
+// The Create payload.
 struct NNPromptPayload
 {
     int YesToolTipIDs; // the OK / Yes box's tool tip; 0 keeps the default (see Create)

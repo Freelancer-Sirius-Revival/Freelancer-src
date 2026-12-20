@@ -148,8 +148,7 @@ private:
 };
 
 // Unless an NN_LoadSave exists, builds one with mode as its payload, places it at {0, 0, 0}
-// (WIN_PROP_PLACE_AT_OFFSET) and captures the mouse. Callers: CNNPause (save and load), the
-// story star (NN_LOAD_SAVE_MODE_STORY_STAR).
+// (WIN_PROP_PLACE_AT_OFFSET) and captures the mouse.
 void OpenNNLoadSave(int mode);
 
 // Fit both columns after filling the list, before the first draw.
@@ -157,7 +156,6 @@ void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float dept
 
 // The text a save is listed under: the DescripStrID string loaded into g_NNLoadSaveText (an
 // error logged on a miss, the buffer returned either way), else the Description string.
-// Callers: RefreshSaveList and code outside the NeuroNet.
 wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info);
 
 // The string-resource buffer of NNLoadSaveEntryText and SelectSave.

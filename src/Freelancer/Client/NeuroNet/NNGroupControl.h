@@ -25,8 +25,7 @@ struct NNGroupRequest
     unsigned ShipID;    // 0 = group invitation, else the trading ship's object id
 };
 
-// The 25 texts of CNNGroupControl::m_Texts, in the original's order. Create loads each with its
-// style and IDS.
+// The 25 texts of CNNGroupControl::m_Texts. Create loads each with its style and IDS.
 enum NNGroupText
 {
     NN_GROUP_TEXT_LEAVE_GROUP = 0,
@@ -117,7 +116,6 @@ private:
 };
 
 // Sends one group-channel record {opcode, player's low word} from this player (SubmitChat to
-// CHAT_ID_GROUP_INVITE, system id -1); nothing without a chat server. Caller: the target HUD's
-// invite command (BaseGroupMessage::INVITE with the target's owner). CNNGroupControl::SetProperty
+// CHAT_ID_GROUP_INVITE, system id -1); nothing without a chat server. CNNGroupControl::SetProperty
 // builds the same record for BaseGroupMessage::LEAVE and BaseGroupMessage::JOIN.
 void NNGroupSendWireMessage(unsigned opcode, ChatID player);

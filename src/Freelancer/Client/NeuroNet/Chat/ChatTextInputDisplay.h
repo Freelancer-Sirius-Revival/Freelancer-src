@@ -24,7 +24,7 @@ struct ChatBackground
     ~ChatBackground();
 
     // Draw the tiled quad at the placement with the control's normalised width and height;
-    // false (no draw) with a zero tile size or no texture. The one caller ignores the result.
+    // false (no draw) with a zero tile size or no texture.
     bool Draw(Transform const* placement, float width, float height);
 
     std::string Name;               // "ChatBackground"

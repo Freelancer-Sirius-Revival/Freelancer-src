@@ -175,7 +175,6 @@ void ChatCreateMsgWin()
         g_ChatMsgWin->SetPosition(&position);
         g_ChatMsgWin->SetNormSize(1.0f, 0.39f);
     }
-    // Retail does not test the window again here.
     g_ChatMsgWin->SetSnapshot(g_ChatRecentMessages);
     g_ChatMsgWin->SetSnapshotGeneration(0);
     g_ChatMsgWin->ShowAndActivate();

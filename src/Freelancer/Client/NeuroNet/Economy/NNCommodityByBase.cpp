@@ -442,7 +442,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
                                             NO_TOOL_TIP, NO_COMMAND);
     }
 
-    // The four column titles; SetProperty is called without a null test.
+    // The four column titles.
     {
         Vector const position = {CBB_PRICE_X, CBB_TITLE_Y, 0.0f};
         m_PriceTitle = CreateTextControl("CommodityByBasePriceTitle", "SubHeader", &position,
@@ -476,8 +476,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         m_BuySellTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
 
-    // 13 lines. Retail computes Y on x87 with one rounding at the store; the product and the
-    // difference are exact in double, so the decomp's one rounding gives the same float.
+    // 13 lines.
     float const lineTop = 0.153f;
     float const lineStep = 0.03f;
     for (int line = 0; line < VISIBLE_ROWS; ++line)
@@ -653,7 +652,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
             a != reinterpret_cast<uintptr_t>(controls.BuySell))
             continue;
 
-        // Read before the close; no bounds test, as in retail.
+        // Read before the close.
         unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
         Close();
         NavMapRequestFocus(id, 0);

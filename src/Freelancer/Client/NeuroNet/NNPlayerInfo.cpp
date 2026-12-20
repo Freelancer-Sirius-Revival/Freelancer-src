@@ -111,8 +111,8 @@ namespace
     }
 
     // The player's affiliation as SortFactions and Draw read it: NO_AFFILIATION in single
-    // player, else Vibe::GetAffiliation of the player's vibe (its result is not tested; the
-    // value stays NO_AFFILIATION when it writes nothing).
+    // player, else Vibe::GetAffiliation of the player's vibe (the value stays NO_AFFILIATION
+    // when it writes nothing).
     unsigned PlayerAffiliation()
     {
         unsigned affiliation = NO_AFFILIATION;
@@ -169,8 +169,6 @@ CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
     , m_FirstRow(0)
     , m_StatsRequestTimer(0.0f)
 {
-    // The original leaves the control pointers, m_FactionCount and m_StatsRequestTimer unwritten
-    // until Create; here they start at zero.
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
         m_FactionFrames[row] = nullptr;
@@ -434,7 +432,6 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
 // Retail: 0x00475430
 bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // The original shares this body with CNNHelp::ProcessMessage.
     if (msg != WIN_MSG_HIDE)
         return CWinControl::ProcessMessage(msg, a, b);
 

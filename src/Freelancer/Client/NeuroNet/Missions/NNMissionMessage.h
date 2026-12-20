@@ -2,7 +2,7 @@
 // is scanning the player's cargo; Drop Cargo or Cancel) and the mission pop-up (a title and text
 // with Yes, No, Later or Ok buttons whose answer goes back through IServer::PopUpDialog).
 //
-// The same retail file's voice queue is NNMessaging.h.
+// The NeuroNet voice queue is in NNMessaging.h.
 //
 // Retail: freelancer.exe, Client\nn\NN_Messaging.cpp, class NeuroNetMissionMessage.
 
@@ -67,9 +67,9 @@ private:
 
 // The scan notice: scannerID is scanning the player's goodID. Builds mad-lib 0x51e {good,
 // ids 0x3ca, the player's count of it, ids 0x3cb} as the message text, closes any open message
-// and opens kind 4. Caller: the server's cargo-scan message, only with a player ship.
+// and opens kind 4.
 void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID);
 
 // The mission pop-up: title and buttons stored, the main button's open panel dropped, any open
-// message closed, text stored, kind 6 opened. Caller: the server's pop-up message.
+// message closed, text stored, kind 6 opened.
 void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned buttons);

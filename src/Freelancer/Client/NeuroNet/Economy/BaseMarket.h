@@ -26,8 +26,7 @@ struct ClientMarketGood
     float PriceScale;    // 1 - variance + rand() / 32768 * 2 * variance
     // Not read by the market functions. Its low byte is CNNDealer::CanBuyGood's result, stored by
     // the dealer's list sorts (SortMarketGoodsByName, SortEquipmentMarketGoods) and read by their
-    // comparisons; RefreshMarketList passes it on to the row. The original leaves it unset in
-    // ClientMarketFill; here it starts at zero.
+    // comparisons; RefreshMarketList passes it on to the row. ClientMarketFill sets it to zero.
     unsigned CanBuyFlags;
 };
 
@@ -67,8 +66,7 @@ void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigne
 // market itself is not read.
 void ClientMarketRequestSell(ClientMarket const* market, unsigned baseID, unsigned goodID, int count);
 
-// The market of baseID's runtime. On a miss the lookup reads through the null entry, as in the
-// original.
+// The market of baseID's runtime. On a miss the lookup reads through the null entry.
 ClientMarket* GetClientLocationBaseMarket(unsigned baseID);
 
 // The BaseData of the base the player is at. Same miss behaviour.

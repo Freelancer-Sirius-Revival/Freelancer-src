@@ -244,7 +244,6 @@ bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
 CNNInventory::CNNInventory()
     : m_Mode(NN_FILTER_WEAPONS)
 {
-    // The original leaves m_Mode to SetMode; here it starts at NN_FILTER_WEAPONS.
     m_PendingMountHardpoint.Clear();
     ResetFields();
 }
@@ -252,7 +251,6 @@ CNNInventory::CNNInventory()
 // Retail: 0x00477ee0
 void CNNInventory::ResetFields()
 {
-    // In the order the original makes the stores.
     m_FirstRow = 0;
     m_LastRowCount = -1;
     m_SelectedIndex = -1;
@@ -391,7 +389,6 @@ void CNNInventory::Update()
     if (m_NeedBind != 0)
     {
         BindControls();
-        // No null test on the singleton.
         g_NNMainButton->FreeScaledBackground();
     }
 
@@ -556,7 +553,7 @@ void CNNInventory::SetMode(int newMode, bool propagate)
         Dealer->ClearSelection();
     }
 
-    // Switches on newMode rather than m_Mode, as the original does.
+    // Switches on newMode rather than m_Mode.
     if (m_Ship.ShipView == nullptr)
         return;
     switch (newMode)
@@ -738,7 +735,7 @@ void CNNInventory::TakeDealerSelection()
     if (count == 0)
         return;
 
-    // The local CacheString is not released afterwards, as in the original.
+    // The local CacheString is not released afterwards.
     item->MakeInternal();
     item->SetEquipped(false);
     char const* hardpoint = m_Ship.ShipView->FindHardpointForEquipDesc(item, false);
@@ -1193,7 +1190,7 @@ void CNNInventory::CreateJettisonControls(float const base[3])
         CUIScroll* const slider = CreateUIScroll("JettisonQuantitySlider", &sliderPosition, 0.253f,
                                                  0.019f, 0, 5, 1, WIN_HORIZONTAL);
         m_QuantityControl[JETTISON_SLIDER] = slider;
-        slider->SetStepMode(true);   // no null test
+        slider->SetStepMode(true);
         slider->SetPageField(1.0f);
     }
     {
@@ -1242,9 +1239,7 @@ void CNNInventory::CreateJettisonControls(float const base[3])
 // Retail: 0x00478100
 void CNNInventory::CreateControls()
 {
-    // Positions are float[3] in window space built with the original's arithmetic; where x87
-    // keeps an intermediate at extended precision across two operations, it is carried in
-    // double here.
+    // Positions are float[3] in window space. Some intermediates are carried in double.
     unsigned char showFilters = 1;
     unsigned char showCommodity = 1;
     float base[3] = {0.0f, 0.0f, 0.0f};         // the item list's origin
@@ -1398,7 +1393,7 @@ void CNNInventory::CreateControls()
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "Full_Cargobar",
             "Interface\\NeuroNet\\Inventory\\cargofull.3db", &barPosition, nullptr,
             &fullHalfExtents, &zeroVector);
-        m_FullCargoBar->SetToolTipIDs(IDS_CARGO_SPACE);                        // no null test
+        m_FullCargoBar->SetToolTipIDs(IDS_CARGO_SPACE);
         m_EmptyCargoBar = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "Empty_Cargobar",
             "Interface\\NeuroNet\\Inventory\\cargoempty.3db", &barPosition, nullptr, &zeroVector,
@@ -1844,7 +1839,6 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (control->GetToolTipIDs() == 0)
             return 0;
 
-        // The original does not initialise state before BUTTON_TOGGLE_PROP_GET_STATE writes it.
         int state = 0;
         toggle->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
         GetIDsStringWWithRawFallback((unsigned)control->GetToolTipIDs(), g_NNTextScratchB,
@@ -2032,7 +2026,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 continue;
 
             SelectRow(row);
-            int state = 0; // the original leaves it unset until BUTTON_TOGGLE_PROP_GET_STATE writes it
+            int state = 0;
             m_EquipToggle[row]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
             EquipDesc* const item = GetSelectedItem();
             if (item != nullptr)
@@ -2111,7 +2105,7 @@ void CNNInventory::SelectRow(int row)
     EquipDesc* const item = GetSelectedItem();
     m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE);
 
-    // The original clears the dealer's m_ShownInfoArchID / m_ShownInfoIDs a second time after
+    // The dealer's m_ShownInfoArchID / m_ShownInfoIDs are cleared a second time after
     // ClearSelection.
     if (Dealer != nullptr)
     {
@@ -2350,7 +2344,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         item->SetEquipped(true);
         NNVoiceEnqueue(g_NNVoiceMountedID, 0);
 
-        // As in the original, PlayMountSound is handed the good id rather than the archetype id.
+        // PlayMountSound is handed the good id rather than the archetype id.
         InventoryShipModel::PlayMountSound(Arch2Good(item->ArchID));
 
         // A gun whose projectile needs no ammo (with ammo_guns_join_on_mount any gun) joins

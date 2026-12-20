@@ -60,8 +60,6 @@ CNNPause::CNNPause()
     , m_ClosePending(0)
     , m_Title(nullptr)
 {
-    // The original leaves the other members to Create, which writes them before anything reads
-    // them; here they start at zero.
     for (int index = 0; index < MAX_BUTTONS; ++index)
     {
         m_ButtonBox[index] = nullptr;
@@ -159,7 +157,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &boxPosition,
                                                      &boxExtents, NO_TOOL_TIP, NO_COMMAND,
                                                      WIRE_EDGE_DEFAULT);
-        // The last box flushes the line batchers after its Draw (no null test).
+        // The last box flushes the line batchers after its Draw.
         if (index == count - 1)
         {
             CWireButtonControl* const wire = m_ButtonBox[index];
@@ -183,7 +181,6 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         m_ButtonAction[index] = PAUSE_ACTION_NONE;
     }
 
-    // No null test on the title.
     if (SinglePlayer())
         m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_GAME_PAUSED, 0);
     else
@@ -286,7 +283,6 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (index == MAX_BUTTONS)
             return 0;
-        // The original also tests the index for -1, which cannot hold here.
         DoAction(m_ButtonAction[index]);
         return 0;
     }

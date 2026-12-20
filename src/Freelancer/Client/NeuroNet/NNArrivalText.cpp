@@ -81,9 +81,8 @@ namespace
 
     // The typing time per character ShowBaseArrival reserves.
     constexpr float ARRIVAL_SECONDS_PER_CHAR = 0.06f;
-    // Each Show* reads its format (ids 0x55c / 0x55d / 0x55e) with a count of 0x80. The original
-    // reads it into a buffer of only 0x40 wchars and overruns it for a format of 64 characters or
-    // more; here the buffer holds the 0x80 wchars the count allows.
+    // Each Show* reads its format (ids 0x55c / 0x55d / 0x55e) with a count of 0x80. The buffer
+    // holds the 0x80 wchars the count allows.
     constexpr int ARRIVAL_FORMAT_CHARS = 0x80;
 
     // The caption types itself out; the system arrival caption is shown and names the region.
@@ -349,7 +348,7 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
                                   0.06f, 1.4f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                   TEXT_ANCHOR_TOP_LEFT);
 
-    // The colour override; no null test on the control.
+    // The colour override.
     m_Caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPalettePaleGreen), 1);
     m_Caption->HideAndDeactivate();
 

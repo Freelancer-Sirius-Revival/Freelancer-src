@@ -56,13 +56,11 @@ public:
     // The CEventHandler face: USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
-    // The NavBar's service closed, then the window and its children deleted. Caller: another
-    // window's destructor, on the window found by the name "NN_MissionVendor".
+    // The NavBar's service closed, then the window and its children deleted.
     void CloseWindow();
 
     // The server's answer to an accept: an accepted offer closes the window at the next Update,
-    // otherwise the selection is cleared and the reason is shown. Caller: the
-    // GFMISSIONVENDORACCEPTANCE message (IClientImpl.cpp).
+    // otherwise the selection is cleared and the reason is shown.
     static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
 
 private:

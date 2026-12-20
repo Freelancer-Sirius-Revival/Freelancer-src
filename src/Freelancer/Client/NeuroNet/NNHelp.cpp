@@ -102,7 +102,7 @@ namespace
     unsigned char s_NNHelpPendingTarget = 0;
 
     // The faction name the information window shows for a ship's group. The group fc_uk_grp
-    // (unknown, no faction) is named with a blank in retail; show "None" (CB-139).
+    // (unknown, no faction) is named "None", not with a blank (CB-139).
     unsigned FactionNameIDs(unsigned group)
     {
         if (group == IDS_SHORT_NAME_BLANK)
@@ -161,10 +161,7 @@ namespace
             out[0] = L'\0';
     }
 
-    // The original formats these lines with "%d%\n". Its CRT drops a '%' followed by a
-    // character that is no conversion and writes that character, so it prints the number and a
-    // line break, no percent sign. Today's CRT rejects "%\n" as an invalid conversion, so the
-    // same output is spelled "%d\n".
+    // A percentage line prints the number and a line break, without a percent sign.
     void FormatPercentLine(wchar_t* out, int value)
     {
         _swprintf(out, L"%d\n", value);
@@ -306,8 +303,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
 
     AppendStyle(*card, TEXT_STYLE_BODY);
 
-    // A market of the base's goods, priced with its variance (the
-    // BaseData is used untested, as in the original).
+    // A market of the base's goods, priced with its variance.
     BaseData* const base = BaseDataListGet()->GetBaseData(baseID);
     ClientMarket market;
     ClientMarketFill(&market, base->PriceVariance, base);
@@ -322,7 +318,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end();
              ++it)
         {
-            // The package good's hull good, its ship archetype and its ids_name; no null tests.
+            // The package good's hull good, its ship archetype and its ids_name.
             CGoodInfo const* const package = GoodList::FindByID((*it)->Info.GoodID);
             CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
             Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
@@ -513,7 +509,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 Universe::SystemObject object;
                 unsigned const count = (unsigned)system->GetObjectCount();
 
-                // A missing visit entry contributes zero. The original used an uninitialized byte.
+                // A missing visit entry contributes zero.
                 auto takeMatch = [&visitFlags, &idsInfo](Universe::SystemObject const& match)
                 {
                     visitFlags = match.Visit;
@@ -611,8 +607,6 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 wcscpy(g_NNTextScratchB, g_NNTextScratchA);
                 GetIDsStringWWithRawFallback(IDS_SYSTEM_COMMA, g_NNTextScratchA, capacity);
                 wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                // The original also passes the capacity as a third argument, which
-                // NavMapSectorName does not read.
                 NavMapSectorName(&player->GetPosition(), g_NNTextScratchA);
                 wcscat(g_NNTextScratchB, g_NNTextScratchA);
                 AppendScratchB(card);
@@ -813,7 +807,6 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         {
             unsigned char userWaypoint = 0;
             int waypointIndex = 0;
-            // The waypoint HUD instance is used untested, as in the original.
             if (CHUD_Waypoint::GetInstance()->GetWaypointEntry(&userWaypoint, &waypointIndex))
             {
                 if (userWaypoint != 0)

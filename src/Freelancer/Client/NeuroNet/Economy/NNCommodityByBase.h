@@ -12,8 +12,7 @@
 // base and system names keyed by space-object id.
 //
 // The rows are keyed by the base's space object (Universe::IBase::SpaceObjectID), the id the
-// player's visit map is keyed by too. The original's map value is a malloc'd wide string; here
-// it is a std::wstring.
+// player's visit map is keyed by too.
 
 #include "Common/RenderDisplayList.h"
 #include "Interface/EventHandler.h"

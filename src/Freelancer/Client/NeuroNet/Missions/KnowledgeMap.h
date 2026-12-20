@@ -51,12 +51,11 @@ extern KnowledgeMap* g_KnowledgeMap;
 void KnowledgeMapCreate();
 // Free the singleton.
 void KnowledgeMapDestroy();
-// MarkKnown(key) when the singleton exists. Callers: the rollover /
-// ToolTip code (NNRolloverControl.cpp).
+// MarkKnown(key) when the singleton exists.
 void KnowledgeMapReveal(unsigned key);
 // With the singleton: MarkKnown on text's mad-lib ids, then on every value: TAG_STRING the raw
 // ids, TAG_SYSTEM the system's strid_name, TAG_BASE the base's strid_name, TAG_REP_GROUP the
 // faction's name, TAG_ZONE_ID a found zone's name; a nested FmtStr (TAG_FMT_STR) recurses.
 void KnowledgeMapRevealFmtStr(FmtStr const* text);
-// Resolve on the singleton; false without one. Caller: ScriptSequence.cpp.
+// Resolve on the singleton; false without one.
 bool KnowledgeMapLookupFmtStr(FmtStr const* text, unsigned* outID, unsigned char* outFlags);

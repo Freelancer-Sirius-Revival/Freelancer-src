@@ -216,7 +216,7 @@ public:
 private:
     unsigned char m_PreviewingShip;          // 0 at construction; RestorePlayerShipView clears it
     float m_BaseFeeling;               // GetBaseFactionFeeling() at construction
-    // The controls CreateControls creates. The original names each control after its member
+    // The controls CreateControls creates. Each control is named after its member
     // ("WelcomeText").
     CWinControl* m_WelcomeText;
     CWinControl* m_WelcomeLine;

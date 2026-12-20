@@ -792,7 +792,6 @@ bool CNNMainButton::HasActivePanel() const
 // Retail: 0x0045da10
 void CNNMainButton::SetGroupButtonAlert(bool alert)
 {
-    // No null test (only the multiplayer group control calls it).
     uintptr_t const flag = alert ? 1u : 0u;
     m_GroupButton->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), flag);
     m_GroupRoot->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), flag);

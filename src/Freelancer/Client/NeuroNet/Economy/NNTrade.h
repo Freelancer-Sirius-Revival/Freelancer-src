@@ -39,8 +39,7 @@ enum NNTradePanel
 class CNNTrade : public CWinControl, public CEventHandler
 {
 public:
-    // Every member 0, m_TargetObjectID -1. The original leaves m_PlayerShip and m_TargetShip
-    // unset; here they start null.
+    // Every member 0, m_TargetObjectID -1.
     CNNTrade();
     // The three lists deleted.
     ~CNNTrade() override;

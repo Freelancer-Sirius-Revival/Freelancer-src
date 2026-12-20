@@ -48,8 +48,6 @@ CNNOfferDialog::CNNOfferDialog()
     , m_CloseButton(nullptr)
     , m_CloseText(nullptr)
 {
-    // The original leaves the other members to Create / Open, which write them before anything
-    // reads them; here they start zeroed.
     g_NNScreenUp = true;
 }
 
@@ -174,7 +172,6 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
     m_Context = inContext;
     m_Callback = inCallback;
 
-    // Retail's clone-into-list idiom: the list takes a clone of a clone, the first is deleted.
     text->Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     RenderDisplayList body;
     {

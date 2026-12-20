@@ -174,7 +174,6 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         m_RowShipClasses[row] = 0;
         if (package != nullptr)
         {
-            // Neither the hull good nor its ship is null-tested, as in the original.
             CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
             Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
             m_RowShipClasses[row] = ship->ShipClass;
@@ -262,8 +261,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                 NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         }
 
-        // The price is created with the name's ids (as in the original), then given the formatted
-        // price.
+        // The price is created with the name's ids, then given the formatted price.
         {
             sprintf(name, "ShipTraderShipPrice%d", row);
             Vector const position = {1.078f, classY, 0.0f};
@@ -469,7 +467,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         wchar_t dealer[0x40];
         wchar_t baseName[0x40];
-        wchar_t format[0x40] = {}; // the original does not test this load
+        wchar_t format[0x40] = {};
         wchar_t title[0x100];
         if (GetIDsStringWWithRawFallback(IDS_SHIP_DEALER, dealer, 0x40) == 0)
             dealer[0] = 0;

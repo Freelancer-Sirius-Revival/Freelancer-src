@@ -426,9 +426,7 @@ void CNNRepair::PopulateList()
 {
     m_Items.clear();
 
-    // The base's repair scale (BaseData::ShipRepairCost). The original keeps the product at x87
-    // extended precision; the double product here truncates the same way for every realistic
-    // hit-point and scale value.
+    // The base's repair scale (BaseData::ShipRepairCost).
     float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
     float const health = GetPlayerHealthScale();
     Archetype::CShipArchetype const* ship = nullptr;
@@ -487,7 +485,7 @@ void CNNRepair::PopulateList()
     }
 
     // Every collision group whose health is not exactly 1.0, cost at least 1. A group the ship
-    // archetype does not have is left out (the original reads it through null).
+    // archetype does not have is left out.
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
@@ -500,9 +498,8 @@ void CNNRepair::PopulateList()
         if (ship != nullptr)
         {
             Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
-            // The original reads the group through null when the ship archetype has no group
-            // with this id; here the entry is left out of the list, as
-            // GFShipApplyCollisionDamage leaves such a group out.
+            // When the ship archetype has no group with this id, the entry is left out of the
+            // list, as GFShipApplyCollisionDamage leaves such a group out.
             if (group == nullptr)
                 continue;
             nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type);
@@ -596,7 +593,7 @@ void CNNRepair::PopulateList()
         m_Items.insert(m_Items.end(), 1, item);
     }
 
-    // -1 for an empty list, as in the original.
+    // -1 for an empty list.
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Items.size() - 1));
 }
 

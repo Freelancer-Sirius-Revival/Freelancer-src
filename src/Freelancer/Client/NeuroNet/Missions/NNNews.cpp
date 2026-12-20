@@ -180,7 +180,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     float const z = m_BasePosition.z;
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    // A zero offset is added here, as in the original.
+    // A zero offset is added here.
     {
         Vector const position = {x + 0.0f, y + 0.0f, z + 0.0f};
         m_Background = CreateStaticControl(
@@ -270,7 +270,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                 name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f, 0.03f, 1.5f,
                 NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         }
-        // The headline goes multi-line (the factory's result is not tested).
+        // The headline goes multi-line.
         {
             FontString* const text = m_Headlines[row]->GetFontString();
             text->EnableMultiLine();
@@ -296,7 +296,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                                           "NewsStoryIcon", HEADLINE_ICON_MESH, &position, nullptr,
                                           &half, &zero);
     }
-    // The name goes through the buffer first, as in the original.
+    // The name goes through the buffer first.
     sprintf(name, "NewsStoryHeadline");
     {
         Vector const position = {x + 0.02f, y - 0.006f, z};
@@ -359,8 +359,7 @@ void CNNNews::LoadNews()
         memset(taken, 0, (size_t)count);
 
     // Four passes over the nodes in list order, each copying the not-yet-taken nodes that pass
-    // its test into the next slot. The original finds each node by walking from the head; one
-    // walk per pass visits the same nodes in the same order.
+    // its test into the next slot.
     int next = 0;
     for (int pass = 0; pass < 4; ++pass)
     {
@@ -538,8 +537,7 @@ void CNNNews::BuildTicker()
         }
 
         // Every commodity the base trades (TRANSACTION_SALE_ONLY or TRANSACTION_BUY_AND_SELL)
-        // with a positive price and a name: "NAME price --- ", when it still fits. good is not
-        // null-tested, as in the original.
+        // with a positive price and a name: "NAME price --- ", when it still fits.
         for (std::list<ClientMarketGood const*>::const_iterator it = goods.begin();
              it != goods.end(); ++it)
         {
@@ -562,7 +560,7 @@ void CNNNews::BuildTicker()
                 g_Fdump(FDUMP_WARNING, NO_STRING_FOR_GOOD, __FILE__, __LINE__, good->IDsName,
                       goodName.GetLogString());
             }
-            // wcslen is taken again every pass, as in the original.
+            // wcslen is taken again every pass.
             for (size_t charValue = 0; charValue < wcslen(part); ++charValue)
                 part[charValue] = (wchar_t)towupper(part[charValue]);
             wcscpy(space, L" ");
@@ -599,8 +597,7 @@ void CNNNews::TickerShow(int start, float offset)
     // Every value here is exact in double (an integer-valued float, integer widths, a 24-bit
     // float times a small integer).
     double x = -(double)offset;
-    // Decomp-only: the ticker is interface, as wide as on a 4:3 surface of this height (the
-    // original takes the surface width times 0.73125f).
+    // Decomp-only: the ticker is interface, as wide as on a 4:3 surface of this height.
     double const limit = WidescreenEquivalentSurfaceWidth() * (double)0.73125f;
 
     // Characters from start (wrapping) while fewer than 0x100 are taken and x is below limit
@@ -633,8 +630,7 @@ void CNNNews::TickerShow(int start, float offset)
 void CNNNews::Draw()
 {
     // The selected row draws above the hovered row when m_Clicked is set. An item
-    // scrolled out of the five rows highlights nothing; the original reads the members beside
-    // the row columns then and highlights those controls.
+    // scrolled out of the five rows highlights nothing.
     int const selectedRow = m_Selected - m_ScrollOffset;
     int const hoveredRow = m_Hovered - m_ScrollOffset;
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -716,7 +712,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // WIN_NOTIFY_SCROLL_VALUE falls through into the hover walk below, as in the original.
+        // WIN_NOTIFY_SCROLL_VALUE falls through into the hover walk below.
         if (msg == WIN_NOTIFY_SCROLL_VALUE && a == PointerArg(m_Scroll) && (int)b != m_ScrollOffset)
         {
             m_ScrollOffset = (int)b;
@@ -724,7 +720,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
 
         // m_Hovered is written (WIN_NOTIFY_HIGHLIGHT) or cleared (anything else) on every pass
-        // until the control is found, as in the original.
+        // until the control is found.
         int row = 0;
         for (; row < NEWS_ROWS; ++row)
         {
@@ -764,8 +760,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         }
 
-        // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1, as in
-        // the original.
+        // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1.
         m_Clicked = -1;
         for (int row = 0; row < NEWS_ROWS; ++row)
         {

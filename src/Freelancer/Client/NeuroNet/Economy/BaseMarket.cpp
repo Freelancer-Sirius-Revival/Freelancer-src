@@ -188,7 +188,6 @@ ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID)
 // Retail: 0x00438220
 void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigned goodID, int count)
 {
-    // g_Server is not tested for null, as in the original.
     (void)market;
     GFGoodBuyInfo info;
     info.BaseID = baseID;

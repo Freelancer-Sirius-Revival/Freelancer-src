@@ -133,8 +133,6 @@ void CNNScanner::Update()
 
     UpdateRowVisibility(rowCount);
 
-    // The original then calls an empty function on a member; it is left out.
-
     if (rowCount != m_LastRowCount)
     {
         m_SelectedIndex = -1;
@@ -157,7 +155,7 @@ void CNNScanner::Update()
         Update();
     }
 
-    // The damage bars hidden (no null test).
+    // The damage bars hidden.
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         m_ItemDamage[row]->HideAndDeactivate();
 
@@ -191,7 +189,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
-        // The clear runs first, so a == &m_ScannedCargo leaves the list empty, as in retail.
+        // The clear runs first, so a == &m_ScannedCargo leaves the list empty.
         m_Ship.ShipArchID = (unsigned)b;
         m_ScannedCargo.Clear();
         EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(a);

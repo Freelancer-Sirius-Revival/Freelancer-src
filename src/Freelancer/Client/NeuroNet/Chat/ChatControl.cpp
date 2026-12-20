@@ -45,9 +45,9 @@ namespace
     constexpr unsigned short TEXT_STYLE_CHAT_HEADER = 0x3df7;
     constexpr unsigned short TEXT_STYLE_CHAT_HEADER_SORTED = 0xda80;
 
-    // The panel layout values, in the original's initializer order. Create reads only the
-    // history width and the Broadcast and Private list positions and widths; the
-    // s_ChatUnused values feed only the initializers after them.
+    // The panel layout values. Create reads only the history width and the Broadcast and
+    // Private list positions and widths; the s_ChatUnused values feed only the initializers
+    // after them.
     float s_ChatHistoryWidth = 0.46f;
     float s_ChatUnused4d4 = 0.8f * -0.5f;
     float s_ChatUnused4d0 = s_ChatUnused4d4;
@@ -235,7 +235,6 @@ CChatControl::CChatControl()
     , m_PrivateList(nullptr)
     , m_BtnCCClose(nullptr)
 {
-    // The original leaves the five image pointers unset; here they start null.
     m_SortAscending[0] = 0;
     m_SortAscending[1] = 0;
     m_SortAscending[2] = 0;
@@ -360,7 +359,6 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_PrivateList->SetCallback(ChatControlPrivateCallback, this);
         ChatControlSeedRowPayloads(m_PrivateList, 11);
 
-        // Retail writes the four floats without a size test.
         UIFastTableEdges edges;
         m_PrivateList->GetEdges(&edges);
         for (unsigned column = 0; column < 4; ++column)
@@ -368,7 +366,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_PrivateList->SetEdges(&edges);
     }
 
-    // Through the private list's TRC; retail does not test m_PrivateList for null.
+    // Through the private list's TRC.
     m_UpPipImage = m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\uppip.bmp");
     m_DownPipImage = m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\DownPip.bmp");
     m_GroupColorImage =
@@ -406,7 +404,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_Table = g_ChatChannelTable;
         RefreshAll();
     }
-    // Retail refreshes once more unconditionally.
+    // A second refresh runs unconditionally.
     RefreshAll();
 
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
@@ -471,7 +469,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 
     ChatID const current = g_ChatInputTarget;     // read once
 
-    // The channel entries; the original allocates them on the stack.
+    // The channel entries.
     std::vector<ChatControlEntry> entries(m_Table->Names.size());
     int count = 0;
     for (ChatChannelTable::NameMap::const_iterator it = m_Table->Names.begin();
@@ -771,13 +769,11 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    // As in the original, the group size is read from g_ChatGroupControl without a null test.
     unsigned const ownKey = GetPlayerConnectionID() & 0xffff;
     unsigned const groupSize = (unsigned)g_ChatGroupControl->GetGroupMembers().size();
 
-    // The original allocates Names.size() entries on the stack and places the others from
-    // index groupSize + 1, which can run past that block when the group set holds ids the name
-    // map lacks; here the buffer is sized for the worst case and zero-filled.
+    // The others are placed from index groupSize + 1, and the group set can hold ids the name
+    // map lacks. The buffer is sized for that worst case and zero-filled.
     std::vector<ChatControlEntry> entries(m_Table->Names.size() + groupSize + 1);
     for (size_t index = 0; index < entries.size(); ++index)
     {
@@ -827,7 +823,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         qsort(&entries[(size_t)groupCount + 1], (size_t)otherCount,
               sizeof(ChatControlEntry), compare);
 
-    // The header row (no InvalidateCell in retail).
+    // The header row. Its cells are not invalidated.
     for (unsigned column = 0; column < 4; ++column)
     {
         UIFastTableCell* cell = nullptr;
@@ -912,7 +908,6 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             SetPosition(&m_Parent->Placement.translation);
         RefreshAll();
         ShowAndActivate();
-        // Retail does not test m_HistoryDisplay for null.
         m_HistoryDisplay->Update();
         m_HistoryDisplay->RebuildLayoutIfDirty();
         m_HistoryDisplay->ScrollToEnd();

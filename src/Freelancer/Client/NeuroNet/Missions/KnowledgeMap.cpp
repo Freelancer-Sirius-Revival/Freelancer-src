@@ -101,7 +101,7 @@ void KnowledgeMap::Load()
     } while (reader.ReadHeader());
 }
 
-// Reveal the original mapping, then the remaining lines in reverse file order.
+// Reveal the key's first mapping, then the remaining lines in reverse file order.
 // Retail: 0x00459210
 void KnowledgeMap::MarkKnown(unsigned key)
 {

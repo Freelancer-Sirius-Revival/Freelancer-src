@@ -42,7 +42,6 @@ public:
     // of object: its name (or, never visited, its type and ids 0xd6ef), pilot, attitude, hull,
     // shield, group, affiliation, waypoint number, the base goods sections of its dock base and
     // the infocards. Nothing at all for a null object, one without a CObject, or a non-CSimple.
-    // Callers: Create, the target HUD.
     void ShowObjectInfo(IObjRW* object);
 
 private:
@@ -66,17 +65,16 @@ private:
 //   ships:       title IDS_SHIPS_FOR_SALE -- every ship for sale (ships first in the card).
 // Each list ends with IDS_NONE_DASHED when it named nothing. The prices come from a market
 // filled for the occasion with the base's price variance (a random draw in ClientMarketFill).
-// Callers: CNNHelp::Create, CNNHelp::ShowObjectInfo, the nav map's info card.
 void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned char commodities,
                            unsigned char equipment, unsigned char ships);
 
 // The [InfoCard] keys of decomp_extended.ini (NNHelp.cpp): whether a card of a visited base lists
-// its commodities, its equipment and its ships (the callers' flags for NNHelpAppendBaseGoods).
+// its commodities, its equipment and its ships (the flags passed to NNHelpAppendBaseGoods).
 extern bool g_InfoCardBaseCommodities;
 extern bool g_InfoCardBaseEquipment;
 extern bool g_InfoCardBaseShips;
 
 // Orders goods by the equipment name of each good (_wcsicmp, bubble passes until one swaps
 // nothing); a good without equipment sorts as an empty name. The nodes are rebuilt in the new
-// order. Caller: NNHelpAppendBaseGoods (twice).
+// order.
 void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods);

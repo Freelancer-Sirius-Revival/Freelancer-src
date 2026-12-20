@@ -57,8 +57,7 @@ namespace
     char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     wchar_t const EMPTY_TEXT[] = L"";
 
-    // Half the width of the five page buttons' hit boxes (retail 0.089 leaves the right half
-    // unclickable; 0.13 covers the full button width).
+    // Half the width of the five page buttons' hit boxes (0.13 covers the full button width).
     constexpr float s_ButtonHalfWidth = 0.13f;
 } // namespace
 
@@ -80,8 +79,6 @@ CNNLoadSave::CNNLoadSave()
     , m_DescripEdit(nullptr)
     , m_CloseButton(nullptr)
 {
-    // The original leaves the rest to Create, which writes it before it is read; here it starts
-    // at zero.
     m_SaveName[0] = 0;
     for (int index = 0; index < BUTTON_COUNT; ++index)
     {
@@ -111,7 +108,6 @@ CNNLoadSave::~CNNLoadSave()
 // Retail: 0x00485be0
 bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 {
-    // No null test on data.
     m_Mode = *static_cast<int const*>(data);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -634,7 +630,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (m_DescripEdit != nullptr)
                 m_DescripEdit->Deactivate(false);
             GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400);
-            // The original's swprintf has no count; here it is bounded by the buffer.
+            // The swprintf is bounded by the buffer.
             swprintf(text, 0x400, format, name);
             NNConfirmOpen(this, text, "ConfirmPlayerText");
             return 0;

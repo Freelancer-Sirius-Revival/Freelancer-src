@@ -200,9 +200,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                                     TEXT_ANCHOR_TOP_LEFT);
     }
 
-    // The original counts the offers of the current room's base while LoadOffers lists those of
-    // GetClientLocationCurrentBase; here the count uses the base LoadOffers lists. Docked, the
-    // two are the same base.
+    // The offers are counted for the base LoadOffers lists, GetClientLocationCurrentBase.
     MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     int count = 0;
@@ -414,8 +412,6 @@ void CNNMissionVendor::LoadOffers()
     m_Offers = new MissionVendorProperties[count];
     m_OfferCount = count;
 
-    // The original walks from the head for each index; one walk visits the same nodes in the
-    // same order.
     node = nullptr;
     for (int index = 0; index < count; ++index)
     {
@@ -508,8 +504,7 @@ void CNNMissionVendor::ShowSelected()
         return;
     }
 
-    // m_Selected is not range-checked (a click below the last offer selects past the array, as
-    // in the original).
+    // m_Selected is not range-checked (a click below the last offer selects past the array).
     MissionVendorProperties const& offer = m_Offers[m_Selected];
     offer.Title.Sprintf(buffer, 0x400);
     m_MissionDest->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
@@ -532,7 +527,6 @@ void CNNMissionVendor::UpdateVideo()
         return;
     }
 
-    // strlen runs on GetIconTexture's result without a null test, as in the original.
     MissionVendorProperties const& offer = m_Offers[m_Selected];
     char const* const texture = offer.GetIconTexture();
     ResetVideo();
@@ -560,8 +554,7 @@ void CNNMissionVendor::Draw()
     if (m_NoMissions == 0)
     {
         // The selected row draws above the hovered row when m_Clicked is set. An offer
-        // scrolled out of the five rows highlights nothing; the original reads the members
-        // beside the row columns then and highlights those controls.
+        // scrolled out of the five rows highlights nothing.
         int const selectedRow = m_Selected - m_ScrollOffset;
         int const hoveredRow = m_Hovered - m_ScrollOffset;
         for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -630,8 +623,8 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // As in the original, m_Hovered is written (highlight) or cleared (unhighlight) on every
-        // pass until the control is found, and unhighlight compares against row - m_ScrollOffset.
+        // m_Hovered is written (highlight) or cleared (unhighlight) on every pass until the
+        // control is found, and unhighlight compares against row - m_ScrollOffset.
         // Then the row's other wire button gets the same message.
         int row = 0;
         for (; row < MISSION_VENDOR_ROWS; ++row)
@@ -673,8 +666,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         }
 
-        // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1, as in
-        // the original.
+        // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1.
         m_Clicked = -1;
         for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
         {

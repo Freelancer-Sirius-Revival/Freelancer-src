@@ -34,14 +34,12 @@ extern CNNMainButton* g_NNMainButton;
 
 // The NeuroNet system: when CNNMainButton does not exist yet, clears g_NNStoryStarKeepPending,
 // makes the KnowledgeMap and InfocardMap singletons, makes NN_MainButton through the WinFactory
-// when createMainButton, and runs NNVoiceInit. Callers: the game flow's first frame, the
-// MissionBriefing state and the space init.
+// when createMainButton, and runs NNVoiceInit.
 void NNSystemInit(bool createMainButton);
 
 // Destroys and deletes CNNMainButton, hides the trade window, frees the KnowledgeMap and
 // InfocardMap, tears down the arrival caption, resets the story star and destroys the
-// CNNMissionMessage window. Callers: the game flow's Destroy, the MissionBriefing state, the
-// space teardown and the client teardown.
+// CNNMissionMessage window.
 void NNSystemShutdown();
 
 // The CNNMissionMessage window (NNMissionMessage.h); its constructor sets it, its destructor
@@ -55,8 +53,7 @@ void NNMissionMessageDestroy();
 // keeps the story star's pending list (NNStoryStar.cpp).
 extern unsigned char g_NNStoryStarKeepPending;
 
-// Null when there is no CNNMainButton, else the icon button of panel panelID. Caller:
-// CNNInventory.
+// Null when there is no CNNMainButton, else the icon button of panel panelID.
 CWinControl* NNMainButtonGetPanelButton(int panelID);
 
 // The CNNArrivalText singleton, set by its constructor and cleared by its destructor. Class and
@@ -65,8 +62,7 @@ class CNNArrivalText;
 extern CNNArrivalText* g_NNArrivalText;
 
 // Makes the NN_ArrivalText window through the WinFactory when there is none, then
-// ShowSystemArrival(false) on it. Caller: the ship's jump state 5 for the player's character.
-// The other entry points are in NNArrivalText.h.
+// ShowSystemArrival(false) on it. The other entry points are in NNArrivalText.h.
 void NNArrivalTextShow();
 
 // CNNMainButton::ClosePanel when there is a main button. Called by the NeuroNet windows' Create

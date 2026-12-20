@@ -88,7 +88,6 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         return 0;
     }
 
-    // The result is not tested.
     wchar_t templateText[0x1000];
     GetIDsStringWWithRawFallback(fmt->GetMadLibID(), templateText, 0x1000);
 
@@ -108,8 +107,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         }
         if (!escape)
         {
-            // A literal, re-terminated after every character. The original stores it with no
-            // room test; here a literal that would leave no room for the terminator is dropped.
+            // A literal, re-terminated after every character. A literal that would leave no room
+            // for the terminator is dropped.
             if (cursor + 1 < end)
             {
                 *cursor = ch;
@@ -653,10 +652,9 @@ void StoryStarLoadHistory(unsigned char* data, int size)
         g_StoryStarHasLastObjective = 0;
     }
 
-    // The original reads the header and count entries whatever the size, so a count larger
-    // than the entries in the block appends empty texts until memory runs out. Here nothing is
-    // loaded from a block that does not hold its header and count whole entries
-    // (FmtStrFlatSize), tested before the first entry is appended.
+    // Nothing is loaded from a block that does not hold its header and count whole entries
+    // (FmtStrFlatSize), tested before the first entry is appended. Without the test, a count
+    // larger than the entries in the block would append empty texts until memory runs out.
     if (size < (int)sizeof(MissionLogDataHeader))
         return;
 
@@ -840,7 +838,6 @@ CMissionObjectiveWindow::CMissionObjectiveWindow()
     , m_Interrupted(0)
     , m_Text(nullptr)
 {
-    // The original leaves m_Text to Create; here it starts at zero.
     g_MissionObjectiveWindow = this;
 }
 
@@ -866,7 +863,6 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
                                1.023f, 0.03f, 2.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                TEXT_ANCHOR_TOP_LEFT);
 
-    // No null test.
     FontString* const font = m_Text->GetFontString();
     font->EnableMultiLine();
 
@@ -1053,8 +1049,7 @@ CNNStoryStar::CNNStoryStar()
     , m_PendingScrollY(-1)
     , m_PausedGame(0)
 {
-    // Every member starts set here. The original leaves the other control pointers and the
-    // scroll and cursor members to Create, which writes only the layout's own, though
+    // Every member starts set here: Create writes only the layout's own controls, and
     // SetProperty compares the clicked control against all of them.
     g_NNStoryStar = this;
 }
@@ -1081,8 +1076,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     SetMesh(STORY_STAR_FRAME_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
-    // Normally the close button; when the main button forces the log (no null test on
-    // g_NNMainButton) the game pauses instead.
+    // Normally the close button; when the main button forces the log the game pauses instead.
     if (!g_NNMainButton->GetForceMissionLog())
     {
         Vector const closePosition = {0.405f, 0.239f, 0.0f};
@@ -1562,7 +1556,6 @@ void CNNStoryStar::Update()
 CMissionLogMoveToNNWindow::CMissionLogMoveToNNWindow()
     : m_Icon(nullptr)
 {
-    // The original leaves m_Icon to Create; here it starts at zero.
 }
 
 // Retail: 0x004bd510

@@ -278,7 +278,6 @@ CNNTrade::CNNTrade()
     , m_PlayerShip(nullptr)
     , m_TargetShip(nullptr)
 {
-    // The original leaves the two ship pointers unset; here they start null.
     g_NNTrade = this;
 }
 
@@ -893,11 +892,10 @@ void CNNTrade::SetMode(int newMode)
     else
         free = 1000.0;
 
-    // The other ship limits additions. Adjusting an existing offer cannot increase it.
-    // The original asks the ship Create stored and the ship SetTarget stored without a test:
-    // the player's ship is null while docked, the other ship is left unset when SetTarget
-    // found none, and either is freed when its object is deleted while the window is open.
-    // Here both ships are looked up again and the most is 0 when one of them is missing.
+    // The other ship limits additions. Adjusting an existing offer cannot increase it. Both
+    // ships are looked up again, and the most is 0 when one of them is missing: the player's
+    // ship is null while docked, SetTarget can find no ship, and either object can be deleted
+    // while the window is open.
     int held = 0;
     int most;
     if (unit.ArchID == g_ShieldBatteryArchID)
@@ -990,10 +988,9 @@ void CNNTrade::SetMode(int newMode)
 // Retail: 0x004c2220
 void CNNTrade::AddTargetItem(EquipDesc const* item)
 {
-    // The original adds any item and then sums the list's cargo volume, which reads the item's
-    // equipment archetype without a test: an archetype the client lacks faults. Here such an
-    // item is left out of the window and the trade ends as the close button ends it, so that
-    // the trade cannot be accepted with an item the window does not show.
+    // An item whose equipment archetype the client lacks is left out of the window, since the
+    // sum of the list's cargo volume reads that archetype. The trade ends as the close button
+    // ends it, so that the trade cannot be accepted with an item the window does not show.
     if (item->ArchID != 0 && Archetype::GetEquipment(item->ArchID) == nullptr)
     {
         g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
@@ -1063,13 +1060,10 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
 
         // The entry shown on the other player's card changed: close the card and drop the
         // selection. (A removed entry leaves kept null, which matches a list with nothing
-        // selected.) The original compares only kept: when the entry on the card is erased, the
-        // card stays open on the freed node, and closing it or opening another entry's card
-        // clears the mark byte in freed memory; when a second entry has the same id, the mark of
-        // the erased one is cleared here. Here the card also closes when its entry was erased
-        // (before is the selected entry, after is not), and the mark is cleared only on an entry
-        // that is still in the list. In the stock game the card is never open: the rows' "?"
-        // buttons are created hidden and never shown, so the selection stays null.
+        // selected.) The card also closes when its entry was erased (before is the selected
+        // entry, after is not), and the mark is cleared only on an entry that is still in the
+        // list, so no freed node is written. In the stock game the card is never open: the rows'
+        // "?" buttons are created hidden and never shown, so the selection stays null.
         EquipDesc* const selected = m_TargetList->SelectedItem;
         if (kept == selected || before == selected)
         {
@@ -1160,8 +1154,8 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
     CacheString material;
     mesh.Clear();
     material.Clear();
-    // The name id starts as show and the info id as 0, as in the original; GetTradeItemVisuals
-    // leaves both untouched only for an entry with no archetype at all.
+    // The name id starts as show and the info id as 0; GetTradeItemVisuals leaves both untouched
+    // only for an entry with no archetype at all.
     int idsName = (int)show;
     int idsInfo = 0;
     if (show != 0)
@@ -1413,8 +1407,8 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     EquipDesc* const after = offer.FindEquipmentItem(moved.ID);
                     RefreshTradeListRange(m_CenterList);
                     // The mark is cleared on the first entry with the id that is left after the
-                    // remove. The original keeps the entry found before the remove, which the remove
-                    // frees when a second entry has the same id.
+                    // remove, since the remove can free the entry found before it when a second
+                    // entry has the same id.
                     unmark = after;
 
                     EquipDesc copy(moved);
@@ -1463,8 +1457,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 m_PlayerList->CargoVolume = cargo.GetCargoSpaceOccupied();
                 EquipDesc* const after = cargo.FindEquipmentItem(moved.ID);
                 RefreshTradeListRange(m_PlayerList);
-                // As above: the entry left after the remove, where the original keeps the one
-                // found before it.
+                // As above: the entry left after the remove.
                 unmark = after;
 
                 CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
@@ -1543,7 +1536,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 
     // The "?" button, or any button of a list in select mode: the row's item goes onto the
-    // list's info card. list is not tested on the "?" path, as in the original.
+    // list's info card.
     if (list->SelectedItem != nullptr)
     {
         SetTradeMark(list->SelectedItem, 0);

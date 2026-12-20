@@ -42,8 +42,7 @@ public:
 
     // Carry out a button's action.
     void DoAction(int action);
-    // Close at once: resume, release the mouse, delete the window. Caller: the exit dialog's
-    // Create.
+    // Close at once: resume, release the mouse, delete the window.
     void CloseNow();
 
 private:
@@ -65,5 +64,5 @@ private:
 
 // Opens the pause window unless a NeuroNet screen is up, the server tick is held, the location
 // is in transition or the software cursor is shown in space with no player object; one live
-// NN_Pause at most. Caller: the key-command handler on USER_PAUSE.
+// NN_Pause at most.
 void NNPauseOpen();

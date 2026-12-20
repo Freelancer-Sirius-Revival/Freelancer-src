@@ -92,10 +92,9 @@ struct PrefVideoMode
     int Bpp;
 };
 
-// The resolutions come from the device instead of the original's fixed five, so the table
-// grows (the original has 5). At most 32 resolutions in all: those of the desktop's shape (up to all 32 on a 4:3 desktop,
-// where the original's five are among them), the original's five not among them and the
-// running mode (see BuildWidescreenModeTable, Core/Widescreen.h).
+// The resolutions come from the device. At most 32 resolutions in all: those of the desktop's
+// shape (up to all 32 on a 4:3 desktop), the original's five fixed resolutions not among them
+// and the running mode (see BuildWidescreenModeTable, Core/Widescreen.h).
 constexpr int PREF_VIDEO_RESOLUTION_COUNT = 32;
 constexpr int PREF_VIDEO_MODE_COUNT = PREF_VIDEO_RESOLUTION_COUNT * 2;
 
@@ -141,8 +140,7 @@ private:
     CUIScroll* m_KeyScroll;            // "keymap_scroll"
     CNNTextControl* m_PrimaryKeyHeading;
     CNNTextControl* m_SecondaryKeyHeading;
-    // The group tabs: two arrays of four of which three are used (the original walks both with
-    // one pointer).
+    // The group tabs: two arrays of four of which three are used.
     CWireButtonControl* m_GroupButtons[4]; // "IGroup_Btn_Row%d"
     CNNTextControl* m_GroupTexts[4];   // "IGroup_Txt_Row%d"
     CWinControl* m_SetKeyFrame;        // "SetKeyFrame"
@@ -212,10 +210,9 @@ private:
     int m_ModeCount;
     int m_CycleIndex[PREF_VIDEO_MODE_COUNT];
     unsigned char m_BigVram;
-    // The heights belonging to m_SelWidth and m_CurWidth. The original identifies a mode by its
-    // width and the 32-bit flag, since its list has one height per width; this list can hold
-    // two heights of one width (1280x720 and 1280x960), so the page compares the height as
-    // well.
+    // The heights belonging to m_SelWidth and m_CurWidth. The list can hold two heights of one
+    // width (1280x720 and 1280x960), so the page identifies a mode by its width, its height and
+    // the 32-bit flag.
     int m_SelHeight;
     int m_CurHeight;
 
@@ -297,7 +294,6 @@ private:
     void ShowDetailPresetRow(int index);
     void RefreshRows(int id);
     void SetSliderOption(int id, int value, int row);
-    // The original takes no height.
     bool TryApplyVideoMode(int width, int height, unsigned char color32);
     void SetToggleOption(int id, int value, int row);
     void UpdateDirty(int id, float value);

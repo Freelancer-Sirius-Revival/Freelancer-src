@@ -118,9 +118,8 @@ public:
     // first, then the unmounted items of the mode; a dealer in TRADE_MODE_SHIP counts every
     // mode.
     EquipDesc* GetSelectedItem();
-    // Select a row of the page (-1: rewind the list to its top and
-    // select nothing), point the ship view at the row's item and reset the partner window's
-    // selection. The original takes a second argument (always 1) and never reads it.
+    // Select a row of the page (-1: rewind the list to its top and select nothing), point the
+    // ship view at the row's item and reset the partner window's selection.
     void SelectRow(int row);
     // Select the item on the named hardpoint. A miss restores the original filter and its
     // first row, even if a different row was selected on entry.
@@ -350,8 +349,7 @@ int NNItemFilterMode(unsigned archID);
 // whose projectile archetype is ammoArchID.
 bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID);
 
-// CNNDealer::TradeMode, NNInventoryOpenDealer's first argument: what the dealer trades, from
-// its callers (the NavBar for commodity and equipment, NNInventoryOpenShipDealer for ship).
+// CNNDealer::TradeMode, NNInventoryOpenDealer's first argument: what the dealer trades.
 enum NNTradeMode : int
 {
     TRADE_MODE_NONE = 0,       // the dealer window closed (ProcessMessage WIN_MSG_HIDE)
@@ -364,12 +362,10 @@ enum NNTradeMode : int
 // (made under the USER_INVENTORY panel button when missing or WIN3D_UNREGISTERED) and an
 // "NN_Dealer" beside it, then the inventory's SetProperty with INV_PROP_SET_TRADE_MODE
 // (tradeMode), INV_PROP_OPEN (resultArg, resultFn) and INV_PROP_SHOW_SHIP_PACKAGE
-// (shipPackage). Callers: the NavBar (commodity / equipment) and NNInventoryOpenShipDealer
-// (ship).
+// (shipPackage).
 void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* resultArg,
                            unsigned shipPackage);
 
 // Open the ship dealer on the index-th ship package the current base's market sells (market
 // category 3; the first one when index is out of range; nothing when the market sells none).
-// Caller: CNavBar::OpenDealer.
 void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* resultArg);

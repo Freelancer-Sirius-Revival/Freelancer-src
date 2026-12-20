@@ -100,11 +100,10 @@ private:
     CRichTextWin* m_FactionInfoCard;            // "FactionInfoCard"
     CWinControl* m_CloseInfocardButton;         // "NavMapCloseInfocardButton"
     CWinControl* m_CloseInfocardText;           // "NavMapCloseInfocardText"
-    // The factory payload's low byte, kept in the original's std::vector allocator byte; never
-    // read.
+    // The factory payload's low byte; never read.
     unsigned char m_FactionsAllocator;
     std::vector<NNPlayerInfoFaction> m_Factions;
-    int m_FactionCount;                        // kept next to the vector, as in the original
+    int m_FactionCount;
     int m_FirstRow;                            // the scroll's value
     float m_StatsRequestTimer;
 

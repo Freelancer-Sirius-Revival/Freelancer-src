@@ -247,7 +247,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
                                           0.025f, 1.5f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                           TEXT_ANCHOR_CENTER);
 
-    // The health bar straight from the factory (no Init, no null test).
+    // The health bar straight from the factory (no Init).
     FormatTradeWidgetName("CargoBar");
     HealthBar = static_cast<CCargoBarControl*>(
         WinFactoryCreate(g_TradeWidgetName, "CargoBarControl", parent, nullptr));
@@ -459,8 +459,8 @@ int CTradeEquipList::SetMoney(int count)
     {
         if (count == 0)
         {
-            // Every entry with the credits entry's id goes. The original keeps comparing against
-            // the freed node; here its id is read once.
+            // Every entry with the credits entry's id goes. The id is read once, before the
+            // credits entry is freed.
             unsigned short const creditsID = credits->ID;
             std::list<EquipDesc>::iterator it = Items.begin();
             while (it != Items.end())
@@ -573,14 +573,13 @@ void CTradeEquipList::Refresh(int index)
         return;
     }
 
-    // One item, when its row is on screen. Every caller passes -1, so this path never runs; in
-    // the original an index at or past the end reaches the list's head node.
+    // One item, when its row is on screen.
     int const row = index - TopIndex;
     if (row >= VisibleRows || row < 0)
         return;
     std::list<EquipDesc>::iterator const node =
         ListNodeAt(Items, CircularListPosition(size, index));
-    // The original throws "invalid vector<T> subscript" for a bad row, as at() does.
+    // at() throws for a bad row.
     Lines.at((size_t)row)->SetItem(&*node);
     if (SelectMode != 0)
     {

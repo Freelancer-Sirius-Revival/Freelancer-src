@@ -67,7 +67,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     Vector textPosition = {0.0f, 0.0f, -1.0f};
     m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f, 0.1335f, 1.25f,
                                NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    // The text's FontString goes multi-line (re-laid out) unless it already is. No null test.
+    // The text's FontString goes multi-line (re-laid out) unless it already is.
     FontString* const textFont = m_Text->GetFontString();
     textFont->EnableMultiLine();
 
@@ -90,7 +90,6 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     FontString* const titleFont = m_Title->GetFontString();
     titleFont->EnableMultiLine();
 
-    // No null test on the title.
     m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L"Freelancer Encountered an Error"), 0);
 
     DrawLayer = NN_LAYER_DIALOG;
@@ -256,7 +255,7 @@ bool CNNError::RunModalMessage(char const* message)
     if (Win3DFindByClassName("NN_Error") != nullptr)
         return true;
 
-    // Retail repeats the lookup.
+    // The lookup runs a second time.
     if (Win3DFindByClassName("NN_Error") == nullptr)
     {
         CWin3D* const created = WinFactoryCreate("NN_Error", "NN_Error", nullptr, nullptr);

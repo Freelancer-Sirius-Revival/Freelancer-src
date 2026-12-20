@@ -327,8 +327,8 @@ namespace
         EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, hullTotal, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, energyTotal, emitLabels, emitValues);
 
-        // For a motor with positive lifetime the original shows seeker range and adds
-        // that range to the displayed projectile speed.
+        // For a motor with positive lifetime, the seeker range is shown and added to the
+        // displayed projectile speed.
         const float muzzleVelocity = gun->MuzzleVelocity;
         const float simpleRange = mun->Lifetime * muzzleVelocity;
 

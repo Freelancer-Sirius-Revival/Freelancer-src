@@ -108,8 +108,7 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     FmtStr notice;
     int count = 0;
 
-    // A copy of the player's equipment list is searched and kept to the end of the function, as
-    // in the original.
+    // A copy of the player's equipment list is searched and kept to the end of the function.
     std::list<EquipDesc> const cargo(GetPlayerEquipDescList().GetItems());
     for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != cargo.end(); ++it)
     {
@@ -169,8 +168,7 @@ CNNMissionMessage::CNNMissionMessage()
     , m_Elapsed(0.0f)
     , m_PausedGame(0)
 {
-    // Every member starts at zero. The original sets only m_Elapsed and m_PausedGame and leaves
-    // the rest as allocated, though Create writes only the controls its kind uses and
+    // Every member starts at zero: Create writes only the controls its kind uses, and
     // SetProperty compares against all of them.
     g_NNMissionMessage = this;
 }
@@ -413,7 +411,7 @@ void CNNMissionMessage::Update()
     if (!scannerOk)
         m_Elapsed = s_ScanNoticeSeconds;
 
-    // The sum is compared in double, before it is rounded to float, as in the original.
+    // The sum is compared in double, before it is rounded to float.
     double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
     m_Elapsed = (float)sum;
     if (sum > (double)s_ScanNoticeSeconds)

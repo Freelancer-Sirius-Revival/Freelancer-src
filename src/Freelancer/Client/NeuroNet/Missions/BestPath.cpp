@@ -47,8 +47,7 @@ namespace
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
              go = go->GetListNext())
         {
-            // Narrowed to a solar and read without a null test, as in the original (the list
-            // holds only solars).
+            // Narrowed to a solar (the list holds only solars).
             CObject* const obj = go->GetObject();
             CEqObj* const solar = ObjectCast<CEqObj>(obj, CObject::CLASS_SOLAR);
             if (solar->GetBase() == s_BestPathBaseID)
@@ -235,8 +234,7 @@ void BestPathObjectivesChanged()
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
-        // BestPathGetWaypoint cannot fail for index < count; there is no null test, as in the
-        // original.
+        // BestPathGetWaypoint cannot fail for index < count.
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_RESET) != 0)
             StoryStarReset();
@@ -251,9 +249,8 @@ void BestPathObjectivesChanged()
 // Retail: 0x005a5b60
 void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
 {
-    // The original takes the mission with operator[] (an unknown id gets an empty path) and
-    // writes the record at the index with no bounds test; here only a record that exists
-    // changes.
+    // Only a record that exists changes: an unknown mission id or an index past the end is
+    // ignored.
     std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
@@ -308,7 +305,7 @@ void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info)
     std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
-    // The original does not test the index; here only a record that exists changes.
+    // Only a record that exists changes.
     if (info->ObjectiveIndex >= it->second.Waypoints.size())
         return;
     it->second.Waypoints.data()[info->ObjectiveIndex].ObjectiveState = info->State;

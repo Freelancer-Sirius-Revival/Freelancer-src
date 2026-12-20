@@ -212,7 +212,6 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     if (Loaded == 0)
         return false;
 
-    // Retail re-reads DALib::g_Pipeline for every call.
     DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -295,8 +294,7 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
 // ChatTextInputDisplay
 
 CChatTextInputDisplay::CChatTextInputDisplay()
-    // The original leaves m_Table, m_TableGeneration and the two flags unset (Create sets the
-    // flags and, with a table, m_Table); here they start at zero (see Update).
+    // Create sets the two flags and, with a table, m_Table (see Update).
     : m_Table(nullptr)
     , m_TableGeneration(0)
     , m_DrawBackground(0)
@@ -432,7 +430,6 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
 // Retail: 0x0045e800
 void CChatTextInputDisplay::NextTarget()
 {
-    // As in the original, m_Table is not tested for null.
     ChatID const own(GetPlayerConnectionID() & 0xffff);
     ChatID result(0);
 
@@ -490,7 +487,6 @@ void CChatTextInputDisplay::NextTarget()
 // Retail: 0x0045e940
 void CChatTextInputDisplay::PrevTarget()
 {
-    // As in the original, m_Table is not tested for null.
     ChatID const own(GetPlayerConnectionID() & 0xffff);
     ChatID result(0);
 

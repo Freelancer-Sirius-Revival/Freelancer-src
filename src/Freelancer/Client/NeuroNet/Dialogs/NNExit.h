@@ -45,7 +45,7 @@ private:
 };
 
 // The player's ship is gone: a MISSION_MSG_SHIP_LOST mission message to the story star whose
-// FmtStr is the bare ids 0x723. Caller: the space state's frame, once per loss (SpaceApp.cpp).
+// FmtStr is the bare ids 0x723.
 void NNExitPostShipLostMessage();
 
 // Unless an NN_Exit is registered, build one through the factory, centre it (SetProperty

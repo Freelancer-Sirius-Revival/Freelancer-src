@@ -36,7 +36,6 @@ void FormatTradeWidgetName(char const* base);
 //   IDsName / IDsInfo.
 // Without a good: the equipment archetype's DAArchetype, the companion's first material path
 // and the archetype's ids -- or nothing at all (not even the ids) when there is no archetype.
-// Callers: CTradeEquipListLine::SetItem (shopArchetype false) and CNNTrade.
 void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheString* outMaterial,
                          int* outIDsName, int* outIDsInfo, bool shopArchetype);
 

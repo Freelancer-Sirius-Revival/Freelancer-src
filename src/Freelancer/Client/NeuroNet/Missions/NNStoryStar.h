@@ -194,17 +194,14 @@ extern float g_StoryStarIdleTime;
 // A rank reached in single player not yet announced.
 extern int g_StoryStarRankUp;
 
-// g_StoryStarRankUp = rank. Callers: the server's rank-up in single player, and 0 from the
-// connect-list resets.
+// g_StoryStarRankUp = rank.
 void StoryStarSetRankUp(int rank);
-// g_StoryStarHasLastObjective = 0. Caller: the base load.
+// g_StoryStarHasLastObjective = 0.
 void StoryStarForgetLastObjective();
-// With a last objective, nothing pending and no banner: queue it again. Caller: the main
-// button's event 0x6e.
+// With a last objective, nothing pending and no banner: queue it again.
 void StoryStarRequeueLastObjective();
 // Unless g_NNStoryStarKeepPending, drop the pending objectives and the last objective flag;
-// then tear the banner down. Callers: MissionBriefing, the NeuroNet shutdown, the nav map's
-// abort and the connect-list resets.
+// then tear the banner down.
 void StoryStarReset();
 // A mission message of kind type (the server's mission message; the lost-ship path).
 void StoryStarOnMissionMessage(FmtStr const* text, int type);
@@ -221,5 +218,5 @@ void StoryStarLoadHistory(unsigned char* data, int size);
 // Turn the game ids in text's values into ids-string ids in place.
 void StoryStarResolveIDs(FmtStr* text);
 // The per-frame driver: show the banner for the next pending objective (or the rank-up) when
-// no other NeuroNet window is in the way. Caller: the main button's Update.
+// no other NeuroNet window is in the way.
 void StoryStarTick();

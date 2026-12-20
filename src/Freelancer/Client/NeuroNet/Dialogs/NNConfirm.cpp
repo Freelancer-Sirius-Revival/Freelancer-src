@@ -73,8 +73,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
                                0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                TEXT_ANCHOR_CENTER);
 
-    // The text's FontString goes multi-line (re-laid out) unless it already is. No null test
-    // on the text.
+    // The text's FontString goes multi-line (re-laid out) unless it already is.
     FontString* const font = m_Text->GetFontString();
     font->EnableMultiLine();
     m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(question), 0);
@@ -228,8 +227,7 @@ void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* sty
     GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400);
     swprintf(formatted, 0x400, format, name);
 
-    // A null style becomes "ConfirmPlayerText"; the original's following
-    // "null -> ConfirmText" test can never hold.
+    // A null style becomes "ConfirmPlayerText".
     NNConfirmPayload payload;
     payload.Text = formatted;
     payload.Style = style;

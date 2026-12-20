@@ -256,8 +256,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify);
 void ChatSetPlayerGroupID(unsigned playerID, unsigned value);
 void ChatSetPlayerRank(unsigned playerID, unsigned rank);
 void ChatSetPlayerSystemID(unsigned playerID, unsigned value);
-// The player's name RDL or null. No null test on the table (the one caller, in the HUD, only
-// runs with the chat built).
+// The player's name RDL or null. The chat must be built.
 RenderDisplayList* ChatFindPlayerName(unsigned playerID);
 
 // Post "Lost affiliation:" / "New affiliation:" + name.
@@ -282,7 +281,7 @@ void ChatGroupTradeRequestRemoved(unsigned shipID);
 // ---------------------------------------------------------------------------------------------
 // The server's message of the day: a static RenderDisplayList and its change counter.
 // ChatSetServerMotd empties the list, fills it from text with AppendTextAsRdl and bumps the
-// counter. No null test on text.
+// counter.
 void ChatSetServerMotd(const wchar_t* text);
 RenderDisplayList* ChatGetServerMotdRdl();
 int ChatGetServerMotdVersion();
@@ -291,8 +290,7 @@ int ChatGetServerMotdVersion();
 // The three id -> name caches (g_ChatSystemNameCache / g_ChatShipArchNameCache /
 // g_ChatBaseNameCache). Each lookup returns the cached list, or builds it: LoadIDsIntoRdl on
 // the object's name IDS (no trailing-paragraph strip), and when there is no object or no
-// resource the list is emptied and holds CTextPtrNode(u"????", -1). The map pointer is not
-// tested (the original reads it straight after ChatInit).
+// resource the list is emptied and holds CTextPtrNode(u"????", -1).
 // Universe::GetSystem(systemID), its strid name.
 RenderDisplayList* ChatGetSystemName(unsigned systemID);
 // Archetype::GetShip(shipArchID), its IDsName.

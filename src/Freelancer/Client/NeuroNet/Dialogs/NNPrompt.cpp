@@ -99,8 +99,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->SetFixedStyle(true);
         m_PromptEdit->SetIMEEnabled(false);
 
-        // The original's clone-into-list idiom (the clone is cloned again and the first one
-        // deleted), onto the fixed-style list.
+        // The body style, onto the fixed-style list.
         {
             CStyleNode const style(TEXT_STYLE_BODY);
             RdlAppendClone(m_PromptEdit->GetFixedStyle(), style);
@@ -373,7 +372,7 @@ namespace
             if (!PumpMessages(&exitCode))
                 return false;
             if (updateServer)
-                g_Server->Update(); // no null test
+                g_Server->Update();
             else
                 WaitForClientRunPermission();
             double const delta = GetClientFrameTimeCapped();

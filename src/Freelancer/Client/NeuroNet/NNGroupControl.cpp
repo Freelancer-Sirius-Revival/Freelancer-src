@@ -43,8 +43,7 @@ namespace
         unsigned Payload;   // a player id (low word) or a connection id
     };
 
-    // m_BtnLeave's X. The original keeps it in a variable nothing writes, so it is 0.0f, where the
-    // other button coordinates are constants.
+    // m_BtnLeave's X is 0.0f. The other button coordinates are constants.
     float s_GroupBtnLeaveX = 0.0f;
 
     // The clock()/1000*1000 stamp.
@@ -91,8 +90,7 @@ namespace
     }
 
     // The g_ChatChannelTable lookup every "name" case uses: key {word & 0xffff, 0, 0}, a hit
-    // only when the node exists and its RDL pointer is non-null. As in the original,
-    // g_ChatChannelTable is read without a null test.
+    // only when the node exists and its RDL pointer is non-null.
     RenderDisplayList* FindChatNameForWord(unsigned word)
     {
         return g_ChatChannelTable->FindName(ChatIDForPlayer(word & 0xffff));
@@ -161,7 +159,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     Offset = {0.0f, 0.052f, 0.0f};
     SetMesh("Interface\\intro\\objects\\MULTI_attentionreq'd.cmp", 0);
 
-    // The 25 texts, in the original's order.
+    // The 25 texts.
     LoadGroupText(m_Texts[NN_GROUP_TEXT_INVITE_FROM], 0, IDS_RECEIVED_GROUP_INVITATION,
                   L"DEBUG - You have received a group invitation from:");
     LoadGroupText(m_Texts[NN_GROUP_TEXT_TRADE_FROM], 0, IDS_RECEIVED_TRADE_REQUEST,

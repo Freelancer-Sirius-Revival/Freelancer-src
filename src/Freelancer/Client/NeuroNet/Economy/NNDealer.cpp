@@ -201,8 +201,6 @@ CNNDealer::CNNDealer()
     // The base constructor already ran it; it runs a second time.
     ResetFields();
 
-    // The original leaves the control pointers, m_ShipPackageGoodID and
-    // m_PlayerShipTradeInValue unset; here they start at zero.
     m_ShipPackageGoodID = 0;
     m_WelcomeText = nullptr;
     m_WelcomeLine = nullptr;
@@ -255,8 +253,7 @@ CNNDealer::CNNDealer()
 namespace
 {
     // The text control step that follows several creations: the label's
-    // FontString goes multi-line and drops its layout, unless it already is. The factory's
-    // result is not tested.
+    // FontString goes multi-line and drops its layout, unless it already is.
     void NNDealerMakeMultiLine(CWinControl* control)
     {
         FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
@@ -354,8 +351,8 @@ void CNNDealer::CreateItemRow(int row, float priceX)
 
 // m_WelcomeText from the strid_name of the base the player is docked at; zero leaves it. With
 // one, the text is title alone for the ship dealer; otherwise the base name (64 wchars, empty
-// when the lookup fails) and title go through IDS_WELCOME_TO_THE_BASE (63 wchars, the result
-// not tested) with swprintf into 256 wchars, upper-cased by CharUpperW.
+// when the lookup fails) and title go through IDS_WELCOME_TO_THE_BASE (63 wchars) with swprintf
+// into 256 wchars, upper-cased by CharUpperW.
 void CNNDealer::ShowWelcomeText(wchar_t const* title)
 {
     int const baseIDs = GetClientCurrentBaseStridName();
@@ -442,7 +439,7 @@ void CNNDealer::CreateTransferPanel(float priceColumn, Vector const& zeroVector)
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "TransferItemGoodDeal",
             "Interface\\NeuroNet\\Inventory\\INV_green_square.3db", &dealPosition, nullptr,
             &dealHalfExtents, &zeroVector);
-        m_TransferItemGoodDeal->HitPriority = 100; // no null test
+        m_TransferItemGoodDeal->HitPriority = 100;
     }
 }
 
@@ -472,7 +469,6 @@ void CNNDealer::CreateControls()
         CreateItemRow(row, priceX);
 
     // The info card. "InfoCard_Info" is not kept; the three panes start hidden and inactive.
-    // CreateRichTextWin's result is not tested.
     {
         Vector const infoOffset = {0.09f, -0.537f, 0.0f};
         CreateRichTextWin("InfoCard_Info", 1.09f, 0.255f, &infoOffset, RICH_TEXT_AUTO_SCROLLBAR);
@@ -634,7 +630,7 @@ void CNNDealer::CreateControls()
                                              FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    // "QuantitySlider" (no null test before the two calls).
+    // "QuantitySlider".
     {
         Vector const sliderPosition = {0.494f, sliderY, 0.0f};
         m_QuantitySlider = CreateUIScroll("QuantitySlider", &sliderPosition, 0.314f, 0.019f, 0, 5,
@@ -1016,8 +1012,8 @@ void CNNDealer::Update()
             maxCount = m_TransferItemMaxCount;
             float rankRequired = 0.0f;
             float feelingRequired = 0.0f;
-            // GetMaxBuyCount writes it; on the ship dealer's path the original leaves it unset
-            // unless a cap below sets it; here it starts at 0 (no message).
+            // GetMaxBuyCount writes it. On the ship dealer's path it stays at 0 (no message)
+            // unless a cap below sets it.
             int reason = BUY_REASON_NONE;
             if (TradeMode != TRADE_MODE_SHIP)
             {
@@ -1370,8 +1366,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 1;
         }
 
-        // A control of a row (every row is tested; retail does not stop at
-        // the first match).
+        // A control of a row (every row is tested; the loop does not stop at the first match).
         for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         {
             if (control != m_ItemButton[row] && control != m_ItemView[row] &&
@@ -1497,8 +1492,7 @@ void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
 // Retail: 0x00483ae0
 void CNNDealer::BuyShip()
 {
-    // The original reads the partner window here and below without a test; here a missing one
-    // leaves without a purchase, as RestorePlayerShipView does.
+    // A missing partner window leaves without a purchase, as RestorePlayerShipView does.
     if (Inventory == nullptr)
         return;
 
@@ -1560,13 +1554,10 @@ void CNNDealer::RefreshMarketList()
 {
     ++m_MarketRefreshDepth;
 
-    // The market is not null-tested: ClientMarketCollectCategory runs on it as it is.
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
 
     // The commodity dealer lists the cargo filter and collects category 0, the equipment dealer
-    // category 1. Any other mode passes an uninitialised local in retail; the only callers are
-    // Update (trade modes 1 and 3 only) and this function itself (same mode), so that path is
-    // never taken.
+    // category 1. Any other mode collects category 0.
     unsigned category = GOOD_CATEGORY_COMMODITY;
     if (TradeMode == TRADE_MODE_COMMODITY)
         m_Mode = NN_FILTER_COMMODITY;
@@ -1675,7 +1666,6 @@ void CNNDealer::RefreshMarketList()
 // Retail: 0x00482e00
 bool CNNDealer::CanBuyGood(unsigned goodID)
 {
-    // Callers: the market list sorts SortMarketGoodsByName and SortEquipmentMarketGoods.
     if (TradeMode != TRADE_MODE_EQUIPMENT)
         return true;
 
@@ -1702,8 +1692,8 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
         (double)rank < (double)rankRequired && DealerRankRequirementApplies())
         return false;
 
-    // The partner's weapons / equipment filters: no hardpoint for the good at all -- false. The
-    // original reads the partner untested; here a missing partner counts as one with no filter.
+    // The partner's weapons / equipment filters: no hardpoint for the good at all -- false. A
+    // missing partner counts as one with no filter.
     int const filter = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
     if (s_RequireCapableHardpoint && (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT))
     {
@@ -1940,7 +1930,6 @@ void CNNDealer::RefreshPartnerMountHardpoint()
 // Retail: 0x004837a0
 int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
 {
-    // Caller: Update.
     *outReason = BUY_REASON_NONE;
     if (GetPlayerShipArchetypeID() == 0)
     {
@@ -1956,8 +1945,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     if (entry == nullptr || entry->Stock <= 0)
         return 0;
 
-    // n = credits / the package price (unsigned); n <= 0 (signed) -- BUY_REASON_NO_CREDITS. The
-    // original divides without a zero test (a divide error for a package price of 0); here a
+    // n = credits / the package price (unsigned); n <= 0 (signed) -- BUY_REASON_NO_CREDITS. A
     // price of 0 reads as "no credit limit" (INT_MAX), so the hold, the stock and the other caps
     // below decide.
     unsigned const packagePrice =
@@ -2016,11 +2004,10 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         count = 0;
 
     // The partner's weapons / equipment / cargo filters take one at a time (a missing partner
-    // caps nothing; the original reads it untested), except the nanobots and shield batteries
-    // under the cargo filter, which are capped by the player ship's NanobotLimit /
-    // ShieldBatteryLimit (a negative limit caps nothing) less the count already carried
-    // (FindMatchingCargo(arch, 0, 1.0f) on the partner's loadout); none left --
-    // BUY_REASON_NANOBOT_LIMIT / BUY_REASON_SHIELD_BATTERY_LIMIT and n = 0.
+    // caps nothing), except the nanobots and shield batteries under the cargo filter, which are
+    // capped by the player ship's NanobotLimit / ShieldBatteryLimit (a negative limit caps
+    // nothing) less the count already carried (FindMatchingCargo(arch, 0, 1.0f) on the partner's
+    // loadout); none left -- BUY_REASON_NANOBOT_LIMIT / BUY_REASON_SHIELD_BATTERY_LIMIT and n = 0.
     int const partnerMode = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
     if (partnerMode == NN_FILTER_WEAPONS || partnerMode == NN_FILTER_EQUIPMENT || partnerMode == NN_FILTER_CARGO_BAY)
     {
@@ -2257,8 +2244,7 @@ void CNNDealer::ApplyPlayerStatsFeeling(int count, Reputation::Relation const* t
         ++index;
     }
 
-    // The original calls GetPlayerRepVibe and drops its result; the call has no effect and is
-    // left out. The nickname's length is clamped to 15.
+    // The nickname's length is clamped to 15.
     FixedString<16> groupName;
     groupName = object.Reputation.Data;
     // -1 ends the call.

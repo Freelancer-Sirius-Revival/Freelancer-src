@@ -59,7 +59,7 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
                                    1.25f, IDS_MP_PLEASE_WAIT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_CENTER);
 
-    // The text's FontString goes multi-line (re-laid out). No null test on the text.
+    // The text's FontString goes multi-line (re-laid out).
     FontString* const font = m_WaitText->GetFontString();
     font->EnableMultiLine();
 

@@ -41,7 +41,6 @@ InventoryShipModel::InventoryShipModel()
     , Loadout()
     , DPConnect(0)
 {
-    // The original leaves Toggle and InfoText unset; here they start at null with the rest.
     InfoText = nullptr;
 
     // The list is still empty and the view null.
@@ -330,7 +329,7 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
     CacheString newHardpoint;
     newHardpoint.Value = StringAlloc(hardpoint, false);
     desc->SetHardpoint(newHardpoint);
-    // Retail compares the caller's pointer, not the allocated one.
+    // The caller's pointer is compared, not the allocated one.
     if (hardpoint != EquipDesc::CARGO_BAY_HP_NAME.Value)
         desc->SetEquipped(true);
     ShipView->LoadEquipment(&Loadout);
@@ -354,7 +353,6 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
         return true;
     }
 
-    // Retail has two identical branches here.
     if ((item->IsInternal() && mode == NN_FILTER_WEAPONS) || (item->IsInternal() && mode == NN_FILTER_EQUIPMENT))
     {
         Archetype::CEquipmentArchetype const* weapon = nullptr;

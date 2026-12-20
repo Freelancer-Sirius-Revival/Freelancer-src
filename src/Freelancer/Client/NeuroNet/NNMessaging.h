@@ -1,8 +1,7 @@
 // The NeuroNet voice queue: a short FIFO of voice lines ("insufficient credits", "incoming
 // missile", "scanning cargo") played one after the other through the NNVoice profile.
 //
-// The same original source file also holds the mission message pop-up, CNNMissionMessage in
-// NNMissionMessage.h / .cpp.
+// The mission message pop-up, CNNMissionMessage, is in NNMissionMessage.h / .cpp.
 //
 // Retail: freelancer.exe, Client\nn\NN_Messaging.cpp.
 
@@ -13,9 +12,8 @@
 // ISoundSource*}. The head entry plays through the NNVoice profile; the per-frame tick drops
 // the head when its source has finished and starts the next one.
 //
-// Callers of NNVoiceEnqueue and NNVoiceEnqueueByName are spread over the NeuroNet screens and
-// the HUD. NNVoiceInit runs at the end of NNSystemInit (NNModal.cpp) and NNVoiceTick is called
-// from CNNMainButton's update (NNMainButton.cpp).
+// NNVoiceInit runs at the end of NNSystemInit (NNModal.cpp) and NNVoiceTick runs in
+// CNNMainButton's update (NNMainButton.cpp).
 
 // Looks up the NNVoice profile.
 void NNVoiceInit();

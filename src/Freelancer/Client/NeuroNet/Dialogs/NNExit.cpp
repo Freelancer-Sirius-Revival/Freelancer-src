@@ -61,7 +61,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     if (pause != nullptr)
         pause->CloseNow();
 
-    // Lower-case in retail; the lookup is stricmp.
+    // The cursor lookup is stricmp, so the lower-case name matches.
     MouseSetCursor("arrow", false);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -106,7 +106,6 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    // No null test on the three captions.
     m_ExitText->SetProperty(TEXT_PROP_SET_IDS, IDS_EXIT_GAME_QUESTION, 0);
     m_ButtonText[0]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_YES, 0);
     m_ButtonText[1]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_NO, 0);

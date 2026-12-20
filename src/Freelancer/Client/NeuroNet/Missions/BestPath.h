@@ -70,17 +70,15 @@ int BestPathGetWaypointCount();
 // index, an unallocated vector or an index past the end (unsigned compare).
 BestPathWaypoint* BestPathGetWaypoint(int index);
 
-// The first route, null with none. The original returns the address of the waypoint vector
-// inside the map node and its callers index from there; here the route itself is returned.
+// The first route, null with none.
 BestPath* BestPathGetFirst();
 
 // The index of the first route's first waypoint whose ObjectiveState is not
 // NN_OBJECTIVE_COMPLETE; -1 with no route, an unallocated or empty vector, or when every one is
-// complete. Only caller: CNNNavMap::Draw, which drops the answer.
+// complete.
 int BestPathFirstIncompleteWaypoint();
 
-// The first route has waypoints and its Text's mad-lib id is neither 0 nor 1. Caller:
-// CNNNavMap.
+// The first route has waypoints and its Text's mad-lib id is neither 0 nor 1.
 bool BestPathHasText();
 
 // A hash of waypoint index's tokens (0 without the record): from its mad-lib id, rotate left 1

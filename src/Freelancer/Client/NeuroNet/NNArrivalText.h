@@ -74,7 +74,7 @@ void NNArrivalTextDestroy();
 void NNArrivalTextHurry();
 // Show the script's string after delay seconds without waiting for the letterbox.
 void NNArrivalTextShowRaw(float delay, uintptr_t stringID);
-// Ensure, then ShowSystemArrival(true). Caller: the space init.
+// Ensure, then ShowSystemArrival(true).
 void NNArrivalTextShowSystemNow();
 // Show the caption after a two-second delay without a letterbox wait ([ArrivalText]
 // show_zone_names).

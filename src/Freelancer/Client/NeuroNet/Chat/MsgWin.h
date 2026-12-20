@@ -42,6 +42,5 @@ private:
     CMsgWin& operator=(CMsgWin const&) = delete;
 };
 
-// With no MsgWin yet and a Recent snapshot: build, place and show the
-// MsgWin. Caller: the multiplayer entry of the menu state machine.
+// With no MsgWin yet and a Recent snapshot: build, place and show the MsgWin.
 void ChatCreateMsgWin();

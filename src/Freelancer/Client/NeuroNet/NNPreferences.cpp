@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_Preferences.cpp, class NN_Preferences.
 
 #include "NNPreferences.h"
-// MsvcrtAtoi: the original's CRT wraps atoi mod 2^32, today's CRT saturates.
+// MsvcrtAtoi: an atoi that wraps mod 2^32 instead of saturating.
 #include "Decomp/MsvcrtCompat.h"
 
 #include "GameFlow/GF.h"
@@ -137,8 +137,6 @@ namespace
 
 CNNPreferences::CNNPreferences()
 {
-    // The original leaves every member but the vectors to Create, which writes them before they
-    // are read; here they start at zero.
     m_Closed = 0; m_InGame = 0; m_SeedMode = 0; m_SelWidth = 0; m_SelHeight = 0; m_SelColor32 = 0;
     m_BigBox = nullptr; m_Title = nullptr; m_CloseButton = nullptr;
     for (int index = 0; index < PREF_PAGE_BUTTON_COUNT; ++index)
@@ -681,7 +679,7 @@ void CNNPreferences::SelectDefaultResolution()
     videoMemory >>= 20;
     RefreshRows(-1);
 
-    // Widescreen modes can share a width. Match both dimensions of the original 4:3 preset.
+    // Widescreen modes can share a width. Match both dimensions of the 800x600 preset.
     int width = 800;
     int height = 600;
     int bpp = 16;
@@ -1461,8 +1459,7 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
         int const modeBpp = (int)PixelFormatGetDesc(mode.Format)->Bpp;
         if (bpp > 0 ? bpp != modeBpp : out->ColorBpp != modeBpp)
             continue;
-        // The original accepts only 4:3 modes here (mode.Width * 3 == mode.Height * 4). Here
-        // every shape is accepted: BuildWidescreenModeTable decides which resolutions are listed,
+        // Every shape is accepted: BuildWidescreenModeTable decides which resolutions are listed,
         // and both callers pass an exact width and height from that list.
         out->Width = mode.Width;
         out->Height = mode.Height;
@@ -1485,7 +1482,7 @@ void CNNPreferences::LoadKeyList(char const* path)
               __FILE__, __LINE__, path);
         return;
     }
-    int group = 0; // retail: uninitialised until the first [Group]
+    int group = 0;
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("Group"))
@@ -1497,9 +1494,8 @@ void CNNPreferences::LoadKeyList(char const* path)
                     group = reader.GetValueInt(0);
                 else if (reader.IsValue("name"))
                 {
-                    // The original stores without a bound: group is -1 until group_num was read
-                    // (the store hits the member before the array) and a group number above 2
-                    // writes past it. Here the store is skipped when group is outside the array.
+                    // The store is skipped when group is outside the array: group is -1 until
+                    // group_num was read, and a group number above 2 is past its end.
                     int const nameIDs = reader.GetValueInt(0);
                     if (group >= 0 && group < (int)(sizeof(m_GroupNameIDs) / sizeof(m_GroupNameIDs[0])))
                         m_GroupNameIDs[group] = nameIDs;
@@ -1709,12 +1705,12 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
 
 // One "option = id[, info, default, slider, not_in_game[, min, max]]" line; a lone id is a
 // header. With seed the matching perf option (FindPerfOptionByIDs) takes
-// float(DefaultValue * 0.01) as its value (its value hook, a no-op in every PerfOption of the
-// original, is not modelled). The value is a percentage only for sliders: for a toggle or the
-// difficulty row (IDS_DIFFICULTY) it is meaningless, and ApplyPercent (the same call as the
-// seed) overwrites it through the row's own setter before anything reads it or the file is
-// written. Only rows IDS_GAMMA and IDS_ENVIRONMENT_MAPS on a device lacking the matching
-// ability keep the seed (their setters return early).
+// float(DefaultValue * 0.01) as its value (its value hook, a no-op in every PerfOption, is not
+// modelled). The value is a percentage only for sliders: for a toggle or the difficulty row
+// (IDS_DIFFICULTY) it is meaningless, and ApplyPercent (the same call as the seed) overwrites
+// it through the row's own setter before anything reads it or the file is written. Only rows
+// IDS_GAMMA and IDS_ENVIRONMENT_MAPS on a device lacking the matching ability keep the seed
+// (their setters return early).
 // Retail: 0x004afd80
 void PrefOption::ParseLine(INIReader& reader, bool seed)
 {
@@ -1876,7 +1872,6 @@ void CNNPreferences::ShowConfirmDialog(bool show)
         SetRowsHidden(false);
         return;
     }
-    // The original compares the width and the 32-bit flag; here the height is compared too.
     if (m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32)
     {
         if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
@@ -1933,8 +1928,8 @@ void CNNPreferences::CancelChanges()
 namespace
 {
     // The perf-option write every setter here uses: Value = value (the value hook, a no-op for
-    // every option of the original, is not modelled -- see PerfOption), then when Applied
-    // differs from Value (equal skips, unordered applies) Applied = Value and Apply.
+    // every option, is not modelled -- see PerfOption), then when Applied differs from Value
+    // (equal skips, unordered applies) Applied = Value and Apply.
     void SetPerfOptionValue(PerfOption* option, float value)
     {
         option->Value = value;
@@ -1948,9 +1943,8 @@ namespace
     char const OPT_LIST_PATH[] = "../Data/interface/optlist.ini";
 } // namespace
 
-// The widget the "m_OptToggleText[row]" slot resolves to: the original indexes the array
-// without a range check, so the row -1 its seed / defaults / preset callers pass lands on the
-// member before it, the last toggle button.
+// The widget the "m_OptToggleText[row]" slot resolves to. Row -1, which the seed, defaults and
+// preset paths pass, resolves to the member before the array, the last toggle button.
 CWinControl* CNNPreferences::ToggleTextSlot(int row)
 {
     if (row >= 0)
@@ -1982,7 +1976,6 @@ void CNNPreferences::ApplyPercent(int percent)
     ApplyDefaults(m_AudioOptions, false);
     ApplyDefaults(m_VideoOptions, false);
 
-    // No null tests on the two perf options below.
     if (percent == -1)
         percent = (int)((double)FindPerfOption("default_graphics")->Applied * 100.0);
     SetSliderOption(IDS_DETAIL, percent, -1);
@@ -2042,7 +2035,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     {
         float const scaled = (float)((double)value * 0.01);
         SetPerfOptionValue(option, scaled);
-        // The paired options follow (no null tests): sfx -> IDS_INTERFACE_VOLUME, music ->
+        // The paired options follow: sfx -> IDS_INTERFACE_VOLUME, music ->
         // IDS_AMBIANCE_VOLUME, asteroids -> IDS_NEBULA_DETAIL and IDS_SUN_EFFECTS.
         if (id == IDS_SOUND_EFFECTS_VOLUME)
         {
@@ -2107,7 +2100,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
                     SetToggleOption(entry.ID, (value >= entry.Minimum && value <= entry.Maximum) ? 1 : 0, -1);
                 }
             }
-            // general_graphics follows the preset (no null test).
+            // general_graphics follows the preset.
             SetPerfOptionValue(FindPerfOption("general_graphics"),
                                (float)((double)value * 0.01));
             if (m_SeedMode != 0)
@@ -2162,7 +2155,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             if (m_BigVram != 0)
             {
                 m_SelColor32 = (unsigned char)(found.Bpp == 32);
-                // The original formats the buffer into itself; here it is copied first.
+                // The buffer is copied first, then formatted from the copy.
                 wchar_t size[0x40];
                 wcscpy(size, text);
                 swprintf(text, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
@@ -2205,8 +2198,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             if (row < 0)
                 break;
 
-            // The original leaves the buffer as it was for a value outside 0..3; here it is
-            // blanked.
+            // A value outside 0..3 blanks the buffer.
             text[0] = 0;
             if ((unsigned)value <= 3)
                 GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)value, text, 0x40);
@@ -2225,8 +2217,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
 // Retail: 0x004b1c00
 bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char color32)
 {
-    // Works on a copy of g_Display. The original takes the width and the 32-bit flag and
-    // switches to the listed mode of that width; here the height is taken too, since the list
+    // Works on a copy of g_Display. The mode is chosen by its width and height, since the list
     // can hold two modes of one width.
     RenderMode mode = g_Display;
     m_CurWidth = mode.Width;
@@ -2244,7 +2235,6 @@ bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char colo
             continue;
         FindVideoMode(&mode, m_Modes[index].Width, m_Modes[index].Height, -1);
         if (m_InGame == 0)
-            // The original passes the width and height, which it does not read.
             ResetGameflowRoomLetterbox();
     }
     if (mode.Width == 0 || mode.Height == 0)
@@ -2315,7 +2305,6 @@ void CNNPreferences::UpdateDirty(int id, float value)
     // dirty.
     if (m_SeedMode != 0)
         return;
-    // The original compares the width and the 32-bit flag; here the height is compared too.
     bool found = m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32;
     // The row copy: ID -1 and the three bytes 0 before the loop, overwritten only on the three
     // option pages.
@@ -2345,8 +2334,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
             continue;
         if (row.ID == id)
         {
-            // Equal marks it, the reverse of the other toggles, as in the original (unequal or
-            // unordered skips).
+            // Equal marks it, the reverse of the other toggles (unequal or unordered skips).
             if (m_Snapshot[index] == value)
                 found = true;
             continue;
@@ -2385,8 +2373,7 @@ void CNNPreferences::ShowRowTip(int row)
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
         int const first = (int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
-        // The original reads an uninitialised local for a group outside 0..2; here it is 0.
-        // SelectGroup only ever stores 0..2.
+        // A group outside 0..2 gives 0. SelectGroup only ever stores 0..2.
         int infoIDs = 0;
         switch (m_CurGroup)
         {
@@ -2423,8 +2410,7 @@ void CNNPreferences::ProbeModes(int)
     videoMemory >>= 20;
     m_BigVram = (unsigned char)(videoMemory >= 17);
 
-    // Enumerate the driver's modes once. The original rescans them for each entry,
-    // including the unused slots in the wider resolution table.
+    // Enumerate the driver's modes once.
     for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
         m_ModeAvail[index] = 0;
     unsigned int count = 0;
@@ -2484,8 +2470,8 @@ void CNNPreferences::Revert(bool apply)
         {
             if (row.ID == IDS_RESOLUTION)
             {
-                // Back to the current video mode, every matching entry. The original matches the
-                // width and the 32-bit flag; here the height is matched too.
+                // Back to the current video mode, every matching entry (width, height and 32-bit
+                // flag).
                 if (m_CurWidth == m_SelWidth && m_CurHeight == m_SelHeight && m_CurColor32 == m_SelColor32)
                     continue;
                 for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
@@ -2587,8 +2573,7 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     SetPosition3(m_VideoModeText, 0.0f, y, 0.0f);
     m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_ModeCount - 1));
 
-    // The current display mode's entry (the last match wins). The original matches the
-    // width and the colour depth; the decomp matches the height too.
+    // The current display mode's entry by width, height and colour depth (the last match wins).
     wchar_t modeText[0x40];
     bool found = false;
     for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
@@ -2620,7 +2605,7 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     }
     if (m_BigVram != 0)
     {
-        // The original formats the buffer into itself; here it is copied first.
+        // The buffer is copied first, then formatted from the copy.
         wchar_t size[0x40];
         wcscpy(size, modeText);
         swprintf(modeText, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
@@ -2663,8 +2648,7 @@ void CNNPreferences::ShowDifficultyRow(int index, PerfOption const* option)
     int const level = (int)((double)applied + (double)applied);
     m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)level, 0);
     m_OptScroll[index]->ShowAndActivate();
-    // The four names from IDS_DIFFICULTY_GOD_MODE. The original leaves the buffer as it
-    // was for any other level; here it is blanked.
+    // The four names from IDS_DIFFICULTY_GOD_MODE. Any other level blanks the buffer.
     wchar_t levelText[0x40];
     levelText[0] = 0;
     if ((unsigned)level <= 3)
