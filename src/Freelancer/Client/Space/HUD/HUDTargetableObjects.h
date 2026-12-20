@@ -188,9 +188,8 @@ private:
     // DrawTargetReticle's name label of a player ship.
     void DrawPlayerNameLabel(CShip const* ship, Vector const& point);
     // A diamond of 2-wide lines through the four edge midpoints of record's screen square, in
-    // colour; the third argument is not read.
-    static void DrawWaypointMarker(HUDContactRecord const* record, ColorRGBA8 const& colour,
-                                   int bestPath);
+    // colour.
+    static void DrawWaypointMarker(HUDContactRecord const* record, ColorRGBA8 const& colour);
     // The edge arrow of an off-screen waypoint record, and the pick of that record when the
     // cursor is over the arrow (g_HUDHoverRecord / g_HUDPickOverrideID).
     void DrawWaypointArrow(HUDContactRecord const* record);
@@ -210,10 +209,8 @@ private:
     void AddLeadMarker(IObjRW* object, IObjRW* player);
     // The range read-out at point: distance less radius
     // (when radius > 0, not below 0) as "%d M" up to 2000, else "%d.%d K"; m_ReticleRangeText
-    // placed (WIN_PROP_POSITION) and drawn. param1 (always the zero vector) and record
-    // (the record) are not read.
-    void DrawRangeLabel(void const* param1, float radius, HUDContactRecord const* record,
-                        int distance, Vector const* point);
+    // placed (WIN_PROP_POSITION) and drawn.
+    void DrawRangeLabel(float radius, int distance, Vector const* point);
     // The edge arrow of an off-screen contact; isTarget for
     // the player's target.
     void DrawOffScreenContact(IObjRW* object, HUDContactRecord const* record, bool isTarget);

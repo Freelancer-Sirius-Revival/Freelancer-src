@@ -289,11 +289,6 @@ namespace
 // Retail: 0x004dfbd0
 HUDSubTargetFlash::HUDSubTargetFlash()
 {
-    // The colour bytes are zeroed first.
-    m_Color[0] = 0;
-    m_Color[1] = 0;
-    m_Color[2] = 0;
-    m_Color[3] = 0;
     SubID = SUBOBJ_ID_NONE;
     m_Timer = 0.0f;
     m_Duration = s_SubTargetFlashSeconds;
@@ -2122,9 +2117,10 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
 // Retail: 0x004e4ba0
 void CHUDTarget::SelectNextSubTarget()
 {
-    if (m_SubTargetCount != RebuildSubTargets(&m_SubTargets))
+    int const count = RebuildSubTargets(&m_SubTargets);
+    if (m_SubTargetCount != count)
     {
-        m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
+        m_SubTargetCount = count;
         m_SubTargetCursor = 0;
     }
     if (m_SubTargetCount <= 0 || WatchedObject(m_ViewObject) == nullptr)
@@ -2137,7 +2133,6 @@ void CHUDTarget::SelectNextSubTarget()
         m_SubTargetCursor = 0;
     }
     int const wanted = m_SubTargetCursor;
-    RebuildSubTargets(&m_SubTargets); // rebuilt once more before the walk
     unsigned short key = SUBOBJ_ID_NONE;
     int index = 0;
     for (std::map<unsigned short, long>::const_iterator it = m_SubTargets.begin();
@@ -2161,9 +2156,10 @@ void CHUDTarget::SelectNextSubTarget()
 // Retail: 0x004e4cc0
 void CHUDTarget::SelectPreviousSubTarget()
 {
-    if (m_SubTargetCount != RebuildSubTargets(&m_SubTargets))
+    int const count = RebuildSubTargets(&m_SubTargets);
+    if (m_SubTargetCount != count)
     {
-        m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
+        m_SubTargetCount = count;
         m_SubTargetCursor = 0;
     }
     if (m_SubTargetCount <= 0 || WatchedObject(m_ViewObject) == nullptr)
@@ -2176,7 +2172,6 @@ void CHUDTarget::SelectPreviousSubTarget()
         m_SubTargetCursor = m_SubTargetCount - 1;
     }
     int const wanted = m_SubTargetCursor;
-    RebuildSubTargets(&m_SubTargets);
     unsigned short key = SUBOBJ_ID_NONE;
     int index = 0;
     for (std::map<unsigned short, long>::const_iterator it = m_SubTargets.begin();

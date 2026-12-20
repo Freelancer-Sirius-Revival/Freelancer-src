@@ -244,11 +244,9 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     int const alpha = (int)(fade * (double)255.0f);
     ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, (unsigned char)alpha};
 
-    // GetPlayerObjRW's result is not used.
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     CEngineLight::ClearRegisteredList();
-    GetPlayerObjRW();
 
     // Violet for a waypoint, else the marker colour; an object the comm watches is amber over
     // either; the alpha byte replaced.

@@ -82,8 +82,7 @@ struct HUDSpherePick
     Vector Origin;
     Vector Dir;                // unit length
     // The original has a float here that Setup() sets to -1.0f; nothing reads it.
-    // The original has a byte here that the constructor sets to its argument; nothing
-    // reads it.
+    // The original has a byte here that the constructor sets to 1; nothing reads it.
     // The original has an int here that the constructor and Setup() set to -1; nothing
     // reads it.
     int HitCount;
@@ -91,7 +90,7 @@ struct HUDSpherePick
     Vector HitPoint;           // ray point of the best hit
     Vector HitSurface;         // sphere point of the best hit
 
-    explicit HUDSpherePick(unsigned char flag);
+    HUDSpherePick();
 
     // Origin = from, Dir = normalize(to - from), the rest reset.
     void Setup(Vector const* from, Vector const* to);

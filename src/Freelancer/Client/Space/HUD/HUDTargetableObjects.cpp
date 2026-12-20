@@ -846,7 +846,6 @@ void CHUDTargetableObjects::RebuildContacts()
     m_HotScreenRadius = NO_HOT_SCREEN_RADIUS;
     m_HotIndex = NO_HOT_CONTACT;
     m_RayObject = nullptr;
-    GetClientSoundListenerObject();   // the result is not used
 
     int cursorX = 0;
     int cursorY = 0;
@@ -1058,9 +1057,8 @@ HUDContactRecord const* g_HUDHoverRecord = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // Render's half-second toggle. The phase byte is written here and read nowhere else.
-    float s_HUDTargetableBlinkTimer = 0.0f;
-    unsigned char s_HUDTargetableBlinkPhase = 1;
+    // The original keeps a half-second toggle here (a timer and a phase byte) that Render
+    // advances and nothing reads.
 
     // Render's tooltip feed for one object: an unvisited solar shows its type caption
     // (HUDObjectTypeIDs) under unvisitedIDs; anything else its caption (HUDBuildObjectCaption,
@@ -1099,7 +1097,7 @@ bool NotBelow(double value, float limit)
 // Rebuild contacts from the cursor ray and scanner before drawing the overlay.
 // The same pick drives the cursor and tooltip.
 // Retail: 0x004ec450
-void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
+void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSeconds*/)
 {
     // With the interface group or the HUD option off, the cursor not drawn or no player, the
     // four alerts are hidden and nothing else happens.
@@ -1124,22 +1122,6 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
                   ignoreObject, true);
 
     m_LeadMarkers.clear();
-
-    // The half-second toggle: only above 0.5 (NaN not) is it wound down, flipping
-    // the phase once per 0.5 taken off.
-    double blinkTimer = (double)s_HUDTargetableBlinkTimer + (double)deltaSeconds;
-    s_HUDTargetableBlinkTimer = (float)blinkTimer;
-    if (blinkTimer > 0.5)
-    {
-        unsigned char phase = s_HUDTargetableBlinkPhase;
-        do
-        {
-            blinkTimer -= 0.5;
-            phase = (phase == 0) ? 1 : 0;
-        } while (blinkTimer > 0.5);
-        s_HUDTargetableBlinkTimer = (float)blinkTimer;
-        s_HUDTargetableBlinkPhase = phase;
-    }
 
     RebuildContacts();
     DrawContactMarkers();
@@ -1805,7 +1787,7 @@ namespace
 
 // Retail: 0x004ebde0
 void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
-                                              ColorRGBA8 const& colour, int /*bestPath*/)
+                                              ColorRGBA8 const& colour)
 {
     // The midpoints of the four edges.
     float const radius = record->ScreenRadius;
@@ -1835,10 +1817,9 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
     std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.find(key);
     if (it == m_NameLabels.end())
     {
-        // The node's FontString is constructed in place, then the key is looked up again.
-        m_NameLabels.emplace(std::piecewise_construct, std::forward_as_tuple(key),
-                           std::forward_as_tuple());
-        it = m_NameLabels.find(key);
+        // The node's FontString is constructed in place.
+        it = m_NameLabels.emplace(std::piecewise_construct, std::forward_as_tuple(key),
+                                  std::forward_as_tuple()).first;
         FontString* const label = &it->second.Text;
 
         // The faction short name of the ship's vibe, unless the affiliation query fails or
@@ -1938,7 +1919,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     {
         if (m_WaypointRecord.OnScreen != 0)
         {
-            DrawWaypointMarker(&m_WaypointRecord, g_NNPaletteViolet, 0);
+            DrawWaypointMarker(&m_WaypointRecord, g_NNPaletteViolet);
             double const labelY = (double)m_WaypointRecord.Screen.y -
                                   (double)m_WaypointRecord.ScreenRadius * WAYPOINT_LABEL_RADII;
             Vector const point =
@@ -1956,7 +1937,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     {
         if (m_BestPathRecord.OnScreen != 0)
         {
-            DrawWaypointMarker(&m_BestPathRecord, g_NNPaletteViolet, 1);
+            DrawWaypointMarker(&m_BestPathRecord, g_NNPaletteViolet);
             double const labelY = (double)m_BestPathRecord.Screen.y -
                                   (double)m_BestPathRecord.ScreenRadius * WAYPOINT_LABEL_RADII;
             Vector const point =
@@ -2083,9 +2064,6 @@ void CHUDTargetableObjects::DrawTargetReticle()
 // Retail: 0x004f0620
 void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 {
-    // GetPlayerObjRW's result is not used.
-    GetPlayerObjRW();
-
     // The waypoint in the listener camera's frame: its transform inverted onto World by
     // g_HUDObjectsMath.
     ICamera* const listener = GetClientSoundListenerObject();
@@ -2178,10 +2156,6 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 // Helpers local to this file.
 namespace
 {
-    // A zero vector. Its only readers are DrawOnScreenTarget's two DrawRangeLabel calls, which
-    // pass its address as an argument DrawRangeLabel never reads.
-    Vector const HUD_ZERO_VECTOR = MakeVector(0.0f, 0.0f, 0.0f);
-
     // One reticle bar: four vertices in the reticle's x / y plane at z = 0 -- Left/Bottom,
     // right/Bottom, right/Top, Left/Top, right being fraction * Width + Left for a fill, else
     // Left + Width.
@@ -2225,9 +2199,7 @@ namespace
 
 // Subtract the physical radius from the whole-metre distance before formatting the range.
 // Retail: 0x004eef50
-void CHUDTargetableObjects::DrawRangeLabel(void const* /*param1*/, float radius,
-                                          HUDContactRecord const* /*record*/, int distance,
-                                          Vector const* point)
+void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector const* point)
 {
     // With radius > 0 (ordered) the distance to the surface, truncated, a negative
     // one read as 0.
@@ -2472,8 +2444,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         Vector const rangePoint = WithY(
             p, (float)(reticleHeight * (double)0.4f * (double)scale +
                                   (double)p.y));
-        DrawRangeLabel(&HUD_ZERO_VECTOR, 0.0f, record, (int)record->Distance,
-                       &rangePoint);
+        DrawRangeLabel(0.0f, (int)record->Distance, &rangePoint);
         Vector const captionPoint = WithY(
             p, (float)(reticleHeight * (double)0.8f * (double)scale +
                                   (double)p.y));
@@ -2494,8 +2465,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         Vector radiusCenter;
         radius = object->Cobject()->GetPhysicalRadiusR(radiusCenter);
     }
-    DrawRangeLabel(&HUD_ZERO_VECTOR, radius, record, (int)record->Distance,
-                   &rangePoint);
+    DrawRangeLabel(radius, (int)record->Distance, &rangePoint);
 
     // The ship behind the object and whether a player owns it.
     CObject const* const shipObject = object->Cobject();

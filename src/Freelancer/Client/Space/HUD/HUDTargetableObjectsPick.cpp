@@ -501,12 +501,11 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
     if (player == nullptr)
         return nullptr;
 
-    // GetClientSoundListenerObject's result is not used. The cursor as a fraction of the
+    // The cursor as a fraction of the
     // surface from its centre: (mouse - size * 0.5) / size, the half size and the fraction
     // rounded to float.
     IObjRW* best = nullptr;
     float bestDistance = FLT_MAX;
-    GetClientSoundListenerObject();
     int cursorX = 0;
     int cursorY = 0;
     int cursorZ = 0;

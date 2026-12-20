@@ -174,9 +174,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
 // Retail: 0x004f2070
 void CHUDTargetableObjects::DrawLeadMarkers()
 {
-    // GetClientSoundListenerObject's result is not used; the player is not null-tested (Render
-    // calls this only for a player ship).
-    GetClientSoundListenerObject();
+    // The player is not null-tested (Render calls this only for a player ship).
     IObjRW* const player = GetPlayerObjRW();
     IObjRW* playerTarget = nullptr;
     player->GetTarget(playerTarget);

@@ -363,7 +363,7 @@ bool HUDInstanceBounds::IsShieldPart(InstanceIndex instance) const
 // =============================================================================================
 
 // Retail: 0x00422ba0
-HUDSpherePick::HUDSpherePick(unsigned char /*flag*/)
+HUDSpherePick::HUDSpherePick()
     : HitCount(0)
 {
     BestKey = 0.0f;
@@ -1447,13 +1447,6 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     Vector center;
     m_ViewCenter = *bounds.GetCenter(&center);
 
-    // |Max - Center| goes to m_ViewRadius and is overwritten below.
-    Vector reach;
-    reach.x = bounds.Max.x - m_ViewCenter.x;
-    reach.y = bounds.Max.y - m_ViewCenter.y;
-    reach.z = bounds.Max.z - m_ViewCenter.z;
-    m_ViewRadius = (float)Vec3Length(&reach);
-
     // The X span wins only when strictly larger (NaN takes Z); halved in double.
     float const spanX = bounds.Max.x - bounds.Min.x;
     float const spanZ = bounds.Max.z - bounds.Min.z;
@@ -1758,9 +1751,6 @@ void CHUDTargetBase::ColourEquipParts()
     }
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
-    // Called with its result ignored.
-    IsPlayerShipID(eqObj->GetID());
-
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
     CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk);
     while (equip != nullptr)
@@ -1857,32 +1847,12 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
         // The hover record: key = m_SubTargetID, no tooltip id, caption = text. The rest of the
         // record starts at zero (as in CWinControl::ShowToolTip).
         ToolTipHoverInfo info;
-        info.IDsAlt = 0;
-        info.IDs = -1;
-        info.AuxField = 0;
-        // Clear the (still null) caption.
-        if (info.CaptionW != nullptr && info.CaptionW[0] != 0)
-        {
-            info.CaptionW[0] = 0;
-        }
-        info.Live = 0;
         info.IDs = (int)m_SubTargetID;
 
         size_t const length = wcslen(text);
         unsigned const need = (unsigned)(length + 1);
-        if (need > info.CaptionCapacity)
-        {
-            if (info.CaptionW != nullptr)
-            {
-                info.CaptionW = static_cast<wchar_t*>(realloc(info.CaptionW, need * sizeof(wchar_t)));
-            }
-            else
-            {
-                info.CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-                info.CaptionW[0] = 0;
-            }
-            info.CaptionCapacity = need;
-        }
+        info.CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
+        info.CaptionCapacity = need;
         wcsncpy(info.CaptionW, text, length);
         info.CaptionW[length] = 0;
         NNToolTipFeedHover(&info);
@@ -1891,10 +1861,6 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
 
     // One part: key = m_SubTargetID, tooltip id = the part's ids_name, no caption.
     ToolTipHoverInfo info;
-    info.IDsAlt = 0;
-    info.IDs = -1;
-    info.AuxField = 0;
-    info.Live = 0;
     info.IDs = (int)m_SubTargetID;
     info.IDsAlt = (int)ids;
     NNToolTipFeedHover(&info);
@@ -1951,7 +1917,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
         return 0;
     }
 
-    HUDSpherePick pick(1);
+    HUDSpherePick pick;
     pick.Setup(camera->GetPosition(), &rayEnd);
 
     unsigned result = 0;
@@ -2078,7 +2044,6 @@ void CHUDTargetBase::Draw()
             {
                 continue;
             }
-            child->AsWinControl();
             child->Draw();
         }
     }
