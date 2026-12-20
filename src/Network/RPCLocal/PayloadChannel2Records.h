@@ -431,15 +431,19 @@ struct PayloadServerCreateLoot
 // into NameSize); the receiver copies it back into the argument's fixed name field,
 // stopping on NUL.
 //
-// CameraModeWire is a two-value enum remap of the argument's camera mode:
-//   sender   1 -> 1, 2 -> 0 (anything else keeps the constructor's seed, 1)
-//   receiver 0 -> 2, else 1
+// The packet uses a different numbering from RequestSpaceScriptCameraMode.
+enum SpaceScriptCameraWire : unsigned char
+{
+    SPACE_SCRIPT_CAMERA_WIRE_IDENTITY = 0,
+    SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM = 1,
+};
+
 struct PayloadServerRequestSpaceScript
 {
     unsigned int ObjectID;
     unsigned int NameSize;          // strlen(name) + 1
     Vector Position;                // the argument record's three position bit fields
-    unsigned char CameraModeWire;       // the enum remap above
+    unsigned char CameraModeWire;       // SpaceScriptCameraWire
     char* Name;                     // owned by the packet
 };
 

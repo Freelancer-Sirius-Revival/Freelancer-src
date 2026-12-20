@@ -83,7 +83,7 @@ public:
     void SendToClient(unsigned int clientID, FLPacket id, const ArgType&... args)
     {
         PacketType* packet = nullptr;
-        if (m_PacketFactory == nullptr || m_PacketFactory->AllocateAs(id, &packet) != 0)
+        if (m_PacketFactory == nullptr || m_PacketFactory->AllocateAs(id, &packet) != PACKET_FACTORY_OK)
         {
             return;
         }
@@ -201,11 +201,11 @@ public:
             return false;
         }
         m_PacketFactory = RPCGetPacketFactory();
-        if (RPCRegisterServerPackets(m_PacketFactory) != 0)
+        if (RPCRegisterServerPackets(m_PacketFactory) != REGISTER_OK)
         {
             return false;
         }
-        if (RPCRegisterCommonPackets(m_PacketFactory) != 0)
+        if (RPCRegisterCommonPackets(m_PacketFactory) != REGISTER_OK)
         {
             return false;
         }
@@ -287,7 +287,7 @@ public:
         CDAPacket* packet = session.Connection->PopServerBound();
         while (packet != nullptr)
         {
-            RPCDispatchToServer(packet, 1);
+            RPCDispatchToServer(packet, LOCAL_CLIENT_ID);
             packet->Release();
             packet = session.Connection->PopServerBound();
         }

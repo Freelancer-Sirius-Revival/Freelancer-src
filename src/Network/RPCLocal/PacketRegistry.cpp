@@ -37,10 +37,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // What the three registrators return.
-    constexpr int REGISTER_OK = 0;
-    constexpr int REGISTER_NULL_FACTORY = 4;
-
     // One packet type: its id, the name DumpStats prints (the enumerator's spelling) and its
     // factory.
     struct PacketRegistration

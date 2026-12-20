@@ -77,7 +77,7 @@ namespace
     void SendToServer(IServerImpl* self, FLPacket id, const ArgType&... args)
     {
         PacketType* packet = nullptr;
-        if (self->GetPacketFactory()->AllocateAs(id, &packet) != 0)
+        if (self->GetPacketFactory()->AllocateAs(id, &packet) != PACKET_FACTORY_OK)
         {
             return;
         }
@@ -214,7 +214,7 @@ bool IServerImpl::Startup(const StartupInfo& info)
     // and 1.
     m_PacketFactory = RPCGetPacketFactory();
     // Channel 3, then channel 1. A failed registration does not fail the start-up.
-    if (RPCRegisterClientPackets(m_PacketFactory) == 0)
+    if (RPCRegisterClientPackets(m_PacketFactory) == REGISTER_OK)
     {
         RPCRegisterCommonPackets(m_PacketFactory);
     }
@@ -690,6 +690,13 @@ void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, 
 }
 
 // === Trade (all FLPACKET_COMMON_PLAYER_TRADE, told apart by the sub-type bitmask) ===
+
+// Constants local to this file.
+namespace
+{
+    constexpr unsigned int NO_TRADE_TARGET = 0;
+} // namespace
+
 // Retail: 0x06d8e3c0
 void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetSessionID)
 {
@@ -706,31 +713,31 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, TradeEndReason reason)
 // Retail: 0x06d8e460
 void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
 {
-    // The flag BYTE and no target id (0) -- the IClient sender writes one, this one does not.
     (void)sessionID;
-    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAccept{}, 0u, accepted);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAccept{},
+                                           NO_TRADE_TARGET, accepted);
 }
 // Retail: 0x06d8e4b0
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money)
 {
-    // The money and no target id (0).
     (void)sessionID;
-    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeSetMoney{}, 0u,
-                                           (unsigned int)money);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeSetMoney{},
+                                           NO_TRADE_TARGET, (unsigned int)money);
 }
 // Retail: 0x06d8e500
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
-    // EquipDesc ArchID, Count, Health and the word ID, and no target id (0).
     (void)sessionID;
-    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAddEquip{}, 0u, equip);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAddEquip{},
+                                           NO_TRADE_TARGET, equip);
 }
 // Retail: 0x06d8e570
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
-    // The same fields minus the Health float.
+    // Removing equipment omits the health.
     (void)sessionID;
-    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeDelEquip{}, 0u, equip);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeDelEquip{},
+                                           NO_TRADE_TARGET, equip);
 }
 // Retail: 0x06d8e5d0
 void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetSessionID)

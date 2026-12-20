@@ -42,8 +42,10 @@ class IChatServer;
 // IServerImpl::Shutdown releases it and clears the session.
 CPacketFactory* RPCGetPacketFactory();
 
-// The three registrators (PacketRegistry.cpp), 162 entries in total. Each returns 4 when
-// packetFactory is null, 0 otherwise.
+// Registration succeeds when a factory is supplied, even for an already registered type.
+constexpr int REGISTER_OK = 0;
+constexpr int REGISTER_NULL_FACTORY = 4;
+
 int RPCRegisterCommonPackets(CPacketFactory* packetFactory);
 int RPCRegisterServerPackets(CPacketFactory* packetFactory);
 int RPCRegisterClientPackets(CPacketFactory* packetFactory);

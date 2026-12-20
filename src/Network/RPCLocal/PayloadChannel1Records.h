@@ -20,7 +20,7 @@ struct PayloadCommonChatMsg
 {
     // The sender's 1st explicit argument. In the IClient direction it is the chat id of the
     // receiving player (the packet goes to its player id); the receiver does not forward it (it
-    // passes the literal 1). The IServer direction hands it to SubmitChat as the target.
+    // passes LOCAL_CLIENT_ID). The IServer direction hands it to SubmitChat as the target.
     unsigned int TargetID;
     // Forwarded as the chat method's 2nd argument. In the IClient direction Server's chat code
     // puts the other end of the message here: the sending player, the target on the copy

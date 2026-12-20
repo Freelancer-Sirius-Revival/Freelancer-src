@@ -98,11 +98,11 @@ namespace
             &packet.Wire;
         // wcsncpy pads with NULs up to the count.
         LoginInfo info = {};
-        wcsncpy(info.AccountName, wire->AccountName, 0x28);
-        wcsncpy(info.Password, wire->Password, 0x10);
+        wcsncpy(info.AccountName, wire->AccountName, _countof(info.AccountName));
+        wcsncpy(info.Password, wire->Password, _countof(info.Password));
         info.CreateFlag = wire->CreateFlag != 0;
-        info.AccountName[0x27] = 0;
-        info.Password[0x0f] = 0;
+        info.AccountName[_countof(info.AccountName) - 1] = L'\0';
+        info.Password[_countof(info.Password) - 1] = L'\0';
         server->Login(info, sessionID);
         return true;
     }
@@ -818,8 +818,8 @@ namespace
 void Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& info)
 {
     PayloadClientCreateNewChar& wire = packet.Wire;
-    wcsncpy(wire.Name, info.Name, 0x40);
-    wire.Name[0x3f] = 0;
+    wcsncpy(wire.Name, info.Name, _countof(wire.Name));
+    wire.Name[_countof(wire.Name) - 1] = L'\0';
     wire.FactionID = info.FactionID;
     wire.BaseID = info.BaseID;
     wire.PackageID = info.PackageID;

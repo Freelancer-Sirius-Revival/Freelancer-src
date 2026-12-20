@@ -11,6 +11,7 @@
 #include "PayloadChannel2Records.h"
 #include "PayloadChannel3Records.h"
 #include "Common/CmnMisc.h"
+#include "Common/DirectiveOps.h"
 #include "Common/PubTypes.h"
 
 #include <cfloat>
@@ -160,12 +161,14 @@ using CCommonStopTradeLanePacket = CLocalPacket<FLPACKET_COMMON_STOPTRADELANE, P
 using CCommonSetWeaponGroupPacket = CLocalBufferPacket<FLPACKET_COMMON_SET_WEAPON_GROUP>;
 
 // FLPACKET_COMMON_PLAYER_TRADE -- id 0x10012.
+constexpr unsigned int NO_TRADE_EQUIPMENT = 0xffffffff;
+
 class CCommonPlayerTradePacket : public CDAPacket
 {
 public:
     CCommonPlayerTradePacket() : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE)
     {
-        Wire.EquipArchID = 0xffffffff;
+        Wire.EquipArchID = NO_TRADE_EQUIPMENT;
     }
     PayloadCommonPlayerTrade Wire{};
 };
@@ -474,7 +477,7 @@ public:
     // The sender supplies DirectiveKind. The default dock port is -1 and no goto mode is set.
     CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERVER_SETDIRECTIVE)
     {
-        Wire.DockPortIndex = -1;
+        Wire.DockPortIndex = pub::AI::NO_DOCK_PORT;
         Wire.GotoMode = GOTO_KIND_NONE;
     }
     PayloadServerSetDirective Wire{};
@@ -493,14 +496,18 @@ public:
 
 using CServerItemTractoredPacket = CLocalPacket<FLPACKET_SERVER_ITEMTRACTORED, PayloadServerItemTractored>;
 
+// SETREMOVEITEM and REQREMOVEITEM start with the same count.
+constexpr unsigned int UNSET_REMOVE_ITEM_COUNT = 0xffffffff;
+constexpr unsigned int UNSET_REMOVE_ITEM_RESULT = 0xffffffff;
+
 // FLPACKET_SERVER_SETREMOVEITEM -- id 0x2002f.
 class CServerSetRemoveItemPacket : public CDAPacket
 {
 public:
     CServerSetRemoveItemPacket() : CDAPacket(FLPACKET_SERVER_SETREMOVEITEM)
     {
-        Wire.Count = 0xffffffff;
-        Wire.RemoveResult = 0xffffffff;
+        Wire.Count = UNSET_REMOVE_ITEM_COUNT;
+        Wire.RemoveResult = UNSET_REMOVE_ITEM_RESULT;
     }
     ~CServerSetRemoveItemPacket() override
     {
@@ -532,7 +539,7 @@ class CServerRequestSpaceScriptPacket : public CDAPacket
 public:
     CServerRequestSpaceScriptPacket() : CDAPacket(FLPACKET_SERVER_REQUESTSPACESCRIPT)
     {
-        Wire.CameraModeWire = 1;
+        Wire.CameraModeWire = SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
     }
     ~CServerRequestSpaceScriptPacket() override
     {
@@ -635,13 +642,15 @@ using CServerSetMissionSuccessesPacket = CLocalPacket<FLPACKET_SERVER_SETMISSION
 using CServerSetMissionFailuresPacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONFAILURES, PayloadServerDword>;
 
 // FLPACKET_SERVER_BURNFUSE -- id 0x20041.
+constexpr float DEFAULT_FUSE_LIFETIME = -1.0f;
+
 class CServerBurnFusePacket : public CDAPacket
 {
 public:
     CServerBurnFusePacket() : CDAPacket(FLPACKET_SERVER_BURNFUSE)
     {
         Wire.SubObjID = SUBOBJ_ID_NONE;
-        Wire.Lifetime = -1.0f;
+        Wire.Lifetime = DEFAULT_FUSE_LIFETIME;
     }
     ServerBurnFuseInfo Wire{};
 };
@@ -782,7 +791,7 @@ class CClientRequestRemoveItemPacket : public CDAPacket
 public:
     CClientRequestRemoveItemPacket() : CDAPacket(FLPACKET_CLIENT_REQREMOVEITEM)
     {
-        Wire.Count = 0xffffffff;
+        Wire.Count = UNSET_REMOVE_ITEM_COUNT;
     }
     ~CClientRequestRemoveItemPacket() override
     {

@@ -271,7 +271,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
 // Counts the four-byte string ID and two-byte node count before the variable-length nodes.
 unsigned int RPCFlattenedFmtStrSize(const FmtStr& source)
 {
-    unsigned int total = 6;
+    unsigned int total = sizeof(FmtStrFlat);
     for (const FmtStr::Val* node = source.GetHead(); node != nullptr; node = node->Next)
     {
         total += node->GetFlattenedSize();

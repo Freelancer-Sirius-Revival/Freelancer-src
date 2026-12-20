@@ -1353,15 +1353,15 @@ void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScrip
     // are mapped; any other value keeps the constructor's seed of 1, so it ships 1.
     if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
     {
-        wire.CameraModeWire = 1;
+        wire.CameraModeWire = SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
     }
     else if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
     {
-        wire.CameraModeWire = 0;
+        wire.CameraModeWire = SPACE_SCRIPT_CAMERA_WIRE_IDENTITY;
     }
     else
     {
-        wire.CameraModeWire = 1;
+        wire.CameraModeWire = SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
     }
 
     // Name gets the pointer, NameSize the count. A zero-length name ships nothing (the name is an inline array, so the null half of the guard never
@@ -1392,7 +1392,8 @@ namespace
         info.PosXBits = BitCast<unsigned int>(wire.Position.x);
         info.PosYBits = BitCast<unsigned int>(wire.Position.y);
         info.PosZBits = BitCast<unsigned int>(wire.Position.z);
-        info.CameraMode = (wire.CameraModeWire == 0) ? REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY : REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
+        info.CameraMode = (wire.CameraModeWire == SPACE_SCRIPT_CAMERA_WIRE_IDENTITY)
+            ? REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY : REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
         // Copied up to and including the NUL with no bound, skipped on null. The rest of the
         // field is zero.
         if (wire.Name != nullptr)
@@ -1446,9 +1447,18 @@ namespace
 // The receiver calls the same method on the real IClient, so the argument struct
 // round-trips: VibeHandle, Attitude and Affiliation, the relation array via the packet's
 // list, both FmtStrs and the wide name. LOCAL_CLIENT_ID is by value.
-//
 // The sender omits Rank even when Reputation::Vibe::Get fills it.
 // ===========================================================================
+
+// Constants local to this file.
+namespace
+{
+    // SETREPUTATION allocates four bytes for each two-byte character.
+    constexpr int REPUTATION_NAME_BYTES_PER_CHARACTER = 4;
+    // SENDCOMM stores four-byte text IDs.
+    constexpr int TEXT_ID_SIZE_SHIFT = 2;
+} // namespace
+
 void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& info)
 {
     // Stores go field by field into the freshly built packet; everything else keeps its
@@ -1461,8 +1471,7 @@ void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& inf
     wire->NameABuffer = RPCFlattenFmtStr(info.NameA, wire->NameASize);
     wire->NameBBuffer = RPCFlattenFmtStr(info.NameB, wire->NameBSize);
 
-    // Unbounded wcslen, then the copy: an empty name ships no block. The block is operator
-    // new((len+1)*4) -- four bytes per wchar_t -- but only (len+1)*2 bytes are copied.
+    // An empty name needs no block.
     const wchar_t* nameSource = info.DisplayName;
     unsigned int nameChars = 0;
     while (nameSource[nameChars] != L'\0')
@@ -1472,7 +1481,8 @@ void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& inf
     if (nameChars != 0)
     {
         const unsigned int total = nameChars + 1;
-        wchar_t* nameBlock = static_cast<wchar_t*>(::operator new(total * 4));
+        wchar_t* nameBlock =
+            static_cast<wchar_t*>(::operator new(total * REPUTATION_NAME_BYTES_PER_CHARACTER));
         for (unsigned int i = 0; i < total; ++i)
         {
             nameBlock[i] = nameSource[i];
@@ -1869,7 +1879,8 @@ void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int rec
     wire.TextIDs = nullptr;
     if (textCount >= 0)
     {
-        wire.TextIDs = static_cast<unsigned int*>(::operator new((unsigned int)textCount << 2));
+        wire.TextIDs =
+            static_cast<unsigned int*>(::operator new((unsigned int)textCount << TEXT_ID_SIZE_SHIFT));
     }
     // Truncated to a byte here and sign-extended back by the receiver; both reproduced.
     wire.TextCount = (unsigned char)((unsigned int)textCount & 0xff);
@@ -2021,8 +2032,7 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
     }
     else
     {
-        // DisplayNameLength = wcslen, DisplayName = operator new((len*2)+2) + wcscpy.
-        wchar_t* copy = static_cast<wchar_t*>(::operator new((displayLength * 2) + 2u));
+        wchar_t* copy = static_cast<wchar_t*>(::operator new((displayLength + 1) * sizeof(wchar_t)));
         for (unsigned int i = 0; i <= displayLength; ++i)
         {
             copy[i] = displayName[i];
@@ -2136,11 +2146,10 @@ bool RPCHandleCharacterInfo(const CDAPacket* packet, IClient* client, unsigned i
 // Helpers local to this file.
 namespace
 {
-    // The HandlePacket case: HandleCharacterInfo(packet, the real client, 1).
     bool DeliverCharacterInfo(const CDAPCharacterInfo& packet,
                               IClient* client, IChatClient*)
     {
-        return RPCHandleCharacterInfo(&packet, client, 1);
+        return RPCHandleCharacterInfo(&packet, client, LOCAL_CLIENT_ID);
     }
 } // namespace
 

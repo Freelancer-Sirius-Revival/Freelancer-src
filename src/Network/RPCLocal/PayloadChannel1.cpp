@@ -180,19 +180,19 @@ void Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const vo
 // Helpers local to this file.
 namespace
 {
-    // The first argument is a 4-byte struct, the word 1 then two zero bytes, i.e. the dword 1.
+    constexpr int NO_CHAT_SYSTEM = -1;
+
+    // The client receives the message under its local ID regardless of the target.
     bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
                         IChatClient* chatClient)
     {
         const PayloadCommonChatMsg& wire = packet.Wire;
-        // SenderID, Size and Buffer go out with a literal 1; TargetID is written by the
-        // sender and then never read.
-        chatClient->SendCommonChatMsg(ChatID(1), ChatID(wire.SenderID), wire.Size, wire.Buffer);
+        chatClient->SendCommonChatMsg(ChatID(LOCAL_CLIENT_ID), ChatID(wire.SenderID),
+                                      wire.Size, wire.Buffer);
         return true;
     }
 
-    // IChatServer::SubmitChat(session & 0xffff, Size, Buffer, TargetID, -1). Without a chat
-    // server the packet is not delivered.
+    // Only the player ID from the session identifies the sender.
     bool DeliverChatMsgToServer(const CCommonChatMsgPacket& packet, IServer*,
                                 unsigned int sessionID)
     {
@@ -202,9 +202,9 @@ namespace
             return false;
         }
         const PayloadCommonChatMsg& wire = packet.Wire;
-        const ChatID sender(sessionID & 0xffff);
+        const ChatID sender((unsigned short)sessionID);
         const ChatID target(wire.TargetID);
-        chatServer->SubmitChat(sender, wire.Size, wire.Buffer, target, -1);
+        chatServer->SubmitChat(sender, wire.Size, wire.Buffer, target, NO_CHAT_SYSTEM);
         return true;
     }
 } // namespace
