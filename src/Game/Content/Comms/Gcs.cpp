@@ -48,6 +48,16 @@ namespace
     // The timer id of the recent-hail timers.
     unsigned int const GCS_DOCK_HAIL_TIMER_ID = g_ContentNextUniqueID++;
 
+    // Seconds a ship hailed by a station phantom stays in the recent-hail list.
+    constexpr float DOCK_HAIL_REPEAT_SECONDS = 30.0f;
+    // The radius of the hail phantom around a station or capital ship.
+    constexpr float DOCK_HAIL_RANGE = 2500.0f;
+
+    // A comm of the same category within this squared distance (10 km) counts as recent.
+    constexpr double RECENT_COMM_RANGE_SQUARED = 100000000.0;
+    // The comms RecordGcsComm keeps per category.
+    constexpr std::size_t MAX_RECENT_COMMS_PER_CATEGORY = 10;
+
     // The handlers by type (GetGcsHandler); the map frees its nodes only, the handlers belong
     // to g_GcsHandlers.
     std::map<int, CGcsHandler*> s_GcsHandlerMap;
@@ -500,12 +510,11 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     if (phantomIt == systemIt->second.end())
         return;
 
-    // Remembered for 30 s.
     m_RecentHails.push_back(std::make_pair(touch->Phantom, touch->ObjectID));
     pub::Controller::TimerExpired timer;
     timer.TimerID = GCS_DOCK_HAIL_TIMER_ID;
     timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
-    pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
+    pub::SetTimer(g_SpaceSupportControllerID, timer, DOCK_HAIL_REPEAT_SECONDS);
 
     // Only SpacePop ships flying alone or leading a formation receive a hail.
     CGcsDockHailEvent event;
@@ -554,7 +563,7 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
         Matrix orientation;
         pub::SpaceObj::GetLocation(objects[index], position, orientation);
         void* phantom = nullptr;
-        pub::Phantom::Create(*systemID, 2500.0f, position, OBJ_SHIP_MASK, phantom);
+        pub::Phantom::Create(*systemID, DOCK_HAIL_RANGE, position, OBJ_SHIP_MASK, phantom);
         pub::Phantom::SetActive(phantom, true);
 
         // An existing key gets the new object.
@@ -666,6 +675,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     {
         // Only a kill (DESTROY_FUSE): the killer brags (type 7, B = 0) -- unless it is a
         // player whose group feelings towards the NPC victim's faction are at least -0.2.
+        constexpr float PLAYER_BRAG_MAX_FEELINGS = -0.2f;
         ObjectDestroyedMessage const* const destroyed =
             static_cast<ObjectDestroyedMessage const*>(parms);
         if (destroyed->Kind != DESTROY_FUSE)
@@ -686,7 +696,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
                 unsigned int const victimGroup = victim->ReputationHandle->GetAffiliation();
                 int const killerRep = killer->ReputationHandle->GetReputation();
                 pub::Reputation::GetGroupFeelingsTowards(killerRep, victimGroup, feelings);
-                if (feelings >= -0.2f)
+                if (feelings >= PLAYER_BRAG_MAX_FEELINGS)
                     return;
             }
         }
@@ -887,6 +897,10 @@ namespace
 
     // Chance per heartbeat that a player gets a fidget conversation (1/120).
     constexpr float FIDGET_CHANCE = 0.0083333338f;
+    // Chance that a fidget is a rumour (1/30).
+    constexpr float FIDGET_RUMOR_CHANCE = 0.033333335f;
+    // Chance that a fidget that is no rumour is the formation status query.
+    constexpr float FIDGET_FORMATION_STATUS_CHANCE = 0.2f;
 } // namespace
 
 float g_GcsFidgetRangeSquared = 6250000.0f;
@@ -1011,20 +1025,20 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             continue;
 
         RecordGcsComm(GCS_EVENT_FIDGET, playerShip->GetSystem(), speaker->SpaceObjID, playerShip->SpaceObjID);
-        // GCS_FIDGET_RUMOR below 1/30, else GCS_FIDGET_FORMATION_STATUS below 0.2 of a second
-        // roll, else GCS_FIDGET_SIMPLE. The result is dropped.
+        // GCS_FIDGET_RUMOR, else GCS_FIDGET_FORMATION_STATUS on a second roll, else
+        // GCS_FIDGET_SIMPLE. The result is dropped.
         CGcsFidgetEvent event;
         event.System = system;
         event.Ship = speaker;
         event.Kind = GCS_FIDGET_SIMPLE;
-        if (IsRandBelow(0.033333335f))
+        if (IsRandBelow(FIDGET_RUMOR_CHANCE))
         {
             event.Kind = GCS_FIDGET_RUMOR;
         }
         else
         {
             event.Kind = GCS_FIDGET_FORMATION_STATUS;
-            if (!IsRandBelow(0.2f))
+            if (!IsRandBelow(FIDGET_FORMATION_STATUS_CHANCE))
                 event.Kind = GCS_FIDGET_SIMPLE;
         }
         g_GcsConversations.QueueConversation(&event);
@@ -1121,7 +1135,7 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
     if (pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, position, orientation) != 0)
         return false;
 
-    // The newest remembered comm of the category within 10 km (squared distance below 1e8).
+    // The newest remembered comm of the category within 10 km.
     std::list<GcsRecentComm>& recent = s_GcsRecentComms[category];
     std::list<GcsRecentComm>::iterator nearbyComm = recent.begin();
     for (; nearbyComm != recent.end(); ++nearbyComm)
@@ -1132,7 +1146,7 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
         double const lengthSquared = (double)deltaZ * deltaZ +
                                      (double)deltaY * deltaY +
                                      (double)deltaX * deltaX;
-        if (lengthSquared < 100000000.0)
+        if (lengthSquared < RECENT_COMM_RANGE_SQUARED)
             break;
     }
 
@@ -1184,9 +1198,9 @@ void __cdecl RecordGcsComm(int category, CSystemInfo* system, unsigned int speak
     Matrix orientation;
     pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, comm.Position, orientation);
 
-    // At most 10 per category, newest at the front.
+    // Newest at the front.
     std::list<GcsRecentComm>& recent = s_GcsRecentComms[category];
-    if (recent.size() == 10)
+    if (recent.size() == MAX_RECENT_COMMS_PER_CATEGORY)
         recent.pop_back();
     recent.push_front(comm);
 }

@@ -33,6 +33,18 @@
 // minus this value is its 1-based "gcs_refer_formationdesig_NN" number.
 constexpr int FORMATION_DESIG_STRID_BASE = 0x304af;
 
+// Constants local to this file.
+namespace
+{
+    // The room for text ids that Play copies a line's texts into (no line has more than
+    // eleven).
+    constexpr int MAX_COMM_TEXTS = 16;
+    // Seconds after the end of a line's voice until its delayed "line done" message.
+    constexpr double LINE_DONE_DELAY_SECONDS = 1.25;
+    // The player numbers a call sign takes from the player id (1 to this).
+    constexpr int PLAYER_CALL_SIGN_NUMBER_COUNT = 20;
+} // namespace
+
 // The keys of decomp_extended.ini this file reads.
 namespace
 {
@@ -123,7 +135,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
     FixedString<0x40> format;
     format.Clear();
     FormatTString64(&format, "%s_%%02d%%s", name);
-    int result = -2;
+    int result = GCS_NAME_NO_VOICE;
     VoiceProperties* const voice = FindVoiceProperties(&voiceID);
     if (voice != nullptr)
     {
@@ -140,9 +152,9 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
             double const pick = floor(countDouble -
                                       spread * (double)(countFloat - 1.0f) + 0.5);
             FormatTString64(out, format.Data, (int)pick, suffix);
-            return 0;
+            return GCS_NAME_OK;
         }
-        result = -3;
+        result = GCS_NAME_NO_PERMUTATIONS;
     }
     out->Clear();
     return result;
@@ -174,9 +186,9 @@ int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 {
     CContentBase* const base = FindContentBaseInfo(&baseID);
     if (base == nullptr)
-        return -4;
+        return GCS_NAME_NO_RECORD;
     *out = base->GetMsgIDPrefix().Data;
-    return 0;
+    return GCS_NAME_OK;
 }
 
 // Retail: 0x06eeb190
@@ -185,9 +197,9 @@ int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out
     // GetBaseMsgIDPrefix with GetFactionProps.
     CFactionProps* const props = GetFactionProps(&factionID);
     if (props == nullptr)
-        return -4;
+        return GCS_NAME_NO_RECORD;
     *out = props->GetMsgIDPrefix().Data;
-    return 0;
+    return GCS_NAME_OK;
 }
 
 // Build one part of a ship's spoken identification. Player call signs use the Comm settings.
@@ -272,7 +284,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         }
         unsigned int shipID = object->SpaceObjID;
         CContentPlayerState* const player = FindContentPlayerStateByShip(&shipID);
-        FormatTString64(&result, "gcs_misc_number_%d", (player->GetPlayerID() - 1) % 20 + 1);
+        FormatTString64(&result, "gcs_misc_number_%d", (player->GetPlayerID() - 1) % PLAYER_CALL_SIGN_NUMBER_COUNT + 1);
         return result;
     }
     case GCS_OBJECT_REFERENCE_ROLLED_NUMBER:
@@ -412,7 +424,7 @@ FixedString<0x40> __cdecl MakeFleeReasonName(int reason, unsigned int voiceID)
 // Retail: 0x06eeb900
 bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object)
 {
-    return object->SpaceObjID % 5 == 0;
+    return object->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0;
 }
 
 // =======================================================================================
@@ -447,9 +459,9 @@ bool CGcsLine::CanPlay()
 // Retail: 0x06ed6a40
 void CGcsLine::Play()
 {
-    // The texts go into a 16-dword stack array without a bound. No line ctor adds more than
-    // eleven texts (CGcsLineScanAnnounce reserves eleven).
-    unsigned int texts[16];
+    // The texts go into a stack array without a bound. No line ctor adds more than eleven
+    // texts (CGcsLineScanAnnounce reserves eleven).
+    unsigned int texts[MAX_COMM_TEXTS];
     int const textCount = (int)TextIDs.size();
     for (int index = 0; index < textCount; ++index)
         texts[index] = TextIDs[index];
@@ -471,11 +483,11 @@ void CGcsLine::Play()
                       nullptr, PermutationIDs, 0.5f, true);
     }
 
-    // Outside single player: a delayed "line done" after duration + 1.25 s.
+    // Outside single player: a delayed "line done" after the duration.
     if (pub::SinglePlayer())
         return;
     GcsDelayedMessage entry;
-    entry.Delay = (float)((double)GetDuration() + 1.25);
+    entry.Delay = (float)((double)GetDuration() + LINE_DONE_DELAY_SECONDS);
     entry.SystemID = System->GetSystemID();
     entry.Speaker = Speaker;
     entry.Listener = Listener;
@@ -499,13 +511,16 @@ float CGcsLine::GetDuration()
     unsigned int voice = VoiceID;
     if (voice == 0)
         pub::SpaceObj::GetVoiceID(Speaker, voice);
+    // The duration of a line with a text of unknown duration.
+    constexpr float UNKNOWN_LINE_DURATION = 5.0f;
     float sum = 0.0f;
     for (std::vector<unsigned int>::iterator it = TextIDs.begin(); it != TextIDs.end(); ++it)
     {
-        // -1.0f = unknown -> 5.0f for the whole line; the sum is rounded to float each step.
+        // -1.0f = unknown -> UNKNOWN_LINE_DURATION for the whole line; the sum is rounded to
+        // float each step.
         float const duration = FindVoiceLineDuration(&voice, &*it);
         if (duration == -1.0f)
-            return 5.0f;
+            return UNKNOWN_LINE_DURATION;
         sum = (float)((double)duration + (double)sum);
     }
     return sum;
@@ -579,8 +594,8 @@ bool CGcsPlayerListLine::CanPlay()
 // Retail: 0x06ed6200
 void CGcsPlayerListLine::Play()
 {
-    // Same unbounded 16-dword text array as CGcsLine::Play.
-    unsigned int texts[16];
+    // Same unbounded text array as CGcsLine::Play.
+    unsigned int texts[MAX_COMM_TEXTS];
     int const copyCount = (int)TextIDs.size();
     for (int index = 0; index < copyCount; ++index)
         texts[index] = TextIDs[index];
@@ -621,7 +636,7 @@ void CGcsPlayerListLine::Play()
     if (pub::SinglePlayer() || lastState == nullptr)
         return;
     GcsDelayedMessage entry;
-    entry.Delay = (float)((double)GetDuration() + 1.25);
+    entry.Delay = (float)((double)GetDuration() + LINE_DONE_DELAY_SECONDS);
     entry.Listener = lastState->GetShipID();
     entry.SystemID = System->GetSystemID();
     entry.Speaker = Speaker;
@@ -818,6 +833,8 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
                                          int dockIndex)
     : CGcsLine(system, speaker, listener)
 {
+    // The highest terminal index whose number is spoken as one name.
+    constexpr int MAX_ONE_NAME_TERMINAL_INDEX = 20;
     // The ship's lookup is unused. No rand() test.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
@@ -834,9 +851,9 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
         PushText("gcs_dockrequest_toland-");
         return;
     }
-    if (dockIndex <= 20)
+    if (dockIndex <= MAX_ONE_NAME_TERMINAL_INDEX)
     {
-        // A terminal up to 20, its number (DockIndex + 1) at the end.
+        // Its number (DockIndex + 1) at the end.
         BeginText(7);
         PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
         PushText("gcs_dockrequest_yourrequest+");
@@ -850,7 +867,7 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
         PushText(number.Data);
         return;
     }
-    // A terminal above 20, its number digit by digit (two digits).
+    // A higher terminal, its number digit by digit (two digits).
     BeginText(8);
     PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
     PushText("gcs_dockrequest_yourrequest+");
@@ -1364,8 +1381,10 @@ CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* system,
     if (rand() / 32768 != 0)
         return;
     BeginText(1);
-    // 0.49 in double; unordered is not "below".
-    char const* const name = (double)health < 0.49
+    // The relative health below which the speaker takes its worst damage (double); unordered
+    // is not "below".
+    constexpr double WORST_DAMAGE_TAKEN_HEALTH = 0.49;
+    char const* const name = (double)health < WORST_DAMAGE_TAKEN_HEALTH
                                  ? "gcs_combat_taking_damage_worst"
                                  : "gcs_combat_taking_damage";
     PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", VoiceID).Data);
@@ -1383,8 +1402,10 @@ CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* syst
     if (rand() / 32768 != 0)
         return;
     BeginText(1);
-    // 0.33 in double; unordered is not "below".
-    char const* const name = (double)health < 0.33
+    // The victim's relative health below which the speaker inflicts its worst damage
+    // (double); unordered is not "below".
+    constexpr double WORST_DAMAGE_INFLICTED_HEALTH = 0.33;
+    char const* const name = (double)health < WORST_DAMAGE_INFLICTED_HEALTH
                                  ? "gcs_combat_inflicting_damage_worst"
                                  : "gcs_combat_inflicting_damage";
     PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", VoiceID).Data);
@@ -1924,11 +1945,14 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* system,
     // The health (GetRelativeHealth writes 0 first, so a failure gives 0).
     float health = 0.0f;
     pub::SpaceObj::GetRelativeHealth(ship->SpaceObjID, health);
-    // 0.3 / 0.75 / 1.0 in double; unordered falls through to "none".
+    // The relative health below which the damage is large, medium or small (any below full
+    // health), in double; unordered falls through to "none".
+    constexpr double LARGE_DAMAGE_HEALTH = 0.3;
+    constexpr double MEDIUM_DAMAGE_HEALTH = 0.75;
     char const* name = "gcs_fidget_saystatus_damagenone";
-    if ((double)health < 0.3)
+    if ((double)health < LARGE_DAMAGE_HEALTH)
         name = "gcs_fidget_saystatus_damagelarge";
-    else if ((double)health < 0.75)
+    else if ((double)health < MEDIUM_DAMAGE_HEALTH)
         name = "gcs_fidget_saystatus_damagemedium";
     else if ((double)health < 1.0)
         name = "gcs_fidget_saystatus_damagesmall";

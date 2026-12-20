@@ -147,12 +147,13 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
     else
     {
         // The same player again within 15 s of its last hail.
+        constexpr double HAIL_REPEAT_SECONDS = 15.0;
         bool blowOff = false;
         if (m_Player == ship->GetLastHailPlayer())
         {
             double const now = GetContentGameTime();
             double const lastHail = ship->GetLastHailTime();
-            blowOff = GetContentTimeDistance(&lastHail, &now) < 15.0;
+            blowOff = GetContentTimeDistance(&lastHail, &now) < HAIL_REPEAT_SECONDS;
         }
         ship->SetLastHailPlayer(m_Player);
         if (blowOff)
@@ -416,12 +417,12 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
     if (IsFormationWingman(ship))
     {
         // A wingman engages unless its leader's id is a multiple of 5.
-        if (ship->GetFormationLeader()->SpaceObjID % 5 == 0)
+        if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
             return;
         AddLineOrClear(new CGcsLineCombatEngaging(m_System, ship->SpaceObjID, objectB));
         return;
     }
-    if (ship->SpaceObjID % 5 != 0)
+    if (ship->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR != 0)
     {
         AddLineOrClear(new CGcsLineCombatEngaging(m_System, ship->SpaceObjID, objectB));
         return;
@@ -463,7 +464,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     {
         // Unless the leader's id is a multiple of 5, reason 3 rejoins the formation, any
         // other announces all clear.
-        if (ship->GetFormationLeader()->SpaceObjID % 5 == 0)
+        if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
             return;
         int const reason = event->Reason;
         if (reason == 3)
@@ -473,7 +474,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
         return;
     }
     if (!static_cast<CContentNpcShip*>(object)->IsSpacePopShip() ||
-        ship->SpaceObjID % 5 != 0)
+        ship->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR != 0)
     {
         AddLineOrClear(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, 0));
         return;
@@ -511,12 +512,12 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
     bool orders = false;
     if (IsFormationWingman(ship))
     {
-        if (ship->GetFormationLeader()->SpaceObjID % 5 == 0)
+        if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
             return;
     }
     else
     {
-        orders = ship->SpaceObjID % 5 == 0;
+        orders = ship->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0;
     }
     if (!orders)
     {
@@ -582,7 +583,7 @@ void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
         return;
     }
     if (!static_cast<CContentNpcShip*>(ship)->IsSpacePopShip() ||
-        ship->SpaceObjID % 5 != 0)
+        ship->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR != 0)
     {
         AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
         return;

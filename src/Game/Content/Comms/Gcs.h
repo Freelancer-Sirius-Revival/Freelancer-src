@@ -35,9 +35,20 @@ class CRmConversationBase;  // RandomMissionOffer.h
 // copy clamped to 63 characters.
 void FormatTString64(FixedString<0x40>* out, char const* format, ...);
 
+// The results of PickVoiceLine, GetBaseMsgIDPrefix and GetFactionMsgIDPrefix (the functions
+// return int; callers test for GCS_NAME_OK only).
+enum GcsNameResult
+{
+    GCS_NAME_OK = 0,
+    GCS_NAME_NO_VOICE = -2,          // the voice has no voice properties
+    GCS_NAME_NO_PERMUTATIONS = -3,   // the voice has no permutation of the name
+    GCS_NAME_NO_RECORD = -4          // no base / faction record
+};
+
 // Pick a voice line "<name>_NN<suffix>" of voiceID. The index is
 // floor(n - cos(rand() * 2^-15 * pi/2) * (n - 1) + 0.5) for the voice's permutation count n
-// of GetNicknameID(name). 0 on success; -2 (no voice) / -3 (n <= 0) empty *out.
+// of GetNicknameID(name). GCS_NAME_OK on success; GCS_NAME_NO_VOICE / GCS_NAME_NO_PERMUTATIONS
+// (n <= 0) empty *out.
 int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
                           FixedString<0x40>* out);
 
@@ -49,8 +60,8 @@ FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix
 // The FixedString copy of str (null -> empty, clamped to 63 characters).
 FixedString<0x40> MakeTString64(char const* str);
 
-// *out = the msg_id_prefix of the base (FindContentBaseInfo, then GetMsgIDPrefix), 0; -4
-// without the base (out untouched).
+// *out = the msg_id_prefix of the base (FindContentBaseInfo, then GetMsgIDPrefix),
+// GCS_NAME_OK; GCS_NAME_NO_RECORD without the base (out untouched).
 int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out);
 // The same for the faction (GetFactionProps).
 int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out);

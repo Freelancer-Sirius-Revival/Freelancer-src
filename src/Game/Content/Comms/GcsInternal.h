@@ -13,6 +13,10 @@
 
 class CContentGuide;
 
+// A formation leader whose space object id is a multiple of this gives orders in the combat
+// conversation; the wingmen of such a leader stay silent.
+constexpr unsigned int GCS_ORDERING_LEADER_ID_DIVISOR = 5;
+
 // The guide of an NPC ship, for the lines and conversations that test its guide type first.
 // In GcsLines.cpp.
 CContentGuide* GetShipGuide(CContentSpaceObj* ship);
