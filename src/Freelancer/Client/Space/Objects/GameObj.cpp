@@ -1000,12 +1000,12 @@ int CClientGameobj::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED
 // Retail: 0x0053a910
 int CClientGameobj::UseItem(unsigned short, unsigned, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a8f0
-int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, bool, CRequestCB*)
+int CClientGameobj::RequestEvent(RequestEventType, unsigned const*, unsigned const*, bool, CRequestCB*)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 // Retail: 0x0053a910
-int CClientGameobj::RequestCancel(int, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::RequestCancel(RequestEventType, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a920
 int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float)
 {

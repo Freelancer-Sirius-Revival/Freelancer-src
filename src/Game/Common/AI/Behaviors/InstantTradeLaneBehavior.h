@@ -36,7 +36,7 @@ public:
     { return AttachDirective(static_cast<pub::AI::CDirectiveInstantTradelaneOp const*>(directiveOp)); }
     void OnEvent(BehaviorManagerEvent const* event) override { HandleTargetEvent(event); }
 
-    bool OnResult(int requestType, int response, int extra) override;
+    bool OnResult(RequestEventType requestType, int response, int extra) override;
 
 private:
     void PrepareEntry();

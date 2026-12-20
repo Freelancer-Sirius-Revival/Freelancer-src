@@ -270,9 +270,9 @@ bool CDockBehavior::CopyDockOp(pub::AI::CDirectiveDockOp* out) const
 
 // A busy dock keeps the callback pending. A lane request advances only on PROCEED.
 // Retail: 0x062c53f0
-bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
+bool CDockBehavior::OnResult(RequestEventType requestType, int response, int dockPortIndex)
 {
-    if (requestEvent == REQUEST_EVENT_DOCK)
+    if (requestType == REQUEST_EVENT_DOCK)
     {
         // BUSY keeps the callback installed for the eventual port assignment.
         if (response == DOCK_HOST_RESPONSE_BUSY)
@@ -296,7 +296,7 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
         return false;
     }
 
-    if (requestEvent != REQUEST_EVENT_TRADELANE)
+    if (requestType != REQUEST_EVENT_TRADELANE)
         return false;
 
     if (response == DOCK_HOST_RESPONSE_PROCEED)
@@ -529,7 +529,7 @@ void CDockBehavior::Disengage()
 }
 
 // A lost target leaves only the request type to cancel.
-void CDockBehavior::CancelOwnerRequest(int requestType)
+void CDockBehavior::CancelOwnerRequest(RequestEventType requestType)
 {
     unsigned int id = 0;
     CWatchable const* const watched = m_TargetWatcher.Target();
@@ -1103,7 +1103,7 @@ int CDockBehavior::UpdateApproachTail()
     case DOCK_STATE_REQUEST:
     {
         // Only a lane request needs a second object ID.
-        int requestType = REQUEST_EVENT_DOCK;
+        RequestEventType requestType = REQUEST_EVENT_DOCK;
         unsigned int nextRingID = 0;
         if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
         {

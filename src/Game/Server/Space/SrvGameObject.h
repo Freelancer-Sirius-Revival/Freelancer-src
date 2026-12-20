@@ -248,9 +248,9 @@ public:
     int ToggleCruise(bool engage, bool instant, int sourceClient) override;
     int ToggleThrusters(bool activate, int sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
-    int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
+    int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
+    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
@@ -702,9 +702,9 @@ public:
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
     int ToggleCruise(bool engage, bool instant, int sourceClient) override;
     int ToggleThrusters(bool activate, int sourceClient) override;
-    int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
+    int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
+    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
@@ -713,7 +713,7 @@ public:
     // Docking, formation and tradelane replies go to the pending callback. A false
     // answer clears the request. Without a callback, notify the owner and keep the
     // request open only for a busy dock.
-    void RequestReturned(int requestType, int response, int extra);
+    void RequestReturned(RequestEventType requestType, int response, int extra);
 
     // An object that belongs to a player must take its ids from that player's own
     // PlayerData::EquipIDGenerator instead; for one this FDUMPs and returns

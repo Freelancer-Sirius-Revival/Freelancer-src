@@ -343,9 +343,9 @@ public:
     int ToggleCruise(bool engage, bool instant, int sourceClient) override;
     int ToggleThrusters(bool activate, int sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
-    int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
+    int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
+    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;

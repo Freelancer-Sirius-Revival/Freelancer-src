@@ -78,9 +78,9 @@ public:
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
     int ToggleCruise(bool engage, bool instant, int sourceClient) override;
     int ToggleThrusters(bool activate, int sourceClient) override;
-    int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
+    int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
+    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
@@ -145,7 +145,7 @@ public:
     bool RequestTractor(IObjRW* target);
     // Keep the callback while OnResult returns true. The player's docking and trade lane
     // responses can also queue a voice line. Ignore replies without a pending callback.
-    void RequestReturned(int requestType, int response, int extra);
+    void RequestReturned(RequestEventType requestType, int response, int extra);
     // g_SndCargoJettisoned at the hull's hpBaySurface hardpoint (the bay-door sequence of
     // Notify's BAY_STATE_CHANGED, with that sound).
     void PlayCargoJettisonSound();

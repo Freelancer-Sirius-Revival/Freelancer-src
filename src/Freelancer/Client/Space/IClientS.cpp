@@ -1508,7 +1508,7 @@ void IClientImpl::SendServerRequestReturned(const unsigned int& /*clientID*/, un
     {
         return;
     }
-    static_cast<CClientShipGameobj*>(go)->RequestReturned(requestType, response, extra);
+    static_cast<CClientShipGameobj*>(go)->RequestReturned((RequestEventType)requestType, response, extra);
 }
 
 // ch2 REMOTEOBJECTCARGOUPDATE: a CShip syncs its cargo. Flag is not read.

@@ -612,7 +612,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 // Apply an accepted formation request without sending another request. Returning false
 // lets the ship clear the pending callback.
 // Retail: 0x004d9410
-bool CHUD_Maneuvers::OnResult(int requestType, int response, int extra)
+bool CHUD_Maneuvers::OnResult(RequestEventType requestType, int response, int extra)
 {
     (void)extra;
     if (requestType != REQUEST_EVENT_FORMATION)

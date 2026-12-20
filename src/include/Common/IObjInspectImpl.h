@@ -113,7 +113,7 @@ struct IObjAffect
     // the one method.
     struct CRequestCB  // retail: RequestCB
     {
-        virtual bool OnResult(int requestType, int response, int extra) = 0;
+        virtual bool OnResult(RequestEventType requestType, int response, int extra) = 0;
     };
 
     // ------------------------------------------------------------------------------------
@@ -216,7 +216,7 @@ struct IObjAffect
     // Removes up to count of a cargo item (CECargo's remove, clamped to what is held) and
     // notifies the system.
 
-    virtual int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
+    virtual int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                         bool noTimeout, CRequestCB* callback) = 0;
     // Ship: unless a request is already pending, stores callback, marks the request pending
     // and raises controller event 0x12 / 0x19 / 0x14 for REQUEST_EVENT_DOCK /
@@ -224,7 +224,7 @@ struct IObjAffect
     // (0, &targetID, &<a zero dword>, true, nullptr); DockBehavior passes itself as the
     // CRequestCB.
 
-    virtual int RequestCancel(int requestType, unsigned const* targetID, int param3) = 0;
+    virtual int RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3) = 0;
     // Ship: clears the pending request and raises controller event 0x10 / 0x1a / 0x15 for
     // REQUEST_EVENT_DOCK / REQUEST_EVENT_FORMATION / REQUEST_EVENT_TRADELANE.
 

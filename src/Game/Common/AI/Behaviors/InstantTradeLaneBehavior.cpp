@@ -241,7 +241,7 @@ void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* ev
 
 // A refusal cancels the pending request even if the ship has already joined.
 // Retail: 0x062cf150
-bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, int extra)
+bool CInstantTradeLaneBehavior::OnResult(RequestEventType /*requestType*/, int /*response*/, int extra)
 {
     if (extra != REQUEST_REFUSED)
     {

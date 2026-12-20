@@ -59,7 +59,7 @@ public:
     void OnEvent(BehaviorManagerEvent const* event) override { HandleDockEvent(event); }
 
     // True keeps this callback registered for another reply when the port is busy.
-    bool OnResult(int requestEvent, int response, int dockPortIndex) override;
+    bool OnResult(RequestEventType requestType, int response, int dockPortIndex) override;
 
     bool CopyDockOp(pub::AI::CDirectiveDockOp* out) const;
     IObjRW* GetWatchedTarget() const;
@@ -81,7 +81,7 @@ private:
     bool CheckCanProceed();
     void BuildFinalApproachSpline();
     void UpdateApproachSpeedLimits();
-    void CancelOwnerRequest(int requestType);
+    void CancelOwnerRequest(RequestEventType requestType);
     void RefreshApproachState();
     static double const DOCK_POINT_RADIUS_SCALE;
     static float GetTetherFarRange(ProximityWatcher const* watcher, int cruise);

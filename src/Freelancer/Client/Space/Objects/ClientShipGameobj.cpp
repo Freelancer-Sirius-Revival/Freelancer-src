@@ -1652,7 +1652,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
 
 // Save the callback before sending the request. Each new request replaces the last callback.
 // Retail: 0x00546df0
-int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
+int CClientShipGameobj::RequestEvent(RequestEventType requestType, unsigned const* targetID,
                                 unsigned const* secondID, bool noTimeout, CRequestCB* callback)
 {
     // GetID is called after both ids are read.
@@ -1660,19 +1660,19 @@ int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
     unsigned const second = *secondID;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
-    GetLocalServerInterface()->RequestEvent((RequestEventType)requestType, selfID, target, second,
+    GetLocalServerInterface()->RequestEvent(requestType, selfID, target, second,
                                 noTimeout, GetPlayerConnectionID());
     return 0;
 }
 
 // Forget the pending callback before notifying the server of cancellation.
 // Retail: 0x00546e40
-int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID, int param3)
+int CClientShipGameobj::RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3)
 {
     m_PendingRequestCB = nullptr;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
-    GetLocalServerInterface()->RequestCancel((RequestEventType)requestType, selfID, target, (unsigned long)param3,
+    GetLocalServerInterface()->RequestCancel(requestType, selfID, target, (unsigned long)param3,
                                  GetPlayerConnectionID());
     return 0;
 }
@@ -1766,7 +1766,7 @@ int CClientShipGameobj::PlayShipVoice(int notice, int param2)
 
 // Keep the callback if it asks for more replies, then queue any docking voice line.
 // Retail: 0x00546d00
-void CClientShipGameobj::RequestReturned(int requestType, int response, int extra)
+void CClientShipGameobj::RequestReturned(RequestEventType requestType, int response, int extra)
 {
     if (m_PendingRequestCB == nullptr)
     {

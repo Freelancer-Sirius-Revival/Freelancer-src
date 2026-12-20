@@ -502,7 +502,7 @@ void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
 // m_DockInUse becomes
 // (requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY).
 // Retail: 0x06d01e80
-void CSrvShip::RequestReturned(int requestType, int response, int extra)
+void CSrvShip::RequestReturned(RequestEventType requestType, int response, int extra)
 {
     if (m_PendingRequest != nullptr)
     {
@@ -785,7 +785,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
 // unknown type clears m_DockInUse but m_PendingRequest keeps the callback. For
 // a dock request the padding after NoTimeout is zero. Every path returns 0.
 // Retail: 0x06d02670
-int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
+int CSrvShip::RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                   bool noTimeout, CRequestCB* callback)
 {
     if (m_DockInUse)
@@ -829,7 +829,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
 
 // Every path ends by lifting the INVINCIBILITY_DOCKING grant.
 // Retail: 0x06d027a0
-int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int param3)
+int CSrvShip::RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3)
 {
     m_PendingRequest = nullptr;
     m_DockInUse = false;

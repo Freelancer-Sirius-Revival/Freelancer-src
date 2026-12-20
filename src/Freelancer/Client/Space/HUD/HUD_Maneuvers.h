@@ -91,7 +91,7 @@ public:
     bool OnEvent(unsigned msgID) override;
 
     // The formation request's answer.
-    bool OnResult(int requestType, int response, int extra) override;
+    bool OnResult(RequestEventType requestType, int response, int extra) override;
 
     // Put the player ship on behaviour behaviorID (a
     // directive through IBehaviorManager::SetCurrentDirective()) and tell the server

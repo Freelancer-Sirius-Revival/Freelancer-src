@@ -582,7 +582,7 @@ int CSrvGameObject::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED
 int CSrvGameObject::PlayShipVoice(int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef360
-int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, bool, CRequestCB*)
+int CSrvGameObject::RequestEvent(RequestEventType, unsigned const*, unsigned const*, bool, CRequestCB*)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
@@ -618,7 +618,7 @@ int CSrvGameObject::ToggleCruise(bool, bool, int) { return OBJ_RESULT_NOT_SUPPOR
 int CSrvGameObject::UseItem(unsigned short, unsigned, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::RequestCancel(int, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::RequestCancel(RequestEventType, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef380
 int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, int)
