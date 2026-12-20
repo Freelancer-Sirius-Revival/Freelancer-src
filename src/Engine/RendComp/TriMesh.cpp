@@ -568,149 +568,139 @@ public:
 
     // The clone is CTriMeshArch::Clone.
     // Retail: 0x06c214d0
-    int DACOM_API CloneHandle(void* handle) override
+    void* DACOM_API CloneHandle(void* handle) override
     {
         if (!IsValidHandle(handle))
-            return (int)HANDLE_FAIL;
+            return nullptr;
         CTriMeshArch* clone = nullptr;
-        if (static_cast<CTriMeshArch*>(handle)->Clone(&clone) < 0 || clone == nullptr)
-            return (int)HANDLE_FAIL;
-        return (int)((intptr_t)clone);
+        if (static_cast<CTriMeshArch*>(handle)->Clone(&clone) < 0)
+            return nullptr;
+        return clone;
     }
 
     // All TriMesh levels of an instance share the animation and extent created by the first level.
-    int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
+    bool DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (!IsValidHandle(handle))
-            return 0;
+            return false;
         if (FindInstance(instID) != nullptr)
-            return 1;
+            return true;
         CTriMeshArch* arch = static_cast<CTriMeshArch*>(handle);
         CTriMeshAnim* anim = nullptr;
         if (arch->CreateInstance(instID, &anim) < 0)
-            return 0;
+            return false;
         AddInstance(instID, anim);
         Vector center = {0.0f, 0.0f, 0.0f};
         float radius = 0.0f;
         arch->GetSphere(&center, &radius);
         g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, radius, &center);
-        return 1;
+        return true;
     }
 
-    // The tick argument deltaBits carries the bits of a float: the seconds the instance's UV
-    // animation advances.
-    int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* deltaBits) override
+    // Advance the instance's UV animation.
+    void DACOM_API UpdateMeshInstance(InstanceIndex instID, float seconds) override
     {
         CTriMeshAnim* anim = FindInstance(instID);
         if (anim != nullptr)
-            anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)deltaBits));
-        return 0;
+            anim->AdvanceUVAnimation(seconds);
     }
 
     // As UpdateMeshInstance, for every instance.
-    int DACOM_API UpdateMeshInstances(void* deltaBits) override
+    void DACOM_API UpdateMeshInstances(float seconds) override
     {
-        const float seconds = BitCast<float>((unsigned long)(uintptr_t)deltaBits);
         ForEachInstance([seconds](InstanceIndex /*instID*/, CTriMeshAnim* anim) {
             if (anim != nullptr)
                 anim->AdvanceUVAnimation(seconds);
         });
-        return 0;
     }
 
-    int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid,
-                                    void** out) override
+    Genresult DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*handle*/, const char* iid,
+                                          void** out) override
     {
         CTriMeshAnim* anim = FindInstance(instID);
         if (anim == nullptr)
-            return -1;
-        return (TriMeshAnimQueryInterface(anim, iid, out) >= 0) ? 0 : -1;
+            return GR_GENERIC;
+        return (TriMeshAnimQueryInterface(anim, iid, out) >= 0) ? GR_OK : GR_GENERIC;
     }
 
     // Switch the instance to the chosen LOD only while its live and bound archetypes agree.
     // Retail: 0x06c21a00
-    int DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override
+    bool DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (!IsValidHandle(handle))
-            return -1;
+            return false;
         CTriMeshAnim* anim = FindInstance(instID);
         if (anim == nullptr)
-            return -1;
+            return false;
         if (anim->GetMeshLive() != anim->GetMesh())
-            return -1;
+            return false;
         anim->BindMesh(static_cast<CTriMeshArch*>(handle));
-        return 0;
+        return true;
     }
 
     // Retail: 0x06c21450
-    int DACOM_API Claim(IFileSystem* file) override
+    void* DACOM_API Claim(IFileSystem* file) override
     {
         CTriMeshArch* arch = new CTriMeshArch();
         if (arch->ResetMesh() >= 0 &&
             arch->Load(file, g_Pipeline, g_VBManager,
                        g_MaterialLibrary, m_Tristrips) >= 0)
-            return (int)((intptr_t)arch);
+            return arch;
         delete arch;
-        return (int)HANDLE_FAIL;
+        return nullptr;
     }
 
-    // Deletes the archetype; there is no reference count. Returns 0.
+    // Deletes the archetype; there is no reference count.
     // Retail: 0x06c21510
-    int DACOM_API DestroyHandle(void* handle) override
+    void DACOM_API DestroyHandle(void* handle) override
     {
-        if (!IsValidHandle(handle))
-            return 0;
-        delete static_cast<CTriMeshArch*>(handle);
-        return 0;
+        if (IsValidHandle(handle))
+            delete static_cast<CTriMeshArch*>(handle);
     }
 
-    // Mode 0 / 2 = triangle count, 3 = vertex count.
+    // Query 0 / 2 = triangle count, 3 = vertex count.
     // Retail: 0x06c215a0
-    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
-                                void* /*param5*/, int* out, void* /*param7*/) override
+    bool DACOM_API QueryGeometry(void* handle, int query, unsigned long flags, int* out) override
     {
         if (!IsValidHandle(handle))
-            return 0;
-        const int mode = (int)((intptr_t)queryMode);
-        const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
-        if (!QueryGeometryCanWrite(mode, flagBits, out))
-            return 0;
+            return false;
+        if (!QueryGeometryCanWrite(query, flags, out))
+            return false;
         CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
-        int* countOut = out;
-        if (mode == 3)
-            *countOut = mesh->VertexCount();
+        if (query == 3)
+            *out = mesh->VertexCount();
         else
-            *countOut = mesh->TriangleCount();
-        return 1;
+            *out = mesh->TriangleCount();
+        return true;
     }
 
     // The GetBox result is not checked.
     // Retail: 0x06c21620
-    int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
+    bool DACOM_API GetBounds(void* handle, float* out) override
     {
         if (!IsValidHandle(handle))
-            return 0;
+            return false;
         static_cast<CTriMeshArch*>(handle)->GetBox(out);
-        return 1;
+        return true;
     }
 
     // The GetCenter result is not checked.
     // Retail: 0x06c219a0
-    int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
+    bool DACOM_API GetCentroid(void* handle, Vector* out) override
     {
         if (!IsValidHandle(handle))
-            return 0;
-        static_cast<CTriMeshArch*>(handle)->GetCenter(static_cast<Vector*>(out));
-        return 1;
+            return false;
+        static_cast<CTriMeshArch*>(handle)->GetCenter(out);
+        return true;
     }
 
     // Draw the mesh previously bound to the instance, translating draw flags to material flags.
-    int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
-                         const Transform* xform, void* extra) override
+    bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long flags,
+                                  const Transform* xform, IMaterial* override) override
     {
         CTriMeshAnim* anim = FindInstance(inst);
         if (anim == nullptr)
-            return 0;
+            return false;
         unsigned long remapped = 0;
         if ((flags & 0x4000) == 0)
             remapped = MATERIAL_SUBMIT_COMPUTE_DEPTH;
@@ -718,7 +708,7 @@ public:
             remapped |= 0x2;
         if ((flags & DRAW_NO_VERTEX_COPY) != 0)
             remapped |= 0x80;
-        return anim->Draw(camera, remapped, xform, static_cast<IMaterial*>(extra));
+        return anim->Draw(camera, remapped, xform, override) != 0;
     }
 };
 

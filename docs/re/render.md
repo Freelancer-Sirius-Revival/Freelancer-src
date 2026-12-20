@@ -87,7 +87,7 @@ The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the 
 
 For a new archetype the engine asks the plugins in turn (slot 3 of each is a "claim"). The first plugin that does not return `-1` gets the archetype and creates the instances. The LOD tables `Switch2`, `MultiLevel` and `Level<N>` in the UTF are supported as well.
 
-Mesh drawing is a single chain: `IRenderer` slot 7, then `IRenderComponent` slot 17 (bind) and 16 (submit), then `IMaterial` slots 8 (bind), 10 (submit primitives) and 9 (teardown).
+Mesh drawing is a single chain: `IRenderer` slot 7, then `IRenderComponent::BindMeshInstance` and `RenderInstance`, then `IMaterial` slots 8 (bind), 10 (submit primitives) and 9 (teardown).
 
 Before submit, the plugin sets the matrices. If pipeline state 7 (`VIEWSPACE_LIGHTS`) is zero, it calls `SetWorld(world)`. Otherwise it computes `view × world` through `3DMathEngine` (`x86math.dll`) and calls `SetModelview`.
 
@@ -101,7 +101,7 @@ The material is found by the CRC of its name in `IMaterialLibrary` (`FindMateria
 
 **Face group edits**
 
-Both meshes answer `IMesh` reads of a face group (count, primitive type, material, data and indices of a channel, locking). Neither mesh implements the methods that change a face group. `AddFaceGroup`, `RemoveFaceGroup`, `SetFaceGroupMaterial`, `SetFaceGroupMaterialContext`, `SetFaceGroupData`, `SetFaceGroupIndices`, `SetFaceGroupIndexCount`, `AddFaceGroupChannels` and `RemoveFaceGroupChannels` log a notice and return `GR_NOT_IMPLEMENTED`. `OpenFaceGroup` opens a group for reading in either mode, and the extra channels (`0x4000` to `0x20000`) are never present. The original TriMesh implemented these methods, with a recompaction of the vertex streams after an edit, and a plane split (`IRenderComponent::SplitByPlane`). Neither the game nor its data calls them. The decomp does not have them, and the TriMesh `SplitByPlane` returns 0 like the other plugins.
+Both meshes answer `IMesh` reads of a face group (count, primitive type, material, data and indices of a channel, locking). Neither mesh implements the methods that change a face group. `AddFaceGroup`, `RemoveFaceGroup`, `SetFaceGroupMaterial`, `SetFaceGroupMaterialContext`, `SetFaceGroupData`, `SetFaceGroupIndices`, `SetFaceGroupIndexCount`, `AddFaceGroupChannels` and `RemoveFaceGroupChannels` log a notice and return `GR_NOT_IMPLEMENTED`. `OpenFaceGroup` opens a group for reading in either mode, and the extra channels (`0x4000` to `0x20000`) are never present. The original TriMesh implemented these methods, with a recompaction of the vertex streams after an edit, and a plane split (`IRenderComponent::SplitByPlane`). Neither the game nor its data calls them. The decomp has neither, and `IRenderComponent` has no `SplitByPlane` slot.
 
 ### Vertex layout
 

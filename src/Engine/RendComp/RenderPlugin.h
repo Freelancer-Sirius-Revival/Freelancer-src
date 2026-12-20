@@ -74,36 +74,26 @@ public:
     }
 
     // The handle is not cloned.
-    int DACOM_API CloneHandle(void* /*Handle*/) override
+    void* DACOM_API CloneHandle(void* /*handle*/) override
     {
-        return (int)HANDLE_FAIL;
+        return nullptr;
     }
 
     // Invalid handle -> -1, else the handle object's QueryInterface.
-    int DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
+    Genresult DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
     {
         if (!IsValidHandle(handle))
-            return -1;
+            return GR_GENERIC;
         IDAComponent* object = static_cast<IDAComponent*>(handle);
         return object->QueryInterface(iid, out);
     }
 
-    int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*deltaBits*/) override
+    void DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, float /*seconds*/) override
     {
-        return 0;
     }
 
-    int DACOM_API UpdateMeshInstances(void* /*deltaBits*/) override
+    void DACOM_API UpdateMeshInstances(float /*seconds*/) override
     {
-        return 0;
-    }
-
-    // The split is not supported: 0.
-    int DACOM_API SplitByPlane(void* /*Handle*/, float* /*Plane*/, void* /*PlaneDBits*/,
-                               void** /*OutFront*/, void** /*OutBack*/, void* /*Flags*/,
-                               void* /*param7*/) override
-    {
-        return 0;
     }
 };
 
@@ -126,12 +116,12 @@ public:
     {
     }
 
-    // Reset and delete the instance's object and drop it from the map. Returns 0.
-    int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*Handle*/) override
+    // Reset and delete the instance's object and drop it from the map.
+    void DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*handle*/) override
     {
         InstanceType* object = FindInstance(instID);
         if (object == nullptr)
-            return 0;
+            return;
         object->Reset();
         delete object;
         if (m_LastHit != nullptr && m_LastHitKey == instID)
@@ -140,7 +130,6 @@ public:
             m_LastHitKey = INVALID_INSTANCE_INDEX;
         }
         m_Instances.erase(instID);
-        return 0;
     }
 
 protected:

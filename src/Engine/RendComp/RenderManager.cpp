@@ -36,11 +36,6 @@ namespace
         return (int)handle;
     }
 
-    void* const NO_ARCHETYPE = (void*)((intptr_t)-1);
-
-    // The bits of 1.0f; QueryGeometryAtLOD passes them as the plugin's LOD argument.
-    constexpr int LOD_ONE_BITS = 0x3f800000;
-
     // The horizontal view tangent the level of detail is picked with. The client's Hor+ cameras
     // keep the 4:3 half-angle of the same height and widen the frustum on a screen wider than
     // 4:3; such a camera gets the tangent of its stored angle, so that a wide screen picks the
@@ -246,7 +241,7 @@ public:
 };
 
 // Drop both arrays, then CurrentLOD = 0 and LODCount = count; a non-zero count gets count
-// entries seeded {-1, 0} and count + 1 switch floats, which the vector zero-fills.
+// empty entries and count + 1 switch floats, which the vector zero-fills.
 // Retail: 0x06c31f30
 void FLODSet::Resize(int count)
 {
@@ -257,7 +252,7 @@ void FLODSet::Resize(int count)
     if (count == 0)
         return;
     FLODEntry empty;
-    empty.Handle = NO_ARCHETYPE;
+    empty.Handle = nullptr;
     empty.Plugin = nullptr;
     Entries.assign((size_t)count, empty);
     LODRanges.assign((size_t)count + 1, 0.0f);
@@ -597,13 +592,13 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
         // is destroyed. WalkPlugins stops at the first.
         for (IRenderComponent* plugin : m_Plugins)
         {
-            const int claimed = plugin->Claim(level);
-            if (claimed == -1)
+            void* claimed = plugin->Claim(level);
+            if (claimed == nullptr)
                 continue;
 
             if (claimedFlag)
                 set.Entries[index].Plugin->DestroyHandle(set.Entries[index].Handle);
-            set.Entries[index].Handle = (void*)((intptr_t)claimed);
+            set.Entries[index].Handle = claimed;
             set.Entries[index].Plugin = plugin;
             claimedFlag = true;
         }
@@ -637,7 +632,7 @@ void __cdecl RendCompSetSingleLodDistance(float distance)
     g_SingleLodDistance = distance;
 }
 
-// The first plugin in list order whose Claim is not -1 becomes the only LOD, switch
+// The first plugin in list order that claims the file becomes the only LOD, switch
 // {0, g_SingleLodDistance}.
 // Retail: 0x06c33fe0
 int CRenderManager::WalkPlugins(int id, IFileSystem* file)
@@ -647,14 +642,14 @@ int CRenderManager::WalkPlugins(int id, IFileSystem* file)
         return -1;
     for (IRenderComponent* plugin : m_Plugins)
     {
-        const int claimed = plugin->Claim(file);
-        if (claimed == -1)
+        void* claimed = plugin->Claim(file);
+        if (claimed == nullptr)
             continue;
         FLODSet& set = found->second;
         set.Resize(1);
         set.LODRanges[0] = 0.0f;
         set.LODRanges[1] = g_SingleLodDistance;
-        set.Entries[0].Handle = (void*)((intptr_t)claimed);
+        set.Entries[0].Handle = claimed;
         set.Entries[0].Plugin = plugin;
         return 0;
     }
@@ -678,7 +673,7 @@ int DACOM_API CRenderManager::CreateArchetype(ArchetypeIndex archetype, IFileSys
     return 0;
 }
 
-// Clone each plugin handle after copying the ranges. A failed clone leaves its failure value in place.
+// Clone each plugin handle after copying the ranges. A failed clone leaves a null handle.
 int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
     ArchetypeMap::iterator source = m_Archetypes.find(ArchetypeKey(oldArchetype));
@@ -694,8 +689,7 @@ int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex newArchetype, Ar
     for (int index = 0; index < count; ++index)
     {
         FLODEntry& entry = dest.Entries[index];
-        entry.Handle = (void*)((intptr_t)(
-            entry.Plugin->CloneHandle(source->second.Entries[index].Handle)));
+        entry.Handle = entry.Plugin->CloneHandle(source->second.Entries[index].Handle);
     }
     return 0;
 }
@@ -738,7 +732,7 @@ int DACOM_API CRenderManager::CreateInstance(InstanceIndex instance, ArchetypeIn
     const int count = set->LODCount;
     for (int index = 0; index < count; ++index)
     {
-        if (set->Entries[index].Plugin->CreateMeshInstance(instance, set->Entries[index].Handle) != 0)
+        if (set->Entries[index].Plugin->CreateMeshInstance(instance, set->Entries[index].Handle))
             continue;
         for (int undo = index - 1; undo >= 0; --undo)
             set->Entries[undo].Plugin->DestroyMeshInstance(instance, set->Entries[undo].Handle);
@@ -761,12 +755,14 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
     return 0;
 }
 
-// Broadcast to every plugin, including those outside the current LOD.
+// Broadcast to every plugin, including those outside the current LOD. deltaBits carries the bits
+// of a float: the seconds the animations advance.
 // Retail: 0x06c32a40
 int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, void* deltaBits)
 {
+    const float seconds = BitCast<float>((unsigned long)(uintptr_t)deltaBits);
     for (IRenderComponent* plugin : m_Plugins)
-        plugin->UpdateMeshInstance(instance, deltaBits);
+        plugin->UpdateMeshInstance(instance, seconds);
     return 0;
 }
 
@@ -787,18 +783,19 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
     return entry.Plugin->QueryMeshInstance(instance, entry.Handle, iid, out);
 }
 
-// Pass the update to each plugin for all its mesh instances.
+// Pass the update to each plugin for all its mesh instances (deltaBits as in UpdateInstance).
 // Retail: 0x06c324f0
 int DACOM_API CRenderManager::Notify(void* deltaBits)
 {
+    const float seconds = BitCast<float>((unsigned long)(uintptr_t)deltaBits);
     for (IRenderComponent* plugin : m_Plugins)
-        plugin->UpdateMeshInstances(deltaBits);
+        plugin->UpdateMeshInstances(seconds);
     return 0;
 }
 
-// Select by distance and pass the same float bits through the plugin's integer LOD argument.
+// Select the level by distance and ask its plugin.
 int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* queryMode,
-                                            void* flags, void* param5, int* out, void* param7)
+                                            void* flags, void* /*param5*/, int* out, void* /*param7*/)
 {
     FLODSet* set = FindSet(id);
     if (set == nullptr)
@@ -806,11 +803,10 @@ int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* 
     FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
-    return entry->Plugin->QueryGeometry(entry->Handle, BitCast<int>(lod), queryMode, flags, param5,
-                                        out, param7) & 0xFF;
+    return entry->Plugin->QueryGeometry(entry->Handle, (int)((intptr_t)queryMode),
+                                        (unsigned long)((uintptr_t)flags), out) ? 1 : 0;
 }
 
-// The plugin's answer is cut to its low byte.
 // Retail: 0x06c33350
 int DACOM_API CRenderManager::GetBounds(ArchetypeIndex id, float lod, float* out)
 {
@@ -820,7 +816,7 @@ int DACOM_API CRenderManager::GetBounds(ArchetypeIndex id, float lod, float* out
     FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
-    return entry->Plugin->GetBounds(entry->Handle, lod, out) & 0xFF;
+    return entry->Plugin->GetBounds(entry->Handle, out) ? 1 : 0;
 }
 
 // As GetBounds.
@@ -833,7 +829,7 @@ int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* ou
     FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
-    return entry->Plugin->GetCentroid(entry->Handle, lod, out) & 0xFF;
+    return entry->Plugin->GetCentroid(entry->Handle, static_cast<Vector*>(out)) ? 1 : 0;
 }
 
 // Retail: 0x06c33450
@@ -915,7 +911,7 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
     }
     set->CurrentLOD = (int)(entry - set->Entries.data());
     entry->Plugin->BindMeshInstance(inst, entry->Handle);
-    entry->Plugin->RenderInstance(camera, entry->Handle, inst, submitFlags, drawMatrix, extra);
+    entry->Plugin->RenderInstance(camera, inst, submitFlags, drawMatrix, static_cast<IMaterial*>(extra));
     return rank;
 }
 
@@ -971,9 +967,11 @@ int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
     int result = -1;
     if (index < set->LODCount)
     {
-        result = set->Entries[index].Plugin->BindMeshInstance(inst, set->Entries[index].Handle);
-        if (result == 0)
+        if (set->Entries[index].Plugin->BindMeshInstance(inst, set->Entries[index].Handle))
+        {
             set->CurrentLOD = index;
+            result = 0;
+        }
     }
     else if (index == set->LODCount)
     {
@@ -1060,10 +1058,10 @@ int DACOM_API CRenderManager::SetInstanceLODRange(InstanceIndex inst, int index,
     return SetArchetypeLODRange(arch, index, nearDistance, farDistance);
 }
 
-// The plugin of LOD lodIndex gets the bits of 1.0f as its LOD; the answer is cut to its low byte.
+// Ask the plugin of LOD lodIndex.
 // Retail: 0x06c332b0
 int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
-                                                 void* flags, void* param5, int* out, void* param7)
+                                                 void* flags, void* /*param5*/, int* out, void* /*param7*/)
 {
     FLODSet* set = FindSet(id);
     if (set == nullptr)
@@ -1072,8 +1070,8 @@ int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodInd
     if (index >= set->LODCount)
         return 0;
     FLODEntry& entry = set->Entries[index];
-    return entry.Plugin->QueryGeometry(entry.Handle, LOD_ONE_BITS, queryMode, flags, param5, out,
-                                       param7) & 0xFF;
+    return entry.Plugin->QueryGeometry(entry.Handle, (int)((intptr_t)queryMode),
+                                       (unsigned long)((uintptr_t)flags), out) ? 1 : 0;
 }
 
 // Retail: 0x06c33890

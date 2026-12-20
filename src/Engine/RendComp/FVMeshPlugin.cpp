@@ -34,46 +34,41 @@ private:
 public:
 
     // Return the new part as the LOD handle. DestroyHandle owns its deletion.
-    int DACOM_API Claim(IFileSystem* fileArg) override
+    void* DACOM_API Claim(IFileSystem* file) override
     {
-        IFileSystem* file = fileArg;
-        int handle = -1;
         if (file->OpenNode("VMeshPart") == 0)
-            return handle;
+            return nullptr;
         CFVMeshPart* part = new CFVMeshPart();
         if (part->Claim(file) < 0)
         {
             delete part;
-            file->OpenNode("..");
-            return handle;
+            part = nullptr;
         }
-        handle = (int)((intptr_t)part);
         file->OpenNode("..");
-        return handle;
+        return part;
     }
 
-    // The part clone is not implemented: a NOTICE and -1.
+    // The part clone is not implemented: a NOTICE and no handle.
     // Retail: 0x06c2d7e0
-    int DACOM_API CloneHandle(void* /*Handle*/) override
+    void* DACOM_API CloneHandle(void* /*handle*/) override
     {
         FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, "VMPartArch clone: not implemented");
-        return -1;
+        return nullptr;
     }
 
-    // A valid handle is destroyed. Returns 0.
+    // A valid handle is destroyed.
     // Retail: 0x06c2d820
-    int DACOM_API DestroyHandle(void* handle) override
+    void DACOM_API DestroyHandle(void* handle) override
     {
         if (IsValidHandle(handle))
             delete static_cast<CFVMeshPart*>(handle);
-        return 0;
     }
 
     // Count this use of the shared part and supply its bounds only for a nonpositive instance radius.
-    int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
+    bool DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (!IsValidHandle(handle))
-            return 0;
+            return false;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->IncrementUseCount();
         part->AddRef();
@@ -84,19 +79,19 @@ public:
         Vector center;
         g_Engine->GetInstanceExtent(instID, INSTANCE_EXTENT_SELF, &radius, &center);
         if (!(radius <= 0.0f))
-            return 1;
+            return true;
 
         center = part->GetRef()->Center;
         radius = part->GetRef()->Radius;
         g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, radius, &center);
-        return 1;
+        return true;
     }
 
     // The last use of this part releases the group's buffers. Other parts can rebuild them on demand.
-    int DACOM_API DestroyMeshInstance(InstanceIndex /*instID*/, void* handle) override
+    void DACOM_API DestroyMeshInstance(InstanceIndex /*instID*/, void* handle) override
     {
         if (!IsValidHandle(handle))
-            return 0;
+            return;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->DecrementUseCount();
         if (part->GetUseCount() <= 0 && part->GetData() != nullptr && part->GetData()->Group != nullptr)
@@ -104,64 +99,58 @@ public:
             part->GetData()->Group->DestroyVB();
             part->GetData()->Group->DestroyIB();
         }
-        return (int)(part->Release());
+        part->Release();
     }
 
     // Retail: 0x06c2daa0
-    int DACOM_API QueryMeshInstance(InstanceIndex /*instID*/, void* handle, const char* iid, void** out) override
+    Genresult DACOM_API QueryMeshInstance(InstanceIndex /*instID*/, void* handle, const char* iid,
+                                          void** out) override
     {
         return QueryHandle(handle, iid, out);
     }
 
-    // For the supported count query, mode 3 returns vertices and modes 0 and 2 return triangles.
-    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
-                                void* /*param5*/, int* outCount, void* /*param7*/) override
+    // Query 3 gives the vertices, queries 0 and 2 the triangles.
+    bool DACOM_API QueryGeometry(void* handle, int query, unsigned long flags, int* outCount) override
     {
         if (!IsValidHandle(handle))
-            return 0;
+            return false;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         if (part->GetData() == nullptr)
-            return 0;
-        const int mode = (int)((intptr_t)queryMode);
-        const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
-        int* out = outCount;
-        if (mode != 0 && mode != 2 && mode != 3)
-            return 0;
-        if ((flagBits & 0xFFF) != 3 || (flagBits & 0x4000) == 0 || out == nullptr)
-            return 0;
-        if (mode == 3)
-            *out = part->GetRef()->VertexCount;
+            return false;
+        if (!QueryGeometryCanWrite(query, flags, outCount))
+            return false;
+        if (query == 3)
+            *outCount = part->GetRef()->VertexCount;
         else
-            *out = part->TriangleCount();
-        return 1;
+            *outCount = part->TriangleCount();
+        return true;
     }
 
     // Copies VmeshRef::Bounds (6 dwords).
     // Retail: 0x06c2d8f0
-    int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
+    bool DACOM_API GetBounds(void* handle, float* out) override
     {
         if (!IsValidHandle(handle))
-            return 0;
+            return false;
         std::memcpy(out, static_cast<CFVMeshPart*>(handle)->GetRef()->Bounds, sizeof(VmeshRef::Bounds));
-        return 1;
+        return true;
     }
 
-    // Copies VmeshRef::Center (3 floats).
     // Retail: 0x06c2da70
-    int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
+    bool DACOM_API GetCentroid(void* handle, Vector* out) override
     {
         if (!IsValidHandle(handle))
-            return 0;
-        std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->GetRef()->Center, sizeof(VmeshRef::Center));
-        return 1;
+            return false;
+        *out = static_cast<CFVMeshPart*>(handle)->GetRef()->Center;
+        return true;
     }
 
     // Draw the part bound by BindMeshInstance (the handle argument is not read) with the
     // flag word translated: 0x4000 clear -> MATERIAL_SUBMIT_COMPUTE_DEPTH, 0x1000 -> 2,
     // DRAW_NO_VERTEX_COPY -> 0x80.
     // Retail: 0x06c2da10
-    int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
-                         const Transform* xform, void* extra) override
+    bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long flags,
+                                  const Transform* xform, IMaterial* override) override
     {
         unsigned long partFlags = 0;
         if ((flags & 0x4000) == 0)
@@ -170,17 +159,16 @@ public:
             partFlags |= 2;
         if ((flags & DRAW_NO_VERTEX_COPY) != 0)
             partFlags |= 0x80;
-        return m_Bound->Draw(camera, inst, partFlags, xform, static_cast<IMaterial*>(extra)) ? 1 : 0;
+        return m_Bound->Draw(camera, inst, partFlags, xform, override);
     }
 
-    // Invalid handle -> -1, else bind it.
     // Retail: 0x06c2dac0
-    int DACOM_API BindMeshInstance(InstanceIndex /*Inst*/, void* handle) override
+    bool DACOM_API BindMeshInstance(InstanceIndex /*inst*/, void* handle) override
     {
         if (!IsValidHandle(handle))
-            return -1;
+            return false;
         m_Bound = static_cast<CFVMeshPart*>(handle);
-        return 0;
+        return true;
     }
 };
 

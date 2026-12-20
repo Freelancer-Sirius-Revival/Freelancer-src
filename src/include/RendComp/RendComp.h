@@ -82,27 +82,31 @@ struct IRenderer2 : IDAComponent
                                                       unsigned long* out) = 0;
 };
 
+// A mesh plugin of the RenderManager. A handle is the plugin's archetype for one LOD level.
 struct IRenderComponent : IDAComponent
 {
-    virtual int DACOM_API Claim(IFileSystem* file) = 0;
-    virtual int DACOM_API CloneHandle(void* handle) = 0;
-    virtual int DACOM_API DestroyHandle(void* handle) = 0;
-    virtual int DACOM_API QueryHandle(void* handle, const char* iid, void** out) = 0;
-    virtual int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) = 0;
-    virtual int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* handle) = 0;
-    virtual int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* deltaBits) = 0;
-    virtual int DACOM_API QueryMeshInstance(InstanceIndex instID, void* handle, const char* iid, void** out) = 0;
-    virtual int DACOM_API UpdateMeshInstances(void* deltaBits) = 0;
-    virtual int DACOM_API QueryGeometry(void* handle, int lodBits, void* queryMode, void* flags,
-                                        void* param5, int* outCount, void* param7) = 0;
-    virtual int DACOM_API GetBounds(void* handle, float lod, float* out) = 0;
-    virtual int DACOM_API GetCentroid(void* handle, float lod, void* out) = 0;
-    virtual int DACOM_API SplitByPlane(void* handle, float* plane, void* planeDBits,
-                                       void** outFront, void** outBack, void* flags,
-                                       void* param7) = 0;
-    virtual int DACOM_API RenderInstance(ICamera* camera, void* handle, InstanceIndex inst, unsigned long flags,
-                                 const Transform* xform, void* extra) = 0;
-    virtual int DACOM_API BindMeshInstance(InstanceIndex inst, void* handle) = 0;
+    // The handle for the LOD level in file; null when the plugin does not claim it.
+    virtual void* DACOM_API Claim(IFileSystem* file) = 0;
+    // A copy of the handle's archetype; null when the plugin does not copy.
+    virtual void* DACOM_API CloneHandle(void* handle) = 0;
+    virtual void DACOM_API DestroyHandle(void* handle) = 0;
+    virtual Genresult DACOM_API QueryHandle(void* handle, const char* iid, void** out) = 0;
+    virtual bool DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) = 0;
+    virtual void DACOM_API DestroyMeshInstance(InstanceIndex instID, void* handle) = 0;
+    // Advance the instance's animation by seconds.
+    virtual void DACOM_API UpdateMeshInstance(InstanceIndex instID, float seconds) = 0;
+    virtual Genresult DACOM_API QueryMeshInstance(InstanceIndex instID, void* handle, const char* iid,
+                                                  void** out) = 0;
+    virtual void DACOM_API UpdateMeshInstances(float seconds) = 0;
+    // The triangle count (query 0 or 2) or the vertex count (query 3) into *outCount; false
+    // for a query the plugin does not answer.
+    virtual bool DACOM_API QueryGeometry(void* handle, int query, unsigned long flags, int* outCount) = 0;
+    virtual bool DACOM_API GetBounds(void* handle, float* out) = 0;
+    virtual bool DACOM_API GetCentroid(void* handle, Vector* out) = 0;
+    // Draw the instance at the LOD the last BindMeshInstance chose.
+    virtual bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long flags,
+                                          const Transform* xform, IMaterial* override) = 0;
+    virtual bool DACOM_API BindMeshInstance(InstanceIndex inst, void* handle) = 0;
 };
 
 // IMesh — see Render/IMesh.h (shared with FLMaterialsInternal.h).

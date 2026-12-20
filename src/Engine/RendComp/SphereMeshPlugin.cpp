@@ -978,25 +978,26 @@ class CSphereMeshPlugin : public CMeshPlugin<CSphereAnim>
 {
 public:
     // Retail: 0x06c29f70
-    int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override
+    Genresult DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*handle*/, const char* iid,
+                                          void** out) override
     {
         CSphereAnim* anim = FindInstance(instID);
         if (anim == nullptr)
-            return -1;
-        return (anim->QueryInterface(iid, out) >= 0) ? 0 : -1;
+            return GR_GENERIC;
+        return (anim->QueryInterface(iid, out) >= 0) ? GR_OK : GR_GENERIC;
     }
 
     // At refcount 0 only the map nodes are erased and the plugin freed; the instances in the
     // map are not released or freed, and nothing is reported.
     // Set the scaled bounds before checking for another LOD that already owns this instance.
-    int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
+    bool DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (!IsValidHandle(handle))
-            return 0;
+            return false;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
         CSphereAnim* anim = new (std::nothrow) CSphereAnim();
         if (anim == nullptr)
-            return 0;
+            return false;
         anim->Init(sphere, instID);
         // Radius < 0.0f (unordered included) -> extent = Radius, else Scale * Radius.
         Vector center = {0.0f, 0.0f, 0.0f};
@@ -1008,49 +1009,44 @@ public:
         // its old instance, and the new one is freed.
         if (AddInstance(instID, anim) != anim)
             delete anim;
-        return 1;
+        return true;
     }
 
-    int DACOM_API Claim(IFileSystem* file) override
+    void* DACOM_API Claim(IFileSystem* file) override
     {
         CSphereHandle* handle = new (std::nothrow) CSphereHandle();
         if (handle == nullptr)
-            return -1;
+            return nullptr;
         if (handle->Load(file, g_MaterialLibrary) >= 0)
-            return (int)((intptr_t)handle);
+            return handle;
         delete handle;
-        return -1;
+        return nullptr;
     }
 
-    // Deletes the archetype; there is no reference count. Returns 0.
+    // Deletes the archetype; there is no reference count.
     // Retail: 0x06c29b90
-    int DACOM_API DestroyHandle(void* handle) override
+    void DACOM_API DestroyHandle(void* handle) override
     {
-        if (!IsValidHandle(handle))
-            return 0;
-        delete static_cast<CSphereHandle*>(handle);
-        return 0;
+        if (IsValidHandle(handle))
+            delete static_cast<CSphereHandle*>(handle);
     }
 
     // The archetype reports zero geometry. Tessellation belongs to the instance.
-    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
-                                void* /*param5*/, int* out, void* /*param7*/) override
+    bool DACOM_API QueryGeometry(void* handle, int query, unsigned long flags, int* out) override
     {
         if (!IsValidHandle(handle))
-            return 0;
-        const int mode = (int)((intptr_t)queryMode);
-        const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
-        if (!QueryGeometryCanWrite(mode, flagBits, out))
-            return 0;
+            return false;
+        if (!QueryGeometryCanWrite(query, flags, out))
+            return false;
         *out = 0;
-        return 1;
+        return true;
     }
 
     // Include the atmosphere scale. A negative or unordered radius gives an empty box.
-    int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
+    bool DACOM_API GetBounds(void* handle, float* out) override
     {
         if (!IsValidHandle(handle))
-            return 0;
+            return false;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
         float* box = out;
         if (sphere->Radius() >= 0.0f)
@@ -1069,37 +1065,34 @@ public:
             for (int index = 0; index < MESH_BOX_COUNT; ++index)
                 box[index] = 0.0f;
         }
-        return 1;
+        return true;
     }
 
-    // Zeroes the three floats.
+    // The centre is the origin.
     // Retail: 0x06c29f40
-    int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
+    bool DACOM_API GetCentroid(void* handle, Vector* out) override
     {
         if (!IsValidHandle(handle))
-            return 0;
-        Vector* centerOut = static_cast<Vector*>(out);
-        centerOut->z = 0.0f;
-        centerOut->y = 0.0f;
-        centerOut->x = 0.0f;
-        return 1;
+            return false;
+        *out = {0.0f, 0.0f, 0.0f};
+        return true;
     }
 
     // The sphere draws at its instance transform; the extra transform is not used.
-    int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long /*Flags*/,
-                                 const Transform* /*xform*/, void* extra) override
+    bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long /*flags*/,
+                                  const Transform* /*xform*/, IMaterial* override) override
     {
         CSphereAnim* anim = FindInstance(inst);
         if (anim == nullptr)
-            return 0;
-        return anim->Draw(camera, static_cast<IMaterial*>(extra)) ? 1 : 0;
+            return false;
+        return anim->Draw(camera, override);
     }
 
     // The sphere plugin binds nothing.
     // Retail: 0x06c29ff0
-    int DACOM_API BindMeshInstance(InstanceIndex /*Inst*/, void* /*Handle*/) override
+    bool DACOM_API BindMeshInstance(InstanceIndex /*inst*/, void* /*handle*/) override
     {
-        return -1;
+        return false;
     }
 };
 
