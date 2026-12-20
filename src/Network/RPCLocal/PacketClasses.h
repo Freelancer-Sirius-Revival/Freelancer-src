@@ -101,6 +101,72 @@ public:
 };
 
 // ===========================================================================
+// The uniform packet classes. The classes below that have only an id and a payload, or own
+// one block, are aliases of these templates; the others are written out.
+// ===========================================================================
+
+// A packet with no payload.
+template<FLPacket ID>
+class CLocalNoPayloadPacket : public CDAPacket
+{
+public:
+    CLocalNoPayloadPacket() : CDAPacket(ID) {}
+};
+
+// A packet whose payload the constructor leaves unset; the sender fills all of it.
+template<FLPacket ID, typename PayloadType>
+class CLocalPacket : public CDAPacket
+{
+public:
+    CLocalPacket() : CDAPacket(ID) {}
+    PayloadType Wire;
+};
+
+// The buffer family of channel 1. OwnsBuffer says whether the packet owns Buffer: the
+// senders that copy the caller's block set it, the senders that store the caller's pointer
+// leave it zero.
+template<FLPacket ID>
+class CLocalBufferPacket : public CDAPacket
+{
+public:
+    CLocalBufferPacket() : CDAPacket(ID)
+    {
+        Wire.Buffer = nullptr;
+        Wire.OwnsBuffer = 0;
+    }
+    ~CLocalBufferPacket() override
+    {
+        if (Wire.OwnsBuffer != 0 && Wire.Buffer != nullptr)
+        {
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
+        }
+    }
+    PayloadCommonBuffer Wire;
+};
+
+// A channel 2 blob; the packet always owns the block. BlobType is PayloadServerBlob or
+// PayloadServerBlobReversed.
+template<FLPacket ID, typename BlobType>
+class CLocalBlobPacket : public CDAPacket
+{
+public:
+    CLocalBlobPacket() : CDAPacket(ID)
+    {
+        Wire.Size = 0;
+        Wire.Buffer = nullptr;
+    }
+    ~CLocalBlobPacket() override
+    {
+        if (Wire.Buffer != nullptr)
+        {
+            ::operator delete(Wire.Buffer);
+        }
+    }
+    BlobType Wire;
+};
+
+// ===========================================================================
 // Channel 1 -- the classes registered by RPCRegisterCommonPackets, in its registration order.
 // ===========================================================================
 
@@ -187,35 +253,11 @@ public:
     PayloadCommonSetTarget Wire;
 };
 
-// FLPACKET_COMMON_ACTIVATECRUISE -- id 0x1000e.
-class CCommonActivateCruisePacket : public CDAPacket
-{
-public:
-    CCommonActivateCruisePacket() : CDAPacket(FLPACKET_COMMON_ACTIVATECRUISE)
-    {
-    }
-    PayloadCommonActivateCruise Wire;
-};
+using CCommonActivateCruisePacket = CLocalPacket<FLPACKET_COMMON_ACTIVATECRUISE, PayloadCommonActivateCruise>;
 
-// FLPACKET_COMMON_ACTIVATETHRUSTERS -- id 0x10015.
-class CCommonActivateThrustersPacket : public CDAPacket
-{
-public:
-    CCommonActivateThrustersPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATETHRUSTERS)
-    {
-    }
-    PayloadCommonActivateThrusters Wire;
-};
+using CCommonActivateThrustersPacket = CLocalPacket<FLPACKET_COMMON_ACTIVATETHRUSTERS, PayloadCommonActivateThrusters>;
 
-// FLPACKET_COMMON_GOTRADELANE -- id 0x1000f.
-class CCommonGoTradeLanePacket : public CDAPacket
-{
-public:
-    CCommonGoTradeLanePacket() : CDAPacket(FLPACKET_COMMON_GOTRADELANE)
-    {
-    }
-    PayloadCommonGoTradelane Wire;
-};
+using CCommonGoTradeLanePacket = CLocalPacket<FLPACKET_COMMON_GOTRADELANE, PayloadCommonGoTradelane>;
 
 // FLPACKET_COMMON_STOPTRADELANE -- id 0x10010.
 class CCommonStopTradeLanePacket : public CDAPacket
@@ -230,29 +272,7 @@ public:
     PayloadCommonStopTradelane Wire;
 };
 
-// FLPACKET_COMMON_SET_WEAPON_GROUP -- id 0x10011.
-class CCommonSetWeaponGroupPacket : public CDAPacket
-{
-public:
-    CCommonSetWeaponGroupPacket() : CDAPacket(FLPACKET_COMMON_SET_WEAPON_GROUP)
-    {
-        Wire.Buffer = nullptr;
-        Wire.OwnsBuffer = 0;
-    }
-    ~CCommonSetWeaponGroupPacket() override
-    {
-        // OwnsBuffer says whether the packet owns Buffer. Both local senders of this packet
-        // store the caller's pointer and leave it zero; the wire decoder sets it on its own
-        // allocation.
-        if (Wire.OwnsBuffer != 0 &&
-            Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
-        }
-    }
-    PayloadCommonBuffer Wire;
-};
+using CCommonSetWeaponGroupPacket = CLocalBufferPacket<FLPACKET_COMMON_SET_WEAPON_GROUP>;
 
 // FLPACKET_COMMON_PLAYER_TRADE -- id 0x10012.
 class CCommonPlayerTradePacket : public CDAPacket
@@ -272,27 +292,7 @@ public:
     PayloadCommonPlayerTrade Wire;
 };
 
-// FLPACKET_COMMON_SET_VISITED_STATE -- id 0x10013.
-class CCommonSetVisitedStatePacket : public CDAPacket
-{
-public:
-    CCommonSetVisitedStatePacket() : CDAPacket(FLPACKET_COMMON_SET_VISITED_STATE)
-    {
-        Wire.Buffer = nullptr;
-        Wire.OwnsBuffer = 0;
-    }
-    ~CCommonSetVisitedStatePacket() override
-    {
-        // The owns-the-block flag, as in CCommonSetWeaponGroupPacket.
-        if (Wire.OwnsBuffer != 0 &&
-            Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
-        }
-    }
-    PayloadCommonBuffer Wire;
-};
+using CCommonSetVisitedStatePacket = CLocalBufferPacket<FLPACKET_COMMON_SET_VISITED_STATE>;
 
 // FLPACKET_COMMON_JETTISONCARGO -- id 0x10014.
 class CCommonJettisonCargoPacket : public CDAPacket
@@ -307,49 +307,9 @@ public:
     PayloadCommonJettisonCargo Wire;
 };
 
-// FLPACKET_COMMON_REQUEST_BEST_PATH -- id 0x10016.
-class CCommonRequestBestPathPacket : public CDAPacket
-{
-public:
-    CCommonRequestBestPathPacket() : CDAPacket(FLPACKET_COMMON_REQUEST_BEST_PATH)
-    {
-        Wire.Buffer = nullptr;
-        Wire.OwnsBuffer = 0;
-    }
-    ~CCommonRequestBestPathPacket() override
-    {
-        // The owns-the-block flag, as in CCommonSetWeaponGroupPacket.
-        if (Wire.OwnsBuffer != 0 &&
-            Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
-        }
-    }
-    PayloadCommonBuffer Wire;
-};
+using CCommonRequestBestPathPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_BEST_PATH>;
 
-// FLPACKET_COMMON_REQUEST_PLAYER_STATS -- id 0x10018.
-class CCommonRequestPlayerStatsPacket : public CDAPacket
-{
-public:
-    CCommonRequestPlayerStatsPacket() : CDAPacket(FLPACKET_COMMON_REQUEST_PLAYER_STATS)
-    {
-        Wire.Buffer = nullptr;
-        Wire.OwnsBuffer = 0;
-    }
-    ~CCommonRequestPlayerStatsPacket() override
-    {
-        // The owns-the-block flag, as in CCommonSetWeaponGroupPacket.
-        if (Wire.OwnsBuffer != 0 &&
-            Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
-        }
-    }
-    PayloadCommonBuffer Wire;
-};
+using CCommonRequestPlayerStatsPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_PLAYER_STATS>;
 
 // FLPACKET_COMMON_POP_UP_DIALOG -- id 0x1001b.
 class CCommonPopUpDialogPacket : public CDAPacket
@@ -378,93 +338,13 @@ public:
     PayloadCommonPopUpDialog Wire;
 };
 
-// FLPACKET_COMMON_REQUEST_GROUP_POSITIONS -- id 0x10017.
-class CCommonRequestGroupPositionsPacket : public CDAPacket
-{
-public:
-    CCommonRequestGroupPositionsPacket() : CDAPacket(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS)
-    {
-        Wire.Buffer = nullptr;
-        Wire.OwnsBuffer = 0;
-    }
-    ~CCommonRequestGroupPositionsPacket() override
-    {
-        // The owns-the-block flag, as in CCommonSetWeaponGroupPacket.
-        if (Wire.OwnsBuffer != 0 &&
-            Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
-        }
-    }
-    PayloadCommonBuffer Wire;
-};
+using CCommonRequestGroupPositionsPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_GROUP_POSITIONS>;
 
-// FLPACKET_COMMON_SET_MISSION_LOG -- id 0x10019.
-class CCommonSetMissionLogPacket : public CDAPacket
-{
-public:
-    CCommonSetMissionLogPacket() : CDAPacket(FLPACKET_COMMON_SET_MISSION_LOG)
-    {
-        Wire.Buffer = nullptr;
-        Wire.OwnsBuffer = 0;
-    }
-    ~CCommonSetMissionLogPacket() override
-    {
-        // The owns-the-block flag, as in CCommonSetWeaponGroupPacket.
-        if (Wire.OwnsBuffer != 0 &&
-            Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
-        }
-    }
-    PayloadCommonBuffer Wire;
-};
+using CCommonSetMissionLogPacket = CLocalBufferPacket<FLPACKET_COMMON_SET_MISSION_LOG>;
 
-// FLPACKET_COMMON_REQUEST_RANK_LEVEL -- id 0x1001a.
-class CCommonRequestRankLevelPacket : public CDAPacket
-{
-public:
-    CCommonRequestRankLevelPacket() : CDAPacket(FLPACKET_COMMON_REQUEST_RANK_LEVEL)
-    {
-        Wire.Buffer = nullptr;
-        Wire.OwnsBuffer = 0;
-    }
-    ~CCommonRequestRankLevelPacket() override
-    {
-        // The owns-the-block flag, as in CCommonSetWeaponGroupPacket.
-        if (Wire.OwnsBuffer != 0 &&
-            Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
-        }
-    }
-    PayloadCommonBuffer Wire;
-};
+using CCommonRequestRankLevelPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_RANK_LEVEL>;
 
-// FLPACKET_COMMON_SET_INTERFACE_STATE -- id 0x1001c.
-class CCommonSetInterfaceStatePacket : public CDAPacket
-{
-public:
-    CCommonSetInterfaceStatePacket() : CDAPacket(FLPACKET_COMMON_SET_INTERFACE_STATE)
-    {
-        Wire.Buffer = nullptr;
-        Wire.OwnsBuffer = 0;
-    }
-    ~CCommonSetInterfaceStatePacket() override
-    {
-        // The owns-the-block flag, as in CCommonSetWeaponGroupPacket.
-        if (Wire.OwnsBuffer != 0 &&
-            Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
-        }
-    }
-    PayloadCommonBuffer Wire;
-};
+using CCommonSetInterfaceStatePacket = CLocalBufferPacket<FLPACKET_COMMON_SET_INTERFACE_STATE>;
 
 // FLPACKET_COMMON_TRACTOROBJECTS -- id 0x1001d.
 class CCommonTractorObjectsPacket : public CDAPacket
@@ -596,15 +476,7 @@ public:
     PayloadServerCreateShip Wire;
 };
 
-// FLPACKET_SERVER_REQUEST_RETURNED -- id 0x20044.
-class CServerRequestReturnedPacket : public CDAPacket
-{
-public:
-    CServerRequestReturnedPacket() : CDAPacket(FLPACKET_SERVER_REQUEST_RETURNED)
-    {
-    }
-    PayloadServerRequestReturned Wire;
-};
+using CServerRequestReturnedPacket = CLocalPacket<FLPACKET_SERVER_REQUEST_RETURNED, PayloadServerRequestReturned>;
 
 // FLPACKET_SERVER_CHARACTERINFO -- id 0x20003.
 class CDAPCharacterInfo : public CDAPacket
@@ -651,85 +523,21 @@ public:
     PayloadServerCharSelectVerified Wire;
 };
 
-// FLPACKET_SERVER_ACTIVATEOBJECT -- id 0x2000a.
-class CServerActivateObjectPacket : public CDAPacket
-{
-public:
-    CServerActivateObjectPacket() : CDAPacket(FLPACKET_SERVER_ACTIVATEOBJECT)
-    {
-    }
-    PayloadServerActivateObject Wire;
-};
+using CServerActivateObjectPacket = CLocalPacket<FLPACKET_SERVER_ACTIVATEOBJECT, PayloadServerActivateObject>;
 
-// FLPACKET_SERVER_LAND -- id 0x2000b.
-class CServerLandPacket : public CDAPacket
-{
-public:
-    CServerLandPacket() : CDAPacket(FLPACKET_SERVER_LAND)
-    {
-    }
-    ServerLandInfo Wire;
-};
+using CServerLandPacket = CLocalPacket<FLPACKET_SERVER_LAND, ServerLandInfo>;
 
-// FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST -- id 0x2000e.
-class CServerGFCompleteNewsBroadcastListPacket : public CDAPacket
-{
-public:
-    CServerGFCompleteNewsBroadcastListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerGFCompleteNewsBroadcastListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, PayloadServerDword>;
 
-// FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST -- id 0x20010.
-class CServerGFCompleteMissionComputerListPacket : public CDAPacket
-{
-public:
-    CServerGFCompleteMissionComputerListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerGFCompleteMissionComputerListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, PayloadServerDword>;
 
-// FLPACKET_SERVER_GFCOMPLETECHARLIST -- id 0x2000f.
-class CServerGFCompleteCharListPacket : public CDAPacket
-{
-public:
-    CServerGFCompleteCharListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETECHARLIST)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerGFCompleteCharListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, PayloadServerDword>;
 
-// FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST -- id 0x20011.
-class CServerGFCompleteScriptBehaviorListPacket : public CDAPacket
-{
-public:
-    CServerGFCompleteScriptBehaviorListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerGFCompleteScriptBehaviorListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, PayloadServerDword>;
 
-// FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST -- id 0x20013.
-class CServerGFCompleteAmbientScriptListPacket : public CDAPacket
-{
-public:
-    CServerGFCompleteAmbientScriptListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerGFCompleteAmbientScriptListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, PayloadServerDword>;
 
-// FLPACKET_SERVER_SYSTEM_SWITCH_OUT -- id 0x20021.
-class CServerSystemSwitchOutPacket : public CDAPacket
-{
-public:
-    CServerSystemSwitchOutPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_OUT)
-    {
-    }
-    ServerSystemSwitchOutInfo Wire;
-};
+using CServerSystemSwitchOutPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_OUT, ServerSystemSwitchOutInfo>;
 
 // FLPACKET_SERVER_SYSTEM_SWITCH_IN -- id 0x20022.
 class CServerSystemSwitchInPacket : public CDAPacket
@@ -785,209 +593,35 @@ public:
     }
 };
 
-// FLPACKET_SERVER_REQUESTCREATESHIPRESP -- id 0x20027.
-class CServerRequestCreateShipRespPacket : public CDAPacket
-{
-public:
-    CServerRequestCreateShipRespPacket() : CDAPacket(FLPACKET_SERVER_REQUESTCREATESHIPRESP)
-    {
-    }
-    PayloadServerRequestCreateShipResp Wire;
-};
+using CServerRequestCreateShipRespPacket = CLocalPacket<FLPACKET_SERVER_REQUESTCREATESHIPRESP, PayloadServerRequestCreateShipResp>;
 
-// FLPACKET_SERVER_SETSTARTROOM -- id 0x2000d.
-class CServerSetStartRoomPacket : public CDAPacket
-{
-public:
-    CServerSetStartRoomPacket() : CDAPacket(FLPACKET_SERVER_SETSTARTROOM)
-    {
-    }
-    PayloadServerDwordPair Wire;
-};
+using CServerSetStartRoomPacket = CLocalPacket<FLPACKET_SERVER_SETSTARTROOM, PayloadServerDwordPair>;
 
-// FLPACKET_SERVER_GFDESTROYCHARACTER -- id 0x20015.
-class CServerGFDestroyCharacterPacket : public CDAPacket
-{
-public:
-    CServerGFDestroyCharacterPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYCHARACTER)
-    {
-    }
-    PayloadServerDwordPair Wire;
-};
+using CServerGFDestroyCharacterPacket = CLocalPacket<FLPACKET_SERVER_GFDESTROYCHARACTER, PayloadServerDwordPair>;
 
-// FLPACKET_SERVER_GFDESTROYNEWSBROADCAST -- id 0x20014.
-class CServerGFDestroyNewsBroadcastPacket : public CDAPacket
-{
-public:
-    CServerGFDestroyNewsBroadcastPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST)
-    {
-    }
-    PayloadServerDwordPair Wire;
-};
+using CServerGFDestroyNewsBroadcastPacket = CLocalPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, PayloadServerDwordPair>;
 
-// FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER -- id 0x20016.
-class CServerGFDestroyMissionComputerPacket : public CDAPacket
-{
-public:
-    CServerGFDestroyMissionComputerPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER)
-    {
-    }
-    PayloadServerDwordPair Wire;
-};
+using CServerGFDestroyMissionComputerPacket = CLocalPacket<FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER, PayloadServerDwordPair>;
 
-// FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR -- id 0x20017.
-class CServerGFDestroyScriptBehaviorPacket : public CDAPacket
-{
-public:
-    CServerGFDestroyScriptBehaviorPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR)
-    {
-    }
-    PayloadServerDwordPair Wire;
-};
+using CServerGFDestroyScriptBehaviorPacket = CLocalPacket<FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR, PayloadServerDwordPair>;
 
-// FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT -- id 0x20019.
-class CServerGFDestroyAmbientScriptPacket : public CDAPacket
-{
-public:
-    CServerGFDestroyAmbientScriptPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT)
-    {
-    }
-    PayloadServerDwordPair Wire;
-};
+using CServerGFDestroyAmbientScriptPacket = CLocalPacket<FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, PayloadServerDwordPair>;
 
-// FLPACKET_SERVER_GFSCRIPTBEHAVIOR -- id 0x2001a.
-class CServerGFScriptBehaviorPacket : public CDAPacket
-{
-public:
-    CServerGFScriptBehaviorPacket() : CDAPacket(FLPACKET_SERVER_GFSCRIPTBEHAVIOR)
-    {
-        Wire.Size = 0;
-        Wire.Buffer = nullptr;
-    }
-    ~CServerGFScriptBehaviorPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadServerBlob Wire;
-};
+using CServerGFScriptBehaviorPacket = CLocalBlobPacket<FLPACKET_SERVER_GFSCRIPTBEHAVIOR, PayloadServerBlob>;
 
-// FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT -- id 0x2001f.
-class CServerGFUpdateAmbientScriptPacket : public CDAPacket
-{
-public:
-    CServerGFUpdateAmbientScriptPacket() : CDAPacket(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT)
-    {
-        Wire.Buffer = nullptr;
-        Wire.Size = 0;
-    }
-    ~CServerGFUpdateAmbientScriptPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadServerBlobReversed Wire;
-};
+using CServerGFUpdateAmbientScriptPacket = CLocalBlobPacket<FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, PayloadServerBlobReversed>;
 
-// FLPACKET_SERVER_MISSIONSAVEA -- id 0x2005b.
-class CServerMissionSaveAPacket : public CDAPacket
-{
-public:
-    CServerMissionSaveAPacket() : CDAPacket(FLPACKET_SERVER_MISSIONSAVEA)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerMissionSaveAPacket = CLocalPacket<FLPACKET_SERVER_MISSIONSAVEA, PayloadServerDword>;
 
-// FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER -- id 0x2001d.
-class CServerGFUpdateMissionComputerPacket : public CDAPacket
-{
-public:
-    CServerGFUpdateMissionComputerPacket() : CDAPacket(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER)
-    {
-        Wire.Size = 0;
-        Wire.Buffer = nullptr;
-    }
-    ~CServerGFUpdateMissionComputerPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadServerBlob Wire;
-};
+using CServerGFUpdateMissionComputerPacket = CLocalBlobPacket<FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER, PayloadServerBlob>;
 
-// FLPACKET_SERVER_GFUPDATENEWSBROADCAST -- id 0x2001e.
-class CServerGFUpdateNewsBroadcastPacket : public CDAPacket
-{
-public:
-    CServerGFUpdateNewsBroadcastPacket() : CDAPacket(FLPACKET_SERVER_GFUPDATENEWSBROADCAST)
-    {
-        Wire.Size = 0;
-        Wire.Buffer = nullptr;
-    }
-    ~CServerGFUpdateNewsBroadcastPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadServerBlob Wire;
-};
+using CServerGFUpdateNewsBroadcastPacket = CLocalBlobPacket<FLPACKET_SERVER_GFUPDATENEWSBROADCAST, PayloadServerBlob>;
 
-// FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE -- id 0x20020.
-class CServerGFMissionVendorAcceptancePacket : public CDAPacket
-{
-public:
-    CServerGFMissionVendorAcceptancePacket() : CDAPacket(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE)
-    {
-        Wire.Size = 0;
-        Wire.Buffer = nullptr;
-    }
-    ~CServerGFMissionVendorAcceptancePacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadServerBlob Wire;
-};
+using CServerGFMissionVendorAcceptancePacket = CLocalBlobPacket<FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE, PayloadServerBlob>;
 
-// FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY -- id 0x2005a.
-class CServerGFMissionVendorWhyEmptyPacket : public CDAPacket
-{
-public:
-    CServerGFMissionVendorWhyEmptyPacket() : CDAPacket(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY)
-    {
-    }
-    PayloadServerByte Wire;
-};
+using CServerGFMissionVendorWhyEmptyPacket = CLocalPacket<FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, PayloadServerByte>;
 
-// FLPACKET_SERVER_GFUPDATECHAR -- id 0x20026.
-class CServerGFUpdateCharPacket : public CDAPacket
-{
-public:
-    CServerGFUpdateCharPacket() : CDAPacket(FLPACKET_SERVER_GFUPDATECHAR)
-    {
-        Wire.Size = 0;
-        Wire.Buffer = nullptr;
-    }
-    ~CServerGFUpdateCharPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadServerBlob Wire;
-};
+using CServerGFUpdateCharPacket = CLocalBlobPacket<FLPACKET_SERVER_GFUPDATECHAR, PayloadServerBlob>;
 
 // FLPACKET_SERVER_CREATELOOT -- id 0x20028.
 class CServerCreateLootPacket : public CDAPacket
@@ -1067,15 +701,7 @@ public:
     PayloadServerSetReputation Wire;
 };
 
-// FLPACKET_SERVER_ADJUSTATTITUDE -- id 0x2002a.
-class CServerAdjustAttitudePacket : public CDAPacket
-{
-public:
-    CServerAdjustAttitudePacket() : CDAPacket(FLPACKET_SERVER_ADJUSTATTITUDE)
-    {
-    }
-    PayloadServerAdjustAttitude Wire;
-};
+using CServerAdjustAttitudePacket = CLocalPacket<FLPACKET_SERVER_ADJUSTATTITUDE, PayloadServerAdjustAttitude>;
 
 // FLPACKET_SERVER_SETGROUPFEELINGS -- id 0x2002b.
 class CServerSetGroupFeelingsPacket : public CDAPacket
@@ -1305,15 +931,7 @@ public:
     PayloadServerSetAddItem Wire;
 };
 
-// FLPACKET_SERVER_SETCASH -- id 0x20030.
-class CServerSetCashPacket : public CDAPacket
-{
-public:
-    CServerSetCashPacket() : CDAPacket(FLPACKET_SERVER_SETCASH)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerSetCashPacket = CLocalPacket<FLPACKET_SERVER_SETCASH, PayloadServerDword>;
 
 // FLPACKET_SERVER_REQUESTSPACESCRIPT -- id 0x20032.
 class CServerRequestSpaceScriptPacket : public CDAPacket
@@ -1338,35 +956,11 @@ public:
     PayloadServerRequestSpaceScript Wire;
 };
 
-// FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE -- id 0x20033.
-class CServerSetMissionObjectiveStatePacket : public CDAPacket
-{
-public:
-    CServerSetMissionObjectiveStatePacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE)
-    {
-    }
-    PayloadServerSetMissionObjectiveState Wire;
-};
+using CServerSetMissionObjectiveStatePacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, PayloadServerSetMissionObjectiveState>;
 
-// FLPACKET_SERVER_CFGINTERFACENOTIFICATION -- id 0x20047.
-class CServerCfgInterfaceNotificationPacket : public CDAPacket
-{
-public:
-    CServerCfgInterfaceNotificationPacket() : CDAPacket(FLPACKET_SERVER_CFGINTERFACENOTIFICATION)
-    {
-    }
-    PayloadServerCfgInterfaceNotification Wire;
-};
+using CServerCfgInterfaceNotificationPacket = CLocalPacket<FLPACKET_SERVER_CFGINTERFACENOTIFICATION, PayloadServerCfgInterfaceNotification>;
 
-// FLPACKET_SERVER_MARKOBJ -- id 0x20046.
-class CServerMarkObjPacket : public CDAPacket
-{
-public:
-    CServerMarkObjPacket() : CDAPacket(FLPACKET_SERVER_MARKOBJ)
-    {
-    }
-    PayloadServerMarkObj Wire;
-};
+using CServerMarkObjPacket = CLocalPacket<FLPACKET_SERVER_MARKOBJ, PayloadServerMarkObj>;
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVES -- id 0x20035.
 class CServerSetMissionObjectivesPacket : public CDAPacket
@@ -1430,15 +1024,7 @@ public:
     PayloadServerReplaceMissionObjective Wire;
 };
 
-// FLPACKET_SERVER_SET_STORY_CUE -- id 0x20043.
-class CServerSetStoryCuePacket : public CDAPacket
-{
-public:
-    CServerSetStoryCuePacket() : CDAPacket(FLPACKET_SERVER_SET_STORY_CUE)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerSetStoryCuePacket = CLocalPacket<FLPACKET_SERVER_SET_STORY_CUE, PayloadServerDword>;
 
 // FLPACKET_SERVER_SET_CAMERA -- id 0x2004b.
 class CServerSetCameraPacket : public CDAPacket
@@ -1455,14 +1041,7 @@ public:
     PayloadServerSetCamera Wire;
 };
 
-// FLPACKET_SERVER_REVERT_CAMERA -- id 0x2004c.
-class CServerRevertCameraPacket : public CDAPacket
-{
-public:
-    CServerRevertCameraPacket() : CDAPacket(FLPACKET_SERVER_REVERT_CAMERA)
-    {
-    }
-};
+using CServerRevertCameraPacket = CLocalNoPayloadPacket<FLPACKET_SERVER_REVERT_CAMERA>;
 
 // FLPACKET_SERVER_SET_MISSION_MESSAGE -- id 0x20045.
 class CServerSetMissionMessagePacket : public CDAPacket
@@ -1497,35 +1076,11 @@ public:
     PayloadServerRepairObject Wire;
 };
 
-// FLPACKET_SERVER_SETNUMKILLS -- id 0x2003e.
-class CServerSetNumKillsPacket : public CDAPacket
-{
-public:
-    CServerSetNumKillsPacket() : CDAPacket(FLPACKET_SERVER_SETNUMKILLS)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerSetNumKillsPacket = CLocalPacket<FLPACKET_SERVER_SETNUMKILLS, PayloadServerDword>;
 
-// FLPACKET_SERVER_SETMISSIONSUCCESSES -- id 0x2003f.
-class CServerSetMissionSuccessesPacket : public CDAPacket
-{
-public:
-    CServerSetMissionSuccessesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONSUCCESSES)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerSetMissionSuccessesPacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONSUCCESSES, PayloadServerDword>;
 
-// FLPACKET_SERVER_SETMISSIONFAILURES -- id 0x20040.
-class CServerSetMissionFailuresPacket : public CDAPacket
-{
-public:
-    CServerSetMissionFailuresPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONFAILURES)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerSetMissionFailuresPacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONFAILURES, PayloadServerDword>;
 
 // FLPACKET_SERVER_BURNFUSE -- id 0x20041.
 class CServerBurnFusePacket : public CDAPacket
@@ -1647,15 +1202,7 @@ public:
     PayloadServerUseItem Wire;
 };
 
-// FLPACKET_SERVER_SCANNOTIFY -- id 0x20039.
-class CServerScanNotifyPacket : public CDAPacket
-{
-public:
-    CServerScanNotifyPacket() : CDAPacket(FLPACKET_SERVER_SCANNOTIFY)
-    {
-    }
-    PayloadServerDwordPair Wire;
-};
+using CServerScanNotifyPacket = CLocalPacket<FLPACKET_SERVER_SCANNOTIFY, PayloadServerDwordPair>;
 
 // FLPACKET_SERVER_PLAYERLIST -- id 0x20052.
 class CServerPlayerListPacket : public CDAPacket
@@ -1769,58 +1316,19 @@ public:
     PayloadServerDword Wire;
 };
 
-// FLPACKET_SERVER_SET_MUSIC -- id 0x20057.
-class CServerSetMusicPacket : public CDAPacket
-{
-public:
-    CServerSetMusicPacket() : CDAPacket(FLPACKET_SERVER_SET_MUSIC)
-    {
-    }
-    PayloadServerSetMusic Wire;
-};
+using CServerSetMusicPacket = CLocalPacket<FLPACKET_SERVER_SET_MUSIC, PayloadServerSetMusic>;
 
-// FLPACKET_SERVER_CANCEL_MUSIC -- id 0x20058.
-class CServerCancelMusicPacket : public CDAPacket
-{
-public:
-    CServerCancelMusicPacket() : CDAPacket(FLPACKET_SERVER_CANCEL_MUSIC)
-    {
-    }
-};
+using CServerCancelMusicPacket = CLocalNoPayloadPacket<FLPACKET_SERVER_CANCEL_MUSIC>;
 
-// FLPACKET_SERVER_PLAY_SOUND_EFFECT -- id 0x20059.
-class CServerPlaySoundEffectPacket : public CDAPacket
-{
-public:
-    CServerPlaySoundEffectPacket() : CDAPacket(FLPACKET_SERVER_PLAY_SOUND_EFFECT)
-    {
-    }
-    PayloadServerDword Wire;
-};
+using CServerPlaySoundEffectPacket = CLocalPacket<FLPACKET_SERVER_PLAY_SOUND_EFFECT, PayloadServerDword>;
 
 // ===========================================================================
 // Channel 3 -- the classes registered by RPCRegisterClientPackets, in its registration order.
 // ===========================================================================
 
-// FLPACKET_CLIENT_REQCHANGECASH -- id 0x3001c.
-class CClientRequestChangeCashPacket : public CDAPacket
-{
-public:
-    CClientRequestChangeCashPacket() : CDAPacket(FLPACKET_CLIENT_REQCHANGECASH)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientRequestChangeCashPacket = CLocalPacket<FLPACKET_CLIENT_REQCHANGECASH, PayloadClientDword>;
 
-// FLPACKET_CLIENT_REQSETCASH -- id 0x3001b.
-class CClientRequestSetCashPacket : public CDAPacket
-{
-public:
-    CClientRequestSetCashPacket() : CDAPacket(FLPACKET_CLIENT_REQSETCASH)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientRequestSetCashPacket = CLocalPacket<FLPACKET_CLIENT_REQSETCASH, PayloadClientDword>;
 
 // FLPACKET_CLIENT_REQREMOVEITEM -- id 0x30019.
 class CClientRequestRemoveItemPacket : public CDAPacket
@@ -1898,15 +1406,7 @@ public:
     PayloadClientReqAddItem Wire;
 };
 
-// FLPACKET_CLIENT_REQSHIPARCH -- id 0x30015.
-class CClientRequestShipArchPacket : public CDAPacket
-{
-public:
-    CClientRequestShipArchPacket() : CDAPacket(FLPACKET_CLIENT_REQSHIPARCH)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, PayloadClientDword>;
 
 // FLPACKET_CLIENT_REQEQUIPMENT -- id 0x30016.
 class CClientRequestEquipmentPacket : public CRPCEquipListPacket
@@ -1967,35 +1467,11 @@ public:
     PayloadClientObjCollision Wire;
 };
 
-// FLPACKET_CLIENT_REQUEST_EVENT -- id 0x30031.
-class CClientRequestEventPacket : public CDAPacket
-{
-public:
-    CClientRequestEventPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_EVENT)
-    {
-    }
-    PayloadClientRequestEvent Wire;
-};
+using CClientRequestEventPacket = CLocalPacket<FLPACKET_CLIENT_REQUEST_EVENT, PayloadClientRequestEvent>;
 
-// FLPACKET_CLIENT_REQUEST_CANCEL -- id 0x30032.
-class CClientRequestCancelPacket : public CDAPacket
-{
-public:
-    CClientRequestCancelPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_CANCEL)
-    {
-    }
-    PayloadClientRequestCancel Wire;
-};
+using CClientRequestCancelPacket = CLocalPacket<FLPACKET_CLIENT_REQUEST_CANCEL, PayloadClientRequestCancel>;
 
-// FLPACKET_CLIENT_CARGOSCAN -- id 0x3002b.
-class CClientCargoScanPacket : public CDAPacket
-{
-public:
-    CClientCargoScanPacket() : CDAPacket(FLPACKET_CLIENT_CARGOSCAN)
-    {
-    }
-    PayloadClientScanCargo Wire;
-};
+using CClientCargoScanPacket = CLocalPacket<FLPACKET_CLIENT_CARGOSCAN, PayloadClientScanCargo>;
 
 // FLPACKET_CLIENT_REQUESTLAUNCH -- id 0x30004.
 class CClientRequestLaunchPacket : public CDAPacket
@@ -2008,23 +1484,9 @@ public:
     PayloadClientDword Wire;
 };
 
-// FLPACKET_CLIENT_REQUESTCHARINFO -- id 0x30005.
-class CClientRequestCharInfoPacket : public CDAPacket
-{
-public:
-    CClientRequestCharInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTCHARINFO)
-    {
-    }
-};
+using CClientRequestCharInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTCHARINFO>;
 
-// FLPACKET_CLIENT_SKIP_AUTOSAVE -- id 0x30042.
-class CClientSkipAutosavePacket : public CDAPacket
-{
-public:
-    CClientSkipAutosavePacket() : CDAPacket(FLPACKET_CLIENT_SKIP_AUTOSAVE)
-    {
-    }
-};
+using CClientSkipAutosavePacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_SKIP_AUTOSAVE>;
 
 // FLPACKET_CLIENT_SELECTCHARACTER -- id 0x30006.
 class CClientSelectCharacterPacket : public CRPCCharacterIDPacket
@@ -2036,24 +1498,9 @@ public:
     }
 };
 
-// FLPACKET_CLIENT_COMMCOMPLETE -- id 0x30037.
-class CClientCommCompletePacket : public CDAPacket
-{
-public:
-    CClientCommCompletePacket() : CDAPacket(FLPACKET_CLIENT_COMMCOMPLETE)
-    {
-    }
-    PayloadClientCommComplete Wire;
-};
+using CClientCommCompletePacket = CLocalPacket<FLPACKET_CLIENT_COMMCOMPLETE, PayloadClientCommComplete>;
 
-// FLPACKET_CLIENT_REQUESTNEWCHARINFO -- id 0x30038.
-class CClientRequestNewCharInfoPacket : public CDAPacket
-{
-public:
-    CClientRequestNewCharInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTNEWCHARINFO)
-    {
-    }
-};
+using CClientRequestNewCharInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTNEWCHARINFO>;
 
 // FLPACKET_CLIENT_CREATENEWCHAR -- id 0x30039.
 class CClientCreateNewCharacterPacket : public CDAPacket
@@ -2087,103 +1534,25 @@ public:
     PayloadClientLogin Wire;
 };
 
-// FLPACKET_CLIENT_ENTERBASE -- id 0x30007.
-class CClientEnterBasePacket : public CDAPacket
-{
-public:
-    CClientEnterBasePacket() : CDAPacket(FLPACKET_CLIENT_ENTERBASE)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientEnterBasePacket = CLocalPacket<FLPACKET_CLIENT_ENTERBASE, PayloadClientDword>;
 
-// FLPACKET_CLIENT_REQUESTBASEINFO -- id 0x30008.
-class CClientRequestBaseInfoPacket : public CDAPacket
-{
-public:
-    CClientRequestBaseInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTBASEINFO)
-    {
-    }
-    PayloadClientInfoRequest Wire;
-};
+using CClientRequestBaseInfoPacket = CLocalPacket<FLPACKET_CLIENT_REQUESTBASEINFO, PayloadClientInfoRequest>;
 
-// FLPACKET_CLIENT_REQUESTLOCATIONINFO -- id 0x30009.
-class CClientRequestLocationInfoPacket : public CDAPacket
-{
-public:
-    CClientRequestLocationInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTLOCATIONINFO)
-    {
-    }
-    PayloadClientInfoRequest Wire;
-};
+using CClientRequestLocationInfoPacket = CLocalPacket<FLPACKET_CLIENT_REQUESTLOCATIONINFO, PayloadClientInfoRequest>;
 
-// FLPACKET_CLIENT_GFREQUESTSHIPINFO -- id 0x3000a.
-class CClientGFRequestShipInfoPacket : public CDAPacket
-{
-public:
-    CClientGFRequestShipInfoPacket() : CDAPacket(FLPACKET_CLIENT_GFREQUESTSHIPINFO)
-    {
-    }
-};
+using CClientGFRequestShipInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_GFREQUESTSHIPINFO>;
 
-// FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE -- id 0x3000b.
-class CClientSystemSwitchOutCompletePacket : public CDAPacket
-{
-public:
-    CClientSystemSwitchOutCompletePacket() : CDAPacket(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientSystemSwitchOutCompletePacket = CLocalPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, PayloadClientDword>;
 
-// FLPACKET_CLIENT_EXITBASE -- id 0x3000d.
-class CClientExitBasePacket : public CDAPacket
-{
-public:
-    CClientExitBasePacket() : CDAPacket(FLPACKET_CLIENT_EXITBASE)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientExitBasePacket = CLocalPacket<FLPACKET_CLIENT_EXITBASE, PayloadClientDword>;
 
-// FLPACKET_CLIENT_ENTERLOCATION -- id 0x3000e.
-class CClientEnterLocationPacket : public CDAPacket
-{
-public:
-    CClientEnterLocationPacket() : CDAPacket(FLPACKET_CLIENT_ENTERLOCATION)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientEnterLocationPacket = CLocalPacket<FLPACKET_CLIENT_ENTERLOCATION, PayloadClientDword>;
 
-// FLPACKET_CLIENT_EXITLOCATION -- id 0x3000f.
-class CClientExitLocationPacket : public CDAPacket
-{
-public:
-    CClientExitLocationPacket() : CDAPacket(FLPACKET_CLIENT_EXITLOCATION)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientExitLocationPacket = CLocalPacket<FLPACKET_CLIENT_EXITLOCATION, PayloadClientDword>;
 
-// FLPACKET_CLIENT_REQUESTCREATESHIP -- id 0x30010.
-class CClientRequestCreateShipPacket : public CDAPacket
-{
-public:
-    CClientRequestCreateShipPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTCREATESHIP)
-    {
-    }
-};
+using CClientRequestCreateShipPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTCREATESHIP>;
 
-// FLPACKET_CLIENT_INTERFACEITEMUSED -- id 0x30035.
-class CClientInterfaceItemUsedPacket : public CDAPacket
-{
-public:
-    CClientInterfaceItemUsedPacket() : CDAPacket(FLPACKET_CLIENT_INTERFACEITEMUSED)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientInterfaceItemUsedPacket = CLocalPacket<FLPACKET_CLIENT_INTERFACEITEMUSED, PayloadClientDword>;
 
 // FLPACKET_CLIENT_RTCDONE -- id 0x30047.
 class CClientRTCDonePacket : public CDAPacket
@@ -2196,25 +1565,9 @@ public:
     PayloadClientDword Wire;
 };
 
-// FLPACKET_CLIENT_ABORT_MISSION -- id 0x30041.
-class CClientAbortMissionPacket : public CDAPacket
-{
-public:
-    CClientAbortMissionPacket() : CDAPacket(FLPACKET_CLIENT_ABORT_MISSION)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientAbortMissionPacket = CLocalPacket<FLPACKET_CLIENT_ABORT_MISSION, PayloadClientDword>;
 
-// FLPACKET_CLIENT_LAUNCHCOMPLETE -- id 0x3003e.
-class CClientLaunchCompletePacket : public CDAPacket
-{
-public:
-    CClientLaunchCompletePacket() : CDAPacket(FLPACKET_CLIENT_LAUNCHCOMPLETE)
-    {
-    }
-    PayloadClientLaunchComplete Wire;
-};
+using CClientLaunchCompletePacket = CLocalPacket<FLPACKET_CLIENT_LAUNCHCOMPLETE, PayloadClientLaunchComplete>;
 
 // FLPACKET_CLIENT_JUMPINCOMPLETE -- id 0x30043.
 class CClientJumpInCompletePacket : public CDAPacket
@@ -2241,45 +1594,13 @@ public:
     PayloadClientHail Wire;
 };
 
-// FLPACKET_CLIENT_GFGOODBUY -- id 0x30012.
-class CClientGFGoodBuyPacket : public CDAPacket
-{
-public:
-    CClientGFGoodBuyPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODBUY)
-    {
-    }
-    PayloadClientGFGoodBuy Wire;
-};
+using CClientGFGoodBuyPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODBUY, PayloadClientGFGoodBuy>;
 
-// FLPACKET_CLIENT_GFGOODSELL -- id 0x30011.
-class CClientGFGoodSellPacket : public CDAPacket
-{
-public:
-    CClientGFGoodSellPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODSELL)
-    {
-    }
-    PayloadClientDwordTriple Wire;
-};
+using CClientGFGoodSellPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODSELL, PayloadClientDwordTriple>;
 
-// FLPACKET_CLIENT_GFGOODVAPORIZED -- id 0x3003c.
-class CClientGFGoodVaporizedPacket : public CDAPacket
-{
-public:
-    CClientGFGoodVaporizedPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODVAPORIZED)
-    {
-    }
-    PayloadClientDwordTriple Wire;
-};
+using CClientGFGoodVaporizedPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODVAPORIZED, PayloadClientDwordTriple>;
 
-// FLPACKET_CLIENT_GFSELECTOBJECT -- id 0x30013.
-class CClientGFSelectObjectPacket : public CDAPacket
-{
-public:
-    CClientGFSelectObjectPacket() : CDAPacket(FLPACKET_CLIENT_GFSELECTOBJECT)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientGFSelectObjectPacket = CLocalPacket<FLPACKET_CLIENT_GFSELECTOBJECT, PayloadClientDword>;
 
 // FLPACKET_CLIENT_SAVEGAME -- id 0x3001e.
 class CClientSaveGamePacket : public CDAPacket
@@ -2312,15 +1633,7 @@ public:
     PayloadClientMineAsteroid Wire;
 };
 
-// FLPACKET_CLIENT_MISSIONRESPONSE -- id 0x30014.
-class CClientMissionResponsePacket : public CDAPacket
-{
-public:
-    CClientMissionResponsePacket() : CDAPacket(FLPACKET_CLIENT_MISSIONRESPONSE)
-    {
-    }
-    PayloadClientMissionResponse Wire;
-};
+using CClientMissionResponsePacket = CLocalPacket<FLPACKET_CLIENT_MISSIONRESPONSE, PayloadClientMissionResponse>;
 
 // FLPACKET_CLIENT_TRADERESPONSE -- id 0x30027.
 class CClientTradeResponsePacket : public CDAPacket
@@ -2387,24 +1700,7 @@ public:
     PayloadClientDbgCreateShip Wire;
 };
 
-// FLPACKET_CLIENT_DBGLOADSYSTEM -- id 0x30023.
-class CClientDebugLoadSystemPacket : public CDAPacket
-{
-public:
-    CClientDebugLoadSystemPacket() : CDAPacket(FLPACKET_CLIENT_DBGLOADSYSTEM)
-    {
-        Wire.Buffer = nullptr;
-        Wire.Size = 0;
-    }
-    ~CClientDebugLoadSystemPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadServerBlobReversed Wire;
-};
+using CClientDebugLoadSystemPacket = CLocalBlobPacket<FLPACKET_CLIENT_DBGLOADSYSTEM, PayloadServerBlobReversed>;
 
 // FLPACKET_CLIENT_DBGFREESYSTEM -- id 0x3002e.
 class CClientDebugFreeSystemPacket : public CDAPacket
@@ -2419,15 +1715,7 @@ public:
     }
 };
 
-// FLPACKET_CLIENT_DOCK -- id 0x30024.
-class CClientDockPacket : public CDAPacket
-{
-public:
-    CClientDockPacket() : CDAPacket(FLPACKET_CLIENT_DOCK)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientDockPacket = CLocalPacket<FLPACKET_CLIENT_DOCK, PayloadClientDword>;
 
 // FLPACKET_CLIENT_DBGCONSOLE -- id 0x3002d.
 class CClientDebugConsolePacket : public CDAPacket
@@ -2440,15 +1728,7 @@ public:
     PayloadClientDbgConsole Wire;
 };
 
-// FLPACKET_CLIENT_DBGDESTROYOBJECT -- id 0x30025.
-class CClientDebugDestroyObjectPacket : public CDAPacket
-{
-public:
-    CClientDebugDestroyObjectPacket() : CDAPacket(FLPACKET_CLIENT_DBGDESTROYOBJECT)
-    {
-    }
-    PayloadClientDbgDestroyObject Wire;
-};
+using CClientDebugDestroyObjectPacket = CLocalPacket<FLPACKET_CLIENT_DBGDESTROYOBJECT, PayloadClientDbgDestroyObject>;
 
 // FLPACKET_CLIENT_DBGRELOCATE_SHIP -- id 0x30030.
 class CClientDebugRelocateShipPacket : public CDAPacket
@@ -2523,15 +1803,7 @@ public:
     PayloadClientInvincibility Wire;
 };
 
-// FLPACKET_CLIENT_MISSIONSAVEB -- id 0x30045.
-class CClientMissionSaveBPacket : public CDAPacket
-{
-public:
-    CClientMissionSaveBPacket() : CDAPacket(FLPACKET_CLIENT_MISSIONSAVEB)
-    {
-    }
-    PayloadClientDword Wire;
-};
+using CClientMissionSaveBPacket = CLocalPacket<FLPACKET_CLIENT_MISSIONSAVEB, PayloadClientDword>;
 
 // FLPACKET_CLIENT_REQDIFFICULTYSCALE -- id 0x30046.
 class CClientRequestDifficultyScalePacket : public CDAPacket
