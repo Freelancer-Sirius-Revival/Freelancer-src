@@ -43,11 +43,12 @@
 
 int g_ReportedFreeTerminal = 0;
 
-// Variables local to this file.
+// Constants and variables local to this file.
 namespace
 {
-    // The systems pub::System::EnumerateConnections has reported as having more connections
-    // than a ConnectionEnumerator holds.
+    constexpr ZoneShape INVALID_ZONE_SHAPE = (ZoneShape)0;
+
+    // Systems already reported to have more connections than a ConnectionEnumerator holds.
     std::set<unsigned int> s_ReportedFullConnectionSystems;
 } // namespace
 
@@ -166,7 +167,7 @@ SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape)
         outShape = (ZoneShape)zone->GetShapeType();
         return 0;
     }
-    outShape = (ZoneShape)0;
+    outShape = INVALID_ZONE_SHAPE;
     return PUB_RESULT_NOT_FOUND;
 }
 
@@ -401,12 +402,12 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
         sys->GetSystemObject((unsigned int)index, &record);
 
         SysObj object;
-        strncpy(object.Nickname, record.Nickname.Data, 0x20);
+        strncpy(object.Nickname, record.Nickname.Data, sizeof(object.Nickname));
         object.Pos = record.Pos;
         object.ArchetypeID = record.ArchetypeID;
         object.IDsName = record.IDsName;
         object.IDsInfo = record.IDsInfo;
-        strncpy(object.Reputation, record.Reputation.Data, 0x20);
+        strncpy(object.Reputation, record.Reputation.Data, sizeof(object.Reputation));
         object.DockWith = record.DockWith;
         object.GotoValue = record.GotoValue;
         object.SystemID = systemID;
@@ -473,7 +474,7 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, fl
     query.center = position;
     query.radius = radius;
     SpatialQueryResult hits;
-    hits.Capacity = 0x800;
+    hits.Capacity = sizeof(hits.Items) / sizeof(hits.Items[0]);
     hits.Count = 0;
     SpatialFill(tree, &query, &hits);
 
@@ -507,7 +508,7 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
     query.angleY = angleY;
     query.distance = distance;
     SpatialQueryResult hits;
-    hits.Capacity = 0x800;
+    hits.Capacity = sizeof(hits.Items) / sizeof(hits.Items[0]);
     hits.Count = 0;
     SpatialFillFrustum(tree, &query, &hits);
 

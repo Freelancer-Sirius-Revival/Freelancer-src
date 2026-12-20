@@ -288,10 +288,13 @@ public:
 // ----------------------------------------------------------------------------
 class HandlePool
 {
+    static constexpr unsigned int CAPACITY = 4096;
+    static constexpr unsigned int HANDLES_PER_WORD = 32;
+
 public:
     bool Test(unsigned int position) const
     {
-        return (m_Bits[position >> 5] & (1u << (position & 0x1f))) != 0;
+        return (m_Bits[position / HANDLES_PER_WORD] & (1u << (position % HANDLES_PER_WORD))) != 0;
     }
 
     // An out-of-range position throws std::out_of_range.
@@ -306,13 +309,15 @@ public:
     unsigned int AllocateIndex();
 
 private:
-    unsigned int m_Bits[0x80];
+    unsigned int m_Bits[CAPACITY / HANDLES_PER_WORD];
     unsigned int m_Last;
 };
 
 // ----------------------------------------------------------------------------
 // RoomEntry -- one per room of a base.
 // ----------------------------------------------------------------------------
+constexpr int NO_CHARACTER_PLACEMENT = -1;
+
 class RoomEntry
 {
 public:

@@ -42,6 +42,12 @@
 #include <list>
 #include <cwchar>
 
+// Constants local to this file.
+namespace
+{
+    constexpr int KEEP_CALLBACK = -1;
+} // namespace
+
 namespace pub
 {
 
@@ -88,11 +94,11 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
         CSetPersonalityParams* params = static_cast<CSetPersonalityParams*>(op);
         behavior->SetStateGraph(params->StateGraphID, false);
         // -1 means "leave the callback as it is".
-        if (params->DirectiveCallbackObject != reinterpret_cast<CDirectiveCallback*>(-1))
+        if (params->DirectiveCallbackObject != reinterpret_cast<CDirectiveCallback*>(KEEP_CALLBACK))
         {
             behavior->SetDirectiveCallback(params->DirectiveCallbackObject);
         }
-        if (params->ContentCallbackObject != reinterpret_cast<CContentCallback*>(-1))
+        if (params->ContentCallbackObject != reinterpret_cast<CContentCallback*>(KEEP_CALLBACK))
         {
             behavior->SetContentCallback(params->ContentCallbackObject);
         }
@@ -167,12 +173,12 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
     if (op->OperationType != OP_TYPE_SET_FLAG_PARAMS)
         return (OpRtype)4;
     CSetFlagParams* params = static_cast<CSetFlagParams*>(op);
-    if (params->FlagID == 0)
+    if (params->FlagID == SET_FLAG_OBSTACLE_AVOIDANCE)
     {
         // PathfindManager's obstacle avoidance flag.
         behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Enabled);
     }
-    else if (params->FlagID == 1)
+    else if (params->FlagID == SET_FLAG_FIRE_CONTROL)
     {
         // The gun groups' "fire control active" flag that AIFireControl.cpp tests.
         behavior->GetSys()->GunGroups.SetEnabled(params->Enabled);
@@ -231,7 +237,7 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
         // op returns 5 with no send. The padding is zero (rpclocal's marshal zeroes it
         // again).
         PayloadServerSetDirective info = {};
-        info.DockPortIndex = -1;
+        info.DockPortIndex = NO_DOCK_PORT;
         info.GotoMode = GOTO_KIND_NONE;
 
         if (op->OperationType == OP_TYPE_DIRECTIVE_CANCEL_OP)
@@ -321,7 +327,8 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
     if (op->OperationType == OP_TYPE_DIRECTIVE_CANCEL_OP)
     {
         // The callee's result is ignored.
-        behavior->SetCurrentDirective(Server_MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, op->Priority, 0xffffffff), op);
+        behavior->SetCurrentDirective(Server_MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, op->Priority,
+                                                           (unsigned int)BEHAVIOR_NONE), op);
         return OP_R_TYPE_ACCEPTED;
     }
 
@@ -359,9 +366,9 @@ SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePrio
 SERVER_API int __cdecl GetBehaviorID(unsigned int flid)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
-    if (obj == nullptr) return -1;
+    if (obj == nullptr) return BEHAVIOR_NONE;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
-    if (behavior == nullptr) return -1;
+    if (behavior == nullptr) return BEHAVIOR_NONE;
     return behavior->GetCurrentBehaviorIndex();
 }
 
@@ -369,11 +376,11 @@ SERVER_API int __cdecl GetBehaviorID(unsigned int flid)
 SERVER_API int __cdecl GetStateGraphID(unsigned int flid)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
-    if (obj == nullptr) return -1;
+    if (obj == nullptr) return NO_STATE_GRAPH_ID;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
-    if (behavior == nullptr) return -1;
+    if (behavior == nullptr) return NO_STATE_GRAPH_ID;
     IStateGraph const* graph = behavior->GetStateGraph();
-    if (graph == nullptr) return -1;
+    if (graph == nullptr) return NO_STATE_GRAPH_ID;
     return graph->ID;
 }
 

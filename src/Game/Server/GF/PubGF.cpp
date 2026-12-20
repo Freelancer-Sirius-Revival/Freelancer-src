@@ -29,6 +29,13 @@
 // BaseDB (GetBaseDB(), src/Game/Server/GF/BaseDB.cpp).
 // ===========================================================================
 
+// Constants local to this file.
+namespace
+{
+    constexpr int PLACEMENT_ZONE_GROUP = 0; // zg/
+    constexpr int PLACEMENT_ZONE_SCRIPT = 1; // zs/
+} // namespace
+
 namespace pub
 {
 namespace GF
@@ -216,7 +223,7 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
             return 0;
         }
     }
-    outIndex = -1;
+    outIndex = NO_CHARACTER_PLACEMENT;
     return -3;
 }
 
@@ -260,7 +267,7 @@ SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int 
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return true;
     RoomData* room = entry->Data;
-    return room->CharacterPlacements[index]->ZoneScript == 0;
+    return room->CharacterPlacements[index]->ZoneScript == PLACEMENT_ZONE_GROUP;
 }
 
 // ZoneScript == 1.
@@ -270,7 +277,7 @@ SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
     RoomData* room = entry->Data;
-    return room->CharacterPlacements[index]->ZoneScript == 1;
+    return room->CharacterPlacements[index]->ZoneScript == PLACEMENT_ZONE_SCRIPT;
 }
 
 // retail: EnumerateCharacterPlacementIni

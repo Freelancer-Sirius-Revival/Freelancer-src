@@ -46,11 +46,16 @@ namespace GlobalReputation = ::Reputation;
 // pub::Reputation exports
 // ===========================================================================
 
-// Variables local to this file.
+// Constants and variables local to this file.
 namespace
 {
-    // The vibe ID bitmap (0x1000 bits) and the last allocated index.
-    unsigned int s_VibeBitmap[128] = {};
+    constexpr unsigned int UNKNOWN_RANK = 0xffffffff;
+    constexpr unsigned int INVALID_GROUP_NAME_ID = 0xffffffff;
+    constexpr unsigned int VIBE_ID_COUNT = 4096;
+    constexpr unsigned int VIBE_IDS_PER_WORD = 32;
+
+    // The vibe ID bitmap and the last allocated index.
+    unsigned int s_VibeBitmap[VIBE_ID_COUNT / VIBE_IDS_PER_WORD] = {};
     unsigned int s_VibeBitmapHint = 0;
 } // namespace
 
@@ -62,28 +67,28 @@ void Server_VibeID_Alloc(unsigned int* outID)
 {
     unsigned int index = s_VibeBitmapHint + 1;
     bool firstLap = true;
-    if (index >= 0x1000)
+    if (index >= VIBE_ID_COUNT)
         index = 0;
     for (;;)
     {
-        unsigned int const mask = 1u << (index & 0x1f);
-        bool const taken = (s_VibeBitmap[index >> 5] & mask) != 0;
+        unsigned int const mask = 1u << (index % VIBE_IDS_PER_WORD);
+        bool const taken = (s_VibeBitmap[index / VIBE_IDS_PER_WORD] & mask) != 0;
         if (!firstLap)
             break;
         if (!taken)
         {
-            s_VibeBitmap[index >> 5] |= mask;
+            s_VibeBitmap[index / VIBE_IDS_PER_WORD] |= mask;
             s_VibeBitmapHint = index;
             *outID = index;
             return;
         }
         ++index;
-        if (index >= 0x1000)
+        if (index >= VIBE_ID_COUNT)
             index = 0;
         else if (index == s_VibeBitmapHint)
             firstLap = false;
     }
-    *outID = 0xFFFFFFFF;
+    *outID = (unsigned int)NO_VIBE_ID;
 }
 
 // Helpers local to this file.
@@ -94,9 +99,9 @@ namespace
     void Server_VibeID_Free(unsigned int const* id)
     {
         unsigned int const index = *id;
-        if (index >= 0x1000)
+        if (index >= VIBE_ID_COUNT)
             throw std::out_of_range("invalid bitset<N> position");
-        s_VibeBitmap[index >> 5] &= ~(1u << (index & 0x1f));
+        s_VibeBitmap[index / VIBE_IDS_PER_WORD] &= ~(1u << (index % VIBE_IDS_PER_WORD));
     }
 } // namespace
 
@@ -300,7 +305,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
 {
     unsigned int clientID = 0;
     // The old rank lookup uses the client ID. The write below uses the vibe handle.
-    unsigned int oldRank = 0xffffffff;
+    unsigned int oldRank = UNKNOWN_RANK;
     if (!SinglePlayer())
     {
         clientID = GlobalReputation::Vibe::GetClientID(vibeHandle);
@@ -332,7 +337,7 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
     if (name != nullptr)
     {
         unsigned int len = 0;
-        while (len < 15 && name[len] != '\0')
+        while (len < sizeof(localName) - 1 && name[len] != '\0')
         {
             localName[len] = name[len];
             len++;
@@ -342,7 +347,7 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
     // Length is zeroed for a null name.
     FixedString<16> groupName;
     groupName.Length = 0;
-    while (groupName.Length < 15 && localName[groupName.Length] != '\0')
+    while (groupName.Length < sizeof(groupName.Data) - 1 && localName[groupName.Length] != '\0')
     {
         ++groupName.Length;
     }
@@ -399,7 +404,7 @@ SERVER_API int __cdecl GetGroupName(const unsigned int& groupID, unsigned int& o
 {
     unsigned int nameID = GlobalReputation::GetName(groupID);
     outNameID = nameID;
-    if (nameID != 0xFFFFFFFF) return 0;
+    if (nameID != INVALID_GROUP_NAME_ID) return 0;
     return PUB_RESULT_NOT_FOUND;
 }
 
@@ -409,7 +414,7 @@ SERVER_API int __cdecl GetShortGroupName(const unsigned int& groupID, unsigned i
 {
     unsigned int nameID = GlobalReputation::GetShortName(groupID);
     outNameID = nameID;
-    if (nameID != 0xFFFFFFFF) return 0;
+    if (nameID != INVALID_GROUP_NAME_ID) return 0;
     return PUB_RESULT_NOT_FOUND;
 }
 
@@ -431,7 +436,7 @@ SERVER_API int __cdecl GetReputation(int& outRep, const char* name)
     key.ID = CreateID(name);
     int rep = ::SolarReps::FindSolarRep(key);
     outRep = rep;
-    if (rep != -1) return 0;
+    if (rep != NO_VIBE_ID) return 0;
     return PUB_RESULT_NOT_FOUND;
 }
 
@@ -441,7 +446,7 @@ SERVER_API int __cdecl GetReputation(int& outRep, const IDString& id)
 {
     int rep = ::SolarReps::FindSolarRep(id);
     outRep = rep;
-    if (rep != -1) return 0;
+    if (rep != NO_VIBE_ID) return 0;
     return PUB_RESULT_NOT_FOUND;
 }
 

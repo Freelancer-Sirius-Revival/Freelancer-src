@@ -37,9 +37,11 @@
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
 
-// Variables local to this file.
+// Constants and variables local to this file.
 namespace
 {
+    constexpr unsigned int SAVE_AUTOMATIC = 1;
+    constexpr int LOADOUT_NAME_BUFFER_MISSING = -2;
     unsigned int s_TimerCount = 0;
 } // namespace
 
@@ -230,8 +232,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     unsigned int stridValue = (unsigned int)shipArch->IDsName;
     outStrid = stridValue;
-    // 0 for a valid strid, PUB_RESULT_NOT_FOUND otherwise.
-    return (-(int)((stridValue & FLIDMaker::ID_VALUE_MASK) != 0) & 2) - 2;
+    return (stridValue & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
 // ===========================================================================
@@ -374,7 +375,7 @@ SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned
 SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBuffer, int maxLen)
 {
     if (outBuffer == nullptr || outBuffer[0] == '\0')
-        return -2;
+        return LOADOUT_NAME_BUFFER_MISSING;
     Loadout::Map const* loadoutMap = Loadout::Get(loadoutID);
     if (loadoutMap == nullptr)
         return PUB_RESULT_NOT_FOUND;
@@ -707,7 +708,7 @@ SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned i
 // Retail: 0x06d5ec50
 SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* const outLocations, unsigned int maxCount, unsigned int& outCount)
 {
-    static char const* const roomNames[7] = {
+    static char const* const roomNames[] = {
         "Bar", "Deck", "Trader", "Equipment", "Cityscape", "ShipDealer", "Planetside"
     };
     unsigned int count = 0;
@@ -716,7 +717,7 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
         outCount = count;
         return 0;
     }
-    for (unsigned int index = 0; index < 7; ++index)
+    for (unsigned int index = 0; index < sizeof(roomNames) / sizeof(roomNames[0]); ++index)
     {
         unsigned int roomID = MakeLocationID(baseID, roomNames[index]);
         if (BaseDataListGet()->GetRoomData(roomID) != nullptr && count < maxCount)
@@ -883,7 +884,7 @@ SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType)
     if (!::SinglePlayer())
         return 0;
     PlayerData& slot = g_Players[playerID];
-    if (saveType == 1)
+    if (saveType == SAVE_AUTOMATIC)
         slot.AutoSave();
     else
         slot.MissionSave(saveType);

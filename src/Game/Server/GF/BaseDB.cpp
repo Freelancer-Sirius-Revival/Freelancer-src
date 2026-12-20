@@ -198,12 +198,12 @@ void AmbientScriptList::SendAll(unsigned int sessionID, unsigned int roomID)
 // Retail: 0x06d15d80
 void HandlePool::Set(unsigned int position, bool value)
 {
-    if (position > 0xfff)
+    if (position > CAPACITY - 1)
         ThrowBitsetPosition();
     if (value)
-        m_Bits[position >> 5] |= 1u << (position & 0x1f);
+        m_Bits[position / HANDLES_PER_WORD] |= 1u << (position % HANDLES_PER_WORD);
     else
-        m_Bits[position >> 5] &= ~(1u << (position & 0x1f));
+        m_Bits[position / HANDLES_PER_WORD] &= ~(1u << (position % HANDLES_PER_WORD));
 }
 
 // Returns the handle (bit + 1), or -1 when the pool is full. The range
@@ -213,24 +213,24 @@ int HandlePool::Allocate()
 {
     bool searching = true;
     unsigned int position = m_Last + 1;
-    if (position >= 0x1000)
+    if (position >= CAPACITY)
         position = 0;
     for (;;)
     {
-        if (position >= 0x1000)
+        if (position >= CAPACITY)
             ThrowBitsetPosition();
         if (!Test(position))
         {
             if (!searching)
-                return -1;
+                return (int)NO_BASE_DB_HANDLE;
             Set(position, true);
             m_Last = position;
             return (int)position + 1;
         }
         if (!searching)
-            return -1;
+            return (int)NO_BASE_DB_HANDLE;
         ++position;
-        if (position >= 0x1000)
+        if (position >= CAPACITY)
             position = 0;
         else if (position == m_Last)
             searching = false;
@@ -243,11 +243,11 @@ unsigned int HandlePool::AllocateIndex()
 {
     bool searching = true;
     unsigned int position = m_Last + 1;
-    if (position >= 0x1000)
+    if (position >= CAPACITY)
         position = 0;
     for (;;)
     {
-        if (position >= 0x1000)
+        if (position >= CAPACITY)
             ThrowBitsetPosition();
         if (!Test(position))
         {
@@ -260,7 +260,7 @@ unsigned int HandlePool::AllocateIndex()
         if (!searching)
             return NO_BASE_DB_HANDLE;
         ++position;
-        if (position >= 0x1000)
+        if (position >= CAPACITY)
             position = 0;
         else if (position == m_Last)
             searching = false;
@@ -339,9 +339,9 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
     // The placement the properties name (NameAnsi) is looked up by name in the room's
     // character placements; its Posture goes to the record's Posture. No name at all, or a
     // name the room has no placement for, keeps the posture at -1.
-    unsigned int posture = 0xffffffff;
+    unsigned int posture = (unsigned int)SETPOINT_POSTURE_UNSET;
     char const* const placementName = props.NameAnsi;
-    int found = -1;
+    int found = NO_CHARACTER_PLACEMENT;
     if (placementName != nullptr)
     {
         int index = 0;
@@ -898,7 +898,7 @@ int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recor
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(props.RoomID));
-        return -1;
+        return (int)NO_BASE_DB_HANDLE;
     }
     int const handle = room->CreateCharacter(props, recordFilter);
     m_CharacterMap.insert(std::map<unsigned int, RoomEntry*>::value_type((unsigned int)handle, room));
