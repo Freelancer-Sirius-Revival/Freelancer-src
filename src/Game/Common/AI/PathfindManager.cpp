@@ -479,23 +479,23 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
 bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 {
     float const* const extent = dim;
-    float const* const in = reinterpret_cast<float const*>(src);
-    float* const outAxis = reinterpret_cast<float*>(dst);
+    constexpr float Vector::* COMPONENTS[] = {&Vector::x, &Vector::y, &Vector::z};
 
     float overshoot[3];
     bool wasOutside = false;
 
     for (int axis = 0; axis < 3; ++axis)
     {
-        overshoot[axis] = std::fabs(in[axis]) - extent[axis];
+        float const value = src->*COMPONENTS[axis];
+        overshoot[axis] = std::fabs(value) - extent[axis];
         if (overshoot[axis] >= 0.0f)
         {
-            outAxis[axis] = (float)_copysign(extent[axis], in[axis]);
+            dst->*COMPONENTS[axis] = (float)_copysign(extent[axis], value);
             wasOutside = true;
         }
         else
         {
-            outAxis[axis] = in[axis];
+            dst->*COMPONENTS[axis] = value;
         }
     }
 
@@ -512,7 +512,8 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
     {
         nearestAxis = 1;
     }
-    outAxis[nearestAxis] = (float)_copysign(extent[nearestAxis], in[nearestAxis]);
+    float Vector::* const nearest = COMPONENTS[nearestAxis];
+    dst->*nearest = (float)_copysign(extent[nearestAxis], src->*nearest);
 
     return wasOutside;
 }

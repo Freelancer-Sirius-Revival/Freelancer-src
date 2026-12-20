@@ -560,11 +560,14 @@ enum PhySysSynapseFeature
 namespace
 {
     // One compact-mesh vertex from the cached slot's local space to world space.
-    // Only the first three floats of either side are touched.
     void PhySys_SlotPointToWorld(IVP_NarrowPhaseCacheSlot* slot,
                                   IVP_U_Float_Point const* localPoint, Vector& outWorld)
     {
-        slot->transform_slot_to_world_space(reinterpret_cast<IVP_U_Point const*>(localPoint), reinterpret_cast<IVP_U_Point*>(&outWorld));
+        IVP_U_Point local;
+        local.set(localPoint->X, localPoint->Y, localPoint->Z);
+        IVP_U_Point world;
+        slot->transform_slot_to_world_space(&local, &world);
+        outWorld = {world.x, world.y, world.z};
     }
 
     // Find the closest world-space point on this feature. A degenerate face can leave out untouched.
