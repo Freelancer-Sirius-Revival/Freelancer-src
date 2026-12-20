@@ -17,8 +17,21 @@
 // Types and helpers local to this file.
 namespace
 {
-    // 0x101 classes, filled once by GunXMLInitCharClasses (s_XMLCharClassReady).
-    int s_XMLCharClass[0x101];
+    // Constants local to this file.
+
+    // The highest character the class table is looked up for; any above is no XML syntax
+    // character.
+    constexpr wchar_t XML_LAST_ASCII = 0x7f;
+    // The elements open at the same time.
+    constexpr unsigned long XML_MAX_DEPTH = 0x80;
+    // The attributes of one element.
+    constexpr unsigned long XML_MAX_ATTRIBUTES = 63;
+
+    // The entries of the class table.
+    constexpr int XML_CHAR_CLASS_COUNT = 0x101;
+
+    // The classes, filled once by GunXMLInitCharClasses (s_XMLCharClassReady).
+    int s_XMLCharClass[XML_CHAR_CLASS_COUNT];
     bool s_XMLCharClassReady = false;
 
     // The character the cursor points at once the text is used up.
@@ -53,7 +66,7 @@ namespace
     };
 } // namespace
 
-// The handler of parse events. Holds the stack of open element names (0x80 entries) and the
+// The handler of parse events. Holds the stack of open element names (XML_MAX_DEPTH) and the
 // document being built.
 class CXmlSaxHandler
 {
@@ -77,10 +90,10 @@ public:
 
 private:
     CXmlDocument* m_Document;
-    char* m_Stack[0x80];             // names of the open elements
+    char* m_Stack[XML_MAX_DEPTH];    // names of the open elements
     unsigned long m_Depth;
 
-    // GUN_E_XML_NESTING when 0x80 elements are open.
+    // GUN_E_XML_NESTING when XML_MAX_DEPTH elements are open.
     HRESULT Push(char* name);
     // GUN_E_XML_TAGMISMATCH when no element is open.
     HRESULT Pop(char** name);
@@ -216,7 +229,7 @@ HRESULT __stdcall CXmlSaxHandler::Finish(CXmlSaxHandler* handler)
 // Retail: 0x1001d0a0
 HRESULT CXmlSaxHandler::Push(char* name)
 {
-    if (m_Depth >= 0x80)
+    if (m_Depth >= XML_MAX_DEPTH)
         return GUN_E_XML_NESTING;
     m_Stack[m_Depth] = name;
     ++m_Depth;
@@ -251,13 +264,13 @@ HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long name
     unsigned long pairs = count;
     if (count != 0)
     {
-        names = static_cast<char**>(GunAlloc(count * 4 + 4));
+        names = static_cast<char**>(GunAlloc((count + 1) * sizeof(void*)));
         if (names == nullptr)
         {
             result = E_OUTOFMEMORY;
             goto Cleanup;
         }
-        values = static_cast<wchar_t**>(GunAlloc(count * 4 + 4));
+        values = static_cast<wchar_t**>(GunAlloc((count + 1) * sizeof(void*)));
         if (values == nullptr)
         {
             result = E_OUTOFMEMORY;
@@ -354,13 +367,13 @@ HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsi
             continue;
         }
         unsigned long entity = 0;
-        for (; entity < 4; ++entity)
+        for (; entity < _countof(XML_ENTITIES); ++entity)
         {
             const FXMLEntity& candidate = XML_ENTITIES[entity];
             if (text[in + 1] == candidate.Name[0] && wcsncmp(&text[in + 1], candidate.Name, candidate.Length) == 0)
                 break;
         }
-        if (entity >= 4)
+        if (entity >= _countof(XML_ENTITIES))
             return GUN_E_XML_AMPERSAND;
         text[out++] = XML_ENTITIES[entity].Character;
         in += XML_ENTITIES[entity].Length;
@@ -377,7 +390,7 @@ HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsi
 // Retail: 0x1002e870
 void GunXMLInitCharClasses()
 {
-    for (int index = 0; index < 0x101; ++index)
+    for (int index = 0; index < XML_CHAR_CLASS_COUNT; ++index)
         s_XMLCharClass[index] = XML_CLASS_OTHER;
     s_XMLCharClass['<'] = XML_CLASS_PUNCT;
     s_XMLCharClass['>'] = XML_CLASS_PUNCT;
@@ -552,7 +565,7 @@ int XMLLexer::ScanCloseQuote()
 int XMLLexer::ScanSpace(XMLLexState nextState)
 {
     const wchar_t character = *m_Cursor;
-    if (character <= 0x7f && s_XMLCharClass[character] == XML_CLASS_SPACE)
+    if (character <= XML_LAST_ASCII && s_XMLCharClass[character] == XML_CLASS_SPACE)
         return XML_TOKEN_MORE;
     if (character != 0)
         Unget();
@@ -564,7 +577,7 @@ int XMLLexer::ScanSpace(XMLLexState nextState)
 int XMLLexer::ScanName()
 {
     const wchar_t character = *m_Cursor;
-    if (character > 0x7f)
+    if (character > XML_LAST_ASCII)
         return XML_TOKEN_ERROR;
     const int classValue = s_XMLCharClass[character];
     if (classValue == XML_CLASS_LETTER || classValue == XML_CLASS_DIGIT || classValue == XML_CLASS_UNDERSCORE)
@@ -579,7 +592,7 @@ int XMLLexer::ScanName()
 int XMLLexer::ScanContent()
 {
     const wchar_t character = *m_Cursor;
-    if (character <= 0x7f)
+    if (character <= XML_LAST_ASCII)
     {
         if (s_XMLCharClass[character] == XML_CLASS_SPACE)
         {
@@ -614,7 +627,7 @@ int XMLLexer::ScanText()
 int XMLLexer::ScanTag()
 {
     const wchar_t character = *m_Cursor;
-    if (character > 0x7f)
+    if (character > XML_LAST_ASCII)
         return XML_TOKEN_ERROR;
     switch (s_XMLCharClass[character])
     {
@@ -885,7 +898,7 @@ HRESULT XMLLexer::AttrNext(int tokenIn)
     return AttrList(m_Token);
 }
 
-// Name and value take one entry each; 0x7e entries hold 63 attributes.
+// Name and value take one entry each; 2 * XML_MAX_ATTRIBUTES entries.
 // Retail: 0x1002ece0
 HRESULT XMLLexer::AttrName(int tokenIn)
 {
@@ -893,7 +906,7 @@ HRESULT XMLLexer::AttrName(int tokenIn)
         return Fail(GUN_E_XML_SYNTAX);
     wchar_t* const start = m_TokenStart;
     const int nameLength = m_TokenLength;
-    if (m_Count >= 0x7e)
+    if (m_Count >= 2 * XML_MAX_ATTRIBUTES)
         return Fail(GUN_E_XML_TOOMANYATTRIBUTES);
     m_Starts[m_Count] = start;
     m_Lengths[m_Count] = nameLength;
@@ -931,7 +944,7 @@ HRESULT XMLLexer::AttrValue(int tokenIn)
         return Fail(GUN_E_XML_SYNTAX);
     const int valueLength = m_TokenLength;
     wchar_t* const start = m_TokenStart;
-    if (m_Count >= 0x7e)
+    if (m_Count >= 2 * XML_MAX_ATTRIBUTES)
         return Fail(GUN_E_XML_TOOMANYATTRIBUTES);
     m_Starts[m_Count] = start;
     m_Lengths[m_Count] = valueLength;

@@ -11,6 +11,25 @@
 #include <string.h>
 #include <wchar.h>
 
+// Constants local to this file.
+namespace
+{
+    // The characters of a GUID string with braces and its NUL (StringFromGUID2 needs 39).
+    constexpr int GUID_TEXT_CHARS = 40;
+    // The bytes of the ANSI copy of an element name, its NUL included.
+    constexpr unsigned long NARROW_NAME_BYTES = 0x80;
+
+    // The 64-character coding: six bits per character, the positions of its alphabet
+    // (GUN_TEXT_ALPHABET: a-z, A-Z, 0-9, '!', '.').
+    constexpr unsigned long TEXT_BITS_PER_CHARACTER = 6;
+    constexpr unsigned long TEXT_CHARACTER_MASK = (1 << TEXT_BITS_PER_CHARACTER) - 1;
+    constexpr unsigned long TEXT_ALPHABET_SIZE = 1 << TEXT_BITS_PER_CHARACTER;
+    constexpr unsigned long TEXT_FIRST_UPPER = 26;
+    constexpr unsigned long TEXT_FIRST_DIGIT = 52;
+    constexpr unsigned long TEXT_BANG = 62;
+    constexpr unsigned long TEXT_DOT = 63;
+} // namespace
+
 // Retail: 0x10001d90
 char* GunStrDupA(const char* text)
 {
@@ -34,7 +53,7 @@ wchar_t* GunStrDupW(const wchar_t* text)
 {
     if (text == nullptr)
         return nullptr;
-    wchar_t* const copy = static_cast<wchar_t*>(GunAlloc(wcslen(text) * 2 + 2));
+    wchar_t* const copy = static_cast<wchar_t*>(GunAlloc((wcslen(text) + 1) * sizeof(wchar_t)));
     if (copy == nullptr)
         return nullptr;
     wcscpy(copy, text);
@@ -62,10 +81,10 @@ HRESULT GunWideToAnsi(const wchar_t* text, char* buffer, int size, int* length)
 HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* narrowLength)
 {
     unsigned long written = 0;
-    char narrow[0x80];
+    char narrow[NARROW_NAME_BYTES];
     if (text == nullptr)
         return S_OK;
-    if (length + 1 >= 0x80)
+    if (length + 1 >= sizeof(narrow))
         return GUN_E_STRINGTOOLONG;
     const HRESULT result = GunWideToAnsi(text, narrow, sizeof(narrow), reinterpret_cast<int*>(&written));
     if (result >= 0)
@@ -122,7 +141,7 @@ HRESULT GunUTF8ToWide(const char* text, int capacity, wchar_t** wide)
 {
     if (text == nullptr)
         return S_OK;
-    wchar_t* const buffer = static_cast<wchar_t*>(GunAlloc(capacity * 2));
+    wchar_t* const buffer = static_cast<wchar_t*>(GunAlloc(capacity * sizeof(wchar_t)));
     if (buffer == nullptr)
         return E_OUTOFMEMORY;
     if (MultiByteToWideChar(CP_UTF8, 0, text, -1, buffer, capacity) != 0)
@@ -139,11 +158,11 @@ HRESULT GunUTF8ToWide(const char* text, int capacity, wchar_t** wide)
 // Retail: 0x10002260
 HRESULT GunGUIDToAnsiAlloc(const GUID* guid, char** text)
 {
-    char ansi[40];
-    wchar_t wide[40];
-    if (StringFromGUID2(*guid, wide, 40) == 0)
+    char ansi[GUID_TEXT_CHARS];
+    wchar_t wide[GUID_TEXT_CHARS];
+    if (StringFromGUID2(*guid, wide, GUID_TEXT_CHARS) == 0)
         return HRESULT_FROM_WIN32(GetLastError());
-    if (WideCharToMultiByte(CP_ACP, 0, wide, -1, ansi, 40, nullptr, nullptr) == 0)
+    if (WideCharToMultiByte(CP_ACP, 0, wide, -1, ansi, GUID_TEXT_CHARS, nullptr, nullptr) == 0)
         return HRESULT_FROM_WIN32(GetLastError());
     char* const copy = GunStrDupA(ansi);
     *text = copy;
@@ -153,8 +172,8 @@ HRESULT GunGUIDToAnsiAlloc(const GUID* guid, char** text)
 // Retail: 0x10002300
 HRESULT GunGUIDToWideAlloc(const GUID* guid, wchar_t** text)
 {
-    wchar_t wide[40];
-    if (StringFromGUID2(*guid, wide, 40) == 0)
+    wchar_t wide[GUID_TEXT_CHARS];
+    if (StringFromGUID2(*guid, wide, GUID_TEXT_CHARS) == 0)
         return HRESULT_FROM_WIN32(GetLastError());
     wchar_t* const copy = GunStrDupW(wide);
     *text = copy;
@@ -201,7 +220,7 @@ HRESULT GunParseDecimalW(const wchar_t* text, int* value)
     return S_OK;
 }
 
-// A-F and a-f both count as c - 0x57, which is right for a-f only (A is -22); 'x' multiplies by
+// A-F and a-f both count as c - 'a' + 10, which is right for a-f only (A is -22); 'x' multiplies by
 // sixteen and adds the last digit again ("0x1f" is 0x1f, "1x" is 0x11). The value wraps around on
 // overflow. Writers of the protocol use lower case "0x%x".
 // Retail: 0x100025a0
@@ -216,7 +235,7 @@ HRESULT GunParseHexW(const wchar_t* text, int* value)
         if (character >= L'0' && character <= L'9')
             digit = character - L'0';
         else if ((character >= L'A' && character <= L'F') || (character >= L'a' && character <= L'f'))
-            digit = character - 0x57;
+            digit = character - L'a' + 10;
         else if (character != L'x')
             return GUN_E_UNCONVERTIBLE;
         accumulated = accumulated * 16 + digit;
@@ -243,19 +262,19 @@ HRESULT GunDecodeText(const wchar_t* text, unsigned char* buffer, int size, int*
             ++text;
             unsigned long value;
             if (character >= L'a' && character <= L'z')
-                value = character - 0x61;
+                value = character - L'a';
             else if (character >= L'A' && character <= L'Z')
-                value = character - 0x27;
+                value = character - L'A' + TEXT_FIRST_UPPER;
             else if (character >= L'0' && character <= L'9')
-                value = character + 4;
+                value = character - L'0' + TEXT_FIRST_DIGIT;
             else if (character == L'!')
-                value = 0x3e;
+                value = TEXT_BANG;
             else if (character == L'.')
-                value = 0x3f;
+                value = TEXT_DOT;
             else
                 return GUN_E_UNCONVERTIBLE;
             bits |= value << bitCount;
-            bitCount += 6;
+            bitCount += TEXT_BITS_PER_CHARACTER;
             if (bitCount >= 8)
             {
                 if (written >= size)
@@ -298,17 +317,17 @@ HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigne
             bits = data[index];
         }
         const unsigned char digits[4] = {
-            (unsigned char)(bits & 0x3f),
-            (unsigned char)((bits >> 6) & 0x3f),
-            (unsigned char)((bits >> 12) & 0x3f),
-            (unsigned char)((bits >> 18) & 0x3f),
+            (unsigned char)(bits & TEXT_CHARACTER_MASK),
+            (unsigned char)((bits >> TEXT_BITS_PER_CHARACTER) & TEXT_CHARACTER_MASK),
+            (unsigned char)((bits >> (2 * TEXT_BITS_PER_CHARACTER)) & TEXT_CHARACTER_MASK),
+            (unsigned char)((bits >> (3 * TEXT_BITS_PER_CHARACTER)) & TEXT_CHARACTER_MASK),
         };
         if ((int)((out - buffer) + count + 1) >= size)
             return GUN_E_BUFFERTOOSMALL;
         for (unsigned long digit = 0; digit < count + 1; ++digit)
         {
             // Each digit is checked against the alphabet's size; a six-bit digit always passes.
-            if (digits[digit] >= 0x40)
+            if (digits[digit] >= TEXT_ALPHABET_SIZE)
                 return E_INVALIDARG;
             *out++ = GUN_TEXT_ALPHABET[digits[digit]];
         }

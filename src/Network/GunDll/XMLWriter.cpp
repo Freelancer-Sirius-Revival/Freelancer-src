@@ -14,6 +14,11 @@
 // Helpers local to this file.
 namespace
 {
+    // Constants local to this file.
+
+    // The characters the longest entity ("&quot;") adds to the one it replaces.
+    constexpr unsigned long ENTITY_EXTRA_CHARS = 5;
+
     // The entity texts.
     const wchar_t ENTITY_QUOT[] = L"&quot;";
     const wchar_t ENTITY_AMP[] = L"&amp;";
@@ -74,7 +79,7 @@ HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped)
         *escaped = const_cast<wchar_t*>(text);
         return S_OK;
     }
-    wchar_t* const out = static_cast<wchar_t*>(GunAlloc((length + specials * 5) * 2 + 2));
+    wchar_t* const out = static_cast<wchar_t*>(GunAlloc((length + specials * ENTITY_EXTRA_CHARS + 1) * sizeof(wchar_t)));
     if (out == nullptr)
         return E_OUTOFMEMORY;
     unsigned long written = 0;
@@ -125,7 +130,7 @@ HRESULT __stdcall GunXMLEscapeTree(CXmlDocument* document, const wchar_t* text, 
     }
     if (escaped != nullptr)
     {
-        out = static_cast<wchar_t*>(GunAlloc((length + specials * 5) * 2 + 2));
+        out = static_cast<wchar_t*>(GunAlloc((length + specials * ENTITY_EXTRA_CHARS + 1) * sizeof(wchar_t)));
         if (out == nullptr)
             return E_OUTOFMEMORY;
     }
