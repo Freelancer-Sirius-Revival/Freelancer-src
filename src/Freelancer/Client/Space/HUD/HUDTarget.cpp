@@ -214,7 +214,7 @@ namespace
         g_TradeRequested = 0;
     }
 
-    // |a - b|, the squares summed z, y, x as in the original.
+    // |a - b|, the squares summed z, y, x.
     float PositionDistance(Vector const& a, Vector const& b)
     {
         float const dx = a.x - b.x;
@@ -248,7 +248,7 @@ namespace
 // Retail: 0x004dfbd0
 HUDSubTargetFlash::HUDSubTargetFlash()
 {
-    // The colour bytes are zeroed first, as in the original.
+    // The colour bytes are zeroed first.
     m_Color[0] = 0;
     m_Color[1] = 0;
     m_Color[2] = 0;
@@ -292,8 +292,7 @@ void HUDSubTargetFlash::Update(float deltaSeconds, unsigned short newSubID)
 void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) const
 {
     // One GL_LINES batch of 56 vertices at z = 0 -- four corner squares of side a, four inward
-    // ticks (a vee of half-width b and depth c) at the edge midpoints. Term order follows the
-    // original's; the original negates b and subtracts it, so "px - (-b)" is written as px + b.
+    // ticks (a vee of half-width b and depth c) at the edge midpoints.
     float const s = halfSize;
     float const a = (s * m_CornerFrac) + (s * m_CornerFrac);
     float const b = s * m_TickFrac;
@@ -401,8 +400,7 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
     // The two wide brackets only while flashing.
     if (m_Timer > 0.0f)
     {
-        // m_Color * 0.25 per byte, clamped. Only the three colour bytes are used: the alpha byte
-        // the original also computes is never read.
+        // m_Color * 0.25 per byte, clamped. Only the three colour bytes are used.
         unsigned char dim[3];
         for (int index = 0; index < 3; ++index)
         {
@@ -491,10 +489,7 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     g_HUDTargetPanel = this;
 
     m_HomePosition = {-0.296f, -0.367f, 0.0f};
-    // m_CloseButton is left alone (Create below sets it). Decomp-only: the original leaves
-    // m_HardpointCount, m_HardpointCursor, the sweep block, the trail count and
-    // m_MinimizedFrame..m_FormationButton unset in the constructor; here the init list zeroes
-    // them. Create, OnViewObjectChanged and DrawScanSweep write each before it is read.
+    // m_CloseButton is left alone (Create below sets it).
 
     CHUDItem::m_Name = "Target";
     // Create(0, 0) runs before the Win3D name is set.
@@ -667,8 +662,6 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
     m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
 
-    // The original clones the CStyleNode twice: the list takes a clone of the clone, and the
-    // first clone is deleted.
     {
         CStyleNode style(TEXT_STYLE_NOTICE);
         RdlAppendClone(m_StyleList, style);
@@ -1054,7 +1047,7 @@ void CHUDTarget::OnViewObjectChanged()
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
 
         // The root instance's hardpoints and every related instance's. Each archetype handle is
-        // released before it is enumerated, as in the original.
+        // released before it is enumerated.
         m_HardpointNames.clear();
         const ArchetypeIndex rootArch =
             DALib::g_Engine->GetInstanceArchetype(view->GetIndex());
@@ -1151,7 +1144,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 if (player == nullptr)
                     return 1;
 
-                // Evaluated in the original's order: the system id first.
+                // The system id is read first.
                 unsigned const systemID = GetPlayerStarSystemID();
                 unsigned const viewID = view->GetID();
                 unsigned const playerID = player->GetID();
@@ -1251,7 +1244,6 @@ void CHUDTarget::Update()
                 float const dx = to.x - from.x;
                 float const dy = to.y - from.y;
                 float const dz = to.z - from.z;
-                // Summed in the original's order.
                 if ((dx * dx + dz * dz) + dy * dy > s_MaxTargetDistanceSquared)
                 {
                     clear = true;
@@ -1301,8 +1293,7 @@ void CHUDTarget::Update()
             else
             {
                 int const members = (int)GetFormationMemberCount();
-                // As in the original, both the watched pointer and the IObjRW 8 bytes below it
-                // are tested for null.
+                // Both the watched pointer and the IObjRW 8 bytes below it are tested for null.
                 uintptr_t const rawLeader =
                     reinterpret_cast<uintptr_t>(ship->GetFormationLeader().Target());
                 bool count = rawLeader != 0 && rawLeader != 8;
@@ -1548,8 +1539,7 @@ void CHUDTarget::OnScaleFinished()
         m_ContactListButton->ShowAndActivate();
         m_TargetButton->ShowAndActivate();
         m_NextEnemyButton->ShowAndActivate();
-        // Shown twice, as in the original; hidden again while the panel always shows the
-        // wireframe.
+        // Shown twice. Hidden again while the panel always shows the wireframe.
         if (g_TargetPanelAlwaysWireframe)
             m_TargetButton->HideAndDeactivate();
         else
@@ -1657,8 +1647,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_TRACTOR_BEAM:
     {
-        // The result is not read. The original uses the ship without a null test (null when
-        // the panel watches no object or not a ship); here that case does nothing.
+        // The result is not read. A panel that watches no object or not a ship does nothing.
         CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
         if (ship == nullptr)
             return true;
@@ -1756,7 +1745,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_GROUP_INVITE:
     {
-        // The original uses the ship without a null test; here a missing ship sends no invite.
+        // A missing ship sends no invite.
         CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
         if (ship == nullptr)
             return true;
@@ -2083,8 +2072,7 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     {
         return nullptr;
     }
-    // The original calls VerifyTarget on HUDShipOfObjRw's result without a null test; here a
-    // watched object that is not a ship answers "no target", as for none.
+    // A watched object that is not a ship answers "no target", as for none.
     CShip* const ship = HUDShipOfObjRw(playerRw);
     if (ship == nullptr)
         return nullptr;
@@ -2121,7 +2109,7 @@ void CHUDTarget::SelectNextSubTarget()
         m_SubTargetCursor = 0;
     }
     int const wanted = m_SubTargetCursor;
-    RebuildSubTargets(&m_SubTargets); // rebuilt once more before the walk, as in the original
+    RebuildSubTargets(&m_SubTargets); // rebuilt once more before the walk
     unsigned short key = SUBOBJ_ID_NONE;
     int index = 0;
     for (std::map<unsigned short, long>::const_iterator it = m_SubTargets.begin();
@@ -2323,8 +2311,8 @@ void CHUDTarget::DrawScanSweep()
     }
 
     m_SweepTime = (float)(GetClientFrameTimeCapped() + (double)m_SweepTime);
-    // The original loops while !(m_SweepTime < 0.3), which never ends for a NaN time; here the
-    // loop runs while m_SweepTime >= 0.3, the same for every other value.
+    // The loop runs while m_SweepTime >= 0.3, so a NaN time ends it. The original's
+    // !(m_SweepTime < 0.3) never ends for a NaN time.
     while (m_SweepTime >= SWEEP_STEP)
     {
         m_SweepTime = m_SweepTime - SWEEP_STEP;
@@ -2375,8 +2363,8 @@ void CHUDTarget::DrawScanSweep()
     }
     Win3DEnd();
 
-    // Remember this frame's point: appended, or the oldest dropped when ten are held. The
-    // original leaves the third float uninitialised; here it is zero, and nothing reads it back.
+    // Remember this frame's point: appended, or the oldest dropped when ten are held. The third
+    // float is zero, and nothing reads it back.
     if (m_SweepTrailCount < SWEEP_TRAIL_CAPACITY)
     {
         m_SweepTrail[m_SweepTrailCount].x = x;

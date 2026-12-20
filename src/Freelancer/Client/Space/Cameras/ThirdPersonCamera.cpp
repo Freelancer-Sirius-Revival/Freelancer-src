@@ -68,8 +68,7 @@ namespace
 
     DecompExtended::Registration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
 
-    // The math engine the cockpit cameras share, acquired on first use; the original repeats
-    // the test before every engine call in Solve().
+    // The math engine the cockpit cameras share, acquired on first use.
     CI3DMathEngine* CockpitMathEngine()
     {
         return MathEngineCached(g_FirstPersonMathEngine);
@@ -161,7 +160,6 @@ namespace
         }
     }
 
-    // The original reads the watcher again each time it needs the object.
     IObjRW* WatchedObject(CThirdPersonCamera* cam)
     {
         return GameCameraGetTarget(cam);
@@ -249,7 +247,6 @@ const char* ThirdPersonCameraGetName()
 // Retail: 0x00518600
 void CThirdPersonCamera::Construct()
 {
-    // CHUDCamera's constructor, then the fields in the original's order.
     CHUDCamera::Construct();
 
     m_HardpointPos = {0.0f, 0.0f, 0.0f};
@@ -372,7 +369,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         }
     }
 
-    // The watcher is tested again, as in the original.
+    // The watcher is tested again.
     if (WatchedObject(m_Watched) == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
@@ -450,8 +447,7 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
     const float speed = (float)speedExact;
 
     // Over 1.0f (not for a NaN): the velocity again, normalised, and the heading replaced by
-    // minus the rotation's column 2. Neither the direction nor `heading` is read afterwards, as
-    // in the original.
+    // minus the rotation's column 2. Neither the direction nor `heading` is read afterwards.
     if (speedExact > 1.0f)
     {
         const Vector again = WatchedObject(this)->GetVelocity();
@@ -502,8 +498,7 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
     cameraOffset.y = (float)((double)cameraOffset.y + offsetPlusLookAhead.y);
     cameraOffset.z = (float)((double)cameraOffset.z + offsetPlusLookAhead.z);
 
-    // Every slerp below writes qSlerp and converts back from the copy qSlerpCopy, as in the
-    // original.
+    // Every slerp below writes qSlerp and converts back from the copy qSlerpCopy.
     Quaternion qSlerp;
     Quaternion qSlerpCopy;
 
@@ -751,8 +746,8 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     Quaternion qBeforeTurn;
     CockpitMathEngine()->MatrixToQuaternion(qBeforeTurn, m);
 
-    // The object's axis throttle (answer ignored), into M's frame. As in the original, the out
-    // buffer starts as offsetPlusLookAhead, so a getter that writes nothing leaves that there.
+    // The object's axis throttle (answer ignored), into M's frame. The out buffer starts as
+    // offsetPlusLookAhead, so a getter that writes nothing leaves that there.
     Vector throttle;
     throttle.x = offsetPlusLookAhead.x;
     throttle.y = offsetPlusLookAhead.y;
@@ -901,13 +896,11 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
 // Retail: 0x005187d0
 bool CThirdPersonCamera::Load(const char* cockpitINIPath)
 {
-    // In the original's order.
     bool ok = true;
 
     INIReader reader;
     if (!reader.Open(cockpitINIPath, false))
     {
-        // Client\space\Cockpit.cpp:0x347
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: third person cockpit file not found '%s'\n",
               __FILE__, __LINE__, cockpitINIPath);
         ok = false;
@@ -919,7 +912,6 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
     {
         if (reader.IsHeader("ThirdPerson"))
         {
-            // Client\space\Cockpit.cpp:0x34e
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [ThirdPerson] is obsolete in file %s\n",
                   __FILE__, __LINE__, cockpitINIPath);
         }
@@ -934,7 +926,6 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
 
     if (fabs(aspect - EXPECTED_ASPECT) >= ASPECT_TOLERANCE)
     {
-        // Client\space\Cockpit.cpp:0x35e
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit aspect (%f) is not PC-compatible?\n",
               __FILE__, __LINE__, aspect);
         ok = false;

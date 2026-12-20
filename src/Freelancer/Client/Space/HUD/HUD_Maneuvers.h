@@ -25,8 +25,7 @@ struct ButtonMontageTile; // ButtonMontage.h
 
 // Lookup() finds the first entry of a {name, value} table whose name is non-null and
 // stricmp-equal to name: *outValue = its value, true; none of the first count entries: false,
-// *outValue untouched. Callers: the CHUD_Maneuvers constructor and NavBar.cpp (the IDS_HOTSPOT
-// table).
+// *outValue untouched.
 struct HUDNamedValue
 {
     char const* Name;
@@ -95,8 +94,7 @@ public:
 
     // Put the player ship on behaviour behaviorID (a
     // directive through IBehaviorManager::SetCurrentDirective()) and tell the server
-    // (IServer::SetManeuver()). Callers: OnEvent() (corkscrew evade, cancel), OnResult(),
-    // ActivateManeuver() and NNGroupControl.cpp.
+    // (IServer::SetManeuver()).
     bool RequestManeuver(int behaviorID, bool formationAccepted);
     // A maneuver button or its key.
     void ActivateManeuver(HUDManeuver* maneuver);

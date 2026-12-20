@@ -205,7 +205,6 @@ CHUD_Status* GetHUDStatus()
 
 bool HUDStatusIsTurretView()
 {
-    // No null test, as in the original.
     return s_HUDStatus->TurretView != 0;
 }
 
@@ -479,7 +478,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
 int CHUD_Status::FindHardpointRow(char const* hardpoint)
 {
     // The cache first, matched case-sensitively. strlen runs on every entry, so a null name
-    // with a non-empty cache faults here, as in the original.
+    // with a non-empty cache faults here.
     for (std::vector<HUDStatusHPRow>::const_iterator it = m_HPRowCache.begin();
          it != m_HPRowCache.end(); ++it)
     {
@@ -588,7 +587,6 @@ void CHUD_Status::RebuildWeaponList()
                 row.Active = launcher->IsActive() ? 1 : 0;
                 row.IDsName = arch->IDsName;
                 row.AmmoCount = launcher->GetAmmoCount();
-                // strlen on the name, no null test (as in the original).
                 row.Hardpoint.assign(hardpointName, std::strlen(hardpointName));
                 found.insert(found.end(), row);
                 launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk));
@@ -734,8 +732,7 @@ void CHUD_Status::Draw()
         return;
     }
 
-    // While either animation runs, the loot button draws itself when it exists and is visible
-    // -- the only null test here, as in the original.
+    // While either animation runs, the loot button draws itself when it exists and is visible.
     if ((CButtonMover::IsActive() || CButtonScaler::IsActive()) && m_LootButton != nullptr &&
         m_LootButton->HasFlag(WIN3D_VISIBLE))
     {
@@ -990,7 +987,7 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WEAPON_SELECT);
     SpaceSendActivateItem(subID, ACTIVATE_SUB_OP_TOGGLE);
 
-    // The ship of the CHUDItem target, used without a null test.
+    // The ship of the CHUDItem target.
     CShip* const ship = HUDShipOfObjRw(WatchedObject(m_Target));
 
     // The ship's target object when it is a CSimple.
@@ -1053,9 +1050,9 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
 
         // A weapon row's text (name, number, ammo -- in that order) toggles the launcher at
-        // m_WeaponTopRow + row and restarts m_RefreshTimer. The original tests only the row
-        // against the count, so a top row the scroll bar set since the last clamp can index past
-        // the end; here the index that is read is tested.
+        // m_WeaponTopRow + row and restarts m_RefreshTimer. The index that is read is tested
+        // against the count, since a top row the scroll bar set since the last clamp can index
+        // past the end. The original tests only the row.
         int row = 0;
         for (; row < HUD_WEAPON_ROWS; ++row)
         {
@@ -1152,8 +1149,7 @@ void CHUD_Status::Update()
                     {
                         object = nullptr;
                     }
-                    // The type is read with no null test (a target without a CSimple faults,
-                    // as in the original).
+                    // A target without a CSimple faults here.
                     CSimple const* const simple = static_cast<CSimple const*>(object);
                     if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
                     {
@@ -1253,7 +1249,7 @@ void CHUD_Status::Update()
                     if (player != nullptr)
                     {
                         // The first mine dropper and the first countermeasure dropper are asked
-                        // for their ammo count; both answers are dropped (as in the original).
+                        // for their ammo count; both answers are dropped.
                         CObject* const object = const_cast<CObject*>(player->Cobject());
                         if (object != nullptr &&
                             IsObjectClass(object, CObject::CLASS_EQ_OBJ))
@@ -1282,7 +1278,7 @@ void CHUD_Status::Update()
                         }
 
                         // The ship-state bytes. When the chain gives no ship the code goes on
-                        // with a null ship and faults, as in the original.
+                        // with a null ship and faults.
                         CShip* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
                         if (playerShip != nullptr)
                         {
@@ -1520,8 +1516,8 @@ bool CHUD_Status::IsLootInReach()
         double const distanceSquared = dx * dx + dz * dz + dy * dy;
         if (distanceSquared < (double)s_TractorAllRangeSquared)
         {
-            // The CLoot behind it -- no null test before ContentsArch is read -- and the ship's
-            // room for its contents.
+            // The CLoot behind it and the ship's room for its contents. A non-loot object gives a
+            // null container, which faults at ContentsArch.
             CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(loot));
             CObject* lootObject = nullptr;
             if (base != nullptr && base->Cobject() != nullptr &&
@@ -1635,7 +1631,7 @@ namespace
     // Retail: 0x00544d00
     bool ShipTractorInTargets(IObjRW* player, std::vector<IObjRW*> const& targets)
     {
-        // A null ship is not tested -- FindFirst faults on it, as in the original.
+        // A null ship faults in FindFirst.
         CShip* const ship = HUDShipOfObjRw(player);
         CEquip* const tractor = ship->GetEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
         if (tractor == nullptr)
@@ -1671,8 +1667,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
     }
     CShip* const ship = static_cast<CShip*>(object);
 
-    // The ids go to a 26-slot buffer; the original writes them with no bound test, here
-    // collection stops at 26.
+    // The ids go to a 26-slot buffer; collection stops at 26.
     unsigned short ids[26];
     int count = 0;
     EquipTraverser walk(EQUIP_TYPE_GUN);
@@ -1688,7 +1683,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
         {
             bool torpedo = false;
             bool cruiseDisruptor = false;
-            if (gun->MunitionArch()->CruiseDisruptor) // a second MunitionArch call, as in the original
+            if (gun->MunitionArch()->CruiseDisruptor) // a second MunitionArch call
             {
                 cruiseDisruptor = true;
             }
@@ -1734,8 +1729,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
             }
             if (take)
             {
-                // The original stores with no bound into its 26-slot buffer; here collection
-                // stops when it is full and those 26 are fired.
+                // Collection stops when the buffer is full, and those 26 are fired.
                 if (count >= (int)_countof(ids))
                     break;
                 ids[count] = gun->GetID();
@@ -1745,8 +1739,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
         gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
     }
 
-    // One FireWeapons call at the targetable-objects aim point (g_HUDTargetableObjects, no
-    // null test).
+    // One FireWeapons call at the targetable-objects aim point (g_HUDTargetableObjects).
     if (count == 0)
     {
         return;
@@ -2208,8 +2201,6 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         }
         unsigned short ids[24];
         int count = 0;
-        // The original stores with no bound into its 24-slot buffer; here collection stops at
-        // 24.
         while (equip != nullptr && count < (int)_countof(ids))
         {
             ids[count] = equip->GetID();

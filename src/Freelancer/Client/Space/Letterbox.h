@@ -1,6 +1,5 @@
 // The cinematic letterbox: the black bars that slide in when a Thorn script takes the camera
-// (ScriptCamera's activate slot is one of its two callers) and slide out again when it gives it
-// back.
+// and slide out again when it gives it back.
 //
 // Retail: freelancer.exe, the letterbox globals and functions.
 

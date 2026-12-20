@@ -48,7 +48,7 @@ namespace
     // The bars slide over a third of a second either way.
     const float LETTERBOX_SPEED = 3.0f;
 
-    // scriptcam.cpp's own lazily acquired 3DMathEngine. No null test on the result.
+    // The script camera's own lazily acquired 3DMathEngine.
     CI3DMathEngine* s_ScriptCameraMathEngine = nullptr;
 
     CI3DMathEngine* ScriptCameraMathEngine()
@@ -87,7 +87,7 @@ void CScriptCamera::TearDownScript()
     }
     if (m_ObjectEntity != -1)
     {
-        // m_Script is read again here, as in the original.
+        // m_Script is read again here.
         m_Script->DetachEntity(m_ObjectEntity);
         m_ObjectEntity = -1;
     }
@@ -98,8 +98,7 @@ void CScriptCamera::TearDownScript()
     m_NameLength = 0;
     m_Name[0] = '\0';
 
-    // The watcher's stored pointer is tested, so an empty watcher is left alone. The sink
-    // pointer m_ObjectTransform itself is NOT tested.
+    // The watcher's stored pointer is tested, so an empty watcher is left alone.
     if (m_ObjectTransform->GetWatched().Target() != nullptr)
         m_ObjectTransform->GetWatched().Set(nullptr);
 }
@@ -109,8 +108,6 @@ void CScriptCamera::TearDownScript()
 // Retail: 0x0051e830
 Genresult DACOM_API CScriptCamSink::QueryInterface(const char* iid, void** out)
 {
-    // The original walks a {name, offset} table with exactly one live row (the geo IID at
-    // offset zero). Neither `iid` nor `out` is null-checked.
     if (strcmp(iid, IID_IGeoTransformControl) == 0)
     {
         AddRef();
@@ -182,8 +179,7 @@ Genresult DACOM_API CScriptCamTransform::GetOrientation(Matrix* outOrientation9)
 
 CScriptCamObjectTransform::CScriptCamObjectTransform()
 {
-    // Unlike the camera's sink, this one IS fully initialised (the original zeroes both watcher
-    // words; BaseWatcher's default constructor does the same).
+    // Unlike the camera's sink, this one IS fully initialised.
     SetIdentity(m_ReferenceFrame.rotation, &m_ReferenceFrame.translation);
     SetIdentity(m_ObjectOrientation, &m_ObjectPosition);
 }
@@ -246,8 +242,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
 // Retail: 0x0051e100
 void CScriptCamera::Construct()
 {
-    // ScriptCamera skips CHUDCamera entirely. No null test on `this` (the one caller passes a
-    // static).
+    // ScriptCamera skips CHUDCamera entirely.
     CGameCamera::Construct();
 
     m_NameLength = 0;
@@ -257,9 +252,9 @@ void CScriptCamera::Construct()
 
     m_Script = nullptr;
 
-    // A failed allocation stores null rather than throwing, as in the original. malloc +
-    // placement new, because Release() frees with free(). The position and orientation are left
-    // uninitialised, as in the original (the script writes them before the camera reads them).
+    // A failed allocation stores null rather than throwing. malloc + placement new, because
+    // Release() frees with free(). The position and orientation are left uninitialised (the
+    // script writes them before the camera reads them).
     m_CameraTransform = static_cast<CScriptCamTransform*>(malloc(sizeof(CScriptCamTransform)));
     if (m_CameraTransform != nullptr)
         new (m_CameraTransform) CScriptCamTransform();
@@ -277,8 +272,6 @@ void CScriptCamera::Construct()
 // Retail: 0x0051dfc0
 CScriptCamera::~CScriptCamera()
 {
-    // No null test on `this` (every caller passes a static camera).
-
     // The camera's own sink: the sinks are malloc'd, so free(). The member is not cleared
     // afterwards.
     if (m_CameraTransform != nullptr)
@@ -294,7 +287,7 @@ CScriptCamera::~CScriptCamera()
 
     // The CGameCamera and CSpaceCamera destructors only unhook the camera's own watcher.
 
-    // As in the original, the destructor never releases m_Script -- it relies on Deactivate()
+    // The destructor never releases m_Script -- it relies on Deactivate()
     // having run. Releasing here would change the timing of IsFinished and the release order.
 }
 
@@ -302,8 +295,6 @@ CScriptCamera::~CScriptCamera()
 // Retail: 0x0051e3b0
 void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transform* transform)
 {
-    // No null test on `this` or on m_ObjectTransform.
-
     // An already-loaded script is torn down first, so this doubles as the reset.
     TearDownScript();
 
@@ -364,7 +355,6 @@ bool CScriptCamera::Activate(int const* viewRect4)
     // AggregatedComponentDesc (the same shape ThornScriptLoad uses).
     static_assert(sizeof(AggregatedComponentDesc) == 0x14, "retail descriptor is 0x14 bytes");
 
-    // No null test on DALib::g_Dacom.
     ICOManager* const manager = DALib::g_Dacom;
 
     AggregatedComponentDesc desc;
@@ -390,7 +380,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
         return false;
 
     // The starting transform goes into the OBJECT sink's first Csys before the script loads, so
-    // the script sees the frame `main_object` is placed relative to. Sink pointer not tested.
+    // the script sees the frame `main_object` is placed relative to.
     m_ObjectTransform->SetReferenceOrientation(m_StartTransform.rotation);
     m_ObjectTransform->SetReferencePosition(m_StartTransform.translation);
 
@@ -402,8 +392,8 @@ bool CScriptCamera::Activate(int const* viewRect4)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ScriptCamera load failed: %s\n",
               __FILE__, __LINE__, fullPath);
-        // As in the original, a failed load returns false at once: the engine is NOT released
-        // and m_Script stays set until Deactivate() or another Setup().
+        // A failed load returns false at once: the engine is NOT released and m_Script stays set
+        // until Deactivate() or another Setup().
         return false;
     }
 
@@ -471,7 +461,7 @@ void CScriptCamera::Update(float deltaSeconds)
     const int deltaMs = (int)((double)deltaSeconds * SECONDS_TO_MILLISECONDS);
     m_Script->TickPlayback(deltaMs);
 
-    // The camera sink (no null test) is read back through its getters, not off the fields.
+    // The camera sink is read back through its getters, not off the fields.
     Vector localPosition;
     Matrix localOrientation;
     m_CameraTransform->GetPosition(&localPosition);

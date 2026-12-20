@@ -242,7 +242,7 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     xform.rotation.e[2][1] = 0.0f;
     xform.rotation.e[2][2] = 1.0f;
     xform.translation = {0.0f, 0.0f, -1.0f};
-    // The instance is used as it is, -1 included, as in the original.
+    // The instance is used as it is, -1 included.
     DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &xform);
     DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, nullptr);
 }

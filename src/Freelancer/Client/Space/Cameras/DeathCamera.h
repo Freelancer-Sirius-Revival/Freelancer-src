@@ -31,8 +31,7 @@ struct CDeathCamera : CGameCamera
 
     // The controller's step for this camera: the CGameCamera constructor, then the four floats.
     // ShakeOrientation, DriftPosition and ShakeTimer are not initialised, and Attach() does not
-    // write them either. As in the original, they are left to whoever sets up the death
-    // sequence; nothing extra is zeroed here.
+    // write them either. They are left to whoever sets up the death sequence.
     void Construct();
 
     // The shake timer starts over at the full shake duration.

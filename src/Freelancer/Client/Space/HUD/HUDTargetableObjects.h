@@ -8,7 +8,7 @@
 #pragma once
 
 // g_HUDTargetableObjects holds the live instance (set by the constructor, cleared by the
-// destructor); in the original every reader calls through it without a null test.
+// destructor).
 
 #include "Common/Graphics/MeshHolder.h"
 #include "Interface/EventHandler.h"
@@ -95,11 +95,10 @@ struct CameraRayHit
 // (PhySys::FindRayCollisions, at most 8 hits) and keeps the first hit whose object and root are
 // not ignore and whose part is not a shield part. With skipCloaked, a hit whose root is a fully
 // cloaked ship (cloak percentage >= 1.0) is passed over too. Returns out.
-// The original keeps it with the space cameras; its only caller is CameraRayPick.
 CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* to,
                                CObject const* ignore, bool skipCloaked);
 // Unprojects the screen point through camera, stretches the direction to 1e7 and picks along it
-// with CameraRayPickTo; returns out. Callers: Render, PickUnderCursor.
+// with CameraRayPickTo; returns out.
 CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, float screenY,
                              CObject const* ignore, bool skipCloaked);
 
@@ -159,7 +158,6 @@ private:
     // false); otherwise the bracketed contact, else the camera ray's object, else the pickable
     // client object nearest the cursor, with a hostile contact under the cursor taking over when
     // it is nearer ("hostile pick assistance").
-    // Callers: OnEvent (once with quiet true, once with quiet false).
     bool PickUnderCursor(bool quiet);
     // The id and sub-object a camera ray hit selects: a
     // simple within the scanner's radar range of the player's ship (a moon, planet or sun
@@ -180,8 +178,7 @@ private:
     // One contact's bracket as 2-wide lines around record's screen square: corner cuts for a
     // hostile, corner angles otherwise, the side bars between the cuts for a watch-listed
     // hostile, and side marks for a player ship (blue when watch-listed) or a watch-listed
-    // object. color points at RGBA bytes. Nothing for a zero bracket radius. Sole caller:
-    // DrawContactMarkers.
+    // object. color points at RGBA bytes. Nothing for a zero bracket radius.
     static void DrawContactBracket(HUDContactRecord const* record, unsigned long const* color,
                                    bool hostile, bool watchListed);
     // The waypoint and best-path markers with their labels, every scanned
@@ -191,8 +188,7 @@ private:
     // DrawTargetReticle's name label of a player ship.
     void DrawPlayerNameLabel(CShip const* ship, Vector const& point);
     // A diamond of 2-wide lines through the four edge midpoints of record's screen square, in
-    // the colour of the RGBA bytes at color; the third argument is not read. Caller:
-    // DrawTargetReticle (nav waypoint, best path).
+    // the colour of the RGBA bytes at color; the third argument is not read.
     static void DrawWaypointMarker(HUDContactRecord const* record, unsigned long const* color,
                                    int unused);
     // The edge arrow of an off-screen waypoint record, and the pick of that record when the
@@ -337,20 +333,19 @@ private:
 extern CHUDTargetableObjects* g_HUDTargetableObjects;
 
 // With g_HUDTargetableObjects set and the letterbox up, hide and deactivate the four alert
-// controls. Caller: the space frame.
+// controls.
 void HUDTargetableObjectsHideAlertsInLetterbox();
 
 // The colour of an off-screen / on-screen target marker into *outARGB, returned: the idle cyan
 // when object's GetType fails; a waypoint violet, loot white, a guided munition or mine red;
 // otherwise, with the player in ObjDB bucket 1, its reputation colour (HUDReputationColor),
-// else the idle cyan. Callers: DrawOnScreenTarget, DrawOffScreenContact.
+// else the idle cyan.
 unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object);
 
 // objectID is the object the HUD waypoint points at: with player waypoints, the first one's
-// position is the live waypoint (CHUD_Waypoint::IsWaypointAt, the instance not null-tested) or
-// its non-zero object id is objectID; failing that, with a best path, its first point's resolved
-// position is the live waypoint, or its resolved object has objectID. Callers:
-// DrawOnScreenTarget, DrawOffScreenContact.
+// position is the live waypoint (CHUD_Waypoint::IsWaypointAt) or its non-zero object id is
+// objectID; failing that, with a best path, its first point's resolved position is the live
+// waypoint, or its resolved object has objectID.
 bool HUDIsWaypointObjectID(unsigned objectID);
 
 // The factory is CHudfactory<CHUDTargetableObjects> (HUD.h); its static instance
@@ -367,10 +362,9 @@ struct HUDHazardWarning
     void Update(float deltaSeconds);
 };
 
-// Runs the hazard-warning state's Update(deltaSeconds). Caller: HUDCamera.
+// Runs the hazard-warning state's Update(deltaSeconds).
 void UpdateHUDHazardWarning(float deltaSeconds);
 
 // Set by HUDHazardWarning::Update while the ship, outside an atmosphere, sits in a zone with
-// Universe::ZONE_PROP_DAMAGE (the "radiation_damage_detected" zone). Reader:
-// CHUDTargetableObjects::Render.
+// Universe::ZONE_PROP_DAMAGE (the "radiation_damage_detected" zone).
 bool IsHUDRadiationZoneWarningOn();

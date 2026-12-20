@@ -14,8 +14,7 @@ struct CSpaceCamera;
 struct CGameCamera;
 struct IObjRW;
 
-// Slot ids, in bytes, as the original indexes them. GetVelocity and SetProperty are plain
-// virtuals; the rest are DACOM_API.
+// Slot ids, in bytes. GetVelocity and SetProperty are plain virtuals; the rest are DACOM_API.
 enum SpaceCameraSlot
 {
     CAM_SLOT_QUERY0            = 0x00,  // *out = 0; return -1
@@ -40,8 +39,8 @@ enum SpaceCameraSlot
     CAM_SLOT_SET_PROPERTY       = 0x4c   // "fovx" / "fovy" / "znear" / "zfar"
 };
 
-// The base in-flight camera, laid out as in the original. The world and view blocks are each
-// one Transform: an orientation followed by a position.
+// The base in-flight camera. The world and view blocks are each one Transform: an orientation
+// followed by a position.
 struct CSpaceCamera : ICamera
 {
     Genresult DACOM_API QueryInterface(char const* iid, void** out) override;
@@ -121,12 +120,11 @@ struct CSpaceCamera : ICamera
     // ViewRect4 is Common's ViewRect: left, top, right, bottom, INCLUSIVE (extents are
     // `right - left + 1` and `bottom - top + 1`).
     //
-    // Always returns true; its callers (CGameCamera::Activate) still branch on it.
+    // Always returns true.
     bool SetViewport(const int* viewRect4);
 
     // The same body as SetViewport() with two differences: it takes a second argument and it
-    // returns nothing. The second argument is never read. The original has both overloads, so
-    // both are here.
+    // returns nothing. The second argument is never read.
     void SetViewportEx(const int* viewRect4, int unusedFlag);
 
     // ZNear and ZFar written.
@@ -156,7 +154,7 @@ static_assert(sizeof(CSpaceCamera) == 0xc0, "CSpaceCamera must be 0xc0");
 
 inline ICamera* AsCamera(CSpaceCamera* cam) { return cam; }
 
-// Not in the original (Widescreen.h): the Hor+ factor for this camera's stored viewport.
+// The Hor+ factor for this camera's stored viewport (Widescreen.h).
 // HalfFovXDeg is the horizontal half-angle on a 4:3 surface; the planes, XScale and FovYDeg use
 // tan(HalfFovXDeg) times this factor.
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam);
@@ -179,8 +177,7 @@ enum SpaceCameraMode
 // The in-flight camera controller's functions (the camera switch, the active camera, the
 // docking and script cameras) are static members of CSpaceApp (SpaceApp.h).
 
-// The first-person, third-person and turret cameras inside the in-flight controller. Caller:
-// the tunnel particle's visibility test.
+// The first-person, third-person and turret cameras inside the in-flight controller.
 CGameCamera* GetFirstPersonSpaceCamera();
 CGameCamera* GetThirdPersonSpaceCamera();
 CGameCamera* GetTurretSpaceCamera();
@@ -240,11 +237,11 @@ static_assert(sizeof(SpaceCommand) == 0x1c, "command record is 0x1c bytes (retai
 bool SpaceSendCommand(SpaceCommand* command);
 
 // USER_SET_TARGET through SpaceSendCommand: a zeroed record with the target's object and
-// sub-object ids and PostedFlag 1. The original writes it out inline at each poster.
+// sub-object ids and PostedFlag 1.
 bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID);
 
 // USER_ACTIVATE_ITEM through SpaceSendCommand: a zeroed record with the equipment id, the
-// sub-operation and PostedFlag 1 (written out inline at two posters in the original).
+// sub-operation and PostedFlag 1.
 bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp);
 
 // Is the camera GetClientSoundListenerObject() hands out the first-person camera?
@@ -252,8 +249,7 @@ bool IsFirstPersonCameraCurrent();
 
 // The tail the script and static cameras run when they take the view and when they give it
 // back: IServer::SPRequestInvincibility for the player's ship, so it is invincible while the
-// view is cinematic. Does nothing without a player object, which is the only guard (the server
-// pointer is not tested, as in the original).
+// view is cinematic. Does nothing without a player object, which is the only guard.
 void NotifyCinematicView(bool active);
 
 // 0.95f. It is a cosine: the view direction may rotate by up to ~18.2 degrees across a camera

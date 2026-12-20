@@ -44,8 +44,7 @@ CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*reader*/)
     : m_CruiseProgressText(nullptr)
     , m_Charging(0)
 {
-    // Create(nullptr, nullptr) is a direct (non-virtual) call; m_Charging is written twice, as
-    // in the original.
+    // Create(nullptr, nullptr) is a direct (non-virtual) call; m_Charging is written twice.
     m_ChargingCaption[0] = 0;
     m_CountdownCaption[0] = 0;
     CHUDItem::m_Name = "HUD_CruiseProgress";
@@ -71,7 +70,7 @@ bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
                                              NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     // The label's FontString goes multi-line (and its layout is dropped) unless it already
-    // is. The factory's result is not tested, as in the original.
+    // is.
     FontString* const text = m_CruiseProgressText->GetFontString();
     text->EnableMultiLine();
 
@@ -178,9 +177,8 @@ void CHUD_CruiseProgress::Draw()
         text->SetCachedDraw(0, 0);
         text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
         int const seconds = (int)ceil(-(double)elapsed);
-        // The original's format is L"%s - %d%", and its runtime prints nothing for the lone
-        // trailing '%'. The current CRT rejects an unterminated conversion through the
-        // invalid-parameter handler, so the same output is produced here without that '%'.
+        // No trailing '%': the current CRT rejects an unterminated conversion through the
+        // invalid-parameter handler. The original's L"%s - %d%" printed nothing for it.
         swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d", m_CountdownCaption, seconds);
         text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(line), 0);
         text->Draw();

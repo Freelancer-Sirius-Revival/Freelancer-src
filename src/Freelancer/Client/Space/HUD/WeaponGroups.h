@@ -2,9 +2,7 @@
 //
 // The server keeps the groups as text, one "wg = %d, %s\n" line per hardpoint and then "\n"
 // (SendToServer, IServer::SetWeaponGroup), and hands the text back through a client callback
-// (ReadFromServer). Callers: CHUD_Status (SetShip, FindGroupIndex, StoreActive,
-// GetGroupMask, GetGroupEquipIDs, Activate, GetCurrent, SetCurrent), that callback and the NeuroNet
-// inventory (Clear, AddHardpoint, RemoveHardpoint).
+// (ReadFromServer).
 //
 // Retail: freelancer.exe, a static weapon groups object.
 
@@ -50,8 +48,7 @@ public:
     void StoreActive(int id);
 
     // The equipment ids of the watched ship's launchers named in group id into
-    // outIDs; returns how many. At most maxIDs are stored (the original tests maxIDs only
-    // after a name mismatch).
+    // outIDs; returns how many. At most maxIDs are stored.
     int GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs);
 
     // Toggle every launcher whose active state differs from its

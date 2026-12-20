@@ -5,7 +5,7 @@
 #pragma once
 
 // Under Hor+ (Widescreen.h) the Win3D interface keeps a 4:3 layout in the middle of the
-// surface. The windows stay where retail puts them in the world; what moves is the picture:
+// surface. The windows stay at their world positions; what moves is the picture:
 // while a corner window is drawn, updated or offered the mouse, the Win3D camera
 // is sheared so that every point, whatever its depth, lands shiftPx pixels to
 // the side -- the view transform gets x' = x + s * depth (s = shiftPx / XScale) and the

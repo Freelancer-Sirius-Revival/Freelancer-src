@@ -167,7 +167,7 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
     m_GateType = inGateType;
 
     // Only a ship whose object is a CLASS_EQ_OBJ; otherwise the rest of the object stays
-    // unwritten, as in the original.
+    // unwritten.
     if (m_Ship == nullptr)
         return;
     CObject* const object = m_Ship->GetObject();
@@ -190,7 +190,7 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
     if (effect != nullptr)
         endXform = effect->GateHardpointFrame;
 
-    // As in the original, the start frame is converted a second time into a local nothing reads.
+    // The start frame is converted a second time into a local nothing reads.
     ShipMath()->MatrixToQuaternion(m_StartRotation,
                                    startXform.rotation);
     ShipMath()->MatrixToQuaternion(m_EndRotation,

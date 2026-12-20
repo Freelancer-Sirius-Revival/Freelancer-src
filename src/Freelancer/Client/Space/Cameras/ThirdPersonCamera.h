@@ -65,8 +65,8 @@ private:
 
     // The speed tracker Solve() runs every frame. None of these come from the ini.
     float m_PrevSpeed;                    // last frame's speed, for the acceleration
-    // The original keeps the look-ahead per m/s (0.05) here; the .cpp reads it from
-    // s_ChaseLookAheadTime, the [Camera] chase_look_ahead_time key.
+    // The look-ahead per m/s is not stored here: the .cpp reads it from s_ChaseLookAheadTime,
+    // the [Camera] chase_look_ahead_time key (0.05 by default).
     float m_AccelerationLimit;            // ctor 40.0f; scaled by the slack
     float m_SmoothedSpeed;                // what the camera actually follows
     float m_SpeedSlack;                   // integrated (speed - smoothed), never negative
@@ -81,8 +81,7 @@ private:
 public:
 
     // Opens the cockpit ini and validates it; returns false when the file is missing
-    // or the aspect ratio is off, which is exactly when the original emits its two FDUMP
-    // warnings.
+    // or the aspect ratio is off. Both cases emit an FDUMP warning.
     bool Load(const char* cockpitINIPath);
 
     // CHUDCamera's constructor, then this class's defaults (see the .cpp).

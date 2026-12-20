@@ -37,7 +37,6 @@ namespace
 // Retail: 0x0051ea20
 void CDockingCamera::Construct()
 {
-    // No null test on `this`.
     CGameCamera::Construct();
 
     m_FadePending = 0;          // a BYTE

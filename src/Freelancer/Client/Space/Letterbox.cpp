@@ -21,8 +21,7 @@
 // Helpers local to this file.
 namespace
 {
-    // All zero at start except the speed, which holds 3.0f -- the same speed every caller
-    // passes.
+    // All zero at start except the speed, which holds 3.0f.
     float       s_LetterboxAmount = 0.0f;
     float       s_LetterboxTarget = 0.0f;
     float       s_LetterboxSpeed = 3.0f;
@@ -155,8 +154,7 @@ int GetLetterboxBarHeight(float amount)
 
     // floor then conversion to int, so the +0.5 above makes it round-half-up rather than a
     // truncation. On a surface wider than s_CinemaAspect the formula goes negative and the
-    // "bars" would grow the viewport past the surface; such a surface gets no bars (the
-    // original never sees one and returns floor(bars) as it is).
+    // "bars" would grow the viewport past the surface; such a surface gets no bars.
     const int barHeight = (int)floor(bars);
     return barHeight > 0 ? barHeight : 0;
 }
@@ -242,7 +240,7 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     cam->m_HalfHeight = (float)(cam->m_Viewport[3] - cam->m_Viewport[1]) * 0.5f;
 
     // Both scales against the tangents the camera had BEFORE this call. Both are overwritten
-    // below and nothing reads them in between; as in the original, the stores are still made.
+    // below and nothing reads them in between; the stores are still made.
     cam->m_XScale = cam->m_HalfWidth / cam->m_TanHalfFovX;
     cam->m_YScale = -(cam->m_HalfHeight / cam->m_TanHalfFovY);
 

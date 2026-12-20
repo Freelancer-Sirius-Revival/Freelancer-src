@@ -144,7 +144,7 @@ namespace
 // Retail: 0x0051a210
 void CTurretCamera::Construct()
 {
-    // In the original's order: Z of the tether goes in first, then X and Y.
+    // Z of the tether goes in first, then X and Y.
     CHUDCamera::Construct();
 
     m_Tether.z = 25.0f;
@@ -164,7 +164,7 @@ void CTurretCamera::Construct()
     m_AccelSpeed = 5.0f;
 
     // m_MouseAimTime is not written here: the controller lives in zeroed static storage
-    // (g_SpaceApp), as in the original.
+    // (g_SpaceApp).
 }
 
 // With wheel zoom enabled, save the original tether and intercept the wheel before the throttle.
@@ -315,7 +315,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     }
 
     // CameraOrientFromForwardAndUp() with the ship's up column into a matrix nothing reads; the
-    // call is dead, as in the original.
+    // call is dead.
     {
         const Vector up = {shipRot->e[0][1], shipRot->e[1][1], shipRot->e[2][1]};
         Matrix discarded;
@@ -328,7 +328,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     Vector offset;
     MathEngineCached(g_FirstPersonMathEngine)->TransformMatrix(offset, m, m_Tether);
 
-    // The watcher is read again, as in the original.
+    // The watcher is read again.
     IObjRW* const again = GameCameraGetTarget(hud);
     Vector const& shipPos = again->GetPosition();
 
@@ -452,7 +452,6 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
         {
             if (reader.IsValue("tether"))
             {
-                // The original reads the components 1, 0, 2 and stores 0, 1, 2.
                 const float x = reader.GetValueFloat(0);
                 const float y = reader.GetValueFloat(1);
                 const float z = reader.GetValueFloat(2);

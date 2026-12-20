@@ -128,7 +128,6 @@ void CHUDTargetableObjects::CollectLeadMarkers()
         if (clamped)
             continue;
 
-        // No null test on the player's ship, as in the original.
         CShip* const playerShip = HUDShipOfObjRw(player);
         Vector lead;
         if (!playerShip->GetTgtLeadFirePos(objRW, lead))
@@ -263,8 +262,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
 
     // The lead marker nearest the camera among those whose screen position lies within a radius
     // of the cursor (0.003 for the player's target, else 0.002 -- compared against the squared
-    // distance, as in the original), nearer than the depth to beat. The marker's watcher is not
-    // null-tested before GetID, as in the original.
+    // distance), nearer than the depth to beat.
     HUDLeadMarker const* best = nullptr;
     for (std::list<HUDLeadMarker>::iterator it = m_LeadMarkers.begin(); it != m_LeadMarkers.end();
          ++it)
@@ -280,7 +278,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
         if (!(screenDistSq < (double)screenLimitSq))
             continue;
         Vector const* const cameraPos = camera->GetPosition();
-        Vector offset;   // rounded to float, as in the original
+        Vector offset;   // rounded to float
         offset.x = marker.LeadWorld.x - cameraPos->x;
         offset.y = marker.LeadWorld.y - cameraPos->y;
         offset.z = marker.LeadWorld.z - cameraPos->z;
@@ -338,8 +336,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
         return;
     }
 
-    // No marker -- the cursor ray (summed y, z, x) out to the farthest active gun's range (no
-    // null test on the player's ship, as in the original), or 1e10 when that fails.
+    // No marker -- the cursor ray (summed y, z, x) out to the farthest active gun's range, or 1e10
+    // when that fails.
     Vector direction;
     camera->Unproject(&direction, (float)cursorX, (float)cursorY);
     double const invLength = 1.0 / std::sqrt((double)direction.y * direction.y +

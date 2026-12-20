@@ -72,10 +72,9 @@ namespace
         {-0.03f, 0.231f, 0.015f},
     };
 
-    // The frame mesh indexed by the button count (clamped to 9). In the original, entry 0 is the
-    // last value of MANEUVER_COMMANDS, which would be read as a string pointer; the only
-    // caller (UpdateButtons()) counts every one of the four buttons, so index 0 is never
-    // loaded -- the constructor leaves m_FrameButtonCount at 0, which the equality test skips.
+    // The frame mesh indexed by the button count (clamped to 9). Index 0 is never loaded:
+    // UpdateButtons() counts every one of the four buttons, and the constructor leaves
+    // m_FrameButtonCount at 0, which the equality test skips.
     char const* const FRAME_MESHES[10] = {
         nullptr,
         "Interface\\HUD\\HUD_maneuverbox2.cmp",
@@ -237,10 +236,10 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         if (!reader.IsValue("maneuver"))
             continue;
 
-        // The original stores every "maneuver" line, but the panel (Create(), OnEvent(), the
-        // click handler, UpdateButtons(), UpdateTabAndCruise()) addresses exactly four buttons
-        // and four maneuvers, and UpdateButtons() reads m_Buttons[4] past the array for a fifth
-        // line; here the first four lines are stored and further ones ignored.
+        // The panel (Create(), OnEvent(), the click handler, UpdateButtons(),
+        // UpdateTabAndCruise()) addresses exactly four buttons and four maneuvers, so the first
+        // four lines are stored and further ones ignored. The original stores every line, and
+        // UpdateButtons() reads m_Buttons[4] past the array for a fifth.
         if (m_Maneuvers.size() >= MANEUVER_BUTTON_COUNT)
             continue;
 
@@ -299,7 +298,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     m_FrameButtonCount = 9;
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
-    // The first four elements, whatever the vector holds (no size check, as in the original).
+    // The first four elements, whatever the vector holds (no size check).
     Vector const buttonHalf = {0.014f, 0.014f, 0.0f};
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
@@ -466,8 +465,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
             return true;
-        // A non-ship player object gives a null CShip, which goes to IsLaunching() as it is,
-        // as in the original.
+        // A non-ship player object gives a null CShip, which goes to IsLaunching() as it is.
         CShip* const playerShipNow = PlayerShip(player);
         if (playerShipNow->IsLaunching())
             return true;
@@ -683,7 +681,7 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t a, uintptr_t b)
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return 0;
-    // The behaviour manager is fetched and not used (no null test on the ship).
+    // The behaviour manager is fetched and not used.
     CShip* const ship = PlayerShip(player);
     (void)ship->GetBehaviorInterface();
 
@@ -855,7 +853,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     if (player == nullptr)
         return false;
     // A non-ship player object gives a null CShip, which goes to GetBehaviorInterface() as it
-    // is, as in the original.
+    // is.
     CShip* const ship = PlayerShip(player);
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
 
@@ -937,8 +935,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
             float radius = 0.0f;
             Vector center;
             target->GetPhysicalRadius(radius, center);
-            // GetType()'s result is not tested; the type word is read either way (the original
-            // leaves it unset when the call fails; here it starts at 0).
+            // GetType()'s result is not tested; the type word starts at 0 and is read either way.
             unsigned type = 0;
             target->GetType(type);
             float factor = 1.0f;

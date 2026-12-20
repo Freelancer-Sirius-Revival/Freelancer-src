@@ -21,20 +21,18 @@ CI3DMathEngine* GameobjMathEngine();
 
 struct GameobjEffectList; // Objects/GameObj.h
 
-// 1.0 - the generic effect perf, left unrounded on the FPU. Callers include
-// CClientGameobj::UpdateDrawLighting and the first-person cockpit pass.
+// 1.0 - the generic effect perf, left unrounded on the FPU.
 double SpaceEffectPerfOneMinus();
 
 // The StarSys per-object lighting: ambient (with the containing nebula's lerp and fog), then
-// the nearby lights. Callers: the cockpit pass, the asteroid ambient and
-// CClientGameobj::UpdateDrawLighting. Set includeDynamicLights to admit dynamic sources.
+// the nearby lights. Set includeDynamicLights to admit dynamic sources.
 void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
                               float fogFactor, unsigned char includeDynamicLights);
 
 // The instance value can hold an environment map name or the bits of a cloak opacity.
 // DALib::g_Engine queried for IFLAppearance, then SetInstanceValue(instID, value) /
 // GetOverrideMaterial(index, out); true when the call returned >= 0, false when the query
-// failed. Callers: the draw submits and the Ship draw.
+// failed.
 bool SetAppearanceInstanceValue(InstanceIndex instID, void* value);
 bool GetAppearanceOverrideMaterial(unsigned long index, void** out);
 
@@ -61,7 +59,6 @@ extern float g_DistantFarPlane;
 
 // Default draw range / far clip: draw range 40000, far clip 41000 ([Space] default_draw_range
 // of decomp_extended.ini and that plus 1000).
-// Caller: the system INI load (before the file opens).
 void SpaceResetFarClip();
 
 // [SystemInfo] space_farclip: far clip = max(farClip, 1000) (NaN kept), draw range = that -
@@ -84,6 +81,5 @@ enum FieldEnclosure
 float GetSpaceFieldRadiusSq();
 
 // The draw queue's teardown: Heap::Shrink on the two node heaps, free() every queued node and
-// empty the five bucket vectors. Callers: the space-state exit and the tail of
-// CSpaceApp::Shutdown.
+// empty the five bucket vectors.
 void SpaceDrawQueueRelease();

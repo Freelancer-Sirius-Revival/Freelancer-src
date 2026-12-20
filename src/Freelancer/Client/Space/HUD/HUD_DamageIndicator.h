@@ -6,9 +6,7 @@
 
 #pragma once
 
-// The one instance is set by the constructor and cleared by the destructor. Callers, through
-// GetHUDDamageIndicator(): FlashFromPosition() and FlashAlongRay() from the client object
-// (GameObj.cpp), FlashTowardsPoint() from the explosion spawn (Action_Explode.cpp).
+// The one instance is set by the constructor and cleared by the destructor.
 
 #include "Common/Graphics/MeshHolder.h"
 #include "HUD.h"

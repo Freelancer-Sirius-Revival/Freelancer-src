@@ -19,7 +19,7 @@ struct CEqObj;
 struct CAction_Land : public IAction, public PhySys::CController  // retail: Action_Land
 {
 public:
-    // dock is the dock's object narrowed to a CEqObj by the caller.
+    // dock is the dock's object as a CEqObj.
     CAction_Land(CClientShipGameobj* inShip, CEqObj* dock);
     ~CAction_Land() override;
 

@@ -17,8 +17,7 @@ class INIReader;
 class CNNTextControl;
 
 // -------------------------------------------------------------------------------------------
-// The shield hit points of a CEqObj, shared by CHUD_Core, CHUD_Maneuvers, the
-// targetable-objects list and one more caller.
+// The shield hit points of a CEqObj.
 //
 // *outMax = *outCur = 0. The object whose id is CreateID("Ku07_02") has no shield read at all.
 // Otherwise, for every CEShield of the equipment manager:
@@ -31,7 +30,7 @@ class CNNTextControl;
 void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive);
 
 // The one CHUDTarget (the target panel). Its constructor and destructor in HUDTarget.cpp set
-// and clear it; CHUD_Core::OnEvent() and about ten other sites read it without a null test.
+// and clear it.
 extern CHUDTarget* g_HUDTargetPanel;
 
 // -------------------------------------------------------------------------------------------

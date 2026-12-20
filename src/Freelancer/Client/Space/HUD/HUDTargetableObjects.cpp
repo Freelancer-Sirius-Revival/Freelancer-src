@@ -287,8 +287,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_WaypointRecord.Valid = 1;
     std::memset(&m_BestPathRecord, 0, sizeof(m_BestPathRecord));
     m_BestPathRecord.Valid = 1;
-    // Decomp-only: the original leaves m_HotIndex and m_HotScreenRadius unset in the constructor;
-    // RebuildContacts sets both before any read.
     m_HotIndex = 0;
     m_HotScreenRadius = 0.0f;
     m_RayHit.Object = nullptr;
@@ -358,7 +356,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     Vector const lagPos = {-0.126f, 0.177f, -0.6f};
     m_LagAlert = CreateAlert(this, "LagAlert", "Interface\\multiplayer\\MULTI_lag.3db", &lagPos, 0);
 
-    // The meshes, in the original's order.
+    // The meshes.
     m_TargetArrow.LoadFromPath("interface\\hud\\hud_targetarrow.3db", 0, true);
     m_TargetArrowHat.LoadFromPath("interface\\hud\\hud_targetarrowhat.3db", 0, true);
     m_TargetArrowPlayer.LoadFromPath("interface\\hud\\hud_targetarrowplayer.3db", 0,
@@ -418,7 +416,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_ReticleShieldsRect.Bottom = extents.Values[3];
     m_ReticleShieldsRect.Top = extents.Values[2];
 
-    // The ButtonMontage tiles, in the original's order.
+    // The ButtonMontage tiles.
     m_MissileWarned = 0;
     m_CurrentTargetCorner = FindButtonMontageTile(std::string("CurrentTargetCorner"));
     m_CurrentTargetHat = FindButtonMontageTile(std::string("CurrentTargetHat"));
@@ -482,7 +480,7 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
     }
     m_NameLabels.clear();
 
-    // ReleaseWithAnim on each holder, in the original's order.
+    // ReleaseWithAnim on each holder.
     m_TargetArrow.ReleaseWithAnim();
     m_TargetArrowHat.ReleaseWithAnim();
     m_TargetArrowPlayer.ReleaseWithAnim();
@@ -508,7 +506,7 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
 
     // The rest is the member and base destructors: the five strings' ~FontString, last
     // declared first, ahead of the holders' destructors, which repeat the release above and
-    // find nothing bound. The strings were already cleared above, as in the original.
+    // find nothing bound. The strings were already cleared above.
 }
 
 // The watched ship supplies the scan list. Clear the old scanner even if lookup fails.
@@ -771,11 +769,10 @@ void CHUDTargetableObjects::RebuildContacts()
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
 
     // One record per scan entry: m_Contacts[i] belongs to m_ScanEntries->Entries[i] here and in every
-    // reader, which all index m_Contacts by the scan index. The original appends nothing for an
-    // entry whose watcher is empty, so every later record, and the hot flag the tail writes by
-    // scan index, sit one slot early and the last readers read past the end. Here such an entry
-    // gets an empty record (no type bits, off screen); every reader skips the entry before it
-    // reads the record.
+    // reader, which all index m_Contacts by the scan index. An entry whose watcher is empty gets
+    // an empty record (no type bits, off screen), and every reader skips the entry before it
+    // reads the record. The original appends nothing for such an entry, so later records sit one
+    // slot early and the last readers read past the end.
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
         CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
@@ -1453,7 +1450,7 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     else
     {
         // An angle at each corner -- the arms run from the cut into the
-        // corner or from the corner out to the cut, in the original's order.
+        // corner or from the corner out to the cut.
         DrawBracketLine(BracketCutPoint(cornerNN, cornerPN, scale), cornerNN, lineColor, edgeColor);
         DrawBracketLine(cornerNN, BracketCutPoint(cornerNN, cornerNP, scale), lineColor, edgeColor);
         DrawBracketLine(BracketCutPoint(cornerPP, cornerNP, scale), cornerPP, lineColor, edgeColor);
@@ -1668,9 +1665,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
             continue;
 
         // The marker: a watcher on the contact, the lead position and its projection through the
-        // listener camera. As in the original the projection's result is not tested (a failed
-        // projection writes nothing); the original leaves the vector uninitialised, here it
-        // starts at zero.
+        // listener camera. The vector starts at zero, and a failed projection writes nothing.
         Vector leadScreen = {0.0f, 0.0f, 0.0f};
         ICamera* const camera = GetClientSoundListenerObject();
         camera->ProjectVec(&leadScreen, &lead);
@@ -1905,7 +1900,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
         if (isTarget)
             targetSeen = true;
 
-        // Off screen, its edge arrow (the id is compared again, as in the original).
+        // Off screen, its edge arrow (the id is compared again).
         if (record.OnScreen == 0)
         {
             DrawOffScreenContact(contact, &record, contact->GetID() == targetID);
@@ -2016,8 +2011,6 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     Vector local;
     MathEngineCached(g_HUDObjectsMath)->InverseTransform(local, frame, record->World);
 
-    // The original also builds this rotation product and copies it next to the arrow position;
-    // nothing reads either.
     Vector flat;
     flat.x = local.x;
     flat.y = local.y;
@@ -2344,8 +2337,8 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
                             reinterpret_cast<unsigned char const*>(&waypointColor), size, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
-    // The hat for a watch-listed / best-path non-waypoint: p - hat plain, hat + p mirrored. The
-    // tile is not tested here (NNMontageDrawTileAt answers false for a null one).
+    // The hat for a watch-listed / best-path non-waypoint: p - hat plain, hat + p mirrored. A
+    // null tile draws nothing (NNMontageDrawTileAt answers false).
     if (hat && !waypoint)
     {
         Vector const hatLeft = MakeVector(p.x - hatX, p.y - hatY, p.z - hatZ);
@@ -2449,8 +2442,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     }
 
     // The lead-fire marker: by default with none of the OBJ_SOLAR_NO_WAYPOINT_MASK bits
-    // ([LeadMarks] selected_target). No null test on the player's ship, as in the original. The
-    // original projects into an uninitialised vector; here it starts at zero.
+    // ([LeadMarks] selected_target).
     bool const leadMark = s_TargetLeadMark == TARGET_LEAD_MARK_ALWAYS ||
                           (s_TargetLeadMark == TARGET_LEAD_MARK_NOT_SOLARS &&
                            (recordType & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0);
@@ -2518,7 +2510,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
                                               bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
                                               double reticleHeight, bool waypointObject)
 {
-    // The name caption (caption is the caller's buffer), its cache, and the best-path caption.
+    // The name caption (caption is the buffer passed in), its cache, and the best-path caption.
     FontString* const captionText = playerOwned ? &m_TargetInfoText : &m_TargetNameText;
 
     // The cache keys -- loot units (1 unless CLoot), visited (0 for an unvisited solar).
@@ -2606,7 +2598,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     }
 
     // A trade lane ring's cache expires after 10 s (NaN keeps it) -- the timer advances twice
-    // per frame, as in the original.
+    // per frame.
     if (tradeLaneRing)
     {
         for (int pass = 0; pass < 2; ++pass)
@@ -2730,7 +2722,6 @@ unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
 // Retail: 0x004d4220
 bool HUDIsWaypointObjectID(unsigned objectID)
 {
-    // CHUD_Waypoint::GetInstance() is not null-tested, as in the original.
     if (GetPlayerWaypointCount() > 0)
     {
         PlayerWaypointRecord* const waypoint = GetPlayerWaypoint(0);

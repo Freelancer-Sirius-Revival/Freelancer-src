@@ -272,8 +272,8 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 
     // The squared distance a hostile contact has to beat. With a ray pick it is FLT_MAX squared,
     // which overflows to +inf as a float. With the nearest pickable object it is that object's
-    // squared distance from the camera, summed z, x, y. With neither it is, as in the original,
-    // quiet's value (1 or 0) read as float bits: the smallest denormal or +0.
+    // squared distance from the camera, summed z, x, y. With neither it is quiet's value (1 or 0)
+    // read as float bits: the smallest denormal or +0.
     float hostileLimitSq = 0.0f;
     if (m_PickID != 0)
     {

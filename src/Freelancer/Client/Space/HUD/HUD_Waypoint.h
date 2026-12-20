@@ -37,8 +37,7 @@ public:
 
     // Make pos the waypoint: user / index / id say which list entry it is. The same entry at
     // (within 2 m) the same place only re-targets it; otherwise the old waypoint Solar is
-    // released and a new one is spawned and targeted. Callers: Render, SelectBestPath /
-    // SelectPlayerWaypoint, the contact list.
+    // released and a new one is spawned and targeted.
     void SetWaypoint(Vector const* pos, bool user, int index, int id);
     // With a live waypoint: its list and index, true.
     bool GetWaypointEntry(unsigned char* outUser, int* outIndex);
@@ -60,14 +59,12 @@ public:
 
     // The player's waypoint list was emptied: with a live, active waypoint and a player ship,
     // clear the ship's target (IObjAffect::SetTarget(nullptr, SUBOBJ_ID_NONE, player
-    // connection)). Callers: PlayerSpawn.cpp.
+    // connection)).
     static void OnPlayerWaypointsCleared();
 
-    // 1 when the waypoint has a Solar, else 0 (the instance is not tested for null). Caller:
-    // the space draw.
+    // 1 when the waypoint has a Solar, else 0.
     static int GetObjectCount();
     // Object objectIndex of that list: the waypoint Solar for 0, null otherwise.
-    // Caller: the space draw.
     static IObjRW* GetObjectAt(int objectIndex);
 
     // Make best-path point index the waypoint: target the object its record names, else put
@@ -76,8 +73,7 @@ public:
     static void SelectBestPath(int index);
 
     // Make the player's waypoint index the waypoint: a waypoint on an object targets that
-    // object; otherwise SetWaypoint(&Pos, true, index, AutoID). Callers include
-    // CHUDTargetableObjects::PickUnderCursor.
+    // object; otherwise SetWaypoint(&Pos, true, index, AutoID).
     static void SelectPlayerWaypoint(int index);
 
 private:

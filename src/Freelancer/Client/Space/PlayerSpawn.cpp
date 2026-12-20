@@ -130,10 +130,9 @@ unsigned GetPlayerWaypointTailTag()
 // Retail: 0x004c4eb0
 void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
 {
-    // The request through IServer::RequestBestPath. NoPath and the points' object ids are
-    // zero; so is the pad after NoPath, which the original leaves as stack garbage. The server
-    // forwards the cookie, both positions and both system ids as the BestPathRequestMessage;
-    // the cookie comes back in the reply header.
+    // The request through IServer::RequestBestPath. NoPath, the pad after it and the points'
+    // object ids are zero. The server forwards the cookie, both positions and both system ids as
+    // the BestPathRequestMessage; the cookie comes back in the reply header.
     s_PlayerWaypointTailTag = tag;
     BestPathRequest request;
     memset(&request, 0, sizeof(request));
@@ -157,7 +156,7 @@ void ResetMissionOfferAnswer()
 
 void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID)
 {
-    // IClientImpl::SendServerMiscObjUpdateMission (inline in the original).
+    // IClientImpl::SendServerMiscObjUpdateMission.
     s_MissionOfferAcceptorID = acceptorID;
     s_MissionOfferAnswered = answered;
 }
@@ -206,7 +205,7 @@ bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
 // Retail: 0x004c4610
 float GetPlayerShipHoldSize()
 {
-    // 0 without a ship archetype id; GetShip is not null-tested.
+    // 0 without a ship archetype id.
     if (GetPlayerShipArchetypeID() == 0)
         return 0.0f;
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
@@ -298,10 +297,8 @@ void SetPlayerLaunchAcknowledged(bool acknowledged)
 // Retail: 0x0054b520
 CClientShipGameobj* SpawnPlayerShip()
 {
-    // The one caller drops the result.
     CClientShipGameobj* const go = new CClientShipGameobj();
 
-    // As in the original, neither the archetype nor the gameobj is tested.
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     shipArch->Load();
     go->Create(shipArch);
@@ -310,8 +307,7 @@ CClientShipGameobj* SpawnPlayerShip()
     CObject* const obj = go->GetObject();
     CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
 
-    // The CSimple head holds its defaults; value-initialisation covers the rest of the
-    // original's stores.
+    // The CSimple head holds its defaults; value-initialisation covers the rest.
     CShip::CreateParms parms{};
     parms.DockingBaseID = 0;
 
@@ -345,10 +341,6 @@ CClientShipGameobj* SpawnPlayerShip()
     unsigned rank = 0;
     Reputation::Vibe::GetRank(vibeID, rank);
     parms.Rank = rank;
-    // Not reproduced: the original copies the character's name into the part of the record
-    // where CreateParms has the CSolar fields. Only CSolar::Init reads that part, so nothing on
-    // this path does.
-
     ship->Init(parms);
 
     ship->GetArchetype()->Companion->Load(1);
@@ -368,7 +360,7 @@ CClientShipGameobj* SpawnPlayerShip()
 
     s_PlayerShipWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
 
-    // IServer::PlayerLaunch; no null test on the server.
+    // IServer::PlayerLaunch.
     s_PlayerLaunchAcknowledged = false;
     GetLocalServerInterface()
         ->PlayerLaunch(s_PlayerCharacterID, s_PlayerConnectionID);

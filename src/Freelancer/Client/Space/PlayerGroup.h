@@ -5,8 +5,7 @@
 
 #pragma once
 
-// clear and push_back on the vector. Only caller:
-// IClientImpl::SendServerMiscObjUpdateFormation.
+// clear and push_back on the vector.
 void ClearFormationMembers();
 void AddFormationMember(unsigned objectID);
 // size() and bounds-checked at() (0 out of range). The HUD target's formation test reads the

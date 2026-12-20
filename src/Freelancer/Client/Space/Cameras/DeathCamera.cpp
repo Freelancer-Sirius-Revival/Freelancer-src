@@ -24,7 +24,7 @@ namespace
     const float DEATH_MAX_DRIFT_SPEED = 100.0f;
 
     // The attach slot's override for a live ship: half the speed cap, and the same damping the
-    // controller already wrote -- written again, as in the original.
+    // controller already wrote -- written again.
     const float DEATH_SHIP_MAX_DRIFT_SPEED = 50.0f;
 
     // The no-object drift direction: straight along -X.
@@ -38,8 +38,8 @@ namespace
     // A double. The amplitude is quadratic in the time left.
     const double SHAKE_AMPLITUDE_SCALE = 0.03;
 
-    // 1/32768, one over RAND_MAX+1. As in the original, rand() is scaled by this rather than by
-    // 1/RAND_MAX; on this CRT they differ by one.
+    // 1/32768, one over RAND_MAX+1. rand() is scaled by this rather than by 1/RAND_MAX; on this
+    // CRT they differ by one.
     const float RAND_TO_UNIT = 3.0517578125e-05f;
 
     // The object class mask Attach() tests. All of its bits must be set.
@@ -91,7 +91,6 @@ namespace
 
 void CDeathCamera::Construct()
 {
-    // The original inlines this into the controller constructor, with no null test.
     CGameCamera::Construct();
 
     // Four floats and nothing else; the header says what stays uninitialised.
@@ -105,7 +104,6 @@ void CDeathCamera::Construct()
 // Retail: 0x00549470
 void CDeathCamera::Attach(IObjRW* object)
 {
-    // No null test on `this` in retail.
     CWatchable const* const target =
         (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
 
@@ -166,7 +164,7 @@ void CDeathCamera::Attach(IObjRW* object)
 // Retail: 0x00549450
 bool CDeathCamera::IsFinished()
 {
-    // No null test on `this`. Exact equality with 0.0 only (NaN is false).
+    // Exact equality with 0.0 only (NaN is false).
     return ShakeTimer == 0.0f;
 }
 
@@ -174,8 +172,8 @@ bool CDeathCamera::IsFinished()
 // Retail: 0x00549620
 void CDeathCamera::Update(float deltaSeconds)
 {
-    // No null test on `this`. It asks IsFinished() first; a finished camera does nothing, not
-    // even copy its orientation out.
+    // It asks IsFinished() first; a finished camera does nothing, not even copy its orientation
+    // out.
     if (IsFinished())
         return;
 

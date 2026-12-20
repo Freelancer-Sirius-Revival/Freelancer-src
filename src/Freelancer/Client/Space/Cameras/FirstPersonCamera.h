@@ -51,7 +51,7 @@ private:
 
 public:
     // Chains to the CHUDCamera constructor, builds the mesh holder, then plants three
-    // identity transforms (the original also zeroes two unused CHUDCamera bytes).
+    // identity transforms.
     void Construct();
 
     // Releases the cockpit mesh holder (destroys the engine instance, drops both material-cache
@@ -66,8 +66,8 @@ public:
     void Load(const char* cockpitINIPath);
 };
 
-// [Cockpit] head_turn, which the original keeps in two globals rather than on the camera
-// (30.0f / 25.0f at start; written by the loader, read by nothing).
+// [Cockpit] head_turn, kept in two globals rather than on the camera (30.0f / 25.0f at start;
+// written by the loader, read by nothing).
 extern float g_CockpitHeadTurnX;
 extern float g_CockpitHeadTurnY;
 

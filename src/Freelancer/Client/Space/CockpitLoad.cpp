@@ -59,9 +59,9 @@ bool InitPlayerCockpitSlice()
     // The player's IObjRW from the player ship watcher, or null.
     IObjRW* const objRW = ObjRwFromWatchable(GetPlayerShipWatcher());
 
-    // As in the original, only the first character is tested; the path pointer itself is never
-    // null-tested. The player's ship is missing when a packet the local server update hands
-    // over (just after the spawn) removes it; the default cockpit is then loaded.
+    // Only the first character is tested. The player's ship is missing when a packet the local
+    // server update hands over (just after the spawn) removes it; the default cockpit is then
+    // loaded.
     Archetype::CRootArchetype* const arch = ShipArchetypeOf(objRW);
     const char* const cockpitPath =
         arch != nullptr ? static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->CockpitINI.Value

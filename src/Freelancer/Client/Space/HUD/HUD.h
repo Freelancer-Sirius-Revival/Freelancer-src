@@ -171,7 +171,7 @@ void HUDElementListSetTarget(IObjRW* target);
 // CHUDItem::SetViewport() on every active element.
 void HUDElementListSetViewport(int const* viewRect4);
 // CHUDItem::Render() on every active element, bracketed by the material batcher's bin order
-// (1, -1) / (1, 1). Its one caller is the HUD camera's draw.
+// (1, -1) / (1, 1).
 void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds);
 // True at the first active element whose FilterCommand(command) is true.
 bool HUDElementListFilterCommand(SpaceCommand* command);

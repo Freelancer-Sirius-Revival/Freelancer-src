@@ -47,7 +47,7 @@ struct ISoundSource;
 struct CommMessage
 {
     // The four costume parts and the accessory count 0, TextCount 1, PermutationIDs and Linger
-    // zero. The original leaves the rest unset; here it is zeroed too.
+    // zero. The rest is zeroed too.
     CommMessage();
 
     unsigned Sender;          // object id
@@ -108,7 +108,7 @@ struct CommDuck
     int RefCount;
 
     // --RefCount; at zero the fade back to 0 dB over SoundCFG.ini's ducking_comm_up_time
-    // (0.25 s) starts. Every caller runs PopClientSoundDucking first.
+    // (0.25 s) starts.
     void Release();
 };
 
@@ -361,7 +361,7 @@ private:
 void SetHUDCommInstance(CHUD_Receiver* instance);
 
 // With a live CHUD_Receiver: true when the CSimple channel B watches, else the one channel A
-// watches, has id objectID. Callers include CHUD_ContactList and CHUDTargetableObjects.
+// watches, has id objectID.
 bool HUDCommIsWatchedObjectID(unsigned objectID);
 // Channel A's window is open and the letterbox is down.
 bool HUDCommIsWindowOpen();
@@ -369,5 +369,5 @@ bool HUDCommIsWindowOpen();
 // EngineCharacter cache; an FDUMP warning when it cannot be built.
 void HUDCommPreloadCostume(Costume const* speakerCostume);
 
-// A registered CWin3D named "NeuroNetNavMap" exists. Its one caller is CHUD_Receiver::Draw.
+// A registered CWin3D named "NeuroNetNavMap" exists.
 bool IsNNNavMapOpen();

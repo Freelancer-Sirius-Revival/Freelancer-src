@@ -260,13 +260,13 @@ namespace
     }
 
     // CShip::GroupID, the player group id. There is no test of the ship pointer: a null ship
-    // faults, as in the original.
+    // faults.
     unsigned ShipGroupID(CObject const* ship)
     {
         return static_cast<CShip const*>(ship)->GroupID;
     }
 
-    // The player ship: a non-ship gives null, whose GroupID the caller then reads.
+    // The player ship, or null for a non-ship.
     CObject const* PlayerShipForGroup(IObjRW* player)
     {
         CObject* const object = InlineCObjectOf(player);
@@ -300,8 +300,7 @@ namespace
                shortName != IDS_SHORT_NAME_BLANK_2;
     }
 
-    // GetIDsStringWWithRawFallback() into buf; a zero result leaves an empty string (the
-    // original clears it at each call site).
+    // GetIDsStringWWithRawFallback() into buf; a zero result leaves an empty string.
     void IDsInto(unsigned ids, wchar_t* buf, int chars)
     {
         if (GetIDsStringWWithRawFallback(ids, buf, chars) == 0)
@@ -587,7 +586,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
     m_Scanner = nullptr;
 
     // The player ship's scanner. A player that is not a ship gives a null ship, which faults
-    // here, as in the original.
+    // here.
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
@@ -1122,7 +1121,7 @@ void CHUD_ContactList::RebuildContacts()
         if (target != nullptr)
         {
             CSimple const* const targetSimple = AsSimple(target->Cobject());
-            s_ContactTargetID = targetSimple->GetID();    // no test of the narrowing, as in the original
+            s_ContactTargetID = targetSimple->GetID();    // no test of the narrowing
         }
         if (BestPathGetWaypointCount() > 0)
         {
@@ -1191,8 +1190,7 @@ void CHUD_ContactList::RebuildContacts()
         }
     }
 
-    // Outside the formation list, nearest first. The original's sort is stable ascending, as
-    // std::list::sort is.
+    // Outside the formation list, nearest first. std::list::sort is stable.
     if (g_HUDTargetPanel->GetMode(false) != TARGET_PANEL_FORMATION)
     {
         m_Contacts.sort([](HUDContactEntry const& left, HUDContactEntry const& right)
@@ -1462,7 +1460,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                 }
             }
             // The id is read through the solar pointer, null for a large entry that is not
-            // a solar (it faults there, as in the original).
+            // a solar (it faults there).
             if (solar->GetID() == excludeID)
             {
                 continue;
@@ -2198,7 +2196,7 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
     }
 }
 
-// Use the object's cached label or fill the caller's name buffer. Periodic refreshes
+// Use the object's cached label or fill the name buffer. Periodic refreshes
 // bypass the cache only for trade lane rings.
 bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW* player, bool refreshNames,
                                   wchar_t* name)
@@ -2240,7 +2238,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     else if (gameobj->HasValidHUDLabel() &&
              !(refreshNames && entry.Kind == CONTACT_TRADE_LANE))
     {
-        // The object's label is still good ("???" is still appended, as in the original).
+        // The object's label is still good ("???" is still appended).
         m_RowLabels[row] = gameobj->GetHUDLabel();
         wcscat(name, L"???");
     }

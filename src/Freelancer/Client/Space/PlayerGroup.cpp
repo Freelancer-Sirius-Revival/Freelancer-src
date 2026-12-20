@@ -41,7 +41,7 @@ unsigned GetFormationMemberCount()
 }
 
 // Out of range gives 0. A negative int converts to an unsigned above any size,
-// so the one unsigned compare covers the original's two tests.
+// so the one unsigned compare covers both bounds.
 // Retail: 0x004c58b0
 unsigned GetFormationMemberID(unsigned index)
 {

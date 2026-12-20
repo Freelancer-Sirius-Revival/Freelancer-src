@@ -21,7 +21,7 @@ namespace
 void StaticCameraConstruct(CStaticCamera* cam)
 {
     // The controller runs the CGameCamera constructor directly; there is no constructor of its
-    // own, so the class has no fields. No null test.
+    // own, so the class has no fields.
     cam->Construct();
 }
 
@@ -53,7 +53,6 @@ void CStaticCamera::Deactivate()
 // Retail: 0x0051e9d0
 int CStaticCamera::HandleCommand(SpaceCommand* command)
 {
-    // No null test on `command`.
     if (command->ID == USER_CANCEL)
         CSpaceApp::RequestCameraMode("player");
 

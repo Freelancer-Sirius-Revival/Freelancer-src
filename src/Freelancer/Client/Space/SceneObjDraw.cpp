@@ -133,8 +133,8 @@ namespace
     // The queue's nodes: an abstract base and four leaves, each with Draw and GetCategory.
     // Allocation is ZItemAlloc by size; release is plain free() (ClearBuckets,
     // SpaceDrawQueueRelease) -- there is no destructor, and nothing ever returns a node to
-    // either Heap. The drain calls Draw. GetCategory has no caller in the draw queue; it returns
-    // the item's category (game objects: ship 0, solar 1; everything else 2).
+    // either Heap. The drain calls Draw. The draw queue never calls GetCategory; it returns the
+    // item's category (game objects: ship 0, solar 1; everything else 2).
     enum DrawNodeKind : uintptr_t
     {
         DRAW_NODE_GAMEOBJ = 0,
@@ -153,8 +153,7 @@ namespace
     // A nebula node; Object is the StarSys nebula.
     struct CFZItemNebula final : CFZItem
     {
-        // The nebula's DrawFogShell(cam), then its DrawExteriorBitsPass(cam). No test of the
-        // object or either method.
+        // The nebula's DrawFogShell(cam), then its DrawExteriorBitsPass(cam).
         void Draw(CSpaceCamera* cam) override;
         // Return 2.
         // Retail: 0x00517320
@@ -212,7 +211,6 @@ namespace
     // The five bucket vectors.
     DrawBucket s_Buckets[DRAW_BUCKET_COUNT];
 
-    // Every caller passes 0xc or 0x10.
     // Retail: 0x0051ec80
     void* ZItemAlloc(size_t size)
     {
@@ -254,7 +252,6 @@ namespace
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
         // The scene draw's head: the camera's watcher set, and the object it yields non-null.
-        // There is no test of `this`; the caller test lives in the space frame update.
         CGameCamera* gc = static_cast<CGameCamera*>(cam);
         return IsWatcherLive(gc->GetWatched());
     }
@@ -413,9 +410,8 @@ namespace
     CI3DMathEngine* s_GameobjMathEngine = nullptr;
 } // namespace
 
-    // Query DALib::g_Engine (no null test) for IFLAppearance; a failed query still releases a
-    // non-null local. Then SetInstanceValue with no null test on the interface. The local is a
-    // smart pointer in the original; nothing between the query and the release can throw.
+    // Query DALib::g_Engine for IFLAppearance; a failed query still releases a non-null local.
+    // Then SetInstanceValue.
     // Retail: 0x00533880
     bool SetAppearanceInstanceValue(InstanceIndex instID, void* value)
     {
@@ -452,8 +448,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // RemoveAppearanceInstanceValue is in ClientEquipFX.cpp, next to its other caller, the
-    // cloak wrapper's notify.
+    // RemoveAppearanceInstanceValue is in ClientEquipFX.cpp.
 
     // 1.0 - the generic effect perf, returned on the FPU, never rounded to a float.
     // Retail: 0x004f70c0
@@ -476,10 +471,8 @@ namespace
     // flushed.
     unsigned long s_EffectsListKey = 0xffffffff;
 
-    // The original's `this` (the light pool) is only handed on to the recursion, so it is left
-    // out here. A null node returns 0; nothing else is tested. The node itself goes first when
-    // it holds a payload, then the children in the original's order (signed compares); each
-    // writes after what is already collected.
+    // A null node returns 0. The node itself goes first when it holds a payload, then the
+    // children in order (signed compares); each writes after what is already collected.
     // Retail: 0x00538200
     int LightTreeCollect(FLightGridNode** outSlot, FLightGridNode* node, int const* query)
     {
@@ -526,8 +519,8 @@ namespace
         query[4] = ir;
 
         // The root first when it holds a payload, then LightTreeCollect into its children in the
-        // same order as the recursion. As in the original, the scratch array holds 0x101 slots
-        // and none of the appends is bounded.
+        // same order as the recursion. The scratch array holds 0x101 slots and none of the
+        // appends is bounded.
         FLightGridNode* scratch[0x101];
         int collected = 0;
         if (g_LightGridRoot.Payload != nullptr)
@@ -772,8 +765,7 @@ namespace
 
     // The asteroid field / planet ring node pushes of EnqueueAsteroidFarHelpers and
     // EnqueueTexturePanelPieces; the pointer -- null when the heap failed -- is appended to
-    // bucket 0 or 2, the literal each site picks. No test of the object or the bucket; kind
-    // picks the node class.
+    // bucket 0 or 2, the literal each site picks; kind picks the node class.
     void PushTypedNode(unsigned bucket, DrawNodeKind kind, void* object, float distSq,
                        unsigned pieceOrLOD)
     {
@@ -934,7 +926,6 @@ namespace
     }
 
     // The ObjDB bucket head for managerKind, then every Gameobj down the list to EnqueueObject.
-    // No other test.
     // Retail: 0x0051f7d0
     void EnqueueByManagerKind(ClientGameobjKind managerKind, CSpaceCamera* cam)
     {
@@ -944,7 +935,7 @@ namespace
             EnqueueObject(go, cam);
     }
 
-    // The insertion-sort threshold of the MSVC6 std::sort the original uses.
+    // The insertion-sort threshold of the MSVC6 std::sort.
     constexpr int SORT_INSERT_THRESHOLD = 17;
 
     float NodeKey(CFZItem* node)
@@ -1168,7 +1159,6 @@ namespace
     // Retail: 0x004f7810
     void EffectTypeBucketWalk(CSpaceCamera* cam, float dt, int typeIndex)
     {
-        // No range test.
         EffectTypeLink* node = g_EffectTypeBuckets[typeIndex].Head;
         while (node != nullptr)
         {
@@ -1176,7 +1166,6 @@ namespace
             CEffectBase* const effect = node->Owner;
             node = next;
 
-            // No null test on the node's effect or on anything read through it.
             if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
             {
                 // Already dead: unlink + release (the count drops; released at <= 0).
@@ -1191,7 +1180,7 @@ namespace
             // The update / visibility step.
             unsigned char const updateOk = effect->UpdateVisibility(dt, cam);
 
-            // The type's EXIST_OFFSCREEN info, read without a null test.
+            // The type's EXIST_OFFSCREEN info.
             EffectTypeInfo const* const info =
                 EffectTypeInfoByIndex(effect->EffectTypeID);
             if (info->VisibilityOffscreen == 0 && updateOk == 0)
@@ -1228,14 +1217,12 @@ namespace
     // Retail: 0x004f7480
     void SpaceEffectsDrawFrame(CSpaceCamera* cam, float dt, int typeIndex)
     {
-        // No camera / pipeline null checks.
         if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
             return;
 
         CameraApplyPerspective(cam);
 
-        // Two render-state savers (RAII objects in the original): D3DRS_ZFUNC ->
-        // D3DCMP_LESSEQUAL, D3DRS_DITHERENABLE -> 0.
+        // Two render-state savers: D3DRS_ZFUNC -> D3DCMP_LESSEQUAL, D3DRS_DITHERENABLE -> 0.
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         int savedDepthFunc = 0;
         int savedDitherEnable = 0;
@@ -1259,7 +1246,6 @@ namespace
             alchemy->SetDrawFlags(flags);
         }
 
-        // No null check on the batcher.
         DALib::g_MaterialBatcher->SetBinOrder(1, -1);
 
         float clampedDt = dt;
@@ -1320,7 +1306,7 @@ namespace
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedDepthWrite);
         pipe->SetRenderState(D3DRS_ZFUNC, savedInnerDepthFunc);
 
-        // The sort kind is a literal, not the beam flag. No null check.
+        // The sort kind is a literal, not the beam flag.
         DALib::g_MaterialBatcher->SetBinSortKind(
             1, reinterpret_cast<void*>((uintptr_t)BATCH_SORT_ASCENDING));
 
@@ -1390,8 +1376,7 @@ namespace
         }
     }
 
-    // The far drain of bucket 2 at the distant far plane. No test of the camera
-    // or the pipeline.
+    // The far drain of bucket 2 at the distant far plane.
     // Retail: 0x0051f8d0
     void DrainBucket2Special(CSpaceCamera* cam)
     {
@@ -1405,8 +1390,7 @@ namespace
     }
 
     // The near drain around the field controller. Every near/far switch is SetNearFar with far
-    // = g_DistantFarPlane or the pass far plane (s_DrawCtxZFar). No test of the camera,
-    // the pipeline, the controller's virtual calls, a star entry or its methods.
+    // = g_DistantFarPlane or the pass far plane (s_DrawCtxZFar).
     // Retail: 0x0051f950
     void DrainMeshAndAsteroids(CSpaceCamera* cam)
     {
@@ -1483,10 +1467,9 @@ namespace
     CI3DMathEngine* s_PanelPieceMath = nullptr;
 } // namespace
 
-// Caller: DrawScene. Every CliAsteroid field of the registry becomes asteroid field nodes. A
-// one-piece field is one node scored by its zone's exterior distance; a multi-piece field is
-// one node per piece that survives the camera's sphere test. Near go to bucket 0, far to
-// bucket 2.
+// Every CliAsteroid field of the registry becomes asteroid field nodes. A one-piece field is
+// one node scored by its zone's exterior distance; a multi-piece field is one node per piece
+// that survives the camera's sphere test. Near go to bucket 0, far to bucket 2.
 // Retail: 0x0051ba20
 void CGameCamera::EnqueueAsteroidFarHelpers()
 {
@@ -1513,7 +1496,6 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 
             Ctx* const c = static_cast<Ctx*>(raw);
             CSpaceCamera* const localCam = c->Cam;
-            // No test of the zone.
             Universe::IZone* const zone = field->Zone;
 
             int const pieces = field->PieceCount();
@@ -1617,10 +1599,10 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
         &ctx);
 }
 
-// Caller: DrawScene. Every TexturePanels instance of the list becomes planet ring nodes. A
-// one-piece ring is one node scored by its zone's exterior distance; a multi-piece ring is one
-// node per piece that survives the camera's sphere test. Near pieces go to bucket 0, far ones
-// to bucket 2. The CTexturePanels methods are called directly, not virtually.
+// Every TexturePanels instance of the list becomes planet ring nodes. A one-piece ring is one
+// node scored by its zone's exterior distance; a multi-piece ring is one node per piece that
+// survives the camera's sphere test. Near pieces go to bucket 0, far ones to bucket 2. The
+// CTexturePanels methods are called directly, not virtually.
 // Retail: 0x0051be10
 void CGameCamera::EnqueueTexturePanelPieces()
 {
@@ -1689,7 +1671,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
         Transform const* const viewXform = GetViewTransform();
         for (int piece = 0; piece < pieces; ++piece)
         {
-            // A null centre is only reported -- as in the original, it is read through anyway.
+            // A null centre is only reported -- it is read through anyway.
             float const radius = panels->GetPieceRadius(piece);
             Vector const* const center = panels->GetPieceCenter(piece);
             if (center == nullptr)
@@ -1783,8 +1765,7 @@ namespace
             tunnel->Draw(cam);
     }
 
-    // The JumpShipEffect's Color: the descriptor's colour bytes. The original shares the body
-    // with the nebula's GetZone.
+    // The JumpShipEffect's Color: the descriptor's colour bytes.
     // Retail: 0x00504880
     unsigned char const* JumpShipEffectColor(JumpShipEffect* jumpFX)
     {
@@ -1797,8 +1778,6 @@ namespace
 void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
     CSpaceCamera* cam = this;
-    // No test of `this`: the callers -- the game camera's scene draw and the first-person scene
-    // draw -- run on a live camera.
     CGameCamera* const gc = static_cast<CGameCamera*>(cam);
     ICamera* const camera = AsCamera(cam);
     IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -1902,7 +1881,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             query.radius = s_ObjDBFillRange;
             Vector const* const camPos = camera->GetPosition();
             query.center = {camPos->x, camPos->y, camPos->z};
-            SpatialQueryResult result; // on the stack in retail too
+            SpatialQueryResult result;
             result.Capacity = 0x800;
             result.Count = 0;
             if (SpatialFill(bucket, &query, &result) != 0 && result.Count != 0)

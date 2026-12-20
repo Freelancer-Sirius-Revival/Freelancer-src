@@ -33,8 +33,8 @@
 
 struct SpaceCommand; // SpaceCamera.h
 
-// The methods the CGameCamera layer adds past the base's twenty, by their original slot
-// offsets. GetSoundMode() reports the sound environment the frame uses: 2 in CHUDCamera and the
+// The methods the CGameCamera layer adds past the base's twenty, by their slot offsets.
+// GetSoundMode() reports the sound environment the frame uses: 2 in CHUDCamera and the
 // four cockpit cameras, 1 in CGameCamera and the cameras built on it.
 enum GameCameraSlot
 {
@@ -117,11 +117,11 @@ public:
 
 private:
     // Pick the field controller among the StarSys nebulae; every other nebula is queued as a
-    // ZItemNebula in bucket 2. Caller: DrawScene.
+    // ZItemNebula in bucket 2.
     void SelectFieldControllers();
-    // Every CliAsteroid field becomes far draw nodes. Caller: DrawScene.
+    // Every CliAsteroid field becomes far draw nodes.
     void EnqueueAsteroidFarHelpers();
-    // Every TexturePanels instance becomes draw nodes. Caller: DrawScene.
+    // Every TexturePanels instance becomes draw nodes.
     void EnqueueTexturePanelPieces();
 };
 
@@ -195,15 +195,14 @@ void ResetCameraShakeAmount();
 // `out` must not alias `m`.
 void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up);
 
-// The IObjRW the watcher currently holds, or null. The original inlines this at every use
-// site.
+// The IObjRW the watcher currently holds, or null.
 IObjRW* GameCameraGetTarget(const CGameCamera* cam);
 
 struct CEqObj;
 struct IObjRW;
 
-// The object's CEqObj when its class has the ship mask CObject::CLASS_SHIP, else null. The
-// original inlines the chain at every use: the CBase sub-object (null-tested), then its CObject.
+// The object's CEqObj when its class has the ship mask CObject::CLASS_SHIP, else null. It goes
+// through the CBase sub-object (null-tested), then its CObject.
 CEqObj* GameCameraShipOf(IObjRW* object);
 // GameCameraShipOf on the watched object.
 CEqObj* GameCameraWatchedShip(const CGameCamera* cam);

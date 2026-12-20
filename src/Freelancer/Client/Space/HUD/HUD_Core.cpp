@@ -76,7 +76,7 @@ namespace
 } // namespace
 
 // Sum shield capacity and remaining hit points above the offline threshold.
-// The optional active flag is only set, so callers initialise it to false.
+// The optional active flag is only set, never cleared, so it must start false.
 // Retail: 0x004d4b50
 void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive)
 {
@@ -142,9 +142,8 @@ CHUDTarget* g_HUDTargetPanel = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // The keys of [Gauges]. s_ChipStep is the product of the original's two factors
-    // 0.08544921875 and 0.125 (the second a power of two, so the product rounds as the two
-    // multiplications did).
+    // The keys of [Gauges]. s_ChipStep is the product of 0.08544921875 and 0.125 (the second a
+    // power of two, so the product is exact).
     double s_ChipHalfHeight = 0.005208333333333333;
     double s_ChipStep = 0.01068115234375;
     double s_ChipFill = 0.8;
@@ -213,8 +212,7 @@ CHUD_Core::CHUD_Core(INIReader& /*reader*/)
     , m_LastThrust(0)
     , m_NumberBoxes(nullptr)
 {
-    // Create(nullptr, nullptr) is a direct (non-virtual) call. The original leaves the six
-    // child pointers unset here; Create() fills them before anything reads them.
+    // Create(nullptr, nullptr) is a direct (non-virtual) call.
     CHUDItem::m_Name = "Core";
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Core");
@@ -398,8 +396,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
     } while (chip < 16);
 
     // ZFUNC saved, forced to D3DCMP_ALWAYS around the flush and put back, whatever
-    // GetRenderState() returned. (The original leaves the saved value unset when the call
-    // fails; here it starts at 0.)
+    // GetRenderState() returned. The saved value starts at 0 for a failed call.
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int saved = 0;
     pipe->GetRenderState(D3DRS_ZFUNC, &saved);

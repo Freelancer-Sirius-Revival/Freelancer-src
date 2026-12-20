@@ -60,7 +60,7 @@ namespace
         return rawCursorY;
     }
 
-    // The lines every function in this family opens with; retail spells them out at each site.
+    // The lines every function in this family opens with.
     IBehaviorManager* PlayerBehaviorManager()
     {
         // The result goes straight into GetBehaviorManager, null included -- Common's own entry
@@ -100,8 +100,7 @@ namespace
     }
 
     // IBehaviorManager::UpdateCurrentBehaviorDirection, unless the direction is not zero and the
-    // rear view is up, or the turret view is up and turretViewBlocks is set. NaN is not zero; the
-    // HUD status is read without a null test.
+    // rear view is up, or the turret view is up and turretViewBlocks is set. NaN is not zero.
     void SetDirectionUnlessViewBlocks(float x, float y, float z, bool turretViewBlocks)
     {
         bool const dirIsZero = (x == 0.0f) && (y == 0.0f);
@@ -221,7 +220,7 @@ void SetPlayerEngageEngine(bool on)
 // Retail: 0x004c7af0
 void SetPlayerThrottle(float throttle)
 {
-    // The argument is stored first, unclamped, as in the original.
+    // The argument is stored first, unclamped.
     s_PlayerThrottle = throttle;
 
     // The low bound is compared as a double, the high as a float.
@@ -238,7 +237,7 @@ void SetPlayerThrottle(float throttle)
     if (s_PlayerThrottle != 0.0f)
         return;
 
-    // As in the original, the manager is fetched again rather than reused.
+    // The manager is fetched again rather than reused.
     IBehaviorManager* const again = PlayerBehaviorManager();
     if (again != nullptr)
         again->UpdateCurrentBehaviorCruise(false);
@@ -340,7 +339,7 @@ void UpdateMouseFlightDirection()
 
     if ((!mouseButtonHeld && !s_MouseFlightLocked) || suppressMouseFlight)
     {
-        // Reset. The header describes the original's empty call here.
+        // Reset.
         s_MouseFlightHoldTimer = 0.0f;
         if (!s_MouseFlightEngaged)
             return;
@@ -433,7 +432,6 @@ bool MouseFlightUsesCursor()
 
 void ResetMouseFlightState()
 {
-    // In the order the original's HUD loader stores them.
     s_MouseFlightLocked = false;
     s_MouseFlightHoldTimer = 0.0f;
     s_MouseFlightEngaged = false;
@@ -453,7 +451,7 @@ namespace
 {
     // The server's "target_window" / "status_window" interface notification parameters
     // (IClientImpl::SendServerCfgInterfaceNotification). Only the setters below write them;
-    // nothing reads them, in the original either.
+    // nothing reads them.
     float s_TargetWindowNotification = 0.0f;
     float s_StatusWindowNotification = 0.0f;
 } // namespace

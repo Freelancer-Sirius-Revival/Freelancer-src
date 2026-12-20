@@ -86,8 +86,7 @@ void CFirstPersonCamera::Construct()
     // Constructs the cockpit mesh holder in place.
     m_Mesh.Construct();
 
-    // Three transforms, each a zero position and an identity matrix (the original stores them
-    // in a different order, same result).
+    // Three transforms, each a zero position and an identity matrix.
     m_CockpitHPPosition = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_CockpitHPOrientation);
 
@@ -158,7 +157,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         }
     }
 
-    // The watcher is tested again, as in the original.
+    // The watcher is tested again.
     IObjRW* const again = GameCameraGetTarget(this);
     if (again != nullptr)
     {
@@ -283,8 +282,6 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             eye.y = meshPos->y + headOffset.y;
             eye.z = meshPos->z + headOffset.z;
         }
-        // The original also writes an identity to a local matrix the roll overwrites before any
-        // read.
 
         // A function-local static takes the angular velocity, then its ship-space version.
         static Vector s_LocalSpin = {0.0f, 0.0f, 0.0f};
@@ -341,8 +338,8 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             m_EyePosition.z = moved.z + meshPos->z;
         }
 
-        // The "cockpit" perf option (no null test) under 0.999 keeps the head rigid; otherwise
-        // the lag and roll stay.
+        // The "cockpit" perf option under 0.999 keeps the head rigid; otherwise the lag and roll
+        // stay.
         Matrix final;
         if (FindPerfOption("cockpit")->Applied < 0.999)
         {
@@ -388,7 +385,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
 
     CGameCamera::DrawScene(layerFlags, param2);
 
-    // The "cockpit" perf option's applied value (no null test), read once for both compares.
+    // The "cockpit" perf option's applied value, read once for both compares.
     const float applied = FindPerfOption("cockpit")->Applied;
 
     // Strictly greater (ordered) clears depth outright; otherwise only with the HUD option on.
@@ -463,7 +460,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     INIReader reader;
     if (!reader.Open(cockpitINIPath, false))
     {
-        // Client\space\Cockpit.cpp:0xe4 -- a warning only; the rest of the loader still runs.
+        // A warning only; the rest of the loader still runs.
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit file not found '%s'\n",
               __FILE__, __LINE__, cockpitINIPath);
     }
@@ -515,7 +512,6 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
         if (!reader.IsHeader("Camera"))
             continue;
 
-        // Client\space\Cockpit.cpp:0xf9
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: header [Camera] is no longer supported, found in file (%s)\n",
               __FILE__, __LINE__, cockpitINIPath);
@@ -556,7 +552,6 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     // Warns only for an ordered >= (a NaN ratio stays silent).
     if (fabs(aspect - EXPECTED_ASPECT) >= ASPECT_TOLERANCE)
     {
-        // Client\space\Cockpit.cpp:0x113
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit aspect (%f) is not PC-compatible?\n",
               __FILE__, __LINE__, aspect);
     }

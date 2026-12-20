@@ -28,7 +28,7 @@ public:
 
     // Taking the cockpit ini path. Reads the single key
     // [RearViewCamera] view_position and warns about the obsolete [RearView] section. Returns false
-    // when the file could not be opened, which is the one case the original also reports.
+    // when the file could not be opened.
     bool Load(const char* cockpitINIPath);
 };
 

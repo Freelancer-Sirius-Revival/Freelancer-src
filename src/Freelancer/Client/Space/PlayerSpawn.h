@@ -1,9 +1,9 @@
 // The player ship spawn and the space-connect prelude: the create-ship and launch handshake
 // flags, the player's waypoint list and the mission offer answer state.
 //
-// The spawn builds the player's Ship game object (CClientShipGameobj) as the original does:
-// Create, CShip::Init from the character-select globals, the ObjDB registration
-// ClientObjDB_RegisterGameobj(go, true) and the player ship watcher on it.
+// The spawn builds the player's Ship game object (CClientShipGameobj): Create, CShip::Init from
+// the character-select globals, the ObjDB registration ClientObjDB_RegisterGameobj(go, true)
+// and the player ship watcher on it.
 //
 // Retail: freelancer.exe, player ship spawn and space-connect prelude.
 
@@ -39,7 +39,7 @@ bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID);
 unsigned GetPlayerWaypointTailTag();
 // Stores tag as the tail tag and asks the server for a best path from -> to
 // (IServer::RequestBestPath, 0x34 bytes: the player vibe, 2, from, the player's system, to,
-// toSystemID). Caller: the nav map's best-path button.
+// toSystemID).
 void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID);
 
 // The multiplayer group mission-offer answer. The sequence is the GFScriptSequence showing the

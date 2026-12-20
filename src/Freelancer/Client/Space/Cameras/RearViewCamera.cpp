@@ -31,7 +31,7 @@ void CRearViewCamera::Construct()
 
     m_ViewPosition = {0.0f, 5.0f, 20.0f};
 
-    // The input handler is CHUDCamera's, shared as in the original.
+    // The input handler is CHUDCamera's.
 }
 
 // Retail: 0x0051ad70
@@ -121,8 +121,6 @@ bool CRearViewCamera::Load(const char* cockpitINIPath)
             if (!reader.IsValue("view_position"))
                 continue;
 
-            // The original reads the components in the order 1, 0, 2; reading them straight
-            // through is equivalent.
             const float x = reader.GetValueFloat(0);
             const float y = reader.GetValueFloat(1);
             const float z = reader.GetValueFloat(2);

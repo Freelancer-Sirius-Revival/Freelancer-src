@@ -91,8 +91,8 @@ enum { SCRIPT_CAMERA_NAME_MAX = 0x103, SCRIPT_CAMERA_NAME_BYTES = 0x104 };
 
 struct CScriptCamera : CGameCamera
 {
-    // Releases the two sinks and unhooks both watchers. As in the original, the destructor does
-    // NOT release the script engine (Deactivate() is expected to have).
+    // Releases the two sinks and unhooks both watchers. The destructor does NOT release the
+    // script engine (Deactivate() is expected to have).
     ~CScriptCamera();
     char const* GetName() override;
     bool IsFinished() override;
@@ -120,7 +120,7 @@ private:
 
 public:
     // Runs the CGameCamera constructor, then allocates the two transform sinks. Either
-    // allocation may fail and the null is simply stored, as in the original.
+    // allocation may fail and the null is stored.
     void Construct();
 
     // Points the camera at an object, under a script name, from a starting transform.

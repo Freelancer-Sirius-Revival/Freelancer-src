@@ -142,8 +142,7 @@ void CSpaceApp::UpdateSpaceDocking()
     }
     else if (m_DockingPending == 0)
     {
-        // The object the active camera (not tested again after the frame's own test)
-        // watches; null when nothing is watched.
+        // The object the active camera watches; null when nothing is watched.
         CGameCamera* const cam = GetActiveCamera();
         IObjRW* const watchedObjRW = WatchedObject(cam->GetWatched());
         // The camera must be watching exactly the player's ship.
@@ -266,7 +265,7 @@ IEnvironment* GetSpaceState()
 // OnKeyMessage, OnMouseMove, OnMouseButton and OnMouseWheel: vestigial pre-DirectInput
 // window-message handlers that build an input event and offer it to the active camera and the
 // watched gameobj. Nothing calls the IInputEvent window-message handlers on any IEnvironment
-// state; these overrides return false, and the original bodies are not ported (unreached).
+// state; these overrides return false.
 // Retail: 0x0054a0e0
 bool CSpaceApp::OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam)
 {
@@ -347,9 +346,8 @@ void CSpaceApp::OnEntryAnnounced()
 {
 }
 
-// Its caller is the render surface reset. With an active camera: a local rectangle
-// {0, 0, width - 1, height - 1} handed to the camera's ApplyViewport. No active camera:
-// nothing.
+// With an active camera: a local rectangle {0, 0, width - 1, height - 1} handed to the
+// camera's ApplyViewport. No active camera: nothing.
 // Retail: 0x0054a540
 void CSpaceApp::Resize(int width, int height)
 {
@@ -481,8 +479,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
     case USER_CANCEL:
     {
         // Single player only, while docking: the player ship's docking port (the answer of
-        // GetDockingPort unread), that port's dock target, and when it names one IServer::Dock
-        // (no test on the server).
+        // GetDockingPort unread), that port's dock target, and when it names one IServer::Dock.
         if (!SinglePlayer())
             return false;
         if (m_DockingPending == 0)
@@ -543,8 +540,7 @@ void CSpaceApp::LoadCamerasINI()
             continue;
         }
 
-        // Every entry to the camera's SetProperty. (The [WinCamera] path skips
-        // the null test the others make -- they are never null.)
+        // Every entry to the camera's SetProperty.
         while (reader.ReadValue())
         {
             const char* const name = reader.GetNamePtr();
@@ -572,8 +568,7 @@ void CSpaceApp::ArmDeathCamera()
     bool crowded = false;
     if (bucket != nullptr)
     {
-        // Everything within 50 of the active camera's position (the camera is
-        // not tested), capacity 0x800.
+        // Everything within 50 of the active camera's position, capacity 0x800.
         Geometry::Sphere query;
         const Vector* const cameraPos = AsCamera(g_SpaceApp.m_ActiveCamera)->GetPosition();
         query.center = *cameraPos;
@@ -644,7 +639,6 @@ void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
 // Retail: 0x00548ef0
 void SetPendingLandBase(unsigned const* baseID)
 {
-    // No null test.
     s_PendingLandBase = *baseID;
 }
 
@@ -659,7 +653,6 @@ void EnterBaseFromDock(unsigned const* baseID)
 // Retail: 0x00548ed0
 void SetPendingJumpSystem(unsigned const* systemID, bool flag)
 {
-    // No null test.
     s_PendingJumpSystem = *systemID;
     s_PendingJumpFlag = flag ? 1u : 0u;
 }
@@ -673,8 +666,7 @@ namespace
     {
         if (s_PendingJumpSystem != 0)
         {
-            // The player's object when its class has bit 0 set, else null -- used below with no
-            // test.
+            // The player's object when its class has bit 0 set, else null.
             IObjRW* const playerRW = GetPlayerObjRW();
             CObject* object = nullptr;
             if (playerRW != nullptr)
@@ -804,7 +796,6 @@ bool CSpaceApp::Init(int param)
     m_CameraReady = 1;
     RegisterAcceleratorGroup("IDR_SPACE");
 
-    // No test on the server.
     GetLocalServerInterface()->RequestCreateShip(GetPlayerConnectionID());
 
     ClearPlayerCreateShipResponse();
@@ -822,9 +813,9 @@ bool CSpaceApp::Init(int param)
         return true;
     }
 
-    // The original goes on to SpawnPlayerShip, which loads the player's ship archetype with no
-    // test; without a ship the client can resolve (none, or one the server made up) it faults
-    // there. Here the client leaves space as for a server that did not answer.
+    // Without a ship archetype the client can resolve (none, or one the server made up), the
+    // client leaves space as for a server that did not answer. The original faults in
+    // SpawnPlayerShip there.
     if (Archetype::GetShip(GetPlayerShipArchetypeID()) == nullptr)
     {
         if (SinglePlayer())
@@ -839,10 +830,8 @@ bool CSpaceApp::Init(int param)
     RefreshLoadingProgress();
     LoadSpaceSceneSlice();
 
-    // Not reproduced: the original waits for, deletes and clears a pending background loader
-    // when one is set. Nothing ever stores one, so the other branch is the only one taken.
-    // Then lightanim.ini, the fuse DB, the gate tunnels from [Data] gateTunnels, and the
-    // category-1 sound arches.
+    // lightanim.ini, the fuse DB, the gate tunnels from [Data] gateTunnels, and the category-1
+    // sound arches.
     {
         char lightAnimPath[MAX_PATH];
         GetFileSysPath(lightAnimPath, "fx\\lightanim.ini", nullptr);
@@ -1052,8 +1041,6 @@ int CSpaceApp::Update(float deltaSeconds)
 // Retail: 0x0054aec0
 void CSpaceApp::Destroy()
 {
-    // No null test on `this`: the client state driver only calls Destroy on a live state.
-
     // Drop the space accelerator group the init registered.
     UnregisterAcceleratorGroup("IDR_SPACE");
 

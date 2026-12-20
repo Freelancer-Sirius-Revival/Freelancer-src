@@ -104,10 +104,8 @@ namespace
 
     unsigned const COMM_INBOX_CAPACITY = 16;
 
-    // The original keeps the permutation in a 16-int array and writes it without a bound; more
-    // than 16 numbers overrun it. A 0x100-wchar resource string holds at most 128 numbers, so
-    // this array holds that many: every input the original survives behaves the same, and
-    // nothing can overrun.
+    // The permutation array holds 128 numbers, the most a 0x100-wchar resource string holds, so
+    // nothing can overrun it. The original's 16-int array is written without a bound.
     int const COMM_PERMUTATION_SLOTS = 0x80;
 
     float const LINE_RETRY_SECONDS = 3.0f;
@@ -233,8 +231,6 @@ CommMessage::CommMessage()
       Linger(0.0f),
       Result(CommResult::SUCCESS)
 {
-    // The original sets only the costume parts and accessory count, TextCount, PermutationIDs
-    // and Linger; here every other field starts at zero too.
     memset(&SenderCostume, 0, sizeof(SenderCostume));
     memset(TextIDs, 0, sizeof(TextIDs));
 }
@@ -312,10 +308,9 @@ void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsig
     record.TextCount = textCount;
     record.PermutationIDs = permutationIDs;
     record.Linger = linger;
-    // Attenuation and Result are never written here: the original queues whatever its stack
-    // held there; here the record carries 0 dB and SUCCESS. Dispatch overwrites Attenuation
-    // before any read; Result reaches the server unchanged when Dispatch cancels the message
-    // (CommCancelled).
+    // Attenuation and Result are never written here: the record carries 0 dB and SUCCESS.
+    // Dispatch overwrites Attenuation before any read. Result reaches the server unchanged when
+    // Dispatch cancels the message (CommCancelled).
 
     // The player's inbox when the player's ship sends or receives it.
     CommInbox* inbox = &g_CommInboxOther;
@@ -371,7 +366,6 @@ void CommDuck::Release()
 
 CommVoice::CommVoice() : m_Cursor(0)
 {
-    // The original leaves the line cursor unset; here it starts at 0.
     m_Speaker.Set(nullptr);
     m_Static = nullptr;
     ResetState();
@@ -467,7 +461,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     *outLastMsgID = 0;
     m_Attenuation = msg->Attenuation;
     m_Positional = positionalArg ? 1 : 0;
-    // No null test on the profile: every caller has already looked it up.
+    // msg->VoiceID must name a loaded voice profile.
     CVoiceProfile* const profile = LookupClientVoice(msg->VoiceID);
     StopLines();
 
@@ -531,8 +525,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
             continue;
         }
         int const part = permutation[index];
-        // Signed: a negative number from the resource string passes and indexes
-        // below TextIDs, as in the original.
+        // Signed: a negative number from the resource string passes and indexes below TextIDs.
         if (part >= msg->TextCount)
         {
             g_Fdump(FDUMP_WARNING,
@@ -617,8 +610,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
 bool CommVoice::PlayLine(CommLine* line)
 {
     // The play key: flags with bits 0/1 cleared and bit 2 from m_KeyBit2, the attenuation,
-    // everything else 0. The original leaves flag bits 3..31 as its stack held them; here they
-    // are 0.
+    // everything else 0.
     SoundPlayKey playKey = {};
     playKey.Flags = (unsigned)((m_KeyBit2 << 2) & 4);
     playKey.AttenuationDB = (float)((double)m_Attenuation + m_DuckDB);
@@ -721,7 +713,7 @@ bool CommWindow::ReadINI(INIReader& reader)
     }
     if (reader.IsValue("btn_pos"))
     {
-        // Value 1 is read first, then 0, then 2, as in the original.
+        // Value 1 is read first, then 0, then 2.
         float const y = reader.GetValueFloat(1);
         float const x = reader.GetValueFloat(0);
         float const z = reader.GetValueFloat(2);
@@ -873,8 +865,8 @@ CommChannel::CommChannel()
       m_CompleteReceiver(0),
       m_CompleteMsgID(0)
 {
-    // The original leaves m_SpeakerRotate and the two offsets unset until CHUD_Receiver's
-    // constructor copies its own in; here they start at zero.
+    // m_SpeakerRotate and the two offsets start at zero until CHUD_Receiver's constructor copies
+    // its own in.
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));
@@ -1028,9 +1020,9 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                         break;
                     }
                 }
-                // The original goes on with slot -1 when all four are in use and writes the
-                // name in front of the first animation name; here the script is skipped (no
-                // name, no Play, no warning).
+                // When all four are in use the script is skipped (no name, no Play, no warning).
+                // The original goes on with slot -1 and writes the name in front of the first
+                // animation name.
                 if (playbackSlot == -1)
                     continue;
                 m_Body->SetAnimName(playbackSlot, scriptName);
@@ -1112,7 +1104,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     if (m_CommText == nullptr)
     {
         // "TextControl" is the WINFACTORY<CNNTextControl> static (NNTextControl.cpp),
-        // registered before WinMain, as in the original.
+        // registered before WinMain.
         m_CommText = static_cast<CNNTextControl*>(WinFactoryCreate("CommText", "TextControl", parent,
                                                                 nullptr));
     }
@@ -1542,7 +1534,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     m_PlayerSlot.Active = 0;
     m_PlayerSlot.Deferred = 0;
     m_OtherSlot = m_PlayerSlot;
-    // Retail leaves these until the ini sets them; the decomp zeroes them.
+    // Zero until the ini sets them.
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));
@@ -1692,7 +1684,6 @@ void CHUD_Receiver::UpdateInactive()
 // Retail: 0x004cd9d0
 void CHUD_Receiver::Update()
 {
-    // No null test on the button.
     if (m_PlayerChannel.m_Window.Open != 0 &&
         (!((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0) || m_PlayerChannel.m_NoPortrait == 1))
     {

@@ -95,7 +95,7 @@ namespace
         watcher.Set(nullptr);
     }
 
-    // The original's summation order: sqrt(dz*dz + dy*dy + dx*dx).
+    // sqrt(dz*dz + dy*dy + dx*dx).
     double Distance(Vector const& a, Vector const& b)
     {
         double const dx = (double)a.x - (double)b.x;
@@ -131,8 +131,7 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*reader*/)
     , m_Active(0)
 {
     // Create's steps run here, with CWin3D::Create called directly; m_SpawnCounter is
-    // written twice, as in the original. The original leaves m_Index unset; here it starts at
-    // 0.
+    // written twice.
     s_HUDWaypoint = this;
     CHUDItem::m_Name = "Waypoint";
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -218,7 +217,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
                 int const count = GetPlayerWaypointCount();
                 for (int i = 0; i < count; ++i)
                 {
-                    if (GetPlayerWaypoint(i)->AutoID == m_ID)   // no null test
+                    if (GetPlayerWaypoint(i)->AutoID == m_ID)
                     {
                         found = true;
                         break;
@@ -377,8 +376,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     m_Index = newIndex;
     m_ID = newID;
 
-    // The "waypoint" solar archetype, loaded, and its companion's Load(0). Neither is tested
-    // for null, as in the original.
+    // The "waypoint" solar archetype, loaded, and its companion's Load(0).
     IDString archName;
     archName.ID = CreateID("waypoint");
     Archetype::CSolarArchetype* const arch = Archetype::GetSolar(Archetype::GetSolarID(archName));
@@ -428,7 +426,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     parms.Pos = *pos;
 
     // A client Solar, created, CSolar::Init on its CObject when that is a solar (called on
-    // whatever that yields, null included, as in the original), then registered.
+    // whatever that yields, null included), then registered.
     CClientSolarGameobj* const solar = new CClientSolarGameobj();
     solar->Create(arch);
     CObject* const solarObject = static_cast<CBase*>(solar)->Cobject();
@@ -525,7 +523,6 @@ void CHUD_Waypoint::OnPlayerWaypointsCleared()
 // Retail: 0x004c83c0
 int CHUD_Waypoint::GetObjectCount()
 {
-    // No null test of the instance.
     return s_HUDWaypoint->GetWaypointObject() != nullptr ? 1 : 0;
 }
 
@@ -542,7 +539,6 @@ IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
 // Retail: 0x004f4930
 void CEqObj::CreateParms::SetDefaults()
 {
-    // In the original's store order.
     HitPts = -1.0f;
     ID = 0;
     ObjDB = nullptr;
@@ -603,7 +599,7 @@ void CHUD_Waypoint::SelectPlayerWaypoint(int index)
         return;
     }
 
-    // Otherwise its position becomes the waypoint (the instance is not tested for null).
+    // Otherwise its position becomes the waypoint.
     s_HUDWaypoint->SetWaypoint(&record->Pos, true, index, record->AutoID);
 }
 

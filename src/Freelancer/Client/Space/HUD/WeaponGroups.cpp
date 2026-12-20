@@ -208,8 +208,8 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
         {
             if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
             {
-                // The original stores a match without testing found against maxIDs (only a
-                // mismatch tests it); here at most maxIDs are stored.
+                // At most maxIDs are stored. The original tests found against maxIDs only on a
+                // mismatch.
                 if (found < maxIDs)
                 {
                     outIDs[found] = equip->GetID();
@@ -279,8 +279,8 @@ void WeaponGroups::Activate(int id)
         {
             SpaceSendActivateItem(equip->GetID(), ACTIVATE_SUB_OP_TOGGLE);
 
-            // The watched ship, not tested for null before use; a launcher that is active now
-            // and is a gun is aimed at the ship's target.
+            // The watched ship; a launcher that is active now and is a gun is aimed at the ship's
+            // target.
             CObject* const watched = GetShipObject();
             CShip* const shipObject = ObjectCast<CShip>(watched, CObject::CLASS_SHIP);
             if (equip->IsActive() && CEGun::Cast(equip) != nullptr && m_Ship.Target() != nullptr)
@@ -416,8 +416,8 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
             unsigned char const charValue = *cursor;
             if (charValue < 0x20)
             {
-                // The first loop stops at once here (the character is <= 0x20), as in the
-                // original; the second skips while below 0x20.
+                // The first loop stops at once here (the character is <= 0x20); the second skips
+                // while below 0x20.
                 while (left > 0 && *cursor > 0x20)
                 {
                     ++cursor;
@@ -438,10 +438,9 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
             --left;
         }
 
-        // The group with this id (appended when missing) gets the name. The original stores
-        // the name whatever its length, and SendToServer formats every stored name into its
-        // fixed-size line buffer with no length test; here a name whose line would not fit
-        // there is not stored.
+        // The group with this id (appended when missing) gets the name. A name whose line would
+        // not fit SendToServer's fixed-size line buffer is not stored. The original stores it
+        // and overruns that buffer.
         WeaponGroup* group = nullptr;
         int const count = (int)m_Groups.size();
         for (int index = 0; index < count; ++index)

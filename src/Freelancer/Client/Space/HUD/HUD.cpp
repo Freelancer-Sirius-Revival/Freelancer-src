@@ -179,7 +179,7 @@ void HUDMatrixRotateRows01(Matrix* m, float angle)
 
 CHUDItem::CHUDItem()
 {
-    // The target is cleared twice, as in the original.
+    // The target is cleared twice.
     m_Name.Length = 0;
     m_Name.Data[0] = '\0';
     m_Target.Set(nullptr);
@@ -679,7 +679,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     if (length <= deadZone)
         length = 0.0f;
 
-    // The arrow's roll; the cursor Y is computed again here, as in the original.
+    // The arrow's roll; the cursor Y is computed again here.
     int const cursorYi2 = (int)(float)HUDSteerCursorY(cursorY);
     float const dx = (float)(cursorX - surfaceW / 2);
     float const dy = (float)(surfaceH / 2 - cursorYi2);

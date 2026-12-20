@@ -122,10 +122,9 @@ namespace
 // Retail: 0x0051b2f0
 void CGameCamera::Construct()
 {
-    // In the original's order.
     CSpaceCamera::Construct();
 
-    // As in the original, the watcher just zeroed is tested again; it is never non-null.
+    // The watcher just zeroed is tested again; it is never non-null.
     if (m_Watched.Target() != nullptr)
         m_Watched.Set(nullptr);
 
@@ -142,7 +141,7 @@ void CGameCamera::Construct()
         m_LastPosition[i] = 0.0f;
     }
 
-    // The m_ClearColor bytes and the unused fields are left as they are, as in the original.
+    // The m_ClearColor bytes are left as they are.
 }
 
 // Retail: 0x0051ca80
@@ -463,8 +462,6 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     if (ship == nullptr)
         return false;
 
-    // The original reaches the ship's equip-update handler through the object's virtual table;
-    // here it is called directly.
     static_cast<CClientEquippedObj*>(ship)->ShipHandleEquipUpdate(&record);
     return true;
 }
@@ -744,7 +741,7 @@ void CHUDCamera::Update(float deltaSeconds)
             s_HUDFireHeld = 0;
     }
 
-    // The aim point of the Targetable_Objects element (no null test).
+    // The aim point of the Targetable_Objects element.
     Vector aim;
     g_HUDTargetableObjects->GetAimPoint(&aim);
 
@@ -943,7 +940,6 @@ void CHUDCamera::Update(float deltaSeconds)
 
 void ResetCameraShakeAmount()
 {
-    // Inlined in the space init in the original.
     s_CameraShakeAmount = 0.0f;
 }
 
@@ -967,8 +963,7 @@ void CHUDCamera::UpdateShake()
     if (held == nullptr)
         return;
     // The watched object is its IObjInspect face, so dynamic_cast gets the object (as
-    // GameobjJumpArmState does); the downcast to the Ship class is unchecked, as in the
-    // original.
+    // GameobjJumpArmState does); the downcast to the Ship class is unchecked.
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(dynamic_cast<CClientGameobj*>(
         static_cast<IObjInspect*>(held)));
 
@@ -1057,7 +1052,7 @@ void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up
     // The forward column retains the original precision of each component.
     const double forwardX = m->e[0][2];
     const double forwardY = m->e[1][2];
-    const float forwardZ = m->e[2][2];   // kept as a float, as in the original
+    const float forwardZ = m->e[2][2];   // kept as a float
 
     // Sum the X and Z terms first.
     double dot = forwardX * up->x + (double)forwardZ * up->z;

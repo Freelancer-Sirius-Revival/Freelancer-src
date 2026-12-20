@@ -84,8 +84,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     // Announce a jump hole within 2000 m when its scanned ID changes.
     bool anomalyInRange = false;
     CShip* const shipForScan = HUDShipOfObjRw(player);
-    // The original uses the ship here and below (IsUsingTradelane) untested; here a player
-    // object that is no ship ends the update with the hazard state unchanged.
+    // A player object that is no ship ends the update with the hazard state unchanged.
     if (shipForScan == nullptr)
         return;
     CEScanner const* const scanner = static_cast<CEScanner const*>(

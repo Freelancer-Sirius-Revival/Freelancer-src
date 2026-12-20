@@ -24,8 +24,7 @@ class CNNTextControl;
 // test it for null.
 CHUD_Status* GetHUDStatus();
 
-// The TurretView / RearView bytes of the one CHUD_Status (read by CHUD_Steer::Render and the
-// camera code), read without a null test, as in the original.
+// The TurretView / RearView bytes of the one CHUD_Status.
 bool HUDStatusIsTurretView();
 bool HUDStatusIsRearView();
 
@@ -114,19 +113,19 @@ public:
     void Update() override;
 
     // Show / hide and word the two special-mode captions for the
-    // turret view, the rear view, mouse flight and the tradelane. Callers: Update, OnEvent.
+    // turret view, the rear view, mouse flight and the tradelane.
     void UpdateSpecialModeCaptions();
 
     // The nanobot and shield-battery counts of the player's equipment list, capped at 999, into
-    // m_RepairCountText / m_BatteryCountText. Callers: Update, OnEvent.
+    // m_RepairCountText / m_BatteryCountText.
     void UpdateRepairBatteryCounts();
 
     // True when the player ship, out of cruise and of a tradelane and allowed user steering,
-    // has loot within 1000 m that it has cargo room for. Called by Update.
+    // has loot within 1000 m that it has cargo room for.
     bool IsLootInReach();
 
     // RebuildWeaponList, clamp m_WeaponTopRow, fill and show up to 10
-    // rows from it, size the scroll bar, hide the rest. Callers: Update, OnEvent.
+    // rows from it, size the scroll bar, hide the rest.
     void ShowWeaponRows();
 
     // The status panel's commands: afterburner, auto-level / avoidance, the panel and list toggles, fire
@@ -145,22 +144,19 @@ public:
     };
     // Fire the player's seeker-munition guns of one kind in a single FireWeapons call at the
     // targetable-objects aim point: SEEKER_MISSILE (neither of the others), SEEKER_TORPEDO
-    // (mounted on a torpedo hardpoint type), SEEKER_CRUISE_DISRUPTOR. Callers: OnEvent
-    // USER_LAUNCH_MISSILES / USER_LAUNCH_TORPEDOS / USER_LAUNCH_CRUISE_DISRUPTORS.
+    // (mounted on a torpedo hardpoint type), SEEKER_CRUISE_DISRUPTOR.
     void FireSeekerGuns(int mode);
 
     // Fire weapon group `group` at the aim point: every active launcher (null id list) when
-    // group is m_ActiveWeaponGroup, else the group's launchers. Callers: OnEvent
-    // USER_FIRE_WEAPON_GROUP2..USER_FIRE_WEAPON_GROUP6.
+    // group is m_ActiveWeaponGroup, else the group's launchers.
     void FireWeaponGroup(int group);
 
     // Every loot within 1000 m, ordered by value (volume 0 first, then nanobots / batteries,
-    // then by good price), handed to the ship's tractor. Caller: OnEvent USER_COLLECT_LOOT.
+    // then by good price), handed to the ship's tractor.
     void TractorInAllLoot();
 
     // Rebuild m_Weapons from the player ship's guns, mine droppers and countermeasure
-    // droppers, ordered by SortKey, then by hardpoint name (case-insensitive). Callers: Create,
-    // ShowWeaponRows, RefreshWeaponRows.
+    // droppers, ordered by SortKey, then by hardpoint name (case-insensitive).
     void RebuildWeaponList();
 
     // The ShipView hp-type table row of the highest hp type the player ship's archetype allows

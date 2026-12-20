@@ -29,7 +29,7 @@
 #include "Core/RenderMgr.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/Environment/StarSys.h"
-#include "Core/Widescreen.h"      // Hor+, not in the original
+#include "Core/Widescreen.h"      // Hor+
 
 #include "DACOM/DACOM.h"
 #include "Common/Csys.h"
@@ -88,7 +88,7 @@ namespace
 
     // ---------------------------------------------------------------- mode dispatch state
     // The rest of it lives on the in-flight controller g_SpaceApp (SpaceApp.h), built at static
-    // init as the original's is.
+    // init.
     bool         s_LastModeWasScript = false;  // set by SwitchCameraMode()
 } // namespace
 
@@ -150,8 +150,7 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
     this->HalfFovXDeg = halfFovXDeg;
 
     double tanX = tan((double)halfFovXDeg * (double)DEGREES_TO_RADIANS_FLOAT);
-    // Hor+, not in the original: HalfFovXDeg keeps the 4:3 angle, the frustum takes the widened
-    // one.
+    // Hor+: HalfFovXDeg keeps the 4:3 angle, the frustum takes the widened one.
     tanX *= SpaceCameraHorPlusScale(this);
     const double tanY = tanX / (double)Aspect;
     const float tanYStored = (float)tanY;
@@ -169,8 +168,8 @@ void CSpaceCamera::SetFovY(float fovYDeg)
     this->FovYDeg = fovYDeg;
     const double tanY = tan((double)fovYDeg * (double)DEGREES_TO_RADIANS_FLOAT);
     const double tanX = tanY * (double)Aspect;
-    // Hor+, not in the original: HalfFovXDeg is the 4:3 angle the widened tangent came from
-    // (the original stores the angle of that tangent itself).
+    // Hor+: HalfFovXDeg is the 4:3 angle the widened tangent came from, not the angle of that
+    // tangent itself.
     HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
     RebuildPlaneX(tanX);
     RebuildPlaneY(tanY);
@@ -211,8 +210,7 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
     // Divided by the stored float aspect. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
     double tanX = tan((double)HalfFovXDeg * (double)DEGREES_TO_RADIANS_FLOAT);
-    // Hor+, not in the original: the 4:3 angle in HalfFovXDeg widened for the viewport just
-    // stored.
+    // Hor+: the 4:3 angle in HalfFovXDeg widened for the viewport just stored.
     tanX *= SpaceCameraHorPlusScale(this);
     const double tanY = tanX / (double)aspectStored;
     const float tanYStored = (float)tanY;
@@ -234,9 +232,8 @@ void CSpaceCamera::SetViewportEx(const int* viewRect4, int unusedFlag)
 // Retail: 0x0040f150
 void CSpaceCamera::Construct()
 {
-    // No memset: as in the original, exactly the fields below are written, and ScreenCenterX/Y,
-    // the viewport and the pad bytes are left as the storage held them -- SetViewport() fills
-    // those in.
+    // No memset: exactly the fields below are written, and ScreenCenterX/Y, the viewport and the
+    // pad bytes are left as the storage held them -- SetViewport() fills those in.
     TransformSetIdentity(WorldXform);
     TransformSetIdentity(ViewXform);
 
@@ -265,7 +262,7 @@ const float SPACE_CAMERA_CUT_COSINE = 0.95f;
 bool SpaceCameraIsHardCut(const float* oldOrientation, const float* newOrientation,
                           bool hadNoPreviousCamera)
 {
-    // The dot of the two column-2 axes, with the original's association.
+    // The dot of the two column-2 axes; the [8] and [5] terms are summed first.
     const double dot =
         ((double)newOrientation[8] * oldOrientation[8] +
          (double)newOrientation[5] * oldOrientation[5]) +
@@ -361,8 +358,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
 bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
 {
     // The in-flight init hands the SAME path to all four cockpit cameras, in this order. The
-    // original ignores every return value; here they are folded into one result, which its one
-    // caller ignores (CockpitLoad.cpp).
+    // third-person, turret and rear-view results are folded into one.
     bool ok = true;
     g_SpaceApp.m_FirstPerson.Load(cockpitINIPath);
     ok = g_SpaceApp.m_ThirdPerson.Load(cockpitINIPath) && ok;
@@ -376,7 +372,7 @@ bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
 CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTarget)
 {
     // The name is copied into a 0x20-byte buffer first, so a name longer than 31 characters is
-    // silently truncated before the comparisons, as in the original; the truncation decides
+    // silently truncated before the comparisons; the truncation decides
     // which mode a long string lands in.
     char name[0x20];
     name[0] = 0;
@@ -492,8 +488,6 @@ void CSpaceApp::ReleaseCameraParts()
 {
     // Only the first-person camera has a mesh to release.
     g_SpaceApp.m_FirstPerson.ReleaseMesh();
-    // The original's calls on the third-person, turret and rear-view cameras reach an empty
-    // function.
 }
 
 CGameCamera* CSpaceApp::GetActiveCamera()
@@ -522,7 +516,7 @@ bool SpaceSendCommand(SpaceCommand* command)
     if (!CSpaceApp::IsCameraControllerReady())
         return false;
 
-    // The active camera is read again before every use, as in the original.
+    // The active camera is read again before every use.
     CGameCamera* camera = CSpaceApp::GetActiveCamera();
     if (camera != nullptr)
     {
@@ -607,7 +601,7 @@ CGameCamera* GetTurretSpaceCamera()
 // Retail: 0x0054bc80
 bool IsFirstPersonCameraCurrent()
 {
-    // Whether the sound listener is the first-person camera. No null test, as in the original.
+    // Whether the sound listener is the first-person camera.
     return GetClientSoundListenerObject() ==
            static_cast<ICamera*>(CSpaceApp::CameraForSlot(SPACE_CAMERA_FIRST_PERSON));
 }
@@ -615,7 +609,7 @@ bool IsFirstPersonCameraCurrent()
 // Retail: 0x0054bca0
 bool CSpaceApp::IsDockingCameraCurrent()
 {
-    // The same against the docking camera. No null test, as in the original.
+    // The same against the docking camera.
     return GetClientSoundListenerObject() == static_cast<ICamera*>(&g_SpaceApp.m_Docking);
 }
 
@@ -626,7 +620,6 @@ void NotifyCinematicView(bool active)
     if (ship == nullptr)
         return;
 
-    // The local server interface is used with no null test.
     const unsigned connection = GetPlayerConnectionID();
     const unsigned shipID = ship->GetID();
     GetLocalServerInterface()
@@ -694,7 +687,6 @@ void CSpaceApp::RequestCameraMode(const char* modeName)
 // Retail: 0x0040f350
 Genresult DACOM_API CSpaceCamera::QueryInterface(char const* iid, void** out)
 {
-    // No null test.
     *out = nullptr;
     return -1;
 }
@@ -702,7 +694,6 @@ Genresult DACOM_API CSpaceCamera::QueryInterface(char const* iid, void** out)
 // Retail: 0x0040f360
 unsigned long DACOM_API CSpaceCamera::AddRef()
 {
-    // The same function as Release() in the original.
     return 1;
 }
 
@@ -890,7 +881,6 @@ void CSpaceCamera::GetVelocity(Vector* out)
 // Retail: 0x0040f5f0
 int CSpaceCamera::SetProperty(char const* key, char const* value)
 {
-    // No null checks: the key goes straight to stricmp.
     if (_stricmp(key, "fovx") == 0)
     {
         // The INI carries the FULL angle. The tangent is taken of the unrounded half-angle;
@@ -899,8 +889,7 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         const double halfFovX = atof(value) * FULL_FOV_TO_HALF;
         HalfFovXDeg = (float)halfFovX;
         double tanX = tan(halfFovX * (double)DEGREES_TO_RADIANS_FLOAT);
-        // Hor+, not in the original: HalfFovXDeg keeps the 4:3 angle, the frustum takes the
-        // widened one.
+        // Hor+: HalfFovXDeg keeps the 4:3 angle, the frustum takes the widened one.
         tanX *= SpaceCameraHorPlusScale(this);
         const double tanY = tanX / (double)Aspect;
         const float tanYStored = (float)tanY;
@@ -922,8 +911,8 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         const float tanYStored = (float)tanY;
         const double tanX = tanY * (double)Aspect;
         const float tanXStored = (float)tanX;
-        // Hor+, not in the original: HalfFovXDeg is the 4:3 angle the widened tangent came
-        // from (the original stores the angle of that tangent itself).
+        // Hor+: HalfFovXDeg is the 4:3 angle the widened tangent came from, not the angle of
+        // that tangent itself.
         HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
         RebuildPlaneX(tanXStored);
         RebuildPlaneY(tanYStored);
@@ -957,7 +946,7 @@ void CSpaceCamera::ScreenToNearPlane(Vector& out, float screenX, float screenY) 
 
 void CSpaceCamera::ShearView(double shear)
 {
-    // Not in the original (the widescreen HUD shift).
+    // The widescreen HUD shift.
     for (int column = 0; column < 3; ++column)
     {
         ViewXform.rotation.e[0][column] = (float)((double)ViewXform.rotation.e[0][column] -

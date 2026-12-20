@@ -4,8 +4,7 @@
 //
 // Every one of them has the same body: fetch the player's IObjRW (GetPlayerObjRW), ask
 // COMMON.DLL's GetBehaviorManager for its IBehaviorManager, and, only when that comes back
-// non-null, forward one argument to a single method on it. The flight input handlers are the
-// callers, and the docking camera's attach slot uses two of them.
+// non-null, forward one argument to a single method on it.
 //
 // Retail: freelancer.exe, the player behaviour command family.
 
@@ -58,14 +57,12 @@ void SetPlayerThrottle(float throttle);
 // The stored throttle, refreshed from the player ship's GetThrottle; 0 without a ship.
 float GetLastPlayerThrottle();
 
-// IBehaviorManager::UpdateCurrentBehaviorDirection, gated as in the original: only forwarded
-// when x and y are both zero, or when the HUD status turret view and rear view flags
-// (HUDStatusIsTurretView / HUDStatusIsRearView, HUD_Status.h) are both clear (read only when
-// the direction is not zero, with no null test). The turret view flag counts only while
-// g_TurretViewKeysTurnCamera (HUD_Status.h) is set. UpdateMouseFlightDirection has its own
-// copy of the gate, where the turret view flag counts unless g_TurretViewMouseFliesShip is set.
-// All three call sites pass a genuine third float. Two are CHUD_Maneuvers::OnEvent 0x81 /
-// 0x82 (HUD_Maneuvers.cpp): (0, 0, trail distance), so for them the gate always forwards.
+// IBehaviorManager::UpdateCurrentBehaviorDirection, gated: only forwarded when x and y are
+// both zero, or when the HUD status turret view and rear view flags (HUDStatusIsTurretView /
+// HUDStatusIsRearView, HUD_Status.h) are both clear (read only when the direction is not zero).
+// The turret view flag counts only while g_TurretViewKeysTurnCamera (HUD_Status.h) is set.
+// UpdateMouseFlightDirection has its own copy of the gate, where the turret view flag counts
+// unless g_TurretViewMouseFliesShip is set.
 void SetPlayerBehaviorDirectionGated(float x, float y, float z);
 
 // IBehaviorManager is bypassed and CEEngine::IsCruiseEngaged() is read straight off the
@@ -107,10 +104,6 @@ void OnMouseFlightRawMessage(unsigned msg);
 // position reaches the threshold for the next frame.
 // Releasing the unlocked button or suppressing steering clears an engaged direction,
 // preserving keyboard roll when roll_in_mouse_flight is enabled.
-// The original also makes a call on the CHUD_Maneuvers singleton when the reset branch fires
-// AND the ship's current behavior index is 0x12. Its target is an empty function, so the call
-// does nothing and nothing is missing.
-// Caller: the space frame update (SpaceApp.cpp).
 void UpdateMouseFlightDirection();
 
 // Mouse flight is steering by toggle or hold, with no menu or panel taking input.
@@ -119,8 +112,7 @@ bool MouseFlightUsesCursor();
 // True once UpdateMouseFlightDirection's hold timer has reached the 0.25s threshold.
 bool IsMouseFlightHoldThresholdReached();
 
-// The tail of the HUD loader (HUD.cpp): the original zeroes the mouse-flight globals inline;
-// here they live in this translation unit, so the loader calls this.
+// Zeroes the mouse-flight globals.
 void ResetMouseFlightState();
 
 // Two raw setters fed the CFGINTERFACENOTIFICATION "target_window" / "status_window" values

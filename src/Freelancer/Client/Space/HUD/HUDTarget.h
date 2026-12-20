@@ -95,10 +95,9 @@ public:
     // --- Event::Handler ---
     bool OnEvent(unsigned msgID) override;
 
-    // Caller: CHUD_ContactList.
     void SetMode(int newMode);
     // raw: m_Mode; else m_Mode while expanded and neither animation runs,
-    // otherwise TARGET_PANEL_NOT_SHOWN. Callers: CHUD_ContactList.
+    // otherwise TARGET_PANEL_NOT_SHOWN.
     int GetMode(bool raw);
     // Start a cargo scan of the player's target (see .cpp).
     void OpenScanner();
