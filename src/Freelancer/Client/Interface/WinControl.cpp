@@ -345,11 +345,13 @@ void CWinControl::LoadINI(char const* path)
             m_ToolTipIDs = (int)ini.GetValueFloat(0);
     }
 
-    // Every further section names a child; its class_name value picks the factory.
+    // Every further section names a child; its class_name value picks the factory. A longer
+    // section name is cut to fit the buffer; the child keeps at most 31 characters of it anyway.
     while (ini.ReadHeader())
     {
         char sectionName[0x100];
-        strcpy(sectionName, ini.GetHeaderPtr());
+        strncpy(sectionName, ini.GetHeaderPtr(), sizeof(sectionName) - 1);
+        sectionName[sizeof(sectionName) - 1] = '\0';
         while (ini.ReadValue())
         {
             if (ini.IsValue("class_name"))
