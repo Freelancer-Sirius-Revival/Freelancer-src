@@ -489,6 +489,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `StarSysLoadINI` | When the light heap cannot allocate a `[LightSource]` of a system file, the client calls `Load` on the null light and crashes. | The light is left out with an error in the log. |
 | freelancer.exe, `CTexturePanels::Load` | A planet ring (`ring =` of a solar) whose zone the system does not have crashes the client on the null zone before the "planet ring must have zone" error is reached. | The error is logged and the ring stays invisible: `CTexturePanels::Update` returns while the zone is missing. |
 | freelancer.exe, `CliDynamicAsteroid::ParseINI`, `Update` | An asteroid field's `[DynamicAsteroids]` section whose `asteroid` archetype is missing or has no mesh crashes the client when it loads or draws the field. | The field places no dynamic asteroids. |
+| freelancer.exe, `CGateTunnel::Update` | A jump tunnel whose object is not a ship calls through a null pointer to move the object along the tunnel. | Only a ship is moved. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

@@ -574,14 +574,13 @@ void CGateTunnel::Update(float dt)
         m_ShipOrientation.e[1][2] = (float)(back.y * invBack);
         m_ShipOrientation.e[2][2] = (float)(back.z * invBack);
 
-        // The ship's CObject narrowed to CLASS_SHIP (null otherwise, and then called anyway)
-        // is beamed there.
+        // The ship's CObject is beamed there when it is a CLASS_SHIP. The original calls
+        // through null for any other object.
         if (m_Ship != nullptr)
         {
-            CObject* obj = m_Ship->GetObject();
-            if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
-                obj = nullptr;
-            obj->BeamObject(m_ShipPosition, m_ShipOrientation, false);
+            CObject* const obj = m_Ship->GetObject();
+            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SHIP))
+                obj->BeamObject(m_ShipPosition, m_ShipOrientation, false);
         }
     }
 
