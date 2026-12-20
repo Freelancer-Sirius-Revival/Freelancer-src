@@ -2,7 +2,7 @@
 // with the caller's Cx; the answer reaches the reader as a message of type 0x72xx.
 //
 // RequestPage is the only request the game sends. The other three need message classes outside
-// the rebuilt set (ViewList 0x7102, HdrRow 0x7103, RowPg 0x7105): they check the original's
+// the rebuilt set (ViewList 0x7102, HdrRow 0x7103, RowPg 0x7105): they check their
 // precondition and return E_NOTIMPL.
 //
 // Retail: gundll.dll, CGunConnection browser methods.

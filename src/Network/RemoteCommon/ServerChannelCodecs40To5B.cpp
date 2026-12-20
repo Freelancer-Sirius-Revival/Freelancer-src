@@ -101,8 +101,7 @@ unsigned int CServerSetMissionMessagePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&Type, 4)) return MarshalError;
-    // The original discards the block helper's status and stores 0 over MarshalError, so an
-    // overrunning block decodes as success. Here the helper's failure is returned.
+    // The block helper's failure is returned.
     const unsigned int result = RPCWireDecodeOwnedBlock(*this, stream, TextSize, TextData);
     if (result != 0) return result;
     return stream.Finish(outLength, false);
@@ -355,9 +354,8 @@ unsigned int CServerLoadHintPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RemoteClient's original checks the body without moving the cursor (PACKET_DECODE_OVERRUN)
-// and returns PACKET_NO_MEMORY on a failed allocation; RemoteServer's has no prior check and
-// no null test. A block already held is overwritten.
+// The body is checked without moving the cursor (PACKET_DECODE_OVERRUN), and a failed
+// allocation returns PACKET_NO_MEMORY. A block already held is overwritten.
 // Retail: 0x06bdbdf0
 unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
     unsigned int inSize, unsigned int* outLength) {
@@ -377,8 +375,7 @@ unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
 // Helpers local to this file.
 namespace
 {
-    // The field-wise copy of PayloadServerSetDirective that the original repeats in four
-    // places: its operator=, the sender, and the two decoders. Every field by integer moves;
+    // The field-wise copy of PayloadServerSetDirective. Every field by integer moves;
     // the padding after DockApproachCleared and after GotoDisableAvoidance is never written.
     void RPCServerCopyDirectiveFields(void* destination, const void* source) {
         unsigned char* dst = static_cast<unsigned char*>(destination);
@@ -427,9 +424,7 @@ void CServerSetDirectivePacket::SetDirective(const PayloadServerSetDirective& so
     RPCServerCopyDirectiveFields(&Directive, &source);
 }
 
-// One reservation of the record's size; the original copies the record to a stack temporary field by
-// field and assigns it to the buffer with operator=, which writes the same bytes as the
-// direct field copy here.
+// One reservation of the record's size, then a direct field copy.
 // Retail: 0x06bdbf60 (RemoteServer), 0x06b43270 (RemoteClient)
 unsigned int CServerSetDirectivePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -455,8 +450,7 @@ unsigned int CServerSetDirectivePacket::Decode(const unsigned char* buffer,
 
 // --- 0x52 PLAYERLIST ---
 
-// As in the original, PlayerID is cleared, then Name is freed when set and the pointer
-// cleared.
+// PlayerID is cleared, then Name is freed when set and the pointer cleared.
 // Retail: 0x06bf9f40 (RemoteServer), 0x06b466a0 (RemoteClient)
 CServerPlayerListPacket::~CServerPlayerListPacket() {
     PlayerID = 0;
@@ -515,15 +509,14 @@ unsigned int CServerPlayerListPacket::Decode(const unsigned char* buffer,
     if (!stream.Get(&count, 1)) return MarshalError;
     if (count != 0) {
         const unsigned int bytes = (unsigned int)count * 2;
-        // RemoteClient's original checks the body without moving the cursor before malloc;
-        // RemoteServer's has no prior check. Here both test the room before allocating.
+        // The room is tested without moving the cursor before the malloc.
         if (!RPCWireFits(*this, bytes)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;
         Name = static_cast<wchar_t*>(std::malloc(bytes));
         if (Name == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Get(Name, bytes)) return MarshalError;
-        // SendServerPlayerListAdd in freelancer.exe runs wcslen on the name; the original does
-        // not terminate it. Here a name whose last character is not 0 fails.
+        // SendServerPlayerListAdd in freelancer.exe runs wcslen on the name, so a name whose
+        // last character is not 0 fails.
         if (Name[count - 1] != L'\0') {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
@@ -573,7 +566,7 @@ namespace
     const double RPC_SERVER_SEND_COMM_EXPAND = 2.0 / 51.0;
 
     // Both products stay in extended precision (at a 24-bit precision control the first is
-    // rounded by the multiply itself, as in the original).
+    // rounded by the multiply itself).
     unsigned char RPCServerSendCommQuantize(const float* value) {
         return (unsigned char)(__int64)(
             (double)(*value) * RPC_SERVER_SEND_COMM_TENTH * RPC_SERVER_SEND_COMM_SCALE_255);
@@ -598,13 +591,13 @@ CServerSendCommPacket::CServerSendCommPacket()
 // Retail: 0x06be7970 (RemoteServer), 0x06b4cd70 (RemoteClient)
 CServerSendCommPacket::~CServerSendCommPacket() {
     if (TextIDs != nullptr) ::operator delete(TextIDs);
-    // As in the original, the pointer is cleared whether or not it was deleted.
+    // The pointer is cleared whether or not it was deleted.
     TextIDs = nullptr;
 }
 
 // The costume omits both hands. The accessory loop is bounded by the
 // signed count alone, re-read each pass: counts above 8 read on past AccessoryIDs into the
-// fields that follow and, from 15 on, past the packet (as in the original). The TextIDs loop
+// fields that follow and, from 15 on, past the packet. The TextIDs loop
 // is bounded by the signed byte. The quantized byte is computed before its reservation.
 // Retail: 0x06bf9370 (RemoteServer), 0x06b63190 (RemoteClient)
 unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
@@ -638,11 +631,9 @@ unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
 }
 
 // With the costume byte set: part ids 2 and 3 zeroed, and the accessory loop bounded by
-// AccessoryCount re-read each pass -- in the original counts 9..255 write on past
-// AccessoryIDs (the ninth id lands on AccessoryCount and becomes the new bound); here they
-// fail. A held TextIDs array is replaced by new((signed) count * 4): RemoteClient's original
-// checks that size without moving the cursor and returns PACKET_NO_MEMORY when new fails;
-// RemoteServer's does neither; here both check. The last byte is expanded into Duration.
+// AccessoryCount re-read each pass; counts 9..255 fail. A held TextIDs array is replaced by
+// new((signed) count * 4); that size is checked without moving the cursor, and a failed new
+// returns PACKET_NO_MEMORY. The last byte is expanded into Duration.
 // Retail: 0x06bf9690 (RemoteServer), 0x06b634b0 (RemoteClient)
 unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
@@ -658,9 +649,7 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
         Body.PartIDs[COSTUME_RIGHT_HAND] = 0;
         unsigned char countByte = 0;
         if (!stream.Get(&countByte, 1)) return MarshalError;
-        // The original stores the byte and reads that many ids into the eight AccessoryIDs,
-        // re-reading the bound from the packet: the ninth id becomes the bound. Here a count
-        // above the eight slots fails.
+        // A count above the eight slots fails.
         if (countByte > COSTUME_ACCESSORY_CAPACITY) {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
@@ -687,9 +676,8 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
         return MarshalError;
     }
     const unsigned int textIDBytes = (unsigned int)(int)TextCount * 4;
-    // RemoteClient's original checks the size without moving the cursor and returns
-    // PACKET_NO_MEMORY on a failed allocation; RemoteServer's allocates without a check and
-    // without a null test. Here both follow RemoteClient.
+    // The size is checked without moving the cursor, and a failed allocation returns
+    // PACKET_NO_MEMORY.
     if (!RPCWireFits(*this, textIDBytes)) MarshalError = PACKET_DECODE_OVERRUN;
     if (MarshalError != 0) return MarshalError;
     if (TextIDs != nullptr) ::operator delete(TextIDs);
@@ -819,10 +807,9 @@ unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
 }
 
 // The same order as Encode. The text goes through a malloc'd buffer of length + 1
-// characters and is assigned up to the first null. RemoteClient's original checks the length
-// (characters counted as bytes, not * 2) without moving the cursor and returns
-// PACKET_NO_MEMORY when malloc fails; RemoteServer's does neither. The original leaks the
-// buffer when the characters overrun the block; here it is freed. The ids are appended (the
+// characters and is assigned up to the first null. The length (characters counted as bytes,
+// not * 2) is checked without moving the cursor, a failed malloc returns PACKET_NO_MEMORY, and
+// the buffer is freed when the characters overrun the block. The ids are appended (the
 // vector is not cleared first); IDCount, re-read each pass, bounds the loop.
 // Retail: 0x06bfac80 (RemoteServer), 0x06b45e40 (RemoteClient)
 unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
@@ -845,11 +832,10 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
     if ((Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0) {
         unsigned short length = 0;
         if (!stream.Get(&length, 2)) return MarshalError;
-        // RemoteClient's original counts the characters as bytes in this test; here that count
-        // is kept and tested in both DLLs (the 2 * length read below fails on its own).
+        // The characters are counted as bytes in this test (the 2 * length read below fails on
+        // its own).
         if (!RPCWireFits(*this, length)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;
-        // RemoteServer's original has no null test.
         wchar_t* chars = static_cast<wchar_t*>(std::malloc((unsigned int)length * 2 + 2u));
         if (chars == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Get(chars, (unsigned int)length * 2)) {
@@ -917,9 +903,8 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The block helper's return is discarded. Outside single player the original discards the
-// two name blocks' status and stores 0 over MarshalError, so an overrunning name block
-// decodes as success. Here the failure is returned.
+// The block helper's return is discarded. Outside single player the failure of a name block
+// is returned.
 // Retail: 0x06bf8ae0 (RemoteServer), 0x06b62900 (RemoteClient)
 unsigned int CServerCreateSolarPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {

@@ -47,7 +47,7 @@ inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encod
     } else {
         ++stats.DecodedCount;
         stats.DecodedBytes += length + 2;
-        // As in the original, the payload length is compared with the maximum plus 2.
+        // The payload length is compared with the maximum plus 2.
         if (length > stats.DecodedMaximum + 2) stats.DecodedMaximum = length + 2;
         stats.DecodedAverage = stats.DecodedBytes / stats.DecodedCount;
     }
@@ -76,7 +76,7 @@ public:
 
     // Writes the two-byte header with no capacity check: reads PacketID, takes the destination
     // once, writes the word, sets MarshalCursor to 2 and moves MarshalPtr past the word, then
-    // clears MarshalError last, as every original caller does. The transport supplies room for
+    // clears MarshalError last. The transport supplies room for
     // this fixed header before it calls a codec.
     void PutHeader() {
         const unsigned short header = (unsigned short)(
@@ -131,8 +131,8 @@ public:
         m_Packet.MarshalPtr += width;
     }
 
-    // The original encoders move the float through the x87 stack, the decoders copy it as an
-    // integer (docs/deviations.md, "Float copies through the x87 stack are plain assignments").
+    // A plain float assignment; the decoders copy the float as an integer (docs/deviations.md,
+    // "Float copies through the x87 stack are plain assignments").
     bool PutFloat(const float& value) {
         if (!Advance(4, PACKET_ENCODE_OVERFLOW)) return false;
         const unsigned int cached = m_Packet.MarshalPtr;
@@ -175,9 +175,8 @@ public:
     }
 
 private:
-    // The original adds the width to the cursor and compares the sum with the limit; a width
-    // that carries past 2^32 wraps the sum below the limit and passes. Here a sum that wraps
-    // also fails. The cursor advances as in the original.
+    // Adds the width to the cursor and compares the sum with the limit; a sum that wraps past
+    // 2^32 also fails. The cursor advances also on a failure.
     bool Advance(unsigned int width, unsigned int error) {
         const unsigned int cursor = m_Packet.MarshalCursor + width;
         if (cursor < width || cursor > m_Packet.MarshalLimit) m_Packet.MarshalError = error;
@@ -189,9 +188,8 @@ private:
 };
 
 // The body test the RemoteClient decoders make before they allocate a block, without moving the
-// cursor. The original adds the size to the cursor, which a size near 2^32 wraps past the test;
-// here the size is compared with the room left. Callers have just read a field successfully, so
-// the cursor is inside the block.
+// cursor. The size is compared with the room left, so a size near 2^32 cannot wrap past the
+// test. Callers have just read a field successfully, so the cursor is inside the block.
 inline bool RPCWireFits(const CDAPacket& packet, unsigned int size) {
     return packet.MarshalCursor <= packet.MarshalLimit &&
         size <= packet.MarshalLimit - packet.MarshalCursor;

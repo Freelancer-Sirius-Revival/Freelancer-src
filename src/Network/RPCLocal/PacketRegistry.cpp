@@ -23,17 +23,16 @@
 //   * the 162 concrete classes, C<Channel><Name>Packet.
 //
 // FACTORIES. All 162 have the same body: clear *outPacket, operator new, return 5 on
-// failure, construct, store, return 0, with no null test of the argument.
+// failure, construct, store, return 0.
 // RPCPacketFactory<T> (RPC/Packet.h) is that body.
 //
-// CONSTRUCTORS store exactly what the original constructor stores and nothing else: the
-// original operator new does not zero, so neither does the decomp. The base stores (a 1,
-// the packet id and three zeroes) are CRPCRefObject's and CDAPacket's; the rest is listed
-// per class. A byte the original copies out of uninitialised stack memory (the empty
-// allocator object of an MSVCP60 container, for one) is stored as 0; nothing ever reads it.
+// CONSTRUCTORS store the fields listed per class and nothing else; operator new does not
+// zero. The base stores (a 1, the packet id and three zeroes) are CRPCRefObject's and
+// CDAPacket's. A byte that holds no value (the empty allocator object of an MSVCP60
+// container, for one) is stored as 0; nothing ever reads it.
 //
-// DESTRUCTORS are the original bodies; the implicit call to ~CDAPacket at the end is the
-// original's closing call to it. A class without one shares the common scalar destructor.
+// DESTRUCTORS end with the implicit call to ~CDAPacket. A class without one shares the common
+// scalar destructor.
 //
 // ENCODE / DECODE are CDAPacket's own in every class. DUMP is the class's own, with its
 // body in PacketDump.cpp; 150 classes keep the no-op dump.
@@ -400,8 +399,7 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory) {
     return REGISTER_OK;
 }
 
-// The callers, as in the original: IServerImpl::Startup runs RPCRegisterClientPackets and
-// RPCRegisterCommonPackets, one IClient method runs RPCRegisterServerPackets and
-// RPCRegisterCommonPackets, each on the packet factory RPCGetPacketFactory hands back.
-// That factory is a singleton, so both halves fill ONE table and the second channel-1
-// registration answers PACKET_REGISTER_DUPLICATE per id, which these registrators ignore.
+// Both halves (client and common, server and common) register on the packet factory
+// RPCGetPacketFactory hands back. That factory is a singleton, so both halves fill ONE table
+// and the second channel-1 registration answers PACKET_REGISTER_DUPLICATE per id, which these
+// registrators ignore.

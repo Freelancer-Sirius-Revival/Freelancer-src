@@ -53,14 +53,13 @@ public:
     // Deletes every attribute, then the table.
     ~GunAttributeTable();
 
-    // A new table for item itemID as the original builds it inline: GunHashName,
-    // GunCompareName, no touch function, 8 buckets, Field_0x38 cleared. Null when it cannot be
-    // allocated.
+    // A new table for item itemID: GunHashName, GunCompareName, no touch function, 8 buckets,
+    // Field_0x38 cleared. Null when it cannot be allocated.
     static GunAttributeTable* Create(unsigned long itemID);
 
     // Replaces the value of name or adds the attribute. When the new value is too long for an
-    // existing attribute, the attribute keeps its old value (the original frees it and leaves
-    // the freed pointer in the table). GUN_E_INTERNAL when no node can be taken from the pool.
+    // existing attribute, the attribute keeps its old value. GUN_E_INTERNAL when no node can be
+    // taken from the pool.
     HRESULT SetAttribute(const char* name, const wchar_t* value);
     // *value points at the stored value. E_POINTER for null arguments, GUN_E_ATTRIBUTENOTFOUND
     // when name is not there.
@@ -104,15 +103,14 @@ public:
     // Deletes every item, then the table (the nodes returned, the buckets freed).
     ~GunItemList();
 
-    // A new item list as the original builds it inline: item ids as their own hash, 8 buckets,
-    // id 0, Field_0x38 cleared. Null when it cannot be allocated.
+    // A new item list: item ids as their own hash, 8 buckets, id 0, Field_0x38 cleared. Null
+    // when it cannot be allocated.
     static GunItemList* Create();
 
-    // The lookup of an item the original inlines: the first item
-    // not removed whose id matches, after the touch function; null when there is none.
+    // The lookup of an item: the first item not removed whose id matches, after the touch
+    // function; null when there is none.
     GunAttributeTable* Find(unsigned long itemID);
-    // The insertion the original inlines: item at the front of the
-    // bucket of its id. False when the pool has no node.
+    // The insertion: item at the front of the bucket of its id. False when the pool has no node.
     bool Insert(GunAttributeTable* item);
 
     // A ForEach visitor of an item list that copies item, all its attributes included, into

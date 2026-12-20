@@ -33,8 +33,7 @@ void RPCServerExpand127(unsigned char encoded, float* value) {
 }
 
 // --- create-object block: 0x04 CREATESHIP and 0x42 CREATESOLAR ---
-// The RemoteClient encoder is the same as RemoteServer's; the RemoteClient decoder differs only
-// in the room checks and null tests the comments name.
+// The RemoteClient encoder is the same as RemoteServer's.
 
 // Helpers local to this file.
 namespace
@@ -56,8 +55,7 @@ namespace
 
     // The hull byte: the int hit points are rounded to a float before the divide by
     // GetArchMaxHitPts (widened to double, exact), then * 255.0, _ftol, low byte. A zero maximum
-    // divides to an infinity whose _ftol result (0x8000000000000000) has a low byte of 0, as in
-    // the original.
+    // divides to an infinity whose _ftol result (0x8000000000000000) has a low byte of 0.
     unsigned char RPCServerQuantizeHull(int hitPts, unsigned int archetypeID) {
         const float points = (float)hitPts;
         const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
@@ -177,8 +175,7 @@ namespace
         }
         if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) return true;
         if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
-            // As in the original, the low byte of the size goes out, then the whole size's
-            // worth of bytes.
+            // The low byte of the size goes out, then the whole size's worth of bytes.
             const unsigned char length = (unsigned char)(record->HardpointSize & 0xff);
             if (!stream.Put(&length, 1)) return false;
             return stream.PutBlock(record->Hardpoint, record->HardpointSize);
@@ -310,18 +307,15 @@ namespace
             if (!stream.Get(&length, 1)) return packet.MarshalError;
             record->HardpointSize = (unsigned short)length;
             if (record->HardpointSize == 0) return 0;
-            // RemoteClient's original checks the run first without moving the cursor and returns
-            // PACKET_NO_MEMORY on a failed allocation; RemoteServer's allocates before the check
-            // and has no null test. Here the room is tested before allocating.
+            // The room is tested before allocating.
             if (!RPCWireFits(packet, record->HardpointSize)) packet.MarshalError = PACKET_DECODE_OVERRUN;
             if (packet.MarshalError != 0) return packet.MarshalError;
             record->Hardpoint = static_cast<char*>(
                 ::operator new(record->HardpointSize, std::nothrow));
             if (record->Hardpoint == nullptr) return PACKET_NO_MEMORY;
             if (!stream.Get(record->Hardpoint, record->HardpointSize)) return packet.MarshalError;
-            // StringAlloc (in RPCServerCreateObjectRead) copies the hardpoint to its terminator;
-            // the original stores the bytes without looking for one. Here a hardpoint whose last
-            // byte is not 0 fails.
+            // StringAlloc (in RPCServerCreateObjectRead) copies the hardpoint to its terminator,
+            // so a hardpoint whose last byte is not 0 fails.
             if (record->Hardpoint[record->HardpointSize - 1] != '\0') {
                 packet.MarshalError = PACKET_DECODE_OVERRUN;
                 return packet.MarshalError;
@@ -353,8 +347,8 @@ namespace
     }
 } // namespace
 
-// A failed read returns at once; the original leaks the record being decoded, here it is linked
-// first so the packet frees it.
+// A failed read returns at once; the record being decoded is linked first, so the packet frees
+// it.
 // Retail: 0x06c08f40 (RemoteServer), 0x06b51750 (RemoteClient)
 unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     RPCServerCreateObjectFields& fields) {
@@ -380,9 +374,7 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     fields.Costume.Count = (int)idCount;
     if (fields.Costume.Count != 0) {
         const unsigned int bytes = (unsigned int)fields.Costume.Count << 2;
-        // RemoteClient's original checks the run first without moving the cursor and returns
-        // PACKET_NO_MEMORY on a failed allocation; RemoteServer's allocates before the check and
-        // has no null test. Here the room is tested before allocating.
+        // The room is tested before allocating.
         if (!RPCWireFits(*this, bytes)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;
         fields.Costume.IDs = static_cast<unsigned int*>(::operator new(bytes, std::nothrow));
@@ -413,7 +405,7 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     }
     unsigned short equipCount = 0;
     if (!stream.Get(&equipCount, 2)) return MarshalError;
-    // The collision loop below seeds its nodes from this counter, as the original does.
+    // The collision loop below seeds its nodes from this counter.
     unsigned int equipIndex = 0;
     for (; (unsigned short)equipIndex < equipCount; ++equipIndex) {
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
@@ -429,9 +421,8 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
         record->Mission = 0;
         record->HardpointSize = 0;
         record->Hardpoint = nullptr;
-        // The original links the record after its fields and leaks it when one fails; here it
-        // is linked first, so the packet frees it. A record the list cannot take (address space
-        // exhausted) is freed and the packet fails.
+        // The record is linked first, so the packet frees it when a field fails. A record the
+        // list cannot take (address space exhausted) is freed and the packet fails.
         if (!fields.Equipment.PushBack(record)) {
             ::operator delete(record);
             return PACKET_NO_MEMORY;
@@ -442,8 +433,8 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     unsigned char groupCount = 0;
     if (!stream.Get(&groupCount, 1)) return MarshalError;
     for (unsigned int group = 0; group < (unsigned int)groupCount; ++group) {
-        // The node is linked first; as in the original its value is {equipment counter,
-        // leftover}. ID is overwritten below and the counter's high word is 0; the leftover is
+        // The node is linked first; its value is {equipment counter, leftover}. ID is
+        // overwritten below and the counter's high word is 0; the leftover is
         // overwritten by the health read or the packet fails, so 0 here is exact.
         CollisionGroupDesc value;
         value.ID = (unsigned short)(equipIndex & 0xffff);
@@ -575,8 +566,6 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->VoiceID = fields->VoiceID;
     info->HitPts = fields->HitPts;
     info->LoadoutID = fields->LoadoutID;
-    // The original moves the position through x87 (load z, y, x; store x, y, z); fields and
-    // info are different objects.
     info->Position.x = fields->Position.x;
     info->Position.y = fields->Position.y;
     info->Position.z = fields->Position.z;
@@ -586,7 +575,7 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->Orientation.y = 0.0f;
     info->Orientation.x = 0.0f;
     std::memcpy(&info->Orientation, &fields->Orientation, sizeof(info->Orientation));
-    // Per record (used untested) a default EquipDesc is appended and filled through Common's
+    // Per record a default EquipDesc is appended and filled through Common's
     // setters in this order.
     const std::list<RPCEquipWireRecord*>* records = fields->Equipment.Records;
     if (records != nullptr) {

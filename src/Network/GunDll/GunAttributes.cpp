@@ -58,8 +58,8 @@ HRESULT GunAttribute::GetValue(wchar_t* buffer, unsigned long size) const
     return S_OK;
 }
 
-// The original folds with the C runtime's tolower in the "C" locale, which changes A-Z only;
-// characters above 0x7f enter as negative numbers.
+// The name is folded as tolower does in the "C" locale, which changes A-Z only. Characters
+// above 0x7f enter as negative numbers.
 // Retail: 0x1001b030
 unsigned long __stdcall GunHashName(const char* name)
 {
@@ -137,10 +137,9 @@ HRESULT GunAttributeTable::SetAttribute(const char* name, const wchar_t* value)
     HRESULT result;
     if (attribute != nullptr)
     {
-        // When the new value is too long, the original frees the attribute and leaves it in the
-        // table; a received HostData item that repeats a property with a long value
-        // (GunReadHostItemTable) then frees it a second time. The decomp keeps the attribute with
-        // its old value.
+        // When the new value is too long, the attribute keeps its old value. The original frees
+        // it and leaves it in the table, so a received HostData item that repeats a property
+        // with a long value (GunReadHostItemTable) frees it a second time.
         return attribute->SetValue(value);
     }
 
@@ -374,8 +373,7 @@ bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* 
     GunItemList* const destination = static_cast<GunItemList*>(destinationIn);
     GunAttributeTable* const copy =
         new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
-    // The copy is null when memory is exhausted; the walk stops there, and the callers that
-    // test their ForEach report the failure.
+    // The copy is null when memory is exhausted, and the walk stops there.
     if (copy == nullptr)
         return false;
     // An attribute or a node that cannot be allocated ends the walk the same way; the copy is

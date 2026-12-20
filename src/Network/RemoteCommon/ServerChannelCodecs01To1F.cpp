@@ -22,13 +22,11 @@ void CConnectResponsePacket::Dump(std::ostream& out) const {
 }
 
 void CLoginResponsePacket::Dump(std::ostream& out) const {
-    // As in the original, the unsigned-character inserter is used, not a decimal integer.
+    // The unsigned-character inserter is used, not a decimal integer.
     out << "   Result   : " << Value << "\n";
 }
 
-// The same as rpclocal's. The count is the low word of the list's size. The original loads all
-// three entry fields before writing (the error exit pops the unused float); PutFloat loads after
-// the check instead, with the same bytes and error paths.
+// The same as rpclocal's. The count is the low word of the list's size.
 // Retail: 0x06bdb450 (RemoteServer), 0x06b3e780 (RemoteClient)
 unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -66,8 +64,6 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     unsigned short count = 0;
     if (!stream.Get(&count, 2)) return MarshalError;
     for (unsigned int index = 0; index < (unsigned int)count; ++index) {
-        // The original seeds the temporary with SUBOBJ_ID_NONE, -1.0f, 0; every field is overwritten
-        // below.
         DamageEntry entry;
         if (!stream.Get(&entry.SubObjID, 2)) return MarshalError;
         unsigned char fate = 0;
@@ -144,8 +140,7 @@ void CServerLaunchPacket::Dump(std::ostream& out) const {
     out << "   Z: " << Position.z << "\n";
 }
 
-// The original moves the double through the x87 stack after its 8-byte reservation. The
-// destination is cached before the store and the pointer committed after it.
+// The destination is cached before the store and the pointer committed after it.
 // Retail: 0x06bf4aa0 (RemoteServer), 0x06b5fed0 (RemoteClient)
 unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -195,7 +190,7 @@ unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// 0x04 CREATESHIP. The RemoteClient bodies are the same except the decoder's null test.
+// 0x04 CREATESHIP.
 
 // The block's members are built by RPCServerCreateObjectFields.
 // Retail: 0x06be5340
@@ -264,8 +259,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// Returns the stream error, or PACKET_NO_MEMORY when the display name allocation fails
-// (RemoteServer's original has no null test).
+// Returns the stream error, or PACKET_NO_MEMORY when the display name allocation fails.
 // Retail: 0x06bf12d0 (RemoteServer), 0x06b3fee0 (RemoteClient)
 unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
@@ -295,10 +289,8 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
             // Sign-extended: a length byte of 0x80 or more is negative.
             DisplayNameLength = (int)(signed char)length;
             const unsigned int bytes = (unsigned int)DisplayNameLength << 1;
-            // RemoteClient's original checks the run first without moving the cursor and
-            // returns PACKET_NO_MEMORY on a failed allocation; RemoteServer's allocates before
-            // the check. Here the room is tested before allocating (a length byte of 0x80 or
-            // more gives a size of 0xFFFFFF00 or more and fails).
+            // The room is tested before allocating (a length byte of 0x80 or more gives a size
+            // of 0xFFFFFF00 or more and fails).
             if (!RPCWireFits(*this, bytes)) MarshalError = PACKET_DECODE_OVERRUN;
             if (MarshalError != 0) return MarshalError;
             DisplayName = static_cast<wchar_t*>(::operator new(bytes + 2, std::nothrow));
@@ -323,8 +315,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
 // ===== end SERVER 0x01..0x1f =====
 
 // ===== SERVER 0x01..0x1f part 2 =====
-// 0x03 CHARACTERINFO. The bodies are the same in both DLLs except the decoder's room checks
-// and null tests, which only RemoteClient has; here both follow RemoteClient.
+// 0x03 CHARACTERINFO.
 
 // Retail: 0x06bd4ed0
 void RPCServerCostumeBlockFree(RPCServerCostumeBlock* block) {
@@ -427,10 +418,8 @@ void RPCServerCostumeBlock::Copy(RPCServerCostumeBlock** out,
     }
 }
 
-// One wire record from one CharacterSet::CharacterInfo. The original builds it twice: first
-// into a stack list, then a deep copy of every non-null value into the packet (the same as
-// rpclocal's) that derives EquipmentCount from the equipment list's size. Every copy
-// re-allocates, so one fill plus that postscript yields the same record.
+// One wire record from one CharacterSet::CharacterInfo; EquipmentCount comes from the
+// equipment list's size.
 void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* source) {
     Name = source->ID;
     IsRestart = source->IsRestart;                     // raw byte
@@ -718,8 +707,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
 namespace
 {
     // For CharacterName and Description: append(count, ' '), then the 2*count run is counted;
-    // the original only records the error and copies over the string anyway. Here it stops when
-    // the run does not fit; the caller returns the stream error.
+    // it stops when the run does not fit, and the caller returns the stream error.
     bool RPCServerGetWideText(RPCWireStream& stream, std::wstring& text) {
         unsigned short length = 0;
         if (!stream.Get(&length, 2)) return false;
@@ -730,10 +718,9 @@ namespace
         return true;
     }
 
-    // For ComCostume and BaseCostume. A failed block allocation returns PACKET_NO_MEMORY.
-    // RemoteClient's original checks the array run without moving the cursor before the
-    // allocation, and a null array returns PACKET_NO_MEMORY (RemoteServer's has no null test
-    // there).
+    // For ComCostume and BaseCostume. A failed block allocation returns PACKET_NO_MEMORY. The
+    // array run is checked without moving the cursor before the allocation, and a null array
+    // returns PACKET_NO_MEMORY.
     unsigned int RPCServerGetIDBlock(RPCWireStream& stream, CDAPacket& packet,
         RPCServerCostumeBlock*& out) {
         unsigned char present = 0;
@@ -763,8 +750,7 @@ namespace
         }
         if ((unsigned int)block->Count != 0) {                      // unsigned
             const unsigned int bytes = (unsigned int)block->Count << 2;
-            // RemoteServer's original allocates before the run is checked (never null-tested);
-            // RemoteClient's checks the run first. Here the room is tested before allocating.
+            // The room is tested before allocating.
             if (!RPCWireFits(packet, bytes)) packet.MarshalError = PACKET_DECODE_OVERRUN;
             if (packet.MarshalError != 0) return packet.MarshalError;
             block->IDs = static_cast<unsigned int*>(::operator new(bytes, std::nothrow));
@@ -775,8 +761,8 @@ namespace
     }
 } // namespace
 
-// A failed read returns at once; the original leaks the record being decoded and an equipment
-// record not yet pushed, here both are linked first so the packet frees them.
+// A failed read returns at once; the record being decoded and its equipment record are linked
+// first, so the packet frees them.
 // Retail: 0x06bdebe0 (RemoteServer), 0x06b40500 (RemoteClient)
 unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
@@ -789,14 +775,12 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         // The record can be missing when memory is exhausted. Its bytes would stay unread, so
         // the packet fails, as for a missing costume or hardpoint block.
         if (record == nullptr) return PACKET_NO_MEMORY;
-        // The original links the record after its last field and leaks it when one fails; here
-        // it is linked first, so the packet frees it.
+        // The record is linked first, so the packet frees it when a field fails.
         Records.push_back(record);
         unsigned short nameLength = 0;
         if (!stream.Get(&nameLength, 2)) return MarshalError;
-        // RemoteClient's original consumes the length word and then bounds it (error
-        // PACKET_DECODE_NAME_TOO_LONG); RemoteServer's copies the full wire length into the
-        // 512-byte name with no bound. Here both bound it.
+        // The length word is consumed and then bounded by the 512-byte name (error
+        // PACKET_DECODE_NAME_TOO_LONG).
         if (nameLength >= sizeof(record->Name.Buffer)) return PACKET_DECODE_NAME_TOO_LONG;
         if (!stream.Get(record->Name.Buffer, nameLength)) return MarshalError;
         record->Name.Buffer[nameLength] = '\0';
@@ -840,7 +824,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             equipRecord->Mission = 0;
             equipRecord->HardpointSize = 0;
             equipRecord->Hardpoint = nullptr;
-            // Linked first (the original links it after its last field and leaks it on a failure).
+            // Linked first, so the packet frees it on a failure.
             // A record the list cannot take (address space exhausted) is freed and the packet
             // fails.
             if (!record->Equipment.PushBack(equipRecord)) {
@@ -854,23 +838,20 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             if (!stream.Get(&equipRecord->Equipped, 1)) return MarshalError;
             if (!stream.Get(&equipRecord->Mission, 1)) return MarshalError;
             if (!stream.Get(&equipRecord->HardpointSize, 2)) return MarshalError;
-            // The original takes any 16-bit size; the receivers intern the name for the life of
-            // the process. Here a hardpoint block above RPC_HARDPOINT_MAX_SIZE fails.
+            // The receivers intern the name for the life of the process, so a hardpoint block
+            // above RPC_HARDPOINT_MAX_SIZE fails.
             if (equipRecord->HardpointSize > RPC_HARDPOINT_MAX_SIZE) {
                 MarshalError = PACKET_DECODE_OVERRUN;
                 return MarshalError;
             }
-            // RemoteClient's original checks the run first and returns PACKET_NO_MEMORY for a
-            // null block; RemoteServer's allocates (zero bytes included) before the check and has
-            // no null test. Here the room is tested before allocating.
+            // The room is tested before allocating.
             if (!RPCWireFits(*this, equipRecord->HardpointSize)) MarshalError = PACKET_DECODE_OVERRUN;
             if (MarshalError != 0) return MarshalError;
             equipRecord->Hardpoint = static_cast<char*>(::operator new(equipRecord->HardpointSize, std::nothrow));
             if (equipRecord->Hardpoint == nullptr) return PACKET_NO_MEMORY;
             if (!stream.Get(equipRecord->Hardpoint, equipRecord->HardpointSize)) return MarshalError;
-            // AppendCopy and StringAlloc copy a hardpoint to its terminator; the original stores
-            // the bytes without looking for one. Here a non-empty hardpoint whose last byte is
-            // not 0 fails.
+            // AppendCopy and StringAlloc copy a hardpoint to its terminator, so a non-empty
+            // hardpoint whose last byte is not 0 fails.
             if (equipRecord->HardpointSize != 0 && equipRecord->Hardpoint[equipRecord->HardpointSize - 1] != '\0') {
                 MarshalError = PACKET_DECODE_OVERRUN;
                 return MarshalError;
@@ -879,8 +860,8 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         unsigned int groupCount = 0;
         if (!stream.Get(&groupCount, 4)) return MarshalError;
         for (unsigned int group = 0; group < groupCount; ++group) {
-            // The node is linked first; as in the original its value is {count just read,
-            // leftover}. The low word is then overwritten, so the pad keeps the count's high half.
+            // The node is linked first; its value is {count just read, leftover}. The low word is
+            // then overwritten, so the pad keeps the count's high half.
             // The leftover is always overwritten by the Health read or the decode fails, so 0
             // here is exact.
             CollisionGroupDesc value;

@@ -64,8 +64,7 @@ struct RPCServerCreateObjectCostume {
     unsigned int* IDs;      // operator new(Count * 4), copies of CostumeAccessory
 };
 
-// The create-object block of CREATESHIP and CREATESOLAR. Member order is the original's; the
-// containers are this toolchain's.
+// The create-object block of CREATESHIP and CREATESOLAR. The containers are this toolchain's.
 struct RPCServerCreateObjectFields {
     RPCServerCreateObjectFields();
     RPCServerCreateObjectFields(const RPCServerCreateObjectFields&) = delete;
@@ -110,7 +109,7 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
 // Owned byte block {size, data}: GFSCRIPTBEHAVIOR, GFUPDATEMISSIONCOMPUTER and
 // GFUPDATENEWSBROADCAST hold the size first, GFUPDATEAMBIENTSCRIPT holds the data first. The
 // constructor zeroes both; the destructor frees a non-null data. Wire: dword size, size bytes.
-// Both DLLs use the same decoder here. The original differences are noted below.
+// Both DLLs use the same decoder here.
 
 // Member order of the block, right after CDAPacket.
 template<bool dataFirst>
@@ -158,9 +157,7 @@ public:
     }
     // Reads the size, checks the body against the limit without moving the cursor
     // (PACKET_DECODE_OVERRUN), allocates (PACKET_NO_MEMORY on failure), then reads and copies
-    // the body. RemoteServer's original allocates with no prior check and no null test; here
-    // both DLLs follow RemoteClient. As in the original, a block already held is overwritten,
-    // not freed.
+    // the body. A block already held is overwritten, not freed.
     unsigned int Decode(const unsigned char* buffer, unsigned int inSize,
         unsigned int* outLength) override {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), inSize);

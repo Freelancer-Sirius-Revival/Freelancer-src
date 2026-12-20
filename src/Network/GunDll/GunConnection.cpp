@@ -56,8 +56,8 @@ HRESULT GunComInit::Start()
 // Types and helpers local to this file.
 namespace
 {
-    // The original's IGunFriends table has 14 entries, the 14th null, like its abstract base
-    // table. The compiler makes a table of 13 for the 13 methods; the first object copies it
+    // The IGunFriends table has 14 entries, the 14th null, like its abstract base table. The
+    // compiler makes a table of 13 for the 13 methods; the first object copies it
     // once, with the word in front of it, into a table with a 14th entry of zero.
     void* const* GunFriendsTable(const IGunFriends* friends)
     {
@@ -72,9 +72,8 @@ namespace
         return table + 1;
     }
 
-    // Empties the event queue in the destructor; the original has no such drain. The sink of
-    // each release event is deleted; every other item is only freed by the queue, as its
-    // destructor would free it.
+    // Empties the event queue in the destructor. The sink of each release event is deleted;
+    // every other item is only freed by the queue, as its destructor would free it.
     class CSinkReleaseDrain : public CGunQueueHandler
     {
     public:
@@ -142,7 +141,7 @@ CGunConnection::~CGunConnection()
     if (m_EventQueue != nullptr)
     {
         // The queue is released without dispatching; the sinks of its release events are deleted
-        // first (the original does not free them).
+        // first.
         CSinkReleaseDrain drain;
         while (m_EventQueue->Pop(&drain) != E_PENDING)
         {
@@ -158,8 +157,7 @@ CGunConnection::~CGunConnection()
     GunFree(m_KeyName);
     delete m_CryptContext;
     delete m_SessionKey;
-    // The host tables, freed as DestroySession frees them; the
-    // original's destructor does not free them.
+    // The host tables, freed as DestroySession frees them.
     delete m_SessionItems;
     delete m_ConnectionAttributes;
     DeleteCriticalSection(&m_Lock);
@@ -348,7 +346,7 @@ long __stdcall CGunConnection::Disconnect()
     // when it could not be queued the sink would keep them, and its destructor frees m_Glue.
     m_Sink->ClearTransport();
     // The closed sink gets a release event behind its last event; OnTransportEvent deletes it
-    // there. The original does not free the sink.
+    // there.
     GunPostTransportEvent(m_EventQueue, GUN_TRANSPORT_SINK_RELEASED, m_Sink, S_OK);
     m_Sink = nullptr;
     FreeLastSentHostData();
@@ -466,10 +464,10 @@ HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
     return result;
 }
 
-// The buffer is on the stack, 4 bytes per character and 12 more (_alloca, rounded up
-// to 4 by the original): always enough for the UTF-8 text, which RC4 does not lengthen. The
-// original keeps the length in one variable, shared with the text argument, that Encrypt
-// overwrites, so an encryption that fails with last error 0 - a success - sends the plain text.
+// The buffer is on the stack, 4 bytes per character and 12 more (_alloca, rounded up to 4):
+// always enough for the UTF-8 text, which RC4 does not lengthen. The length shares one
+// variable with the text argument, which Encrypt overwrites, so an encryption that fails with
+// last error 0 - a success - sends the plain text.
 // Retail: 0x10001b10
 HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* text)
 {
@@ -576,7 +574,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
     }
     case GUN_TRANSPORT_SINK_RELEASED:
         // A sink closed by Disconnect: every event it posted has been handled, nothing refers to
-        // it any more. The original does not free it.
+        // it any more.
         delete eventSink;
         break;
     default:
@@ -643,10 +641,8 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* message)
         result = m_CryptContext->DeriveSessionKey(&newKey, clientRandom, serverRandom);
         if (result < 0)
             goto failed;
-        // The original keeps the session key of an earlier ConnectRes in m_SessionKey until it
-        // is overwritten or cleared below, and never destroys it: every
-        // further key exchange of the object (a reconnect, or a server repeating ConnectRes) leaks
-        // one key. The decomp destroys it here.
+        // The session key of an earlier ConnectRes is destroyed here, so a further key exchange
+        // of the object (a reconnect, or a server repeating ConnectRes) does not leak it.
         if (m_SessionKey != nullptr)
         {
             delete m_SessionKey;

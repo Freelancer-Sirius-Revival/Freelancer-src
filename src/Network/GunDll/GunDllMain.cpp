@@ -3,8 +3,7 @@
 // DllMain keeps the module handle. DllRegisterServer registers nothing (E_FAIL);
 // DllUnregisterServer deletes HKCR\CLSID\{class id}\InprocServer32 and HKCR\CLSID\{class id} of
 // every class of the table; DllCanUnloadNow always answers S_FALSE; DllGetClassObject hands out
-// the class factory. The original's registration helper (InprocServer32 and threadingModel
-// values) is called by nothing and has no counterpart here.
+// the class factory.
 //
 // Retail: gundll.dll, DllMain, the exports and the registry removal.
 
@@ -29,7 +28,6 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
     return TRUE;
 }
 
-// E_FAIL; the original registers nothing.
 // Retail: 0x10001020
 STDAPI DllRegisterServer()
 {
@@ -85,7 +83,6 @@ STDAPI DllUnregisterServer()
     return S_OK;
 }
 
-// The original never reports that it can be unloaded.
 // Retail: 0x100010a0
 STDAPI DllCanUnloadNow()
 {

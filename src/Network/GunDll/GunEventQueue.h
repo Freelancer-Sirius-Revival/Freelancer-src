@@ -37,7 +37,7 @@ enum GunQueueItemKind : unsigned long
     GUN_QUEUE_ITEM_HOST_DATA_FLUSH = 2, // no body
 };
 
-// The queue item {Flags, Kind, MessageID, Size, Body}, built inline by every poster of the original.
+// The queue item {Flags, Kind, MessageID, Size, Body}.
 inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kind, unsigned long messageID,
                                           unsigned long size, void* body)
 {

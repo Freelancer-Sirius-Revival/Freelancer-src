@@ -17,7 +17,7 @@
 #include <cstdio>
 #include <new>
 
-// Retail rpclocal is a bidirectional RPC proxy: freelancer.exe asks it for IServer,
+// rpclocal is a bidirectional RPC proxy: freelancer.exe asks it for IServer,
 // Server.dll asks it for IClient, and every call in either direction becomes a CDAPacket on
 // one of three channels. The transport is in Transport.{h,cpp}, the 162 packet types in
 // PacketClasses.h, the exported 126-slot IClient in LocalClientProxy.cpp and
@@ -26,7 +26,7 @@
 // All 81 serializing IServerImpl methods (those that allocate a packet) build a packet and
 // hand it to PushToServer; the pump in Update() drains the server-bound queue into Server.dll
 // through RPCDispatchToServer. Startup, Shutdown, ElapseTime, Connect and DisConnect call
-// Server.dll directly, as in retail (ElapseTime forwards straight to the real IServer).
+// Server.dll directly (ElapseTime forwards straight to the real IServer).
 
 // Helpers local to this file.
 namespace
@@ -46,8 +46,8 @@ namespace
     // IServerImpl::Startup needs it for GetModuleFileNameA.
     HMODULE s_SelfModule = nullptr;
 
-    // CDAPacket queueing lives in Transport.cpp: retail's CDAConnection queues packet
-    // pointers (std::deque<CDAPacket*>) and never copies packet bytes.
+    // CDAPacket queueing lives in Transport.cpp: the connection queues packet pointers
+    // (std::deque<CDAPacket*>) and never copies packet bytes.
 
     // ============================================================================
     // The IServer-direction marshallers.
@@ -58,11 +58,11 @@ namespace
     // codec (e.g. ACTIVATEEQUIP, GOTRADELANE, SETTARGET).
     // ============================================================================
 
-    // Packet-owned blocks come from RPCCopyBlock (Payloads.h). Where retail tests the source
-    // or the length first (CHATMSG), the caller carries that test.
+    // Packet-owned blocks come from RPCCopyBlock (Payloads.h). Where a packet tests the source
+    // or the length first (CHATMSG), the caller makes that test.
 
-    // The argument arrays carry raw dwords, as retail's stack frame does, so a float argument
-    // travels as its bit pattern (BitCast).
+    // The argument arrays carry raw dwords, so a float argument travels as its bit pattern
+    // (BitCast).
 
     // ---------------------------------------------------------------------------
     // ch1 0x01 FLPACKET_COMMON_UPDATEOBJECT -- sender IServerImpl::SPObjUpdate.
@@ -73,7 +73,6 @@ namespace
     // ---------------------------------------------------------------------------
     bool MarshalServerBoundObjUpdate(CCommonUpdateObjectPacket& packet,
                                        const unsigned int* args, unsigned int argCount) {
-        // The argument is dereferenced untested.
         const SPObjUpdateInfo* info = reinterpret_cast<const SPObjUpdateInfo*>(args[1]);
         PayloadCommonUpdateObject wire;
         wire.State = info->State;
@@ -86,8 +85,8 @@ namespace
         wire.Timestamp = (float)info->Timestamp;
         wire.Throttle = 0.0f;
         RPCPayloadWrite(packet.Wire, wire);
-        // Throttle is a plain dword copy in retail; the wire field is typed float only
-        // because the other direction's receiver reads it with FLD.
+        // Throttle is a plain dword copy; the wire field is typed float only because the other
+        // direction's receiver reads it with FLD.
         const unsigned int throttleBits = info->ThrottleBits;
         std::memcpy(&packet.Wire.Throttle, &throttleBits, sizeof(throttleBits));
         return true;
@@ -96,15 +95,15 @@ namespace
     // ---------------------------------------------------------------------------
     // ch1 0x05 FLPACKET_COMMON_CHATMSG -- sender IServerImpl::SubmitChat.
     //
-    // Called on the IChatServer sub-object, so retail reaches the packet factory and
-    // PushToServer through an adjusted this.
+    // Called on the IChatServer sub-object, so the packet factory and PushToServer are reached
+    // through an adjusted this.
     //
     //   argument 2, the length (a byte count)      -> Size
     //   argument 3, the body, copied into a block  -> Buffer
     //     (both zero when either pointer or length is zero)
     //   argument 4, the target id                  -> TargetID
-    // Retail never writes SenderID; here it is zero. Arguments 1 (sender id) and 5 are not
-    // serialized; the receiver rebuilds them from the session id and -1.
+    // SenderID is zero. Arguments 1 (sender id) and 5 are not serialized; the receiver
+    // rebuilds them from the session id and -1.
     // args: { sender, length, body, target, system }.
     // ---------------------------------------------------------------------------
     bool MarshalServerBoundChatMsg(CCommonChatMsgPacket& packet, const unsigned int* args,
@@ -169,24 +168,24 @@ namespace
     }
 
     // ============================================================================
-    // IServerImpl -- the retail IServer, IServerImpl's own PushToServer, plus IChatServer.
+    // IServerImpl -- the IServer methods, IServerImpl's own PushToServer, plus IChatServer.
     //
-    // Every serializing method allocates a CDAPacket through m_PacketFactory (untested; a
-    // refused allocation is dropped silently), writes the payload and pushes it through the
+    // Every serializing method allocates a CDAPacket through m_PacketFactory (a refused
+    // allocation is dropped silently), writes the payload and pushes it through the
     // virtual PushToServer, e.g. IServerImpl::BaseEnter.
     //
     // Nothing is sent back: every serializing export returns void; only the non-RPC exports
     // Startup, Update, SwapConnections, GetServerID and GetServerSig return a value.
     //
-    // The session id is never on the wire, with one retail exception: StopTradeRequest puts
+    // The session id is never on the wire, with one exception: StopTradeRequest puts
     // its single argument in the target-id field of its siblings (reproduced by the receiver,
     // PayloadChannel3.cpp, PLAYER_TRADE_STOP_TRADE_REQUEST).
     // ============================================================================
     // -----------------------------------------------------------------------
     // Allocate, marshal, push. marshalOverride is the IServer-direction marshaller where one
     // is needed; nullptr takes the codec table's (all of channel 3, most of channel 1). Every
-    // (channel, opcode) an IServerImpl slot allocates has a marshal, so the codec lookups are
-    // not null-tested. A marshal that fails (a block it cannot allocate when memory is
+    // (channel, opcode) an IServerImpl slot allocates has a marshal, so a codec lookup never
+    // fails. A marshal that fails (a block it cannot allocate when memory is
     // exhausted) releases the packet.
     // -----------------------------------------------------------------------
     void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned int opcode,
@@ -200,7 +199,6 @@ namespace
             }
         }
 
-        // this->m_PacketFactory, untested.
         CDAPacket* packet = nullptr;
         if (self->GetPacketFactory()->Allocate(channel, opcode, &packet) != 0) {
             return;
@@ -298,7 +296,7 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
 // Retail: 0x06d8f1e0
 bool IServerImpl::Startup(const StartupInfo& info) {
     // strncpy into the 0x104-byte g_CallerModulePath with n = the whole buffer, so a path of
-    // 260+ characters leaves it unterminated, as in retail. The client proxy's startup
+    // 260+ characters leaves it unterminated. The client proxy's startup
     // LoadLibraryA's this path to reach the real client.
     strncpy(g_CallerModulePath, info.ModulePath, MAX_PATH);
 
@@ -363,10 +361,10 @@ bool IServerImpl::Startup(const StartupInfo& info) {
 // IServer::Shutdown, FreeLibrary (clearing the HMODULE and chat server), s_ServerInterface = 0,
 // destroy and free the connection, release the packet factory, clear the connected byte.
 //
-// Retail quirk, reproduced: the packet factory's use count is 1 and never raised, so the
-// release destroys it while the IClient proxy and another module-level pointer still hold
-// it. Retail also leaves g_RealServer / g_RealChatServer set and does not call the client
-// proxy's shutdown here (Server.dll's own Shutdown does).
+// The packet factory's use count is 1 and never raised, so the release destroys it while the
+// IClient proxy and another module-level pointer still hold it. g_RealServer /
+// g_RealChatServer stay set, and the client proxy's shutdown is not called here (Server.dll's
+// own Shutdown calls it).
 // Retail: 0x06d8f300
 void IServerImpl::Shutdown() {
     if (s_ServerConnection == nullptr) {
@@ -376,8 +374,7 @@ void IServerImpl::Shutdown() {
     RPCShutdownServerDll();
 
     // Only this copy is cleared; g_RPCConnection and the IClient proxy's copy keep the freed
-    // pointer, as in retail (see Transport.h). Retail tests the pointer again here; on this
-    // path it is never null.
+    // pointer (see Transport.h).
     delete s_ServerConnection;
     s_ServerConnection = nullptr;
 
@@ -390,7 +387,7 @@ void IServerImpl::Shutdown() {
 // (which releases each packet), COMMON.DLL WaitForClientRunPermission, then the client pump
 // RPCClientPump; returns 1.
 //
-// s_ServerConnection is read untested, as in retail: Update before Connect faults.
+// Update before Connect faults: s_ServerConnection is null then.
 // freelancer.exe connects in the synchronous sequence after Startup (RunConnectFlow ->
 // RunPostConnectGate -> InvokeServerBeginLogin) before the frame tick reaches Update. The
 // pointer is re-read for every pop.
@@ -418,8 +415,6 @@ void IServerImpl::ElapseTime(float dt) {
 }
 
 // === Connection swap ===
-// Retail has a single empty function shared by three exported names: OnConnect,
-// GetServerStats (non-virtual) and SetActiveConnection.
 // Retail: 0x06d8eae0
 void IServerImpl::SetActiveConnection(FLConnection conn) {
 }
@@ -807,8 +802,7 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
 // Retail: 0x06d8dfb0
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size) {
     // The one buffer-family member that stores the caller's pointer on this side too, so the
-    // shared codec is right; the packet is queued with the caller's pointer inside it, as in
-    // retail.
+    // shared codec is right; the packet is queued with the caller's pointer inside it.
     const unsigned int args[3] = {
         sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
     };
@@ -948,8 +942,7 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
 unsigned int IServerImpl::GetServerID() {
     return 0;
 }
-// Retail returns an 8-byte buffer nothing writes, so the local server's signature is the
-// empty string.
+// The local server's signature is the empty string.
 // Retail: 0x06d8cdb0
 const char* IServerImpl::GetServerSig() {
     static const char emptySig[8] = {0};
@@ -976,8 +969,8 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_DOCK), args, 2);
 }
 // Queues the packet pointer server-bound.
-// Retail quirk: with no connection (before Connect, after Shutdown) the packet is dropped
-// silently and never released (leaked); the queue's answer is ignored too.
+// With no connection (before Connect, after Shutdown) the packet is dropped silently and never
+// released (leaked); the queue's answer is ignored too.
 // Retail: 0x06d8f460
 void IServerImpl::PushToServer(CDAPacket* packet) {
     if (s_ServerConnection != nullptr) {
@@ -1013,16 +1006,13 @@ void IServerImpl::HandlePacket(CDAPacket* packet) {
 // Anything outside channel 1 opcodes 1..0x1d and channel 2 opcodes 1..0x5b is dropped.
 
 // ---------------------------------------------------------------------------
-// The switch of retail IServerImpl::HandlePacket
+// The switch of IServerImpl::HandlePacket
 // ---------------------------------------------------------------------------
 bool RPCHandleIncomingPacket(CDAPacket* packet) {
-    // No packet test.
-    //
     // Every non-default slot of both jump tables has exactly one deliver in COMMON_PACKET_CODECS /
     // SERVER_PACKET_CODECS, and none of the default slots has one (ch1 defaults 3,6,7,9,a,b,c,d;
     // ch2 defaults 9,c,12,18,1b,1c,36,3a,3b,50; 21 + 81 = 102 codecs). A missing codec
-    // therefore IS the default branch. Each case calls through the real client untested,
-    // so no null test here either.
+    // therefore IS the default branch.
     const RPCPayloadCodec* codec = RPCFindPayloadCodec(packet->GetChannel(), packet->GetOpcode());
     if (codec == nullptr) {
         return false;

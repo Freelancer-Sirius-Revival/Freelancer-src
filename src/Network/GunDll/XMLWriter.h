@@ -13,8 +13,7 @@
 class CXmlDocument;
 
 // The writer formats that the message serialisers (GunMessages.cpp), the host data writers
-// (GunMessageFields.cpp) and the tree writer (XMLDocument.cpp) share; one string each in the
-// original.
+// (GunMessageFields.cpp) and the tree writer (XMLDocument.cpp) share.
 inline const wchar_t XML_FORMAT_OPEN[] = L"<%hs ";
 inline const wchar_t XML_FORMAT_STRING_ATTR[] = L"%hs=\"%ls\" ";
 inline const wchar_t XML_FORMAT_EMPTY_END[] = L"/>";

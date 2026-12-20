@@ -131,8 +131,8 @@ void GunSharedPool<elementSize>::Acquire(unsigned long elementsPerBlock)
         }
         delete newPool;
     }
-    // Both instances undo the count of the 12-byte pool, as in the original: when the 16-byte
-    // pool cannot be created, its count stays raised and later users wait for it forever.
+    // Both instances undo the count of the 12-byte pool: when the 16-byte pool cannot be
+    // created, its count stays raised and later users wait for it forever.
     InterlockedDecrement(&GunQueueLinkPool::s_Users);
 }
 

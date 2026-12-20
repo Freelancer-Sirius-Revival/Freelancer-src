@@ -20,7 +20,7 @@ namespace
     // ===========================================================================
     // The hardpoint-name dictionary.
     //
-    // Only the original's CREATESHIP/CREATESOLAR equipment codec uses it, as a name
+    // Only the CREATESHIP/CREATESOLAR wire equipment codec uses it, as a name
     // compressor: a known hardpoint ships as one byte instead of a length byte plus the
     // string. Here the dictionary is built and nothing reads it: local packets are never
     // encoded.
@@ -30,7 +30,7 @@ namespace
     // construction, filling s_RPCHardpointMap and s_RPCHardpointCount. Codes start at 1 (the
     // code is the index into this array), so code 0 means "not in the dictionary".
     //
-    // The gap is the original's: there is no HpRunningLight08 or 09.
+    // There is no HpRunningLight08 or 09.
     // ===========================================================================
     const char* const RPC_HARDPOINT_NAMES[] = {
         nullptr,               // code 0, never a valid hardpoint
@@ -51,7 +51,7 @@ namespace
         "HpRunningLight05",
         "HpRunningLight06",
         "HpRunningLight07",
-        "HpRunningLight10",    // no 08 / 09 in retail
+        "HpRunningLight10",    // no 08 / 09
         "HpRunningLight11",
         "HpRunningLight12",
         "HpRunningLight13",
@@ -79,9 +79,8 @@ namespace
         nullptr                // the terminator
     };
 
-    // A CRT-initialised global, as in the original. Its builder runs from the packet
-    // factory's constructor (RPCGetPacketFactory, reached only from IServerImpl::Startup, the
-    // IClient proxy's Startup or DumpPacketStats), long after static initialisation.
+    // A CRT-initialised global. Its builder runs from the packet factory's constructor, long
+    // after static initialisation.
     std::map<std::string, int> s_RPCHardpointMap;
 
     // The count RPCBuildHardpointDictionary leaves: 42.
@@ -100,12 +99,12 @@ void RPCBuildHardpointDictionary() {
     }
 }
 
-// The original's two create-object codec slots move packet+0xa0..0xa8 as ONE twelve-byte run,
-// so the three members are adjacent with no padding.
+// The two create-object codec slots move packet+0xa0..0xa8 as ONE twelve-byte run, so the
+// three members are adjacent with no padding.
 //
-// The decomp's shared header is not retail's 0x7c bytes (its two containers are this
+// The shared header is not the original's 0x7c bytes (its two containers are this
 // toolchain's std::list and DamageList), so each tail is pinned RELATIVE to its first field:
-// retail offset minus 0x7c on the right-hand side.
+// the original's offset minus 0x7c on the right-hand side.
 static_assert(offsetof(PayloadServerCreateShip, UsingTradelane) == sizeof(RPCCreateObjectWire),
               "CREATESHIP's tail follows the shared header directly");
 static_assert(offsetof(PayloadServerCreateShip, VelXBits) -

@@ -14,8 +14,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The entity texts; the original keeps the same strings in two places, one for GunXMLEscape
-    // and one for GunXMLEscapeTree.
+    // The entity texts.
     const wchar_t ENTITY_QUOT[] = L"&quot;";
     const wchar_t ENTITY_AMP[] = L"&amp;";
     const wchar_t ENTITY_LT[] = L"&lt;";

@@ -193,7 +193,7 @@ HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode* node, const char* name, int
     return result;
 }
 
-// The original returns the conversion status and leaves the caller's GUID untouched.
+// Returns the conversion status and leaves the caller's GUID untouched.
 // Retail: 0x1001d380
 HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GUID* guid)
 {
@@ -340,7 +340,7 @@ int __stdcall CXmlDocument::MeasureNode(CXmlDocument* document, FXMLNode* node)
 }
 
 // The space left for children and siblings is computed from maxChars and what this call has
-// written, as the original does.
+// written.
 // Retail: 0x1001d740
 HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node, wchar_t* buffer, int maxChars,
                                           int* length)

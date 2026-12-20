@@ -6,7 +6,7 @@
 // the tables and the copy last sent: New (items not sent before, with every property), Mod (per
 // changed item the properties added or changed, with their values, and those removed, with an
 // empty value) and Del (the ids of items gone). Items and properties come in hash-table order.
-// The methods the game never calls check the original's preconditions, then return E_NOTIMPL.
+// The methods the game never calls check their preconditions, then return E_NOTIMPL.
 //
 // Retail: gundll.dll, CGunConnection host methods and the HostData difference.
 
@@ -251,8 +251,8 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
     return result;
 }
 
-// The order of the checks is the original's. The connection's table (GameV, Locale) is not
-// freed when a later step fails (only the list and item 0 are): the original leaks it.
+// The connection's table (GameV, Locale) is not freed when a later step fails (only the list
+// and item 0 are).
 // Retail: 0x10004790
 long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
 {
@@ -295,7 +295,7 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
     return result;
 }
 
-// Never called by the game. The original frees both tables and posts a flush (the next
+// Never called by the game. Not rebuilt: it would free both tables and post a flush (the next
 // HostData lists the session's items under Del).
 // Retail: 0x10004b40
 long __stdcall CGunConnection::DestroySession()
@@ -305,8 +305,8 @@ long __stdcall CGunConnection::DestroySession()
     return E_NOTIMPL;
 }
 
-// Never called by the game. The original adds item playerID with the property User
-// (GUN_E_PLAYEREXISTS when it exists) and posts a flush.
+// Never called by the game. Not rebuilt: it would add item playerID with the property User
+// (GUN_E_PLAYEREXISTS when it exists) and post a flush.
 // Retail: 0x10004eb0
 long __stdcall CGunConnection::AddPlayer(unsigned long playerID, const wchar_t* userName)
 {
@@ -317,8 +317,7 @@ long __stdcall CGunConnection::AddPlayer(unsigned long playerID, const wchar_t* 
     return E_NOTIMPL;
 }
 
-// Never called by the game. The original removes item playerID (GUN_E_NOPLAYER when absent)
-// and posts a flush.
+// Never called by the game. Not rebuilt: it would remove item playerID and post a flush.
 // Retail: 0x10005160
 long __stdcall CGunConnection::RemovePlayer(unsigned long playerID)
 {
@@ -331,7 +330,7 @@ long __stdcall CGunConnection::RemovePlayer(unsigned long playerID)
     return E_NOTIMPL;
 }
 
-// Never called by the game. The original writes the number of items minus one.
+// Never called by the game. Not rebuilt: it would write the number of items minus one.
 // Retail: 0x100052b0
 long __stdcall CGunConnection::GetPlayerCount(unsigned long* count)
 {
@@ -342,7 +341,7 @@ long __stdcall CGunConnection::GetPlayerCount(unsigned long* count)
     return E_NOTIMPL;
 }
 
-// Never called by the game. The original calls gunHostEnum->Player for every player.
+// Never called by the game. Not rebuilt: it would call gunHostEnum->Player for every player.
 // Retail: 0x100052f0
 long __stdcall CGunConnection::EnumPlayers(IGunHostEnum* gunHostEnum)
 {
@@ -378,7 +377,7 @@ long __stdcall CGunConnection::SetProperty(unsigned long itemID, const char* key
     return result;
 }
 
-// Never called by the game. The original copies the value (item 0 also looks in the
+// Never called by the game. Not rebuilt: it would copy the value (item 0 also looks in the
 // connection's table).
 // Retail: 0x10005500
 long __stdcall CGunConnection::GetProperty(unsigned long itemID, const char* key, wchar_t* buffer, unsigned long size)
@@ -395,9 +394,9 @@ long __stdcall CGunConnection::GetProperty(unsigned long itemID, const char* key
     return E_NOTIMPL;
 }
 
-// Never called by the game. The original refuses the connection's keys of item 0
-// (GUN_E_READONLYATTRIBUTE), GName of item 0 and User of a player (GUN_E_CANNOTDELETE), then
-// removes the property.
+// Never called by the game. Refuses the connection's keys of item 0 (GUN_E_READONLYATTRIBUTE),
+// GName of item 0 and User of a player (GUN_E_CANNOTDELETE). Not rebuilt: it would then remove
+// the property.
 // Retail: 0x10005610
 long __stdcall CGunConnection::DeleteProperty(unsigned long itemID, const char* key)
 {
@@ -416,7 +415,7 @@ long __stdcall CGunConnection::DeleteProperty(unsigned long itemID, const char* 
     return E_NOTIMPL;
 }
 
-// Never called by the game. The original counts the item's properties (item 0 also the
+// Never called by the game. Not rebuilt: it would count the item's properties (item 0 also the
 // connection's).
 // Retail: 0x10005750
 long __stdcall CGunConnection::GetPropertyCount(unsigned long itemID, unsigned long* count)
@@ -430,8 +429,8 @@ long __stdcall CGunConnection::GetPropertyCount(unsigned long itemID, unsigned l
     return E_NOTIMPL;
 }
 
-// Never called by the game. The original calls gunHostEnum->Property for every property of the
-// item.
+// Never called by the game. Not rebuilt: it would call gunHostEnum->Property for every property
+// of the item.
 // Retail: 0x10005830
 long __stdcall CGunConnection::EnumProperties(unsigned long itemID, IGunHostEnum* gunHostEnum)
 {
@@ -544,7 +543,7 @@ HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
 }
 
 // Changes share one pending flush. Even if Post fails, the pending flag stays set.
-// The original leaves the item's MessageID uninitialised; here it is 0.
+// The item's MessageID is 0.
 // Retail: 0x10005a40
 HRESULT __stdcall CGunConnection::ScheduleHostDataFlush()
 {

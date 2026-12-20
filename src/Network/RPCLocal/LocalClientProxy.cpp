@@ -1,6 +1,6 @@
 // The server-to-client sender of rpclocal: its own IClient and IChatClient, the object that
 // Server.dll gets from GetClientInterface. Each packet sender turns its typed
-// arguments into the retail stack image, serializes it into a packet on channel 1 or 2 and hands
+// arguments into a stack image, serializes it into a packet on channel 1 or 2 and hands
 // it to PushToClient.
 //
 // The payload layouts are in Payloads.h and the Marshal / Deliver pairs of
@@ -31,14 +31,14 @@
 // docs/re/rpclocal.md.
 //
 // The per-type payload layout lives in the Marshal/Deliver pairs of PayloadChannel1.cpp /
-// PayloadChannel2.cpp, whose Marshal side reads the sender's arguments as the retail stack
+// PayloadChannel2.cpp, whose Marshal side reads the sender's arguments as a stack
 // image -- one dword per argument slot, a by-reference or pointer argument as its address, a
 // by-value Costume as its thirteen dwords. Each slot converts its typed arguments into that
 // image (RPCArgAddress / RPCArgPointer, BitCast for a float).
 
 // ---------------------------------------------------------------------------
-// IClient's special members are declared out of line (the original rpclocal exports its
-// constructor and assignment operator), so every module that derives from IClient defines
+// IClient's special members are declared out of line (rpclocal exports its constructor and
+// assignment operator), so every module that derives from IClient defines
 // its own; this is rpclocal's.
 // ---------------------------------------------------------------------------
 IClient::IClient() {
@@ -57,9 +57,8 @@ IClient& IClient::operator=(const IClient& other) {
 namespace
 {
     // ---------------------------------------------------------------------------
-    // The argument-image conversions. Retail's senders read their arguments straight off their
-    // own stack frame: a by-reference / pointer argument is the address in that slot, a float is
-    // its bit pattern. The codecs consume exactly that image.
+    // The argument-image conversions: a by-reference / pointer argument is its address, a float
+    // is its bit pattern. The codecs consume exactly that image.
     // ---------------------------------------------------------------------------
     template<typename T>
     unsigned int RPCArgAddress(const T& value) {
@@ -91,13 +90,12 @@ namespace
     // g_RealClient / g_RealChatClient, and Shutdown clears only these two.
     IClient* s_CachedRealClient = nullptr;
     IChatClient* s_CachedRealChatClient = nullptr;
-    // The module handle from Startup's LoadLibraryA; the original keeps it outside the object
-    // too.
+    // The module handle from Startup's LoadLibraryA.
     HMODULE s_RealClientModule = nullptr;
     // The IClient proxy's copy of the connection pointer: written only by Update (the
     // RPCCreateConnection result once connected), read by Update and PushToClient. Never
-    // cleared: after IServerImpl::Shutdown frees the object it dangles, as in the original (see
-    // g_RPCConnection in Transport.h).
+    // cleared: after IServerImpl::Shutdown frees the object it dangles (see g_RPCConnection in
+    // Transport.h).
     RPCConnection* s_ClientConnection = nullptr;
 } // namespace
 
@@ -112,16 +110,16 @@ public:
     }
 
     // -----------------------------------------------------------------------
-    // Sender helpers -- the shape every retail sender slot repeats.
+    // Sender helpers -- the shape every sender slot repeats.
     // -----------------------------------------------------------------------
     void SendPacket(unsigned int channel, unsigned int opcode,
                     const unsigned int* args, unsigned int argCount) {
-        // Retail pushes the slot's own first argument to PushToClient.
+        // The slot's own first argument goes to PushToClient.
         SendPacketEx(channel, opcode, argCount > 0 ? args[0] : 0, args, argCount);
     }
 
     // As SendPacket, for the senders whose client id is a `const unsigned int&` (args[0] = its
-    // address): the original reads the dword through it and hands that to PushToClient (e.g.
+    // address): the dword is read through it and handed to PushToClient (e.g.
     // SendServerSetCash). PushToClient never reads the value, so the read is the whole of the
     // difference.
     void SendPacketClientRef(unsigned int channel, unsigned int opcode,
@@ -130,7 +128,7 @@ public:
         SendPacketEx(channel, opcode, clientID, args, argCount);
     }
 
-    // As SendPacket, but with the value retail hands to PushToClient given separately from
+    // As SendPacket, but with the value handed to PushToClient given separately from
     // the dwords the payload codec marshals. FLPACKET_COMMON_PLAYER_TRADE needs that split:
     // its payload starts with a sub-type literal that is not one of the slot's arguments.
     // Without a packet factory (Startup could not allocate it; Server.dll goes on after a
@@ -227,7 +225,7 @@ public:
     // The single outbound enqueue point: pushes the packet onto the connection's client-bound
     // queue. The client id is never used. Before the pump has fetched the connection (Update,
     // once IServerImpl::Connect set the connected flag) the packet is dropped and never
-    // released, as in the original; the push result is discarded. Every type is queued,
+    // released; the push result is discarded. Every type is queued,
     // FLPACKET_COMMON_SET_WEAPON_GROUP included.
     // Retail: 0x06d8f080
     void PushToClient(unsigned int clientID, CDAPacket* packet) override {
@@ -238,7 +236,7 @@ public:
     }
 
     // Loads the module path IServerImpl::Startup saved (g_CallerModulePath, i.e.
-    // freelancer.exe) on every call, with untested GetProcAddress results; on a load failure
+    // freelancer.exe) on every call; on a load failure
     // the cached interfaces keep whatever they held. Forwards both arguments to the real
     // client's Startup, then gets the packet factory and registers channel 2, then channel 1.
     // Retail: 0x06d8eed0
@@ -301,8 +299,8 @@ public:
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED), args, 2);
     }
 
-    // The cached client is used untested. The published copies g_RealClient /
-    // g_RealChatClient and the two pump flags are not touched.
+    // The published copies g_RealClient / g_RealChatClient and the two pump flags are not
+    // touched.
     // Retail: 0x06d8ef80
     void Shutdown() override {
         s_CachedRealClient->Shutdown();
@@ -317,8 +315,8 @@ public:
     // The client-side pump, called by IServerImpl::Update. Once connected, the first call
     // fetches the existing connection and, when the packet factory exists, sends
     // FLPACKET_SERVER_CONNECTRESPONSE with value 1; every connected call then drains the
-    // server-bound queue. The original's dispatcher releases the packet itself;
-    // RPCDispatchToServer does not, so the Release sits after the call here.
+    // server-bound queue. RPCDispatchToServer does not release the packet, so the Release sits
+    // after the call here.
     // Retail: 0x06d8efc0
     int Update() override {
         if (!s_ClientPumpStarted) {
@@ -337,8 +335,8 @@ public:
         if (!g_RPCConnected) {
             return 1;
         }
-        // The connection is used untested; PopServerBound answers null for a missing or
-        // empty queue. The pointer is re-read for every pop.
+        // PopServerBound answers null for a missing or empty queue. The pointer is re-read for
+        // every pop.
         CDAPacket* packet = s_ClientConnection->PopServerBound();
         while (packet != nullptr) {
             RPCDispatchToServer(packet, 1);
@@ -363,7 +361,7 @@ public:
         return 0;
     }
 
-    // Always 0; the original shares GetSendQSize's code.
+    // Always 0.
     // Retail: 0x06d8f0a0
     unsigned int GetSendQBytes(unsigned int clientID) override {
         (void)clientID;
@@ -675,7 +673,7 @@ public:
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE), args, 2);
     }
 
-    // MarshalSendComm reads the 23 argument dwords as they sit on the original's stack:
+    // MarshalSendComm reads the 23 argument dwords of the stack image:
     // clientID, senderID, receiverID, voiceID, the thirteen dwords of the by-value Costume,
     // captionIDs, textIDs, textCount, permutationIDs, duration's bits, the bool's slot.
     // Retail: 0x06d88fc0
@@ -1097,12 +1095,12 @@ public:
 
 private:
     // The packet-type registry: filled by Startup, tested by every sender (SendPacketEx) and
-    // by the pump. The original never releases it on this side; the one release is
+    // by the pump. It is not released on this side; the one release is
     // IServerImpl::Shutdown's, after which this pointer dangles.
     CPacketFactory* m_PacketFactory;
 };
 
-// The singleton the original exports as the undecorated data name `Client`;
+// The singleton exported as the undecorated data name `Client`;
 // GetClientInterface returns it and GetChatClientInterface its IChatClient sub-object.
 // extern "C" because the export name is the bare C name.
 extern "C" RPCLOCAL_API CLocalClientProxy g_Client;  // retail: Client

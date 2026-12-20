@@ -43,8 +43,8 @@ public:
 };
 
 // The abstract base of CServerCreateShipPacket and CServerCreateSolarPacket. The
-// create-object header the original builds and tears down in this class is held as the
-// first member of each derived payload, RPCCreateObjectWire (Containers.h); that type's
+// create-object header is held as the first member of each derived payload,
+// RPCCreateObjectWire (Containers.h); that type's
 // constructor and destructor do this class's work: the head stores, the Common.dll list and
 // DamageList constructors, and on the way out the DamageList, the list, the handle and the
 // id block. Destruction order: derived body, then the payload member (header last), then
@@ -56,8 +56,8 @@ public:
     ~CRPCCreateObjectPacket() override = 0;
 };
 
-// Empty: the members the original destroys here belong to RPCCreateObjectWire and are gone
-// by the time this body runs.
+// Empty: the create-object members belong to RPCCreateObjectWire and are gone by the time this
+// body runs.
 inline CRPCCreateObjectPacket::~CRPCCreateObjectPacket() {
 }
 
@@ -102,7 +102,6 @@ public:
     CCommonFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON) {
         Wire.ObjectID = 0;
         Wire.TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
-        // The original copies an uninitialised stack byte here; here it starts at zero.
         Wire.Hardpoints.AllocPad = 0;
         Wire.Hardpoints.Begin = nullptr;
         Wire.Hardpoints.End = nullptr;
@@ -314,7 +313,7 @@ public:
         Wire.Buttons = 0;
     }
     ~CCommonPopUpDialogPacket() override {
-        // TextData is freed before TitleData, as in the original.
+        // TextData is freed before TitleData.
         if (Wire.TextData != nullptr) {
             ::operator delete(Wire.TextData);
         }
@@ -403,7 +402,6 @@ public:
     CCommonTractorObjectsPacket() : CDAPacket(FLPACKET_COMMON_TRACTOROBJECTS) {
         Wire.ObjectID = 0;
         Wire.TractorEquipID = 0;
-        // The original copies an uninitialised stack byte here; here it starts at zero.
         Wire.TargetIDs.AllocPad = 0;
         Wire.TargetIDs.Begin = nullptr;
         Wire.TargetIDs.End = nullptr;
@@ -452,7 +450,7 @@ public:
         // The payload holds Common.dll's DamageList itself, whose destructor runs after this
         // body.
     }
-    // The constructor leaves the object id unset, as in the original.
+    // The constructor leaves the object id unset.
     PayloadServerDamageObject Wire;
 };
 
@@ -1307,8 +1305,7 @@ class CServerCreateSolarPacket : public CRPCCreateObjectPacket {
 public:
     // Wire.Header is built first, by RPCCreateObjectWire's constructors (the head, then
     // Common.dll's list and DamageList constructors); the body is the tail. The two padding
-    // bytes after MarkedBy, Affiliation and Attitude are not stored by the original
-    // constructor and are not stored here.
+    // bytes after MarkedBy, Affiliation and Attitude are not stored.
     CServerCreateSolarPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESOLAR) {
         Wire.NameASize = 0;
         Wire.NameABuffer = nullptr;
@@ -1450,7 +1447,7 @@ public:
         Wire.IDCount = 0;
     }
     ~CServerMiscObjUpdatePacket() override {
-        // The vector is freed before the string, as in the original: both are std members of
+        // The vector is freed before the string: both are std members of
         // the payload, destroyed in reverse declaration order.
     }
     PayloadServerMiscObjUpdate Wire;

@@ -76,7 +76,7 @@ HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* nar
     return result;
 }
 
-// The last error is read twice, as the original does.
+// The last error is read twice.
 // Retail: 0x10002020
 HRESULT GunWideToUTF8(const wchar_t* text, char* buffer, int size, int* length)
 {
@@ -304,8 +304,7 @@ HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigne
             return GUN_E_BUFFERTOOSMALL;
         for (unsigned long digit = 0; digit < count + 1; ++digit)
         {
-            // The original checks each digit against the alphabet's size; a six-bit digit always
-            // passes.
+            // Each digit is checked against the alphabet's size; a six-bit digit always passes.
             if (digits[digit] >= 0x40)
                 return E_INVALIDARG;
             *out++ = GUN_TEXT_ALPHABET[digits[digit]];

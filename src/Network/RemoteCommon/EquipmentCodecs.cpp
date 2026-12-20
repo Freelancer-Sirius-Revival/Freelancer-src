@@ -102,8 +102,8 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
         if (!includeEquipped && desc->Equipped != 0) continue;
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        // With the address space exhausted the record is left out. The original's record
-        // constructor zeroes every field; the copies below overwrite all but Mission and, for
+        // With the address space exhausted the record is left out. The record constructor
+        // zeroes every field; the copies below overwrite all but Mission and, for
         // internal equipment, HardpointSize and Hardpoint.
         if (record == nullptr) continue;
         record->ArchID = 0;
@@ -146,8 +146,8 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
 }
 
 // Reserves the list size first (Common's vector<EquipDesc> reserve), then appends one default
-// EquipDesc per non-null record, filled through Common's setters in the original order. Every
-// caller passes a fresh vector, so the insert never grows it here.
+// EquipDesc per non-null record, filled through Common's setters. The vector must be fresh, so
+// the insert never grows it here.
 // Retail: 0x06bd5130
 void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     EquipDescVector* dest) {
@@ -267,12 +267,9 @@ unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream) 
 }
 
 // The decoded records are appended to whatever handle the packet already has. A record whose
-// allocation fails fails the packet (PACKET_NO_MEMORY); the original links a record only after
-// its last field and leaks it when a field fails; here it is linked first, so the packet frees
-// it. Hardpoint body:
-// RemoteClient's original bounds-checks it before the cursor moves and returns PACKET_NO_MEMORY
-// on a failed allocation; RemoteServer's allocates first, with no prior check and no null test;
-// here both follow RemoteClient.
+// allocation fails fails the packet (PACKET_NO_MEMORY). A record is linked before its fields
+// are read, so the packet frees it when a field fails. The hardpoint body is bounds-checked
+// before the cursor moves, and a failed allocation returns PACKET_NO_MEMORY.
 // Retail: 0x06bed1f0 (RemoteServer), 0x06b4fb10 (RemoteClient)
 unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) {
     unsigned short count;
@@ -296,8 +293,8 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
         record->Mission = 0;
         record->HardpointSize = 0;
         record->Hardpoint = nullptr;
-        // The original links the record after its last field and leaks it when one fails; here
-        // it is linked first, so the packet frees it. A record the list cannot take (address
+        // The record is linked first, so the packet frees it when a field fails. A record the
+        // list cannot take (address
         // space exhausted) is freed and the packet fails.
         if (!Equipment->PushBack(record)) {
             ::operator delete(record);
@@ -310,8 +307,8 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
         if (!stream.Get(&record->Equipped, 1)) return MarshalError;
         if (!stream.Get(&record->Mission, 1)) return MarshalError;
         if (!stream.Get(&record->HardpointSize, 2)) return MarshalError;
-        // The original takes any 16-bit size; the receivers intern the name for the life of the
-        // process. Here a hardpoint block above RPC_HARDPOINT_MAX_SIZE fails.
+        // The receivers intern the name for the life of the process, so a hardpoint block above
+        // RPC_HARDPOINT_MAX_SIZE fails.
         if (record->HardpointSize > RPC_HARDPOINT_MAX_SIZE) {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
@@ -321,9 +318,9 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
         record->Hardpoint = static_cast<char*>(::operator new(record->HardpointSize, std::nothrow));
         if (record->Hardpoint == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Get(record->Hardpoint, record->HardpointSize)) return MarshalError;
-        // The original keeps a hardpoint without a terminator, which
-        // RPCServerEquipHandle::AppendCopy then copies to the first zero byte past both blocks
-        // and StringAlloc runs strlen on; here it is refused with the decoder's overrun error.
+        // A hardpoint without a terminator is refused with the decoder's overrun error:
+        // RPCServerEquipHandle::AppendCopy would copy it to the first zero byte past both blocks
+        // and StringAlloc would run strlen on it.
         if (record->HardpointSize != 0 && record->Hardpoint[record->HardpointSize - 1] != '\0') {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;

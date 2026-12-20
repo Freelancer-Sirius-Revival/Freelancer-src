@@ -39,10 +39,10 @@ unsigned int CRPCRefObject::Release() {
 }
 
 // ===========================================================================
-// CDAPacket -- the original's packet base class, 0x20 bytes.
+// CDAPacket -- the packet base class, 0x20 bytes.
 // ===========================================================================
 
-// The five CDAPacket stores every packet constructor of the original makes: the use count 1
+// The five CDAPacket stores every packet constructor makes: the use count 1
 // (CRPCRefObject's), Field_0x08, MarshalCursor and MarshalError zero, PacketID the packet id.
 // MarshalLimit and the marshal buffer are left alone.
 CDAPacket::CDAPacket(unsigned int inPacketID)
@@ -61,9 +61,8 @@ unsigned short RPCPacketHeaderWord(unsigned int packetID) {
 }
 
 // CDAPacket's own Encode: the header and nothing else, and it cannot fail (see
-// PutHeaderUnchecked). In the original five of the 162 classes keep it and the others override
-// it, and Decode below, with field-by-field codecs. Here every class keeps both:
-// local packets pass between client and server by pointer and are never encoded or decoded.
+// PutHeaderUnchecked). Every class keeps it and Decode below: local packets pass between
+// client and server by pointer and are never encoded or decoded.
 // Retail: 0x06da13d0
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity,
                                  unsigned int* outLength) {
@@ -103,9 +102,8 @@ struct RPCEmbeddedListHeader {
     unsigned int Size;
 };
 
-// As in the original's CHARACTERINFO constructor (the other list-building constructors differ
-// only in offset and node size). Nothing is tested, not even the operator new result; the
-// sentinel's value bytes are left as operator new returned them.
+// Nothing is tested, not even the operator new result; the sentinel's value bytes are left as
+// operator new returned them.
 void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize) {
     RPCEmbeddedListHeader* header = static_cast<RPCEmbeddedListHeader*>(listHeader);
     header->Allocator = 0;
@@ -117,8 +115,7 @@ void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize) {
     header->Head = sentinel;
 }
 
-// The list half of the original's CREATELOOT destructor: list::erase in a loop, then the
-// sentinel.
+// list::erase in a loop, then the sentinel.
 void RPCPacketDestroyEmbeddedList(void* listHeader) {
     RPCEmbeddedListHeader* header = static_cast<RPCEmbeddedListHeader*>(listHeader);
     RPCEmbeddedListNode* sentinel = header->Head;
@@ -158,8 +155,8 @@ void RPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
     m_Packet.MarshalPtr += 2;
     // Set, not advanced -- the same only because the cursor is 0 at every site.
     m_Packet.MarshalCursor = 2;
-    // The original's header writer never touches this field; its callers store its
-    // always-zero return value here.
+    // The header writer never touches this field; its always-zero return value is stored
+    // here.
     m_Packet.MarshalError = 0;
 }
 
@@ -169,8 +166,7 @@ void RPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
 // ===========================================================================
 
 // The CRPCRefObject base and the empty map, then RPCBuildHardpointDictionary builds the
-// hardpoint-name dictionary the original's CREATESHIP / CREATESOLAR equipment codec reads.
-// The original inlines this into RPCGetPacketFactory.
+// hardpoint-name dictionary the CREATESHIP / CREATESOLAR equipment codec reads.
 CPacketFactory::CPacketFactory() {
     RPCBuildHardpointDictionary();
 }
@@ -207,7 +203,7 @@ CPacketFactory* RPCGetPacketFactory() {
 
 // The same code as RemoteClient's and RemoteServer's: a find of the id
 // (PACKET_REGISTER_DUPLICATE when it is in the map), a new record with the factory field
-// zeroed, the factory and the name assigned (no null test of the name), then the record
+// zeroed, the factory and the name assigned, then the record
 // stored through the map's operator[]. Nothing is range-checked.
 // Retail: 0x06d960a0
 int CPacketFactory::RegisterType(unsigned int packetID, const char* name,
@@ -261,7 +257,7 @@ void CPacketFactory::DumpStats(const char* name) const {
         if (stats->OutCount == 0 && stats->InCount == 0) {
             continue;
         }
-        // The original's format string includes the comma.
+        // The format string includes the comma.
         fprintf(file, "%s,", info->Name.c_str());
         fprintf(file, "%u,%u,%u,%u,%f,%f,",
                 stats->InCount, stats->InMaxSize, stats->InAvgSize, stats->InTotalBytes,
@@ -304,9 +300,8 @@ void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length) {
     const unsigned int accounted = length + 2;
     ++stats->InCount;
     stats->InTotalBytes += accounted;
-    // As in the original: compares the unadjusted length against InMaxSize + 2, then stores
-    // length + 2, so a new maximum has to beat the old one by more than four. The original's
-    // CREATELOOT decoder does the same.
+    // Compares the unadjusted length against InMaxSize + 2, then stores length + 2, so a new
+    // maximum has to beat the old one by more than four.
     if (length > stats->InMaxSize + 2) {
         stats->InMaxSize = accounted;
     }
@@ -316,7 +311,7 @@ void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length) {
 // The three per-channel registrators live in PacketRegistry.cpp.
 
 // ===========================================================================
-// PacketQueue / RPCConnection -- the original's CDAConnection and its four queues.
+// PacketQueue / RPCConnection -- the connection and its four queues.
 // The queue stores the packet pointer by value in its own std::deque block; CDAPacket's
 // Field_0x08 is not a link.
 // ===========================================================================
@@ -327,7 +322,6 @@ PacketQueue::PacketQueue(unsigned char inMode) : m_Mode(inMode) {
 }
 
 void PacketQueue::Push(CDAPacket* packet) {
-    // No null test, as in the original.
     m_Packets.push_back(packet);
 }
 
@@ -354,9 +348,8 @@ void PacketQueue::DestroyAll() {
     }
 }
 
-// --- RPCConnection: the original's CDAConnection ----------------------------------
-// Zeroes the four queue pointers, the mode and the started flag, as the original's
-// RPCCreateConnection does, and nothing more.
+// --- RPCConnection ---------------------------------------------------------------
+// Zeroes the four queue pointers, the mode and the started flag, and nothing more.
 RPCConnection::RPCConnection()
     : m_ServerBoundRead(nullptr)
     , m_ServerBoundWrite(nullptr)
@@ -383,7 +376,7 @@ unsigned int RPCConnection::Start(unsigned int inMode) {
             return START_ALLOC_FAILED;
         }
     } else if ((inMode & MODE_DOUBLE_BUFFERED) != 0) {
-        // Four queues, allocated in the original's order, all checked before succeeding.
+        // Four queues, all checked before succeeding.
         m_ServerBoundRead  = new (std::nothrow) PacketQueue(modeByte);
         m_ClientBoundRead  = new (std::nothrow) PacketQueue(modeByte);
         m_ClientBoundWrite = new (std::nothrow) PacketQueue(modeByte);
@@ -413,8 +406,7 @@ void RPCConnection::DestroyQueue(PacketQueue* queue) {
 }
 
 // Run by IServerImpl::Shutdown before the free: the queues in the order client-bound write,
-// server-bound write, client-bound read, server-bound read (the original deletes its unused
-// CRITICAL_SECTION first). It touches no other field.
+// server-bound write, client-bound read, server-bound read. It touches no other field.
 // Retail: 0x06d857c0
 RPCConnection::~RPCConnection() {
     DestroyQueue(m_ClientBoundWrite);

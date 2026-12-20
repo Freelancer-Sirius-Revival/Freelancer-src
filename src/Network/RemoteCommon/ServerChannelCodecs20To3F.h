@@ -10,7 +10,6 @@
 // ===== SERVER 0x20..0x3f =====
 // SERVER classes 0x20..0x3f, one class per id, compiled into both remote DLLs with the
 // same bodies.
-// Constructors write exactly the payload fields the original constructors write.
 
 // --- equipment list: 0x24 SETEQUIPMENT, 0x25 SETCARGO ---
 
@@ -179,12 +178,10 @@ public:
     char* Hardpoint;             // owned, operator new(HardpointSize)
 };
 
-// 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT. The original constructor zeroes ObjectID,
-// Position and Name, sets Mode = 1 and leaves NameSize; here it also sets NameSize to 0.
-// The destructor frees a non-null Name. Wire: dword, NameSize, then NameSize bytes when it
-// is non-zero; Position and Mode never cross the wire. RemoteServer's original Decode copies
-// the name into Name without allocating it (Name is null from the constructor) and faults;
-// here the packet owns a copy of the name.
+// 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT. The constructor zeroes ObjectID, Position, Name and
+// NameSize and sets Mode = 1. The destructor frees a non-null Name. Wire: dword, NameSize,
+// then NameSize bytes when it is non-zero; Position and Mode never cross the wire. The packet
+// owns a copy of the name (the original's RemoteServer copies into the null Name and faults).
 class CServerRequestSpaceScriptPacket : public CDAPacket {
 public:
     CServerRequestSpaceScriptPacket();
@@ -279,9 +276,8 @@ struct RPCServerMissionObjectiveRecord {
 // Count and builds the record list; the destructor frees every record's data and the
 // record, then the members go: the list, Description, Title (block RAII). Wire: MissionID,
 // Count, MissionType, Title block, Description block, then, only when Count is non-zero,
-// every list record as byte State, dword Size, Size bytes. The original keeps its
-// std::list of record pointers inline; here it is this toolchain's std::list of the same
-// record pointers, so sizeof differs from the original (not a cross-module type).
+// every list record as byte State, dword Size, Size bytes. The std::list of record pointers
+// is this toolchain's, so sizeof differs from the original (not a cross-module type).
 class CServerSetMissionObjectivesPacket : public CDAPacket {
 public:
     CServerSetMissionObjectivesPacket();
@@ -403,8 +399,8 @@ struct RPCServerLootRecord {
 // list. Wire: OwnerID, byte Kind, byte list size, then per record LootID, u16 small id of
 // ContentsNickname, ContentsHitPts, u16 Units, u16 small id of ContainerNickname, HitPts,
 // NameOverride, Position, and only in single player Velocity and Orientation, then the two
-// bytes. The original keeps its own std::list inline; here it is this toolchain's std::list
-// of the same records, so sizeof differs from the original (not a cross-module type).
+// bytes. The std::list of records is this toolchain's, so sizeof differs from the original
+// (not a cross-module type).
 class CServerCreateLootPacket : public CDAPacket {
 public:
     CServerCreateLootPacket() : CDAPacket(FLPACKET_SERVER_CREATELOOT), OwnerID(0), Kind(0) {}
@@ -434,8 +430,8 @@ void RPCServerRelationListAppendCopy(std::list< ::Reputation::Relation*>& dest,
 // bytes) and the two flattened FmtStr blocks when present, then on a multiplayer server
 // the Attitude float, otherwise the relation count (a byte or a word) and per relation
 // Feeling, GroupID. The decoder reads Attitude when not in single player, the relations
-// when in single player. The original keeps its own std::list inline; here it is this
-// toolchain's std::list of the same pointers, so sizeof differs from the original.
+// when in single player. The std::list of pointers is this toolchain's, so sizeof differs
+// from the original.
 class CServerSetReputationPacket : public CDAPacket {
 public:
     CServerSetReputationPacket();
@@ -472,8 +468,7 @@ public:
 // builds the list. Wire (encoder): NameSize, NameSize bytes when it is non-zero, then,
 // when the low word of the list size is non-zero, per non-null relation Feeling, GroupID.
 // The encoder never writes a count, but the decoder reads a u16 count after the name: the
-// original's two sides disagree, reproduced on purpose. The original keeps its own std::list
-// inline.
+// two sides disagree.
 class CServerSetGroupFeelingsPacket : public CDAPacket {
 public:
     CServerSetGroupFeelingsPacket() : CDAPacket(FLPACKET_SERVER_SETGROUPFEELINGS), Name(nullptr), NameSize(0) {}

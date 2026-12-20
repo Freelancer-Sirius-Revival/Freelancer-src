@@ -45,8 +45,7 @@ namespace
     // DirectPlay's DPNERR_USERCANCEL, the result of a session the library closes itself.
     constexpr HRESULT GUN_DPN_USER_CANCEL = (HRESULT)0x80158650;
 
-    // The 16-bit offset of a record loop must move forward. Decomp: the original keeps going when
-    // it does not (see the callers).
+    // The 16-bit offset of a record loop must move forward.
     bool IsProgress(unsigned long offset, unsigned long next)
     {
         return (unsigned short)next > (unsigned short)offset;
@@ -305,9 +304,9 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
             if (*reinterpret_cast<const unsigned short*>(record) > 999)
                 break;
             const unsigned long next = offset + GunHandleTransportRecord(record, client, context, time);
-            // The original keeps going when the 16-bit offset does not move forward
-            // (a record of a type from 2 to 999, or a clock record whose lengths add up to
-            // 0xfff8): the loop never ends. The decomp takes the rest of the data as consumed.
+            // When the 16-bit offset does not move forward (a record of a type from 2 to 999, or
+            // a clock record whose lengths add up to 0xfff8), the rest of the data is taken as
+            // consumed. The original loops forever there.
             if (!IsProgress(offset, next))
             {
                 all = true;
@@ -318,9 +317,9 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
         } while (low < *size);
     }
     unsigned long taken = (unsigned short)offset;
-    // The original subtracts the 16-bit offset from *size even when the last record claimed more
-    // than the data holds; the size then wraps and the glue's reader reads past the
-    // data. The decomp takes the data as consumed then.
+    // When the last record claims more than the data holds, the data is taken as consumed.
+    // Subtracting the 16-bit offset from *size would wrap the size, and the glue's reader would
+    // read past the data.
     if (all || taken > *size)
         taken = *size;
     *data += taken;
@@ -389,8 +388,7 @@ void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long ti
             taken = sink->OnRecord(record, m_Client, m_Context,
                                    (unsigned short)((unsigned short)m_Size - (unsigned short)offset),
                                    time);
-        // The original keeps going when the 16-bit offset does not move forward; the
-        // loop then never ends. The decomp stops there.
+        // The loop stops when the 16-bit offset does not move forward.
         if (!IsProgress(offset, offset + taken))
             break;
         offset += taken;

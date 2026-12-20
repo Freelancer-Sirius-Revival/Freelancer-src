@@ -41,7 +41,7 @@ public:
 
     // m_BucketCount is size rounded up to a power of two (one bucket is kept inside the table).
     // A size of 0 never ends; a size above 0x8000 that is not a power of two gives no buckets
-    // and a mask of 0xffff. unused is not read; every caller passes 0x10.
+    // and a mask of 0xffff. unused is not read.
     GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size, unsigned long unused);
     // Returns every node to the pool; values are left alone.
     ~GunHashTable();
@@ -59,8 +59,7 @@ public:
     ValueType* Remove(KeyType key);
 
 protected:
-    // Links a new node for value at the front of bucket index (inlined at every insertion of
-    // the original). False when the pool has no node.
+    // Links a new node for value at the front of bucket index. False when the pool has no node.
     bool LinkFront(ValueType* value, unsigned long index);
     // Unlinks node and returns it to the pool.
     static void UnlinkAndFree(Node* node);

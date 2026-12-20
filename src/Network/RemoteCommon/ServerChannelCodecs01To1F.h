@@ -27,8 +27,7 @@ public:
 
 // ===== SERVER 0x01..0x1f =====
 // SERVER classes shared by both remote DLLs, with the same bodies in both. Field names are
-// payload-relative where the meaning is not known. Constructors initialize exactly what
-// the original constructors write.
+// payload-relative where the meaning is not known.
 
 // 0x05 FLPACKET_SERVER_DAMAGEOBJECT. The constructor leaves ObjectID unset and builds Common's
 // DamageList in place (DamageList()); the destructor tears that list down (~DamageList()). The
@@ -217,14 +216,12 @@ struct RPCServerCostumeBlock {
 // A non-null ids array is freed, then the block. The packet destructor does the same inline.
 void RPCServerCostumeBlockFree(RPCServerCostumeBlock* block);
 
-// The wire record, operator new(0x27c) in the original. Member order is the record's. The two
-// strings are MSVCP60 basic_string<unsigned short> in the original; here std::wstring.
+// The wire record. Member order is the record's. The two strings are std::wstring.
 struct RPCServerCharacterRecord {
     // The constructor of the decoder and of the receiver's copy: the name byte, both flag
     // bytes, the strings, DescripStrID, the timestamp, VoiceID through EquipmentCount, the
     // handle, the collision list and both block pointers. ShipArchetype through LocationID
-    // are left unset in the original and zeroed here; every path overwrites them before they
-    // are read.
+    // are zeroed; every path overwrites them before they are read.
     RPCServerCharacterRecord();
     // The member teardown every owner runs (the packet destructor's first pass, the
     // receiver): ComCostume, BaseCostume, then the members in reverse order: the collision
@@ -286,7 +283,7 @@ public:
         return RPCPacketFactory<CDAPCharacterInfo>(outPacket);
     }
     unsigned int SaveFailureCount;                   // CharacterSet::SaveFailureCount
-    std::list<RPCServerCharacterRecord*> Records;   // a list<record*> in the original too
+    std::list<RPCServerCharacterRecord*> Records;
 };
 
 // ===== end SERVER 0x01..0x1f part 2 =====

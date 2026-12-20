@@ -18,7 +18,7 @@ unsigned long __stdcall GunMessageCodeFromName(const char* name);
 
 // A new message of type built on document, which it then owns; null for a type
 // without a class (and when memory runs out). The classes of Freelancer's paths are built as
-// themselves, every other type of the original's factory as a generic message.
+// themselves, every other type of GUN_MESSAGE_CLASSES as a generic message.
 CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* document);
 
 // data (size bytes, the last one NUL) parsed into a message. E_INVALIDARG for a null or empty

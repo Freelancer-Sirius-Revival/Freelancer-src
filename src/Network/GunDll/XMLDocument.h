@@ -55,8 +55,7 @@ public:
     virtual HRESULT __stdcall GetAttr(FXMLNode* node, const char* name, wchar_t** value);
     // GetAttr, then the decimal number (GunParseDecimalW).
     virtual HRESULT __stdcall GetAttrInt(FXMLNode* node, const char* name, int* value);
-    // GetAttr, then CLSIDFromString into a local GUID; the result is not written to guid, as in
-    // the original (no caller).
+    // GetAttr, then CLSIDFromString into a local GUID; the result is not written to guid.
     virtual HRESULT __stdcall GetAttrGUID(FXMLNode* node, const char* name, GUID* guid);
     // GetAttrStr, then the hexadecimal number (GunParseHexW).
     virtual HRESULT __stdcall GetAttrHex(FXMLNode* node, const char* name, int* value);
@@ -65,8 +64,7 @@ public:
     virtual HRESULT __stdcall GetText(FXMLNode* node, wchar_t** text);
     virtual HRESULT __stdcall GetChildCount(FXMLNode* node, unsigned long* count);
     // GUN_E_XML_BADINDEX when there is no child index. With no child at all and index above 0
-    // it reads through a null pointer, as in the original; every caller asks only for indexes
-    // below GetChildCount.
+    // it reads through a null pointer, so index must be below GetChildCount.
     virtual HRESULT __stdcall GetChild(FXMLNode* node, unsigned long index, FXMLNode** child);
     // The first child whose name matches case-insensitively; GUN_E_XML_NOTFOUND when there is
     // none.

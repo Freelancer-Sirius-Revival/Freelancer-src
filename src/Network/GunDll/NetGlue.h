@@ -4,8 +4,7 @@
 // DirectPlay client and its transport queue, which the connection pumps.
 //
 // The connection keeps the sink of its current DirectPlay connection and deletes it through
-// this base class, whose destructor is not virtual, as in the original. The six callbacks are
-// pure in the base.
+// this base class, whose destructor is not virtual. The six callbacks are pure in the base.
 //
 // Retail: gundll.dll, the client glue, the sink base and the derived sink.
 

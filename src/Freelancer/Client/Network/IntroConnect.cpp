@@ -22,11 +22,9 @@
 namespace
 {
     // The multiplayer session test: whether a server record has a valid address and session.
-    // Sole caller: ComputeInitialEnvironment with the login manager's current server.
     // Retail: 0x005accb0
     bool MenuMPSessionIsReady(ServerInfo const* server)
     {
-        // No null test on the argument, as in the original.
         if (server->AddressValid == 0)
             return false;
         if (server->SessionValid == 0)

@@ -79,7 +79,6 @@ IChatServer* GetLoadedChatServer()
     return s_LoadedChatServer;
 }
 
-// The original takes an argument that it does not read.
 // Retail: 0x005b6fd0
 void FreeServerModule()
 {
@@ -140,10 +139,10 @@ bool StartServer(char const* iniPath)
         return false;
     }
 
-    // The original leaves the other fields uninitialised; here they start at zero.
+    // The fields not set below are zero.
     StartupInfo info;
     memset(&info, 0, sizeof(info));
-    // The original passes the exe's own module handle; nullptr names the same module.
+    // nullptr names the exe's own module.
     GetModuleFileNameA(nullptr, info.ModulePath, MAX_PATH);
     strcpy(info.INIPath, iniPath);
     info.MaxPlayers = 1;

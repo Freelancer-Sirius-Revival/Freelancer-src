@@ -145,9 +145,9 @@ void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMe
 void __stdcall GunPostTerminateSession(CGunEventQueue* queue);
 
 // The client's endpoint list: a VC6 std::list of endpoints (one allocator byte, the
-// sentinel node, the size), which the original writes out inline. The client creates and
-// destroys it explicitly at the original's points (Init in its constructor, DeleteAll and
-// Destroy in its destructor); the list has no constructor or destructor of its own.
+// sentinel node, the size). The client creates and destroys it explicitly (Init in its
+// constructor, DeleteAll and Destroy in its destructor); the list has no constructor or
+// destructor of its own.
 struct GunEndpointNode
 {
     GunEndpointNode* Next;

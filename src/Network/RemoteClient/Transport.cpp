@@ -146,7 +146,7 @@ namespace
 
     RemoteClientLogFunction s_ServerLog = &DefaultServerLog;
 
-    // Not in the original: while one client's message is decoded and handled, the strings it
+    // While one client's message is decoded and handled, the strings it
     // makes Common put into its pool are counted against that client (StringCacheSetSource), for
     // the line Common logs when the pool is first found full; afterwards the source is 0 again.
     struct StringCacheSourceScope
@@ -163,9 +163,8 @@ namespace
         void OnConnect(long result) override;
         void OnDisconnect() override;
 
-        // Disconnects the client and drops what it still sends: retail answers bad input with
-        // Disconnect() alone and goes on decoding and dispatching the messages DirectPlay has
-        // already queued for the client.
+        // Disconnects the client and drops what it still sends, also the messages DirectPlay has
+        // already queued for it.
         void Refuse()
         {
             m_Refused = true;
@@ -190,7 +189,7 @@ namespace
 
     // The client packet types no client sends (no sender in remoteserver.dll or freelancer.exe):
     // GFREQUESTSHIPINFO, the six debug packets, and TRADERESPONSE (freelancer.exe never calls
-    // IServer::TradeResponse). Retail decodes them like any other type.
+    // IServer::TradeResponse).
     bool RemoteClientIsUnsentClientType(unsigned int opcode)
     {
         switch (opcode)
@@ -235,10 +234,9 @@ unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
 }
 
 // When Server.dll disconnects a client, Disconnect calls DestroyClient; DirectPlay then destroys
-// the player and OnDisconnect runs. The original lowers the count and calls DisConnect in both
-// passes, and frees the slot in the first, so its second pass acts on whichever client holds
-// the id by then. Here each client is counted and reported once, and the slot stays taken until
-// the proxy is destroyed (docs/retail_bugs_fixed.md, GA-202).
+// the player and OnDisconnect runs. Each client is counted and reported once, and the slot
+// stays taken until the proxy is destroyed, so the second pass cannot act on another client
+// that holds the id by then (docs/retail_bugs_fixed.md, GA-202).
 // Retail: 0x06b39a00
 void CClientImpl::DisconnectClient(unsigned int clientID)
 {
@@ -459,7 +457,7 @@ CDPClientProxy* CRemoteClientHost::CreateClientProxy()
 // Retail: 0x06b39270
 CRemoteClientProxy::~CRemoteClientProxy()
 {
-    // The original clears the slot whatever it holds; here only while it is this proxy's.
+    // The slot is cleared only while it is this proxy's.
     if (m_ClientID != 0 && m_ClientID <= 128 && g_Client.GetClientProxy(m_ClientID - 1) == this)
         g_Client.SetClientProxy(m_ClientID - 1, nullptr);
 }
@@ -477,7 +475,7 @@ void CRemoteClientProxy::OnDisconnect()
 void CRemoteClientProxy::OnConnect(long result)
 {
     // With all 128 slots taken the id stays 0: the count still rises, the connect response is
-    // dropped (FindProxy(0) is null) and Server.dll is told about client 0, as in the original.
+    // dropped (FindProxy(0) is null) and Server.dll is told about client 0.
     if (m_ClientID == 0)
     {
         for (unsigned int index = 0; index < 128; ++index)
@@ -516,9 +514,8 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
     unsigned char* cursor = data;
     do
     {
-        // The original reads the next header with whatever is left; a single byte left makes
-        // the next decode run with a size of -1. Here the client is disconnected, as for a type
-        // the registry does not know.
+        // A single byte left would make the next decode run with a size of -1, so the client is
+        // disconnected, as for a type the registry does not know.
         if (remaining < 2)
         {
             Refuse();
@@ -531,8 +528,8 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         cursor += 2;
         remaining -= 2;
 
-        // The original allocates and decodes every registered type. Here, before the packet is
-        // allocated, a client is disconnected that sends a type only a server sends
+        // Before the packet is allocated, a client is disconnected that sends a type only a
+        // server sends
         // (PACKET_CHANNEL_SERVER), a client type no client sends, or, before its login is
         // accepted, anything but FLPACKET_CLIENT_LOGIN.
         if (channel == PACKET_CHANNEL_SERVER ||
@@ -558,8 +555,6 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         }
         if (packet->Decode(cursor, remaining, &decodedSize) != 0)
         {
-            // The original leaves the packet and what its decoder allocated; here it is
-            // released.
             packet->Release();
             Refuse();
             return;
@@ -569,8 +564,8 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         if (m_Refused)
             return;
         remaining -= (int)decodedSize;
-        // As in the original, and unlike the decoder loop of RemoteServer.dll, cursor is not
-        // advanced past the decoded body.
+        // Unlike the decoder loop of RemoteServer.dll, cursor is not advanced past the decoded
+        // body.
     } while (remaining > 0);
 }
 

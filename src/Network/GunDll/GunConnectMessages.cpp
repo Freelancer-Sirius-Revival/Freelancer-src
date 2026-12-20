@@ -198,8 +198,8 @@ Failed:
 }
 
 // When Random fails after AppGUID was found, AppGUID - a pointer into the document - is passed
-// to GunFree, as in the original; its header word is two characters of the text, never a valid
-// tag, so nothing is freed.
+// to GunFree. Its header word is two characters of the text, never a valid tag, so nothing is
+// freed.
 // Retail: 0x1000d280
 HRESULT __stdcall CGunConInfoMsg::Parse()
 {
@@ -363,8 +363,8 @@ Failed:
     return result;
 }
 
-// GunWriteBlob reports a text that does not fit as Length -1 with S_OK; the
-// original goes on with it (the buffer pointer then moves back one character).
+// GunWriteBlob reports a text that does not fit as Length -1 with S_OK. Serialize goes on with
+// it (the buffer pointer then moves back one character).
 // Retail: 0x1000d050
 HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {

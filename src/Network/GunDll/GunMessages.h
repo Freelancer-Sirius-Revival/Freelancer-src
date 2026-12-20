@@ -22,8 +22,7 @@
 class CXmlDocument;
 struct FXMLNode;
 
-// The node every document call gets: the original passes a variable that is never written, so
-// it is always the root element.
+// The node every document call gets: null, the root element.
 inline FXMLNode* const ROOT_NODE = nullptr;
 
 // The base of every message: its type, the ready flag, the received document and the cached
@@ -340,9 +339,9 @@ static_assert(offsetof(GunRow, ColumnCount) == offsetof(Gun2::GUNServerRow, Colu
               "row block");
 
 // Decomp-only: a received message of a type whose class the decomp does not rebuild (every type of
-// the original's factory except the eight above; GUN_MESSAGE_CLASSES). It has the original's
-// type code and header (Cx, Cx and HR, or none, read as the original's base class reads them)
-// and is as large as the largest original class; everything behind the header is zero.
+// GUN_MESSAGE_CLASSES except the eight above). It has its type's code and header (Cx, Cx and
+// HR, or none, read as that type's base class reads them) and is as large as the largest class
+// of the table; everything behind the header is zero.
 // Serialize writes the header only: "<Element header... />".
 class CGunGenericEventMsg : public CGunMessageEvent
 {

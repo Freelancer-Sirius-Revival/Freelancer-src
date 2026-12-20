@@ -320,10 +320,8 @@ unsigned int CServerSetAddItemPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// Health is moved as an integer here. The hardpoint block: RemoteClient's original checks
-// cursor + size without moving the cursor (PACKET_DECODE_OVERRUN) and returns
-// PACKET_NO_MEMORY on a failed allocation; RemoteServer's allocates with no prior check and
-// no null test.
+// Health is moved as an integer here. The hardpoint block is checked without moving the cursor
+// (PACKET_DECODE_OVERRUN), and a failed allocation returns PACKET_NO_MEMORY.
 // Retail: 0x06bee9c0 (RemoteServer), 0x06b3cad0 (RemoteClient)
 unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
@@ -337,21 +335,20 @@ unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
     if (!stream.Get(&AddResult, 4)) return MarshalError;
     if (!stream.Get(&HardpointSize, 4)) return MarshalError;
     if (HardpointSize != 0) {
-        // The original takes any 32-bit size (one block can fill StringAlloc's pool); here a
-        // hardpoint block above RPC_HARDPOINT_MAX_SIZE fails.
+        // One block could fill StringAlloc's pool, so a hardpoint block above
+        // RPC_HARDPOINT_MAX_SIZE fails.
         if (HardpointSize > RPC_HARDPOINT_MAX_SIZE) {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
         }
-        // RemoteServer's original allocates with no prior check; here the room is tested first.
+        // The room is tested before the allocation.
         if (!RPCWireFits(*this, HardpointSize)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;
         Hardpoint = static_cast<char*>(::operator new(HardpointSize, std::nothrow));
         if (Hardpoint == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Get(Hardpoint, HardpointSize)) return MarshalError;
-        // StringAlloc (RemoteServer's receiver) runs strlen on the hardpoint; the original
-        // stores the bytes without looking for a terminator. Here one whose last byte is not 0
-        // fails.
+        // StringAlloc (RemoteServer's receiver) runs strlen on the hardpoint, so one whose last
+        // byte is not 0 fails.
         if (Hardpoint[HardpointSize - 1] != '\0') {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
@@ -371,9 +368,7 @@ CServerRequestSpaceScriptPacket::CServerRequestSpaceScriptPacket()
     Position[2] = 0;
     Mode = 1;
     Name = nullptr;
-    // The original leaves NameSize as the heap block held it, and SetName does not write it
-    // for an empty name; Encode then sends that value and, when it is not 0, copies that many
-    // bytes from the null Name. Here it starts at 0, the size of no name.
+    // NameSize starts at 0, the size of no name; SetName does not write it for an empty name.
     NameSize = 0;
 }
 
@@ -482,8 +477,7 @@ unsigned int CServerReplaceMissionObjectivePacket::Encode(unsigned char** buffer
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The original discards the block helper's status and stores 0 over MarshalError, so an
-// overrunning block decodes as success. Here the helper's failure is returned.
+// The block helper's failure is returned.
 // Retail: 0x06bf3cf0 (RemoteServer), 0x06b5f4a0 (RemoteClient)
 unsigned int CServerReplaceMissionObjectivePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
@@ -537,7 +531,7 @@ RPCServerMissionObjectiveRecord* CServerSetMissionObjectivesPacket::ObjectiveAt(
 }
 
 // The records go out only when Count is non-zero; the loop then runs to the end of the
-// list, not to Count, and reads each record without a null test.
+// list, not to Count.
 // Retail: 0x06bdac60 (RemoteServer), 0x06b44ea0 (RemoteClient)
 unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -562,10 +556,9 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RemoteClient's original returns PACKET_DECODE_OVERRUN when either text block helper
-// fails; RemoteServer's ignores both results and stores 0 over MarshalError at the end. Here
-// both return the failure. A failed record allocation returns PACKET_NO_MEMORY; the original leaks a record
-// whose block fails, here it is linked first so the packet frees it. Count is not touched.
+// Returns PACKET_DECODE_OVERRUN when either text block helper fails. A failed record
+// allocation returns PACKET_NO_MEMORY; a record is linked first, so the packet frees it when
+// its block fails. Count is not touched.
 // Retail: 0x06bdafa0
 unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
@@ -768,7 +761,7 @@ CServerSetReputationPacket::~CServerSetReputationPacket() {
     Relations.clear();
 }
 
-// The count includes the terminator. The original allocates four bytes per wide character.
+// The count includes the terminator. Four bytes are allocated per wide character.
 // Retail: 0x06b3f670
 void CServerSetReputationPacket::SetDisplayName(const wchar_t* source, unsigned int length) {
     if (source == nullptr || length == 0) return;
@@ -782,8 +775,8 @@ void CServerSetReputationPacket::SetDisplayName(const wchar_t* source, unsigned 
 
 // Flags is rebuilt on every encode: Affiliation != -1 sets the low byte of
 // MaskAffiliation; in single player a non-zero DisplayNameLength sets MaskDisplayName, a
-// non-zero mad-lib ID in either flattened block sets MaskNames (the blocks are read
-// without a null test, reproduced on purpose), and a non-zero list size sets
+// non-zero mad-lib ID in either flattened block sets MaskNames (a null block is read
+// through), and a non-zero list size sets
 // MaskRelationsWord when it is above 0xff (signed compare), MaskRelationsByte otherwise.
 // The relation count is the list size only in single player (0 otherwise). The presence
 // tests use the low byte of each mask.
@@ -860,8 +853,8 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
 }
 
 // Affiliation is -1 when its bit is clear. In single player: the display name (signed byte
-// length; RemoteClient's original checks the room before allocating, RemoteServer's
-// allocates first), the two FmtStr blocks (results discarded), then the relations; a failed
+// length; the room is tested before allocating), the two FmtStr blocks (results discarded),
+// then the relations; a failed
 // allocation of the name or of a relation fails the packet. Otherwise Attitude as an
 // integer copy. 0 is stored over MarshalError at the end, so a failed block still decodes
 // as success. Reproduced on purpose.
@@ -900,7 +893,7 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
             RPCWireDecodeOwnedBlock(*this, stream, NameB.Size, NameB.Data);
         }
     }
-    // As in the original, SinglePlayer() is called a second time here.
+    // SinglePlayer() is called a second time here.
     if (SinglePlayer()) {
         const unsigned int present = (unsigned int)Flags;
         if ((present & (MaskRelationsByte | MaskRelationsWord)) != 0) {
@@ -985,9 +978,8 @@ unsigned int CServerSetGroupFeelingsPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The name: RemoteClient's original checks the room first and returns PACKET_NO_MEMORY on a
-// failed allocation; RemoteServer's allocates first with no null test; here the room is
-// tested first. Then a u16 count the encoder never writes (reproduced on purpose) and per
+// The name: the room is tested first, and a failed allocation returns PACKET_NO_MEMORY. Then a
+// u16 count the encoder never writes (reproduced on purpose) and per
 // relation a new record linked before its fields are read, so the packet owns partial records.
 // Retail: 0x06bdd150 (RemoteServer), 0x06b43b10 (RemoteClient)
 unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
@@ -1013,7 +1005,7 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
         Reputation::Relation* relation = static_cast< Reputation::Relation*>(
             ::operator new(sizeof(Reputation::Relation), std::nothrow));
         if (relation == nullptr) return PACKET_NO_MEMORY;
-        // Linked first (the original links it after both fields and leaks it on a failure).
+        // Linked first, so the packet frees it on a failure.
         Relations.push_back(relation);
         if (!stream.Get(&relation->Feeling, 4)) return MarshalError;
         if (!stream.Get(&relation->GroupID, 4)) return MarshalError;

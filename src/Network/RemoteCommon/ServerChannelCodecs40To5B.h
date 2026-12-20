@@ -9,8 +9,7 @@
 // ===== SERVER 0x40..0x5b =====
 // SERVER classes of 0x40..0x5b shared by both remote DLLs, with the same layouts,
 // constructors and wire bodies; a body that differs between the DLLs says so at its
-// definition. Constructors write exactly what the original constructors write; the rest
-// stays as the original leaves it.
+// definition.
 
 // One-scalar and empty bodies. Encode: header, one reserved field, end, stats.
 // 0x40 SETMISSIONFAILURES: the constructor leaves the value unset.
@@ -313,7 +312,7 @@ public:
 };
 
 // 0x48 FLPACKET_SERVER_SETCOLLISIONGROUPS. Holds a std::list<CollisionGroupDesc> (with
-// its own layout, not the original one). Wire (RPCWireEncodeCollisionGroups /
+// this toolchain's layout). Wire (RPCWireEncodeCollisionGroups /
 // RPCWireDecodeCollisionGroups): the low word of the size, then per node the u16 ID and
 // the float Health (moved as a float on encode, raw on decode).
 class CServerSetCollisionGroupsPacket : public CDAPacket {
@@ -334,9 +333,8 @@ public:
 constexpr int RPC_COMM_TEXT_ID_SLOTS = 16;
 
 // 0x4f FLPACKET_SERVER_SENDCOMM. The bodies are the same in both DLLs except where Decode
-// says so. The sender copies at most 8 accessory ids (the original runs past
-// Body.AccessoryIDs onto the members that follow when the count exceeds 8); the decoder
-// fails such a count. The constructor zeroes the four part ids, the accessory count and
+// says so. The sender copies at most 8 accessory ids; the decoder fails a larger count. The
+// constructor zeroes the four part ids, the accessory count and
 // TextIDs and sets ReceiverIsOwnShip to 1; the rest is left as operator new leaves it.
 // Wire: three dwords, the byte ReceiverIsOwnShip; when it is not 0 the part ids 0 and 1,
 // the accessory count as a byte and that many accessory ids; then CaptionIDs, the signed

@@ -144,8 +144,6 @@ HRESULT __stdcall CGunMessage::Render()
             if (result == GUN_E_BUFFERTOOSMALL)
             {
                 GunFree(utf8);
-                // The original keeps the freed pointer here and frees it again when the next
-                // call fails; that call fails only when memory runs out.
                 utf8 = nullptr;
                 result = GunWideToUTF8Alloc(s_SerialBuffer, &utf8, &written);
                 if (result < 0)

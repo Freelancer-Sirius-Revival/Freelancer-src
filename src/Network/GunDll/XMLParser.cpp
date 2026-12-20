@@ -153,7 +153,7 @@ private:
 
     // Records the position; returns result.
     HRESULT Fail(HRESULT result);
-    // Steps back one character (written inline in every scanner of the original).
+    // Steps back one character.
     void Unget();
 
     int ScanPunct();              // XML_STATE_TAG, punctuation
@@ -460,8 +460,6 @@ HRESULT XMLLexer::GetErrorPos(int* lineOut, int* columnOut)
     return S_OK;
 }
 
-// For a syntax error the original also copies up to 15 characters from the cursor into a local
-// buffer that nothing reads; that copy is left out.
 // Retail: 0x1002e3a0
 HRESULT XMLLexer::Fail(HRESULT result)
 {
@@ -832,9 +830,9 @@ HRESULT XMLLexer::Children(int tokenIn)
     return Fail(GUN_E_XML_SYNTAX);
 }
 
-// The original calls Children for the next sibling, which calls this function again: two calls
-// deeper per sibling, so some 40,000 siblings from a server exhaust a 1 MB stack. The decomp takes
-// the siblings in a loop that does what Children does.
+// The siblings are taken in a loop that does what Children does. The original calls Children
+// for the next sibling, which calls this function again: two calls deeper per sibling, so some
+// 40,000 siblings from a server exhaust a 1 MB stack.
 // Retail: 0x1002ec10
 HRESULT XMLLexer::ChildElement(int tokenIn)
 {
@@ -963,9 +961,9 @@ HRESULT XMLLexer::EndTag(int tokenIn)
     // The name is taken after the next token: when that token is '"' or "/>" its start has
     // replaced the name's while the length is still the name's, and the handler writes its NUL
     // at that start plus the length. At index m_Length or m_Length + 1 the write lands in the
-    // 'ZEnd' word that follows the text in the same block, and the original goes on; beyond
-    // that it damages the heap. The decomp refuses an end tag whose write would leave the block
-    // with GUN_E_XML_TAGMISMATCH.
+    // 'ZEnd' word that follows the text in the same block, and parsing goes on. An end tag whose
+    // write would leave the block is refused with GUN_E_XML_TAGMISMATCH (the original damages
+    // the heap there).
     if (m_TokenStart - m_Base + m_TokenLength >= m_Length + 2)
         return GUN_E_XML_TAGMISMATCH;
     const HRESULT result = m_Handler->EndElement(m_TokenStart, m_TokenLength);
@@ -992,8 +990,7 @@ HRESULT XMLLexer::EndTagClose(int tokenIn)
 // Driver
 // ---------------------------------------------------------------------------------------------
 
-// Without takeText the original frees, after a failed allocation of the document, a pointer it
-// never set; the library always passes true, and the decomp starts that pointer at null.
+// source starts at null, so a failed allocation of the document frees nothing.
 // Retail: 0x1001cb50
 HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocument** documentOut,
                               int* errorLine, int* errorColumn)

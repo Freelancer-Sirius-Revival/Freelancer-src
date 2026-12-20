@@ -39,7 +39,6 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
 {
     ServerWaitResult result = SERVER_WAIT_ANSWERED;
     g_ConnectResult = 0;
-    // Kept as a float, as in the original.
     float const startTime = (float)Timing::Read();
 
     if (!SinglePlayer())

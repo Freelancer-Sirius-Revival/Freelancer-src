@@ -67,9 +67,8 @@ void GunFree(void* data)
 }
 
 // The library's operator new is GunAlloc and its operator delete GunFree; the library's own
-// objects are created with the nothrow form, which returns null as the original does. The other
-// forms forward to the same two functions (the original has one form of each); the throwing
-// form throws when the allocation fails.
+// objects are created with the nothrow form, which returns null. The other forms forward to the
+// same two functions; the throwing form throws when the allocation fails.
 void* __cdecl operator new(size_t size)
 {
     void* const data = GunAlloc(size);
@@ -123,7 +122,7 @@ void __cdecl operator delete[](void* data, const std::nothrow_t&) noexcept
     GunFree(data);
 }
 
-// GunFree is called with null on both paths, as in the original.
+// GunFree is called with null on both paths.
 // Retail: 0x1000c140
 HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
 {

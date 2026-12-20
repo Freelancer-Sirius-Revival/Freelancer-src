@@ -1,9 +1,8 @@
 // Received text to message objects, message objects to text.
 //
-// The original's factory is one switch over 174 type codes, each case allocating its class and
-// calling the class's constructor with the document. The decomp builds its eight classes the same
-// way and every other code of that switch as a generic message from GUN_MESSAGE_CLASSES, so the
-// reader receives an object of the right type code for every element the original accepts.
+// The eight rebuilt classes are allocated and constructed with the document. Every other of the
+// 174 type codes of GUN_MESSAGE_CLASSES becomes a generic message, so the reader receives an
+// object of the right type code for every element of the table.
 //
 // Retail: gundll.dll, the message factory, its name lookup, the parse and the serialisation of a
 // message.
@@ -56,7 +55,7 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
     default:
         break;
     }
-    // The other 166 cases of the original: classes not rebuilt (GunMessages.h).
+    // The other 166 type codes: classes not rebuilt (GunMessages.h).
     const GunMessageClass* const gunMessageClass = GunFindMessageClass(type);
     if (gunMessageClass == nullptr || gunMessageClass->Size == 0)
         return nullptr;
@@ -73,8 +72,8 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
 
 // The text is converted into size characters and parsed as size characters long. When the
 // converted text is shorter - a NUL byte inside the data, or characters of several bytes - a
-// value or text running to its end makes the original lexer read the uninitialised rest of that
-// block; the decomp clears the rest first.
+// value or text running to its end would make the lexer read the uninitialised rest of that
+// block, so the rest is cleared first.
 // Retail: 0x10008e60
 HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMessage** message)
 {

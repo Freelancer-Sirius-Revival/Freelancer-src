@@ -147,7 +147,7 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
         if (result) {
             // Each registration returns 0 on success, and the first failure skips the rest.
             // result is already true here and nothing clears it, so a failed registration does
-            // not make Startup fail, as in the original. A null factory (its first allocation
+            // not make Startup fail. A null factory (its first allocation
             // failed) does: every sender allocates through it.
             m_PacketFactory = RPCGetRemotePacketFactory();
             if (m_PacketFactory == nullptr)
@@ -218,11 +218,9 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
     packet->Release();
 }
 
-// The original skips only the 2-byte id of a packet that fails Allocate or Decode, leaks a
-// packet whose Decode failed and then reads the rest of its body as ids. The wire carries no
-// packet length, so here the skip is kept only for an id with no packet type: a client packet
-// id, a failed decode and a decode that reports more bytes than were left end the block, and
-// a packet that failed is released.
+// The wire carries no packet length, so the skip of the 2-byte id is kept only for an id with
+// no packet type: a client packet id, a failed decode and a decode that reports more bytes
+// than were left end the block, and a packet that failed is released.
 // Retail: 0x06bd9cd0
 void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigned int size)
 {
@@ -238,8 +236,7 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
         remaining -= 2;
 
         // Only a client sends client packets: RemoteClient allocates none for sending.
-        // The original decodes them here and HandlePacket then ignores them; here they end the
-        // block before Allocate.
+        // They end the block before Allocate.
         if (channel == PACKET_CHANNEL_CLIENT)
             return;
         CDAPacket* packet = nullptr;
@@ -353,7 +350,7 @@ extern "C" __declspec(dllexport) void* __cdecl GetChatServerInterface()
     return static_cast<IChatServer*>(&g_Server);
 }
 
-// Each network DLL defines the trivial IClient special members, as in the original.
+// Each network DLL defines the trivial IClient special members.
 IClient::IClient() {}
 IClient::IClient(const IClient& other) {}
 IClient& IClient::operator=(const IClient& other) { return *this; }

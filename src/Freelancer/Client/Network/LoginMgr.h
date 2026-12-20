@@ -35,8 +35,7 @@ enum ServerPing : int
     SERVER_PING_PENDING = -2,     // not measured yet: "????"
 };
 
-// One server entry. The original's copy constructor, assignment and destructor are memberwise,
-// which is what the implicit special members of this struct do.
+// One server entry.
 struct ServerInfo
 {
     ServerInfo();
@@ -100,8 +99,8 @@ struct FLoginHistory
     FLoginRecord& GetRecord(unsigned int id);
     // Records[CurrentID].Time = time.
     void SetTime(unsigned int time);
-    // Records[CurrentID].Time. As in the original, the argument is not read: the key is
-    // CurrentID whatever id the caller passed.
+    // Records[CurrentID].Time. The argument is not read: the key is CurrentID whatever id is
+    // passed.
     unsigned int GetTime(unsigned int ignoredID);
 
     unsigned int CurrentID;         // the last login's server id (set by CLoginMgr::SaveLogin)
@@ -140,17 +139,15 @@ public:
     void OnLoginResponse(unsigned int unused, unsigned char const* status);
     int RequestCharacterInfo();
     // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server -> 0; otherwise
-    // the list is dropped and the answer awaited (SERVER_WAIT_ANSWERED = it came). Caller:
-    // NN_LoadSave's delete confirmation.
+    // the list is dropped and the answer awaited (SERVER_WAIT_ANSWERED = it came).
     int DestroyCharacter(CharacterID const& charID);
     // DestroyCharacter's shape around IServer::CreateNewCharacter: no server -> 0; the list
     // dropped, the request sent, the answer awaited. An answer that came with a roster returns
     // the wait's result; an answer with an empty roster asks for the character info again and
-    // turns that wait's SERVER_WAIT_ANSWERED into SERVER_WAIT_NAME_REFUSED. Caller:
-    // PageCharacterCreate, which reads SERVER_WAIT_ANSWERED as created and
-    // SERVER_WAIT_NAME_REFUSED as refused (an NN_Error dialog).
+    // turns that wait's SERVER_WAIT_ANSWERED into SERVER_WAIT_NAME_REFUSED. SERVER_WAIT_ANSWERED
+    // means created, SERVER_WAIT_NAME_REFUSED means refused.
     int CreateNewCharacter(CreateCharacterInfo const& info);
-    // The record at index in Characters, or null past the end. Caller: NN_LoadSave's refresh.
+    // The record at index in Characters, or null past the end.
     CharacterSet::CharacterInfo* CharacterAt(int index);
     void Reset();
     void ResetServerLists();
@@ -163,11 +160,10 @@ public:
     void DestroyGun();
     ServerInfo* FindServer(unsigned int id);
     // False unless server.AddressValid and server.SessionValid are both non-zero; otherwise
-    // m_CurrentServer = server, true. Caller: PageServerSelect's connect.
+    // m_CurrentServer = server, true.
     bool SetCurrentServer(ServerInfo const& server);
     // With the internet list picked (g_InternetServerList) and no Gun yet: a CGunWrapper on
     // "..\exe\gundll.dll" for m_ListServerHost:m_ListServerPort, request count 0. Always true.
-    // Callers: CIntroFocus EnterState, PageServerSelect's failed connect.
     bool CreateGun();
     // Without a connected browser: m_ServerListRequestPending = 1 and false. With one:
     // m_ServerListRequestPending = 0 and, the first time only (m_ServerListPage == 0),
@@ -194,16 +190,15 @@ public:
     void SetSelectCharacterName(wchar_t const* name);
 
     // The Characters walks. Each walks from the head and returns the record, or null at the end
-    // of the list (the original's FindCharacterByName has no end test and faults).
+    // of the list.
     CharacterSet::CharacterInfo* FindCharacterByName(wchar_t const* name);
     CharacterSet::CharacterInfo* FindCharacterByID(CharacterID const& charID);
     CharacterSet::CharacterInfo* FindRestartCharacter();
     CharacterSet::CharacterInfo* FindAutoSaveCharacter();
     // m_Factions emptied, then refilled with a copy of every NewChar [Faction] record
-    // (NewChar::g_TheDB->ForEachFaction). Always true. Callers: PageCharacterSelect Create /
-    // delete failure, PageCharacterSelectSingle Create / delete failure, the single-player start.
+    // (NewChar::g_TheDB->ForEachFaction). Always true.
     bool ReloadFactions();
-    // m_Factions. Caller: PageCharacterSelect Update.
+    // m_Factions.
     std::vector<NewCharFaction>& GetFactions();
     // The [Login] auto-login pick by m_SelectCharacterName, then SelectCharacter.
     bool SelectAutoCharacter();
@@ -255,7 +250,7 @@ private:
     LoginStatus m_LoginStatus;                        // LOGIN_STATUS_UNANSWERED at construction
 public:
     COwnerList<CharacterSet::CharacterInfo> Characters; // filled by CharacterSelectReceiveCharacterInfo
-    // The original has a dword here that nothing writes or reads.
+    // Nothing reads this member.
     unsigned int SaveFailureCount;
 private:
     float m_CharacterInfoTimeout;

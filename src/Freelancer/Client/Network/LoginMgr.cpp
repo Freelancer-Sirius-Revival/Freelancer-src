@@ -166,7 +166,6 @@ namespace
     }
 } // namespace
 
-// Inline in the original CLoginMgr constructor.
 ServerInfo::ServerInfo()
     : IpAddress(-1)
     , Port(0)
@@ -189,8 +188,6 @@ ServerInfo::ServerInfo()
 {
 }
 
-// The original CLoginMgr constructor does not write CurrentID; its object is static, so
-// CurrentID starts at 0.
 FLoginHistory::FLoginHistory()
     : CurrentID(0)
 {
@@ -235,8 +232,7 @@ bool FLoginHistory::Load()
         return true;
     }
 
-    // The original leaves id uninitialised, so a first record without a readable "id" gets an
-    // undefined key; here it starts at 0.
+    // A first record without a readable "id" gets key 0.
     unsigned int id = 0;
     for (int index = 1; ; ++index)
     {
@@ -265,8 +261,7 @@ bool FLoginHistory::Load()
             }
         }
 
-        // As in the original, {id, FLoginRecord()} is inserted separately before each of the
-        // two reads.
+        // {id, FLoginRecord()} is inserted separately before each of the two reads.
         std::map<unsigned int, FLoginRecord>::iterator node =
             Records.insert(std::make_pair(id, FLoginRecord())).first;
         ReadRegHexString(keys, node->second.Account, "account");
@@ -325,7 +320,6 @@ bool FLoginHistory::Save()
         WideToHex(it->second.Account.c_str(), accountHex);
         keys.SetString("account", accountHex);
 
-        // The original spells this REG_SZ write inline.
         char passwordHex[0x400];
         WideToHex(it->second.Password.c_str(), passwordHex);
         keys.SetString("password", passwordHex);
@@ -377,14 +371,12 @@ CLoginMgr::CLoginMgr()
 {
     m_SelectCharacterName[0] = L'\0';
     m_Logins.Load();
-    // SaveFailureCount: the original constructor does not write it; its object is static and
-    // therefore zero-initialised.
 }
 
 // Retail: 0x005a9440
 bool CLoginMgr::SaveLogin()
 {
-    // As in the original, the address and password are copied into locals that are never read.
+    // The address and password are copied into locals that are never read.
     std::wstring const unusedAddress = GetCurrentServer().Address;
     std::wstring const account = GetLoginName();
     std::wstring const unusedPassword = GetLoginPassword();
@@ -416,7 +408,7 @@ ServerInfo CLoginMgr::GetCurrentServer() const
     return m_CurrentServer;
 }
 
-// Member destructors and ~CDPClient follow implicitly in the original order.
+// Member destructors and ~CDPClient follow implicitly.
 // Retail: 0x005a9040
 CLoginMgr::~CLoginMgr()
 {
@@ -463,14 +455,12 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
     {
         Gun2::GUNServerRow* entry = entries[index];
 
-        // The original reads columns 1 to 5 of every row without a test; here a row that the
-        // list server sent with fewer than six columns is skipped.
+        // A row that the list server sent with fewer than six columns is skipped.
         if (entry == nullptr || entry->ColumnCount < 6 || entry->Name == nullptr ||
             entry->Description == nullptr || entry->Version == nullptr ||
             entry->GameOpts == nullptr || entry->Address == nullptr)
             continue;
 
-        // The original spells the ServerInfo default inline.
         ServerInfo info;
         info.AddressValid = 1;
         info.MaxPlayers = 1;
@@ -481,9 +471,8 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
         info.Version = (unsigned int)MsvcrtWtoi(entry->Version);
         info.Address = entry->Address;
 
-        // The original formats the address with an unbounded sprintf into 0x84 bytes and
-        // converts the record into 0x400 bytes without a terminator when it is full. Here an
-        // entry whose address or record does not fit is dropped, as one that lacks a field is.
+        // An entry whose address does not fit 0x84 bytes or whose record does not fit 0x400
+        // bytes is dropped, as one that lacks a field is.
         char addressText[0x84];
         int const addressLength =
             _snprintf(addressText, sizeof(addressText) - 1, "%S", info.Address.c_str());
@@ -549,7 +538,6 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
 {
     DPN_APPLICATION_DESC const* desc = response->pApplicationDescription;
 
-    // The original spells the ServerInfo default inline.
     ServerInfo info;
     info.Port = 0;
     info.AddressValid = 1;
@@ -682,7 +670,6 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
 // Retail: 0x005a9990
 int CLoginMgr::Connect(bool disconnectFirst)
 {
-    // The original builds and destroys unused copies of Name and Address here.
     if (disconnectFirst && m_ConnectedFlag && GetPlayerConnectionID() != 0)
     {
         g_Server->DisConnect(GetPlayerConnectionID(), FLConnection::NONE);
@@ -707,9 +694,8 @@ int CLoginMgr::Connect(bool disconnectFirst)
     }
     else
     {
-        // The original formats the notice, the address and the port list with unbounded sprintf
-        // calls; a list server's name, address or port list can be longer than the buffers. Here
-        // the notice is cut, and there is no connect when the address does not fit.
+        // A list server's name, address or port list can be longer than the buffers. The notice
+        // is cut, and there is no connect when the address does not fit.
         char notice[0x2000];
         _snprintf(notice, sizeof(notice) - 1, "MP Connect: Server %S, IP %S\n",
                   m_CurrentServer.Name.c_str(), m_CurrentServer.Address.c_str());
@@ -1256,7 +1242,7 @@ void CLoginMgr::GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareF
             out.push_back(server);
     }
     // VC6's std::sort as Vc6Sort.h reimplements it, so that servers with equal keys keep the
-    // original's order.
+    // order VC6's sort gives them.
     if (compare != nullptr)
         Vc6Sort::Sort(out.data(), out.data() + out.size(), compare);
 }
@@ -1295,22 +1281,22 @@ bool CLoginMgr::IsKnownLogin(ServerInfo const& server) const
     return m_Logins.Contains(server.ID);
 }
 
-// GetTime uses the last login even when the caller asks about a different server.
+// GetTime uses the last login, whatever server is passed.
 // Retail: 0x005a9970
 unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
 {
     return m_Logins.GetTime(server.ID);
 }
 
-// An unbounded wcscpy into the 24-character buffer, as in the original.
+// An unbounded wcscpy into the 24-character buffer.
 // Retail: 0x005ab3e0
 void CLoginMgr::SetSelectCharacterName(wchar_t const* name)
 {
     wcscpy(m_SelectCharacterName, name);
 }
 
-// The original has no end-of-list test: after the tail (or on an empty list) it reads the null
-// node's data and faults. Here the end of the list returns null, as in FindCharacterByID.
+// The end of the list (or an empty list) returns null, as in FindCharacterByID. The original
+// reads the null node's data there and faults.
 // Retail: 0x005aad30
 CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByName(wchar_t const* name)
 {
@@ -1463,8 +1449,8 @@ bool CLoginMgr::SelectCharacter(CharacterSet::CharacterInfo* info)
     {
         return false;
     }
-    // The original asks the server for any record; here a record whose base, system or ship the
-    // client does not have is not selected, just as a missing one is not.
+    // A record whose base, system or ship the client does not have is not selected, just as a
+    // missing one is not.
     if (!IsCharacterInfoPlayable(info))
     {
         return false;
@@ -1508,8 +1494,7 @@ void CLoginMgr::SetAppGUID(GUID& guid)
     SetGUID(guid);
 }
 
-// The original also takes the command line and does not read it. The server module name goes
-// to g_LocalServerDll, the rest into the context.
+// The server module name goes to g_LocalServerDll, the rest into the context.
 // Retail: 0x005a82d0
 void CLoginMgr::LoadConfig(char const* iniPath)
 {
@@ -1517,7 +1502,7 @@ void CLoginMgr::LoadConfig(char const* iniPath)
     bool haveGUID = false;
 
     INIReader reader;
-    reader.Open(iniPath, false);   // result not tested
+    reader.Open(iniPath, false);
     if (!reader.ReadHeader())
     {
         return;

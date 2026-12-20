@@ -1,8 +1,7 @@
 // The interfaces of the connection object the game never queries: HTTP request, account,
-// chat, friends and the row helpers. QueryInterface hands them out as the original does; each
-// method makes every test the original makes before its work starts (state, then arguments, in
-// the original's order, with its results) and then returns E_NOTIMPL where the original would
-// build and send a message, start a request or handle a row.
+// chat, friends and the row helpers. QueryInterface hands them out. Each method makes every test
+// that comes before its work (state, then arguments, with their results) and then returns
+// E_NOTIMPL where the work would build and send a message, start a request or handle a row.
 //
 // Decomp-only form of: gundll.dll, IGunHttp, IGunAccount, IGunChat, IGunFriends, IGunXml.
 
@@ -11,8 +10,7 @@
 
 #include "GunDll/Protocol.h"
 
-// E_POINTER for a null first argument. The original then returns E_FAIL while a request runs;
-// only a started request sets that flag, so it is never set here.
+// E_POINTER for a null first argument.
 // Retail: 0x10002bb0
 long __stdcall CGunConnection::Request(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
                                        ULONG_PTR argument4)
@@ -26,8 +24,8 @@ long __stdcall CGunConnection::Request(ULONG_PTR argument1, ULONG_PTR argument2,
 }
 
 // The account, chat and friends methods: GUN_E_NOTCONNECTED without a sink, then E_INVALIDARG
-// for the null arguments named at the method. Arguments the original replaces with L"" when null
-// are not tested.
+// for the null arguments named at the method. Arguments for which null stands for L"" are not
+// tested.
 
 // GUN_E_NOTINITIALIZED before Initialize, then the sink, then a null argument1.
 // Retail: 0x100030f0
@@ -295,18 +293,17 @@ long __stdcall CGunConnection::AcceptAddFriend(ULONG_PTR, ULONG_PTR argument2, U
     return argument2 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
-// The row helpers: the original forwards to the row functions of the message layer, which are
-// rebuilt (GunMessageFields.cpp); their tests are made through the same function, GunIsRow.
+// The row helpers: their tests are those of the row functions of the message layer
+// (GunMessageFields.cpp), made through the same function, GunIsRow.
 
-// The original forwards to GunCreateRow, which tests nothing.
+// No tests: GunCreateRow makes none.
 // Retail: 0x10006e40
 long __stdcall CGunConnection::CreateRow(unsigned long, wchar_t* const*, Gun2::GUNServerRow**)
 {
     return E_NOTIMPL;
 }
 
-// Through GunFreeRow: E_INVALIDARG for a null row or one without its 'ZONE' word; the original
-// frees a valid row.
+// Through GunFreeRow: E_INVALIDARG for a null row or one without its 'ZONE' word.
 // Retail: 0x10006e60
 long __stdcall CGunConnection::FreeRow(Gun2::GUNServerRow* row)
 {
@@ -315,8 +312,7 @@ long __stdcall CGunConnection::FreeRow(Gun2::GUNServerRow* row)
     return E_NOTIMPL;
 }
 
-// Through GunCopyRow: E_INVALIDARG for an invalid row, then for a null copy; the original copies
-// a valid row.
+// Through GunCopyRow: E_INVALIDARG for an invalid row, then for a null copy.
 // Retail: 0x10006e70
 long __stdcall CGunConnection::CopyRow(const Gun2::GUNServerRow* row, Gun2::GUNServerRow** copy)
 {

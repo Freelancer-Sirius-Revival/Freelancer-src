@@ -1,8 +1,7 @@
 // The packet classes of the COMMON channel (channel 1: the packets both sides send), shared by
 // RemoteClient.dll and remoteserver.dll and defined in CommonPacketCodecs.cpp.
 //
-// The packet classes keep each retail sender's ownership contract, with native C++ containers
-// instead of the original's layouts.
+// The packet classes keep each sender's ownership contract, with native C++ containers.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
@@ -33,7 +32,7 @@ public:
     void CopyDataIfNull(const void* inData, unsigned int size);
 
     unsigned char* Data;
-    unsigned int DataSize; // The constructor leaves this unset, as in the original.
+    unsigned int DataSize; // The constructor leaves this unset.
     bool OwnsData;
 private:
     const bool m_NullTerminate;
@@ -89,7 +88,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CPlayerTradePacket>(outPacket);
     }
-    // Fields coexist as in retail; a variant would discard untouched decode state.
+    // Fields coexist; a variant would discard untouched decode state.
     unsigned int Action;
     int Reason;
     unsigned int TargetPlayer;

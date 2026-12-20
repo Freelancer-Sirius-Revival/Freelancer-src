@@ -219,8 +219,8 @@ HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newDat
     return GrowBuffer((unsigned long)((long)GetCapacity() * 3 / 2), newData);
 }
 
-// The original appends a record built from pieces; no path of the library calls it
-// on the client. R1: not rebuilt.
+// Would append a record built from pieces; no path of the library uses it on the client.
+// R1: not rebuilt.
 // Retail: 0x10033e30
 HRESULT __stdcall CGunClientEndpoint::Slot_0x00(void* out, unsigned long arg2, unsigned long arg3, const void* pieces,
                                                 int pieceCount)

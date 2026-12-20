@@ -17,8 +17,8 @@ namespace
     // {A12E0C77-D9BB-46C1-9A94-6D78811632FF}, the queue's interface id.
     const GUID GUN_QUEUE_IID = {0xa12e0c77, 0xd9bb, 0x46c1, {0x9a, 0x94, 0x6d, 0x78, 0x81, 0x16, 0x32, 0xff}};
 
-    // The spin lock Post and Pop take inline in the original: one exchange, then 50 empty loop
-    // turns before the next, then Sleep(0) before every further one.
+    // The spin lock Post and Pop take: one exchange, then 50 empty loop turns before the next,
+    // then Sleep(0) before every further one.
     void AcquireSpinLock(volatile long* lock)
     {
         int spins = 0x32;

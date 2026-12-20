@@ -117,9 +117,8 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
     return result;
 }
 
-// The original decodes into a stack buffer of the value's length (_alloca), so a value of about
-// a million characters from a server overflows the stack; the decomp takes the buffer from the
-// heap.
+// The value is decoded into a heap buffer of the value's length. The original's stack buffer
+// (_alloca) overflows for a value of about a million characters from a server.
 // Retail: 0x1002e100
 HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char* childName, GunBlob** blob)
 {

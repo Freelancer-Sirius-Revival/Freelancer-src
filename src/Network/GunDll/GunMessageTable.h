@@ -1,8 +1,8 @@
 // One row per message class of gundll.dll: type code, element name, direction, header kind,
 // the size the factory allocates, the class's vtable in the original, and the fields its Parse
 // reads. The factory (MessageFactory.cpp) builds the classes on Freelancer's paths from their
-// own code and every other type that the original's factory knows as a generic message from this
-// table; a later work package can generate the remaining classes from the same rows.
+// own code and every other type of this table as a generic message; a later work package can
+// generate the remaining classes from the same rows.
 //
 // Fields: "<name>:<kind>[!]@<offset>" separated by spaces, in the order Parse reads them; "!"
 // marks a field whose absence fails Parse (others are optional). Kinds: int (decimal), hex, str
@@ -224,7 +224,7 @@ inline constexpr GunMessageClass GUN_MESSAGE_CLASSES[179] = {
     {0xc206, "MPageWFrdsRes", GUN_DIR_RESPONSE, GUN_BASE_CX_HR, 0x38, 0x1004aa2c, "<Row>:list.Row@28,24 Vid:int!@2c VIdx:int!@30 VTotal:int!@34"},
 };
 
-// The row of Type, null when the original has no class for it.
+// The row of Type, null when the table has none.
 inline const GunMessageClass* GunFindMessageClass(unsigned long type)
 {
     for (const GunMessageClass& gunMessageClass : GUN_MESSAGE_CLASSES)

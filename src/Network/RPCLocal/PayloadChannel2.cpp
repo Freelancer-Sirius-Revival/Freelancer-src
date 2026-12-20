@@ -1,5 +1,5 @@
-// The channel-2 (server to client) packet types, marshalled and delivered the way retail does
-// it: each type's Marshal fills the payload from the IClient slot's arguments and its Deliver
+// The channel-2 (server to client) packet types, marshalled and delivered: each type's
+// Marshal fills the payload from the IClient slot's arguments and its Deliver
 // calls the real IClient in freelancer.exe.
 //
 // Retail: rpclocal.dll, the channel-2 cases of IServerImpl::HandlePacket.
@@ -25,7 +25,7 @@
 // IServerImpl::HandlePacket) and the registry size. Where the sender permutes the argument
 // struct (LAUNCH, CREATEMINE, SETREMOVEITEM) the receiver's permutation is its strict inverse.
 //
-// Two retail conventions channel 1 does not use (see the channel-2 section of Payloads.h):
+// Two conventions channel 1 does not use (see the channel-2 section of Payloads.h):
 //   * the "1" that replaces the session id is passed by reference where the slot takes
 //     uint const&;
 //   * five types deliver out of file-static storage instead of a stack temporary.
@@ -38,8 +38,8 @@
 // Helpers local to this file.
 namespace
 {
-    // Float fields are moved as bit patterns: the original copies them as integers, not
-    // through the x87 stack. Reading a float field: BitCast<unsigned int>. Writing one goes
+    // Float fields are moved as bit patterns, as integers, not through the x87 stack. Reading
+    // a float field: BitCast<unsigned int>. Writing one goes
     // through this memcpy: the assignment `out = BitCast<float>(bits)` goes through the x87
     // stack in some deliver functions, which would quiet a signalling NaN.
     void RPCSetFloatBits(float& out, unsigned int bits) {
@@ -47,11 +47,11 @@ namespace
     }
 
     // The payload member, written with no size test. Senders store field by field rather
-    // than via RPCPayloadWrite, which would also write the pad bytes retail leaves untouched.
+    // than via RPCPayloadWrite, which would also write the pad bytes; those stay untouched.
 
     // ===========================================================================
-    // Generic marshallers. The original repeats these shapes across dozens of types; the
-    // codec table below shows which types use each one. A shape that serves several packet
+    // Generic marshallers. The codec table below shows which types use each one. A shape that
+    // serves several packet
     // classes is a template on the class.
     // ===========================================================================
 
@@ -134,8 +134,8 @@ namespace
     // ===========================================================================
     // Generic delivery shapes.
     //
-    // Retail passes the literal 1 in place of the session id on every channel-2 case; where the
-    // slot takes uint const& it passes the address of a stack local holding 1 (...ByRef).
+    // Every channel-2 case passes the literal 1 in place of the session id; where the slot takes
+    // uint const& it passes the address of a stack local holding 1 (...ByRef).
     // ===========================================================================
 
     // int / unsigned long parameters get the same 32 bits, converted explicitly.
@@ -185,8 +185,7 @@ namespace
 
     // ===========================================================================
     // ch2 0x06 FLPACKET_SERVER_DESTROYOBJECT
-    // The receiver delivers through a file-static pair (lazily initialised, atexit-registered
-    // in the original).
+    // The receiver delivers through a file-static pair.
     // ===========================================================================
     ServerDestroyObjectInfo s_DestroyObjectStatic = { 0, 0 };
 
@@ -378,7 +377,6 @@ namespace
         info.ArchetypeNickname = wire.ArchetypeNickname;
         info.OwnerID = wire.OwnerID;
         info.SubObjID = wire.SubObjID;
-        // The original leaves this half of the local unset; here it is zero.
         info.Pad0e = 0;
         RPCSetFloatBits(info.Position.x, wire.PosXBits);
         RPCSetFloatBits(info.Position.y, wire.PosYBits);
@@ -420,7 +418,7 @@ namespace
 
         // The hardpoint travels only when EquipDesc::IsInternal() is false. Not the same as an
         // empty-string test: an internal item carries a non-empty interned cargo-bay name that
-        // the original still omits.
+        // is still omitted.
         if (!desc->IsInternal()) {
             // Nothing is copied when the length is zero.
             const unsigned int length = RPCStringLength(desc->Hardpoint.Value);
@@ -440,14 +438,14 @@ namespace
     bool DeliverSetAddItem(const CServerSetAddItemPacket& packet, IClient* client,
                            IChatClient*) {
         const PayloadServerSetAddItem& wire = packet.Wire;
-        // The original fills a Common.dll EquipDesc through the exported setters, in this order.
+        // A Common.dll EquipDesc is filled through the exported setters, in this order.
         EquipDesc desc;
         desc.SetArchID(wire.ArchID);
         desc.SetID((unsigned short)(wire.ID & 0xffff));   // as a word
         desc.SetCount(wire.Count);
         desc.SetStatus(wire.Health);
         desc.SetEquipped(wire.Equipped);
-        // No setter for Mission; the original stores it straight into the struct.
+        // No setter for Mission; it is stored straight into the struct.
         desc.Mission = (wire.Mission != 0);
         if (wire.HardpointSize != 0) {
             // StringAlloc interns the name in Common.dll's string cache so the EquipDesc keeps a
@@ -587,7 +585,7 @@ namespace
         ServerRepairObjectInfo info;
         info.ObjectID = wire.ObjectID;
         info.EquipID = (unsigned short)(wire.EquipID & 0xffff);
-        info.Pad_0x06 = 0;   // the original leaves this half unset; zero here
+        info.Pad_0x06 = 0;
         info.Points = wire.Points;
         client->SendServerRepairObject(1, info);
         return true;
@@ -729,8 +727,7 @@ namespace
     // ===========================================================================
     bool MarshalSetHullStatus(CServerSetHullStatusPacket& packet,
                               const unsigned int* args, unsigned int argCount) {
-        // The original moves it through the x87 stack, which would quiet a signalling NaN;
-        // here the bits are copied.
+        // The bits are copied, so a signalling NaN is not quieted.
         std::memcpy(&packet.Wire.HullStatus, &args[1], sizeof(unsigned int));
         return true;
     }
@@ -948,7 +945,7 @@ private:
 };
 
 
-// ch2 0x24 SETEQUIPMENT. args: [0] the by-value session id retail drops, [1] the vector.
+// ch2 0x24 SETEQUIPMENT. args: [0] the by-value session id, which is dropped, [1] the vector.
 bool MarshalSetEquipment(CServerSetEquipmentPacket& packet,
                          const unsigned int* args, unsigned int argCount) {
     return MarshalEquipVectorCommon(packet, args[1], true);
@@ -1004,8 +1001,7 @@ bool DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& 
     return true;
 }
 
-// ch2 0x48 SETCOLLISIONGROUPS. The original receiver passes the payload to
-// SendServerSetCollisionGroups: there the payload is the list itself.
+// ch2 0x48 SETCOLLISIONGROUPS. The payload is the list itself.
 //
 // The caller's list is Server.dll's std::list<CollisionGroupDesc>
 // (PlayerData::CollisionGroups). As with ch3 0x36 REQCOLLISIONGROUPS
@@ -1022,8 +1018,7 @@ bool MarshalSetCollisionGroups(CServerSetCollisionGroupsPacket& packet,
 
 bool DeliverSetCollisionGroups(const CServerSetCollisionGroupsPacket& packet,
                                IClient* client, IChatClient*) {
-    // Rebuilt into a real std::list first (the original copies it inline), as
-    // DeliverReqCollisionGroups does.
+    // Rebuilt into a real std::list first, as DeliverReqCollisionGroups does.
     std::list<CollisionGroupDesc> groups;
     RPCCollisionGroupListFromWire(groups, &packet.Wire);
     client->SendServerSetCollisionGroups(1, groups);
@@ -1031,8 +1026,8 @@ bool DeliverSetCollisionGroups(const CServerSetCollisionGroupsPacket& packet,
 }
 
 // ===========================================================================
-// ch2 0x01 FLPACKET_SERVER_CONNECTRESPONSE. The original sender lives inside the message
-// pump, not in an IClient method, and the payload is a literal.
+// ch2 0x01 FLPACKET_SERVER_CONNECTRESPONSE. The sender lives inside the message pump, not in
+// an IClient method, and the payload is a literal.
 // ===========================================================================
 bool MarshalConnectResponse(CServerConnectResponsePacket& packet,
                             const unsigned int*, unsigned int) {
@@ -1044,7 +1039,7 @@ bool MarshalConnectResponse(CServerConnectResponsePacket& packet,
 bool DeliverConnectResponse(const CServerConnectResponsePacket& packet,
                             IClient* client, IChatClient*) {
     const PayloadServerConnectResponse& wire = packet.Wire;
-    // The one channel-2 case with no leading 1 -- retail pushes the payload dword alone.
+    // The one channel-2 case with no leading 1 -- the payload dword goes alone.
     client->OnConnect(wire.ClientID);
     return true;
 }
@@ -1054,7 +1049,7 @@ bool DeliverConnectResponse(const CServerConnectResponsePacket& packet,
 // ===========================================================================
 bool MarshalCharSelectVerified(CServerCharSelectVerifiedPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
-    // The unused dword after VibeHandle is left alone, as in the original.
+    // The unused dword after VibeHandle is left alone.
     const ServerCharSelectVerifiedInfo* source =
         reinterpret_cast<const ServerCharSelectVerifiedInfo*>(args[1]);
     PayloadServerCharSelectVerified* wire = &packet.Wire;
@@ -1081,8 +1076,8 @@ bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
 }
 
 // ===========================================================================
-// ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN. Delivered out of a file-static block, not
-// re-entrant in the original either.
+// ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN. Delivered out of a file-static block, so not
+// re-entrant.
 // ===========================================================================
 PayloadServerSystemSwitchIn s_SystemSwitchInStatic;
 
@@ -1105,7 +1100,6 @@ bool DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
 // ===========================================================================
 bool MarshalAdjustAttitude(CServerAdjustAttitudePacket& packet,
                            const unsigned int* args, unsigned int argCount) {
-    // The original moves the float through the x87 stack.
     const PayloadServerAdjustAttitude* source =
         reinterpret_cast<const PayloadServerAdjustAttitude*>(args[1]);
     PayloadServerAdjustAttitude* wire = &packet.Wire;
@@ -1148,8 +1142,8 @@ bool DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
 // ===========================================================================
 bool MarshalSetMusic(CServerSetMusicPacket& packet, const unsigned int* args,
                      unsigned int argCount) {
-    // Fade arrives as its argument's bits and travels as such (the original's x87 move
-    // would quiet a signalling NaN).
+    // Fade arrives as its argument's bits and travels as such, so a signalling NaN is not
+    // quieted.
     PayloadServerSetMusic* wire = &packet.Wire;
     wire->SpaceMusic = args[1];
     wire->DangerMusic = args[2];
@@ -1188,7 +1182,7 @@ wchar_t* RPCDupWide(const wchar_t* text) {
 }
 
 // args[0] is the kind literal the sender slot writes; args[1..] are that slot's own
-// arguments minus the session id, which retail never serializes.
+// arguments minus the session id, which is never serialized.
 bool MarshalPlayerList(CServerPlayerListPacket& packet, const unsigned int* args,
                        unsigned int argCount) {
     PayloadServerPlayerList wire;
@@ -1210,8 +1204,8 @@ bool MarshalPlayerList(CServerPlayerListPacket& packet, const unsigned int* args
         wire.PlayerID = args[2];
         wire.AlreadyPresent = (unsigned char)(args[3] & 0xff);
     } else if (wire.Kind == PLAYER_LIST_KIND_DROP) {
-        // The original passes a leftover zero as the string, so PLAYER_LIST_KIND_DROP never
-        // carries a name; its one argument is the value.
+        // PLAYER_LIST_KIND_DROP never carries a name (the string is zero); its one argument is
+        // the value.
         wire.PlayerID = args[1];
     }
 
@@ -1284,7 +1278,7 @@ namespace
             return true;
 
         case MISC_OBJ_UPDATE_VARIANT_MOTD: {
-            // The wide string's address (from Server's PlayerDB::SetMOTD), read untested.
+            // The wide string's address (from Server's PlayerDB::SetMOTD).
             const std::wstring* source = reinterpret_cast<const std::wstring*>(args[1]);
             wire->SetText(*source);
             return true;
@@ -1319,7 +1313,7 @@ namespace
             return true;
 
         case MISC_OBJ_UPDATE_VARIANT_FORMATION: { // AddID per element
-            // The vector's address, read untested.
+            // The vector's address.
             const std::vector<unsigned int>* source =
                 reinterpret_cast<const std::vector<unsigned int>*>(args[1]);
             for (std::vector<unsigned int>::const_iterator it = source->begin();
@@ -1334,7 +1328,7 @@ namespace
         }
     }
 
-    // The receiver's seven tests, in retail's order; more than one can fire from one packet.
+    // The receiver's seven tests, in this order; more than one can fire from one packet.
     bool DeliverMiscObjUpdate(const CServerMiscObjUpdatePacket& packet,
                               IClient* client, IChatClient*) {
         const PayloadServerMiscObjUpdate* wire = &packet.Wire;
@@ -1404,8 +1398,7 @@ namespace
     bool DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
                              IChatClient*) {
         const PayloadServerDamageObject* wire = &packet.Wire;
-        // Retail builds the destination DamageList on its own stack and tears it down after
-        // the call.
+        // The destination DamageList lives on the stack and is torn down after the call.
         DamageList local;
         local = wire->Damage;
         client->SendServerDamageObject(1, wire->ObjectID, local);
@@ -1442,7 +1435,7 @@ static_assert(offsetof(ServerLootDesc, Field_0x44) == 0x44, "CREATELOOT record +
 // Helpers local to this file.
 namespace
 {
-    // Copies each loot item into a list node. The original stores quaternion Y before X.
+    // Copies each loot item into a list node.
     bool MarshalCreateLoot(CServerCreateLootPacket& packet, const unsigned int* args,
                            unsigned int argCount) {
         const ServerCreateLootRequest* source =
@@ -1456,11 +1449,9 @@ namespace
         if (count == 0) {
             return true;
         }
-        // The Items array is walked untested.
         for (unsigned int i = 0; i < count; ++i) {
             const ServerLootDesc& in = source->Items[i];
-            // The original zeroes the temporary once and seeds one float with 1.0f; every
-            // field is overwritten on each iteration, so the seed never ships.
+            // Every field is overwritten on each iteration.
             RPCLootWireRecord out;
             out.LootID = in.LootID;
             out.ContentsNickname = in.ContentsNickname;
@@ -1494,15 +1485,15 @@ namespace
     bool DeliverCreateLoot(const CServerCreateLootPacket& packet, IClient* client,
                            IChatClient*) {
         const PayloadServerCreateLoot* wire = &packet.Wire;
-        // The list header's address, used untested.
+        // The list header's address.
         const RPCLootWireList* list = &packet.Wire.Items;
         if (list->Size == 0) {
             // An empty list drops the packet; the slot is never called.
             return true;
         }
-        // Retail quirk: only the low byte of the list size is kept, as array length and as the
-        // count handed on, yet the whole list is walked into the array with a byte index. A list
-        // of 256 or more allocates short and writes past the end; reproduced.
+        // Only the low byte of the list size is kept, as array length and as the count handed
+        // on, yet the whole list is walked into the array with a byte index. A list of 256 or
+        // more allocates short and writes past the end.
         const unsigned int count = list->Size & 0xff;
         ServerLootDesc* items = static_cast<ServerLootDesc*>(
             ::operator new(sizeof(ServerLootDesc) * count, std::nothrow));
@@ -1529,8 +1520,6 @@ namespace
             out.LootID = in.LootID;
             out.ContentsNickname = in.ContentsNickname;
             RPCSetFloatBits(out.ContentsHitPts, in.ContentsHitPtsBits);
-            // The original writes the word only; the element's upper half is the constructor's
-            // zero.
             out.Units = (unsigned int)in.Units;
             out.ContainerNickname = in.ContainerNickname;
             RPCSetFloatBits(out.HitPts, in.HitPtsBits);
@@ -1660,7 +1649,6 @@ namespace
     bool DeliverCreateGuided(const CServerCreateGuidedPacket& packet, IClient* client,
                              IChatClient*) {
         const PayloadServerCreateGuided& wire = packet.Wire;
-        // The original never writes Pad26 / Pad36 of its local; here they are zero.
         ServerCreateGuidedInfo info;
         info.ObjID = wire.ObjID;
         BitCopy(info.Position.x, wire.PosXBits);
@@ -1736,8 +1724,8 @@ namespace
         info.PosYBits = wire.PosYBits;
         info.PosZBits = wire.PosZBits;
         info.CameraMode = (wire.CameraModeWire == 0) ? REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY : REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
-        // The original copies up to and including the NUL with no bound, skipped on null. It
-        // leaves the rest of the field unset; here it is zero.
+        // Copied up to and including the NUL with no bound, skipped on null. The rest of the
+        // field is zero.
         for (unsigned int i = 0; i < REQUEST_SPACE_SCRIPT_NAME_SIZE; ++i) {
             info.Name[i] = '\0';
         }
@@ -1762,7 +1750,6 @@ namespace
         const PayloadServerSetDirective* source =
             reinterpret_cast<const PayloadServerSetDirective*>(args[1]);
         PayloadServerSetDirective wire = *source;
-        // Deviation: retail never writes the pads; the decomp zeroes them.
         wire.Pad_0x09[0] = 0;
         wire.Pad_0x09[1] = 0;
         wire.Pad_0x09[2] = 0;
@@ -1784,7 +1771,7 @@ namespace
     // ===========================================================================
     // The flattened-FmtStr family: ch2 0x29, 0x2b, 0x34, 0x35, 0x45.
     //
-    // The COMMON.DLL entry points the original imports for this (Flatten, Unflatten, ~FmtStr,
+    // The COMMON.DLL entry points used for this (Flatten, Unflatten, ~FmtStr,
     // Val::GetFlattenedSize) are declared in FmtStr.h; see the family section in
     // Payloads.h. RPCFlattenFmtStr / RPCUnflattenFmtStr live in Containers.cpp (ch1
     // POP_UP_DIALOG uses the same pair).
@@ -1802,7 +1789,7 @@ namespace
                               const unsigned int* args, unsigned int argCount) {
         const ServerSetReputationInfo* source =
             reinterpret_cast<const ServerSetReputationInfo*>(args[1]);
-        // The original stores field by field into the freshly built packet; everything else
+        // Stores go field by field into the freshly built packet; everything else
         // keeps the constructor's seed: five fields set to 1, 2, 4, 8 and 0x10, a zero mask
         // byte, a null display name and the relation list's dummy. A whole-payload write would
         // clobber those and leak the dummy.
@@ -1818,9 +1805,8 @@ namespace
             return false;
         }
 
-        // Unbounded wcslen, then the copy: an empty name ships no block. Retail quirk: the
-        // block is operator new((len+1)*4) -- four bytes per wchar_t -- but only (len+1)*2 bytes
-        // are copied. Reproduced.
+        // Unbounded wcslen, then the copy: an empty name ships no block. The block is operator
+        // new((len+1)*4) -- four bytes per wchar_t -- but only (len+1)*2 bytes are copied.
         const wchar_t* nameSource = source->DisplayName;
         unsigned int nameChars = 0;
         while (nameSource[nameChars] != L'\0') {
@@ -1839,10 +1825,7 @@ namespace
             wire->DisplayNameLength = total;
         }
 
-        // The original builds a local list (16-bit index against the byte count RelationCount,
-        // the Relations array read untested), then copies it into the packet's list and frees
-        // the local list. The two hops collapse into one push_back per element; the packet ends
-        // up the same (see the relation-list note in Containers.h).
+        // One push_back per element (see the relation-list note in Containers.h).
         RPCRelationList* list = &wire->Relations;
         const unsigned int count = source->RelationCount;
         for (unsigned int i = 0; i < count; ++i) {
@@ -1865,28 +1848,26 @@ namespace
         info.VibeHandle = (int)wire.VibeHandle;
         info.Attitude = wire.Attitude;
         info.Affiliation = wire.Affiliation;
-        info.Rank = 0;                                     // the original leaves it unset
+        info.Rank = 0;
         info.Relations = nullptr;
         info.RelationCount = 0;
         info.Pad_0x15[0] = 0;
         info.Pad_0x15[1] = 0;
         info.Pad_0x15[2] = 0;
         for (unsigned int i = 0; i < 24; ++i) {
-            info.DisplayName[i] = L'\0';                         // retail writes only [0]
+            info.DisplayName[i] = L'\0';
         }
 
         RPCUnflattenFmtStr(info.NameA, wire.NameABuffer, wire.NameASize);
         RPCUnflattenFmtStr(info.NameB, wire.NameBBuffer, wire.NameBSize);
 
-        // Unbounded wcscpy, as retail's.
+        // Unbounded wcscpy.
         if (wire.DisplayName != nullptr) {
             wcscpy(info.DisplayName, wire.DisplayName);
         }
 
         const RPCRelationList* list = &packet.Wire.Relations;
-        // The original copies the packet's list into a local list, skipping null values, so its
-        // size counts only the non-null ones. The decomp reads the packet's list in place and
-        // counts explicitly.
+        // The packet's list is read in place; size counts only its non-null values.
         unsigned int size = 0;
         for (const RPCRelationNode* node = list->Head->Next; node != list->Head;
              node = node->Next) {
@@ -1919,7 +1900,7 @@ namespace
 
         client->SendServerSetReputation(1, info);
 
-        // Retail quirk: freed only when the byte count is non-zero, so a list of exactly 256*k
+        // Freed only when the byte count is non-zero, so a list of exactly 256*k
         // relations leaks the array. Count and pointer are read back from the local.
         if (info.RelationCount > 0) {
             ::operator delete(info.Relations);
@@ -1960,8 +1941,7 @@ namespace
         wire->Name = block;
         wire->NameSize = total;
 
-        // As in SETREPUTATION, the original's local list and its copy collapse into one
-        // push_back per element (Containers.h, relation list).
+        // As in SETREPUTATION, one push_back per element (Containers.h, relation list).
         RPCRelationList* list = &wire->Relations;
         const unsigned int count = source->RelationCount;
         for (unsigned int i = 0; i < count; ++i) {
@@ -1973,7 +1953,7 @@ namespace
         return true;
     }
 
-    // Skips null relations. The original leaves the array allocated after the client call.
+    // Skips null relations. The array stays allocated after the client call.
     bool DeliverSetGroupFeelings(const CServerSetGroupFeelingsPacket& packet,
                                  IClient* client, IChatClient*) {
         const PayloadServerSetGroupFeelings& wire = packet.Wire;
@@ -1988,11 +1968,11 @@ namespace
         info.Pad_0x15[1] = 0;
         info.Pad_0x15[2] = 0;
 
-        // No null test, no bound against the 0x10-byte field: retail trusts the sender's count.
+        // No bound against the 0x10-byte field: the sender's count is trusted.
         strncpy(info.Name, wire.Name, wire.NameSize);
 
         const RPCRelationList* list = &packet.Wire.Relations;
-        // The original copies the list skipping null values; the decomp counts explicitly.
+        // Null values are not counted.
         unsigned int size = 0;
         for (const RPCRelationNode* node = list->Head->Next; node != list->Head;
              node = node->Next) {
@@ -2023,8 +2003,7 @@ namespace
 
         client->SendServerSetGroupFeelings(1, info);
 
-        // Retail quirk: the relation array is never freed (only the local list is), so every
-        // SETGROUPFEELINGS leaks it; reproduced.
+        // The relation array is never freed, so every SETGROUPFEELINGS leaks it.
         return true;
     }
 
@@ -2127,7 +2106,7 @@ namespace
         if (wire->TextABuffer == nullptr || wire->TextBBuffer == nullptr) {
             return false;
         }
-        // The dword Count is the only bound; the entry array is read untested.
+        // The dword Count is the only bound.
         const unsigned int count = source->Count;
         for (unsigned int i = 0; i < count; ++i) {
             RPCMissionObjectiveRecord* record =
@@ -2140,7 +2119,7 @@ namespace
             record->TextBuffer = nullptr;
             record->State = (unsigned char)(source->Entries[i].State & 0xff);
             record->TextBuffer = RPCFlattenFmtStr(source->Entries[i].Text, record->TextSize);
-            // The list size and Count go up together, as in the original.
+            // The list size and Count go up together.
             if (record->TextBuffer == nullptr || !wire->Objectives.PushBack(record)) {
                 ::operator delete(record->TextBuffer);
                 ::operator delete(record);
@@ -2178,8 +2157,8 @@ namespace
                 return true;
             }
             for (unsigned int i = 0; i < count; ++i) {
-                // Used untested: the sender bumps count and list size together, so retail
-                // never walks past the end.
+                // The sender bumps count and list size together, so the walk never passes the
+                // end.
                 const RPCMissionObjectiveRecord* record =
                     RPCMissionObjectiveListAt(&wire->Objectives, i);
                 entries[i].State = record->State;
@@ -2208,11 +2187,10 @@ namespace
 // CBaseHint*.
 // ===========================================================================
 
-// After COMMON's CCostumeHint constructor, the original receiver installs rpclocal's own
-// copy of the virtual table, as VC6 does for a dllimport class: its deleting destructor runs
-// COMMON's destructor and then rpclocal's operator delete, and Serialize / UnSerialize /
-// CleanUp forward to COMMON's. A modern compiler does not do this for a dllimport class, so
-// a module-local derived class gives the same object; it adds no members.
+// A module-local derived class, so that the object has rpclocal's own virtual table, as VC6
+// gives a dllimport class: its deleting destructor runs COMMON's destructor and then
+// rpclocal's operator delete, and Serialize / UnSerialize / CleanUp forward to COMMON's. It
+// adds no members.
 struct CRPCLocalCostumeHint final : public CCostumeHint
 {
 };
@@ -2264,9 +2242,8 @@ bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
         hint->UnSerialize(static_cast<unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // Retail quirk: for a kind other than the costume the hint pointer goes out null, and the
-    // exe's handler reads the hint's kind through it untested. The literal 1 travels by
-    // reference.
+    // For a kind other than the costume the hint pointer goes out null, and the exe's handler
+    // reads the hint's kind through it. The literal 1 travels by reference.
     unsigned int clientID = 1;
     client->SendServerLoadHint(clientID, hint);
 
@@ -2287,7 +2264,7 @@ bool MarshalObjectCargoUpdate(CServerObjectCargoUpdatePacket& packet,
     wire->EquipID = source->ID;                              // word
     wire->ArchID = source->ArchID;
     wire->Count = (unsigned short)(source->Count & 0xffff);  // truncated to a word
-    wire->Status = source->Health;                           // an x87 move in the original
+    wire->Status = source->Health;
     // The Mission byte as stored, not normalised.
     wire->Mission = *reinterpret_cast<const unsigned char*>(&source->Mission);
     return true;
@@ -2305,7 +2282,7 @@ bool DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
     desc.SetStatus(wire.Status);
     desc.MakeInternal();
     desc.SetEquipped(false);
-    // No setter: the original writes Mission directly, normalised to 0/1.
+    // No setter: Mission is written directly, normalised to 0/1.
     desc.Mission = (wire.Mission != 0);
 
     unsigned int clientID = 1;
@@ -2364,7 +2341,7 @@ bool MarshalSendComm(CServerSendCommPacket& packet, const unsigned int* args,
     }
 
     wire->PermutationIDs = args[20];
-    wire->DurationBits = args[21];                         // an x87 move in the original
+    wire->DurationBits = args[21];
     wire->ReceiverIsOwnShip = (unsigned char)(args[22] & 0xff);
     return true;
 }
@@ -2396,8 +2373,8 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
                                bufferCount,
                                wire.PermutationIDs,
                                duration,
-                               // A literal 0, not ReceiverIsOwnShip, which the original
-                               // writes and never reads.
+                               // A literal 0, not ReceiverIsOwnShip, which is written and
+                               // never read.
                                false);
     return true;
 }
@@ -2409,9 +2386,8 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
 // tail on SinglePlayer().
 // ===========================================================================
 // Both records are the types Server.dll builds (CSolarCreateInfo / CShipCreateInfo,
-// CreateInfo.h). The original keeps each receiver's destination in a file static, lazily
-// constructed behind a guard bit, destroyed via atexit, and cleared (not rebuilt) after
-// every client call. A function-local static gives the same lifetime.
+// CreateInfo.h). Each receiver's destination is a function-local static, cleared (not
+// rebuilt) after every client call.
 
 // True when the create-object record holds one equipment item per wire record. The record's
 // vector leaves out an item it cannot grow for (memory exhausted); the receivers then drop the
@@ -2433,8 +2409,8 @@ bool MarshalCreateSolar(CServerCreateSolarPacket& packet,
     wire->Destructible = source->Destructible;
     wire->MarkedBy = source->MarkedBy;
     // The name block keeps the constructor's zeroes; Affiliation and Attitude are not
-    // seeded, so in single player they ship uninitialised, as in the original (the receiver
-    // reads them only when !SinglePlayer()).
+    // seeded, so in single player they ship uninitialised (the receiver reads them only when
+    // !SinglePlayer()).
     if (SinglePlayer()) {
         return true;
     }
@@ -2533,7 +2509,7 @@ bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned int* args
     } else {
         // DisplayNameLength = wcslen, DisplayName = operator new((len*2)+2) + wcscpy.
         wchar_t* copy = static_cast<wchar_t*>(
-            ::operator new((displayLength * 2) + 2u, std::nothrow));   // bare new in retail
+            ::operator new((displayLength * 2) + 2u, std::nothrow));
         if (copy == nullptr) {
             return false;
         }
@@ -2609,14 +2585,8 @@ bool MarshalCharacterInfo(CDAPCharacterInfo& packet,
     // The packet ctor already built the list's dummy.
     PayloadServerCharacterInfo* wire =
         &packet.Wire;
-    // The original copies twice (into a local list, then into the packet); one hop here
-    // gives the same bytes.
-    //
-    // Retail quirk: a null source value re-appends the copy made for the previous entry, so
-    // a null entry duplicates the record before it on the wire; the decomp converts the
-    // previous source again. Before any record the original's copy pointer is uninitialised;
-    // the decomp treats it as null, which the packet copy skips. (The original then
-    // double-frees the shared copy from its local list; the decomp has no local list.)
+    // A null source value converts the previous source again, so a null entry duplicates the
+    // record before it on the wire. A null entry before any record is skipped.
     const CharacterSet::CharacterInfo* previous = nullptr;
     for (const MetaNode<CharacterSet::CharacterInfo>* node = source->Characters.GetHead();
          node != nullptr; node = node->Next) {
@@ -2656,7 +2626,7 @@ struct CharacterInfoLocalList {
     RPCCharacterInfoWireList List;
 
     CharacterInfoLocalList() {
-        List.Allocator = 0;          // the original leaves this byte unset
+        List.Allocator = 0;
         RPCCharacterInfoWireNode* dummy = static_cast<RPCCharacterInfoWireNode*>(
             ::operator new(sizeof(RPCCharacterInfoWireNode)));
         dummy->Next = dummy;
@@ -2691,7 +2661,7 @@ private:
 
 // The body of IServerImpl::HandleCharacterInfo; IServerImpl.cpp's exported member forwards
 // here. clientID is SendServerCharacterInfo's first argument (the HandlePacket case passes
-// 1). The packet is dereferenced untested, as in the original, unlike HandleDamageObject.
+// 1). The packet must not be null, unlike in HandleDamageObject.
 __declspec(dllexport) bool RPCHandleCharacterInfo(const CDAPacket* packet, IClient* client, unsigned int clientID) {
     const PayloadServerCharacterInfo* wire =
         &static_cast<const CDAPCharacterInfo*>(packet)->Wire;
@@ -2707,7 +2677,7 @@ __declspec(dllexport) bool RPCHandleCharacterInfo(const CDAPacket* packet, IClie
 
     for (const RPCCharacterInfoWireNode* node = local.List.Head->Next;
          node != local.List.Head; node = node->Next) {
-        // Used untested (the copy never appends a null value).
+        // The copy never appends a null value.
         const RPCCharacterInfoWireRecord* source = node->Value;
         // The game reads every entry of the set; a character that cannot be allocated (memory
         // exhausted) is left out.
@@ -2742,7 +2712,7 @@ namespace
 // The table. Order follows the opcode.
 //
 // No payload here stores a caller-owned pointer, so all these types queue and are drained by
-// IServerImpl::Update, as in retail.
+// IServerImpl::Update.
 // ===========================================================================
 const RPCPayloadCodec SERVER_PACKET_CODECS[] = {
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE), "FLPACKET_SERVER_CONNECTRESPONSE",              0x04,

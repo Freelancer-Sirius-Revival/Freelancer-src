@@ -148,8 +148,8 @@ namespace
                     server->AcceptTrade(clientID, wire->Accepted != 0);
                     break;
                 case PLAYER_TRADE_STOP_TRADE_REQUEST:
-                    // As in the original, the packet's player field is passed as the session id
-                    // and the sending client's id is unused. The sender,
+                    // The packet's player field is passed as the session id and the sending
+                    // client's id is unused. The sender,
                     // IServerImpl::StopTradeRequest, stores its argument there: freelancer.exe
                     // passes its own id when it withdraws a request and the other player's id
                     // when it declines one.
@@ -403,7 +403,7 @@ namespace
                         desc.SetStatus(record->Health);
                         desc.SetID(record->ID);
                         desc.SetEquipped(record->Equipped);
-                        // The record's mission byte is ignored, as in the original.
+                        // The record's mission byte is ignored.
                         if (record->HardpointSize != 0)
                         {
                             CacheString hardpoint;
@@ -439,7 +439,7 @@ namespace
                         desc.SetStatus(record->Health);
                         desc.SetID(record->ID);
                         desc.SetEquipped(record->Equipped);
-                        // The record's mission byte is ignored, as in the original.
+                        // The record's mission byte is ignored.
                         if (record->HardpointSize != 0)
                         {
                             CacheString hardpoint;

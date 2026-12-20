@@ -347,8 +347,6 @@ HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigne
     return result;
 }
 
-// The original keeps the row count in the variable of one of its own arguments; every path of
-// GunReadRowList that succeeds writes it.
 // Counts Row children in document order and ignores the Cnt attribute.
 // Retail: 0x1001a640
 HRESULT __stdcall CGunPageResMsg::Parse()

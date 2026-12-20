@@ -11,10 +11,8 @@
 
 class RPCWireStream;
 
-// The 4-byte object the original allocates with operator new(4): it owns a list of records
-// that is created on the first push_back. The original's list is a std::list<record*>;
-// here it is a std::list of the same record pointers. The destructor frees each record's
-// hardpoint, then the record, then the list.
+// The equipment handle: it owns a std::list of record pointers that is created on the first
+// push_back. The destructor frees each record's hardpoint, then the record, then the list.
 class RPCServerEquipHandle {
 public:
     RPCServerEquipHandle() : Records(nullptr) {}

@@ -17,7 +17,7 @@
 namespace {
 // Raw lazy cache: Shutdown does not clear it or add another owning reference.
 CPacketFactory* s_RemotePacketFactory = nullptr;
-// A distinct private global in each Remote DLL, as in both retail images.
+// A distinct private global in each Remote DLL.
 std::map<unsigned int, RPCWireStats> s_RemoteWireStats;
 } // namespace
 
@@ -64,7 +64,7 @@ CPacketFactory* RPCGetRemotePacketFactory() {
 }
 
 CPacketFactory::CPacketFactory() {
-    // Inside construction, as in the original: a throw unwinds the constructed m_Types map,
+    // Inside construction: a throw unwinds the constructed m_Types map,
     // the refcounted base, then the new-expression's storage.
     RPCServerBuildHardpointDictionary();
 }
@@ -76,7 +76,7 @@ CPacketFactory::~CPacketFactory() {
 }
 
 // Finds the id first (PACKET_REGISTER_DUPLICATE when it is in the map), then stores a new record
-// with the factory and the name (the name is not tested for null) through the map's operator[].
+// with the factory and the name through the map's operator[].
 // Retail: 0x06be14f0 (RemoteServer), 0x06b3b220 (RemoteClient)
 int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory) {
     if (m_Types.find(packetID) != m_Types.end()) {

@@ -23,8 +23,8 @@
 #include <new>
 
 void CClientImpl::SendServerLoginResponse(unsigned int clientID, const unsigned char& status) {
-    // Retail only sends the answer. The decomp also notes an accepted login, which opens the
-    // connection to every client packet type (CRemoteClientProxy::OnReceive).
+    // An accepted login is also noted, which opens the connection to every client packet type
+    // (CRemoteClientProxy::OnReceive).
     if (status == LOGIN_ACCEPTED)
         RemoteClientMarkLoginAccepted(clientID);
     CLoginResponsePacket* packet = nullptr;
@@ -52,9 +52,8 @@ void CClientImpl::SendServerSetShipArch(unsigned int clientID, unsigned int ship
 // packet, which is then sent without it. The client id is never in the payload.
 
 // Walks the null-terminated MetaList and converts and appends every record. A null entry
-// appends the previous entry's record again, so that record ships twice, as in the original. A
-// null entry before the first record is skipped; the original appends an uninitialised record
-// there.
+// appends the previous entry's record again, so that record ships twice. A null entry before
+// the first record is skipped.
 // Retail: 0x06b35350
 void CClientImpl::SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) {
     CDAPCharacterInfo* packet = nullptr;
@@ -726,8 +725,8 @@ void CClientImpl::SendServerScanNotify(unsigned int clientID, unsigned int scann
     PushToClient(clientID, packet);
 }
 
-// One record per item, its floats copied bit for bit. As in the original, the record's
-// orientation takes the item's w, y, x, z (x and y swapped).
+// One record per item, its floats copied bit for bit. The record's orientation takes the
+// item's w, y, x, z (x and y swapped).
 // Retail: 0x06b365a0
 void CClientImpl::SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) {
     CServerCreateLootPacket* packet = nullptr;
@@ -1104,8 +1103,8 @@ void CClientImpl::SendServerPlaySoundEffect(unsigned int clientID, unsigned int 
     }
 }
 
-// As in the original, hint is used with no null test. Its serialized data goes to the packet
-// with its kind, and back to CBaseHint::CleanUp before the send.
+// hint must not be null. Its serialized data goes to the packet with its kind, and back to
+// CBaseHint::CleanUp before the send.
 // Retail: 0x06b35e80
 void CClientImpl::SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) {
     CServerLoadHintPacket* packet = nullptr;
@@ -1171,10 +1170,9 @@ void CClientImpl::SendServerSetCollisionGroups(unsigned int clientID, const std:
 }
 
 // The accessory ids are copied from the costume, at most as many as the costume holds, and the
-// packet carries that bounded count. The original copies as many as the costume's count says,
-// unbounded, so a count above COSTUME_ACCESSORY_CAPACITY reads past the costume and writes past
-// the accessory array of the packet. A comm with texts whose TextIDs block cannot be allocated
-// (memory exhausted) is not sent.
+// packet carries that bounded count (the original copies the costume's count unbounded, past
+// both arrays). A comm with texts whose TextIDs block cannot be allocated (memory exhausted) is
+// not sent.
 // Retail: 0x06b34a80
 void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,

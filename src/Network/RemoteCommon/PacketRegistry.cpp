@@ -1,4 +1,4 @@
-// Register the packet types of each channel by ID and FLPACKET_ name in the original order.
+// Register the packet types of each channel by ID and FLPACKET_ name.
 // Compiled into both RemoteClient.dll and RemoteServer.dll.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
@@ -59,8 +59,7 @@ int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
     return 0;
 }
 
-// The same table in both DLLs, in the original registration order; every RegisterType result
-// is ignored.
+// The same table in both DLLs; every RegisterType result is ignored.
 // Retail: 0x06be4130
 int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
     if (packetFactory == nullptr) {

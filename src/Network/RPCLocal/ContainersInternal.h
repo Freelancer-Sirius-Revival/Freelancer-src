@@ -11,7 +11,7 @@
 
 
 static void RPCContainerInitRecord(RPCEquipWireRecord* record) {
-    // The original zeroes all fields first, in this order, before filling the record.
+    // All fields are zeroed first, in this order, before the record is filled.
     record->ArchID = 0;
     record->Count = 0;
     record->Health = 0.0f;

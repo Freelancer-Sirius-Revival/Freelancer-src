@@ -38,7 +38,7 @@ struct GunTransportEvent;
 // The ProtoVer of Connect.
 extern const wchar_t GUN_PROTOCOL_VERSION[];
 
-// The bases are in the original's order; the internal sink is not handed out.
+// The internal sink is not handed out.
 class CGunConnection : public IGunConnection,
                        public IGunHttp,
                        public IGunAccount,
@@ -194,7 +194,7 @@ public:
     // A transport event. Connected: sends Connect. Connect failed / disconnected: deletes the
     // sink when it is the current one, posts ConnectFailedEv / DisconnectEv and sets
     // STATUS_FAILED (with the event's result as the last error) / STATUS_DISCONNECTED. Sink
-    // released (posted by Disconnect; the original has no such event): deletes the closed sink.
+    // released (posted by Disconnect): deletes the closed sink.
     // Other kinds: nothing.
     HRESULT __stdcall OnTransportEvent(const GunTransportEvent* event);
     // ConnectRes. HR < 0: STATUS_FAILED with HR as the last error. Otherwise the key

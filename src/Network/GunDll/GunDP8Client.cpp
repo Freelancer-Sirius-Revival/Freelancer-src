@@ -60,8 +60,7 @@ namespace
     // The size of a buffer's header in front of its data.
     constexpr unsigned long GUN_BUFFER_HEADER_SIZE = 0x0c;
 
-    // The 16-bit offset of the record loops must move forward; the original keeps going when it
-    // does not (see the callers).
+    // The 16-bit offset of the record loops must move forward.
     bool IsProgress(unsigned long offset, unsigned long next)
     {
         return (unsigned short)next > (unsigned short)offset;
@@ -174,7 +173,7 @@ HRESULT __stdcall CGunDP8Client::Init()
 // the descriptor's in 16 bits. The buffer's header receives headerWord and the endpoint's
 // completion flag and is DirectPlay's context for the send. A failed send frees the buffer. The
 // async handle goes to the pointer the hook set (none does); before the send its variable holds
-// the endpoint, as in the original.
+// the endpoint.
 // Retail: 0x1002fab0
 HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const DPN_BUFFER_DESC* buffer,
                                             unsigned long capacity, unsigned long timeout, unsigned long flags,
@@ -258,11 +257,10 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
                     else
                         taken = m_Callbacks->OnReceive(record, this, &m_RecordContext, size - offset, context,
                                                      receive->dpnidSender);
-                    // The original keeps going when the 16-bit offset does not move
-                    // forward: a transport record of a type from 2 to 999 takes 0 bytes, and a
-                    // clock record whose two lengths add up to 0xfff8 takes 0x10000; the loop then
-                    // never ends. A record that wraps the offset back makes it handle the buffer
-                    // again. The decomp ends the loop there and drops the rest of the buffer.
+                    // A transport record of a type from 2 to 999 takes 0 bytes, and a clock
+                    // record whose two lengths add up to 0xfff8 takes 0x10000. When the 16-bit
+                    // offset does not move forward, the loop ends and the rest of the buffer is
+                    // dropped (the original loops forever or handles the buffer again).
                     if (!IsProgress(offset, offset + taken))
                         break;
                     offset += taken;
@@ -391,9 +389,9 @@ HRESULT __stdcall CGunDP8Client::CancelEnum(DWORD handle)
 }
 
 // Every enumeration is cancelled first (handle 0). Without asyncOut the request is a local and
-// the connect runs at once; with asyncOut the original queues it as an asynchronous operation,
-// which no path of the library asks for (R1: not rebuilt). Only the address and the port are
-// copied from hostPort.
+// the connect runs at once. With asyncOut the request would be queued as an asynchronous
+// operation, which no path of the library asks for (R1: not rebuilt, E_NOTIMPL). Only the
+// address and the port are copied from hostPort.
 // Retail: 0x10030180
 HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                          const GUID* instance, void** asyncOut, DWORD* handleOut)
@@ -450,7 +448,7 @@ HRESULT __stdcall CGunDP8Client::CancelConnect(DWORD handle)
     return m_DirectPlay->CancelAsyncOperation(handle, DPNCANCEL_CONNECT);
 }
 
-// R1: not rebuilt (no caller).
+// R1: not rebuilt.
 // Retail: 0x10030370
 HRESULT __stdcall CGunDP8Client::GetConnectionInfo(void* info)
 {
@@ -674,7 +672,6 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
     if (record->Length > 0)
         reader = new (std::nothrow) CGunRecordReader(data, record->Length, &m_RecordContext, this);
     m_Callbacks->OnClockRecord(record->Phase, head + sizeof(GunClockRecord), reader);
-    // The original never frees the reader: every clock record with data leaks it.
     if (reader != nullptr)
         delete reader;
 }

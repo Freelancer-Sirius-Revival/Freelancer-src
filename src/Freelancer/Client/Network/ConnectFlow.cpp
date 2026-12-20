@@ -131,7 +131,7 @@ bool ConnectAndLogin(char const* iniPath)
 // Helpers local to this file.
 namespace
 {
-    // The steps PreConnectReset and TeardownConnectLists share, in the original order.
+    // The steps PreConnectReset and TeardownConnectLists share.
     void ClearPlayerConnectLists()
     {
         GetPlayerCollisionGroupList().clear();

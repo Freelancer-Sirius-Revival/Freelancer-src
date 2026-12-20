@@ -1,4 +1,4 @@
-﻿// The 21 channel-1 (common) packet types, marshalled and delivered the way retail does it: each
+﻿// The 21 channel-1 (common) packet types, marshalled and delivered: each
 // type's Marshal fills the payload from the sender's arguments and its Deliver calls the real
 // client or server method.
 //
@@ -19,8 +19,8 @@
 // implements) and its IServerImpl method (client -> server). Where a documented struct
 // exists the two agree field for field.
 //
-// Every Deliver() below follows its HandlePacket case in the original, including the
-// literal 1 passed in place of the session id.
+// Every Deliver() below makes the call of its HandlePacket case, with the literal 1 in place
+// of the session id.
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -29,11 +29,10 @@
 // Helpers local to this file.
 namespace
 {
-    // Copies inSize bytes into a block the packet then owns. The original does the same with
-    // an operator new, a zero size included, which still hands back a non-null zero-byte
-    // block. Where the original tests the source or the size first (CHATMSG), the caller
-    // carries that test. Null when the block cannot be allocated (memory exhausted); the
-    // callers then fail the packet.
+    // Copies inSize bytes into a block the packet then owns. A zero size still gives a non-null
+    // zero-byte block. Where a packet tests the source or the size first (CHATMSG), the caller
+    // makes that test. Null when the block cannot be allocated (memory exhausted); the packet
+    // then fails.
     void* RPCCopyIntoPacketBlock(const void* source, unsigned int inSize) {
         unsigned char* block = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
         if (block == nullptr) {
@@ -188,8 +187,7 @@ namespace
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
-    // The chat client is used untested, as in the original. The first argument is a 4-byte
-    // struct, the word 1 then two zero bytes, i.e. the dword 1.
+    // The first argument is a 4-byte struct, the word 1 then two zero bytes, i.e. the dword 1.
     bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
                         IChatClient* chatClient) {
         const PayloadCommonChatMsg& wire = packet.Wire;
@@ -293,7 +291,7 @@ namespace
                               const unsigned int* args, unsigned int argCount) {
         PayloadCommonStopTradelane wire;
         wire.ShipID = args[1];
-        wire.TradelaneRing1 = 0;   // retail never writes these two
+        wire.TradelaneRing1 = 0;
         wire.TradelaneRing2 = 0;
         return RPCPayloadWrite(packet.Wire, wire);
     }
@@ -306,7 +304,7 @@ namespace
     }
 
     // ===========================================================================
-    // The buffer family. One marshaller pair, parameterised by whether the original copies
+    // The buffer family. One marshaller pair, parameterised by whether the buffer is copied
     // and whether the packet takes ownership (OwnsBuffer, see PayloadCommonBuffer).
     // ===========================================================================
     bool MarshalBufferCommon(PayloadCommonBuffer& payload, const unsigned int* args,
@@ -432,8 +430,7 @@ namespace
     // ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE -- eight senders, one sub-switch.
     //
     // The proxy hands us args[0] = the sub-type mask it is sending under, then the slot's own
-    // arguments -- see CLocalClientProxy::SendTradePacket. That mirrors the original, where
-    // each of the eight methods writes its own literal into SubType.
+    // arguments -- see CLocalClientProxy::SendTradePacket.
     // ===========================================================================
     bool MarshalPlayerTrade(CCommonPlayerTradePacket& packet,
                             const unsigned int* args, unsigned int argCount) {
@@ -448,8 +445,7 @@ namespace
         wire.Pad_0x11[2] = 0;
         // The rest is what the packet constructor leaves for the fields a sub-type does not
         // write: EquipArchID = 0xffffffff, EquipCount and EquipStatus = 0. So every sub-type
-        // but ADD_TRADE_EQUIP and DEL_TRADE_EQUIP ships EquipArchID -1. The original leaves
-        // EquipID unset; here it starts at zero.
+        // but ADD_TRADE_EQUIP and DEL_TRADE_EQUIP ships EquipArchID -1. EquipID starts at zero.
         wire.EquipArchID = 0xffffffff;
         wire.EquipCount = 0;
         wire.EquipStatus = 0.0f;
@@ -543,8 +539,7 @@ namespace
             client->SendCommonPlayerTradeStopTradeRequest(1, wire.ShipID);
             return true;
         default:
-            // The original sub-switch has no default: anything else falls out and the packet
-            // is dropped.
+            // Any other sub-type falls out and the packet is dropped.
             return false;
         }
     }
@@ -699,7 +694,7 @@ namespace
 } // namespace
 
 // ===========================================================================
-// The table. Order follows the opcode, not the order of the original registrator.
+// The table. Order follows the opcode.
 // ===========================================================================
 const RPCPayloadCodec COMMON_PACKET_CODECS[] = {
     { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), "FLPACKET_COMMON_UPDATEOBJECT",             0x2c,

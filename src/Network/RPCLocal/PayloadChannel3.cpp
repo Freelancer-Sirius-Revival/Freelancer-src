@@ -10,8 +10,7 @@
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 // EquipDesc and its setters, used by the two PLAYER_TRADE equipment sub-types, and
-// CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS: the original
-// passes the payload's own list to IServer::ReqCollisionGroups, here a real
+// CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS, for which a real
 // std::list<CollisionGroupDesc> is built.
 #include "Common/Object.h"
 #include "Decomp/BitCast.h"
@@ -20,7 +19,7 @@
 #include <list>
 #include <new>
 
-// RPCDispatchToServer mirrors the original's IServerImpl::HandlePacket: it reads the routing
+// RPCDispatchToServer reads the routing
 // header, switches on the channel, and for channels 1 and 3 calls one method of the real
 // IServer Server.dll handed back (g_RealServer, filled by IServerImpl::Startup). Channel 2
 // never reaches it.
@@ -30,11 +29,11 @@
 // methods, GetServerID, GetServerSig, DumpPacketStats and PushToServer (IServerImpl's own
 // virtual).
 //
-// ch3 0x0a GFREQUESTSHIPINFO is registered (payload 0) but has no sender and no case in the
-// original: a dead entry (docs/re/rpclocal.md).
+// ch3 0x0a GFREQUESTSHIPINFO is registered (payload 0) but has no sender and no case: a dead
+// entry (docs/re/rpclocal.md).
 //
 // The container types 0x16 REQEQUIPMENT, 0x17 REQCARGO and 0x36 REQCOLLISIONGROUPS use the
-// original's std::list wire layout from Containers.{h,cpp}; the real EquipDescList /
+// VC6 std::list wire layout from Containers.{h,cpp}; the real EquipDescList /
 // std::list<CollisionGroupDesc> are handed to IServer; rpclocal links Common.lib, so these
 // are the real Common types (docs/re/rpclocal.md), and the RPC*Mirror structures are
 // wire layouts only.
@@ -47,17 +46,16 @@ IServer* g_RealServer = nullptr;
 IChatServer* g_RealChatServer = nullptr;
 
 // ---------------------------------------------------------------------------
-// Shared helpers. The original's three block writers (REQADDITEM's and REQMODIFYITEM's
-// hardpoint, SAVEGAME's description) and its blob writer (shared with channel 2) all do
-// RPCCopyBlock (Payloads.h) and store block and length in two payload fields. The three
-// block writers add `if (size == 0 || src == 0) return` (their callers carry that test
-// here); the blob writer has none.
+// Shared helpers. The three block writers (REQADDITEM's and REQMODIFYITEM's hardpoint,
+// SAVEGAME's description) and the blob writer (shared with channel 2) all do RPCCopyBlock
+// (Payloads.h) and store block and length in two payload fields. The callers of the three
+// block writers test `size == 0 || src == 0` first; the blob writer has no such test.
 // ---------------------------------------------------------------------------
 
 // Helpers local to this file.
 namespace
 {
-    // Inline wcslen; retail does not test the pointer. (Inline strlen is RPCStringLength.)
+    // wcslen; text must not be null. (strlen is RPCStringLength.)
     unsigned int RPCWideLength(const wchar_t* text) {
         unsigned int length = 0;
         while (text[length] != 0) {
@@ -67,7 +65,7 @@ namespace
     }
 
     // ===========================================================================
-    // Generic marshallers. The argument index is the position in the retail IServer
+    // Generic marshallers. The argument index is the position in the IServer
     // signature (src/include/Server/IServer.h), NOT counting `this`. A shape that serves several
     // packet classes is a template on the class.
     // ===========================================================================
@@ -131,7 +129,7 @@ namespace
     // ch3 0x01 FLPACKET_CLIENT_LOGIN -- sender IServerImpl::Login,
     // IServer::Login(LoginInfo const&, uint).
     //
-    // The receiver fills a file-static LoginInfo (not re-entrant in the original either) and
+    // The receiver fills a file-static LoginInfo (not re-entrant) and
     // passes its address; it caps the two names at 0x28 and 0x10 wide characters and
     // terminates both explicitly.
     // ===========================================================================
@@ -141,16 +139,15 @@ namespace
     bool MarshalLogin(CClientLoginPacket& packet, const unsigned int* args,
                       unsigned int argCount) {
         const LoginInfo* info = reinterpret_cast<const LoginInfo*>(args[0]);
-        // IServerImpl::Login in the original: two unbounded wcscpy calls into a stack copy of
-        // the payload, the flag byte behind them, then 0x402 bytes copied into the payload.
-        // Bytes neither wcscpy reaches are uninitialised in the original; zeroed here.
+        // Two unbounded wcscpy calls into a zeroed stack copy of the payload, the flag byte
+        // behind them, then 0x402 bytes copied into the payload.
         PayloadClientLogin wire;
         for (unsigned int i = 0; i < (unsigned int)sizeof(wire); ++i) {
             reinterpret_cast<unsigned char*>(&wire)[i] = 0;
         }
         wcscpy(wire.AccountName, info->AccountName);
         wcscpy(wire.Password, info->Password);
-        // The original reads only the low byte of CreateFlag.
+        // Only the low byte of CreateFlag is read.
         wire.CreateFlag = *reinterpret_cast<const unsigned char*>(&info->CreateFlag);
         // Exactly 0x402 bytes; the last two pad bytes keep what the constructor left.
         memcpy(&packet.Wire, &wire, 0x402);
@@ -161,13 +158,13 @@ namespace
                       unsigned int sessionID) {
         const PayloadClientLogin* wire =
             &packet.Wire;
-        // wcsncpy pads with NULs up to the count. The original never clears the static; bytes
-        // not overwritten keep their initial zeros.
+        // wcsncpy pads with NULs up to the count. The static is never cleared; bytes not
+        // overwritten keep their initial zeros.
         wcsncpy(s_StaticLoginInfo.AccountName, wire->AccountName, 0x28);
         wcsncpy(s_StaticLoginInfo.Password, wire->Password, 0x10);
         // A byte store into CreateFlag; its upper three bytes stay as they were.
         *reinterpret_cast<unsigned char*>(&s_StaticLoginInfo.CreateFlag) = wire->CreateFlag;
-        // The original's two explicit terminator stores.
+        // Two explicit terminator stores.
         s_StaticLoginInfo.AccountName[0x27] = 0;
         s_StaticLoginInfo.Password[0x0f] = 0;
         server->Login(s_StaticLoginInfo, sessionID);
@@ -278,7 +275,7 @@ namespace
     }
 
     // ch3 0x35 INTERFACEITEMUSED / 0x41 ABORT_MISSION / 0x45 MISSIONSAVEB / 0x47 RTCDONE --
-    // these four take the session FIRST, so the original serializes the SECOND argument and
+    // these four take the session FIRST, so the SECOND argument is serialized and
     // the receiver passes (sessionID, the payload dword).
     bool DeliverInterfaceItemUsed(const CClientInterfaceItemUsedPacket& packet,
                                   IServer* server, unsigned int sessionID) {
@@ -304,7 +301,7 @@ namespace
     // ===========================================================================
     // ch3 0x05 REQUESTCHARINFO -- sender IServerImpl::CharacterInfoReq writes NOTHING, and
     // the receiver passes a literal 0 for the bool. So the bool argument is lost in transit
-    // on purpose: the original always asks for the short form over the wire.
+    // on purpose: the short form is always asked for over the wire.
     // ch3 0x10 REQUESTCREATESHIP / 0x38 REQUESTNEWCHARINFO / 0x42 SKIP_AUTOSAVE take the
     // session only.
     // ===========================================================================
@@ -571,7 +568,7 @@ namespace
     bool DeliverReqModifyItem(const CClientRequestModifyItemPacket& packet,
                               IServer* server, unsigned int sessionID) {
         const PayloadClientReqModifyItem& wire = packet.Wire;
-        // The original reads EquipID back as a word, not the dword the sender wrote.
+        // EquipID is read back as a word, not the dword the sender wrote.
         server->ReqModifyItem((unsigned short)(wire.EquipID & 0xffff), wire.Hardpoint, wire.Count,
                               wire.Health, wire.Mounted, sessionID);
         return true;
@@ -740,8 +737,8 @@ namespace
 
     // ===========================================================================
     // ch3 0x31 REQUEST_EVENT / 0x32 REQUEST_CANCEL -- IServer::RequestEvent and
-    // RequestCancel. The original truncates the int event type and the trailing ulong to one
-    // byte each on the way out and extends them back on the way in.
+    // RequestCancel. The int event type and the trailing ulong are truncated to one byte each
+    // on the way out and extended back on the way in.
     // ===========================================================================
     bool MarshalRequestEvent(CClientRequestEventPacket& packet,
                              const unsigned int* args, unsigned int argCount) {
@@ -822,8 +819,8 @@ namespace
     bool MarshalCreateNewCharacter(CClientCreateNewCharacterPacket& packet,
                                    const unsigned int* args, unsigned int argCount) {
         const CreateCharacterInfo* info = reinterpret_cast<const CreateCharacterInfo*>(args[0]);
-        // wcsncpy of 0x40 wide characters out of the 0x18-character Name, as retail asks (it
-        // stops at the first NUL and pads); all 0x90 payload bytes are written.
+        // wcsncpy of 0x40 wide characters out of the 0x18-character Name (it stops at the first
+        // NUL and pads); all 0x90 payload bytes are written.
         PayloadClientCreateNewChar wire;
         wcsncpy(wire.Name, info->Name, 0x40);
         wire.FactionID = info->FactionID;
@@ -837,7 +834,7 @@ namespace
     bool DeliverCreateNewCharacter(const CClientCreateNewCharacterPacket& packet,
                                    IServer* server, unsigned int sessionID) {
         const PayloadClientCreateNewChar& wire = packet.Wire;
-        // Retail quirk: unbounded wcscpy into the static's Name, no clearing; the four dwords
+        // Unbounded wcscpy into the static's Name, no clearing; the four dwords
         // stored after it overwrite whatever a long name spilled into them.
         wcscpy(s_StaticCreateCharacterInfo.Name, wire.Name);
         s_StaticCreateCharacterInfo.FactionID = wire.FactionID;
@@ -949,7 +946,7 @@ namespace
     }
 
     // ===========================================================================
-    // The six debug-only channel-3 types. Retail registers them but release has no sender; the
+    // The six debug-only channel-3 types. They are registered but have no sender; the
     // dispatcher logs each unexpected packet and returns false.
     // ===========================================================================
 
@@ -1014,7 +1011,7 @@ namespace
     // Delivers a temporary list only if the entire handle could be copied.
     bool DeliverReqEquipmentCommon(const CRPCEquipListPacket& packet, IServer* server,
                                    unsigned int sessionID, bool cargo) {
-        // As in the original: an empty EquipDescList, then the handle (filled from the
+        // An empty EquipDescList, then the handle (filled from the
         // packet), the list refilled from it, one IServer call, and both destroyed in reverse
         // order (also on a throw).
         EquipDescList list;
@@ -1047,9 +1044,7 @@ namespace
         return DeliverReqEquipmentCommon(packet, server, sessionID, true);
     }
 
-    // 0x36 REQCOLLISIONGROUPS. The original's sender splices the caller's list into the
-    // payload; its receiver passes the payload's address, because the payload is the list
-    // object.
+    // 0x36 REQCOLLISIONGROUPS. The payload is the list object.
     // Retail: 0x06d8f710
     bool MarshalReqCollisionGroups(CClientRequestCollisionGroupsPacket& packet,
                                    const unsigned int* args, unsigned int argCount) {
@@ -1065,9 +1060,8 @@ namespace
     // Converts the packet nodes into a temporary list for the server call.
     bool DeliverReqCollisionGroups(const CClientRequestCollisionGroupsPacket& packet,
                                    IServer* server, unsigned int sessionID) {
-        // The original passes the payload's address as the list reference. The decomp's
-        // std::list is its own toolchain's container, so the node chain is copied into one
-        // first (as the create-object header does).
+        // The node chain is copied into a std::list of this toolchain first (as the
+        // create-object header does).
         std::list<CollisionGroupDesc> groups;
         RPCCollisionGroupListFromWire(groups, &packet.Wire);
         server->ReqCollisionGroups(groups, sessionID);
@@ -1076,7 +1070,7 @@ namespace
 } // namespace
 
 // ===========================================================================
-// The channel-3 table. Ordered by opcode, not by the retail registrator's order.
+// The channel-3 table. Ordered by opcode.
 // ===========================================================================
 const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_LOGIN), "FLPACKET_CLIENT_LOGIN",                      0x404,
@@ -1244,7 +1238,7 @@ const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigne
 
 // ---------------------------------------------------------------------------
 // AddTradeEquip / DelTradeEquip take `EquipDesc const&`, built with Common's EquipDesc
-// constructor and setters in the original's order.
+// constructor and setters.
 // ---------------------------------------------------------------------------
 
 // Helpers local to this file.
@@ -1264,9 +1258,9 @@ namespace
             info.ObjectID = wire.ObjectID;
             info.Orientation = wire.Orientation;
             info.Position = wire.Position;
-            // The original widens the wire float into the struct's double through x87.
+            // The wire float is widened into the struct's double.
             info.Timestamp = (double)wire.Timestamp;
-            // The original copies Throttle as a plain dword into ThrottleBits.
+            // Throttle is copied as a plain dword into ThrottleBits.
             info.ThrottleBits = *reinterpret_cast<const unsigned int*>(&wire.Throttle);
             info.State = wire.State;
             info.Pad_0x2d[0] = 0;
@@ -1389,8 +1383,7 @@ namespace
                 return true;
             }
             case PLAYER_TRADE_DEL_TRADE_EQUIP: {
-                // The original never calls SetStatus here; health stays at the constructor
-                // default.
+                // SetStatus is not called here; health stays at the constructor default.
                 EquipDesc desc;
                 desc.SetArchID(wire.EquipArchID);
                 desc.SetCount((int)wire.EquipCount);
@@ -1405,7 +1398,7 @@ namespace
                 server->AcceptTrade(sessionID, wire.Accepted != 0);
                 return true;
             case PLAYER_TRADE_STOP_TRADE_REQUEST:
-                // Retail quirk: the one sub-type that does not forward the session id;
+                // The one sub-type that does not forward the session id;
                 // StopTradeRequest gets ShipID instead.
                 server->StopTradeRequest(wire.ShipID);
                 return true;
@@ -1472,7 +1465,7 @@ namespace
             server->RequestRankLevel(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        // POP_UP_DIALOG -> PopUpDialog. The original forwards ONLY Buttons; the two flattened
+        // POP_UP_DIALOG -> PopUpDialog. Only Buttons is forwarded; the two flattened
         // FmtStr blocks are dropped on this side of the wire.
         case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG): {
             const PayloadCommonPopUpDialog& wire =
@@ -1501,7 +1494,7 @@ namespace
             return true;
         }
         default:
-            // Retail drops the packet silently.
+            // The packet is dropped silently.
             return false;
         }
     }
@@ -1510,8 +1503,7 @@ namespace
 // ===========================================================================
 // RPCDispatchToServer -- the entry point.
 //
-// The original also releases the packet on every path; here the release stays with the
-// caller (the pump in LocalClientProxy.cpp), so this function only routes.
+// The caller (the pump in LocalClientProxy.cpp) releases the packet; this function only routes.
 // ===========================================================================
 // Retail: 0x06d86a70
 bool RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID) {
@@ -1528,13 +1520,13 @@ bool RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID) {
         return DispatchCommonPacketToServer(packet, server, g_RealChatServer, sessionID);
     }
     if (channel != PACKET_CHANNEL_CLIENT) {
-        // Channel 2 never reaches this dispatcher in retail.
+        // Channel 2 never reaches this dispatcher.
         return false;
     }
 
     const RPCServerBoundCodec* codec = RPCFindServerBoundCodec(PACKET_CHANNEL_CLIENT, packet->GetOpcode());
     if (codec == nullptr || codec->Deliver == nullptr) {
-        // ch3 0x0a GFREQUESTSHIPINFO: registered, no case in retail either.
+        // ch3 0x0a GFREQUESTSHIPINFO: registered, no case.
         return false;
     }
     return codec->Deliver(packet, server, sessionID);

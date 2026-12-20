@@ -866,7 +866,7 @@ void IServerImpl::PushToServer(CDAPacket* packet) {
     return;
 }
 
-// Only targetID goes into the packet; senderID is not stored, as in the original.
+// Only targetID goes into the packet; senderID is not stored.
 // Retail: 0x06bd9040
 void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) {
     CChatMsgPacket* packet = nullptr;

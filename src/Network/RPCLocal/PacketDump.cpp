@@ -13,13 +13,11 @@
 // Twelve packet types have a dump body of their own; the other 150 share a no-op and dump
 // nothing. Eleven bodies serve the twelve types: SELECTCHARACTER and DESTROYCHAR share one.
 //
-// Each field goes through the ostream overload that matches its type in the original
-// (unsigned char, int, unsigned int, double, const void*). The wide account and new character
+// Each field goes through one of the ostream overloads for unsigned char, int, unsigned int,
+// double and const void*. The wide account and new character
 // names and the narrow character ID go through operator<<(const void*), printing addresses.
 //
 // The trailing newline is a one-character C string, not std::endl.
-//
-// Nothing in rpclocal.dll calls the dump; its callers are in the network transport.
 
 // Constants local to this file.
 namespace

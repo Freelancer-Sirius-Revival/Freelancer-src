@@ -1,8 +1,7 @@
 // The packet classes of the CLIENT channel (channel 3: what a client sends to the server), shared
 // by RemoteClient.dll and remoteserver.dll and defined in ClientPacketCodecs.cpp.
 //
-// The packet classes keep each retail sender's ownership contract, with native C++ containers
-// instead of the original's layouts.
+// The packet classes keep each sender's ownership contract, with native C++ containers.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
@@ -32,7 +31,7 @@ public:
         return RPCPacketFactory<CSaveGamePacket>(outPacket);
     }
     CharacterID CharID;
-    // The original leaves both unset; here the constructor zeroes them.
+    // The constructor zeroes both.
     wchar_t* Description;
     unsigned int DescriptionCount;
 };
@@ -234,8 +233,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestCollisionGroupsPacket>(outPacket);
     }
-    // The original appends a copy of an uninitialized two-DWORD node, Pad02 included; here
-    // partial nodes are value-initialized.
+    // Partial nodes are value-initialized.
     std::list<CollisionGroupDesc> Groups;
 };
 
@@ -527,8 +525,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CCreateNewCharacterPacket>(outPacket);
     }
-    // RemoteClient's original holds 24 wchar_t, RemoteServer's 64 (the sender's buffer). The
-    // decoder copies at most 24.
+    // The sender's buffer of 64 wchar_t. The decoder copies at most 24.
     wchar_t Name[64];
     unsigned int FactionID;
     unsigned int BaseID;

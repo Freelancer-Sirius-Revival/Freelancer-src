@@ -18,8 +18,7 @@ namespace
 
 CGunAllocator* g_GunAllocator = nullptr;
 
-// The object is built in place: the original writes the reference count and the heap
-// into the new block without a constructor call.
+// The object is built in place in a GunAlloc block.
 // Retail: 0x1002f650
 HRESULT __stdcall CGunAllocator::Create(CGunAllocator** allocator)
 {
@@ -73,8 +72,8 @@ void* __stdcall CGunAllocator::Alloc(SIZE_T size)
     return HeapAlloc(m_Heap, 0, size);
 }
 
-// The copy takes the old block's size, also when the new block is smaller (no
-// caller shrinks a block).
+// The copy takes the old block's size, also when the new block is smaller, so a block must not
+// be shrunk.
 // Retail: 0x1002f7a0
 void* __stdcall CGunAllocator::Realloc(void* block, SIZE_T size)
 {

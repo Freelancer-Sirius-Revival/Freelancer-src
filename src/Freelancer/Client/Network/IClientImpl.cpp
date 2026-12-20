@@ -73,20 +73,17 @@ IClientImpl::IClientImpl()
 // Shared stubs
 // ---------------------------------------------------------------------------------------------
 
-// A stub the original shares with other functions.
 // Retail: 0x0052fba0
 bool IClientImpl::Startup(unsigned int /*maxPlayers*/, unsigned int /*port*/)
 {
     return true;
 }
 
-// A no-op the original shares with other functions.
 // Retail: 0x00401e90
 void IClientImpl::Shutdown()
 {
 }
 
-// A stub the original shares with other functions.
 // Retail: 0x0051ca40
 int IClientImpl::Update()
 {
@@ -387,8 +384,8 @@ void IClientImpl::SendServerSetReputation(unsigned int /*clientID*/, const Serve
         info.NameB.Sprintf(printed, 0x18);
         displayName = printed;
     }
-    // As in the original, the rank starts as the bits of the info pointer, and that value stays
-    // when GetRank leaves the rank alone.
+    // The rank starts as the bits of the info pointer, and that value stays when GetRank leaves
+    // the rank alone.
     unsigned rank = (unsigned)reinterpret_cast<uintptr_t>(&info);
     Reputation::Vibe::GetRank(info.VibeHandle, rank);
     Reputation::Vibe::Set(info.VibeHandle, info.Affiliation, rank, info.RelationCount,
@@ -510,8 +507,7 @@ void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*clientID*/,
 // Player trade, FLPACKET_COMMON_PLAYER_TRADE on NN_Trade
 // ---------------------------------------------------------------------------------------------
 
-// The factory result is not kept (the NN_Trade constructor stores g_NNTrade), and g_NNTrade is
-// not tested for null, as in the original.
+// The factory result is not kept (the NN_Trade constructor stores g_NNTrade).
 // Retail: 0x005a5fc0
 void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*clientID*/, unsigned int shipID)
 {

@@ -45,8 +45,7 @@ unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stre
     unsigned short count;
     if (!stream.Get(&count, 2)) return packet.MarshalError;
     for (unsigned int index = 0; index < count; ++index) {
-        // The original appends a copy of two uninitialized stack values before the bounds
-        // check; here the node is value-initialized.
+        // The node is appended value-initialized before the bounds check.
         groups.emplace_back();
         CollisionGroupDesc& group = groups.back();
         if (!stream.Get(&group.ID, 2)) return packet.MarshalError;
@@ -84,8 +83,8 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
     RPCWireStream stream(packet, const_cast<unsigned char*>(buffer), size);
     for (unsigned int index = 0; index < fieldCount; ++index) {
         if (index + 1 < fieldCount) {
-            // As in the original, the read pointer moves on before every field but the
-            // last is stored; the last field is stored before the pointer moves.
+            // The read pointer moves on before every field but the last is stored; the last
+            // field is stored before the pointer moves.
             unsigned int value;
             if (!stream.Get(&value, 4)) return packet.MarshalError;
             *fields[index] = value;
@@ -101,14 +100,12 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, unsigned char*& data) {
     if (!stream.Get(&blockSize, 4)) return packet.MarshalError;
-    // RemoteClient's original tests the room for the block without moving the cursor;
-    // RemoteServer's allocates first. Here both test the room before allocating.
+    // The room for the block is tested without moving the cursor before the allocation.
     if (!RPCWireFits(packet, blockSize)) {
         packet.MarshalError = PACKET_DECODE_OVERRUN;
         return packet.MarshalError;
     }
     data = static_cast<unsigned char*>(::operator new(blockSize, std::nothrow));
-    // RemoteClient's null test (RemoteServer's original has none).
     if (data == nullptr) {
         blockSize = 0;
         return PACKET_NO_MEMORY; // MarshalError remains zero; each caller handles this return.
