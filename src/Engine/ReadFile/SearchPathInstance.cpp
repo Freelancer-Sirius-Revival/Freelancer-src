@@ -20,9 +20,9 @@ namespace
         desc.InterfaceName = "FileSystem";
         desc.Implementation = "DOS";
         desc.Path = path;
-        desc.Access = READFILE_GENERIC_READ;
+        desc.Access = GENERIC_READ;
         desc.ShareMode = FILE_SHARE_READ;
-        desc.Creation = READFILE_OPEN_EXISTING;
+        desc.Creation = OPEN_EXISTING;
         desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
         desc.FindHandle = NO_FILE_HANDLE;
 
@@ -131,7 +131,7 @@ unsigned long DACOM_API CSearchPathInstance::Release()
 Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, void** instance)
 {
     *instance = nullptr;
-    Genresult result = (Genresult)(0xFFFFFFFA);
+    Genresult result = GR_OPEN_FAILED;
     for (int index = 0; index < m_ChildCount; ++index)
     {
         IFileSystem* child = m_Children[(size_t)index];
@@ -149,14 +149,14 @@ Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, voi
 int DACOM_API CSearchPathInstance::SetPath(const char* pathList)
 {
     if (pathList == nullptr)
-        return -2;
+        return GR_INVALID_PARMS;
     ReleaseChildren();
     m_ChildCount = 0;
     m_PathText[0] = '\0';
-    std::strncpy(m_PathText, pathList, 0x104);
+    std::strncpy(m_PathText, pathList, MAX_PATH);
     char local[0x108];
     std::memset(local, 0, sizeof(local));
-    std::memcpy(local, m_PathText, 0x104);
+    std::memcpy(local, m_PathText, MAX_PATH);
     m_ChildCount = SplitSearchPath(local, 0);
     return 0;
 }

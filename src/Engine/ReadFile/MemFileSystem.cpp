@@ -17,6 +17,10 @@ namespace
         MEM_FILE_FIXED_SIZE = 0x2,    // wrapped caller buffer: writes are cut at m_AllocSize, no growing
         MEM_FILE_VIRTUAL_ALLOC = 0x4, // the view came from VirtualAlloc (else malloc)
     };
+
+    // A growing view is rounded up to whole 4 KB pages after adding up to 64 KB of room.
+    constexpr unsigned long VIEW_GROWTH_ROOM = 0xFFFF;
+    constexpr unsigned long VIEW_PAGE_MASK = 0xFFFFF000;
 } // namespace
 
 int InvokeDosRootLockedCall(unsigned long firstArgument, unsigned long callback,
@@ -105,7 +109,8 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
     m_MappedSize = m_AllocSize;
     if (m_MappedView != nullptr)
     {
-        if (desc->Creation > 2 && desc->Creation < 5)
+        // OPEN_EXISTING or OPEN_ALWAYS: the initial bytes are the file's content.
+        if (desc->Creation > CREATE_ALWAYS && desc->Creation < TRUNCATE_EXISTING)
             m_LogicalSize = m_AllocSize;
         if (source != nullptr && source != m_MappedView && m_AllocSize != 0)
             std::memcpy(m_MappedView, source, m_AllocSize);
@@ -195,7 +200,7 @@ int DACOM_API CMemFileSystem::GetFilePosition(unsigned long handle, unsigned lon
 {
     if (handle != 0)
         return -1;
-    if (highOut != 0)
+    if (highOut != nullptr)
         *highOut = 0;
     return (int)m_MappedPos;
 }
@@ -205,7 +210,7 @@ int DACOM_API CMemFileSystem::GetFilePosition(unsigned long handle, unsigned lon
 int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, unsigned long size,
                      unsigned long* bytesWritten, const void* positionOverride)
 {
-    if (handle != 0 || (m_Access & READFILE_GENERIC_WRITE) == 0)
+    if (handle != 0 || (m_Access & GENERIC_WRITE) == 0)
         return 0;
     if (positionOverride != nullptr)
         m_MappedPos = static_cast<const OVERLAPPED*>(positionOverride)->Offset;
@@ -222,9 +227,8 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
         }
         else
         {
-            // Round-up: add 0xFFFF and clear the low 12 bits, which leaves up to 64 KB spare;
-            // unsigned, wraps, no clamp.
-            const unsigned long newSize = (end + 0xFFFF) & 0xFFFFF000;
+            // Unsigned, wraps, no clamp.
+            const unsigned long newSize = (end + VIEW_GROWTH_ROOM) & VIEW_PAGE_MASK;
             void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
             if (newView == nullptr)
                 toWrite = 0;
@@ -256,14 +260,14 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
 // Retail: 0x06b774b0
 int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
 {
-    if ((m_Access & READFILE_GENERIC_WRITE) == 0)
+    if ((m_Access & GENERIC_WRITE) == 0)
         return 0;
     if (m_MappedPos > m_AllocSize)
     {
         if ((m_MemFlags & MEM_FILE_FIXED_SIZE) != 0)
             return 0;
         // Same round-up as Write.
-        const unsigned long newSize = (m_MappedPos + 0xFFFF) & 0xFFFFF000;
+        const unsigned long newSize = (m_MappedPos + VIEW_GROWTH_ROOM) & VIEW_PAGE_MASK;
         void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
         if (newView != nullptr)
         {
@@ -308,8 +312,8 @@ int DACOM_API CMemFileSystem::Read(unsigned long handle, void* buffer, unsigned 
 unsigned long DACOM_API CMemFileSystem::GetSize(unsigned long handle, unsigned long* highOut)
 {
     if (handle != 0)
-        return 0xFFFFFFFF;
-    if (highOut != 0)
+        return INVALID_FILE_SIZE;
+    if (highOut != nullptr)
         *highOut = 0;
     return m_LogicalSize;
 }
@@ -327,7 +331,7 @@ int DACOM_API CMemFileSystem::SeekFile(unsigned long handle, unsigned long offLo
     else if (origin == FILE_END)
         newPos = m_AllocSize - offLow;
     m_MappedPos = newPos;
-    if (offHighOut != 0)
+    if (offHighOut != nullptr)
         *offHighOut = 0;
     return (int)newPos;
 }

@@ -9,6 +9,14 @@
 #include <cstring>
 #include <map>
 
+// Constants local to this file.
+namespace
+{
+    // m_LastError of a failure that has no Win32 error code: a short read, or a seek or position
+    // query on a file without a mapped view.
+    constexpr unsigned long UNSPECIFIED_FILE_ERROR = 0xFFFFFFFF;
+} // namespace
+
 void CopyPath(char* dest, unsigned long destChars, const char* source)
 {
     if (dest == nullptr || destChars == 0)
@@ -264,7 +272,7 @@ int DACOM_API CFileSystemBase::Read(unsigned long handle, void* buffer, unsigned
     *bytesRead = got;
     if (got != size)
     {
-        m_LastError = 0xFFFFFFFF;
+        m_LastError = UNSPECIFIED_FILE_ERROR;
         return 0;
     }
     return 1;
@@ -322,13 +330,13 @@ int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offL
     DosOpenFile* open = FindOpenFile(handle);
     if (open == nullptr || open->View == nullptr)
     {
-        m_LastError = 0xFFFFFFFF;
+        m_LastError = UNSPECIFIED_FILE_ERROR;
         return -1;
     }
     open->Pos = newLow;
-    if (newLow == 0xFFFFFFFF)
+    if (newLow == INVALID_SET_FILE_POINTER)
     {
-        m_LastError = 0xFFFFFFFF;
+        m_LastError = UNSPECIFIED_FILE_ERROR;
         return -1;
     }
     if (highPtr != nullptr)
@@ -350,7 +358,7 @@ unsigned long DACOM_API CFileSystemBase::GetSize(unsigned long handle, unsigned 
     else
         result = GetFileSize((HANDLE)(NestedHandle(handle)),
                              highOut);
-    if (result == 0xFFFFFFFF)
+    if (result == INVALID_FILE_SIZE)
         CopyNestedLastError();
     return result;
 }
@@ -403,7 +411,7 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
             m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
         return result;
     }
-    if ((m_AccessFlags & READFILE_GENERIC_WRITE) != 0)
+    if ((m_AccessFlags & GENERIC_WRITE) != 0)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
@@ -613,12 +621,12 @@ int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned lo
 {
     if (m_NestedChild != nullptr)
         return m_NestedChild->GetFilePosition(NestedHandle(handle), highOut);
-    if (highOut != 0)
+    if (highOut != nullptr)
         *highOut = 0;
     DosOpenFile* open = FindOpenFile(handle);
     if (open == nullptr || open->View == nullptr)
     {
-        m_LastError = 0xFFFFFFFF;
+        m_LastError = UNSPECIFIED_FILE_ERROR;
         return -1;
     }
     return (int)open->Pos;

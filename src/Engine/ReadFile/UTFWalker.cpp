@@ -138,6 +138,9 @@ namespace
         DosDateTimeToFileTime((WORD)packed, (WORD)(packed >> 16), out);
     }
 
+    // The mask "*.*" with its terminator, read as one dword.
+    constexpr unsigned long ALL_FILES_MASK = 0x002A2E2A;
+
     const char* FindUTFComponentEnd(const char* cursor)
     {
         while (*cursor != '\0')
@@ -172,16 +175,18 @@ UTFWalker::~UTFWalker()
 bool UTFWalker::InitializeArchiveView(HANDLE file, const void* mapView, unsigned long mapSize)
 {
     if (!m_LargeNodes &&
-        GetFileTime(file, &m_ArchiveTimes[0], &m_ArchiveTimes[1], &m_ArchiveTimes[2]) == 0)
+        GetFileTime(file, &m_ArchiveTimes[ARCHIVE_TIME_CREATION], &m_ArchiveTimes[ARCHIVE_TIME_ACCESS],
+                    &m_ArchiveTimes[ARCHIVE_TIME_WRITE]) == 0)
         return false;
     const unsigned char* header = static_cast<const unsigned char*>(mapView);
-    if (header == nullptr || mapSize <= 0x38)
+    if (header == nullptr || mapSize <= UTF_HEADER_SIZE)
         return false;
     m_View = header;
-    if (ReadUTFDword(header, 0x14) != (m_LargeNodes ? 0x2Cu : 0x0Cu))
+    if (ReadUTFDword(header, offsetof(UTFHeader, NodeSize)) !=
+        (m_LargeNodes ? UTF_LARGE_NODE_SIZE : UTF_SMALL_NODE_SIZE))
         return false;
-    const unsigned long treeOffset = ReadUTFDword(header, 0x08);
-    const unsigned long stringOffset = ReadUTFDword(header, 0x18);
+    const unsigned long treeOffset = ReadUTFDword(header, offsetof(UTFHeader, TreeOffset));
+    const unsigned long stringOffset = ReadUTFDword(header, offsetof(UTFHeader, StringOffset));
     if (treeOffset >= mapSize || stringOffset >= mapSize)
         return false;
     const unsigned char* tree = header + treeOffset;
@@ -306,14 +311,14 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
     const unsigned char* first = nullptr;
     unsigned long remaining = 0;
     if (m_LargeNodes)
-        first = root + ReadUTFDword(node, 0x10);
+        first = root + ReadUTFDword(node, UTF_LARGE_CHILD_OR_DATA);
     else
     {
         // A zero pointer sum returns -1 without setting m_LastError.
-        if ((unsigned long)root + ReadUTFDword(node, 0x04) == 0)
+        if ((unsigned long)root + ReadUTFDword(node, UTF_SMALL_CHILD_OR_DATA) == 0)
             return -1;
-        first = root + ReadUTFDword(node, 0x04);
-        remaining = ReadUTFDword(node, 0x08);
+        first = root + ReadUTFDword(node, UTF_SMALL_CHILD_OR_DATA);
+        remaining = ReadUTFDword(node, UTF_SMALL_COUNT_OR_SIZE);
     }
 
     UTFFindBlock* block = &m_FirstBlock;
@@ -322,12 +327,12 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
     for (;;)
     {
         slotIndex = 0;
-        while (slotIndex < 4 && block->Slots[slotIndex].Next != nullptr)
+        while (slotIndex < UTF_FIND_BLOCK_SLOTS && block->Slots[slotIndex].Next != nullptr)
         {
             ++slotIndex;
             ++index;
         }
-        if (slotIndex < 4)
+        if (slotIndex < UTF_FIND_BLOCK_SLOTS)
             break;
         if (block->Next == nullptr)
         {
@@ -374,8 +379,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     const char* mask = slot->Pattern;
     const bool all = mask[0] == '*' &&
                       (mask[1] == '\0' ||
-                       ReadUTFDword(reinterpret_cast<const unsigned char*>(mask), 0) ==
-                           0x002A2E2A);
+                       ReadUTFDword(reinterpret_cast<const unsigned char*>(mask), 0) == ALL_FILES_MASK);
     if (!all && MatchUTFWildcard(RecordName(slot->Next), mask) == 0)
     {
         for (;;)
@@ -395,26 +399,26 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     if (m_LargeNodes)
     {
         // Raw flags, the packed times and the size from the record.
-        out->dwFileAttributes = ReadUTFDword(record, 0x08);
-        UTFPackedToFileTime(ReadUTFDword(record, 0x20), &out->ftCreationTime);
-        UTFPackedToFileTime(ReadUTFDword(record, 0x24), &out->ftLastAccessTime);
-        UTFPackedToFileTime(ReadUTFDword(record, 0x28), &out->ftLastWriteTime);
+        out->dwFileAttributes = ReadUTFDword(record, UTF_LARGE_FLAGS);
+        UTFPackedToFileTime(ReadUTFDword(record, UTF_LARGE_CREATION_TIME), &out->ftCreationTime);
+        UTFPackedToFileTime(ReadUTFDword(record, UTF_LARGE_ACCESS_TIME), &out->ftLastAccessTime);
+        UTFPackedToFileTime(ReadUTFDword(record, UTF_LARGE_WRITE_TIME), &out->ftLastWriteTime);
         out->nFileSizeHigh = 0;
         out->dwReserved0 = 0;
-        out->nFileSizeLow = ReadUTFDword(record, 0x1C);
+        out->nFileSizeLow = ReadUTFDword(record, UTF_LARGE_DATA_SIZE);
         out->dwReserved1 = 0;
     }
     else
     {
         // Directory bit << 4, the archive's times, the record's size for files and 0 for
         // directories.
-        const bool directory = (ReadUTFDword(record, 0) >> 31) != 0;
+        const bool directory = (ReadUTFDword(record, UTF_SMALL_NAME) >> UTF_SMALL_DIRECTORY_SHIFT) != 0;
         out->dwFileAttributes = directory ? FILE_ATTRIBUTE_DIRECTORY : 0u;
-        out->ftCreationTime = m_ArchiveTimes[0];
-        out->ftLastAccessTime = m_ArchiveTimes[1];
-        out->ftLastWriteTime = m_ArchiveTimes[2];
+        out->ftCreationTime = m_ArchiveTimes[ARCHIVE_TIME_CREATION];
+        out->ftLastAccessTime = m_ArchiveTimes[ARCHIVE_TIME_ACCESS];
+        out->ftLastWriteTime = m_ArchiveTimes[ARCHIVE_TIME_WRITE];
         out->nFileSizeHigh = 0;
-        out->nFileSizeLow = directory ? 0 : ReadUTFDword(record, 0x08);
+        out->nFileSizeLow = directory ? 0 : ReadUTFDword(record, UTF_SMALL_COUNT_OR_SIZE);
         out->dwReserved0 = 0;
         out->dwReserved1 = 0;
     }
@@ -454,11 +458,11 @@ bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILE
     if (!m_LargeNodes)
     {
         if (creation != nullptr)
-            *creation = m_ArchiveTimes[0];
+            *creation = m_ArchiveTimes[ARCHIVE_TIME_CREATION];
         if (access != nullptr)
-            *access = m_ArchiveTimes[1];
+            *access = m_ArchiveTimes[ARCHIVE_TIME_ACCESS];
         if (write != nullptr)
-            *write = m_ArchiveTimes[2];
+            *write = m_ArchiveTimes[ARCHIVE_TIME_WRITE];
         return true;
     }
     if (handleValue == NO_FILE_HANDLE)
@@ -467,26 +471,26 @@ bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILE
     if (node == nullptr)
         return false;
     if (creation != nullptr)
-        UTFPackedToFileTime(ReadUTFDword(node, 0x20), creation);
+        UTFPackedToFileTime(ReadUTFDword(node, UTF_LARGE_CREATION_TIME), creation);
     if (access != nullptr)
-        UTFPackedToFileTime(ReadUTFDword(node, 0x24), access);
+        UTFPackedToFileTime(ReadUTFDword(node, UTF_LARGE_ACCESS_TIME), access);
     if (write != nullptr)
-        UTFPackedToFileTime(ReadUTFDword(node, 0x28), write);
+        UTFPackedToFileTime(ReadUTFDword(node, UTF_LARGE_WRITE_TIME), write);
     return true;
 }
 
 bool UTFWalker::IsDirectoryRecord(const unsigned char* record) const
 {
     if (m_LargeNodes)
-        return (record[8] & FILE_ATTRIBUTE_DIRECTORY) != 0;
-    return (ReadUTFDword(record, 0) >> 31) != 0;
+        return (record[UTF_LARGE_FLAGS] & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    return (ReadUTFDword(record, UTF_SMALL_NAME) >> UTF_SMALL_DIRECTORY_SHIFT) != 0;
 }
 
 const char* UTFWalker::RecordName(const unsigned char* record) const
 {
     if (m_LargeNodes)
-        return m_Strings + ReadUTFDword(record, 0x04);
-    return m_Strings + (ReadUTFDword(record, 0) & 0x7FFFFFFF) + 4;
+        return m_Strings + ReadUTFDword(record, UTF_LARGE_NAME);
+    return m_Strings + (ReadUTFDword(record, UTF_SMALL_NAME) & UTF_SMALL_NAME_MASK) + UTF_SMALL_NAME_SKIP;
 }
 
 const unsigned char* UTFWalker::ResolveBase(unsigned long baseValue) const
@@ -505,23 +509,23 @@ const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char*
     const unsigned char* root = m_RootHandle->Node;
     if (m_LargeNodes)
     {
-        const unsigned char* record = root + ReadUTFDword(directory, 0x10);
+        const unsigned char* record = root + ReadUTFDword(directory, UTF_LARGE_CHILD_OR_DATA);
         while (record != root)
         {
             if (CallDacomStricmp(name, RecordName(record)) == 0)
                 return record;
-            record = m_RootHandle->Node + ReadUTFDword(record, 0);
+            record = m_RootHandle->Node + ReadUTFDword(record, UTF_LARGE_NEXT_SIBLING);
         }
         return nullptr;
     }
-    unsigned long offset = ReadUTFDword(directory, 0x04);
-    const unsigned long end = offset + ReadUTFDword(directory, 0x08) * 0x0C;
+    unsigned long offset = ReadUTFDword(directory, UTF_SMALL_CHILD_OR_DATA);
+    const unsigned long end = offset + ReadUTFDword(directory, UTF_SMALL_COUNT_OR_SIZE) * UTF_SMALL_NODE_SIZE;
     while (offset < end)
     {
         const unsigned char* record = m_RootHandle->Node + offset;
         if (CallDacomStricmp(name, RecordName(record)) == 0)
             return record;
-        offset = offset + 0x0C;
+        offset = offset + UTF_SMALL_NODE_SIZE;
     }
     return nullptr;
 }
@@ -586,12 +590,12 @@ UTFFindSlot* UTFWalker::SlotFromID(unsigned long id)
 {
     unsigned long index = id - 1;
     UTFFindBlock* block = &m_FirstBlock;
-    while (index >= 4)
+    while (index >= UTF_FIND_BLOCK_SLOTS)
     {
         block = block->Next;
         if (block == nullptr)
             return nullptr;
-        index = index - 4;
+        index = index - UTF_FIND_BLOCK_SLOTS;
     }
     return &block->Slots[index];
 }
@@ -601,13 +605,13 @@ void UTFWalker::AdvanceSlot(UTFFindSlot* slot) const
 {
     if (m_LargeNodes)
     {
-        slot->Next = m_RootHandle->Node + ReadUTFDword(slot->Next, 0);
+        slot->Next = m_RootHandle->Node + ReadUTFDword(slot->Next, UTF_LARGE_NEXT_SIBLING);
         return;
     }
     if (slot->Remaining > 1)
     {
         --slot->Remaining;
-        slot->Next = slot->Next + 0x0C;
+        slot->Next = slot->Next + UTF_SMALL_NODE_SIZE;
         return;
     }
     slot->Next = m_RootHandle->Node;

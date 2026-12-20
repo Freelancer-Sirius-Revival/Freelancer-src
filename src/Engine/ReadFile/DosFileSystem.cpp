@@ -51,7 +51,7 @@ Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** i
     // Only a null Path pointer is refused; "" resolves against the root.
     if (fsDesc->Path == nullptr)
         result = GR_GENERIC;
-    else if (fsDesc->Access != READFILE_GENERIC_READ || fsDesc->Creation != READFILE_OPEN_EXISTING)
+    else if (fsDesc->Access != GENERIC_READ || fsDesc->Creation != OPEN_EXISTING)
         result = GR_GENERIC;
     // An instance already bound to a file cannot create.
     else if (m_FileInstance != 0)
@@ -114,7 +114,7 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
     delete child;
     *created = nullptr;
     m_LastError = GetLastError();
-    return (Genresult)(0xFFFFFFFA);
+    return GR_OPEN_FAILED;
 }
 
 // Open directories and explicit DOS files here. Let DACOM select the other file types.
@@ -148,7 +148,7 @@ Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
         {
             delete child;
             m_LastError = GetLastError();
-            return (Genresult)(0xFFFFFFFA);
+            return GR_OPEN_FAILED;
         }
         // The root keeps fsDesc->Path as given, not the resolved path.
         child->SetRootFromPath(fsDesc->Path);

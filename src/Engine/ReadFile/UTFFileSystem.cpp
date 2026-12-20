@@ -13,39 +13,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    const unsigned long UTF_MAGIC = 0x20465455; // "UTF "
-    const unsigned long UTF_VERSION = 0x101;
-    const unsigned long UTF_HEADER_SIZE = 0x38;
-    const unsigned long UTF_NODE12 = 0x0C;
-    const unsigned long UTF_NODE2C = 0x2C;
-
-    // On-disk UTF header. ReadFile reads only Magic, Version, TreeOffset, NodeSize,
-    // StringOffset and DataOffset; the Unk fields are never touched.
-    struct UTFHeader
-    {
-        unsigned long Magic;
-        unsigned long Version;
-        unsigned long TreeOffset;
-        unsigned long TreeSize; // bytes of the node tree (a multiple of NodeSize)
-        // Never read.
-        unsigned long Field_0x10;
-        unsigned long NodeSize;       // 0x0C or 0x2C
-        unsigned long StringOffset;
-        // Allocated bytes of the name block (DataOffset/TreeOffset - StringOffset).
-        unsigned long StringSize;
-        unsigned long StringUsedSize; // bytes of the name block in use (ends at the last name's NUL)
-        unsigned long DataOffset;     // start of the file data; Read adds it to the view
-        unsigned long Field_0x28; // never read
-        unsigned long Field_0x2c; // never read
-        unsigned long FileTimeLow; // low dword of the FILETIME the exporter stamped
-        unsigned long FileTimeHigh; // high dword of that FILETIME
-    };
-    static_assert(sizeof(UTFHeader) == UTF_HEADER_SIZE, "UTFHeader size");
-    static_assert(offsetof(UTFHeader, TreeOffset) == 0x08, "UTFHeader.TreeOffset");
-    static_assert(offsetof(UTFHeader, NodeSize) == 0x14, "UTFHeader.NodeSize");
-    static_assert(offsetof(UTFHeader, StringOffset) == 0x18, "UTFHeader.StringOffset");
-    static_assert(offsetof(UTFHeader, DataOffset) == 0x24, "UTFHeader.DataOffset");
-    static_assert(offsetof(UTFHeader, FileTimeLow) == 0x30, "UTFHeader.FileTimeLow");
+    // The _access mode that tests only whether the path exists.
+    constexpr int ACCESS_EXISTS = 0;
 
     // With a mapping, unmap the view (if any, view and size -> 0) and close the mapping;
     // without one, only view and size -> 0.
@@ -154,7 +123,7 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
         return GR_INTERFACE_UNSUPPORTED;
     if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "UTF") != 0)
         return GR_GENERIC;
-    if (fsDesc->Access != READFILE_GENERIC_READ || fsDesc->Creation != READFILE_OPEN_EXISTING)
+    if (fsDesc->Access != GENERIC_READ || fsDesc->Creation != OPEN_EXISTING)
         return GR_GENERIC;
 
     // One exit stores *Out = Created and Releases the IDataBuffer the parent may have
@@ -185,7 +154,7 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
             parentFs->GetFileSysPath(dirPath, MAX_PATH);
             _makepath(madePath, nullptr, dirPath, fsDesc->Path, nullptr);
             _fullpath(fullPath, madePath, MAX_PATH);
-            if (_access(fullPath, 0) == -1)
+            if (_access(fullPath, ACCESS_EXISTS) == -1)
                 result = GR_GENERIC;
             else
                 openPath = fullPath;
@@ -305,20 +274,20 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, 
     {
         DWORD read = 0;
         if (ReadFile(map->File, &header, UTF_HEADER_SIZE, &read, nullptr) == 0)
-            return (Genresult)(0xFFFFFFFA);
+            return GR_OPEN_FAILED;
         got = read;
     }
     if (got != UTF_HEADER_SIZE || header.Magic != UTF_MAGIC || header.Version != UTF_VERSION)
-        return (Genresult)(0xFFFFFFFA);
+        return GR_OPEN_FAILED;
 
     CUTFFileSystem* object = new CUTFFileSystem();
-    if (header.NodeSize != UTF_NODE12 && header.NodeSize != UTF_NODE2C)
+    if (header.NodeSize != UTF_SMALL_NODE_SIZE && header.NodeSize != UTF_LARGE_NODE_SIZE)
     {
         object->Release();
         *out = nullptr;
-        return (Genresult)(0xFFFFFFFA);
+        return GR_OPEN_FAILED;
     }
-    object->m_Walker = new UTFWalker(header.NodeSize == UTF_NODE2C);
+    object->m_Walker = new UTFWalker(header.NodeSize == UTF_LARGE_NODE_SIZE);
 
     object->SetFileHandle(map->File);
     map->File = INVALID_HANDLE_VALUE;
@@ -334,7 +303,7 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, 
     {
         object->Release();
         *out = nullptr;
-        return (Genresult)(0xFFFFFFFA);
+        return GR_OPEN_FAILED;
     }
     *out = static_cast<IFileSystem*>(object);
     return GR_OK;
@@ -383,7 +352,7 @@ int DACOM_API CUTFFileSystem::GetCurrentPath(unsigned long maxChars, char* out)
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
     }
-    m_LastError = 0;
+    m_LastError = ERROR_SUCCESS;
     return CopyClampedPathSuffix(out, maxChars, m_OwnPath + m_OwnPathPrefix);
 }
 
@@ -454,7 +423,7 @@ unsigned long DACOM_API CUTFFileSystem::GetSize(unsigned long handle, unsigned l
     if (utfHandle == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
-        return 0xFFFFFFFF;
+        return INVALID_FILE_SIZE;
     }
     return utfHandle->Size();
 }
