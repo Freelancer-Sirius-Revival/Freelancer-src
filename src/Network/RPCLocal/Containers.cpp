@@ -1055,8 +1055,8 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
 {
     dest->ID = wire->CharID;
     // The receiver re-normalises both flags to 0/1 instead of copying the byte back verbatim.
-    dest->IsRestart = (unsigned char)(wire->IsRestart != 0 ? 1 : 0);
-    dest->IsAutoSave = (unsigned char)(wire->IsAutoSave != 0 ? 1 : 0);
+    dest->IsRestart = wire->IsRestart != 0;
+    dest->IsAutoSave = wire->IsAutoSave != 0;
     dest->Name = wire->CharacterName;
     dest->Description = wire->Description;
     dest->DescripStrID = wire->DescripStrID;

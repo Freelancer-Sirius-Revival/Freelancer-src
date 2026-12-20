@@ -249,7 +249,7 @@ namespace
                             _countof(s_StaticLoginInfo.AccountName));
                     wcsncpy(s_StaticLoginInfo.Password, wire->Password,
                             _countof(s_StaticLoginInfo.Password));
-                    *reinterpret_cast<unsigned char*>(&s_StaticLoginInfo.CreateFlag) = wire->CreateFlag;
+                    s_StaticLoginInfo.CreateFlag = wire->CreateFlag != 0;
                     s_StaticLoginInfo.AccountName[_countof(s_StaticLoginInfo.AccountName) - 1] =
                         L'\0';
                     s_StaticLoginInfo.Password[_countof(s_StaticLoginInfo.Password) - 1] = L'\0';

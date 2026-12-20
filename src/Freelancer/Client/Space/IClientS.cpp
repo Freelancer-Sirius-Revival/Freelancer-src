@@ -234,7 +234,7 @@ void IClientImpl::SendCommonActivateCruise(unsigned int /*clientID*/, const Acti
     {
         return;
     }
-    go->ToggleCruise(info.Activate, info.DisruptCruise != 0, 0);
+    go->ToggleCruise(info.Activate, info.DisruptCruise, 0);
 }
 
 // ch1 ACTIVATETHRUSTERS: ToggleThrusters on the ship (bucket 1).
@@ -569,7 +569,7 @@ namespace
         // A marked record puts this connection's id into MarkedByPlayerID.
         parms.GroupNameID = info->GroupNameID;
         parms.DockingBaseID = info->DockingBaseID;
-        if (info->MarkedBy != 0)
+        if (info->MarkedBy)
         {
             parms.MarkedByPlayerID = GetPlayerConnectionID();
         }
@@ -606,7 +606,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCre
             delete go;
             return;
         }
-        if (info.MarkedBy != 0)
+        if (info.MarkedBy)
         {
             go->SetWatchListed((int)GetPlayerConnectionID(), 1);
         }

@@ -62,8 +62,7 @@ namespace
 // Retail: 0x06d07690
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 {
-    info->UsingTradelane =
-        (unsigned char)(ship->IsUsingTradelane() ? 1 : 0);
+    info->UsingTradelane = ship->IsUsingTradelane();
 
     Archetype::CRootArchetype const* const arch = ship->GetArchetype();
     info->ArchetypeNickname = arch->GetID();
@@ -165,8 +164,8 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     info->VoiceID = solar->VoiceID;
     info->DockingBaseID = solar->GetBase();
 
-    info->Destructible = (unsigned char)(solar->IsDestructible() ? 1 : 0);
-    info->Dynamic = (unsigned char)(solar->IsDynamic() ? 1 : 0);
+    info->Destructible = solar->IsDestructible();
+    info->Dynamic = solar->IsDynamic();
 
     // ftol.
     info->HitPts = (int)solar->GetHitPts();

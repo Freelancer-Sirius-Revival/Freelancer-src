@@ -147,8 +147,7 @@ namespace
         }
         wcscpy(wire.AccountName, info->AccountName);
         wcscpy(wire.Password, info->Password);
-        // Only the low byte of CreateFlag is read.
-        wire.CreateFlag = *reinterpret_cast<const unsigned char*>(&info->CreateFlag);
+        wire.CreateFlag = info->CreateFlag ? 1 : 0;
         // Exactly 0x402 bytes; the last two pad bytes keep what the constructor left.
         memcpy(&packet.Wire, &wire, 0x402);
         return true;
@@ -163,7 +162,7 @@ namespace
         LoginInfo info = {};
         wcsncpy(info.AccountName, wire->AccountName, 0x28);
         wcsncpy(info.Password, wire->Password, 0x10);
-        info.CreateFlag = wire->CreateFlag;
+        info.CreateFlag = wire->CreateFlag != 0;
         info.AccountName[0x27] = 0;
         info.Password[0x0f] = 0;
         server->Login(info, sessionID);
@@ -1436,7 +1435,7 @@ namespace
             ActivateCruiseInfo info;
             info.ObjectID = wire.ObjectID;
             info.Activate = (wire.Activate != 0);
-            info.DisruptCruise = (unsigned char)(wire.DisruptCruise != 0 ? 1 : 0);
+            info.DisruptCruise = wire.DisruptCruise != 0;
             info.Pad_0x06[0] = 0;
             info.Pad_0x06[1] = 0;
             server->ActivateCruise(sessionID, info);

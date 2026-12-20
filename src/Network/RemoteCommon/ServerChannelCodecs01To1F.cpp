@@ -494,8 +494,8 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
 void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
 {
     dest->ID = Name;
-    dest->IsRestart = (IsRestart != 0) ? 1u : 0u;
-    dest->IsAutoSave = (IsAutoSave != 0) ? 1u : 0u;
+    dest->IsRestart = IsRestart != 0;
+    dest->IsAutoSave = IsAutoSave != 0;
     dest->Name = CharacterName;
     dest->Description = Description;
     dest->DescripStrID = DescripStrID;

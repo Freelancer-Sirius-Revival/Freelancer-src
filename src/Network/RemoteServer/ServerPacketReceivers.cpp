@@ -189,7 +189,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 // A function-local static.
                 static CShipCreateInfo gCreateShipInfo;
                 RPCServerCreateObjectRead(&typed->Object, &gCreateShipInfo);
-                gCreateShipInfo.UsingTradelane = typed->UsingTradelane;
+                gCreateShipInfo.UsingTradelane = typed->UsingTradelane != 0;
                 gCreateShipInfo.OwnerPlayer = typed->OwnerPlayer;
                 gCreateShipInfo.GroupID = (unsigned int)typed->GroupID;
                 gCreateShipInfo.GroupNameID = (unsigned int)typed->GroupNameID;
@@ -202,7 +202,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 BitCopy(gCreateShipInfo.Velocity.x, typed->Velocity.x);
                 gCreateShipInfo.Velocity.y = typed->Velocity.y;
                 gCreateShipInfo.Velocity.z = typed->Velocity.z;
-                gCreateShipInfo.MarkedBy = typed->MarkedBy;
+                gCreateShipInfo.MarkedBy = typed->MarkedBy != 0;
                 if (!SinglePlayer())
                 {
                     // The vibe is the packet's Object.VibeGroupID.
@@ -899,8 +899,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                     break;
                 static CSolarCreateInfo createSolarInfo;
                 RPCServerCreateObjectRead(&typed->Object, &createSolarInfo);
-                createSolarInfo.Destructible = typed->Destructible;
-                createSolarInfo.MarkedBy = typed->MarkedBy;
+                createSolarInfo.Destructible = typed->Destructible != 0;
+                createSolarInfo.MarkedBy = typed->MarkedBy != 0;
                 if (!SinglePlayer())
                 {
                     FmtStr nameA;

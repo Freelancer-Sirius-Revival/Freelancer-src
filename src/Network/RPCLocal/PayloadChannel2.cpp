@@ -2571,8 +2571,8 @@ bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
     {
         return true;
     }
-    info.Destructible = wire->Destructible;
-    info.MarkedBy = wire->MarkedBy;
+    info.Destructible = wire->Destructible != 0;
+    info.MarkedBy = wire->MarkedBy != 0;
     if (!SinglePlayer())
     {
         FmtStr nameA;
@@ -2677,7 +2677,7 @@ bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
     {
         return true;
     }
-    info.UsingTradelane = wire->UsingTradelane;
+    info.UsingTradelane = wire->UsingTradelane != 0;
     info.OwnerPlayer = wire->OwnerPlayer;
     info.GroupID = (unsigned int)wire->GroupID;      // zero-extended
     info.GroupNameID = (unsigned int)wire->GroupNameID;      // zero-extended
@@ -2691,7 +2691,7 @@ bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
                 sizeof(wire->VelXBits));
     info.Velocity.y = wire->VelY;
     info.Velocity.z = wire->VelZ;
-    info.MarkedBy = wire->MarkedBy;
+    info.MarkedBy = wire->MarkedBy != 0;
     if (!SinglePlayer())
     {
         FmtStr nameA;

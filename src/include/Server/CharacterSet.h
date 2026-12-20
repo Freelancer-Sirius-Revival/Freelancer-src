@@ -51,8 +51,8 @@ struct CharacterSet::CharacterInfo
     CharacterID ID;                // the SavedCharacters key
     // stricmp(FileName, "Restart.fl") == 0 and stricmp(FileName, "AutoSave.fl") == 0.
     // Also the first two keys of the list's sort order.
-    unsigned char IsRestart;
-    unsigned char IsAutoSave;
+    bool IsRestart;
+    bool IsAutoSave;
     std::wstring Name;
     std::wstring Description;        // L"" for the autosave
     unsigned int DescripStrID;       // AUTOSAVE_DESCRIP_STRID for the autosave
@@ -83,7 +83,7 @@ struct CharacterSet::CharacterInfo
     // slots). Each costume copy reads accessory ids only up to AccessoryCount;
     // the remaining slots stay unwritten.
     CharacterInfo()
-        : IsRestart(0), IsAutoSave(0), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
+        : IsRestart(false), IsAutoSave(false), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
           ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
           NumMissionFailures(0), HullStatus(0.0f), SystemID(0), BaseID(0), LocationID(0),
           VoiceID(0), Rank(0)

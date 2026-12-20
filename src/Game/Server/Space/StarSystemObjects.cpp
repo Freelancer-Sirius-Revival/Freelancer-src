@@ -649,7 +649,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     // Every player of this system; the request is patched per player.
     for (CObserver& view : m_Players)
     {
-        req.MarkedBy = wrapper->IsMarkedBy(view.GetPlayerID()) ? 1u : 0u;
+        req.MarkedBy = wrapper->IsMarkedBy(view.GetPlayerID());
         req.VibeOtherGroupID = g_Players[view.GetPlayerID()].RepVibe;
         view.CreateSolarForPlayer(&req, wrapper);
     }
@@ -759,7 +759,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     {
         if (view.GetPlayerID() == copy.OwnerPlayer)
             continue;
-        copy.MarkedBy = wrapper->IsMarkedBy(view.GetPlayerID()) ? 1u : 0u;
+        copy.MarkedBy = wrapper->IsMarkedBy(view.GetPlayerID());
         view.CreateShipForPlayer(&copy, wrapper);
     }
 

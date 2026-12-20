@@ -1595,7 +1595,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient
 
     ActivateCruiseInfo info;
     info.ObjectID = GetID();
-    info.DisruptCruise = (unsigned char)instant;
+    info.DisruptCruise = instant;
     info.Activate = engage;
     GetLocalServerInterface()->ActivateCruise(GetPlayerConnectionID(), info);
     return 0;

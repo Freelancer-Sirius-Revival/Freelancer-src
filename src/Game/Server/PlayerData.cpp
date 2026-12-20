@@ -370,9 +370,9 @@ namespace
                                   CharacterSet::CharacterInfo const& existing)
     {
         if (newObject.IsRestart != existing.IsRestart)
-            return newObject.IsRestart != 0;
+            return newObject.IsRestart;
         if (newObject.IsAutoSave != existing.IsAutoSave)
-            return newObject.IsAutoSave != 0;
+            return newObject.IsAutoSave;
         FILETIME newTime;
         newTime.dwLowDateTime = newObject.TimestampLow;
         newTime.dwHighDateTime = newObject.TimestampHigh;
@@ -429,8 +429,8 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         CharacterSet::CharacterInfo* info = new CharacterSet::CharacterInfo();
 
         info->ID = it->first;
-        info->IsRestart = (unsigned char)(_stricmp(restartName, saved.FileName) == 0);
-        info->IsAutoSave = (unsigned char)(_stricmp(autoSaveName, saved.FileName) == 0);
+        info->IsRestart = _stricmp(restartName, saved.FileName) == 0;
+        info->IsAutoSave = _stricmp(autoSaveName, saved.FileName) == 0;
         info->Name = saved.Name;
         info->Description = saved.Description;
         info->DescripStrID = saved.DescripStrID;
@@ -438,7 +438,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         info->TimestampHigh = saved.TimestampHigh;
 
         // The autosave's description becomes L"" and its strid AUTOSAVE_DESCRIP_STRID.
-        if (info->IsAutoSave != 0)
+        if (info->IsAutoSave)
         {
             info->Description = L"";
             info->DescripStrID = CharacterSet::CharacterInfo::AUTOSAVE_DESCRIP_STRID;

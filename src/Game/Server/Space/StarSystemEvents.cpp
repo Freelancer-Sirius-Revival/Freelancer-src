@@ -324,7 +324,7 @@ void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vecto
 
     for (CObserver& view : m_Players)
     {
-        info.MarkedBy = obj->IsMarkedBy(view.GetPlayerID()) ? 1 : 0;
+        info.MarkedBy = obj->IsMarkedBy(view.GetPlayerID());
         view.CreateShipForPlayer(&info, obj);
     }
 }
@@ -676,7 +676,7 @@ void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool inst
         ActivateCruiseInfo record = {};
         record.ObjectID = objID;
         record.Activate = engage;
-        record.DisruptCruise = instant ? 1u : 0u;
+        record.DisruptCruise = instant;
         g_ClientInterface->SendCommonActivateCruise(view.GetPlayerID(), record);
     }
 }

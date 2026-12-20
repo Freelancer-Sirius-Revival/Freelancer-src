@@ -849,7 +849,7 @@ void CNNLoadSave::RefreshSaveList()
         for (int index = 0; index < count; ++index)
         {
             CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index);
-            if (info->IsRestart != 0)
+            if (info->IsRestart)
                 continue;
             NNLoadSaveEntry entry;
             entry.Info = info;
@@ -1002,7 +1002,7 @@ void CNNLoadSave::SelectSave(int index)
     }
 
     // The restart / autosave records cannot be saved over or deleted.
-    if (info->IsRestart == 0 && info->IsAutoSave == 0)
+    if (!info->IsRestart && !info->IsAutoSave)
     {
         for (int button = 0; button < BUTTON_COUNT; ++button)
         {
@@ -1035,7 +1035,7 @@ void CNNLoadSave::LoadSave(int index)
         return;
     }
     CharacterSet::CharacterInfo const* const info = m_Entries[index].Info;
-    QueueLoadGameCharacter(&info->ID, info->IsAutoSave != 0);
+    QueueLoadGameCharacter(&info->ID, info->IsAutoSave);
     ResumeAndDelete();
     FadeIn(true);
 }

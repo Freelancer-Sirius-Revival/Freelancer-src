@@ -159,7 +159,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
         return;
     std::wcscpy(packet->AccountName, info.AccountName);
     std::wcscpy(packet->Password, info.Password);
-    packet->CreateFlag = (unsigned char)info.CreateFlag;
+    packet->CreateFlag = info.CreateFlag ? 1 : 0;
     PushToServer(packet);
 }
 

@@ -269,7 +269,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
         {
             CharacterSet::CharacterInfo* const info =
                 g_LoginMgr.CharacterAt((int)index);
-            if (info == nullptr || info->IsRestart != 0)
+            if (info == nullptr || info->IsRestart)
                 continue;
             CharSelectSingleEntry entry;
             entry.Info = info;
@@ -671,7 +671,7 @@ void CPageCharacterSelectSingle::RefillLists()
     for (unsigned index = 0; index < count; ++index)
     {
         CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt((int)index);
-        if (info == nullptr || info->IsRestart != 0)
+        if (info == nullptr || info->IsRestart)
             continue;
         CharSelectSingleEntry entry;
         entry.Info = info;

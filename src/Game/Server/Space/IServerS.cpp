@@ -635,7 +635,7 @@ void IServerImpl::ActivateCruise(unsigned int playerID, const ActivateCruiseInfo
         return;
     if (obj->IsDestroyed())
         return;
-    static_cast<IObjAffect*>(obj)->ToggleCruise(info.Activate, info.DisruptCruise != 0,
+    static_cast<IObjAffect*>(obj)->ToggleCruise(info.Activate, info.DisruptCruise,
                                            (int)playerID);
 }
 

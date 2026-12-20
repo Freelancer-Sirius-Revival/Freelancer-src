@@ -102,8 +102,7 @@ struct LoginInfo // retail: SLoginInfo
     unsigned char Field_0x50[0x50];
     // The second wide string; only its 16-character width is known (the name is the decomp's).
     wchar_t Password[16];
-    unsigned int CreateFlag;    // nonzero = allow account creation
-    unsigned int Pad_C4;        // padding
+    bool CreateFlag;            // allow account creation
 };
 #pragma pack(pop)
 
@@ -139,7 +138,7 @@ struct ActivateCruiseInfo // retail: XActivateCruise
 {
     unsigned int ObjectID;
     bool Activate;
-    unsigned char DisruptCruise; // second argument of IObjAffect::ToggleCruise
+    bool DisruptCruise;          // second argument of IObjAffect::ToggleCruise
     unsigned char Pad_0x06[2];
 };
 

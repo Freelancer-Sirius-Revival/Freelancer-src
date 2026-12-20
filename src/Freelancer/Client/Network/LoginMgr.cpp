@@ -811,7 +811,7 @@ int CLoginMgr::Login()
     m_LoginResponse = 0;
 
     LoginInfo info = {};
-    info.CreateFlag = m_CreateAccount;
+    info.CreateFlag = m_CreateAccount != 0;
     wcsncpy(info.AccountName, m_LoginName.c_str(), _countof(info.AccountName));
     wcsncpy(info.Password, m_LoginPassword.c_str(), _countof(info.Password));
     info.AccountName[_countof(info.AccountName) - 1] = L'\0';
@@ -1335,7 +1335,7 @@ CharacterSet::CharacterInfo* CLoginMgr::FindRestartCharacter()
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (Characters.Traverse(node, true))
     {
-        if (node->Data->IsRestart != 0)
+        if (node->Data->IsRestart)
         {
             return node->Data;
         }
@@ -1350,7 +1350,7 @@ CharacterSet::CharacterInfo* CLoginMgr::FindAutoSaveCharacter()
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (Characters.Traverse(node, true))
     {
-        if (node->Data->IsAutoSave != 0)
+        if (node->Data->IsAutoSave)
         {
             return node->Data;
         }
@@ -1395,7 +1395,7 @@ bool CLoginMgr::SelectAutoCharacter()
         // record.
         if (_wcsicmp(m_SelectCharacterName, L"AutoSave") == 0)
         {
-            if (node->Data->IsAutoSave == 0)
+            if (!node->Data->IsAutoSave)
             {
                 continue;
             }
@@ -1411,11 +1411,11 @@ bool CLoginMgr::SelectAutoCharacter()
         }
         if (found != nullptr)
         {
-            if (found->Data->IsAutoSave == 0)
+            if (!found->Data->IsAutoSave)
             {
                 continue;
             }
-            if (node->Data->IsAutoSave != 0)
+            if (node->Data->IsAutoSave)
             {
                 continue;
             }

@@ -78,7 +78,7 @@ struct CEqObjCreateInfo
         , VoiceID(0)
         , HitPts(-1)
         , LoadoutID(0)
-        , MarkedBy(0)
+        , MarkedBy(false)
     {
         for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
             CostumeAccessory[index] = 0;
@@ -151,7 +151,7 @@ struct CEqObjCreateInfo
         DockingBaseID = 0;
         VoiceID = 0;
         LoadoutID = 0;
-        MarkedBy = 0;
+        MarkedBy = false;
         VibeGroupID = -1;
         Equipment.End = Equipment.begin();
         CollisionGroups.clear();
@@ -189,7 +189,7 @@ struct CEqObjCreateInfo
     // byte on the wire.
     DamageList Damage;
     // CSrvGameObject::IsMarkedBy for the receiving player.
-    unsigned char MarkedBy;
+    bool MarkedBy;
 };
 
 // ===========================================================================
@@ -210,7 +210,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         , Throttle(0.0f)
         , VibeOtherGroupID(-1)
         , GroupID(0)
-        , UsingTradelane(0)
+        , UsingTradelane(false)
     {
         Velocity = {0.0f, 0.0f, 0.0f};
         AngularVelocity = {0.0f, 0.0f, 0.0f};
@@ -228,7 +228,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         Throttle = 0.0f;
         GroupID = 0;
         VibeOtherGroupID = -1;
-        UsingTradelane = 0;
+        UsingTradelane = false;
     }
 
     // Wire: a full dword; the encoder's flag bit 0x04 is set when it is nonzero.
@@ -246,7 +246,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
     int VibeOtherGroupID;          // constructor seeds -1
     // Wire: only the low word travels and the receiver zero-extends it back.
     unsigned int GroupID;       // the multiplayer group id
-    unsigned char UsingTradelane; // CShip::IsUsingTradelane()
+    bool UsingTradelane;           // CShip::IsUsingTradelane()
 };
 
 // ===========================================================================
@@ -275,17 +275,17 @@ struct CShipCreateRequest : CShipCreateInfo
 struct CSolarCreateInfo : CEqObjCreateInfo
 {
     CSolarCreateInfo()
-        : Dynamic(0)
-        , Destructible(0)
+        : Dynamic(false)
+        , Destructible(false)
         , VibeOtherGroupID(-1)
     {
     }
 
-    // pub::SpaceObj::CreateSolar stores 1; CStarSystem::CreateSolar hands it to
+    // pub::SpaceObj::CreateSolar sets it; CStarSystem::CreateSolar hands it to
     // the CSolar initialization parameter block.
-    unsigned char Dynamic;
-    // pub::SpaceObj::CreateSolar stores 1. Travels on the wire.
-    unsigned char Destructible;
+    bool Dynamic;
+    // pub::SpaceObj::CreateSolar sets it. Travels on the wire.
+    bool Destructible;
     // The second group of Reputation::Vibe::AttitudeTowards.
     // CStarSystem::CreateSolar stores PlayerData::RepVibe here per player, as the
     // ship path does for its VibeOtherGroupID.

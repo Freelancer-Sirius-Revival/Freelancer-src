@@ -1421,7 +1421,7 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID
     if (_access(accountDir, 6) != 0)
     {
         // Only the low BYTE is tested.
-        if ((unsigned char)info.CreateFlag == 0)
+        if (!info.CreateFlag)
             return LOGIN_NO_ACCOUNT;
         if (!CreateAccount(info))
             return LOGIN_NO_ACCOUNT;

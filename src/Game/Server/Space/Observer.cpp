@@ -188,8 +188,7 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
         CShipCreateInfoFill(&info, ship);
 
         info.VibeOtherGroupID = g_Players[playerID].RepVibe;
-        info.MarkedBy =
-            (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
+        info.MarkedBy = obj->IsMarkedBy(playerID);
 
         g_ClientInterface->SendServerCreateShip(playerID, info);
 
@@ -471,7 +470,7 @@ void CObserver::CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj
 {
     if (m_ShipGone)
         return;
-    if (!ShouldBeVisible(obj) && info->Dynamic == 0)
+    if (!ShouldBeVisible(obj) && !info->Dynamic)
         return;
     g_ClientInterface->SendServerCreateSolar(m_PlayerID, *info);
 }

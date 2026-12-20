@@ -1539,7 +1539,7 @@ void CNNStoryStar::LoadAutosave()
         for (int index = 0; index < count; ++index)
         {
             CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index);
-            if (info->IsAutoSave != 0)
+            if (info->IsAutoSave)
             {
                 charID = info->ID;
                 break;

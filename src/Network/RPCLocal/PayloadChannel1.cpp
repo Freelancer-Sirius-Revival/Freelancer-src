@@ -241,7 +241,7 @@ namespace
         ActivateCruiseInfo info;
         info.ObjectID = wire.ObjectID;
         info.Activate = (wire.Activate != 0);
-        info.DisruptCruise = (wire.DisruptCruise != 0) ? 1u : 0u;
+        info.DisruptCruise = wire.DisruptCruise != 0;
         info.Pad_0x06[0] = 0;
         info.Pad_0x06[1] = 0;
         client->SendCommonActivateCruise(LOCAL_CLIENT_ID, info);

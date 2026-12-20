@@ -340,7 +340,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
                 CSolarCreateInfo info;
                 CSolarCreateInfoFill(&info, solar);
-                info.MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
+                info.MarkedBy = obj->IsMarkedBy(sessionID);
                 g_ClientInterface->SendServerCreateSolar(sessionID, info);
             }
             else
@@ -439,8 +439,7 @@ void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, boo
             {
                 CShipCreateInfo info;
                 CShipCreateInfoFill(&info, ship);
-                info.MarkedBy =
-                    obj->IsMarkedBy(sessionID) ? 1u : 0u;
+                info.MarkedBy = obj->IsMarkedBy(sessionID);
                 view->CreateShipForPlayer(&info, obj);
             }
         }

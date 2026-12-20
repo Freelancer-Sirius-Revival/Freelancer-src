@@ -242,8 +242,8 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
         solarArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
         request.MarkPlayerID = solarInfo.MarkPlayerID;
         request.VisitValue = solarInfo.VisitValue;
-        request.Dynamic = 1;
-        request.Destructible = 1;
+        request.Dynamic = true;
+        request.Destructible = true;
         ::CSrvSolar* const created = system->CreateSolar(request);
         result = (created != nullptr) ? 0 : -1;
     }
