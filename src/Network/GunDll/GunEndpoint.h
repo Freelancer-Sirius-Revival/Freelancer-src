@@ -109,8 +109,7 @@ private:
 class CGunClientEndpoint : public CGunEndpointBuffer, public CGunEndpoint
 {
 public:
-    // GUN_PRIORITY_NORMAL, guaranteed off, no auto flush, completion flag 0; m_HeaderWord is not
-    // set.
+    // GUN_PRIORITY_NORMAL, guaranteed off, no auto flush, completion flag and header word zero.
     CGunClientEndpoint(CGunDP8Sender* sender, unsigned long owner, CGunAllocator* allocator);
     // The buffer part's destructor.
     ~CGunClientEndpoint() override;

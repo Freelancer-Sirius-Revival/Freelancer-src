@@ -175,6 +175,7 @@ CGunClientEndpoint::CGunClientEndpoint(CGunDP8Sender* newSender, unsigned long n
     m_Timeout = 0;
     m_AutoFlush = 0;
     m_CompletionFlag = 0;
+    m_HeaderWord = 0;
     m_Sender = newSender;
 }
 

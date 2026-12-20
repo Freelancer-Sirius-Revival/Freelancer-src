@@ -532,6 +532,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `CLoginMgr::OnAddHost` | The address of a server can overflow the 128-byte buffer used for IPv4 conversion. A failed hostname lookup can leave the name uninitialised. | The client keeps the full name and treats an oversized address as nonnumeric. A missing name stays empty. |
 | DACOM.dll, `CFCOManager::LoadConfiguration` | A relative `DllPath` starting with a dot can loop forever or read past the string. The directory and value together can overflow the path buffer. | The loader consumes complete path components, keeps names such as `.mods` and reserves room for both strings. |
 | SoundStreamer.dll, `CSoundStreamer::ShutdownDevice` | Deleting a second streamer refused by the factory clears the first streamer from the registry. Its destructor then skips device shutdown. | Only the registered streamer shuts down its device. |
+| gundll.dll, `CGunClientEndpoint` | The first send reads an uninitialised completion value if the caller omits `SetHeaderWord`. | The value starts at zero. It stays in the local completion record. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
