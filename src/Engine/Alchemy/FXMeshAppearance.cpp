@@ -149,7 +149,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // List order, point spheres, then the node transform even if empty.
+    // Merge the particle positions in list order before the node transform.
     // Retail: 0x06225000
     Genresult DACOM_API CFXMeshAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -172,12 +172,15 @@ namespace AlchemyImpl
             particle = particle->Next;
             ++count;
         }
+        // An empty list supplied no centre to transform.
+        if (count == 0)
+            return GR_GENERIC;
         if (g_G3DMath == nullptr)
             g_G3DMath = Create3DMathEngine();
         Vector worldCenter;
         g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform, outSphere->Center);
         outSphere->Center = worldCenter;
-        return count == 0 ? GR_GENERIC : GR_OK;
+        return GR_OK;
     }
 
     // ---- CFXMeshAppearancePropertySet's getters (GetPropSingleRampRamp is inherited from

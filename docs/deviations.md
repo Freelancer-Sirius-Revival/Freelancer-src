@@ -524,6 +524,7 @@ Guards of this kind, one row per fix:
 | Common.dll, `CRemotePhysicsSimulation` | Before `SetLogging`, `Tracef` and copies of the simulation read an uninitialised flag. | Logging starts off. |
 | Common.dll, `CostumeDescriptions::LoadCostumes` | A nickname of 1024 bytes or more overruns the buffer for warning messages. | Warnings use the first 1023 bytes. The full name determines the costume ID. |
 | Common.dll, `CShieldGeneratorArchetype::GetHPTypeByIndex` | Index 34 reads the munition beam index after the 34 default shield hardpoint types. | It returns `HP_TYPE_NONE` like other invalid indices. |
+| Alchemy.dll, `CFXMeshAppearance::GetBoundingSphere` | With no particles the node transform reads a centre that no particle supplied. | The call returns `GR_GENERIC` without changing the sphere. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
