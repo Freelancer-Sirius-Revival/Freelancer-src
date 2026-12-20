@@ -103,8 +103,7 @@ namespace
                     m_ComContext = nullptr;
                 }
             }
-            // The scene is cleared only after both context releases.
-            m_Scene.Clear();
+            // m_Scene's destructor clears the scene after both context releases.
         }
 
         // COM aggregation: the public facets' QueryInterface, AddRef and Release forward to the

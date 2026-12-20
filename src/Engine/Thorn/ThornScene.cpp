@@ -13,6 +13,7 @@
 #include "ReadFile/ReadFile.h"
 #include "Decomp/Vc6Sort.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
@@ -76,11 +77,9 @@ namespace
 
 
 ThornScene::ThornScene()
-    : m_EntityCount(0), m_Master(nullptr), m_MasterCount(0),
-      m_MasterCap(0), m_Pending(nullptr), m_PendingCount(0), m_PendingCap(0),
-      m_Active(nullptr), m_ActiveCount(0), m_ActiveCap(0), m_StopTimes(std::in_place), m_FrameEntities(std::in_place),
-      m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0), m_PlaybackState(THORN_PLAYBACK_EMPTY), m_Loop(0),
-      m_LoopCarryMs(0), m_SceneUpAxis(THORN_AXIS_Y), m_SceneFrontAxis(THORN_AXIS_Z)
+    : m_EntityCount(0), m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0),
+      m_PlaybackState(THORN_PLAYBACK_EMPTY), m_Loop(0), m_LoopCarryMs(0),
+      m_SceneUpAxis(THORN_AXIS_Y), m_SceneFrontAxis(THORN_AXIS_Z)
 {
     TransformSetIdentity(m_SceneForwardCsys);
 }
@@ -108,7 +107,7 @@ void ThornScene::RegisterFrameEntity(CThornEntity* entity)
     const int type = entity->GetDescriptorOwnerType();
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
         type == THORN_ENTITY_SUB_SCENE || type == THORN_ENTITY_PSYS)
-        m_FrameEntities->push_back(entity);
+        m_FrameEntities.push_back(entity);
 }
 
 void ThornScene::BindEventSceneAxes(CThornEvent* event)
@@ -118,44 +117,22 @@ void ThornScene::BindEventSceneAxes(CThornEvent* event)
     event->BindSceneAxes(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
 }
 
-ThornScene::~ThornScene()
+ThornScene::~ThornScene() noexcept(false)
 {
-    // ~CScriptEngine calls Clear first; this frees only storage.
-    m_FrameEntities.reset();
-    m_StopTimes.reset();
-    delete[] m_Active;
-    m_Active = nullptr;
-    m_ActiveCount = 0;
-    m_ActiveCap = 0;
-    delete[] m_Pending;
-    m_Pending = nullptr;
-    m_PendingCount = 0;
-    m_PendingCap = 0;
-    delete[] m_Master;
-    m_Master = nullptr;
-    m_MasterCount = 0;
-    m_MasterCap = 0;
+    // Stops the active events, then destroys the events and entities.
+    Clear();
 }
 
 // Retail: 0x06f37f70
 void ThornScene::Clear()
 {
-    // Clears the ranges but keeps vector storage and the list sentinel.
     StopAll();
-    m_FrameEntities->clear();
-    // Pending aliases are cleared before the events are deleted.
-    m_PendingCount = 0;
-    if (m_MasterCount != 0)
-    {
-        CThornEvent** eventSlot = m_Master;
-        do
-        {
-            CThornEvent::DestroyNative(*eventSlot);
-            *eventSlot = nullptr;
-            ++eventSlot;
-        } while (eventSlot != m_Master + m_MasterCount);
-    }
-    m_MasterCount = 0;
+    m_FrameEntities.clear();
+    // PENDING borrows MASTER's events and is emptied before they are destroyed.
+    m_Pending.clear();
+    for (CThornEvent*& event : m_Master)
+        CThornEvent::DestroyNative(event);
+    m_Master.clear();
     for (std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
          entry != m_Entities.end(); ++entry)
     {
@@ -206,50 +183,30 @@ bool ThornScene::EventAllowsMissingSecondary(int type)
 }
 
 // Retail: 0x06f3a240
-CThornEvent** ThornScene::EraseMasterEventAt(CThornEvent** slot)
+void ThornScene::EraseMasterEventAt(std::size_t masterIndex)
 {
     // Removed from MASTER before the first Stop callback.
-    CThornEvent* event = *slot;
-    CThornEvent** masterEnd = m_Master + m_MasterCount;
-    for (CThornEvent** read = slot + 1; read != masterEnd; ++read)
-        *(read - 1) = *read;
-    --m_MasterCount;
+    CThornEvent* event = m_Master[masterIndex];
+    m_Master.erase(m_Master.begin() + masterIndex);
 
-    if (m_ActiveCount != 0)
+    // The size of ACTIVE is read again after each Stop.
+    for (std::size_t activeIndex = 0; activeIndex < m_Active.size();)
     {
-        // These cursors are kept through Stop, but the live end is read again.
-        CThornEvent** activeSlot = m_Active;
-        CThornEvent** successor = activeSlot + 1;
-        do
+        if (m_Active[activeIndex] != event)
         {
-            if (*activeSlot == event)
-            {
-                event->Stop(this);
-                CThornEvent** activeEnd = m_Active + m_ActiveCount;
-                for (CThornEvent** read = successor; read != activeEnd; ++read)
-                    *(read - 1) = *read;
-                --m_ActiveCount;
-            }
-            else
-            {
-                ++activeSlot;
-                ++successor;
-            }
-        } while (activeSlot != m_Active + m_ActiveCount);
+            ++activeIndex;
+            continue;
+        }
+        event->Stop(this);
+        m_Active.erase(m_Active.begin() + activeIndex);
     }
 
     // Only the first PENDING match is erased; STOPLIST is untouched.
-    for (int pendingIndex = 0; pendingIndex != m_PendingCount; ++pendingIndex)
-    {
-        if (m_Pending[pendingIndex] != event)
-            continue;
-        for (int shift = pendingIndex + 1; shift != m_PendingCount; ++shift)
-            m_Pending[shift - 1] = m_Pending[shift];
-        --m_PendingCount;
-        break;
-    }
+    const std::vector<CThornEvent*>::iterator pending =
+        std::find(m_Pending.begin(), m_Pending.end(), event);
+    if (pending != m_Pending.end())
+        m_Pending.erase(pending);
     CThornEvent::DestroyNative(event);
-    return slot;
 }
 
 void ThornScene::FinalizeLoad(int durationMs)
@@ -257,7 +214,7 @@ void ThornScene::FinalizeLoad(int durationMs)
     // Tail of the scene load (IScriptEngine::Load): store the duration, then
     // sort MASTER only.
     m_DurationMs = durationMs;
-    Vc6Sort::Sort(m_Master, m_Master + m_MasterCount, MasterEventPrecedes());
+    Vc6Sort::Sort(m_Master.data(), m_Master.data() + m_Master.size(), MasterEventPrecedes());
 }
 
 CThornEntity** ThornScene::FindEntityEntry(int index)
@@ -506,26 +463,15 @@ Genresult ThornScene::RemoveEntityAt(int index)
         return GR_GENERIC;
     // The node found here is kept through all event/unbind callbacks.
     std::map<int, CThornEntity*>::iterator entry = m_Entities.find(index);
-    if (m_MasterCount != 0)
+    for (std::size_t masterIndex = 0; masterIndex < m_Master.size();)
     {
-        CThornEvent** eventSlot = m_Master;
-        do
-        {
-            CThornEvent* event = *eventSlot;
-            if (event->GetPrimaryIndex() == index || event->GetSecondaryIndex() == index)
-                eventSlot = EraseMasterEventAt(eventSlot);
-            else
-                ++eventSlot;
-        } while (eventSlot != m_Master + m_MasterCount);
-    }
-    std::list<CThornEntity*>::iterator frameIt = m_FrameEntities->begin();
-    while (frameIt != m_FrameEntities->end())
-    {
-        if (*frameIt == entry->second)
-            frameIt = m_FrameEntities->erase(frameIt);
+        const CThornEvent* event = m_Master[masterIndex];
+        if (event->GetPrimaryIndex() == index || event->GetSecondaryIndex() == index)
+            EraseMasterEventAt(masterIndex);
         else
-            ++frameIt;
+            ++masterIndex;
     }
+    m_FrameEntities.remove(entry->second);
     // The entity's unbind before the destructor and map erase.
     entry->second->InnerUnbindControls();
     DestroyEntity(entry->second);
@@ -569,41 +515,14 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
     CThornEvent* event = new CThornEvent(type, desc);
 
     BindEventSceneAxes(event);
-    // Insert after equal start times (unsigned compare).
-    int pos = 0;
+    // Insert after equal start times (unsigned compare). A failed insert throws std::bad_alloc
+    // and leaks the event.
     const unsigned int startKey = (unsigned int)event->GetStartTimeMs();
-    while (pos < m_MasterCount &&
-           (unsigned int)m_Master[pos]->GetStartTimeMs() <= startKey)
-        ++pos;
-
-    // A failed grow leaks the event.
-    if (m_MasterCount == m_MasterCap)
-    {
-        // Grow by max(size, 1), no minimum capacity.
-        const unsigned int count = m_Master != nullptr ? (unsigned int)m_MasterCount : 0;
-        const unsigned int growth = count > 1 ? count : 1;
-        const unsigned int capacityBits = count + growth;
-        const int newCapacity = (int)capacityBits;
-        const unsigned int allocationCount = newCapacity < 0 ? 0 : capacityBits;
-        CThornEvent** newMaster = new CThornEvent*[allocationCount];
-        for (int index = 0; index < pos; ++index)
-            newMaster[index] = m_Master[index];
-        newMaster[pos] = event;
-        for (int index = pos; index < m_MasterCount; ++index)
-            newMaster[index + 1] = m_Master[index];
-        // Free, then capacity, end and begin.
-        delete[] m_Master;
-        m_MasterCap = newCapacity;
-        m_MasterCount = (int)((m_Master != nullptr ? (unsigned int)m_MasterCount : 0) + 1u);
-        m_Master = newMaster;
-    }
-    else
-    {
-        for (int index = m_MasterCount; index > pos; --index)
-            m_Master[index] = m_Master[index - 1];
-        m_Master[pos] = event;
-        m_MasterCount = (int)((unsigned int)m_MasterCount + 1);
-    }
+    std::size_t position = 0;
+    while (position < m_Master.size() &&
+           (unsigned int)m_Master[position]->GetStartTimeMs() <= startKey)
+        ++position;
+    m_Master.insert(m_Master.begin() + position, event);
     *outID = event->GetUniqueID();
     return GR_OK;
 }
@@ -612,12 +531,11 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
 Genresult ThornScene::RemoveEventByID(int id)
 {
     // Linear search on the unique ID, then EraseMasterEventAt.
-    for (int index = 0; index < m_MasterCount; ++index)
+    for (std::size_t masterIndex = 0; masterIndex < m_Master.size(); ++masterIndex)
     {
-        CThornEvent* event = m_Master[index];
-        if (event->GetUniqueID() != id)
+        if (m_Master[masterIndex]->GetUniqueID() != id)
             continue;
-        EraseMasterEventAt(m_Master + index);
+        EraseMasterEventAt(masterIndex);
         return GR_OK;
     }
     return GR_GENERIC;
@@ -625,27 +543,26 @@ Genresult ThornScene::RemoveEventByID(int id)
 
 ThornEventDesc* ThornScene::EventDescByIndex(int index)
 {
-    if (index < 0 || index >= m_MasterCount)
+    if (index < 0 || (std::size_t)index >= m_Master.size())
         return nullptr;
-    CThornEvent* event = m_Master[index];
-    return event->GetDesc();
+    return m_Master[index]->GetDesc();
 }
 
 ThornEventDesc* ThornScene::EventDescByID(int id)
 {
-    for (int index = 0; index < m_MasterCount; ++index)
+    for (CThornEvent* event : m_Master)
     {
-        if (m_Master[index]->GetUniqueID() == id)
-            return m_Master[index]->GetDesc();
+        if (event->GetUniqueID() == id)
+            return event->GetDesc();
     }
     return nullptr;
 }
 
 bool ThornScene::HasEventType(int type) const
 {
-    for (int index = 0; index < m_MasterCount; ++index)
+    for (const CThornEvent* event : m_Master)
     {
-        if (m_Master[index]->GetType() == type)
+        if (event->GetType() == type)
             return true;
     }
     return false;
@@ -653,69 +570,27 @@ bool ThornScene::HasEventType(int type) const
 
 void ThornScene::RebuildPending()
 {
-    // Clear PENDING, then copy MASTER into it unsorted.
-    m_PendingCount = 0;
-    const int sourceCount = m_Master != nullptr ? m_MasterCount : 0;
-    const int capacity = m_Pending != nullptr ? m_PendingCap : 0;
-    if ((unsigned int)sourceCount > (unsigned int)capacity)
-    {
-        // The old storage is released before the allocation count is read again.
-        delete[] m_Pending;
-        const int liveCount = m_Master != nullptr ? m_MasterCount : 0;
-        const unsigned int allocationCount = liveCount < 0 ? 0 : (unsigned int)liveCount;
-        m_Pending = new CThornEvent*[allocationCount];
-        CThornEvent** read = m_Master;
-        CThornEvent** end = m_MasterCount == 0 ? m_Master : m_Master + m_MasterCount;
-        CThornEvent** write = m_Pending;
-        for (; read != end; ++read, ++write)
-            *write = *read;
-        m_PendingCount = (int)(write - m_Pending);
-        m_PendingCap = m_PendingCount;
-        return;
-    }
-    CThornEvent** read = m_Master;
-    CThornEvent** end = m_MasterCount == 0 ? m_Master : m_Master + m_MasterCount;
-    CThornEvent** write = m_Pending;
-    for (; read != end; ++read, ++write)
-        *write = *read;
-    m_PendingCount = m_Master != nullptr ? m_MasterCount : 0;
+    // PENDING becomes a copy of MASTER in MASTER's order.
+    m_Pending = m_Master;
 }
 
 void ThornScene::StopAll()
 {
-    // STOPLIST is cleared before any Stop callback.
-    m_StopTimes->clear();
-    if (m_ActiveCount == 0)
-        return;
-    CThornEvent** activeBegin = m_Active;
-    CThornEvent** successor = activeBegin + 1;
-    do
+    // STOPLIST is cleared before any Stop callback. Each event leaves ACTIVE after its Stop;
+    // the size is read again after each Stop.
+    m_StopTimes.clear();
+    while (!m_Active.empty())
     {
-        // Begin is kept; the end is reread after each Stop. A Stop that reallocates or clears
-        // ACTIVE invalidates these cursors.
-        (*activeBegin)->Stop(this);
-        CThornEvent** activeEnd = m_Active + m_ActiveCount;
-        for (CThornEvent** read = successor; read != activeEnd; ++read)
-            *(read - 1) = *read;
-        --m_ActiveCount;
-    } while (activeBegin != m_Active + m_ActiveCount);
-}
-
-void ThornScene::CompactPendingFrom(CThornEvent** selectedBegin, CThornEvent** selectedEnd)
-{
-    // The end is read after the callbacks.
-    CThornEvent** liveEnd = m_Pending + m_PendingCount;
-    CThornEvent** write = selectedBegin;
-    for (CThornEvent** read = selectedEnd; read != liveEnd; ++read)
-        *write++ = *read;
-    m_PendingCount = (int)(write - m_Pending);
+        m_Active.front()->Stop(this);
+        m_Active.erase(m_Active.begin());
+    }
 }
 
 void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes)
 {
-    std::list<float>::iterator stop = m_StopTimes->begin();
+    std::list<float>::iterator stop = m_StopTimes.begin();
     // The event's unsigned start is reread on each iteration.
-    while (stop != m_StopTimes->end())
+    while (stop != m_StopTimes.end())
     {
         if (!((double)(*stop) <
               (double)(unsigned int)event->GetStartTimeMs()))
@@ -725,14 +600,14 @@ void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* update
         // The same node is read again after the callbacks.
         updatedTimes->insert((int)(unsigned int)(
             (long long)(*stop)));
-        stop = m_StopTimes->erase(stop);
+        stop = m_StopTimes.erase(stop);
     }
 }
 
 void ThornScene::DrainTimedStops(int timeMs)
 {
-    std::list<float>::iterator stop = m_StopTimes->begin();
-    if (stop != m_StopTimes->end())
+    std::list<float>::iterator stop = m_StopTimes.begin();
+    if (stop != m_StopTimes.end())
     {
         // Tick rounds its signed clock to float once before draining.
         const float roundedTime = (float)timeMs;
@@ -743,8 +618,8 @@ void ThornScene::DrainTimedStops(int timeMs)
             UpdateActive((int)(unsigned int)(
                 (long long)(*stop)));
             // The node is erased only after UpdateActive.
-            stop = m_StopTimes->erase(stop);
-        } while (stop != m_StopTimes->end());
+            stop = m_StopTimes.erase(stop);
+        } while (stop != m_StopTimes.end());
     }
 }
 
@@ -754,114 +629,67 @@ void ThornScene::DrainTimedStops(int timeMs)
 void ThornScene::DispatchWindow(int oldTime, int newTime)
 {
     // Selects an inclusive unsigned start-time window; the prefix before it is not erased.
-    int takeFrom = 0;
-    while (takeFrom < m_PendingCount &&
-           (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() <
-               (unsigned int)oldTime)
+    std::size_t takeFrom = 0;
+    while (takeFrom < m_Pending.size() &&
+           (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() < (unsigned int)oldTime)
         ++takeFrom;
-    if (takeFrom >= m_PendingCount ||
-        (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() >
-            (unsigned int)newTime)
+    if (takeFrom >= m_Pending.size() ||
+        (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() > (unsigned int)newTime)
         return;
-    int takeTo = takeFrom;
-    while (takeTo < m_PendingCount &&
-           (unsigned int)m_Pending[takeTo]->GetStartTimeMs() <=
-               (unsigned int)newTime)
+    std::size_t takeTo = takeFrom;
+    while (takeTo < m_Pending.size() &&
+           (unsigned int)m_Pending[takeTo]->GetStartTimeMs() <= (unsigned int)newTime)
         ++takeTo;
-    CThornEvent** selectedBegin = m_Pending + takeFrom;
-    CThornEvent** selectedEnd = m_Pending + takeTo;
+
+    // The set records start times already updated.
+    std::set<int> updatedTimes;
+    for (std::size_t pendingIndex = takeFrom; pendingIndex != takeTo; ++pendingIndex)
     {
-        // The set records start times already updated.
-        std::set<int> updatedTimes;
-        for (CThornEvent** pendingSlot = selectedBegin; pendingSlot != selectedEnd; ++pendingSlot)
+        CThornEvent* event = m_Pending[pendingIndex];
+        // The primary is only looked up, so a missing primary adds no registry entry. The event
+        // is skipped.
+        const std::map<int, CThornEntity*>::iterator primary =
+            m_Entities.find(event->GetPrimaryIndex());
+        if (primary == m_Entities.end() || primary->second == nullptr)
+            continue;
+
+        DrainTimedStops(event, &updatedTimes);
+        if (updatedTimes.find(event->GetStartTimeMs()) == updatedTimes.end())
         {
-            // The primary is only looked up, so a missing primary adds no registry entry. The
-            // event is skipped.
-            const int primaryID = (*pendingSlot)->GetPrimaryIndex();
-            const std::map<int, CThornEntity*>::iterator primary = m_Entities.find(primaryID);
-            if (primary == m_Entities.end() || primary->second == nullptr)
-                continue;
-            CThornEvent* event = *pendingSlot;
-
-            DrainTimedStops(event, &updatedTimes);
-            if (updatedTimes.find(event->GetStartTimeMs()) == updatedTimes.end())
-            {
-                UpdateActive(event->GetStartTimeMs());
-                updatedTimes.insert(event->GetStartTimeMs());
-            }
-
-            // Types outside THORN_EVENT_TYPE_MIN..THORN_EVENT_TYPE_MAX are rejected here, before
-            // Start. The type is read from the slot again after UpdateActive, but Start gets
-            // the event read earlier.
-            const int currentType = (*pendingSlot)->GetType();
-            if (currentType < THORN_EVENT_TYPE_MIN || currentType > THORN_EVENT_TYPE_MAX)
-            {
-                char diagnostic[128];
-                std::sprintf(diagnostic,
-                    "Start attempted on event with unknown event type %d.\n", currentType);
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                    __FILE__, __LINE__, diagnostic);
-            }
-            else
-            {
-                const unsigned char ok = event->Start(this, m_ClockAfterDt);
-                if (ok != 0)
-                {
-                    // Into ACTIVE before the end time is read.
-                    AppendActiveGroupEvent(event);
-                    if (event->GetEndTimeMs() >= 0)
-                    {
-                        const float stopTime = (float)event->GetEndTimeMs();
-                        std::list<float>::iterator stop = m_StopTimes->begin();
-                        while (stop != m_StopTimes->end())
-                        {
-                            // Erase only on ordered equality.
-                            if (*stop == stopTime)
-                                stop = m_StopTimes->erase(stop);
-                            else
-                                ++stop;
-                        }
-                        m_StopTimes->push_back((float)event->GetEndTimeMs());
-                        m_StopTimes->sort();
-                    }
-                }
-            }
-            // Rebuilt after every event with a live primary, even a failed Start.
-            RebuildActiveGroups();
+            UpdateActive(event->GetStartTimeMs());
+            updatedTimes.insert(event->GetStartTimeMs());
         }
-    }
-    CompactPendingFrom(selectedBegin, selectedEnd);
-}
 
-void ThornScene::AppendActiveGroupEvent(CThornEvent* event)
-{
-    // Appends to ACTIVE, growing the array when it is full.
-    if (m_ActiveCap - m_ActiveCount >= 1)
-    {
-        m_Active[m_ActiveCount] = event;
-        ++m_ActiveCount;
-        return;
+        // Types outside THORN_EVENT_TYPE_MIN..THORN_EVENT_TYPE_MAX are rejected here, before
+        // Start. The type is read from the slot again after UpdateActive, but Start gets the
+        // event read earlier.
+        const int currentType = m_Pending[pendingIndex]->GetType();
+        if (currentType < THORN_EVENT_TYPE_MIN || currentType > THORN_EVENT_TYPE_MAX)
+        {
+            char diagnostic[128];
+            std::sprintf(diagnostic,
+                "Start attempted on event with unknown event type %d.\n", currentType);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                __FILE__, __LINE__, diagnostic);
+        }
+        else if (event->Start(this, m_ClockAfterDt) != 0)
+        {
+            // Into ACTIVE before the end time is read.
+            m_Active.push_back(event);
+            if (event->GetEndTimeMs() >= 0)
+            {
+                // One stop entry per time: equal entries are replaced, then STOPLIST is sorted.
+                const float stopTime = (float)event->GetEndTimeMs();
+                m_StopTimes.remove(stopTime);
+                m_StopTimes.push_back(stopTime);
+                m_StopTimes.sort();
+            }
+        }
+        // Rebuilt after every event with a live primary, even a failed Start.
+        RebuildActiveGroups();
     }
-
-    CThornEvent** position = m_ActiveCount == 0 ? m_Active : m_Active + m_ActiveCount;
-    const int growth = m_Active != nullptr && (unsigned int)m_ActiveCount > 1
-                           ? m_ActiveCount : 1;
-    const int capacity = (int)((unsigned int)m_ActiveCount +
-                                         (unsigned int)growth);
-    const unsigned int allocationCount = capacity < 0 ? 0 : (unsigned int)capacity;
-    std::unique_ptr<CThornEvent*[]> storage(new CThornEvent*[allocationCount]);
-    CThornEvent** write = storage.get();
-    // The old begin is read after the allocation; Position was saved before it.
-    for (CThornEvent** read = m_Active; read != position; ++read)
-        *write++ = *read;
-    *write++ = event;
-    CThornEvent** end = m_ActiveCount == 0 ? m_Active : m_Active + m_ActiveCount;
-    for (CThornEvent** read = position; read != end; ++read)
-        *write++ = *read;
-    delete[] m_Active;
-    m_ActiveCap = capacity;
-    ++m_ActiveCount;
-    m_Active = storage.release();
+    // The window's events leave PENDING, started or not; the events before it stay.
+    m_Pending.erase(m_Pending.begin() + takeFrom, m_Pending.begin() + takeTo);
 }
 
 // Mark the primary before following secondary references so cycles terminate.
@@ -871,17 +699,14 @@ void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
     // Visited is per group and set before sorting.
     if (group->second.Visited)
         return;
-    std::vector<CThornEvent*>& events = group->second.Events;
-    CThornEvent** begin = events.data();
-    CThornEvent** end = events.empty() ? begin : begin + events.size();
     group->second.Visited = true;
-    Vc6Sort::Sort(begin, end, ActiveEventTypePrecedes());
+    std::vector<CThornEvent*>& events = group->second.Events;
+    Vc6Sort::Sort(events.data(), events.data() + events.size(), ActiveEventTypePrecedes());
 
-    // Groups an event depends on (its secondary) go first.
-    CThornEvent** slot = events.data();
-    while (slot != (events.empty() ? events.data() : events.data() + events.size()))
+    // Groups an event depends on (its secondary) go first. A visited group returns at once, so
+    // the recursion never changes this group's list.
+    for (CThornEvent* event : events)
     {
-        CThornEvent* event = *slot;
         if (event->GetSecondaryIndex() != -1)
         {
             std::map<int, ActiveGroup>::iterator dependency =
@@ -889,8 +714,7 @@ void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
             if (dependency != groups.end() && event->GetSecondaryIndex() >= dependency->first)
                 EmitActiveGroup(groups, dependency);
         }
-        AppendActiveGroupEvent(event);
-        ++slot;
+        m_Active.push_back(event);
     }
 }
 
@@ -899,20 +723,10 @@ void ThornScene::RebuildActiveGroups()
 {
     // ACTIVE regrouped by primary, put back in dependency order.
     std::map<int, ActiveGroup> groups;
-    CThornEvent** slot = m_Active;
-    while (slot != (m_ActiveCount == 0 ? m_Active : m_Active + m_ActiveCount))
-    {
-        CThornEvent* event = *slot;
-        const int primary = event->GetPrimaryIndex();
-        const std::pair<std::map<int, ActiveGroup>::iterator, bool> registration =
-            groups.insert(std::make_pair(primary, ActiveGroup()));
-        if (registration.second)
-            registration.first->second.Visited = false;
-        registration.first->second.Events.push_back(event);
-        ++slot;
-    }
+    for (CThornEvent* event : m_Active)
+        groups[event->GetPrimaryIndex()].Events.push_back(event);
     // ACTIVE is cleared only after all groups are collected.
-    m_ActiveCount = 0;
+    m_Active.clear();
     for (std::map<int, ActiveGroup>::iterator group = groups.begin();
          group != groups.end(); ++group)
         EmitActiveGroup(groups, group);
@@ -924,8 +738,8 @@ void ThornScene::FrameUpdateEntities(int timeMs)
     // By entity type: COMPOUND / DEFORMABLE advance the compound control, SUB_SCENE ticks its
     // IScriptControl, PSYS ticks the particle control, with dt = time - clock; then
     // clock = time. The next node is read after each callback, so appends stay visible.
-    std::list<CThornEntity*>::iterator frameIt = m_FrameEntities->begin();
-    while (frameIt != m_FrameEntities->end())
+    std::list<CThornEntity*>::iterator frameIt = m_FrameEntities.begin();
+    while (frameIt != m_FrameEntities.end())
     {
         CThornEntity* entity = *frameIt;
         const int type = entity->GetType();
@@ -947,28 +761,18 @@ void ThornScene::FrameUpdateEntities(int timeMs)
 void ThornScene::UpdateActive(int timeMs)
 {
     FrameUpdateEntities(timeMs);
-    if (m_ActiveCount == 0)
-        return;
-
-    CThornEvent** activeSlot = m_Active;
-    CThornEvent** successor = activeSlot + 1;
-    do
+    // The size is read again after each StillRunning and Stop.
+    for (std::size_t activeIndex = 0; activeIndex < m_Active.size();)
     {
-        if ((*activeSlot)->StillRunning(timeMs, this) != 0)
+        if (m_Active[activeIndex]->StillRunning(timeMs, this) != 0)
         {
-            ++activeSlot;
-            ++successor;
+            ++activeIndex;
+            continue;
         }
-        else
-        {
-            // The slot is reread after StillRunning.
-            (*activeSlot)->Stop(this);
-            CThornEvent** activeEnd = m_Active + m_ActiveCount;
-            for (CThornEvent** read = successor; read != activeEnd; ++read)
-                *(read - 1) = *read;
-            --m_ActiveCount;
-        }
-    } while (activeSlot != m_Active + m_ActiveCount);
+        // The slot is read again after StillRunning.
+        m_Active[activeIndex]->Stop(this);
+        m_Active.erase(m_Active.begin() + activeIndex);
+    }
 }
 
 // Start includes the first tick. Resuming a paused scene keeps its pending events.
@@ -1009,7 +813,6 @@ Genresult ThornScene::StartPlayback(int dtMs)
 Genresult ThornScene::StopPlayback()
 {
     m_ClockMs = 0;
-    m_PendingCount = 0;
     RebuildPending();
     if (m_PlaybackState == THORN_PLAYBACK_LOOP)
         m_LoopCarryMs = 0;

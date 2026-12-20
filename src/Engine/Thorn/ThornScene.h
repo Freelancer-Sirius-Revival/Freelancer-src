@@ -663,7 +663,9 @@ class ThornScene
 {
 public:
     ThornScene();
-    ~ThornScene();
+    // Clears the scene: the active events get their Stop, then events and entities are
+    // destroyed.
+    ~ThornScene() noexcept(false);
 
     void Clear();
     void BindEntitySceneAxes(CThornEntity* entity);
@@ -700,7 +702,7 @@ public:
     Genresult SaveToFileSystem(IFileSystem* fileSystem, IThornComContext* comContext,
                                unsigned int savedDurationMs);
 
-    unsigned long EventCount() const { return (unsigned long)m_MasterCount; }
+    unsigned long EventCount() const { return (unsigned long)m_Master.size(); }
     ThornEventDesc* EventDescByIndex(int index);
     ThornEventDesc* EventDescByID(int id);
     bool HasEventType(int type) const;
@@ -729,38 +731,33 @@ private:
     void RebuildActiveGroups();
     void EmitActiveGroup(std::map<int, ActiveGroup>& groups,
                          std::map<int, ActiveGroup>::iterator group);
-    void AppendActiveGroupEvent(CThornEvent* event);
     void FrameUpdateEntities(int timeMs);
     void UpdateActive(int timeMs);
     void DestroyEntity(CThornEntity* entity);
     bool EntityExists(int index) const;
-    void CompactPendingFrom(CThornEvent** selectedBegin, CThornEvent** selectedEnd);
     // Run UpdateActive for each stop time before the event's start and record it in
     // updatedTimes, erasing the stops.
     void DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes);
     // Run UpdateActive for each stop time before timeMs, erasing the stops.
     void DrainTimedStops(int timeMs);
-    CThornEvent** EraseMasterEventAt(CThornEvent** slot);
+    // Removes the event from MASTER, stops and removes it in ACTIVE, removes its first PENDING
+    // entry and destroys it.
+    void EraseMasterEventAt(std::size_t masterIndex);
     static bool EventAllowsMissingSecondary(int type);
 
     std::map<int, CThornEntity*> m_Entities;
     int m_EntityCount;
-    CThornEvent** m_Master;
-    int m_MasterCount;
-    int m_MasterCap;
-
-    CThornEvent** m_Pending;
-    int m_PendingCount;
-    int m_PendingCap;
+    // MASTER owns the events, sorted by unsigned start time. PENDING (the events not yet
+    // started, in MASTER's order) and ACTIVE (the started events) borrow them.
+    std::vector<CThornEvent*> m_Master;
+    std::vector<CThornEvent*> m_Pending;
     // The original also keeps a pending start index, which is only ever set to 0.
+    std::vector<CThornEvent*> m_Active;
 
-    CThornEvent** m_Active;
-    int m_ActiveCount;
-    int m_ActiveCap;
-
-    std::optional<std::list<float>> m_StopTimes;
-    // Destroyed before m_StopTimes.
-    std::optional<std::list<CThornEntity*>> m_FrameEntities;
+    // STOPLIST: the end times of the started events, sorted.
+    std::list<float> m_StopTimes;
+    // The COMPOUND, DEFORMABLE, SUB_SCENE and PSYS entities, ticked each frame; borrowed.
+    std::list<CThornEntity*> m_FrameEntities;
 
     int m_DurationMs;
     int m_ClockMs;

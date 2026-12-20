@@ -1410,7 +1410,7 @@ Genresult ThornScene::SaveToFileSystem(IFileSystem* fileSystem, IThornComContext
     buf.AppendLiteral("\r\n};\r\n");
     buf.AppendLiteral("\r\nevents =\r\n{");
 
-    for (unsigned int index = 0; index < (unsigned int)m_MasterCount; ++index)
+    for (unsigned int index = 0; index < EventCount(); ++index)
     {
         SaveEvent(&buf, this, index, comContext);
     }
