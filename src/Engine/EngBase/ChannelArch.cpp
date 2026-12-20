@@ -170,33 +170,59 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     if (framesHandle == -1)
         return (Genresult)0xFFFFFFFA;
     const unsigned long fileSize = fileSystem->GetSize((unsigned long)framesHandle, 0);
-    if (m_Flags != CHANNEL_FLAG_SCALAR_ONLY && fileSize != m_FrameCount * m_Stride)
+    // Scalar keys can have extra data after the frames. A truncated block has no last frame.
+    const unsigned long long frameBytes = (unsigned long long)m_FrameCount * m_Stride;
+    if (m_FrameCount == 0 || frameBytes > fileSize ||
+        (m_Flags != CHANNEL_FLAG_SCALAR_ONLY && frameBytes != fileSize))
     {
         fileSystem->CloseFile((unsigned long)framesHandle);
         return GR_GENERIC;
     }
-    if ((m_Flags & (CHANNEL_FLAG_ZERO_POS | CHANNEL_FLAG_IDENT_QUAT | CHANNEL_FLAG_COMP_QUAT3 | CHANNEL_FLAG_COMP_AXIS)) != 0 || (m_Flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
+
+    // Only the unpacked block belongs to the channel, including after a short read.
+    const bool packed = (m_Flags & CHANNEL_COMPRESS_MASK) != 0;
+    unsigned char* frames;
+    if (packed)
     {
-        if (fileSize > s_ChannelFramePoolSize)
+        // Constant channels can store all values in the flags.
+        const unsigned long capacity = fileSize == 0 ? 1 : fileSize;
+        if (capacity > s_ChannelFramePoolSize)
         {
-            s_ChannelFramePool = (unsigned char*)(std::realloc(s_ChannelFramePool, fileSize));
-            s_ChannelFramePoolSize = fileSize;
+            auto* pool = static_cast<unsigned char*>(std::realloc(s_ChannelFramePool, capacity));
+            if (pool == nullptr)
+            {
+                fileSystem->CloseFile((unsigned long)framesHandle);
+                return GR_OUT_OF_MEMORY;
+            }
+            s_ChannelFramePool = pool;
+            s_ChannelFramePoolSize = capacity;
         }
-        m_Frames = s_ChannelFramePool;
+        frames = s_ChannelFramePool;
     }
     else
     {
-        m_Frames = (unsigned char*)(std::malloc(fileSize));
+        frames = static_cast<unsigned char*>(std::malloc(fileSize));
+        if (frames == nullptr)
+        {
+            fileSystem->CloseFile((unsigned long)framesHandle);
+            return GR_OUT_OF_MEMORY;
+        }
     }
-    if (m_Frames == nullptr)
-        return GR_OUT_OF_MEMORY;
-    const int framesOk = fileSystem->Read((unsigned long)framesHandle, m_Frames, fileSize,
-                                  &bytesRead, 0);
+
+    const int framesOk = fileSystem->Read((unsigned long)framesHandle, frames, fileSize,
+                                          &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)framesHandle);
     if (framesOk == 0 || bytesRead != fileSize)
+    {
+        if (!packed)
+            std::free(frames);
         return (Genresult)0xFFFFFFFA;
+    }
 
-    DecompressFrames();
+    std::free(m_Frames);
+    m_Frames = packed ? DecompressFrames(frames) : frames;
+    if (m_Frames == nullptr)
+        return GR_OUT_OF_MEMORY;
     const unsigned long last = m_FrameCount - 1;
     if ((double)m_SampleRate < 0.0)
     {
@@ -235,17 +261,6 @@ namespace
         return (double)packed * (double)SHORT_TO_UNIT;
     }
 } // namespace
-
-// Frames that stay packed move from the shared scratch block into a block of their own, which
-// Teardown frees (docs/deviations.md, guards).
-void CChannelArchetypeObject::KeepPackedFrames()
-{
-    const unsigned long size = m_FrameCount * m_Stride;
-    unsigned char* const frames = (unsigned char*)std::malloc(size);
-    if (frames != nullptr)
-        std::memcpy(frames, m_Frames, size);
-    m_Frames = frames;
-}
 
 // The parts of DecompressFrames.
 namespace
@@ -386,36 +401,34 @@ namespace
 
 // Expand the shared scratch data into a private block and update the flags and stride.
 // Retail: 0x0661db70
-void CChannelArchetypeObject::DecompressFrames()
+unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* src)
 {
-    const unsigned long flags = this->m_Flags;
-    if ((flags & (CHANNEL_FLAG_ZERO_POS | CHANNEL_FLAG_IDENT_QUAT | CHANNEL_FLAG_COMP_QUAT3 | CHANNEL_FLAG_COMP_AXIS)) == 0 && (flags & CHANNEL_FLAG_COMP_QUAT4) == 0)
-        return;
-    const PackedLayout layout(flags);
-    if (!CheckPackedFlags(flags, layout))
+    const PackedLayout layout(m_Flags);
+    if (!CheckPackedFlags(m_Flags, layout))
     {
-        KeepPackedFrames();
-        return;
+        // Keep invalid packed frames in a private block (docs/deviations.md, guards).
+        const unsigned long size = m_FrameCount * m_Stride;
+        auto* frames = static_cast<unsigned char*>(std::malloc(size));
+        if (frames != nullptr)
+            std::memcpy(frames, src, size);
+        return frames;
     }
+
     const bool stamp = (double)m_SampleRate < 0.0;
-    const bool hasPos = layout.HasPos();
-    const bool hasQuat = layout.HasQuat();
+    m_Flags &= ~CHANNEL_COMPRESS_MASK;
+    if (layout.HasPos())
+        m_Flags |= CHANNEL_FLAG_POSITION;
+    if (layout.HasQuat())
+        m_Flags |= CHANNEL_FLAG_QUAT;
+    m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
-    unsigned long words = stamp ? 1 : 0;
-    if (hasPos)
-        words += 3;
-    if (hasQuat)
-        words += 4;
-    unsigned char* const out =
-        (unsigned char*)(std::malloc(m_FrameCount * words * 4));
-    this->m_Flags = this->m_Flags & ~CHANNEL_COMPRESS_MASK;
-    if (hasPos)
-        this->m_Flags = this->m_Flags | CHANNEL_FLAG_POSITION;
-    if (hasQuat)
-        this->m_Flags = this->m_Flags | CHANNEL_FLAG_QUAT;
-    m_Stride = ChannelStrideFromHeader(this->m_Flags, m_SampleRate);
-
-    const unsigned char* src = m_Frames;
+    // Expanding constant or packed values can exceed the addressable size.
+    const unsigned long long size = (unsigned long long)m_FrameCount * m_Stride;
+    if (size > SIZE_MAX)
+        return nullptr;
+    auto* out = static_cast<unsigned char*>(std::malloc((size_t)size));
+    if (out == nullptr)
+        return nullptr;
     unsigned char* dst = out;
     for (unsigned long frame = 0; frame < m_FrameCount; ++frame)
     {
@@ -460,7 +473,7 @@ void CChannelArchetypeObject::DecompressFrames()
         else if (layout.Comp4)
             UnpackQuat4(src, dst);
     }
-    m_Frames = out;
+    return out;
 }
 
 // Return borrowed frame payloads and the fraction between them. At the end both

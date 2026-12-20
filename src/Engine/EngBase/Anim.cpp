@@ -85,9 +85,13 @@ void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
     desc.Size = AGG_DESC_SIZE_CHANNEL_ARCHETYPE;
     desc.InterfaceName = NAME_CHANNEL_ARCHETYPE;
     ICOManager* dacom = DACOM_Acquire();
-    if (dacom->CreateInstance(&desc,
-                              (void**)(&Channel)) == 0)
-        Channel->Load(fileSystem);
+    if (dacom->CreateInstance(&desc, (void**)(&Channel)) == GR_OK &&
+        Channel->Load(fileSystem) != GR_OK)
+    {
+        // A track with incomplete frame data cannot be played.
+        Channel->Release();
+        Channel = nullptr;
+    }
     fileSystem->OpenNode(NAME_PARENT_DOT);
 }
 

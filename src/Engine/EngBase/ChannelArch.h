@@ -52,8 +52,7 @@ public:
     unsigned long FrameIndexAt(float time) const;
 
     // Defined in ChannelArch.cpp.
-    void DecompressFrames();
-    void KeepPackedFrames();
+    unsigned char* DecompressFrames(const unsigned char* src);
 
     // Defined in ChannelArch.cpp.
     unsigned long RelocatedKey(unsigned long index) const;
