@@ -786,7 +786,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
 // a dock request the padding after NoTimeout is zero. Every path returns 0.
 // Retail: 0x06d02670
 int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
-                  int flag, CRequestCB* callback)
+                  bool noTimeout, CRequestCB* callback)
 {
     if (m_DockInUse)
         return 0;
@@ -800,7 +800,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
         msg.ShipID = GetID();
         msg.DockTargetID = *targetID;
         msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-        msg.NoTimeout = (flag == 1);
+        msg.NoTimeout = noTimeout;
         Server_ControllerDispatch(0, pub::Controller::Message::DOCK_REQUEST, &msg);
         return 0;
     }
@@ -898,58 +898,57 @@ int CSrvShip::StopTradelane()
 
 // Written into the raw CShip, then the same client update as SetFormationLeader.
 // Retail: 0x06d02940
-int CSrvShip::SetFormationOffset(Vector const& offset)
+FormationRtype CSrvShip::SetFormationOffset(Vector const& offset)
 {
     static_cast<CShip*>(m_Object)->FormationOffset = offset;
     unsigned int const owner = Csimple()->GetOwnerPlayer();
     if (owner == 0)
-        return 0;
+        return FORMATION_RTYPE_OK;
 
     IObjRW* leader = nullptr;
     GetFormationLeader(leader);
     unsigned int const leaderID = (leader != nullptr) ? leader->GetID() : 0;
     g_ClientInterface->SendServerFormationUpdate(owner, leaderID, offset);
-    return 0;
+    return FORMATION_RTYPE_OK;
 }
 
 // A player's ship (owner player read unguarded) then tells its client the new
 // leader and offset.
 // Retail: 0x06d029c0
-int CSrvShip::SetFormationLeader(IObjRW* leader)
+FormationRtype CSrvShip::SetFormationLeader(IObjRW* leader)
 {
     CShip* const raw = static_cast<CShip*>(m_Object);
     raw->SetFormationLeader(leader);
 
     unsigned int const owner = Csimple()->GetOwnerPlayer();
     if (owner == 0)
-        return 0;
+        return FORMATION_RTYPE_OK;
 
     Vector offset;
     GetFormationOffset(offset);
     unsigned int const leaderID = (leader != nullptr) ? leader->GetID() : 0;
     g_ClientInterface->SendServerFormationUpdate(owner, leaderID, offset);
-    return 0;
+    return FORMATION_RTYPE_OK;
 }
 
-// This and the formation and follow forwarders below return the CShip method's
-// FormationRtype (or count).
+// This and the formation and follow forwarders below return the CShip method's result.
 // Retail: 0x06d02a50
-int CSrvShip::AddFormationFollower(IObjRW* follower)
+FormationRtype CSrvShip::AddFormationFollower(IObjRW* follower)
 {
-    return (int)static_cast<CShip*>(m_Object)->AddFormationFollower(follower);
+    return static_cast<CShip*>(m_Object)->AddFormationFollower(follower);
 }
 
 // Retail: 0x06d02a80
-int CSrvShip::SetFollowOffset(Vector const& offset)
+FormationRtype CSrvShip::SetFollowOffset(Vector const& offset)
 {
     static_cast<CShip*>(m_Object)->SetFollowOffset(offset);
-    return 0;
+    return FORMATION_RTYPE_OK;
 }
 
 // Retail: 0x06d02a60
-int CSrvShip::RemoveFormationFollower(IObjRW* follower)
+FormationRtype CSrvShip::RemoveFormationFollower(IObjRW* follower)
 {
-    return (int)static_cast<CShip*>(m_Object)->RemoveFormationFollower(follower);
+    return static_cast<CShip*>(m_Object)->RemoveFormationFollower(follower);
 }
 
 // Retail: 0x06d02a70
@@ -959,22 +958,22 @@ int CSrvShip::GetFormationFollowerCount()
 }
 
 // Retail: 0x06d02ac0
-int CSrvShip::AddFollowFollower(IObjRW* follower)
+FormationRtype CSrvShip::AddFollowFollower(IObjRW* follower)
 {
-    return (int)static_cast<CShip*>(m_Object)->AddFollowFollower(follower);
+    return static_cast<CShip*>(m_Object)->AddFollowFollower(follower);
 }
 
 // Retail: 0x06d02ad0
-int CSrvShip::RemoveFollowFollower(IObjRW* follower)
+FormationRtype CSrvShip::RemoveFollowFollower(IObjRW* follower)
 {
-    return (int)static_cast<CShip*>(m_Object)->RemoveFollowFollower(follower);
+    return static_cast<CShip*>(m_Object)->RemoveFollowFollower(follower);
 }
 
 // Retail: 0x06d02aa0
-int CSrvShip::SetFollowLeader(IObjRW* leader)
+FormationRtype CSrvShip::SetFollowLeader(IObjRW* leader)
 {
     static_cast<CShip*>(m_Object)->SetFollowLeader(leader);
-    return 0;
+    return FORMATION_RTYPE_OK;
 }
 
 // Retail: 0x06d02ae0

@@ -1035,7 +1035,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
         }
         unsigned const targetID = WatchedObject(m_FormationTarget)->GetID();
         IObjRW* const self = WatchedObject(CHUDItem::m_Target);
-        static_cast<IObjAffect*>(self)->RequestEvent(REQUEST_EVENT_FORMATION, &targetID, &FORMATION_REQUEST_SECOND_ID, 0,
+        static_cast<IObjAffect*>(self)->RequestEvent(REQUEST_EVENT_FORMATION, &targetID, &FORMATION_REQUEST_SECOND_ID, false,
                                                 static_cast<IObjAffect::CRequestCB*>(this));
         return true;
     }

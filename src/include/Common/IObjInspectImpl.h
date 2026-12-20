@@ -149,28 +149,28 @@ struct IObjAffect
     // Ship: CShip::GetStrafeDir, and on a change activates the first EQUIP_TYPE_ENGINE
     // equipment through this interface's ToggleItem, then CShip::SetStrafeDir.
 
-    virtual int SetFormationLeader(IObjRW* leader) = 0;
+    virtual FormationRtype SetFormationLeader(IObjRW* leader) = 0;
     // Ship: points CShip::m_FormationLeader at leader (null stays null), the field
     // IObjInspect::GetFormationLeader reads, then, for a player ship, reports
     // GetFormationOffset + leader->GetID() to the client.
 
-    virtual int SetFormationOffset(Vector const& offset) = 0;
+    virtual FormationRtype SetFormationOffset(Vector const& offset) = 0;
     // Ship: copies offset into CShip::FormationOffset (the field GetFormationOffset reads),
     // then the same player report with GetFormationLeader.
 
-    virtual int AddFormationFollower(IObjRW* follower) = 0;
+    virtual FormationRtype AddFormationFollower(IObjRW* follower) = 0;
     // Ship: CShip::AddFormationFollower (returns FormationRtype).
-    virtual int RemoveFormationFollower(IObjRW* follower) = 0;
+    virtual FormationRtype RemoveFormationFollower(IObjRW* follower) = 0;
     // Ship: CShip::RemoveFormationFollower.
     virtual int GetFormationFollowerCount() = 0;
     // Ship: CShip::GetFormationFollowerCount.
-    virtual int SetFollowLeader(IObjRW* leader) = 0;
+    virtual FormationRtype SetFollowLeader(IObjRW* leader) = 0;
     // Ship: CShip::SetFollowLeader; returns 0.
-    virtual int SetFollowOffset(Vector const& offset) = 0;
+    virtual FormationRtype SetFollowOffset(Vector const& offset) = 0;
     // Ship: CShip::SetFollowOffset; returns 0.
-    virtual int AddFollowFollower(IObjRW* follower) = 0;
+    virtual FormationRtype AddFollowFollower(IObjRW* follower) = 0;
     // Ship: CShip::AddFollowFollower.
-    virtual int RemoveFollowFollower(IObjRW* follower) = 0;
+    virtual FormationRtype RemoveFollowFollower(IObjRW* follower) = 0;
     // Ship: CShip::RemoveFollowFollower.
 
     virtual int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
@@ -217,11 +217,11 @@ struct IObjAffect
     // notifies the system.
 
     virtual int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
-                        int flag, CRequestCB* callback) = 0;
+                        bool noTimeout, CRequestCB* callback) = 0;
     // Ship: unless a request is already pending, stores callback, marks the request pending
     // and raises controller event 0x12 / 0x19 / 0x14 for REQUEST_EVENT_DOCK /
     // REQUEST_EVENT_FORMATION / REQUEST_EVENT_TRADELANE. pub::SpaceObj::DockRequest passes
-    // (0, &targetID, &<a zero dword>, 1, nullptr); DockBehavior passes itself as the
+    // (0, &targetID, &<a zero dword>, true, nullptr); DockBehavior passes itself as the
     // CRequestCB.
 
     virtual int RequestCancel(int requestType, unsigned const* targetID, int param3) = 0;

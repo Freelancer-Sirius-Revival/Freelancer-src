@@ -947,23 +947,23 @@ int CClientGameobj::SetNudgeVec(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED
 // Retail: 0x0053a950
 int CClientGameobj::SetStrafeDir(StrafeDir) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a900
-int CClientGameobj::SetFormationLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::SetFormationLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::RemoveFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::RemoveFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x004b5010
 int CClientGameobj::GetFormationFollowerCount() { return 0; }
 // Retail: 0x0053a900
-int CClientGameobj::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::SetFollowOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::SetFollowOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::RemoveFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::RemoveFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a920
 int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, int)
 {
@@ -1000,7 +1000,7 @@ int CClientGameobj::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED
 // Retail: 0x0053a910
 int CClientGameobj::UseItem(unsigned short, unsigned, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a8f0
-int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*)
+int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, bool, CRequestCB*)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }

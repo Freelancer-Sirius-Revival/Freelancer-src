@@ -1126,7 +1126,7 @@ int CDockBehavior::UpdateApproachTail()
 
         // RequestEvent with our own CRequestCB base last. Result unused.
         (void)ObjAffectOf(m_OwnerContext)->RequestEvent(
-            requestType, &dockObjectID, &nextRingID, 0, this);
+            requestType, &dockObjectID, &nextRingID, false, this);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return m_UpdateResult;
     }

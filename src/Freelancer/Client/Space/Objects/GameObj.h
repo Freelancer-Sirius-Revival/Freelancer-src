@@ -321,15 +321,15 @@ public:
     int SetAxisThrottle(Vector const& axisThrottle) override;
     int SetNudgeVec(Vector const& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    int SetFormationLeader(IObjRW* leader) override;
-    int SetFormationOffset(Vector const& offset) override;
-    int AddFormationFollower(IObjRW* follower) override;
-    int RemoveFormationFollower(IObjRW* follower) override;
+    FormationRtype SetFormationLeader(IObjRW* leader) override;
+    FormationRtype SetFormationOffset(Vector const& offset) override;
+    FormationRtype AddFormationFollower(IObjRW* follower) override;
+    FormationRtype RemoveFormationFollower(IObjRW* follower) override;
     int GetFormationFollowerCount() override;
-    int SetFollowLeader(IObjRW* leader) override;
-    int SetFollowOffset(Vector const& offset) override;
-    int AddFollowFollower(IObjRW* follower) override;
-    int RemoveFollowFollower(IObjRW* follower) override;
+    FormationRtype SetFollowLeader(IObjRW* leader) override;
+    FormationRtype SetFollowOffset(Vector const& offset) override;
+    FormationRtype AddFollowFollower(IObjRW* follower) override;
+    FormationRtype RemoveFollowFollower(IObjRW* follower) override;
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                 int sourceClient) override;
     int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
@@ -344,7 +344,7 @@ public:
     int ToggleThrusters(bool activate, int sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
-                int flag, CRequestCB* callback) override;
+                bool noTimeout, CRequestCB* callback) override;
     int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;

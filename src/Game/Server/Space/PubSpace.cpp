@@ -1359,7 +1359,7 @@ SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int
     if (!obj) return 0;
     // The third argument is the address of four zero bytes.
     static unsigned const zeroSecondID = 0;
-    return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &zeroSecondID, 1, nullptr);
+    return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &zeroSecondID, true, nullptr);
 }
 
 // A failed ship lookup still falls through to the host part; an object that is no ship

@@ -1461,34 +1461,32 @@ int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
 }
 
 // Retail: 0x00547140
-int CClientShipGameobj::SetFormationLeader(IObjRW* leader)
+FormationRtype CClientShipGameobj::SetFormationLeader(IObjRW* leader)
 {
     // The CShip's formation-leader BaseWatcher (BaseWatcher::Set compares, then
     // SetPointer).
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     ship->SetFormationLeader(leader);
-    return 0;
+    return FORMATION_RTYPE_OK;
 }
 
 // Retail: 0x005470f0
-int CClientShipGameobj::SetFormationOffset(Vector const& offset)
+FormationRtype CClientShipGameobj::SetFormationOffset(Vector const& offset)
 {
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->FormationOffset = offset;
-    return 0;
+    return FORMATION_RTYPE_OK;
 }
 
 // Retail: 0x00547190
-int CClientShipGameobj::AddFormationFollower(IObjRW* follower)
+FormationRtype CClientShipGameobj::AddFormationFollower(IObjRW* follower)
 {
-    return (int)(
-        ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->AddFormationFollower(follower));
+    return ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->AddFormationFollower(follower);
 }
 
 // Retail: 0x005471c0
-int CClientShipGameobj::RemoveFormationFollower(IObjRW* follower)
+FormationRtype CClientShipGameobj::RemoveFormationFollower(IObjRW* follower)
 {
-    return (int)(
-        ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->RemoveFormationFollower(follower));
+    return ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->RemoveFormationFollower(follower);
 }
 
 // Send local requests first. The server reply removes cargo and schedules a bay close.
@@ -1655,7 +1653,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
 // Save the callback before sending the request. Each new request replaces the last callback.
 // Retail: 0x00546df0
 int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
-                                unsigned const* secondID, int flag, CRequestCB* callback)
+                                unsigned const* secondID, bool noTimeout, CRequestCB* callback)
 {
     // GetID is called after both ids are read.
     m_PendingRequestCB = callback;
@@ -1663,7 +1661,7 @@ int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
     GetLocalServerInterface()->RequestEvent((RequestEventType)requestType, selfID, target, second,
-                                flag == 1, GetPlayerConnectionID());
+                                noTimeout, GetPlayerConnectionID());
     return 0;
 }
 

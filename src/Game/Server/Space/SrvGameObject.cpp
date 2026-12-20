@@ -549,28 +549,28 @@ void CSrvGameObject::SetRelativeHealth(float relative)
 }
 
 // Retail: 0x06cef340
-int CSrvGameObject::SetFormationLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::SetFormationLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::RemoveFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::RemoveFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::SetFollowOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::SetFollowOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::RemoveFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::RemoveFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06d567c0
 int CSrvGameObject::GetFormationFollowerCount() { return 0; }
@@ -582,7 +582,7 @@ int CSrvGameObject::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED
 int CSrvGameObject::PlayShipVoice(int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef360
-int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*)
+int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, bool, CRequestCB*)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }

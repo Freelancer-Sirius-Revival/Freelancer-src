@@ -598,7 +598,7 @@ void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID
     if (obj == nullptr)
         return;
     static_cast<IObjAffect*>(obj)->RequestEvent(eventType, &targetID, &secondID,
-                                                 noTimeout ? 1 : 0, nullptr);
+                                                 noTimeout, nullptr);
 }
 
 // IObjAffect::RequestCancel. sessionID is not read. No controller message.
