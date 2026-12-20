@@ -184,9 +184,9 @@ namespace
     DecompExtended::Registration s_StatusKeysRegistration(STATUS_KEYS);
 
     // [StatusPanel] show_refire_delay: the ammunition and refire text of a weapon row into out
-    // (0x20 bytes). False for a weapon whose refire delay is below 1 s, or when the launcher is
-    // not found; the row then shows the plain ammunition count.
-    bool FormatAmmoAndRefireDelay(HUDStatusWeapon const& weapon, char* out)
+    // (0x20 bytes). Use the ammunition count alone if the launcher is missing, the delay is
+    // below 1 s or the text would not fit.
+    bool FormatAmmoAndRefireDelay(HUDStatusWeapon const& weapon, char (&out)[0x20])
     {
         CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
         if (ship == nullptr)
@@ -203,10 +203,8 @@ namespace
         if (remaining <= 0.0f)
             remaining = 0.0f;
         if (weapon.AmmoCount >= 0)
-            sprintf(out, "%d--%.1f", weapon.AmmoCount, remaining);
-        else
-            sprintf(out, "%.1f", remaining);
-        return true;
+            return _snprintf_s(out, sizeof(out), _TRUNCATE, "%d--%.1f", weapon.AmmoCount, remaining) >= 0;
+        return _snprintf_s(out, sizeof(out), _TRUNCATE, "%.1f", remaining) >= 0;
     }
 } // namespace
 
