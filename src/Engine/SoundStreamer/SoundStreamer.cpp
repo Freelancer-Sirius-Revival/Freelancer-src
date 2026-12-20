@@ -311,9 +311,12 @@ bool CSoundStreamer::OpenOwnDirectSound()
     const HRESULT createHr =
         CoCreateInstance(CLSID_DIRECT_SOUND, nullptr, CLSCTX_INPROC_SERVER, IID_DIRECT_SOUND_RETAIL,
                          reinterpret_cast<void**>(&m_DirectSound));
-    // A failed CoCreateInstance is only reported; Initialize is then called unchecked.
-    if (createHr != 0)
+    if (FAILED(createHr))
+    {
         FdumpDsound(__LINE__, createHr);
+        CoUninitialize();
+        return false;
+    }
 
     if (m_DirectSound->Initialize(nullptr) != 0)
     {
