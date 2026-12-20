@@ -83,6 +83,29 @@ namespace
         fs->CloseFile((unsigned long)fileHandle);
     }
 
+    // The fields of one hardpoint node, by the joint type its folder names. A movable hardpoint
+    // has an axis and limits; every known type has a position and an orientation.
+    void ReadHardpointRecord(IFileSystem* fileSystem, const char* typeFolder, HardpointInfo* data)
+    {
+        const long type = ParseHardpointJointType(typeFolder);
+        data->Type = (unsigned long)type;
+        // Signed compares against 0 and 2.
+        if (type < JOINT_TYPE_FIX || type > JOINT_TYPE_REV)
+        {
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                    "Hardpoint: unknown hardpoint type, probably random garbage");
+            return;
+        }
+        if (type != JOINT_TYPE_FIX)
+        {
+            ReadHardpointField(fileSystem, NAME_AXIS, &data->Axis, sizeof(data->Axis));
+            ReadHardpointField(fileSystem, NAME_MIN, &data->Minimum, sizeof(data->Minimum));
+            ReadHardpointField(fileSystem, NAME_MAX, &data->Maximum, sizeof(data->Maximum));
+        }
+        ReadHardpointField(fileSystem, NAME_POSITION, &data->Position, sizeof(data->Position));
+        ReadHardpointOrientation(fileSystem, NAME_ORIENTATION,
+                                 &data->Orient.e[0][0]);
+    }
 } // namespace
 
 // Group hardpoints by joint type and add them to the archetype in file order.
@@ -129,27 +152,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
                     HardpointRecord temp(DACOM_CRC::GetCRC32(inner.cFileName), inner.cFileName);
                     entry->second.push_back(temp);
                 }
-                HardpointInfo* data = &entry->second.back().Data;
-                const long type = ParseHardpointJointType(outer.cFileName);
-                data->Type = (unsigned long)type;
-                // Signed compares against 0 and 2.
-                if (type < JOINT_TYPE_FIX || type > JOINT_TYPE_REV)
-                {
-                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
-                            "Hardpoint: unknown hardpoint type, probably random garbage");
-                }
-                else
-                {
-                    if (type != JOINT_TYPE_FIX)
-                    {
-                        ReadHardpointField(fileSystem, NAME_AXIS, &data->Axis, sizeof(data->Axis));
-                        ReadHardpointField(fileSystem, NAME_MIN, &data->Minimum, sizeof(data->Minimum));
-                        ReadHardpointField(fileSystem, NAME_MAX, &data->Maximum, sizeof(data->Maximum));
-                    }
-                    ReadHardpointField(fileSystem, NAME_POSITION, &data->Position, sizeof(data->Position));
-                    ReadHardpointOrientation(fileSystem, NAME_ORIENTATION,
-                                             &data->Orient.e[0][0]);
-                }
+                ReadHardpointRecord(fileSystem, outer.cFileName, &entry->second.back().Data);
                 fileSystem->OpenNode(NAME_PARENT_DOT);
             } while (fileSystem->FindNext((unsigned long)innerFind,
                                 &inner) != 0);

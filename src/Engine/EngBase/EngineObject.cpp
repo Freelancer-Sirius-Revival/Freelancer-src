@@ -95,40 +95,11 @@ namespace
     }
 } // namespace
 
-// Aggregate all entries before initialization, then collect the engine component interfaces.
-// Retail: 0x0661f930
-Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemContainer)
+// Each "name = value" line of [Engine] creates a component aggregated into the engine; the
+// created ones join m_Components. Every line gets a NOTICE with the result.
+void CEngineObject::AggregateEngineSection(ICOManager* dacom, IProfileParser* parser,
+                                           void* section, IDAComponent* systemContainer)
 {
-    if (m_Initialized != 0)
-        return GR_OK;
-
-    if (systemContainer == nullptr)
-    {
-        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-                "Engine: load_engine_components: system parameter is NULL, continuing with "
-                "complete faith in the client...");
-    }
-
-    ICOManager* dacom = DACOM_Acquire();
-    IProfileParser* parser = nullptr;
-    if (dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
-    {
-        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
-                "Engine: load_engine_components: unable to acquire IID_IProfileParser");
-        if (parser != nullptr)
-            parser->Release();
-        return GR_GENERIC;
-    }
-
-    void* section = parser->OpenSection(NAME_ENGINE, IProfileParser::OPEN_SECTION_FLAGS);
-    if (section == nullptr)
-    {
-        m_Initialized = 1;
-        if (parser != nullptr)
-            parser->Release();
-        return GR_OK;
-    }
-
     char line[0x100];
     int lineIndex = 0;
     while (parser->ReadLine(section, lineIndex++, line, sizeof(line)) != 0)
@@ -161,9 +132,12 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
                      name, TextOrEmpty(value), status);
         FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, notice);
     }
+}
 
-    // Restart initialization at the head after removing a failed component. The removed
-    // component is not released.
+// Initializes each component through IAggregateComponent. A component that fails is removed
+// with a WARNING, not released, and the walk restarts at the head.
+void CEngineObject::InitializeAggregates()
+{
     IAggregateComponent* aggregate = nullptr;
     std::list<EngineComponentEntry>::iterator node = m_Components.begin();
     while (node != m_Components.end())
@@ -191,12 +165,13 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         node = m_Components.begin();
     }
     if (aggregate != nullptr)
-    {
         aggregate->Release();
-        aggregate = nullptr;
-    }
+}
 
-    // The aggregate keeps each component alive after the query reference is released.
+// The components with an IEngineComponent facet join m_EngineComponents. The aggregate keeps
+// each component alive after the query reference is released.
+void CEngineObject::CollectEngineComponents()
+{
     for (EngineComponentEntry& entry : m_Components)
     {
         IDAComponent* engineComponent = nullptr;
@@ -206,10 +181,42 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         engineComponent->Release();
         m_EngineComponents.push_back({entry.Name, engineComponent});
     }
+}
 
+// Aggregate all entries before initialization, then collect the engine component interfaces.
+// Retail: 0x0661f930
+Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemContainer)
+{
+    if (m_Initialized != 0)
+        return GR_OK;
+
+    if (systemContainer == nullptr)
+    {
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
+                "Engine: load_engine_components: system parameter is NULL, continuing with "
+                "complete faith in the client...");
+    }
+
+    ICOManager* dacom = DACOM_Acquire();
+    IProfileParser* parser = nullptr;
+    if (dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
+    {
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                "Engine: load_engine_components: unable to acquire IID_IProfileParser");
+        if (parser != nullptr)
+            parser->Release();
+        return GR_GENERIC;
+    }
+
+    void* section = parser->OpenSection(NAME_ENGINE, IProfileParser::OPEN_SECTION_FLAGS);
+    if (section != nullptr)
+    {
+        AggregateEngineSection(dacom, parser, section, systemContainer);
+        InitializeAggregates();
+        CollectEngineComponents();
+    }
     m_Initialized = 1;
-    if (parser != nullptr)
-        parser->Release();
+    parser->Release();
     return GR_OK;
 }
 

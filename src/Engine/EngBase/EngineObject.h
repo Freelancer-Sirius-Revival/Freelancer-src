@@ -161,6 +161,8 @@ public:
     EngineInstance* Root();
     unsigned char ComposeWorld();
     void ComputeInstanceExtent(unsigned char recursive, float* outExtent, Vector* outVec);
+    // The subtree sphere's radius and its centre in world space (EngineInstance.cpp).
+    void WorldSphere(float* radius, float* world);
     EngineInstance* Init(ArchetypeHandle* handle);
 };
 
@@ -241,6 +243,12 @@ private:
         for (EngineComponentEntry& entry : m_EngineComponents)
             function(AsEngineComponent(entry.Object));
     }
+
+    // The steps of LoadEngineComponents (EngineObject.cpp).
+    void AggregateEngineSection(ICOManager* dacom, IProfileParser* parser, void* section,
+                                IDAComponent* systemContainer);
+    void InitializeAggregates();
+    void CollectEngineComponents();
 
 public:
     CEngineObject();

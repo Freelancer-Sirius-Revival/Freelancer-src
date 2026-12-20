@@ -155,6 +155,18 @@ namespace
     }
 } // namespace
 
+// The bounding sphere of the instance and its children: its radius, and its centre in world
+// space.
+void EngineInstance::WorldSphere(float* radius, float* world)
+{
+    const Transform& xf = Callbacks->GetTransform(ToIndex(this));
+    Vector local;
+    ComputeInstanceExtent(1, radius, &local);
+    Acquire3DMathEngine()->TransformXform(*reinterpret_cast<Vector*>(world),
+                                                  xf,
+                                                  local);
+}
+
 // The bounding sphere of the instance and its children, cached in Extent.
 // Retail: 0x0661ed90
 void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outExtent,
@@ -192,14 +204,9 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
     EngineInstance* child = FirstChild;
     while (child != nullptr)
     {
-        const Transform& childXf = child->Callbacks->GetTransform(ToIndex(child));
         float childR = 0.0f;
-        Vector childLocal;
-        child->ComputeInstanceExtent(1, &childR, &childLocal);
         float childWorld[3];
-        Acquire3DMathEngine()->TransformXform(*reinterpret_cast<Vector*>(childWorld),
-                                                      childXf,
-                                                      childLocal);
+        child->WorldSphere(&childR, childWorld);
         for (unsigned long axis = 0; axis < 3; ++axis)
         {
             const float lo = childWorld[axis] - childR;
@@ -230,14 +237,9 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
     child = FirstChild;
     while (child != nullptr)
     {
-        const Transform& childXf = child->Callbacks->GetTransform(ToIndex(child));
         float childR = 0.0f;
-        Vector childLocal;
-        child->ComputeInstanceExtent(1, &childR, &childLocal);
         float childWorld[3];
-        Acquire3DMathEngine()->TransformXform(*reinterpret_cast<Vector*>(childWorld),
-                                                      childXf,
-                                                      childLocal);
+        child->WorldSphere(&childR, childWorld);
         const float childSphere =
             (float)(ExtentDistance(childWorld, centerW) + (double)childR);
         if (childSphere > radius)
