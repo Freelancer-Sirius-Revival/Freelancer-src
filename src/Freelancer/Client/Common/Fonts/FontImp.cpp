@@ -333,7 +333,11 @@ void CFontImp::RefreshScale(bool ratioTarget)
 // Retail: 0x00415a80
 bool CFontImp::Init(FontDesc const& desc)
 {
-    // The previous handles are only forgotten.
+    // Delete the DC before the font selected into it.
+    if (m_Dc != nullptr)
+        DeleteDC(m_Dc);
+    if (m_Font != nullptr)
+        DeleteObject(m_Font);
     m_Font = nullptr;
     m_LayoutGeneration = 0;
     // The ID is the face name.

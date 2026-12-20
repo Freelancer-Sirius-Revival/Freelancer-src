@@ -181,6 +181,7 @@ Routine null checks, bounds checks and initial values are listed in the [error h
 | <span id="en-213">EN-213</span> | - | Thorn.dll, `ThornScene::AddDefaultSetCamera` (`src/Engine/Thorn/ThornScene.cpp`) | `06f38250` adds a default `SET_CAMERA` event to a scene with exactly one camera, one monitor and no `SET_CAMERA` event. It builds that event's descriptor in a heap event object, which it never frees: one event object leaks per load. | Builds the descriptor on the stack and adds it to the scene directly. | Stock game: every load of a scene with one camera, one monitor and no `SET_CAMERA` event. | None (memory). |
 | <span id="en-214">EN-214</span> | - | IMEUI.dll, `CInputBox::HandleMultiByteChar` | Allocates a system message for each double-byte character and never frees it. A failed conversion passes an uninitialised character to the filter. | Omits the unused message and skips failed conversions. | Input in a double-byte code page. | Valid characters appear as before. |
 | <span id="cb-207">CB-207</span> | - | freelancer.exe, `CThornComponent::Release` | Frees the object without calling its destructor. | Runs the virtual destructor to release the name and any resources of the derived class. | A script component loses its last reference. | None (memory). |
+| <span id="cb-208">CB-208</span> | - | freelancer.exe, `CFontImp::Init` | A second call loses the previous device context and font. | Releases the handles before creating the new ones. | Initialising one font more than once. | None (GDI handles). |
 
 ## Before and after screenshots
 
