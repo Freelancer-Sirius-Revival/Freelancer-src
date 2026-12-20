@@ -41,7 +41,7 @@
 CharacterID g_NoCharacterID;
 
 CharacterCreateSelection g_CharacterCreateSelection;
-// The original clears all 0x11 dwords, the faction index included.
+// All 0x11 dwords start at zero, the faction index included.
 
 // Types and helpers local to this file.
 namespace
@@ -85,7 +85,7 @@ namespace
         return ElementOf(a)->Money - ElementOf(b)->Money;
     }
 
-    // B's name is looked up before A's, as in the original.
+    // B's name is looked up before A's.
     // Retail: 0x00568ff0
     int __cdecl CompareShipUp(void const* a, void const* b)
     {
@@ -233,9 +233,6 @@ CPageCharacterSelect::CPageCharacterSelect()
     , m_LoadRequested(0)
     , m_IntroBaseLeft(0)
 {
-    // The original leaves the images, the homes, m_SlideT, m_Leaving and m_LeaveDirection
-    // unwritten; the static object starts zeroed, which is what the initialisers above
-    // reproduce.
     m_CurrentCharacter = g_NoCharacterID;
 }
 
@@ -247,7 +244,7 @@ CPageCharacterSelect::~CPageCharacterSelect()
 // Retail: 0x00567350
 bool CPageCharacterSelect::SaveEdges()
 {
-    // Every key left on the stack is closed at the end, HKCU included, as in the original.
+    // Every key left on the stack is closed at the end, HKCU included.
     bool saved = false;
     RegKeyStack keys;
     if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
@@ -333,7 +330,6 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
             tip->IDsAlt = COLUMN_HEADER_TIP_IDS[column];
     }
 
-    // In the original's order.
     LoadIDs(m_ServerNameText, IDS_SERVER_NAME);
     LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
     LoadIDs(m_DetailsPassword, IDS_SERVER_REQUIRES_PASSWORD_CONNECT);
@@ -382,7 +378,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         keys.PopClose();
     }
     // Nothing saved: the table's own edges with the default column edges written over the first
-    // five (no size check, as in the original).
+    // five (no size check).
     if (!loaded)
     {
         m_CharacterTable->GetEdges(&m_Edges);
@@ -434,8 +430,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_ServerDetails->AppendContent(description);
         AppendParagraph(m_ServerDetails);
 
-        // The restrictions. Here the style comes before the left justification, as in the
-        // original.
+        // The restrictions. The style comes before the left justification.
         if (server.AllowNewPlayers == 0 || server.Password != 0)
         {
             AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
@@ -558,8 +553,6 @@ void CPageCharacterSelect::RebuildTable()
     else
         m_CharacterScroll->HideAndDeactivate();
 
-    // The original also compares each fetched character with m_SelectedCharacter and drops the
-    // result; that is left out.
     std::vector<CharacterSet::CharacterInfo*> characters((size_t)characterCount);
     for (int index = 0; index < characterCount; ++index)
         characters[(size_t)index] = g_LoginMgr.CharacterAt(index);
@@ -604,7 +597,7 @@ void CPageCharacterSelect::RebuildTable()
 // Retail: 0x00569170
 void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo const* character)
 {
-    // Every cell enabled. The columns are filled in the order 0, 2, 1, 3, 4, as in the original.
+    // Every cell enabled. The columns are filled in the order 0, 2, 1, 3, 4.
     bool const selected = character->ID == m_SelectedCharacter;
 
     {
@@ -896,7 +889,7 @@ bool CPageCharacterSelect::OnEvent(unsigned msgID)
     if (!ConnectToServer(g_Display.INIPath.Text))
     {
         g_LoginMgr.Reset();
-        m_Result = MENU_STATE_MULTIPLAYER; // dead store, overwritten below, as in the original
+        m_Result = MENU_STATE_MULTIPLAYER; // dead store, overwritten below
     }
     m_Result = MENU_STATE_SERVER_SELECT;
     return true;
@@ -1038,7 +1031,7 @@ void CPageCharacterSelect::Update()
             else if (m_LeaveDirection == CHAR_SELECT_LEAVE_NEW)
             {
                 // The character-create pick: faction record 0, its id and the first key of each
-                // set, with no empty test (as in the original).
+                // set, with no empty test.
                 memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
                 g_CharacterCreateSelection.FactionIndex = 0;
                 NewCharFaction const& faction =

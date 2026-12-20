@@ -13,7 +13,6 @@ CUIListBox::CUIListBox()
     : m_LocalWidth(0.0f)
     , m_LocalHeight(0.0f)
 {
-    // The original leaves m_LocalWidth and m_LocalHeight unset; here they start at zero.
 }
 
 // Retail: 0x0059ce00

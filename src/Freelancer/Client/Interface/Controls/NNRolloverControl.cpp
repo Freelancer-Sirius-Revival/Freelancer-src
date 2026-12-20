@@ -34,7 +34,7 @@ namespace
     int s_RolloverCursorY = 0;
 
     // The applied value of "enable_rollover" against 0.999 (a double): only a value below it
-    // bails (equal and unordered go on). No null test, as in the original.
+    // bails (equal and unordered go on).
     bool IsRolloverEnabled()
     {
         PerfOption const* const option = FindPerfOption("enable_rollover");
@@ -61,7 +61,6 @@ CNNRolloverControl::CNNRolloverControl()
     , m_AnchorXSpace(0.0f)
     , m_AnchorXIntro(0.0f)
 {
-    // The original leaves m_Anchor unset until Create; here it starts at zero.
     m_Entry.Reset();
     m_Anchor = {0.0f, 0.0f, 0.0f};
     InitRolloverDefaults();
@@ -70,7 +69,7 @@ CNNRolloverControl::CNNRolloverControl()
 // Retail: 0x004b5340
 CNNRolloverControl::~CNNRolloverControl()
 {
-    // The members' own destructors run in the original's order (map, then the record).
+    // The members' own destructors follow (map, then the record).
     if (s_RolloverSingleton == this)
         s_RolloverSingleton = nullptr;
 }
@@ -409,8 +408,7 @@ void CNNRolloverControl::Draw()
 
     if (m_DrawBackground != 0)
     {
-        // Projected bounds use a floored origin, extent + {3, 2}, in the 2D projection. The original also
-        // calls an empty function around it; those calls are not ported.
+        // Projected bounds use a floored origin, extent + {3, 2}, in the 2D projection.
         float const x0 = (float)floor((double)screenX);
         float const y0 = (float)floor((double)screenY);
         float const padW = m_Width + 3.0f;

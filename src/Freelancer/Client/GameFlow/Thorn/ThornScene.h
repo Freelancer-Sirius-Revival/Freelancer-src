@@ -24,8 +24,7 @@
 
 // The scene ambient. With the LIGHTING game option off it is full white; otherwise each channel
 // is floor(c * 255 + 0.5) truncated to a byte. Either way the three bytes go to
-// EngineLightSetAmbientRGBBytes (D3DRS_AMBIENT). Callers are the RoomControl draw passes
-// (RoomControl.cpp).
+// EngineLightSetAmbientRGBBytes (D3DRS_AMBIENT).
 void GFSetSceneAmbient(float r, float g, float b);
 
 // The room fog state. The Thorn fog facet (CThornScene) writes it, GFFogApply applies it once
@@ -85,8 +84,7 @@ struct CThornScene : CThornComponent
     InstanceIndex GetEngineInstance() override;
 
     // The scene's own virtual functions. Nothing calls either; the room draw reads the ambient
-    // through GetAmbientRGB. Both copy the three values bit for bit; the original shares their
-    // bodies with CThornPsys::SetPosition / GetPosition, which copy floats.
+    // through GetAmbientRGB. Both copy the three values bit for bit.
     virtual Genresult DACOM_API SetAmbient(float const* rgb3);
     virtual Genresult DACOM_API GetAmbient(float* outRGB3);
 

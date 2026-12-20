@@ -181,8 +181,8 @@ void CLoadingScreen::Update(float deltaSeconds)
     if (m_Disabled != 0)
         return;
     m_LastUpdateTicks = Timing::ReadTicks();
-    // The original tests RenderMgrFrameReady; RenderMgrFrameReadyToDraw also draws while an
-    // inactive windowed single-player game has [Developer] run_when_inactive on.
+    // RenderMgrFrameReadyToDraw also draws while an inactive windowed single-player game has
+    // [Developer] run_when_inactive on.
     if (!RenderMgrFrameReadyToDraw())
         return;
     if (m_BeginEnd != 0 && !BeginClientRenderFrame())
@@ -253,7 +253,7 @@ void CLoadingScreen::Update(float deltaSeconds)
 // Retail: 0x00578d50
 void CLoadingScreen::CreateProgressBar()
 {
-    // Only once. As in the original, the allocation has no failure path.
+    // Only once.
     if (m_ProgressBar != nullptr)
         return;
     CLoadingProgressBar* const bar = new CLoadingProgressBar();
@@ -294,7 +294,7 @@ void CLoadingScreen::Shutdown()
     CLoadingProgressBar* const bar = s_LoadingScreen.m_ProgressBar;
     if (bar != nullptr)
     {
-        // m_ProgressBar keeps the dead pointer (not cleared), as in the original.
+        // m_ProgressBar keeps the dead pointer (not cleared).
         CWin3D::DeleteTree(bar);
     }
     s_LoadingScreen.m_Disabled = 1;

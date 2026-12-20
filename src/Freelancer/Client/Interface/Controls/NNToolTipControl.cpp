@@ -90,8 +90,7 @@ CNNToolTipControl::CNNToolTipControl()
     , m_OffsetX(4.0f)
     , m_OffsetY(-42.0f)
 {
-    // The original leaves the world position and half extents as operator new returned them;
-    // here they start at zero.
+    // The world position and half extents start at zero.
     m_Hover.Reset();
     InitToolTipDefaults();
 }
@@ -118,7 +117,6 @@ void CNNToolTipControl::InitToolTipDefaults()
     m_OffsetX = 4.0f;
     m_OffsetY = -42.0f;
 
-    // The FontString was just constructed, so the original's child notify loop walks nothing.
     IFont* const tipFont = FindMenuFontImp("ToolTip");
     if (m_Text.FontIface != tipFont)
     {
@@ -391,7 +389,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 // Retail: 0x004bdea0
 void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 {
-    // No null test on info (the rollover's FeedHover reads it first).
+    // info must not be null.
     m_FedThisFrame = 1;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
@@ -403,7 +401,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     NNRolloverFeedHoverGlobal(info);
 
     // The applied value of "enable_tooltips" against 0.999 (a double): only a value below it
-    // bails. No null test.
+    // bails.
     PerfOption* opt = FindPerfOption("enable_tooltips");
     if ((double)opt->Applied < 0.999)
         return;
@@ -498,7 +496,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
         m_SuppressSameHover = 1;
 }
 
-// NNToolTipHideGlobal's body; the original has no function of its own for it.
+// NNToolTipHideGlobal's body.
 void CNNToolTipControl::HideNow()
 {
     Flags &= ~WIN3D_VISIBLE;

@@ -112,29 +112,27 @@ public:
     void DrawTranslucent(ICamera* camera) override;
     void DrawEffects(ICamera* camera) override;
 
-    // Caller: the Gf spawn's PlayerShip target.
     CHardpointSummary* GetHardpointSummary() const { return m_Visuals.GetSummary(); }
 
     // Start the engine particle effects: on each "HpEngine0<n>" hardpoint
     // (n = 1..the ship's numExhaustNozzles) of the model, the flame effect of the first engine
-    // in the player's equipment. Caller: the Thorn_PlayerEnginePsys control's start.
+    // in the player's equipment.
     void StartEngineEffects();
-    // Every effect told to stop. Caller: the same control's stop.
+    // Every effect told to stop.
     void StopEngineEffects();
-    // The sparam on every effect. Caller: the same control.
+    // The sparam on every effect.
     void SetEngineSparam(float sparam);
 
     // Start the engine sounds: on the same hardpoints, the engines'
     // character_loop_sound (m_LoopSounds) and rumble_sound (m_RumbleSounds), looped and
-    // positioned. Caller: the Thorn_PlayerEngineSound control's start.
+    // positioned.
     void StartEngineSound();
-    // Every sound's looping cleared. Callers: two methods of the same control.
+    // Every sound's looping cleared.
     void StopEngineSound();
-    // Every sound's attenuation. Callers: two methods of the same control.
+    // Every sound's attenuation.
     void SetEngineSoundAttenuation(float attenuation);
 
-    // Replace m_Equipment with a copy of list. Every caller follows it with RebuildModel; one
-    // is NN_Inventory with the player's list.
+    // Replace m_Equipment with a copy of list. The model is not rebuilt (RebuildModel does that).
     void SetEquipment(EquipDescList const* list);
     void SetShipArchetype(unsigned archID);
     // Rebuild the ship model; the CObjectShip singleton becomes this.
@@ -146,7 +144,7 @@ public:
                         CacheString const* hardpoint, int count, float health);
     // Unmount a removed item. Cargo bay -> nothing; missing hardpoint -> FDUMP
     // (ObjectShip.cpp 0x295); removeResult 0 (the item erased) -> detached. archID, id and
-    // count (what the player-equipment callers pass) are not read.
+    // count are not read.
     void UnmountEquipment(int removeResult, unsigned archID, unsigned id,
                           CacheString const* hardpoint, unsigned count);
 
@@ -154,7 +152,7 @@ public:
     // then RequestGameflowLaunch; without one RequestGameflowMissionBriefing.
     void PlayLaunchScript();
     // Cut to black and fade in, then a Gf sequence playing script, m_ScriptState =
-    // SHIP_SCRIPT_LANDING. Caller: the room pad with the pad's landing script.
+    // SHIP_SCRIPT_LANDING.
     void PlayLandingScript(char const* script);
 
 private:
@@ -230,19 +228,16 @@ private:
 
 // The player's collision-group damage on a ship model: every part of
 // the compound whose group is destroyed (health 0) is removed, and each such group's dmg_obj
-// meshes are hung on their dmg_hp hardpoints ("DpConnect"). Callers: RebuildModel and
-// ShipViewControl.
+// meshes are hung on their dmg_hp hardpoints ("DpConnect").
 void GFShipApplyCollisionDamage(InstanceIndex instance);
 
 // Place instance so that its "HpMount" hardpoint (identity when it has
-// none) lands on frame, then the engine updates the instance. Callers: the
-// CObjectShip and CDealerShipObject model loads.
+// none) lands on frame, then the engine updates the instance.
 void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame);
 
 // The root frame relative to hpName, from the inverse of the hardpoint's local frame times
 // the inverse of its instance's world transform times the root's world transform;
-// {0, identity} when summary does not know hpName. Caller: the Gf spawn's PlayerShip target
-// with "HpMount".
+// {0, identity} when summary does not know hpName.
 Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, InstanceIndex rootInstance);
 
 // out = m^T * v through ObjectShip.cpp's lazily acquired 3DMathEngine (TransposeTransform)

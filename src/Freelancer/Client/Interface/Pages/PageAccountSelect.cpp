@@ -52,9 +52,7 @@ CPageAccountSelect::CPageAccountSelect()
     , m_Explain(nullptr)
     , m_AccountBox(nullptr)
 {
-    // The page data pointer is taken before the descriptor is built, as in the original. The
-    // original leaves the slide and box members unwritten; the static object starts zeroed,
-    // which is what the initialisers above reproduce.
+    // The page data pointer is taken before the descriptor is built.
 }
 
 // Retail: 0x00573470
@@ -118,8 +116,8 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
     m_Explain->SetAutoScrollbar(true);
 
-    // The original's key buffer is 0x28 bytes, so a key of 0x28 characters puts its terminator
-    // past the end; this array has room for it.
+    // A key of 0x28 characters fits with its terminator (the original's 0x28-byte buffer does
+    // not hold it).
     char textKey[40 + 1];
     if (CPlayerAccount::GenerateTextKey(textKey))
     {

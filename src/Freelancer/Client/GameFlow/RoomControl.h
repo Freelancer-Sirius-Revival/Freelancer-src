@@ -137,12 +137,11 @@ class CObjectProp;
 typedef void(__cdecl* RoomCameraDoneCallback)(void* context, void* b, unsigned char arg);
 
 // The player's ship lands in the next room that starts its scenes (read by
-// RoomShipPadTable::PlayLanding only). Callers: EnterGameflowBase with !m_FromIntro;
-// CRoomRuntime::StartScenes clears it.
+// RoomShipPadTable::PlayLanding only). CRoomRuntime::StartScenes clears it.
 void RoomControlSetLandingPending(unsigned char value);
 
 // Free every node of the room-object list and zero its size; the objects themselves are left
-// alone. Caller: ShutdownGameflow.
+// alone.
 void ClearRoomObjectList();
 
 // ---------------------------------------------------------------------------
@@ -351,23 +350,21 @@ public:
     // directly.
     void LightObject(CRoomObject* object);
 
-    // The character whose record key is key, or null. Caller: StartCharacterBehaviorScript.
+    // The character whose record key is key, or null.
     CCharacterObject* FindCharacterByKey(unsigned key);
 
-    // The first character on a placement of char type SETPOINT_CHAR_PC, or null. Callers
-    // include the Gf script spawn.
+    // The first character on a placement of char type SETPOINT_CHAR_PC, or null.
     CCharacterObject* PlayerCharacter();
 
-    // The first character of role, or null. Caller: CNavBar's SetProperty.
+    // The first character of role, or null.
     CCharacterObject* FindCharacterByRole(int role);
 
     // The first character whose placement's setpoint segment is name (DACOM stricmp), or
-    // null. Caller: the Gf script spawn.
+    // null.
     CCharacterObject* FindCharacterByName(char const* name);
 
     // A character record of this room with a costume: the character of its key updated in
-    // place (record, hotspot, idle script), or a new one on a free placement. Caller: the
-    // LocationController's character upsert.
+    // place (record, hotspot, idle script), or a new one on a free placement.
     void UpdateCharacter(CharacterProperties const& props);
 
     // The first prop in m_Props named name, or null.
@@ -376,16 +373,14 @@ public:
     // Append prop to m_Props; with the table full the prop is left out.
     void AddProp(CObjectProp* prop);
 
-    // m_CameraMoving: a room camera move is running. Callers: the NavBar and the gameflow
-    // tick, which restores the software cursor only while it is clear.
+    // m_CameraMoving: a room camera move is running.
     unsigned char IsCameraMoving();
 
-    // m_CameraMoving and g_NNKeepPanelOpen (NNMainButton.h) cleared. Callers: the NavBar
-    // (NavBar.cpp).
+    // m_CameraMoving and g_NNKeepPanelOpen (NNMainButton.h) cleared.
     void ClearCameraMoving();
 
     // With buttonType != -1 and b == 3, Activate on every room button whose location or behavior
-    // equals buttonType. Callers: the NavBar, with the type of the nav button.
+    // equals buttonType.
     void NotifyControllers(int unused, int b, int buttonType);
     bool SnapCamera(char const* cameraName);
     bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* doneContext,
@@ -398,7 +393,7 @@ public:
     void RequestCharacterScripts();
 
     // The room's scene scripts started (StartScenes) as Gf script sequences, then the character
-    // start script latch. Caller: the room load.
+    // start script latch.
     void PlayScenes();
 
     // The room draw: viewport and camera, depth / cull / blend, the frame light list
@@ -427,7 +422,7 @@ public:
     void CollectLights(ICamera* /*Camera*/);
 
     // RoomShipPadTable::HasLandingScript on m_ShipPads: the room has a player ship pad and its
-    // ShipPlaceInfo has a landing script. Caller: EnterGameflowBase.
+    // ShipPlaceInfo has a landing script.
     bool HasLandingScript();
 
 private:

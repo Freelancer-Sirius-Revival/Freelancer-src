@@ -16,7 +16,7 @@
 #include <stddef.h>
 #include <string.h>
 
-// Layout: every field sits where the original writes it.
+// Layout: the offset of every field.
 struct CRoomCamera::LayoutCheck
 {
     static_assert(offsetof(CRoomCamera, m_Viewport) == 0x04, "room camera ViewRect +0x04");
@@ -307,8 +307,8 @@ void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float sc
         (float)((screenY - ((double)m_Viewport[1] + m_HalfHeight)) / m_YScale);
     const Matrix* m = GetOrientation();
 
-    // out = M * (A, B, -1), row by row, with the original's temporaries: M01*B, M00*A and M20*A are
-    // rounded to floats; M11*B, M10*A and M21*B stay on the x87 stack.
+    // out = M * (A, B, -1), row by row: M01*B, M00*A and M20*A are rounded to floats; M11*B,
+    // M10*A and M21*B stay on the x87 stack.
     const float m1B = (float)((double)m->e[0][1] * (double)b);
     const double m4B = (double)m->e[1][1] * (double)b;
     const double m7B = (double)m->e[2][1] * (double)b;
@@ -337,8 +337,7 @@ int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
     const double z = center->z;
     const double r = radius;
 
-    // Each compare below keeps the original's polarity, so a NaN takes the same branch as on
-    // the x87.
+    // Each compare below is ordered so that a NaN takes the same branch as on the x87.
     if (r - (double)m_ZNear < z)
         return SPHERE_OUTSIDE;
 
@@ -405,20 +404,18 @@ const Transform* DACOM_API CRoomCamera::GetViewTransform()
 
 int DACOM_API CRoomCamera::ProjectVec(Vector* /*Out3*/, const Vector* /*World*/)
 {
-    // The original room camera has no ProjectVec; destruction goes through Release /
-    // RoomCameraDestroy. The int return only follows the shared header; nothing calls this
-    // override.
+    // A stub. The int return only follows the shared header; nothing calls this override.
     return 0;
 }
 
 void CRoomCamera::GetVelocity(Vector* /*Out3*/)
 {
-    // The original room camera has no GetVelocity; see RoomCamera.h.
+    // A stub the room camera does not use.
 }
 
 int CRoomCamera::SetProperty(char const* /*Key*/, char const* /*Value*/)
 {
-    // The original room camera has no SetProperty; see RoomCamera.h.
+    // A stub the room camera does not use.
     return 0;
 }
 

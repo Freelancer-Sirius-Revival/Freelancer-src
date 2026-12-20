@@ -194,8 +194,6 @@ struct IDataViewOwner
 };
 
 // The mesh's box (WinControlChildren.cpp); on success halfExtents = {box[0], box[2], 0}.
-// Callers pass a control's HalfExtents and its mesh holder (CNNInventory and nine other
-// windows).
 bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder);
 
 // The bits of CWinControl::m_PositionFlags.
@@ -312,7 +310,7 @@ public:
     virtual void LoadINI(char const* path);
     // No-ops. SaveINI's argument is a FILE*: the one override seen, CNavBar's, fprintf's its
     // [NavBar] section into it (the counterpart of LoadINI). Slot30 is a no-op in every
-    // CWinControl and no caller is known: its purpose is not known.
+    // CWinControl, and its purpose is not known.
     virtual void SaveINI(FILE* file);
     virtual void Slot30(unsigned a);
     virtual void SetOffset(float x, float y, float z);
@@ -350,7 +348,7 @@ public:
     void DrawStaticMesh();
 
     // Every child that answers AsWinControl gets SetProperty(WIN_PROP_HIDE, hide, 0); then this
-    // control's own Flags: hide clears bits 0..1, otherwise sets them. Caller: CHUDTarget.
+    // control's own Flags: hide clears bits 0..1, otherwise sets them.
     void SetHiddenWithChildren(bool hide);
 
     // --- Child construction (WinControlChildren.cpp) ---
@@ -412,11 +410,10 @@ public:
     }
     // "UIScroll" with the UIPayloadScrollCycle {width, height, float(minimum), float(maximum),
     // float(page), 1.0f, horizontal}; on a non-null result SetScrollOffset(position), SetValue(0)
-    // and SetHorizontal. Caller: CHUD_Status's Create ("WeaponListScroll").
+    // and SetHorizontal.
     CUIScroll* CreateUIScroll(char const* name, Vector const* position, float width, float height,
                              int minimum, int maximum, int page, unsigned char horizontal);
-    // CreateUIScroll with the class name "UICycle". Caller: CNNPreferences's Create
-    // ("video_mode_cycle").
+    // CreateUIScroll with the class name "UICycle".
     CUIScroll* CreateUICycle(char const* name, Vector const* position, float width, float height,
                             int minimum, int maximum, int page, unsigned char horizontal);
     // "RichTextWin", then SetNormSize, SetAttachOffset and SetAutoScrollbar. Unlike the others it
@@ -424,7 +421,7 @@ public:
     CRichTextWin* CreateRichTextWin(char const* name, float width, float height,
                                    Vector const* attachOffset, bool autoScrollbar);
     // "UITextEdit" with the UIPayloadText {width, height, caption}; on a non-null result
-    // SetAttachOffset. Caller: CNNLoadSave's Create ("LoadSave_Edit2").
+    // SetAttachOffset.
     CRichTextEditWin* CreateUITextEdit(char const* name, Vector const* attachOffset, float width,
                                       float height, wchar_t* caption);
     // "RichTextWireButtonControl" + CRichTextWireButtonControl::Init.

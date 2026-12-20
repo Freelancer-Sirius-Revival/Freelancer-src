@@ -128,7 +128,7 @@ namespace
     }
 } // namespace
 
-// Called at WinMain shutdown. The latch itself is left set, as in retail.
+// The latch itself is left set.
 // Retail: 0x00595400
 void UIScrollClearShapes()
 {

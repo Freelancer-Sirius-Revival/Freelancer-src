@@ -60,7 +60,7 @@ public:
     float GetProgress() const { return m_Active && m_Duration > 0.0f ? m_Elapsed / m_Duration : 1.0f; }
 
 protected:
-    // The original has no destructor; derived destructors free the list.
+    // Derived destructors free the list.
     ~CButtonMover() {}
 
     std::vector<ButtonMoveEntry> m_Entries;

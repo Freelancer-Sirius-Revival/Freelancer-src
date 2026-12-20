@@ -17,7 +17,6 @@
 
 CTextWin::CTextWin()
 {
-    // Inlined into every derived ctor in retail.
     m_ColorIdle = 0;
     m_ColorPulse = 0;
     m_BackgroundColor = 0;

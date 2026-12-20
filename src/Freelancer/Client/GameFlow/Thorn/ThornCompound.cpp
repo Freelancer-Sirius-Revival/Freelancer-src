@@ -140,10 +140,8 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
         }
     }
 
-    // The original goes on with the index at -1 when all sixteen slots are busy: it writes into
-    // m_Playback[15], the top byte of m_EventID[15] and the last element of m_Local.Orient, and
-    // the motion plays but cannot be stopped. Here no motion starts then, as for a compound
-    // without an animation script.
+    // With all sixteen slots busy no motion starts, as for a compound without an animation
+    // script. The original goes on with the index at -1 and writes in front of the arrays.
     if (slot == -1)
         return GR_OK;
 
@@ -180,10 +178,8 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
             break;
         }
     }
-    // The original tests the flag in front of m_Playing when no slot matches (part of the last
-    // m_EventID, set while the last slot is free), then stops and destroys a playback whose id
-    // is taken from m_Local.Orient's last element and writes -1 into it. Here it returns, as
-    // the original does for a slot that is not playing.
+    // When no slot matches it returns, as for a slot that is not playing. The original goes on
+    // with the index at -1 and stops a playback whose id it reads in front of the arrays.
     if (slot == -1)
         return GR_OK;
     if (m_Playing[slot] == 0)

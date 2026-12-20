@@ -91,8 +91,8 @@ void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* tex
 
     m_TextString->SetText(text);
 
-    // The sums convert as unsigned 32-bit values. The original leaves the rest of the origin
-    // record unset; Paint reads only x and y, and here the rest is zero.
+    // The sums convert as unsigned 32-bit values. Paint reads only x and y; the rest of the
+    // origin record is zero.
     unsigned const sumX = (unsigned)GetMarginX() + (unsigned)left;
     unsigned const sumY = (unsigned)GetMarginY() + (unsigned)y;
     FontStringDrawOrigin origin;

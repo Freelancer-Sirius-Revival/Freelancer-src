@@ -41,8 +41,6 @@ GFCameraPool::GFCameraPool()
 // Retail: 0x00450440
 GFCameraPool::~GFCameraPool()
 {
-    // The original runs the slot loop twice (defaults first, then defaults with the priority
-    // and byte arrays); the second pass alone leaves the same state.
     Reset();
 }
 
@@ -89,7 +87,6 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char 
 // Retail: 0x00450680
 void GFCameraPool::Free(int slot)
 {
-    // No range check, as in the original.
     const bool wasActive = slot == ActiveIndex;
     ResetSlot(Slots[slot]);
     Priority[slot] = -1;

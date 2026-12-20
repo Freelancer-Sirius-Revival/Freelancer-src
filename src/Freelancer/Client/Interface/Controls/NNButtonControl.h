@@ -64,8 +64,6 @@ public:
     // Posts m_CommandID, else tells the parent WIN_NOTIFY_CLICK.
     virtual void Activate();
 
-    // Callers: CWinControl::CreateButtonControl, CHUD_Receiver's constructor,
-    // CNNToggleButtonControl::Init.
     void Init(char const* newMeshPath, char const* newMesh2, char const* newSoundName,
               char const* keyCommandName, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, unsigned char noMeshRender,
@@ -73,7 +71,6 @@ public:
               unsigned char newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
               int newCommandID);
 
-    // Callers: CNNLoadSave and CNNPreferences.
     void SetMontageMode(unsigned char mode) { m_MontageMode = mode; }
 
     // For owners that write a button's state directly rather than through SetProperty
@@ -135,8 +132,8 @@ public:
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
     void Activate() override;
 
-    // Caller: CWinControl::CreateToggleButtonControl. CNNButtonControl::Init with these
-    // thirteen arguments and command 0, then newMesh2 (when not null) into m_ToggleMesh.
+    // CNNButtonControl::Init with these thirteen arguments and command 0, then newMesh2 (when
+    // not null) into m_ToggleMesh.
     void Init(char const* newMeshPath, char const* newMesh2, char const* newSoundName,
               char const* keyCommandName, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, unsigned char noMeshRender,
@@ -147,8 +144,7 @@ public:
     CClientMeshHolder& GetToggleMesh() { return m_ToggleMesh; }
 
 private:
-    // The state-1 mesh; torn down after the two strings declared behind it, the original's
-    // order.
+    // The state-1 mesh; torn down after the two strings declared behind it.
     CClientMeshHolder m_ToggleMesh;
     int m_ToggleState;               // 0 / 1; Create / Init zero it
     std::string m_SoundState0;       // button sound of state 0

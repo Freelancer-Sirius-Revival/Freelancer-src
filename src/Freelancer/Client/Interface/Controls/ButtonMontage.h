@@ -53,8 +53,7 @@ enum MontageMirror
 // replaces its UV rect by the tile's square inset by icon_texture_inset and mirrored per mode (other values
 // keep the frame's rect), selects the "buttons" material key and the batch node for the frame
 // (alpha blend), and enqueues one icon of size at position through the Win3D camera, rotated by
-// angle, in the colour of the RGBA bytes; returns true. Callers: the HUD targetable-object list
-// draws and the button body draw (mode MONTAGE_MIRROR_NONE, angle 0).
+// angle, in the colour of the RGBA bytes; returns true.
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
                          unsigned char const* rgba, float size, MontageMirror mode, float angle);
 

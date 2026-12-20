@@ -5,9 +5,7 @@
 
 #pragma once
 
-// The original constructor has no body of its own: every derived constructor inlines it (the
-// CWin3D part, the FontString, the five colours zeroed); the rest is left for Create's
-// InitTextDefaults.
+// The constructor zeroes the colours; the rest is left for Create's InitTextDefaults.
 
 #include "Common/Fonts/FontString.h"
 #include "Interface/Win3D.h"

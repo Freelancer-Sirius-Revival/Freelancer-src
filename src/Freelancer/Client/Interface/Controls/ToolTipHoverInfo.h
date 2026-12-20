@@ -14,8 +14,7 @@ struct ToolTipHoverInfo;
 
 // Every site that builds one constructs the caption buffer and the FontString, and tears the
 // record down through Destroy() (or its inlined body) on the normal and the unwind path. The
-// rest of the record is written by each site; the original leaves it as stack garbage until
-// then, here it starts at zero.
+// rest of the record is written by each site; until then it is zero.
 struct ToolTipHoverInfo
 {
     ToolTipHoverInfo()
@@ -40,7 +39,6 @@ struct ToolTipHoverInfo
 
     // IDs -1, IDsAlt 0, AuxField 0, the caption emptied when it has a non-empty buffer, Live 0.
     // WorldPos / HalfExtents / Text are untouched.
-    // Callers: CNNNavMap::Update, CUIFastTable and one more site.
     void Reset();
 
     // The record's destructor: Text, then the caption buffer. Defined in CargoBarControl.cpp.

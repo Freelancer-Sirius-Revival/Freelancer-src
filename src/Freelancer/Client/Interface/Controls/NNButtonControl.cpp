@@ -140,7 +140,6 @@ namespace
             size = tile->Scale;
             if (size == 0.0f)
             {
-                // No instance test, as in the original.
                 Vector centre;
                 DALib::g_Engine->GetInstanceExtent(button->GetMeshHolder().EngineInstance, INSTANCE_EXTENT_SELF, &size,
                                                  &centre);
@@ -236,9 +235,8 @@ CNNButtonControl::CNNButtonControl()
     , m_UISoundSlot(0)
 {
     // Two empty strings, m_Colour = 0, then the masks on m_ButtonBits and m_ButtonOptionBits;
-    // the bits the masks keep are whatever the allocation held in the original and 0 here.
-    // The original constructor does not write MontageTile and m_GlowARGB (Init / Create and
-    // Draw write them); here they start at null / 0.
+    // the bits the masks keep are 0. MontageTile and m_GlowARGB start at null / 0 (Init /
+    // Create and Draw write them).
     m_Colour[0] = 0;
     m_Colour[1] = 0;
     m_Colour[2] = 0;
@@ -556,8 +554,7 @@ void CNNButtonControl::Draw()
         else if (m_SpinAngle <= -360.0f)
             m_SpinAngle = m_SpinAngle + 360.0f;
 
-        // RotateMatrix({0, angle, 0}) onto the instance. As in the original, there is no
-        // instance test here.
+        // RotateMatrix({0, angle, 0}) onto the instance.
         Vector angles = {0.0f, m_SpinAngle, 0.0f};
         Matrix spun = RotateMatrix(angles);
         DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &spun);
@@ -966,9 +963,8 @@ CNNToggleButtonControl::CNNToggleButtonControl()
     , m_UISoundSlotState0(0)
     , m_UISoundSlotState1(0)
 {
-    // m_ToggleMesh with CClientMeshHolder's defaults and two empty strings. The original does
-    // not write m_ToggleState and the two UI sound slots here (Create / Init set them); here
-    // they start at 0.
+    // m_ToggleMesh with CClientMeshHolder's defaults and two empty strings. m_ToggleState and
+    // the two UI sound slots start at 0 (Create / Init set them).
 }
 
 // Retail: 0x0055d710

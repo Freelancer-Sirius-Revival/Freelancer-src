@@ -50,8 +50,7 @@ void CRoomButton::Set(unsigned inLocation, int inBehavior)
 
 // One room button per RoomData hotspot (the hotspot count re-read every pass) by the hotspot's
 // behavior, appended to m_Controllers with its location (MakeLocationID(m_BaseID,
-// room_switch), 0 without a room_switch) and behavior (CRoomButton::Set). Caller: the room load
-// (CRoomRuntime::Create).
+// room_switch), 0 without a room_switch) and behavior (CRoomButton::Set).
 // Retail: 0x0044ced0
 void CRoomRuntime::BuildButtons()
 {
@@ -166,7 +165,6 @@ void CExitDoorButton::Update(float delta)
     }
     if (m_Mode == EXIT_DOOR_MODE_LAUNCH)
     {
-        // Not null-tested, as in the original.
         GFObjectShip()->PlayLaunchScript();
     }
     m_State = EXIT_DOOR_STATE_IDLE;

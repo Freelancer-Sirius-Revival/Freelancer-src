@@ -22,8 +22,6 @@ CPageOptions::CPageOptions()
     , Result(MENU_STATE_NONE)
     , Preferences(nullptr)
 {
-    // The original leaves Preferences unwritten; the static object starts zeroed, which is
-    // what the initialiser above reproduces.
 }
 
 // Retail: 0x00573710
@@ -39,7 +37,6 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
     // result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     Result = MENU_STATE_NONE;
-    // No null test on the factory result, as in the original.
     CWin3D* const created =
         WinFactoryCreate("NN_Preferences", "NN_Preferences", nullptr, reinterpret_cast<void*>(1));
     Preferences = created->AsWinControl();

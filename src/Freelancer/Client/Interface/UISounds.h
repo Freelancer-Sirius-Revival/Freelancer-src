@@ -60,18 +60,16 @@ int FindUISoundSlot(const char* name);
 // Start only if no live source plays this slot.
 void PlayUISoundSlot(unsigned int slot);
 // As PlayUISoundSlot, with a play key whose Flags has bit 0 set.
-// Callers: CNNPreferences::SetSliderOption and one more site.
 void PlayUISoundSlotLooped(unsigned int slot);
 // Rewind a live source of this slot, else start one.
 void PlayOrRewindUISoundSlot(unsigned int slot);
 // Stop every live source of the cached archetype (an empty slot is passed
-// through as null, as in the original).
+// through as null).
 void StopUISoundSlot(unsigned int slot);
 // "ui_rollover" (UI_SOUND_ROLLOVER), only while the intro menu is the current state or
 // the local server tick is held.
 void PlayUIRolloverSound();
-// True when a live source plays any cached UI archetype. Caller: the
-// CMissionBriefing state's Update.
+// True when a live source plays any cached UI archetype.
 bool IsAnyUISoundPlaying();
 // Release every cached archetype reference and null the table.
 void ShutdownUISoundTable();

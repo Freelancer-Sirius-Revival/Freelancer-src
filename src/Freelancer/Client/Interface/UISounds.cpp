@@ -90,7 +90,6 @@ void InitUISoundTable()
 // Retail: 0x00564610
 int FindUISoundSlot(const char* name)
 {
-    // As in the original, name is not tested for null.
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
         if (_stricmp(s_UISoundNames[index], name) == 0)
@@ -103,8 +102,7 @@ int FindUISoundSlot(const char* name)
 // Retail: 0x00564570
 void PlayUISoundSlot(unsigned int slot)
 {
-    // No range check and no init latch. An empty cache slot is filled lazily, with
-    // no null test on the lookup.
+    // No range check and no init latch. An empty cache slot is filled lazily.
     if (s_UISoundTable[slot] == nullptr)
     {
         char const* const name = s_UISoundNames[slot];
@@ -119,8 +117,8 @@ void PlayUISoundSlot(unsigned int slot)
 // Retail: 0x00564650
 void PlayUISoundSlotLooped(unsigned int slot)
 {
-    // The play key's Flags has bit 0 set. The original leaves the other bits of Flags and the
-    // bytes after it unset; here they are zero.
+    // The play key's Flags has bit 0 set. The other bits of Flags and the bytes after it are
+    // zero.
     if (s_UISoundTable[slot] == nullptr)
     {
         char const* const name = s_UISoundNames[slot];

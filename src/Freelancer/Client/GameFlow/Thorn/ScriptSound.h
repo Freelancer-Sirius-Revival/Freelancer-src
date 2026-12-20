@@ -47,13 +47,12 @@ struct CThornSound : CThornComponent
     ~CThornSound() override;
 
     // The template: background music / ambience take the global source, anything else (not a
-    // voice line) its sound archetype. Caller: GFScript::SpawnSound.
+    // voice line) its sound archetype.
     void BindTemplate(char const* inTemplate, unsigned char inVoice);
     // MallocStrcpy of the speaker unless it is null.
     void SetSpeaker(char const* inSpeaker);
     void SetSpatial(unsigned char inSpatial);
     // True for a voice line with m_HoldScript set whose handle's IsFinished answers true.
-    // Caller: GFScript::GetSoundTailMs.
     bool IsHoldingScript() const;
 
     // ICompoundControl
@@ -113,8 +112,7 @@ private:
     Csys m_Local;
 
     // Resolve the voice line for the speaking character: voiceID is the character's voice
-    // (CThornDeformable::FindActor's first out), actor the character itself. Caller:
-    // SetSpawnTable.
+    // (CThornDeformable::FindActor's first out), actor the character itself.
     void ResolveVoice(void* voiceID, CCharacterObject* actor);
 };
 

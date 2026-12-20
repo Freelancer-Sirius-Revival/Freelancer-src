@@ -126,8 +126,7 @@ void CUIListBoxBase::Update()
     int const row = (int)((pointY - screenY) / lineHeight);
     if (row < 0)
         return;
-    // The original tests the visible row against the item count, so a scrolled list hovers
-    // rows past its last item; here the item index is tested.
+    // The item index is tested, so a scrolled list does not hover rows past its last item.
     if (FirstVisible + row >= ItemCount)
         return;
     HoverIndex = FirstVisible + row;
@@ -200,7 +199,6 @@ void CUIListBoxBase::Draw()
     origin[0] = origin[2];
     origin[1] = origin[3];
 
-    // The original's glMatrixMode(GL_PROJECTION) calls here are an empty stub.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 

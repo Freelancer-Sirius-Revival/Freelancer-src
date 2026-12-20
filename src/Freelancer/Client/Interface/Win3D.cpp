@@ -146,7 +146,7 @@ namespace
         return false;
     }
 
-    // A null allocation still runs the tail with node 0, as in the original.
+    // A null allocation still runs the tail with node 0.
     // Retail: 0x0059e810
     bool Win3DList::PushBack(void* payload)
     {
@@ -227,9 +227,8 @@ namespace
             return;
         }
 
-        // The original bounds only the append above; its insertion has no capacity test and
-        // overruns the 1024-entry stack array. Here the object is left out when the array is
-        // full, as the append does.
+        // When the 1024-entry stack array is full the object is left out, as the append does.
+        // The original's insertion overruns the array here.
         if (size >= MAX_SORTED_WINDOWS)
             return;
         unsigned insertAt = 0;
@@ -250,9 +249,9 @@ namespace
 
     // Decomp-only (WidescreenHUDShiftScope.h): every draw, update, hit test and mouse call on an object
     // runs with the Win3D camera shifted for that object's HUD corner window (no-op for
-    // everything else, and on a 4:3 surface). The original makes the plain calls: Draw(),
-    // Update() or UpdateInactive() by the active flag, HitTest(ray), MouseEnter / MouseOver /
-    // MouseLeave with the frame's mouse ray, MouseEvent, MouseWheelEvent.
+    // everything else, and on a 4:3 surface). The calls: Draw(), Update() or UpdateInactive() by
+    // the active flag, HitTest(ray), MouseEnter / MouseOver / MouseLeave with the frame's mouse
+    // ray, MouseEvent, MouseWheelEvent.
     void DrawWidescreen(CWin3D* object)
     {
         WidescreenHUDShiftScope const scope(WidescreenHUDShiftPixelsFor(object), true);
@@ -592,14 +591,14 @@ void Win3DSetKeyFocus(CWin3D* focus)
     s_KeyFocus = focus;
 }
 
-// Put the window first. Pushing the tail again can create a cycle, as in the original.
+// Put the window first. Pushing the tail again can create a cycle.
 // Retail: 0x0059d8d0
 void CWin3D::PushCapture(CWin3D* object)
 {
     // A non-null CaptureNext means the object may already be on the stack: it is moved to the
     // head. A null CaptureNext means it is the tail or absent -- either way it is pushed
-    // without a search. As in the original, pushing the tail (or the only entry) again makes
-    // the stack cyclic; that acts as a counted push (the first removal pops one occurrence). A
+    // without a search. Pushing the tail (or the only entry) again makes the stack cyclic;
+    // that acts as a counted push (the first removal pops one occurrence). A
     // walk loops forever only for an unhandled button event or a removal of a window outside
     // the cycle.
     CWin3D* const oldNext = object->CaptureNext;
@@ -823,7 +822,7 @@ bool CWin3D::Unregister(CWin3D* object)
     object->Flags |= WIN3D_UNREGISTERED;
     if (s_KeyFocus == object)
         s_KeyFocus = nullptr;
-    // As in the original, the whole capture stack is dropped, not just its head popped.
+    // The whole capture stack is dropped, not just its head popped.
     if (s_CaptureHead == object)
         s_CaptureHead = nullptr;
     if (s_Hover == object)
@@ -907,8 +906,7 @@ template struct LinkTree<CWin3D>;
 // Retail: 0x0059dfd0
 bool Win3DDispatchKey(HUDCmdRecord const* record)
 {
-    // The original builds the modifier byte on top of the record pointer, so its bits 5..7 are
-    // the low byte of that pointer; here it starts from zero. Only bits 0..4 are defined.
+    // The modifier byte starts from zero. Only bits 0..4 are defined.
     unsigned char modifiers = 0;
     unsigned char const keyDown = record->KeyDown;
     modifiers = (unsigned char)(modifiers | ((keyDown & 1) << 1));
@@ -1375,7 +1373,6 @@ void CWin3D::ShutdownManager()
     // The model cache.
     Win3DModelCacheClear();
 
-    // The original's final call into the camera does nothing and is left out.
     Archetype::ReleaseMaterialEntrySlot(&g_InterfaceGenericMaterial);
     MouseShutdown();
     Win3DImmedBatchDestroyAll();

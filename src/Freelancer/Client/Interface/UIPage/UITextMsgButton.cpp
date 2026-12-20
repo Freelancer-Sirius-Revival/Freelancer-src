@@ -60,8 +60,7 @@ CUITextMsgButton::CUITextMsgButton()
     , m_LocalHeight(0.0f)
     , m_MessageArg(0)
 {
-    // The original leaves m_Interactive, m_LocalWidth, m_LocalHeight, m_MessageArg and
-    // m_CaptionAttrs to Create; here they start at zero.
+    // m_Interactive, m_LocalWidth, m_LocalHeight, m_MessageArg and m_CaptionAttrs start at zero.
     m_CaptionAttrs.Packed = 0;
 }
 
@@ -159,9 +158,8 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 
     SetAlignMode(RICH_ALIGN_MIDDLE);
 
-    // The original reads the style name from the payload even when the payload is null. Here
-    // it is read only with a payload; without one the button gets no mesh, as for the style
-    // "<none>".
+    // The style name is read only with a payload; without one the button gets no mesh, as for
+    // the style "<none>".
     char const* const styleName = (payload != nullptr) ? payload->StyleName : nullptr;
     if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
     {

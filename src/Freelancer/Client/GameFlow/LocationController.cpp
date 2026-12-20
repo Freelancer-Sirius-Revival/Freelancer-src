@@ -151,7 +151,7 @@ namespace
 
     // The controller's teardown at exit: ClearClientLocationMaps first, then the base map, the
     // room map and the base list freed. The containers above are those three; declared before
-    // this object, their destructors run after its own, in the same order as the original's.
+    // this object, their destructors run after its own.
     struct FLocationControllerTeardown
     {
         // Retail: 0x00438fd0
@@ -202,7 +202,6 @@ void SetClientLocationNoServerNotify(bool disabled)
 
 void ApplyClientLocationAudio(unsigned locationID)
 {
-    // For callers outside the controller.
     ApplyLocationAudio(locationID);
 }
 
@@ -214,9 +213,7 @@ void SetClientLocationKeepAudio()
 // Retail: 0x004393b0
 void BuildClientLocationMaps()
 {
-    // Only caller InitGameflowData, paired with ClearClientLocationMaps in ShutdownGameflow;
-    // this function does not clear first. BaseDataListGet() is not null-tested and no entry is
-    // skipped.
+    // The maps are not cleared first (ClearClientLocationMaps does that). No entry is skipped.
     BaseDataList* const baseList = BaseDataListGet();
     std::list<BaseData*>* const baseDataItems = baseList->GetBaseDataList();
     for (std::list<BaseData*>::iterator baseIt = baseDataItems->begin();
@@ -368,15 +365,13 @@ namespace
     }
 
     // Loads a room: its MirrorDatabase state, the server's location info, the room runtime, the
-    // sync of the state's three buckets, the scene scripts and the NavBar. Callers do the room
-    // lookup themselves and call it only at a zero count, when State and Runtime are clear: the
-    // original allocates both unconditionally.
+    // sync of the state's three buckets, the scene scripts and the NavBar. The room's count must
+    // be zero, with State and Runtime clear: both are allocated unconditionally.
     // Retail: 0x00439d80
     void EnsureRoomRuntime(FLocationRoomEntry* entry, unsigned locationID)
     {
-        // The original hands this base id to the room runtime's setup; CRoomRuntime::Create
-        // reads the same RoomData::BaseID itself, so only the lookup (and its error on a miss)
-        // is kept.
+        // CRoomRuntime::Create reads RoomData::BaseID itself. The lookup stays for its error on a
+        // miss.
         unsigned const roomBaseID = FindLocationBaseEntry(entry->Room->BaseID)->Base->BaseID;
         (void)roomBaseID;
         entry->State = new FLocationRoomState();
@@ -423,8 +418,8 @@ namespace
     // Loads a base: its runtime, RoomData::Load on every room, and (with
     // s_LocationNoServerNotify clear) the server's base info, the MirrorDatabase sync of the
     // mission and news buckets, the random news item, the market, the base's solar object id and
-    // its visit flags. Callers do the base lookup themselves and load only at a zero count,
-    // after UnloadLocationBase cleared Runtime.
+    // its visit flags. The base's count must be zero, with Runtime cleared by
+    // UnloadLocationBase.
     // Retail: 0x004397a0
     void LoadLocationBase(FLocationBaseEntry* entry, unsigned baseID)
     {
@@ -556,7 +551,7 @@ namespace
     // The server told the base's info is no longer wanted, RoomData::Unload on every room (the
     // room runtimes are dropped separately by UnloadClientLocationRoomState /
     // ReleaseClientLocationRoom when their count reaches 0), the base runtime destroyed. A
-    // lookup miss reads through null, as in the original.
+    // lookup miss reads through null.
     // Retail: 0x00439b50
     void UnloadLocationBase(unsigned baseID)
     {
@@ -578,8 +573,8 @@ namespace
 // ----------------------------------------------------------------------------------------
 // LocationController: small field accessors. Each resolves the base / room record through
 // FindLocationBaseEntry / FindLocationRoomEntry, then reads or writes one field of the record.
-// A miss writes an error to the debug log and the original reads through null; the setters
-// below skip a miss (the record is dropped), the getters make the same read as the original.
+// A miss writes an error to the debug log. The setters below skip a miss (the record is
+// dropped). The getters read through the null entry.
 // ----------------------------------------------------------------------------------------
 
 // Retail: 0x0043a8d0
@@ -639,8 +634,6 @@ void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID)
 // Retail: 0x0043aaf0
 void SetClientLocationBaseMissionListComplete(unsigned baseID)
 {
-    // Caller: the IClient GFCOMPLETEMISSIONCOMPUTERLIST handler. The original guards only a
-    // null runtime, not a lookup miss.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->MissionOffers.Complete = 1;
@@ -649,7 +642,6 @@ void SetClientLocationBaseMissionListComplete(unsigned baseID)
 // Retail: 0x0043a960
 void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer)
 {
-    // Caller: the IClient mission offer handler.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(offer.BaseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->MissionOffers.Upsert(offer);
@@ -658,7 +650,6 @@ void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer)
 // Retail: 0x0043a9f0
 void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key)
 {
-    // Caller: the IClient mission offer removal handler.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->MissionOffers.Erase(key);
@@ -667,7 +658,6 @@ void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key)
 // Retail: 0x0043a6c0
 void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news)
 {
-    // Caller: the IClient news handler.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(news.BaseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->News.Upsert(news);
@@ -676,7 +666,6 @@ void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news)
 // Retail: 0x0043a750
 void EraseClientLocationBaseNews(unsigned baseID, unsigned long key)
 {
-    // Caller: the IClient news removal handler.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->News.Erase(key);
@@ -685,7 +674,6 @@ void EraseClientLocationBaseNews(unsigned baseID, unsigned long key)
 // Retail: 0x0043a860
 void SetClientLocationBaseNewsListComplete(unsigned baseID)
 {
-    // Caller: the IClient GFCOMPLETENEWSBROADCASTLIST handler.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->News.Complete = 1;
@@ -701,8 +689,8 @@ void* GetClientLocationRoomState(unsigned locationID)
 // Helpers local to this file.
 namespace
 {
-    // GetClientLocationRoomState with the typed state. The original reads the state through the
-    // null entry of an unknown room; here a miss gives no state, which the setters skip.
+    // GetClientLocationRoomState with the typed state. A miss gives no state, which the setters
+    // skip.
     FLocationRoomState* FindClientLocationRoomState(unsigned locationID)
     {
         FLocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
@@ -863,8 +851,8 @@ namespace
         inventory->AsWinControl()->SetProperty(INV_PROP_LOCATION_LEFT, 0, 0);
     }
 
-    // Leave the current location while the base changes. location is the caller's
-    // s_LocationCurrentRoom; the body re-reads it itself.
+    // Leave the current location while the base changes. location is s_LocationCurrentRoom.
+    // The body re-reads it itself.
     // Retail: 0x0043b970
     void LeaveClientLocationRoom(unsigned location)
     {
@@ -874,7 +862,7 @@ namespace
         entry->RefCount -= 1;
         if (entry->RefCount == 0)
         {
-            // The entry is looked up a second time, as in the original.
+            // The entry is looked up a second time.
             FLocationRoomEntry* const again = FindLocationRoomEntry(current);
             IServer* const server = GetLocationServer();
             if (server != nullptr)
@@ -1125,7 +1113,7 @@ void ChangeClientLocation(unsigned location)
     if (server != nullptr)
         server->LocationEnter(location, GetPlayerConnectionID());
 
-    // The room lookup (every caller passes a room of a loaded base); at a zero count
+    // The room lookup (the room must belong to a loaded base); at a zero count
     // EnsureRoomRuntime loads the room.
     FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);
     if (roomEntry->RefCount == 0)
@@ -1159,8 +1147,8 @@ void LeaveClientLocationBase()
         NotifyInventoryLocationLeft();
     }
 
-    // The base lookup reads through null on a miss, as in the original; at a zero count the base
-    // is unloaded; then BaseExit.
+    // The base lookup reads through null on a miss; at a zero count the base is unloaded; then
+    // BaseExit.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(base);
     entry->RefCount -= 1;
     if (entry->RefCount == 0)

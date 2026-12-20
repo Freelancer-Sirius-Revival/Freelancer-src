@@ -13,21 +13,18 @@
 // Resets the pulse when a control gains hover or focus: direction 0, phase 0.3 * 0.5 = 0.15 s.
 void NNUIPulseReset();
 
-// Advances the pulse phase by the frame delta, which the original passes as a double;
-// Win3DUpdateAll is the only caller.
+// Advances the pulse phase by the frame delta.
 void NNUIPulseAdvance(double deltaSeconds);
 
 // Writes the blended ARGB into *outARGB.
 void NNUIPulseBlendARGB(unsigned long* outARGB);
 
-// The same pulse around a caller colour: baseARGB takes the idle colour's place and a grey
-// made from the base/amber midpoint takes the mid grey's place. Callers include the scroll
-// arrows, list drawing and the HUD.
+// The same pulse around a given colour: baseARGB takes the idle colour's place and a grey
+// made from the base/amber midpoint takes the mid grey's place.
 void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB);
 
 // The palette colour of a reputation attitude: at or below -0.6 red, at or below -0.2 white,
-// at or above 0.6 green, otherwise white (two branches, both white). Callers include the nav
-// map's zone shading.
+// at or above 0.6 green, otherwise white (two branches, both white).
 void NNReputationColorARGB(unsigned long* outARGB, float attitude);
 
 // The idle palette colour, g_NNPaletteCyan.

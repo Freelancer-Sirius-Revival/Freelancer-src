@@ -32,7 +32,6 @@ bool ShutdownGameflow();
 // count. Each of the Count entries has its material slot released and its handle given back
 // (ReleaseHandle), then every slot is reset to -1 / null and Count to 0. Nothing in
 // freelancer.exe ever adds an entry, so in practice this only rewrites the initial state.
-// Callers: the space exit, ShutdownGameflow, LeaveGameflowBase.
 void ResetEngineInstanceCache();
 
 // Enters a base. locationID 0 goes through EnterClientLocationBase (the base's own start
@@ -42,14 +41,14 @@ void ResetEngineInstanceCache();
 bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro);
 
 // Cuts to black (SetFadeImmediate(1.0)) and makes the base frame answer
-// CLIENT_STATE_MISSION_BRIEFING. Callers include the script sequence's stop.
+// CLIENT_STATE_MISSION_BRIEFING.
 void RequestGameflowMissionBriefing();
 
 // Leave the base (CGF::Destroy).
 void LeaveGameflowBase();
 
 // Holds until frame count + 2: the base frame passes a zero frame time until the frame counter
-// has moved past it. Callers: RoomControl and the script sequence.
+// has moved past it.
 void HoldGameflowTime();
 
 // The arrival caption's delay in milliseconds. The GameFlow script sequence's AddScript stores
@@ -60,7 +59,7 @@ void SetGameflowArrivalDelayMs(unsigned delayMs);
 void RequestGameflowLaunch();
 
 // Stores baseID for the MissionBriefing state, whose update reads it through
-// GetGameflowLocationBase. Callers: EnterGameflowBase and the location change.
+// GetGameflowLocationBase.
 void SetGameflowLocationBase(unsigned baseID);
 // The MissionBriefing state's read of the stored base (MissionBriefing.cpp).
 unsigned GetGameflowLocationBase();
@@ -71,24 +70,22 @@ unsigned GetGameflowLocationBase();
 // these members of it are globals here, next to their accessors.
 extern unsigned char g_MissionBriefingNavMapUp;
 extern unsigned char g_MissionBriefingContinue;
-// Caller: CNNNavMap::Create.
 unsigned char IsMissionBriefingNavMapUp();
-// Sets g_MissionBriefingContinue. Caller: CNNNavMap::OnEvent.
+// Sets g_MissionBriefingContinue.
 void RequestMissionBriefingContinue();
 
 // With a room camera: forgets the letterbox camera and resets the room camera's letterbox
-// (CRoomCamera::UpdateLetterbox(camera, 0)). Callers: CGF::Resize, NN_Preferences.
+// (CRoomCamera::UpdateLetterbox(camera, 0)).
 void ResetGameflowRoomLetterbox();
 
 // The hotspot tracking reset: tracking off, no hovered hotspot, input unlocked.
 void ResetHotspotTracking();
-// The hovered hotspot forgotten, no leave event. Caller: RoomControl.
+// The hovered hotspot forgotten, no leave event.
 void ClearHoveredHotspot();
-// The same, only when hotspot is the hovered one. Caller: the CHotspot destructor.
+// The same, only when hotspot is the hovered one.
 void ClearHoveredHotspotIf(CHotspot* hotspot);
 // Stop tracking: the hovered hotspot (if any) gets a leave with point {0, 0}.
 void ReleaseHoveredHotspot();
-// Set / clear the input lock: while it is set the tracking ignores the mouse. Callers: the
-// script sequence's setup / stop and RoomControl.
+// Set / clear the input lock: while it is set the tracking ignores the mouse.
 void LockHotspotInput();
 void UnlockHotspotInput();

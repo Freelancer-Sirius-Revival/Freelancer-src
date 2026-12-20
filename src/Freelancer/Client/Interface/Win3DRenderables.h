@@ -80,15 +80,14 @@ void Win3DImmedBatchReset();
 // Flush A, then B.
 void Win3DImmedBatchFlushAll();
 
-// ImmedBatcher::AddLine on B. Callers: CHUDTargetableObjects' bracket
-// drawer and lead-marker cross.
+// ImmedBatcher::AddLine on B.
 void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
                         unsigned long edgeColor, float width);
 
 // 2D overlay prep and the font-atlas screen-quad flush.
 void UIOverlayPrepPipeline();
 
-// Tip Draw and other overlay callers: flush and reset the immediate batchers,
+// Before an overlay draw: flush and reset the immediate batchers,
 // flush the montage buttons (NNMontageFlushButtons), make sure ButtonMontage.ini is loaded
 // (ButtonMontageEnsure), then the UI overlay prep.
 void Win3DFlushBeforeOverlayDraw();

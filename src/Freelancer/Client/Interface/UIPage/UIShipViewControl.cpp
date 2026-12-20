@@ -24,7 +24,7 @@ namespace
 
 CUIShipViewControl::CUIShipViewControl()
 {
-    // The original leaves m_HalfExtent unset until Create; here it starts at 0.
+    // m_HalfExtent stays 0 until Create.
     m_HalfExtent = {0.0f, 0.0f, 0.0f};
 }
 

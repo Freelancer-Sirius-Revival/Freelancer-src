@@ -67,7 +67,7 @@ CObjectProp::CObjectProp(CRoomRuntime* inOwner, PropData const& data)
     , RoomMain(0)
     , m_Hardpoints(nullptr)
 {
-    // Both Init and Reset run on the script table, as in the original.
+    // Both Init and Reset run on the script table.
     m_Scripts.Init();
     m_Scripts.Reset();
     Load(data);
@@ -90,8 +90,6 @@ CObjectProp::~CObjectProp()
         delete m_Hardpoints;
         m_Hardpoints = nullptr;
     }
-    // The member destructors follow (the original destroys the script table a second time,
-    // already empty), then ~CRoomObject.
 }
 
 // Retail: 0x00446a60

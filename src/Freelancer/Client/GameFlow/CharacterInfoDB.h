@@ -57,12 +57,10 @@ public:
     // 256 new names to load or reaches the end. A failed open leaves the references in place.
     void FlushQueuedScripts();
 
-    // The three containers of s_CharacterInfoDB emptied and m_AnimScript closed. Callers:
-    // ShutdownGameflow and WinMain's teardown.
+    // The three containers of s_CharacterInfoDB emptied and m_AnimScript closed.
     static void Shutdown();
     // Every reference count of s_CharacterInfoDB back to 0 and, with an animation interface,
-    // m_AnimScript replaced by a new empty script. Callers: the space exit and
-    // LeaveGameflowBase.
+    // m_AnimScript replaced by a new empty script.
     static void ResetScripts();
 
 private:
@@ -78,8 +76,7 @@ private:
 
 // The one database.
 CharacterInfoDB* GetCharacterInfoDB();
-// Load(GetCostumeDescriptions()). Caller: InitGameflowData.
+// Load(GetCostumeDescriptions()).
 void LoadCharacterInfo();
-// AcquireScript for every "preload =" name of the costume descriptions. Caller:
-// InitGameflowData's tail.
+// AcquireScript for every "preload =" name of the costume descriptions.
 void PreloadCharacterScripts();

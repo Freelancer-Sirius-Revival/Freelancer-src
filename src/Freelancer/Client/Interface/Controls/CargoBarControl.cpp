@@ -34,8 +34,8 @@ namespace
     }
 } // namespace
 
-// The start values after the ToolTipHoverInfo constructor. The original leaves the record's
-// trailing fields as stack garbage; here the constructor zeroes them.
+// The start values after the ToolTipHoverInfo constructor. The record's trailing fields are
+// zeroed too.
 void ToolTipHoverInit(ToolTipHoverInfo* info)
 {
     info->IDs = -1;
@@ -141,7 +141,6 @@ void CCargoBarControl::RefreshAttachment()
 // Retail: 0x0055ea20
 void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
 {
-    // The original also returns the out pointer; here the function returns nothing.
     Matrix identity;
     SetIdentity9(&identity);
     Matrix const* source = &identity;
@@ -328,7 +327,7 @@ void CCargoBarControl::Draw()
                 }
 
                 // The tail segment ends at m_Used. Unlike the head, it scales through a double
-                // reciprocal, as in the original.
+                // reciprocal.
                 double const inverse = 1.0 / m_Capacity;
                 float const usedLength = (float)(inverse * m_Used * width);
                 float tailLength = 0.0f;

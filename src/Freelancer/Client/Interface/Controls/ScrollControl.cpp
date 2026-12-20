@@ -43,7 +43,7 @@ namespace
         return MathEngineCached(s_ScrollControlMath);
     }
 
-    // The instance-bound test plus SetInstanceMatrix / UpdateInstance pair every caller inlines.
+    // The instance-bound test plus the SetInstanceMatrix / UpdateInstance pair.
     void PushInstanceMatrix(CClientMeshHolder* holder, Transform* xform)
     {
         if (!holder->HasInstance())
@@ -81,7 +81,7 @@ namespace
         owner->GetHardpointTransform(name, xform);
     }
 
-    // The three floats of a vector key, read in the original's order (index 1, 0, 2).
+    // The three floats of a vector key, read in the order index 1, 0, 2.
     void ReadVector(INIReader* reader, Vector* out)
     {
         float const y = reader->GetValueFloat(1);
@@ -96,8 +96,8 @@ namespace
         return ((double)reader->GetValueFloat(0) != 0.0) ? 1 : 0;
     }
 
-    // The bit-trick reciprocal square root with one Newton step; the original leaves the result
-    // unrounded on the x87 stack, here it is returned as double.
+    // The bit-trick reciprocal square root with one Newton step; the result is returned
+    // unrounded, as double.
     // Retail: 0x00507e70
     double FastInvSqrt(float x)
     {
@@ -202,8 +202,6 @@ namespace
 // Retail: 0x0057fd50
 CScrollControl::CScrollControl()
 {
-    // The original sets the working transforms to identity a second time; same values, not
-    // repeated here.
     m_Back.Holder.Construct();
     TransformSetIdentity(m_Back.Xform);
     TransformSetIdentity(m_Back.HP);
@@ -310,7 +308,7 @@ void CScrollControl::UpdateLayout()
 {
     // With a CWinControl parent the working transforms are rebuilt: each is its hardpoint
     // transform moved by (offset + position) + CWinControl::Offset. The thumb's start and end
-    // add in a different order, as in the original.
+    // add in a different order.
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
         Vector const position = {CWin3D::Placement.translation.x, CWin3D::Placement.translation.y, CWin3D::Placement.translation.z};
@@ -551,7 +549,7 @@ void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
         m_Value = minimum;
 
     UpdateThumb();
-    NotifyValue(); // inlined in retail
+    NotifyValue();
 }
 
 bool CScrollControl::ScrollByWheel(int lines)
@@ -904,7 +902,7 @@ void CScrollControl::Update()
             if (m_Value > MaxRange)
                 m_Value = MaxRange;
             UpdateThumb();
-            NotifyValue(); // inlined in retail
+            NotifyValue();
         }
         m_RepeatTime = (float)GetClientElapsedTime();
         return;

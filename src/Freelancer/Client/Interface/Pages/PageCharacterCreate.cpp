@@ -120,8 +120,6 @@ CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
     , m_Title(nullptr)
     , m_NameLabel(nullptr)
 {
-    // The original leaves the slide, leave and data frame members unwritten; the static object
-    // starts zeroed, which is what the initialisers above reproduce.
 }
 
 // Retail: 0x005600c0
@@ -165,7 +163,6 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
-    // In the original's lookup order.
     m_DataFrame = static_cast<CUIWinObject*>(FindWidget("DataFrame"));
     m_BaseCostume = static_cast<CUIWinDeform*>(FindWidget("BaseCostume"));
     m_Back = static_cast<CUITextMsgButton*>(FindWidget("Back"));
@@ -288,7 +285,6 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection->PackageID);
     if (package != nullptr)
     {
-        // The original formats the money through a basic_stringstream<unsigned short>.
         AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
         AppendRef(m_StartingDesc, m_MoneyLabelText);
         AppendParagraph(m_StartingDesc);
@@ -505,8 +501,8 @@ void CPageCharacterCreate::Update()
     m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName != 0);
     m_SelectShip->SetInteractive((unsigned char)m_SelectShip->HasFlag(WIN3D_ACTIVE));
 
-    // The compares below follow the original's x87 tests: an unordered m_SlideT skips the
-    // slide-in, counts as arrived and plays no sound.
+    // In the compares below an unordered m_SlideT skips the slide-in, counts as arrived and
+    // plays no sound.
     if (m_SlideT <= 1.0 && m_Leaving == 0)
     {
         // A frame time of 0.5 or more does not advance the slide.
@@ -567,7 +563,7 @@ void CPageCharacterCreate::Update()
         // Unordered keeps sliding.
         if (m_SlideT <= -0.9)
         {
-            // An unsigned switch, as in the original: CHAR_CREATE_LEAVE_BACK -> the character
+            // An unsigned switch: CHAR_CREATE_LEAVE_BACK -> the character
             // list, other values above CHAR_CREATE_LEAVE_NAME_IN_USE -> none;
             // CHAR_CREATE_LEAVE_NAME_IN_USE -> the IDS_ERR_CHARACTER_NAME_IN_USE error, then the
             // character list; CHAR_CREATE_LEAVE_CREATED -> the character list;

@@ -25,7 +25,7 @@ public:
     void Draw() override;
 
     // The body rebuilt from the costume called name, then
-    // posed; a failed build FDUMPs a notice. Caller: CPageCharacterCreate.
+    // posed; a failed build FDUMPs a notice.
     void SetCostume(char const* name);
 
     // The original has a std::string here that is constructed and destroyed only.

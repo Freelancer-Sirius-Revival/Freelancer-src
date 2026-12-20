@@ -84,10 +84,8 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
         break;
     }
 
-    // The original goes on with the index at -1 when all 32 slots are busy: the script is
-    // acquired and Play writes its handle in front of m_Motions, over the base class's
-    // reference flag, so the motion can never be stopped. Here no motion starts then, with
-    // StartIk's answer for a full table.
+    // With all 32 slots busy no motion starts, with StartIk's answer for a full table. The
+    // original goes on with the index at -1 and writes the handle in front of m_Motions.
     if (slot == -1)
         return GR_GENERIC;
 
@@ -147,9 +145,8 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
             DALib::g_Anim->UnregisterHandle((unsigned long)part);
     }
 
-    // The original uses the slot in front of m_Motions when no slot matches (over the reference
-    // flag, m_Character, m_ActorName and the low byte of m_FloorHeight) and may null
-    // m_Character. Here it returns, as for a slot that is not active.
+    // When no slot matches it returns, as for a slot that is not active. The original uses the
+    // slot in front of m_Motions then.
     if (slot == -1)
         return GR_OK;
     MotionSlot& motion = m_Motions[slot];
@@ -377,8 +374,7 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
         }
     }
 
-    // The original uses the slot in front of m_Aims (the tail of m_Motions) when no aim
-    // matches. Here it returns GR_GENERIC, the original's answer for an aim that is not active.
+    // When no aim matches it returns GR_GENERIC, the answer for an aim that is not active.
     if (slot == -1)
         return GR_GENERIC;
     AimSlot& aim = m_Aims[slot];
@@ -409,9 +405,7 @@ Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, 
         }
     }
 
-    // The original reads and writes the slot in front of m_Aims (see StopIk) when no aim
-    // matches. Here it returns GR_GENERIC, the original's answer for an aim that was not
-    // started.
+    // When no aim matches it returns GR_GENERIC, the answer for an aim that was not started.
     if (slot == -1)
         return GR_GENERIC;
     AimSlot& aim = m_Aims[slot];
@@ -454,8 +448,7 @@ Genresult DACOM_API CThornDeformable::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// Started is left as it is. ResetScriptState is called on the character without the null
-// check the lines above it make, as in the original.
+// Started is left as it is.
 // Retail: 0x00452130
 void CThornDeformable::Stop()
 {
@@ -518,7 +511,6 @@ void CThornDeformable::SetScene(CThornScene* scene)
     m_Character->AmbientSource = scene;
 }
 
-// No null check.
 // Retail: 0x00452ed0
 void CThornDeformable::SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
                                 unsigned char runningLights)

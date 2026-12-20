@@ -121,11 +121,10 @@ namespace
     float const* const TAB_OFFSETS[SERVICE_TAB_LAYOUT_LIMIT] = {
         s_NavBarTabOffset1, TAB_OFFSET2, TAB_OFFSET3};
 
-    // The room buttons' x offsets for 2, 3, 4 and 5 buttons, one contiguous run as in the
-    // original (row 2 at [0], row 3 at [2], row 4 at [5], row 5 at [9]). LayoutRoomButtons caps
-    // its count at 5 but walks every room button, so a sixth..ninth button reads on past row 5;
-    // in the original that is the row pointer table, whose four words are kept here as floats
-    // with the same bits (a ninth button reads index 17).
+    // The room buttons' x offsets for 2, 3, 4 and 5 buttons, one contiguous run (row 2 at [0],
+    // row 3 at [2], row 4 at [5], row 5 at [9]). LayoutRoomButtons caps its count at 5 but walks
+    // every room button, so a sixth..ninth button reads on past row 5, into four floats with the
+    // bits of the original's row pointer table (a ninth button reads index 17).
     float const ROW_OFFSET_DATA[18] = {
         0.0325f, -0.0325f,                          // 2
         0.065f, 0.0f, -0.065f,                    // 3
@@ -218,7 +217,7 @@ namespace
 
     // The player's ship may launch: a copy of the equipment list walked for an equipped engine,
     // power plant and scanner; the first one missing is voiced and its rollover shown for 8
-    // seconds, false. Caller: the launch tab.
+    // seconds, false.
     // Retail: 0x004422b0
     bool CheckLaunchEquipment()
     {
@@ -576,8 +575,8 @@ void CNavBar::LayoutRoomButtons()
         ++offset;
     }
 
-    // The frame mesh BOX_MESHES[count - 1]. With no room button the original reads index -1,
-    // row 5's offsets taken as a mesh name; kept as in the original.
+    // The frame mesh BOX_MESHES[count - 1]. With no room button index -1 is read, row 5's
+    // offsets taken as a mesh name.
     char const* const mesh =
         count > 0 ? BOX_MESHES[count - 1] : reinterpret_cast<char const*>(&ROW_OFFSET_DATA[9]);
     m_ManeuverFrame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(mesh), 0);

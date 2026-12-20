@@ -53,9 +53,9 @@ struct CThornDeformable : CThornComponent
     void SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
                   unsigned char runningLights) override;
 
-    // The character instance's frame (world). Caller: GFScript::SpawnDeformable.
+    // The character instance's frame (world).
     Csys GetCharacterCsys() const;
-    // The character's deformable instance. Caller: GFScript::SpawnDeformable.
+    // The character's deformable instance.
     void* GetDeformInstance() const;
 
     // One motion.

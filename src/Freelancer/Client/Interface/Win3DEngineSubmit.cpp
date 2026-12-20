@@ -37,8 +37,7 @@ namespace
     constexpr unsigned long COLORIZE_AMBIENT = 0;
     constexpr unsigned long COLORIZE_OPTIONS = 10;
 
-    // The original's exit-time destructor undoes nothing that CSpaceCamera needs undone, so
-    // there is none here.
+    // No exit-time destructor: nothing needs undoing for CSpaceCamera.
     struct Win3DSceneCameraStaticInit
     {
         Win3DSceneCameraStaticInit()
@@ -106,8 +105,7 @@ namespace
 void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested,
                                                   float scale, unsigned long flags)
 {
-    // As in the original, nothing tests the holder, its instance, the renderer or the pipeline;
-    // the depth states are not restored.
+    // The depth states are not restored.
     ApplyDepthStates(GetPipe(), depthTested);
 
     // A scale other than 1 passes a scaled identity with DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
@@ -146,7 +144,6 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     ApplyDepthStates(pipe, depthTested);
 
-    // Neither GetOverrideMaterial's result nor the material is tested, as in the original.
     IMaterial* material = nullptr;
     IFLAppearance* ifl = nullptr;
     if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
@@ -220,7 +217,6 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     ApplyDepthStates(pipe, depthTested);
 
-    // As in the original, the material is not tested before use.
     IMaterial* material = nullptr;
     IFLAppearance* ifl = nullptr;
     if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)

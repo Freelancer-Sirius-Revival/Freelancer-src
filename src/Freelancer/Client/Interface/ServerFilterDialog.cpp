@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, class ServerFilterDialog.
 
 #include "ServerFilterDialog.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtWtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Core/ClientState.h"
 #include "Core/FrameTimer.h"
@@ -50,9 +50,8 @@ namespace
     constexpr unsigned IDS_TIP_FILTER_PASSWORD = 0x1b5c;
     constexpr unsigned IDS_TIP_FILTER_LAN = 0x1b5d;
 
-    // In the original, row 0's y and DataX (0.12f) are constant data and every other field is
-    // set by a static initializer. The rows are, in order, FilterPing, FilterKnown,
-    // FilterVersion, FilterPassword and FilterLan.
+    // The rows are, in order, FilterPing, FilterKnown, FilterVersion, FilterPassword and
+    // FilterLan.
     ServerFilterRowDesc const SERVER_FILTER_ROWS[SERVER_FILTER_ROW_COUNT] = {
         {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, 1, IDS_FILTER_PING,
          IDS_TIP_FILTER_PING},

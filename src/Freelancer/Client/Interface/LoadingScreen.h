@@ -44,12 +44,12 @@ class CLoadingScreen : public ILoadingScreen  // retail: LoadingScreen
 {
 public:
     CLoadingScreen();
-    // Not virtual: in the original, Refresh and Start are the only virtual functions.
+    // Not virtual: Refresh and Start are the only virtual functions.
     ~CLoadingScreen();
 
     // RefreshLoadingProgress's entry.
     void Refresh() override;
-    // The original's name is not known. LoadingScreenStart runs the same body non-virtually.
+    // LoadingScreenStart runs the same body non-virtually.
     void Start() override;
 
     void Update(float deltaSeconds);
@@ -58,11 +58,10 @@ public:
 
     // The functions below work on the static instance.
     static void Reset();
-    // Delete the screen and the bar's tree, then disable. Caller: WinMain shutdown.
+    // Delete the screen and the bar's tree, then disable.
     static void Shutdown();
     // Replace the image. A failed load leaves the newly allocated image in place.
     static bool SetImage(char const* path);
-    // Caller: CIntroFocus.
     static void ReleaseImage();
     // The startup picture is still held (before the first ReleaseImage).
     static bool HasImage();
@@ -84,14 +83,12 @@ private:
 };
 
 // The bar is running (Start sets it, Reset and the bar's ctor clear it). Kept outside
-// CLoadingScreen, as in the original.
+// CLoadingScreen.
 extern unsigned char g_LoadingScreenStarted;
 // Refresh's counts of updates run / skipped as too soon.
 extern int g_LoadingScreenUpdateCount;
 extern int g_LoadingScreenSkipCount;
 
-// Caller: CIntroFocus.
 void LoadingScreenCreateProgressBar();
-// Caller: InitializeEngine.
 void LoadingScreenRegister();
 void LoadingScreenStart();

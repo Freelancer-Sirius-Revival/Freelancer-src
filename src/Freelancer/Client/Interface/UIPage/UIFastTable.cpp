@@ -216,7 +216,7 @@ UIFastTableTip::UIFastTableTip()
 UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
 {
     // Info starts empty (ToolTipHoverInfo's ctor: caption null, the FontString's fields
-    // reset); the copy below overwrites every field the original writes.
+    // reset); the copy below then sets the fields.
     Info.IDs = other.Info.IDs;
     Info.IDsAlt = other.Info.IDsAlt;
     if (other.Info.CaptionW != nullptr)
@@ -435,8 +435,8 @@ bool CUIFastTable::SetRowEdge(unsigned index, float y)
     double const minGap = (double)m_GrabDistance + m_GrabDistance;
     unsigned const prev = index - 1;
     float const maxY = (float)(m_RowEdges[prev] - minGap);
-    // The lower limit stays double. The last edge uses positive m_Height in the original,
-    // so the lower limit can exceed the upper one. Keep the tests mutually exclusive.
+    // The lower limit stays double. The last edge uses positive m_Height, so the lower limit
+    // can exceed the upper one. Keep the tests mutually exclusive.
     double const minY = (double)(index + 1 == m_RowEdges.size() ? m_Height
                                                                         : m_RowEdges[index + 1])
                       + minGap;
@@ -499,9 +499,9 @@ namespace
                 ERROR_SUCCESS &&
             type == REG_BINARY)
             actual = size;
-        // The original only compares the two sizes, so a missing value or one of another type
-        // (-1 both times) resizes the vector to 0x3fffffff floats. Here -1 counts as "not saved"
-        // and leaves the vector as it is, as for two sizes that differ.
+        // A missing value or one of another type gives -1 both times. -1 counts as "not saved"
+        // and leaves the vector as it is, as for two sizes that differ (the original resizes the
+        // vector to 0x3fffffff floats then).
         if (actual != expected || expected == (DWORD)(-1))
             return;
 
@@ -548,9 +548,9 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
               "Table state does not match table.\n");
         return;
     }
-    // As in the original, the first column edges are compared twice, the same way (unordered
-    // counts as unequal). A table without columns (a page file table line with 0 columns) has
-    // no first edge to compare.
+    // The first column edges are compared twice, the same way (unordered counts as unequal). A
+    // table without columns (a page file table line with 0 columns) has no first edge to
+    // compare.
     float const* const inCols = in->Cols.data();
     float const* const ownCols = m_ColEdges.data();
     if (!m_ColEdges.empty() && (inCols[0] != ownCols[0] || inCols[0] != ownCols[0]))
@@ -889,7 +889,6 @@ void CUIFastTable::SetPosition(Vector const* newPosition)
 // Retail: 0x0058e5a0
 void CUIFastTable::Update()
 {
-    // The cursor-shape calls sit where the original makes them.
     CBaseRichTextWin::Update();
 
     if (Win3DGetCapture() == this && m_Dragging != 0)
@@ -993,8 +992,8 @@ void CUIFastTable::Update()
             else
                 info = nullptr;
         }
-        // The original reads through null when the index is outside the tip list (no row or
-        // column under the mouse); here no tooltip is fed then, as for a record without text.
+        // When the index is outside the tip list (no row or column under the mouse), no tooltip
+        // is fed, as for a record without text.
         if (info != nullptr && info->IDsAlt != 0)
             NNToolTipFeedHover(info);
     }
@@ -1055,9 +1054,9 @@ void CUIFastTable::Update()
             unsigned const count = (unsigned)m_RowEdges.size();
             if (row < count - 2)
             {
-                // The row's bottom edge. As in the original, the offset is y - edge, the
-                // opposite sign of the three other cases, so a drag of this edge starts twice the grab
-                // distance away from it.
+                // The row's bottom edge. The offset is y - edge, the opposite sign of the three
+                // other cases, so a drag of this edge starts twice the grab distance away from
+                // it.
                 double const distance = (double)local.y - rowNext;
                 if (distance < m_GrabDistance)
                 {

@@ -107,7 +107,6 @@ namespace
         return true;
     }
 
-    // Slot01, OnMouseMove and OnMouseWheel share one body in the original.
     // Retail: 0x0043d160
     bool CMissionBriefing::Slot01(unsigned a, unsigned b, unsigned c)
     {
@@ -144,7 +143,6 @@ namespace
         return true;
     }
 
-    // Slot05 and OnEntryAnnounced share one empty body in the original.
     // Retail: 0x00401e90
     void CMissionBriefing::Slot05()
     {
@@ -241,7 +239,7 @@ namespace
     {
         CMissionBriefing* const state = this;
 
-        // As in the original, a NaN deltaSeconds does not count as 0.
+        // A NaN deltaSeconds does not count as 0.
         if (deltaSeconds == 0.0f || g_MissionBriefingContinue != 0)
         {
             DrawBriefingFrame(deltaSeconds);
@@ -279,7 +277,7 @@ namespace
             NNSystemInit(false);
             state->m_ParentWindow->ShowAndActivate();
             SetPlayerBaseID(GetGameflowLocationBase());
-            // The nav map's Create reads the "being built" flag. No null test on the create.
+            // The nav map's Create reads the "being built" flag.
             g_MissionBriefingNavMapUp = 1;
             CWin3D* const navMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
                                                    state->m_ParentWindow, nullptr);

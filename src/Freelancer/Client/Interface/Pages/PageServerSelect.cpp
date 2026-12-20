@@ -280,7 +280,6 @@ namespace
 // Retail: 0x00571280
 CPageServerSelect::CServerRowData::CServerRowData(ServerInfo const& source)
 {
-    // The original default-constructs Info, then assigns it memberwise.
     Info = source;
 }
 
@@ -331,9 +330,6 @@ CPageServerSelect::CPageServerSelect()
     , m_SelectedServerID(NO_SELECTED_SERVER)
     , m_ListStatus(IGunConnection::STATUS_DISCONNECTED)
 {
-    // The original leaves the box homes, the slide and leave members and the images
-    // unwritten; the static object starts zeroed, which is what the initialisers above
-    // reproduce.
 }
 
 // Retail: 0x005723b0
@@ -345,7 +341,7 @@ CPageServerSelect::~CPageServerSelect()
 // Retail: 0x0056daa0
 bool CPageServerSelect::SaveEdges()
 {
-    // Every key left on the stack is closed at the end, HKCU included, as in the original.
+    // Every key left on the stack is closed at the end, HKCU included.
     bool saved = false;
     RegKeyStack keys;
     if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
@@ -489,7 +485,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_ServerTable->SetTipMode(TABLE_TIP_CELL);
 
-    // In the original's order.
     LoadIDs(m_TextYes, IDS_SERVER_SELECT_YES);
     LoadIDs(m_TextNo, IDS_SERVER_SELECT_NO);
     RdlClear(m_PingUnknown);
@@ -564,7 +559,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         keys.PopClose();
     }
     // Nothing saved: the table's own edges with the default column edges written over the first
-    // eight (no size check, as in the original).
+    // eight (no size check).
     if (!loaded)
     {
         m_ServerTable->GetEdges(&m_Edges);
@@ -671,7 +666,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
     m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
 
-    // RefreshDetailsText a second time, as in the original.
+    // RefreshDetailsText a second time.
     RefreshDetailsText();
     return true;
 }
@@ -743,7 +738,7 @@ void CPageServerSelect::RefreshDetailsText()
     m_ServerDetails->AppendNode(paragraph);
 }
 
-// The original shows the connecting message even when the connection has failed.
+// The connecting message shows even when the connection has failed.
 // Retail: 0x0056fc90
 void CPageServerSelect::RefreshListStatus()
 {
@@ -762,7 +757,7 @@ void CPageServerSelect::RefreshListStatus()
     {
         CRDLRefNode const ref(m_StatusConnected);
         m_ListServerStatus->AppendNode(ref);
-        m_Refresh->SetInteractive(1); // redundant store, as in the original
+        m_Refresh->SetInteractive(1); // redundant store
     }
     else
     {
@@ -825,8 +820,7 @@ void CPageServerSelect::RebuildTable()
 void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 {
     // A server of another version is greyed; it can be selected for its details, but Connect
-    // stays off for it. The columns are filled in the order 1, 3, 2, 0, 4, 5, 6, 7, as in the
-    // original.
+    // stays off for it. The columns are filled in the order 1, 3, 2, 0, 4, 5, 6, 7.
     bool const versionMatch =
         server->Version == (unsigned)g_ClientGlobals.PackedVersion;
     bool const selected = server->ID == m_SelectedServerID;
@@ -917,8 +911,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         SetCell(row, SERVER_COLUMN_FLAGS, &icons, versionMatch, selected);
     }
 
-    // Assign takes a reference; the creation reference is dropped. No null test on the row, as
-    // in the original.
+    // Assign takes a reference; the creation reference is dropped.
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
     rowRecord->Selectable = 1;
     rowRecord->Hoverable = 1;

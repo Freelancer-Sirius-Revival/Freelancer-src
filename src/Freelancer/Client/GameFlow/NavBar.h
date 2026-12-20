@@ -108,12 +108,12 @@ public:
 
     // --- static entry points that find the "NavBar" window ---
     // The "NavBar" window, created when missing, told the room was entered
-    // (OnLocationEntered). Caller: the room load.
+    // (OnLocationEntered).
     static void Ensure();
     // Every "RoomControl1..9" / "ButtonControl1..9" window deleted (no Destroy).
     static void DeleteRoomControls();
     // The "NavBar" window's background, the room controls and the bar itself
-    // destroyed. Callers: the LocationController and CIntroFocus::Init.
+    // destroyed.
     static void DestroyBar();
     // The bar hands over to the ship dealer (NNInventoryOpenShipDealer).
     static void OpenDealer(int index);

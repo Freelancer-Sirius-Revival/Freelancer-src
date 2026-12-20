@@ -107,7 +107,7 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_Surface.PreviousObject = nullptr;
     m_Image = nullptr;
 
-    // The hover record is set up twice, as retail.
+    // The hover record is set up twice.
     m_HoverInfo.IDsAlt = 0;
     m_HoverInfo.IDs = -1;
     m_HoverInfo.AuxField = 0;
@@ -168,8 +168,8 @@ CBaseRichTextWin::CBaseRichTextWin()
 // Retail: 0x00579620
 CBaseRichTextWin::~CBaseRichTextWin()
 {
-    // The hover record goes first in the original; it is torn down here because the members
-    // below it are released by hand in this body. ~ToolTipHoverInfo then finds it empty.
+    // The hover record is torn down here because the members below it are released by hand in
+    // this body. ~ToolTipHoverInfo then finds it empty.
     m_HoverInfo.Destroy();
 
     if (m_Image != nullptr)
@@ -243,7 +243,6 @@ bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
 
 void CBaseRichTextWin::FeedToolTipIfHovered()
 {
-    // Inlined in three Update bodies in retail.
     if (m_ToolTipEnabled == 0)
         return;
     ToolTipHoverInfo* const info = GetToolTipHoverInfo();
@@ -462,7 +461,7 @@ bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned a, unsigned b)
                 originY = m_LayoutHeight - m_PixelHeight;
                 break;
             default:
-                // Retail passes the message id itself here.
+                // The message id itself goes in here.
                 originY = (int)msg;
                 break;
             }
@@ -740,7 +739,7 @@ void CBaseRichTextWin::EnsureSurface()
     Transform const& xform = Placement;
 
     // The top-left corner (0, 0, 0) into world space, then through the projection; each row sums
-    // z, y, x, then the constant, as retail.
+    // z, y, x, then the constant.
     Vector corner0 = {0.0f, 0.0f, 0.0f};
     Vector world0;
     RichTextMathEngine()->TransformXform(world0, xform, corner0);
@@ -815,7 +814,7 @@ void CBaseRichTextWin::EnsureSurface()
     if (surfaceH > 0 && surfaceW > 0 && (m_Surface.Height != surfaceH || m_Surface.Width != surfaceW))
     {
         // The release inline, then the release again once the size differs from the -1 it just
-        // wrote (always, since both sizes are positive), as retail.
+        // wrote (always, since both sizes are positive).
         m_Surface.Release();
         if (surfaceW != -1 || surfaceH != -1)
         {
@@ -1195,7 +1194,6 @@ void CRichTextEditWin::Draw()
     if (m_CaretVisible == 0)
         return;
 
-    // The original's glMatrixMode(GL_PROJECTION) here is an empty stub.
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
@@ -1213,8 +1211,7 @@ void CRichTextEditWin::Draw()
     int const index = m_Prefix.GetElementCount() + m_Caret;
     if (m_LayoutList.GetElementPos(m_Trc, index, posH, posV, caretHeight))
     {
-        // For a mode above RICH_ALIGN_BOTTOM the original reads an uninitialised local
-        // (SetAlignMode does not range-check); here it is 0.
+        // For a mode above RICH_ALIGN_BOTTOM (SetAlignMode does not range-check) it is 0.
         int offsetV = 0;
         switch (m_AlignMode)
         {
@@ -1421,8 +1418,8 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
             }
             break;
         case VK_SUBTRACT:
-            // Ctrl+numpad minus: the size field down, stopping at 0. Retail's arithmetic (minus
-            // 1, xor with the inverted low bits) is kept as is.
+            // Ctrl+numpad minus: the size field down, stopping at 0. The arithmetic is minus 1,
+            // then an xor with the inverted low bits.
             if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
             {
                 unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
@@ -1956,7 +1953,6 @@ void CRichTextEditWin::SetCaret(int position)
 // Retail: 0x0057d1f0
 void CRichTextEditWin::AppendTextRun(int start, int count)
 {
-    // The original uses an _alloca buffer.
     if (count <= 0)
         return;
     std::vector<wchar_t> buffer((size_t)count + 1);

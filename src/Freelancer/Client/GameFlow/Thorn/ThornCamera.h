@@ -69,8 +69,7 @@ struct CThornCamera : CThornComponent
     // Base ctor, then m_PoolSlot = -1 (no pool slot yet).
     CThornCamera(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
-    // g_GFCameraPool.Allocate(priority, camera, canBeActive) into m_PoolSlot. Callers:
-    // GFScript::SpawnMonitor (1), SpawnCamera (0), SpawnCameraReference (0).
+    // g_GFCameraPool.Allocate(priority, camera, canBeActive) into m_PoolSlot.
     void Register(CRoomCamera* camera, int priority, unsigned char canBeActive);
 
     // ICompoundControl

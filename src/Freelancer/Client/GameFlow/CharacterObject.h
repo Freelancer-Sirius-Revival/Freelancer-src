@@ -128,13 +128,12 @@ struct CCharacterObject : CRoomObject
     void UpdateHotspotEnabled();
 
     // NoUpdate cleared; with release m_OwnScript and m_OwnScriptPlaying are cleared and
-    // m_OwnScriptName freed, otherwise m_ScriptState = CHARACTER_SCRIPT_RELEASED. Caller: the
-    // Thorn deformable entity, with a flag of its owning script.
+    // m_OwnScriptName freed, otherwise m_ScriptState = CHARACTER_SCRIPT_RELEASED.
     void ResetScriptState(unsigned char release);
     // A GameFlow script takes the character over: NoUpdate set (no more self-update); with
     // keepOwnScript clear the character's own sequence is destroyed through the script manager,
     // m_OwnScript / m_OwnScriptPlaying cleared, m_OwnScriptName freed, and m_ScriptState =
-    // CHARACTER_SCRIPT_TAKEN_OVER. Caller: the script spawn, with a flag of the owning script.
+    // CHARACTER_SCRIPT_TAKEN_OVER.
     void TakeOverForScript(unsigned char keepOwnScript);
     // The part named partName: a cached hit from m_Parts, else
     // CompoundInstanceFindFirstName on the engine instance, cached in the first unused entry
@@ -148,8 +147,7 @@ struct CCharacterObject : CRoomObject
     void RemoveAimHandle(void* handle);
     // One of the six "$BGCS_*" context tokens rewritten into the voice-message name voices.ini
     // carries, from this character's costume gender, its room's base and its faction. Returns
-    // the static buffer s_BgcsContextBuffer on every exit (valid until the next call). Caller:
-    // the GameFlow script code with the speaking actor.
+    // the static buffer s_BgcsContextBuffer on every exit (valid until the next call).
     char const* ResolveBgcsContextToken(char const* templateName) const;
 
     // One cached part lookup (five of them in m_Parts).
@@ -213,7 +211,7 @@ private:
     CCharacterObject& operator=(CCharacterObject const&) = delete;
 };
 
-// The shared "pc" body destroyed and its table cleared. Caller: LeaveGameflowBase.
+// The shared "pc" body destroyed and its table cleared.
 void ReleaseSharedCharacterLOD();
 
 // A new CCharacterObject for owner from props at placement (index
@@ -232,5 +230,5 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
 
 // Puts the player character of the current room at the current room's setpoint setpointName
 // (stricmp over the room's setpoints): pose position and orientation on its instance, then
-// SetFloorHeight with the setpoint's height. Callers: the NavBar (six sites).
+// SetFloorHeight with the setpoint's height.
 void PlacePlayerAtSetpoint(char const* setpointName);

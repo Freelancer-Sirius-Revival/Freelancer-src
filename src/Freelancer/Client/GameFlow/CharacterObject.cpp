@@ -792,7 +792,6 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
     float const height = GetFloorHeight();
     Owner->DrawShadow((unsigned long)instance, height, 1);
     Owner->LightObject(this);
-    // The original leaves the out int uninitialised; here it starts at zero.
     int drawnLOD = 0;
     DALib::g_Deform->Draw(m_LOD.Instance, camera, m_LODIDs, nullptr, &drawnLOD, 0);
 }
@@ -854,9 +853,8 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     // Decomp-only: GFLoadScriptEngine refuses a path outside the data folder; the original loads
     // any path.
     IScriptEngine* const engine = GFLoadScriptEngine(scriptName);
-    // Decomp-only: the original goes on with a null engine and faults in AddScript, or later in
-    // GFScript::Advance when the own script plays. Here no own script is made then, as for an
-    // empty name.
+    // Decomp-only: with a null engine no own script is made, as for an empty name. The original
+    // faults in AddScript here, or later in GFScript::Advance.
     if (engine == nullptr)
     {
         g_GFScriptManager.DestroySequence(sequence);
@@ -1323,7 +1321,6 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
 // Retail: 0x00435cf0
 void PlacePlayerAtSetpoint(char const* setpointName)
 {
-    // The room runtime and the RoomData are not null-tested, as in the original.
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     RoomData* const room = LookupClientLocationRoom(GetClientLocationCurrentRoom());
 

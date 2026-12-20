@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, Client\Interface\KeyMap.cpp.
 
 #include "KeyMap.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -143,8 +143,8 @@ namespace
         return true;
     }
 
-    // Only the nickname id is reset; the other fields keep whatever the caller's template put
-    // there. True when the nickname resolved.
+    // Only the nickname id is reset; the other fields keep whatever cmd held. True when the
+    // nickname resolved.
     // Retail: 0x005766e0
     bool ParseKeyCmdSection(INIReader& reader, KeyCmd* cmd)
     {
@@ -161,7 +161,7 @@ namespace
             }
             else if (reader.IsValue("ids_name"))
             {
-                // Read as a float, as in the original.
+                // Read as a float.
                 cmd->IDsName = (unsigned)(int)reader.GetValueFloat(0);
             }
             else if (reader.IsValue("ids_info"))
@@ -402,7 +402,7 @@ char const* EnsureUserKeyMapPath()
     if (s_UserKeyMapPath[0] == '\0')
     {
         GetUserDataPath(s_UserKeyMapPath);
-        // An unconditional strcat (no length check), as in the original.
+        // An unconditional strcat (no length check).
         size_t len = strlen(s_UserKeyMapPath);
         memcpy(s_UserKeyMapPath + len, "/UserKeyMap.ini", sizeof("/UserKeyMap.ini"));
     }
@@ -503,7 +503,7 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
     added.VirtualKey = newVirtualKey;
     added.Modifiers = newModifiers;
     cmd->Bindings.push_back(added);
-    return false; // false after an insert too, as in the original
+    return false; // false after an insert too
 }
 
 // Retail: 0x00576b60
@@ -530,7 +530,7 @@ namespace
             return;
         int loaded = LoadKeyMapINI("interface/KeyMap.ini", true);
         if (loaded == 0)
-            return; // the caller still resolves the group after a failed load
+            return;
         s_KeyMapLoaded = true;
         LoadUserKeyMapINI(EnsureUserKeyMapPath());
     }
@@ -810,7 +810,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
                         if (!cmd->BindingMatchesState(binding, record))
                             continue;
                         // Consumed returns at once: the lent modifiers are NOT restored on
-                        // this path, as in the original.
+                        // this path.
                         if (DispatchKeyCommand(cmd->NicknameID, mode))
                         {
                             return true;

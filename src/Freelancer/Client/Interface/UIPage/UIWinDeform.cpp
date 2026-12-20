@@ -174,7 +174,6 @@ void CUIWinDeform::Draw()
     if (Body.GetDeformable() != nullptr)
     {
         int zeros[4] = {0, 0, 0, 0};
-        // The original leaves Draw's out-parameter unset; here it starts at zero.
         int outLOD = 0;
 
         Win3DApplyCamera(AsCamera(&Camera));

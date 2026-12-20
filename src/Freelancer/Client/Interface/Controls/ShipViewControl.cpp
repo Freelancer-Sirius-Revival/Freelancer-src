@@ -159,8 +159,8 @@ namespace
         return (unsigned char)(int)(value * 255.0);
     }
 
-    // The mountpoint marker holders are released twice in retail: explicitly when an instance
-    // is bound, then by ~CClientMeshHolder, which finds nothing.
+    // The mountpoint marker holders are released twice: explicitly when an instance is bound,
+    // then by ~CClientMeshHolder, which finds nothing.
     void DeleteMountHolder(CClientMeshHolder* holder)
     {
         if (holder->EngineInstance != -1)
@@ -294,7 +294,7 @@ int ShipViewHPTypeTableType(int index)
 CShipViewControl::CShipViewControl()
 {
     // In store order. m_ObjectYpr, m_ScreenRect, m_SelRadius / m_SelExtent and m_Lights[3..7]
-    // are not written, as in the original.
+    // are not written.
     m_ShipID.Clear();
     m_ShipHolder.Construct();
     m_Camera.Construct();
@@ -347,7 +347,7 @@ CShipViewControl::CShipViewControl()
         m_Lights[index] = light;
         light->SetType(LIGHT_DIRECTIONAL, false);
 
-        // The direction negated and normalised; the squares sum y, z, x, as retail.
+        // The direction negated and normalised; the squares sum y, z, x.
         float const x = directions[index][0];
         float const y = directions[index][1];
         float const z = directions[index][2];
@@ -666,7 +666,7 @@ void CShipViewControl::Update()
             DALib::g_Engine->ReleaseHandle(arch);
 
             // The axis whose extent dominates, when the other two together are less than half
-            // of the total. The sums are grouped as retail's.
+            // of the total. The sums keep their grouping.
             float const dx = box[0] - box[1];
             float const dy = box[2] - box[3];
             float const dz = box[4] - box[5];
@@ -911,8 +911,8 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     Vector local;
     HUDInverseTransformPoint(&xform, &local, &world);
 
-    // The root sphere as a box (the original recomputes local between the two halves), then every
-    // child folded in.
+    // The root sphere as a box (local is recomputed between the two halves), then every child
+    // folded in.
     HUDInstanceBounds bounds;
     bounds.Min.x = local.x - radius;
     bounds.Min.y = local.y - radius;
@@ -923,8 +923,8 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     bounds.Max.z = local.z + radius;
     bounds.ExpandChildren(handle, &xform, true);
 
-    // The centre, then half the wider of x and z (the half-diagonal is computed and discarded,
-    // as retail).
+    // The centre, then half the wider of x and z (the half-diagonal is computed and
+    // discarded).
     m_Center.x = (bounds.Max.x + bounds.Min.x) * 0.5f;
     m_Center.y = (bounds.Max.y + bounds.Min.y) * 0.5f;
     m_Center.z = (bounds.Max.z + bounds.Min.z) * 0.5f;
@@ -1245,9 +1245,8 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
         Archetype::LegalHPTypes const& entry = ship->LegalHps[entryIndex];
         int const type = (int)entry.Type;
 
-        // A weapon whose gun hp types include this entry's type. As in the original, the gun
-        // accessors are called on whatever class-4 equipment it got (gun, turret or torpedo hp
-        // types).
+        // A weapon whose gun hp types include this entry's type. The gun accessors are called on
+        // whatever class-4 equipment it got (gun, turret or torpedo hp types).
         bool weaponMatch = false;
         if (hpClass == HP_TYPE_GUN && weapon != nullptr)
         {
@@ -1487,7 +1486,7 @@ void CShipViewControl::SetShowWireframe(bool show)
 // Retail: 0x00586a70
 void CShipViewControl::SetRectColor(float const* rgba)
 {
-    // Converted 3, 2, 1, 0, as in the original.
+    // Converted 3, 2, 1, 0.
     unsigned char const alpha = ColorByte(rgba[3]);
     unsigned char const blue = ColorByte(rgba[2]);
     unsigned char const green = ColorByte(rgba[1]);

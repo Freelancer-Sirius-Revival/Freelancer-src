@@ -44,7 +44,7 @@ GFLightWrapper* GFLightRegistryGet(int index)
 
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 {
-    // Part of the CThornLight constructor in the original: the first null slot.
+    // The first null slot.
     for (int index = 0; index < GF_LIGHT_REGISTRY_SIZE; ++index)
     {
         if (s_GFLightRegistry[index] == nullptr)
@@ -59,7 +59,7 @@ int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 
 void GFLightRegistrySetEnabled(int index, bool on)
 {
-    // The caller (CThornLight::SetOn) tests the index for -1 first.
+    // index must not be -1.
     s_GFLightEnabled[index] = on ? 1 : 0;
 }
 
@@ -71,7 +71,6 @@ bool GFLightRegistryIsEnabled(int index)
 
 void GFLightRegistryRemove(int index)
 {
-    // No range check, as in the original.
     s_GFLightRegistry[index] = nullptr;
     s_GFLightEnabled[index] = 0;
 }
@@ -110,9 +109,8 @@ void GFLightWrapperDestroy(GFLightWrapper** field)
 bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float /*Radius*/, float* outScore)
 {
-    // The fifth argument is never read. The math follows the original's x87 order at 53-bit
-    // precision: every float variable below is a float rounding, every other intermediate
-    // stays a double.
+    // The fifth argument is never read. The math runs in x87 order at 53-bit precision: every
+    // float variable below is a float rounding, every other intermediate stays a double.
     if (light->Type == LIGHT_DIRECTIONAL)
     {
         // Directional: always taken.

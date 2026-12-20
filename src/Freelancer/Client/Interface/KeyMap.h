@@ -123,7 +123,7 @@ struct KeyBindingLookup
 // Over every KeyCmd with nicknameID: the first whose binding list has
 // bindingIndex fills VirtualKey / Modifiers (true).
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex);
-// bindingIndex 0 / 1. Callers: CNNPreferences::AddKeyRow.
+// bindingIndex 0 / 1.
 bool KeyMapFindPrimaryBinding(unsigned nicknameID, KeyBindingLookup* out);
 bool KeyMapFindAltBinding(unsigned nicknameID, KeyBindingLookup* out);
 // The first KeyCmd with nicknameID, or null.

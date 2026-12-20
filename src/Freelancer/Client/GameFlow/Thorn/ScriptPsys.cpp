@@ -31,7 +31,7 @@ CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySn
     MatrixSetIdentity(m_Local.Orient);
 }
 
-// The StringAlloc'd copy is never freed, as in the original.
+// The StringAlloc'd copy is never freed.
 // Retail: 0x00453e60
 void CThornPsys::BindVisEffect(char const* effectName)
 {

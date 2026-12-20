@@ -320,7 +320,6 @@ void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
 // Retail: 0x00417f10
 void UIOverlayPrepPipeline()
 {
-    // The original first calls an empty glMatrixMode(GL_PROJECTION) stub; it is left out.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 

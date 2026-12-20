@@ -168,7 +168,7 @@ namespace
         return true;
     }
 
-    // The intro base the menu enters: retail's three-way pick at start-up, unless
+    // The intro base the menu enters: a three-way pick at start-up, unless
     // [MainMenu] intro_bases names another count or new_intro_each_visit asks for a new pick.
     // Returns the 1-based number N of IntroN_Base.
     int PickIntroBaseNumber()
@@ -249,8 +249,7 @@ CWin3D*& CPageCharacterSelectSingle::StaticSlot(int index)
 }
 
 // Built before the page is loaded. Init's flags: NoWireRender, NoColoring and NoClearRender
-// set, the rest clear. The three "bImg" skip the Init on a null create; "bigBox" and
-// "smallBox" have no null test, as in the original. Every entry into
+// set, the rest clear. The three "bImg" skip the Init on a null create. Every entry into
 // MENU_STATE_SINGLE_CHARACTER_SELECT builds them again (no latch; the page's Destroy on the way
 // out destroys the old ones as its children).
 void CPageCharacterSelectSingle::BuildStatics()
@@ -300,8 +299,6 @@ bool MenuNavState::StartSinglePlayer()
 // Retail: 0x005743a0
 void MenuNavState::EnterState(int state)
 {
-    // The original also formats "EnterState %d\n" into a local nothing reads; that is left
-    // out.
     RefreshLoadingProgress();
 
     switch (state)
@@ -681,8 +678,8 @@ void MenuNavState::ReturnFromGame()
         CurrentState = MENU_STATE_CHARACTER_SELECT;
         return;
     }
-    // The original faults inside FindCharacterByName when the character is no longer in the
-    // list; here the character list is shown then, as the branch above does.
+    // When the character is no longer in the list, the character list is shown, as the branch
+    // above does.
     CharacterSet::CharacterInfo* const character =
         g_LoginMgr.FindCharacterByName(GetPlayerCharacterName());
     if (character == nullptr)
@@ -710,8 +707,6 @@ int MenuNavState::Update(float deltaSeconds)
         didEnter = true;
         RefreshLoadingProgress();
         int const leaving = PrevState;
-        // The original also formats "ExitState %d\n" into a local nothing reads; that is left
-        // out.
 
         if (leaving == MENU_STATE_SERVER_SELECT)
         {
@@ -719,8 +714,7 @@ int MenuNavState::Update(float deltaSeconds)
         }
         else if (leaving == MENU_STATE_OPTIONS)
         {
-            // The original first tests a window pointer nothing sets, so leaving the options
-            // always returns to the main menu.
+            // Leaving the options always returns to the main menu.
             CurrentState = MENU_STATE_MAIN_MENU;
         }
 
@@ -866,7 +860,7 @@ int MenuNavState::Update(float deltaSeconds)
         break;
     }
 
-    // No camera (the original passes null on every path): the mixer keeps its listener. dt is the uncapped argument.
+    // No camera: the mixer keeps its listener. dt is the uncapped argument.
     SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
     TickClientSoundMixer(nullptr, deltaSeconds);
 
@@ -914,9 +908,8 @@ int MenuNavState::Update(float deltaSeconds)
         Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
         DrawClientLocation();
-        // Widescreen, which the original does not have: the logo sits in the top left of its
-        // 4:3 picture and goes with the main menu column to the left edge
-        // (WidescreenHUDShiftScope.cpp).
+        // Decomp-only widescreen: the logo sits in the top left of its 4:3 picture and goes
+        // with the main menu column to the left edge (WidescreenHUDShiftScope.cpp).
         ImageSetWidescreenAlign(-1);
         LogoImage.Draw();
         ImageSetWidescreenAlign(0);
@@ -1176,6 +1169,6 @@ void MenuNavConsumeIntroModeRequest()
     s_IntroModeRequest = INTRO_MODE_NONE;
 }
 
-// The column's CTextMsgButtons get the mouse as in the original: MouseDispatchEvents ->
+// The column's CTextMsgButtons get the mouse this way: MouseDispatchEvents ->
 // KeyMapRouteMouseEvent -> commands 4..13 -> CWin3DInputHandler::Handle -> Win3DPick ->
 // MouseEvent; the hover from Win3DUpdateAll, the draw from Win3DDrawAll.

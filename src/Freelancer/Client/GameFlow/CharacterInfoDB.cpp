@@ -56,7 +56,6 @@ CharacterInfoDB::CharacterInfoDB()
 // Retail: 0x00434b90
 CharacterInfoDB::~CharacterInfoDB()
 {
-    // No test of DALib::g_Anim, as in the original.
     m_ScriptFiles.clear();
     m_Scripts.clear();
     m_Queued.clear();
@@ -284,7 +283,6 @@ void LoadCharacterInfo()
 // Retail: 0x00435500
 void CharacterInfoDB::Shutdown()
 {
-    // No test of DALib::g_Anim, as in the original.
     s_CharacterInfoDB.m_ScriptFiles.clear();
     s_CharacterInfoDB.m_Scripts.clear();
     s_CharacterInfoDB.m_Queued.clear();

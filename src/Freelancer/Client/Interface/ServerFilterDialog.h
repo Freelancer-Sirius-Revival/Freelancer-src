@@ -89,5 +89,5 @@ private:
 
 // Build a CServerFilterDialog under parent for filter, centre it, capture
 // the mouse and pump frames while one is registered. False only when the message pump sees
-// WM_QUIT; true otherwise, including when the factory failed. Caller: CPageServerSelect.
+// WM_QUIT; true otherwise, including when the factory failed.
 bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter);

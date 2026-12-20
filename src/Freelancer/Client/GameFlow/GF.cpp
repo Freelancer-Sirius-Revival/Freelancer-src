@@ -387,9 +387,8 @@ namespace
         unsigned char m_FromIntro = 0;
     };
 
-    // A key message. With the "CTID" window up it is consumed at once. Every arm of the
-    // original's switch on the message ends in the two GetKeyState calls, their results
-    // dropped, and true.
+    // A key message. With the "CTID" window up it is consumed at once. Otherwise the two
+    // GetKeyState calls run, their results dropped, and the answer is true.
     // Retail: 0x00437150
     bool CGF::OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam)
     {
@@ -454,7 +453,6 @@ namespace
         ReleaseHoveredHotspot();
     }
 
-    // Empty; the original shares the body with IDPMsgHandler::OnAddHost.
     // Retail: 0x0053e4a0
     void CGF::Slot06(unsigned a)
     {
@@ -643,7 +641,6 @@ IEnvironment* GetGameflowState()
 // Retail: 0x00558850
 void InitGameflowData()
 {
-    // The original first calls an empty function here.
     BuildClientLocationMaps();
     LoadCharacterInfo();
     PreloadCharacterScripts();

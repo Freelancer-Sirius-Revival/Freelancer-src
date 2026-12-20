@@ -75,7 +75,6 @@ public:
     // Move by the change of m_ScrollOffset.
     void SetScrollOffset(Vector const* offset);
 
-    // The original's callers write the byte directly.
     void SetStepMode(bool stepMode) { m_StepMode = stepMode; }
     // m_Page alone, without SetPage's m_DefaultPage copy, clamp and relayout (the inventory
     // screen's use).

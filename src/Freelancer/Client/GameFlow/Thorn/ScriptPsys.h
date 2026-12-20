@@ -22,8 +22,7 @@ struct CThornPsys : CThornComponent
 {
     CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
-    // The [VisEffect] named effectName into m_Vis, AddRef'd, or an FDUMP. Caller:
-    // GFScript::SpawnPsys with the entity's template.
+    // The [VisEffect] named effectName into m_Vis, AddRef'd, or an FDUMP.
     void BindVisEffect(char const* effectName);
 
     // ICompoundControl

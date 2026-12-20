@@ -177,7 +177,7 @@ namespace UIPage
             Transform placed;
             MathEngineCached(s_UIPageMathEngine)->MulTransform(placed, *mat, local);
 
-            // SetTransform gets a copy, as retail.
+            // SetTransform gets a copy.
             Transform placedCopy = placed;
             widget->SetTransform(&placedCopy);
 
@@ -198,7 +198,7 @@ namespace UIPage
     {
         CPage* newPage = new CPage();
 
-        // Retail clears the map here; on a freshly constructed page it is empty.
+        // The map is cleared here; on a freshly constructed page it is empty.
         for (std::map<std::string, CWin3D*>::iterator it = newPage->m_Widgets.begin();
              it != newPage->m_Widgets.end(); ++it)
         {

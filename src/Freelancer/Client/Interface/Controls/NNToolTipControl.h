@@ -81,12 +81,11 @@ void NNToolTipTickGlobal(double deltaSeconds);
 void NNToolTipHideGlobal();
 
 // The singleton's m_FedThisFrame (set by UpdateFromHover when a hover is fed, cleared by
-// TickToolTip), false without a singleton. Callers: the nav map and CHUDTargetableObjects'
-// Render.
+// TickToolTip), false without a singleton.
 bool NNToolTipWasFedThisFrame();
 
 // With a singleton, its live hover into *out (CNNToolTipControl::ReadHover) and true; false
-// (out untouched) without one. Caller: CNNNavMap::Update.
+// (out untouched) without one.
 bool NNToolTipReadHover(ToolTipHoverInfo* out);
 
 CNNToolTipControl* GetNNToolTipSingleton();

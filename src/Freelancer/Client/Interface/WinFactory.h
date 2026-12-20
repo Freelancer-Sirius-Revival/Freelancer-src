@@ -17,7 +17,7 @@ class CWinFactory  // retail: WinFactory
 public:
     // Shared head of every CWinfactory<T> constructor: copies the name and registers.
     explicit CWinFactory(char const* name);
-    // Not virtual: in the original, Create is the only virtual function.
+    // Not virtual: Create is the only virtual function.
     ~CWinFactory();
 
     virtual CWin3D* Create(CWin3D* parent, void* payload) = 0;

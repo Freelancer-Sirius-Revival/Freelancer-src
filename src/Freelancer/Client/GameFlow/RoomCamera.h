@@ -5,8 +5,7 @@
 
 #pragma once
 
-// The virtual functions after the common ICamera prefix do not follow the original's order;
-// SetPosition, SetOrientation and SetTransform are non-virtual here.
+// SetPosition, SetOrientation and SetTransform are non-virtual.
 
 #include "Common/CmnMisc.h"
 
@@ -78,9 +77,8 @@ public:
     // The room camera's twin of UpdateLetterbox: the same amount step and bar
     // geometry, but the room camera has no viewport setter, so its viewport, half extents,
     // tangents, half-angles, aspect and side planes are rebuilt inline from its own
-    // GetHalfFovXDeg half-angle. Callers: the Gameflow tick with the frame time, the Gameflow
-    // letterbox reset with 0, and the menu's intro tick. A null camera advances the amount and
-    // nothing more. Defined in Letterbox.cpp.
+    // GetHalfFovXDeg half-angle. A null camera advances the amount and nothing more. Defined in
+    // Letterbox.cpp.
     static void UpdateLetterbox(CRoomCamera* cam, float deltaSeconds);
 
 private:

@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\Gf\Script.cpp.
 
 #include "Script.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
@@ -409,8 +409,8 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     long instance = -1;
     void* animScript = nullptr;
     Csys offset;
-    // The original leaves the category unset when ResolveCompoundTarget finds no referenced
-    // prop; here it starts at the CThornCompound default, -1.
+    // The category starts at the CThornCompound default, -1, for the case that
+    // ResolveCompoundTarget finds no referenced prop.
     int category = -1;
     unsigned char useScene = 0;
     ResolveCompoundTarget(index, &object, &instance, &animScript, &offset, &category, &useScene);
@@ -608,7 +608,7 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
     int const meshCategory = *outCategory;
     *outCategory = PETAL_CATEGORY_PROP;
     *outUseScene = 1;
-    ThornEntitySnap const* const propSnap = EntitySnap(m_Engine, index); // read again, as in the original
+    ThornEntitySnap const* const propSnap = EntitySnap(m_Engine, index); // read again
     PropData data;
     data.TemplateObject = propSnap->TemplateName;
     data.Name = propSnap->Name;

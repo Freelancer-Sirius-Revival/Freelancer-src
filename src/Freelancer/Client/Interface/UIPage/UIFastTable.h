@@ -61,13 +61,12 @@ public:
     ~UIFastTableRefPtr();
 
     // Release the held object first (pointer = 0), then take other's pointer and AddRef it. No
-    // self-assignment test, as in the original: assigning a pointer to itself while it holds the
-    // last reference deletes the object first.
+    // self-assignment test: assigning a pointer to itself while it holds the last reference
+    // deletes the object first.
     UIFastTableRefPtr& operator=(UIFastTableRefPtr const& other);
 
     // Nothing when raw is already held; otherwise the held object
-    // released, raw taken and AddRef'd when not null. Returns the held pointer. Callers: the
-    // intro pages.
+    // released, raw taken and AddRef'd when not null. Returns the held pointer.
     CUIFastTableRefCounter* Assign(CUIFastTableRefCounter* raw);
 
     // Held object -> Release(), pointer = 0.
@@ -145,12 +144,11 @@ struct UIFastTableEdges
 {
     // The column edges as REG_BINARY "Columns" and the row edges as
     // "Rows" under stack's top key (either skipped when its vector is empty). Always true.
-    // Callers: PageCharacterSelect, PageServerSelect.
     bool SaveToRegistry(RegKeyStack* stack) const;
     // Read both values back when the second query returns the size the
     // first one reported (a failed query counts as size -1 both times); each vector is emptied,
-    // resized to size / 4 and filled; size -1 leaves that vector unchanged (retail resizes it to
-    // 0x3fffffff floats). Always true.
+    // resized to size / 4 and filled; size -1 leaves that vector unchanged (the original resizes
+    // it to 0x3fffffff floats). Always true.
     bool LoadFromRegistry(RegKeyStack* stack);
 
     std::vector<float> Rows;
@@ -161,8 +159,7 @@ struct UIFastTableEdges
 // instantiation gives it.
 struct UIFastTableTip
 {
-    // SetTipMode's prototype: ToolTipHoverInfo::Reset. The original leaves WorldPos and
-    // HalfExtents as stack garbage and every copy inherits it; here they start at zero.
+    // SetTipMode's prototype: ToolTipHoverInfo::Reset. WorldPos and HalfExtents start at zero.
     UIFastTableTip();
 
     // A deep copy of the caption, the FontString copied member by member (text deep-copied,
@@ -174,8 +171,8 @@ struct UIFastTableTip
     ToolTipHoverInfo Info;
 
 private:
-    // Retail's assignment only runs when elements shift inside the vector; UIFastTable only ever
-    // erases the whole vector and grows it from empty (SetTipMode), so no shift happens.
+    // UIFastTable only ever erases the whole vector and grows it from empty (SetTipMode), so
+    // elements never shift and need no assignment.
     UIFastTableTip& operator=(UIFastTableTip const&) = delete;
 };
 

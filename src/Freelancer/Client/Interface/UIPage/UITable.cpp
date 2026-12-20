@@ -157,8 +157,8 @@ bool CUITable::SetRowEdge(unsigned index, float y)
         count = (unsigned)m_RowEdges.size() - prev;
     float const minGap = m_GrabDistance + m_GrabDistance;
     float const maxY = m_RowEdges[prev] - minGap;
-    // The lower limit stays double. The last edge uses positive m_Height in the original,
-    // so the lower limit can exceed the upper one. Keep the tests mutually exclusive.
+    // The lower limit stays double. The last edge uses positive m_Height, so the lower limit
+    // can exceed the upper one. Keep the tests mutually exclusive.
     double const minY = (double)(index + 1 == m_RowEdges.size() ? m_Height
                                                                         : m_RowEdges[index + 1])
                       + minGap;
@@ -197,8 +197,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
         for (unsigned col = colStart; col < colEnd; ++col)
         {
             // The element address, or 0 when either index or the flat index is out of range.
-            // The original reads the element through that null address; here the cell is
-            // skipped, as an empty one is.
+            // A null address skips the cell, as an empty one is.
             CBaseRichTextWin** cell = nullptr;
             if (row < m_RowEdges.size() && col < m_ColumnEdges.size())
             {

@@ -807,8 +807,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             local.x = local.x - m_Width * 0.5f;
             local.y = m_Height * 0.5f + local.y;
         }
-        // Without WIN_POSITION_ADD_OFFSET, Offset itself is placed, not local (as in the
-        // original).
+        // Without WIN_POSITION_ADD_OFFSET, Offset itself is placed, not local.
         Vector sum;
         Vector const* source = &Offset;
         if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
@@ -1033,9 +1032,8 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
                 SetText(copy.Text);
             }
         }
-        // The original calls m_Parent->AsWinControl() without testing m_Parent, unlike Enter;
-        // here a missing parent counts as a parent that is no WinControl: the text is edited
-        // and nobody is notified.
+        // A missing parent counts as a parent that is no WinControl: the text is edited and
+        // nobody is notified.
         CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
         if (len - 1 > 0)
         {
@@ -1088,8 +1086,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     wcsncpy(&copy.Text[len], wide, 1);
     copy.Text[len + 1] = L'\0';
 
-    // The original does not test m_Parent here either; a missing parent is handled as in the
-    // Backspace path.
+    // A missing parent is handled as in the Backspace path.
     SetText(copy.Text);
     CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
     if (owner != nullptr)

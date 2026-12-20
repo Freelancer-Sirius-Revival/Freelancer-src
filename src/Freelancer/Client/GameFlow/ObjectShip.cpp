@@ -77,7 +77,7 @@ namespace
     }
 
     // vsprintf into a 0x100-byte local, then out->Value = StringAlloc(buffer, false). The
-    // previous value is not freed, as in the original.
+    // previous value is not freed.
     // Retail: 0x00447ec0
     void FormatHardpointName(CacheString* out, char const* format, ...)
     {
@@ -148,7 +148,6 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
     Stopping = 0;
     Lifetime = 0.0f;
 
-    // Retail does not test the archetype for null.
     Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
     if (equip->GetClassType() == Archetype::A_CLASS_ENGINE)
     {
@@ -339,8 +338,8 @@ void CObjectShip::RebuildModel()
         m_Instance = ROOM_OBJECT_NO_INSTANCE;
     }
 
-    // The original reads the ship archetype with no test; without one (the player has no ship)
-    // the model stays empty here, as after a failed instance load.
+    // Without a ship archetype (the player has no ship) the model stays empty, as after a failed
+    // instance load.
     if (m_Ship == nullptr)
         return;
 
@@ -549,8 +548,8 @@ void CObjectShip::StartEngineSound()
             if (index == -1)
                 continue;
 
-            // character_loop_sound, the element's source as the handle. The original leaves
-            // bits 3..7 of the flag byte unset; here they start at zero.
+            // character_loop_sound, the element's source as the handle. Bits 3..7 of the flag
+            // byte start at zero.
             ObjectShipEngineSound& loop = m_LoopSounds[index];
             const Vector* const loopAt = DALib::g_Engine->GetInstancePosition(loop.Instance);
             SoundPlayKey loopKey;
@@ -850,7 +849,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             if (name == nullptr)
                 name = "";
             Archetype::CollisionGroup const* const group = ship->GetGroupByID(it->ID);
-            // Retail re-tests the name after forcing it to "".
+            // The name is tested again after being forced to "".
             if (name == nullptr || group == nullptr)
                 continue;
             if (_stricmp(name, group->ObjName.Value) != 0) // DACOM stricmp
@@ -862,14 +861,12 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 
     CHardpointSummary summary;
     summary.AnalyzeInstance(instance);
-    // Each destroyed group's dmg_obj meshes hang by "DpConnect" on the dmg_hp hardpoint; the
-    // parent instance is not checked, as in the original.
+    // Each destroyed group's dmg_obj meshes hang by "DpConnect" on the dmg_hp hardpoint.
     for (it = groups.begin(); it != groups.end(); ++it)
     {
         if (!(it->Health == 0.0f))
             continue;
-        // The original reads the group's damage list through null when the ship archetype has
-        // no group with this id; here the group is skipped, as the loop above does.
+        // A group id the ship archetype does not have is skipped, as the loop above does.
         Archetype::CollisionGroup const* const group = ship->GetGroupByID(it->ID);
         if (group == nullptr)
             continue;

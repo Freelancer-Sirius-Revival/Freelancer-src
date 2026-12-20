@@ -11,7 +11,6 @@ CUITextEdit::CUITextEdit()
     : m_LocalWidth(0.0f)
     , m_LocalHeight(0.0f)
 {
-    // The original writes no field of its own here; here both start at zero.
 }
 
 // Retail: 0x0059cf50
@@ -35,7 +34,6 @@ bool CUITextEdit::Create(CWin3D* newParent, void* data)
         m_NormWidth = payload->Right;
         m_LocalHeight = payload->Bottom;
         m_NormHeight = payload->Bottom;
-        // As in the original, the caption pointer is not tested.
         ClearText();
         SetText(payload->CaptionUTF16, nullptr);
     }

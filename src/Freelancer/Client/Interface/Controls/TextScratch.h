@@ -9,7 +9,7 @@
 
 #pragma once
 
-// g_NNTextScratchCapacity (0x1000) is the count every caller passes for either buffer.
+// g_NNTextScratchCapacity (0x1000) is the count to pass for either buffer.
 
 int const NN_TEXT_SCRATCH_CAPACITY = 0x1000;
 extern wchar_t g_NNTextScratchA[NN_TEXT_SCRATCH_CAPACITY];

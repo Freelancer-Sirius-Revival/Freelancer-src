@@ -216,7 +216,7 @@ namespace
             if (source[index]->Posture != SETPOINT_POSTURE_SPECIAL)
                 ++wanted;
         }
-        // Reserves exactly that many, as the original does.
+        // Reserves exactly that many.
         if (placements.capacity() < (size_t)wanted)
             placements.reserve((size_t)wanted);
         for (int index = 0; index < (int)source.size(); ++index)
@@ -301,7 +301,6 @@ namespace
             return CreateCharacterObject(props, nullptr, -1, room, 1, frame);
         }
 
-        // The -1 test is the original's own.
         if (found == -1)
             return nullptr;
         CharPlaceInfo* const info = placements[found].Info;
@@ -312,7 +311,7 @@ namespace
     }
 } // namespace
 
-// The buttons and their count zeroed. Caller: the constructor.
+// The buttons and their count zeroed.
 // Retail: 0x0044ceb0
 void CRoomRuntime::ClearButtons()
 {
@@ -322,7 +321,7 @@ void CRoomRuntime::ClearButtons()
 }
 
 // Every non-null button deleted and its slot cleared; the count (re-read each pass) is left
-// as it is. Caller: the destructor.
+// as it is.
 // Retail: 0x0044d1c0
 void CRoomRuntime::DeleteButtons()
 {
@@ -686,7 +685,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
 
     m_CameraFromZFar = SetCameraMoveEnds(info);
 
-    // The destination goes back through the quaternion, as in the original.
+    // The destination goes back through the quaternion.
     Matrix orient;
     RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
     ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
@@ -1014,9 +1013,9 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
             break;
         }
     }
-    // The original creates the character also when all 0x40 slots are taken and stores it over
-    // the m_SceneFlags bytes in front of the array, where no slot owns it. Here nothing is
-    // created then; the record is left out the way a record without a costume is.
+    // With all 0x40 slots taken no character is created, and the record is left out the way a
+    // record without a costume is. The original stores it over the m_SceneFlags bytes in front
+    // of the array.
     if (freeSlot == -1)
         return;
     CCharacterObject* const character = CreatePlacedCharacter(m_Placements, props, this);
@@ -1053,9 +1052,8 @@ namespace
 } // namespace
 
 // The room character whose script behaviour is a start script. Each index gets a fresh walk to
-// it. A character whose behaviour id the room does not hold is skipped (the original reads
-// through null there). No break: the last such character wins. Callers: StartScenes,
-// PlayScenes, the room update.
+// it. A character whose behaviour id the room does not hold is skipped. No break: the last such
+// character wins.
 // Retail: 0x00449f40
 bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
 {
@@ -1100,8 +1098,8 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
                 break;
             }
         }
-        // The original reads the flag through null when the room has no behaviour with this id;
-        // here the character is skipped, as one without a behaviour (-1) is above.
+        // A character whose behaviour id the room does not hold is skipped, as one without a
+        // behaviour (-1) is above.
         if (behavior == nullptr)
             continue;
         if (behavior->Autoplay == 1)
@@ -1115,8 +1113,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
 }
 
 // The "found" tail PlayScenes and the room update share. No live character with the key ->
-// nothing (the original reads the placement through null). StartCharacterBehaviorScript, then
-// IServer::GFObjSelect.
+// nothing. StartCharacterBehaviorScript, then IServer::GFObjSelect.
 void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 {
     CCharacterObject* character = nullptr;
@@ -1129,8 +1126,8 @@ void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
             break;
         }
     }
-    // The original reads the placement through null when no live character has the key. Here
-    // nothing happens then: no script, no GFObjSelect, the "start script ran" flag stays clear.
+    // With no live character of the key nothing happens: no script, no GFObjSelect, the "start
+    // script ran" flag stays clear.
     if (character == nullptr)
         return;
     StartCharacterBehaviorScript(character, this, character->GetPlacement(),
@@ -1141,10 +1138,9 @@ void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 }
 
 // Start the room's scene scripts: the RoomData "scene =" records and the room state's ambient
-// scripts are collected and played; the original has no bound check and writes a 17th script
-// of a kind past its 0x10 slots, over the flags and the count; here a script is left out once
-// its kind is full. A room character with a start script (FindStartScript) skips the ship,
-// goods-cart and character scripts.
+// scripts are collected and played. A script is left out once the 0x10 slots of its kind are
+// full (the original writes a 17th over the flags and the count). A room character with a start
+// script (FindStartScript) skips the ship, goods-cart and character scripts.
 // Retail: 0x0044a540
 void CRoomRuntime::StartScenes()
 {
@@ -1418,7 +1414,6 @@ void RoomShipPad::CreateForSaleShip(unsigned goodID)
     desc.Orient = Place->Frame.Orient;
     desc.Shadow = 1;
     desc.Height = Place->Frame.Pos.y;
-    // None of the three lookups is null-tested, as in the original.
     CGoodInfo const* const package = GoodList::FindByID(goodID);
     CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
     desc.Ship = Archetype::GetShip(hull->ShipArchID);
@@ -1439,8 +1434,6 @@ RoomShipPadTable::RoomShipPadTable()
 // Retail: 0x004488d0
 void RoomShipPadTable::Init()
 {
-    // The original also zeroes the vector's pointers, already so from its default
-    // construction.
     Count = 0;
     PlayerPad = -1;
 }
@@ -1491,7 +1484,7 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
         Pads[PlayerPad].CreatePlayerShip();
     }
 
-    // The market's ship packages (category 3). The market is used without a null test.
+    // The market's ship packages (category 3).
     std::list<ClientMarketGood const*> packages;
     ClientMarketCollectCategory(market, &packages, GOOD_CATEGORY_SHIP);
 
@@ -1628,13 +1621,12 @@ void CRoomRuntime::LoadFlashlights()
 // Retail: 0x004496b0
 CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 {
-    // The original leaves the bytes the constructor does not write indeterminate; here the
-    // constructor gets a zero-filled block.
+    // The constructor gets a zero-filled block.
     void* memory = operator new(sizeof(CRoomRuntime));
     memset(memory, 0, sizeof(CRoomRuntime));
     CRoomRuntime* runtime = new (memory) CRoomRuntime();
 
-    // The room load. The original finds the RoomData by room id; the caller already holds it.
+    // The room load.
     runtime->m_RoomID = room->RoomID;
     runtime->m_BaseID = room->BaseID;
     runtime->m_LocationBase = LookupClientLocationBase(runtime->m_BaseID);

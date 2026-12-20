@@ -19,8 +19,8 @@ struct CI3DMathEngine;
 extern CI3DMathEngine* g_Win3DObjectMath;
 
 // Tinted submit (RGBA bytes). materialSelector goes to IFLAppearance::GetOverrideMaterial;
-// depthTested picks the depth function and z-write states, restored afterwards. Both callers
-// pass 1 for the selector. Nothing unless GAME_OPT_SHIP_WIRES is on.
+// depthTested picks the depth function and z-write states, restored afterwards. Nothing unless
+// GAME_OPT_SHIP_WIRES is on.
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
                                      unsigned char const colorRGBA[4],
@@ -44,7 +44,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
 
 // The outlined wire: the material submit in black with depthTested 0 and parameter 0xa off,
 // then the tinted submit with colorRGBA and flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL
-// (| DRAW_NO_CHILDREN when drawChildren is 0). Caller: CNNStaticControl::Draw.
+// (| DRAW_NO_CHILDREN when drawChildren is 0).
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
                                        unsigned char drawChildren, unsigned char const colorRGBA[4],
                                        float scale, unsigned long flags);

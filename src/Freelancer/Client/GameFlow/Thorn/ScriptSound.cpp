@@ -6,7 +6,7 @@
 
 #include "ScriptSound.h"
 #include "Decomp/BitCast.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
@@ -117,8 +117,7 @@ void CThornSound::SetSpatial(unsigned char inSpatial)
     m_Spatial = inSpatial;
 }
 
-// True only once the handle reports the sound finished, not while it plays; the original tests
-// the same way.
+// True only once the handle reports the sound finished, not while it plays.
 // Retail: 0x00457380
 bool CThornSound::IsHoldingScript() const
 {
@@ -236,8 +235,7 @@ Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
         else
         {
             // PlayClientSoundArch reads bit 3 of the flag byte too (into the source's flag bit
-            // 1). The original clears only bits 0..2 of an uninitialized key, so its bit 3 is
-            // left over; here the key is zeroed and bit 3 is 0. Position and attenuation stay 0.
+            // 1). The key is zeroed, so bit 3 is 0. Position and attenuation stay 0.
             SoundPlayKey key = {};
             unsigned char const streamer = soundArch->IsStreamer();
             key.Flags = MakeSoundKeyFlags(streamer, m_Spatial, loop);

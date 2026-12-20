@@ -71,7 +71,7 @@ enum Win3DMouseAction : int
 };
 
 // The modifier byte Win3DDispatchKey builds and passes to KeyEvent as its second argument;
-// bits 5..7 are zero (the original leaves bits of the record pointer there).
+// bits 5..7 are zero.
 enum Win3DKeyState : unsigned char
 {
     WIN3D_KEY_RELEASED = 0x01,   // a key-up event
@@ -185,7 +185,6 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     void DrawChildren();
 
     // The manager functions that change the tree links and the capture stack (Win3D.cpp).
-    // The original has them as free functions that take the object as an argument.
     // Put object at the head of the capture stack (moving it there if present).
     static void PushCapture(CWin3D* object);
     // Unlink object from the capture stack.
@@ -212,9 +211,8 @@ public:
     void SetName(char const* newName);
     char const* GetName() const { return Name; }
     bool HasFlag(Win3DFlags flag) const { return (Flags & flag) != 0; }
-    // The active and visible bits set or cleared together in one write of the flags byte, the
-    // way the original writes it inline. CWinControl::Show / Hide go through
-    // SetProperty(WIN_PROP_HIDE) instead.
+    // The active and visible bits set or cleared together in one write of the flags byte.
+    // CWinControl::Show / Hide go through SetProperty(WIN_PROP_HIDE) instead.
     void ShowAndActivate() { Flags = (unsigned char)(Flags | WIN3D_ACTIVE | WIN3D_VISIBLE); }
     void HideAndDeactivate() { Flags = (unsigned char)(Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE)); }
     // Sets flag when on, clears it otherwise.
@@ -318,6 +316,6 @@ extern int g_ModalCaptureCount;
 // True while any registered CWinControl holds the mouse (m_Captured).
 bool Win3DAnyCaptured();
 // The Win3D camera's viewport / near-far / field of view, the cursors, both line batchers, and
-// interface\interface.generic.vms through the material cache. Caller: InitializeEngine.
+// interface\interface.generic.vms through the material cache.
 void Win3DStartupManager(int width, int height);
 

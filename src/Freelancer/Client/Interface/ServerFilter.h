@@ -6,7 +6,7 @@
 
 #pragma once
 
-// Every criterion has an enable flag and a value. The original has no destructor for it.
+// Every criterion has an enable flag and a value.
 
 struct ServerInfo;
 

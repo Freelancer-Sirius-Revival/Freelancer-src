@@ -142,8 +142,6 @@ CPageCharacterSelectSingle::CPageCharacterSelectSingle()
     , m_LoadRequested(0)
     , m_IntroBaseLeft(0)
 {
-    // The original leaves the statics, m_DeletePending and m_CharacterChosen unwritten; the
-    // static object starts zeroed, which is what the initialisers above reproduce.
 }
 
 // Retail: 0x0056d360
@@ -202,7 +200,6 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
-    // In the original's lookup order.
     m_CharacterShip = static_cast<CUIRichTextWin*>(FindWidget("CharacterShip"));
     m_LoadCharacter = static_cast<CUITextMsgButton*>(FindWidget("LoadCharacter"));
     m_DeleteCharacter = static_cast<CUITextMsgButton*>(FindWidget("DeleteCharacter"));
@@ -334,8 +331,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     AppendStyle(m_ScreenTitle, TEXT_STYLE_SCREEN_TITLE);
     AppendRef(m_ScreenTitle, m_TitleText);
 
-    // ShowDetails(nullptr)'s dash fill once more, without the button changes, as in the
-    // original.
+    // ShowDetails(nullptr)'s dash fill once more, without the button changes.
     {
         RenderDisplayList dash;
         AppendTextMaybeXMLRdl(DASH_TEXT, (unsigned)wcslen(DASH_TEXT), dash, false);
@@ -821,7 +817,7 @@ void CPageCharacterSelectSingle::Update()
     if (chosen == nullptr)
         return;
     m_CharacterChosen = 1;
-    CharacterID local; // raw copy, then CharacterID::operator=, as in the original
+    CharacterID local; // raw copy, then CharacterID::operator=
     memcpy(local.Buffer, chosen->ID.Buffer, sizeof(local.Buffer));
     m_SelectedCharacter = local;
     m_Result = MENU_STATE_ENTER_GAME;

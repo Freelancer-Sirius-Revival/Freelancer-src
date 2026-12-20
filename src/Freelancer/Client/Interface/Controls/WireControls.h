@@ -77,9 +77,8 @@ public:
 
     // Joins a column of wire controls: recomputes each one's m_EdgeMask from its own m_WireState,
     // its neighbours' and whether the next one is visible and active, so a hovered or focused
-    // row and its lit neighbours share edges. Every element must be a wire control; as in the
-    // original, none of them is tested for null. Callers: CNNInventory's Draw on the
-    // m_ItemButton and m_ItemView columns.
+    // row and its lit neighbours share edges. Every element must be a wire control and not
+    // null.
     static void JoinColumn(CWinControl* const* controls, int count);
 
     Vector const& GetWireCenter() const { return m_WireCenter; }
@@ -112,7 +111,7 @@ protected:
     int m_SoundSlot;
     unsigned m_EdgeMask;
 
-    // The blink half of both Update overrides (inlined in each in the original).
+    // The blink half of both Update overrides.
     void UpdateBlink();
 
 private:
@@ -123,7 +122,6 @@ private:
 class CWireButtonControl : public CWireStaticControl  // retail: WireButtonControl
 {
 public:
-    // Inlined in the factory Create functions in the original.
     CWireButtonControl();
     ~CWireButtonControl() override;
 
@@ -167,10 +165,8 @@ private:
 class CRichTextWireButtonControl : public CWireButtonControl  // retail: RichTextWireButtonControl
 {
 public:
-    // Inlined in its factory Create in the original.
     CRichTextWireButtonControl();
-    // The original has no destructor of its own. The caption window is a child and goes with
-    // the tree.
+    // The caption window is a child and goes with the tree.
     ~CRichTextWireButtonControl() override;
 
     void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,

@@ -18,8 +18,7 @@ CUIWinObject::CUIWinObject()
     , m_Height(0.0f)
     , m_Depth(0.0f)
 {
-    // m_PageBlock starts as the identity. The original leaves the other members unwritten;
-    // here they start at zero.
+    // m_PageBlock starts as the identity, the other members at zero.
     TransformSetIdentity(m_PageBlock);
 
     for (int index = 0; index < 3; ++index)
@@ -104,7 +103,7 @@ bool CUIWinObject::Create(CWin3D* newParent, void* payload)
     m_Height = objPayload->Bottom;
     m_Depth = objPayload->Depth;
 
-    // Retail goes through a std::string copy; the loader always stores a non-null path.
+    // The loader always stores a non-null path.
     char const* meshPath = objPayload->MeshPath;
 
     if (!m_MeshHolder.LoadFromPath(meshPath, nullptr, false))

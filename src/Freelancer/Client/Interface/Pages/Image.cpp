@@ -264,7 +264,7 @@ bool CUIImage::Load(char const* path)
         char const* const extension = dot + 1;
         if (_stricmp(extension, "bmp") == 0)
             return LoadBmp(path);
-        // As in the original, it also compares against "tga" and drops the result.
+        // It also compares against "tga" and drops the result.
         (void)_stricmp(extension, "tga");
     }
     return LoadTGA(path);

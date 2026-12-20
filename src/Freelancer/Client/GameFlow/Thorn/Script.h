@@ -20,9 +20,8 @@
 //   * CGFScriptManager (g_GFScriptManager) holds every live sequence: RoomControl creates them
 //     (CreateSequence), the Gameflow tick advances them (Update), the room draw draws their
 //     effects (DrawEffects), the reference entities find the entity they name through it
-//     (FindCreatedEntity). The original keeps the Gf audio fade in the same object; here that
-//     part lives in SoundConfig.cpp (GetClientAudioFade / SnapClientAudioFade /
-//     TickClientAudioFade), so CGFScriptManager itself does not carry those fields.
+//     (FindCreatedEntity). The Gf audio fade lives in SoundConfig.cpp (GetClientAudioFade /
+//     SnapClientAudioFade / TickClientAudioFade).
 
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
@@ -106,11 +105,10 @@ struct GFScript
     // Every started entry: an archetype released, a streamed handle
     // stopped and released; not started any more.
     void StopScriptSounds();
-    // The first entry holding handle leaves the list. Callers:
-    // CThornSound's destructor and StopSound (ScriptSound.cpp).
+    // The first entry holding handle leaves the list.
     void RemoveSoundEvent(ISoundSource* handle);
     // The streamed handle of eventID restarted at offset (entry found, handle held), or a new
-    // source for it (PlayClientSoundArch, alternate start 0). Caller: CThornSound::StartSound.
+    // source for it (PlayClientSoundArch, alternate start 0).
     ISoundSource* PlayStreamedSoundEvent(int eventID, int offset);
 
     // Bind the engine and play: spawn, the sound events, then IScriptEngine SetLooping,
@@ -126,8 +124,7 @@ struct GFScript
     // DrawEffects on every spawned object.
     void DrawEffects(ICamera* camera);
     // The prop behind entity index is (un)detached: its engine instance (GetEngineInstance)
-    // goes to the sequence's SetPropDetached. Callers: ConnectHardpoints / DisconnectHardpoints
-    // of CThornCompound and CThornDeformable, with 1 / 0.
+    // goes to the sequence's SetPropDetached.
     void SetEntityPropDetached(int index, unsigned char detached);
     // Finish on the next update without starting sounds from the skipped interval.
     void SkipToEnd();
@@ -233,13 +230,11 @@ public:
 };
 
 // levels times DALib::g_Engine->GetInstanceParent up from instance; levels not positive
-// returns instance itself. Caller: CThornDeformable::StartIk with the descriptor's
-// count_to_root.
+// returns instance itself.
 InstanceIndex GFEngineInstanceAncestor(InstanceIndex instance, int levels);
 
 // ---------------------------------------------------------------------------------------
-// Thorn script scans the Gf script sequence runs over a loaded script (callers:
-// GFScriptSequence::Setup and GFScriptSequence::StopPlayback).
+// Thorn script scans the Gf script sequence runs over a loaded script.
 // ---------------------------------------------------------------------------------------
 struct IScriptEngine;
 
@@ -254,9 +249,8 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire);
 void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbient,
                                  unsigned char* outMusic);
 
-// IScriptEngine::GetEntityDesc on every entity, the results dropped. Both callers pass
-// acquire -- true from the setup, false from the stop, the same flag they give
-// GFScriptCharacterAnimations -- and the body never reads it.
+// IScriptEngine::GetEntityDesc on every entity, the results dropped. The body never reads
+// acquire.
 void GFScriptTouchEntities(IScriptEngine* script, bool acquire);
 
 // ThornScriptLoad (Common) on path, unless path leaves the game's data folder as ReadFile

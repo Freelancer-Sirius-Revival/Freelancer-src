@@ -78,20 +78,18 @@ public:
 
 // Ticks the singleton when there is one.
 void NNRolloverTickGlobal(double deltaSeconds);
-// FeedHover on the singleton when there is one. Caller: CNNToolTipControl.
+// FeedHover on the singleton when there is one.
 void NNRolloverFeedHoverGlobal(ToolTipHoverInfo const* info);
 // ShowHover on the singleton when there is one.
 void NNRolloverShowHoverGlobal(ToolTipHoverInfo const* info, float holdSeconds);
-// With the singleton: a record {ids, ids, empty caption} through ShowHover. Caller: CNavBar.
+// With the singleton: a record {ids, ids, empty caption} through ShowHover.
 void NNRolloverShowIDsGlobal(int ids, float holdSeconds);
-// ShowHoverAt on the singleton when there is one. Caller: CNNPreferences.
+// ShowHoverAt on the singleton when there is one.
 void NNRolloverShowHoverAtGlobal(ToolTipHoverInfo const* info, float holdSeconds,
                                  float anchorX);
-// With the singleton: a record {ids, ids, empty caption} through ShowHoverAt. Caller:
-// CNNPreferences::SetProperty (0x68c, 0, 0.2f).
+// With the singleton: a record {ids, ids, empty caption} through ShowHoverAt.
 void NNRolloverShowIDsAtGlobal(int ids, float holdSeconds, float anchorX);
-// With the singleton up, its hold time = 0 and WIN3D_VISIBLE cleared. Caller: the pause menu's
-// Create.
+// With the singleton up, its hold time = 0 and WIN3D_VISIBLE cleared.
 void NNRolloverHideGlobal();
-// The singleton's Destroy, then, re-read, delete. Caller: the client shutdown.
+// The singleton's Destroy, then, re-read, delete.
 void NNRolloverDestroyGlobal();

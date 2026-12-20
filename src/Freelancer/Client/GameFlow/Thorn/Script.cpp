@@ -51,8 +51,8 @@
 // GFScript
 // =========================================================================================
 
-// The original leaves m_Sequence, m_PropsToRoom and m_SoundsUseFade unset here (SetRoom and
-// Start write them before anything reads them); here they start at zero.
+// m_Sequence, m_PropsToRoom and m_SoundsUseFade start at zero (SetRoom and Start write them
+// before anything reads them).
 // Retail: 0x0044eab0
 GFScript::GFScript()
     : m_Sequence(nullptr),
@@ -114,8 +114,7 @@ void GFScript::SetRoom(CRoomRuntime* inRoom, GFScriptSequence* inSequence)
     m_Sequence = inSequence;
 }
 
-// The engine is not tested for null. The spawned objects themselves stay (the
-// dtor deletes them).
+// The spawned objects themselves stay (the dtor deletes them).
 // Retail: 0x0044ed00
 void GFScript::Teardown()
 {
@@ -322,8 +321,7 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
     return result;
 }
 
-// The name is copied into m_Name without freeing the old one, as in the original; the file
-// is freed first.
+// The name is copied into m_Name without freeing the old one; the file is freed first.
 // Retail: 0x0044f720
 void GFScript::Start(IScriptEngine* inEngine, char const* inScriptFile, int inBindMode,
                       unsigned char inLoop, unsigned char inOwnScript,
@@ -434,8 +432,7 @@ void GFScript::DrawEffects(ICamera* camera)
     }
 }
 
-// No null check on the entity or the sequence: the callers only get here for an index
-// ConnectEntityHardpoints / DisconnectEntityHardpoints just used.
+// The entity of index and the sequence must not be null.
 // Retail: 0x0044f9a0
 void GFScript::SetEntityPropDetached(int index, unsigned char detached)
 {
@@ -466,8 +463,6 @@ void GFScript::Advance(float scale)
     Update(ms);
 }
 
-// No check for a -1 instance on the way (the one caller tests the result
-// afterwards).
 // Retail: 0x0044fa60
 InstanceIndex GFEngineInstanceAncestor(InstanceIndex instance, int levels)
 {
@@ -600,8 +595,8 @@ namespace
     }
 
     // True when Path names a file outside the data folder as ReadFile resolves it. ThornScriptLoad
-    // hands the name to the data file system (DALib::g_Data), whose root is the data folder; the
-    // original's ReadFile joins the two: a name with a leading
+    // hands the name to the data file system (DALib::g_Data), whose root is the data folder;
+    // ReadFile joins the two: a name with a leading
     // '\' or '/' or a ':' as its second character is used as it is; otherwise the root comes first,
     // one leading ".\" is dropped, and every leading ".." (two dots, with or without a separator
     // after them) removes the root's last folder; the rest is appended and Windows resolves its "."

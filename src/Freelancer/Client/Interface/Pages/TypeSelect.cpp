@@ -61,8 +61,7 @@ namespace
     // passes.
     char s_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
 
-    // A flag the original sets to 1 and never writes: the m_IsNetworkAlive call is always
-    // skipped.
+    // A flag that is always 1: the m_IsNetworkAlive call is always skipped.
     unsigned char const SKIP_NETWORK_ALIVE_PROBE = 1;
 
     // DLLVERSIONINFO as the DllGetVersion probe fills it (cbSize = 0x14).
@@ -180,9 +179,6 @@ CTypeSelect::CTypeSelect()
     , m_Animating(0)
     , m_Phase(0)
 {
-    // The original leaves NextState, m_Statics, m_Version and the poll and slide members
-    // unwritten; the instance is static storage (zero), which the member initialisers
-    // reproduce.
     for (unsigned index = 0; index < 5; ++index)
         m_Statics[index] = nullptr;
 }
@@ -263,8 +259,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
         }
         else
         {
-            // The original goes straight to the version test with whatever the locals held;
-            // the locals are always writable, so this branch is never taken.
+            // The locals are always writable, so this branch is never taken.
             major = 0;
             haveVersion = true;
         }

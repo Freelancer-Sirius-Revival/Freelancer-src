@@ -23,7 +23,7 @@ public:
     void MouseOver(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
-    // Replace the text of an existing row. The caller supplies a non-negative index.
+    // Replace the text of an existing row. index must not be negative.
     bool SetItemText(int index, wchar_t const* text);
     // Return zero for the no-selection index (-1) and indices past the last item.
     int GetItemData(int index);

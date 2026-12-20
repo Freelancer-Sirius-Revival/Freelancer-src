@@ -189,7 +189,7 @@ enum RichTextCase
 };
 
 // One element of CRichTextEditWin::m_Cells: the character and the attributes it was typed
-// with. Every copy in the original moves only the first dword of the attributes.
+// with.
 struct RichEditCell
 {
     wchar_t Ch;

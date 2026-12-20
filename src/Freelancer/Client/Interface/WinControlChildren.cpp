@@ -155,7 +155,7 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
     return cycle;
 }
 
-// This caller assumes the RichTextWin factory always succeeds.
+// The RichTextWin factory must not fail.
 // Retail: 0x005a10e0
 CRichTextWin* CWinControl::CreateRichTextWin(char const* name, float width, float height,
                                            Vector const* attachOffset, bool autoScrollbar)

@@ -8,9 +8,7 @@
 
 #include <stddef.h>
 
-// The original has a StaticText class between this and TextWin that adds nothing; nothing else
-// derives from it, so CUIStaticText derives from CTextWin directly. Draw frames the layout while
-// g_UIPageLayoutFrames is set (never in the shipped game).
+// Draw frames the layout while g_UIPageLayoutFrames is set (never in the shipped game).
 class CUIStaticText : public CTextWin
 {
 public:

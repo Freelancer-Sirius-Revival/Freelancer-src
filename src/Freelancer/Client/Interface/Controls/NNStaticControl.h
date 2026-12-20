@@ -30,8 +30,7 @@ public:
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // Callers: CWinControl::CreateStaticControl and the mission briefing window
-    // (MissionBriefing.cpp). m_ForceRadius / m_RotationSpeed arrive as ints and are stored as floats.
+    // m_ForceRadius / m_RotationSpeed arrive as ints and are stored as floats.
     void Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, unsigned char newNoZEnable, unsigned char newZClear,
               unsigned char newNoMeshRender, unsigned char newNoWireRender,

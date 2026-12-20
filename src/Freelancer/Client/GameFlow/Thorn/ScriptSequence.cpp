@@ -134,7 +134,7 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
         ThornScriptDestroy(&Engine);
         delete Script;
         Script = nullptr;
-        // The original calls ThornScriptLoad; here a path outside the data folder is refused.
+        // A path outside the data folder is refused.
         Engine = GFLoadScriptEngine(ScriptFile);
     }
     Script = new GFScript();
@@ -148,7 +148,7 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
 // GFScriptSequence
 // =========================================================================================
 
-// The original leaves m_PlayerDeformInstance unset here; here it starts at null.
+// m_PlayerDeformInstance starts at null.
 // Retail: 0x00454920
 GFScriptSequence::GFScriptSequence()
     : m_BindMode(SCRIPT_BIND_SEQUENCE),
@@ -215,10 +215,9 @@ GFScriptSequence::GFScriptSequence()
 // Retail: 0x00454bb0
 GFScriptSequence::~GFScriptSequence()
 {
-    // The original leaves the mission offer sequence pointing at a sequence that is deleted
-    // while it waits for the server's answer to a group offer (a room change, the end of the
-    // sequence); the answer then runs OnMissionOfferAnswered on the freed sequence. Here the
-    // pointer is cleared when it names this sequence.
+    // The mission offer sequence is cleared when it names this sequence, so that a server answer
+    // to a group offer that arrives after a room change or the end of the sequence does not run
+    // OnMissionOfferAnswered on the freed sequence.
     if (GetMissionOfferSequence() == this)
         SetMissionOfferSequence(nullptr);
     if (m_Stopped == 0)
@@ -254,8 +253,7 @@ void GFScriptSequence::SetName(char const* inName)
 }
 
 // The old file string is not freed. The Gameflow arrival caption's delay takes the script's
-// duration. No check against m_Capacity, as in the original: a 33rd script writes past the 32
-// entries; no caller adds that many.
+// duration. There is no check against m_Capacity: a 33rd script writes past the 32 entries.
 // Retail: 0x00454eb0
 void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFrame,
                                   IScriptEngine* inEngine)
@@ -265,13 +263,12 @@ void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFra
     entry.Kind = inKind;
     entry.Frame = *inFrame;
     IScriptEngine* engine = inEngine;
-    // The original calls ThornScriptLoad; here a path outside the data folder is refused.
+    // A path outside the data folder is refused.
     if (engine == nullptr)
         engine = GFLoadScriptEngine(entry.ScriptFile);
     entry.Engine = engine;
-    // The original reads the duration through the engine with no test, so a script file that
-    // did not load faults there. Here the arrival delay is left alone then; the entry keeps the
-    // null engine, which GFScript treats as a script that has ended.
+    // A script file that did not load leaves the arrival delay alone. The entry keeps the null
+    // engine, which GFScript treats as a script that has ended.
     if (engine != nullptr)
         SetGameflowArrivalDelayMs((unsigned)engine->GetScriptDuration());
     ++m_Count;

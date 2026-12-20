@@ -34,12 +34,10 @@ GFLightWrapper* GFLightRegistryGet(int index);
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on);
 
 // The enable byte of slot index, written by CThornLight::SetOn and read by CThornLight::GetOn.
-// No range check, as in the original.
 void GFLightRegistrySetEnabled(int index, bool on);
 bool GFLightRegistryIsEnabled(int index);
 
-// Clear the slot and its enable byte. The caller (CThornLight::Stop) then resets its index to
-// -1 and destroys the wrapper (GFLightWrapperDestroy).
+// Clear the slot and its enable byte.
 void GFLightRegistryRemove(int index);
 
 struct CEngineLight;

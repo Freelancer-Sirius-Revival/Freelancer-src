@@ -18,7 +18,7 @@ char g_UIPageDefaultStyle[] = "<default>";
 // Helpers local to this file.
 namespace
 {
-    // An exact match: the literal's NUL is part of the compare, as retail.
+    // An exact match: the literal's NUL is part of the compare.
     template <unsigned n>
     bool TypeIs(char const* type, char const (&literal)[n])
     {
@@ -184,10 +184,8 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, ch
 // Retail: 0x00592230
 bool UIPageDesc::LoadFromFile(char const* fullPath)
 {
-    // The original keeps setlocale(LC_NUMERIC, "C")'s return value (the new locale's name) and
-    // "restores" it at the end, so it never restores the previous locale; here the current
-    // locale is saved first. Both are "C" in practice: nothing in the process sets
-    // another numeric locale.
+    // The current numeric locale is saved first and restored at the end. Both are "C" in
+    // practice: nothing in the process sets another numeric locale.
     std::string savedLocale(setlocale(LC_NUMERIC, nullptr));
     setlocale(LC_NUMERIC, "C");
     bool ok = false;
@@ -213,8 +211,7 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
         float bottom = 0.0f;
         float depth = 0.0f;
         // UITextMsgButton's command follows the caption. It is not reset per
-        // line, so a 7-field line reuses the previous line's value; the original's first use
-        // reads an unset value, here it starts at zero.
+        // line, so a 7-field line reuses the previous line's value. It starts at zero.
         float command = 0.0f;
 
         while (fgets(line, sizeof(line), file) != nullptr)

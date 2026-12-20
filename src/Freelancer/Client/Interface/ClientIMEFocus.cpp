@@ -30,7 +30,7 @@ namespace
     unsigned long s_IMEBackgroundKey = DACOM_CRC::GetCRC32("IMEbkground");
     unsigned long s_IMETextKey = DACOM_CRC::GetCRC32("IMEtext");
 
-    // Swaps the font atlas material key; as in the original, outPrev is not tested for null.
+    // Swaps the font atlas material key. outPrev must not be null.
     void SwapFontAtlasMaterialKey(unsigned* outPrev, unsigned newKey)
     {
         unsigned const prev = FontAtlasMaterialKey();
@@ -82,14 +82,12 @@ void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey)
 // Retail: 0x00563af0
 void IMEFocusDrawPass()
 {
-    // Sole caller: the tail of Win3D's draw-all.
     IMEFocus* const focus = IMEFocus::GetSingleton();
     if (focus == nullptr)
         return;
     if (focus->NumInputBoxes() == 0)
         return;
 
-    // The original's glMatrixMode(GL_PROJECTION) here is an empty stub and is left out.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
@@ -124,7 +122,6 @@ CClientIMEFocus::CClientIMEFocus(HWND hwnd)
     : IMEFocus(hwnd)
     , m_ConfirmText(nullptr)
 {
-    // As in the original, neither the new object nor the font is tested for null.
     m_ConfirmText = new CFontStringChild();
     m_ConfirmText->BindFont(ClientConfirmPlayerFont());
     m_ConfirmText->SetShadow(0);
@@ -229,8 +226,8 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     int sizeWH[2];
     m_ConfirmText->GetSize(sizeWH);
 
-    // As in the original, the origin converts as unsigned, so a negative result becomes a large
-    // positive float. Paint reads only x and y.
+    // The origin converts as unsigned, so a negative result becomes a large positive float.
+    // Paint reads only x and y.
     unsigned const originXBits =
         (unsigned)posX - ((unsigned)sizeWH[0] >> 1);
     unsigned const originYBits =

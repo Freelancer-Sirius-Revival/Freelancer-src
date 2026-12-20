@@ -97,8 +97,8 @@ private:
     CUIRichTextWin* m_ShipLabel;             // "ShipLabel"
     CUIRichTextWin* m_ScreenTitle;           // "ScreenTitle"
     // The five StaticControls BuildStatics creates under the page: three "bImg"
-    // FRONT_button.cmp, "bigBox" and "smallBox". The original's constructor does not write them
-    // (the static object starts zeroed).
+    // FRONT_button.cmp, "bigBox" and "smallBox". The constructor does not write them (the static
+    // object starts zeroed).
     CWin3D* m_ButtonImages[3];
     CWin3D* m_BigBox;
     CWin3D* m_SmallBox;

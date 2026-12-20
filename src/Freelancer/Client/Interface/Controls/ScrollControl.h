@@ -41,7 +41,7 @@ public:
 
     // The argument list of CreateScrollControl after the name. A null mesh leaves that holder
     // alone; a null hardpoint name leaves that transform alone. A null prevMesh skips the whole
-    // prev block (offset, hardpoint, mouse, no-mesh-render), as in the original.
+    // prev block (offset, hardpoint, mouse, no-mesh-render).
     void Init(char const* backMesh, Vector const* backOffset, char const* backHP,
               Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
               Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,

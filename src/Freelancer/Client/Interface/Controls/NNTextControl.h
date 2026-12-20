@@ -19,8 +19,7 @@ public:
     CNNTextControl();
     ~CNNTextControl() override;
 
-    // fontScale is never read. Callers: CWinControl::CreateTextControl and
-    // CWinControl::CreateEditControl.
+    // fontScale is never read.
     void Init(char const* styleName, Vector const* inPosition, char const* hardpoint,
               float inWidth, float inHeight, float fontScale, unsigned ids, int inJustification,
               int inTextToolTipIDs, unsigned char inTopLeftAnchor);
@@ -30,11 +29,10 @@ public:
     void SetIDs(unsigned ids);
 
     // Sets the FontString's scale (m_Width, Offset.z + Placement.translation.z) and its text.
-    // Caller: the HUD comm window's caption.
     void SetText(wchar_t const* text);
 
     // The same scale, then format (a printf format, narrow) goes to the FontString's
-    // NumberString child. Callers: several HUD gauges.
+    // NumberString child.
     void SetNumberText(char const* format);
 
     // A different font is stored in the FontString and every child slot gets it. Init uses the
@@ -42,14 +40,12 @@ public:
     void SetFont(IFont* font);
 
     // m_UseCachedPlacement = cached; a non-zero invalidate clears m_CachedPlacementValid (the
-    // "cached placement valid" byte Draw tests and sets). Caller: the HUD cruise progress
-    // bar's Draw.
+    // "cached placement valid" byte Draw tests and sets).
     void SetCachedDraw(unsigned char cached, unsigned char invalidate);
 
-    // The menu font of that style; a non-null font goes through SetFont. Caller:
-    // CNNPreferences::RefreshRows.
+    // The menu font of that style; a non-null font goes through SetFont.
     void SetFontByName(char const* styleName);
-    // m_Width = newWidth, then the FontString's scale. Caller: CNNPreferences::RefreshRows.
+    // m_Width = newWidth, then the FontString's scale.
     void SetWidth(float newWidth);
 
     // Anchor text to the centre of the requested rectangle.
@@ -103,8 +99,7 @@ public:
     void SetBlinkColourOff(void const* rgba) { memcpy(m_BlinkColourOff, rgba, sizeof(m_BlinkColourOff)); }
 
     // The most lines the FontString's word wrap produces for a multi-line text (0x7fff from its
-    // constructor; the wrap caps it at 0x400). Caller: the HUD contact list's Create (1 on every
-    // name text).
+    // constructor; the wrap caps it at 0x400).
     void SetMaxLines(int value) { m_FontString->SetMaxLines(value); }
 
 private:
@@ -187,8 +182,7 @@ public:
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // With the cursor shown: the text without its last character back into the FontString
-    // (through SetText), the flag cleared. Caller: SetProperty EDIT_PROP_EDITABLE with 0;
-    // KeyEvent and Update use the same removal.
+    // (through SetText), the flag cleared. KeyEvent and Update use the same removal.
     void RemoveCursor();
 
 private:

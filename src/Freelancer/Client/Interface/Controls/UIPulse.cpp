@@ -52,8 +52,7 @@ namespace
     // Each completed period reverses the direction.
     float s_PulsePhase = 0.0f;
     unsigned char s_PulseDir = 0;
-    // A function-local static of NNUIPulseBlendARGB() in the original: zero until the first
-    // call stores 0xFFB9B9B9.
+    // Zero until the first NNUIPulseBlendARGB() call stores 0xFFB9B9B9.
     bool s_PulseMidInited = false;
     unsigned long s_PulseMidARGB = 0;
 
@@ -119,7 +118,6 @@ unsigned long NNUIPulseIdleARGB()
 // Retail: 0x0059d570
 float NNUIPulsePhaseNorm()
 {
-    // Every caller stores it as a float.
     return s_PulsePhase / PULSE_PERIOD_SECONDS;
 }
 
@@ -258,7 +256,7 @@ void NNReputationColorARGB(unsigned long* outARGB, float attitude)
         *outARGB = g_NNPaletteGreen;
         return;
     }
-    // Both ways white, as in the original.
+    // Both ways white.
     if (attitude >= 0.2f)
     {
         *outARGB = g_NNPaletteWhite;

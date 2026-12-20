@@ -39,7 +39,6 @@ struct GFScriptSequence
     // m_Name = malloc copy of inName.
     void SetName(char const* inName);
     // Append a script: file, kind, frame; the engine loaded from the file when none is given.
-    // No capacity check, as in the original.
     void AddScript(char const* file, int inKind, Csys const* inFrame, IScriptEngine* inEngine);
     // m_OfferType, m_OfferID, m_OfferKind and the two text blocks.
     void SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& dialogName, FmtStr const& dialogDescription);
@@ -55,14 +54,14 @@ struct GFScriptSequence
     void OnMissionOfferAnswered();
     static void __cdecl OnOfferAnswer(void* context, int answer);
     static void __cdecl OnInfoDialogClosed(void* context, int answer);
-    // Append {prop, propName}. Caller: GFScript::ResolveCompoundTarget.
+    // Append {prop, propName}.
     void AddProp(CObjectProp* prop, char const* propName);
-    // Every prop deleted, the list emptied. Caller: GFScript::Teardown.
+    // Every prop deleted, the list emptied.
     void ClearProps();
     // The first prop of m_Props whose engine instance is instance gets detached
     // (CObjectProp::SetDetached); none, nothing.
     void SetPropDetached(InstanceIndex instance, unsigned char detached);
-    // Append {character, charName}. Caller: GFScript::ResolveCharacter.
+    // Append {character, charName}.
     void AddCharacter(CCharacterObject* character, char const* charName);
     // The first character named charName (stricmp), or null
     // (null for a null name).
@@ -199,8 +198,7 @@ private:
     GFScriptSequence& operator=(GFScriptSequence const&) = delete;
 };
 
-// The live script sequences (the Gf fade that shares the object in the original is
-// SoundConfig.cpp). Its event handler takes USER_CANCEL.
+// The live script sequences. Its event handler takes USER_CANCEL.
 class CGFScriptManager : public CEventHandler
 {
 public:
@@ -216,8 +214,7 @@ public:
     // ms * 0.001 and, when it moved, RefreshSound on every spawned object of the current script
     // of each sequence with m_SoundsUseFade.
     void Update(int ms);
-    // GFScript::DrawEffects on the current script of every playing sequence of room. Caller:
-    // CRoomRuntime::Draw.
+    // GFScript::DrawEffects on the current script of every playing sequence of room.
     void DrawEffects(CRoomRuntime* room, ICamera* camera);
     // The first created (not reference) entity of type named entityName among the current
     // scripts of the findable sequences, or null.
@@ -229,12 +226,11 @@ public:
     bool CanSkipAll() const;
     // Sequence deleted and taken out, if listed.
     void DestroySequence(GFScriptSequence* sequence);
-    // Every sequence deleted. Caller: RoomControl.
+    // Every sequence deleted.
     void DestroyAll();
-    // Register USER_CANCEL. Callers: EnterGameflowBase and the intro.
+    // Register USER_CANCEL.
     void RegisterEvents();
-    // Every sequence deleted, USER_CANCEL unregistered. Callers: LeaveGameflowBase and the menu
-    // driver.
+    // Every sequence deleted, USER_CANCEL unregistered.
     void Shutdown();
 
 private:
