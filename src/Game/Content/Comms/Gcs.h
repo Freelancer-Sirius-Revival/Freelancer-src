@@ -561,6 +561,9 @@ public:
     // after delay seconds. Phantom 0 matches every phantom.
     void SuppressHail(unsigned int const* ship, void* const* phantom, int delay);
 
+    // The delay of SuppressHail for a ship that launches or is spawned near a station.
+    static constexpr int LAUNCH_HAIL_SUPPRESS_SECONDS = 30;
+
     // SYSTEM_LOADED, *systemID loaded.
     void OnSystemLoaded(unsigned int const* systemID);
     // SYSTEM_UNLOADED and the dtor; *systemID 0 = every system.

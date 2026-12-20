@@ -30,7 +30,6 @@ namespace
 {
     int const REPUTATION_SCAN_LIMIT = 32;
 
-    float const HOSTILE_ATTITUDE = -0.6f;
     double const FACTION_ATTITUDE_TOLERANCE = 0.02;
     // The hostility a player's hits build up in a victim: at most once per interval (seconds)
     // the step, plus the relative damage times the factor. The victim is warned above the
@@ -203,9 +202,9 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     pub::Reputation::GetAttitude(attackerRep, victimRep, attackerAttitude);
     float victimAttitude = 0.0f;
     pub::Reputation::GetAttitude(victimRep, attackerRep, victimAttitude);
-    if (attackerAttitude <= HOSTILE_ATTITUDE)
+    if (attackerAttitude <= REP_HOSTILE_THRESHOLD)
         return;
-    if (victimAttitude <= HOSTILE_ATTITUDE)
+    if (victimAttitude <= REP_HOSTILE_THRESHOLD)
         return;
     if (victimAttitude >= s_FriendlyFireAttitude)
         return;
@@ -237,7 +236,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (cause == DamageCause::MISSILE_TORPEDO || cause == DamageCause::CRUISE_DISRUPTER)
     {
         SendDamageReputation(1, event, system);
-        pub::Reputation::SetAttitude(victimRep, attackerRep, -1.0f);
+        pub::Reputation::SetAttitude(victimRep, attackerRep, REP_HOSTILE_MAXIMUM);
         return;
     }
 
@@ -268,7 +267,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     {
         slot->Provoked = 1;
         SendDamageReputation(1, event, system);
-        pub::Reputation::SetAttitude(victimRep, attackerRep, -1.0f);
+        pub::Reputation::SetAttitude(victimRep, attackerRep, REP_HOSTILE_MAXIMUM);
         CContentSpaceObj* victim = system->FindSpaceObj(event.ObjID);
         if (victim == nullptr)
             return;
@@ -282,7 +281,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
                 continue;
             int memberRep = -1;
             pub::SpaceObj::GetRep((*it)->SpaceObjID, memberRep);
-            pub::Reputation::SetAttitude(memberRep, attackerRep, -1.0f);
+            pub::Reputation::SetAttitude(memberRep, attackerRep, REP_HOSTILE_MAXIMUM);
         }
         return;
     }
@@ -422,7 +421,7 @@ namespace
     void TurnHostile(CSystemInfo const& system, NpcReputationScanEntry const& observer,
                      NpcReputationScanEntry const& target, NpcReputationScanEntry const& contact)
     {
-        pub::Reputation::SetAttitude(observer.Reputation, target.Reputation, HOSTILE_ATTITUDE);
+        pub::Reputation::SetAttitude(observer.Reputation, target.Reputation, REP_HOSTILE_THRESHOLD);
         pub::Controller::ObjectPairMessage msg;
         msg.ObjectID = observer.SpaceObjID;
         msg.OtherID = contact.SpaceObjID;
@@ -448,7 +447,7 @@ namespace
             return;
 
         float const towardRival = observer.Attitudes[rivalIndex];
-        if (towardRival < HOSTILE_ATTITUDE)
+        if (towardRival < REP_HOSTILE_THRESHOLD)
             return;
 
         // Test the rival's hostility to the ally unless the rival has no faction.
@@ -456,10 +455,10 @@ namespace
         float const rivalToAlly = rival.Attitudes[allyIndex];
         if (rival.Affiliation == NO_AFFILIATION)
         {
-            if (!(allyToRival <= HOSTILE_ATTITUDE))
+            if (!(allyToRival <= REP_HOSTILE_THRESHOLD))
                 return;
         }
-        else if (!(rivalToAlly <= HOSTILE_ATTITUDE))
+        else if (!(rivalToAlly <= REP_HOSTILE_THRESHOLD))
             return;
 
         bool const likesAlly = towardAlly >= s_AllyAttitude;
@@ -493,14 +492,15 @@ namespace
             if (likesRival || towardRival >= s_AllyHostilityImmuneAttitude)
                 return;
             // The earlier lower bound and this upper bound admit exactly -0.6.
-            if (!(towardRival <= HOSTILE_ATTITUDE))
+            if (!(towardRival <= REP_HOSTILE_THRESHOLD))
                 return;
             TurnHostile(system, observer, rival, ally);
         }
         else
         {
             // An unordered attitude can pass the outer scan's lower bound but fail >=.
-            if (towardAlly >= s_AllyHostilityImmuneAttitude || !(towardAlly <= HOSTILE_ATTITUDE))
+            if (towardAlly >= s_AllyHostilityImmuneAttitude ||
+                !(towardAlly <= REP_HOSTILE_THRESHOLD))
                 return;
             TurnHostile(system, observer, ally, ally);
         }

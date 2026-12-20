@@ -686,7 +686,7 @@ void CTradeGuide::Start()
                 m_State = TRADE_GUIDE_DOCK;
                 continue;
             }
-            m_Ship->SetDirectives(&next.Items, 0);
+            m_Ship->SetDirectives(&next.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
             return;
         }
         case TRADE_GUIDE_DOCK:

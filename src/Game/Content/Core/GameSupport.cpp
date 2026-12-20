@@ -25,6 +25,7 @@
 #include "Server/IServerTypes.h"
 
 #include "RandomMissions/RandomMissionDB.h"
+#include "RandomMissions/RandomMissionOffer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -134,7 +135,8 @@ namespace
             std::list<NNPathLeg> legs;
             float const range = 500.0f;
             bool const path = BuildBestPathLegs(request->PlayerID, system, &request->FromPosition,
-                                                 &request->ToPosition, &legs, 0x19, &range, 1);
+                                                 &request->ToPosition, &legs, NN_PATH_FLAGS,
+                                                 &range, 1);
 
             // Two points per leg at most.
             std::vector<unsigned char> data(
@@ -264,7 +266,7 @@ namespace
             // A failed path marks the failure, and the walk goes on.
             std::list<NNPathLeg> legs;
             float const range = 1.0f;
-            if (!BuildNNPath(system, &start, &end, &legs, 0x19, &range, 0))
+            if (!BuildNNPath(system, &start, &end, &legs, NN_PATH_FLAGS, &range, 0))
             {
                 failed = true;
             }
@@ -397,8 +399,9 @@ namespace
         block->RandomMissionsCompleted = 0;
         block->RandomMissionsAborted = 0;
         block->RandomMissionsFailed = 0;
-        block->RandomMissionsCompleted += state->GetRandomMissionsCompleted(7);
-        for (unsigned char missionType = 0; missionType < 6; ++missionType)
+        block->RandomMissionsCompleted +=
+            state->GetRandomMissionsCompleted(RM_MISSION_TYPE_SCRIPTED);
+        for (unsigned char missionType = 0; missionType < RM_MISSION_TYPE_COUNT; ++missionType)
         {
             block->RandomMissionsCompleted += state->GetRandomMissionsCompleted(missionType);
             block->RandomMissionsAborted += state->GetRandomMissionsAborted(missionType);

@@ -10,6 +10,7 @@
 #include "NPCs/ContentShipBase.h"
 #include "Common/Archetype.h"
 #include "Common/IObjInspect.h"
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/ShipFormations.h"
 #include "Core/RandomIndex.h"
@@ -1003,7 +1004,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, unsigned int speaker,
     CContentShipBase* const ship = static_cast<CContentShipBase*>(System->FindShip(Listener));
 
     // An attitude at or below -0.6, or unordered, refuses; no rand() test on that side.
-    if (!(attitude > -0.6f))
+    if (!(attitude > REP_HOSTILE_THRESHOLD))
     {
         BeginText(4);
         PushText("gcs_dockhail_dock_incoming+");

@@ -145,9 +145,9 @@ Vector SpaceObjPlacement::TransformPoint(Vector const* point) const
 // Types and helpers local to this file.
 namespace
 {
-    // The hostile attitude -0.6f plus 0.01 in double, rounded to float: -0.59f.
+    // REP_HOSTILE_THRESHOLD plus 0.01 in double, rounded to float: -0.59f.
     float const SPACE_POP_ATTITUDE_FLOOR =
-        (float)((double)(-0.6f) + 0.01);
+        (float)((double)REP_HOSTILE_THRESHOLD + 0.01);
 
     // Retail: 0x06f5bb10
     float GetSpacePopAheadStep()
@@ -930,7 +930,7 @@ std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int system
     for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
     {
         SpacePopExclusionSphere const& sphere = g_SpacePopExclusionSpheres[index];
-        if (sphere.SystemID == 0 || sphere.SystemID == systemID)
+        if (sphere.SystemID == EXCLUSION_SPHERE_ALL_SYSTEMS || sphere.SystemID == systemID)
             spheres.push_back(sphere);
     }
     return spheres;

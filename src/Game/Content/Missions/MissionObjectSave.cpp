@@ -47,11 +47,11 @@ namespace
         return (int)current;
     }
 
-    // SnapshotVibeInfos's filter: the NPC's Longevity is exactly -1.0f, or it carries
+    // SnapshotVibeInfos's filter: the NPC's Longevity is exactly NO_LONGEVITY, or it carries
     // "Mission_Random_Encounter".
     bool IsVibeParty(CContentNpcShip const* npc)
     {
-        if (npc->Longevity == -1.0f)
+        if (npc->Longevity == NO_LONGEVITY)
             return true;
         return npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER);
     }
@@ -381,7 +381,7 @@ void CMissionObject::SnapshotMissionObjects()
             SnapshotEncounterShip(npc);
             continue;
         }
-        if (!(npc->Longevity == -1.0f))
+        if (!(npc->Longevity == NO_LONGEVITY))
             continue;
         unsigned int const formationRef = npc->GetFormationID();
         if (formationRef == NO_FORMATION_ID)

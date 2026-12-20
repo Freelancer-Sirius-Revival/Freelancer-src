@@ -138,7 +138,7 @@ namespace
             // 0 when GetReputation fails (-4, unknown group).
             float feeling = 0.0f;
             pub::Reputation::GetReputation(offerGroupID, it->first, feeling);
-            if (feeling < -0.2f || feeling == -0.2f)
+            if (feeling < REP_NEUTRAL_HOSTILE || feeling == REP_NEUTRAL_HOSTILE)
                 AppendUnique(outGroups, it->first);
         }
     }
@@ -380,7 +380,7 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*mission*/, FmtS
     {
         outReason->BeginMadLib(0x740);
         outReason->EndMadLib();
-        *outCode = 2;
+        *outCode = RM_REFUSAL_ROUTE_BLOCKED;
     }
     return !blocked;
 }

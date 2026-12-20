@@ -1523,7 +1523,7 @@ void CRmRuntimeMachine::OnPlayerJoined(unsigned int playerID)
     RefreshObjectives();
 }
 
-// Records with RM_ATTITUDE_NONE are skipped.
+// Records with NO_ATTITUDE are skipped.
 // Retail: 0x06f8b930
 void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
 {
@@ -1532,7 +1532,7 @@ void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
          it != shipList.Records.end(); ++it)
     {
         CRmSpawnRecord* const record = *it;
-        if (record->Attitude == RM_ATTITUDE_NONE)
+        if (record->Attitude == NO_ATTITUDE)
             continue;
         int const playerRep = player->GetReputation();
         int const shipRep = record->NpcShip->GetReputation();
@@ -1543,7 +1543,7 @@ void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
          it != solarList.Records.end(); ++it)
     {
         CRmSolarRecord* const record = static_cast<CRmSolarRecord*>(*it);
-        if (record->Attitude == RM_ATTITUDE_NONE)
+        if (record->Attitude == NO_ATTITUDE)
             continue;
         int const playerRep = player->GetReputation();
         pub::Reputation::SetAttitude(record->Reputation, playerRep, record->Attitude);
@@ -1632,7 +1632,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
             pub::SpaceObj::SetInvincible(record.ObjectID, true, solar->PlayerCanDamage != 0,
                                          solar->MaxHPLoss);
         }
-        if (!(record.Attitude == RM_ATTITUDE_NONE))
+        if (!(record.Attitude == NO_ATTITUDE))
         {
             std::vector<CContentPlayerState*>* players = GetMissionPlayers();
             for (std::vector<CContentPlayerState*>::iterator it = players->begin();
@@ -1889,7 +1889,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     for (std::vector<CRmShipRecord>::iterator record = records.begin(); record != records.end();
          ++record)
     {
-        if (record->Attitude == RM_ATTITUDE_NONE)
+        if (record->Attitude == NO_ATTITUDE)
             continue;
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)

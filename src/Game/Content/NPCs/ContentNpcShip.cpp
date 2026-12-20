@@ -266,7 +266,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
 
     int zeroPriority = 0;
     SetPriority(&zeroPriority);
-    SetDirectives(&params->Directives.Items, 0);
+    SetDirectives(&params->Directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 
     CGuideDescBase* desc = params->GuideDesc;
     if (desc != nullptr)

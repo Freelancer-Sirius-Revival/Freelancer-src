@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "Core/ContentInternal.h"
 #include "Core/ContentRef.h"
 #include "Comms/Gcs.h"
 #include "Missions/MissionObject.h"
@@ -54,9 +55,8 @@ enum RmRecordFlags
     RM_RECORD_FLAG_TARGET = 0x2,
 };
 
-// The Attitude of a ship group or solar towards the players: none (the spawn sets no
-// attitude), friendly or hostile.
-constexpr float RM_ATTITUDE_NONE = -2.0f;
+// The Attitude of a ship group or solar towards the players: NO_ATTITUDE (the spawn sets
+// none), friendly or hostile.
 constexpr float RM_ATTITUDE_FRIENDLY = 0.9f;
 constexpr float RM_ATTITUDE_HOSTILE = -0.9f;
 
@@ -79,6 +79,10 @@ enum RmMissionType : unsigned char
     RM_MISSION_TYPE_ASSASSINATE_SHIP_DESTROY_LOOT = 3,
     RM_MISSION_TYPE_ASSASSINATE_SHIP_BRING_BACK_LOOT = 4,
     RM_MISSION_TYPE_ASSASSINATE_SHIP_TRACTOR_IN_LOOT = 5,
+    RM_MISSION_TYPE_COUNT = 6,
+    // The type of a script (story or generic) mission in the player statistics; it counts
+    // as a completed random mission.
+    RM_MISSION_TYPE_SCRIPTED = 7,
 };
 
 // ---------------------------------------------------------------------------------------
@@ -323,7 +327,7 @@ struct RmShipGroup
     CSystemInfo* System = nullptr;              // FindSystemInfo(query DestSys)
     Matrix Orientation;                        // identity
     Vector Position;                            // the objective position
-    float Attitude = RM_ATTITUDE_NONE;          // or RM_ATTITUDE_FRIENDLY / RM_ATTITUDE_HOSTILE
+    float Attitude = NO_ATTITUDE;          // or RM_ATTITUDE_FRIENDLY / RM_ATTITUDE_HOSTILE
     FixedString<0x30> Name;                         // arrival solar nickname (read by SpawnShipGroup)
     int ArrivalObjID = 0;                       // fallback arrival dock object ID
     int ArrivalDockIndex = -1;                  // arrival dock hardpoint index
@@ -344,7 +348,7 @@ struct RmSolarSpawn : public MissionSolar
     // The solar's attitude towards the players (the generator sets RM_ATTITUDE_HOSTILE).
     // SpawnSolar sets it with pub::Reputation::SetAttitude and keeps it in the record's
     // Attitude.
-    float Attitude = RM_ATTITUDE_NONE;
+    float Attitude = NO_ATTITUDE;
     RmKillableSolar const* Arch = nullptr;     // KillableSolars entry
     int SolarType = -1;                         // RM_SOLAR_TYPES value
     unsigned int DestSys = 0;                   // the mission system

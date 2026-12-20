@@ -206,7 +206,7 @@ CMissionNagDist::CMissionNagDist()
     : Mission(nullptr)
     , TargetID(0)
     , Distance(2000.0f)
-    , FailMadLibID(1)
+    , FailMadLibID(DEFAULT_STATE_MESSAGE_ID)
     , Position{0.0f, 0.0f, 0.0f}
     , LastPosition{0.0f, 0.0f, 0.0f}
     , Threshold(0.0f)
@@ -559,7 +559,7 @@ CActNagDistLeaving::CActNagDistLeaving(CMissionScript* mission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_HasPosition(0)
     , m_Distance(DEFAULT_NAG_DISTANCE)
-    , m_FailMadLibID(1)
+    , m_FailMadLibID(DEFAULT_STATE_MESSAGE_ID)
     , m_NagInCombat(0)
     , m_NagOutOfCombat(1)
 {
@@ -644,7 +644,7 @@ CActNagDistTowards::CActNagDistTowards(CMissionScript* mission)
     : CAct(mission)
     , m_NagID(0)
     , m_Distance(DEFAULT_NAG_DISTANCE)
-    , m_FailMadLibID(1)
+    , m_FailMadLibID(DEFAULT_STATE_MESSAGE_ID)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_NagInCombat(0)
     , m_NagOutOfCombat(1)

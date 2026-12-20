@@ -1015,7 +1015,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
                 int objectRep = object->ReputationHandle->GetReputation();
                 float attitude = 0.0f;
                 pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
-                if (attitude > -0.6f)
+                if (attitude > REP_HOSTILE_THRESHOLD)
                     continue;
             }
             contact->TimeNear = deltaTime + contact->TimeNear;
@@ -1027,7 +1027,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         int objectRep = object->ReputationHandle->GetReputation();
         float attitude = 0.0f;
         pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
-        if (!(attitude <= -0.6f))
+        if (!(attitude <= REP_HOSTILE_THRESHOLD))
             continue;
         HostileContact newContact;
         newContact.Object = object;

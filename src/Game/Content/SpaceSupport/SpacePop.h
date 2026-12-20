@@ -96,7 +96,9 @@ void __cdecl SpacePopSetEncounterEnabled(unsigned char enabledByte);
 unsigned char __cdecl SpacePopGetEncounterEnabled();
 void __cdecl SpacePopSetAttackClamp(unsigned char enabledByte);
 bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* position);
-// systemID: the system the sphere applies in, 0 for every system.
+// The systemID of an exclusion sphere that applies in every system.
+constexpr unsigned int EXCLUSION_SPHERE_ALL_SYSTEMS = 0;
+// systemID: the system the sphere applies in, or EXCLUSION_SPHERE_ALL_SYSTEMS.
 void __cdecl SpacePopAddExclusionSphere(unsigned int systemID, float x, float y, float z,
                                         float radius);
 void __cdecl SpacePopRemoveExclusionSphere(unsigned int systemID, float x, float y, float z,

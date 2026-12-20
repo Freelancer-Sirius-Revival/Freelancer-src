@@ -133,7 +133,7 @@ public:
     int State = RM_RECORD_ALIVE;
     unsigned int Flags = 0;                         // RmRecordFlags
     // The attitude towards the players (SetPlayerAttitudes).
-    float Attitude = RM_ATTITUDE_NONE;
+    float Attitude = NO_ATTITUDE;
     unsigned int ObjectID = 0;                      // the SpaceObj id
     // Set only on ship records (read by CRmVignetteMachine::Shutdown and SetPlayerAttitudes).
     CContentNpcShip* NpcShip = nullptr;

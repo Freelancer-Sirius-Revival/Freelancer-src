@@ -57,20 +57,20 @@ namespace
 float GetRepValueFromName(FixedString<0x40> name)
 {
     if (_stricmp(name.Data, "REP_HOSTILE_MAXIMUM") == 0)
-        return -1.0f;
+        return REP_HOSTILE_MAXIMUM;
     if (_stricmp(name.Data, "REP_HOSTILE_THRESHOLD") == 0)
-        return -0.6f;
+        return REP_HOSTILE_THRESHOLD;
     if (_stricmp(name.Data, "REP_NEUTRAL_HOSTILE") == 0)
-        return -0.2f;
+        return REP_NEUTRAL_HOSTILE;
     if (_stricmp(name.Data, "REP_NEUTRAL") == 0)
-        return 0.0f;
+        return REP_NEUTRAL;
     if (_stricmp(name.Data, "REP_NEUTRAL_FRIENDLY") == 0)
-        return 0.2f;
+        return REP_NEUTRAL_FRIENDLY;
     if (_stricmp(name.Data, "REP_FRIEND_THRESHOLD") == 0)
-        return 0.6f;
+        return REP_FRIEND_THRESHOLD;
     if (_stricmp(name.Data, "REP_FRIEND_MAXIMUM") == 0)
-        return 1.0f;
-    return -2.0f;
+        return REP_FRIEND_MAXIMUM;
+    return NO_ATTITUDE;
 }
 
 CAct::CAct(CMissionScript* mission)
@@ -128,7 +128,7 @@ bool CActActTrig::Execute()
 CActChangeState::CActChangeState(CMissionScript* mission)
     : CAct(mission)
     , m_State(-1)
-    , m_MadLibID(1)
+    , m_MadLibID(DEFAULT_STATE_MESSAGE_ID)
 {
 }
 
@@ -254,14 +254,16 @@ void CActRandomPopSphere::Parse(INIReader& reader)
         m_Mode = RANDOM_POP_SPHERE_OFF;
 }
 
-// Turning population on removes the exclusion sphere. System zero applies to all systems.
+// Turning population on removes the exclusion sphere. The sphere applies in every system.
 // Retail: 0x06ecdc80
 bool CActRandomPopSphere::Execute()
 {
     if (m_Mode == RANDOM_POP_SPHERE_ON)
-        SpacePopRemoveExclusionSphere(0, m_Center.x, m_Center.y, m_Center.z, m_Radius);
+        SpacePopRemoveExclusionSphere(EXCLUSION_SPHERE_ALL_SYSTEMS, m_Center.x, m_Center.y,
+                                      m_Center.z, m_Radius);
     else if (m_Mode == RANDOM_POP_SPHERE_OFF)
-        SpacePopAddExclusionSphere(0, m_Center.x, m_Center.y, m_Center.z, m_Radius);
+        SpacePopAddExclusionSphere(EXCLUSION_SPHERE_ALL_SYSTEMS, m_Center.x, m_Center.y,
+                                   m_Center.z, m_Radius);
     return true;
 }
 
@@ -381,9 +383,7 @@ bool CActSetVibeOfferBaseHack::Execute()
         return true;
     if (pub::Player::GetRep(m_Mission->PlayerID, playerRep) != 0)
         return true;
-    // The highest attitude, the value of REP_FRIEND_MAXIMUM.
-    constexpr float MAX_ATTITUDE = 1.0f;
-    pub::Reputation::SetAttitude(baseRep, playerRep, MAX_ATTITUDE);
+    pub::Reputation::SetAttitude(baseRep, playerRep, REP_FRIEND_MAXIMUM);
     return true;
 }
 

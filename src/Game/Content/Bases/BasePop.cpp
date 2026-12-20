@@ -215,7 +215,7 @@ namespace
     // Retail: 0x06eb2870
     CBasePop::CBasePop(unsigned int controllerID)
     {
-        pub::Controller::SetHeartbeatInterval(controllerID, -1.0f);
+        pub::Controller::SetHeartbeatInterval(controllerID, pub::Controller::HEARTBEAT_OFF);
         // A second BasePop takes over s_BasePopInstance.
         s_BasePopInstance = this;
     }

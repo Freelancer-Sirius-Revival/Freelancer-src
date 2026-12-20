@@ -798,15 +798,16 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         float standing;
         pub::Reputation::GetReputation(playerRep, formation->Faction, standing);
         // In single player a hostile faction (<= -0.6f) needs the hostile clamp flag.
-        if (pub::SinglePlayer() && standing <= -0.6f && SpacePopGetHostileClamp() == 0)
+        if (pub::SinglePlayer() && standing <= REP_HOSTILE_THRESHOLD &&
+            SpacePopGetHostileClamp() == 0)
             continue;
         // The player's flags refuse hostile factions or the others
         // (both tests are skipped for a NaN standing).
         unsigned int const shipID = playerShip->SpaceObjID;
         unsigned int const flags = FindContentPlayerStateByShip(&shipID)->GetFlags();
-        if ((flags & PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS) != 0 && standing <= -0.6f)
+        if ((flags & PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS) != 0 && standing <= REP_HOSTILE_THRESHOLD)
             continue;
-        if ((flags & PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS) != 0 && standing > -0.6f)
+        if ((flags & PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS) != 0 && standing > REP_HOSTILE_THRESHOLD)
             continue;
 
         // A ship in combat takes new ships only below the zone's
@@ -897,7 +898,9 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                         for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                         {
                             unsigned int const newShipID = (*it)->SpaceObjID;
-                            handler->SuppressHail(&newShipID, &anyPhantom, 30);
+                            handler->SuppressHail(
+                                &newShipID, &anyPhantom,
+                                CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
                         }
                     }
                 }

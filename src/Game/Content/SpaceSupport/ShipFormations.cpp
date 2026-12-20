@@ -248,7 +248,7 @@ void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* system
 // Retail: 0x06f682c0
 float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, float hi)
 {
-    float result = -2.0f;
+    float result = NO_ATTITUDE;
     int repA;
     int const resultA = pub::SpaceObj::GetRep(objA, repA);
     int repB;

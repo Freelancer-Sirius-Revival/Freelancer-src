@@ -18,6 +18,7 @@
 #include "Guides/Guides.h"
 #include "SpaceSupport/DockQueues.h"
 #include "Encounters/RandomEncounters.h"
+#include "RandomMissions/RandomMissionOffer.h"
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
@@ -85,7 +86,7 @@ CMissionObject::CMissionObject(unsigned int const* controllerID, void const* par
     , PendingDestroy(0)
     , JumpPending(0)
     , JumpTimer(-1.0f)
-    , MissionType(7)
+    , MissionType(RM_MISSION_TYPE_SCRIPTED)
     , Destroyed(0)
     , ObjectiveResendTimer(0.0f)
     , JumpDelay(JUMPER_ARRIVAL_DELAY)

@@ -357,7 +357,7 @@ namespace
         {
             if (code == 1)
                 AppendGenericScript(behavior, GSEG_F04DG, character, posture, SCRIPT_ENTRY_PLAIN);
-            else if (code == 2)
+            else if (code == RM_REFUSAL_ROUTE_BLOCKED)
                 AppendGenericScript(behavior, GSEG_F04AG, character, posture, SCRIPT_ENTRY_PLAIN);
             return;
         }

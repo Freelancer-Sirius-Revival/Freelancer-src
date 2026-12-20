@@ -57,6 +57,10 @@ bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* base
 // ((1.5 - y * y * lengthSquared * 0.5) * y) * lengthSquared, all in x87 precision.
 double __cdecl FastLength(double lengthSquared);
 
+// The path flags every caller passes to BuildNNPath, BuildBestPathLegs and
+// BuildPathDirectives; the planner does not read them.
+constexpr int NN_PATH_FLAGS = 0x19;
+
 // Plan from -> to through system's trade lanes into legs, which must be empty. The planner
 // ignores flags and param7. It returns false for a direct flight
 // already within range. A successful path ends with a flight to the destination.

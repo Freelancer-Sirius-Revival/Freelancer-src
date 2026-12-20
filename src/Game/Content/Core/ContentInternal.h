@@ -22,6 +22,22 @@
 // set when any of these bits is set, and ids compare by their masked values.
 constexpr unsigned int ID_VALUE_MASK = 0x3fffffff;
 
+// The attitude levels that mission scripts name with REP_* (GetRepValueFromName in
+// MissionAct.cpp). An attitude runs from REP_HOSTILE_MAXIMUM to REP_FRIEND_MAXIMUM; at or below
+// REP_HOSTILE_THRESHOLD the other side is hostile.
+constexpr float REP_HOSTILE_MAXIMUM = -1.0f;
+constexpr float REP_HOSTILE_THRESHOLD = -0.6f;
+constexpr float REP_NEUTRAL_HOSTILE = -0.2f;
+constexpr float REP_NEUTRAL = 0.0f;
+constexpr float REP_NEUTRAL_FRIENDLY = 0.2f;
+constexpr float REP_FRIEND_THRESHOLD = 0.6f;
+constexpr float REP_FRIEND_MAXIMUM = 1.0f;
+
+// An attitude outside that range that means "none": GetRepValueFromName for an unknown name,
+// SetObjectAttitude when an object has no reputation, a random mission spawn that sets no
+// attitude.
+constexpr float NO_ATTITUDE = -2.0f;
+
 extern HMODULE g_ContentModule;
 
 // Module-wide id generator (Content.cpp), starting at 1; timer and handler ids are taken

@@ -29,6 +29,9 @@ class CContentNpcShip;
 // The call-back comm lines an NPC ship plays before its controller gets GUIDE_NOT_FOLLOWED.
 constexpr int NPC_COMM_LINE_LIMIT = 5;
 
+// The Longevity of a ship that gets no life time.
+constexpr float NO_LONGEVITY = -1.0f;
+
 // CContentNpcShipParams::CreationType / CContentNpcShip::m_CreationKind: what created the ship
 // (GetCreationType maps it to the CContentCallback enum).
 enum NpcCreationKind
@@ -58,7 +61,7 @@ struct CContentNpcShipParams : public CContentShipParams
     // hands it to CreateGuide.
     GuideDescHandle GuideDesc;
     IDString Pilot;                                     // cleared
-    float Longevity = -1.0f;                             // -> ship Longevity
+    float Longevity = NO_LONGEVITY;                      // -> ship Longevity
     float InitialLifeTime = 24.0f;                       // -> ship LifeTime
     // The original has a float here that the constructor sets to 500 and the copy
     // constructor copies; nothing reads it.

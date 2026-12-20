@@ -917,7 +917,8 @@ namespace
             int const handlerType = GCS_HANDLER_DOCK_HAIL;
             void* const anyPhantom = nullptr;
             static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
-                ->SuppressHail(&entry.ShipID, &anyPhantom, 30);
+                ->SuppressHail(&entry.ShipID, &anyPhantom,
+                               CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
         }
         // The launch event (the player state lookup's result is dropped).
         CGcsLaunchEvent event;

@@ -24,6 +24,10 @@ class CRmOffer;
 struct CSystemInfo;
 struct MissionVendorOfferDescription;
 
+// The refusal code of CRandomMissionLoader::CanAccept when the route from the offer base to the
+// mission's system is blocked.
+constexpr int RM_REFUSAL_ROUTE_BLOCKED = 2;
+
 // Why a random mission failed or dropped a player: CDestroyMission::GetReasonIDs turns it into
 // the text, CRmVignetteMachine::m_FailReason and CRandomMissionObject::m_FailReason carry it.
 enum RmFailReason
@@ -180,8 +184,8 @@ public:
     // The mission vendor offer of mission, for pub::GF::MissionVendorOfferCreate.
     virtual void GetOfferDescription(CRandomMissionData const* mission,
                                      MissionVendorOfferDescription* outDescription);
-    // False (with a reason text and code 2) when the route from the offer base to the
-    // mission's system is blocked. The first argument is not read.
+    // False (with a reason text and RM_REFUSAL_ROUTE_BLOCKED) when the route from the offer
+    // base to the mission's system is blocked. The first argument is not read.
     virtual bool CanAccept(CRandomMissionData const* mission, FmtStr* outReason, int* outCode);
 
 private:

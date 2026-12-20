@@ -23,10 +23,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The path flags the goto and dock guides pass to BuildNNPath / BuildPathDirectives
-    // (which do not read them).
-    constexpr int GUIDE_PATH_FLAGS = 0x19;
-
     // A leg point counts as reached within this distance; also the least approach range.
     constexpr float GOTO_REACH_RANGE = 1500.0f;
     // A lane entry ring this close to the target becomes the waypoint.
@@ -107,7 +103,7 @@ CFLineGuide::CFLineGuide(CMetaBehavior const* desc)
 
 // m_TargetName = the description's (clamped to 0x30), m_Path = its legs, m_Restart /
 // m_NodeEndSent false, m_State GOTO_START. With a ship: m_TargetID = FindObjectIDByName on the
-// ship's system when it has one, whose path is then built (range 1000, GUIDE_PATH_FLAGS)
+// ship's system when it has one, whose path is then built (range 1000, NN_PATH_FLAGS)
 // when m_Path is empty; m_Timer /
 // m_NagCount 0 and the ship joins the guided ships (RegisterGuidedShip).
 // Retail: 0x06f07ef0
@@ -134,7 +130,7 @@ CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
         {
             float const pathRange = 1000.0f;
             Vector const shipPosition = GetShipPosition(m_Ship);
-            BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, GUIDE_PATH_FLAGS,
+            BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, NN_PATH_FLAGS,
                         &pathRange, 0);
         }
     }
@@ -238,7 +234,7 @@ void CGotoGuide::SetShip(CContentNpcShip* ship)
         m_Path.clear();
         float const pathRange = 1000.0f;
         Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, GUIDE_PATH_FLAGS,
+        BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, NN_PATH_FLAGS,
                     &pathRange, 0);
     }
     RegisterGuidedShip(m_Ship);
@@ -721,7 +717,7 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
                 m_Path.clear();
                 float const pathRange = 1000.0f;
                 Vector const shipPosition = GetShipPosition(m_Ship);
-                BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, GUIDE_PATH_FLAGS,
+                BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, NN_PATH_FLAGS,
                             &pathRange, 0);
             }
             SetState(GOTO_APPROACH);
@@ -845,7 +841,7 @@ void CGotoGuide::Start()
             break;
         Vector const shipPosition = GetShipPosition(m_Ship);
         BuildPathDirectives(system, &shipPosition, &m_Waypoint, &directives.Items,
-                            GUIDE_PATH_FLAGS, &m_Range);
+                            NN_PATH_FLAGS, &m_Range);
         break;
     }
     case GOTO_DESTINATION:
@@ -862,7 +858,7 @@ void CGotoGuide::Start()
     default:
         break;
     }
-    m_Ship->SetDirectives(&directives.Items, 0);
+    m_Ship->SetDirectives(&directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -871,7 +867,7 @@ void CGotoGuide::Start()
 
 // The goto guide, then m_DockTargetID, the two flags false; the target id refreshed with a
 // ship; m_Destination = the dock target's position; with a ship in a system the path is
-// rebuilt to it (range 1000, GUIDE_PATH_FLAGS).
+// rebuilt to it (range 1000, NN_PATH_FLAGS).
 // Retail: 0x06f0a270
 CDockGuide::CDockGuide(CMbDockGuide const* desc)
     : CGotoGuide(desc)
@@ -891,7 +887,7 @@ CDockGuide::CDockGuide(CMbDockGuide const* desc)
     m_Path.clear();
     float const pathRange = 1000.0f;
     Vector const shipPosition = GetShipPosition(m_Ship);
-    BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, GUIDE_PATH_FLAGS, &pathRange, 0);
+    BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, NN_PATH_FLAGS, &pathRange, 0);
 }
 
 // The goto part copied, m_DockTargetID and m_DockRestart copied, m_Docking false; the target
@@ -1055,7 +1051,7 @@ void CDockGuide::Start()
         unsigned int const zero = 0;
         static_cast<CObjListDock*>(newObject.Pointer)->SetTarget(&m_DockTargetID, &zero);
         KeepAndQueue(newObject, &directives);
-        m_Ship->SetDirectives(&directives.Items, 0);
+        m_Ship->SetDirectives(&directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }
     m_DockRestart = false;
 }

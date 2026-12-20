@@ -229,7 +229,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 PlaceLaunchedShip(&params, &targetType, info.Type, &hardpointPosition,
                                   &hardpointOrientation);
                 bool const padOrMooring = info.Type == TERM_PAD || IsMooringTerminal(info.Type);
-                if (params.Longevity != -1.0f || !padOrMooring)
+                if (params.Longevity != NO_LONGEVITY || !padOrMooring)
                 {
                     RefHandle<CObjListDirective> directive;
                     CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
@@ -271,7 +271,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                     void* const anyPhantom = nullptr;
                     unsigned int shipID = ship->SpaceObjID;
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
-                        ->SuppressHail(&shipID, &anyPhantom, 30);
+                        ->SuppressHail(&shipID, &anyPhantom,
+                                       CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
                 }
 
                 // The info goes into the same local as the permission path's, so a later

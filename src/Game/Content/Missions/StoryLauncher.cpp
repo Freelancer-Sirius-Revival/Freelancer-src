@@ -33,7 +33,7 @@ namespace
     CStoryLauncher::CStoryLauncher(unsigned int const* controllerID)
         : m_ControllerID(*controllerID)
     {
-        pub::Controller::SetHeartbeatInterval(m_ControllerID, -1.0f);
+        pub::Controller::SetHeartbeatInterval(m_ControllerID, pub::Controller::HEARTBEAT_OFF);
         INIReader reader;
         OpenContentDataINI("missions\\specific_npc.ini", &reader);
         while (reader.ReadHeader())

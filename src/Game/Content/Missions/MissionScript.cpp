@@ -23,6 +23,7 @@
 #include "NPCs/PilotPersonalities.h"
 #include "SpaceSupport/SpacePop.h"
 #include "RandomMissions/RandomMissionDB.h"
+#include "RandomMissions/RandomMissionOffer.h"
 #include "Bases/RTCScripts.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
@@ -620,7 +621,7 @@ CMissionScript::CMissionScript(unsigned int const* controllerID,
     , m_RepPopUpShown(0)
     , m_RepPopUpArmed(0)
     , m_RepPopUpSystemID(0)
-    , m_StateMessageID(1)
+    , m_StateMessageID(DEFAULT_STATE_MESSAGE_ID)
     , m_NeedsObjectiveRenumber(0)
 {
     // The original also clears a global dword here that nothing reads.
@@ -726,7 +727,7 @@ void CMissionScript::RevertStaticCam()
         static_cast<CObjListAvoidance*>(directive.Pointer)->SetAvoidance(true);
         directives.Items.push_back(directive.Pointer);
         directive.Pointer->AddRef();
-        ship->SetDirectives(&directives.Items, 0);
+        ship->SetDirectives(&directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }
     SpacePopSetGcsClampEnabled(0);
 }
@@ -782,29 +783,29 @@ void CMissionScript::ApplyDesiredMissionState()
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)m_JoinedChapter, ControllerID);
 }
 
-// The default mad lib 1 becomes MISSION_SUCCESS_STRID.
+// DEFAULT_STATE_MESSAGE_ID becomes MISSION_SUCCESS_STRID.
 // Retail: 0x06eb9760
 void CMissionScript::OnMissionSucceed()
 {
     if (m_StateMessageID != 0 && FindContentPlayerState(PlayerID) != nullptr)
     {
-        if (m_StateMessageID == 1)
+        if (m_StateMessageID == DEFAULT_STATE_MESSAGE_ID)
             m_StateMessageID = MISSION_SUCCESS_STRID;
         FmtStr missionMsg;
         missionMsg.BeginMadLib(m_StateMessageID);
         missionMsg.EndMadLib();
         pub::Player::DisplayMissionMessage(PlayerID, missionMsg, MISSION_MSG_SUCCESS, true);
-        PlayerState->CountRandomMissionCompleted(7);
+        PlayerState->CountRandomMissionCompleted(RM_MISSION_TYPE_SCRIPTED);
         DestroyMissionObjects();
     }
     CMissionObject::OnMissionSucceed();
 }
 
-// The default mad lib 1 becomes MISSION_FAILURE_STRID.
+// DEFAULT_STATE_MESSAGE_ID becomes MISSION_FAILURE_STRID.
 // Retail: 0x06eb9870
 void CMissionScript::OnMissionFail()
 {
-    if (m_StateMessageID == 1)
+    if (m_StateMessageID == DEFAULT_STATE_MESSAGE_ID)
         m_StateMessageID = MISSION_FAILURE_STRID;
     FmtStr missionMsg;
     missionMsg.BeginMadLib(m_StateMessageID);
@@ -1508,13 +1509,13 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
     pub::SpaceObj::GetRep(reputation->VictimID, victimRep);
     pub::SpaceObj::GetRep(reputation->AttackerID, shipRep);
     pub::Reputation::GetAttitude(victimRep, shipRep, attitude);
-    if (attitude > 0.2f)
+    if (attitude > REP_NEUTRAL_FRIENDLY)
     {
         SetDesiredMissionState(MISSION_STATE_FAIL, ATTACKED_FRIENDLY_STRID);
         return;
     }
     // A NaN attitude does not fail.
-    if (attitude >= -0.2f)
+    if (attitude >= REP_NEUTRAL_HOSTILE)
         SetDesiredMissionState(MISSION_STATE_FAIL, ATTACKED_NEUTRAL_STRID);
 }
 

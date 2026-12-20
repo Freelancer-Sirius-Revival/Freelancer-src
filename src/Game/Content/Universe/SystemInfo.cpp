@@ -955,7 +955,7 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
             continue;
         }
         // -1 is immortal.
-        if (ship->Longevity == -1.0f)
+        if (ship->Longevity == NO_LONGEVITY)
             continue;
 
         double const elapsedLife = GetNpcShipLifeRate(ship) * deltaTime;

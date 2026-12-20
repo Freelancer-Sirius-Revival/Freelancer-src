@@ -128,6 +128,8 @@ struct TimerExpired { unsigned int TimerID; unsigned int UserData; };
 SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName, const CCreateParms* parms, Priority priority);
 // Announce destruction now and release the controller on the next heartbeat walk.
 SERVER_API void __cdecl Destroy(unsigned int flid);
+// The heartbeat interval that disables heartbeats (any negative interval does).
+constexpr float HEARTBEAT_OFF = -1.0f;
 // Start at a random phase. A negative interval disables heartbeats.
 SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval);
 // Dispatch synchronously. A zero ID after masking broadcasts in priority order.

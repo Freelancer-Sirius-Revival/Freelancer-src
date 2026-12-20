@@ -19,6 +19,10 @@
 #include <map>
 #include <vector>
 
+// The state message id that OnMissionSucceed and OnMissionFail replace with the default
+// success or failure text; the default of Act_ChangeState and of the nags.
+constexpr unsigned int DEFAULT_STATE_MESSAGE_ID = 1;
+
 class CCnd;
 class CAct;
 class CMissionNag;
@@ -276,7 +280,7 @@ protected:
     std::vector<unsigned int> m_RepPopUpGroups;                 // groups set to 0.6 on "yes"
     // Trigger id of the last Act_Save; written by the trigger save as "trigger = %u".
     unsigned int m_SaveTriggerID = 0;
-    // (ctor 1): mad-lib id shown with the state change (Act_ChangeState,
+    // (ctor DEFAULT_STATE_MESSAGE_ID): mad-lib id shown with the state change (Act_ChangeState,
     // GUIDE_NOT_FOLLOWED, CheckFriendlyFire).
     unsigned int m_StateMessageID;
     // (ctor 0): objectives need a renumber (base enter / space enter clear it).

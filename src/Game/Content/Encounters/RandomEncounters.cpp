@@ -252,7 +252,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
         params.ControllerID = ControllerID;
         params.Orientation = placement->rotation;
         params.Position = placement->translation;
-        params.Longevity = noDockTarget ? 24.0f : -1.0f;
+        params.Longevity = noDockTarget ? 24.0f : NO_LONGEVITY;
         params.Priority = priority;
         for (std::list<unsigned int>::iterator label = Labels.begin(); label != Labels.end();
              ++label)

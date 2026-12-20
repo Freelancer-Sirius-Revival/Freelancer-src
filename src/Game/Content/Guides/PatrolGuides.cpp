@@ -74,8 +74,6 @@ namespace
     constexpr float FULL_HOLD_RATIO = 0.7f;
     // The seconds before the scanner goes for the jettisoned loot.
     constexpr float LOOT_COLLECT_DELAY_SECONDS = 3.1f;
-    // The attitude the scanner's formation takes towards a ship that refuses or takes the loot.
-    constexpr float SCAN_HOSTILE_ATTITUDE = -1.0f;
 
     // The ship of id in ship's system, as a CContentShipBase.
     CContentShipBase* FindSystemShip(CContentShipBase* ship, unsigned int id)
@@ -668,7 +666,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             break;
         QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, acquired->ShipID, 0, 1);
         SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, acquired->ShipID, true,
-                              true, SCAN_HOSTILE_ATTITUDE);
+                              true, REP_HOSTILE_MAXIMUM);
         break;
     }
 
@@ -773,7 +771,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         if (reason >= DESTROY_VANISH && reason <= DESTROY_TRACTORED)
             QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker, 0, 1);
         SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, taker, true, true,
-                              SCAN_HOSTILE_ATTITUDE);
+                              REP_HOSTILE_MAXIMUM);
         break;
     }
 
@@ -1033,7 +1031,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             }
             QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, 0, 0, 1);
             SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, m_TargetID, true, true,
-                                  SCAN_HOSTILE_ATTITUDE);
+                                  REP_HOSTILE_MAXIMUM);
             Reset();
             return;
         }
@@ -1132,7 +1130,7 @@ void CPatrolGuide::Start()
                 m_State = PATROL_GUIDE_DOCK;
                 continue;
             }
-            m_Ship->SetDirectives(&next.Items, 0);
+            m_Ship->SetDirectives(&next.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
             return;
         }
         case PATROL_GUIDE_DOCK:
@@ -1181,7 +1179,7 @@ void CPatrolGuide::Start()
             if (m_Scanner->Update(&next.Items) == GUIDE_ROUTE_BUSY)
             {
                 if (!next.Items.empty())
-                    m_Ship->SetDirectives(&next.Items, 0);
+                    m_Ship->SetDirectives(&next.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
                 return;
             }
             m_State = PATROL_GUIDE_ROUTE;
