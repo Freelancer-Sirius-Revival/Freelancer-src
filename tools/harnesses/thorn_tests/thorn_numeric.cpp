@@ -678,6 +678,11 @@ namespace
             const Genresult result = path.Spline->SetPoint(0, &point);
             g_Log.Line("  empty setpoint = %ld", result);
         }
+        {
+            ScrubStack();
+            const Genresult result = path.Spline->SetClosed(false);
+            g_Log.Line("  empty setclosed 0 = %ld", result);
+        }
         LogPath(path);
 
         const Vector points[] = {{0, 0, 0}, {10, 0, 0}, {10, 0, 10}, {0, 5, 10}, {-5, 5, 5}};

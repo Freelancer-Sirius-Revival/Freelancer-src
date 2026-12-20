@@ -978,10 +978,13 @@ namespace
             ApplyEndGhosts(m_Core.Points, m_LastLive, m_Closed);
         }
 
-        // Rebuilds the arc-length sample rows and the normalised time table.
+        // Rebuilds the arc-length sample rows and the normalised time table. A path without
+        // points (SetClosed before any point was set) has no tables and keeps none.
         // Retail: 0x06f22630
         void RebuildSampleTables()
         {
+            if (m_Core.Times.empty())
+                return;
             m_TotalLength = 0.0f;
             for (unsigned int segment = FIRST_LIVE; segment < (unsigned int)m_LastLive; ++segment)
             {
