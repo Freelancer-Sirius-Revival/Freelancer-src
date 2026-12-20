@@ -327,325 +327,145 @@ namespace
     }
 } // namespace
 
-// The face patch: the tessellated positive-Z face that every face of the sphere draws, turned.
+// Helpers local to this file.
+namespace
+{
+    // The positive-Z face of the cube: its corners (-x, -y), (+x, -y), (-x, +y), (+x, +y).
+    Vector const SPHERE_PATCH_CORNERS[4] = {
+        {-SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER}, {SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER},
+        {-SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER},  {SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER}};
+
+    // The unit vector towards (1 - t) * from + t * to.
+    Vector SphereLerpUnit(const Vector& from, const Vector& to, double t)
+    {
+        const double x = from.x * (1.0 - t) + to.x * t;
+        const double y = from.y * (1.0 - t) + to.y * t;
+        const double z = from.z * (1.0 - t) + to.z * t;
+        const double inverse = 1.0 / std::sqrt(x * x + y * y + z * z);
+        return {(float)(x * inverse), (float)(y * inverse), (float)(z * inverse)};
+    }
+
+    // A stream over count elements of elementBytes each.
+    void SphereSetStream(RpVertexStream& stream, const void* base, unsigned int elementBytes,
+                         unsigned long count)
+    {
+        stream.Base = static_cast<const unsigned char*>(base);
+        stream.ByteSize = elementBytes;
+        stream.Stride = elementBytes;
+        stream.Count = count;
+    }
+} // namespace
+
+// The face patch: the positive-Z face of the cube projected onto the sphere, which every face of
+// the sphere draws, turned. The vertices are rows from the -y edge to the +y edge, each from the
+// -x edge to the +x edge.
 struct SphereGeometry
 {
-    unsigned long BaseVertex;   // Tessellate's base vertex argument; IMaterial::Submit Start
-    unsigned long VertexCount;  // vertices written by Tessellate; Submit Count
-    // Sized by Tessellate; the submit context's Indices.
-    std::vector<unsigned short> Indices;
-    unsigned long IndexCount;   // indices written by Tessellate; Submit IndexSpan
+    std::vector<Vector> Positions;
+    std::vector<Vector> Normals;
+    std::vector<float> TexCoords;          // (s, t) per vertex
+    std::vector<unsigned short> Indices;   // the submit context's Indices
 
-    SphereGeometry()
-        : BaseVertex(0)
-        , VertexCount(0)
-        , IndexCount(0)
-    {
-    }
+    unsigned long VertexCount() const { return (unsigned long)Positions.size(); }
+    unsigned long IndexCount() const { return (unsigned long)Indices.size(); }
 
-    // One index store of Tessellate: the value as a word at Indices[IndexCount], then
-    // IndexCount + 1.
-    void PushIndex(int value)
-    {
-        Indices[IndexCount] = (unsigned short)value;
-        IndexCount += 1;
-    }
-
-    // One vertex store of Tessellate at BaseVertex + VertexCount: position = normal * radius
-    // (each product rounded to float), the unit normal, texcoord (s, t) rounded to float.
-    // Streams: Position (12 bytes), Normal (12), Tex[0] (8).
-    void WriteVertex(RpVertexSrcDesc* desc, float nx, float ny, float nz, float radius, double s,
-                     double t)
-    {
-        const unsigned long vertex = VertexCount + BaseVertex;
-        float* position = (float*)(
-            (unsigned char*)(desc->Position.Base) + vertex * 0xC);
-        position[0] = nx * radius;
-        position[1] = ny * radius;
-        position[2] = nz * radius;
-        float* normal =
-            (float*)((unsigned char*)(desc->Normal.Base) + vertex * 0xC);
-        normal[0] = nx;
-        normal[1] = ny;
-        normal[2] = nz;
-        float* tex = (float*)((unsigned char*)(desc->Tex[0].Base));
-        tex[vertex * 2] = (float)s;
-        tex[vertex * 2 + 1] = (float)t;
-    }
-
-    // Odd levels insert a shorter row halfway between each pair of full rows. Its vertices form
-    // the cell centres for the extra subdivision.
+    // Level 2h is a grid of 2^h cells per side with two triangles per cell. Level 2h + 1 adds a
+    // row of cell centres between each pair of grid rows and four triangles per cell around its
+    // centre.
     // Retail: 0x06c2c690
-    void Tessellate(float radius, int face, int level, unsigned long baseVertex,
-                    unsigned long /*Count*/, RpVertexSrcDesc* desc)
+    void Tessellate(float radius, int level)
     {
-        const float k = (float)(1.0 / std::sqrt(3.0));
-        BaseVertex = baseVertex;
-        VertexCount = 0;
-        IndexCount = 0;
-
-        float corner[4][3];
-        for (int row = 0; row < 4; ++row)
-        {
-            corner[row][0] = k;
-            corner[row][1] = k;
-            corner[row][2] = k;
-        }
-        switch (face)
-        {
-        case 0:
-            corner[0][0] *= -1.0f;
-            corner[0][1] *= -1.0f;
-            corner[1][1] *= -1.0f;
-            corner[2][0] *= -1.0f;
-            break;
-        case 1:
-            corner[0][1] *= -1.0f;
-            corner[1][1] *= -1.0f;
-            corner[1][2] *= -1.0f;
-            corner[3][2] *= -1.0f;
-            break;
-        case 2:
-            corner[0][1] *= -1.0f;
-            corner[0][2] *= -1.0f;
-            corner[1][0] *= -1.0f;
-            corner[1][1] *= -1.0f;
-            corner[1][2] *= -1.0f;
-            corner[2][2] *= -1.0f;
-            corner[3][0] *= -1.0f;
-            corner[3][2] *= -1.0f;
-            break;
-        case 3:
-            corner[0][0] *= -1.0f;
-            corner[0][1] *= -1.0f;
-            corner[0][2] *= -1.0f;
-            corner[1][0] *= -1.0f;
-            corner[1][1] *= -1.0f;
-            corner[2][0] *= -1.0f;
-            corner[2][2] *= -1.0f;
-            corner[3][0] *= -1.0f;
-            break;
-        case 4:
-            corner[0][0] *= -1.0f;
-            corner[2][2] *= -1.0f;
-            corner[2][0] *= -1.0f;
-            corner[3][2] *= -1.0f;
-            break;
-        case 5:
-            corner[0][0] *= -1.0f;
-            corner[0][1] *= -1.0f;
-            corner[0][2] *= -1.0f;
-            corner[1][1] *= -1.0f;
-            corner[1][2] *= -1.0f;
-            corner[2][0] *= -1.0f;
-            corner[2][1] *= -1.0f;
-            corner[3][1] *= -1.0f;
-            break;
-        default:
-            break;
-        }
-
-        Indices.resize((size_t)(1u << level) * 6);
-        const int half = (int)((float)level * 0.5f);
-        const int n = 1 << half;
-        const float step = (float)(1.0 / (double)n);
+        const int n = 1 << (level / 2);
         const int width = n + 1;
-        double t = 0.0;
-
-        if ((level % 2) != 0)
+        const double step = 1.0 / (double)n;
+        const bool odd = (level % 2) != 0;
+        const int rows = odd ? 2 * width - 1 : width;
+        const double rowStep = odd ? step * 0.5 : step;
+        const size_t vertexCount = (size_t)width * width + (odd ? (size_t)n * n : 0);
+        Positions.clear();
+        Normals.clear();
+        TexCoords.clear();
+        Indices.clear();
+        Positions.reserve(vertexCount);
+        Normals.reserve(vertexCount);
+        TexCoords.reserve(vertexCount * 2);
+        Indices.reserve(((size_t)1 << level) * 6);
+        for (int row = 0; row < rows; ++row)
         {
-            const float halfStep = (float)((double)step * 0.5);
-            const int rows = width + width - 1;
-            for (int row = 0; row < rows; ++row)
+            const double t = row * rowStep;
+            const Vector left = SphereLerpUnit(SPHERE_PATCH_CORNERS[0], SPHERE_PATCH_CORNERS[2], t);
+            const Vector right = SphereLerpUnit(SPHERE_PATCH_CORNERS[1], SPHERE_PATCH_CORNERS[3], t);
+            const bool centres = odd && (row % 2) != 0;
+            const int columns = centres ? n : width;
+            const double first = centres ? step * 0.5 : 0.0;
+            for (int column = 0; column < columns; ++column)
             {
-                const double oneMinusT = 1.0 - t;
-                const float c2X = (float)(corner[2][0] * t);
-                const float c2Y = (float)(corner[2][1] * t);
-                const float c2Z = (float)(corner[2][2] * t);
-                const float c0Y = (float)(corner[0][1] * oneMinusT);
-                const float c0Z = (float)(corner[0][2] * oneMinusT);
-                const double ax = corner[0][0] * oneMinusT + c2X;
-                const float ay = (float)((double)c0Y + c2Y);
-                const float az = (float)((double)c0Z + c2Z);
-                const double c3X = t * corner[3][0];
-                const double c3Y = t * corner[3][1];
-                const float c3Z = (float)(t * corner[3][2]);
-                const double c1X = corner[1][0] * oneMinusT;
-                const float c1Y = (float)(oneMinusT * corner[1][1]);
-                const float c1Z = (float)(oneMinusT * corner[1][2]);
-                float bx = (float)(c1X + c3X);
-                float by = (float)(c1Y + c3Y);
-                float bz = (float)((double)c1Z + c3Z);
-
-                const float invA = (float)(
-                    1.0 / std::sqrt(ax * ax + (double)az * az +
-                                    (double)ay * ay));
-                const float anx = (float)(ax * invA);
-                const float any = (float)((double)ay * invA);
-                const float anz = (float)((double)az * invA);
-                const double invB = 1.0 / std::sqrt((double)bz * bz +
-                                                    (double)by * by +
-                                                    (double)bx * bx);
-                bx = (float)(bx * invB);
-                by = (float)(by * invB);
-                bz = (float)(bz * invB);
-
-                double s = 0.0;
-                int columns = width;
-                if ((row % 2) != 0)
-                {
-                    s = halfStep;
-                    columns = width - 1;
-                }
-                for (int column = 0; column < columns; ++column)
-                {
-                    const double bsX = bx * s;
-                    const double bsY = by * s;
-                    const float bsZ = (float)(bz * s);
-                    const double oneMinusS = 1.0 - s;
-                    const float asY = (float)(any * oneMinusS);
-                    const float asZ = (float)(anz * oneMinusS);
-                    const float px = (float)(anx * oneMinusS + bsX);
-                    const double py = asY + bsY;
-                    const double pz = (double)asZ + bsZ;
-                    const double inv =
-                        1.0 / std::sqrt(pz * pz + py * py + (double)px * px);
-                    WriteVertex(desc, (float)(px * inv), (float)(py * inv),
-                                (float)(pz * inv), radius, s, t);
-                    s += step;
-                    if (s > 1.0)
-                        s = 1.0;
-                    VertexCount += 1;
-                }
-                t += halfStep;
-                if (t > 1.0)
-                    t = 1.0;
+                const double s = first + column * step;
+                AddVertex(SphereLerpUnit(left, right, s), radius, s, t);
             }
-
-            if (n <= 0)
-                return;
-            // Per cell of the even rows, four triangles round the odd-row centre M:
-            // (A0, A1, M), (A1, C+1, M), (C+1, C, M), (C, A0, M).
-            int base = 0;
-            for (int outer = n; outer != 0; --outer)
-            {
-                for (int column = 0; column < n; ++column)
-                {
-                    const int a0 = base + column;
-                    const int a1 = a0 + 1;
-                    const int m = base + column + width;
-                    const int c = base + column + rows;
-                    PushIndex(a0);
-                    PushIndex(a1);
-                    PushIndex(m);
-                    PushIndex(a1);
-                    PushIndex(c + 1);
-                    PushIndex(m);
-                    PushIndex(c + 1);
-                    PushIndex(c);
-                    PushIndex(m);
-                    PushIndex(c);
-                    PushIndex(a0);
-                    PushIndex(m);
-                }
-                base += rows;
-            }
-            return;
         }
+        if (odd)
+            AddCentredCells(n, width, rows);
+        else
+            AddGridCells(n, width);
+    }
 
-        for (int row = 0; row < width; ++row)
-        {
-            const double oneMinusT = 1.0 - t;
-            const float c2X = (float)(corner[2][0] * t);
-            const float c2Y = (float)(corner[2][1] * t);
-            const float c2Z = (float)(corner[2][2] * t);
-            const float c0Y = (float)(corner[0][1] * oneMinusT);
-            const float c0Z = (float)(corner[0][2] * oneMinusT);
-            const double ax = corner[0][0] * oneMinusT + c2X;
-            const float ay = (float)((double)c0Y + c2Y);
-            const float az = (float)((double)c0Z + c2Z);
-            const double c3X = t * corner[3][0];
-            const double c3Y = t * corner[3][1];
-            const float c3Z = (float)(t * corner[3][2]);
-            const double c1X = corner[1][0] * oneMinusT;
-            const float c1Y = (float)(oneMinusT * corner[1][1]);
-            const float c1Z = (float)(oneMinusT * corner[1][2]);
-            float bx = (float)(c1X + c3X);
-            float by = (float)(c1Y + c3Y);
-            float bz = (float)((double)c1Z + c3Z);
+    void AddVertex(const Vector& unit, float radius, double s, double t)
+    {
+        Positions.push_back({unit.x * radius, unit.y * radius, unit.z * radius});
+        Normals.push_back(unit);
+        TexCoords.push_back((float)s);
+        TexCoords.push_back((float)t);
+    }
 
-            // The even branch sums the squares z, y, x and keeps the normalised A.x on the
-            // x87 stack.
-            const float invA = (float)(
-                1.0 / std::sqrt((double)az * az + (double)ay * ay +
-                                ax * ax));
-            const double anx = ax * invA;
-            const float any = (float)((double)ay * invA);
-            const float anz = (float)((double)az * invA);
-            const double invB = 1.0 / std::sqrt((double)bz * bz +
-                                                (double)by * by +
-                                                (double)bx * bx);
-            bx = (float)(bx * invB);
-            by = (float)(by * invB);
-            bz = (float)(bz * invB);
+    void AddTriangle(int a, int b, int c)
+    {
+        Indices.push_back((unsigned short)a);
+        Indices.push_back((unsigned short)b);
+        Indices.push_back((unsigned short)c);
+    }
 
-            double s = 0.0;
-            for (int column = 0; column < width; ++column)
-            {
-                const double bsX = bx * s;
-                const double bsY = by * s;
-                const float bsZ = (float)(bz * s);
-                const double oneMinusS = 1.0 - s;
-                const float asY = (float)(any * oneMinusS);
-                const float asZ = (float)(anz * oneMinusS);
-                const float px = (float)(anx * oneMinusS + bsX);
-                const double py = asY + bsY;
-                const double pz = (double)asZ + bsZ;
-                const double inv =
-                    1.0 / std::sqrt(pz * pz + py * py + (double)px * px);
-                WriteVertex(desc, (float)(px * inv), (float)(py * inv),
-                            (float)(pz * inv), radius, s, t);
-                s += step;
-                if (s > 1.0)
-                    s = 1.0;
-                VertexCount += 1;
-            }
-            t += step;
-            if (t > 1.0)
-                t = 1.0;
-        }
-
-        if (n <= 0)
-            return;
-        // Per cell P (row, column) with Q = P + Width below it, two triangles:
-        // odd (row + column) -> (P, P+1, Q), (P+1, Q+1, Q); even -> (P, Q+1, Q), (P, P+1, Q+1).
-        int base = 0;
+    // Two triangles per cell P (row, column), Q = P + width below it: (P, P+1, Q), (P+1, Q+1, Q)
+    // when row + column is odd, else (P, Q+1, Q), (P, P+1, Q+1).
+    void AddGridCells(int n, int width)
+    {
         for (int row = 0; row < n; ++row)
         {
             for (int column = 0; column < n; ++column)
             {
-                const int p = base + column;
-                const int q = width + column + base;
+                const int p = row * width + column;
+                const int q = p + width;
                 if (((row + column) % 2) != 0)
                 {
-                    PushIndex(p);
-                    PushIndex(p + 1);
-                    PushIndex(q);
-                    PushIndex(p + 1);
-                    PushIndex(q + 1);
-                    PushIndex(q);
+                    AddTriangle(p, p + 1, q);
+                    AddTriangle(p + 1, q + 1, q);
                 }
                 else
                 {
-                    PushIndex(p);
-                    PushIndex(q + 1);
-                    PushIndex(q);
-                    PushIndex(p);
-                    PushIndex(p + 1);
-                    PushIndex(q + 1);
+                    AddTriangle(p, q + 1, q);
+                    AddTriangle(p, p + 1, q + 1);
                 }
             }
-            base += width;
+        }
+    }
+
+    // Four triangles per cell round its centre M: (A, A+1, M), (A+1, C+1, M), (C+1, C, M),
+    // (C, A, M), with A the cell's top-left vertex and C the vertex below A. A grid row and the
+    // centre row after it take rows vertices together.
+    void AddCentredCells(int n, int width, int rows)
+    {
+        for (int cellRow = 0; cellRow < n; ++cellRow)
+        {
+            for (int column = 0; column < n; ++column)
+            {
+                const int a = cellRow * rows + column;
+                const int m = a + width;
+                const int c = a + rows;
+                AddTriangle(a, a + 1, m);
+                AddTriangle(a + 1, c + 1, m);
+                AddTriangle(c + 1, c, m);
+                AddTriangle(c, a, m);
+            }
         }
     }
 };
@@ -721,12 +541,7 @@ private:
     std::vector<IMaterial*> m_Materials;
     // The original has a second list here that only the constructor and destructor touch.
     SphereGeometry m_Geometry;      // the face patch every face draws
-    RpVertexSrcDesc m_Desc;        // zeroed by the constructor
-    // The tessellated vertex streams, sized by UpdateLevel; m_Desc points into them.
-    std::vector<Vector> m_Positions;
-    std::vector<Vector> m_Normals;
-    std::vector<float> m_TexCoords; // two per vertex
-    unsigned long m_VertexCount;    // vertices the streams are sized for (UpdateLevel)
+    RpVertexSrcDesc m_Desc;        // the patch streams (UpdateLevel); zeroed by the constructor
 
 public:
     // Ends with Init(nullptr, -1).
@@ -740,7 +555,6 @@ public:
         , m_LODDistanceScale(1.5f)
         , m_LevelMax(9)
         , m_CachedLevel(-1)
-        , m_VertexCount(0)
     {
         std::memset(&m_Desc, 0, sizeof(m_Desc));
         Init(nullptr, (intptr_t)-1);
@@ -765,10 +579,6 @@ public:
         }
         m_Materials.clear();
         m_Geometry = SphereGeometry();
-        m_VertexCount = 0;
-        m_Positions.clear();
-        m_Normals.clear();
-        m_TexCoords.clear();
         m_Desc.Position.Base = nullptr;
         m_Desc.Normal.Base = nullptr;
         m_Desc.Tex[0].Base = nullptr;
@@ -785,7 +595,6 @@ public:
         m_LODDistanceScale = 1.5f;
         m_CachedLevel = -1;
         m_LevelMax = 9;
-        m_VertexCount = 0;
         std::memset(&m_Desc, 0, sizeof(m_Desc));
         m_Desc.SrcFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
         m_Radius = 1.0f;
@@ -835,31 +644,13 @@ public:
             return;
 
         m_CachedLevel = level;
-        const int half = (int)((float)level * 0.5f);
-        const unsigned long n = 1u << half;
-        unsigned long count = (n + 1) * (n + 1);
-        if ((level % 2) != 0)
-            count += n * n;
-        m_VertexCount = count;
-        m_Positions.resize(m_VertexCount);
-        m_Normals.resize(m_VertexCount);
-        m_TexCoords.resize(m_VertexCount * 2);
-        m_Desc.Position.Base = reinterpret_cast<const unsigned char*>(m_Positions.data());
-        m_Desc.Normal.Base = reinterpret_cast<const unsigned char*>(m_Normals.data());
-        m_Desc.Tex[0].Base = reinterpret_cast<const unsigned char*>(m_TexCoords.data());
-        m_Desc.SrcCount = 0;
-        m_Geometry.Tessellate(m_Radius, 0, level, 0, m_VertexCount, &m_Desc);
-        m_Desc.SrcCount = m_Geometry.VertexCount;
-        m_Desc.Position.Count = m_Desc.SrcCount;
-        m_Desc.Position.Stride = 0xC;
-        m_Desc.Position.ByteSize = 0xC;
-        m_Desc.Normal.Stride = 0xC;
-        m_Desc.Normal.ByteSize = 0xC;
-        m_Desc.Tex[0].Stride = 8;
-        m_Desc.Tex[0].ByteSize = 8;
+        m_Geometry.Tessellate(m_Radius, level);
+        const unsigned long count = m_Geometry.VertexCount();
+        m_Desc.SrcCount = count;
+        SphereSetStream(m_Desc.Position, m_Geometry.Positions.data(), sizeof(Vector), count);
+        SphereSetStream(m_Desc.Normal, m_Geometry.Normals.data(), sizeof(Vector), count);
+        SphereSetStream(m_Desc.Tex[0], m_Geometry.TexCoords.data(), 2 * sizeof(float), count);
         m_Flags = (m_Flags & ~SPHERE_REBUILD_REQUESTED) | SPHERE_TESSELLATED;
-        m_Desc.Normal.Count = m_Desc.SrcCount;
-        m_Desc.Tex[0].Count = m_Desc.SrcCount;
     }
 
     // The camera's direction and inverse distance, the face turned most towards the camera, and
@@ -981,8 +772,8 @@ public:
         if (material != nullptr)
         {
             material->Bind(&context);
-            material->Submit(&context, D3DPT_TRIANGLELIST, m_Geometry.BaseVertex, m_Geometry.VertexCount, 0,
-                             m_Geometry.IndexCount, 0);
+            material->Submit(&context, D3DPT_TRIANGLELIST, 0, m_Geometry.VertexCount(), 0,
+                             m_Geometry.IndexCount(), 0);
             material->Teardown(&context);
         }
         context.World = nullptr;
@@ -1008,8 +799,8 @@ public:
             MathEngineCached(g_MathSphere)->MulTransform(faceWorld, *world, SphereFaceRotation(face));
             context.World = &faceWorld;
             atmosphere->Bind(&context);
-            atmosphere->Submit(&context, D3DPT_TRIANGLELIST, m_Geometry.BaseVertex, m_Geometry.VertexCount, 0,
-                               m_Geometry.IndexCount, 0);
+            atmosphere->Submit(&context, D3DPT_TRIANGLELIST, 0, m_Geometry.VertexCount(), 0,
+                               m_Geometry.IndexCount(), 0);
             atmosphere->Teardown(&context);
         }
         context.World = nullptr;

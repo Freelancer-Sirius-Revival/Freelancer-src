@@ -56,6 +56,7 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [Physics precision in Common.dll](#physics-precision-in-commondll) | Trigonometry arguments pass through a `double`. | No one | Always | None |
 | [alchemy.dll: sine and cosine of the particle angle on CPUs without SSE come from the CRT](#alchemydll-sine-and-cosine-of-the-particle-angle-on-cpus-without-sse-come-from-the-crt) | The fallback for CPUs without SSE uses the C runtime. | No one | Always | None |
 | [Thorn camera property animation: fields interpolated with the progress rounded to float](#thorn-camera-property-animation-fields-interpolated-with-the-progress-rounded-to-float) | Progress is rounded to float before interpolation. | No one | Always | None |
+| [RendComp: planet sphere vertices interpolated in double](#rendcomp-planet-sphere-vertices-interpolated-in-double) | Each vertex of a planet or star sphere is rounded to float once instead of after some partial products. | No one | Always | None |
 | [Floating-point edge cases and x87 rounding modes](#floating-point-edge-cases-and-x87-rounding-modes) | Signalling NaNs, non-default precision or rounding modes and unmasked exceptions can give another result. | No one | Always | None |
 | [Float copies through the x87 stack are plain assignments](#float-copies-through-the-x87-stack-are-plain-assignments) | A signalling NaN can survive a copy. | No one | Always | None |
 
@@ -629,6 +630,12 @@ The original CAMERA PROP ANIM event keeps progress in an 80-bit x87 register. Fo
 The decomp rounds progress to a float before interpolation. At 53- or 64-bit precision, the difference for values below 2048 can reach 1.2e-4, or 2.4e-4 with directed rounding. When cancellation puts the result near zero, the relative difference can reach 6.6e-3.
 
 Code: `src/Engine/Thorn/ThornEventPlayback.cpp` (`InterpolateCameraProps`, called from `CThornEvent::TickCameraPropAnim`).
+
+### RendComp: planet sphere vertices interpolated in double
+
+The sphere mesh plugin builds one face patch per tessellation level and turns it for the six faces of a planet, star or atmosphere. The original computes each patch vertex between the face corners with some products rounded to float and others kept in an x87 register. The decomp interpolates the position between the corners in double, normalises it and rounds the unit vector, the scaled position and the texture coordinates to float once. A coordinate can differ from the original's by a rounding step of the float. In the `scene_hd_distances` picture of Planet Manhattan, 4 pixels change by one colour step.
+
+Code: `src/Engine/RendComp/SphereMeshPlugin.cpp` (`SphereGeometry::Tessellate`, `SphereLerpUnit`).
 
 ### Floating-point edge cases and x87 rounding modes
 
