@@ -503,7 +503,7 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
 
     // Repair kits and shield batteries each answer how many they used; only a
     // positive number is success.
-    int const classType = (int)cargo->EquipArch()->GetClassType();
+    Archetype::AClassType const classType = cargo->EquipArch()->GetClassType();
     int taken;
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {

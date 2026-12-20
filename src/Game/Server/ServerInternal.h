@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Server/Pub.h"
+#include "Server/Controller.h"
 #include "Server/PlayerData.h"
 
 #include <string>
@@ -74,7 +75,7 @@ extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int
 // Whether a flid names a live or pending controller.
 extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid);
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName, void* parms,
-                                     unsigned int priority);
+                                     pub::Controller::Priority priority);
 // Queues destruction for the next controller tick.
 void Server_ControllerDestroy(unsigned int flid);
 

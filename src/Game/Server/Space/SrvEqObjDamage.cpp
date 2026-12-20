@@ -27,11 +27,6 @@
 // Constants and settings local to this file.
 namespace
 {
-    // DamageCause values below this are hits from the world (COLLISION up to ZONE_DAMAGE);
-    // the ones above are repairs, decay, fuses and bookkeeping. A burning death fuse holds
-    // off the world hits.
-    const int WORLD_DAMAGE_CAUSE_END = 0x10;
-
     // ExplosionHitHull scales the hull damage by the distance band ([Damage]
     // explosion_hull_falloff); off, every object the blast reaches takes band 3.
     bool s_ExplosionHullFalloff = false;
@@ -1064,7 +1059,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
     if (newHitPts != current)
     {
         // A burning death fuse keeps world damage from destroying the group outright.
-        bool const fuseHolds = IsDeathFuseBurning() && (int)out.Cause < WORLD_DAMAGE_CAUSE_END;
+        bool const fuseHolds = IsDeathFuseBurning() && (int)out.Cause < DAMAGE_CAUSE_WORLD_END;
 
         // <= 0 AND unordered go to the destroy unless the fuse holds.
         if (!(newHitPts > 0.0f) && !fuseHolds)
@@ -1265,7 +1260,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
     // A burning death fuse holds off world damage.
     if (damage.Destroyed &&
         !IsDamageBlocked(damage) &&
-        !(IsDeathFuseBurning() && (int)damage.Cause < WORLD_DAMAGE_CAUSE_END) &&
+        !(IsDeathFuseBurning() && (int)damage.Cause < DAMAGE_CAUSE_WORLD_END) &&
         !IsDestroyed() &&
         !Ceqobj()->GetWeaponsOffline())
     {
@@ -1517,7 +1512,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
 
     // A burning death fuse keeps groups hit by world damage attached: the entry's fate
     // is cleared.
-    if (IsDeathFuseBurning() && (int)damage.Cause < WORLD_DAMAGE_CAUSE_END)
+    if (IsDeathFuseBurning() && (int)damage.Cause < DAMAGE_CAUSE_WORLD_END)
         entry.Fate = DamageEntry::SubObjFate::NONE;
 
     group->SetHitPoints(entry.HitPts);

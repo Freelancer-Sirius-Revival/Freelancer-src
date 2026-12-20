@@ -793,7 +793,7 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
         SystemTrackedObject* const record = *node;
         if (record->Object->GetID() != *objID)
             continue;
-        wasCreatedOnClient = (record->CreatedOnClient != false);
+        wasCreatedOnClient = record->CreatedOnClient;
         delete record;
         m_Tracked.erase(node);
         break;
@@ -828,7 +828,7 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* do
         SystemTrackedObject* const record = *node;
         if (record->Object->GetID() != *objID)
             continue;
-        wasCreatedOnClient = (record->CreatedOnClient != false);
+        wasCreatedOnClient = record->CreatedOnClient;
         delete record;
         m_Tracked.erase(node);
         break;

@@ -279,15 +279,15 @@ void IServerImpl::RequestCreateShip(unsigned int sessionID)
         return;
     }
     unsigned int flid = 0;
-    unsigned int flag = 0;
+    bool created = false;
     FLIDMaker* maker = FLIDMaker::GetInstance();
     if (maker != nullptr)
     {
         flid = maker->AllocateObjectID();
-        flag = (flid != 0) ? 1u : 0u;
+        created = flid != 0;
     }
     player->CreatedShipID = flid;
-    g_ClientInterface->SendServerRequestCreateShipResp(sessionID, flag != 0, flid);
+    g_ClientInterface->SendServerRequestCreateShipResp(sessionID, created, flid);
 }
 
 // Passes the base object ID to the ship. Both IDs come from the launch report.
@@ -1126,8 +1126,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
     else
     {
         cmd.MaxHPLoss = 0.0f;
-        int const reasonValue = (int)reason;
-        if (reasonValue == INVINCIBILITY_DOCKING)
+        if (reason == INVINCIBILITY_DOCKING)
         {
             CStarSystem* const system = SysDB_LookupSystem(player->SystemID);
             if (system == nullptr)
@@ -1146,7 +1145,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
             if (!queued)
                 return;
         }
-        else if (reasonValue != INVINCIBILITY_CAMERA)
+        else if (reason != INVINCIBILITY_CAMERA)
         {
             return;
         }

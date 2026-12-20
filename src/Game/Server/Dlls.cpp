@@ -110,15 +110,15 @@ struct ControllerNode
     float HeartbeatPeriod;        // seconds between Heartbeat messages; < 0 = none
     float HeartbeatAccum;         // time accumulated towards the next one
     unsigned int Flid;            // unique controller ID
-    unsigned int Priority;        // sort order
+    pub::Controller::Priority Priority;  // sort order
 };
 
 // Helpers local to this file.
 namespace
 {
-    ControllerNode s_ControllerListSentinel = { &s_ControllerListSentinel, &s_ControllerListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
+    ControllerNode s_ControllerListSentinel = { &s_ControllerListSentinel, &s_ControllerListSentinel, nullptr, nullptr, 0, 0, 0, pub::Controller::HIGHEST };
 
-    ControllerNode s_DeferredListSentinel = { &s_DeferredListSentinel, &s_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
+    ControllerNode s_DeferredListSentinel = { &s_DeferredListSentinel, &s_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, pub::Controller::HIGHEST };
 
     // Searches the ACTIVE list, then the DEFERRED-create list, so a controller created
     // during a broadcast is already addressable. Returns the node.
@@ -152,8 +152,7 @@ namespace
         node->Next = node;
     }
 
-    // After the outermost heartbeat or broadcast, inserts deferred controllers by unsigned
-    // priority. Direct creation compares priorities as signed integers.
+    // After the outermost heartbeat or broadcast, inserts deferred controllers by priority.
     void Server_ControllerDrainDeferred()
     {
         ControllerNode* cur = s_DeferredListSentinel.Next;
@@ -270,12 +269,12 @@ namespace
 
 // The body of pub::Controller::Create. A failed DLLLoadLibrary FDUMPs and returns 0, so a
 // freelancer.ini DLL entry that names a missing file is skipped. During a broadcast the record goes to the DEFERRED list, else into the ACTIVE list before
-// the first node with priority >= this one (signed). GetModuleFileNameA's result is unused.
+// the first node with priority >= this one. GetModuleFileNameA's result is unused.
 // Neither GetProcAddress result is tested before the call; a null instance is destroyed,
 // unloaded and unlinked, returning 0.
 // Retail: 0x06d43ce0
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName,
-                                             void* parms, unsigned int priority)
+                                             void* parms, pub::Controller::Priority priority)
 {
     unsigned int flid = FLIDMaker::GetInstance()->AllocateObjectID();
     if (flid == 0) return 0;
@@ -307,7 +306,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
         ControllerNode* cur = s_ControllerListSentinel.Next;
         while (cur != &s_ControllerListSentinel)
         {
-            if ((int)cur->Priority >= (int)priority) break;
+            if (cur->Priority >= priority) break;
             cur = cur->Next;
         }
         ListInsertBefore(cur, node);
@@ -336,14 +335,15 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
 
 // Startup passes the INI path. The priority word is looked up in the 5-row name/value
 // table. No match leaves the priority holding whatever it held before: the previous row's
-// priority, or 0 (HIGHEST) for the first row.
+// priority, or HIGHEST for the first row.
 // Retail: 0x06d43840
 void Server_LoadInitialDlls(const char* iniPath)
 {
-    struct PriorityRow { const char* Name; unsigned int Value; };
+    struct PriorityRow { const char* Name; pub::Controller::Priority Value; };
     static const PriorityRow priorityTable[5] = {
-        { "HIGHEST", 0 }, { "ABOVE_NORMAL", 1 }, { "NORMAL", 2 },
-        { "BELOW_NORMAL", 3 }, { "LOWEST", 4 },
+        { "HIGHEST", pub::Controller::HIGHEST }, { "ABOVE_NORMAL", pub::Controller::ABOVE_NORMAL },
+        { "NORMAL", pub::Controller::NORMAL }, { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
+        { "LOWEST", pub::Controller::LOWEST },
     };
     // Copies min(strlen, size-1) chars, terminates, returns the length. src must not be
     // null.
@@ -360,7 +360,7 @@ void Server_LoadInitialDlls(const char* iniPath)
     };
 
     INIReader reader;
-    unsigned int priority = 0;
+    pub::Controller::Priority priority = pub::Controller::HIGHEST;
     if (!reader.Open(iniPath, false) || !reader.ReadHeader())
         return;
     do
@@ -542,7 +542,7 @@ namespace Controller
 SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName,
                             const CCreateParms* createParms, Priority priority)
 {
-    return Server_ControllerCreate(dllPath, instanceName, (void*)createParms, (unsigned int)priority);
+    return Server_ControllerCreate(dllPath, instanceName, (void*)createParms, priority);
 }
 
 SERVER_API void __cdecl Destroy(unsigned int flid)

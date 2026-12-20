@@ -480,7 +480,7 @@ namespace SrvAsteroid
 // ============================================================================
 // The same 8-byte control payload { msgType, param & 0xffff } sent to every active player,
 // each addressed by its client id. Defined in FLChatServer.cpp.
-void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param);
+void Server_BroadcastGroupControl(BaseGroupMessage::Type msgType, unsigned int param);
 
 // The mission objectives record; defined in IClientArgs.h.
 struct MissionObjectives;  // retail: CMissionObjectives

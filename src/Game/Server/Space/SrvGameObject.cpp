@@ -469,12 +469,11 @@ void CSrvGameObject::SetInDamageCallback(bool in)
     FlushPendingDamage(m_PendingDamage);
 }
 
-// Causes below 0x10 use separate protection flags for player and non-player damage.
+// Causes below DAMAGE_CAUSE_WORLD_END use separate protection flags for player and non-player damage.
 // Retail: 0x06cef0b0
 bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 {
-    // Signed compare of the cause.
-    if ((int)damage.Cause >= 0x10)
+    if ((int)damage.Cause >= DAMAGE_CAUSE_WORLD_END)
         return false;
     if (damage.InflictorOwner != 0)
         return GetInvincibleFlag();

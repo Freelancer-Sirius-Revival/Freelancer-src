@@ -124,7 +124,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
         account->ClientID = sessionID;
     wcscpy(AccountName, info.AccountName);
 
-    unsigned char result = LOGIN_NO_CHARACTER;
+    LoginStatus result = LOGIN_NO_CHARACTER;
     if (_access(accountDir, 6) == 0)
     {
         char searchPattern[MAX_PATH];

@@ -100,7 +100,7 @@ extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
 // The control block to every active slot, through the IChatClient. The ushort param is read
 // once, before the loop.
 // Retail: 0x06d19110
-void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param)
+void Server_BroadcastGroupControl(BaseGroupMessage::Type msgType, unsigned int param)
 {
     PlayerData* slot = g_Players.TraverseActive(nullptr);
     if (slot == nullptr)
@@ -162,7 +162,7 @@ struct ChatGroupControl
 // Helpers local to this file.
 namespace
 {
-    void ChatGroup_Send(unsigned int recipient, unsigned int type, unsigned int clientID)
+    void ChatGroup_Send(unsigned int recipient, BaseGroupMessage::Type type, unsigned int clientID)
     {
         ChatGroupControl payload;
         payload.Type = type;

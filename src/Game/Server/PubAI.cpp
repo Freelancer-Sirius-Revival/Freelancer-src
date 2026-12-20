@@ -181,11 +181,11 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
 
 }
 
-// OpType -> behavior id pairs of SubmitDirective's AI branch, in test order. A match builds a
+// Op type -> behavior id pairs of SubmitDirective's AI branch, in test order. A match builds a
 // DIRECTIVE_INFO_BEHAVIOR info with the id before SetCurrentDirective.
 struct SubmitDirectiveBehavior
 {
-    int OpType;
+    OpType Operation;
     unsigned int BehaviorID;
 };
 static const SubmitDirectiveBehavior SUBMIT_DIRECTIVE_BEHAVIORS[] = {
@@ -329,18 +329,18 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
     DirectiveInfoKind const currentKind = behavior->GetCurrentDirective()->Kind;
     if (currentKind != DIRECTIVE_INFO_CANCEL) return OP_R_TYPE_DIRECTIVE_BUSY;
 
-    unsigned int result = OP_R_TYPE_INVALID;
+    OpRtype result = OP_R_TYPE_INVALID;
     size_t const pairCount = sizeof(SUBMIT_DIRECTIVE_BEHAVIORS) / sizeof(SUBMIT_DIRECTIVE_BEHAVIORS[0]);
     for (size_t index = 0; index < pairCount; ++index)
     {
-        if (op->OperationType != SUBMIT_DIRECTIVE_BEHAVIORS[index].OpType) continue;
+        if (op->OperationType != SUBMIT_DIRECTIVE_BEHAVIORS[index].Operation) continue;
         if (behavior->SetCurrentDirective(
                 Server_MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, op->Priority, SUBMIT_DIRECTIVE_BEHAVIORS[index].BehaviorID), op))
         {
             result = OP_R_TYPE_ACCEPTED;
         }
     }
-    return (OpRtype)result;
+    return result;
 }
 
 // No flid mask test.

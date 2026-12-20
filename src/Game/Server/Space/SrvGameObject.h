@@ -157,7 +157,7 @@ public:
 
     virtual void ApplyRootDamage(DamageEntry const& entry);
 
-    // The invincibility gate: causes >= 0x10 are never blocked; otherwise a player
+    // The invincibility gate: causes >= DAMAGE_CAUSE_WORLD_END are never blocked; otherwise a player
     // inflictor is checked against m_InvincibleFlag, everything else against m_Invincible.
     virtual bool IsDamageBlocked(DamageList const& damage) const;
 

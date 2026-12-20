@@ -215,7 +215,7 @@ bool CSrvShip::Update(float dt)
         {
             raw->Update(dt, CObject::NO_SCANNER);
         }
-        else if (SinglePlayer() == 0)
+        else if (!SinglePlayer())
         {
             m_Object->Update(dt, CObject::UPDATE_DUMB);
         }
@@ -228,7 +228,7 @@ bool CSrvShip::Update(float dt)
 
     // Dock-exit arm: m_Object, no class test.
     CObject* const dockedObj = m_Object;
-    if (SinglePlayer() != 0)
+    if (SinglePlayer())
     {
         if (!static_cast<CShip*>(dockedObj)->HasJumpedOut())
             return true;

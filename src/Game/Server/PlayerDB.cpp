@@ -898,7 +898,7 @@ bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName)
         return false;
     }
     CAccount* account = it->second;
-    return account->NotBanned == false;
+    return !account->NotBanned;
 }
 
 // Disconnects the client before removing files, then removes the account from both indexes.
@@ -1456,19 +1456,6 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
 // followed by the initial_world file, copied in 0x200-byte blocks; then the FLS1 rewrite.
 // A missing world file still rewrites, then removes Restart.fl and fails.
 
-// Helpers local to this file.
-namespace
-{
-    // The FDUMP flags word ((Category << 4) with the level in the low
-    // nibble).
-    // Retail: 0x06d53b60
-    int PlayerDB_MakeDumpFlags(int category, unsigned int level)
-    {
-        unsigned int const high = (unsigned int)category << 4;
-        return (int)(((high ^ level) & 0xf) ^ high);
-    }
-} // namespace
-
 // Retail: 0x06d536d0
 bool PlayerDB::CreateRestartFile(const char* accountDir)
 {
@@ -1479,7 +1466,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir)
     CSaveGameWriter save;
     if (!save.Open(restartPath))
     {
-        g_Fdump(PlayerDB_MakeDumpFlags(0x10000, 2),
+        g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Failed to open '%s' for writing.\n",
               __FILE__, __LINE__, restartPath);
         return result;
@@ -1563,7 +1550,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir)
     }
 
 TemplateFailed:
-    g_Fdump(PlayerDB_MakeDumpFlags(0x10000, 2),
+    g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
           __FILE__, __LINE__, templatePath);
     save.Close();

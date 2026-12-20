@@ -34,8 +34,8 @@
 //   WEAPON_RECOVERY     CSrvEqObj restores a weapons-offline hull and the disabled launchers
 //                       after 60 s
 //   DUMMY_DISRUPTER     FLSDK sentinel
-// The causes below 0x10 are the combat ones: a lit death fuse and
-// CSrvGameObject::IsDamageBlocked test against 0x10.
+// The causes below DAMAGE_CAUSE_WORLD_END are the combat ones: a lit death fuse and
+// CSrvGameObject::IsDamageBlocked test against it.
 enum class DamageCause : int
 {
     UNKNOWN = 0,
@@ -59,6 +59,10 @@ enum class DamageCause : int
     WEAPON_RECOVERY = 0x1a,
     DUMMY_DISRUPTER = 0xC0,
 };
+
+// The end of the hits from the world (COLLISION up to ZONE_DAMAGE); the causes from here on
+// are repairs, decay, fuses and bookkeeping.
+const int DAMAGE_CAUSE_WORLD_END = 0x10;
 
 // The damage of one sub-object: its id, the hit points left and its fate. operator== compares
 // all three fields; operator< and operator> compare only SubObjID.
