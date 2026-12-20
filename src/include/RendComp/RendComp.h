@@ -145,8 +145,6 @@ struct ISphereMesh : IDAComponent
 {
     virtual int DACOM_API SetLODDistanceScale(float value) = 0;
     virtual int DACOM_API GetLODDistanceScale(float* out) = 0;
-    virtual int DACOM_API NoOp05(void* param1) = 0;
-    virtual int DACOM_API NoOp06(void* param1) = 0;
     virtual int DACOM_API SetMaxTessellationLevel(int value) = 0;
     virtual int DACOM_API GetMaxTessellationLevel(int* out) = 0;
     virtual int DACOM_API SetRadius(float value) = 0;

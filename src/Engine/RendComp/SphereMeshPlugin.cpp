@@ -900,18 +900,6 @@ public:
         return 0;
     }
 
-    // Retail: 0x06c2c2d0
-    int DACOM_API NoOp05(void* /*param1*/) override
-    {
-        return 0;
-    }
-
-    // Retail: 0x06c2c2d0
-    int DACOM_API NoOp06(void* /*param1*/) override
-    {
-        return 0;
-    }
-
     // Retail: 0x06c2c2e0
     int DACOM_API SetMaxTessellationLevel(int value) override
     {
