@@ -32,7 +32,7 @@ namespace probe {
 //     packet (not a list node, which is written as a pointer).
 // An array with such a length member has only that many elements written (the rest is not
 // set). A struct left with one pointer or array without a length member and a member `Count`
-// pairs these two. A member that no sender writes (kUnsetMembers) is written as "unset".
+// pairs these two.
 // Three container shapes become arrays: a list (a `Head` / `_Myhead` pointer to nodes with
 // `Next` and `Prev` and a `Size` / `_Mysize` count; the nodes' values), a range (`Begin` /
 // `_Myfirst` to `End` / `_Mylast`) and a string (`_Bx`, `_Mysize`, `_Myres`; its text). A struct
@@ -194,8 +194,6 @@ struct FieldPlan {
     int lengthOffset = -1;
     uint32_t lengthSize = 0;
     bool lengthInElements = false;
-    // A member no sender writes (kUnsetMembers): written as "unset".
-    bool unset = false;
 };
 
 enum class Shape { Fields, List, Range, Text };
@@ -283,20 +281,6 @@ ValuePlan BuildValue(ULONG type) {
     return value;
 }
 
-// Members that no sender writes, so that they hold what the heap held before (struct, member).
-const std::pair<const char*, const char*> kUnsetMembers[] = {
-    {"PayloadServerCharSelectVerified", "Field_0x04"},
-};
-
-bool IsUnsetMember(const std::string& structName, const std::string& member) {
-    for (const auto& unset : kUnsetMembers) {
-        if (structName == unset.first && member == unset.second) {
-            return true;
-        }
-    }
-    return false;
-}
-
 // A padding member: `Pad` and then `_` or a hex digit (Pad_0x05, Pad02).
 bool IsPadding(const std::string& name) {
     return name.size() > 3 && name.compare(0, 3, "Pad") == 0 &&
@@ -306,7 +290,6 @@ bool IsPadding(const std::string& name) {
 // The data members of a type, those of its base classes included (offsets from the type's
 // start), except the CDAPacket base, padding and allocator bytes.
 void CollectMembers(ULONG type, uint32_t base, std::vector<FieldPlan>& fields) {
-    const std::string typeName = TypeName(type);
     for (const ULONG child : TypeChildren(type)) {
         const DWORD tag = TypeInfoDword(child, TI_GET_SYMTAG);
         const DWORD offset = TypeInfoDword(child, TI_GET_OFFSET);
@@ -326,7 +309,6 @@ void CollectMembers(ULONG type, uint32_t base, std::vector<FieldPlan>& fields) {
             continue;
         }
         field.offset = base + offset;
-        field.unset = IsUnsetMember(typeName, field.name);
         field.value = BuildValue(childType);
         if (field.value.kind == ValueKind::Opaque) {
             continue;
@@ -789,10 +771,6 @@ void AppendStruct(std::string& out, const TypePlan& plan, const unsigned char* d
         }
         first = false;
         out += "\"" + JsonEscape(field.name) + "\":";
-        if (field.unset) {
-            out += "\"unset\"";
-            continue;
-        }
         Length length;
         if (field.lengthOffset >= 0) {
             length.value = ReadUnsigned(data + field.lengthOffset, field.lengthSize);

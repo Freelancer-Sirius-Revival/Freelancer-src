@@ -111,8 +111,7 @@ static_assert(sizeof(PayloadServerUseItem) == 0x08, "USE_ITEM payload 0x08");
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerLaunch, FLPACKET_SERVER_LAUNCH (channel 2, opcode 0x07): the argument
-// struct. rpclocal's sender reorders it into PayloadServerLaunch (Payloads.h) and the
-// receiver puts every dword back. Server.dll's IServerImpl::PlayerLaunch builds it: the ship
+// struct. rpclocal's LAUNCH packet carries it as its payload. Server.dll's IServerImpl::PlayerLaunch builds it: the ship
 // id, the object launched from and its LaunchPos index (Server_GetLaunchPosition's outputs, -1
 // without one), the request's orientation as is, and the launch position minus the rotated
 // HpMount offset.
