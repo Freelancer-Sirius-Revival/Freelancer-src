@@ -39,6 +39,9 @@ namespace
     const float MIN_TURN_ANGLE_DEGREES = 0.0f;
     const float MAX_TURN_ANGLE_DEGREES = 90.0f;
 
+    // The LOD pick and render distance of a companion without LOD ranges.
+    const float NO_LOD_DISTANCE = -1.0f;
+
     float ShipCameraClampTurnAngle(float degrees)
     {
         // Only a strictly negative value clamps to 0 and only a greater one to 90; a NaN passes
@@ -217,8 +220,8 @@ namespace Archetype
     // Retail: 0x004068d0
     CCliObjArchetype::CCliObjArchetype()
         : m_LODHead(nullptr)
-        , m_DistanceRender(-1.0f)
-        , m_LODPick(-1.0f)
+        , m_DistanceRender(NO_LOD_DISTANCE)
+        , m_LODPick(NO_LOD_DISTANCE)
         , m_BoundRoot(nullptr)
         , m_RefCount(0)
         , m_PendingLoad(nullptr)
@@ -638,11 +641,11 @@ namespace Archetype
     {
         if (reader->IsValue("material_library"))
         {
-            int sizeLimit = -1;
+            unsigned sizeLimit = DEFAULT_TEXTURE_SIZE_LIMIT;
             if (!reader->IsValueEmpty(2))
-                sizeLimit = reader->GetValueInt(2);
+                sizeLimit = (unsigned)reader->GetValueInt(2);
             char const* path = StringAlloc(reader->GetValueString(), true);
-            PushMaterialPathPair(&m_MaterialPaths, path, (unsigned)sizeLimit);
+            PushMaterialPathPair(&m_MaterialPaths, path, sizeLimit);
             return true;
         }
 
@@ -700,7 +703,7 @@ namespace Archetype
 
         if (m_LODHead == nullptr)
         {
-            m_LODPick = -1.0f;
+            m_LODPick = NO_LOD_DISTANCE;
             return;
         }
 
@@ -773,7 +776,7 @@ namespace Archetype
     {
         if (m_LODHead == nullptr)
         {
-            m_LODPick = -1.0f;
+            m_LODPick = NO_LOD_DISTANCE;
             return;
         }
 
@@ -785,7 +788,7 @@ namespace Archetype
 
         if (m_LODHead == nullptr)
         {
-            m_LODPick = -1.0f;
+            m_LODPick = NO_LOD_DISTANCE;
             return;
         }
 
@@ -799,7 +802,7 @@ namespace Archetype
     {
         if (m_LODHead == nullptr)
         {
-            m_LODPick = -1.0f;
+            m_LODPick = NO_LOD_DISTANCE;
             return;
         }
 
@@ -1031,7 +1034,7 @@ namespace Archetype
 
         if (m_LODHead == nullptr)
         {
-            m_LODPick = -1.0f;
+            m_LODPick = NO_LOD_DISTANCE;
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
             return 1;
         }
@@ -1049,7 +1052,7 @@ namespace Archetype
 
         if (m_LODHead == nullptr)
         {
-            m_LODPick = -1.0f;
+            m_LODPick = NO_LOD_DISTANCE;
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
             return 1;
         }
@@ -3181,7 +3184,7 @@ namespace Archetype
     // Retail: 0x005595a0
     void CliObjRecomputeInstanceLODPick(ICliObj* companion, long engineIndex)
     {
-        if (engineIndex == -1)
+        if (engineIndex == INVALID_ARCHETYPE_INDEX)
             return;
         CliObjRecomputeLODPickExplicit(companion, engineIndex, nullptr, false);
     }

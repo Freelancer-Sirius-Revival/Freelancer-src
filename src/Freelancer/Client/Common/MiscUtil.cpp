@@ -58,9 +58,18 @@ namespace
     const int ZONE_VARIANT_STRIDE = 200;
 
     // %Z without a zone: a grid cell id up to GRID_CELL_MAX is written as a digit "0".."7"
-    // (IDS_ZERO on) from its low three bits and a letter "A".."H" from the next three.
+    // (IDS_ZERO on) from its low three bits and a letter "A".."H" (IDS_SECTOR_COLUMN_A on) from
+    // the next three.
     const unsigned GRID_CELL_MAX = 0x3f;
-    const unsigned IDS_LETTER_A = 0x506;
+    const unsigned GRID_CELL_AXIS_BITS = 3;
+    const unsigned GRID_CELL_AXIS_MASK = 7;
+
+    // FormatGroupedNumber loads its prefix with this character limit.
+    const int GROUPED_NUMBER_PREFIX_LIMIT = 0xff;
+
+    // The group id a library load leaves when it cannot load the file.
+    const int TEXTURE_GROUP_NONE = -1;
+    const unsigned long MATERIAL_GROUP_NONE = 0xffffffff;
 
     // %I and %L: the installation ("Weapons Platform" first) and loot ("Escape Pod" first)
     // names, 100 per variant.
@@ -80,8 +89,9 @@ namespace
     // Appends a grid cell's row digit and column letter, in the order sector_letter_first sets.
     void AppendSectorCell(wchar_t** cursor, wchar_t* end, unsigned zoneID)
     {
-        unsigned const digitIDs = (zoneID & 7) + IDS_ZERO;
-        unsigned const letterIDs = ((zoneID >> 3) & 7) + IDS_LETTER_A;
+        unsigned const digitIDs = (zoneID & GRID_CELL_AXIS_MASK) + IDS_ZERO;
+        unsigned const letterIDs =
+            ((zoneID >> GRID_CELL_AXIS_BITS) & GRID_CELL_AXIS_MASK) + IDS_SECTOR_COLUMN_A;
         MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
         MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
     }
@@ -121,7 +131,7 @@ int MiscUtilLoadTextureLibrary(char const* file)
     // LoadTextureGroup itself gives a library it cannot open.
     IFileSystem* fileSystem = nullptr;
     DAEngineCreateFilesystem(file, &fileSystem, "UTF");
-    int group = -1;
+    int group = TEXTURE_GROUP_NONE;
     DALib::g_TextureLib->LoadTextureGroup(fileSystem, &group);
     DAEngineReleaseFilesystem(&fileSystem);
     return group;
@@ -141,7 +151,7 @@ int MiscUtilLoadMaterialLibrary(char const* file)
     // group is -1 before the load. A null implementation lets Common pick the file system. None
     // of the results is checked.
     IFileSystem* fileSystem = nullptr;
-    unsigned long group = 0xffffffff;
+    unsigned long group = MATERIAL_GROUP_NONE;
     DAEngineCreateFilesystem(file, &fileSystem, nullptr);
     DALib::g_MaterialLib->LoadFromFileSystem(fileSystem, &group);
     // The third argument carries 1.0f as its bit pattern.
@@ -172,9 +182,9 @@ void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids)
 void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 {
     if (prefixIDs < 0)
-        GetIDsStringWWithRawFallback(IDS_DOLLAR_SIGN, out, 0xff);
+        GetIDsStringWWithRawFallback(IDS_DOLLAR_SIGN, out, GROUPED_NUMBER_PREFIX_LIMIT);
     else if (prefixIDs != 0)
-        GetIDsStringWWithRawFallback((unsigned)prefixIDs, out, 0xff);
+        GetIDsStringWWithRawFallback((unsigned)prefixIDs, out, GROUPED_NUMBER_PREFIX_LIMIT);
     else
         out[0] = L'\0';
 

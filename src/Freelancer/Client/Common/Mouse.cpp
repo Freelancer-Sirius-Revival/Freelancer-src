@@ -72,6 +72,14 @@ namespace
     int const DOUBLE_CLICK_SLOP = 4;
     // LoadCursors keeps at most 20 cursors.
     unsigned const MAX_CURSORS = 20;
+    // Acquire retries this often while DirectInput answers DIERR_INPUTLOST.
+    int const ACQUIRE_ATTEMPTS = 100;
+    // A DirectInput button byte has its high bit set while the button is down.
+    unsigned const BUTTON_DOWN_SHIFT = 7;
+    // The highest colour byte of a cursor's "color".
+    int const COLOR_BYTE_MAX = 0xff;
+    // The last press position before the first press, far from every cursor position.
+    int const NO_LAST_CLICK = -777;
 
     // The cursor movement per mouse count as a fraction of the surface width, before the mouse
     // speed option ([Mouse] cursor_speed of decomp_extended.ini).
@@ -207,8 +215,8 @@ namespace
     // The axis multiplier; written only by ApplyMouseSpeedOption.
     float s_MouseSpeed = 1.0f;
     // The cursor position at the last press.
-    int s_LastClickX = -777;
-    int s_LastClickY = -777;
+    int s_LastClickX = NO_LAST_CLICK;
+    int s_LastClickY = NO_LAST_CLICK;
     // The software-cursor draw latch (GetClientMouseCursorDrawFlag /
     // SetClientMouseCursorDrawFlag).
     unsigned char s_MouseCursorDrawFlag = 1;
@@ -301,8 +309,8 @@ namespace
     {
         if (value < 0)
             return 0;
-        if (value > 0xff)
-            return 0xff;
+        if (value > COLOR_BYTE_MAX)
+            return COLOR_BYTE_MAX;
         return value;
     }
 
@@ -567,7 +575,7 @@ namespace
             if (result != DIERR_INPUTLOST)
                 break;
             ++attempt;
-        } while (attempt < 100);
+        } while (attempt < ACQUIRE_ATTEMPTS);
         // In a window, taking the device can move the Windows cursor to the window's centre;
         // it is put back under the game's cursor.
         if (result == DI_OK && g_Display.Fullscreen == 0)
@@ -698,7 +706,7 @@ namespace
             case DIMOFS_BUTTON5:
             case DIMOFS_BUTTON6:
             case DIMOFS_BUTTON7:
-                OnButtonChange(entry->dwOfs - DIMOFS_BUTTON0, ((entry->dwData >> 7) & 1) != 0,
+                OnButtonChange(entry->dwOfs - DIMOFS_BUTTON0, ((entry->dwData >> BUTTON_DOWN_SHIFT) & 1) != 0,
                                entry->dwTimeStamp);
                 break;
             default:
@@ -730,7 +738,7 @@ namespace
         unsigned index = 0;
         for (; index < MOUSE_BUTTON_COUNT; ++index)
         {
-            bool const down = (s_Mouse.State.rgbButtons[index] >> 7) != 0;
+            bool const down = (s_Mouse.State.rgbButtons[index] >> BUTTON_DOWN_SHIFT) != 0;
             bool const held = (s_MouseButtons & (1u << index)) != 0;
             if (down == held)
                 continue;
@@ -1075,7 +1083,7 @@ namespace
                     int const blue = (int)reader.GetValueFloat(2);
                     int alpha = (int)reader.GetValueFloat(3);
                     if (alpha == 0)
-                        alpha = 0xff;
+                        alpha = COLOR_BYTE_MAX;
                     cursor->m_Color.r = (unsigned char)ClampColorByte(red);
                     cursor->m_Color.g = (unsigned char)ClampColorByte(green);
                     cursor->m_Color.b = (unsigned char)ClampColorByte(blue);
