@@ -207,15 +207,10 @@ struct VertexMemoryLock
 
 struct IVertexBufferManager : IDAComponent
 {
-    // Four arguments, none read; returns 0.
-    virtual Genresult DACOM_API VBMgrInit(void* param1, void* param2, void* param3,
-                                          void* param4) = 0;
     virtual Genresult DACOM_API VBMgrReleaseAll() = 0;
     // Lock a range of the shared buffer for this FVF. Listing.BaseVertex locates the range.
     virtual Genresult DACOM_API LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out) = 0;
     virtual Genresult DACOM_API UnlockVertexMemory(VertexMemoryLock* out) = 0;
-    // Returns 0xFFFFFFF9 (unsupported).
-    virtual Genresult DACOM_API UnsupportedManagerOperation() = 0;
     virtual Genresult DACOM_API CopyVertexData(void* dest, unsigned int fvf,
                                               const RpVertexSrcDesc* source,
                                               unsigned int startVertex, unsigned int count) = 0;

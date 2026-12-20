@@ -2816,14 +2816,6 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitive(unsigned long prim, unsigned
     return (Genresult)(hr);
 }
 
-// Retail: 0x06d11354
-Genresult DACOM_API CDirectX9::VBMgrInit(void* /*param1*/, void* /*param2*/, void* /*param3*/,
-                                         void* /*param4*/)
-{
-    // None of the four arguments is read.
-    return GR_OK;
-}
-
 // Retail: 0x06d098f3
 Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode* outMode)
 {
@@ -3814,11 +3806,6 @@ Genresult DACOM_API CDirectX9::UnlockVertexMemory(VertexMemoryLock* out)
         return GR_INVALID_PARMS;
     wrapper->Locked = nullptr;
     return (Genresult)(wrapper->GPU->Unlock());
-}
-
-Genresult DACOM_API CDirectX9::UnsupportedManagerOperation()
-{
-    return GR_NOT_IMPLEMENTED;
 }
 
 // Retail: 0x06d1535d

@@ -423,11 +423,9 @@ public:
     Genresult DACOM_API UpdateLight(void* handle) override;
     Genresult DACOM_API SetWorldN(int worldIndex, const Transform* m12) override;
 
-    Genresult DACOM_API VBMgrInit(void* param1, void* param2, void* param3, void* param4) override;
     Genresult DACOM_API VBMgrReleaseAll() override;
     Genresult DACOM_API LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out) override;
     Genresult DACOM_API UnlockVertexMemory(VertexMemoryLock* out) override;
-    Genresult DACOM_API UnsupportedManagerOperation() override;
     Genresult DACOM_API CopyVertexData(void* dest, unsigned int fvf,
                                       const RpVertexSrcDesc* source,
                                       unsigned int startVertex, unsigned int count) override;

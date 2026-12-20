@@ -60,14 +60,14 @@ During `Initialize`, each component requests the interfaces below. The names com
 
 A single `DirectX9` object (`CDirectX9`, `src/Engine/RP9/RP9Internal.h`) provides eight interfaces at once. Each is its own sub-object with its own vtable: `IRenderPipeline`, `IVertexBufferManager`, `IRPDraw`, `IRPIndexBuffer`, `IRPVertexBuffer`, `IGammaControl`, `IRPTexture` and `IAggregateComponent`.
 
-The main interface has 77 slots. Slot names, signatures and addresses in the original are in `src/include/Render/IRenderPipeline.h` and in the `// RP8: <class>::<name>` comments on the members in `src/Engine/RP9/RP9.cpp`, `StateCache.cpp`, `Texture.cpp`, `VertexConvert.cpp` and `Buffers.cpp`. Original method names are known only when they appear in an `FDUMP` string inside the function. For the differences between Direct3D 9 and what `rp8.dll` does with Direct3D 8, see [rp9.md](rp9.md).
+`src/include/Render/IRenderPipeline.h` declares the pipeline methods. For the differences between Direct3D 9 and what `rp8.dll` does with Direct3D 8, see [rp9.md](rp9.md).
 
 Device lifecycle:
 
 - `Startup` (slot 3) creates `IDirect3D9`, enumerates the adapters, and reads the `[RenderPipeline]` section and MGSDB. It does not create the device.
 - `CreateBuffers` (slot 12) is the only place where `IDirect3DDevice9` is created or reset. The mode-selection code of the client calls it (`RenderMgrCreateBuffers`, `FUN_004249c0` in the original). DALib does not call it.
 - Device readiness is a bit in the pipeline state. Methods that need the device check it under three different conditions, each with its own `FDUMP` text: outside of startup, outside of create_buffers, and outside of the device lifetime.
-- Frame: the client calls `BeginScene` (57) and `EndScene` (58). `SwapBuffers` does `Present`.
+- Frame: the client calls `BeginScene` and `EndScene`. `SwapBuffers` does `Present`.
 - Slot 4 shuts the pipeline down (DALib `Shutdown`). Slot 14 releases GPU resources without touching the device.
 
 The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the vertex processing flags, `FPU_PRESERVE`, `MULTITHREADED` and the default state keys. The MGSDB file (`FLConfigDatabase.txt`) is a list of "bad" drivers and cards. The pipeline uses it to set workaround flags (`FL_BAD_*`, `NoAlphaTest`, `DefaultBltNotFlip`, and others) and the array of device capabilities.
@@ -79,7 +79,7 @@ The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the 
 - **Textures.** A texture handle is an 8-byte wrapper `{IDirect3DTexture9* | cube, kind}` (`Rp9TextureHandle`). File loading (`IRPTexture`) goes through `src/Engine/RP9/Image.*`. It replaces the D3DX 8.1 that the original links statically (the original has no `d3dx8.dll` import). The decomp needs no D3DX library or DLL. The file bytes are read through the supplied `IFileSystem` (map and view) and are not copied.
 - **States.** Requests for render and texture-stage states are deferred and merged in `FlushDrawState` before every draw, as in the original. `GetPipelineState` reads a separate mirror and does not read the queue. The light manager (`StateCache`) works as in the original: light entries, a pool of 64 indices and a deferred `LightEnable`.
 - **Vertex buffers.** `CreateVB` with the pool flag returns buffers by FVF from the shared pool of `IVertexBufferManager` (a `DISCARD` / `NOOVERWRITE` ring). The index buffer for `DrawIndexedPrimitiveVB` is an internal scratch IB. It is not the one `CreateIB` creates.
-- **Draw.** Slots 69–72 (`DrawPrimitive`, `DrawIndexedPrimitiveUp`, `DrawPrimitiveVB`, `DrawIndexedPrimitiveVB`) and `IRPDraw` slot 3 flush the deferred state before every draw (`FlushDrawState`: streams, matrices, lights). The matrices (`SetWorld`, `SetView`, `SetModelview`, `SetProjection`) accept 12 or 16 floats. `SetView` and `SetModelview` apply ZFlip.
+- **Draw.** The four draw calls (`DrawPrimitive`, `DrawIndexedPrimitiveUp`, `DrawPrimitiveVB`, `DrawIndexedPrimitiveVB`) and `IRPDraw` slot 3 flush the deferred state before every draw (`FlushDrawState`: streams, matrices, lights). The matrices (`SetWorld`, `SetView`, `SetModelview`, `SetProjection`) accept 12 or 16 floats. `SetView` and `SetModelview` apply ZFlip.
 
 ## RendComp: renderer and meshes
 
@@ -95,7 +95,7 @@ The material is found by the CRC of its name in `IMaterialLibrary` (`FindMateria
 
 **Submitting primitives to the GPU**
 
-- `VMesh` and `SphereMesh` do not draw primitives themselves. The submit slot (10) of the material goes to pipeline slot 72 (`DrawIndexedPrimitiveVB`). If the submit has the flag `0x100` set (`VMesh` adds `0x10C`), it goes to `IRPDraw` slot 3.
+- `VMesh` and `SphereMesh` do not draw primitives themselves. The submit slot (10) of the material goes to `IRenderPipeline::DrawIndexedPrimitiveVB`. If the submit has the flag `0x100` set (`VMesh` adds `0x10C`), it goes to `IRPDraw` slot 3.
 - Only `VMeshWire` (wireframe and collision, primitive `2`) and the client callback of `BigImage` (screen tiles) call `IRPDraw` directly.
 - The submit context is the structure `MaterialSubmitContext` (0x24 bytes). Its fields are indices, the VB listing, an 8-byte scratch with the index base, and the replaced material. They are declared in `src/include/Render/IMaterial.h` and filled by the plugins in the layout of the original.
 

@@ -1,4 +1,4 @@
-// Slot numbers of the render pipeline, engine, renderer and batched-material interfaces, and
+// Slot numbers of the engine, renderer and batched-material interfaces, and
 // thin call wrappers over IRenderPipeline.
 //
 // Retail: rp8.dll.
@@ -8,7 +8,6 @@
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
 
-static const int PIPELINE_SET_TEXTURE_STAGE_TRANSFORM = 64;
 static const int ENGINE_GET_INSTANCE_TRANSFORM = 40;
 // IEngine::GetInstanceRelative (GetInstanceParent is slot 53).
 static const int ENGINE_GET_INSTANCE_RELATIVE = 49;

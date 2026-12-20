@@ -1,4 +1,4 @@
-// CDirectX9's texture slots: creation, locking, level data and blits, the render target,
+// CDirectX9's texture slots: creation, locking, level data and blits,
 // the texture-stage states, transforms and bindings, the screen shot, and texture and
 // cube-map loading from files.
 //

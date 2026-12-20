@@ -905,7 +905,7 @@ bool InstallPipelineVtableHooks(void* pipelineInstance) {
     VirtualProtect(vtbl, patchBytes, oldProtect, &dummy);
     g_VtableHooked = true;
     WriteLogLine(
-        "\"event\":\"vtable_hooked\",\"slots\":[12,14,15,16,21,23,27,29,31,33,35,36,37,39,41,46,55,57,58,59,60,62,66,69,70,71,72,76]");
+        "\"event\":\"vtable_hooked\",\"slots\":[12,14,15,16,19,21,25,27,29,31,33,34,35,37,39,44,52,53,54,55,57,61,64,65,66,67,71]");
     return true;
 }
 

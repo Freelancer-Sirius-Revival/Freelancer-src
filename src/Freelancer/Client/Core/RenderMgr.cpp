@@ -518,14 +518,6 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
 
     RenderMgrApplyGamma(); // result unread
 
-    if (DALib::g_VertexBuffer->VBMgrInit(reinterpret_cast<void*>(1), reinterpret_cast<void*>(0x252),
-                                       reinterpret_cast<void*>(0xfc00), nullptr) != 0)
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-              "unable to initialize VertexBuffer manager\n");
-        return false;
-    }
-
     if (borderless)
         LayOutBorderlessWindow(hwnd, monitor.rcMonitor, out->Width, out->Height);
     else if (!laidOut)
