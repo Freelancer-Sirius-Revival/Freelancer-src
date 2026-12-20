@@ -14,7 +14,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cstring>
 #include <new>
 
 namespace AlchemyImpl
@@ -210,8 +209,7 @@ namespace AlchemyImpl
                 continue;
             if (sizeScale < TINY_SCALE)
                 continue;
-            float position[3];
-            std::memcpy(position, &particle->Pos.x, sizeof(position));
+            float position[3] = {particle->Pos.x, particle->Pos.y, particle->Pos.z};
             Transform m;
             if ((unsigned char)m_Descriptor->LocalTransform->IsIdentity() == 0)
             {

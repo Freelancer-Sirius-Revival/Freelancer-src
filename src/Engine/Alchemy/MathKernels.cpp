@@ -27,13 +27,12 @@ namespace AlchemyImpl
         return std::cos(angle);
     }
 
-    // The zero is written after the cosine and before its result is stored, so a pending
-    // x87 exception raised by that store finds the zero already in place.
+    // The zero is written before the cosine is returned, so a pending x87 exception raised
+    // by the caller's store of the result finds the zero already in place.
     __declspec(noinline) double ComputeAlchemyFpuCosineAndClear(const double& angle, float& zeroOut)
     {
         const double result = std::cos(angle);
-        volatile unsigned long* const zeroBits = reinterpret_cast<volatile unsigned long*>(&zeroOut);
-        *zeroBits = 0;
+        zeroOut = 0.0f;
         return result;
     }
 
