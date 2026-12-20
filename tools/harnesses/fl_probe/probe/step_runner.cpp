@@ -587,17 +587,32 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             // otherwise the click is skipped.
             if (g_StepSubPhase == 12) {
                 const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
-                if (waitedSec < ControlTimeout(step)) {
+                // absent_if = <control>: once this other control is shown the step's control
+                // cannot come any more (the page that follows a prompt a setting can switch
+                // off), so the step ends at once without a click. Needs the registry; without
+                // it the time limit decides.
+                const std::string absentIf = StepValue(step, "absent_if");
+                bool cannotCome = false;
+                if (!absentIf.empty()) {
+                    ProbeStep other;
+                    other.controlName = absentIf;
+                    other.hasSelector = true;
+                    RegistryControl shown;
+                    cannotCome = FindRegistryControl(other, false, shown) == RegistryFind::Found;
+                }
+                if (!cannotCome && waitedSec < ControlTimeout(step)) {
                     g_StepSubPhase = 11;
                     g_StepFrames = 0;
                     return;
                 }
                 // if_absent = skip: a control that may not come (a prompt a setting can switch
                 // off) is no failure; the step ends without a click.
-                if (ToLower(StepValue(step, "if_absent")) == "skip") {
+                if (cannotCome || ToLower(StepValue(step, "if_absent")) == "skip") {
                     WriteLogLine("\"event\":\"control_absent_skipped\",\"step\":" + std::to_string(step.order) +
                                  ",\"control\":\"" + JsonEscape(step.controlName) + "\",\"waited_s\":" +
-                                 std::to_string(waitedSec) + ",\"frame\":" + std::to_string(g_TotalFrames));
+                                 std::to_string(waitedSec) + ",\"shown_instead\":\"" +
+                                 JsonEscape(cannotCome ? absentIf : std::string()) + "\",\"frame\":" +
+                                 std::to_string(g_TotalFrames));
                     CountGameEvent("control_absent_skipped");
                     ++g_StepIndex;
                     BeginCurrentStep();
