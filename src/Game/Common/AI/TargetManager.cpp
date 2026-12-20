@@ -34,8 +34,7 @@
 namespace
 {
     // Severity vector -> the first tier of ({0,0,0}, {1,0,0}, {2,1,1}) that dominates it
-    // component-wise, or 3. What the tiers stand for is not known. Only caller:
-    // CTargetManager::IsInTargetableZoneTier.
+    // component-wise, or 3. What the tiers stand for is not known.
     // Retail: 0x062ee240
     int ClassifyZoneLevelTier(int const* severity)
     {
@@ -94,12 +93,10 @@ int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* ou
     return 1;
 }
 
-// Callers: ScanAutoTurretTargets (ATTACK_STATE_ENGAGED or ATTACK_STATE_COMBAT_OVER) and four
-// sites in UpdateAttackTargetOverride. No-op when m_AttackState already equals newState;
-// otherwise stores it and, when the owning IBehaviorManager has a content callback, reports
-// the matching CombatStateNotification; other states only store. ATTACK_STATE_ENGAGED also
-// refreshes m_AnchorPosition, callback or not. The owner object is resolved with no null
-// guard, as in retail.
+// No-op when m_AttackState already equals newState; otherwise stores it and, when the owning
+// IBehaviorManager has a content callback, reports the matching CombatStateNotification;
+// other states only store. ATTACK_STATE_ENGAGED also refreshes m_AnchorPosition, callback or
+// not.
 // Retail: 0x062ee280
 void CTargetManager::SetAttackState(int newState)
 {
@@ -294,8 +291,7 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
 {
     // Only guns (EQUIP_TYPE_GUN) score: a subpart facing the owner (dot < 0; unordered does
     // not) scores the squared distance to the target; anything else scores FLT_MAX. The value
-    // stays unrounded to the compare. The owner's object and the target are not null-tested,
-    // as in retail. Never stops the walk.
+    // stays unrounded to the compare. Never stops the walk.
     double value = FLT_MAX;
     if (type == EQUIP_TYPE_GUN)
     {
@@ -350,8 +346,7 @@ bool CTargetManager::EnumerateSubpart(unsigned short id, unsigned collisionGroup
 // Retail: 0x062ed620
 bool CTargetManager::Attach(SystemManager* newOwner)
 {
-    // The ObjRwFromWatchable test cannot fail for a non-null target but is kept as in the
-    // original.
+    // The ObjRwFromWatchable test cannot fail for a non-null target.
     if (newOwner == nullptr)
         return false;
     CWatchable const* const watched = newOwner->Watcher.Target();
@@ -394,7 +389,6 @@ void CTargetManager::UpdateCommitTimer(float dt)
 // Retail: 0x062ed5a0
 IObjRW* CTargetManager::GetTarget() const
 {
-    // The owner object is not null-tested, as in retail.
     IObjRW* target = nullptr;
     IObjRW* const obj = m_Owner->OwnerObject();
     obj->GetTarget(target);
@@ -417,7 +411,6 @@ double CTargetManager::GetHostilePowerRatio()
 {
     float hostile = 0.0f;
 
-    // The owner object is not null-tested, as in retail.
     IObjRW* const self = m_Owner->OwnerObject();
     float own = (float)(self->GetToughness());
 
@@ -469,7 +462,7 @@ double CTargetManager::GetHostilePowerRatio()
 // Retail: 0x062eeb70
 pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
 {
-    // type is looked up as an object id and the result dropped, as in the original.
+    // type is looked up as an object id and the result dropped.
     m_Owner->ObjectDB->FindByID(&type);
 
     // Drop the cached AI target list.
@@ -528,10 +521,9 @@ namespace
         0xffffffff,
     };
 
-    // The original indexes ATTACK_ORDER_CLASS_MASKS with a record's class id and no bounds
-    // test. The loaders only write 0..11 and the terminator 12, but a personality set through
-    // SetPersonality / CSetPersonalityParams can carry any value; for an id outside
-    // 0..ATTACK_CLASS_ANYTHING this answers mask 0, which matches no candidate.
+    // A class id outside 0..ATTACK_CLASS_ANYTHING answers mask 0, which matches no candidate.
+    // The loaders only write 0..11 and the terminator 12, but a personality set through
+    // SetPersonality / CSetPersonalityParams can carry any value.
     unsigned AttackOrderClassMask(int32_t shipClass)
     {
         if (shipClass < 0 || shipClass > pub::AI::Personality::JobStruct::ATTACK_CLASS_ANYTHING)
@@ -612,7 +604,6 @@ AITarget* CTargetManager::SelectAttackCandidate(
                 continue;
             }
 
-            // The owner object is not null-tested, as in retail.
             Vector const ownerPos =
                 m_Owner->OwnerObject()->GetPosition();
 
@@ -626,8 +617,8 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
             if (dist <= (double)pref.Range)
             {
-                // Stored with no bound; cannot overflow, since the only caller passes at most 16
-                // candidates and only one tier's matches survive.
+                // Stored with no bound; candidateCount must not exceed 16. Only one tier's
+                // matches survive.
                 candidatesOut[matchCount] = cand;
                 ++matchCount;
                 // The record's weapon-type mask is what is reported.
@@ -726,8 +717,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
 namespace
 {
     // When the owner has a target, clears it through the owner's IObjAffect sub-object:
-    // SetTarget(nullptr, SUBOBJ_ID_NONE, -1). Neither owner resolution has a null guard, as
-    // in the original.
+    // SetTarget(nullptr, SUBOBJ_ID_NONE, -1).
     void ClearOwnerTarget(SystemManager* sys)
     {
         IObjRW* ownerTarget = nullptr;
@@ -745,7 +735,7 @@ namespace
     int const RANGE_THRESHOLD_ONE_THIRD = 2;
 
     // JobParams.RangeThreshold picks a part of s_TargetScanRange: two thirds, one third, else
-    // all of it. The callers compare in double.
+    // all of it.
     double TargetingRangeLimit(int rangeThreshold)
     {
         if (rangeThreshold == RANGE_THRESHOLD_TWO_THIRDS)
@@ -830,12 +820,11 @@ void CTargetManager::UpdateAttackTargetOverride()
     m_NumSelected = matchCount;
     if (matchCount > 0)
     {
-        // The current target is the sticky candidate; retail re-reads the owner here, with no
-        // null guard.
+        // The current target is the sticky candidate. The owner is re-read here.
         IObjRW* stickyTarget = nullptr;
         m_Owner->OwnerObject()->GetTarget(stickyTarget);
 
-        int weaponFlags = ALL_ATTACK_WEAPONS; // retail's own seed
+        int weaponFlags = ALL_ATTACK_WEAPONS;
         AITarget* const selected = SelectAttackCandidate(candidateSlots, matchCount,
                                                           stickyTarget, &weaponFlags);
         if (selected != nullptr)
@@ -979,9 +968,9 @@ int CTargetManager::GatherAttackCandidates(AITargetVector const* targets, Candid
             }
         }
 
-        // Forced targets are admitted immediately -- and retail still runs the whole filter
-        // chain on them, so one that also passes is inserted twice. Retail quirk kept; no
-        // early break, count re-read each pass.
+        // Forced targets are admitted immediately -- and the whole filter chain still runs on
+        // them, so one that also passes is inserted twice. No early break, count re-read each
+        // pass.
         for (int pinned = 0; pinned < m_NumForcedTargets; ++pinned)
         {
             if (cand->Iface->GetID() != m_ForcedTargets[pinned])
@@ -1085,8 +1074,6 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
         cand->Iface->GetPhysicalRadius(cand->CachedRadius, cand->CachedPos);
         cand->PosValid = 1;
     }
-    // The original also passes the cached radius, which UserZoneContainsPoint never reads, and
-    // repeats the PosValid refresh here; neither is reproduced.
     return scan.Probe->UserZoneContainsPoint(&cand->CachedPos);
 }
 
@@ -1103,7 +1090,6 @@ void CTargetManager::EngageTarget(IObjInspect* selectedIface, int weaponFlags, b
     }
     m_AttackWeaponFlags = weaponFlags;
 
-    // The owner is re-resolved with no null guard, as in retail.
     (void)RetargetOwner(static_cast<IObjRW*>(selectedIface), SUBOBJ_ID_NONE);
 
     SetAttackState(ATTACK_STATE_ENGAGED);
@@ -1121,7 +1107,7 @@ void CTargetManager::EngageTarget(IObjInspect* selectedIface, int weaponFlags, b
 }
 
 // The owner is re-pointed at the leader's target unless already on it. The owner's target is
-// read once here and once more inside RetargetOwner, as in retail. No null guards on the owner.
+// read once here and once more inside RetargetOwner.
 void CTargetManager::FollowLeaderTarget(IObjRW* leaderTarget)
 {
     IObjRW* ownerTarget = nullptr;
@@ -1166,7 +1152,6 @@ void CTargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
 // Retail: 0x062ee940
 bool CTargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
 {
-    // No null guard on the ship, as in retail.
     IObjRW* current = nullptr;
     IObjRW* const ship = m_Owner->OwnerObject();
     ship->GetTarget(current);

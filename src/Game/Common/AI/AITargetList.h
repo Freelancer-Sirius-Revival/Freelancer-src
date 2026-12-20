@@ -37,8 +37,7 @@ AITargetList* GetAITargetList(SystemManager* sys);
 // Element-wise copy of the AITarget records in [srcBegin, srcEnd) into destBegin.
 void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin);
 
-// The vector's destroy-a-range step; it does nothing for AITarget. Kept so both call sites
-// (ClearAITargetVector and the reallocation in BuildAITargetList) stay visible.
+// The vector's destroy-a-range step; it does nothing for AITarget.
 void DestroyAITargetRange(AITargetVector* self, AITarget* first, AITarget* last);
 
 // The `erase(begin(), end())` at the start of BuildAITargetList: DestroyAITargetRange, then

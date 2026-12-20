@@ -45,7 +45,7 @@ public:
     void OnObjectLeftSystem(unsigned int leftID) override;
     // The argument is the manager's BehaviorManagerEvent.
     void OnEvent(BehaviorManagerEvent const* event) override;
-    // Added by this class and pure here; OnUpdate is their only caller.
+    // Added by this class and pure here.
     virtual void UpdateFollowerSteering() = 0;
     virtual Vector GetRotatedOffset() = 0;
 

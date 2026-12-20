@@ -6,8 +6,6 @@
 
 #include "NullBehavior.h"
 
-// The original has no constructor of its own: its factory builds the object inline. This
-// constructor stands in for that.
 CNullBehavior::CNullBehavior(int inTypeID)
     : CBehavior(inTypeID)
 {

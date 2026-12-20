@@ -126,7 +126,7 @@ private:
     static Matrix const& GetOwnerBasis(SystemManager* sysMgr);
 
     // The angle AngleToBasisZColumn3 measures from the own ship's orientation and cached
-    // position to candidatePos. Returned unrounded, as the callers compare it.
+    // position to candidatePos. Returned unrounded.
     static double AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos);
 
     CMoveIdea m_Move;
@@ -139,8 +139,8 @@ private:
     // The original has a Vector here that RecomputeApproach() sets to RandomVector(1.0f); nothing reads it.
     // The original has a float here that SetContext() sets to 300.0f; nothing reads it.
     // The original has a byte here that SetContext() and RecomputeApproach() zero; nothing reads it.
-    // Per-tick accumulator compared against m_FastPathMaxDuration in Update(); the original's
-    // constructor leaves it unset (RecomputeApproach() zeroes it), here it starts at zero.
+    // Per-tick accumulator compared against m_FastPathMaxDuration in Update(); RecomputeApproach()
+    // zeroes it.
     float m_FastPathElapsed;
     float m_FastPathMaxDuration;  // Set to 5.0f by RecomputeApproach(). Threshold for m_FastPathElapsed.
     // Reset to 0 by RecomputeApproach(); accumulator compared against m_AfterburnerDelay in Update().

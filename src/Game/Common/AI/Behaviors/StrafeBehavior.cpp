@@ -26,7 +26,7 @@
 namespace
 {
     // SelectStrafePoint's inline normalize: (z*z + y*y) + x*x, the reciprocal kept unrounded,
-    // each component rounded once. No zero-length guard, as in the original.
+    // each component rounded once. No zero-length guard.
     void NormalizeInlineX87(Vector& v)
     {
         double const inv = 1.0 / std::sqrt(((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x);
@@ -53,8 +53,8 @@ namespace
 } // namespace
 
 // ----------------------------------------------------------------------------
-// The original leaves the fields before m_Move unset until SetContext/OnEngage; here they
-// start at zero. Every one is written there before a reader runs.
+// The fields before m_Move start at zero; SetContext/OnEngage write each one before a reader
+// runs.
 // ----------------------------------------------------------------------------
 // Retail: 0x062c9540
 CStrafeBehavior::CStrafeBehavior(int inTypeID)
@@ -337,8 +337,7 @@ int CStrafeBehavior::OnUpdate()
 }
 
 // ----------------------------------------------------------------------------
-// As in the original, neither m_SysMgr, the watched object nor the sub-object centre
-// receiver is null-tested.
+// m_SysMgr, the watched object and the sub-object centre receiver must not be null.
 // ----------------------------------------------------------------------------
 // Retail: 0x062c9810
 void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* target)
@@ -416,7 +415,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
 
         if (subtargetID != SUBOBJ_ID_NONE)
         {
-            // As in the original, asks a second time and uses the second answer.
+            // Asks a second time and uses the second answer.
             unsigned short subtargetIDAgain = 0;
             selfExternal->GetSubtarget(subtargetIDAgain);
 

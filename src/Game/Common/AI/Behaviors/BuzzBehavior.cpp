@@ -201,7 +201,7 @@ void CBuzzBehavior::RecomputeApproach()
 // Retail: 0x062c60a0
 void CBuzzBehavior::Disengage()
 {
-    // The original's order: the FaceIdea first, then the others in declaration order.
+    // The FaceIdea first, then the others in declaration order.
     m_Face.Commit();
     m_Move.Commit();
     m_Afterburner.Commit();
@@ -709,13 +709,13 @@ void CBuzzBehavior::RunPassByStyle(AITarget& target, IObjRW* handle)
     }
 }
 
-// The orientation from the target record's GetTransform(); no null test.
+// The orientation from the target record's GetTransform().
 Matrix const& CBuzzBehavior::FetchHandleBasis(IObjInspect const* handle)
 {
     return handle->GetTransform().rotation;
 }
 
-// The own ship's orientation; never null-tested.
+// The own ship's orientation.
 Matrix const& CBuzzBehavior::GetOwnerBasis(SystemManager* sysMgr)
 {
     return sysMgr->SelfTarget.Iface->GetTransform().rotation;

@@ -14,14 +14,13 @@ CCruiseBehavior::CCruiseBehavior(int inTypeID)
 {
 }
 
-// No cleanup of its own. The original's destructor is shared by seven behavior classes.
+// No cleanup of its own.
 // Retail: 0x062c7090
 CCruiseBehavior::~CCruiseBehavior()
 {
 }
 
-// CBehavior::BindContext only; the original's body is shared with CDrasticEvadeBehavior and
-// two other behaviors.
+// CBehavior::BindContext only.
 // Retail: 0x062cf3e0
 bool CCruiseBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -42,7 +41,6 @@ void CCruiseBehavior::Disengage()
     CBehavior::OnDisengage();
 }
 
-// The original's body is shared with CIdleBehavior and CDelayBehavior.
 // Retail: 0x062ce3c0
 int CCruiseBehavior::SetModeFromFlags()
 {

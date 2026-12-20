@@ -97,8 +97,7 @@ private:
 
 // One C++ type per behavior type; it adds no data to CBehaviorTypeDesc.
 //
-// `new (std::nothrow)`: retail's MSVCRT `operator new` returns null on failure, and every
-// factory body tests for it.
+// `new (std::nothrow)`: allocation failure returns null, and every factory body tests for it.
 template <class BehaviorClassType>
 class CBehaviorTypeDescImpl : public CBehaviorTypeDesc
 {
@@ -148,8 +147,7 @@ namespace
 // Retail: 0x062d1680
 int __cdecl BehaviorTypes::GetBehaviorID(char const* name)
 {
-    // The count is re-read every pass; no null test on the entry; the entry's name goes first
-    // to the compare.
+    // The count is re-read every pass; the entry's name goes first to the compare.
     for (int i = 0; i < s_BehaviorCount; ++i)
     {
         if (CallDacomStricmp(s_BehaviorRegistry[i]->GetName(), name) == 0)

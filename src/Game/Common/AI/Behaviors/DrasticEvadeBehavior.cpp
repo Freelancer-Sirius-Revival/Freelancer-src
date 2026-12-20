@@ -8,8 +8,6 @@
 
 #include "DrasticEvadeBehavior.h"
 
-// The original leaves m_Elapsed to OnEngage; here it starts at zero (OnEngage runs before
-// OnUpdate reads it).
 // Retail: 0x062c8730
 CDrasticEvadeBehavior::CDrasticEvadeBehavior(int inTypeID)
     : CBehavior(inTypeID)
@@ -20,13 +18,12 @@ CDrasticEvadeBehavior::CDrasticEvadeBehavior(int inTypeID)
 {
 }
 
-// The original's destructor is shared by seven behavior classes.
 // Retail: 0x062c7090
 CDrasticEvadeBehavior::~CDrasticEvadeBehavior()
 {
 }
 
-// CBehavior::BindContext only; the original's body is shared with CCruiseBehavior.
+// CBehavior::BindContext only.
 // Retail: 0x062cf3e0
 bool CDrasticEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {

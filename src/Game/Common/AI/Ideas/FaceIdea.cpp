@@ -36,14 +36,12 @@ CFaceIdea::CFaceIdea()
     , m_UseUpHint(0)
     , m_UpBasis{}
     , m_FacingTolerance(PI_FLOAT / 32.0f)
-    // The original stores Behavior_GetProjectedAxisThrottleXY(m_Object, 1.0f) in an unread
-    // member here; m_Object is still null, so that call only returns 0.0f.
     , m_TurnThrottle(1.0f)
     , m_AngularDistanceTravelled(0.61f)
     , m_AngleWeight9c(PI_FLOAT / 16.0f)
     , m_TargetKind(FACE_TARGET_NONE)
     , m_RemainingAngle(PI_FLOAT)
-    , m_UpValid(0)     // the original's constructor leaves it uninitialised
+    , m_UpValid(0)
     , m_UpVector{}
     , m_ThresholdBc(0.98f)
 {
@@ -63,7 +61,7 @@ bool CFaceIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
 
     m_AngularDistanceTravelled = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, 1000.0f);
 
-    // The original makes this query and drops the result.
+    // The query's result is dropped.
     (void)Behavior_GetAngularSpeedZ(obj, 1.0f);
 
     m_AngleWeight9c = PI_FLOAT / 16.0f;
@@ -71,7 +69,7 @@ bool CFaceIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
     return true;
 }
 
-// Zeroes the axis throttle. m_Handle is not tested.
+// Zeroes the axis throttle.
 // Retail: 0x062d74e0
 void CFaceIdea::Commit()
 {
@@ -122,7 +120,6 @@ void CFaceIdea::SetAxis(Vector const& axis)
     m_Axis = axis;
 }
 
-// The original also stores the raw argument in an unread member.
 // Retail: 0x062d7610
 void CFaceIdea::SetThrottleScale(float value)
 {
@@ -356,8 +353,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     steerVector = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), throttleFrame, &m_RemainingAngle);
 
     // Banked steering: always for other ships, for the player's ship only with
-    // camera-level status and the steering gate open. IsPlayer() is asked twice, as in the
-    // original.
+    // camera-level status and the steering gate open. IsPlayer() is asked twice.
     bool refreshBankedFrame = sys->SelfTarget.Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
                                sys->Thrust.CheckSteeringGate();
     if (!refreshBankedFrame)
@@ -403,7 +399,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
         VecNormalize3(&leadDelta, &leadDir);
         float const leadAngle = std::acos(ClampedDot3(directDir, leadDir));
 
-        // The original makes this query and drops the result.
+        // The query's result is dropped.
         (void)Behavior_GetProjectedAxisThrottleXY(boundObject, leadAngle);
 
         LimitAxisThrottleForTurn(limitedSteer, boundObject, steerVector, &throttleFrame,

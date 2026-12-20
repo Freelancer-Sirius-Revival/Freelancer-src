@@ -18,8 +18,7 @@ namespace
     // Shared body of IsWithinInterceptRange / GetInterceptClearance when both objects'
     // cached flags have OBJ_FIGHTER | OBJ_FREIGHTER:
     // distance between cached positions minus the sum of the cached radii, clamped to
-    // >= 0, returned unrounded. Each RefreshPos is retail's inlined guard, re-checks
-    // included.
+    // >= 0, returned unrounded. Each RefreshPos is the record's guard, re-checks included.
     double ComputeCachedRadialClearance(AITarget* elem, AITarget* target)
     {
         target->RefreshPos();
@@ -53,9 +52,7 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     AITarget* const self = elem;
     IObjInspect const* const target = targetIface;
 
-    // Bounding-box corner cache, guarded by CornersValid (set before the calls). The
-    // original reads the transform through GetOrientation, which shares one implementation
-    // with GetTransform; the callee reads a whole Transform, so the decomp calls GetTransform().
+    // Bounding-box corner cache, guarded by CornersValid (set before the calls).
     if (self->CornersValid == 0)
     {
         self->CornersValid = 1;
@@ -121,8 +118,7 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 // Retail: 0x062e4350
 bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
 {
-    // AITarget::GetFlags inlined twice by the original; the target's flags are read only
-    // when elem's have OBJ_FIGHTER | OBJ_FREIGHTER.
+    // The target's flags are read only when elem's have OBJ_FIGHTER | OBJ_FREIGHTER.
     bool useRadii = false;
     if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
         useRadii = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
@@ -168,8 +164,7 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
     double clearance;
     if (useRadii)
     {
-        // Retail leaves both uninitialised; the zeroes only matter if the callee
-        // writes nothing.
+        // The zeroes only matter if the callee writes nothing.
         float targetRadius = 0.0f;
         Vector targetPos{};
         targetIface->GetPhysicalRadius(targetRadius, targetPos);
@@ -183,7 +178,7 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
         double const distSq = (dz * dz + dy * dy) + dx * dx;
         float const dist = (float)InlineFastLength(distSq);
 
-        // Retail re-checks Elem's guard here.
+        // Elem's guard is re-checked here.
         elem->RefreshPos();
 
         // NaN is kept.
@@ -215,7 +210,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
 
     if (!useRadii)
     {
-        // Not clamped in retail.
+        // Not clamped.
         return EstimateLeadInterceptDistance(elem, targetIface);
     }
 
@@ -232,7 +227,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     double const distSq = (dz * dz + dy * dy) + dx * dx;
     float const dist = (float)InlineFastLength(distSq);
 
-    // Retail re-checks Elem's guard here.
+    // Elem's guard is re-checked here.
     elem->RefreshPos();
 
     // Unrounded; NaN is returned as is.
@@ -254,7 +249,7 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
         float radius = 0.0f;
         if (iface->GetPhysicalRadius(radius, centre) != 0)
         {
-            // As in the original: a non-zero return calls GetID(), discards it, and uses the
+            // A non-zero return calls GetID(), discards it, and uses the
             // origin as the centre, as for a null Iface. Only a zero return uses the
             // filled centre.
             (void)iface->GetID();
@@ -353,7 +348,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
         Vec3Assign(&dir, 0.0f, 0.0f, 0.0f);
     }
 
-    // The original rebuilds targetIface's heading a second time rather than reusing it.
+    // targetIface's heading is built a second time rather than reused.
     Vector heading{ 0.0f, 0.0f, 0.0f };
     if (target != nullptr)
     {
@@ -387,7 +382,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
     double const dz = (double)elemPos.z - point.z;
     float const dist = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
 
-    // Retail re-checks the guard here.
+    // The guard is re-checked here.
     elem->RefreshPos();
     return (double)dist - elem->CachedRadius;
 }
@@ -396,8 +391,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 // Retail: 0x062e4f60
 bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cosThreshold)
 {
-    // Dot of the two forward axes, rounded once. Retail negates both first
-    // (Vector::operator-); (-a)*(-b) == a*b exactly, so the decomp drops the negations.
+    // Dot of the two forward axes, rounded once.
     Vector const referenceZ = MatrixColumn2(reference->Iface->GetTransform().rotation);
     Vector const targetZ = MatrixColumn2(target->Iface->GetTransform().rotation);
     float const headingDot = (float)DotZyx(referenceZ, targetZ);
@@ -428,8 +422,8 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
         direction = {0.0f, 0.0f, 0.0f};
     }
 
-    // Retail re-fetches the reference's forward axis instead of reusing it; the
-    // cosine stays unrounded through the clamp and compare.
+    // The reference's forward axis is fetched again; the cosine stays unrounded through the
+    // clamp and compare.
     Vector const referenceZAgain = MatrixColumn2(reference->Iface->GetTransform().rotation);
     Vector const refHeading{ -referenceZAgain.x, -referenceZAgain.y, -referenceZAgain.z };
     double const cosine = ClampCos11(DotZyx(direction, refHeading));
@@ -472,10 +466,8 @@ double GetIfaceSpeed(IObjInspect const* iface)
     return std::sqrt((x * x + y * y) + z * z);
 }
 
-// The original unrolls eight
-// blocks, one per corner of [minimum, maximum] in 3-bit order (X high, Z low), each
-// transformed by the math engine's TransformXform. Each block re-acquires the engine,
-// hence the call inside the loop.
+// One pass per corner of [minimum, maximum] in 3-bit order (X high, Z low), each corner
+// transformed by the math engine's TransformXform. The engine is acquired once per corner.
 // Retail: 0x062e4910
 void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
                                             Vector const& maximum, Vector* outCorners)
@@ -584,7 +576,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     return out;
 }
 
-// The result is returned unrounded (the CMoveIdea caller compares it before storing).
+// The result is returned unrounded.
 // Retail: 0x062e5c00
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed)
@@ -688,8 +680,6 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     return std::pow((double)facing, 2.0) * scaled / linearSpeed;
 }
 
-// The null guard is the original's. The original does not pre-zero the out value;
-// failure returns 0 either way, so the zero-init is equivalent.
 // Retail: 0x062e6200
 unsigned GetObjectTypeOrZero(IObjInspect const* iface)
 {

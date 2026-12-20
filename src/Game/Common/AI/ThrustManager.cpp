@@ -81,10 +81,8 @@ void ThrustManager::EngageCruise(bool engage)
     if (engageByte == 1 && CruiseUnobstructed == 0)
         return;
 
-    // No Owner test, as in retail.
     SetEngineActive(true);
 
-    // The owner ship is not null-tested, as in retail.
     bool cruiseActive = false;
     bool tradeLaneActive = false;  // never read
     (void)Owner->OwnerObject()->IsCruiseActive(cruiseActive, tradeLaneActive);
@@ -132,7 +130,7 @@ bool ThrustManager::CheckSteeringGate()
 
 // ============================================================================
 // The throttle / nudge / engine / thruster setters. Each re-resolves the owner ship before
-// every interface call, as retail does; none null-tests it beyond the entry gates noted.
+// every interface call.
 // ============================================================================
 
 // Retail: 0x062e91d0
@@ -230,7 +228,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
     if (Owner->OwnerObject() == nullptr)
         return false;
 
-    // The original asks IsPlayer and discards the answer.
+    // IsPlayer is asked and the answer discarded.
     (void)Owner->OwnerObject()->IsPlayer();
 
     float clamped = (throttle > MaxThrottle) ? MaxThrottle : throttle;
@@ -334,7 +332,6 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 // Constants local to this file.
 namespace
 {
-    // Writable in the original, but only ever read (three times, all here).
     float const NUDGE_BLEND_SCALE = 1.5f;
 
     float const NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
@@ -346,7 +343,6 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
 {
     Vector working = worldDir;
 
-    // No null test on the owner ship, as in retail.
     Vector nudgeLocal;
     Owner->OwnerObject()->GetNudgeVec(nudgeLocal);
 
@@ -367,7 +363,7 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
             nudgeWorld = Vector{ 0.0f, 0.0f, 0.0f };
     }
 
-    // Both lengths stay unrounded in retail's sum order; blend only when |working| > |nudgeWorld|.
+    // Both lengths stay unrounded; blend only when |working| > |nudgeWorld|.
     double const lenWorking = std::sqrt(((double)working.y * working.y +
                                          (double)working.x * working.x) +
                                         (double)working.z * working.z);
@@ -376,7 +372,7 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
                                       (double)nudgeWorld.x * nudgeWorld.x);
     if (lenWorking > lenNudge)
     {
-        // Roundings exactly where retail stores to float (they differ per axis).
+        // The float roundings differ per axis.
         double const k = NUDGE_BLEND_SCALE;
         float const xScaled = (float)((k * working.x) * deltaTime);
         float const xTerm = (float)(xScaled * lenWorking);

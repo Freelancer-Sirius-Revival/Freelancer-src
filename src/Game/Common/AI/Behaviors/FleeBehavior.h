@@ -1,7 +1,6 @@
 // CFleeBehavior: the AI behavior that breaks off an engagement and runs.
 //
-// Holds a CDirectiveGotoOp and a CDirectiveDockOp to restore its delegates' directives. The
-// original's debug strings name three of its methods (Perform, deactivate, event_handler).
+// Holds a CDirectiveGotoOp and a CDirectiveDockOp to restore its delegates' directives.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FleeBehavior.
 
@@ -42,12 +41,10 @@ public:
     // value is also stored in m_Readiness.
     int OnEvaluateReadiness(float unused) override;
 
-    // The original's "FleeBehavior::Perform()".
     int Perform();
     int OnUpdate() override { return Perform(); }
 
-    // The original's "FleeBehavior::event_handler()". Same delegate refresh, then passes the
-    // event to the active delegate's OnEvent.
+    // Same delegate refresh, then passes the event to the active delegate's OnEvent.
     void OnEvent(BehaviorManagerEvent const* event) override;
 
 private:

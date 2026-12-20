@@ -29,8 +29,6 @@ namespace
     IStateGraph* s_StateGraphs = nullptr;
 
     // At module teardown the array is released and the pointer cleared; the count is left.
-    // The original registers that step through atexit; a file-static object with this
-    // destructor does the same.
     struct StateGraphStorageTeardown
     {
         ~StateGraphStorageTeardown()
@@ -74,7 +72,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     fscanf(file, "%*s%d", &behaviorCount);
     if (behaviorCount != STATE_GRAPH_BEHAVIORS)
     {
-        // The FILE leaks here, as in the original.
+        // The FILE leaks here.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "pub::StateGraph: state graph definitions don't sync with current behavior list, need to re-save state_graph.ini");
         return;
@@ -98,9 +96,8 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     }
     else if (graphCount > 0)
     {
-        // Deviation: retail goes on and writes through the null array; the decomp stops reading
-        // and drops the count, so the lookups (which, like retail, do not test the pointer)
-        // find nothing.
+        // Reading stops and the count drops to zero, so the lookups find nothing. The original
+        // goes on and writes through the null array.
         s_StateGraphCount = 0;
         fclose(file);
         return;
@@ -111,9 +108,8 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     {
         IStateGraph& graph = s_StateGraphs[graphIndex];
 
-        // Deviation: retail scans the name straight into Name and the type into a 0x100-byte
-        // stack buffer with an unbounded "%s", so a longer token overruns. The decomp bounds both
-        // and truncates the name to the field; identical for names up to 0x3f characters.
+        // Both tokens are read with a bound and the name is truncated to the field. The
+        // original's unbounded "%s" overruns on a longer token.
         char nameBuf[0x100];
         char typeBuf[0x100];
         nameBuf[0] = '\0';
@@ -151,7 +147,7 @@ void __cdecl pub::StateGraph::RefreshStateGraph()
 // Retail: 0x062df450
 int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
 {
-    // No pointer test. The first match answers its id.
+    // The first match answers its id.
     int index = 0;
     for (; index < s_StateGraphCount; ++index)
     {
@@ -168,8 +164,7 @@ int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
 int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 {
     // As above with the name of record graphID. Count <= 0 answers -1 before the record is
-    // touched. As in the original, graphID is not range-checked, so an id outside [0, count)
-    // reads past the array.
+    // touched. graphID is not range-checked, so an id outside [0, count) reads past the array.
     if (s_StateGraphCount <= 0)
         return -1;
 
@@ -189,7 +184,6 @@ int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 // Retail: 0x062df540
 IStateGraph const* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
 {
-    // No pointer test.
     int index = 0;
     for (; index < s_StateGraphCount; ++index)
     {

@@ -21,7 +21,7 @@ CFollowBehavior::CFollowBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
     , m_FollowDistance(150.0f)
     , m_LeaderInRange(1)
-    , m_OffsetDistance(0.0f)              // the original leaves it unset; here it starts at zero
+    , m_OffsetDistance(0.0f)
     , m_LeadClearanceScale(2.0f)
     , m_EngageRange(400.0f)
     , m_FollowRangeBias(100.0f)
@@ -40,7 +40,7 @@ void CFollowBehavior::OnEngage()
     if (lead == nullptr)
         return;
     (void)ObjAffectOf(lead)->AddFollowFollower(m_OwnerContext);
-    // The watcher is read again here, as in the original.
+    // The watcher is read again here.
     m_SysMgr->FormationLeaders.SetFollowLeader(
         WatchedObject(m_LeadWatcher));
 }
@@ -116,7 +116,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
                 + (double)m_FollowOffset.z * m_FollowOffset.z);
             m_FollowDistance = op->FollowDistance;
 
-            (void)ObjAffectOf(m_OwnerContext)->SetFollowOffset(m_FollowOffset); // no null test
+            (void)ObjAffectOf(m_OwnerContext)->SetFollowOffset(m_FollowOffset);
 
             m_SysMgr->FormationLeaders.SetFollowLeader(
                 WatchedObject(m_LeadWatcher));
@@ -126,7 +126,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         }
 
         // Only an op whose leader is not found sets m_EngageRange; an accepted op leaves it
-        // as it was. The original does the same.
+        // as it was.
         m_EngageRange = op->EngageRange;
     }
 
@@ -139,7 +139,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // ============================================================================
 
 // Toggles m_LeaderInRange when the leader crosses the follow range and reports the transition
-// to the manager. m_LeadWatcher is read again for every use, as in the original.
+// to the manager. m_LeadWatcher is read again for every use.
 void CFollowBehavior::UpdateInterceptEngageState()
 {
     // The range sum is rounded to float once.
@@ -154,7 +154,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
         m_LeaderInRange = 1;
         IObjRW* const leader = WatchedObject(m_LeadWatcher);
         unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
-        // The range is computed before the leader's GetID() runs, as in the original.
+        // The range is computed before the leader's GetID() runs.
         float const range = m_FollowRangeBias + m_FollowDistance;
         unsigned const leaderID = leader->GetID();
         (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
@@ -181,7 +181,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     if (WatchedObject(m_LeadWatcher) == nullptr)
         return;
 
-    // Nothing reads the result; retail issues the call anyway.
+    // Nothing reads the result.
     bool cruiseActive = false;
     (void)m_OwnerContext->IsCruiseActive(cruiseActive);
 
@@ -214,7 +214,6 @@ void CFollowBehavior::UpdateFollowerSteering()
     {
         targetPoint = followTransform.translation;
         leaderBasis = followTransform.rotation;
-        // The original also writes 50 to a local distance that this path never reads.
     }
     else
     {
@@ -228,7 +227,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     // Cleared only by the weight clamp below.
     bool updateMatchThrottle = true;
 
-    // The original runs the engage toggle at the head of both blocks.
+    // The engage toggle runs before both blocks.
     UpdateInterceptEngageState();
 
     if (!generated && !hasOffset)
@@ -298,7 +297,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     if (updateMatchThrottle)
         (void)m_MatchThrottle.Update(m_DeltaTime);
 
-    // Retail computes the clearance again and discards it.
+    // The clearance is computed again and discarded.
     (void)GetInterceptClearanceOfIface(&m_SysMgr->SelfTarget,
                                        WatchedObject(m_LeadWatcher));
     (void)m_Face.Update(m_DeltaTime);
@@ -311,7 +310,6 @@ Vector CFollowBehavior::GetRotatedOffset()
 
     Transform const* const leaderXform = Behavior_GetTransform(WatchedObject(m_LeadWatcher));
 
-    // No null tests, as in the original.
     Acquire3DMathEngine()->TransformMatrix(out, leaderXform->rotation, m_FollowOffset);
     return out;
 }

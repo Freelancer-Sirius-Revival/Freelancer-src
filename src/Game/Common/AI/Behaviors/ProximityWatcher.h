@@ -20,16 +20,14 @@ class Vector;
 struct ProximityWatcher
 {
     BaseWatcher TargetWatcher;    // +0x00
-    float NearDistance;     // +0x08 near threshold. The original constructor zeroes it.
-    float FarDistance;      // +0x0c far threshold. The original constructor zeroes it.
-    float CruiseSpeedRatio; // +0x10 cruise multiplier. The original constructor leaves it unset.
+    float NearDistance;     // +0x08 near threshold.
+    float FarDistance;      // +0x0c far threshold.
+    float CruiseSpeedRatio; // +0x10 cruise multiplier.
     unsigned ZoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by RecomputeZoneFlags
     unsigned PrevZoneFlags;  // +0x18 previous-tick snapshot of ZoneFlags
 
     // Default construction builds only the watcher (CDockBehavior sets the distances itself).
-    // AllZero is CGotoBehavior's: the watcher and the two distances, as the original
-    // constructor does, and the three tail fields, which the original leaves unset; here they
-    // start at zero (see CGotoBehavior's constructor).
+    // AllZero is CGotoBehavior's: it zeroes every field (see CGotoBehavior's constructor).
     struct AllZero
     {
     };
@@ -44,8 +42,7 @@ struct ProximityWatcher
     // (deduplicated), clear ZoneFlags/PrevZoneFlags; then, when something is watched,
     // CruiseSpeedRatio = cruiseRatio if it is > 0.0, else the own ship's GetSpeed(1.0f,
     // cruise) / the target's GetSpeed(1.0f, engine), clamped up to 1.0f. sysMgr names the own
-    // ship. CGotoBehavior::OnApplyDirective calls it; CDockBehavior::OnApplyDirective inlines
-    // the same sequence.
+    // ship.
     void Init(SystemManager* sysMgr, IObjRW* target, float nearValue, float farValue, float cruiseRatio);
 
     // Recomputes ZoneFlags for this tick. Of sysMgr only SelfTarget is used, the AI steering

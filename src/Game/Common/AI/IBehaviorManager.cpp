@@ -80,8 +80,7 @@ namespace
 // Retail: 0x062d2220
 IBehaviorManager::IBehaviorManager(IObjRW* owner)
 {
-    // Decomp-only: the fields the original's constructor never writes are zeroed first, so the
-    // state is deterministic; the original's own stores follow in its order.
+    // The fields the stores below do not write are zeroed first, so the state is deterministic.
     memset(m_BehaviorScores, 0, sizeof(m_BehaviorScores));
     m_ElapsedTime = 0.0f;
     m_ScanState = 0;
@@ -96,9 +95,8 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_AttackOverrideTimer = 0.0f;
     m_AttackOverridePeriod = 1.0f;
 
-    // The notification queue. The original copies the low byte of the constructor argument into
-    // the allocator byte, which nothing reads; here it starts at zero. Then the self-linked
-    // sentinel node and a zero count.
+    // The notification queue. The allocator byte, which nothing reads, starts at zero. Then the
+    // self-linked sentinel node and a zero count.
     m_NotificationQueueAllocator = 0;
     InitNotificationQueue();
 
@@ -111,8 +109,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     // Bind m_OwnerWatcher to the owner.
     m_OwnerWatcher.Set(owner != nullptr ? static_cast<CWatchable const*>(owner) : nullptr);
 
-    // The original ORs bit 0 into a byte it never initialises; here it was zeroed above, so
-    // the result is 1.
+    // Bit 0 is ORed into a byte zeroed above, so the result is 1.
     m_ObjectDB = nullptr;
     m_Pathfind = nullptr;
     m_BehaviorDirty = 0;
@@ -124,13 +121,12 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_COMPLETED;
     m_PendingCompletedBehavior = BEHAVIOR_NONE;
 
-    // PathfindManager's constructor queries the owner object without a null test.
     m_Pathfind = new PathfindManager(this);
 
     m_Sys = new SystemManager();
     (void)m_Sys->Init(owner, this);
 
-    // Build all 21 behaviours and bind each one; no null test on the CreateBehavior result.
+    // Build all 21 behaviours and bind each one.
     for (int index = 0; index < BEHAVIOR_REGISTRY_SIZE; ++index)
     {
         m_BehaviorDispatchTable[index] = CreateBehavior(index);
@@ -222,7 +218,6 @@ void IBehaviorManager::ConnectObjectDB(IObjDB* objectDB)
 // Retail: 0x062d43e0
 bool IBehaviorManager::AllowHeadTracking()
 {
-    // No null test on the entry; the constructor fills all 21 slots.
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return false;
     return m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->AllowHeadTracking();
@@ -231,7 +226,6 @@ bool IBehaviorManager::AllowHeadTracking()
 // Retail: 0x062d43c0
 bool IBehaviorManager::CancelBehavior(CancelRequestType request)
 {
-    // No null test on the entry.
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return true;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
@@ -286,7 +280,6 @@ bool IBehaviorManager::GetCameraLevelStatus()
 // Retail: 0x062d4a30
 float IBehaviorManager::GetClosestTrailingShip() const
 {
-    // No null test; the constructor always builds m_Sys.
     return GetAITargetList(m_Sys)->GetClosestTrailingShipDistance();
 }
 
@@ -299,8 +292,7 @@ IDirectiveInfo const* IBehaviorManager::GetCurrentDirective()
 // Retail: 0x062d49d0
 IObjRW const* IBehaviorManager::GetDebuggerTarget() const
 {
-    // The current behavior's GetTarget, no null test on the entry; the fallback is the
-    // targeting's GetTarget.
+    // The current behavior's GetTarget. The fallback is the targeting's GetTarget.
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return nullptr;
     IObjRW const* const target = m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->GetTarget();
@@ -316,7 +308,6 @@ bool IBehaviorManager::GetDockingPort(IObjRW const*& outPort, int& outIndex)
     if (m_CurrentBehaviorIndex != BEHAVIOR_DOCK || m_DockingPortFlag == 0 || m_DockingPortStatus != DOCKING_PORT_STATUS_DOCK)
         return false;
 
-    // The CDockBehavior entry is null-tested, as in the original.
     CDockBehavior const* const dock = static_cast<CDockBehavior const*>(m_BehaviorDispatchTable[BEHAVIOR_DOCK]);
     if (dock == nullptr)
         return false;
@@ -329,14 +320,13 @@ bool IBehaviorManager::GetDockingPort(IObjRW const*& outPort, int& outIndex)
 // Retail: 0x062d4a10
 unsigned IBehaviorManager::GetParentID()
 {
-    // Through the own target record's iface; no null test.
+    // Through the own target record's iface.
     return m_Sys->SelfTarget.Iface->GetID();
 }
 
 // Retail: 0x062d4430
 void IBehaviorManager::GetPersonality(pub::AI::Personality& outPersonality)
 {
-    // No m_Sys test; the constructor always builds it.
     outPersonality = m_Sys->PersonalityData;
 }
 
@@ -429,8 +419,8 @@ bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
 
     if (dir.Kind == DIRECTIVE_INFO_CANCEL)
     {
-        // No directive: cancel the current behavior (no null test on the table entry), fall
-        // back to m_DefaultBehaviorIndex, then drop the follow leader.
+        // No directive: cancel the current behavior, fall back to m_DefaultBehaviorIndex, then
+        // drop the follow leader.
         m_DirectiveStorage.BehaviorID = 0;
         if (m_CurrentBehaviorIndex != BEHAVIOR_NONE)
             m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->CancelNotify();
@@ -446,7 +436,6 @@ bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
         return true;
     }
 
-    // No null test.
     for (int index = 0; index < BEHAVIOR_REGISTRY_SIZE; ++index)
         m_BehaviorDispatchTable[index]->CancelNotify();
 
@@ -502,7 +491,6 @@ pub::AI::OpRtype IBehaviorManager::SetDirectivePriority(
 // Retail: 0x062d4400
 void IBehaviorManager::SetPersonality(pub::AI::Personality const& personality)
 {
-    // No m_Sys test; the constructor always builds it.
     m_Sys->PersonalityData = personality;
     // Rebuilds the weapon fire-control config, the eleven Personality-derived timer thresholds
     // and the RepairManager's helper thresholds.
@@ -526,8 +514,8 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
             return;
     }
 
-    // The owner object (called with no null test): for the player the graph id becomes 0 and
-    // COMBAT_AI_FLAG_TARGETING is cleared.
+    // The owner object: for the player the graph id becomes 0 and COMBAT_AI_FLAG_TARGETING is
+    // cleared.
     int effectiveGraphID = graphID;
     IObjInspect const* const self = OwnerObject();
     if (self->IsPlayer())
@@ -536,8 +524,8 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
         effectiveGraphID = 0;
     }
 
-    // A type in OBJ_SOLAR_NO_WAYPOINT_MASK clears COMBAT_AI_FLAG_TARGETING too. The original
-    // reuses force's storage for the type, so it starts as force.
+    // A type in OBJ_SOLAR_NO_WAYPOINT_MASK clears COMBAT_AI_FLAG_TARGETING too. The type starts
+    // as force.
     unsigned int type = (unsigned int)force;
     OwnerObject()->GetType(type);
     if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
@@ -566,8 +554,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
 void IBehaviorManager::SetTurnSensitivity(float sensitivity)
 {
     // Clamp to [0, 0.9] (unordered gives 0), then store 1.0 - clamped: the stored field is an
-    // inverted factor, read by GetTurnSensitivityFactor. The original's third (`<= 0` again)
-    // test is dead.
+    // inverted factor, read by GetTurnSensitivityFactor.
     m_TurnSensitivity = sensitivity;
     if (!(m_TurnSensitivity > 0.0f)) {
         m_TurnSensitivity = 0.0f;
@@ -683,7 +670,7 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
         }
         else
         {
-            // The owner ship (unguarded).
+            // The owner ship.
             IObjInspect const* const ship = OwnerObject();
             Matrix const shipRotation = ship->GetTransform().rotation;
 
@@ -694,7 +681,6 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
 
             if (m_LevelCameraFlag != 0)
             {
-                // The original takes a second GetTransform copy.
                 Matrix const shipRotation2 = ship->GetTransform().rotation;
                 if (isZero)
                 {
@@ -707,9 +693,8 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
                                          (double)column2.x * worldUp.x;
                     if (LEVEL_CAMERA_THRESHOLD > std::fabs(dotUp))
                     {
-                        // The same re-level RelevelShipUpDirection does. The original builds
-                        // the (0, 1, 0) temporary in frame's first three floats, so they are
-                        // clobbered too.
+                        // The same re-level RelevelShipUpDirection does. frame's first three
+                        // floats are overwritten with (0, 1, 0) too.
                         m_LevelCameraFlag = 0;
                         if (m_Sys->Thrust.CheckSteeringGate())
                         {
@@ -743,8 +728,6 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
                 Vector local1;
                 math->TransposeTransform(local1, shipRotation, column1);
 
-                // The original also computes z = local1.z + local0.z and then overwrites it
-                // with the clamped z.
                 steer.x = (float)((double)local0.x * clamped.x -
                                              (double)local1.x * clamped.y);
                 steer.y = (float)((double)local1.y * clamped.y -
@@ -766,8 +749,7 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
 // Retail: 0x062d3bb0
 void IBehaviorManager::UpdateCurrentBehaviorEngageEngine(bool on)
 {
-    // Unlike every sibling UpdateCurrentBehavior* function, this does not set m_BehaviorDirty,
-    // as in the original.
+    // Unlike every sibling UpdateCurrentBehavior* function, this does not set m_BehaviorDirty.
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
@@ -827,9 +809,8 @@ void IBehaviorManager::InitNotificationQueue()
 NotificationNode* IBehaviorManager::AllocNotificationNode(
     NotificationNode* nextIfAny, NotificationNode* prevIfAny)
 {
-    // The original leaves the payload uninitialised for the caller to fill; placement-new
-    // keeps BaseWatcher's null invariant, which behaves the same. malloc so the teardown can
-    // use free().
+    // Placement-new keeps BaseWatcher's null invariant for the payload. malloc so the teardown
+    // can use free().
     void* mem = malloc(sizeof(NotificationNode));
     NotificationNode* node = new (mem) NotificationNode();
     node->Next = (nextIfAny != nullptr) ? nextIfAny : node;
@@ -839,8 +820,7 @@ NotificationNode* IBehaviorManager::AllocNotificationNode(
 
 NotificationNode* IBehaviorManager::InsertNotificationNodeBefore(NotificationNode* anchor)
 {
-    // AllocNotificationNode plus the caller-side linking the original writes out at both
-    // insert sites: insert immediately before anchor.
+    // AllocNotificationNode plus the linking: insert immediately before anchor.
     NotificationNode* oldPrev = anchor->Prev;
     NotificationNode* node = AllocNotificationNode(anchor, oldPrev);
     anchor->Prev = node;
@@ -852,8 +832,7 @@ NotificationNode* IBehaviorManager::InsertNotificationNodeBefore(NotificationNod
 // Retail: 0x062d46f0
 void IBehaviorManager::ReleaseNotificationWatchers(NotificationNode* node)
 {
-    // Clears each watcher, in reverse member order as the original's inlined payload
-    // destructor: InsertTarget first, then QueueTarget.
+    // Clears each watcher in reverse member order: InsertTarget first, then QueueTarget.
     node->InsertTarget.Set(nullptr);
     node->QueueTarget.Set(nullptr);
 }
@@ -877,9 +856,6 @@ void IBehaviorManager::ClearNotificationQueue()
     m_NotificationQueueHead = nullptr;
     m_NotificationCount = 0;
 }
-
-// The list's erase has no body of its own here: its only caller is the destructor's teardown
-// loop, and the loop body above is that erase.
 
 // Dispatch expired notifications before unlinking them, since dispatch can change the queue.
 // Retail: 0x062d4450
@@ -986,7 +962,7 @@ void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification 
     {
     case FORMATION_NOTIFY_UPDATE_FORMATION:
         // Only when the target manager's current behavior is Formation.
-        // Falls through into FORMATION_NOTIFY_CLEAR_ATTACK, as in the original.
+        // Falls through into FORMATION_NOTIFY_CLEAR_ATTACK.
         if (mgr->m_CurrentBehaviorIndex == BEHAVIOR_FORMATION && mgr->m_BehaviorDispatchTable[BEHAVIOR_FORMATION] != nullptr)
         {
             mgr->m_BehaviorDispatchTable[BEHAVIOR_FORMATION]->OnUpdate();
@@ -1017,8 +993,8 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         return;
     if (m_OwnerWatcher.Target() == nullptr)
         return;
-    // m_Sys is dereferenced unconditionally past this point, as in the original: the
-    // constructor always builds it and only the destructor clears it.
+    // m_Sys is dereferenced unconditionally past this point: the constructor always builds it
+    // and only the destructor clears it.
 
     TimerTableKeepCacheScope const keepCacheScope(&m_Sys->Timers);
 
@@ -1032,8 +1008,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     m_Sys->Update(dt);
     m_Sys->FormationLeaders.SyncFormationLeader();
 
-    // No null test, as in the original: SystemManager::Update has just re-resolved the iface
-    // from the live watched object.
+    // SystemManager::Update has just re-resolved the iface from the live watched object.
     bool const isPlayer = m_Sys->SelfTarget.Iface->IsPlayer();
 
     // COMBAT_AI_FLAG_TARGETING gates both the attack-override timer and the target branch after it.
@@ -1049,7 +1024,6 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
 
     m_Pathfind->Update(dt);
 
-    // The owner object is re-read with no null test, as in the original.
     if (OwnerObject()->IsPlayer())
         ReapplyCommandedDirection();
 
@@ -1142,8 +1116,7 @@ void IBehaviorManager::UpdateTargeting(float dt)
     if (target == nullptr)
         return;
 
-    // The original passes the subtarget and dt to the fire-control tick, which reads only the
-    // target.
+    // The subtarget is fetched and discarded. The fire-control tick reads only the target.
     (void)m_Sys->Targeting.GetSubTarget();
     m_Sys->GunGroups.RunFireControlTick(target);
 
@@ -1167,7 +1140,7 @@ void IBehaviorManager::ReportTargetInSights(IObjRW* target)
 
     if (inSights)
     {
-        // GetID is called twice, as in the original.
+        // GetID is called twice.
         if (m_InSightsTargetID != target->GetID())
         {
             unsigned int const targetID = target->GetID();
@@ -1245,7 +1218,6 @@ void IBehaviorManager::UpdatePlayerControlState(int behaviorStatus)
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE || m_CurrentBehaviorIndex == BEHAVIOR_FREE_FLIGHT)
         return;
 
-    // The entry is called with no null test.
     CBehavior* const active = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     m_AllowUserSteering = active->AllowUserSteering() ? 1 : 0;
     if (behaviorStatus == BEHAVIOR_UPDATE_BUSY || m_LockManeuversByte != 0)
@@ -1303,7 +1275,6 @@ IObjRW* IBehaviorManager::FindLeaderDockTarget()
         return nullptr;
     IBehaviorManager* const partnerMgr =
         static_cast<CEqObj*>(const_cast<CObject*>(partnerObj))->GetBehaviorInterface();
-    // The manager is null-tested, its Dock entry is not.
     if (partnerMgr == nullptr || partnerMgr->m_CurrentBehaviorIndex != BEHAVIOR_DOCK)
         return nullptr;
     return partnerMgr->m_BehaviorDispatchTable[BEHAVIOR_DOCK]->GetDockTarget();
@@ -1384,7 +1355,7 @@ int IBehaviorManager::ScoreCandidateBehaviors(int& preferredBehavior)
 // The weighted random draw over the first scoreCount scores; returns the chosen behavior index.
 int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
 {
-    // Accumulate in double but keep the interval boundaries at the original float precision.
+    // Accumulate in double but keep the interval boundaries at float precision.
     double total = 0.0;
     for (int index = 0; index < scoreCount; ++index)
     {
@@ -1395,7 +1366,7 @@ int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
     double const unit = (double)rand() / (RAND_MAX + 1.0);
     float const pick = (float)(((double)totalWeight - MIN_BEHAVIOR_DRAW) * unit + MIN_BEHAVIOR_DRAW);
 
-    // If tiny weights put the draw past the final interval, stop there. Retail could
+    // If tiny weights put the draw past the final interval, stop there. The original could
     // walk into scores left over from an earlier tick.
     int picked = 0;
     while (picked < scoreCount - 1 && !(m_BehaviorScores[picked].Weight > pick))
@@ -1408,8 +1379,7 @@ int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
 }
 
 // Hands the accumulated m_BehaviorDeltaTime to the active behavior every 0.2s, or at once when
-// m_BehaviorDirty is set or this tick re-evaluated, then makes the end-of-tick call. The table
-// entry is read with no range or null test.
+// m_BehaviorDirty is set or this tick re-evaluated, then makes the end-of-tick call.
 void IBehaviorManager::TickCurrentBehavior(bool reevaluate)
 {
     CBehavior* const tickBehavior = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
@@ -1450,7 +1420,7 @@ void IBehaviorManager::RelevelShipUpDirection(bool apply)
     if (m_LevelCameraFlag == 0)
         return;
 
-    // The owner ship (unguarded); its rotation is copied before apply is tested.
+    // The owner ship's rotation is copied before apply is tested.
     Matrix const rotation = OwnerObject()->GetTransform().rotation;
     if (!apply)
         return;
@@ -1483,7 +1453,7 @@ bool IBehaviorManager::RequestFleeDestination(Uint objectID,
     if (m_ContentCbPtr != nullptr)
         return m_ContentCbPtr->RequestFleeDestination(objectID, reason, outType, outPosition,
                                                       outParam, outRadius);
-    // IsPlayer for effect, result discarded; no null tests.
+    // IsPlayer for effect, result discarded.
     (void)m_Sys->SelfTarget.Iface->IsPlayer();
     return false;
 }
@@ -1549,7 +1519,6 @@ bool IBehaviorManager::NotifyGuideEvent(unsigned selfID, unsigned watchedID, int
 // Retail: 0x062d3420
 bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBaseOp const* directiveArg)
 {
-    // No null test on the iface.
     int effectiveIndex = newIndex;
 
     if (m_Sys->SelfTarget.Iface->IsPlayer())
@@ -1568,7 +1537,6 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
             ThrustManager* const thrust = &m_Sys->Thrust;
             thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
             thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-            // The original re-zeroes the same scratch vector before each of the next two calls.
             Vector zero = {0.0f, 0.0f, 0.0f};
             thrust->SetAxisThrottle(zero);
             zero = {0.0f, 0.0f, 0.0f};
@@ -1605,7 +1573,7 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
 
     m_CurrentBehaviorIndex = effectiveIndex;
 
-    // No guard on the owner object; a CEqObj owner gets the new index in its BehaviorIndex.
+    // A CEqObj owner gets the new index in its BehaviorIndex.
     IObjRW* const watchedObj = OwnerObject();
     CObject const* const owned = watchedObj->Cobject();
     if (owned != nullptr && IsObjectClass(owned, CObject::CLASS_EQ_OBJ))
@@ -1634,8 +1602,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
         return;
 
     case BehaviorManagerEvent::EVENT_MUNITION_HIT:
-        // The original hands the record's first dword to a timer-table member whose body is
-        // empty; the event does nothing, and the record is not read here.
+        // The event does nothing.
         return;
 
     case BehaviorManagerEvent::EVENT_SET_MANEUVER:
@@ -1656,14 +1623,14 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM:
     {
-        // GateType / ShipID are re-read at every use, as in the original.
+        // GateType / ShipID are re-read at every use.
         BehaviorLeftSystemEvent* const left = static_cast<BehaviorLeftSystemEvent*>(data);
         unsigned int& leftID = left->ShipID;
         unsigned int const& leftFlags = left->GateType;
 
         m_Sys->GunGroups.ClearGunTargets();
 
-        // No null test on the owner; a CShip gets LeavingSystemUpdate.
+        // A CShip owner gets LeavingSystemUpdate.
         CObject const* const watchedCobj =
             OwnerObject()->Cobject();
         if (watchedCobj != nullptr &&
@@ -1685,7 +1652,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
         if ((leftFlags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
         {
-            // GetFormationLeader's return value is ignored; the owner is not tested.
+            // GetFormationLeader's return value is ignored.
             IObjRW* leader = nullptr;
             OwnerObject()->GetFormationLeader(leader);
             if (leader != nullptr &&
@@ -1697,7 +1664,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
                 if (leaderID != self->GetID())
                     formation->SetLeaderExitGateID(left->GateID);
             }
-            // The current behavior's OnEvent; the entry is not null-tested.
+            // The current behavior's OnEvent.
             m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(event);
         }
 

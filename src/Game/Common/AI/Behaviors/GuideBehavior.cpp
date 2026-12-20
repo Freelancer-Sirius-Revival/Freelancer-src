@@ -226,7 +226,7 @@ int CGuideBehavior::Update()
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
-    // Retail re-reads m_EscortWatcher and repeats both tests here; nothing in between can change it.
+    // m_EscortWatcher is read again and both tests repeat here; nothing in between can change it.
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
@@ -358,8 +358,8 @@ int CGuideBehavior::Update()
         // ---- hand the flying to the right sibling ----
         if (m_EscortFollowing != 0)
         {
-            // Still following. As in the original, the OnUpdate result is discarded here (the
-            // mirror branch below tests it against BEHAVIOR_UPDATE_FINISHED).
+            // Still following. The OnUpdate result is discarded here (the mirror branch below
+            // tests it against BEHAVIOR_UPDATE_FINISHED).
             m_FollowDelegate->SetDeltaTime(m_DeltaTime);
             m_FollowDelegate->OnUpdate();
         }

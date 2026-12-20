@@ -11,14 +11,14 @@
 
 #include <cmath>
 
-// Precision follows the original: every Vector helper result (scale, negate, add, subtract,
-// three-float constructor) is stored as float; values the original keeps on the x87 stack
-// (chord components, sums of squares, the final sum of CalculateSplineVector) are double.
+// Every Vector helper result (scale, negate, add, subtract, three-float constructor) is stored
+// as float; the chord components, sums of squares and the final sum of CalculateSplineVector
+// are double.
 
 // Helpers local to this file.
 namespace
 {
-    // One component of CalculateSplineVector, in the original's term order:
+    // One component of CalculateSplineVector, in this term order:
     //   0.5 * (2*P1 + ((-P0 + P2)*t + ((2P0 - 5P1 + 4P2 - P3)*t2 + (3P1 + -P0 - 3P2 + P3)*t3)))
     // The two inner sums are added before the 2*P1 term; the last add and the * 0.5 run in
     // double.
@@ -100,8 +100,8 @@ float ICRSplineSegment::GetSplineLength()
     float total = 0.0f;
     for (unsigned i = 1; i <= SampleCount; ++i)
     {
-        // As in the original, the parameter is an unsigned integer division, so t is 0 for
-        // every step but the last, which is 1.
+        // The parameter is an unsigned integer division, so t is 0 for every step but the
+        // last, which is 1.
         Vector const v = CalculateSplineVector((float)(i / SampleCount));
         double const dx = (double)v.x - prevX;
         double const dy = (double)v.y - prevY;
@@ -119,7 +119,7 @@ float ICRSplineSegment::GetSplineLength()
 float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float stepT)
 {
     // A forward line search: step t while the squared distance to point does not get worse,
-    // and return the last accepted t. Can loop forever, as in the original.
+    // and return the last accepted t. Can loop forever.
     // The first distance sums dx^2 + dz^2 + dy^2 and is stored as float; the loop sums
     // dz^2 + dy^2 + dx^2 and compares the unstored value, stopping only when greater (equal or
     // unordered keeps going).

@@ -66,8 +66,7 @@ int CIdleBehavior::Update()
     return m_UpdateResult;
 }
 
-// Accepts every directive; the original shares this body with CFormationBehavior's
-// directive handler.
+// Accepts every directive.
 // Retail: 0x062cd630
 bool CIdleBehavior::RequestFlag()
 {

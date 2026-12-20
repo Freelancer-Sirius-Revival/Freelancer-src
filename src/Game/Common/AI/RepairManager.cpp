@@ -29,7 +29,7 @@
 // ============================================================================
 CPotionHelper::CPotionHelper()
     : m_State(POTION_STATE_ARMED)
-    , m_Type(0)                   // not written by retail's ctor (see header)
+    , m_Type(0)
     , m_EquipID(SUBOBJ_ID_NONE)
     , m_Count(0)
     , m_PreUseDelay(2.0f)
@@ -114,10 +114,10 @@ void CPotionHelper::Update(float dt, IObjRW* object)
 }
 
 CRepairManager::CRepairManager()
-    : m_Owner(nullptr)        // not written by retail's ctor (SystemManager::Init writes it)
+    : m_Owner(nullptr)        // SystemManager::Init writes it
     , m_Hull()
     , m_Shield()
-    , m_CheckTimer(0.0f)      // not written by retail's ctor (SystemManager::Init zeroes it)
+    , m_CheckTimer(0.0f)      // SystemManager::Init zeroes it
 {
 }
 
@@ -160,8 +160,7 @@ void CRepairManager::Update(float dt)
 // Copies the repair timings from the personality of the formation leader (when
 // FormationParams.LeaderMakesMeTougher applies) or else of the owner. Works like
 // SystemManagerGunGroupManager::RefreshFromPersonality, including setting the owner's
-// LeaderParamsBorrowed latch. As in the original, neither SelfTarget.Iface nor the GetSys()
-// result is tested. Returns true on every path.
+// LeaderParamsBorrowed latch. Returns true on every path.
 // Retail: 0x062ecfb0
 bool CRepairManager::RefreshFromPersonality()
 {
@@ -196,7 +195,6 @@ bool CRepairManager::RefreshFromPersonality()
         }
     }
 
-    // Retail's copy order.
     pub::AI::Personality::RepairUseStruct const& r = source->PersonalityData.RepairParams;
     m_Hull.SetUseParams(r.UseHullRepairPreDelay, r.UseHullRepairPostDelay,
                         r.UseHullRepairAtDamagePercent);

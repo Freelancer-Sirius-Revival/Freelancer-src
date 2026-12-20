@@ -41,8 +41,8 @@ public:
     // IBehaviorManager::UpdateBehaviorTick calls OnUpdate.
     int OnUpdate() override { return Update(); }
 
-    // Sets both m_DelayDuration and m_DelayElapsed to op->DelaySeconds (as in the original,
-    // not m_DelayElapsed = 0 as SetContext/ResetTickState do), sets
+    // Sets both m_DelayDuration and m_DelayElapsed to op->DelaySeconds (not
+    // m_DelayElapsed = 0 as SetContext/ResetTickState do), sets
     // BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED, returns true.
     bool ApplyDirective(pub::AI::CDirectiveDelayOp const* op);
 

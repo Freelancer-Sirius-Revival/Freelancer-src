@@ -41,14 +41,14 @@ CDodgeIdea::CDodgeIdea()
     , m_DodgeDistance(150.0f)
     , m_DodgeDistanceScale(0.0f)
     , m_DodgeDistanceVariance(0.2f)
-    , m_PreferredForward{}                          // the original's constructor leaves it unset
+    , m_PreferredForward{}
     , m_HasPreferredForward(0)
     , m_WorkingFrame(0.0f, 0.0f, 0.0f,
                    0.0f, 0.0f, 0.0f,
                    0.0f, 0.0f, 0.0f)
     , m_IntervalTimeLeft(0.0f)
     , m_TurnThrottle(1.0f)
-    , m_Throttle(0.0f)                      // the original's constructor leaves it unset
+    , m_Throttle(0.0f)
     , m_Field98(0)
     , m_Opaque99{}
     , m_DodgeStyle(DODGE_STYLE_WAGGLE_RANDOM)
@@ -77,8 +77,7 @@ void CDodgeIdea::Commit()
 {
     m_IntervalTimeLeft = 0.0f;
 
-    // The zero vector is cleared again before the second call, as in the original. m_Handle is
-    // not tested.
+    // The zero vector is cleared again before the second call.
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
     m_Handle->Thrust.SetNudgeDirection(zeroVector);
 
@@ -157,8 +156,6 @@ int CDodgeIdea::Update(float deltaTime)
         }
         else
         {
-            // The original first picks a point by m_Field98 (or minus column 2) that every
-            // later path overwrites before reading; it has no other effect and is left out.
             sys->SelfTarget.RefreshPos();
 
             switch (m_DodgeStyle)

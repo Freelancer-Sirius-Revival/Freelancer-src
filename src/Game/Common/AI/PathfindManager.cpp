@@ -34,7 +34,6 @@
 // Retail: 0x062db7a0
 void PathfindManager::ObstacleReaction::ResetState()
 {
-    // In the original's store order.
     State = REACTION_IDLE;
     LastObstacleTag = 0;
     Heading.z = 0.0f;
@@ -46,12 +45,9 @@ void PathfindManager::ObstacleReaction::ResetState()
 
 // Retail: 0x062db3b0
 PathfindManager::PathfindManager(IBehaviorManager* newOwner)
-    // Members are built in declaration order, which is the original's order for every member
-    // with a constructor: m_Zone, m_DeflectionSlots, m_Watcher1C8, m_AvoidObstacleWatcher (with
-    // a null object), m_Avoidance.
+    // Members are built in declaration order: m_Zone, m_DeflectionSlots, m_Watcher1C8,
+    // m_AvoidObstacleWatcher (with a null object), m_Avoidance.
 {
-    // The stores follow the original's order; the member constructors have already run (the
-    // original clears m_UserZoneActive before m_Zone's constructor).
     m_UserZoneActive = false;
     for (int index = 0; index < 8; ++index)
     {
@@ -139,7 +135,6 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_BlendStart = {0.0f, 1.0f, 0.0f};
 }
 
-// Sole caller is IBehaviorManager::ConnectObjectDB.
 // Retail: 0x062db7c0
 void PathfindManager::SetObjectDB(IObjDB* objectDB)
 {
@@ -149,7 +144,7 @@ void PathfindManager::SetObjectDB(IObjDB* objectDB)
         return;
     }
 
-    // The original runs the GetZoneDB()->GetID() pair twice and stores only the second result.
+    // The GetZoneDB()->GetID() pair runs twice; only the second result is stored.
     // The zone database is the system's Universe::ISystem (the same chain
     // SystemManagerGunGroupManager::IsLineOfFireBlocked walks).
     Universe::ISystem const* zoneDB = objectDB->GetZoneDB();
@@ -203,8 +198,7 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
-    // The original assigns the avoidance record from a default-constructed temporary; field by
-    // field that is the following (the temporary's watcher branches are never taken).
+    // The avoidance record is reset field by field.
     m_AvoidRecordKind = AVOID_RECORD_NONE;
     m_AvoidObstacleWatcher.Set(nullptr);
     m_AvoidNudgeDirection = {0.0f, 0.0f, 0.0f};
@@ -317,7 +311,7 @@ void PathfindManager::Update(float dt)
         }
     }
 
-    // IsPlayer is called and its result dropped, as in the original; no null test.
+    // IsPlayer is called and its result dropped.
     (void)m_Owner->OwnerObject()->IsPlayer();
 }
 
@@ -343,7 +337,7 @@ void PathfindManager::RefreshAvoidance()
         m_AvoidObstacleWatcher.Set(nullptr);
         m_AvoidRecordKind = AVOID_RECORD_POINT;
         m_AvoidRecordSource = kind;
-        // The original reads GetCenterOfMass into a local that is never used.
+        // GetCenterOfMass is read and discarded.
         (void)m_Owner->OwnerObject()->GetCenterOfMass();
         return;
     }
@@ -516,7 +510,6 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
 
 // Rotates a world-space delta into the box's local frame through the math engine's
 // TransposeTransform. The result goes through a scratch vector, so out and src may alias.
-// Also called by the zone shapes in Zone.cpp. No null test on the engine.
 // Retail: 0x062dbb90
 void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector const* src)
 {
@@ -530,8 +523,7 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
 // Each axis with |src| - half extent >= 0 (equality included) is clamped to the face and
 // latches "outside". A point strictly inside still has its nearest face axis (largest
 // overshoot; ties resolve as in the chain below) snapped onto the surface, but returns false.
-// So the result means "the input was outside", while dst always lies on the surface; both
-// callers rely on that. Also called by the zone box shape (Zone.cpp).
+// So the result means "the input was outside", while dst always lies on the surface.
 // Retail: 0x062dba00
 bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 {
@@ -693,7 +685,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         float const radius = m_Zone.Radius;
         boundaryDistance = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
 
-        // No zero-length guard, as in the original.
+        // No zero-length guard.
         dir.x = target->x - ownerPos.x;
         dir.y = target->y - ownerPos.y;
         dir.z = target->z - ownerPos.z;
@@ -726,11 +718,10 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         if (!wasOutside)
             signedSq = -signedSq;
 
-        // A NaN gate is rejected below either way. The original evaluates the chain twice
-        // with identical results; only the second run's sqrt, rounded to float, is kept.
+        // A NaN gate is rejected below either way. The sqrt is rounded to float.
         boundaryDistance = (signedSq > 0.0f) ? (float)std::sqrt(signedSq) : 0.0f;
 
-        // No zero-length guard, as in the original.
+        // No zero-length guard.
         dir.x = boxCenter->x - ownerPos.x;
         dir.y = boxCenter->y - ownerPos.y;
         dir.z = boxCenter->z - ownerPos.z;

@@ -13,10 +13,9 @@
 
 // ============================================================================
 // The near/far thresholds are multiplied by CruiseSpeedRatio exactly while the watched object
-// reports cruise engaged. The compare polarity below (which way NaN goes) is the original's.
+// reports cruise engaged.
 // ============================================================================
 
-// Only caller is CGotoBehavior::OnApplyDirective.
 // Retail: 0x062c29f0
 void ProximityWatcher::Init(SystemManager* sysMgr, IObjRW* target, float nearValue, float farValue,
                             float cruiseRatio)
@@ -78,8 +77,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
     if (radialClearance > distance)
         ZoneFlags = PROX_ZONE_OVERLAP;
 
-    // As in the original, the watcher is re-read before each of the next two calls and
-    // null-tested before neither.
+    // The watcher is re-read before each of the next two calls.
     IObjRW* const clearanceObj = WatchedObject(TargetWatcher);
     // Rounded to float.
     float const interceptClearance = (float)GetInterceptClearanceOfIface(steerElem, clearanceObj);
@@ -108,8 +106,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
     else if (clearance <= nearLimit + hysteresisBand)
         ZoneFlags |= PrevZoneFlags;
 
-    // Same on the far limit, but it returns right after setting PROX_ZONE_FAR, as in the
-    // original.
+    // Same on the far limit, but it returns right after setting PROX_ZONE_FAR.
     if (clearance <= farLimit - hysteresisBand)
     {
         ZoneFlags |= PROX_ZONE_FAR;
@@ -139,8 +136,6 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
     double zoneSpeed;
     if ((flags & (PROX_ZONE_OVERLAP | PROX_ZONE_NEAR)) != 0)
     {
-        // The original has two arms here (one re-reads the watcher, one passes a null
-        // receiver); they give the same result, since Behavior_GetSpeed returns 0.0f on null.
         zoneSpeed = Behavior_GetSpeed(
             WatchedObject(TargetWatcher), 1.0f, thrustType);
     }
@@ -159,8 +154,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
         float const blend = (float)(
             1.0 - ((clearance - nearThreshold) / ((double)farThreshold - nearThreshold)));
 
-        // Multiplied by blend twice (a square), as in the original; unrounded until the
-        // caller's store.
+        // Multiplied by blend twice (a square); unrounded until the result is stored.
         float const fullSpeed = Behavior_GetSpeed(
             WatchedObject(TargetWatcher), 1.0f, thrustType);
         zoneSpeed = ((double)fullSpeed * blend) * blend;
@@ -170,7 +164,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
             zoneSpeed = 0.0;
     }
 
-    // `!(a > b)` so NaN returns the zone speed, as in the original.
+    // `!(a > b)` so NaN returns the zone speed.
     return !(zoneSpeed > (double)ownerSpeed) ? zoneSpeed : (double)ownerSpeed;
 }
 

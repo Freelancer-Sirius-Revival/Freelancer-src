@@ -6,7 +6,6 @@
 #include "Common/Object.h"
 #include "Common/SystemManager.h"
 
-// The original leaves the fields unset; here they start at zero.
 // Retail: 0x062cee50
 CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int inTypeID)
     : CBehavior(inTypeID)

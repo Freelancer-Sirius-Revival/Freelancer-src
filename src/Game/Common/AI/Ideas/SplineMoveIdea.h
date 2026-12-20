@@ -57,7 +57,7 @@ public:
     void SetWideMode(unsigned char value);
 
     // The MoveStopStyle m_Move gets at the end of the segment; callers pass
-    // MOVE_STOP_THROTTLE_CUT or MOVE_STOP_FLY_THROUGH. CGotoBehavior and CDockBehavior call it.
+    // MOVE_STOP_THROTTLE_CUT or MOVE_STOP_FLY_THROUGH.
     void SetStopStyle(int value);
 
     // Sets the segment to follow. m_Move gets m_ExtrapolateBase as its arrival range,
@@ -69,7 +69,7 @@ public:
 private:
     CMoveIdea m_Move;
     CFaceIdea m_Face;
-    // The segment followed. The original's constructor leaves it unset; SetContext clears it.
+    // The segment followed; SetContext clears it.
     ICRSplineSegment* m_Spline;
     unsigned char m_WideMode;       // set: cruise along the spline, with a wider look-ahead
     // The cap on the throttle Update gives m_Move; 1 at first.

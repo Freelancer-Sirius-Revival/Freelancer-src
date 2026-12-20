@@ -27,8 +27,6 @@ using namespace CmnAiSteer;
 // CSplineMoveIdea
 // ----------------------------------------------------------------------------
 
-// m_Spline, m_MaxSpeed, m_CoastDistance, m_SplineLength and m_PersistedT, which the original's
-// constructor leaves unset, start at zero here.
 // Retail: 0x062d9bf0
 CSplineMoveIdea::CSplineMoveIdea()
     : CBaseIdea()
@@ -66,7 +64,6 @@ bool CSplineMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBeh
 
     m_Spline = nullptr;
 
-    // m_Context is not tested.
     m_Context->GetPathfind()->SetAvoidExcludeID(0);
 
     m_PersistedT = 0.0f;
@@ -83,7 +80,7 @@ void CSplineMoveIdea::Commit()
     m_Face.Commit();
 
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetNudgeDirection(zeroVector); // m_Handle is not tested
+    m_Handle->Thrust.SetNudgeDirection(zeroVector);
 
     m_PersistedT = 0.0f;
 }
@@ -107,11 +104,10 @@ void CSplineMoveIdea::SetStopStyle(int value)
     m_StopStyle = value;
 }
 
-// The original writes CMoveIdea::SetMode out here; calling it gives the same transitions.
 // Retail: 0x062da410
 void CSplineMoveIdea::SetWideMode(unsigned char value)
 {
-    m_WideMode = value; // the caller's byte stored as given
+    m_WideMode = value; // the byte stored as given
     m_Move.SetMode(value != 0 ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
 }
 
@@ -132,7 +128,6 @@ void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
     // Takes the rounded result above.
     m_CoastDistance = Behavior_GetCoastDistance(m_Object, m_MaxSpeed);
 
-    // No null test on the spline, as in the original.
     m_SplineLength = m_Spline->GetSplineLength();
 }
 
@@ -166,7 +161,7 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     float const shipT = m_Spline->GetTFromPoint(shipPos, m_PersistedT, m_StepNumerator / m_SplineLength);
     m_PersistedT = shipT;
-    // The original samples the ship's current spline point and discards it.
+    // The ship's current spline point is sampled and discarded.
     (void)m_Spline->CalculateSplineVector(shipT);
 
     // Unrounded |v| against 1.0f; not less (and NaN) normalises the velocity.
@@ -242,7 +237,6 @@ int CSplineMoveIdea::Update(float deltaTime)
     m_Move.SetThrottle((float)throttle);
     m_Move.SetMaxThrustBearing(PI_FLOAT);
 
-    // m_Context and its PathfindManager are not tested.
     m_Move.MoveToPoint(m_Spline->P2);
 
     m_Move.GetContext()->GetPathfind()->SetNudgeObstacleTypeMask(

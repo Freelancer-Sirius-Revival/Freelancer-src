@@ -1,7 +1,7 @@
 // CNullBehavior: the AI "do nothing" placeholder behavior.
 //
 // Its own methods return constants. SetContext does not call BindContext, so CBehavior's
-// fields keep their constructor values. The original has no constructor of its own.
+// fields keep their constructor values.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class NullBehavior.
 

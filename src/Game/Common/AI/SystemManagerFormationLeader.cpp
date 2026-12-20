@@ -70,8 +70,7 @@ FormationLeaderState::~FormationLeaderState()
 }
 
 // The two BaseWatcher members start empty through their constructors. m_Owner and
-// m_FollowerScratch are not written. The original also clears both watchers here; they are
-// already empty, so those calls are left out.
+// m_FollowerScratch are not written.
 // Retail: 0x062ebbc0
 FormationLeaderState::FormationLeaderState()
 {
@@ -183,7 +182,7 @@ void FormationLeaderState::Update(float dt)
         else if (m_BreakApartNotified == 0)
         {
             // The duration comes from sys's own personality, not through the timer table's
-            // owner as above. GetFormationLeader on sys's owner object, with no null test.
+            // owner as above. GetFormationLeader on sys's owner object.
             m_BreakApartNotified = 1;
             float const duration = formation.BreakApartFormationMissileReactionTime;
             IObjRW* leader = nullptr;
@@ -226,8 +225,7 @@ void FormationLeaderState::Update(float dt)
 // ComputeFormationFollowerEnvelope. See Common/SystemManager.h for the call shape and the
 // out-struct fields.
 //
-// x87 compares are written as plain `<` / `>`: false on NaN, the same branch the original
-// takes.
+// x87 compares are written as plain `<` / `>`: false on NaN.
 //
 // Constants:
 //   300.0f   non-cruise projection divisor
@@ -419,8 +417,8 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         else if (angle < wideAngle)
         {
             // Floored at s_LeaderMinSpeedFraction (half) of the minimum angular speed. With
-            // retail's 0.1/0.2 seeds the ramp peaks at exactly that half, so the whole band
-            // collapses to the floor; other seeds or fractions make the ramp live.
+            // the constructor's 0.1/0.2 seeds the ramp peaks at exactly that half, so the whole
+            // band collapses to the floor; other seeds or fractions make the ramp live.
             angularTarget = (float)(
                 ((double)wideAngle - angle) *
                 ((double)minFollowerAngularSpeed / wideAngle));
@@ -478,7 +476,6 @@ void FormationLeaderState::ClearLeaderStateBytes()
     m_BreakApartNotified = 0;
 }
 
-// The GetID call orders below are kept as in the original.
 // Retail: 0x062ec870
 void FormationLeaderState::SetFormationLeader(IObjRW* target)
 {
@@ -563,8 +560,7 @@ void FormationLeaderState::SetFollowLeader(IObjRW* target)
         m_FollowLeaderWatcher.Set(nullptr);
     }
 
-    // Hands the follow leader on to the owning ship's IObjAffect::SetFollowLeader. The owning
-    // ship is not null-tested, as in the original.
+    // Hands the follow leader on to the owning ship's IObjAffect::SetFollowLeader.
     IObjRW* const followLeader = WatchedObject(m_FollowLeaderWatcher);
     IObjRW* const ownerObj = m_Owner->OwnerObject();
     static_cast<IObjAffect*>(ownerObj)->SetFollowLeader(followLeader);
@@ -592,8 +588,8 @@ void FormationLeaderState::SyncFormationLeader()
                 SetFormationLeader(formationLeader);
                 m_LeaderHasForcedOrder = 0;
 
-                // The CEqObj cast (null when the class mask misses) feeds
-                // GetBehaviorInterface with no null test.
+                // The CEqObj cast is null when the class mask misses; GetBehaviorInterface is
+                // called on it regardless.
                 CObject const* const leaderObj = formationLeader->Cobject();
                 CEqObj* const leaderEq = ObjectCast<CEqObj>(const_cast<CObject*>(leaderObj), CObject::CLASS_EQ_OBJ);
 
@@ -623,7 +619,6 @@ void FormationLeaderState::SyncFormationLeader()
         }
     }
 
-    // The owning ship is re-read without a null test.
     if (m_ReleaseRequested == 0 && m_LeaderSuppressed == 0 && IsWatcherLive(m_FormationLeaderWatcher) &&
         m_LeaderExitGateIDValid == 0)
     {
@@ -639,8 +634,7 @@ void FormationLeaderState::SyncFormationLeader()
 // FormationLeaderState accessors.
 // ----------------------------------------------------------------------------
 
-// The flag is stored as given, not derived from the value. Sole caller:
-// IBehaviorManager::OnEvent case 5.
+// The flag is stored as given, not derived from the value.
 // Retail: 0x062ec590
 void FormationLeaderState::SetLeaderDockTargetID(unsigned int value, unsigned char flag)
 {
@@ -648,7 +642,6 @@ void FormationLeaderState::SetLeaderDockTargetID(unsigned int value, unsigned ch
     m_LeaderDockTargetIDValid = flag;
 }
 
-// Single call site: CBaseFollowerBehavior::OnUpdate.
 // Retail: 0x062ec5b0
 unsigned char FormationLeaderState::TryGetLeaderDockTargetID(unsigned int* out) const
 {
@@ -679,7 +672,6 @@ void FormationLeaderState::GetDirectiveOrder(FollowerDirectiveOrder* out) const
     out->SpawnOffset = m_OrderSpawnOffset;
 }
 
-// Callers: IBehaviorManager::OnEvent case 3 and CBaseFollowerBehavior::OnUpdate.
 // Retail: 0x062ec650
 void FormationLeaderState::SetLeaderExitGateID(unsigned int value)
 {
@@ -693,7 +685,7 @@ void FormationLeaderState::SetLeaderExitGateID(unsigned int value)
     m_LeaderExitGateIDValid = 1;
 }
 
-// The getter half of SetLeaderExitGateID; CBaseFollowerBehavior::OnUpdate is its only caller.
+// The getter half of SetLeaderExitGateID.
 // Retail: 0x062ec680
 bool FormationLeaderState::TryGetLeaderExitGateID(unsigned int* out) const
 {
@@ -720,7 +712,7 @@ bool FormationLeaderState::IsWithinFormationExitTime() const
 // Retail: 0x062ecb20
 bool FormationLeaderState::FollowerDirectiveGateA() const
 {
-    SystemManager* const sys = m_Owner;   // no null test
+    SystemManager* const sys = m_Owner;
     if (sys->SelfTarget.Iface->IsPlayer())
         return false;
     if (sys->PersonalityData.JobParams.ForceAttackFormation == 0)
@@ -743,7 +735,7 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
         return m_ForceAttackCycleTimer <= sys->PersonalityData.FormationParams.ForceAttackFormationActiveTime;
     }
 
-    // Sys->Owner (the IBehaviorManager), no null test.
+    // Sys->Owner (the IBehaviorManager).
     if (sys->Owner->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
         return false;
     if (sys->SelfTarget.Iface->IsPlayer())
@@ -758,8 +750,7 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
 namespace
 {
     // The formation leader of the ship the record belongs to: GetFormationLeader on
-    // SystemManager::Watcher's object into a zeroed local. The object is not null-tested, as
-    // in the original.
+    // SystemManager::Watcher's object into a zeroed local.
     IObjRW* FormationLeaderOfRecordOwner(SystemManager* sys)
     {
         IObjRW* const self = sys->OwnerObject();
@@ -806,8 +797,7 @@ IObjRW* FormationLeaderState::GetFollowLeader() const
 }
 
 // Asks the record owner's ship to cancel its formation request (REQUEST_EVENT_FORMATION,
-// own id, -1). With no watched ship the call goes through a null-derived pointer with no
-// guard, as in the original.
+// own id, -1). With no watched ship the call goes through a null-derived pointer.
 // Retail: 0x062ecd30
 int FormationLeaderState::RequestRelease()
 {
@@ -818,7 +808,7 @@ int FormationLeaderState::RequestRelease()
     return ObjAffectOf(self)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
-// The formation leader, or null while m_LeaderSuppressed is set. Three call sites.
+// The formation leader, or null while m_LeaderSuppressed is set.
 // Retail: 0x062ecab0
 IObjRW* FormationLeaderState::GetFormationLeader() const
 {
@@ -827,9 +817,6 @@ IObjRW* FormationLeaderState::GetFormationLeader() const
     return WatchedObject(m_FormationLeaderWatcher);
 }
 
-// Callers: CGotoBehavior::Update and the guide behavior's Update.
-//
-// The owning SystemManager is dereferenced with no test; only its watched object is tested.
 // GetFormationFollowers fills m_FollowerScratch (at most 0x20 entries).
 //
 // The count guard rejects only an exactly-zero count and the loop compares unsigned, so the

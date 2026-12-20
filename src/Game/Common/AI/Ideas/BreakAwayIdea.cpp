@@ -77,8 +77,7 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_ReverseDistance(100.0f)
     , m_ReverseHoldTime(6.0f)
     , m_Reversing(0)
-    // The original's constructor leaves it unset; Update's first direction draw fills it
-    // before any read.
+    // Update's first direction draw fills it before any read.
     , m_BreakFrame(0.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 0.0f)
@@ -106,7 +105,7 @@ int CBreakAwayIdea::Update(float deltaTime)
     IBehaviorManager* const manager = m_Context;
 
     // Zone probe: a zero return means "avoid, go this way instead" and takes over the whole
-    // tick. The PathfindManager is not tested.
+    // tick.
     Vector probeDir;
     if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
     {
@@ -144,7 +143,7 @@ int CBreakAwayIdea::Update(float deltaTime)
     if (rerollClock >= m_IntervalTime)
     {
         // m_BreakFrame = a basis facing away from the ship's heading, with world up as the
-        // hint. The ship's transform is read twice, as in the original.
+        // hint. The ship's transform is read twice.
         Vector const worldUp{ 0.0f, 1.0f, 0.0f };
         Vector backward;
         Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
@@ -297,7 +296,7 @@ int CBreakAwayIdea::Update(float deltaTime)
         }
 
         // Unlike the BREAK_STYLE_OUTRUN arm, this one does not test the watched object for
-        // null before the range test, as in the original.
+        // null before the range test.
         IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
         if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
         {
@@ -317,7 +316,7 @@ int CBreakAwayIdea::Update(float deltaTime)
         m_Handle->SelfTarget.Iface->GetTransform().rotation,
         Vector{ 0.0f, 0.0f, m_RollThrottle });
 
-    // The original reads the transform a second time and drops the result.
+    // The transform is read a second time and the result dropped.
     (void)m_Handle->SelfTarget.Iface->GetTransform();
 
     m_Handle->Thrust.SetAxisThrottle(drive);
@@ -363,7 +362,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
                                                   -0.9999f);
 
         Vector const nudge{ nearlyAstern ? 1.0f : 0.0f, 0.0f, 0.0f };
-        m_Handle->Thrust.SetNudgeDirection(nudge);   // m_Handle is not tested
+        m_Handle->Thrust.SetNudgeDirection(nudge);
     }
 
     // Always runs, m_Reversing or not.

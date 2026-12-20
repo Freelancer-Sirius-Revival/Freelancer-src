@@ -45,7 +45,7 @@ private:
     // The missile to dodge; a plain BaseWatcher, not a DirectionPicker.
     BaseWatcher m_MissileWatcher;
 
-    // A DodgeMissileMode; any other value makes Update return at once. The original's
-    // constructor leaves it uninitialised; here it starts at DODGE_MISSILE_AFTERBURN.
+    // A DodgeMissileMode; any other value makes Update return at once. Starts at
+    // DODGE_MISSILE_AFTERBURN.
     DodgeMissileMode m_Mode;
 };

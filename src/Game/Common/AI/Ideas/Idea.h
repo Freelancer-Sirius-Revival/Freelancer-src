@@ -66,10 +66,9 @@ public:
 
 protected:
     IObjRW* m_Object;            // the ship's object, set by SetContext
-    // The ship's SystemManager, set by SetContext; the ideas never test it for null.
+    // The ship's SystemManager, set by SetContext; it must not be null.
     SystemManager* m_Handle;
-    // Set by SetContext. The original's constructors leave it uninitialised; here it starts
-    // null. The ideas reach its PathfindManager without testing either pointer.
+    // Set by SetContext; null until then.
     IBehaviorManager* m_Context;
     unsigned char m_Attached;         // 1 once SetContext has succeeded
 };
@@ -131,8 +130,7 @@ enum DodgeDirection
 };
 
 // The weighted direction draw of CDodgeIdea and CBreakAwayIdea: four weights, the direction
-// drawn last, and the object the manoeuvre reacts to. In the original it is the second base
-// class of both ideas.
+// drawn last, and the object the manoeuvre reacts to.
 struct DirectionPicker
 {
     DirectionPicker();

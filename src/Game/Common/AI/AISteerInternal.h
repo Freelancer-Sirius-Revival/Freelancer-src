@@ -22,10 +22,9 @@
 
 namespace CmnAiSteer
 {
-    // The fast-length idiom ObstacleAvoidance::Update inlines four times:
-    // the squared length lenSq stays on the x87 stack, only its float image feeds
-    // the 0x5f3759df guess, and the one Newton step plus the final multiply run on the
-    // unrounded value: ((1.5f - y*y*lenSq*0.5f) * y) * lenSq == ~sqrt(lenSq).
+    // The fast-length idiom: the squared length lenSq stays on the x87 stack, only its float
+    // image feeds the 0x5f3759df guess, and the one Newton step plus the final multiply run on
+    // the unrounded value: ((1.5f - y*y*lenSq*0.5f) * y) * lenSq == ~sqrt(lenSq).
     inline double InlineFastLength(double lenSq)
     {
         float const lenSqImage = (float)lenSq;
@@ -40,8 +39,7 @@ namespace CmnAiSteer
     inline Vector Add(Vector const& a, Vector const& b) { return Vector{ a.x + b.x, a.y + b.y, a.z + b.z }; }
     inline Vector Scale(Vector const& a, float s) { return Vector{ a.x * s, a.y * s, a.z * s }; }
 
-    // The dot product as the original computes it: (a.z*b.z + a.y*b.y) + a.x*b.x on the x87
-    // stack, returned unrounded.
+    // The dot product (a.z*b.z + a.y*b.y) + a.x*b.x on the x87 stack, returned unrounded.
     inline double DotZyx(Vector const& a, Vector const& b)
     {
         return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
@@ -76,14 +74,12 @@ namespace CmnAiSteer
 
 // Classic analytic
 // ray-sphere intersection: L = sphereCenter - rayOrigin; b = dot(L, rayDir)
-// (rayDir assumed unit-length, as in the original -- no normalization here);
+// (rayDir assumed unit-length -- no normalization here);
 // disc = radius^2 + b^2 - dot(L,L); t0 = b - sqrt(disc), t1 = b + sqrt(disc).
 // Returns false if disc < 0 (no real root) or both t0 and t1 are negative
 // (sphere entirely behind the ray origin). Otherwise returns true and writes
 // the nearest non-negative root to *outT (t0 if t0 >= 0, else t1) -- outT may
-// be null. The `t0 >= 0 && t1 < 0` branch is
-// unreachable (t1 >= t0) but kept from the original's if-chain.
-// radius is passed by reference because the original takes it by address.
+// be null. The `t0 >= 0 && t1 < 0` branch is unreachable (t1 >= t0).
 bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector const& sphereCenter, float const& radius, float* outT);
 
 // Ray-vs-axis-aligned-box slab test in LOCAL space (box spans
@@ -93,9 +89,8 @@ bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector co
 // in/out by reference (caller seeds them, e.g. [0, FLT_MAX] for a plain ray).
 // Returns false the instant any face test proves the interval empty or the
 // ray is parallel to a slab and starts outside it; true otherwise, but ONLY
-// if tMin or tMax actually changed from their input values (the original's final
-// guard -- an untouched interval means no face test ever
-// tightened it, i.e. degenerate input, not a real hit).
+// if tMin or tMax actually changed from their input values (an untouched interval means
+// no face test ever tightened it, i.e. degenerate input, not a real hit).
 bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector const& halfExtent, float& tMin, float& tMax);
 
 // RayOrientedBoxIntersect's *outHitType.
@@ -134,8 +129,8 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
 // On a hit it defers to RayOrientedBoxIntersect for the real entry/exit points
 // and returns the one nearer the ray origin; a hit-type of 1 (origin already
 // inside the box) sets *outStartsInside and returns that single point.
-// *outStartsInside is cleared up front, so it is written even on false. Only that
-// pointer is null-checked; outPoint is written unconditionally.
+// *outStartsInside is cleared up front, so it is written even on false. outStartsInside may
+// be null. outPoint is written unconditionally.
 bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Transform const& xform, float const* aabbMinMax,
                                             Vector* outPoint, bool* outStartsInside);
@@ -164,15 +159,14 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
 //     the cylinder body's own already-covered range.
 // Returns the total hit count (0/1/2), writing that many t-values (ray
 // parameter, i.e. hitPoint = rayOrigin + t*rayDir) into outT in the exact
-// order the original produces them (lateral roots first, then end-cap roots) --
+// order they are produced (lateral roots first, then end-cap roots) --
 // this order matters, see RaySegmentCapsuleFirstHit below.
 int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, float* outT);
 
 // Thin wrapper: calls RaySegmentCapsuleIntersect, then walks its outT[]
-// results in order and keeps rayOrigin + t*rayDir for the first t >= 0.0. The original
-// computes later hits too and discards them. Returns true iff at
-// least one t >= 0.0 was found.
+// results in order and keeps rayOrigin + t*rayDir for the first t >= 0.0. Returns true iff
+// at least one t >= 0.0 was found.
 bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, Vector* outPoint);
 
@@ -187,7 +181,7 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
 bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir);
 
 // Dot product of two Vectors clamped to [-1, 1] (the guard before an
-// acos). Returns double: the original returns the value unrounded on the x87 stack.
+// acos). Returns double: the value stays unrounded on the x87 stack.
 double ClampedDot3(Vector const& a, Vector const& b);
 
 // The displacements a1-a0 and b1-b0 define one time unit. A hit can lie beyond t=1.
@@ -204,8 +198,7 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
 // (not negated). The centre comes from GetIfacePositionOrZero. A null self (or, for
 // the Iface variant, a null target) returns 0.0.
 //
-// Both return double: the fabs result stays unrounded on the x87 stack, and every
-// caller compares it directly.
+// Both return double: the fabs result stays unrounded on the x87 stack.
 //
 // The two inline normalisations are NOT the same and neither is VecNormalize3:
 //   * Iface: inverse = 1.0f/len kept unrounded; x and y rounded to float, z left
@@ -241,13 +234,10 @@ double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoin
 //     rebuilt from C0) or column 0 (otherwise, rebuilt from C1); the .cpp has the
 //     per-branch details.
 //
-// reference is dereferenced without a null check in the fallback; upHint is the only
-// nullable input.
+// upHint is the only nullable input.
 void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& forward, Vector const* upHint);
 
-// Returns &out. Call sites: spreadAngle is the literal pi/16 at three of
-// the five call sites and a caller variable at the other two; bankAngle is 0.0f at
-// three sites and a caller value at two.
+// Returns &out.
 //
 // Algorithm:
 //   1. quat0 = MatrixToQuaternion(reference)
@@ -258,8 +248,7 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
 //   3. frame = QuaternionToMatrix(MulQuat(quat0, quat1))
 //   4. forward = -column2(frame) (frame[0][2]/[1][2]/[2][2], negated).
 //   5. BuildOrientationBasis(result, working, forward, &upHint), where working is a copy
-//      of frame; the returned basis is copied back over working. The original needs the
-//      copy only because it aims its output at frame's own storage.
+//      of frame; the returned basis is copied back over working.
 //   6. Finally out = working.
 //
 // The branch gate is `bankAngle > 0.0f`. When it holds, upHint
@@ -268,7 +257,7 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
 // The roll loops over the frame's three rows rotating each (col0, col1) pair -- a roll
 // about local Z that leaves column 2 (forward) untouched.
 //
-// Dead code kept as in the original: the sign draw is
+// The sign draw is
 // `if (rand() * (1/32768) < 0.0f) bankAngle = -bankAngle`. rand() is never negative, so
 // the roll is always positive (the intent was likely "< 0.5f").
 Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
@@ -289,7 +278,7 @@ bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Tran
 // "elem" is an AITarget (SystemManager.h): the
 // own ship's SystemManager::SelfTarget or an element of the timer table's target
 // vector. The clearance is the distance between two cached centres minus the sum of
-// the cached radii, clamped to >= 0, through the inlined fast-length idiom; when
+// the cached radii, clamped to >= 0, through the fast-length idiom; when
 // the OBJ_FIGHTER | OBJ_FREIGHTER type bits are missing it falls back to
 // EstimateLeadInterceptDistance.
 bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold);
@@ -312,7 +301,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
 // return whether it is strictly below `cosThreshold`. In other words: is `point`
 // outside the cone of half-angle acos(cosThreshold) around where `iface` is pointing.
 //
-// Two shapes of the original kept as they are:
+// Two details of the body:
 //   * GetPhysicalRadius returning NON-zero makes it call GetID() and DISCARD the
 //     result, then use a zero centre -- the filled centre is used only on the ZERO
 //     return.
@@ -345,11 +334,10 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 // Distance from elem's cached position to an arbitrary world
 // point, minus elem's cached radius -- unclamped (may be negative), and using
 // a real sqrtf rather than the fast-length idiom of IsWithinInterceptRange.
-// The original re-checks the PosValid guard a second time (dead, kept).
-// Returns the value unrounded (double); callers compare or round it themselves.
+// Returns the value unrounded (double).
 double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point);
 
-// Both callers pass zero. The candidate must trail the reference and head in the same
+// The candidate must trail the reference and head in the same
 // general direction. A negligible separation gives a zero dot and fails the strict test.
 bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cosThreshold);
 
@@ -371,29 +359,23 @@ struct SystemManagerTimerTable;
 void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 
 // |IObjInspect::GetVelocity()| of iface, 0.0f on null iface.
-// Returns double: the original leaves the square root unrounded on the x87 stack, and
-// every caller compares that unrounded value.
+// Returns double: the square root stays unrounded on the x87 stack.
 double GetIfaceSpeed(IObjInspect const* iface);
 
-// Sole caller is EstimateLeadInterceptDistance, which passes elem's CachedCorners as
-// outCorners.
-//
-// It writes the eight corners of the axis-aligned box [minimum, maximum], each pushed
+// Writes the eight corners of the axis-aligned box [minimum, maximum], each pushed
 // through the math engine's TransformXform, in a plain 3-bit order with
-// X as the high bit and Z as the low one. The original acquires the math engine anew
-// in each of the eight blocks.
+// X as the high bit and Z as the low one.
 //
 // So AITarget::CachedCorners is an eight-Vector cache of world-space bounding-box
 // corners, guarded by CornersValid.
 void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
                                             Vector const& maximum, Vector* outCorners);
 
-// elem is used only for its Iface. Sole caller passes SystemManager::SelfTarget as elem
-// and SystemManagerTimerTable::FindClosestObstacleToAvoid's result as target.
+// elem is used only for its Iface.
 //
 // What it computes -- a lateral dodge direction, in world space:
 //   1. target->GetPhysicalRadius(radius, centre). The radius is never
-//      read again: dead code in the original.
+//      read again.
 //   2. localPos = InverseTransform(elem's own Transform, centre), i.e.
 //      the obstacle's centre in elem's local frame.
 //   3. If |localPos| < 1e-5 (a double), give up and answer
@@ -407,25 +389,18 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
 //      before renormalising, which biases the dodge towards
 //      going over/under a wide flat obstacle; tallObstacle squashes the local Y
 //      (up) component instead, biasing towards going around a tall one. On the
-//      tall path the original rescales only Y and X and leaves Z alone -- an asymmetry
-//      that is reproduced as-is (it cannot change the answer, since Z is
-//      discarded in step 6).
-//   6. direction = normalize2D(-X, -Y) with Z forced to exactly zero (the original
-//      multiplies the reciprocal by 0.0f to get it).
+//      tall path only Y and X are rescaled and Z is left alone (it cannot change the
+//      answer, since Z is discarded in step 6).
+//   6. direction = normalize2D(-X, -Y) with Z forced to exactly zero.
 //   7. Result = Rotate(elem's Transform, direction) -- rotation only, no
 //      translation, so this stays a pure direction.
 // Freelancer's local frame is X=right, Y=up, -Z=forward, so step 6 is a purely
-// lateral sidestep away from the obstacle -- consistent with the caller being on
-// the obstacle-avoidance path.
+// lateral sidestep away from the obstacle.
 Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target);
 
-// Two call sites; the CMoveIdea one passes its cached speeds.
-//
 // What it computes -- a steering cost in radians for reaching point:
 //   1. frame = iface->GetTransform(), with its translation REPLACED by the
-//      object's centre of mass from GetPhysicalRadius. (The original reads it through
-//      GetOrientation, which shares one implementation with GetTransform, and copies a
-//      full Transform; the decomp calls GetTransform().)
+//      object's centre of mass from GetPhysicalRadius.
 //   2. Return 1.0f unless 0.01f < |point - centre| < max(radius*5,100).
 //   3. turnRadius = linearSpeed / angularSpeed, where a zero argument means "not
 //      cached" and is refilled from GetAngularSpeedXY(0,1) and
@@ -440,9 +415,8 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 //               * minCentreDist * angularSpeed / linearSpeed.
 //      The exponent is the double 2.0, so the pow is a square. The trailing factor
 //      has units of radians.
-// Dead code kept as in the original: GetThrottle's out-parameter is written and never read.
-// The result stays unrounded and the CMoveIdea caller compares it before rounding, so the
-// decomp returns double.
+// GetThrottle's out-parameter is written and never read. The result stays unrounded, so the
+// function returns double.
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed);
 
@@ -460,8 +434,7 @@ unsigned GetObjectTypeOrZero(IObjInspect const* iface);
 // outFrame is left untouched on every rejection.
 bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float dotThreshold, Vector const* reference);
 
-// The math engine's TransformMatrix of v by m. m is the rotation of the iface's
-// GetTransform() at ComputeBankedSteeringFrame's call site.
+// The math engine's TransformMatrix of v by m.
 Vector TransformVectorByMatrix(Matrix const& m, Vector const& v);
 
 // AISteer.cpp carries the detailed notes and constants.
@@ -470,15 +443,11 @@ Vector TransformVectorByMatrix(Matrix const& m, Vector const& v);
 // projections onto obj's own orientation columns, ratio scales the pitch/yaw
 // plane by how far obj still has to turn (clamped by the throttle it can
 // actually deliver there), and zFactor scales the roll axis. With obj == null
-// the whole body collapses to out = command. Returns &out, which every call site
-// consumes.
+// the whole body collapses to out = command. Returns &out.
 //
 // obj is the calling idea's own bound object, an IObjInspect.
 //
-// referenceAngle and bankBlend come straight from the call sites (0.35f and
-// true at one, a member value and true at the other). turnAngle is an acos
-// result on the angle path and a literal 0.0f on the other, and the body
-// special-cases exactly that 0.0f.
+// The body special-cases a turnAngle of exactly 0.0f.
 Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector command,
                                             Matrix const* targetFrame, float turnAngle,
                                             float referenceAngle, bool bankBlend);
@@ -504,7 +473,7 @@ enum BankVectorSpace : unsigned char
 // unless the object is the player).
 bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode);
 
-// Leaf helper with ~21 callers: writes iface's physical centre (GetPhysicalRadius; the
+// Writes iface's physical centre (GetPhysicalRadius; the
 // radius is discarded). If iface is null, or the call returns non-zero (after which
 // GetID is also called), *outPos is zero-filled.
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface);

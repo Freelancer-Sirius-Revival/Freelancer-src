@@ -31,9 +31,8 @@ namespace
     double BankDot(Vector const& a, Vector const& b);
     void BankNormalizeOrZero(Vector& v);
 
-    // The dot-and-clamp the Reference-column fallback runs twice. Retail tests the unrounded
-    // dot against 1.0f and the rounded one against -1.0f; a value above 1.0 unrounded
-    // rounds to >= 1.0, so this is the clamp of the float image. NaN survives both tests.
+    // The dot-and-clamp the Reference-column fallback runs twice: the clamp of the dot's float
+    // image. NaN survives both tests.
     float ClampedFloatDot(Vector const& a, Vector const& b)
     {
         float const d = (float)BankDot(a, b);
@@ -64,8 +63,6 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
 
     Vector z = zRaw;
     BankNormalizeOrZero(z);
-
-    // Retail computes and discards dot(Z, column 2 of Reference); both callees are pure.
 
     if (upHint != nullptr)
     {
@@ -209,8 +206,8 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     up.y = (float)((double)negDir.z * right.x - (double)right.z * negDir.x);
     up.z = (float)((double)right.y * negDir.x - (double)negDir.y * right.x);
 
-    // Column 0 = right, column 1 = up, column 2 = negDir (MatrixSetColumn2), in the
-    // original's store order.
+    // Column 0 = right, column 1 = up, column 2 = negDir (MatrixSetColumn2), in this store
+    // order.
     outFrame->e[0][0] = right.x;
     outFrame->e[2][0] = right.z;
     outFrame->e[0][1] = up.x;
@@ -226,8 +223,8 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
 Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
                                           float spreadAngle, float bankAngle)
 {
-    // The scratch matrices start zeroed. Dead in practice for working -- it is always
-    // overwritten by the frame copy below -- but kept as in the original.
+    // The scratch matrices start zeroed. working is always overwritten by the frame copy
+    // below.
     Matrix working;
     Matrix frame;
     Matrix result;
@@ -241,7 +238,7 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
         }
     }
 
-    // The math engine is created lazily with no null test.
+    // The math engine is created lazily.
     Quaternion quat0;
     Acquire3DMathEngine()->MatrixToQuaternion(quat0, reference);
 
@@ -265,7 +262,7 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
     Acquire3DMathEngine()->QuaternionToMatrix(frame, combined);
 
     // Unconditional copy before the branch. working is what BuildOrientationBasis receives as
-    // its reference, because the original aims its output at frame's own storage.
+    // its reference.
     working = frame;
 
     // The gate is bankAngle itself (NaN takes the world-up arm).
@@ -295,9 +292,9 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
         // A roll of bankAngle applied to each row of working in its local X/Y plane (column 2
         // untouched).
         //
-        // The original draws rand() for a random sign but negates the roll only when
-        // rand() / 32768 is below 0, which never happens; the roll is always positive. The
-        // rand() call stays, since it advances the shared generator.
+        // A rand() is drawn for the sign of the roll, but the roll is negated only when
+        // rand() / 32768 is below 0, which never happens. The roll is always positive, and the
+        // draw still advances the shared generator.
         double const rollAngle = bankAngle;
         (void)std::rand();
 
@@ -313,7 +310,6 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
         }
     }
 
-    // Every call site consumes the returned &out.
     out = working;
     return &out;
 }
@@ -399,7 +395,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     float const angleZ = LimitClampedAcos(MatrixColumn2(*targetFrame), col2);
     float const angleY = LimitClampedAcos(MatrixColumn1(*targetFrame), col1);
 
-    // The math engine is created lazily with no null test.
+    // The math engine is created lazily.
     Vector const angularVelocity = obj->GetAngularVelocity();
     Vector localAngularVelocity;
     Acquire3DMathEngine()->TransposeTransform(localAngularVelocity, frame, angularVelocity);
@@ -503,7 +499,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
         }
     }
 
-    // Each step a float op; the original also builds a dead zero vector here.
+    // Each step a float op.
     Vector bankPart;
     bankPart.x = p2.x * zFactor;
     bankPart.y = p2.y * zFactor;
@@ -532,9 +528,8 @@ namespace
         return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
     }
 
-    // The normalize-or-zero idiom ComputeBankedSteeringFrame inlines six times: a length
-    // greater than 0.01f divides by the float-rounded length, not-greater (and unordered)
-    // zeroes.
+    // The normalize-or-zero idiom of ComputeBankedSteeringFrame: a length greater than 0.01f
+    // divides by the float-rounded length, not-greater (and unordered) zeroes.
     void BankNormalizeOrZero(Vector& v)
     {
         double const length = std::sqrt(((double)v.x * v.x + (double)v.y * v.y) +
@@ -550,7 +545,7 @@ namespace
 // Retail: 0x062e37e0
 bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode)
 {
-    // AITarget::GetFlags inlined; OBJ_FIGHTER | OBJ_FREIGHTER required.
+    // OBJ_FIGHTER | OBJ_FREIGHTER required.
     if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return false;
 
@@ -580,7 +575,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
     Matrix newFrame = workingFrame;
 
-    // Retail re-reads the iface transform for every column it uses.
+    // The iface transform is re-read for every column used.
     Vector const ifaceForward2 = MatrixColumn2(elem->Iface->GetTransform().rotation);
     float const absTargetAlign = (float)(std::fabs(
         ((double)ifaceForward2.x * targetDir.x + (double)ifaceForward2.z * targetDir.z) +
@@ -674,7 +669,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
             BankNormalizeOrZero(right);
 
-            // The original normalizes right a second time into a separate local.
+            // right is normalized a second time into a separate local.
             Vector const ifaceRight = MatrixColumn0(elem->Iface->GetTransform().rotation);
             Vector rightAgain = right;
             BankNormalizeOrZero(rightAgain);
@@ -830,22 +825,20 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
 namespace CmnAiSteer
 {
-    // The own ship's position cache: the original inlines AITarget::RefreshPos on
-    // SelfTarget.
+    // The own ship's cached position (SelfTarget, refreshed first).
     Vector CachedIfacePosition(SystemManager* sys)
     {
         sys->SelfTarget.RefreshPos();
         return sys->SelfTarget.CachedPos;
     }
 
-    // The rotation of SelfTarget.Iface's GetTransform(). No null test, as in the original.
+    // The rotation of SelfTarget.Iface's GetTransform().
     Matrix const* IfaceOrientation(SystemManager* sys)
     {
         return &sys->SelfTarget.Iface->GetTransform().rotation;
     }
 
-    // The same argument order as BuildOrientationBasis. The original returns out; the three
-    // call sites only use it to copy out, so the decomp returns nothing.
+    // The same argument order as BuildOrientationBasis.
     // Retail: 0x062e3730
     void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint)
     {
@@ -877,14 +870,14 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
                               a.e[0][1], a.e[1][1], a.e[2][1],
                               a.e[0][2], a.e[1][2], a.e[2][2]);
 
-    // The math engine is created lazily with no null test.
+    // The math engine is created lazily.
     Matrix relativeMat;
     Acquire3DMathEngine()->MulMatrix(relativeMat, b, transposedA);
 
     Quaternion quat;
     Acquire3DMathEngine()->MatrixToQuaternion(quat, relativeMat);
 
-    // Retail tests -1 first, then 1.
+    // -1 is tested first, then 1.
     float clampedW = quat.w;
     if (quat.w < -1.0f)
         clampedW = -1.0f;

@@ -38,9 +38,8 @@ float FleeHostileRatioThreshold(int level)
 }
 } // namespace
 
-// The original leaves the three delegates and m_HasSavedDirective unset (OnEngage, OnDisengage,
-// OnEvaluateReadiness and OnEvent load the delegates before anything reads them); here they
-// start at zero.
+// OnEngage, OnDisengage, OnEvaluateReadiness and OnEvent load the delegates before anything
+// reads them.
 // Retail: 0x062c7020
 CFleeBehavior::CFleeBehavior(int inTypeID)
     : CBehavior(inTypeID)
@@ -118,8 +117,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
 
     RefreshDelegates();
 
-    // The own ship's shield; as in the original, the call goes through the owner object even
-    // when it is null.
+    // The own ship's shield; the call goes through the owner object even when it is null.
     float shieldCur = 0.0f;
     float shieldMax = 0.0f;
     bool shieldActive = false;
@@ -128,8 +126,8 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
         (void)object->GetShieldStatus(shieldCur, shieldMax, shieldActive);
     }
 
-    // GetStatus is called twice, as in the original; the ratio reads the hit points from the
-    // first call and the maximum from the second.
+    // GetStatus is called twice; the ratio reads the hit points from the first call and the
+    // maximum from the second.
     float hull = 0.0f;
     float unusedMaxHull = 0.0f;
     float unusedHull = 0.0f;
@@ -179,7 +177,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
 }
 
 // ============================================================================
-// m_SysMgr, SelfTarget.Iface and the delegates are not null-tested.
+// m_SysMgr, SelfTarget.Iface and the delegates must not be null.
 // ============================================================================
 // When borrowing the active directive's behavior, save its order for OnDisengage.
 // Retail: 0x062c72c0
@@ -191,8 +189,6 @@ int CFleeBehavior::Perform()
     {
         m_FleeActive = 1;
 
-        // The original seeds only radius (500.0f) and leaves the other out-params unset; here
-        // they start at zero.
         CContentCallback::FleeDestinationType type =
             CContentCallback::FLEE_DEST_NONE;
         Vector destination = { 0.0f, 0.0f, 0.0f };
@@ -277,8 +273,7 @@ int CFleeBehavior::Perform()
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
-    // FLEE_DEST_OBJECT and FLEE_DEST_POINT drive m_GotoDelegate, FLEE_DEST_DOCK m_DockDelegate,
-    // unguarded.
+    // FLEE_DEST_OBJECT and FLEE_DEST_POINT drive m_GotoDelegate, FLEE_DEST_DOCK m_DockDelegate.
     if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_DOCK || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
     {
         CBehavior* const delegate = (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK) ? m_DockDelegate : m_GotoDelegate;
@@ -290,9 +285,7 @@ int CFleeBehavior::Perform()
             return BEHAVIOR_UPDATE_RUNNING;
         }
     }
-    // Any other flee destination type finishes the flee at once. The original formats an
-    // "uninitialized flee_type" message into a stack buffer here that nothing reads; it is left
-    // out.
+    // Any other flee destination type finishes the flee at once.
 
     m_FleeActive = 0;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
@@ -321,8 +314,6 @@ void CFleeBehavior::OnEngage()
         m_DockDelegate->OnEngage();
         return;
     }
-    // The original formats an "uninitialized flee_type" message into a stack buffer here that
-    // nothing reads; it is left out.
 }
 
 // ============================================================================
@@ -366,8 +357,6 @@ void CFleeBehavior::OnDisengage()
         }
         return;
     }
-    // The original formats an "uninitialized flee_type" message into a stack buffer here that
-    // nothing reads; it is left out.
 }
 
 // Retail: 0x062c7710

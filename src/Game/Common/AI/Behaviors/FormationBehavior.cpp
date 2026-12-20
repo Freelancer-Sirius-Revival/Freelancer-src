@@ -69,7 +69,6 @@ namespace
     DecompExtended::Registration s_FormationKeysRegistration(FORMATION_KEYS);
 } // namespace
 
-// The original leaves m_FaceAxis unset; here it starts at zero.
 // Retail: 0x062cbfe0
 CFormationBehavior::CFormationBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
@@ -261,7 +260,7 @@ void CFormationBehavior::SetDirection(Vector const& dir)
         m_FaceAxis.x = (float)(inverse * m_FaceAxis.x);
         m_FaceAxis.y = (float)(inverse * m_FaceAxis.y);
     }
-    // Clamp to [-1, 1] in retail's compare order (NaN becomes -1).
+    // Clamp to [-1, 1] (NaN becomes -1).
     m_FaceAxis.x = !(m_FaceAxis.x > -1.0f) ? -1.0f : (!(m_FaceAxis.x < 1.0f) ? 1.0f : m_FaceAxis.x);
     m_FaceAxis.y = !(m_FaceAxis.y > -1.0f) ? -1.0f : (!(m_FaceAxis.y < 1.0f) ? 1.0f : m_FaceAxis.y);
     m_FaceAxis.z = -dir.z;
@@ -272,8 +271,7 @@ void CFormationBehavior::SetDirection(Vector const& dir)
 void CFormationBehavior::UpdateFollowerSteering()
 {
     // Re-point m_LeadWatcher at the directive record's formation leader.
-    // CFollowBehavior::UpdateFollowerSteering has no such step. m_SysMgr is dereferenced with
-    // no null test.
+    // CFollowBehavior::UpdateFollowerSteering has no such step.
     {
         IObjRW* const directed = m_SysMgr->FormationLeaders.GetFormationLeader();
         m_LeadWatcher.Set(directed);
@@ -289,10 +287,9 @@ void CFormationBehavior::UpdateFollowerSteering()
     Vector leaderPos;
     GetIfacePositionOrZero(&leaderPos, leader);
 
-    // No null test.
     (void)m_OwnerContext->GetFormationOffset(m_FollowOffset);
 
-    // The leader's own formation offset; retail re-unwraps the watcher for it.
+    // The leader's own formation offset; the watcher is read again for it.
     Vector leaderFormationOffset{ 0.0f, 0.0f, 0.0f };
     (void)WatchedObject(m_LeadWatcher)->GetFormationOffset(leaderFormationOffset);
 
@@ -319,7 +316,7 @@ void CFormationBehavior::UpdateFollowerSteering()
     // The standoff picked here is added to the ship's own physical radius further down.
     bool cruise = false;
     bool tradeLane = false;
-    (void)m_OwnerContext->IsCruiseActive(cruise, tradeLane);   // no null test
+    (void)m_OwnerContext->IsCruiseActive(cruise, tradeLane);
     float const standoff = (cruise && !tradeLane) ? m_CruiseStandoffDistance
                                                     : m_StandoffDistance;
 
@@ -336,8 +333,7 @@ void CFormationBehavior::UpdateFollowerSteering()
         {
             m_SysMgr->SelfTarget.RefreshPos();
 
-            // As in the original, these are computed and never read again (GetTransform is
-            // still called).
+            // These are computed and never read again (GetTransform is still called).
             Vector const fromCentre{ slotPoint.x - m_SysMgr->SelfTarget.CachedPos.x,
                                      slotPoint.y - m_SysMgr->SelfTarget.CachedPos.y,
                                      slotPoint.z - m_SysMgr->SelfTarget.CachedPos.z };
@@ -371,7 +367,7 @@ void CFormationBehavior::UpdateFollowerSteering()
 
     if (m_DirectionSet != 0)
     {
-        Matrix const& ownBasis = m_SysMgr->SelfTarget.Iface->GetTransform().rotation; // no null test
+        Matrix const& ownBasis = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
         m_Face.SetAxis(m_FaceAxis);
         m_Move.SetDirection(Vector{ -ownBasis.e[0][2],
                                   -ownBasis.e[1][2],
@@ -391,7 +387,7 @@ void CFormationBehavior::UpdateFollowerSteering()
 Vector CFormationBehavior::GetRotatedOffset()
 {
     Vector formationOffsetLocal{ 0.0f, 0.0f, 0.0f };
-    (void)m_OwnerContext->GetFormationOffset(formationOffsetLocal);   // no null test
+    (void)m_OwnerContext->GetFormationOffset(formationOffsetLocal);
 
     IObjRW* const leader = WatchedObject(m_LeadWatcher);
 

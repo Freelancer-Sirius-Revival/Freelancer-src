@@ -16,7 +16,7 @@ CDelayBehavior::CDelayBehavior(int inTypeID)
 {
 }
 
-// No cleanup of its own. The original's destructor is shared by seven behavior classes.
+// No cleanup of its own.
 // Retail: 0x062c7090
 CDelayBehavior::~CDelayBehavior()
 {
@@ -42,7 +42,6 @@ void CDelayBehavior::ResetTickState()
     m_DelayElapsed = 0.0f;
 }
 
-// The original's body is shared with CIdleBehavior::Disengage().
 // Retail: 0x062cd5e0
 void CDelayBehavior::Disengage()
 {
@@ -50,7 +49,6 @@ void CDelayBehavior::Disengage()
     CBehavior::OnDisengage();
 }
 
-// The original's body is shared with CCruiseBehavior/CIdleBehavior::SetModeFromFlags().
 // Retail: 0x062ce3c0
 int CDelayBehavior::SetModeFromFlags()
 {
@@ -95,7 +93,7 @@ bool CDelayBehavior::ApplyDirective(pub::AI::CDirectiveDelayOp const* op)
 
     m_DelayDuration = value;
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_DelayElapsed = value; // the same value goes to both fields, as in the original
+    m_DelayElapsed = value; // the same value goes to both fields
 
     return true;
 }

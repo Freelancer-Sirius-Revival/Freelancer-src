@@ -214,7 +214,6 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
     // callee only rewrites its flag bits.
     EquipStatus status{};
 
-    // No own-ship null tests below, as in retail.
     unsigned short const* sourceCursor = sourceIDs;
     GunGroupSlot* slot = slots;
     for (int remaining = count; remaining != 0; --remaining)
@@ -277,7 +276,6 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
 // Retail: 0x062e9990
 bool SystemManagerGunGroupManager::ResolveHardpoints()
 {
-    // Only this first resolution is null-tested, as in retail.
     if (m_Owner->OwnerObject() == nullptr)
         return false;
 
@@ -307,8 +305,6 @@ bool SystemManagerGunGroupManager::SetShieldActive(int mode)
     if (m_Owner->OwnerObject() == nullptr)
         return false;
 
-    // The re-resolved owners are not null-tested, as in retail. Every caller passes 0 or 1
-    // for mode.
     unsigned short hardpointID = SUBOBJ_ID_NONE;
     int const result = m_Owner->OwnerObject()->FindEquipment(&hardpointID, 1, EQUIP_TYPE_SHIELD);
     if (result == 0)
@@ -319,8 +315,7 @@ bool SystemManagerGunGroupManager::SetShieldActive(int mode)
     return true;
 }
 
-// The own ship is called through untested; m_GunCount is compared unsigned
-// and re-read after every call, as in retail.
+// m_GunCount is compared unsigned and re-read after every call.
 // Retail: 0x062e9ae0
 bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 {
@@ -332,7 +327,7 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 
     m_TargetWatcher.Set(newTarget);
 
-    // The original asks GetType on a live watch and discards the result.
+    // GetType is asked on a live watch and the result discarded.
     if (IsWatcherLive(m_TargetWatcher))
     {
         unsigned scratch = 0;
@@ -350,8 +345,7 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
     return true;
 }
 
-// No null test on the ship, as in retail; m_GunCount is compared unsigned and
-// re-read after every call.
+// m_GunCount is compared unsigned and re-read after every call.
 // Retail: 0x062e9c00
 void SystemManagerGunGroupManager::ClearGunTargets()
 {
@@ -423,7 +417,6 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             if (!sys->Targeting.MatchesAttackOrder(elem))
                 continue;
 
-            // The CEqObj is not null-tested before its equipment manager is read, as in retail.
             CObject const* const ownerCObj = m_Owner->OwnerObject()->Cobject();
             CEqObj* const ownerEq = ObjectCast<CEqObj>(const_cast<CObject*>(ownerCObj), CObject::CLASS_EQ_OBJ);
             CELauncher* const launcher = CELauncher::Cast(ownerEq->GetEquipManager().FindByID(slot.HardpointID));

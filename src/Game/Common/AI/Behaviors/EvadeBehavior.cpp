@@ -53,9 +53,9 @@ CEvadeBehavior::CEvadeBehavior(int inTypeID)
     , m_Face()
     , m_Afterburner()
     , m_EvadedWatcher()
-    , m_DodgeTime(0.0f)         // the original leaves it unset; SetContext sets it
+    , m_DodgeTime(0.0f)         // SetContext sets it
     , m_BreakTime(3.0f)
-    , m_Elapsed(0.0f)           // the original leaves it unset; SetContext sets it
+    , m_Elapsed(0.0f)           // SetContext sets it
     , m_BreakDamageTriggered(0)
     , m_DodgeMore(0)
     , m_DodgeConeCos(0.0f)

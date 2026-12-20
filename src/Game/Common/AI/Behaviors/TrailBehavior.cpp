@@ -43,8 +43,7 @@ namespace
         return sys->SelfTarget.Iface->IsPlayer();
     }
 
-    // The [-1, 1] clamp SetDirection applies to both axes; NaN becomes -1. The original's third
-    // compare re-tests the lower bound where it can no longer hold.
+    // The [-1, 1] clamp SetDirection applies to both axes; NaN becomes -1.
     float ClampUnit(float value)
     {
         if (!(value > -1.0f))
@@ -64,13 +63,13 @@ CTrailBehavior::CTrailBehavior(int inTypeID)
     , m_Afterburner()
     , m_DirectiveTarget()
     , m_LeaderID(0)
-    , m_HasDirectiveTarget(0)     // the original leaves it unset until SetContext
+    , m_HasDirectiveTarget(0)
     , m_TrailOffset(0.0f)
     , m_TrailDistance(50.0f)
-    , m_Lagging(0)                // the original leaves it unset until OnEngage
+    , m_Lagging(0)
     , m_FacingCos(X87CosF(0.5235987901687622))   // x87 cosine, then stored to float
-    , m_LagTimer(0.0f)             // the original leaves it unset until OnEngage
-    , m_AxisTimer(0.0f)            // the original leaves it unset until OnEngage
+    , m_LagTimer(0.0f)
+    , m_AxisTimer(0.0f)
     , m_LagTime(2.5f)
     , m_AxisPause(5.0f)
     , m_AxisTime(3.0f)
@@ -78,9 +77,9 @@ CTrailBehavior::CTrailBehavior(int inTypeID)
     , m_BreakAfterburner(0)
     , m_MaxTurnThrottle(1.0f)
     , m_AxisArmed(0)
-    , m_SightTimer(0.0f)           // the original leaves it unset until OnEngage
+    , m_SightTimer(0.0f)
     , m_SightTime(4.0f)
-    , m_TrailExtent(0.0f)          // the original leaves it unset until OnUpdate
+    , m_TrailExtent(0.0f)
     , m_DirectionSet(0)
     , m_DirectionX(0.0f)
     , m_DirectionY(0.0f)
@@ -202,7 +201,7 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
             if (GetIfaceSpeed(sys->Targeting.GetTarget()) >= 20.0f)
             {
                 // An OBJ_CRUISER / OBJ_TRANSPORT / OBJ_CAPITAL leader gives up at once.
-                unsigned leaderType = 0;                            // the original leaves it unset
+                unsigned leaderType = 0;
                 leader->GetType(leaderType);
                 if ((leaderType & (OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL)) != 0)
                 {
@@ -247,7 +246,7 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
         return EVAL_UNAVAILABLE;
 
     // GetType must succeed and name a ship-class type other than OBJ_CAPITAL.
-    unsigned targetType = 0;                                        // the original leaves it unset
+    unsigned targetType = 0;
     if (target->GetType(targetType) != 0)
         return EVAL_UNAVAILABLE;
     if ((targetType & OBJ_SHIP_MASK) == 0 || (targetType & OBJ_CAPITAL) != 0)

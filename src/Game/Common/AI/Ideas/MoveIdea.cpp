@@ -136,7 +136,7 @@ int CMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_DONE;
     }
 
-    // The PathfindManager is read once and not tested.
+    // The PathfindManager is read once.
     PathfindManager const* const pathfind = m_Context->GetPathfind();
 
     bool const useAvoidPoint = (pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0;
@@ -212,8 +212,7 @@ int CMoveIdea::Update(float deltaTime)
     double const brakingRange = scaledBrakingDistance + m_ArrivalRange;
     bool const withinBrakingRange = (double)distanceSq < brakingRange * brakingRange;
 
-    // Each mode arm asks for the velocity itself, as the original does. m_Handle is not
-    // tested.
+    // Each mode arm asks for the velocity itself.
     if (effectiveMode == MOVE_MODE_CRUISE)
     {
         if (withinBrakingRange)
@@ -413,7 +412,7 @@ void CMoveIdea::SetWatchObject(IObjRW const* object)
     m_TargetKind = MOVE_TARGET_OBJECT;
     m_Watcher.Set(object);
 
-    // Both read the watched object back from m_Watcher without a null test. The id goes
+    // Both read the watched object back from m_Watcher. The id goes
     // through a fresh GetPathfind(), the position through the pointer taken above.
     IObjRW* const outer = WatchedObject(m_Watcher);
     m_Context->GetPathfind()->SetAvoidExcludeID((int)outer->GetID());
@@ -476,7 +475,7 @@ void CMoveIdea::SetThrottle(float value)
 }
 
 // Project the requested speed onto the current mode's throttle. For an unknown mode,
-// the original passes the speed bits as the thrust equipment type.
+// the speed bits are passed as the thrust equipment type.
 // Retail: 0x062d5a20
 void CMoveIdea::SetThrottleScale(float value)
 {

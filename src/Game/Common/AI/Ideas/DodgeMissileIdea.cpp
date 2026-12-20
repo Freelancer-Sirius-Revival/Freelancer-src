@@ -42,7 +42,6 @@ namespace
 // the up column on |dot| >= 0.7f or NaN and the forward column on strictly less.
 // ----------------------------------------------------------------------------
 
-// m_Context and m_Mode, which the original's constructor leaves unset, start at zero here.
 // Retail: 0x062d94b0
 CDodgeMissileIdea::CDodgeMissileIdea()
     : CBaseIdea()
@@ -125,8 +124,7 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
 
-        // Summed z, y, x in double, in the original's order, since the rounding depends on
-        // it.
+        // Summed z, y, x in double; the rounding depends on the order.
         Matrix const& rot = owner->GetTransform().rotation;
         Vector const fwd = MatrixColumn2(rot);
         double const headOnDot = (double)dir.z * fwd.z
@@ -137,7 +135,7 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
             return IDEA_RESULT_RUNNING;
         }
 
-        // Up is column 1 of the transform read again, as in the original.
+        // Up is column 1 of the transform read again.
         Matrix const& rot2 = owner->GetTransform().rotation;
         Vector const up{ rot2.e[0][1], rot2.e[1][1], rot2.e[2][1] };
         Vector const cross = DodgeCross(dir, up);
@@ -226,8 +224,7 @@ void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
     m_MissileWatcher.Set(object);
 }
 
-// The zero vector is cleared again before the second call, as in the original. m_Handle is
-// not tested.
+// The zero vector is cleared again before the second call.
 // Retail: 0x062d9a70
 void CDodgeMissileIdea::Commit()
 {

@@ -23,8 +23,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The cargo-hold check the original inlines twice. True when the free fraction of the hold
-    // exceeds 0.2.
+    // True when the free fraction of the hold exceeds 0.2.
     bool OwnHoldHasRoom(SystemManager* sys)
     {
         CShip const* const ship = ObjectCast<CShip>(sys->OwnerObject()->Cobject(), CObject::CLASS_SHIP);
@@ -39,8 +38,8 @@ namespace
         return fraction > 0.2;
     }
 
-    // The fast inverse-square-root distance the original inlines twice: (dz*dz + dx*dx) + dy*dy
-    // stays in double; only its float rounding seeds the estimate.
+    // The fast inverse-square-root distance: (dz*dz + dx*dx) + dy*dy stays in double; only its
+    // float rounding seeds the estimate.
     double FastDistance(Vector const& a, Vector const& b)
     {
         double const dx = (double)a.x - b.x;
@@ -145,8 +144,8 @@ CLootBehavior::CLootBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_Move()
     , m_Face()
-    , m_HasTractor(0)             // the original leaves it unset until SetContext
-    , m_TractorReach(0.0f)         // the original leaves it unset until SetContext
+    , m_HasTractor(0)
+    , m_TractorReach(0.0f)
     , m_Flag16c(1)
     , m_Target{}
 {
@@ -193,7 +192,7 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 }
 
 // ----------------------------------------------------------------------------
-// Only runs CBehavior::OnEngage; the original shares this body with CIdleBehavior.
+// Only runs CBehavior::OnEngage.
 // ----------------------------------------------------------------------------
 // Retail: 0x062cd5d0
 void CLootBehavior::OnEngage()
@@ -238,8 +237,7 @@ int CLootBehavior::OnEvaluateReadiness(float unused)
 // Retail: 0x062ce740
 bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 {
-    // No null test on the CLoot, as in the original: an object that is not loot faults. More
-    // than one unit is never contested.
+    // An object that is not loot faults. More than one unit is never contested.
     CLoot const* const lootObj = ObjectCast<CLoot>(loot->Cobject(), CObject::CLASS_LOOT);
     if (lootObj->GetUnits() > 1)
         return true;
@@ -255,7 +253,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
         IObjRW* const other = WatchedObject(list->GetEntries()[index]);
         if (other == m_SysMgr->OwnerObject())
             continue;
-        unsigned otherType = 0;                                     // the original leaves it unset
+        unsigned otherType = 0;
         other->GetType(otherType);                                 // result unread
         if ((otherType & OBJ_SHIP_MASK) == 0)
             continue;
@@ -303,7 +301,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
     for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
     {
         IObjRW* const candidate = WatchedObject(list->GetEntries()[index]);
-        unsigned candidateType = 0;                                 // the original leaves it unset
+        unsigned candidateType = 0;
         candidate->GetType(candidateType);
         if ((candidateType & OBJ_LOOT) == 0)
             continue;
@@ -364,7 +362,7 @@ int CLootBehavior::OnUpdate()
 
     // (x & OBJ_FIGHTER) | OBJ_FREIGHTER is never zero, so the block below (a distance gate on
     // m_TractorReach, then m_Move.Commit and TractorActivate, or the release exit) is
-    // unreachable; as in the original, it is kept behind the same constant test.
+    // unreachable.
     if ((((sys->SelfTarget.GetFlags() & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
     {
         IObjRW* const ship = sys->OwnerObject();

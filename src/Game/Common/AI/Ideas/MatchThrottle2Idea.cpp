@@ -30,8 +30,8 @@
 namespace
 {
     // The shared end of SetWatchAndPosition and SetWatchAndDistance: the watched object is
-    // read back with no null test (watching null crashes, as in the original) and its
-    // position copied to PathfindManager::CachedTargetPosition.
+    // read back (watching null crashes) and its position copied to
+    // PathfindManager::CachedTargetPosition.
     void MirrorWatchedPosition(IBehaviorManager* context, BaseWatcher const& watcher)
     {
         PathfindManager* const pathfind = context->GetPathfind();
@@ -74,8 +74,6 @@ namespace
     DecompExtended::Registration s_MatchThrottleKeysRegistration(MATCH_THROTTLE_KEYS);
 } // namespace
 
-// m_Distance, m_CruiseSpeed and m_EngineSpeed, which the original's constructor leaves unset
-// (SetWatchAnd* and SetContext set them), start at zero here.
 // Retail: 0x062d5aa0
 CMatchThrottle2Idea::CMatchThrottle2Idea()
     : CBaseIdea()
@@ -160,7 +158,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
         return;
     }
 
-    // The original requests cruise again even though the watched ship is out of cruise.
+    // Cruise is requested again even though the watched ship is out of cruise.
     if (engaged != 0 && m_CatchingUp == 0)
         thrust.EngageCruise(true);
 }
@@ -336,8 +334,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
                                         (double)aim.y * aim.y);
         float const closing = (float)(aimLen * cos);
 
-        // The original asks for the top speed and drops the result; m_ReferenceSpeed takes
-        // the matching value from SetContext.
+        // The top speed is asked for and dropped; m_ReferenceSpeed takes the matching value
+        // from SetContext.
         ThrustEquipType equipment;
         if (watchedCruise)
         {
@@ -437,7 +435,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     }
 
     // The watched speed for that nudge, the own throttle for that speed, along the unit
-    // nudge, into IObjAffect::SetNudgeVec. No null tests.
+    // nudge, into IObjAffect::SetNudgeVec.
     float const nudgeSpeed = watched->GetSpeed(nudgeLen, THRUST_EQUIP_TRADELANE);
     float const nudgeThrottle = owner->GetProjectedThrottle(nudgeSpeed, THRUST_EQUIP_TRADELANE);
     Vector nudgeDir;

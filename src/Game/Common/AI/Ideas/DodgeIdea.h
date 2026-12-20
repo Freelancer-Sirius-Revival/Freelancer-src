@@ -91,8 +91,7 @@ private:
     // The engine throttle Update sets. CEvadeBehavior passes the ship's own throttle,
     // CBuzzBehavior its buzzHeadTowardEngineThrottle key.
     float m_Throttle;
-    // Only the constructor writes it. In the original it picks a point that nothing then
-    // uses.
+    // Only the constructor writes it; nothing reads it.
     unsigned char m_Field98;
     unsigned char m_Opaque99[0xb4 - 0x99];  // no code touches these bytes
     // A DodgeStyle; DODGE_STYLE_WAGGLE_RANDOM at first. CEvadeBehavior::PickDodgeStyle draws

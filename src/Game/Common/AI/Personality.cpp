@@ -23,7 +23,7 @@ GSplinePath::GSplinePath()
     // Nothing is initialised.
 }
 
-// Copies all twelve dwords; no self-assignment test.
+// Copies all twelve dwords.
 // Retail: 0x06274100
 GSplinePath& GSplinePath::operator=(GSplinePath const& other) = default;
 
@@ -31,8 +31,7 @@ GSplinePath& GSplinePath::operator=(GSplinePath const& other) = default;
 // Personality nested structs
 // ============================================================================
 
-// The default values are the original constructors'; operator= copies member by member (all
-// plain data, no pointers).
+// operator= copies member by member (all plain data, no pointers).
 
 // Retail: 0x062da5b0
 Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
@@ -183,7 +182,6 @@ Personality::RepairUseStruct::RepairUseStruct()
 {
 }
 
-// No self-assignment test.
 // Retail: 0x06263b40
 Personality::RepairUseStruct& Personality::RepairUseStruct::operator=(RepairUseStruct const& other) = default;
 
@@ -253,8 +251,8 @@ Personality::DamageReactionStruct::DamageReactionStruct()
     , FireMissilesDamageTriggerTime(0.5f)
     , FireGunsDamageTriggerPercent(1.0f)
     , FireGunsDamageTriggerTime(1.0f)
-    , Field3C(0.0f) // not written by retail ctor
-    , Field40(0.0f) // not written by retail ctor
+    , Field3C(0.0f)
+    , Field40(0.0f)
 {
 }
 
@@ -313,9 +311,8 @@ Personality::FormationUseStruct::FormationUseStruct()
 
 Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& other) = default;
 
-// The original writes AttackPreferences[0], AttackPreferences[1].ShipClass and
-// AttackSubtargetOrder[0..1] only; the rest of both arrays, WaitForLeaderTarget and
-// ScanForCargo are left as they were. Here they start at zero.
+// The rest of AttackPreferences and AttackSubtargetOrder, WaitForLeaderTarget and ScanForCargo
+// start at zero.
 // Retail: 0x062da980
 Personality::JobStruct::JobStruct()
     : RangeThreshold(0)
@@ -349,7 +346,6 @@ Personality::JobStruct::JobStruct()
     AttackSubtargetOrder[1] = ATTACK_SUBTARGET_END;
 }
 
-// No self-assignment test.
 // Retail: 0x062a8890
 Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& other) = default;
 
@@ -381,8 +377,7 @@ Personality::Personality()
 {
 }
 
-// No user copy constructor: the original exports none, and the implicit one is the same
-// bitwise copy.
+// No user copy constructor: the implicit one is a bitwise copy.
 
 // Retail: 0x062a88b0
 Personality& Personality::operator=(Personality const& other) = default;
@@ -405,9 +400,8 @@ float Personality::GetToughnessRatio(ToughnessType type)
 // Retail: 0x062a87e0
 float Personality::GetRangeThresholdValue()
 {
-    // 5000.0f times the double 2/3 or 1/3. The original leaves the product on the x87 stack
-    // without rounding it to float; here it is rounded to float on return. Nothing calls
-    // this function.
+    // 5000.0f times the double 2/3 or 1/3, rounded to float on return. Nothing calls this
+    // function.
     double const base = 5000.0f;
     if (JobParams.RangeThreshold == 1)
         return (float)(base * 0.66666666666666663);

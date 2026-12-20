@@ -81,7 +81,7 @@ public:
     void SetThrottle(float value);
 
     // m_Throttle becomes the ship's projected throttle for value, with the thrust equipment of
-    // m_Mode. Any other mode passes value's bits as the equipment type, as the original does.
+    // m_Mode. Any other mode passes value's bits as the equipment type.
     void SetThrottleScale(float value);
 
     // A MoveStopStyle; callers pass MOVE_STOP_THROTTLE_CUT or MOVE_STOP_FLY_THROUGH.

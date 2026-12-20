@@ -109,7 +109,7 @@ int CAfterburnerIdea::Update(float /*deltaTime*/)
     return IDEA_RESULT_RUNNING;
 }
 
-// Switches the afterburner off. m_Handle is not tested.
+// Switches the afterburner off.
 // Retail: 0x062da570
 void CAfterburnerIdea::Commit()
 {
@@ -127,8 +127,7 @@ CIdleIdea::CIdleIdea()
 }
 
 // Brings the ship to rest: both throttles, the axis throttle and the nudge at zero, no strafe,
-// afterburner off. m_Handle is not tested. The zero vector is filled again before the second
-// call, as in the original.
+// afterburner off. The zero vector is filled again before the second call.
 // Retail: 0x062d9b30
 int CIdleIdea::Update(float /*deltaTime*/)
 {

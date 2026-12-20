@@ -25,7 +25,7 @@ class SystemManager;
 // (BindContext) but has no follower base.
 
 // ============================================================================
-// Null-guarded IObjInspect queries, used by CMatchThrottle2Idea::Update and the behaviors.
+// Null-guarded IObjInspect queries.
 // Unless noted otherwise, each returns 0.0f for a null obj.
 // ============================================================================
 
@@ -43,7 +43,7 @@ float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType typ
 float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, float to, float dt,
                                            float maxSpeed);
 
-// No null check (all callers check first). Returns the larger of iface->GetPhysicalRadius
+// iface must not be null. Returns the larger of iface->GetPhysicalRadius
 // (preset to 1.0f) and GetAtmosphereRange (preset to 0.0f); the radius on a tie or an
 // unordered compare.
 float Behavior_GetObjectExtent(IObjInspect const* iface);
@@ -66,8 +66,7 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
 float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType);
 
 // Null-guards obj, returns 0.0f if speed < 0.001f; otherwise
-// GetDistanceTravelled(0.0f, speed, 1000.0f, engine): the distance the ship coasts from speed
-// (CSplineMoveIdea's m_CoastDistance, PathfindManager's coast distances).
+// GetDistanceTravelled(0.0f, speed, 1000.0f, engine): the distance the ship coasts from speed.
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed);
 
 // Null-guards obj, returns 0.0f if value is exactly 0.0f, else
@@ -78,15 +77,12 @@ float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float valu
 float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxSpeed);
 
 // Null obj -> 0.0f, else obj->GetAngularSpeedZ(speed).
-// Sole caller CFaceIdea::SetContext, which discards the result.
 float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed);
 
 // Null obj -> 0.0f, else obj->GetProjectedAxisThrottleXY(value).
-// Callers: CFaceIdea's constructor / SetThrottleScale, ComputeFormationFollowerEnvelope.
 float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
 
-// Returns node->GetTransform(), no null test.
-// Sole caller ThrustManager::SetNudgeDirection.
+// Returns node->GetTransform().
 Transform const* Behavior_GetTransform(IObjInspect const* node);
 
 // The attitude at or below which CFormationBehavior::Evaluate and CLargeShipBehavior::Update
@@ -136,7 +132,6 @@ enum BehaviorReadiness
 
 // The mask argument of CBehavior::SetAvoidanceAllowed / PathfindManager::SetAvoidanceAllowed:
 // which of the pathfinder's two latches the value is stored in.
-// Every caller passes both.
 enum AvoidanceMask
 {
     AVOIDANCE_OBSTACLE_NUDGE = 0x1,   // PathfindManager::m_ObstacleNudgeAllowed
@@ -150,20 +145,14 @@ enum AvoidanceMask
 // forwards to the current behavior with its own arguments. The class is abstract (SetContext,
 // OnEvaluateReadiness and OnUpdate are pure); every derived constructor calls CBehavior(int)
 // first.
-//
-// PostUpdate, GetStatus, AllowUserSteering, OnObjectLeftSystem, OnEvent and Slot25 have names
-// chosen here; the original names are not known.
 class CBehavior  // retail: Behavior
 {
 public:
     virtual ~CBehavior() {}
-    // The one caller is IBehaviorManager's constructor, which runs it on each of the 21
-    // CreateBehavior results with the owner, the manager and its SystemManager. Every override
-    // starts with BindContext and returns its result, except CNullBehavior's, which returns
-    // true.
+    // Binds the behavior to the owner, the manager and its SystemManager. Every override starts
+    // with BindContext and returns its result, except CNullBehavior's, which returns true.
     virtual bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) = 0;
-    // Sets m_ObjectDB. Sole caller IBehaviorManager::ConnectObjectDB hands every
-    // dispatch-table entry the manager's IObjDB. No subclass overrides it.
+    // Sets m_ObjectDB. No subclass overrides it.
     virtual void SetObjectDB(IObjDB* objectDB);
     // Sets m_Readiness to BEHAVIOR_READINESS_WEIGHTED and m_UpdateResult to
     // BEHAVIOR_UPDATE_RUNNING, clears BEHAVIOR_FLAG_DISENGAGE_REQUESTED and zeroes m_DeltaTime.
@@ -172,8 +161,7 @@ public:
     // Clears the m_AvoidExcludeID of the manager's PathfindManager, if there is one, and
     // m_Disabled. Derived overrides call it last.
     virtual void OnDisengage();
-    // The argument is a float accumulator of the manager, which both callers in
-    // IBehaviorManager::UpdateBehaviorTick pass.
+    // The argument is a float accumulator of the manager.
     virtual int OnEvaluateReadiness(float value) = 0;
     // IBehaviorManager::ExternalPlayerEvaluate forwards here. The base returns EVAL_UNAVAILABLE.
     virtual EvaluateResult Evaluate(unsigned int context) { (void)context; return EVAL_UNAVAILABLE; }

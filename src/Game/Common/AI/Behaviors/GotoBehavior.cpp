@@ -51,30 +51,28 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_SteerAxisSet(0)
     , m_BrakeReverse(0)
     , m_GotoKind(GOTO_KIND_NONE)
-    , m_ActiveTargetPos{}    // the original leaves it unset; OnApplyDirective/Update write it first
+    , m_ActiveTargetPos{}    // OnApplyDirective/Update write it first
     , m_Destination{}
     , m_DestinationWatcher()
     , m_Spline()
     , m_ArrivalRange(200.0f)
     , m_MaxSpeed(-1.0f)
     , m_MaxThrottle(1.0f)
-    , m_FarEnoughToCruise(0)    // the original leaves it unset; Update writes it before any read
+    , m_FarEnoughToCruise(0)    // Update writes it before any read
     , m_CruiseRangePending(1)
     , m_FlyThrough(0)
     , m_Cruising(0)
     , m_GotoCruise(0)
     , m_GotoNoCruise(0)
     , m_WaitForFace(1)
-    // The original zeroes only the watcher's target and its two ranges and leaves
-    // CruiseSpeedRatio, ZoneFlags and PrevZoneFlags unset (as CDockBehavior's constructor
-    // does); here AllZero zeroes them too, because Update can read ZoneFlags before
-    // RecomputeZoneFlags writes it.
+    // AllZero zeroes every field, because Update can read ZoneFlags before RecomputeZoneFlags
+    // writes it.
     , m_ProxWatcher(ProximityWatcher::AllZero())
     , m_GotoOp()
 {
 }
 
-// Unwatches the six watchers in the original's order; ~CBehavior chains after.
+// Unwatches the six watchers; ~CBehavior chains after.
 // Retail: 0x062fd7a0
 CGotoBehavior::~CGotoBehavior()
 {
@@ -103,7 +101,7 @@ bool CGotoBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 void CGotoBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    // Retail does not clear m_Cruising before the call.
+    // m_Cruising is not cleared before the call.
     int const cruiseResult =
         m_OwnerContext->IsCruiseActive(reinterpret_cast<bool&>(m_Cruising));
     // Mode 2 only when the flag came back set AND the call returned 0.
@@ -157,7 +155,7 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
     if (target == nullptr)
         return EVAL_AVAILABLE;
 
-    // One byte for both calls; retail zeroes it only before the first.
+    // One byte for both calls, zeroed only before the first.
     bool inLane = false;
     owner->IsUsingTradelane(&inLane);
     if (inLane)
@@ -242,7 +240,7 @@ int CGotoBehavior::RunTick()
     IObjInspect const* const owner = m_OwnerContext;
     AITarget* const self = &m_SysMgr->SelfTarget;
 
-    // Nothing reads ownerCruise; retail issues the call anyway.
+    // Nothing reads ownerCruise.
     bool ownerCruise = false;
     owner->IsCruiseActive(ownerCruise);
 
@@ -367,7 +365,7 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
     return clearance < m_ArrivalRange;
 }
 
-// The watched destination object is gone: the goto fails. Retail disengages and reports twice,
+// The watched destination object is gone: the goto fails. It disengages and reports twice,
 // the first time without leaving cruise; a player ship gets the target-lost notice in between.
 int CGotoBehavior::EndWithLostDestination(AITarget* self)
 {
@@ -511,8 +509,7 @@ unsigned char CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
 // can cancel cruise; outside one the FaceIdea turns at full throttle.
 void CGotoBehavior::ApplyFormationEnvelope(float& throttle, unsigned char& cruise)
 {
-    // The original zeroes only the envelope's first four fields; here the flag byte starts at
-    // zero too (the callee writes it on every path returning true).
+    // The callee writes the flag byte on every path returning true.
     FormationFollowerEnvelope envelope{};
     if (!m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
     {
@@ -570,7 +567,7 @@ float CGotoBehavior::CapThrottleForTether(float throttle, bool tetherCruise)
     float const speedCap = (float)m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle);
     ThrustEquipType const queryType =
         (m_Cruising != 0 && tetherCruise) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
-    // As in FlySpline, GetSpeed without the null guard; the result is compared unrounded.
+    // As in FlySpline, GetSpeed is called directly; the result is compared unrounded.
     IObjInspect const* const owner = m_OwnerContext;
     if (owner->GetSpeed(throttle, queryType) > speedCap)
         return Behavior_GetProjectedThrottle(m_OwnerContext, speedCap, queryType);

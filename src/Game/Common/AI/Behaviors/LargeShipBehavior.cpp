@@ -36,8 +36,8 @@ CLargeShipBehavior::~CLargeShipBehavior()
     m_Move.ClearWatcher();
 }
 
-// As in the original, the ideas are bound whether or not BindContext succeeds (with whatever
-// m_OwnerContext and m_SysMgr hold); the result is only returned.
+// The ideas are bound whether or not BindContext succeeds (with whatever m_OwnerContext and
+// m_SysMgr hold); the result is only returned.
 // Retail: 0x062cff40
 bool CLargeShipBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -185,7 +185,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, AITargetVector*
                    (float)(nearbyCentre.y * invNearby - selfPos.y),
                    (float)(nearbyCentre.z * invNearby - selfPos.z));
 
-        // The original rounds Y and Z to float before applying the offset.
+        // Y and Z are rounded to float before the offset is applied.
         double const invLen = 1.0 / std::sqrt(((double)toNearbyCentre.x * toNearbyCentre.x
                                                + (double)toNearbyCentre.z * toNearbyCentre.z)
                                               + (double)toNearbyCentre.y * toNearbyCentre.y);
@@ -239,7 +239,7 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* 
         if ((candidate->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0 && candidate->GetFlags() != OBJ_CAPITAL)
             continue;
 
-        // The original normalises the ray again for each obstacle, rounding each component.
+        // The ray is normalised again for each obstacle, each component rounded.
         double const rayInv = 1.0 / std::sqrt(((double)rayDir.x * rayDir.x
                                                + (double)rayDir.y * rayDir.y)
                                               + (double)rayDir.z * rayDir.z);
@@ -250,7 +250,7 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* 
         candidate->RefreshPos();
         float const limit = candidate->CachedRadius + OBSTACLE_CLEARANCE;
         float hit = 0.0f;
-        candidate->RefreshPos();  // a second, redundant refresh, as in the original
+        candidate->RefreshPos();  // a second, redundant refresh
 
         double const dx = (double)selfPos.x - candidate->CachedPos.x;
         double const dy = (double)selfPos.y - candidate->CachedPos.y;
@@ -261,7 +261,7 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* 
             continue;
         }
 
-        candidate->RefreshPos();  // a third refresh, as in the original
+        candidate->RefreshPos();  // a third refresh
         if (!RaySphereIntersect(selfPos, rayDir, candidate->CachedPos, limit, &hit))
             continue;
         if (bestHit == 0.0f || hit < bestHit)

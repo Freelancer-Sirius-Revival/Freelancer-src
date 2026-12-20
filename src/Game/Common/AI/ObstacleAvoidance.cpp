@@ -20,7 +20,7 @@
 #include "Common/PathfindManager.h"
 #include "Common/IObjDB.h"
 #include "Common/Spatial.h"
-#include "Math/X87Trig.h"             // the original's inline x87 FSIN / FCOS
+#include "Math/X87Trig.h"             // x87 FSIN / FCOS
 #include "Common/DecompExtended.h"
 
 #include <cmath>
@@ -528,8 +528,8 @@ namespace
 // Retail: 0x062de490
 void ObstacleAvoidance::Update(float dt)
 {
-    // Values the original keeps on the x87 stack are held in double; a float local is a float
-    // store. The helpers above are its steps.
+    // Intermediate values are held in double; a float local is a float store. The helpers
+    // above are its steps.
 
     // The watched object (0 when nothing is watched); it is dereferenced without a test.
     IObjRW* const ship = Owner->OwnerObject();
@@ -696,7 +696,7 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 namespace
 {
     // The ship's current Transform via m_OwnerWatcher's object, shared by ClassifyObstaclePhase
-    // and UpdateHeadingBlend. The owner object is used with no null test.
+    // and UpdateHeadingBlend.
     Transform const* ResolveShipTransform(IBehaviorManager* owner)
     {
         IObjRW* const providerBase = owner->OwnerObject();
@@ -705,7 +705,7 @@ namespace
 } // namespace
 
 // See AISteer.h for the algorithm. 0.999 is a double; axis x and y stay unrounded, z is
-// rounded to float. The math engine is used with no null test.
+// rounded to float.
 // Retail: 0x062dc440
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
 {
@@ -874,7 +874,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     localCentre.y = sum.y * 0.5f;
     localCentre.z = sum.z * 0.5f;
 
-    // The result is never read again (kept as in the original).
+    // The result is never read again.
     Vector worldCentre;
     Acquire3DMathEngine()->TransformXform(worldCentre, candXform, localCentre);
 
@@ -1005,7 +1005,7 @@ ObstacleAvoidance::Slot& PathfindManager::DeflectionSlotFor(IObjRW* candidate)
             return m_DeflectionSlots[index];
     }
 
-    // The original advances the slot cursor without recording the new ID.
+    // The slot cursor advances without recording the new ID.
     m_NextDeflectionSlot = (unsigned)(((int)m_NextDeflectionSlot + 1) % SLOT_COUNT);
     ObstacleAvoidance::Slot& slot = m_DeflectionSlots[m_NextDeflectionSlot];
     ResolveObstacleCandidateSlot(candidate, slot);
@@ -1293,7 +1293,7 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 quat.y = axis.y * k;
                 quat.z = axis.z * k;
 
-                // The engine is created lazily with no null test.
+                // The engine is created lazily.
                 Matrix rotMatrix;
                 Acquire3DMathEngine()->QuaternionToMatrix(rotMatrix, quat);
                 Acquire3DMathEngine()->TransformMatrix(newHeading, rotMatrix, m_BlendStart);

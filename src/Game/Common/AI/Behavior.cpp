@@ -28,9 +28,6 @@ float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustE
     return obj->GetProjectedThrottle(value, type);
 }
 
-// Called on another behavior, the one a pointer field of the caller holds, right after that
-// behavior's OnDisengage. No null test, as in the original: every call site has already called
-// through the same pointer.
 // Retail: 0x062d21c0
 void CBehavior::ReleaseDirectiveTarget()
 {
@@ -53,7 +50,7 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
 {
     if (obj == nullptr)
         return 0.0f;
-    // Written as `< || ==` so NaN goes on to the call, as in the original.
+    // Written as `< || ==` so NaN goes on to the call.
     if (maxSpeed < 0.0f || maxSpeed == 0.0f)
         return 0.0f;
     if ((double)dt < 0.001)
@@ -61,7 +58,7 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
     return obj->GetAngularDistanceTravelled(from, to, dt, maxSpeed);
 }
 
-// No null test of its own, as in the original: every caller checks iface first.
+// iface must not be null.
 // Retail: 0x062e6010
 float Behavior_GetObjectExtent(IObjInspect const* iface)
 {
@@ -119,9 +116,8 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
     return obj->GetDistanceTravelled(throttle, fromSpeed, time, type);
 }
 
-// The calls of Behavior_GetSpeed, Behavior_GetTimeToAccelerate and Behavior_GetDistanceTravelled
-// written out (their null tests and the 0/0 early-out drop away because the arguments are
-// known); the remaining clamps keep the original's order.
+// Behavior_GetSpeed, Behavior_GetTimeToAccelerate and Behavior_GetDistanceTravelled combined
+// for known arguments.
 // Retail: 0x062e59b0
 float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType)
 {
@@ -205,7 +201,7 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
     return obj->GetProjectedAxisThrottleXY(value);
 }
 
-// The node's transform, no null test. GetTransform and the orientation getter share one body,
+// The node's transform. GetTransform and the orientation getter share one body,
 // so the pointer this hands back is equally the object's orientation Matrix
 // (IObjInspectImpl.h).
 // Retail: 0x062e61f0
@@ -218,8 +214,6 @@ Transform const* Behavior_GetTransform(IObjInspect const* node)
 // CBehavior -- the base class's own members.
 // ============================================================================
 
-// The original leaves m_BehaviorMgr and bits 2..7 of m_StateFlags as operator new left them;
-// here they start at zero.
 // Retail: 0x062d2020
 CBehavior::CBehavior(int inTypeID)
     : m_BehaviorMgr(nullptr)
@@ -243,8 +237,7 @@ void CBehavior::SetObjectDB(IObjDB* inObjectDB)
     m_ObjectDB = inObjectDB;
 }
 
-// Shared by all 21 behaviors; no subclass overrides it. Called from
-// IBehaviorManager::SetCurrentDirective.
+// Shared by all 21 behaviors; no subclass overrides it.
 // Retail: 0x062c2f50
 void CBehavior::CancelNotify()
 {
@@ -260,7 +253,7 @@ void CBehavior::OnEngage()
     m_DeltaTime = 0.0f;
 }
 
-// The manager pointer itself is not null-tested.
+// m_BehaviorMgr must not be null.
 // Retail: 0x062d20f0
 void CBehavior::OnDisengage()
 {
@@ -289,7 +282,7 @@ int CBehavior::GetStatus()
     return m_UpdateResult;
 }
 
-// Forwards to PathfindManager::SetAvoidanceAllowed; no null tests.
+// Forwards to PathfindManager::SetAvoidanceAllowed.
 // Retail: 0x062d21d0
 void CBehavior::SetAvoidanceAllowed(int value, int mask)
 {
@@ -302,11 +295,9 @@ void CBehavior::SetAvoidanceAllowed(int value, int mask)
 // and, when on, sets throttle 1.0f with THROTTLE_MODE_CRUISE in a trade lane and
 // THROTTLE_MODE_ENGINE otherwise.
 //
-// m_SysMgr is not null-tested, and a null watched object is called through anyway, as in the
-// original.
+// m_SysMgr must not be null. A null watched object is called through.
 //
-// The thrusters are the afterburner: IBehaviorManager::UpdateCurrentBehaviorAfterburner (the
-// original's update_current_behavior_afterburner) is the only caller of this slot.
+// The thrusters are the afterburner.
 // Retail: 0x062d2110
 void CBehavior::SetAfterburner(bool on)
 {

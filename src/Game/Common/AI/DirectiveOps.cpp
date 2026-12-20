@@ -79,8 +79,7 @@ CDirectiveGotoOp::CDirectiveGotoOp(CDirectiveGotoOp const&) = default;
 // Retail: 0x062daea0
 bool CDirectiveGotoOp::Validate()
 {
-    // The original's NaN-safe squared-magnitude checks reduce to plain "!= 0.0f" comparisons
-    // (NaN compares unequal to everything, including itself).
+    // Plain "!= 0.0f" comparisons (NaN compares unequal to everything, including itself).
     if (TargetID != 0 &&
         (Destination.x != 0.0f || Destination.y != 0.0f || Destination.z != 0.0f))
         return false;
@@ -113,7 +112,6 @@ bool CDirectiveFollowOp::Validate()
 
 // Retail: 0x062dafb0
 CDirectiveFaceOp::CDirectiveFaceOp()
-    // The original leaves Orientation unset; here it starts at zero.
     : CBaseOp(OP_TYPE_DIRECTIVE_FACE_OP)
     , Mode(FACE_KIND_NONE)
     , TargetID(0)
@@ -370,9 +368,7 @@ bool CDirectiveIdleOp::Validate()
     return true;
 }
 
-// Embeds a default-constructed CDirectiveGotoOp and a default-constructed CDirectiveFollowOp
-// (the original writes the latter's fields inline rather than calling its constructor, with
-// the same defaults).
+// Embeds a default-constructed CDirectiveGotoOp and a default-constructed CDirectiveFollowOp.
 // Retail: 0x062db2a0
 CDirectiveGuideOp::CDirectiveGuideOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_GUIDE_OP)
@@ -392,8 +388,6 @@ CDirectiveGuideOp::CDirectiveGuideOp(CDirectiveGuideOp const&) = default;
 // Retail: 0x062db350
 bool CDirectiveGuideOp::Validate()
 {
-    // The original calls both embedded Validate()s through their vtables; calling them
-    // directly is equivalent.
     return GotoParams.Validate() && FollowParams.Validate();
 }
 
@@ -440,7 +434,6 @@ bool CSetPersonalityParams::Validate()
 
 // Retail: 0x062dad60
 CSetZoneBehaviorParams::CSetZoneBehaviorParams()
-    // The original leaves Mode and the box unset; here they start at zero.
     : CBaseOp(OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS)
     , Mode(ZONE_SPHERE)
     , ZoneInvertMode(INVERT_CLEAR_USER_ZONE)

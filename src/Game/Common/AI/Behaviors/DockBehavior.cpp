@@ -384,12 +384,12 @@ void CDockBehavior::RecomputeApproach()
         }
         m_DestOrient = LookMatrixYup(m_ApproachDirection);
         // PublishTargetID with the re-read watched object's id; on a null target this calls
-        // through a null pointer, as in the original.
+        // through a null pointer.
         m_Move.PublishTargetID(WatchedObject(m_TargetWatcher)->GetID());
     }
     else if ((m_TargetType & OBJ_JUMP_GATE) != 0)
     {
-        // Retail resets the -1 written above to 0 on this branch only.
+        // The -1 written above is reset to 0 on this branch only.
         m_DockPortIndex = 0;
 
         RefreshApproachState();
@@ -454,8 +454,8 @@ void CDockBehavior::Disengage()
     {
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 
-        // The original calls RequestExitTradelane on a possibly-null CShip (a fault); here it
-        // is called only for a ship.
+        // RequestExitTradelane is called only for a ship. The original calls it on a
+        // possibly-null CShip and faults.
         if (m_InTradeLane != 0 && m_TradeLaneExited == 0)
         {
             CObject const* const obj = m_OwnerContext->Cobject();
@@ -918,7 +918,7 @@ void CDockBehavior::RefreshApproachState()
     if (watched == nullptr)
         return;
 
-    // GetDockHardpoints; the transforms are left uninitialised, as in the original.
+    // GetDockHardpoints; the transforms are left uninitialised.
     IObjInspect const* const obj = ObjRwFromWatchable(watched);
     Transform dock;
     Transform middle;
@@ -1012,7 +1012,7 @@ int CDockBehavior::UpdateApproachTail()
     bool aborted = false;
     if (m_DockState != DOCK_STATE_DONE)
     {
-        // Aborts on not-greater or unordered. The watched object is not null-tested.
+        // Aborts on not-greater or unordered.
         float health = 1.0f;
         WatchedObject(m_TargetWatcher)->GetStatus(health);
         if (!(health > 0.0f))
@@ -1088,11 +1088,9 @@ int CDockBehavior::UpdateApproachTail()
         EnterState(DOCK_STATE_AWAIT_REPLY);
         m_RequestActive = 1;
 
-        // The docking object is not null-tested.
         unsigned int const dockObjectID = WatchedObject(m_TargetWatcher)->GetID();
 
-        // RequestEvent with our own CRequestCB base last. Result unused; no null test on
-        // m_OwnerContext.
+        // RequestEvent with our own CRequestCB base last. Result unused.
         (void)ObjAffectOf(m_OwnerContext)->RequestEvent(
             requestType, &dockObjectID, &nextRingID, 0, this);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -1286,7 +1284,7 @@ void CDockBehavior::UpdateApproachSpeedLimits()
     envelope.AngularSpeed = 0.0f;
     envelope.AngularThrottle = 0.0f;
 
-    // This caller reads only Speed and AngularSpeed; CGotoBehavior::Update reads the others.
+    // Only Speed and AngularSpeed are read here.
     if (m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
     {
         if (!(linearCap < envelope.Speed))
@@ -1341,8 +1339,7 @@ void CDockBehavior::BuildFinalApproachSpline()
     m_Spline.P2.y = dockPoint.y + formationOffset.y;
     m_Spline.P2.z = dockPoint.z + formationOffset.z;
 
-    // The original builds the same difference twice; (z*z + y*y) + x*x, square root, times
-    // 0.5f and 2.5f.
+    // (z*z + y*y) + x*x, square root, times 0.5f and 2.5f.
     Vector span;
     span.x = m_Spline.P2.x - m_Spline.P1.x;
     span.y = m_Spline.P2.y - m_Spline.P1.y;
@@ -1353,7 +1350,7 @@ void CDockBehavior::BuildFinalApproachSpline()
     float const leadIn = (float)(spanLength * 0.5);
     float const leadOut = (float)(spanLength * 2.5);
 
-    // Rotation column 2; the original negates it and back, an exact identity.
+    // Rotation column 2.
     Transform const& xform = sys->SelfTarget.Iface->GetTransform();
     Vector forward;
     forward.x = xform.rotation.e[0][2];

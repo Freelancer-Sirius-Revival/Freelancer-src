@@ -56,8 +56,7 @@ public:
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
 private:
-    // OnUpdate accumulates the delta; OnEngage zeroes it. The original's constructor leaves it
-    // to OnEngage.
+    // OnUpdate accumulates the delta; OnEngage zeroes it.
     float m_Elapsed;
     float m_Duration;        // Ctor 4.0f; OnApplyDirective copies the op's Duration.
     // Ctor zero; OnApplyDirective copies the op's Nudge for DRASTIC_EVADE_NUDGE.

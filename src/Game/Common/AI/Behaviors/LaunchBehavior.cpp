@@ -30,8 +30,6 @@ namespace
 {
     // Rotates the (x, z) pair of each row of a 3x3 basis by angle, in place, using the original
     // x for z'. Products and sums stay unrounded; each result is stored as float.
-    // LAUNCH_STATE_FLY_OUT and StartLaunchSequence() inline the same loop with the float pi
-    // widened to double, so they share this body.
     // Retail: 0x062ce320
     void RotateBasisRowsXZ(Vector* rows, double angle)
     {
@@ -132,7 +130,6 @@ void CLaunchBehavior::Engage()
     // The current system's id through the manager's object database.
     m_SystemID = FetchSystemID();
 
-    // GetObjectTypeOrZero null-checks its argument itself.
     m_TargetType = GetObjectTypeOrZero(WatchedObject(m_TargetWatcher));
 
     m_SysMgr->GunGroups.SetShieldActive(0);
@@ -382,7 +379,7 @@ int CLaunchBehavior::Update()
 // ----------------------------------------------------------------------------
 // Helpers.
 // ----------------------------------------------------------------------------
-// The current system's id through m_ObjectDB's zone database, no null tests.
+// The current system's id through m_ObjectDB's zone database.
 unsigned CLaunchBehavior::FetchSystemID() const
 {
     Universe::ISystem const* const system = m_ObjectDB->GetZoneDB();
@@ -395,8 +392,7 @@ IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirec
     return sysMgr->Timers.FindVerifiedObject(&op->LaunchObjectID);
 }
 
-// SetContext()'s m_LaunchTimeout selector: IsPlayer() on the self target, no null test.
-// CFaceBehavior::Update has the same chain.
+// SetContext()'s m_LaunchTimeout selector: IsPlayer() on the self target.
 bool CLaunchBehavior::IsSelfPlayer()
 {
     SystemManager const* const sys = m_SysMgr;
@@ -409,10 +405,9 @@ bool CLaunchBehavior::IsSelfPlayer()
 // offset.
 void CLaunchBehavior::ComputeLaunchApproachTransform()
 {
-    // Unguarded: Update()'s entry gate already proved both halves non-null.
     IObjRW* const launchTarget = WatchedObject(m_TargetWatcher);
 
-    // Left uninitialised, as in the original; GetDockHardpoints fills them.
+    // Left uninitialised; GetDockHardpoints fills them.
     Transform dock;
     Transform middle;
     Transform outer;
@@ -470,8 +465,7 @@ bool CLaunchBehavior::StartLaunchSequence()
         return false;
     IObjRW const* const launchTarget = ObjRwFromWatchable(watched);
 
-    // All four out-buffers are left uninitialised, as in the original; GetDockHardpoints
-    // fills them.
+    // All four out-buffers are left uninitialised; GetDockHardpoints fills them.
     TerminalType type;
     Transform dock;
     Transform middle;
@@ -544,8 +538,6 @@ bool CLaunchBehavior::StartLaunchSequence()
     case TERM_RING:
     case TERM_JUMP:
     case TERM_AIRLOCK:
-        // The original rotates m_DockMountBasis by the pi constant stored as a double and the
-        // other two by the float pi; both are the float pi widened, the same angle.
         RotateBasisRowsXZ(m_DockMountBasis, (double)PI_FLOAT);
         RotateBasisRowsXZ(m_DockPoint1Basis, (double)PI_FLOAT);
         RotateBasisRowsXZ(m_LaunchBasis, (double)PI_FLOAT);

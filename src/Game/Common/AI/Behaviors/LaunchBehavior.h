@@ -95,7 +95,7 @@ private:
     // LAUNCH_STATE_AWAIT_PORT: re-reads the dock hardpoints, sets m_StraightLaunch from three
     // alignment dot products and special-cases the terminal type (m_HalfThrottleOnExit,
     // m_FlipHeadingOnExit, pi rotation of the three bases). Returns false only when the
-    // watcher target is gone; the only caller ignores it.
+    // watcher target is gone.
     bool StartLaunchSequence();
 
     CMoveIdea m_Move;
@@ -117,8 +117,7 @@ private:
     float m_LaunchDwellElapsed;
     // The whole launch's elapsed time; Update() aborts once it exceeds m_LaunchTimeout.
     float m_TotalLaunchElapsed;
-    // 15 or 60 seconds, set by every successful SetContext(). The original leaves it unset
-    // until then; here it starts at zero.
+    // 15 or 60 seconds, set by every successful SetContext(); zero until then.
     float m_LaunchTimeout;
     // ------------------------------------------------------------------
     // The approach workspace, filled by ComputeLaunchApproachTransform() and

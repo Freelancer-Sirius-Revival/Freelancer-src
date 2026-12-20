@@ -24,8 +24,7 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// The five ideas are constructed in declaration order. The original leaves m_FollowOffset
-// unwritten; here it starts at zero.
+// The five ideas are constructed in declaration order.
 // Retail: 0x062cb2b0
 CBaseFollowerBehavior::CBaseFollowerBehavior(int inTypeID)
     : CBehavior(inTypeID)
@@ -78,7 +77,6 @@ CBaseFollowerBehavior::~CBaseFollowerBehavior()
 //      the formation-exit manoeuvre UpdateFormationExit on the follower directive gate, the
 //      formation exit time and the personality's ForceAttackFormation.
 //
-// OnUpdate is the only caller of UpdateFollowerSteering() and GetRotatedOffset().
 // Retail: 0x062cb700
 int CBaseFollowerBehavior::OnUpdate()
 {
@@ -95,7 +93,7 @@ int CBaseFollowerBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_BUSY;
     }
 
-    SystemManager* const sys = m_SysMgr;   // not null-tested from here on, as in the original
+    SystemManager* const sys = m_SysMgr;
     FormationLeaderState* const rec = &sys->FormationLeaders;
 
     // GetCurrentLeader returns null when there is no leader; Set re-points the watcher only on
@@ -150,7 +148,7 @@ int CBaseFollowerBehavior::OnUpdate()
         }
 
         // Walk the leader chain: follow-leader first, formation-leader only when that left
-        // the out-param null. Retail zeroes the out-param once, before the loop, so a getter
+        // the out-param null. The out-param is zeroed once, before the loop, so a getter
         // that declines to write leaves the previous leader in place.
         IObjRW* leader = nullptr;
         for (;;)
@@ -218,11 +216,9 @@ int CBaseFollowerBehavior::OnUpdate()
                     op.ArrivalRange = 100.0f;
                     m_GotoDelegate->OnApplyDirective(&op);
                     m_GotoDelegate->OnEngage();
-                    // The original then tests the 1 it just stored; that branch is dead.
                     m_GotoDelegateActive = 1;
                 }
                 // Same hand-down as IBehaviorManager: the delta time, then OnUpdate.
-                // m_GotoDelegate is not null-tested.
                 m_GotoDelegate->SetDeltaTime(m_DeltaTime);
                 int const childResult = m_GotoDelegate->OnUpdate();
                 if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
@@ -328,8 +324,8 @@ int CBaseFollowerBehavior::OnUpdate()
         }
     }
 
-    // IsWithinFormationExitTime is called twice on the same path, as in the original; it
-    // dispatches a virtual call that may have side effects.
+    // IsWithinFormationExitTime is called twice on the same path; it dispatches a virtual call
+    // that may have side effects.
     if ((!rec->FollowerDirectiveGateA() || rec->IsWithinFormationExitTime()) &&
         rec->IsWithinFormationExitTime() &&
         sys->PersonalityData.JobParams.ForceAttackFormation != 0)
@@ -508,8 +504,8 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
         (void)m_OwnerContext->IsUsingTradelane(&inLane);
         if (inLane)
         {
-            // The original calls RequestExitTradelane unconditionally, on null when the owner
-            // is not a ship (a fault); here it is called only for a ship, as OnDisengage does.
+            // RequestExitTradelane is called only for a ship, as OnDisengage does. The original
+            // calls it on null when the owner is not a ship and faults.
             CObject const* const object = m_OwnerContext->Cobject();
             CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(object), CObject::CLASS_SHIP);
             if (ship != nullptr)

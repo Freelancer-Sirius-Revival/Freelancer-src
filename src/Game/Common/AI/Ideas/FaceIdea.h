@@ -121,8 +121,7 @@ private:
     // through TurnHelper::GetAngularThrottle; pi at first.
     float m_RemainingAngle;
     // The original has a byte here that nothing reads or writes.
-    // Set by SetUpVector for a non-zero vector; Update adds m_UpVector once and clears it. The
-    // original's constructor leaves it uninitialised.
+    // Set by SetUpVector for a non-zero vector; Update adds m_UpVector once and clears it.
     unsigned char m_UpValid;
     Vector m_UpVector;                 // written by SetUpVector
     float m_ThresholdBc;               // 0.98 at first; nothing reads it

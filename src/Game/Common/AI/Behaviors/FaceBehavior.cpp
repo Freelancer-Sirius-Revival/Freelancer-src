@@ -42,7 +42,7 @@ CFaceBehavior::CFaceBehavior(int inTypeID)
 // Retail: 0x062c8a30
 CFaceBehavior::~CFaceBehavior()
 {
-    // The original's order: m_Face, m_Move, m_TargetWatcher.
+    // Order: m_Face, m_Move, m_TargetWatcher.
     m_Face.ClearWatcher();
     m_Move.ClearWatcher();
     m_TargetWatcher.Set(nullptr);
@@ -54,7 +54,7 @@ bool CFaceBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     if (!BindContext(owner, manager, sys))
         return false;
 
-    // Unlike CDockBehavior, the original does not bind m_Move here.
+    // Unlike CDockBehavior, m_Move is not bound here.
     m_Face.SetContext(owner, sys, manager);
 
     m_Afterburner.SetContext(owner, sys, manager);
@@ -116,8 +116,7 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
     SystemManager* const sys = m_SysMgr;
     if (!sys->FormationLeaders.FollowerDirectiveGateA())
     {
-        // A cached pathfind obstacle skips the scan. Retail also copies m_CachedObstacleID into
-        // a local that nothing reads.
+        // A cached pathfind obstacle skips the scan.
         PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
         if (!(pathfind->GetCachedObstacleID() != 0 && pathfind->HasCachedObstacle()))
         {
@@ -197,8 +196,7 @@ int CFaceBehavior::Update()
     // A player-flown ship skips the re-validation block and goes straight to the switch.
     if (!sys->SelfTarget.Iface->IsPlayer())
     {
-        // Four gates in the original's evaluation order; any failure goes to the
-        // re-validation block below.
+        // Four gates; any failure goes to the re-validation block below.
         IObjRW* const watchedTarget = GetWatchedTarget();
 
         bool stillTurning = false;
@@ -259,13 +257,10 @@ int CFaceBehavior::Update()
         }
         else if (m_TargetWatcher.Target() != nullptr && GetWatchedTarget() != nullptr)
         {
-            // Retail re-reads the watcher here, after the Commit() above, instead of reusing
-            // the earlier value.
+            // The watcher is read again here, after the Commit() above.
             IObjRW* const currentTarget = GetWatchedTarget();
             m_TargetKind = FACE_KIND_OBJECT;
 
-            // The original tests the watcher three more times here; those branches are dead
-            // after the guards above, and only the call remains.
             // Operands are reversed relative to the first call: Self is the watched target.
             double const angle = BearingAngleToIface(currentTarget, m_OwnerContext); // kept unrounded
 
@@ -310,7 +305,7 @@ int CFaceBehavior::Update()
     {
         if (m_FaceAxisSet != 0)
         {
-            // GetTransform() is called and the result discarded, as in the original.
+            // GetTransform() is called and the result discarded.
             (void)sys->SelfTarget.Iface->GetTransform();
 
             // Face the axis m_FaceAxisX/Y/Z.
@@ -371,7 +366,7 @@ int CFaceBehavior::Update()
 
             if (!frameBuilt)
             {
-                // Retail recomputes the cache check and the difference here.
+                // The cache check and the difference are recomputed here.
                 sys->SelfTarget.RefreshPos();
 
                 Vector diff;
@@ -380,7 +375,7 @@ int CFaceBehavior::Update()
                            m_TargetPosition.y - sys->SelfTarget.CachedPos.y,
                            m_TargetPosition.z - sys->SelfTarget.CachedPos.z);
 
-                // The original copies the returned frame into m_Orientation.
+                // The returned frame is copied into m_Orientation.
                 Matrix frame;
                 BuildOrientationBasis(frame,
                                       sys->SelfTarget.Iface->GetTransform().rotation,

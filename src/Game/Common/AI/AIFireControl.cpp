@@ -171,8 +171,6 @@ int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpoi
     if (!IsWatcherLive(m_Owner->Watcher))
         return 2;
 
-    // Retail clears only some EquipStatus bits before the call; every bit read below
-    // is one of them.
     EquipStatus status{};
     int const callResult = m_Owner->OwnerObject()->GetEquipmentStatus(status, hardpointID);
     unsigned char const flags = status.Flags;
@@ -184,8 +182,7 @@ int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpoi
         Vector targetPos;
         GetIfacePositionOrZero(&targetPos, target);
 
-        // The original does not test the CEqObj before using its m_EquipManager: the
-        // own ship is always one here.
+        // The own ship is always a CEqObj here.
         CObject* obj = (CObject*)m_Owner->OwnerObject()->Cobject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             obj = nullptr;
@@ -230,7 +227,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
 
     unsigned const targetID = target->GetID();
 
-    // The original fetches the own ship's Cobject() and discards it.
+    // The own ship's Cobject() is fetched and discarded.
     (void)m_Owner->OwnerObject()->Cobject();
 
     // A hit on the target itself is not a blocker.
@@ -280,7 +277,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     slot.Blocked = 0;
     slot.Age = 0.0f;
 
-    // No null test before the m_EquipManager access: the own ship is a CEqObj.
+    // The own ship is a CEqObj.
     CObject* own = (CObject*)m_Owner->OwnerObject()->Cobject();
     if (own == nullptr || !IsObjectClass(own, CObject::CLASS_EQ_OBJ))
         own = nullptr;
@@ -356,7 +353,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
                                                            unsigned char useDirectAim, float spreadAngle,
                                                            unsigned short subtargetID)
 {
-    (void)unusedSubobjSlot; // pushed by every caller, never read
+    (void)unusedSubobjSlot; // never read
     SystemManager* const sys = m_Owner;
 
     // The lead position is the translation of a full copy of the target's transform,
@@ -383,7 +380,6 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
         }
     }
 
-    // AITarget::RefreshPos, inlined by retail.
     sys->SelfTarget.RefreshPos();
 
     Vector dirVec;
@@ -473,7 +469,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     if (!IsWatcherLive(m_TargetWatcher))
         return 0;
 
-    // The original queries the own ship's GetTarget into a local nobody reads.
+    // The own ship's GetTarget is queried into a local nobody reads.
     int count = 0;
     unsigned char ignoreBurstTiming = 0;
     float spreadAngle = m_GunFireAccuracyConeAngle;
@@ -525,7 +521,6 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
 
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
 
-        // No bound check on fireIDs, as in the original.
         bool pointing = false;
         m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, s_GunFireConeRadians);
         if (pointing || forceAll != 0)
@@ -567,7 +562,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
 }
 
 // Walks m_Guns like UpdateGunFireState but fires only the seeker, torpedo and
-// cruise-disruptor launchers. The original takes one argument and never reads it.
+// cruise-disruptor launchers.
 // Retail: 0x062eb070
 int SystemManagerGunGroupManager::UpdateMissileFireState()
 {
@@ -627,7 +622,6 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
             if (!(m_CruiseHeldTime > sys->PersonalityData.MissileParams.AntiCruiseMissilePreFireDelay))
                 continue;
 
-            // AITarget::RefreshPos, inlined by retail.
             sys->SelfTarget.RefreshPos();
 
             // The 0x5f3759df fast length of the unrounded squared distance.
@@ -698,7 +692,6 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
         !sys->Timers.HasHostileInMineCone(m_MineLaunchConeAngle, sys->PersonalityData.MineParams.MineLaunchRange))
         return result;
 
-    // Retail clears only some EquipStatus bits; every bit read below is one of them.
     EquipStatus status{};
     if (m_MineDropperCount == 0)
         return result;
@@ -720,8 +713,6 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
         if ((status.EquipFlags & (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET)) != (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET))
             continue;
 
-        // The original tests a global here that is zero at load and never written, so the drop
-        // is never skipped; the test is left out.
         result = 1;
         m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, nullptr, -1);
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
@@ -731,8 +722,7 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
     return result;
 }
 
-// Sole caller is BuzzBehavior. No null test on the own
-// ship; it and the count are re-read every pass (count compared unsigned).
+// The own ship and the count are re-read every pass (count compared unsigned).
 // Retail: 0x062eb550
 void SystemManagerGunGroupManager::DropAllMines()
 {
@@ -798,7 +788,7 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
     SystemManager* src = sys;
 
     // Non-player with leader_makes_me_tougher and a live formation leader (see
-    // GetFormationLeader). IsPlayer is called untested.
+    // GetFormationLeader).
     if (!sys->SelfTarget.Iface->IsPlayer() && sys->PersonalityData.FormationParams.LeaderMakesMeTougher != 0)
     {
         IObjRW* const leader = sys->FormationLeaders.GetFormationLeader();
@@ -823,7 +813,6 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
     pub::AI::Personality::MineUseStruct const& mine = src->PersonalityData.MineParams;
     pub::AI::Personality::MissileUseStruct const& missile = src->PersonalityData.MissileParams;
 
-    // Copies in the original's order.
     m_GunFireIntervalTime = gun.GunFireIntervalTime;
     m_GunFireIntervalVariance = gun.GunFireIntervalVariancePercent;
     m_AutoTurretIntervalTime = gun.AutoTurretIntervalTime;
@@ -907,8 +896,7 @@ bool SystemManagerGunGroupManager::HasReadyWeaponSlot()
         // Signed range test on the munition kind.
         if (callResult == 0 && val.IntValue >= MUNITION_KIND_PLAIN && val.IntValue <= MUNITION_KIND_TORPEDO)
         {
-            // Retail clears only some EquipStatus bits; zero-init is the defined
-            // superset. The call's result is not tested.
+            // The call's result is not tested.
             EquipStatus status{};
             (void)m_Owner->OwnerObject()->GetEquipmentStatus(status, slotID);
 
@@ -923,7 +911,6 @@ bool SystemManagerGunGroupManager::HasReadyWeaponSlot()
     return false;
 }
 
-// The original takes three arguments and reads only the target.
 // Retail: 0x062eb670
 bool SystemManagerGunGroupManager::RunFireControlTick(IObjRW* target)
 {
@@ -946,15 +933,13 @@ void CmDropperWatcher::SetActive(unsigned char newState)
         return;
 
     // One whole EquipStatus reused for every id: GetStatus ORs into EquipFlags, so a
-    // smaller local overflows. The original clears only some bits once; zero-init is the
-    // defined superset, and only Flags bit 0 is read.
+    // smaller local overflows. Only Flags bit 0 is read.
     EquipStatus status{};
 
     // Count is re-read after every iteration.
     unsigned short* id = IDs;
     for (int index = 0; index < Count; ++index, ++id)
     {
-        // No null test on the watched object in retail.
         IObjRW* const obj = Owner->OwnerObject();
         if (obj->GetEquipmentStatus(status, *id) != 0)
             continue;
@@ -962,7 +947,7 @@ void CmDropperWatcher::SetActive(unsigned char newState)
         if ((status.Flags & EQUIP_STATUS_FLAG_ACTIVE) == newState)
             continue;
 
-        // Retail re-reads Owner and the watcher.
+        // Owner and the watcher are re-read.
         IObjRW* const obj2 = Owner->OwnerObject();
         obj2->ToggleItem(id, newState != 0, -1);
     }
@@ -982,8 +967,7 @@ bool CmDropperWatcher::Bind(SystemManager* newOwner)
 
     Owner = newOwner;
 
-    // A player's droppers are left alone and the bind still succeeds. IsPlayer is
-    // called untested.
+    // A player's droppers are left alone and the bind still succeeds.
     if (newOwner->SelfTarget.Iface->IsPlayer())
         return true;
 
@@ -991,10 +975,9 @@ bool CmDropperWatcher::Bind(SystemManager* newOwner)
     Timer = 0.0f;
     Count = 0;
 
-    // The original passes 64 as the capacity although IDs holds 8 ushorts and counts up to
-    // 64, so with exactly eight countermeasure droppers the terminator runs into the
-    // following formation-leader block, and from nine on the ids do too. The decomp passes 8 and counts
-    // at most 8: a ship with more droppers cycles the first eight.
+    // IDs holds 8 ushorts, so 8 is passed as the capacity and at most 8 are counted: a ship
+    // with more droppers cycles the first eight. The original passes 64 and writes past IDs
+    // into the formation-leader block from eight droppers on.
     int const MAX_IDS = (int)(sizeof(IDs) / sizeof(IDs[0]));
     IObjRW* const obj = Owner->OwnerObject();
     int const result = obj->FindEquipment(IDs, (unsigned)MAX_IDS, EQUIP_TYPE_CM_DROPPER);
@@ -1023,7 +1006,6 @@ bool CmDropperWatcher::Bind(SystemManager* newOwner)
 // Retail: 0x062eba70
 void CmDropperWatcher::Update(float dt)
 {
-    // IsPlayer is called untested.
     if (Owner->SelfTarget.Iface->IsPlayer())
         return;
 
@@ -1045,7 +1027,6 @@ void CmDropperWatcher::Update(float dt)
     if (!(Timer < cmParams.CountermeasureUnactiveTime))
         return;
 
-    // No null test on the watched object.
     IObjRW* const obj = sys->OwnerObject();
     if (!obj->IsPlayer())
         SetActive(0);
