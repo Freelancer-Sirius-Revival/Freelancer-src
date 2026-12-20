@@ -391,7 +391,8 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
 // worker has yet to exit.
 void CSoundStreamer::ShutdownDevice()
 {
-    if (s_Streamer == nullptr)
+    // A second instance refused by the factory also reaches its destructor.
+    if (s_Streamer != this)
         return;
     s_Streamer = nullptr;
 
