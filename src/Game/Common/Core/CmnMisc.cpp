@@ -1047,10 +1047,7 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
 {
     *out = nullptr;
     if (path == nullptr || path[0] == '\0')
-    {
-        *out = nullptr;
         return;
-    }
 
     IFileSystem* filesys = DALib::g_DataFileSystem;
     FileSystemDesc desc;

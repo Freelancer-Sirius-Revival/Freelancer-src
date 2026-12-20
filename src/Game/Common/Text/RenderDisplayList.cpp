@@ -355,12 +355,8 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
 
     for (std::list<CRDLNode*>::iterator it = fragments.begin(); it != fragments.end(); ++it)
     {
-        if (*it != nullptr)
-        {
-            delete *it;
-        }
+        delete *it;
     }
-    fragments.clear();
 
     {
         const CTextRenderContext::State& first = ctx.m_StateStack.front();
@@ -646,18 +642,11 @@ RenderDisplayList::~RenderDisplayList()
         RdlListNode* const prev = cur->Prev;
         prev->Next = next;
         next->Prev = prev;
-        if (cur->Node != nullptr)
-        {
-            delete cur->Node;
-            cur->Node = nullptr;
-        }
+        delete cur->Node;
         free(cur);
-        --m_Count;
         cur = next;
     }
     free(sentinel);
-    m_NodeList = nullptr;
-    m_Count = 0;
 }
 
 // Reuses existing list links where possible, cloning each replacement before deleting the old node.
@@ -697,11 +686,7 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
         RdlListNode* const prev = cur->Prev;
         prev->Next = next;
         next->Prev = prev;
-        if (cur->Node != nullptr)
-        {
-            delete cur->Node;
-            cur->Node = nullptr;
-        }
+        delete cur->Node;
         free(cur);
         --m_Count;
         cur = next;
@@ -755,11 +740,9 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     // nodeSize starts with Ascent holding the PosV that PushState saves. Only Ascent is
     // read.
     VisualSize nodeSize;
-    nodeSize.Width = (int)ctx.GetCurrentAttributes().Packed;
-    nodeSize.Height = 0; // never read
     nodeSize.Ascent = ctx.GetPosV();
-    nodeSize.Descent = ctx.GetPosH();
     ctx.PushState();
+
 
     ctx.ResetToDefault();
     ctx.SetPos(0, 0);

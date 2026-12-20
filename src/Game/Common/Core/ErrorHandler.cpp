@@ -73,9 +73,6 @@ namespace
         bool Window;      // "$Window" virtual sink
         ::File LogFile;       // the exported File class (File.h)
 
-        // Default-reset a freshly allocated node.
-        void ResetDefaults();
-
         // (re)configure the node's name/routing.
         void Configure(char const* name, int id, int limit, bool flagText, bool flagWindow);
 
@@ -93,17 +90,6 @@ namespace
         // Closes the file before the member File is destroyed.
         ~LogEntry();
     };
-
-    // Retail: 0x0630b0d0
-    void LogEntry::ResetDefaults()
-    {
-        LogID = ALL_LOG_IDS;
-        SeverityLimit = DEFAULT_SEVERITY_LIMIT;
-        Active = false;
-        Text = false;
-        Window = false;
-        Enabled = true;
-    }
 
     // name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
     // real file ("wb"). Decomp-only: the copy of name stops at the 0x80-byte buffer, which the
@@ -126,18 +112,12 @@ namespace
                 else if (CallDacomStricmp(name, "$Window") == 0)
                     Window = true;
             }
-            else
+            else if (name[0] != '\0')
             {
+                LogFile.SetName(name);
+                LogFile.SetHandle(fopen(LogFile.GetName(), "wb"));
                 if (LogFile.IsOpen())
-                    LogFile.Close();
-                if (name[0] != '\0')
-                {
-                    LogFile.Close();
-                    LogFile.SetName(name);
-                    LogFile.SetHandle(fopen(LogFile.GetName(), "wb"));
-                    if (LogFile.IsOpen())
-                        LogFile.GetInfo();
-                }
+                    LogFile.GetInfo();
             }
         }
         Active = Enabled && (Text || Window || LogFile.IsOpen());
@@ -253,21 +233,6 @@ namespace
     LogEntry* s_ErrorLogListHead = nullptr;
     LogEntry* s_ErrorLogListTail = nullptr;
     void(__cdecl* s_PreviousFdump)(int, char const*, ...) = nullptr;
-    // FdumpHook counts warnings and errors; Activate zeroes both. Nothing reads them back.
-    int s_FdumpWarningCount = 0;
-    int s_FdumpErrorCount = 0;
-
-    // The default assert handler: s_ErrorAssertHandler is statically initialised to it and
-    // Activate() leaves it installed when given a null handler.
-    // Retail: 0x0630ab90
-    int __cdecl AssertHandlerDefault(char const* text, char const* caption, bool ignoreIcon)
-    {
-        UINT style = ignoreIcon ? MB_ABORTRETRYIGNORE : (MB_ICONHAND | MB_ABORTRETRYIGNORE);
-        return MessageBoxA(nullptr, text, caption, style);
-    }
-
-    int(__cdecl* s_ErrorAssertHandler)(char const*, char const*, bool) =
-        &AssertHandlerDefault;
 } // namespace
 
 namespace ErrorHandler
@@ -280,12 +245,12 @@ namespace ErrorHandler
         // operator new throws on failure, so there is no null branch.
         LogEntry* e = new LogEntry;
         e->Next = nullptr;
-        e->ResetDefaults();
+        e->Enabled = true;
         e->Timestamps = timestamps;
         e->CollapseRepeats = collapseRepeats;
         e->Configure(name, logID, severityLimit, text, window);
 
-        if (!LogEntryRefreshActive(e))
+        if (!e->Active)
         {
             delete e;
             return nullptr;
@@ -384,21 +349,12 @@ namespace ErrorHandler
         }
     }
 
-    // Disables the LogID 0x52 nodes before freeing every node.
+    // Unhooks FDUMP and frees every node.
     // Retail: 0x0630b2a0
     void __cdecl Deactivate()
     {
         g_Fdump = s_PreviousFdump;
         s_PreviousFdump = nullptr;
-
-        for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
-        {
-            if (e->LogID == 0x52)
-            {
-                e->Enabled = false;
-                e->Active = false;
-            }
-        }
 
         LogEntry* e = s_ErrorLogListHead;
         while (e != nullptr)
@@ -422,13 +378,6 @@ namespace ErrorHandler
             int const severity = (int)((unsigned)flags << (32 - FDUMP_SEVERITY_BITS)) >>
                                  (32 - FDUMP_SEVERITY_BITS);
             unsigned const severityBits = (unsigned)severity;
-            if (severityBits <= SEVERITY_LEVEL_WARNING)
-            {
-                if (severity == SEVERITY_LEVEL_WARNING)
-                    ++s_FdumpWarningCount;
-                if (severity == SEVERITY_LEVEL_ERROR)
-                    ++s_FdumpErrorCount;
-            }
 
             for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
             {
@@ -503,19 +452,18 @@ namespace ErrorHandler
         }
     } // namespace
 
-    // Installs the hook before opening the log files listed in [Error].
+    // Installs the hook before opening the log files listed in [Error]. assertHandler is not
+    // used.
     // Retail: 0x0630ad30
     void __cdecl Activate(char const* iniPath,
                            int (__cdecl* assertHandler)(char const*, char const*, bool))
     {
+        (void)assertHandler;
         s_PreviousFdump = g_Fdump;
         g_Fdump = &FdumpHook;
-        if (assertHandler != nullptr)
-            s_ErrorAssertHandler = assertHandler;
-        s_FdumpWarningCount = 0;
-        s_FdumpErrorCount = 0;
 
         ReadErrorLogs(iniPath);
+
     }
 
     // format is the caller's; source / line / msgBuf are its substitutions.

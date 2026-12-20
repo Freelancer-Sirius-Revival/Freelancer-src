@@ -615,11 +615,10 @@ CImageNode::CImageNode(const CImageNode& other) : CRDLNode(other) { m_Img = othe
 // Retail: 0x063295f0
 CImageNode::CImageNode(CTextRenderContext::CTextImage const* img) : CRDLNode() { m_Img = img; }
 
-// m_Img is non-owning: cleared, not deleted.
+// m_Img is non-owning: not deleted.
 // Retail: 0x06329610
 CImageNode::~CImageNode()
 {
-    m_Img = nullptr;
 }
 
 // Retail: 0x06325980

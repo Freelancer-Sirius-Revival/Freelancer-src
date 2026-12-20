@@ -16,7 +16,7 @@
 
 #include <cstring>
 
-// Static-initialisation order: s_TestString and ThrusterEquipConsts::g_InteriorSoundName and
+// Static-initialisation order: ThrusterEquipConsts::g_InteriorSoundName and
 // g_ExteriorSoundName are dynamically initialised; this TU follows EquipDesc.cpp and precedes
 // Loadout.cpp and GoodList.cpp.
 
@@ -121,46 +121,8 @@ namespace
 // Constants
 // ---------------------------------------------------------------------------
 
-// Types and helpers local to this file.
-namespace
-{
-    // [Constants] TestValue. Written by ReadConstants, read by nothing.
-    float s_TestValue = 3.1415f;
-
-    // [Constants] TestString: a fixed 0x80-byte string with its length, seeded with "sample" by
-    // a static initializer and refilled by ReadConstants through CopyBounded. Read by nothing
-    // else in the module.
-    struct FixedString80
-    {
-        unsigned Length;
-        char Text[0x80];
-    };
-
-    // A null source copies nothing and returns 0 (the destination is left as it was); otherwise
-    // min(strlen, size - 1) chars, a NUL, that count returned.
-    // Retail: 0x06306020
-    unsigned CopyBounded(char* dest, unsigned size, char const* source)
-    {
-        if (source == nullptr)
-            return 0;
-        unsigned length = (unsigned)strlen(source);
-        if (length >= size)
-            length = size - 1;
-        memcpy(dest, source, length);
-        dest[length] = '\0';
-        return length;
-    }
-
-    FixedString80 MakeTestString()
-    {
-        FixedString80 out;
-        out.Text[0] = '\0';
-        out.Length = CopyBounded(out.Text, sizeof(out.Text), "sample");
-        return out;
-    }
-
-    FixedString80 s_TestString = MakeTestString();
-} // namespace
+// [Constants] TestValue and TestString are accepted and ignored; the original stored them in
+// variables that nothing read.
 
 // [Constants] tuning values (declared in Common/Constants.h), with their defaults.
 // g_FireFailedSound and g_SndCargoJettisoned are IDString globals defined in CmnMisc.cpp.
@@ -261,7 +223,7 @@ bool __cdecl ReadConstants(char const* relPath)
         return false;
 
     FloatKey constantsFloats[] = {
-        {"TestValue", &s_TestValue},
+        {"TestValue", nullptr},
         {"COLLISION_DAMAGE_FACTOR", &g_CollisionDamageFactor},
         {"LOOT_OWNER_SAFE_TIME", &g_LootOwnerSafeTime},
         {"LOOT_UNSEEN_LIFE_TIME", &g_LootUnseenLifeTime},
@@ -372,20 +334,8 @@ bool __cdecl ReadConstants(char const* relPath)
             while (reader.ReadValue())
             {
                 if (reader.IsValue("TestString"))
-                {
-                    // A null value empties the string.
-                    char const* const text = reader.GetValueString();
-                    if (text == nullptr)
-                    {
-                        s_TestString.Length = 0;
-                        s_TestString.Text[0] = '\0';
-                    }
-                    else
-                    {
-                        s_TestString.Length = CopyBounded(s_TestString.Text, sizeof(s_TestString.Text), text);
-                    }
                     continue;
-                }
+
                 if (ApplyFloatKey(reader, constantsFloats, sizeof(constantsFloats) / sizeof(constantsFloats[0])))
                     continue;
                 if (ApplyUintCreateID(reader, constantsIDs, sizeof(constantsIDs) / sizeof(constantsIDs[0])))

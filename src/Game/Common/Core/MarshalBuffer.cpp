@@ -292,10 +292,7 @@ void MarshalBuffer::PutString(const char* str)
     m_Remaining -= DWORD_FIELD_BYTES;
     m_NumWritten += DWORD_FIELD_BYTES;
 
-    if (len > 0)
-    {
-        PutVoid(str, (int)len);
-    }
+    PutVoid(str, (int)len);
 }
 
 // With fewer than 4 bytes left the length is the value of `this`; a real object address is at
@@ -380,10 +377,7 @@ void MarshalBuffer::PutWstring(const wchar_t* str)
     m_NumWritten += DWORD_FIELD_BYTES;
 
     unsigned int const byteLen = charLen * sizeof(wchar_t);
-    if (byteLen > 0)
-    {
-        PutVoid(str, (int)byteLen);
-    }
+    PutVoid(str, (int)byteLen);
 }
 
 // The wide twin of GetString (the same `this`-as-length behaviour).
@@ -458,10 +452,7 @@ void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
 
     unsigned char* tempBuf = new unsigned char[totalSize];
     int const written = fmt.Flatten(tempBuf, totalSize);
-    if (written != 0)
-    {
-        PutVoid(tempBuf, written);
-    }
+    PutVoid(tempBuf, written);
 
     delete[] tempBuf;
 }

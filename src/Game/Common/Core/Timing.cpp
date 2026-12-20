@@ -180,7 +180,6 @@ namespace Timing
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: QueryPerformanceFrequence failed. GetLastError returned %u",
                   __FILE__, __LINE__, GetLastError());
-            s_TimingFrequency = 0.0;
             s_TimingPeriod = 1.0 / s_TimingFrequency;
             return;
         }

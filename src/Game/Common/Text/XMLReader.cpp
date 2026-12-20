@@ -146,9 +146,7 @@ namespace
 struct RdlxParseContext
 {
     ISAXXMLReaderRdlx* Reader;    // created straight into this member by CoCreateInstance
-    // Zeroed and never written again; ReadBuffer / ReadFile skip the parse and fail when it is
-    // set.
-    unsigned char SkipParse;
+    // The original's byte here, which made ReadBuffer / ReadFile fail when set, was never set.
     RenderDisplayList* Rdl;       // target list new nodes are appended to
     // Set once a TEXT tag has created its CTextNode for the current RDL; cleared by the
     // matching </TEXT>.
@@ -303,9 +301,10 @@ namespace
                         unsigned int g1 = RdlxHexNibble(value[3]);
                         unsigned int b2 = RdlxHexNibble(value[6]);
                         unsigned int b1 = RdlxHexNibble(value[5]);
-                        unsigned int swappedR = (r2 * 0x10 + r1) & 0xff;
-                        unsigned int swappedG = (g2 * 0x10 + g1) & 0xff;
-                        unsigned int swappedB = (b2 * 0x10 + b1) & 0xff;
+                        unsigned int swappedR = r2 * 0x10 + r1;
+                        unsigned int swappedG = g2 * 0x10 + g1;
+                        unsigned int swappedB = b2 * 0x10 + b1;
+
                         colorValue = swappedR | (swappedG << 8) | (swappedB << 16);
                     }
                     else
@@ -652,7 +651,6 @@ namespace
         explicit CRDLXParser(RenderDisplayList& rdl)
         {
             m_Ctx.Reader = nullptr;
-            m_Ctx.SkipParse = 0;
             m_Ctx.Rdl = &rdl;
             m_Ctx.TextNodeOpen = false;
         }
@@ -665,7 +663,6 @@ namespace
             if (m_Ctx.Reader != nullptr)
             {
                 m_Ctx.Reader->Release();
-                m_Ctx.Reader = nullptr;
             }
         }
 
@@ -711,12 +708,6 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
         return false;
     }
 
-    // Always zero in practice (never written after the zero-init).
-    if (handler.m_Ctx.SkipParse != 0)
-    {
-        return false;
-    }
-
     constexpr int FILENAME_CAPACITY = 1000;
     wchar_t wideFilename[FILENAME_CAPACITY];
     mbstowcs(wideFilename, filename, FILENAME_CAPACITY - 1);
@@ -749,11 +740,6 @@ bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned
     }
 
     if (handler.m_Ctx.Reader->putContentHandler(&handler) != S_OK)
-    {
-        return false;
-    }
-
-    if (handler.m_Ctx.SkipParse != 0)
     {
         return false;
     }

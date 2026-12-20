@@ -54,9 +54,9 @@ namespace
 
     // Seeds hash with the machine's DigitalProductId (Windows 9x key first,
     // then the NT key; a UuidCreate fallback when neither has a usable one) and the user name
-    // (timeGetTime as text when GetUserNameA fails). Always returns true.
+    // (timeGetTime as text when GetUserNameA fails).
     // Retail: 0x06306720
-    bool SeedMachineHash(CMD5Hash& hash)
+    void SeedMachineHash(CMD5Hash& hash)
     {
         HKEY key9X = nullptr;
         HKEY keyNT = nullptr;
@@ -102,7 +102,6 @@ namespace
         if (!GetUserNameA(userName, &userNameSize))
             sprintf(userName, "%u", timeGetTime());
         hash.AddData(userName, (unsigned long)strlen(userName));
-        return true;
     }
 
     // The widening tail shared by GetAccountName, GetAccountNameSig and GetServerSignature:
@@ -174,12 +173,7 @@ void CPlayerAccount::GenerateAccount(const char* name)
     m_HashName = new CMD5Hash();
     m_HashVerify = new CMD5Hash();
 
-    if (!SeedMachineHash(*m_HashName))
-    {
-        TossHashes();
-        return;
-    }
-
+    SeedMachineHash(*m_HashName);
     if (name != nullptr)
         m_HashName->AddData((void*)name, (unsigned long)strlen(name));
     m_HashName->CalcValue();
@@ -242,19 +236,16 @@ bool CPlayerAccount::VerifyAccount()
     return m_HashVerify->Compare(tempHash);
 }
 
-// outKey = MD5(machine seed [+ account index]) text + "-" + the last four characters of the MD5
-// of that text.
+// outKey = MD5(machine seed) text + "-" + the last four characters of the MD5 of that text.
+// Always returns true.
 // Retail: 0x06306df0
 bool CPlayerAccount::GenerateTextKey(char* outKey)
 {
     char debugLine[0x2000];
     CMD5Hash keyHash;
-    if (!SeedMachineHash(keyHash))
-        return false;
-
-    if (s_AccountIndex != 0)
-        keyHash.AddData(&s_AccountIndex, sizeof(s_AccountIndex));
+    SeedMachineHash(keyHash);
     keyHash.CalcValue();
+
 
     const char* rawKey = keyHash.AsString();
     OutputDebugStringA(FormatFdumpText(debugLine, "Raw key: %s\n", rawKey));

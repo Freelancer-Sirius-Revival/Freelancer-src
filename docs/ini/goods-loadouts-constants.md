@@ -28,8 +28,8 @@ Source: [Constants.cpp:374](../../src/Game/Common/Core/Constants.cpp#L374).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `TestValue` | float | 3.1415 | Read, never used. | [L268](../../src/Game/Common/Core/Constants.cpp#L268) |
-| `TestString` | str (whole value, at most 127 chars) | `sample` | Read, never used. | [L378](../../src/Game/Common/Core/Constants.cpp#L378) |
+| `TestValue` | float | - | Accepted and ignored. | [L268](../../src/Game/Common/Core/Constants.cpp#L268) |
+| `TestString` | str | - | Accepted and ignored. | [L378](../../src/Game/Common/Core/Constants.cpp#L378) |
 | `COLLISION_DAMAGE_FACTOR` | float | 0.25 | Collision damage per m/s of relative speed: the server deals this value × speed to the struck object, times the striker's mass / the struck object's mass when the struck object is heavier (`Collision::CalcCollisionDamage`). | [L269](../../src/Game/Common/Core/Constants.cpp#L269) |
 | `LOOT_OWNER_SAFE_TIME` | float | 1.0 | Seconds a dropped loot object stays in its dropper's collision group, so it does not collide with the dropper. Then `CLoot::Update` moves it into its own group. | [L270](../../src/Game/Common/Core/Constants.cpp#L270) |
 | `LOOT_UNSEEN_LIFE_TIME` | float | 60.0 | Countdown in seconds. A player within `LOOT_UNSEEN_RADIUS` resets it when the server checks nearby ships. When it runs out, the server removes the loot. | [L272](../../src/Game/Common/Core/Constants.cpp#L272) |

@@ -231,8 +231,7 @@ void CTextRenderContext::PopState()
 // Retail: 0x06327600
 void CTextRenderContext::ResetToDefault()
 {
-    // The "size %d" OutputDebugStringA is a leak diagnostic. The non-empty branch after the
-    // clear is dead. m_PosH / m_PosV are not touched.
+    // The "size %d" OutputDebugStringA is a leak diagnostic. m_PosH / m_PosV are not touched.
     if (m_AttrStack.size() != 0)
     {
         char buffer[0x2000];
@@ -240,14 +239,7 @@ void CTextRenderContext::ResetToDefault()
         OutputDebugStringA(buffer);
     }
     m_AttrStack.clear();
-    if (m_AttrStack.size() == 0)
-    {
-        m_CurrentAttrs = m_DefaultAttrs;
-    }
-    else
-    {
-        m_CurrentAttrs = m_AttrStack.front();
-    }
+    m_CurrentAttrs = m_DefaultAttrs;
 }
 
 // Retail: 0x06327410
@@ -461,19 +453,14 @@ void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc cons
     UnscaledSize = (int)desc.Size;
     memset(&LogFont, 0, sizeof(LogFont));
     LogFont.lfHeight = UnscaledSize;
-    LogFont.lfWidth = 0;
-    LogFont.lfEscapement = 0;
-    LogFont.lfOrientation = 0;
     LogFont.lfCharSet = DEFAULT_CHARSET;
     LogFont.lfOutPrecision = OUT_TT_PRECIS;
     LogFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
     LogFont.lfQuality = (BYTE)FontQuality::g_Quality;
-    LogFont.lfPitchAndFamily = 0;
     LogFont.lfWeight = desc.Bold != 0 ? FW_BOLD : FW_NORMAL;
     strncpy(LogFont.lfFaceName, desc.Name, LF_FACESIZE - 1);
     LogFont.lfFaceName[LF_FACESIZE - 1] = '\0';
     LogFont.lfItalic = desc.Italic != 0 ? 1 : 0;
-    LogFont.lfStrikeOut = 0;
     LogFont.lfUnderline = desc.Underline != 0 ? 1 : 0;
 }
 
@@ -559,7 +546,6 @@ bool __cdecl InitializeRichText(int screenHeight)
     if (s_RichTextInitialised)
     {
         ReleaseAllRichTextFonts(CDeviceTRC::s_Font);
-        s_RichTextInitialised = false;
     }
 
     // The exe passes its surface height.
@@ -906,14 +892,12 @@ public:
         {
             SelectObject(m_SourceDC, m_OldBitmap);
             DeleteDC(m_SourceDC);
-            m_SourceDC = nullptr;
-            m_OldBitmap = nullptr;
         }
         if (m_Bitmap != nullptr)
         {
             DeleteObject(m_Bitmap);
-            m_Bitmap = nullptr;
         }
+
     }
 };
 

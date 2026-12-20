@@ -434,9 +434,8 @@ void FmtStr::CopyChain(Val const* src)
 // Retail: 0x0630e1f0
 FmtStr::FmtStr(const FmtStr& other)
 {
+    // operator= sets every member; CopyChain frees the old chain from m_Head.
     m_Head = nullptr;
-    m_MadLibID = 0;
-    memset(m_ValueIndex, 0, sizeof(m_ValueIndex));
     *this = other;
 }
 
