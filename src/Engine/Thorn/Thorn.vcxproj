@@ -55,7 +55,6 @@
     <ClInclude Include="..\..\include\Render\D3DLight8.h" />
     <ClInclude Include="ThornScene.h" />
     <ClInclude Include="ThornSceneInternal.h" />
-    <ClInclude Include="ControlCalls.h" />
     <ClInclude Include="SplineMath.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\DACOM\DacomComponentFactory.h" />
@@ -70,18 +69,12 @@
     <ClCompile Include="ScriptEngine.cpp" />
     <ClCompile Include="ThornScene.cpp" />
     <ClCompile Include="ThornEvent.cpp" />
+    <ClCompile Include="ThornEventMath.cpp" />
     <ClCompile Include="ThornEventPlayback.cpp" />
     <ClCompile Include="ThornEntity.cpp" />
     <ClCompile Include="ThornSceneSave.cpp" />
     <ClCompile Include="ThornSceneHelpers.cpp" />
-    <!-- Keep the four scalar REVERB arguments as raw word transfers. -->
-    <ClCompile Include="ControlCalls.cpp">
-      <Optimization>MaxSpeed</Optimization>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
-      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <WholeProgramOptimization>false</WholeProgramOptimization>
-    </ClCompile>
+    <ClCompile Include="ThornLight.cpp" />
     <ClCompile Include="ParamCurve.cpp" />
     <ClCompile Include="SplinePath.cpp" />
     <ClCompile Include="SplineQuaternion.cpp" />

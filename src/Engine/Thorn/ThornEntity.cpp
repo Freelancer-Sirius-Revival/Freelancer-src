@@ -1,7 +1,6 @@
-// The Thorn entity class: the light-entity defaults and publishing helpers, the monitor-link list
-// (ThornMonitorLinks) and the entity itself with its user properties, hardpoint resolution,
-// pose and property updates, scene blob, fog, audio, camera and particle properties, and its
-// monitor links.
+// The Thorn entity class: the monitor-link list (ThornMonitorLinks) and the entity itself with
+// its user properties, hardpoint resolution, pose and property updates, scene blob, fog, audio,
+// camera, light and particle properties, the captures the events read, and its monitor links.
 //
 // CThornEntity and ThornMonitorLinks are declared in ThornScene.h. Helpers shared with the event
 // and scene code are in ThornSceneInternal.h.
@@ -162,37 +161,6 @@ void CThornEntity::ApplyMotionPathDesc(const ThornMotionPathDesc* desc)
     m_Snap.MotionPath.MotionPath = desc->MotionPath;
     if (m_Snap.MotionPath.MotionPath != nullptr)
         m_Snap.MotionPath.MotionPath->AddRef();
-}
-
-
-// Retail: 0x06f41840
-void ThornInitLightEntityDefaults(ThornLightProps* props)
-{
-    // The light entity defaults; every other word is zero.
-    if (props == nullptr)
-        return;
-
-    std::memset(props, 0, sizeof(*props));
-    props->Color[0] = 0xff;
-    props->Color[1] = 0xff;
-    props->Color[2] = 0xff;
-    props->Direction = {0.0f, 0.0f, 1.0f};
-    props->ScriptRange = 1000.0f;
-    props->ScriptCutoff = 180.0f;
-    props->On = 1;
-    props->Infinite = 0;
-    props->D3d.Type = THORN_LIGHT_SPOT;
-    props->D3d.Diffuse[0] = 1.0f;
-    props->D3d.Diffuse[1] = 1.0f;
-    props->D3d.Diffuse[2] = 1.0f;
-    props->D3d.Diffuse[3] = 1.0f;
-    props->D3d.Range = 1000.0f;
-    props->D3d.Falloff = 1.0f;
-    props->D3d.Attenuation[0] = 0.0f;
-    props->D3d.Attenuation[1] = 0.0f;
-    props->D3d.Attenuation[2] = 0.0001f;
-    props->D3d.Theta = 2.5132742f; // 0.8 pi
-    props->D3d.Phi = PI_FLOAT;
 }
 
 
@@ -1183,4 +1151,188 @@ unsigned char CThornEntity::AddMonitorLink(CThornEntity* other)
     node->Entity = other;
     ++m_MonitorLinks.Count;
     return 1;
+}
+
+void CThornEntity::UnpackLightProps(const ThornLightProps* in)
+{
+    if (in == nullptr)
+        return;
+    if (m_Snap.Type != THORN_ENTITY_SCENE && m_Snap.Type != THORN_ENTITY_SUB_SCENE)
+        return;
+    m_SceneAmbient[0] = in->Color[0];
+    m_SceneAmbient[1] = in->Color[1];
+    m_SceneAmbient[2] = in->Color[2];
+}
+
+// Publish the live descriptor to the D3D control first. The second control
+// receives integer colour channels derived from the live diffuse values.
+// Retail: 0x06f41b00
+void CThornEntity::ApplyLightProps(const ThornLightProps* props)
+{
+    ID3DLightControl* d3DLight = m_D3DLightControl;
+    ThornLightProps& live = m_LightEntityDescriptor;
+    for (int index = 0; index < 36; ++index)
+    {
+        unsigned int word;
+        std::memcpy(&word, reinterpret_cast<const unsigned char*>(props) +
+                               index * sizeof(word), sizeof(word));
+        std::memcpy(reinterpret_cast<unsigned char*>(&live) +
+                        index * sizeof(word), &word, sizeof(word));
+    }
+    if (d3DLight != nullptr)
+    {
+        d3DLight->SetOn(live.On);
+        m_D3DLightControl->SetDirection(&live.Direction);
+        m_D3DLightControl->SetLight(&live.D3d);
+    }
+    ILightControl* light = m_LightControl;
+    if (light == nullptr)
+        return;
+
+    int color[3];
+    color[0] = LightColorToInteger(&live.D3d.Diffuse[0]);
+    color[1] = LightColorToInteger(&live.D3d.Diffuse[1]);
+    color[2] = LightColorToInteger(&live.D3d.Diffuse[2]);
+    light->SetColor(color);
+    m_LightControl->SetDirection(&live.Direction);
+    m_LightControl->SetRange(live.D3d.Range);
+    if (live.D3d.Type == THORN_LIGHT_POINT)
+        m_LightControl->SetCutoff(-1.0f);
+    else
+        m_LightControl->SetCutoff(live.D3d.Phi * DEGREES_TO_RADIANS_FLOAT);
+    m_LightControl->SetInfinite((live.D3d.Type == THORN_LIGHT_DIRECT) ? 1 : 0);
+    m_LightControl->SetOn(live.On);
+}
+
+void CThornEntity::PackLightProps(ThornLightProps* out) const
+{
+    std::memset(out, 0, sizeof(*out));
+    out->Color[0] = m_SceneAmbient[0];
+    out->Color[1] = m_SceneAmbient[1];
+    out->Color[2] = m_SceneAmbient[2];
+}
+
+// GETs into the entity's light descriptor, then copies it out.
+void CThornEntity::CaptureLightProps(ThornLightProps* out)
+{
+    if (out == nullptr)
+        return;
+    if (m_Snap.Type == THORN_ENTITY_LIGHT)
+    {
+        // Seeding from m_LightEntityDescriptor keeps the ScriptRange/ScriptCutoff and D3d
+        // Position/Direction/Falloff words that have no normalized field. With no control bound
+        // the record is copied untouched.
+        *out = m_LightEntityDescriptor;
+        if (m_D3DLightControl != nullptr)
+        {
+            m_D3DLightControl->GetLight(&out->D3d);
+            m_D3DLightControl->GetOn(&out->On);
+            m_D3DLightControl->GetDirection(&out->Direction);
+        }
+        else if (m_LightControl != nullptr)
+        {
+            m_LightControl->GetColor(out->Color);
+            m_LightControl->GetDirection(&out->Direction);
+            m_LightControl->GetRange(&out->ScriptRange);
+            m_LightControl->GetCutoff(&out->ScriptCutoff);
+            m_LightControl->GetInfinite(&out->Infinite);
+            m_LightControl->GetOn(&out->On);
+            ConvertCompactLight(out);
+        }
+        m_LightEntityDescriptor = *out;
+        return;
+    }
+    if (m_Snap.Type == THORN_ENTITY_SCENE)
+    {
+        // Only the three ambient words (ILightControl::GetColor) are read back. The tick's SCENE
+        // sink copies only Color[0..2].
+        PackLightProps(out);
+        if (m_LightControl == nullptr)
+            return;
+
+        ThornLightProps live;
+        CopyLightProps(&live, out);
+        m_LightControl->GetColor(live.Color);
+        m_SceneAmbient[0] = live.Color[0];
+        m_SceneAmbient[1] = live.Color[1];
+        m_SceneAmbient[2] = live.Color[2];
+        out->Color[0] = live.Color[0];
+        out->Color[1] = live.Color[1];
+        out->Color[2] = live.Color[2];
+        return;
+    }
+    // Other entity types: the output is zeroed.
+    std::memset(out, 0, sizeof(*out));
+}
+
+// The LIGHT tick's secondary capture: GETs from the bound control into the entity's own light
+// descriptor in place.
+const ThornLightProps& CThornEntity::RefreshLightProps()
+{
+    ThornLightProps& live = m_LightEntityDescriptor;
+    if (m_D3DLightControl != nullptr)
+    {
+        // The control is reread before each call.
+        m_D3DLightControl->GetLight(&live.D3d);
+        m_D3DLightControl->GetOn(&live.On);
+        m_D3DLightControl->GetDirection(&live.Direction);
+    }
+    else if (m_LightControl != nullptr)
+    {
+        m_LightControl->GetColor(live.Color);
+        m_LightControl->GetDirection(&live.Direction);
+        m_LightControl->GetRange(&live.ScriptRange);
+        m_LightControl->GetCutoff(&live.ScriptCutoff);
+        m_LightControl->GetInfinite(&live.Infinite);
+        m_LightControl->GetOn(&live.On);
+        ConvertCompactLightToD3d(&live, &live.D3d);
+    }
+    return live;
+}
+
+void CThornEntity::GetLivePose(Vector* pos, Matrix* orient)
+{
+    Copy3(pos, &m_Snap.Pos);
+    Copy9(orient, &m_Snap.Orient);
+    if (m_GeoControl != nullptr)
+    {
+        m_GeoControl->GetPosition(pos);
+        m_GeoControl->GetOrientation(orient);
+    }
+}
+
+void CThornEntity::CaptureCameraProps(float* out4)
+{
+    if (m_CameraControl != nullptr)
+    {
+        // The GET results go into the runtime cache.
+        m_CameraControl->GetFov(&m_CameraRuntimeProps[THORN_CAMERA_FOVH]);
+        m_CameraControl->GetNear(&m_CameraRuntimeProps[THORN_CAMERA_NEAR]);
+        m_CameraControl->GetFar(&m_CameraRuntimeProps[THORN_CAMERA_FAR]);
+        m_CameraControl->GetAspect(&m_CameraRuntimeProps[THORN_CAMERA_ASPECT]);
+    }
+    // Forward raw copy, one word at a time.
+    for (int index = 0; index < 4; ++index)
+        BitCopy(out4[index], m_CameraRuntimeProps[index]);
+}
+
+void CThornEntity::CaptureSceneFog()
+{
+    IFogControl* control = m_FogControl;
+    if (control != nullptr)
+        control->GetPacked(reinterpret_cast<ThornFog8*>(&m_LiveSceneBlob[THORN_SCENE_WORD_FOG]));
+}
+
+// ILightControl::GetColor into the first three live blob words.
+void CThornEntity::RefreshSceneAmbient()
+{
+    if (m_LightControl != nullptr)
+        m_LightControl->GetColor(reinterpret_cast<int*>(m_LiveSceneBlob));
+}
+
+void CThornEntity::CapturePsysSparam()
+{
+    IPSysControl* control = m_PsysControl;
+    if (control != nullptr)
+        control->GetSparam(&m_PsysRuntimeSparam);
 }
