@@ -487,6 +487,7 @@ Guards of this kind, one row per fix:
 | imeui.dll, `OnComposition`, `GetComposition` | An IMM error result (negative) is used as an index, and a composition that fills the 256-byte attribute array, or the 512-byte buffer of an ANSI IME, gets its terminator written one byte past the end. The ANSI attribute copy writes as many bytes as the IME returns into the 256-byte array. | An error gives an empty string and no attributes; a full buffer loses its last byte to the terminator; the attribute copy stops at the array size. |
 | freelancer.exe, `StarSysEnter` | Entering a system id the universe does not have logs "Player trying to ENTER invalid system" and then crashes reading the null system's file name. | The function returns after the error; the client stays without a system. |
 | freelancer.exe, `StarSysLoadINI` | When the light heap cannot allocate a `[LightSource]` of a system file, the client calls `Load` on the null light and crashes. | The light is left out with an error in the log. |
+| freelancer.exe, `CTexturePanels::Load` | A planet ring (`ring =` of a solar) whose zone the system does not have crashes the client on the null zone before the "planet ring must have zone" error is reached. | The error is logged and the ring stays invisible: `CTexturePanels::Update` returns while the zone is missing. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

@@ -683,6 +683,10 @@ double CTexturePanels::GetImmersion(Vector const& point) const
 // Retail: 0x0050b210
 void CTexturePanels::Update(ICamera* camera, float dt)
 {
+    // A ring whose zone is missing (see Load) stays invisible.
+    if (m_Zone == nullptr)
+        return;
+
     Vector camPos;
     CameraReadPos(camera, &camPos);
 
@@ -843,9 +847,9 @@ void CTexturePanels::Load(char const* iniPath,
     if (m_Loaded != 0)
         Clear();
 
-    // GetShape's result is dropped. A missing zone faults here.
+    // A missing zone is reported after the parse. The original faults here first, calling
+    // GetShape on the null zone and dropping the result.
     m_Zone = Universe::GetZone(QueryActiveSystemIDStarSys(), nickname);
-    m_Zone->GetShape();
 
     // Colour and detail_tile keep whatever they held.
     m_OuterEdge = DEFAULT_RING_EDGE;
