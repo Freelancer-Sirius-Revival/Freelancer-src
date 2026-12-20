@@ -169,9 +169,9 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
 
     Vector upVec = tableUp;
 
-    if (frontAxis > 2)
+    if (frontAxis > THORN_AXIS_Z)
         NegateVector3(&dir, &dir);
-    if (upAxis > 2)
+    if (upAxis > THORN_AXIS_Z)
         NegateVector3(&upVec, &upVec);
 
     Vector orthoUp;
@@ -389,7 +389,7 @@ void ApplyAxisRotation(Matrix* orient9, const Quaternion& baseQuat4, int axisID,
     Matrix base9 = baseMatrix;
     math = AcquireThornMathEngine();
     Matrix resultMatrix;
-    if (kind <= 2)
+    if (kind <= THORN_AXIS_Z)
         SceneMathMulMatrix(math, &resultMatrix, &rot, &base9);
     else
         SceneMathMulMatrix(math, &resultMatrix, &base9, &rot);
@@ -430,6 +430,6 @@ bool BuildAttachLookDirection(Vector* directionOut, const Vector* target, const 
 void InitializeEventFrameWords(Matrix* frame)
 {
     static const unsigned int words[9] = {
-        0x3f800000u, 0u, 0u, 0u, 0x3f800000u, 0u, 0u, 0u, 0x3f800000u};
+        THORN_FLOAT_ONE_BITS, 0u, 0u, 0u, THORN_FLOAT_ONE_BITS, 0u, 0u, 0u, THORN_FLOAT_ONE_BITS};
     std::memcpy(frame, words, sizeof(words));
 }

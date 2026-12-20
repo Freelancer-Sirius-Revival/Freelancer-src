@@ -16,6 +16,13 @@
 
 #include "ThornSceneInternal.h"
 
+// Constants local to this file.
+namespace
+{
+    constexpr int NO_CURVE_KEY = -1;
+    constexpr unsigned int ALL_LIGHT_PROPS = 0xffffffffu;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -374,7 +381,7 @@ namespace
         for (unsigned int index = 0; index < count; ++index)
         {
             const int id = curve.GetKeyID((int)index);
-            if (id == -1)
+            if (id == NO_CURVE_KEY)
                 continue;
             float time;
             float value;
@@ -533,7 +540,7 @@ namespace
             break;
         case THORN_ENTITY_LIGHT:
             text.Append(",\r\n\t\tlightprops =\r\n\t\t{\r\n");
-            SaveLightProps(text, "\t\t\t", "\r\n", entity.Light, 0xffffffff);
+            SaveLightProps(text, "\t\t\t", "\r\n", entity.Light, ALL_LIGHT_PROPS);
             text.Append("\t\t}");
             break;
         case THORN_ENTITY_SOUND:
@@ -1007,7 +1014,7 @@ Genresult ThornScene::SaveToFileSystem(IFileSystem* fileSystem, IThornComContext
     for (unsigned int ordinal = 0; ordinal < LiveEntityCount(); ++ordinal)
     {
         const int index = EntityHandle((int)ordinal);
-        if (index == -1)
+        if (index == THORN_NO_ENTITY)
             continue;
         if (SaveEntity(text, *this, index, wroteEntity))
             wroteEntity = true;

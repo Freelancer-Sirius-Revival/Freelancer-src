@@ -23,6 +23,17 @@
 
 #include "ThornSceneInternal.h"
 
+// Constants local to this file.
+namespace
+{
+    constexpr int SNAPSHOT_ALIGNMENT = 4;
+    constexpr int SCENE_BIT_AMBIENT = 1;
+    constexpr float POINT_LIGHT_CUTOFF = -1.0f;
+    constexpr int ALL_AUDIO_PROPS = -1;
+    constexpr unsigned int MAX_PATH_TYPE_LENGTH = 0xfffffffdu;
+    constexpr int PATH_TYPE_CAPACITY_MASK = 31;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -224,7 +235,8 @@ char* CThornEntity::AssignEntityName(const char* source)
     if (source == nullptr)
         return nullptr;
     const std::size_t length = std::strlen(source);
-    const std::size_t snapshotSize = (length + 4) & ~std::size_t(3);
+    const std::size_t snapshotSize =
+        (length + SNAPSHOT_ALIGNMENT) & ~std::size_t(SNAPSHOT_ALIGNMENT - 1);
     char* snapshot = static_cast<char*>(_alloca(snapshotSize));
     std::memcpy(snapshot, source, length + 1);
     m_NameStorage->assign(snapshot, length);
@@ -236,7 +248,8 @@ char* CThornEntity::AssignEntityTemplate(const char* source)
     if (source == nullptr)
         return nullptr;
     const std::size_t length = std::strlen(source);
-    const std::size_t snapshotSize = (length + 4) & ~std::size_t(3);
+    const std::size_t snapshotSize =
+        (length + SNAPSHOT_ALIGNMENT) & ~std::size_t(SNAPSHOT_ALIGNMENT - 1);
     char* snapshot = static_cast<char*>(_alloca(snapshotSize));
     std::memcpy(snapshot, source, length + 1);
     m_TemplateStorage->assign(snapshot, length);
@@ -731,7 +744,7 @@ void CThornLightEntity::ApplyLightProps(const ThornLightProps* props)
     m_LightControl->SetDirection(&live.Direction);
     m_LightControl->SetRange(live.D3d.Range);
     if (live.D3d.Type == THORN_LIGHT_POINT)
-        m_LightControl->SetCutoff(-1.0f);
+        m_LightControl->SetCutoff(POINT_LIGHT_CUTOFF);
     else
         m_LightControl->SetCutoff(live.D3d.Phi * DEGREES_TO_RADIANS_FLOAT);
     m_LightControl->SetInfinite((live.D3d.Type == THORN_LIGHT_DIRECT) ? 1 : 0);
@@ -855,7 +868,7 @@ void CThornSoundEntity::CaptureAudioProps(ThornAudio8* out)
     // Optional GET (result ignored), then a copy of the properties.
     ISoundControl* control = m_SoundControl;
     if (control != nullptr)
-        control->GetAudioProps(&m_Audio, -1);
+        control->GetAudioProps(&m_Audio, ALL_AUDIO_PROPS);
     *out = m_Audio;
 }
 
@@ -867,7 +880,7 @@ void CThornSoundEntity::ApplyAudioProps(const ThornAudio8* props)
     ISoundControl* control = m_SoundControl;
     m_Audio = *props;
     if (control != nullptr)
-        control->SetAudioProps(&m_Audio, -1);
+        control->SetAudioProps(&m_Audio, ALL_AUDIO_PROPS);
 }
 
 // --- CThornSceneEntity ----------------------------------------------------------------------
@@ -881,7 +894,7 @@ CThornSceneEntity::CThornSceneEntity(const ThornEntitySnap* desc, bool subScene)
     m_Snap.Scene.UpAxis = THORN_AXIS_UNSET;
     m_Snap.Scene.FrontAxis = THORN_AXIS_UNSET;
     ApplyDesc(desc);
-    ApplySceneProps(&m_Snap.Scene, 0xFF);
+    ApplySceneProps(&m_Snap.Scene, THORN_SCENE_ALL_PROPS);
     InnerSetPos(&m_LoadPos);
     InnerSetOrient(&m_LoadOrient);
 }
@@ -896,7 +909,7 @@ void CThornSceneEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
     if (IsReference(snap) || snap.Type != THORN_ENTITY_SCENE)
         return;
     m_Snap.Scene = snap.Scene;
-    ApplySceneProps(&m_Snap.Scene, 0xFF);
+    ApplySceneProps(&m_Snap.Scene, THORN_SCENE_ALL_PROPS);
 }
 
 bool CThornSceneEntity::BindControls(IDAComponent* object)
@@ -959,7 +972,7 @@ void CThornSceneEntity::ApplySceneProps(const ThornSceneProps* props, unsigned c
         *m_UpAxisSink = m_LiveScene.UpAxis;
     if (m_FrontAxisSink != nullptr)
         *m_FrontAxisSink = m_LiveScene.FrontAxis;
-    if (m_LightControl != nullptr && (mask & 1) != 0)
+    if (m_LightControl != nullptr && (mask & SCENE_BIT_AMBIENT) != 0)
         m_LightControl->SetColor(m_LiveScene.Ambient);
 }
 
@@ -1060,7 +1073,7 @@ const char* CThornMotionPathEntity::AssignMotionPathType(const char* source, boo
 {
     static const char EMPTY_PATH_TYPE[] = "";
     const std::size_t length = std::strlen(source);
-    if (length > 0xfffffffd)
+    if (length > MAX_PATH_TYPE_LENGTH)
         throw std::length_error("Thorn descriptor string too long");
     if (length == 0)
     {
@@ -1070,12 +1083,12 @@ const char* CThornMotionPathEntity::AssignMotionPathType(const char* source, boo
     }
     // Enough capacity is reused only while it is at most 31.
     if (m_PathTypeCapacity < length ||
-        (!constructionCopy && m_PathTypeCapacity > 31))
+        (!constructionCopy && m_PathTypeCapacity > PATH_TYPE_CAPACITY_MASK))
     {
         // The old buffer stays alive until copied, since source may point into it.
         const std::unique_ptr<char[]> previous = std::move(m_PathType);
         m_PathTypeCapacity = 0;
-        const std::size_t capacity = length | std::size_t(31);
+        const std::size_t capacity = length | std::size_t(PATH_TYPE_CAPACITY_MASK);
         m_PathType.reset(new char[capacity + 1]);
         CopyMotionPathBytesForward(m_PathType.get(), source, length);
         m_PathType[length] = 0;

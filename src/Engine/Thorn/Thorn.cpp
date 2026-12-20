@@ -42,6 +42,12 @@ bool ThornNameEqual(const char* left, const char* right)
     return _stricmp(left, right) == 0;
 }
 
+// Constants local to this file.
+namespace
+{
+    constexpr int HERMITE_LINEAR_REGISTRATION_INDEX = 6;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -229,7 +235,7 @@ namespace
         for (int index = 0; index < count; ++index)
         {
             const ThornCurveRegistration& registration = PARAM_CURVE_REGISTRATIONS[index];
-            const bool deadSecondLinear = index == 6;
+            const bool deadSecondLinear = index == HERMITE_LINEAR_REGISTRATION_INDEX;
             RegisterOneFactory(registration.Name, KIND_PARAM_CURVE, deadSecondLinear, &registration);
         }
     }

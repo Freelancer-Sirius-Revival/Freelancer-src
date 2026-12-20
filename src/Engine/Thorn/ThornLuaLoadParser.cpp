@@ -33,6 +33,14 @@ extern "C"
 #include "lua32/include/lualib.h"
 }
 
+// Constants local to this file.
+namespace
+{
+    constexpr int UNDEFINED_EVENT = 0;
+    constexpr int NO_CURVE_PERIOD = -1;
+    constexpr int FIRST_IK_START_MS = 1;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -49,7 +57,7 @@ namespace
     {
         IScriptEngine* Engine = nullptr;        // Borrowed from Build.
         IThornComContext* ComContext = nullptr; // Borrowed from Build, without AddRef.
-        int EntityHandle = -1;                  // AddEntity's handle for the entity being parsed; -1 otherwise.
+        int EntityHandle = THORN_NO_ENTITY;     // AddEntity's handle for the entity being parsed; -1 otherwise.
         unsigned int DurationMs = 0;            // The script's duration, for SCENE entities.
         unsigned int TableEntryCount = 0;       // Load's count of table entries.
     };
@@ -295,7 +303,7 @@ namespace
             int ID;
         };
         static const NamedID EVENT_IDS[] = {
-            {"UNDEFINED_EVENT", 0},
+            {"UNDEFINED_EVENT", UNDEFINED_EVENT},
             {"START_MOTION", THORN_TYPE_START_MOTION},
             {"START_SOUND", THORN_TYPE_START_SOUND},
             {"START_IK", THORN_TYPE_START_IK},
@@ -382,7 +390,7 @@ namespace
     void ForeachUserProp()
     {
         // Tests value nil, key nil, then value string, in that order.
-        if (s_Load.EntityHandle == -1)
+        if (s_Load.EntityHandle == THORN_NO_ENTITY)
             return;
         lua_Object keyObj = lua_lua2C(1);
         lua_Object valueObj = lua_lua2C(2);
@@ -909,7 +917,7 @@ namespace
         if (lua_isnil(typeObject) != 0)
             return;
         const unsigned int identity[9] = {
-            0x3f800000u, 0, 0, 0, 0x3f800000u, 0, 0, 0, 0x3f800000u};
+            THORN_FLOAT_ONE_BITS, 0, 0, 0, THORN_FLOAT_ONE_BITS, 0, 0, 0, THORN_FLOAT_ONE_BITS};
         const unsigned int positionBits[3] = {0, 0, 0};
         const int type = LuaNumberToInt(typeObject);
         const int flags = LuaNumberToInt(GetFieldOrNil(table, "flags"));
@@ -1015,7 +1023,7 @@ namespace
                     lua_pushcfunction(&ForeachUserProp);
                     lua_callfunction(lua_getglobal(const_cast<char*>("foreach")));
                 }
-                s_Load.EntityHandle = -1;
+                s_Load.EntityHandle = THORN_NO_ENTITY;
                 // No descriptor unwind owner exists after typed construction.
                 delete descriptor;
             }
@@ -1193,7 +1201,7 @@ namespace
     void ParseStartIkEvent(lua_Object props, ThornEventDesc& common)
     {
         if (common.StartMs == 0)
-            common.StartMs = 1;
+            common.StartMs = FIRST_IK_START_MS;
         ThornStartIkDesc desc = NewEventDesc<ThornStartIkDesc>(THORN_TYPE_START_IK, common);
         CThornIKEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
@@ -1358,11 +1366,11 @@ namespace
         int type = LuaNumberToInt(GetIndexOrNil(table, 2));
         ThornEventDesc common = {};
         common.StartMs = LuaSecondsToMilliseconds(GetIndexOrNil(table, 1));
-        common.UniqueID = -1;
-        common.PrimaryIndex = -1;
-        common.SecondaryIndex = -1;
-        common.ParamCurvePeriod = -1;
-        if (type == 0)
+        common.UniqueID = THORN_NO_EVENT_ID;
+        common.PrimaryIndex = THORN_NO_ENTITY;
+        common.SecondaryIndex = THORN_NO_ENTITY;
+        common.ParamCurvePeriod = NO_CURVE_PERIOD;
+        if (type == UNDEFINED_EVENT)
         {
             lua_endblock();
             return;
@@ -1426,7 +1434,8 @@ namespace
             if ((common.Flags & THORN_FLAG_POSITION) != 0)
             {
                 ThornEntitySnap spatialSnap = *primaryDesc;
-                const unsigned int positionBits = (unsigned int)spatialSnap.Flags | 2;
+                const unsigned int positionBits =
+                    (unsigned int)spatialSnap.Flags | THORN_ENTITY_FLAG_SOUND_SPATIAL;
                 BitCopy(spatialSnap.Pos.x, positionBits);
                 s_Load.Engine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
             }
@@ -1609,7 +1618,7 @@ namespace
         // across AddEvent and the Lua string callbacks.
         s_Load.Engine = engine;
         s_Load.ComContext = comContext;
-        s_Load.EntityHandle = -1; // Before lua_beginblock/foreach.
+        s_Load.EntityHandle = THORN_NO_ENTITY; // Before lua_beginblock/foreach.
         // An event names only entities of its own script.
         s_LuaEntityHandles.clear();
         lua_beginblock();

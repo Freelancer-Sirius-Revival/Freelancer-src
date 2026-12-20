@@ -15,6 +15,16 @@
 #include <algorithm>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    constexpr long long CLOCK_WRAP_MS = 0x100000000LL;
+    constexpr int SCRIPT_CAMERA_FOVH = 0;
+    constexpr int SCRIPT_CAMERA_ASPECT = 1;
+    constexpr int SCRIPT_CAMERA_NEAR = 2;
+    constexpr int SCRIPT_CAMERA_FAR = 3;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -74,7 +84,7 @@ namespace
         long long elapsed = (long long)timeMs - startMs;
         if (elapsed < 0)
         {
-            elapsed += 0x100000000LL;
+            elapsed += CLOCK_WRAP_MS;
         }
         return elapsed;
     }
@@ -109,13 +119,21 @@ namespace
                                 float u, int mask)
     {
         if ((mask & THORN_CAM_BIT_FOVH) != 0)
-            resultValues[0] = (targetValues[0] - capturedValues[0]) * u + capturedValues[0];
+            resultValues[SCRIPT_CAMERA_FOVH] =
+                (targetValues[SCRIPT_CAMERA_FOVH] - capturedValues[SCRIPT_CAMERA_FOVH]) * u +
+                capturedValues[SCRIPT_CAMERA_FOVH];
         if ((mask & THORN_CAM_BIT_FAR) != 0)
-            resultValues[3] = (targetValues[3] - capturedValues[3]) * u + capturedValues[3];
+            resultValues[SCRIPT_CAMERA_FAR] =
+                (targetValues[SCRIPT_CAMERA_FAR] - capturedValues[SCRIPT_CAMERA_FAR]) * u +
+                capturedValues[SCRIPT_CAMERA_FAR];
         if ((mask & THORN_CAM_BIT_ASPECT) != 0)
-            resultValues[1] = (targetValues[1] - capturedValues[1]) * u + capturedValues[1];
+            resultValues[SCRIPT_CAMERA_ASPECT] =
+                (targetValues[SCRIPT_CAMERA_ASPECT] - capturedValues[SCRIPT_CAMERA_ASPECT]) * u +
+                capturedValues[SCRIPT_CAMERA_ASPECT];
         if ((mask & THORN_CAM_BIT_NEAR) != 0)
-            resultValues[2] = (targetValues[2] - capturedValues[2]) * u + capturedValues[2];
+            resultValues[SCRIPT_CAMERA_NEAR] =
+                (targetValues[SCRIPT_CAMERA_NEAR] - capturedValues[SCRIPT_CAMERA_NEAR]) * u +
+                capturedValues[SCRIPT_CAMERA_NEAR];
     }
 
     ISubtitleControl* SubtitleOf(CThornEntity* entity)
@@ -158,7 +176,7 @@ void CThornEvent::ApplyEndTime()
 {
     const ThornEventDesc& own = *GetDesc();
     if ((own.Flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
-        m_EndTimeMs = -1;
+        m_EndTimeMs = THORN_UNBOUNDED_END_MS;
     else
         m_EndTimeMs = (int)((unsigned int)own.DurationMs + (unsigned int)own.StartMs);
 }
@@ -304,7 +322,7 @@ bool CThornLightPropEvent::StillRunning(int timeMs, ThornScene& scene)
 
     ThornLightProps target;
     target = m_Desc.Target;
-    if (m_SecondaryIndex != -1)
+    if (m_SecondaryIndex != THORN_NO_ENTITY)
     {
         CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
         if (secondaryEntry != nullptr)
@@ -353,7 +371,7 @@ bool CThornLightPropEvent::StillRunning(int timeMs, ThornScene& scene)
         {
             ThornSceneProps sceneProps = sceneEntity->GetLiveScene();
             std::copy_n(output.Color, 3, sceneProps.Ambient);
-            sceneEntity->ApplySceneProps(&sceneProps, 0xff);
+            sceneEntity->ApplySceneProps(&sceneProps, THORN_SCENE_ALL_PROPS);
         }
     }
     return IsStillRunning(timeMs, m_EndTimeMs);
@@ -382,7 +400,7 @@ bool CThornCameraPropEvent::StillRunning(int timeMs, ThornScene& scene)
     for (int index = 0; index < 4; ++index)
         targetValues[index] = m_Desc.Target[index];
     // Only -1 skips; any other signed ID goes through the lookup.
-    if (m_SecondaryIndex != -1)
+    if (m_SecondaryIndex != THORN_NO_ENTITY)
     {
         CThornEntity* secondary = scene.EntityAt(m_SecondaryIndex);
         if (secondary != nullptr && secondary->GetType() == THORN_ENTITY_CAMERA)
@@ -539,7 +557,7 @@ void CThornSpatialPropEvent::Capture(ThornScene& scene)
         SpatialMatrixToQuaternion(math, m_CaptureQuat, quaternionMatrix);
     }
     // The secondary ID is read after the primary callbacks.
-    if (m_SecondaryIndex == -1)
+    if (m_SecondaryIndex == THORN_NO_ENTITY)
         return;
     CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
     if (secondaryEntry != nullptr)
@@ -569,7 +587,8 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
     SpatialMatrixToQuaternion(math, m_CaptureQuat, primaryOrientation);
 
     // The index is reread after the primary math callback.
-    CThornEntity** secondaryEntry = m_SecondaryIndex != -1 ? scene.FindEntityEntry(m_SecondaryIndex) : nullptr;
+    CThornEntity** secondaryEntry =
+        m_SecondaryIndex != THORN_NO_ENTITY ? scene.FindEntityEntry(m_SecondaryIndex) : nullptr;
     if (secondaryEntry != nullptr)
     {
         CThornEntity* secondary = *secondaryEntry;
@@ -580,7 +599,7 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
         SpatialMatrixToQuaternion(math, m_Desc.Rotation, secondaryOrientation);
         Transform hardpoint;
         InitializeEventFrameWords(&hardpoint.rotation);
-        std::memset(&hardpoint.translation, 0, sizeof(float) * 3);
+        std::memset(&hardpoint.translation, 0, sizeof(hardpoint.translation));
         if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &hardpoint))
         {
             // All 12 words are copied and the quaternion rebuilt even without a parent;
@@ -785,7 +804,7 @@ void CThornIKEvent::BuildIkPose(CThornCompoundEntity* primary, CThornEntity** se
     // Only the local frame is initialized: InnerGetPos supplies the position and
     // neither IK path reads the secondary's orientation.
     InitializeEventFrameWords(orient);
-    std::memset(pos, 0, sizeof(float) * 3);
+    std::memset(pos, 0, sizeof(*pos));
     const Vector* secondaryPosition = (*secondaryEntry)->InnerGetPos();
     *pos = *secondaryPosition;
 
@@ -925,7 +944,7 @@ bool CThornPsysPropEvent::StillRunning(int timeMs, ThornScene& scene)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
     float target = m_Desc.Sparam;
-    if (m_SecondaryIndex != -1)
+    if (m_SecondaryIndex != THORN_NO_ENTITY)
     {
         CThornEntity* secondary = scene.EntityAt(m_SecondaryIndex);
         if (secondary != nullptr && secondary->GetType() == THORN_ENTITY_PSYS)
@@ -976,7 +995,7 @@ bool CThornAudioPropEvent::StillRunning(int timeMs, ThornScene& scene)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
     ThornAudio8 to = m_Desc.Target;
-    if (m_SecondaryIndex != -1)
+    if (m_SecondaryIndex != THORN_NO_ENTITY)
     {
         CThornEntity* secondary = scene.EntityAt(m_SecondaryIndex);
         if (secondary != nullptr && secondary->GetType() == THORN_ENTITY_SOUND)
@@ -1156,7 +1175,7 @@ void CThornFloorHeightEvent::Capture(ThornScene& scene)
             m_FloorCapture = (float)height;
         }
     }
-    if (m_SecondaryIndex == -1)
+    if (m_SecondaryIndex == THORN_NO_ENTITY)
         return;
     CThornEntity* secondary = scene.EntityAt(m_SecondaryIndex);
     if (secondary != nullptr)
@@ -1180,7 +1199,7 @@ bool CThornFloorHeightEvent::StillRunning(int timeMs, ThornScene& scene)
     else if (compound != nullptr)
         m_FloorCapture = compound->GetFloorHeight();
     // The secondary ID is read after the primary GET callback.
-    if (m_SecondaryIndex != -1)
+    if (m_SecondaryIndex != THORN_NO_ENTITY)
     {
         CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
         if (secondaryEntry != nullptr)
@@ -1189,7 +1208,7 @@ bool CThornFloorHeightEvent::StillRunning(int timeMs, ThornScene& scene)
             m_Desc.FloorHeight = secondary->InnerGetPos()->y;
             Transform hardpoint;
             MatrixSetIdentity(hardpoint.rotation);
-            std::memset(&hardpoint.translation, 0, 3 * sizeof(float));
+            std::memset(&hardpoint.translation, 0, sizeof(hardpoint.translation));
             if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &hardpoint))
                 m_Desc.FloorHeight = hardpoint.translation.y;
         }

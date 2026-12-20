@@ -14,6 +14,7 @@
 #include "Decomp/BitCast.h"
 #include "Math/Math3D.h"
 #include "Math/X87Trig.h"
+#include "Thorn/Thorn.h"
 
 #include <cmath>
 
@@ -326,23 +327,23 @@ namespace ThornMath
     inline Matrix AxisRotation(unsigned int kind, float degrees)
     {
         Matrix rotation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        if (kind > 5)
+        if (kind > THORN_AXIS_NEG_Z)
         {
             return rotation;
         }
-        const double radians = (double)degrees * 0.0174532924f;
+        const double radians = (double)degrees * DEGREES_TO_RADIANS_FLOAT;
         const float c = X87CosF(radians);
         const float s = X87SinF(radians);
         // Rows first and second turn towards each other: first' = c first - s second,
         // second' = s first + c second.
         int first = 0;
         int second = 1;
-        if (kind == 0 || kind == 3)
+        if (kind == THORN_AXIS_X || kind == THORN_AXIS_NEG_X)
         {
             first = 1;
             second = 2;
         }
-        else if (kind == 1 || kind == 4)
+        else if (kind == THORN_AXIS_Y || kind == THORN_AXIS_NEG_Y)
         {
             first = 2;
             second = 0;

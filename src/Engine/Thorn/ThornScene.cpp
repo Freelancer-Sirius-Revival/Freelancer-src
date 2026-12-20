@@ -251,7 +251,7 @@ int ThornScene::EntityHandle(int index)
         ++seen;
     }
     if (entry == m_Entities.end())
-        return -1;
+        return THORN_NO_ENTITY;
     return entry->first;
 }
 
@@ -434,7 +434,7 @@ Genresult ThornScene::AddEntityFromDesc(const ThornEntitySnap* snap, int* outInd
 {
     // Writes -1, constructs, binds axes, inserts, then writes the index and increments the
     // count.
-    *outIndex = -1;
+    *outIndex = THORN_NO_ENTITY;
     // Throwing new; null for a type that is no entity kind.
     CThornEntity* entity = CreateThornEntity(snap->Type, snap);
     if (entity == nullptr)
@@ -492,7 +492,7 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
 {
     // *outID = -1; the primary must exist; the secondary too, unless it is < 0 and the type
     // allows that.
-    *outID = -1;
+    *outID = THORN_NO_EVENT_ID;
     const int primary = ReadEventWord(desc, offsetof(ThornEventDesc, PrimaryIndex));
     if (!EntityExists(primary))
         return GR_GENERIC;
@@ -551,7 +551,7 @@ void ThornScene::AddDefaultSetCamera()
 
     ThornEventDesc desc = {};
     desc.Type = THORN_TYPE_SET_CAMERA;
-    desc.UniqueID = -1;
+    desc.UniqueID = THORN_NO_EVENT_ID;
     desc.PrimaryIndex = monitorIndex;
     desc.SecondaryIndex = cameraIndex;
     int eventID;
@@ -726,7 +726,7 @@ void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
     // the recursion never changes this group's list.
     for (CThornEvent* event : events)
     {
-        if (event->GetSecondaryIndex() != -1)
+        if (event->GetSecondaryIndex() != THORN_NO_ENTITY)
         {
             std::map<int, ActiveGroup>::iterator dependency =
                 groups.lower_bound(event->GetSecondaryIndex());

@@ -26,6 +26,13 @@
 // ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h); ThornCsys and the
 // entity classes are in ThornEntity.h, the event classes in ThornEvent.h.
 
+constexpr int THORN_NO_ENTITY = -1;
+constexpr int THORN_NO_EVENT_ID = -1;
+constexpr int THORN_UNBOUNDED_END_MS = -1;
+constexpr unsigned int THORN_FLOAT_ONE_BITS = 0x3f800000u;
+
+constexpr int THORN_SCENE_ALL_PROPS = 0xFF;
+
 static const int THORN_FLAG_USE_SCRIPT_DURATION = 1;
 static const int THORN_FLAG_POSITION = 2;
 static const int THORN_FLAG_ORIENTATION = 4;

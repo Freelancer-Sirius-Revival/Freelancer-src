@@ -27,9 +27,15 @@
 // a rotation, the orientation variant evaluates the orientation spline. CSplinePath's
 // IMotionPath overrides branch on m_Orientation.
 
-// Helpers local to this file.
+// Constants local to this file.
 namespace
 {
+    // The closed path uses one extra slot for the closing point.
+    constexpr int OPEN_EXTRA_SLOTS = 3;
+    constexpr int CLOSED_EXTRA_SLOTS = 2;
+    constexpr float START_GHOST_T = 0.1f;
+    constexpr float END_GHOST_T = 0.9f;
+
     const Genresult SPLINE_POSITION_ONLY = -7;
     const Genresult SPLINE_ORIENTATION_NOT_READY = -8;
 
@@ -652,7 +658,7 @@ namespace
             {
                 try
                 {
-                    AllocateCore((unsigned int)count + 3);
+                    AllocateCore((unsigned int)count + OPEN_EXTRA_SLOTS);
                     m_LiveCount = count;
                     m_LastLive = count;
                     std::copy(points, points + count, m_Core.Points.begin() + FIRST_LIVE);
@@ -729,7 +735,8 @@ namespace
         {
             std::vector<Vector>& points = m_Core.Points;
             m_LastLive = m_LiveCount;
-            points[0] = ThornMath::CatmullRomPoint(points[1], points[1], points[2], points[2], 0.1f);
+            points[0] =
+                ThornMath::CatmullRomPoint(points[1], points[1], points[2], points[2], START_GHOST_T);
             Vector difference;
             SubtractGhostVector(difference, points[0], points[1]);
             Vector startGhost;
@@ -738,7 +745,8 @@ namespace
 
             const int endGhost = m_LiveCount + 1;
             points[endGhost] = ThornMath::CatmullRomPoint(points[m_LiveCount - 1], points[m_LiveCount - 1],
-                                                          points[m_LiveCount], points[m_LiveCount], 0.9f);
+                                                          points[m_LiveCount], points[m_LiveCount],
+                                                          END_GHOST_T);
             const Vector* lastPoint = &points[m_LiveCount];
             Vector* ghostPoint = &points[endGhost];
             // X and Y add the unrounded differences, Z the difference rounded to float.
@@ -758,7 +766,7 @@ namespace
             // copies apply to the successfully constructed nonempty core.
             if (m_LiveCount <= 0)
                 return;
-            m_LastLive = PointCount() - (m_Closed ? 2 : 3);
+            m_LastLive = PointCount() - (m_Closed ? CLOSED_EXTRA_SLOTS : OPEN_EXTRA_SLOTS);
             ApplyEndGhosts(m_Core.Points, m_LastLive, m_Closed);
         }
 

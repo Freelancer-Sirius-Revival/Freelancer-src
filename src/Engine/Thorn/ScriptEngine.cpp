@@ -156,7 +156,7 @@ namespace
         Genresult DACOM_API Load(IFileSystem* fileSystem) override
         {
             // A null file system returns 0 without creating a parser.
-            if (m_Scene.PlaybackState() != 0)
+            if (m_Scene.PlaybackState() != THORN_PLAYBACK_EMPTY)
                 m_Scene.Clear();
             if (fileSystem == nullptr)
                 return GR_OK;

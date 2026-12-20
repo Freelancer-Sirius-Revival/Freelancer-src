@@ -18,6 +18,13 @@
 #include <new>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    constexpr int LINEAR_SPEC_INDEX = 2;
+    constexpr int HERMITE_LINEAR_SPEC_INDEX = 6;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -209,7 +216,7 @@ namespace
             return nullptr;
 
         if (ThornNameEqual(factoryName, "LinearPCurve"))
-            return deadSecondLinear ? &specs[6] : &specs[2];
+            return deadSecondLinear ? &specs[HERMITE_LINEAR_SPEC_INDEX] : &specs[LINEAR_SPEC_INDEX];
 
         const int count = (int)(sizeof(specs) / sizeof(specs[0]));
         for (int index = 0; index < count; ++index)

@@ -13,6 +13,12 @@
 
 #include <string>
 
+// Constants local to this file.
+namespace
+{
+    constexpr float DEFAULT_MOTION_HEADING = -1.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -47,8 +53,8 @@ namespace
 
 CThornEvent::CThornEvent(int type)
     : m_ParentCsys(nullptr), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), m_StartTimeMs(0),
-      m_UniqueID((int)s_NextEventID++), m_Type(type), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
-      m_EndTimeMs(-1)
+      m_UniqueID((int)s_NextEventID++), m_Type(type), m_PrimaryIndex(THORN_NO_ENTITY),
+      m_SecondaryIndex(THORN_NO_ENTITY), m_EndTimeMs(THORN_UNBOUNDED_END_MS)
 {
 }
 
@@ -374,7 +380,7 @@ void CThornMotionEvent::SetPayloadDefaults(ThornMotionEventDesc& desc)
     desc.Weight = 1.0f;
     desc.Animation = nullptr;
     desc.Field_0x40 = 0;
-    desc.Heading = -1.0f;
+    desc.Heading = DEFAULT_MOTION_HEADING;
     desc.LockedBone = nullptr;
     desc.TransScale = 1.0f;
     desc.Field_0x50 = 0;
