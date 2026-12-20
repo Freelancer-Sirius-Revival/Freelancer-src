@@ -57,6 +57,11 @@ public:
         return (Data & kPiercingFlag) != 0;
     }
 
+    inline uint32_t GetEdgeIndex() const
+    {
+        return (((reinterpret_cast<uintptr_t>(this)) & 0x0C) >> 2) - 1; // 0, 1, or 2
+    }
+
     // --- Mesh Traversal Methods ---
     inline const IVP_Compact_Edge* GetNextEdge() const
     {
@@ -165,6 +170,11 @@ public:
         return &CEdge[Index];
     }
 
+    inline IVP_Compact_Edge* GetEdge(int32_t Index)
+    {
+        return &CEdge[Index];
+    }
+
     inline const IVP_Compact_Ledge* GetCompactLedge() const;
     inline IVP_Compact_Ledge* GetCompactLedge();
 };
@@ -241,6 +251,11 @@ public:
     }
 
     inline const IVP_U_Float_Point* GetPoint(const IVP_Compact_Edge* Edge) const
+    {
+        return GetPointArray() + Edge->GetStartPointIndex();
+    }
+
+    inline IVP_U_Float_Point* GetPoint(const IVP_Compact_Edge* Edge)
     {
         return GetPointArray() + Edge->GetStartPointIndex();
     }
