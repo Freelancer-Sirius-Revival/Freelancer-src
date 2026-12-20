@@ -145,8 +145,7 @@ public:
     // dealer's m_InfoCardInfo and the three dealer panes go back to the top and lose their
     // text; m_ShownInfoArchID here and on the partner dealer = 0.
     void ClearInfoCard();
-    // Show archetype archID in the info card: the name label (m_InfoCardName),
-    // then a ship's three info texts in the dealer panes, or an item's info with its stat table
+    // Show archetype archID in the info card: a ship's three info texts in the dealer panes, or an item's info with its stat table
     // (two columns for weapons / ammo / shields / thrusters etc.) or trade text. archID 0 shows
     // the plain text ids instead (0: nothing). Nothing happens while the quantity controls show.
     void ShowInfoCard(unsigned archID, unsigned ids);
@@ -245,12 +244,10 @@ protected:
     CWinControl* m_EquipToggle[NN_INVENTORY_ROWS];   // "EquipToggle%d"
     CWinControl* m_CargoMissionText[NN_INVENTORY_ROWS]; // "CargoMissionText%d" (CreateControls stores it)
     CWinControl* m_JettisonButton;       // "JettisonButton"
-    CWinControl* m_InfoCardBackground;   // "InfoCard_Background"
-    CWinControl* m_InfoCardName;         // "InfoCard_Name"
+    // The original has two control pointers here ("InfoCard_Background", "InfoCard_Name").
     CRichTextWin* m_InfoCardInfo;        // "InfoCard_Info"
-    CWinControl* m_InfoCardClose;        // "InfoCard_Close"
-    CWinControl* m_InfoCardView;         // "InfoCard_View"
-    CWinControl* m_InfoCardScroll;       // "InfoCard_Scroll"
+    // The original has three control pointers here ("InfoCard_Close", "InfoCard_View",
+    // "InfoCard_Scroll").
     CWinControl* m_EmptyCargoBar;        // "Empty_Cargobar" -- Draw's bar controls
     CWinControl* m_FullCargoBar;         // "Full_Cargobar"
     CWinControl* m_SelectedCargoBar;     // "SelectedCargobar"
@@ -267,7 +264,7 @@ protected:
     // dealer sets to 1; nothing reads it.
     // 1 on open (INV_PROP_OPEN), 0 after a buy or sale; the result callback's first argument.
     unsigned char m_NoTransaction;
-    unsigned char m_SelectedSellable;
+    // The original has a byte here: the selected item is sellable at this base.
     unsigned char m_NeedBind;          // Create sets it; BindControls clears it
     unsigned m_ShownInfoArchID;
     unsigned m_ShownInfoIDs;

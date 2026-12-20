@@ -267,17 +267,11 @@ CNNTrade::CNNTrade()
     , m_TitleFrame(nullptr)
     , m_TitleArrow(nullptr)
     , m_TitleText(nullptr)
-    , m_PlayerCargoText(nullptr)
     , m_PlayerCargoFull(nullptr)
-    , m_PlayerCargoEmpty(nullptr)
     , m_PlayerCargoUsed(0.0)
-    , m_PlayerNanobots(0)
     , m_PlayerNanobotLimit(0)
-    , m_PlayerBatteries(0)
     , m_PlayerBatteryLimit(0)
-    , m_TargetCargoText(nullptr)
     , m_TargetCargoFull(nullptr)
-    , m_TargetCargoEmpty(nullptr)
     , m_TargetCargoUsed(0.0)
     , m_TargetHoldSize(0.0)
     , m_TargetNanobots(0)
@@ -293,7 +287,6 @@ CNNTrade::CNNTrade()
     , m_SelectedLine(nullptr)
     , m_SelectedItem(nullptr)
     , m_TargetObjectID(NO_TARGET_OBJECT_ID)
-    , m_TargetOwnerPlayer(0)
     , m_HUDTargetWasExpanded(0)
     , m_HUDStatusWasExpanded(0)
     , m_PlayerShip(nullptr)
@@ -367,14 +360,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 {
     if (!CWin3D::Create(newParent, data))
         return false;
-
-    // What the player carries of nanobots and shield batteries.
-    EquipDesc* const nanobots = FindPlayerNonMissionEquip(g_NanobotArchID);
-    EquipDesc* const batteries = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
-    if (nanobots != nullptr)
-        m_PlayerNanobots = nanobots->Count;
-    if (batteries != nullptr)
-        m_PlayerBatteries = batteries->Count;
 
     // The player's ship and its limits.
     CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
@@ -450,14 +435,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     // Its caption, as wide as the bar.
     FormatTradeWidgetName("PlayerCargoText");
-    m_PlayerCargoText = CreateTextControl(
+    CreateTextControl(
         g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
         m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x, 0.051f, 1.25f,
         IDS_TRADE_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     // The empty bar under the same name and hardpoint; the full one is hidden.
     FormatTradeWidgetName("PlayerCargoBarFull");
-    m_PlayerCargoEmpty = CreateStaticControl(
+    CreateStaticControl(
         STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
         STATIC_FLAG_NO_CLEAR_RENDER,
         g_TradeWidgetName, CARGO_EMPTY_MESH, &zero, "hp_player_cargo_capacity", &zero, &zero);
@@ -475,13 +460,13 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     // Its caption (the hardpoint name is spelt "traget").
     FormatTradeWidgetName("TargetCargoText");
-    m_TargetCargoText = CreateTextControl(
+    CreateTextControl(
         g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
         m_TargetCargoFull->HalfExtents.x + m_TargetCargoFull->HalfExtents.x, 0.051f, 1.25f,
         IDS_TRADE_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("TargetCargoBarFull");
-    m_TargetCargoEmpty = CreateStaticControl(
+    CreateStaticControl(
         STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
         STATIC_FLAG_NO_CLEAR_RENDER,
         g_TradeWidgetName, CARGO_EMPTY_MESH, &zero, "hp_target_cargo_capacity", &zero, &zero);
@@ -554,8 +539,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, 2.0f,
         IDS_ACCEPT_TRADE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    // The player's info card, hidden: frame, close button, a turning ship view (view flag 0x80
-    // cleared), the item's name and a RichTextWin for the info text.
+    // The player's info card, hidden: frame, close button, a turning ship view, the item's name
+    // and a RichTextWin for the info text.
     Vector const cardFrameAt = {0.002f, -0.007f, 0.0f};
     FormatTradeWidgetName("PICFrame");
     m_PlayerCardFrame = CreateStaticControl(
@@ -580,7 +565,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         g_TradeWidgetName, &modelRotSpeed, &zero, &modelYpr, &modelViewSize, "hp_player_infocard_model",
         false, false, noColour, noColour);
     m_PlayerCardModel->Hide();
-    m_PlayerCardModel->ClearViewFlags(0x80);
 
     Vector const playerTitleAt = {0.095f, 0.0125f, 0.0f};
     FormatTradeWidgetName("PICTitle");
@@ -621,7 +605,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         g_TradeWidgetName, &modelRotSpeed, &targetModelAt, &modelYpr, &modelViewSize,
         "hp_target_infocard_model", false, false, noColour, noColour);
     m_TargetCardModel->Hide();
-    m_TargetCardModel->ClearViewFlags(0x80);
 
     Vector const targetTitleAt = {0.105f, 0.0125f, 0.0f};
     FormatTradeWidgetName("TICTitle");
@@ -1121,7 +1104,6 @@ void CNNTrade::SetTarget(unsigned objectID)
     m_TargetHoldSize = shipArch->HoldSize;
     m_TargetCargoUsed = m_TargetHoldSize - ship->GetCargoHoldRemaining();
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(ship->GetPilotName()), 0);
-    m_TargetOwnerPlayer = ship->GetOwnerPlayer();
     m_TargetNanobotLimit = shipArch->NanobotLimit;
     if (m_TargetNanobotLimit == NO_LIMIT)
         m_TargetNanobotLimit = UNLIMITED_CONSUMABLES;

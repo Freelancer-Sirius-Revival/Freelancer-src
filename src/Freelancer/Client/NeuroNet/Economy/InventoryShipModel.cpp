@@ -33,9 +33,6 @@
 // Retail: 0x004c6140
 InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
-    , NameText(nullptr)
-    , DamageBar(nullptr)
-    , Frame(nullptr)
     , Toggle(nullptr)
     , ShipArchID(0)
     , Loadout()
@@ -93,18 +90,6 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
         if (GoodList::FindByArchetype(item.ArchID) != nullptr)
             item.SetOwner((int)reinterpret_cast<intptr_t>(this));
     }
-
-    if (NameText != nullptr)
-        NameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)shipArch->IDsName, 0);
-
-    // The x87 product of two floats is exact in double, as it is in extended precision.
-    if (DamageBar == nullptr)
-        return;
-
-    int const health = (int)((double)GetPlayerHealthScale() *
-                                        100.0);
-    DamageBar->SetProperty(BAR_PROP_FILL, FULL_HEALTH_PERCENT, (uintptr_t)health);
-    DamageBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_HEALTH_BAR, 0);
 }
 
 // Retail: 0x004c63e0

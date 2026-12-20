@@ -116,17 +116,17 @@ private:
     CWinControl* m_TitleArrow;            // "TitleArrow"
     CWinControl* m_TitleText;             // "TitleText"
     // The original has two dwords here that the constructor zeroes; nothing reads them.
-    CWinControl* m_PlayerCargoText;       // "PlayerCargoText"
+    // The original has a pointer here: the "PlayerCargoText" control.
     CNNStaticControl* m_PlayerCargoFull;  // "PlayerCargoBarFull" -- TRADE_cargofull
-    CWinControl* m_PlayerCargoEmpty;      // second "PlayerCargoBarFull" -- TRADE_cargoempty
+    // The original has a pointer here: the second "PlayerCargoBarFull" (TRADE_cargoempty).
     double m_PlayerCargoUsed;
-    int m_PlayerNanobots;
+    // The original has an int here: the player's nanobot count.
     int m_PlayerNanobotLimit;
-    int m_PlayerBatteries;
+    // The original has an int here: the player's shield battery count.
     int m_PlayerBatteryLimit;
-    CWinControl* m_TargetCargoText;       // "TargetCargoText"
+    // The original has a pointer here: the "TargetCargoText" control.
     CNNStaticControl* m_TargetCargoFull;  // "TargetCargoBarFull" -- TRADE_cargofull
-    CWinControl* m_TargetCargoEmpty;      // second "TargetCargoBarFull" -- TRADE_cargoempty
+    // The original has a pointer here: the second "TargetCargoBarFull" (TRADE_cargoempty).
     // The original has a dword here, the alignment gap before the double; nothing writes or
     // reads it.
     double m_TargetCargoUsed;
@@ -145,7 +145,7 @@ private:
     CTradeEquipListLine* m_SelectedLine; // the row the quantity panel was opened from
     EquipDesc* m_SelectedItem;           // its item (a node of that row's list)
     unsigned m_TargetObjectID;           // -1 until SetTarget
-    unsigned m_TargetOwnerPlayer;        // the other ship's GetOwnerPlayer()
+    // The original has an unsigned here: the other ship's GetOwnerPlayer().
     unsigned char m_HUDTargetWasExpanded; // the HUD target panel was expanded when the window opened
     unsigned char m_HUDStatusWasExpanded; // the HUD status panel was expanded when the window opened
     CShip* m_PlayerShip;                 // set by Create; SetMode looks it up again

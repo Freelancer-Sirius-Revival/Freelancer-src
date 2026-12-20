@@ -289,12 +289,7 @@ void CNNInventory::ResetFields()
     m_FilterCommodity = nullptr;
     m_FilterAmmo = nullptr;
     m_JettisonButton = nullptr;
-    m_InfoCardBackground = nullptr;
-    m_InfoCardName = nullptr;
     m_InfoCardInfo = nullptr;
-    m_InfoCardClose = nullptr;
-    m_InfoCardView = nullptr;
-    m_InfoCardScroll = nullptr;
     m_EmptyCargoBar = nullptr;
     m_SelectedCargoBar = nullptr;
     m_FullCargoBar = nullptr;
@@ -318,7 +313,6 @@ void CNNInventory::ResetFields()
     m_LastCollisionRevision = UNKNOWN_REVISION;
     m_NoTransaction = 0;
     m_ShowShipInfoCard = 0;
-    m_SelectedSellable = 0;
     m_NeedBind = 0;
     m_DealerMode = 0;
     Dealer = nullptr;
@@ -2626,8 +2620,6 @@ void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selecte
         mesh->SetProperty(STATIC_PROP_SET_INSTANCE, (uintptr_t)(-1), 0);
     }
     mesh->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, RENDER_ARG_NO_COLORING);
-    if (m_InfoCardView != nullptr)
-        m_InfoCardView->SetProperty(WIN_PROP_RENDER_FLAGS, 0, 0);
     mesh->SetProperty(WIN_PROP_LIT, selected, 0);
     m_ItemButton[row]->SetProperty(WIN_PROP_LIT, selected, 0);
     m_ItemButton[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)nameIDs, 0);
@@ -2857,20 +2849,7 @@ void CNNInventory::BindControls()
             m_ItemButton[row]->SetProperty(BUTTON_PROP_GLOW, 1, 0);
     }
 
-    m_InfoCardBackground = FindChild("InfoCard_Background");
-    m_InfoCardName = FindChild("InfoCard_Name");
     m_InfoCardInfo = static_cast<CRichTextWin*>(FindChild("InfoCard_Info"));
-    m_InfoCardClose = FindChild("InfoCard_Close");
-    m_InfoCardView = FindChild("InfoCard_View");
-    m_InfoCardScroll = FindChild("InfoCard_Scroll");
-    if (m_InfoCardClose != nullptr)
-        m_InfoCardClose->HitPriority = 100;
-    if (m_InfoCardView != nullptr)
-    {
-        // The view is a ShipViewControl.
-        CShipViewControl* const view = static_cast<CShipViewControl*>(m_InfoCardView);
-        view->ClearViewFlags(0x80);
-    }
 
     m_FilterWeapons = FindChild("Filter_Weapons");
     m_FilterCargoBay = FindChild("Filter_CargoBay");
@@ -2880,9 +2859,6 @@ void CNNInventory::BindControls()
 
     m_Ship.InfoText = FindChild("ShipView_Info");
     m_Ship.Toggle = FindChild("ShipView_Toggle");
-    m_Ship.DamageBar = FindChild("ShipView_DamageBar");
-    m_Ship.NameText = FindChild("ShipView_Name");
-    m_Ship.Frame = FindChild("Shipview_Frame");
     m_Ship.ShipView = static_cast<CShipViewControl*>(FindChild("ShipView_Control"));
 
     SetMode(g_NNInventoryLastMode, true);
@@ -3108,9 +3084,6 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
             idsFirst = equip->IDsInfo;
         }
     }
-
-    if (m_InfoCardName != nullptr)
-        m_InfoCardName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
 
     if (m_InfoCardInfo == nullptr)
         return;
@@ -3638,14 +3611,6 @@ void CNNInventory::AddMissingAmmoRows(ItemListState& rows)
 
 void CNNInventory::UpdateSelectionControls(ItemListState const& rows)
 {
-    m_SelectedSellable = 0;
-    if (rows.Selected != nullptr && rows.SelectedGood != nullptr && !rows.Selected->Equipped && rows.Market != nullptr)
-    {
-        int const type = ClientMarketGetTransactionType(rows.Market, rows.SelectedGood->ID);
-        if (type == TRANSACTION_BUY_AND_SELL || type == TRANSACTION_DEMAND_ONLY)
-            m_SelectedSellable = 1;
-    }
-
     m_HoveredCargoVolume = 0;
     if (rows.Hovered != nullptr)
     {
@@ -3675,13 +3640,6 @@ void CNNInventory::UpdateSelectionControls(ItemListState const& rows)
             lootable != 0 && rows.Selected != &m_EmptyAmmoStandIn)
             disabled = false;
         m_JettisonButton->SetProperty(WIN_PROP_DISABLE, disabled ? 1 : 0, 0);
-    }
-
-    if (m_Ship.DamageBar != nullptr)
-    {
-        int const shipHealth = (int)((double)GetPlayerHealthScale() *
-                                                100.0);
-        m_Ship.DamageBar->SetProperty(BAR_PROP_FILL, FULL_HEALTH_PERCENT, (uintptr_t)shipHealth);
     }
 }
 
