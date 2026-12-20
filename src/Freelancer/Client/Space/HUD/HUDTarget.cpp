@@ -188,9 +188,6 @@ namespace
     constexpr int WIRE_SPHERE_SEGMENTS = 0x10;
     constexpr float WIRE_SPHERE_FOV_Y = 45.0f;
 
-    // CClientGameobj flag bit 0: the game object is dead (CClientGameobj::IsDead).
-    constexpr unsigned char GAMEOBJ_FLAG_DEAD = 0x01;
-
     // The scan sweep's alpha: the crosshair's, and the start of the trail's fade.
     constexpr int SWEEP_ALPHA = 0x80;
 
