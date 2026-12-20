@@ -867,6 +867,80 @@ namespace
         }
         g_Checks.push_back(lerp);
     }
+
+    // ------------------------------------------------------------------------------------
+    // Part 2: the normalizations and the arc-length step
+    // ------------------------------------------------------------------------------------
+
+    void AddNormalizeChecks()
+    {
+        // Both original normalizations (reciprocal times coordinate, and coordinate times
+        // reciprocal) against the one Normalize.
+        Check normalize;
+        normalize.Name = "normalize-reciprocal-first";
+        normalize.Inputs = 3;
+        normalize.Outputs = 3;
+        normalize.Old = [](const float* in, float* out) {
+            Vector v = VectorAt(in);
+            old_forms::Normalize3(&v);
+            StoreVector(v, out);
+        };
+        normalize.New = [](const float* in, float* out) {
+            Vector v = VectorAt(in);
+            ThornMath::Normalize(v);
+            StoreVector(v, out);
+        };
+        for (const std::vector<Vector>& points : g_Stock.Paths)
+        {
+            for (size_t index = 0; index + 1 < points.size(); ++index)
+            {
+                normalize.Stock.push_back({points[index + 1].x - points[index].x,
+                                           points[index + 1].y - points[index].y,
+                                           points[index + 1].z - points[index].z});
+                normalize.Stock.push_back({points[index].x, points[index].y, points[index].z});
+            }
+        }
+        g_Checks.push_back(normalize);
+
+        Check axis = normalize;
+        axis.Name = "normalize-coordinate-first";
+        axis.Old = [](const float* in, float* out) {
+            Vector v = VectorAt(in);
+            old_forms::NormalizeAxis3(&v);
+            StoreVector(v, out);
+        };
+        g_Checks.push_back(axis);
+
+        // prev, cur, offset, length -> length, sample time.
+        Check arc;
+        arc.Name = "arc-step";
+        arc.Inputs = 8;
+        arc.Outputs = 2;
+        arc.Old = [](const float* in, float* out) {
+            Vector prev = VectorAt(in);
+            const Vector cur = VectorAt(in + 3);
+            float length = in[7];
+            float sample = 0.0f;
+            old_forms::AccumulateSegmentSample(prev, cur, in[6], length, sample);
+            out[0] = length;
+            out[1] = sample;
+        };
+        arc.New = [](const float* in, float* out) {
+            float length = in[7];
+            out[1] = ThornMath::AddArcStep(VectorAt(in), VectorAt(in + 3), in[6], length);
+            out[0] = length;
+        };
+        for (const std::vector<Vector>& points : g_Stock.Paths)
+        {
+            for (size_t index = 0; index + 1 < points.size(); ++index)
+            {
+                arc.Stock.push_back({points[index].x, points[index].y, points[index].z,
+                                     points[index + 1].x, points[index + 1].y,
+                                     points[index + 1].z, 12.5f * (float)index, 3.0f});
+            }
+        }
+        g_Checks.push_back(arc);
+    }
 } // namespace
 
 int main(int argc, char** argv)
@@ -906,6 +980,7 @@ int main(int argc, char** argv)
         ReadStock(stockPath);
 
     AddSplineChecks();
+    AddNormalizeChecks();
 
     for (FpuMode mode : {PC24, PC53})
     {

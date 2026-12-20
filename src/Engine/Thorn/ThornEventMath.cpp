@@ -7,6 +7,7 @@
 
 #include "ThornScene.h"
 #include "ThornSceneInternal.h"
+#include "ThornMath.h"
 
 #include <cstring>
 
@@ -21,42 +22,6 @@ namespace
         const float y = a->z * b->x - b->z * a->x;
         const float z = a->x * b->y - a->y * b->x;
         *result = {x, y, z};
-    }
-
-    // (X*X + Y*Y) + Z*Z, then extended reciprocal.
-    // Retail: 0x06f2ec80
-    void Normalize3(Vector* v)
-    {
-        const float one = 1.0f;
-        __asm
-        {
-            mov ecx, v
-            fld dword ptr [ecx]Vector.z
-            fld dword ptr [ecx]Vector.y
-            fld dword ptr [ecx]Vector.x
-            fld st(0)
-            fmul st(0), st(1)
-            fld st(2)
-            fmul st(0), st(3)
-            faddp st(1), st(0)
-            fld st(3)
-            fmul st(0), st(4)
-            faddp st(1), st(0)
-            fsqrt
-            fstp st(3)
-            fstp st(0)
-            fstp st(0)
-            fdivr dword ptr one
-            mov eax, v
-            fld st(0)
-            fmul dword ptr [eax]Vector.x
-            fstp dword ptr [eax]Vector.x
-            fld st(0)
-            fmul dword ptr [eax]Vector.y
-            fstp dword ptr [eax]Vector.y
-            fmul dword ptr [eax]Vector.z
-            fstp dword ptr [eax]Vector.z
-        }
     }
 
     void WriteColumn(Matrix* m9, int col, const Vector* v)
@@ -97,44 +62,6 @@ namespace
         Transform result;
         SceneMathMulTransform(math, &result, inverse, source);
         *destination = result;
-    }
-
-    // Each inlined axis normalization multiplies by the still-extended
-    // reciprocal and pops it last.
-    void NormalizeAxis3(Vector* v)
-    {
-        const float one = 1.0f;
-        __asm
-        {
-            mov ecx, v
-            fld dword ptr [ecx]Vector.z
-            fld dword ptr [ecx]Vector.y
-            fld dword ptr [ecx]Vector.x
-            fld st(0)
-            fmul st(0), st(1)
-            fld st(2)
-            fmul st(0), st(3)
-            faddp st(1), st(0)
-            fld st(3)
-            fmul st(0), st(4)
-            faddp st(1), st(0)
-            fsqrt
-            fstp st(3)
-            fstp st(0)
-            fstp st(0)
-            fdivr dword ptr one
-            mov eax, v
-            fld dword ptr [eax]Vector.x
-            fmul st(0), st(1)
-            fstp dword ptr [eax]Vector.x
-            fld dword ptr [eax]Vector.y
-            fmul st(0), st(1)
-            fstp dword ptr [eax]Vector.y
-            fld dword ptr [eax]Vector.z
-            fmul st(0), st(1)
-            fstp dword ptr [eax]Vector.z
-            fstp st(0)
-        }
     }
 
     // Part of BuildAxisFrame: Up cross Front, Z/Y/X float stores.
@@ -238,7 +165,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     CrossAxisSide3(&tableSide, &tableUp, &tableFront, true);
 
     Vector dir = *direction;
-    NormalizeAxis3(&dir);
+    ThornMath::Normalize(dir);
 
     Vector upVec = tableUp;
 
@@ -252,17 +179,17 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     if (AxisDotNotGreater(&upVec, &dir))
     {
         CrossAxisSide3(&side, &upVec, &dir, false);
-        NormalizeAxis3(&side);
+        ThornMath::Normalize(side);
         CrossAxisUp3(&orthoUp, &dir, &side);
-        NormalizeAxis3(&orthoUp);
+        ThornMath::Normalize(orthoUp);
     }
     else
     {
         // Near-parallel: build the final up directly from Dir x TableSide.
         CrossAxisUp3(&orthoUp, &dir, &tableSide);
-        NormalizeAxis3(&orthoUp);
+        ThornMath::Normalize(orthoUp);
         CrossAxisSide3(&side, &orthoUp, &dir, false);
-        NormalizeAxis3(&side);
+        ThornMath::Normalize(side);
     }
 
     bool col0 = false;
@@ -316,7 +243,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
         colZ = {out9->e[0][2], out9->e[1][2], out9->e[2][2]};
         ReadColumn(out9, 1, &colY);
         Cross3(&colX, &colY, &colZ);
-        Normalize3(&colX);
+        ThornMath::Normalize(colX);
         WriteColumn(out9, 0, &colX);
         return;
     }
@@ -331,7 +258,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
         ReadColumn(out9, 1, &colY);
         ReadColumn(out9, 0, &colX);
         Cross3(&colZ, &colX, &colY);
-        Normalize3(&colZ);
+        ThornMath::Normalize(colZ);
         WriteColumn(out9, 2, &colZ);
         return;
     }
@@ -341,7 +268,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     ReadColumn(out9, 0, &colX);
     ReadColumn(out9, 2, &colZ);
     Cross3(&colY, &colZ, &colX);
-    Normalize3(&colY);
+    ThornMath::Normalize(colY);
     WriteColumn(out9, 1, &colY);
 }
 

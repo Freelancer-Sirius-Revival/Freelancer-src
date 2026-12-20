@@ -257,57 +257,6 @@ namespace
         return true;
     }
 
-    // The chord differences and their norm stay in x87 registers at extended precision; plain
-    // C++ spills them to double and rounds differently between Debug and Release. The sample is
-    // stored directly, because reloading a returned subnormal float raises the denormal flag.
-    void AccumulateSegmentSample(Vector& prev, const Vector& cur,
-                                       const float& globalOffset, float& segmentLength,
-                                       float& sampleTime)
-    {
-        __asm
-        {
-            mov edx, cur
-            mov ecx, prev
-            fld dword ptr [edx]Vector.x
-            fsub dword ptr [ecx]Vector.x
-            mov eax, dword ptr [edx]Vector.x
-            fld dword ptr [edx]Vector.y
-            mov ebx, dword ptr [edx]Vector.z
-            fsub dword ptr [ecx]Vector.y
-            mov edi, dword ptr [edx]Vector.y
-            fld dword ptr [edx]Vector.z
-            mov dword ptr [ecx]Vector.x, eax
-            fsub dword ptr [ecx]Vector.z
-            fld st(0)
-            mov dword ptr [ecx]Vector.z, ebx
-            fmul st(0), st(1)
-            fld st(2)
-            fmul st(0), st(3)
-            mov dword ptr [ecx]Vector.y, edi
-            faddp st(1), st(0)
-            fld st(3)
-            fmul st(0), st(4)
-            faddp st(1), st(0)
-            fsqrt
-            fstp st(3)
-            fstp st(0)
-            fstp st(0)
-            mov eax, segmentLength
-            fadd dword ptr [eax]
-            fst dword ptr [eax]
-            mov eax, globalOffset
-            fadd dword ptr [eax]
-            mov edx, sampleTime
-            fstp dword ptr [edx]
-        }
-    }
-
-    // Observe pending exceptions after Total is stored and before Time is published.
-    __declspec(noinline) float ReadPublishedTotal(const float& total)
-    {
-        return total;
-    }
-
     // The reciprocal of the total is not rounded before the 17 products.
     void NormalizeSegmentSamples(float* table, float total)
     {
@@ -990,12 +939,13 @@ namespace
                 row[0] = incomingTotal;
                 for (int sample = 1; sample <= CR_SAMPLES; ++sample)
                 {
-                    const Vector cur = ThornMath::CatmullRomPoint(p0, p1, p2, p3, (float)sample * CR_STEP);
-                    AccumulateSegmentSample(prev, cur, incomingTotal, segmentLength, row[sample]);
+                    const Vector cur =
+                        ThornMath::CatmullRomPoint(p0, p1, p2, p3, (float)sample * CR_STEP);
+                    row[sample] = ThornMath::AddArcStep(prev, cur, incomingTotal, segmentLength);
+                    prev = cur;
                 }
-                // The total is stored before the time entry.
                 m_TotalLength += segmentLength;
-                m_Core.Times[segment + 1] = ReadPublishedTotal(m_TotalLength);
+                m_Core.Times[segment + 1] = m_TotalLength;
             }
             for (unsigned int segment = FIRST_LIVE; segment < (unsigned int)m_LastLive; ++segment)
                 NormalizeSegmentSamples(m_Core.SampleRows[segment].data(), m_TotalLength);

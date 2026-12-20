@@ -13,6 +13,8 @@
 
 #include "Math/Math3D.h"
 
+#include <cmath>
+
 namespace ThornMath
 {
     // One coordinate of a Catmull-Rom segment from p1 to p2: the point at u is
@@ -80,39 +82,16 @@ namespace ThornMath
         return slope * 0.5f;
     }
 
-    // The squared length (X^2 + Y^2) + Z^2, its square root and the reciprocal stay in x87
-    // registers across the three products.
-    inline void NormalizeTangent(Vector* v)
+    // v divided by its length. The squared length (X^2 + Y^2) + Z^2, its square root and the
+    // reciprocal are not rounded before the three products; a zero vector gives NaNs.
+    // Retail: 0x06f2ec80
+    inline void Normalize(Vector& v)
     {
-        const float one = 1.0f;
-        __asm
-        {
-            mov eax, v
-            fld dword ptr [eax + 8]
-            fld dword ptr [eax + 4]
-            fld dword ptr [eax]
-            fld st(0)
-            fmul st(0), st(1)
-            fld st(2)
-            fmul st(0), st(3)
-            faddp st(1), st(0)
-            fld st(3)
-            fmul st(0), st(4)
-            faddp st(1), st(0)
-            fsqrt
-            fstp st(3)
-            fstp st(0)
-            fstp st(0)
-            fdivr one
-            fld st(0)
-            fmul dword ptr [eax]
-            fstp dword ptr [eax]
-            fld st(0)
-            fmul dword ptr [eax + 4]
-            fstp dword ptr [eax + 4]
-            fmul dword ptr [eax + 8]
-            fstp dword ptr [eax + 8]
-        }
+        const double reciprocal =
+            1.0 / std::sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
+        v.x = (float)(reciprocal * v.x);
+        v.y = (float)(reciprocal * v.y);
+        v.z = (float)(reciprocal * v.z);
     }
 
     // The direction of the segment from p1 to p2 at u: its derivative, normalized.
@@ -125,8 +104,21 @@ namespace ThornMath
             CatmullRomSlope(CatmullRomCoefficientsOf(p0.x, p1.x, p2.x, p3.x), twiceU, threeU2),
             CatmullRomSlope(CatmullRomCoefficientsOf(p0.y, p1.y, p2.y, p3.y), twiceU, threeU2),
             CatmullRomSlope(CatmullRomCoefficientsOf(p0.z, p1.z, p2.z, p3.z), twiceU, threeU2)};
-        NormalizeTangent(&tangent);
+        Normalize(tangent);
         return tangent;
+    }
+
+    // One step of a segment's arc length: the distance from prev to cur, with the squared
+    // distance summed (Z^2 + Y^2) + X^2, is added to length. Returns the new length, unrounded,
+    // plus offset.
+    inline float AddArcStep(const Vector& prev, const Vector& cur, float offset, float& length)
+    {
+        const double dx = (double)cur.x - prev.x;
+        const double dy = (double)cur.y - prev.y;
+        const double dz = (double)cur.z - prev.z;
+        const double total = std::sqrt(dz * dz + dy * dy + dx * dx) + length;
+        length = (float)total;
+        return (float)(total + offset);
     }
 
     // a + (b - a) * fraction per coordinate. X rounds its product to float, Z its difference,
