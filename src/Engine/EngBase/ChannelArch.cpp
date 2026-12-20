@@ -247,6 +247,17 @@ namespace
     }
 } // namespace
 
+// Frames that stay packed move from the shared scratch block into a block of their own, which
+// Teardown frees (docs/deviations.md, guards).
+void CChannelArchetypeObject::KeepPackedFrames()
+{
+    const unsigned long size = m_FrameCount * m_Stride;
+    unsigned char* const frames = (unsigned char*)std::malloc(size);
+    if (frames != nullptr)
+        std::memcpy(frames, m_Frames, size);
+    m_Frames = frames;
+}
+
 // Expand the shared scratch data into a private block and update the flags and stride.
 // Retail: 0x0661db70
 void CChannelArchetypeObject::DecompressFrames()
@@ -258,6 +269,7 @@ void CChannelArchetypeObject::DecompressFrames()
     {
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
                 "Cannot uncompress data other than vectors and quaternions");
+        KeepPackedFrames();
         return;
     }
     const bool stamp = (double)m_SampleRate < 0.0;
@@ -268,6 +280,7 @@ void CChannelArchetypeObject::DecompressFrames()
     {
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
                 "Inconsistent specification for vector data");
+        KeepPackedFrames();
         return;
     }
     const bool quat = (flags & CHANNEL_FLAG_QUAT) != 0;
@@ -282,6 +295,7 @@ void CChannelArchetypeObject::DecompressFrames()
     {
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
                 "Inconsistent specification for quaternion data");
+        KeepPackedFrames();
         return;
     }
 

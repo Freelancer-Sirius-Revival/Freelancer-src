@@ -58,6 +58,7 @@ public:
 
     // Defined in ChannelArch.cpp.
     void DecompressFrames();
+    void KeepPackedFrames();
 
     // Defined in ChannelArch.cpp.
     unsigned long RelocatedKey(unsigned long index) const;
