@@ -453,8 +453,9 @@ int DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long ac
     }
     if (found == nullptr)
     {
+        // An unknown token answers 0 like the other failures (deviations.md, guards).
         m_LastError = ERROR_INVALID_HANDLE;
-        return -1;
+        return 0;
     }
     DosOpenFile* open = found->Open;
     if (open == nullptr)

@@ -493,6 +493,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `CGateTunnel::Update` | A jump tunnel whose object is not a ship calls through a null pointer to move the object along the tunnel. | Only a ship is moved. |
 | Common.dll, `PhySys::DestroyPhantom` | A phantom created without a listener corrupts the listener list of its controller when it is destroyed. | The listener list is left as it is. |
 | Common.dll, `PhySys::DetachPhantom` | A second detach of the same phantom frees the head of its owner's phantom list. | The owner's list is left as it is. |
+| ReadFile.dll, `MapFileView` of the DOS and UTF file systems | A mapping token the file system does not know (the DOS file system answers a failed `CreateMapping` with 0, which callers pass on) gives the view address -1; callers test the view only for 0 and read from that address. | The call returns 0, the failure value of every other error. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

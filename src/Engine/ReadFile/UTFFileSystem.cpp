@@ -582,8 +582,9 @@ int DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long acc
     std::list<UTFHandle*>::iterator found = FindMapToken(token);
     if (found == m_MapTokens.end())
     {
+        // An unknown token answers 0 like the other failures (deviations.md, guards).
         m_LastError = ERROR_INVALID_HANDLE;
-        return -1;
+        return 0;
     }
     UTFWalker* activeW = ActiveWalker();
     if (activeW == nullptr)
