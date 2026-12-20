@@ -418,21 +418,10 @@ unsigned long MgsdbDatabase::ReadNumber()
         SetError("Number expected");
         return BAD_NUMBER;
     }
+    // The cursor is on a decimal digit, which ReadHexDigit reads.
     unsigned long value = (unsigned long)ReadHexDigit();
-    if (value == (unsigned long)NO_HEX_DIGIT)
-    {
-        SetError("Number expected");
-        return BAD_NUMBER;
-    }
-    for (;;)
-    {
-        if (!(*m_Cursor > '/' && *m_Cursor < ':'))
-            break;
-        const int digit = ReadHexDigit();
-        if (digit == NO_HEX_DIGIT)
-            break;
-        value = value * 10 + (unsigned long)digit;
-    }
+    while (*m_Cursor > '/' && *m_Cursor < ':')
+        value = value * 10 + (unsigned long)ReadHexDigit();
     SkipWhite();
     return value;
 }
@@ -769,21 +758,19 @@ const char* MgsdbDatabase::CompareGuid(unsigned long op)
 const char* MgsdbDatabase::CompareDriverVersion(unsigned long op)
 {
     // A.B.C.D against DriverVersion: HighPart = A<<16 + B (signed), LowPart = C<<16 + D.
-    // The second and fourth checks test A and C again, not B and D.
+    // A bad B or D is not detected.
     const unsigned long a = ReadNumber();
     if (a == BAD_NUMBER || *m_Cursor++ != '.')
         return "Invalid driver number";
     const unsigned long b = ReadNumber();
     const long rhsHi = (long)(a * 0x10000 + b);
-    if (a == BAD_NUMBER || *m_Cursor++ != '.')
+    if (*m_Cursor++ != '.')
         return "Invalid driver number";
     const unsigned long c = ReadNumber();
     if (c == BAD_NUMBER || *m_Cursor++ != '.')
         return "Invalid driver number";
     const unsigned long d = ReadNumber();
     const unsigned long rhsLo = c * 0x10000 + d;
-    if (c == BAD_NUMBER)
-        return "Invalid driver number";
     const unsigned long lo = m_Ident.DriverVersion.LowPart;
     const long hi = m_Ident.DriverVersion.HighPart;
     switch (op)

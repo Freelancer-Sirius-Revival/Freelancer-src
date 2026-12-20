@@ -652,11 +652,10 @@ void Rp9Fdump(int flags, int line, const char* kind, const char* message,
 namespace
 {
     // The value of the first record of the database's live set whose name has the DACOM CRC
-    // crc, or null. name is not read.
+    // crc, or null.
     // Retail: 0x06d01000
-    const char* MgsdbFindFlag(MgsdbDatabase* db, const char* name, unsigned long crc)
+    const char* MgsdbFindFlag(MgsdbDatabase* db, unsigned long crc)
     {
-        (void)name;
         const MgsdbRecordSet* set = db->GetRecords();
         for (size_t index = 0; index < set->Records.size(); ++index)
         {
@@ -669,7 +668,7 @@ namespace
     // The per-flag test of the MGSDB flag pass.
     bool MgsdbHasFlag(MgsdbDatabase* db, const char* name)
     {
-        return MgsdbFindFlag(db, name, DACOM_CRC::GetCRC32(name)) != nullptr;
+        return MgsdbFindFlag(db, DACOM_CRC::GetCRC32(name)) != nullptr;
     }
 
     // The HRESULT's symbolic name from Rp9HrToString (Image.cpp), truncated into a static
@@ -1308,8 +1307,8 @@ D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBuff
                                      int* wantedZ, int* wantedS)
 {
     const DepthFormatRow* best = nullptr;
-    int bestSDelta = 0x64;
-    int bestZDelta = 0x64;
+    int bestSDelta = 0;
+    int bestZDelta = 0;
     for (unsigned int index = 0; index < sizeof(Z_TABLE) / sizeof(Z_TABLE[0]); ++index)
     {
         const DepthFormatRow* row = &Z_TABLE[index];
@@ -1413,7 +1412,7 @@ FormatClassNode* CDirectX9::FindOrInsertFormatClass(unsigned int key)
     m_FormatCatalogEnd->Count = 0;
     m_FormatCatalogEnd->Values = nullptr;
     ++m_FormatCatalogEnd;
-    return m_FormatCatalogBegin + (count + 1 - 1);
+    return m_FormatCatalogBegin + count;
 }
 
 // Resets one node's candidate list (frees Values, Count=0), used by
@@ -1706,8 +1705,6 @@ unsigned int CDirectX9::PrimCountFromVerts(unsigned long prim, unsigned int coun
     // The /2 and /3 are signed divisions, so a negative count stays <= 0.
     switch (prim)
     {
-    case 0:
-        return 0;
     case D3DPT_POINTLIST:
         return count;
     case D3DPT_LINELIST:
@@ -2107,23 +2104,18 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     else
         m_CreateFlags |= D3DCREATE_HARDWARE_VERTEXPROCESSING;
 
-    // m_SwapFlags = 0, then SWAP_FLAG_LOCKABLE_BACKBUFFER (dacom.ini's commented-out
-    // "LOCAKABLE_BACKBUFFER" is a typo that is never read), SWAP_FLAG_USE_SYSLOCK,
-    // SWAP_FLAG_HANDLE_SWAP_LOSS (default 1).
+    // SWAP_FLAG_LOCKABLE_BACKBUFFER (dacom.ini's commented-out "LOCAKABLE_BACKBUFFER" is a typo
+    // that is never read), SWAP_FLAG_USE_SYSLOCK, SWAP_FLAG_HANDLE_SWAP_LOSS (default 1).
     m_SwapFlags = 0;
-    unsigned char* swapByte = (unsigned char*)(&m_SwapFlags);
-    const unsigned char lockable =
-        ReadProfileNumber(dacom, m_Parser, sectionName, "LOCKABLE_BACKBUFFER", 0, nullptr) != 0 ? 1 : 0;
-    *swapByte = (unsigned char)((*swapByte & ~SWAP_FLAG_LOCKABLE_BACKBUFFER) | lockable);
-    const unsigned char sysLock =
-        ReadProfileNumber(dacom, m_Parser, sectionName, "USE_SYSLOCK", 0, nullptr) != 0 ? 1 : 0;
-    *swapByte = (unsigned char)((*swapByte & ~SWAP_FLAG_USE_SYSLOCK) | (sysLock << 1));
-    const unsigned char swapLoss =
-        ReadProfileNumber(dacom, m_Parser, sectionName, "HANDLE_SWAPLOSS", 1, nullptr) != 0 ? 1 : 0;
-    *swapByte = (unsigned char)((*swapByte & ~SWAP_FLAG_HANDLE_SWAP_LOSS) | (swapLoss << 2));
+    if (ReadProfileNumber(dacom, m_Parser, sectionName, "LOCKABLE_BACKBUFFER", 0, nullptr) != 0)
+        m_SwapFlags |= SWAP_FLAG_LOCKABLE_BACKBUFFER;
+    if (ReadProfileNumber(dacom, m_Parser, sectionName, "USE_SYSLOCK", 0, nullptr) != 0)
+        m_SwapFlags |= SWAP_FLAG_USE_SYSLOCK;
+    if (ReadProfileNumber(dacom, m_Parser, sectionName, "HANDLE_SWAPLOSS", 1, nullptr) != 0)
+        m_SwapFlags |= SWAP_FLAG_HANDLE_SWAP_LOSS;
 
     // Every enabled pipeline-state property is read into its node and stored as
-    // {Value, 1, 1} in its m_PipelineStates slot (the slot is first reset to {0, 1, 0}).
+    // {Value, 1, 1} in its m_PipelineStates slot.
     Rp9PropertyMap& properties = m_PropertyMap;
     for (Rp9PropertyMap::iterator it = properties.begin(); it != properties.end(); ++it)
     {
@@ -2135,13 +2127,8 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         // Property ids are the table's 0..0xD.
         Rp9PipelineStateSlot& slot = m_PipelineStates[property.ID];
         slot.HasDefault = 1;
-        slot.Overridden = 0;
-        slot.Value = 0;
-        if (slot.HasDefault != 0)
-        {
-            slot.Overridden = 1;
-            slot.Value = property.Value;
-        }
+        slot.Overridden = 1;
+        slot.Value = property.Value;
     }
 
     // An ability key present in the last-read section (m_LastSection) enables its node and

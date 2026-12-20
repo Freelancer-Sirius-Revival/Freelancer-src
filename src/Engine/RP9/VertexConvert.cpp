@@ -6,7 +6,6 @@
 #include "RP9Internal.h"
 
 #include <cstddef>
-#include <cstdio>
 #include <cstring>
 
 // Constants local to this file.
@@ -415,11 +414,6 @@ namespace
         }
     }
 
-    // The static buffers the generic converters sprintf their "SLOOOW" message into; nothing
-    // reads them back.
-    char s_ConvSeqMessage[0x100];
-    char s_ConvIndexedMessage[0x100];
-
     // Both generic paths read at most the descriptor's two texture streams, whatever the FVF
     // count (SourceTexSetCount).
 
@@ -428,12 +422,7 @@ namespace
     void ConvIndexedGeneric(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                             unsigned int startVertex, unsigned int count)
     {
-        // Family-B (indexed) generic FVF conversion fallback. The message only goes into the
-        // static buffer s_ConvIndexedMessage; nothing prints it.
-        sprintf(s_ConvIndexedMessage,
-                "VertexBufferManager: Using SLOOOW indexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
-                src->SrcFvf, dstFvf);
-
+        // Family-B (indexed) generic FVF conversion fallback.
         const unsigned int srcFvf = src->SrcFvf;
 
         const unsigned int posStride = src->Position.Stride;
@@ -514,12 +503,7 @@ namespace
     void ConvSeqGeneric(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                         unsigned int startVertex, unsigned int count)
     {
-        // Family-A (sequential) generic FVF conversion fallback. The message only goes into the
-        // static buffer s_ConvSeqMessage; nothing prints it.
-        sprintf(s_ConvSeqMessage,
-                "VertexBufferManager: Using SLOOOW unindexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
-                src->SrcFvf, dstFvf);
-
+        // Family-A (sequential) generic FVF conversion fallback.
         const unsigned int srcFvf = src->SrcFvf;
 
         const unsigned int posStride = src->Position.Stride;
