@@ -120,6 +120,12 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
 
     const int count = ReadGroupCount(fs);
     m_FaceGroups.resize((size_t)count);
+    // Without a count the Group nodes are not read: they have no slots.
+    if (count == 0)
+    {
+        fs->OpenNode(PARENT_NODE);
+        return true;
+    }
 
     WIN32_FIND_DATAA findData;
     const unsigned long finder = (unsigned long)fs->FindFirst("Group*", &findData);
