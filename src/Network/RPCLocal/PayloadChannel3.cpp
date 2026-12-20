@@ -914,9 +914,12 @@ namespace
                                    IServer* server, unsigned int sessionID)
     {
         const PayloadClientCreateNewChar& wire = packet.Wire;
-        // Unbounded wcscpy into the static's Name, no clearing; the four dwords
-        // stored after it overwrite whatever a long name spilled into them.
-        wcscpy(s_StaticCreateCharacterInfo.Name, wire.Name);
+        // The payload's name has room for 0x3f characters; a longer name than the record holds
+        // is cut.
+        const unsigned int nameLength =
+            sizeof(s_StaticCreateCharacterInfo.Name) / sizeof(s_StaticCreateCharacterInfo.Name[0]);
+        wcsncpy(s_StaticCreateCharacterInfo.Name, wire.Name, nameLength - 1);
+        s_StaticCreateCharacterInfo.Name[nameLength - 1] = 0;
         s_StaticCreateCharacterInfo.FactionID = wire.FactionID;
         s_StaticCreateCharacterInfo.BaseID = wire.BaseID;
         s_StaticCreateCharacterInfo.PackageID = wire.PackageID;

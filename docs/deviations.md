@@ -469,6 +469,7 @@ Guards of this kind, one row per fix:
 | RendComp.dll, `TriMeshReadLeaf` | A .3db TriMesh leaf whose size is not a whole number of elements is read past the end of its buffer; a "Points" leaf that fails to read leaves its freed buffer as the position stream, which is freed again. | Only whole elements are read; a pool that fails to read hands out no buffer. |
 | RendComp.dll, `TriMeshGroup::ConvertStripToList` | With `[TriMesh] Tristrips = 0`, a .3db strip of fewer than two indices makes the triangle count wrap around, and the client crashes on the list allocation. | The strip becomes an empty triangle list. |
 | RendComp.dll, `VMeshDataLoad`, `CFVMeshWire::CreateArchetype` | A `VMeshData` or `VWireData` leaf shorter than its header, or than the facegroups, indices and vertices its header counts, is read past the end of its buffer. | The leaf is refused with the error of a failed read, and the mesh or wireframe is not loaded. No stock leaf is refused. |
+| rpclocal.dll, `DeliverCreateNewCharacter` | A new character name of more than 23 characters, which the packet can carry, is written past the name of the create-character record and past the record. | The name is cut to 23 characters. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
