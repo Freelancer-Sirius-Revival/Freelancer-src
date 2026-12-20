@@ -83,6 +83,24 @@ class CompareTest(unittest.TestCase):
                       ".fields.Wire.Position.y differs", text)
         self.assertIn("152.52244", text)
 
+    def test_values_only_ignores_class_and_member_names(self):
+        renamed = LAUNCH.replace('"CServerLaunchPacket"', '"CLocalPacket<131079,PayloadServerLaunch>"')
+        renamed = renamed.replace('"ShipID"', '"ShipId"').replace('"Wire"', '"Payload"')
+        self.assertFalse(local_packets.compare_local_packets(packets(LAUNCH), packets(renamed))["same"])
+        cmp = local_packets.compare_local_packets(packets(LAUNCH), packets(renamed), values_only=True)
+        self.assertTrue(cmp["same"])
+        self.assertEqual(local_packets.format_local_packet_comparison(cmp),
+                         "local packets: same (1 / 1 packets, values only)")
+
+    def test_values_only_still_compares_values_and_order(self):
+        moved = LAUNCH.replace("152.52243", "152.52244")
+        cmp = local_packets.compare_local_packets(packets(LAUNCH), packets(moved), values_only=True)
+        self.assertFalse(cmp["same"])
+        self.assertEqual(cmp["detail"], "packet 1: to_client 0x20007, .fields[2] differs")
+        swapped = LAUNCH.replace('"x":-33000.1289,"y":152.52243', '"x":152.52243,"y":-33000.1289')
+        self.assertFalse(local_packets.compare_local_packets(packets(LAUNCH), packets(swapped),
+                                                             values_only=True)["same"])
+
     def test_missing_packet(self):
         cmp = local_packets.compare_local_packets(packets(CONNECT, LOGIN, LAUNCH), packets(CONNECT, LAUNCH))
         self.assertFalse(cmp["same"])

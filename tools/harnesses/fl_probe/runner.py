@@ -3929,6 +3929,8 @@ def main(argv: list[str] | None = None) -> int:
     p_clp.add_argument("trace_b", type=Path)
     p_clp.add_argument("--no-frames", dest="frames", action="store_false",
                        help="Leave the frame numbers out of the comparison.")
+    p_clp.add_argument("--values-only", action="store_true",
+                       help="Compare the member values in order, without the class and member names.")
     p_slp = sub.add_parser(
         "save-local-packets",
         help="Write the local_packet lines of a trace to a file (a baseline).")
@@ -3967,7 +3969,8 @@ def _main(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         return 0 if cmp["same"] and (packets is None or packets["same"]) else 1
 
     if args.command == "compare-local-packets":
-        packets = local_packets.compare_local_packet_files(args.trace_a, args.trace_b, args.frames)
+        packets = local_packets.compare_local_packet_files(args.trace_a, args.trace_b, args.frames,
+                                                           args.values_only)
         if packets is None:
             print("local packets: neither file has local_packet lines")
             return 1
