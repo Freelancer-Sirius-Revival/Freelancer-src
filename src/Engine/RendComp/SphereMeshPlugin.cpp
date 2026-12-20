@@ -544,7 +544,7 @@ private:
     };
 
     CHook m_Hook;
-    enum SphereFlag : unsigned long { SPHERE_TESSELLATED = 1, SPHERE_REBUILD_REQUESTED = 2 };
+    enum SphereFlag : unsigned long { SPHERE_REBUILD_REQUESTED = 2 };
     unsigned long m_Flags;
     // Archetype radius (Set/GetRadius); the tessellation radius.
     float m_Radius;
@@ -569,15 +569,7 @@ public:
     // Retail: 0x06c2b110
     CSphereAnim()
         : m_Hook(this)
-        , m_Flags(0)
-        , m_Radius(1.0f)
-        , m_Arch(nullptr)
-        , m_InstID(INVALID_INSTANCE_INDEX)
-        , m_LODDistanceScale(1.5f)
-        , m_LevelMax(9)
-        , m_CachedLevel(-1)
     {
-        std::memset(&m_Desc, 0, sizeof(m_Desc));
         Init(nullptr, INVALID_INSTANCE_INDEX);
     }
 
@@ -612,7 +604,6 @@ public:
         Reset();
         m_Arch = arch;
         m_InstID = instID;
-        m_Flags = 0;
         m_LODDistanceScale = 1.5f;
         m_CachedLevel = -1;
         m_LevelMax = 9;
@@ -671,7 +662,7 @@ public:
         SphereSetStream(m_Desc.Position, m_Geometry.Positions.data(), sizeof(Vector), count);
         SphereSetStream(m_Desc.Normal, m_Geometry.Normals.data(), sizeof(Vector), count);
         SphereSetStream(m_Desc.Tex[0], m_Geometry.TexCoords.data(), 2 * sizeof(float), count);
-        m_Flags = (m_Flags & ~SPHERE_REBUILD_REQUESTED) | SPHERE_TESSELLATED;
+        m_Flags &= ~SPHERE_REBUILD_REQUESTED;
     }
 
     // The camera's direction and inverse distance, the face turned most towards the camera, and

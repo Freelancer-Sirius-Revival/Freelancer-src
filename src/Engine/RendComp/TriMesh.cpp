@@ -232,11 +232,8 @@ public:
         }
     };
 
-    CTriMeshArch* GetMesh() const { return m_Mesh; }
-    CTriMeshArch* GetMeshLive() const { return m_MeshLive; }
     void BindMesh(CTriMeshArch* mesh)
     {
-        m_Mesh = mesh;
         m_MeshLive = mesh;
     }
     void AdvanceUVAnimation(float dt) { m_AnimFacet.AdvanceUVAnimation(dt); }
@@ -244,7 +241,7 @@ public:
 private:
     CHookFacet m_HookFacet;
     CAnimFacet m_AnimFacet;
-    CTriMeshArch* m_Mesh;
+    // The original kept a second archetype pointer here, always equal to m_MeshLive.
     CTriMeshArch* m_MeshLive;
     RpVertexStream* m_UVTrack;     // TriMeshStreamCopy copy of the UV0 stream
     float m_Clock;                  // UV0_anim clock
@@ -255,7 +252,6 @@ public:
     CTriMeshAnim()
         : m_HookFacet(this)
         , m_AnimFacet(this)
-        , m_Mesh(nullptr)
         , m_MeshLive(nullptr)
         , m_UVTrack(nullptr)
         , m_Clock(0.0f)
@@ -266,17 +262,15 @@ public:
     // An archetype with UV0_anim lookup entries also gets a track copied from its texcoord-0
     // stream with SrcCount entries (TriMeshStreamCopy).
     // Retail: 0x06c29310
-    int Init(CTriMeshArch* mesh, InstanceIndex instID)
+    void Init(CTriMeshArch* mesh, InstanceIndex instID)
     {
         m_MeshLive = mesh;
-        m_Mesh = mesh;
         m_InstID = instID;
         if (mesh->GetUVAnim().LookupCount > 0)
         {
             m_UVTrack = new RpVertexStream;
             TriMeshStreamCopy(&mesh->Vertices.Tex[0], m_UVTrack, mesh->Vertices.SrcCount);
         }
-        return 0;
     }
 
     // A track is freed with TriMeshStreamFree.
@@ -284,7 +278,6 @@ public:
     int Reset()
     {
         m_MeshLive = nullptr;
-        m_Mesh = nullptr;
         m_InstID = INVALID_INSTANCE_INDEX;
         if (m_UVTrack != nullptr)
         {
@@ -319,7 +312,7 @@ public:
 
         VertexMemoryLock lock;
         std::memset(&lock, 0, sizeof(lock));
-        if (desc->Flags != 0 && (drawFlags & MESH_SUBMIT_NO_VERTEX_COPY) == 0 && !arch->GetPrebuiltListing(&lock.Listing.VertexBuffer))
+        if (desc->Flags != 0 && (drawFlags & MESH_SUBMIT_NO_VERTEX_COPY) == 0)
         {
             IVertexBufferManager* manager = g_Services.VBManager;
             if (manager->LockVertexMemory(desc->SrcFvf, desc->SrcCount, &lock) >= 0)
@@ -348,7 +341,6 @@ public:
             if (extra != nullptr)
             {
                 context.ReplacedMaterial = material;
-                context.MaterialContext = group->MaterialContext;
                 material = extra;
             }
             if (group->IndexCount == 0 || material == nullptr)
@@ -533,16 +525,12 @@ namespace
     }
 } // namespace
 
-// A failed init returns -1 without freeing the instance.
 // Retail: 0x06c25730
-int CTriMeshArch::CreateInstance(InstanceIndex instID, CTriMeshAnim** out)
+CTriMeshAnim* CTriMeshArch::CreateInstance(InstanceIndex instID)
 {
-    *out = nullptr;
     CTriMeshAnim* anim = new CTriMeshAnim();
-    if (anim->Init(this, instID) < 0)
-        return -1;
-    *out = anim;
-    return 0;
+    anim->Init(this, instID);
+    return anim;
 }
 
 class CTriMeshPlugin : public CMeshPlugin<CTriMeshAnim>
@@ -594,10 +582,7 @@ public:
         if (FindInstance(instID) != nullptr)
             return true;
         CTriMeshArch* arch = static_cast<CTriMeshArch*>(handle);
-        CTriMeshAnim* anim = nullptr;
-        if (arch->CreateInstance(instID, &anim) < 0)
-            return false;
-        AddInstance(instID, anim);
+        AddInstance(instID, arch->CreateInstance(instID));
         Vector center = {0.0f, 0.0f, 0.0f};
         float radius = 0.0f;
         arch->GetSphere(&center, &radius);
@@ -631,7 +616,7 @@ public:
         return (TriMeshAnimQueryInterface(anim, iid, out) >= 0) ? GR_OK : GR_GENERIC;
     }
 
-    // Switch the instance to the chosen LOD only while its live and bound archetypes agree.
+    // Switch the instance to the chosen LOD.
     // Retail: 0x06c21a00
     bool DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override
     {
@@ -639,8 +624,6 @@ public:
             return false;
         CTriMeshAnim* anim = FindInstance(instID);
         if (anim == nullptr)
-            return false;
-        if (anim->GetMeshLive() != anim->GetMesh())
             return false;
         anim->BindMesh(static_cast<CTriMeshArch*>(handle));
         return true;
@@ -650,8 +633,7 @@ public:
     void* DACOM_API Claim(IFileSystem* file) override
     {
         CTriMeshArch* arch = new CTriMeshArch();
-        if (arch->ResetMesh() >= 0 &&
-            arch->Load(file, g_Services.Pipeline, g_Services.VBManager,
+        if (arch->Load(file, g_Services.Pipeline, g_Services.VBManager,
                        g_Services.MaterialLibrary, m_Tristrips) >= 0)
             return arch;
         delete arch;

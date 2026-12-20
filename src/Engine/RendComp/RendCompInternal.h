@@ -148,11 +148,11 @@ struct VmeshData
     VmeshData* Prev;
     VmeshGroup* Group;
     int RefCount;
-    float SizeKib;              // leaf size * (1/1024), "Memory_VMeshData" LogEvent
+    // The original tracked the leaf size in KiB here for the empty LogEvent calls.
     VmeshDataHeader* Header;   // the whole VMeshData leaf, owned
 
     // Defined in VmeshData.cpp.
-    VmeshData(const char* name, unsigned long size);
+    explicit VmeshData(const char* name);
     ~VmeshData();
 
     int AddRef();

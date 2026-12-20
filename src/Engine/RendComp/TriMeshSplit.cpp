@@ -181,8 +181,7 @@ int CTriMeshArch::PrivatizeCursorGroup()
 // Retail: 0x06c26630
 int CTriMeshArch::ShareGroupVertices(bool all)
 {
-    const size_t size = (m_Groups.data() == nullptr) ? 0 : m_Groups.size();
-    std::vector<TriMeshGroup*> shared(size);
+    std::vector<TriMeshGroup*> shared(m_Groups.size());
     int sharedCount = 0;
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
@@ -195,7 +194,7 @@ int CTriMeshArch::ShareGroupVertices(bool all)
     }
     if (sharedCount <= 0)
         TriMeshDescFree(&Vertices);
-    else if ((m_Groups.data() != nullptr && (size_t)sharedCount < m_Groups.size()) || all)
+    else if ((size_t)sharedCount < m_Groups.size() || all)
     {
         RpVertexSrcDesc compacted;
         std::memset(&compacted, 0, sizeof(compacted));
@@ -263,7 +262,7 @@ int CTriMeshArch::CompactVertices()
     TriMeshDescFree(&Vertices);
     if (!same)
         return 0;
-    if (begin != nullptr && count == 1)
+    if (count == 1)
     {
         Vertices = *begin[0]->Vertices;
         delete begin[0]->Vertices;

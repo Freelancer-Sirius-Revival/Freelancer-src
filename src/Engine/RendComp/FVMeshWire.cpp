@@ -327,10 +327,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
         if (slot != wire)
         {
             if (slot != nullptr)
-            {
                 slot->Release();
-                slot = nullptr;
-            }
             slot = wire;
             wire->AddRef();
         }
@@ -356,10 +353,7 @@ int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, Arche
         m_Archetypes.insert(std::make_pair(newKey, static_cast<CVmeshWireInstance*>(nullptr)));
     CVmeshWireInstance*& slot = inserted.first->second;
     if (slot != nullptr)
-    {
         slot->Release();
-        slot = nullptr;
-    }
     slot = shared;
     if (shared != nullptr)
         shared->AddRef();

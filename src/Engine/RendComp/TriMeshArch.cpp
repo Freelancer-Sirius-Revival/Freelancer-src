@@ -150,14 +150,12 @@ CTriMeshArch::CTriMeshArch()
     , m_RenderableFacet(this)
     , m_Cursor(0)
     , m_LockedMask(0)
-    , m_PrebuiltVertexBuffer(nullptr)
     , m_EditMode(0)
     , m_MaterialLibrary(nullptr)
     , m_Pipeline(nullptr)
     , m_VBManager(nullptr)
 {
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
-    m_Cursor = m_Groups.size();
     for (int index = 0; index < MESH_LOCK_COUNT; ++index)
         m_Locked[index] = nullptr;
     std::memset(&Vertices, 0, sizeof(Vertices));
@@ -165,31 +163,17 @@ CTriMeshArch::CTriMeshArch()
     ResetMesh();
 }
 
-// The reset, the three interfaces released in the order m_VBManager, m_Pipeline,
-// m_MaterialLibrary, the two UV0 arrays deleted and the UV0 block zeroed; the vector storage
-// (already emptied by the reset) is freed by std::vector.
+// Free the mesh data before releasing the three interfaces.
 // Retail: 0x06c22550
 CTriMeshArch::~CTriMeshArch()
 {
     Reset();
     if (m_VBManager != nullptr)
-    {
         m_VBManager->Release();
-        m_VBManager = nullptr;
-    }
     if (m_Pipeline != nullptr)
-    {
         m_Pipeline->Release();
-        m_Pipeline = nullptr;
-    }
     if (m_MaterialLibrary != nullptr)
-    {
         m_MaterialLibrary->Release();
-        m_MaterialLibrary = nullptr;
-    }
-    delete[] m_UVAnim.Lookup;
-    delete[] m_UVAnim.Frames;
-    std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
 }
 
 // Close the edit before freeing the groups, shared streams and UV animation. Keep the interfaces.
@@ -415,10 +399,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest,
 // Retail: 0x06c225f0
 int DACOM_API CTriMeshArch::ResetMesh()
 {
-    if (Reset() < 0)
-        return -1;
-    m_PrebuiltVertexBuffer = nullptr;
-    return 0;
+    return Reset();
 }
 
 // Retail: 0x06c2f5e0
@@ -447,15 +428,9 @@ int DACOM_API CTriMeshArch::RejectOperation()
     return -1;
 }
 
-// 0 for a vector that never allocated.
 // Retail: 0x06c22670
 int DACOM_API CTriMeshArch::GetFaceGroupCount(int* out)
 {
-    if (m_Groups.data() == nullptr)
-    {
-        *out = 0;
-        return 0;
-    }
     *out = (int)(m_Groups.size());
     return 0;
 }
@@ -466,7 +441,7 @@ int DACOM_API CTriMeshArch::OpenFaceGroup(int index, int mode)
 {
     if (!CursorAtEnd())
         return -1;
-    if (m_Groups.data() == nullptr || (unsigned int)index >= m_Groups.size())
+    if ((unsigned int)index >= m_Groups.size())
         return -1;
     m_EditMode = mode;
     m_Cursor = (size_t)index;
@@ -508,8 +483,6 @@ int DACOM_API CTriMeshArch::AddFaceGroup(void* primitiveType)
 int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
 {
     m_Cursor = m_Groups.size();
-    if (m_Groups.data() == nullptr)
-        return -1;
     if (index < 0 || (size_t)index >= m_Groups.size())
         return -1;
     TriMeshGroup* const group = m_Groups[index];
@@ -560,27 +533,14 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
         return -1;
     TriMeshGroup* group = m_Groups[m_Cursor];
     if (group->Material != nullptr)
-    {
         group->Material->Release();
-        group->Material = nullptr;
-    }
-    if (group->MaterialCRC != 0)
-        group->MaterialCRC = 0;
-    IMaterial* newMaterial = material;
-    if (newMaterial == nullptr)
+    group->Material = material;
+    group->MaterialCRC = 0;
+    if (material == nullptr)
         return 0;
-    if (group->Material != newMaterial)
-    {
-        if (group->Material != nullptr)
-        {
-            group->Material->Release();
-            group->Material = nullptr;
-        }
-        group->Material = newMaterial;
-        newMaterial->AddRef();
-    }
+    material->AddRef();
     char materialName[0x40];
-    if (newMaterial->GetName(materialName, sizeof(materialName)) == 0)
+    if (material->GetName(materialName, sizeof(materialName)) == 0)
         group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
     return 0;
 }
@@ -1288,13 +1248,6 @@ int CTriMeshArch::VertexCount()
     return (int)total;
 }
 
-// Retail: 0x06c265f0
-bool CTriMeshArch::GetPrebuiltListing(void** out)
-{
-    *out = m_PrebuiltVertexBuffer;
-    return m_PrebuiltVertexBuffer != nullptr;
-}
-
 // Cache the extrema of the shared position stream. An empty stream returns an uncached zero box.
 // Retail: 0x06c25790
 int CTriMeshArch::GetBox(float* out)
@@ -1429,12 +1382,8 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
         // Each product of 0.5f stored as float.
         m_SphereCenter = {0.5f * sumX, 0.5f * sumY, 0.5f * sumZ};
         // The largest extent, ties going to the later operand.
-        float largest = 0.0f;
         const float largerXY = (extentX > extentY) ? extentX : extentY;
-        if (largerXY > extentZ)
-            largest = (extentX > extentY) ? extentX : extentY;
-        else
-            largest = extentZ;
+        const float largest = (largerXY > extentZ) ? largerXY : extentZ;
         const double radius = (double)largest * 0.5;
         m_SphereRadius = (float)radius;
         float radiusSquared = (float)(radius * radius);

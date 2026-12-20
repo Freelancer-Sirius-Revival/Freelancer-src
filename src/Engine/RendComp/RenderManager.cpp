@@ -117,9 +117,8 @@ namespace
             TransposeXform3X3(world, &inverse.rotation);
             Transform worldTimesMatrix;
             RendCompMath()->MulTransform(worldTimesMatrix, *world, composed);
-            const Transform left = worldTimesMatrix;
             Transform conjugated;
-            RendCompMath()->MulTransform(conjugated, left, inverse);
+            RendCompMath()->MulTransform(conjugated, worldTimesMatrix, inverse);
             composed = conjugated;
             flags &= ~DRAW_CONJUGATE;
         }
@@ -388,7 +387,7 @@ Genresult DACOM_API CRenderManager::CInner::QueryInterface(const char* iid, void
     {
         if (std::strcmp(RENDER_MANAGER_IID_MAP[index].InterfaceID, iid) != 0)
             continue;
-        IDAComponent* found = nullptr;
+        IDAComponent* found;
         if (RENDER_MANAGER_IID_MAP[index].Renderer != 0)
             found = static_cast<IRenderer2*>(m_Owner);
         else
@@ -901,8 +900,6 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
     }
     else
     {
-        if (set->RootLODSelection)
-            g_Services.Engine->GetInstanceRoot(inst);
         const float halfFovXDeg = camera->GetHalfFovXDeg();
         const int* viewport = camera->GetViewport();
         const float halfWidth = (float)((viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1) / 2);

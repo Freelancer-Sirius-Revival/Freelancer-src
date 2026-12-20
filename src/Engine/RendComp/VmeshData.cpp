@@ -17,7 +17,7 @@
 // Helpers local to this file.
 namespace
 {
-    bool VMeshDataMapInsert(VmeshData* data);
+    void VMeshDataMapInsert(VmeshData* data);
     void VMeshDataMapErase(VmeshData* data);
 } // namespace
 
@@ -55,7 +55,6 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         return found;
     }
 
-    unsigned long size = 0;
     unsigned char* bytes = nullptr;
     int read = 0;
     FileSystemDesc desc;
@@ -70,10 +69,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         if (read != 0 && !VMeshDataLeafFits(buffer, leafSize))
             read = 0;
         if (read != 0)
-        {
-            size = leafSize;
             bytes = buffer;
-        }
         else
             delete[] buffer;
         file->CloseFile((unsigned long)handle);
@@ -85,7 +81,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         return nullptr;
     }
 
-    VmeshData* data = new VmeshData(name, size);
+    VmeshData* data = new VmeshData(name);
     data->Header = reinterpret_cast<VmeshDataHeader*>(bytes);
     if ((data->Header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) == 0)
     {
@@ -105,27 +101,21 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     return data;
 }
 
-// Map entry, group membership, name, leaf bytes and the material array go (the materials
-// themselves are released by the parts' destructors), then the negative event.
+// The parts release the individual materials before the material array is freed.
 // Retail: 0x06c2df00
 VmeshData::~VmeshData()
 {
     VMeshDataMapErase(this);
     if (Group != nullptr)
         Group->Remove(this);
-    if (Name != nullptr)
-        std::free(Name);
+    std::free(Name);
     delete[] reinterpret_cast<unsigned char*>(Header);
     delete[] Materials;
-    LogStream::LogEvent("Memory_VMeshData", -SizeKib, 0x610);
 }
 
-// SizeKib = (int)size * (double)1/1024, stored as float.
 // Retail: 0x06c2df60
-VmeshData::VmeshData(const char* meshName, unsigned long size)
+VmeshData::VmeshData(const char* meshName)
 {
-    SizeKib = (float)((double)((int)size) * 0.0009765625);
-    CRC = 0;
     Next = nullptr;
     Prev = nullptr;
     Group = nullptr;
@@ -140,7 +130,6 @@ VmeshData::VmeshData(const char* meshName, unsigned long size)
     this->Name = _strdup(meshName);
     CRC = DACOM_CRC::GetCRC32(this->Name);
     VMeshDataMapInsert(this);
-    LogStream::LogEvent("Memory_VMeshData", SizeKib, 0x610);
 }
 
 // Retail: 0x06c2dfe0
@@ -321,20 +310,15 @@ namespace
 {
     // Map[data->CRC] = data (an existing node keeps its key and gets the new value).
     // Retail: 0x06c2e780
-    bool VMeshDataMapInsert(VmeshData* data)
+    void VMeshDataMapInsert(VmeshData* data)
     {
-        if (data == nullptr)
-            return false;
         s_VmeshDataMap[data->CRC] = data;
-        return true;
     }
 
     // Erase every node keyed by data->CRC.
     // Retail: 0x06c2e8b0
     void VMeshDataMapErase(VmeshData* data)
     {
-        if (data == nullptr)
-            return;
         s_VmeshDataMap.erase(data->CRC);
     }
 } // namespace

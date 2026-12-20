@@ -80,10 +80,8 @@ CFVMeshPart::~CFVMeshPart()
             }
         }
         m_Data->Release();
-        m_Data = nullptr;
     }
     delete[] m_Ref;
-    m_Ref = nullptr;
 }
 
 // Exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMesh and IDAComponent -> m_Mesh;
@@ -259,20 +257,10 @@ int CFVMeshPart::HookUp()
         NameKey key;
         key.Name = nullptr;
         key.CRC = m_Ref->CRC;
-        VmeshData* found = VMeshDataFind(&key);
-        if (m_Data != found)
-        {
-            if (m_Data != nullptr)
-            {
-                m_Data->Release();
-                m_Data = nullptr;
-            }
-            m_Data = found;
-            if (found != nullptr)
-                found->AddRef();
-        }
+        m_Data = VMeshDataFind(&key);
         if (m_Data == nullptr)
             return -1;
+        m_Data->AddRef();
         VMeshBuildVertexDesc(m_Data->Header, m_Ref->VertexStart, m_Ref->VertexCount, &m_VertexDesc);
     }
     if (g_Services.MaterialLibrary == nullptr)
@@ -317,13 +305,10 @@ int CFVMeshPart::HookUp()
 // VmeshRef::VertexStart}; the IB is made current with that base vertex (VmeshGroup::EnsureIB)
 // and the scratch gets {IB, start index + IndexStart}.
 // Retail: 0x06c31950
-bool DACOM_API CFVMeshPart::Prepare(VBListing* listingArg, IBScratch* scratchArg)
+bool DACOM_API CFVMeshPart::Prepare(VBListing* listing, IBScratch* scratch)
 {
-    VBListing* listing = listingArg;
-    IBScratch* scratch = scratchArg;
-    int result = -1;
     if (m_Data == nullptr || m_Data->Group == nullptr)
-        return result >= 0;
+        return false;
     VmeshGroup* group = m_Data->Group;
     if (group->EnsureVB() < 0)
         return false;
@@ -331,7 +316,7 @@ bool DACOM_API CFVMeshPart::Prepare(VBListing* listingArg, IBScratch* scratchArg
     listing->Fvf = m_Data->Fvf;
     listing->BaseVertex = m_Data->BaseVertex;
     listing->BaseVertex += m_Ref->VertexStart;
-    result = group->EnsureIB(listing->BaseVertex);
+    const int result = group->EnsureIB(listing->BaseVertex);
     if (result >= 0)
     {
         scratch->IndexBuffer = m_Data->IndexBuffer;
@@ -362,21 +347,16 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
             {
                 Transform local;
                 RendCompMath()->MulTransform(local, *xform, *world);
-                const Transform localCopy = local;
-                RendCompMath()->MulTransform(product, *view, localCopy);
+                RendCompMath()->MulTransform(product, *view, local);
             }
             else
                 RendCompMath()->MulTransform(product, *view, *world);
-            const Transform productCopy = product;
-            const Transform modelview = productCopy;
-            g_Services.Pipeline->SetModelview(&modelview);
+            g_Services.Pipeline->SetModelview(&product);
         }
         else if (xform != nullptr)
         {
             Transform local;
             RendCompMath()->MulTransform(local, *xform, *world);
-            const Transform unused = local;
-            (void)unused;
             g_Services.Pipeline->SetWorld(world);
         }
         else
@@ -536,11 +516,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
     IMaterial* material = m_Owner->SelectedMaterial();
     *out = material;
     if (material != nullptr)
-    {
         material->AddRef();
-        return 0;
-    }
-    *out = nullptr;
     return 0;
 }
 

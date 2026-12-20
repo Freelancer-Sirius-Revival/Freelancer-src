@@ -329,9 +329,8 @@ unsigned long DACOM_API CFVMeshLibrary::CInner::Release()
 
 // Group successive meshes by vertex format. The returned list holds one reference per mesh
 // until Unload, including meshes already in the CRC cache.
-void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
+void* DACOM_API CFVMeshLibrary::Load(IFileSystem* file, int lodFilter)
 {
-    IFileSystem* file = fileArg;
     VmeshDataList* list = nullptr;
     VmeshGroup* group = nullptr;
     if (file->OpenNode("VMeshLibrary") == 0)
@@ -341,28 +340,21 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
     const int find = file->FindFirst("*.*", &findData);
     if (find != (int)NO_FILE_HANDLE)
     {
-        IFileSystem* child = nullptr;
         do
         {
             if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || findData.cFileName[0] == '.')
                 continue;
             FileSystemDesc desc;
             desc.Init(findData.cFileName, "FileSystem");
-            child = nullptr;
+            IFileSystem* child = nullptr;
             desc.FindHandle = (unsigned long)find;
             if (lodFilter >= 0)
             {
                 const char* lod = std::strstr(findData.cFileName, ".lod");
                 if (lod != nullptr && !((lod[4] - '0') >= lodFilter))
                     goto NextEntry;
-                if (child != nullptr)
-                {
-                    child->Release();
-                    child = nullptr;
-                }
             }
-            if (file->CreateInstance(&desc,
-                                     (void**)(&child)) < 0)
+            if (file->CreateInstance(&desc, (void**)(&child)) < 0)
                 goto NextEntry;
             {
                 VmeshData* data = VMeshDataLoad(child, findData.cFileName);
@@ -377,46 +369,20 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                     list = new VmeshDataList();
                 data->AddRef();
                 list->push_back(data);
-                if (group == nullptr)
-                    group = new VmeshGroup();
-                if (!group->Add(data))
+                if (group == nullptr || !group->Add(data))
                 {
-                    if (group->GetCount() == 0)
-                    {
-                        group->ReleaseBuffers();
-                        delete group;
-                    }
                     group = new VmeshGroup();
-                    if (!group->Add(data))
-                    {
-                        char message[0x2000];
-                        std::sprintf(message, "couldnt add vmesh to vmeshlibrary? %s",
-                                     findData.cFileName);
-                        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
-                    }
+                    group->Add(data);
                 }
                 data->Release();
             }
         NextEntry:
             if (child != nullptr)
-            {
                 child->Release();
-                child = nullptr;
-            }
         } while (file->FindNext((unsigned long)find, &findData) != 0);
     }
 
     file->OpenNode("..");
-    if (list != nullptr && list->empty())
-    {
-        delete list;
-        list = nullptr;
-    }
-    if (group != nullptr && group->GetCount() == 0)
-    {
-        group->ReleaseBuffers();
-        delete group;
-    }
     return list;
 }
 

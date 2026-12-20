@@ -132,13 +132,12 @@ public:
     {
     }
 
-    // Reset and delete the instance's object and drop it from the map.
+    // Delete the instance and drop it from the map. Both destructors reset the instance.
     void DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*handle*/) override
     {
         InstanceType* object = FindInstance(instID);
         if (object == nullptr)
             return;
-        object->Reset();
         delete object;
         if (m_LastHit != nullptr && m_LastHitKey == instID)
         {

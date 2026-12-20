@@ -213,8 +213,7 @@ private:
     float m_Box[MESH_BOX_COUNT];
     Vector m_SphereCenter;
     float m_SphereRadius;                    // -1.0f after a reset
-    // Handed to Draw via GetPrebuiltListing as a ready vertex listing; it is only ever zeroed.
-    void* m_PrebuiltVertexBuffer;
+    // The original kept a prebuilt vertex buffer here. It was always null.
     // The edit cursor, an index into m_Groups; m_Cursor == m_Groups.size() means none is open.
     size_t m_Cursor;
     unsigned long m_LockedMask;              // channels locked by LockFaceGroupChannels
@@ -245,7 +244,6 @@ public:
     int UnlockEdgeAngles();
     int TriangleCount();
     int VertexCount();
-    bool GetPrebuiltListing(void** out);
     int PrivatizeCursorGroup();
     int ShareGroupVertices(bool all);
 
@@ -286,5 +284,5 @@ public:
     int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;
 
     // Defined in TriMesh.cpp.
-    int CreateInstance(InstanceIndex instID, CTriMeshAnim** out);
+    CTriMeshAnim* CreateInstance(InstanceIndex instID);
 };
