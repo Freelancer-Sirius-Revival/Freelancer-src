@@ -21,6 +21,18 @@ extern "C"
     __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
+// Constants local to this file.
+namespace
+{
+    // RTCSliderSetting::CompareMode: "set" enables the setting while the slider is at or above
+    // the threshold, "set_less" while it is below.
+    enum SliderCompareMode
+    {
+        SLIDER_COMPARE_AT_LEAST = 0,
+        SLIDER_COMPARE_BELOW = 1
+    };
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -43,13 +55,12 @@ namespace
     float s_RTCSliderValue = 0.0f;
     std::map<unsigned, RTCSliderSetting> s_RTCSliderSettings;
 
-    // The setting test: mode 0 is enabled when the slider is not below
-    // the threshold, mode 1 when it is below; NaN and any other mode are false.
+    // The setting test; NaN and any other mode are false.
     bool SettingIsEnabled(RTCSliderSetting const& setting)
     {
-        if (setting.CompareMode == 0)
+        if (setting.CompareMode == SLIDER_COMPARE_AT_LEAST)
             return setting.Threshold <= s_RTCSliderValue;
-        if (setting.CompareMode == 1)
+        if (setting.CompareMode == SLIDER_COMPARE_BELOW)
             return s_RTCSliderValue < setting.Threshold;
         return false;
     }
@@ -113,7 +124,7 @@ void __cdecl RtcSlider::Load(char const* path)
                     continue;
                 }
                 unsigned nameID = CreateID(reader.GetValueString(0));
-                InsertSliderSetting(nameID, reader.GetValueFloat(1), 0);
+                InsertSliderSetting(nameID, reader.GetValueFloat(1), SLIDER_COMPARE_AT_LEAST);
             }
             else if (reader.IsValue("set_less"))
             {
@@ -125,7 +136,8 @@ void __cdecl RtcSlider::Load(char const* path)
                     continue;
                 }
                 unsigned nameID = CreateID(reader.GetValueString(0));
-                InsertSliderSetting(nameID, reader.GetValueFloat(1), 1);
+                InsertSliderSetting(nameID, reader.GetValueFloat(1), SLIDER_COMPARE_BELOW);
+
             }
             else
             {

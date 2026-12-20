@@ -14,6 +14,21 @@
 #include <intrin.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // Delta::GetDt takes the GetTickCount time when the QPC time disagrees by more than this
+    // many milliseconds.
+    const int QPC_TICK_DISAGREEMENT_MS = 50;
+
+    // TestClockSpeed: the rounds it tries, the Sleep each sample spans, the deviation from the
+    // mean at which the samples agree, and the result after every round failed.
+    const int CLOCK_TEST_ROUNDS = 25;
+    const int CLOCK_SAMPLE_SLEEP_MS = 20;
+    const double CLOCK_SAMPLE_TOLERANCE = 0.001;
+    const double FALLBACK_CLOCK_HZ = 1000000.0 * 750.0;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -67,14 +82,14 @@ double Timing::Delta::CalculateDeltaSeconds()
     m_Dt = (double)qpcDelta * s_TimingPeriod;
 
     // _ftol keeps the low 32 bits; the difference and its abs wrap in 32 bits and the test
-    // is signed. More than 50 ms of disagreement between QPC and GetTickCount falls back
-    // to the tick count (unsigned) * 0.001.
+    // is signed. More than QPC_TICK_DISAGREEMENT_MS of disagreement between QPC and
+    // GetTickCount falls back to the tick count (unsigned) * 0.001.
     const unsigned long ftolNegMs = (unsigned long)(long long)(m_Dt * -1000.0);
     const unsigned long tickDelta = m_StopTickCount - m_StartTickCount;
     int absDiff = (int)(0UL - ftolNegMs - tickDelta);
     if (absDiff < 0)
         absDiff = (int)(0UL - (unsigned long)absDiff);
-    if (absDiff > 50)
+    if (absDiff > QPC_TICK_DISAGREEMENT_MS)
         m_Dt = (double)tickDelta * 0.001;
 
     return m_Dt;
@@ -83,15 +98,16 @@ double Timing::Delta::CalculateDeltaSeconds()
 // Helpers local to this file.
 namespace
 {
-    // Each round takes six RDTSC deltas across a 20 ms Sleep (a sample that goes
-    // backward is retaken), drops the smallest and largest, and converges when the rest
-    // deviate from their mean by under 0.1%: Hz = mean * 50. After 25 failed rounds it warns
-    // and returns 750 MHz. The RDTSC readings are compared signed.
+    // Each round takes six RDTSC deltas across a CLOCK_SAMPLE_SLEEP_MS Sleep (a sample that
+    // goes backward is retaken), drops the smallest and largest, and converges when the rest
+    // deviate from their mean by under CLOCK_SAMPLE_TOLERANCE: Hz = mean * samples per second.
+    // After CLOCK_TEST_ROUNDS failed rounds it warns and returns FALLBACK_CLOCK_HZ. The RDTSC
+    // readings are compared signed.
     // Retail: 0x06307ff0
     double TestClockSpeed()
     {
         int const SAMPLE_COUNT = 6;
-        for (int round = 0; round < 25; ++round)
+        for (int round = 0; round < CLOCK_TEST_ROUNDS; ++round)
         {
             double samples[SAMPLE_COUNT];
             for (int i = 0; i < SAMPLE_COUNT; ++i)
@@ -100,7 +116,7 @@ namespace
                 do
                 {
                     start = (long long)__rdtsc();
-                    Sleep(20);
+                    Sleep(CLOCK_SAMPLE_SLEEP_MS);
                     end = (long long)__rdtsc();
                 } while (end < start);
                 samples[i] = (double)(end - start);
@@ -139,13 +155,14 @@ namespace
                     maxDev = dev;
             }
 
-            if (maxDev / mean < 0.001)
-                return mean * 50.0;
+            if (maxDev / mean < CLOCK_SAMPLE_TOLERANCE)
+                return mean * (1000.0 / CLOCK_SAMPLE_SLEEP_MS);
         }
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "TestClockSpeed - failed!");
-        return 1000000.0 * 750.0;
+        return FALLBACK_CLOCK_HZ;
+
     }
 } // namespace
 

@@ -10,6 +10,13 @@
 #include <cstdlib>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The byte a block on the free list is filled with.
+    const int FREED_BLOCK_FILL = 0xCD;
+} // namespace
+
 // ============================================================================
 // Heap
 // ============================================================================
@@ -43,7 +50,8 @@ void Heap::Free(void* ptr)
         return;
     }
 
-    memset(ptr, 0xCD, m_ElementSize);
+    memset(ptr, FREED_BLOCK_FILL, m_ElementSize);
+
 
     ++m_CurrentFreeCount;
     FreeBlock* const block = static_cast<FreeBlock*>(ptr);

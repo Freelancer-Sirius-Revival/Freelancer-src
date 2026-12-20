@@ -144,8 +144,10 @@ namespace DecompStrings
         // The folder without its trailing backslash.
         std::wstring const folderName = folder.substr(0, folder.size() - 1);
         wchar_t message[0x800];
-        _snwprintf(message, 0x7ff, Get(RESOURCE_DLL_MISSING), fileName, folderName.c_str());
-        message[0x7ff] = L'\0';
+        _snwprintf(message, _countof(message) - 1, Get(RESOURCE_DLL_MISSING), fileName,
+                   folderName.c_str());
+        message[_countof(message) - 1] = L'\0';
+
         MessageBoxW(nullptr, message, L"Freelancer", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
         return false;
     }

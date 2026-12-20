@@ -19,6 +19,16 @@
 // more.
 constexpr unsigned MARSHAL_DEFAULT_BUFFER_SIZE = 0x4000;
 
+// Constants local to this file.
+namespace
+{
+    // The size of a length, id, count or float field on the wire, and the unit PutVoid and
+    // GetVoid copy in.
+    constexpr int DWORD_FIELD_BYTES = 4;
+    // The length a null string is sent with.
+    constexpr unsigned int NULL_STRING_LENGTH = 0xFFFFFFFF;
+} // namespace
+
 // ===========================================================================
 // MarshalBuffer
 // ===========================================================================
@@ -106,15 +116,15 @@ void MarshalBuffer::PutVoid(const void* src, int count)
     const unsigned char* s = static_cast<const unsigned char*>(src);
 
     // Dwords, then the 0..3 tail bytes.
-    unsigned int dwords = (unsigned int)count >> 2;
+    unsigned int dwords = (unsigned int)count / DWORD_FIELD_BYTES;
     for (unsigned int i = 0; i < dwords; i++)
     {
-        memcpy(dst, s, 4);
-        s += 4;
-        dst += 4;
+        memcpy(dst, s, DWORD_FIELD_BYTES);
+        s += DWORD_FIELD_BYTES;
+        dst += DWORD_FIELD_BYTES;
     }
 
-    unsigned int bytes = (unsigned int)count & 3;
+    unsigned int bytes = (unsigned int)count % DWORD_FIELD_BYTES;
     for (unsigned int i = 0; i < bytes; i++)
     {
         *dst = *s;
@@ -137,15 +147,15 @@ void MarshalBuffer::GetVoid(void* dst, int count)
     unsigned char* d = static_cast<unsigned char*>(dst);
     const unsigned char* s = m_Cursor;
 
-    unsigned int dwords = (unsigned int)count >> 2;
+    unsigned int dwords = (unsigned int)count / DWORD_FIELD_BYTES;
     for (unsigned int i = 0; i < dwords; i++)
     {
-        memcpy(d, s, 4);
-        s += 4;
-        d += 4;
+        memcpy(d, s, DWORD_FIELD_BYTES);
+        s += DWORD_FIELD_BYTES;
+        d += DWORD_FIELD_BYTES;
     }
 
-    unsigned int bytes = (unsigned int)count & 3;
+    unsigned int bytes = (unsigned int)count % DWORD_FIELD_BYTES;
     for (unsigned int i = 0; i < bytes; i++)
     {
         *d = *s;
@@ -169,7 +179,7 @@ void MarshalBuffer::SkipOver(int count)
 // Retail: 0x06263a90
 void MarshalBuffer::PutU8(unsigned char value)
 {
-    PutVoid(&value, 1);
+    PutVoid(&value, sizeof(value));
 }
 
 // GetU8, GetU16, GetU32 and GetFloat start their result from the value of `this`, so when
@@ -179,60 +189,60 @@ void MarshalBuffer::PutU8(unsigned char value)
 unsigned char MarshalBuffer::GetU8()
 {
     unsigned char v = (unsigned char)((std::uintptr_t)this >> 24);
-    GetVoid(&v, 1);
+    GetVoid(&v, sizeof(v));
     return v;
 }
 
 // Retail: 0x06263ac0
 void MarshalBuffer::PutU16(unsigned short value)
 {
-    PutVoid(&value, 2);
+    PutVoid(&value, sizeof(value));
 }
 
 // Retail: 0x06263ad0
 unsigned short MarshalBuffer::GetU16()
 {
     unsigned short v = (unsigned short)((std::uintptr_t)this >> 16);
-    GetVoid(&v, 2);
+    GetVoid(&v, sizeof(v));
     return v;
 }
 
 // Retail: 0x06263b10
 void MarshalBuffer::PutU32(unsigned long value)
 {
-    PutVoid(&value, 4);
+    PutVoid(&value, sizeof(value));
 }
 
 // Retail: 0x06263af0
 unsigned long MarshalBuffer::GetU32()
 {
     unsigned long v = (unsigned long)(std::uintptr_t)this;
-    GetVoid(&v, 4);
+    GetVoid(&v, sizeof(v));
     return v;
 }
 
 void MarshalBuffer::PutInt(int value)
 {
-    PutVoid(&value, 4);
+    PutVoid(&value, sizeof(value));
 }
 
 int MarshalBuffer::GetInt()
 {
     int v = 0;
-    GetVoid(&v, 4);
+    GetVoid(&v, sizeof(v));
     return v;
 }
 
 void MarshalBuffer::PutFloat(float value)
 {
-    PutVoid(&value, 4);
+    PutVoid(&value, sizeof(value));
 }
 
 // Retail: 0x06263b20
 float MarshalBuffer::GetFloat()
 {
     unsigned long bits = (unsigned long)(std::uintptr_t)this;
-    GetVoid(&bits, 4);
+    GetVoid(&bits, sizeof(bits));
     return BitCast<float>(bits);
 }
 
@@ -261,25 +271,26 @@ bool MarshalBuffer::GetBool()
 
 // --- Strings ---
 
-// Writes a byte count and the text without its terminator. A null string has length -1.
+// Writes a byte count and the text without its terminator. A null string has length
+// NULL_STRING_LENGTH.
 // Retail: 0x06312ad0
 void MarshalBuffer::PutString(const char* str)
 {
     if (str == nullptr)
     {
-        int const sentinel = -1;
-        memcpy(m_Cursor, &sentinel, 4);
-        m_Cursor += 4;
-        m_Remaining -= 4;
-        m_NumWritten += 4;
+        unsigned int const sentinel = NULL_STRING_LENGTH;
+        memcpy(m_Cursor, &sentinel, DWORD_FIELD_BYTES);
+        m_Cursor += DWORD_FIELD_BYTES;
+        m_Remaining -= DWORD_FIELD_BYTES;
+        m_NumWritten += DWORD_FIELD_BYTES;
         return;
     }
 
     unsigned int const len = (unsigned int)strlen(str);
-    memcpy(m_Cursor, &len, 4);
-    m_Cursor += 4;
-    m_Remaining -= 4;
-    m_NumWritten += 4;
+    memcpy(m_Cursor, &len, DWORD_FIELD_BYTES);
+    m_Cursor += DWORD_FIELD_BYTES;
+    m_Remaining -= DWORD_FIELD_BYTES;
+    m_NumWritten += DWORD_FIELD_BYTES;
 
     if (len > 0)
     {
@@ -293,14 +304,14 @@ void MarshalBuffer::PutString(const char* str)
 char* MarshalBuffer::GetString()
 {
     unsigned int len = (unsigned int)(std::uintptr_t)this;
-    if (m_Remaining >= 4)
+    if (m_Remaining >= DWORD_FIELD_BYTES)
     {
         len = *reinterpret_cast<unsigned int*>(m_Cursor);
-        m_Cursor += 4;
-        m_Remaining -= 4;
+        m_Cursor += DWORD_FIELD_BYTES;
+        m_Remaining -= DWORD_FIELD_BYTES;
     }
 
-    if (len == 0xFFFFFFFF || len >= MARSHAL_DEFAULT_BUFFER_SIZE)
+    if (len == NULL_STRING_LENGTH || len >= MARSHAL_DEFAULT_BUFFER_SIZE)
         return nullptr;
 
     char* result = static_cast<char*>(malloc(len + 1));
@@ -319,14 +330,14 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
     // With fewer than 4 bytes left the length is the value of buf; for a
     // real pointer (at least MARSHAL_DEFAULT_BUFFER_SIZE) that ends in buf[0] = 0.
     unsigned int len = (unsigned int)(std::uintptr_t)buf;
-    if (m_Remaining >= 4)
+    if (m_Remaining >= DWORD_FIELD_BYTES)
     {
         len = *reinterpret_cast<unsigned int*>(m_Cursor);
-        m_Cursor += 4;
-        m_Remaining -= 4;
+        m_Cursor += DWORD_FIELD_BYTES;
+        m_Remaining -= DWORD_FIELD_BYTES;
     }
 
-    if (len == 0xFFFFFFFF || len >= MARSHAL_DEFAULT_BUFFER_SIZE)
+    if (len == NULL_STRING_LENGTH || len >= MARSHAL_DEFAULT_BUFFER_SIZE)
     {
         buf[0] = '\0';
         return;
@@ -348,27 +359,27 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
     }
 }
 
-// The length counts wide characters, excludes the terminator and is -1 for null.
+// The length counts wide characters, excludes the terminator and is NULL_STRING_LENGTH for null.
 // Retail: 0x063129a0
 void MarshalBuffer::PutWstring(const wchar_t* str)
 {
     if (str == nullptr)
     {
-        int const sentinel = -1;
-        memcpy(m_Cursor, &sentinel, 4);
-        m_Cursor += 4;
-        m_Remaining -= 4;
-        m_NumWritten += 4;
+        unsigned int const sentinel = NULL_STRING_LENGTH;
+        memcpy(m_Cursor, &sentinel, DWORD_FIELD_BYTES);
+        m_Cursor += DWORD_FIELD_BYTES;
+        m_Remaining -= DWORD_FIELD_BYTES;
+        m_NumWritten += DWORD_FIELD_BYTES;
         return;
     }
 
     unsigned int const charLen = (unsigned int)wcslen(str);
-    memcpy(m_Cursor, &charLen, 4);
-    m_Cursor += 4;
-    m_Remaining -= 4;
-    m_NumWritten += 4;
+    memcpy(m_Cursor, &charLen, DWORD_FIELD_BYTES);
+    m_Cursor += DWORD_FIELD_BYTES;
+    m_Remaining -= DWORD_FIELD_BYTES;
+    m_NumWritten += DWORD_FIELD_BYTES;
 
-    unsigned int const byteLen = charLen * 2;
+    unsigned int const byteLen = charLen * sizeof(wchar_t);
     if (byteLen > 0)
     {
         PutVoid(str, (int)byteLen);
@@ -380,56 +391,57 @@ void MarshalBuffer::PutWstring(const wchar_t* str)
 wchar_t* MarshalBuffer::GetWstring()
 {
     unsigned int charLen = (unsigned int)(std::uintptr_t)this;
-    if (m_Remaining >= 4)
+    if (m_Remaining >= DWORD_FIELD_BYTES)
     {
         charLen = *reinterpret_cast<unsigned int*>(m_Cursor);
-        m_Cursor += 4;
-        m_Remaining -= 4;
+        m_Cursor += DWORD_FIELD_BYTES;
+        m_Remaining -= DWORD_FIELD_BYTES;
     }
 
-    if (charLen == 0xFFFFFFFF || charLen >= MARSHAL_DEFAULT_BUFFER_SIZE)
+    if (charLen == NULL_STRING_LENGTH || charLen >= MARSHAL_DEFAULT_BUFFER_SIZE)
         return nullptr;
 
-    wchar_t* result = static_cast<wchar_t*>(malloc(charLen * 2 + 2));
-    GetVoid(result, (int)(charLen * 2));
+    // The text and its terminator.
+    wchar_t* result = static_cast<wchar_t*>(malloc((charLen + 1) * sizeof(wchar_t)));
+    GetVoid(result, (int)(charLen * sizeof(wchar_t)));
     result[charLen] = 0;
     return result;
 }
 
 // --- Image helpers (thin wrappers) ---
 
-void MarshalBuffer::PutImage(const unsigned char& v)  { PutVoid(&v, 1); }
-void MarshalBuffer::GetImage(unsigned char* v)        { GetVoid(v, 1); }
-void MarshalBuffer::PutImage(const unsigned short& v) { PutVoid(&v, 2); }
-void MarshalBuffer::GetImage(unsigned short* v)       { GetVoid(v, 2); }
-void MarshalBuffer::PutImage(const int& v)            { PutVoid(&v, 4); }
-void MarshalBuffer::GetImage(int* v)                  { GetVoid(v, 4); }
-void MarshalBuffer::PutImage(const unsigned long& v)  { PutVoid(&v, 4); }
-void MarshalBuffer::GetImage(unsigned long* v)        { GetVoid(v, 4); }
-void MarshalBuffer::PutImage(const float& v)          { PutVoid(&v, 4); }
-void MarshalBuffer::GetImage(float* v)                { GetVoid(v, 4); }
+void MarshalBuffer::PutImage(const unsigned char& v)  { PutVoid(&v, sizeof(v)); }
+void MarshalBuffer::GetImage(unsigned char* v)        { GetVoid(v, sizeof(*v)); }
+void MarshalBuffer::PutImage(const unsigned short& v) { PutVoid(&v, sizeof(v)); }
+void MarshalBuffer::GetImage(unsigned short* v)       { GetVoid(v, sizeof(*v)); }
+void MarshalBuffer::PutImage(const int& v)            { PutVoid(&v, sizeof(v)); }
+void MarshalBuffer::GetImage(int* v)                  { GetVoid(v, sizeof(*v)); }
+void MarshalBuffer::PutImage(const unsigned long& v)  { PutVoid(&v, sizeof(v)); }
+void MarshalBuffer::GetImage(unsigned long* v)        { GetVoid(v, sizeof(*v)); }
+void MarshalBuffer::PutImage(const float& v)          { PutVoid(&v, sizeof(v)); }
+void MarshalBuffer::GetImage(float* v)                { GetVoid(v, sizeof(*v)); }
 
 // --- FL_ID ---
 
 // Retail: 0x06313540
 void MarshalBuffer::PutFLID(unsigned int id)
 {
-    memcpy(m_Cursor, &id, 4);
-    m_Cursor += 4;
-    m_Remaining -= 4;
-    m_NumWritten += 4;
+    memcpy(m_Cursor, &id, DWORD_FIELD_BYTES);
+    m_Cursor += DWORD_FIELD_BYTES;
+    m_Remaining -= DWORD_FIELD_BYTES;
+    m_NumWritten += DWORD_FIELD_BYTES;
 }
 
 // Fewer than 4 bytes left returns the value of `this`.
 // Retail: 0x06313560
 unsigned int MarshalBuffer::GetFLID()
 {
-    if (m_Remaining < 4)
+    if (m_Remaining < DWORD_FIELD_BYTES)
         return (unsigned int)(std::uintptr_t)this;
 
     unsigned int id = *reinterpret_cast<unsigned int*>(m_Cursor);
-    m_Cursor += 4;
-    m_Remaining -= 4;
+    m_Cursor += DWORD_FIELD_BYTES;
+    m_Remaining -= DWORD_FIELD_BYTES;
     return id;
 }
 
@@ -440,7 +452,7 @@ unsigned int MarshalBuffer::GetFLID()
 // Retail: 0x06312ce0
 void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
 {
-    unsigned int totalSize = 6;
+    unsigned int totalSize = sizeof(FmtStrFlat);
     for (FmtStr::Val const* node = fmt.GetHead(); node != nullptr; node = node->Next)
         totalSize += node->GetFlattenedSize();
 
@@ -582,20 +594,20 @@ Costume MarshalBuffer::GetCostume()
     for (int index = 0; index < COSTUME_PART_COUNT; ++index)
     {
         scratch = 0;
-        if (m_Remaining >= 4)
+        if (m_Remaining >= DWORD_FIELD_BYTES)
         {
             scratch = *reinterpret_cast<unsigned int*>(m_Cursor);
-            m_Cursor += 4;
-            m_Remaining -= 4;
+            m_Cursor += DWORD_FIELD_BYTES;
+            m_Remaining -= DWORD_FIELD_BYTES;
         }
         c.PartIDs[index] = scratch;
     }
     scratch = 0;
-    if (m_Remaining >= 4)
+    if (m_Remaining >= DWORD_FIELD_BYTES)
     {
         scratch = *reinterpret_cast<unsigned int*>(m_Cursor);
-        m_Cursor += 4;
-        m_Remaining -= 4;
+        m_Cursor += DWORD_FIELD_BYTES;
+        m_Remaining -= DWORD_FIELD_BYTES;
     }
     c.AccessoryCount = scratch;
     // At most eight ids are read and the stored count is at most eight; a negative count reads
@@ -605,13 +617,14 @@ Costume MarshalBuffer::GetCostume()
     scratch = 0;
     for (int index = 0; index < (int)c.AccessoryCount; ++index)
     {
-        if (m_Remaining >= 4)
+        if (m_Remaining >= DWORD_FIELD_BYTES)
         {
             scratch = *reinterpret_cast<unsigned int*>(m_Cursor);
-            m_Cursor += 4;
-            m_Remaining -= 4;
+            m_Cursor += DWORD_FIELD_BYTES;
+            m_Remaining -= DWORD_FIELD_BYTES;
         }
         c.AccessoryIDs[index] = scratch;
+
     }
     return c;
 }

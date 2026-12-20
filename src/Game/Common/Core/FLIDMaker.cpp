@@ -78,12 +78,26 @@ namespace
     char s_IDStringHexScratch[ID_STRING_HEX_SLOTS * ID_STRING_HEX_SLOT_BYTES];
     unsigned int s_IDStringHexSlot = 0;
 
+    // MakeID's CRC-16-CCITT: the polynomial, the top bit and mask of the 16-bit register, and
+    // the register's start value.
+    const unsigned int MAKE_ID_POLYNOMIAL = 0x1021;
+    const unsigned int MAKE_ID_CRC_TOP_BIT = 0x8000;
+    const unsigned int MAKE_ID_CRC_MASK = 0xFFFF;
+    const unsigned short MAKE_ID_CRC_START = 0xFFFF;
+
+    // The bit CreateStaticID sets in every id it makes, which tells a hashed nickname from a
+    // dynamic object id.
+    const unsigned int STATIC_ID_FLAG = 0x80000000u;
+
+    // The rotating buffers of FormatLogID.
+    const unsigned int LOG_ID_TEXT_SLOTS = 4;
+
     unsigned short s_MakeIDTable[256];
     bool s_MakeIDTableReady = false;
 
     void InitMakeIDTable()
     {
-        // CRC-16-CCITT poly 0x1021, MSB-first table.
+        // MSB-first table.
         if (s_MakeIDTableReady)
             return;
 
@@ -94,11 +108,11 @@ namespace
             int bit = 8;
             do
             {
-                if ((work & 0x8000) == 0)
+                if ((work & MAKE_ID_CRC_TOP_BIT) == 0)
                     work = work << 1;
                 else
-                    work = (work << 1) ^ 0x1021;
-                work &= 0xFFFF;
+                    work = (work << 1) ^ MAKE_ID_POLYNOMIAL;
+                work &= MAKE_ID_CRC_MASK;
                 bit -= 1;
             } while (bit != 0);
             s_MakeIDTable[byteIndex] = (unsigned short)work;
@@ -134,14 +148,14 @@ namespace
         {
             unsigned char charValue = (unsigned char)text[index];
             if (charValue >= 'A' && charValue <= 'Z')
-                text[index] = (char)(charValue + 32);
+                text[index] = (char)(charValue + ('a' - 'A'));
             index += 1;
         }
     }
 
     unsigned int FinalizeStaticID(FlidCRCState* state)
     {
-        // The tail of CreateStaticID; bit 31 marks a static id.
+        // The tail of CreateStaticID; STATIC_ID_FLAG marks a static id.
         unsigned int width32 = state->RegisterWidth;
         unsigned int crcWidth = state->CRCWidth;
         unsigned int msb = 1u << (crcWidth - 1);
@@ -169,7 +183,7 @@ namespace
             }
         }
 
-        return (folded >> (width32 - crcWidth)) | 0x80000000;
+        return (folded >> (width32 - crcWidth)) | STATIC_ID_FLAG;
     }
 } // namespace
 
@@ -344,11 +358,11 @@ char const* __cdecl FormatLogID(unsigned int id, bool hex)
 {
     // One message can name several objects. Copy the text before unlocking so that
     // loading more data on another thread cannot change a pending message.
-    static thread_local char slots[4][128];
+    static thread_local char slots[LOG_ID_TEXT_SLOTS][128];
     static thread_local unsigned int next;
-    char* const text = slots[next++ % 4];
+    char* const text = slots[next++ % LOG_ID_TEXT_SLOTS];
     int const length = snprintf(text, sizeof(slots[0]), hex ? "0x%x" : "%u", id);
-    if ((id & 0x80000000u) != 0)
+    if ((id & STATIC_ID_FLAG) != 0)
     {
         std::lock_guard<std::mutex> guard(s_NicknameLock);
         auto const found = s_Nicknames.find(id);
@@ -443,7 +457,7 @@ unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
     return CreateID(local);
 }
 
-// Lower-cased, CRC from 0xFFFF through s_MakeIDTable. Decomp-only: at most 0x7f bytes are
+// Lower-cased, CRC from MAKE_ID_CRC_START through s_MakeIDTable. Decomp-only: at most 0x7f bytes are
 // copied into the 0x80-byte buffer, which the original's copy overran. The table is computed
 // on first use.
 // Retail: 0x0630e510
@@ -461,7 +475,8 @@ unsigned short __cdecl MakeID(char const* name)
     local[length] = '\0';
     AsciiToLower(local, length);
 
-    unsigned short crc = 0xFFFF;
+    unsigned short crc = MAKE_ID_CRC_START;
+
     unsigned int remain = length;
     char const* ptr = local;
     while (remain > 0)

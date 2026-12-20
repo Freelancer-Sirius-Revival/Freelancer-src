@@ -23,6 +23,23 @@
 #include <string.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // The LogID that matches every channel (LogEnable, LogDisable, LogComment, and a channel's
+    // own LogID for FdumpHook).
+    constexpr int ALL_LOG_IDS = -1;
+    // The severity limit of a channel whose [Error] log line gives none.
+    constexpr int DEFAULT_SEVERITY_LIMIT = 100;
+    // An FDUMP flags word: the signed severity in the low four bits, the LogID above them, and
+    // the "General" category bit LogLastError adds (DACOM/FdumpSeverity.h).
+    constexpr int FDUMP_SEVERITY_BITS = 4;
+    constexpr int FDUMP_SEVERITY_MASK = 0xf;
+    constexpr int FDUMP_GENERAL_CATEGORY = 0x100000;
+    // A line without a newline gets one only when it is shorter than this.
+    constexpr size_t NEWLINE_BUFFER_BYTES = 512;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -43,10 +60,10 @@ namespace
         LogEntry* Next;
         bool Enabled;
         bool Timestamps;
-        // FdumpHook matches it against (flags >> 4) unless -1.
+        // FdumpHook matches it against the flags' LogID unless ALL_LOG_IDS.
         int LogID;
-        // FdumpHook drops a call whose severity nibble is above it (unsigned compare); 100 by
-        // default, the exe passes 7 (NewLog(path, -1, 7, ..)).
+        // FdumpHook drops a call whose severity nibble is above it (unsigned compare);
+        // DEFAULT_SEVERITY_LIMIT by default, the exe passes 7.
         int SeverityLimit;
         // Cached Enabled && (Text || Window || LogFile open); the gate FdumpHook reads.
         bool Active;
@@ -80,8 +97,8 @@ namespace
     // Retail: 0x0630b0d0
     void LogEntry::ResetDefaults()
     {
-        LogID = -1;
-        SeverityLimit = 100;
+        LogID = ALL_LOG_IDS;
+        SeverityLimit = DEFAULT_SEVERITY_LIMIT;
         Active = false;
         Text = false;
         Window = false;
@@ -196,7 +213,8 @@ namespace
         // report errors while the main thread is writing to the same channel.
         FILE* file = LogFile.GetHandle();
         _lock_file(file);
-        bool const eligible = (flags & 0xf) >= SEVERITY_LEVEL_WARNING && line[0] != '\0';
+        bool const eligible = (flags & FDUMP_SEVERITY_MASK) >= SEVERITY_LEVEL_WARNING &&
+                              line[0] != '\0';
         if (!eligible || !IsRepeat(flags, line))
         {
             if (!eligible || Skipped != 0)
@@ -225,8 +243,7 @@ namespace
                     now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute,
                     now.wSecond, now.wMilliseconds, line, addNewline ? "\n" : "");
         }
-        // A newline is appended only if the result fits the 512-byte scratch buffer.
-        else if (addNewline && length + 1 < 512)
+        else if (addNewline && length + 1 < NEWLINE_BUFFER_BYTES)
             fprintf(file, "%s\n", line);
         else
             fwrite(line, 1, length, file);
@@ -296,13 +313,13 @@ namespace ErrorHandler
         return e;
     }
 
-    // An ID of -1 enables every channel.
+    // ALL_LOG_IDS enables every channel.
     // Retail: 0x0630b460
     void __cdecl LogEnable(int logID)
     {
         for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
-            if (logID == -1 || e->LogID == logID)
+            if (logID == ALL_LOG_IDS || e->LogID == logID)
             {
                 e->Enabled = true;
                 LogEntryRefreshActive(e);
@@ -310,13 +327,13 @@ namespace ErrorHandler
         }
     }
 
-    // An ID of -1 disables every channel without closing any files.
+    // ALL_LOG_IDS disables every channel without closing any files.
     // Retail: 0x0630b4b0
     void __cdecl LogDisable(int logID)
     {
         for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
-            if (logID == -1 || e->LogID == logID)
+            if (logID == ALL_LOG_IDS || e->LogID == logID)
             {
                 e->FlushRepeats();
                 e->Enabled = false;
@@ -328,7 +345,7 @@ namespace ErrorHandler
     // Retail: 0x0630b4e0
     bool __cdecl IsLogEnabled(int logID)
     {
-        // No -1 wildcard here, unlike LogEnable/LogDisable.
+        // No ALL_LOG_IDS wildcard here, unlike LogEnable/LogDisable.
         for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (e->LogID == logID)
@@ -349,7 +366,7 @@ namespace ErrorHandler
 
         for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
-            if (logID != -1 && e->LogID != logID)
+            if (logID != ALL_LOG_IDS && e->LogID != logID)
                 continue;
             if (!LogEntryRefreshActive(e))
                 continue;
@@ -401,23 +418,24 @@ namespace ErrorHandler
         // Retail: 0x0630abd0
         void __cdecl FdumpHook(int flags, char const* format, ...)
         {
-            // Severity is the signed low nibble of flags; 2 counts a warning, 1 an error.
-            int const severity = (int)((unsigned)flags << 28) >> 28;
+            // Severity is the signed low nibble of flags.
+            int const severity = (int)((unsigned)flags << (32 - FDUMP_SEVERITY_BITS)) >>
+                                 (32 - FDUMP_SEVERITY_BITS);
             unsigned const severityBits = (unsigned)severity;
-            if (severityBits <= 2)
+            if (severityBits <= SEVERITY_LEVEL_WARNING)
             {
-                if (severity == 2)
+                if (severity == SEVERITY_LEVEL_WARNING)
                     ++s_FdumpWarningCount;
-                if (severity == 1)
+                if (severity == SEVERITY_LEVEL_ERROR)
                     ++s_FdumpErrorCount;
             }
 
             for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
             {
-                // The LogID route (flags >> 4, unless -1) and the unsigned severity limit.
+                // The LogID route (unless ALL_LOG_IDS) and the unsigned severity limit.
                 if (!e->Active)
                     continue;
-                if (e->LogID != -1 && (flags >> 4) != e->LogID)
+                if (e->LogID != ALL_LOG_IDS && (flags >> FDUMP_SEVERITY_BITS) != e->LogID)
                     continue;
                 if (severityBits > (unsigned)e->SeverityLimit)
                     continue;
@@ -433,7 +451,7 @@ namespace ErrorHandler
                 line[sizeof(line) - 1] = '\0';
                 TrimLogSourcePath(line);
 
-                if (e->Text && severityBits <= 2)
+                if (e->Text && severityBits <= SEVERITY_LEVEL_WARNING)
                     _strupr(line);
 
                 // Different messages can share the same truncated prefix.
@@ -473,8 +491,8 @@ namespace ErrorHandler
                         name[nameLen] = '\0';
                     }
                     // The node is built by NewLog.
-                    int logID = -1;
-                    int severityLimit = 100;
+                    int logID = ALL_LOG_IDS;
+                    int severityLimit = DEFAULT_SEVERITY_LIMIT;
                     if (!reader.IsValueEmpty(1))
                         logID = (int)(long long)reader.GetValueFloat(1);
                     if (!reader.IsValueEmpty(2))
@@ -511,7 +529,7 @@ namespace ErrorHandler
                         nullptr, errorCode, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
                         (LPSTR)&msgBuf, 0, nullptr);
 
-        int flags = (severity & 0xf) | 0x100000;
+        int flags = (severity & FDUMP_SEVERITY_MASK) | FDUMP_GENERAL_CATEGORY;
         g_Fdump(flags, format, source, line, msgBuf);
 
         LocalFree(msgBuf);

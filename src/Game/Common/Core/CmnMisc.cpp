@@ -39,6 +39,13 @@
 #include "Common/StateMachine.h"
 #include "Common/Constants.h"  // the tuning globals defined here
 
+// Constants local to this file.
+namespace
+{
+    // SelectOptionFromString's result when no option matches.
+    constexpr unsigned long OPTION_NOT_FOUND = 0xffffffff;
+} // namespace
+
 // ============================================================================
 // Math utilities
 // ============================================================================
@@ -59,7 +66,7 @@ COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec
             }
         }
     }
-    return 0xffffffff;
+    return OPTION_NOT_FOUND;
 }
 
 // ============================================================================
@@ -248,17 +255,17 @@ wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
     SYSTEMTIME local;
     FileTimeToSystemTime(&time, &local);
 
-    // 0x400 is LOCALE_SYSTEM_DEFAULT, 0xe is
-    // TIME_NOSECONDS|TIME_NOTIMEMARKER|TIME_FORCE24HOURFORMAT, 1 is DATE_SHORTDATE.
     char timeText[0x40];
-    GetTimeFormatA(0x400, 0xe, &local, nullptr, timeText, 0x40);
+    GetTimeFormatA(LOCALE_USER_DEFAULT, TIME_NOSECONDS | TIME_NOTIMEMARKER | TIME_FORCE24HOURFORMAT,
+                   &local, nullptr, timeText, sizeof(timeText));
     char dateText[0x40];
-    GetDateFormatA(0x400, 1, &local, nullptr, dateText, 0x40);
+    GetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &local, nullptr, dateText,
+                   sizeof(dateText));
 
     wchar_t wideTime[0x40];
-    mbstowcs(wideTime, timeText, 0x40);
+    mbstowcs(wideTime, timeText, _countof(wideTime));
     wchar_t wideDate[0x40];
-    mbstowcs(wideDate, dateText, 0x40);
+    mbstowcs(wideDate, dateText, _countof(wideDate));
 
     wcscpy(s_FileTimeText, wideDate);
     wcscat(s_FileTimeText, L" ");
@@ -427,6 +434,8 @@ float const RAND_ZERO = 0.0f;
 float const RAND_HALF = 0.5f;
 float const RAND_ONE = 1.0f;
 double const RAND_ALIGNED_DOT = 0.998;
+// RandomVector centres each draw on this value.
+int const RAND_HALF_RANGE = RAND_MAX / 2;
 
 // The product stays unrounded.
 double RandUnit()
@@ -436,13 +445,13 @@ double RandUnit()
 } // namespace
 
 // x and y are rounded to float, z stays exact; no rejection loop. All three draws equal to
-// 0x3fff divide by zero.
+// RAND_HALF_RANGE divide by zero.
 // Retail: 0x06303450
 Vector __cdecl RandomVector(float radius)
 {
-    float const x = (float)(rand() - 0x3fff);
-    float const y = (float)(rand() - 0x3fff);
-    double const z = (double)(rand() - 0x3fff);
+    float const x = (float)(rand() - RAND_HALF_RANGE);
+    float const y = (float)(rand() - RAND_HALF_RANGE);
+    double const z = (double)(rand() - RAND_HALF_RANGE);
     double const scale = (double)radius / sqrt(z * z + (double)y * y + (double)x * x);
 
     Vector result;
@@ -708,7 +717,7 @@ char* __cdecl SafeStrcat(char* dest, int size, char const* src)
 // Retail: 0x06304840
 wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, wchar_t const* src)
 {
-    unsigned int const count = (unsigned int)size >> 1;
+    unsigned int const count = (unsigned int)size / sizeof(wchar_t);
     wchar_t* const result = wcsncpy(dest, src, count);
     dest[(int)count - 1] = 0;
     return result;
@@ -865,7 +874,7 @@ namespace
     // Failure empties dest.
     bool FillSpecialFolder(char* const dest, int csIdl)
     {
-        if (SHGetFolderPathA(nullptr, csIdl, nullptr, 0, dest) != 0)
+        if (SHGetFolderPathA(nullptr, csIdl, nullptr, SHGFP_TYPE_CURRENT, dest) != S_OK)
         {
             *dest = '\0';
             return false;
@@ -1080,6 +1089,24 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID /*lpvReserved*/)
 }
 
 
+// Constants local to this file.
+namespace
+{
+    // The factors of the sphere and lens volumes, rounded to float.
+    constexpr float FOUR_THIRDS_PI_FLOAT = 4.1887903f;
+    constexpr float TWO_THIRDS_PI_FLOAT = 2.0943952f;
+    constexpr float ONE_THIRD_FLOAT = 0.33333334f;
+
+    // The edges in ICamera::GetViewport's array (a ViewRect, inclusive edges).
+    enum ViewportEdge
+    {
+        VIEWPORT_LEFT = 0,
+        VIEWPORT_TOP = 1,
+        VIEWPORT_RIGHT = 2,
+        VIEWPORT_BOTTOM = 3
+    };
+} // namespace
+
 // dist (the centre distance) is the first argument. Intermediate values are double; the result
 // is narrowed by the float return type.
 // Retail: 0x06304320
@@ -1089,23 +1116,24 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
     const double smallValue = (radiusA < radiusB) ? radiusA : radiusB;
     const double large = (radiusA > radiusB) ? radiusA : radiusB;
 
-    // The small sphere lies inside the large one: its volume (4/3 pi).
+    // The small sphere lies inside the large one: its volume.
     if (large - smallValue > dist)
-        return (float)(smallValue * (smallValue * smallValue) * 4.1887903f);
+        return (float)(smallValue * (smallValue * smallValue) * FOUR_THIRDS_PI_FLOAT);
 
     // Apart (strictly).
     if ((large + smallValue) < dist)
         return 0.0f;
 
-    // The lens; constants 2/3 pi, 1/3 and pi.
+    // The lens.
     const double d = dist;
     const double smallSq = smallValue * smallValue;
     const double largeSq = large * large;
     const double h1 = ((d * d + smallSq) - largeSq) / (d + d);
     const double h2 = d - h1;
-    const double caps = (largeSq * large + smallSq * smallValue) * 2.0943952f;
-    const double lens = (((h2 * large * large + h1 * smallValue * smallValue) - h1 * h1 * h1 * 0.33333334f) -
-                         h2 * h2 * h2 * 0.33333334f) * PI_FLOAT;
+    const double caps = (largeSq * large + smallSq * smallValue) * TWO_THIRDS_PI_FLOAT;
+    const double lens = (((h2 * large * large + h1 * smallValue * smallValue) -
+                          h1 * h1 * h1 * ONE_THIRD_FLOAT) -
+                         h2 * h2 * h2 * ONE_THIRD_FLOAT) * PI_FLOAT;
     return (float)(caps - lens);
 }
 
@@ -1130,11 +1158,11 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     // The viewport centre; invZ = -1.0 / z.
     int const* const viewport = camera->GetViewport();
     float const centerX = (float)(
-        (double)(viewport[2] - viewport[0]) * (double)(0.5f) +
-        (double)(viewport[0]));
+        (double)(viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT]) * (double)(0.5f) +
+        (double)(viewport[VIEWPORT_LEFT]));
     float const centerY = (float)(
-        (double)(viewport[3] - viewport[1]) * (double)(0.5f) +
-        (double)(viewport[1]));
+        (double)(viewport[VIEWPORT_BOTTOM] - viewport[VIEWPORT_TOP]) * (double)(0.5f) +
+        (double)(viewport[VIEWPORT_TOP]));
     float const invZ = (float)(-1.0 / (double)view.z);
     float const xOverZ = (float)((double)view.x * (double)invZ);
 
@@ -1174,10 +1202,10 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     outRadius = (float)screenRadius;
 
     // Arithmetic shifts; both tests are strict, unordered fails.
-    int const halfWidth = (viewport[2] - viewport[0] + 1) >> 1;
+    int const halfWidth = (viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1) >> 1;
     if (!((double)halfWidth + screenRadius > (double)deltaX))
         return 0;
-    int const halfHeight = (viewport[3] - viewport[1] + 1) >> 1;
+    int const halfHeight = (viewport[VIEWPORT_BOTTOM] - viewport[VIEWPORT_TOP] + 1) >> 1;
     if (!((double)deltaY < (double)halfHeight + screenRadius))
         return 0;
     return 1;

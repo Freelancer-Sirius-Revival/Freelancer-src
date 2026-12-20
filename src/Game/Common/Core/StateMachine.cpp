@@ -12,6 +12,15 @@
 #include <cstring>
 #include <new>
 
+// Constants local to this file.
+namespace
+{
+    // The "any state" value: a message's DeliveryState and a routing scope that let the message
+    // through in every state, and the state Process() offers OnStateEvent when the current
+    // state did not take the event.
+    const int STATE_MACHINE_ANY_STATE = -1;
+} // namespace
+
 // ===========================================================================
 // CSMEventData
 // ===========================================================================
@@ -75,7 +84,7 @@ CStateMachineMessage::CStateMachineMessage()
     : MessageType(0)
     , Sender(0)
     , Receiver(0)
-    , DeliveryState(-1)
+    , DeliveryState(STATE_MACHINE_ANY_STATE)
     , DeliveryTime(0.0f)
     , Delivered(0)
 {
@@ -86,7 +95,7 @@ CStateMachineMessage::CStateMachineMessage(unsigned int type)
     : MessageType(type)
     , Sender(0)
     , Receiver(0)
-    , DeliveryState(-1)
+    , DeliveryState(STATE_MACHINE_ANY_STATE)
     , DeliveryTime(0.0f)
     , Delivered(0)
 {
@@ -300,14 +309,6 @@ void CStateMachine::SetState(int newState)
     }
 }
 
-// Constants local to this file.
-namespace
-{
-    // The -1 "any state" value Process() offers OnStateEvent when the current state did not
-    // take the event.
-    const int STATE_MACHINE_ANY_STATE = -1;
-} // namespace
-
 // Offers unhandled events to the common handler before applying pending transitions.
 // Retail: 0x063339c0
 void CStateMachine::Process(const CSMEventData* event)
@@ -360,13 +361,13 @@ unsigned int CMessageHandler::GetID() const
 // Retail: 0x06333410
 void CMessageHandler::SendImmediateMessage(CStateMachineMessage* msg, unsigned int target)
 {
-    m_Router->RouteMessage(msg, 0.0f, target, m_HandlerID, -1);
+    m_Router->RouteMessage(msg, 0.0f, target, m_HandlerID, STATE_MACHINE_ANY_STATE);
 }
 
 // Retail: 0x06333430
 void CMessageHandler::SendDelayedMessage(CStateMachineMessage* msg, float delay, unsigned int target)
 {
-    m_Router->RouteMessage(msg, delay, target, m_HandlerID, -1);
+    m_Router->RouteMessage(msg, delay, target, m_HandlerID, STATE_MACHINE_ANY_STATE);
 }
 
 // Retail: 0x06333460
@@ -407,7 +408,8 @@ void CStateMachineMessageHandler::SendDelayedMessageToMe(
         m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, m_CurrentState);
         break;
     case SMMS_BROADCAST:
-        m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, -1);
+        m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, STATE_MACHINE_ANY_STATE);
+
         break;
     case SMMS_TARGET:
         m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, targetID);

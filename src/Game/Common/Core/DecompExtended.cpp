@@ -38,6 +38,14 @@ namespace DecompExtended
     {
         const unsigned long PATH_CHARS = MAX_PATH;
         const int COLOUR_MAX = 0xff;
+        // A Colour value has three components (red, green, blue), or four with alpha.
+        const size_t COLOUR_COMPONENTS = 3;
+        const size_t COLOUR_COMPONENTS_WITH_ALPHA = 4;
+        // The alpha byte of a colour, and the bytes of the other layouts.
+        const unsigned int COLOUR_ALPHA_MASK = 0xff000000u;
+        const unsigned int COLOUR_RGBA_MASK = 0xffffffffu;
+        const unsigned int COLOUR_RGB_MASK = 0x00ffffffu;
+        const unsigned int COLOUR_XRGB_MASK = 0xffffff00u;
 
         struct KeyName
         {
@@ -323,9 +331,10 @@ namespace DecompExtended
             std::vector<std::string> items;
             if (!SplitList(text, items))
                 return false;
-            if (items.size() != 3 && !(items.size() == 4 && key.AlphaInFile))
+            if (items.size() != COLOUR_COMPONENTS &&
+                !(items.size() == COLOUR_COMPONENTS_WITH_ALPHA && key.AlphaInFile))
                 return false;
-            unsigned int packed = (unsigned int)key.Default & 0xff000000u;
+            unsigned int packed = (unsigned int)key.Default & COLOUR_ALPHA_MASK;
             for (unsigned int index = 0; index < items.size(); ++index)
             {
                 int component = 0;
@@ -347,12 +356,13 @@ namespace DecompExtended
             unsigned int const green = rgba >> 8 & 0xff;
             unsigned int const blue = rgba >> 16 & 0xff;
             unsigned int const alpha = rgba >> 24 & 0xff;
-            mask = key.AlphaInFile ? 0xffffffffu : 0x00ffffffu;
+            mask = key.AlphaInFile ? COLOUR_RGBA_MASK : COLOUR_RGB_MASK;
             if (key.Form == COLOUR_BGRA)
                 return blue | green << 8 | red << 16 | alpha << 24;
             if (key.Form == COLOUR_XRGB)
             {
-                mask = 0xffffff00u;
+                mask = COLOUR_XRGB_MASK;
+
                 return red << 8 | green << 16 | blue << 24;
             }
             return rgba;

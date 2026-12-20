@@ -17,10 +17,42 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The 16-bit words of an extended significand.
+    constexpr unsigned int MANTISSA_WORDS = 5;
+    // The top bit of a mantissa word (the explicit integer bit in the top word).
+    constexpr unsigned int MANTISSA_TOP_BIT = 0x8000u;
+    // The extended exponent: its bias and the value that marks an overflow.
+    constexpr int EXTENDED_EXPONENT_BIAS = 0x3fff;
+    constexpr int EXTENDED_EXPONENT_OVERFLOW = 0x7fff;
+
+    // The double layout: sign bit, the bits of an infinity, the stored fraction, the exponent
+    // bias, and the first unbiased exponent above the largest finite one.
+    constexpr uint64_t DOUBLE_SIGN_BIT = UINT64_C(0x8000000000000000);
+    constexpr uint64_t DOUBLE_INFINITY_BITS = UINT64_C(0x7ff0000000000000);
+    constexpr uint64_t DOUBLE_FRACTION_MASK = UINT64_C(0xfffffffffffff);
+    constexpr int DOUBLE_FRACTION_BITS = 52;
+    constexpr int DOUBLE_SIGNIFICAND_BITS = 53;
+    constexpr int DOUBLE_EXPONENT_BIAS = 1023;
+    constexpr int DOUBLE_EXPONENT_OVERFLOW = 1024;
+    constexpr int DOUBLE_MIN_NORMAL_EXPONENT = -1022;
+
+    // The low bits of the 64-bit significand that a double does not keep, their mask and their
+    // halfway value.
+    constexpr int DROPPED_BITS = 11;
+    constexpr uint64_t DROPPED_MASK = 0x7ff;
+    constexpr uint64_t DROPPED_HALF = 0x400;
+
+    // A decimal power beyond which the value is infinite or zero without scaling.
+    constexpr int DECIMAL_POWER_LIMIT = 5200;
+    // The explicit exponent stops growing once it reaches this.
+    constexpr int EXPLICIT_EXPONENT_LIMIT = 10000;
+    // The power tables hold seven rows per octal digit of the power.
+    constexpr unsigned int POWER_ROWS_PER_DIGIT = 7;
+
     struct ExtendedDecimal
     {
-        unsigned short Mantissa[5]; // Explicit 80-bit significand, least significant word first.
-        int Exponent;              // Bias 0x3fff; sign is applied after conversion.
+        unsigned short Mantissa[MANTISSA_WORDS]; // Explicit 80-bit significand, least significant word first.
+        int Exponent;              // Bias EXTENDED_EXPONENT_BIAS; sign is applied after conversion.
     };
 
     // MSVCRT's 12-byte decimal power tables.
@@ -105,11 +137,12 @@ namespace
     // Replaces left with the normalized product rounded to an 80-bit significand.
     void Multiply(ExtendedDecimal& left, ExtendedDecimal const& right)
     {
-        int exponent = left.Exponent + right.Exponent - 0x3ffe;
-        if (left.Exponent >= 0x7fff || right.Exponent >= 0x7fff || exponent >= 0x7fff)
+        int exponent = left.Exponent + right.Exponent - (EXTENDED_EXPONENT_BIAS - 1);
+        if (left.Exponent >= EXTENDED_EXPONENT_OVERFLOW ||
+            right.Exponent >= EXTENDED_EXPONENT_OVERFLOW || exponent >= EXTENDED_EXPONENT_OVERFLOW)
         {
             memset(left.Mantissa, 0, sizeof(left.Mantissa));
-            left.Exponent = 0x7fff;
+            left.Exponent = EXTENDED_EXPONENT_OVERFLOW;
             return;
         }
         if (exponent <= -63)
@@ -121,14 +154,14 @@ namespace
 
         // Preserve the legacy convolution: products below bit64 are not summed.
         // Rounding and the 16-bit carry increment follow the captured CRT algorithm.
-        unsigned short product[6] = {};
-        for (unsigned int column = 0; column < 5; ++column)
+        unsigned short product[MANTISSA_WORDS + 1] = {};
+        for (unsigned int column = 0; column < MANTISSA_WORDS; ++column)
         {
-            for (unsigned int index = column; index < 5; ++index)
+            for (unsigned int index = column; index < MANTISSA_WORDS; ++index)
             {
                 // 16x16 -> 32-bit unsigned product (as int it could overflow).
-                unsigned int term =
-                    (unsigned int)left.Mantissa[index] * right.Mantissa[column + 4 - index];
+                unsigned int term = (unsigned int)left.Mantissa[index] *
+                                    right.Mantissa[column + MANTISSA_WORDS - 1 - index];
                 // Word pair as one dword; the high word is widened before the shift.
                 unsigned int previous = product[column] | ((unsigned int)product[column + 1] << 16);
                 unsigned int sum = previous + term;
@@ -138,9 +171,9 @@ namespace
                     ++product[column + 2];
             }
         }
-        while (exponent > 0 && (product[5] & 0x8000) == 0)
+        while (exponent > 0 && (product[MANTISSA_WORDS] & MANTISSA_TOP_BIT) == 0)
         {
-            ShiftLeft(product, 6);
+            ShiftLeft(product, MANTISSA_WORDS + 1);
             --exponent;
         }
         if (exponent <= 0)
@@ -150,18 +183,18 @@ namespace
             left.Exponent = 0;
             return;
         }
-        if (product[0] > 0x8000u || (product[0] == 0x8000 && (product[1] & 1)))
+        if (product[0] > MANTISSA_TOP_BIT || (product[0] == MANTISSA_TOP_BIT && (product[1] & 1)))
         {
             unsigned int index = 1;
-            while (index < 6 && ++product[index] == 0)
+            while (index < MANTISSA_WORDS + 1 && ++product[index] == 0)
                 ++index;
-            if (index == 6)
+            if (index == MANTISSA_WORDS + 1)
             {
-                product[5] = 0x8000;
+                product[MANTISSA_WORDS] = MANTISSA_TOP_BIT;
                 ++exponent;
             }
         }
-        for (unsigned int index = 0; index < 5; ++index)
+        for (unsigned int index = 0; index < MANTISSA_WORDS; ++index)
             left.Mantissa[index] = product[index + 1];
         left.Exponent = exponent;
     }
@@ -182,8 +215,8 @@ namespace
                     POSITIVE_POWERS[group + digit - 1];
                 ExtendedDecimal factor;
                 memcpy(factor.Mantissa, row, sizeof(factor.Mantissa));
-                factor.Exponent = row[5];
-                if (factor.Mantissa[0] >= 0x8000u)
+                factor.Exponent = row[MANTISSA_WORDS];
+                if (factor.Mantissa[0] >= MANTISSA_TOP_BIT)
                 {
                     // Words 1..2 as one dword (high word widened before the shift), minus 1.
                     unsigned int low =
@@ -194,50 +227,51 @@ namespace
                 }
                 Multiply(value, factor);
             }
-            group += 7;
+            group += POWER_ROWS_PER_DIGIT;
         }
     }
 
     // Packs the signed double with the CRT rounding rules for normal and subnormal values.
     double ToDouble(ExtendedDecimal const& value, bool negative)
     {
-        uint64_t bits = negative ? UINT64_C(0x8000000000000000) : 0;
+        uint64_t bits = negative ? DOUBLE_SIGN_BIT : 0;
         // Words 1..4 as one qword; each word is widened to 64 bits before its shift.
         uint64_t high = value.Mantissa[1] |
             ((uint64_t)value.Mantissa[2] << 16) |
             ((uint64_t)value.Mantissa[3] << 32) |
             ((uint64_t)value.Mantissa[4] << 48);
-        int exponent = value.Exponent - 0x3fff;
-        if (value.Exponent >= 0x7fff)
+        int exponent = value.Exponent - EXTENDED_EXPONENT_BIAS;
+        if (value.Exponent >= EXTENDED_EXPONENT_OVERFLOW)
         {
-            bits |= UINT64_C(0x7ff0000000000000);
+            bits |= DOUBLE_INFINITY_BITS;
         }
         else if (high != 0)
         {
-            uint64_t significand = high >> 11;
-            uint64_t const tail = high & 0x7ff;
+            uint64_t significand = high >> DROPPED_BITS;
+            uint64_t const tail = high & DROPPED_MASK;
             // _ld12tod rounds strictly greater than halfway; an exact midpoint
             // is truncated even when its retained low bit is odd.
-            if (tail > 0x400 || (tail == 0x400 && value.Mantissa[0] != 0))
+            if (tail > DROPPED_HALF || (tail == DROPPED_HALF && value.Mantissa[0] != 0))
                 ++significand;
-            if (significand == (UINT64_C(1) << 53))
+            if (significand == (UINT64_C(1) << DOUBLE_SIGNIFICAND_BITS))
             {
                 significand >>= 1;
                 ++exponent;
             }
-            if (exponent >= 1024)
+            if (exponent >= DOUBLE_EXPONENT_OVERFLOW)
             {
-                bits |= UINT64_C(0x7ff0000000000000);
+                bits |= DOUBLE_INFINITY_BITS;
             }
-            else if (exponent >= -1022)
-                bits |= ((uint64_t)(exponent + 1023) << 52) | // widened before the shift
-                    (significand & UINT64_C(0xfffffffffffff));
+            else if (exponent >= DOUBLE_MIN_NORMAL_EXPONENT)
+                bits |= ((uint64_t)(exponent + DOUBLE_EXPONENT_BIAS) << DOUBLE_FRACTION_BITS) | // widened before the shift
+                    (significand & DOUBLE_FRACTION_MASK);
             else
             {
                 // The CRT restores the original mantissa, shifts relative to
                 // -1023, rounds to 53 bits, then packs with a 12-bit shift. The
                 // final extra bit is discarded rather than rounded again.
-                unsigned int shift = -1023 - (value.Exponent - 0x3fff);
+                unsigned int shift =
+                    -DOUBLE_EXPONENT_BIAS - (value.Exponent - EXTENDED_EXPONENT_BIAS);
                 uint64_t fraction = 0;
                 if (shift < 64)
                 {
@@ -247,9 +281,9 @@ namespace
                         (shift < 16 ? (unsigned short)((high << (16 - shift)) |
                             (value.Mantissa[0] >> shift)) :
                             (unsigned short)(high >> (shift - 16)));
-                    uint64_t rounded = shifted >> 11;
-                    uint64_t const remainder = shifted & 0x7ff;
-                    if (remainder > 0x400 || (remainder == 0x400 && extra != 0))
+                    uint64_t rounded = shifted >> DROPPED_BITS;
+                    uint64_t const remainder = shifted & DROPPED_MASK;
+                    if (remainder > DROPPED_HALF || (remainder == DROPPED_HALF && extra != 0))
                         ++rounded;
                     fraction = rounded >> 1;
                 }
@@ -312,7 +346,7 @@ double MsvcrtAtof(char const* text)
             ++cursor;
         while (*cursor >= '0' && *cursor <= '9')
         {
-            if (explicitExponent < 10000)
+            if (explicitExponent < EXPLICIT_EXPONENT_LIMIT)
                 explicitExponent = explicitExponent * 10 + (*cursor - '0');
             ++cursor;
         }
@@ -321,7 +355,7 @@ double MsvcrtAtof(char const* text)
     }
     if (stored == 0)
     {
-        uint64_t bits = negative ? UINT64_C(0x8000000000000000) : 0;
+        uint64_t bits = negative ? DOUBLE_SIGN_BIT : 0;
         return BitCast<double>(bits);
     }
 
@@ -332,22 +366,23 @@ double MsvcrtAtof(char const* text)
     for (int index = 0; index < stored; ++index)
     {
         unsigned int carry = digits[index];
-        for (unsigned int word = 0; word < 5; ++word)
+        for (unsigned int word = 0; word < MANTISSA_WORDS; ++word)
         {
             unsigned int product = value.Mantissa[word] * 10u + carry;
             value.Mantissa[word] = (unsigned short)product; // low word; the rest carries on
             carry = product >> 16;
         }
     }
-    value.Exponent = 0x3fff + 79;
-    while ((value.Mantissa[4] & 0x8000) == 0)
+    // The digits form an 80-bit integer: the exponent of its top bit.
+    value.Exponent = EXTENDED_EXPONENT_BIAS + (int)MANTISSA_WORDS * 16 - 1;
+    while ((value.Mantissa[MANTISSA_WORDS - 1] & MANTISSA_TOP_BIT) == 0)
     {
-        ShiftLeft(value.Mantissa, 5);
+        ShiftLeft(value.Mantissa, MANTISSA_WORDS);
         --value.Exponent;
     }
-    if (power > 5200)
-        value.Exponent = 0x7fff;
-    else if (power < -5200)
+    if (power > DECIMAL_POWER_LIMIT)
+        value.Exponent = EXTENDED_EXPONENT_OVERFLOW;
+    else if (power < -DECIMAL_POWER_LIMIT)
     {
         memset(value.Mantissa, 0, sizeof(value.Mantissa));
         value.Exponent = 0;
@@ -356,17 +391,18 @@ double MsvcrtAtof(char const* text)
         MultiplyPower(value, power);
     // The default (non-12-byte) parser path rounds the temporary to 64 bits
     // before _ld12tod. Exact halfway values are truncated at this stage too.
-    if (value.Mantissa[0] > 0x8000u)
+    if (value.Mantissa[0] > MANTISSA_TOP_BIT)
     {
         unsigned int word = 1;
-        while (word < 5 && ++value.Mantissa[word] == 0)
+        while (word < MANTISSA_WORDS && ++value.Mantissa[word] == 0)
             ++word;
-        if (word == 5)
+        if (word == MANTISSA_WORDS)
         {
-            value.Mantissa[4] = 0x8000;
+            value.Mantissa[MANTISSA_WORDS - 1] = MANTISSA_TOP_BIT;
             ++value.Exponent;
         }
     }
+
     value.Mantissa[0] = 0;
     return ToDouble(value, negative);
 }

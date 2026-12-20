@@ -12,6 +12,7 @@
 #include "DACOM/FdumpSeverity.h"
 
 #include <windows.h>
+#include <lmcons.h>
 #include <mmsystem.h>
 #include <rpc.h>
 #include <cstdio>
@@ -24,6 +25,15 @@
 namespace
 {
     const char ACCOUNT_KEY_PATH[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
+
+    // A text key is the MD5 text "%08x-%08x-%08x-%08x", a '-', and four check characters: the
+    // last four of the MD5 text of the first part. The registry value is read with room for
+    // the terminator.
+    const int MD5_TEXT_LENGTH = 0x23;
+    const int TEXT_KEY_CHECK_OFFSET = MD5_TEXT_LENGTH + 1;
+    const DWORD TEXT_KEY_READ_BYTES = TEXT_KEY_CHECK_OFFSET + 4 + 1;
+    // The bytes of an MD5 digest.
+    const int MD5_DIGEST_BYTES = 0x10;
 
     // The tail the text-key checksum uses: str + strlen(str) - 4, the last four characters
     // of an MD5 text.
@@ -83,12 +93,12 @@ namespace
         if (!gotProductID)
         {
             UuidCreate(reinterpret_cast<UUID*>(productID));
-            productIDSize = 0x10;
+            productIDSize = sizeof(UUID);
         }
         hash.AddData(productID, productIDSize);
 
         char userName[0x104];
-        DWORD userNameSize = 0x101;
+        DWORD userNameSize = UNLEN + 1;
         if (!GetUserNameA(userName, &userNameSize))
             sprintf(userName, "%u", timeGetTime());
         hash.AddData(userName, (unsigned long)strlen(userName));
@@ -243,7 +253,7 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
         return false;
 
     if (s_AccountIndex != 0)
-        keyHash.AddData(&s_AccountIndex, 4);
+        keyHash.AddData(&s_AccountIndex, sizeof(s_AccountIndex));
     keyHash.CalcValue();
 
     const char* rawKey = keyHash.AsString();
@@ -263,8 +273,9 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
     return true;
 }
 
-// key's first 0x23 bytes are MD5-hashed; the last four characters of that text must equal the
-// string at key+0x24, or nothing is written. Then, under HKCU, "InstallKey" = key,
+// key's first MD5_TEXT_LENGTH bytes are MD5-hashed; the last four characters of that text must
+// equal the string at key+TEXT_KEY_CHECK_OFFSET, or nothing is written. Then, under HKCU,
+// "InstallKey" = key,
 // "MPAccountName" = MD5(key) text and "MPAccountNameSig" = MD5 of that text -- the two values
 // LoadAccount reads back.
 // Retail: 0x06307010
@@ -272,10 +283,10 @@ bool CPlayerAccount::SetTextKey(char* key)
 {
     char debugLine[0x2000];
     CMD5Hash keyHash;
-    OutputDebugStringA(FormatFdumpText(debugLine, "Key length: %d\n", 0x23));
-    keyHash.AddData(key, 0x23);
+    OutputDebugStringA(FormatFdumpText(debugLine, "Key length: %d\n", MD5_TEXT_LENGTH));
+    keyHash.AddData(key, MD5_TEXT_LENGTH);
     keyHash.CalcValue();
-    if (strcmp(LastFourChars(keyHash.AsString()), key + 0x24) != 0)
+    if (strcmp(LastFourChars(keyHash.AsString()), key + TEXT_KEY_CHECK_OFFSET) != 0)
         return false;
 
     HKEY regKey = nullptr;
@@ -305,9 +316,9 @@ bool CPlayerAccount::SetTextKey(char* key)
     return true;
 }
 
-// Reads "InstallKey" (up to 0x29 bytes) and, when the same checksum as SetTextKey holds, copies
-// it into outKey. RegCloseKey runs on every path, the failed open included (with the handle
-// still 0).
+// Reads "InstallKey" (up to TEXT_KEY_READ_BYTES) and, when the same checksum as SetTextKey
+// holds, copies it into outKey. RegCloseKey runs on every path, the failed open included (with
+// the handle still 0).
 // Retail: 0x06307310
 bool CPlayerAccount::GetTextKey(char* outKey)
 {
@@ -317,14 +328,14 @@ bool CPlayerAccount::GetTextKey(char* outKey)
     if (RegOpenKeyExA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, 0, KEY_QUERY_VALUE, &key) ==
         ERROR_SUCCESS)
     {
-        DWORD bufSize = 0x29;
+        DWORD bufSize = TEXT_KEY_READ_BYTES;
         if (RegQueryValueExA(key, "InstallKey", nullptr, nullptr, (LPBYTE)buffer, &bufSize) ==
             ERROR_SUCCESS)
         {
             CMD5Hash keyHash;
-            keyHash.AddData(buffer, 0x23);
+            keyHash.AddData(buffer, MD5_TEXT_LENGTH);
             keyHash.CalcValue();
-            if (strcmp(LastFourChars(keyHash.AsString()), buffer + 0x24) == 0)
+            if (strcmp(LastFourChars(keyHash.AsString()), buffer + TEXT_KEY_CHECK_OFFSET) == 0)
             {
                 strcpy(outKey, buffer);
                 result = true;
@@ -380,8 +391,9 @@ std::wstring CPlayerAccount::GetServerSignature(const char* text)
         signature.FromString(text);
         unsigned char* signatureBytes = signature.GetStatePtr();
         unsigned char* verifyBytes = m_HashVerify->GetStatePtr();
-        for (int index = 0; index < 0x10; ++index)
-            signatureBytes[index] ^= verifyBytes[0x0f - index];
+        for (int index = 0; index < MD5_DIGEST_BYTES; ++index)
+            signatureBytes[index] ^= verifyBytes[MD5_DIGEST_BYTES - 1 - index];
+
         AssignWidenedHash(result, signature.AsString());
     }
     return result;
