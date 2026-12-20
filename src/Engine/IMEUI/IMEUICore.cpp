@@ -230,7 +230,6 @@ IMEUIAPPEARANCE g_Appearance = {
     24,                      // SymbolHeight
     160,                     // SymbolAlpha
     IME_SYMBOL_BESIDE_INPUT, // SymbolPosition
-    0,                       // Field_0x0f
     NULL,                    // SymbolFont
     0xffffffff,              // CandidateTextColor
     0xff000000,              // CandidateSelectedTextColor
@@ -241,7 +240,6 @@ IMEUIAPPEARANCE g_Appearance = {
     0xff0000,                // CompositionTargetNotConvertedColor
     0xff0000,                // CompositionErrorColor
     128,                     // CompositionAlpha
-    {},                      // Reserved35
     0,                       // CompositionColor
 };
 

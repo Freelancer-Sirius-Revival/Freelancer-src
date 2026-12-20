@@ -183,7 +183,6 @@ struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
     BYTE SymbolHeight;                     // resource 4
     BYTE SymbolAlpha;                      // resource 6
     BYTE SymbolPosition;                   // resource 5
-    BYTE Field_0x0f;
     CImeUiFont_Base* SymbolFont;
     unsigned CandidateTextColor;            // resource 7
     unsigned CandidateSelectedTextColor;    // resource 8
@@ -194,7 +193,6 @@ struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
     unsigned CompositionTargetNotConvertedColor; // resource 13
     unsigned CompositionErrorColor;         // resource 14
     BYTE CompositionAlpha;                 // resource 15
-    BYTE Reserved35[3];
     unsigned CompositionColor;              // resource 16 (composition font color)
 };
 typedef struct IMEUIAPPEARANCE ImeuiAppearance;
@@ -216,7 +214,6 @@ struct IMEToolbarVertex
     float z;
     float Rhw;
     unsigned Color;
-    unsigned Reserved[3];
 };
 
 #pragma pack(push, 4)
