@@ -590,50 +590,34 @@ Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* re
     return GR_OK;
 }
 
-// Group zero drops the library reference. A nonzero group removes only its first matching membership.
+// Keep the library reference until the last group membership is gone, as in DeleteGroup.
 Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, const NameKey* record)
 {
     const unsigned long crc = record->CRC;
     CRCSlot* slot = FindByCRC(crc);
-    Genresult result = GR_OK;
     if (groupID != 0)
     {
         MaterialGroup* group = FindGroup(groupID);
         if (group == nullptr)
+            return GR_GENERIC;
+        size_t index = 0;
+        while (index < group->Members.size() && group->Members[index] != crc)
+            ++index;
+        if (index == group->Members.size())
+            return GR_OK;
+        group->Members.erase(group->Members.begin() + index);
+        if (slot != nullptr && slot->RefCount > 1)
         {
-            result = GR_GENERIC;
-        }
-        else
-        {
-            for (size_t index = 0; index < group->Members.size(); ++index)
-            {
-                if (group->Members[index] != crc)
-                    continue;
-                group->Members.erase(group->Members.begin() + index);
-                if (slot == nullptr)
-                    break;
-
-                if ((int)slot->RefCount <= 1)
-                {
-                    m_CRCMap.erase(crc);
-                    return result;
-                }
-                --slot->RefCount;
-                slot->Material->Release();
-                break;
-            }
+            --slot->RefCount;
+            slot->Material->Release();
         }
     }
-    else if (slot != nullptr)
+    if (slot != nullptr && slot->RefCount == 1)
     {
-        --slot->RefCount;
         slot->Material->Release();
-        slot->Material = nullptr;
-    }
-    // The slot is tested first (erasing an absent key would change nothing).
-    if (slot != nullptr && (int)slot->RefCount <= 1)
         m_CRCMap.erase(crc);
-    return result;
+    }
+    return GR_OK;
 }
 
 // Retail: 0x06ecd830

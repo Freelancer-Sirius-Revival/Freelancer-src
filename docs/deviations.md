@@ -534,6 +534,7 @@ Guards of this kind, one row per fix:
 | SoundStreamer.dll, `CSoundStreamer::ShutdownDevice` | Deleting a second streamer refused by the factory clears the first streamer from the registry. Its destructor then skips device shutdown. | Only the registered streamer shuts down its device. |
 | gundll.dll, `CGunClientEndpoint` | The first send reads an uninitialised completion value if the caller omits `SetHeaderWord`. | The value starts at zero. It stays in the local completion record. |
 | SoundStreamer.dll, `CSoundStreamer::OpenOwnDirectSound` | The call to `Initialize` dereferences a null interface after `CoCreateInstance` fails. | Logs the error and returns failure before using the device. |
+| Shading.dll, `CMaterialLibrary::RemoveMaterial` | Group zero can leave a null material in a slot that another group still holds. Removing the last group membership can leak the library reference. | Keeps the slot and the library reference while groups hold it. Releases both on final removal. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
