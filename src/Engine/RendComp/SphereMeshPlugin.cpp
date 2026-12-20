@@ -678,7 +678,7 @@ public:
         for (int face = 0; face < SPHERE_FACE_COUNT; ++face)
         {
             Vector normal;
-            MathEngineCached(g_MathSphere)->TransformMatrix(normal, worldRotation, SPHERE_FACE_NORMALS[face]);
+            RendCompMath()->TransformMatrix(normal, worldRotation, SPHERE_FACE_NORMALS[face]);
             const float dot = toCamera.x * normal.x + toCamera.z * normal.z + toCamera.y * normal.y;
             if (dot > best)
             {
@@ -693,7 +693,7 @@ public:
         for (int index = 0; index < 4; ++index)
         {
             const int corner = SPHERE_FACE_CORNERS[view.BestFace][index];
-            MathEngineCached(g_MathSphere)->TransformMatrix(view.Corners[corner], worldRotation,
+            RendCompMath()->TransformMatrix(view.Corners[corner], worldRotation,
                                                             SPHERE_CORNERS[corner]);
         }
         return view;
@@ -734,10 +734,10 @@ public:
     VBListing CopyVerticesToPipeline()
     {
         VertexMemoryLock lock;
-        if (g_VBManager->LockVertexMemory(m_Desc.SrcFvf, m_Desc.SrcCount, &lock) >= 0)
+        if (g_Services.VBManager->LockVertexMemory(m_Desc.SrcFvf, m_Desc.SrcCount, &lock) >= 0)
         {
-            g_VBManager->CopyVertexData(lock.Vertices, lock.Listing.Fvf, &m_Desc, 0, m_Desc.SrcCount);
-            g_VBManager->UnlockVertexMemory(&lock);
+            g_Services.VBManager->CopyVertexData(lock.Vertices, lock.Listing.Fvf, &m_Desc, 0, m_Desc.SrcCount);
+            g_Services.VBManager->UnlockVertexMemory(&lock);
         }
         else
             lock.Listing.VertexBuffer = nullptr;
@@ -757,17 +757,17 @@ public:
             material = override;
         }
         Transform faceWorld;
-        MathEngineCached(g_MathSphere)->MulTransform(faceWorld, *world, SphereFaceRotation(face));
+        RendCompMath()->MulTransform(faceWorld, *world, SphereFaceRotation(face));
         int state = 1;
-        g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
+        g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
         Transform modelview;
         if (state != 0)
         {
-            MathEngineCached(g_MathSphere)->MulTransform(modelview, *view, faceWorld);
-            g_Pipeline->SetModelview(&modelview);
+            RendCompMath()->MulTransform(modelview, *view, faceWorld);
+            g_Services.Pipeline->SetModelview(&modelview);
         }
         else
-            g_Pipeline->SetWorld(&faceWorld);
+            g_Services.Pipeline->SetWorld(&faceWorld);
         context.World = &faceWorld;
         if (material != nullptr)
         {
@@ -790,13 +790,13 @@ public:
         bool visible[SPHERE_CORNER_COUNT] = {};
         MarkVisibleCorners<double>(view, (double)view.InvDistance * scaledRadius, visible);
         context.ReplacedMaterial = nullptr;
-        context.MaterialContext = g_Engine;
+        context.MaterialContext = g_Services.Engine;
         for (int face = 0; face < SPHERE_FACE_COUNT; ++face)
         {
             if (!FaceDrawn(face, view.BestFace, visible))
                 continue;
             Transform faceWorld;
-            MathEngineCached(g_MathSphere)->MulTransform(faceWorld, *world, SphereFaceRotation(face));
+            RendCompMath()->MulTransform(faceWorld, *world, SphereFaceRotation(face));
             context.World = &faceWorld;
             atmosphere->Bind(&context);
             atmosphere->Submit(&context, D3DPT_TRIANGLELIST, 0, m_Geometry.VertexCount(), 0,
@@ -815,7 +815,7 @@ public:
             return false;
         const Transform* view = camera->GetViewTransform();
         const Transform* world =
-            static_cast<const Transform*>(g_Engine->GetInstanceTransform(m_InstID));
+            static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(m_InstID));
         const FaceView faces = ViewOf(camera, world);
         // A camera at the centre (or a transform that is not a number) faces no face.
         if (faces.BestFace < 0)
@@ -1004,7 +1004,7 @@ public:
         float extent = sphere->Radius();
         if (0.0f <= sphere->Radius())
             extent = sphere->Scale() * sphere->Radius();
-        g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
+        g_Services.Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
         // An instID already mapped (a model whose LOD levels name the sphere plugin twice) keeps
         // its old instance, and the new one is freed.
         if (AddInstance(instID, anim) != anim)
@@ -1017,7 +1017,7 @@ public:
         CSphereHandle* handle = new (std::nothrow) CSphereHandle();
         if (handle == nullptr)
             return nullptr;
-        if (handle->Load(file, g_MaterialLibrary) >= 0)
+        if (handle->Load(file, g_Services.MaterialLibrary) >= 0)
             return handle;
         delete handle;
         return nullptr;

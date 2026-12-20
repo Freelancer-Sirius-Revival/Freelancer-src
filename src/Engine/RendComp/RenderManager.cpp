@@ -84,7 +84,7 @@ namespace
         if ((flags & DRAW_ROTATE_OFFSET) != 0)
         {
             Vector offset;
-            MathEngineCached(g_MathRenderMgr)->Rotate(offset, *mat, mat->translation);
+            RendCompMath()->Rotate(offset, *mat, mat->translation);
             rotated.rotation = mat->rotation;
             rotated.translation = offset;
             source = &rotated;
@@ -99,10 +99,10 @@ namespace
             VectorNegate3(&offset, &inverse.translation);
             TransposeXform3X3(world, &inverse.rotation);
             Transform worldTimesMatrix;
-            MathEngineCached(g_MathRenderMgr)->MulTransform(worldTimesMatrix, *world, composed);
+            RendCompMath()->MulTransform(worldTimesMatrix, *world, composed);
             const Transform left = worldTimesMatrix;
             Transform conjugated;
-            MathEngineCached(g_MathRenderMgr)->MulTransform(conjugated, left, inverse);
+            RendCompMath()->MulTransform(conjugated, left, inverse);
             composed = conjugated;
             flags &= ~DRAW_CONJUGATE;
         }
@@ -118,14 +118,14 @@ namespace
     {
         float radius = 0.0f;
         Vector center;
-        g_Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SELF, &radius, &center);
+        g_Services.Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SELF, &radius, &center);
         if (radius < 0.001)
             radius = 1.0f;
         Vector worldCenter;
-        MathEngineCached(g_MathRenderMgr)->TransformXform(worldCenter, *world, center);
+        RendCompMath()->TransformXform(worldCenter, *world, center);
         const Transform* view = (camera->GetViewTransform());
         Vector viewCenter;
-        MathEngineCached(g_MathRenderMgr)->TransformXform(viewCenter, *view, worldCenter);
+        RendCompMath()->TransformXform(viewCenter, *view, worldCenter);
         depth = (viewCenter.z < 0.0f) ? -viewCenter.z : viewCenter.z;
         if ((flags & DRAW_NO_CULL) != 0)
             return SPHERE_INSIDE;
@@ -293,7 +293,7 @@ FLODEntry* FLODSet::Pick(float distance)
     return nullptr;
 }
 
-// g_Engine is zeroed here; it is a borrowed pointer, see Initialize.
+// The engine pointer is zeroed here; it is a borrowed pointer, see Initialize.
 // Retail: 0x06c32090
 CRenderManager::CRenderManager()
     : m_Parent(nullptr)
@@ -301,7 +301,7 @@ CRenderManager::CRenderManager()
     , m_PluginsLoaded(false)
 {
     m_Inner.Init(this);
-    g_Engine = nullptr;
+    g_Services.Engine = nullptr;
 }
 
 CRenderManager::~CRenderManager()
@@ -316,19 +316,13 @@ CRenderManager::~CRenderManager()
     }
     ReleaseIf(m_Parent);
     m_Parent = nullptr;
-    ReleaseIf(g_MaterialLibrary);
-    g_MaterialLibrary = nullptr;
-    ReleaseIf(g_IndexBuffer);
-    g_IndexBuffer = nullptr;
-    ReleaseIf(g_VertexBuffer);
-    g_VertexBuffer = nullptr;
-    ReleaseIf(g_Draw);
-    g_Draw = nullptr;
-    ReleaseIf(g_Pipeline);
-    g_Pipeline = nullptr;
-    ReleaseIf(g_VBManager);
-    g_VBManager = nullptr;
-    g_Engine = nullptr;
+    ReleaseIf(g_Services.MaterialLibrary);
+    ReleaseIf(g_Services.IndexBuffer);
+    ReleaseIf(g_Services.VertexBuffer);
+    ReleaseIf(g_Services.Draw);
+    ReleaseIf(g_Services.Pipeline);
+    ReleaseIf(g_Services.VBManager);
+    g_Services = RendCompServices();
     UnloadPlugins();
 }
 
@@ -462,7 +456,7 @@ int CRenderManager::LoadPlugins()
             desc.Size = sizeof(RenderPluginDesc);
             desc.InterfaceName = line;
             desc.Parent = m_Parent;
-            desc.Engine = g_Engine;
+            desc.Engine = g_Services.Engine;
             void* child = nullptr;
             if (DACOM_Acquire()->CreateInstance(&desc, &child) >= 0)
                 m_Plugins.push_back(static_cast<IRenderComponent*>(child));
@@ -480,27 +474,27 @@ int DACOM_API CRenderManager::Initialize()
 {
     if (m_Parent == nullptr)
         return -1;
-    if (m_Parent->QueryInterface(IID_IRenderPipeline8B, (void**)(&g_Pipeline)) < 0)
+    if (m_Parent->QueryInterface(IID_IRenderPipeline8B, (void**)(&g_Services.Pipeline)) < 0)
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "RenderMgr: Failed to get IID_IRenderPipeline");
-    if (g_Pipeline != nullptr)
+    if (g_Services.Pipeline != nullptr)
     {
-        if (m_Parent->QueryInterface(IID_IVertexBufferManager, (void**)(&g_VBManager)) < 0)
+        if (m_Parent->QueryInterface(IID_IVertexBufferManager, (void**)(&g_Services.VBManager)) < 0)
             return -1;
-        if (g_Pipeline->QueryInterface(IID_IRPVertexBuffer, (void**)(&g_VertexBuffer)) < 0)
+        if (g_Services.Pipeline->QueryInterface(IID_IRPVertexBuffer, (void**)(&g_Services.VertexBuffer)) < 0)
             return -1;
-        if (g_Pipeline->QueryInterface(IID_IRPIndexBuffer, (void**)(&g_IndexBuffer)) < 0)
+        if (g_Services.Pipeline->QueryInterface(IID_IRPIndexBuffer, (void**)(&g_Services.IndexBuffer)) < 0)
             return -1;
-        if (g_Pipeline->QueryInterface(IID_IRPDraw, (void**)(&g_Draw)) < 0)
+        if (g_Services.Pipeline->QueryInterface(IID_IRPDraw, (void**)(&g_Services.Draw)) < 0)
             return -1;
     }
-    if (m_Parent->QueryInterface(IID_IMaterialLibrary, (void**)(&g_MaterialLibrary)) < 0)
+    if (m_Parent->QueryInterface(IID_IMaterialLibrary, (void**)(&g_Services.MaterialLibrary)) < 0)
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "RenderMgr: Failed to get IID_IMaterialLibrary");
-    if (QueryInterface(IID_IEngine, (void**)(&g_Engine)) < 0)
+    if (QueryInterface(IID_IEngine, (void**)(&g_Services.Engine)) < 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "RenderMgr: Initialize: unable to acquire IID_IEngine\n");
         return -1;
     }
-    g_Engine->Release();
+    g_Services.Engine->Release();
     return (LoadPlugins() >= 0) ? 0 : -1;
 }
 
@@ -516,9 +510,9 @@ FLODSet* CRenderManager::FindSet(ArchetypeIndex archetype)
 // released at once.
 ArchetypeIndex CRenderManager::InstanceArchetype(InstanceIndex inst)
 {
-    const ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
+    const ArchetypeIndex arch = g_Services.Engine->GetInstanceArchetype(inst);
     if (arch != INVALID_ARCHETYPE_INDEX)
-        g_Engine->ReleaseHandle(arch);
+        g_Services.Engine->ReleaseHandle(arch);
     return arch;
 }
 
@@ -850,7 +844,7 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
         return SPHERE_OUTSIDE;
 
     ICamera* camera = static_cast<ICamera*>(cameraArg);
-    const Transform* world = static_cast<const Transform*>(g_Engine->GetInstanceTransform(inst));
+    const Transform* world = static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(inst));
     const float scale = (mat != nullptr) ? LargestAxisLength(*mat) : 1.0f;
     Transform composed;
     const Transform* drawMatrix = ComposeDrawMatrix(mat, world, flags, composed);
@@ -891,7 +885,7 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
     else
     {
         if (set->RootLODSelection)
-            g_Engine->GetInstanceRoot(inst);
+            g_Services.Engine->GetInstanceRoot(inst);
         const float halfFovXDeg = camera->GetHalfFovXDeg();
         const int* viewport = camera->GetViewport();
         const float halfWidth = (float)((viewport[2] - viewport[0] + 1) / 2);
@@ -921,7 +915,7 @@ int CRenderManager::MergeChildRanks(ICamera* camera, InstanceIndex inst, float t
                                     unsigned long flags, const Transform* drawMatrix, void* extra,
                                     int rank)
 {
-    InstanceIndex child = g_Engine->GetRelatedInstance(
+    InstanceIndex child = g_Services.Engine->GetRelatedInstance(
         inst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
@@ -932,7 +926,7 @@ int CRenderManager::MergeChildRanks(ICamera* camera, InstanceIndex inst, float t
             const int larger = (rank < childRank) ? childRank : rank;
             rank = (larger > SPHERE_STRADDLING) ? SPHERE_STRADDLING : larger;
         }
-        child = g_Engine->GetRelatedInstance(inst, RELATED_CHILDREN, child);
+        child = g_Services.Engine->GetRelatedInstance(inst, RELATED_CHILDREN, child);
     }
     return rank;
 }

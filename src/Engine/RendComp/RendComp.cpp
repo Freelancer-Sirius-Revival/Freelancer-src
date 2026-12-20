@@ -1,5 +1,5 @@
 // DllMain and the registration of the renderer module's six component factories, the factory
-// slots they share, the shared globals, and small helpers for file system access, matrix math
+// slots they share, the services record and the math engine, and small helpers for file system access, matrix math
 // and the pipeline submit that the mesh plugins use.
 //
 // Retail: RendComp.dll.
@@ -16,19 +16,18 @@
 
 #pragma comment(lib, "dacom.lib")
 
-IRenderPipeline* g_Pipeline = nullptr;
-IRPDraw* g_Draw = nullptr;
-IRPIndexBuffer* g_IndexBuffer = nullptr;
-IRPVertexBuffer* g_VertexBuffer = nullptr;
-IVertexBufferManager* g_VBManager = nullptr;
-IMaterialLibrary* g_MaterialLibrary = nullptr;
-IEngine* g_Engine = nullptr;
+RendCompServices g_Services = {};
 
-// The per-caller 3DMathEngine caches (RendCompInternal.h, MathEngineCached).
-CI3DMathEngine* g_MathTriMeshDraw = nullptr;
-CI3DMathEngine* g_MathSphere = nullptr;
-CI3DMathEngine* g_MathVMesh = nullptr;
-CI3DMathEngine* g_MathRenderMgr = nullptr;
+// State local to this file.
+namespace
+{
+    CI3DMathEngine* s_Math = nullptr;
+} // namespace
+
+CI3DMathEngine* RendCompMath()
+{
+    return MathEngineCached(s_Math);
+}
 
 void ReleaseIf(IDAComponent* object)
 {
@@ -43,11 +42,11 @@ void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraX
 {
     const Transform* cameraView = (camera->GetViewTransform());
     const Transform* world =
-        static_cast<const Transform*>(g_Engine->GetInstanceTransform(inst));
+        static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(inst));
     *outCameraView = cameraView;
     *outWorld = world;
     int state = 1;
-    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
+    g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
 
     const Transform* extra = static_cast<const Transform*>(extraXform);
     if (state != 0)
@@ -56,23 +55,23 @@ void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraX
         if (extra != nullptr)
         {
             Transform extraWorld;
-            MathEngineCached(g_MathTriMeshDraw)->MulTransform(extraWorld, *extra, *world);
-            MathEngineCached(g_MathTriMeshDraw)->MulTransform(modelview, *cameraView, extraWorld);
+            RendCompMath()->MulTransform(extraWorld, *extra, *world);
+            RendCompMath()->MulTransform(modelview, *cameraView, extraWorld);
         }
         else
         {
-            MathEngineCached(g_MathTriMeshDraw)->MulTransform(modelview, *cameraView, *world);
+            RendCompMath()->MulTransform(modelview, *cameraView, *world);
         }
-        g_Pipeline->SetModelview(&modelview);
+        g_Services.Pipeline->SetModelview(&modelview);
         return;
     }
 
     if (extra != nullptr)
     {
         Transform unused;
-        MathEngineCached(g_MathTriMeshDraw)->MulTransform(unused, *extra, *world);
+        RendCompMath()->MulTransform(unused, *extra, *world);
     }
-    g_Pipeline->SetWorld(world);
+    g_Services.Pipeline->SetWorld(world);
 }
 
 // Retail: 0x06c33090
@@ -98,12 +97,12 @@ Matrix* TransposeXform3X3(const Transform* src, Matrix* dest)
     return dest;
 }
 
-// TransposeTransform through the g_MathRenderMgr cache into a local. No fallback.
+// TransposeTransform through the module's math engine into a local. No fallback.
 // Retail: 0x06c33100
 Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point)
 {
     Vector local;
-    MathEngineCached(g_MathRenderMgr)->TransposeTransform(local, xform->rotation, *point);
+    RendCompMath()->TransposeTransform(local, xform->rotation, *point);
     *dest = local;
     return dest;
 }

@@ -269,10 +269,10 @@ int CFVMeshPart::HookUp()
             return -1;
         VMeshBuildVertexDesc(m_Data->Header, m_Ref->VertexStart, m_Ref->VertexCount, &m_VertexDesc);
     }
-    if (g_MaterialLibrary == nullptr)
+    if (g_Services.MaterialLibrary == nullptr)
         return -1;
 
-    IMaterialLibrary* library = g_MaterialLibrary;
+    IMaterialLibrary* library = g_Services.MaterialLibrary;
     for (unsigned int index = 0; index < m_Ref->FacegroupCount; ++index)
     {
         const unsigned int groupIndex = m_Ref->FacegroupStart + index;
@@ -344,39 +344,39 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
     if (m_Data == nullptr)
         return false;
     const Transform* view = (camera->GetViewTransform());
-    const Transform* world = static_cast<const Transform*>(g_Engine->GetInstanceTransform(inst));
+    const Transform* world = static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(inst));
     if ((flags & 0x200) == 0)
     {
         int state = 1;
-        g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
+        g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
         if (state != 0)
         {
             Transform product;
             if (xform != nullptr)
             {
                 Transform local;
-                MathEngineCached(g_MathVMesh)->MulTransform(local, *xform, *world);
+                RendCompMath()->MulTransform(local, *xform, *world);
                 const Transform localCopy = local;
-                MathEngineCached(g_MathVMesh)->MulTransform(product, *view, localCopy);
+                RendCompMath()->MulTransform(product, *view, localCopy);
             }
             else
-                MathEngineCached(g_MathVMesh)->MulTransform(product, *view, *world);
+                RendCompMath()->MulTransform(product, *view, *world);
             const Transform productCopy = product;
             const Transform modelview = productCopy;
-            g_Pipeline->SetModelview(&modelview);
+            g_Services.Pipeline->SetModelview(&modelview);
         }
         else if (xform != nullptr)
         {
             Transform local;
-            MathEngineCached(g_MathVMesh)->MulTransform(local, *xform, *world);
+            RendCompMath()->MulTransform(local, *xform, *world);
             const Transform unused = local;
             (void)unused;
-            g_Pipeline->SetWorld(world);
+            g_Services.Pipeline->SetWorld(world);
         }
         else
         {
-            g_Pipeline->SetWorld(world);
-            g_Pipeline->SetView(view);
+            g_Services.Pipeline->SetWorld(world);
+            g_Services.Pipeline->SetView(view);
         }
     }
     flags |= MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES | MATERIAL_SUBMIT_USE_BUFFERS;
@@ -726,7 +726,7 @@ int DACOM_API CFVMeshPartRenderable::CopyVertexData(void* dest, unsigned int fvf
 {
     IVertexBufferManager* manager = nullptr;
     int result = -1;
-    if (g_Pipeline->QueryInterface(IID_IVertexBufferManager,
+    if (g_Services.Pipeline->QueryInterface(IID_IVertexBufferManager,
                                    (void**)(&manager)) >= 0)
         result = manager->CopyVertexData(dest, fvf, m_Owner->VertexDesc(), startVertex, vertexCount);
     if (manager != nullptr)

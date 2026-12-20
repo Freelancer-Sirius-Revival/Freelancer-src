@@ -77,13 +77,13 @@ public:
         float radius;
         BitCopy(radius, handle);
         Vector center;
-        g_Engine->GetInstanceExtent(instID, INSTANCE_EXTENT_SELF, &radius, &center);
+        g_Services.Engine->GetInstanceExtent(instID, INSTANCE_EXTENT_SELF, &radius, &center);
         if (!(radius <= 0.0f))
             return true;
 
         center = part->GetRef()->Center;
         radius = part->GetRef()->Radius;
-        g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, radius, &center);
+        g_Services.Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, radius, &center);
         return true;
     }
 

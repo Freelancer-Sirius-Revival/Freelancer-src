@@ -94,7 +94,7 @@ struct CVMeshWireFactory final : CDacomComponentFactory
 struct RenderPluginDesc : ComponentDesc
 {
     IDAComponent* Parent;       // the RenderManager's system container (m_Parent)
-    IEngine* Engine;            // g_Engine
+    IEngine* Engine;            // g_Services.Engine
 };
 
 static_assert(sizeof(RenderPluginDesc) == 0x10, "render plugin creation descriptor 0x10");
@@ -190,11 +190,8 @@ public:
 
 void ReleaseIf(IDAComponent* object);
 
-// The four per-caller caches (zero-initialised), each filled through MathEngineCached.
-extern CI3DMathEngine* g_MathTriMeshDraw; // TriMesh draw (PipelineApplySubmit)
-extern CI3DMathEngine* g_MathSphere;      // sphere draw
-extern CI3DMathEngine* g_MathVMesh;       // VMesh draw (CFVMeshPart::Draw)
-extern CI3DMathEngine* g_MathRenderMgr;   // RenderManager
+// The module's 3D math engine, created on first use and kept for the life of the process.
+CI3DMathEngine* RendCompMath();
 
 // Return borrowed pointers to the camera and instance transforms.
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
@@ -229,10 +226,18 @@ bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexS
 void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexStart,
                           unsigned long vertexCount, RpVertexSrcDesc* out);
 
-extern IRenderPipeline* g_Pipeline;
-extern IRPDraw* g_Draw;
-extern IRPIndexBuffer* g_IndexBuffer;
-extern IRPVertexBuffer* g_VertexBuffer;
-extern IVertexBufferManager* g_VBManager;
-extern IMaterialLibrary* g_MaterialLibrary;
-extern IEngine* g_Engine;
+// The interfaces the module loads and draws with. CRenderManager::Initialize fills the record and
+// its destructor releases it. VMeshLibrary is a system component that DALib creates before the
+// engine creates the manager, so the record is the module's and not the manager's.
+struct RendCompServices
+{
+    IRenderPipeline* Pipeline;
+    IRPDraw* Draw;
+    IRPIndexBuffer* IndexBuffer;
+    IRPVertexBuffer* VertexBuffer;
+    IVertexBufferManager* VBManager;
+    IMaterialLibrary* MaterialLibrary;
+    IEngine* Engine; // borrowed: the engine holds the manager
+};
+
+extern RendCompServices g_Services;

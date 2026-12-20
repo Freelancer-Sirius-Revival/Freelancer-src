@@ -20,14 +20,14 @@
 // Retail: 0x06c2d480
 void VmeshGroup::DestroyVB()
 {
-    g_VertexBuffer->DestroyVB(&m_VertexBuffer);
+    g_Services.VertexBuffer->DestroyVB(&m_VertexBuffer);
 }
 
 // DestroyIB(&m_IndexBuffer).
 // Retail: 0x06c2d490
 void VmeshGroup::DestroyIB()
 {
-    g_IndexBuffer->DestroyIB(&m_IndexBuffer);
+    g_Services.IndexBuffer->DestroyIB(&m_IndexBuffer);
 }
 
 // m_Fvf = 0, then both buffers.
@@ -117,17 +117,17 @@ int VmeshGroup::Remove(VmeshData* data)
 // Retail: 0x06c2d4a0
 int VmeshGroup::EnsureVB()
 {
-    int result = g_VertexBuffer->SelectVB(m_VertexBuffer);
+    int result = g_Services.VertexBuffer->SelectVB(m_VertexBuffer);
     if (result >= 0)
         return result;
-    g_VertexBuffer->DestroyVB(&m_VertexBuffer);
-    result = g_VertexBuffer->CreateVB(m_Fvf, m_VertexTotal,
+    g_Services.VertexBuffer->DestroyVB(&m_VertexBuffer);
+    result = g_Services.VertexBuffer->CreateVB(m_Fvf, m_VertexTotal,
                                       &m_VertexBuffer, 0);
     if (result < 0)
         return result;
     unsigned int lockOffset = 0;
     void* lockBits = nullptr;
-    if (g_VertexBuffer->LockVB(m_VertexBuffer, &lockOffset, &lockBits, m_VertexTotal) >= 0)
+    if (g_Services.VertexBuffer->LockVB(m_VertexBuffer, &lockOffset, &lockBits, m_VertexTotal) >= 0)
     {
         unsigned long base = 0;
         VmeshData* data = nullptr;
@@ -142,7 +142,7 @@ int VmeshGroup::EnsureVB()
             RpVertexSrcDesc desc;
             VMeshBuildVertexDesc(data->Header, 0, data->Header->Vertices, &desc);
             unsigned int outBase = base;
-            if (g_VertexBuffer->CopyVertices(m_VertexBuffer, &outBase, &desc, 0,
+            if (g_Services.VertexBuffer->CopyVertices(m_VertexBuffer, &outBase, &desc, 0,
                                              desc.SrcCount) < 0)
                 break;
             data->VertexBuffer = m_VertexBuffer;
@@ -150,9 +150,9 @@ int VmeshGroup::EnsureVB()
             data->BaseVertex = outBase;
             base += data->Header->Vertices;
         }
-        g_VertexBuffer->UnlockVB(m_VertexBuffer);
+        g_Services.VertexBuffer->UnlockVB(m_VertexBuffer);
     }
-    return g_VertexBuffer->SelectVB(m_VertexBuffer);
+    return g_Services.VertexBuffer->SelectVB(m_VertexBuffer);
 }
 
 // Rebuild the shared index buffer on selection failure. Convert facegroup-relative indices to
@@ -160,17 +160,17 @@ int VmeshGroup::EnsureVB()
 // Retail: 0x06c2d5a0
 int VmeshGroup::EnsureIB(unsigned long baseVertex)
 {
-    int result = g_IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);
+    int result = g_Services.IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);
     if (result >= 0)
         return result;
-    g_IndexBuffer->DestroyIB(&m_IndexBuffer);
-    result = g_IndexBuffer->CreateIB(m_IndexTotal,
+    g_Services.IndexBuffer->DestroyIB(&m_IndexBuffer);
+    result = g_Services.IndexBuffer->CreateIB(m_IndexTotal,
                                      &m_IndexBuffer, 0);
     if (result < 0)
         return result;
     unsigned int lockOffset = 0;
     void* lockBits = nullptr;
-    if (g_IndexBuffer->LockIB(m_IndexBuffer, &lockOffset, &lockBits, m_IndexTotal) >= 0)
+    if (g_Services.IndexBuffer->LockIB(m_IndexBuffer, &lockOffset, &lockBits, m_IndexTotal) >= 0)
     {
         unsigned short* dest = static_cast<unsigned short*>(lockBits);
         unsigned long start = 0;
@@ -209,9 +209,9 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
             data->StartIndex = start;
             start += header->Indices;
         }
-        g_IndexBuffer->UnlockIB(m_IndexBuffer);
+        g_Services.IndexBuffer->UnlockIB(m_IndexBuffer);
     }
-    return g_IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);
+    return g_Services.IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);
 }
 
 // ---------------------------------------------------------------------------------------

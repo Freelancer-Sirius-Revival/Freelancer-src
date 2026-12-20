@@ -315,7 +315,7 @@ public:
         std::memset(&lock, 0, sizeof(lock));
         if (desc->Flags != 0 && (drawFlags & 0x80) == 0 && !arch->GetPrebuiltListing(&lock.Listing.VertexBuffer))
         {
-            IVertexBufferManager* manager = g_VBManager;
+            IVertexBufferManager* manager = g_Services.VBManager;
             if (manager->LockVertexMemory(desc->SrcFvf, desc->SrcCount, &lock) >= 0)
             {
                 manager->CopyVertexData(lock.Vertices, lock.Listing.Fvf, desc, 0, desc->SrcCount);
@@ -595,7 +595,7 @@ public:
         Vector center = {0.0f, 0.0f, 0.0f};
         float radius = 0.0f;
         arch->GetSphere(&center, &radius);
-        g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, radius, &center);
+        g_Services.Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, radius, &center);
         return true;
     }
 
@@ -645,8 +645,8 @@ public:
     {
         CTriMeshArch* arch = new CTriMeshArch();
         if (arch->ResetMesh() >= 0 &&
-            arch->Load(file, g_Pipeline, g_VBManager,
-                       g_MaterialLibrary, m_Tristrips) >= 0)
+            arch->Load(file, g_Services.Pipeline, g_Services.VBManager,
+                       g_Services.MaterialLibrary, m_Tristrips) >= 0)
             return arch;
         delete arch;
         return nullptr;

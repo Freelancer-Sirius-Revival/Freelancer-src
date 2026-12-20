@@ -89,11 +89,11 @@ public:
         listing.BaseVertex = data->BaseVertex;
         unsigned int startIndex = 0;
         void* const scratchIB = (void*)((intptr_t)-1);
-        g_IndexBuffer->CopyIndices(scratchIB, &startIndex,
+        g_Services.IndexBuffer->CopyIndices(scratchIB, &startIndex,
                                    m_Blob->IndexArray(),
                                    m_Blob->Count);
-        g_IndexBuffer->SelectIB(scratchIB, m_Blob->IBBias + listing.BaseVertex, 0, 0);
-        IRPDraw* draw = g_Draw;
+        g_Services.IndexBuffer->SelectIB(scratchIB, m_Blob->IBBias + listing.BaseVertex, 0, 0);
+        IRPDraw* draw = g_Services.Draw;
         return draw->DrawIndexedPrimitive(D3DPT_LINELIST, 0, m_Blob->NumVertices, startIndex, m_Blob->Count);
     }
 
@@ -395,10 +395,10 @@ int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* 
 // Retail: 0x06c2fb60
 int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid, void** out)
 {
-    ArchetypeIndex archetype = g_Engine->GetInstanceArchetype(instance);
+    ArchetypeIndex archetype = g_Services.Engine->GetInstanceArchetype(instance);
     if (archetype == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(archetype);
+    g_Services.Engine->ReleaseHandle(archetype);
     return QueryArchetype(archetype, iid, out);
 }
 
