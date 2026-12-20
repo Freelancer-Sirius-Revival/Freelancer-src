@@ -96,10 +96,9 @@ namespace AlchemyImpl
     // Retail: 0x0620fb70
     Genresult DACOM_API CFLDustAppearance::UpdateNode(float dt)
     {
-        // dt is loaded before the counter reset. A float is exact in double; this volatile
-        // copy keeps the load and the later float store apart.
+        // A float is exact in double; this volatile copy keeps the load and the later float
+        // store apart.
         volatile double pendingDt = (double)dt;
-        g_DustDrawContext.ResetPrimCounters();
         const double storedDt = pendingDt;
         StoreAlchemyFpuFloat(m_LastDt, storedDt);
         const double nextAge = (double)dt + m_Age;
@@ -295,10 +294,6 @@ namespace AlchemyImpl
         {
             const double fall = (speed - FADE_NEAR) / (FADE_FAR - FADE_NEAR);
             StoreAlchemyFpuFloat(fade, (1.0f - fall * fall));
-        }
-        else
-        {
-            fade = 0.0f;
         }
         const double jerkValue = std::fabs((double)m_LastCameraStep - stepLen);
         float jerk;

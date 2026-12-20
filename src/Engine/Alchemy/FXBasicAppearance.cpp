@@ -41,9 +41,6 @@ namespace AlchemyImpl
         // screen axis.
         const float STREAK_SHIFT_SCALE = 0.0333333f;
 
-        // sqrt(3)/2: the triangle's lower corners.
-        const float TRIANGLE_CORNER_SCALE = 0.8660254f;
-
         // A particle with a lower alpha is not drawn.
         const float MIN_ALPHA = 0.01f;
 
@@ -73,7 +70,7 @@ namespace AlchemyImpl
 
         // Map the three UV pairs into the texture frame. The first pass rounds the V span to float.
         void MapTriangleUVTable(const TextureFrame& frameBlock, float* triU, float* triV,
-                                bool initial, bool map = true)
+                                bool initial)
         {
             const volatile double spanU = (double)frameBlock.U1 - frameBlock.U0;
             const double spanVUnrounded = (double)frameBlock.V1 - frameBlock.V0;
@@ -81,8 +78,6 @@ namespace AlchemyImpl
             const volatile float initialSpanV = initial ? (float)spanVUnrounded : 0.0f;
             const double spanV = initial ?
                 (double)initialSpanV : spanVUnrounded;
-            if (!map)
-                return;
             for (int corner = 0; corner < 3; ++corner)
                 triU[corner] = (float)(triU[corner] * spanU + frameBlock.U0);
             for (int corner = 0; corner < 3; ++corner)
@@ -144,15 +139,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    CFXBasicAppearance::~CFXBasicAppearance()
-    {
-    }
-
     // Apply the fields before integrating the particles for this frame.
     // Retail: 0x06216420
     Genresult DACOM_API CFXBasicAppearance::UpdateNode(float dt)
     {
-        g_BasicDrawContext.ResetPrimCounters();
         UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::FrameRamp);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolBasic, dt);
@@ -473,7 +463,8 @@ namespace AlchemyImpl
         float triU[3];
         float triV[3];
         LoadTriangleUVTable(m_Descriptor->Flags, triU, triV);
-        MapTriangleUVTable(frameBlock, triU, triV, true, !frameLookup);
+        if (!frameLookup)
+            MapTriangleUVTable(frameBlock, triU, triV, true);
         const float scale = (float)ForwardAppearanceSingleEval(
             m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
         int lastFrame = -1;
@@ -493,8 +484,6 @@ namespace AlchemyImpl
             const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
             const double doubledSize = (double)size + size;
             const volatile float size2 = (float)doubledSize;
-            // The next trig output overwrites this stored product.
-            const volatile float roundedCornerProduct = (float)(doubledSize * TRIANGLE_CORNER_SCALE);
             const float angle = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);
             float trig[2];

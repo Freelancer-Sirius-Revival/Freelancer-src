@@ -30,12 +30,10 @@ namespace AlchemyImpl
 
     // The draw context of one billboard class (six globals, see g_BeamDrawContext and its
     // siblings below): Begin locks the dynamic VB and IB, the Submit calls write one draw's
-    // vertices and indices, End unlocks and Draw draws. m_PrimCount counts the primitives
-    // written (quad stores add 2, triangle stores 1); each class's per-frame update zeroes it
-    // and nothing in alchemy.dll reads it. Draw hands the VB offset to SelectIB as the base
-    // vertex and the IB offset to DrawIndexedPrimitive as the start index. The VB handle
-    // Begin fetches is not per context: it is the module global g_DrawVBHandle, shared by
-    // all six.
+    // vertices and indices, End unlocks and Draw draws. Draw hands the VB offset to SelectIB
+    // as the base vertex and the IB offset to DrawIndexedPrimitive as the start index. The
+    // VB handle Begin fetches is not per context: it is the module global g_DrawVBHandle,
+    // shared by all six.
     struct AlDrawContext
     {
         bool Begin(unsigned long primitive, unsigned long verts, unsigned long indices);
@@ -45,11 +43,6 @@ namespace AlchemyImpl
         void SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2, unsigned short i3);
         void SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2);
 
-        // Zeroes the primitive counter, as each per-frame update does.
-        void ResetPrimCounters()
-        {
-            m_PrimCount = 0;
-        }
         unsigned long GetRequestedVerts() const { return m_RequestedVerts; }
 
     private:
@@ -59,8 +52,7 @@ namespace AlchemyImpl
     private:
         unsigned short m_IndexCount;
         unsigned char m_InBegin;
-        // Zeroed by each per-frame update; nothing reads it.
-        unsigned short m_PrimCount;
+        // The original has a count of the primitives written here; nothing reads it.
     public:
         AlchemyVertex* LockedVerts;
     private:
@@ -105,7 +97,6 @@ namespace AlchemyImpl
     extern const char MSG_MORE_INDICES[];
     extern const char MSG_END_BEFORE_DRAW[];
     extern unsigned long g_MaxVertices;
-    extern unsigned long g_MaxIndices;
 
     extern bool g_InDraw;
     extern IDAComponent* g_PipelineOuter;

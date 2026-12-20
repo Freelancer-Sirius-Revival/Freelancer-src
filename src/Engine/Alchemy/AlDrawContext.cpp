@@ -60,7 +60,7 @@ namespace AlchemyImpl
     const char MSG_END_BEFORE_DRAW[] =
         "ALDrawContext::End() must be called before ALDrawContext::Draw()";
     unsigned long g_MaxVertices = 4096;
-    unsigned long g_MaxIndices = 8192;
+    // The original keeps an index count hint next to g_DrawMaxIndices; nothing reads it.
     unsigned long g_DrawMaxVertices = 0;
     unsigned long g_DrawMaxIndices = 0;
 
@@ -147,11 +147,9 @@ namespace AlchemyImpl
         g_DrawMaxVertices = value;
     }
 
-    // The IB hint and draw-context limit have distinct initial values.
     // Retail: 0x06202270
     static void SetAlchemyMaxIndices(unsigned long value)
     {
-        g_MaxIndices = value;
         g_DrawMaxIndices = value;
     }
 
@@ -270,7 +268,6 @@ namespace AlchemyImpl
         index[4] = i1;
         index[5] = i3;
         m_IndexCount = (unsigned short)(m_IndexCount + QUAD_INDEX_COUNT);
-        m_PrimCount = (unsigned short)(m_PrimCount + 2);
         m_LockedIndices = index + QUAD_INDEX_COUNT;
     }
 
@@ -286,7 +283,6 @@ namespace AlchemyImpl
         index[1] = i1;
         index[2] = i2;
         m_IndexCount = (unsigned short)(m_IndexCount + TRIANGLE_INDEX_COUNT);
-        m_PrimCount = (unsigned short)(m_PrimCount + 1);
         m_LockedIndices = index + TRIANGLE_INDEX_COUNT;
     }
 
@@ -499,7 +495,6 @@ namespace AlchemyImpl
         else
             BatchLinksOf(oldTail)->BatchNext = node;
         BatchLinksOf(node)->BatchNext = nullptr;
-        BatchLinksOf(node)->SetBatchPrev(oldTail);
         list.Count += 1;
         return GR_OK;
     }

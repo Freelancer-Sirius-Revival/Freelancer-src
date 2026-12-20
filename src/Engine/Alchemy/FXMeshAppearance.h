@@ -14,7 +14,6 @@ namespace AlchemyImpl
     {
     public:
         CFXMeshAppearance(const char* primaryIID, const char* factoryName);
-        ~CFXMeshAppearance() override;
 
         // The mesh emit-one. Asks the bound IFxMeshFactory for the particle's IFxMesh; see
         // the body.

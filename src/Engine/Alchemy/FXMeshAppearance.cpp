@@ -114,10 +114,6 @@ namespace AlchemyImpl
     {
     }
 
-    CFXMeshAppearance::~CFXMeshAppearance()
-    {
-    }
-
     // Retail: 0x06224b60
     void CFXMeshAppearance::CreatePropertySet()
     {
@@ -341,7 +337,6 @@ namespace AlchemyImpl
         if (set->UseParticleTransform != 0)
         {
             Transform anim;
-            TransformSetIdentity(anim);
             {
                 const float phase = age / duration;
                 set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
@@ -359,12 +354,7 @@ namespace AlchemyImpl
             mesh->SetTransform(&b);
         }
 
-        // A counted local copy, released below.
-        IFxMesh* const localMesh = mesh;
-        if (localMesh != nullptr)
-            localMesh->AddRef();
-
-        // A failed allocation emits nothing; the mesh references are released below.
+        // A failed allocation emits nothing; the creation reference is released below.
         PooledParticle* const particle = static_cast<PooledParticle*>(g_PoolMesh.AllocItem());
         if (particle != nullptr)
         {
@@ -376,24 +366,19 @@ namespace AlchemyImpl
             particle->Duration = duration;
             particle->Age = age;
             PooledMeshParticle* const meshParticle = static_cast<PooledMeshParticle*>(particle);
-            AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->Mesh), localMesh);
+            AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->Mesh), mesh);
             particle->InvDuration = 1.0f / particle->Duration;
 
             AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
             ++m_LiveInstanceCount;
         }
 
-        if (localMesh != nullptr)
-            localMesh->Release();
-
-        if (mesh != nullptr)
-            mesh->Release();
+        mesh->Release();
         return GR_OK;
     }
 
     // Dead fields are erased from the array. Live particles (Age <= Duration or unordered)
-    // move and tick their IFxMesh (Update, dt); dead ones are unlinked and released. Last,
-    // the bounds are computed into an unused local, kept for their math-engine side effects.
+    // move and tick their IFxMesh (Update, dt); dead ones are unlinked and released.
     // Retail: 0x06225470
     Genresult DACOM_API CFXMeshAppearance::UpdateNode(float dt)
     {
@@ -446,8 +431,6 @@ namespace AlchemyImpl
                 particle = next;
             }
         }
-        BoundingSphere bounds;
-        GetBoundingSphere(&bounds);
         return GR_OK;
     }
 
@@ -477,7 +460,6 @@ namespace AlchemyImpl
                 if (set->UseParticleTransform != 0)
                 {
                     Transform anim;
-                    TransformSetIdentity(anim);
                     {
                         const float phase = item->Age / item->Duration;
                         set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);

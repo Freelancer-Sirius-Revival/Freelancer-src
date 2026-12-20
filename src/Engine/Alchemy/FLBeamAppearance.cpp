@@ -105,7 +105,6 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLBeamAppearance::UpdateNode(float dt)
     {
         const double delta = LoadAppearanceScalar(dt);
-        g_BeamDrawContext.ResetPrimCounters();
         m_Age = (float)(delta + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
@@ -355,7 +354,6 @@ namespace AlchemyImpl
         if ((GetAppearanceRampDescriptor()->Flags & APP_FLAG_BEAM_LINE_APPEARANCE) == APP_FLAG_BEAM_LINE_APPEARANCE)
         {
             fillMode = D3DFILL_WIREFRAME;
-            texture = 0;
         }
         else
         {
@@ -590,8 +588,6 @@ namespace AlchemyImpl
         state.Idx[3] = 0;
         state.Counter = 0;
         state.Node = this;
-        FillIdentity3X3(&state.Xform.rotation);
-        state.Xform.translation = {0.0f, 0.0f, 0.0f};
         state.PrevPos[0] = 0.0f;
         state.PrevPos[1] = 0.0f;
         state.PrevPos[2] = 0.0f;

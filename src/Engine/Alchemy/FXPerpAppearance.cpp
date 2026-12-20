@@ -69,15 +69,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    CFXPerpAppearance::~CFXPerpAppearance()
-    {
-    }
-
     // Update the texture frame, then apply fields before advancing the particles.
     // Retail: 0x06233040
     Genresult DACOM_API CFXPerpAppearance::UpdateNode(float dt)
     {
-        g_PerpDrawContext.ResetPrimCounters();
         UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::AxisOverrideRamp);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolPerp, dt);

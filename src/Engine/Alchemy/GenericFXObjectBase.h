@@ -73,9 +73,7 @@ namespace AlchemyImpl
         // The texture library's GetFrame output.
         TextureFrame m_Frame;
         int m_FrameCount;           // the texture library's frame count
-        // The "T<n>_flags" dword of a loader nothing calls; zeroed at construction and
-        // never read. Its purpose is not known.
-        unsigned long m_Flags;
+        // The original has a flags dword here, zeroed at construction; nothing reads it.
     };
 
     // One case of a billboard descriptor's bool setter: the hash and the Flags bit it sets
@@ -369,13 +367,8 @@ namespace AlchemyImpl
         // Read-only head of this instance's particle list.
         const PooledParticle* GetFirstInstanceParticle() const { return m_InstanceListHead; }
 
-        void SetBatchPrev(IGenericFx* value) { m_BatchPrev = value; }
-
-    private:
-        // The batch-list links (prev, next) the batch list writes and walks. See BatchList
-        // (AlDrawContext.h).
-        IGenericFx* m_BatchPrev = nullptr;
-    public:
+        // The batch-list link the batch list writes and walks. See BatchList
+        // (AlDrawContext.h). The original also keeps a previous link that nothing reads.
         IGenericFx* BatchNext = nullptr;
 
         // The node-base half of every class's archetype copy: m_Duration = the archetype's
@@ -515,8 +508,6 @@ namespace AlchemyImpl
             : CGenericFXObjectBase(primaryIID, factoryName)
         {
         }
-
-        int DACOM_API GetSortKey() override { return SORT_KEY_FX_NODE; }
 
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
 

@@ -32,7 +32,6 @@ namespace AlchemyImpl
     const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // the step of AlDrawContext::SubmitVertex
     // The defaults when the key or the parser is missing.
     const unsigned long DEFAULT_POOL_SIZE = 1000;
-    const unsigned long DEFAULT_USE_MATERIAL_BATCHER = 1;
 
     // The item size of each appearance pool (AllocateAppearancePool's stride).
     const unsigned long STRIDE_BASIC = sizeof(PooledParticle);
@@ -45,7 +44,6 @@ namespace AlchemyImpl
     const unsigned long STRIDE_BEAM = sizeof(PooledBeamParticle);
 
     const char CHARSET_VALUE[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-    const char CHARSET_DIGITS[] = "0123456789+-";
 
     AlchemyDefaults g_Defaults = {DEFAULT_POOL_SIZE,
                                   DEFAULT_POOL_SIZE,
@@ -261,7 +259,7 @@ namespace AlchemyImpl
             *axis = {0.0f, 0.0f, 0.0f};
         }
         else if (pool->Stride >= sizeof(PooledBeamParticle))
-            AssignComPtr(&reinterpret_cast<PooledBeamParticle*>(item)->Component, nullptr);
+            reinterpret_cast<PooledBeamParticle*>(item)->Component = nullptr;
         return particle;
     }
 
@@ -422,30 +420,7 @@ namespace AlchemyImpl
     // Retail: 0x0623ebc0
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride)
     {
-        while (pool->UsedHead != nullptr)
-        {
-            PoolLink* const node = pool->UsedHead;
-            pool->UsedHead = node->Next;
-            node->Next = nullptr;
-            node->Prev = nullptr;
-        }
-        pool->UsedHead = nullptr;
-        pool->UsedTail = nullptr;
-        while (pool->FreeHead != nullptr)
-        {
-            PoolLink* const node = pool->FreeHead;
-            pool->FreeHead = node->Next;
-            node->Next = nullptr;
-            node->Prev = nullptr;
-        }
-        pool->FreeHead = nullptr;
-        pool->FreeTail = nullptr;
-        if (pool->Items != nullptr)
-            ::operator delete(pool->Items);
-        pool->Items = nullptr;
-        if (pool->FreeNodes != nullptr)
-            ::operator delete(pool->FreeNodes);
-        pool->FreeNodes = nullptr;
+        pool->Free();
         pool->Stride = stride;
         pool->Capacity = count;
         pool->FreeCount = count;
@@ -471,7 +446,7 @@ namespace AlchemyImpl
 
     // The value parse of ReadAlchemyINIValue: strspn over the charset, then
     // "true"/"yes"/"false"/"no", else strtoul (hex) or atoi.
-    unsigned long ParseAlchemyINIValue(char* buffer, unsigned long /*Default*/)
+    unsigned long ParseAlchemyINIValue(char* buffer)
     {
         const size_t span = strspn(buffer, CHARSET_VALUE);
         if (span != 0)
@@ -485,7 +460,6 @@ namespace AlchemyImpl
         if (strchr(buffer, 'x') != nullptr || strchr(buffer, 'X') != nullptr)
             return strtoul(buffer, nullptr, 16);
 
-        strspn(buffer, CHARSET_DIGITS);
         return (unsigned long)MsvcrtAtoi(buffer);
     }
 
@@ -510,8 +484,7 @@ namespace AlchemyImpl
                                      const char* sectionName, const char* key,
                                      unsigned long defaultValue, unsigned long* out)
     {
-        unsigned long localResult =
-            (unsigned long)reinterpret_cast<uintptr_t>(parser);
+        unsigned long localResult = 0;
         if (out == nullptr)
             out = &localResult;
 
@@ -532,7 +505,7 @@ namespace AlchemyImpl
         const int got = owned.Parser->GetString(section, key, g_AlchemyINIBuffer,
                                                  sizeof(g_AlchemyINIBuffer));
         if (got != 0)
-            *out = ParseAlchemyINIValue(g_AlchemyINIBuffer, defaultValue);
+            *out = ParseAlchemyINIValue(g_AlchemyINIBuffer);
         owned.Parser->CloseSection(section);
         // The value is read before owned releases the parser.
         return *out;
@@ -565,9 +538,7 @@ namespace AlchemyImpl
             manager, nullptr, ALCHEMY_SECTION, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         g_Defaults.BeamPoolSize = ReadAlchemyINIValue(
             manager, nullptr, ALCHEMY_SECTION, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        // This key is read and its value discarded.
-        ReadAlchemyINIValue(manager, nullptr, ALCHEMY_SECTION, "Alchemy.useMaterialBatcher",
-                            DEFAULT_USE_MATERIAL_BATCHER, nullptr);
+        // The original also reads Alchemy.useMaterialBatcher here and discards the value.
 
         AllocateAppearancePool(&g_PoolBasic, g_Defaults.BasicPoolSize, STRIDE_BASIC);
         AllocateAppearancePool(&g_PoolParticle, g_Defaults.ParticlePoolSize, STRIDE_PARTICLE);

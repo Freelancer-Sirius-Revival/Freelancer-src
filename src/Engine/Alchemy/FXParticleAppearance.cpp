@@ -78,10 +78,6 @@ namespace AlchemyImpl
     {
     }
 
-    CFXParticleAppearance::~CFXParticleAppearance()
-    {
-    }
-
     // Retail: 0x0622f550
     void CFXParticleAppearance::CreatePropertySet()
     {
@@ -592,12 +588,6 @@ namespace AlchemyImpl
             held.Reset();
 
             ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);
-            tail->UnusedUnitY.x = 0.0f;
-            tail->UnusedUnitY.y = 1.0f;
-            tail->UnusedUnitY.z = 0.0f;
-            tail->UnusedUnitX.x = 1.0f;
-            tail->UnusedUnitX.y = 0.0f;
-            tail->UnusedUnitX.z = 0.0f;
             tail->BlendQuat.w = 1.0f;
             tail->BlendQuat.z = 0.0f;
             tail->BlendQuat.y = 0.0f;

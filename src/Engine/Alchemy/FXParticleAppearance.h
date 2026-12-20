@@ -13,13 +13,12 @@ namespace AlchemyImpl
     // IFxEffectLibrary::CreateEffect: the life effect (ParticleApp_LifeName) at spawn and the
     // death effect (ParticleApp_DeathName) once the record has aged out. SpawnParticle fills
     // the PooledParticle members after the links and the two effects on the new record, then
-    // UnusedUnitY..Blend on the list tail.
+    // BlendQuat..Blend on the list tail.
     struct ParticleAppRecord : PooledParticle
     {
-        // Two unit vectors the spawn writes and nothing reads: (0, 1, 0) and (1, 0, 0).
-        Vector UnusedUnitY;
+        // The original has two unit vectors (0, 1, 0) and (1, 0, 0) here, around BlendQuat,
+        // that the spawn writes and nothing reads.
         Quaternion BlendQuat;   // w x y z: the SmoothRotation slerp state
-        Vector UnusedUnitX;
         Quaternion VelQuat;     // w x y z: orientation from the velocity
         float Blend;
         IFxEffect* LifeEffect;
@@ -32,7 +31,6 @@ namespace AlchemyImpl
     {
     public:
         CFXParticleAppearance(const char* primaryIID, const char* factoryName);
-        ~CFXParticleAppearance() override;
 
         // Death effects, then the shared compose.
         Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;

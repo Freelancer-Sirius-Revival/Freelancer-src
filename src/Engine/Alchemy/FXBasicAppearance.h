@@ -15,7 +15,6 @@ namespace AlchemyImpl
     {
     public:
         CFXBasicAppearance(const char* primaryIID, const char* factoryName);
-        ~CFXBasicAppearance() override;
 
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
 

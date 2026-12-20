@@ -25,7 +25,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06244b20
     FXTextureWrapper::FXTextureWrapper()
-        : m_TexCRC(0), m_Handle(NO_HANDLE), m_FrameCount(0), m_Flags(0)
+        : m_TexCRC(0), m_Handle(NO_HANDLE), m_FrameCount(0)
     {
         m_Frame.Handle = 0;
         m_Frame.U0 = 0.0f;
@@ -57,7 +57,6 @@ namespace AlchemyImpl
             TexInfoLibrary()->DecRefByID(m_Handle);
             m_Handle = NO_HANDLE;
         }
-        m_TexCRC = 0;
         m_TexCRC = key->CRC;
     }
 

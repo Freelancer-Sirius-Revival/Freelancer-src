@@ -259,7 +259,7 @@ Read by `ApplyAlchemyINIAndPools` ([AppearancePool.cpp](../../src/Engine/Alchemy
 | `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L565) |
 | `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L567) |
 | `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L569) |
-| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the original). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L571) |
+| `Alchemy.useMaterialBatcher` | bool | 1 (not read) | The key is not read. The original reads it and discards the value. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L571) |
 
 Comments in the original file mention `Alchemy.maxVertices` / `Alchemy.maxIndices`; the code does not read these keys.
 

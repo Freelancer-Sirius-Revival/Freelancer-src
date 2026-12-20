@@ -61,15 +61,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    CFXOrientedAppearance::~CFXOrientedAppearance()
-    {
-    }
-
     // Update the texture frame, then apply fields before advancing the particles.
     // Retail: 0x0622c3d0
     Genresult DACOM_API CFXOrientedAppearance::UpdateNode(float dt)
     {
-        g_OrientedDrawContext.ResetPrimCounters();
         UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::CommonTexFrameRamp);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolOriented, dt);

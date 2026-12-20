@@ -60,15 +60,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    CFXRectAppearance::~CFXRectAppearance() noexcept(false)
-    {
-    }
-
     // Update the texture frame, then apply fields before advancing the particles.
     // Retail: 0x06238780
     Genresult DACOM_API CFXRectAppearance::UpdateNode(float dt)
     {
-        g_RectDrawContext.ResetPrimCounters();
         UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::CommonTexFrameRamp);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolRect, dt);

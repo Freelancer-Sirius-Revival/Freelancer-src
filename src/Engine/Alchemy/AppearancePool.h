@@ -61,12 +61,13 @@ namespace AlchemyImpl
     // pools). The perp, dust, mesh and beam records below add one member after it.
     //
     // STRIDE_PARTICLE (g_PoolParticle / CFXParticleAppearance only): the tail past this
-    // head is ParticleAppRecord (FXParticleAppearance.h): two float
-    // triples, two quaternions, a blend, and the record's life and death child effects
+    // head is ParticleAppRecord (FXParticleAppearance.h): two quaternions, a blend, and
+    // the record's life and death child effects
     // (IFxEffect from IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName /
     // ParticleApp_DeathName).
     // CFXParticleAppearance::SpawnParticle builds them; ReleaseAppearancePoolItem's
-    // g_PoolParticle branch calls IFxEffect::DestroyNodes(7) on each and releases them.
+    // g_PoolParticle branch calls IFxEffect::DestroyNodes(FX_NODE_CLASS_ALL) on each and
+    // releases them.
     struct PooledParticle
     {
         PooledParticle* Next;
@@ -115,7 +116,6 @@ namespace AlchemyImpl
     extern const unsigned long ALCHEMY_VERTEX_STRIDE; // the step of AlDrawContext::SubmitVertex
     // The defaults when the key or the parser is missing.
     extern const unsigned long DEFAULT_POOL_SIZE;
-    extern const unsigned long DEFAULT_USE_MATERIAL_BATCHER;
 
     // The item size of each appearance pool.
     extern const unsigned long STRIDE_BASIC;
@@ -128,7 +128,6 @@ namespace AlchemyImpl
     extern const unsigned long STRIDE_BEAM;
 
     extern const char CHARSET_VALUE[];
-    extern const char CHARSET_DIGITS[];
 
     extern AlchemyDefaults g_Defaults;
     extern AppearancePool g_PoolBasic;
@@ -167,7 +166,7 @@ namespace AlchemyImpl
     void ReleaseAppearancePoolItem(AppearancePool* pool, void* item);
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride);
     void FreeAllAppearancePools();
-    unsigned long ParseAlchemyINIValue(char* buffer, unsigned long defaultValue);
+    unsigned long ParseAlchemyINIValue(char* buffer);
     unsigned long ReadAlchemyINIValue(ICOManager* manager, IProfileParser* parser,
                                      const char* sectionName, const char* key,
                                      unsigned long defaultValue, unsigned long* out);

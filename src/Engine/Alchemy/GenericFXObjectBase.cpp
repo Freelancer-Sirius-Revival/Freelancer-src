@@ -125,7 +125,7 @@ namespace AlchemyImpl
             while (node != nullptr)
             {
                 PooledParticle* next = node->Next;
-                if (instancePool == &g_PoolRect || instancePool == &g_PoolPerp)
+                if (instancePool == &g_PoolPerp)
                 {
                     next = EraseListParticle(instancePool, node);
                 }
@@ -328,7 +328,6 @@ namespace AlchemyImpl
         }
 
         Transform local;
-        TransformSetIdentity(local);
         IAnimatedTransform* const anim = FindNodeAnimatedTransform();
         anim->Evaluate(m_AppearanceOuterTime, m_Age, &local);
         Transform composed;
@@ -801,7 +800,6 @@ namespace AlchemyImpl
         while (particle != nullptr)
             particle = EraseListParticle(pool, particle);
         listScope.Dismiss();
-        DetachRectList();
         textureScope.Dismiss();
         m_Texture.ReleaseHandle();
         fieldsScope.Dismiss();

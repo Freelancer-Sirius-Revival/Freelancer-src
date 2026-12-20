@@ -710,22 +710,16 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // The rect list, then a fresh CFXAnimatedTransform stored with an AddRef and released
-    // once after the store, as the beam builder does. The original never releases the
-    // construction reference.
+    // The rect list, then a fresh CFXAnimatedTransform. The descriptor holds its only
+    // reference.
     // Retail: 0x0622b3e0
     void BuildOrientedDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildRectDescriptorRamps(descriptor);
-        CFXAnimatedTransform* transform = new CFXAnimatedTransform();
-        ReleaseDescriptorSlot(descriptor.LocalTransform);
-        descriptor.LocalTransform = transform;
-        transform->AddRef();
-        transform->Release();
+        descriptor.LocalTransform = new CFXAnimatedTransform();
     }
 
-    // The transform is released once after the store, so the descriptor holds the only
-    // reference.
+    // The descriptor holds the only reference to the transform.
     // Retail: 0x06204670
     void BuildBeamDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
@@ -736,11 +730,7 @@ namespace AlchemyImpl
         MakeRampSingleRamp(1.0f, &descriptor.TexFrameRamp);
         MakeRampSingleRamp(0.0f, &descriptor.FrameRamp);
         MakeAnimatedSingleRamp(0.0f, &descriptor.AxisOverrideRamp);
-        CFXAnimatedTransform* transform = new CFXAnimatedTransform();
-        ReleaseDescriptorSlot(descriptor.LocalTransform);
-        descriptor.LocalTransform = transform;
-        transform->AddRef();
-        transform->Release();
+        descriptor.LocalTransform = new CFXAnimatedTransform();
         descriptor.Flags = APP_FLAG_QUAD_TEXTURE;
     }
 
