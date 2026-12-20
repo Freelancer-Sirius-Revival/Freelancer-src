@@ -152,7 +152,8 @@ Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** 
         {IID_ISystemContainer, 0},
         {IID_IAggregateComponent, 0},
         {IID_ISystemComponent, 0},
-        {IID_IDAConnectionPointContainer, 4},
+        // The second base follows the first, which is one vtable pointer.
+        {IID_IDAConnectionPointContainer, sizeof(ISystemContainer)},
         {nullptr, 0},
     };
 
@@ -277,7 +278,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
     IProfileParser* parser = nullptr;
     if (g_Dacom->QueryInterface(IID_IProfileParser, reinterpret_cast<void**>(&parser)) == GR_OK)
     {
-        void* section = parser->OpenSection(SYSTEM_SECTION, 3);
+        void* section = parser->OpenSection(SYSTEM_SECTION, IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
             char line[LINE_BUFFER_SIZE];
