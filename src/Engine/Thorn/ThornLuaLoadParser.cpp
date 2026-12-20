@@ -39,7 +39,7 @@ namespace
     lua_State* s_ThornLuaState = nullptr;
     bool s_LuaConstantsRegistered = false; // Module lifetime.
     lua_Object s_ThornLuaNil = LUA_NOOBJECT; // Parser fallback object.
-    // Module-lifetime map from entity name to its last published handle; loads do not clear it.
+    // Map from entity name to its published handle; each Build starts it empty.
     std::map<std::string, int> s_LuaEntityHandles;
 
     // The state of the load in progress. The Lua callbacks read it here because the Lua 3.2 C API
@@ -1700,6 +1700,8 @@ namespace
         s_Load.Engine = engine;
         s_Load.ComContext = comContext;
         s_Load.EntityHandle = -1; // Before lua_beginblock/foreach.
+        // An event names only entities of its own script.
+        s_LuaEntityHandles.clear();
         lua_beginblock();
         if (m_EntityCount != 0)
         {

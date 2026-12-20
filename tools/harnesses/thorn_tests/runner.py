@@ -254,7 +254,7 @@ def run_scene(exe: Path, bins: Path, profile: str, scene: str,
 def replay(label: str, profiles: list[str], patterns: list[str] | None, jobs: int,
            run_name: str | None = None, keep_logs: bool = False) -> Path:
     """Runs every scene once per profile and writes <run>/hashes.txt. One process per scene and
-    profile: Thorn keeps Lua globals and a name map between loads in one process, so one
+    profile: Thorn keeps Lua globals between loads in one process, so one
     process per scene keeps each log independent of the other scenes. With keep_logs the full
     logs go to <run>/<profile>/<scene>.log (several gigabytes for all scenes)."""
     exe = build()["thorn_replay"]
