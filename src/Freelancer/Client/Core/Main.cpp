@@ -73,6 +73,32 @@
 // anonymous namespace (declared in LoginMgr.h).
 bool g_CommandLineG = false;
 
+// Constants local to this file.
+namespace
+{
+    // How long the crash filter waits for one ping of dw15 and for its mutex.
+    constexpr DWORD CRASH_REPORTER_WAIT_MILLISECONDS = 20000;
+
+    // The registry's LangID is a primary language; the crash report takes the language with its
+    // default sublanguage (MAKELANGID).
+    constexpr DWORD LANG_ID_DEFAULT_SUBLANGUAGE = SUBLANG_DEFAULT << 10;
+
+    // The spew log channels: every log id and every FDUMP severity up to this nibble.
+    constexpr int SPEW_LOG_ALL_LOG_IDS = -1;
+    constexpr int SPEW_LOG_SEVERITY_LIMIT = 7;
+
+    // The icon of the game window in freelancer.exe's resources.
+    constexpr WORD GAME_WINDOW_ICON = 0x67;
+
+    // The version WinMain packs when the executable's version cannot be read: 1.0, build 11.
+    constexpr unsigned int FALLBACK_VERSION_MAJOR = 1;
+    constexpr unsigned int FALLBACK_VERSION_MINOR = 0;
+    constexpr unsigned int FALLBACK_VERSION_BUILD = 0xb;
+
+    // _access mode that tests only whether the file exists.
+    constexpr int ACCESS_EXISTS = 0;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -225,7 +251,7 @@ namespace
                                 if (RegQueryValueExA(key, "LangID", nullptr, nullptr,
                                                      reinterpret_cast<BYTE*>(&langID),
                                                      &size) == ERROR_SUCCESS)
-                                    block->LcidUI = langID + 0x400;
+                                    block->LcidUI = langID + LANG_ID_DEFAULT_SUBLANGUAGE;
                                 RegCloseKey(key);
                             }
 
@@ -240,7 +266,7 @@ namespace
                             // dxdiag.exe is not run here, so a crash exits without hanging on
                             // dxdiag (up to 60 s).
                             memcpy(block->AdditionalFiles, s_CrashReportFiles,
-                                   wcslen(s_CrashReportFiles) * 2 + 2);
+                                   wcslen(s_CrashReportFiles) * sizeof(wchar_t) + sizeof(wchar_t));
 
                             ErrorHandler::Deactivate();
 
@@ -267,7 +293,9 @@ namespace
                                 bool waiting = true;
                                 do
                                 {
-                                    if (WaitForSingleObject(eventAlive, 20000) == WAIT_OBJECT_0)
+                                    if (WaitForSingleObject(eventAlive,
+                                                            CRASH_REPORTER_WAIT_MILLISECONDS) ==
+                                        WAIT_OBJECT_0)
                                     {
                                         if (WaitForSingleObject(eventDone, 1) == WAIT_OBJECT_0)
                                         {
@@ -278,7 +306,8 @@ namespace
                                     }
                                     else
                                     {
-                                        const DWORD mutexWait = WaitForSingleObject(mutex, 20000);
+                                        const DWORD mutexWait =
+                                            WaitForSingleObject(mutex, CRASH_REPORTER_WAIT_MILLISECONDS);
                                         if (mutexWait == WAIT_TIMEOUT)
                                         {
                                             waiting = false;
@@ -486,13 +515,15 @@ namespace
 
     // The assert callback WinMain hands ErrorHandler::Activate. In a fullscreen session with a
     // registered Win3D the message goes to the NN_Error modal (CNNError::RunModalMessage) and the
-    // result is 4 + (its bool); otherwise MessageBoxA.
+    // result is IDIGNORE when it answers true, IDRETRY otherwise; else MessageBoxA.
     // Retail: 0x005b0b00
     int __cdecl ClientAssertHandler(const char* message, const char* caption, bool okCancel)
     {
         if (g_Display.Fullscreen != 0 && Win3DGetFirstRegistered() != nullptr)
-            return CNNError::RunModalMessage(message) ? 5 : 4;
-        const UINT flags = (okCancel ? 2u : 0x12u) | 2u;
+            return CNNError::RunModalMessage(message) ? IDIGNORE : IDRETRY;
+        const UINT flags =
+            (okCancel ? MB_ABORTRETRYIGNORE : (MB_ICONHAND | MB_ABORTRETRYIGNORE)) |
+            MB_ABORTRETRYIGNORE;
         return MessageBoxA(nullptr, message, caption, flags);
     }
 
@@ -733,8 +764,8 @@ void OpenSpewLog()
 {
     // spew_to_console: a log channel on the console's output.
     if (s_SpewToConsole && AllocConsole() != FALSE)
-        ErrorHandler::NewLog("CONOUT$", -1, 7, false, false, s_SpewTimestamps,
-                             s_SpewCollapseRepeats);
+        ErrorHandler::NewLog("CONOUT$", SPEW_LOG_ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false,
+                             false, s_SpewTimestamps, s_SpewCollapseRepeats);
 
     char path[MAX_PATH];
     if (!GetUserLocalDataPath(path) || !s_WriteSpewLog)
@@ -744,8 +775,8 @@ void OpenSpewLog()
         return;
     strcat(path, "\\");
     strcat(path, s_SpewFileName);
-    if (ErrorHandler::NewLog(path, -1, 7, false, false, s_SpewTimestamps,
-                             s_SpewCollapseRepeats) != nullptr)
+    if (ErrorHandler::NewLog(path, SPEW_LOG_ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false, false,
+                             s_SpewTimestamps, s_SpewCollapseRepeats) != nullptr)
         MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, MAX_PATH);
 }
 
@@ -788,7 +819,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
 
         // ..\DATA is probed after the chdir above (DebugASan runs from binasan\, a sibling of
         // bin\).
-        if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", 0) != 0)
+        if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", ACCESS_EXISTS) != 0)
         {
             STARTUPINFOA startupInfo;
             memset(&startupInfo, 0, sizeof(startupInfo));
@@ -834,9 +865,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         }
         else
         {
-            major = 1;
-            minor = 0;
-            build = 0xb;
+            major = FALLBACK_VERSION_MAJOR;
+            minor = FALLBACK_VERSION_MINOR;
+            build = FALLBACK_VERSION_BUILD;
         }
         g_ClientGlobals.PackedVersion = (((minor & 0xFF) | (major << 8)) << 16) | (build & 0xFFFF);
 
@@ -872,7 +903,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         windowClass.cbClsExtra = 0;
         windowClass.cbWndExtra = 0;
         windowClass.hInstance = instance;
-        windowClass.hIcon = LoadIconA(instance, MAKEINTRESOURCEA(0x67));
+        windowClass.hIcon = LoadIconA(instance, MAKEINTRESOURCEA(GAME_WINDOW_ICON));
         windowClass.hCursor = LoadCursorA(nullptr, IDC_ARROW);
         windowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
         windowClass.lpszMenuName = nullptr;

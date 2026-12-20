@@ -18,6 +18,17 @@
 #include <vector>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // The smallest device mode the list takes.
+    constexpr int MIN_MODE_WIDTH = 800;
+    constexpr int MIN_MODE_HEIGHT = 600;
+
+    // The width and height of an entry without a resolution.
+    constexpr int NO_RESOLUTION = -1;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -84,7 +95,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
             PipelineDisplayMode mode;
             if (!ReadDisplayMode(index, mode))
                 continue;
-            if (mode.Width < 800 || mode.Height < 600)
+            if (mode.Width < MIN_MODE_WIDTH || mode.Height < MIN_MODE_HEIGHT)
                 continue;
             double const aspect =
                 (double)mode.Width / (double)mode.Height;
@@ -132,10 +143,10 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         --keep;
     }
 
-    // The test ProbeModes uses for m_BigVram: 32-bit modes need more than 16 MB.
+    // The test ProbeModes uses for m_BigVram: 32-bit modes need MIN_32_BIT_VIDEO_MEMORY_MB.
     unsigned long videoMemory = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
-    bool const has32 = (videoMemory >> 20) >= 17;
+    bool const has32 = (videoMemory >> BYTES_TO_MB_SHIFT) >= MIN_32_BIT_VIDEO_MEMORY_MB;
 
     for (int index = 0; index < PREF_VIDEO_RESOLUTION_COUNT; ++index)
     {
@@ -148,8 +159,8 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         }
         else
         {
-            high.Width = -1;
-            high.Height = -1;
+            high.Width = NO_RESOLUTION;
+            high.Height = NO_RESOLUTION;
         }
         high.Bpp = 32;
         low.Width = high.Width;
@@ -159,8 +170,8 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
                                 low.Height == g_Display.Height;
         if (has32 && !running16)
         {
-            low.Width = -1;
-            low.Height = -1;
+            low.Width = NO_RESOLUTION;
+            low.Height = NO_RESOLUTION;
         }
     }
 }

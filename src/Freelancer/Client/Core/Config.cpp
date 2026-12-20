@@ -50,8 +50,8 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
 
     PresentWhenInactive = 0;
     QuickFlag = 0;
-    ColorBpp = -1;
-    DepthBpp = -1;
+    ColorBpp = RENDER_MODE_DISPLAY_COLOR_BPP;
+    DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
     StencilBpp = 0;
     Width = 1024;
     Height = 768;
@@ -59,7 +59,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     BufferCount = 2;
     SwapFlip = 1;
     RefreshRate = 60;
-    ModeIndex = -1;
+    ModeIndex = RENDER_MODE_SELECT_INDEX;
     Fullscreen = 1;
 
     // The movie_file counter is kept across every [Startup] section in the file.

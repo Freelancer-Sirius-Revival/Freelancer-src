@@ -161,7 +161,7 @@ void SetGameSessionFlags(unsigned mask, bool set)
     unsigned char buffer[0x80];
     memcpy(buffer, &s_SessionFlags, sizeof(s_SessionFlags));
     if (g_Server != nullptr)
-        g_Server->SetInterfaceState(GetPlayerConnectionID(), buffer, 4);
+        g_Server->SetInterfaceState(GetPlayerConnectionID(), buffer, sizeof(s_SessionFlags));
 }
 
 // Retail: 0x004c8190

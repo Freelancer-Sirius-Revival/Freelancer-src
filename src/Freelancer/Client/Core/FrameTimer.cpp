@@ -15,6 +15,19 @@
 
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // The frame cap's sleep between two checks of the time, and the system timer resolution it
+    // raises for it.
+    constexpr DWORD FRAME_CAP_SLEEP_MILLISECONDS = 1;
+    constexpr UINT FRAME_CAP_TIMER_RESOLUTION_MILLISECONDS = 1;
+
+    // In multiplayer the network counts as stalled when no DirectPlay message has arrived for
+    // longer than this.
+    constexpr unsigned long NETWORK_STALL_MILLISECONDS = 1000;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -80,10 +93,10 @@ namespace
                 continue;
             if (!s_TimerResolutionRaised)
             {
-                timeBeginPeriod(1);
+                timeBeginPeriod(FRAME_CAP_TIMER_RESOLUTION_MILLISECONDS);
                 s_TimerResolutionRaised = true;
             }
-            Sleep(1);
+            Sleep(FRAME_CAP_SLEEP_MILLISECONDS);
         }
         s_FrameDelta.swap();
 
@@ -107,11 +120,11 @@ namespace
 
         s_LastTickMs = timeGetTime();
         s_NetworkStalled = false;
-        // In multiplayer the flag is set when no DirectPlay message has arrived for more than a
-        // second (unsigned compare).
+        // In multiplayer the flag is set when no DirectPlay message has arrived for more than
+        // NETWORK_STALL_MILLISECONDS (unsigned compare).
         if (!SinglePlayer())
         {
-            if (s_LastTickMs - CDPClient::GetLastMsgTimestamp() > 1000)
+            if (s_LastTickMs - CDPClient::GetLastMsgTimestamp() > NETWORK_STALL_MILLISECONDS)
                 s_NetworkStalled = true;
         }
     }

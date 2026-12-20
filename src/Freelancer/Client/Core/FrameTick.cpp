@@ -47,6 +47,13 @@
 #include <stdio.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // IMaterialAnimLibrary::TickAnimationInstances' filter that ticks every linked instance.
+    constexpr int ALL_ANIMATION_INSTANCES = -1;
+} // namespace
+
 namespace
 {
     IServer* s_FrameLastServer = nullptr;
@@ -140,5 +147,5 @@ void TickMaterialAnimationPlayback(float deltaSeconds)
 {
     // Both DALib globals are live from engine init on.
     DALib::g_TextureLib->TickAllPlayback(0, deltaSeconds);
-    DALib::g_MatAnimLibrary->TickAnimationInstances(-1, deltaSeconds);
+    DALib::g_MatAnimLibrary->TickAnimationInstances(ALL_ANIMATION_INSTANCES, deltaSeconds);
 }

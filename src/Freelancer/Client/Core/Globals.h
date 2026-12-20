@@ -33,6 +33,12 @@ struct ClientPathString
 
 struct ClientCommandLine;
 
+// The RenderMode values that leave the choice to the pipeline: no adapter mode index
+// (CreateBuffers selects one), the display's colour depth, and any depth buffer.
+constexpr int RENDER_MODE_SELECT_INDEX = -1;
+constexpr int RENDER_MODE_DISPLAY_COLOR_BPP = -1;
+constexpr int RENDER_MODE_ANY_DEPTH_BPP = -1;
+
 // The options object g_Display. Its base is the render mode RenderMgrCreateBuffers hands to the
 // pipeline's CreateBuffers as the out mode; the rest is LoadStartupConfig's freelancer.ini state.
 // LoadStartupConfig sets the mode to -1, 60, 1024 x 768, -1, -1, 0, interval 1, 2 buffers,

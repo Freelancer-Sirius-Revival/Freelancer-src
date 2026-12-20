@@ -193,11 +193,11 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     case WM_ERASEBKGND:
         // g_RenderPostCreate set means "the engine owns the surface, do not let GDI erase it".
         if (g_RenderPostCreate)
-            return 1;
+            return TRUE;
         break;
     // WM_PAINT has no case: it goes to DefWindowProcA.
     case WM_ACTIVATEAPP:
-        OnActivateApp(wparam == 1);
+        OnActivateApp(wparam == TRUE);
         if (!s_AppActive && g_Display.Fullscreen != 0)
         {
             // Release the device while minimised.

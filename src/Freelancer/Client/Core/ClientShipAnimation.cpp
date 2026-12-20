@@ -16,6 +16,22 @@
 #include <map>
 #include <string>
 
+// Constants local to this file.
+namespace
+{
+    // ShipAnimation's answers (Decomp/PluginClient.h): nothing played, played forward, played
+    // backward.
+    constexpr int SHIP_ANIMATION_NOT_PLAYED = 0;
+    constexpr int SHIP_ANIMATION_FORWARD = 1;
+    constexpr int SHIP_ANIMATION_BACKWARD = 2;
+
+    // IAnimation2::PlayScript's answer when the script cannot be played.
+    constexpr unsigned long PLAYBACK_FAILED = 0xffffffff;
+
+    // A run ends this long after the script's length, so the last frame is evaluated.
+    constexpr double SCRIPT_END_MARGIN_SECONDS = 0.5;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -48,11 +64,11 @@ namespace
         bool const open = state == BAY_OPEN || state == BAY_OPENING;
         bool const opening = PlaysForward(direction, open);
         if (opening == open)
-            return opening ? 1 : 2;
+            return opening ? SHIP_ANIMATION_FORWARD : SHIP_ANIMATION_BACKWARD;
         if (!opening)
         {
             ship->CloseBay();
-            return 2;
+            return SHIP_ANIMATION_BACKWARD;
         }
         ship->OpenBay();
         // An open bay keeps the shield up.
@@ -62,7 +78,7 @@ namespace
         {
             equip->Activate(true);
         }
-        return 1;
+        return SHIP_ANIMATION_FORWARD;
     }
 
     void ReleasePlaybacks()
@@ -111,7 +127,7 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
 {
     CShip* const ship = GetPlayerShipObject();
     if (ship == nullptr)
-        return 0;
+        return SHIP_ANIMATION_NOT_PLAYED;
     if (script == nullptr)
         return ToggleBay(ship, direction);
 
@@ -125,8 +141,8 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
     {
         unsigned long const id = DALib::g_Anim->PlayScript(AsOpaqueDword(ship->GetArchetype()->GetScriptIndex()),
                                                          ship->GetIndex(), script, nullptr, nullptr);
-        if (id == (unsigned long)-1)
-            return 0;
+        if (id == PLAYBACK_FAILED)
+            return SHIP_ANIMATION_NOT_PLAYED;
         ScriptPlayback const playback = {id, false, false, 0.0f};
         it = s_Playbacks.insert(std::make_pair(std::string(script), playback)).first;
     }
@@ -138,7 +154,7 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
     if (!playback.Running)
         AnimDB::Add(playback.ID);
     playback.Running = true;
-    // A little beyond the script's length, so the last frame is evaluated.
-    playback.Remaining = (float)((double)DALib::g_Anim->GetScriptDuration(playback.ID) + 0.5);
-    return forward ? 1 : 2;
+    playback.Remaining =
+        (float)((double)DALib::g_Anim->GetScriptDuration(playback.ID) + SCRIPT_END_MARGIN_SECONDS);
+    return forward ? SHIP_ANIMATION_FORWARD : SHIP_ANIMATION_BACKWARD;
 }

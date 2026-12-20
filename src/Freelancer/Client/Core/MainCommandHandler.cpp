@@ -28,6 +28,23 @@
 #include <string.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // The separator AppendPlaceName puts before each name, without its terminator.
+    constexpr size_t PLACE_SEPARATOR_LENGTH = 3;
+
+    // Characters below this are control characters, which a file name cannot hold.
+    constexpr unsigned char FIRST_PRINTABLE_CHARACTER = 0x20;
+
+    // The characters of a screen shot path kept free of place names: the separator, "screen",
+    // the number and the extension.
+    constexpr size_t SCREEN_SHOT_NAME_RESERVE = 0x20;
+
+    // _access mode that tests only whether the file exists.
+    constexpr int ACCESS_EXISTS = 0;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -76,20 +93,20 @@ namespace
         if (ids == 0)
             return;
         wchar_t wide[0x40];
-        if (GetIDsStringW((unsigned)ids, wide, 0x40) == 0)
+        if (GetIDsStringW((unsigned)ids, wide, _countof(wide)) == 0)
             return;
         char narrow[0x40];
         if (WideCharToMultiByte(CP_ACP, 0, wide, -1, narrow, (int)sizeof(narrow), nullptr,
                                 nullptr) == 0)
             return;
         size_t length = strlen(name);
-        if (length + 4 >= size)
+        if (length + PLACE_SEPARATOR_LENGTH + 1 >= size)
             return;
         strcpy(name + length, " - ");
-        length += 3;
+        length += PLACE_SEPARATOR_LENGTH;
         for (const char* source = narrow; *source != '\0' && length + 1 < size; ++source)
         {
-            if (strchr("\\/:*?\"<>|", *source) != nullptr || (unsigned char)*source < 0x20)
+            if (strchr("\\/:*?\"<>|", *source) != nullptr || (unsigned char)*source < FIRST_PRINTABLE_CHARACTER)
                 continue;
             name[length] = *source;
             ++length;
@@ -188,15 +205,18 @@ int TakeClientScreenShot()
     if (!GetScreenShotPath(shotDir))
         return -1;
 
-    // With name_with_place the place names are cut so that the path fits; 0x20 characters
-    // stay for the separator, "screen", the number and the extension.
+    // With name_with_place the place names are cut so that the path fits;
+    // SCREEN_SHOT_NAME_RESERVE characters stay for the separator, "screen", the number and the
+    // extension.
     char placeSuffix[0x80];
     placeSuffix[0] = '\0';
     if (s_ScreenShotNameWithPlace)
     {
         BuildPlaceSuffix(placeSuffix, sizeof(placeSuffix));
         size_t const dirLength = strlen(shotDir);
-        size_t const room = dirLength + 0x20 < MAX_PATH ? MAX_PATH - 0x20 - dirLength : 0;
+        size_t const room = dirLength + SCREEN_SHOT_NAME_RESERVE < MAX_PATH
+                                ? MAX_PATH - SCREEN_SHOT_NAME_RESERVE - dirLength
+                                : 0;
         if (strlen(placeSuffix) > room)
             placeSuffix[room] = '\0';
     }
@@ -208,7 +228,7 @@ int TakeClientScreenShot()
         ++s_ScreenShotCounter;
         sprintf(fileName, "screen%d%s", s_ScreenShotCounter, placeSuffix);
         _makepath(fullPath, nullptr, shotDir, fileName, SCREEN_SHOT_EXTENSIONS[s_ScreenShotFormat]);
-    } while (_access(fullPath, 0) != -1);
+    } while (_access(fullPath, ACCESS_EXISTS) != -1);
 
     // Released whenever the out pointer is non-null, whatever QueryInterface answered.
     IRPTexture* texture = nullptr;

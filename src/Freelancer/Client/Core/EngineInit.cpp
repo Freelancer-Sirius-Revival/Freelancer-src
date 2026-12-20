@@ -69,6 +69,32 @@
 // Declared in Globals.h.
 CWin3D* g_WinDebugRoot = nullptr;
 
+// Constants local to this file.
+namespace
+{
+    // The low-machine warning: less physical memory than this warns that the machine is below
+    // the minimum, less free virtual memory than this that virtual memory is low.
+    constexpr int MIN_PHYSICAL_MEMORY_MB = 120;
+    constexpr int LOW_VIRTUAL_MEMORY_MB = 400;
+
+    // The low-machine warning dialog of resources.dll and its controls.
+    constexpr WORD LOW_MACHINE_WARNING_DIALOG = 0x82;
+    constexpr int LOW_MACHINE_WARNING_TEXT = 0x83;
+    constexpr int LOW_MACHINE_WARNING_CHECK_BOX = 0x84;
+    constexpr int LOW_MACHINE_WARNING_QUESTION = 0x85;
+
+    // The answers of the low-machine warning dialog.
+    constexpr INT_PTR LOW_MACHINE_WARNING_ACCEPTED = IDOK;
+    constexpr INT_PTR LOW_MACHINE_WARNING_DECLINED = IDCANCEL;
+
+    // DataConfig::Startup's answers (ABORTED: the progress callback asked to stop), and the
+    // progress callback's.
+    constexpr int DATA_CONFIG_STARTUP_OK = 0;
+    constexpr int DATA_CONFIG_STARTUP_ABORTED = 1;
+    constexpr int DATA_CONFIG_PROGRESS_CONTINUE = 0;
+    constexpr int DATA_CONFIG_PROGRESS_ABORT = 1;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -117,7 +143,7 @@ namespace
         int OnProgress(char const* valueString) override
         {
             (void)valueString;
-            return PumpInitMessages() ? 0 : 1;
+            return PumpInitMessages() ? DATA_CONFIG_PROGRESS_CONTINUE : DATA_CONFIG_PROGRESS_ABORT;
         }
     };
 
@@ -127,10 +153,10 @@ namespace
     __declspec(noreturn) void ShowEngineFatalError(unsigned int messageIDs)
     {
         wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, _countof(caption)) == 0)
             wcscpy(caption, L"Freelancer Fatal Error");
         wchar_t message[0x1000];
-        if (GetIDsStringWWithRawFallback(messageIDs, message, 0x1000) == 0)
+        if (GetIDsStringWWithRawFallback(messageIDs, message, _countof(message)) == 0)
             wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
         ShutdownRenderMgr(true);
         while (ShowCursor(TRUE) < 0)
@@ -155,7 +181,7 @@ namespace
 
             // _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).
             char path[0x2000];
-            _snprintf(path, 0x2000, "%s\\%s", g_Display.DataPath.Text, movie.Text);
+            _snprintf(path, sizeof(path), "%s\\%s", g_Display.DataPath.Text, movie.Text);
             MediaPlayer::PlayMovie(g_ClientGlobals.Window, g_Display.Fullscreen != 0, path);
             while (MediaPlayer::UpdateMovie())
             {
@@ -196,7 +222,7 @@ namespace
     void LowMachineWarningAppendIDs(HUDWideText* text, unsigned ids)
     {
         wchar_t line[0x100];
-        if (GetIDsStringWWithRawFallback(ids, line, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(ids, line, _countof(line)) == 0)
             wcscpy(line, L"");
         LowMachineWarningAppend(text, line);
         LowMachineWarningAppend(text, L"\n\n");
@@ -210,19 +236,18 @@ namespace
         // dwLength is never set before GlobalMemoryStatus.
         MEMORYSTATUS status;
         GlobalMemoryStatus(&status);
-        int const totalPhysMb = (int)(status.dwTotalPhys >> 20);
-        int const availVirtualMb = (int)(status.dwAvailVirtual >> 20);
+        int const totalPhysMb = (int)(status.dwTotalPhys >> BYTES_TO_MB_SHIFT);
+        int const availVirtualMb = (int)(status.dwAvailVirtual >> BYTES_TO_MB_SHIFT);
 
-        if (totalPhysMb < 120)
+        if (totalPhysMb < MIN_PHYSICAL_MEMORY_MB)
         {
-            // Under 120 MB of RAM. The skip flag ends it here.
+            // Under the minimum memory. The skip flag ends it here.
             if (GetSkipMachineWarnings())
                 goto Done;
             LowMachineWarningAppendIDs(text, IDS_WARN_BELOW_MINIMUM_MEMORY);
         }
-        else if (availVirtualMb < 400)
+        else if (availVirtualMb < LOW_VIRTUAL_MEMORY_MB)
         {
-            // Under 400 MB of free virtual memory.
             LowMachineWarningAppendIDs(text, IDS_WARN_LOW_VIRTUAL_MEMORY);
         }
 
@@ -244,7 +269,7 @@ namespace
         return text->Text != nullptr && wcslen(text->Text) != 0;
     }
 
-    // The DLGPROC of dialog 0x82.
+    // The DLGPROC of dialog LOW_MACHINE_WARNING_DIALOG.
     // Retail: 0x005b05a0
     INT_PTR CALLBACK LowMachineWarningDialogProc(HWND dialog, UINT message, WPARAM wParam,
                                                  LPARAM lParam)
@@ -254,54 +279,55 @@ namespace
             // The check box is checked and enabled while warnings are not skipped. Each missing
             // string becomes L"".
             wchar_t buffer[0x100];
-            if (GetIDsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, buffer, 0x100) == 0)
+            if (GetIDsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, buffer, _countof(buffer)) == 0)
                 wcscpy(buffer, L"");
             SetWindowTextW(dialog, buffer);
-            SetWindowTextW(GetDlgItem(dialog, 0x83), *reinterpret_cast<wchar_t**>(lParam));
+            SetWindowTextW(GetDlgItem(dialog, LOW_MACHINE_WARNING_TEXT), *reinterpret_cast<wchar_t**>(lParam));
 
-            HWND const checkBox = GetDlgItem(dialog, 0x84);
-            if (GetIDsStringWWithRawFallback(IDS_STARTUP_CHECK_EVERY_TIME, buffer, 0x100) == 0)
+            HWND const checkBox = GetDlgItem(dialog, LOW_MACHINE_WARNING_CHECK_BOX);
+            if (GetIDsStringWWithRawFallback(IDS_STARTUP_CHECK_EVERY_TIME, buffer, _countof(buffer)) == 0)
                 wcscpy(buffer, L"");
             SetWindowTextW(checkBox, buffer);
-            SendMessageA(checkBox, BM_SETCHECK, GetSkipMachineWarnings() ? 0 : 1, 0);
+            SendMessageA(checkBox, BM_SETCHECK, GetSkipMachineWarnings() ? BST_UNCHECKED : BST_CHECKED, 0);
             EnableWindow(checkBox, GetSkipMachineWarnings() ? FALSE : TRUE);
 
-            HWND const label = GetDlgItem(dialog, 0x85);
-            if (GetIDsStringWWithRawFallback(IDS_STARTUP_CONTINUE_QUESTION, buffer, 0x100) == 0)
+            HWND const label = GetDlgItem(dialog, LOW_MACHINE_WARNING_QUESTION);
+            if (GetIDsStringWWithRawFallback(IDS_STARTUP_CONTINUE_QUESTION, buffer, _countof(buffer)) == 0)
                 wcscpy(buffer, L"");
             SetWindowTextW(label, buffer);
 
             HWND const yesButton = GetDlgItem(dialog, IDYES);
-            if (GetIDsStringWWithRawFallback(IDS_YES, buffer, 0x100) == 0)
+            if (GetIDsStringWWithRawFallback(IDS_YES, buffer, _countof(buffer)) == 0)
                 wcscpy(buffer, L"");
             SetWindowTextW(yesButton, buffer);
 
             HWND const noButton = GetDlgItem(dialog, IDNO);
-            if (GetIDsStringWWithRawFallback(IDS_NO, buffer, 0x100) == 0)
+            if (GetIDsStringWWithRawFallback(IDS_NO, buffer, _countof(buffer)) == 0)
                 wcscpy(buffer, L"");
             SetWindowTextW(noButton, buffer);
-            return 1;
+            return TRUE;
         }
         if (message != WM_COMMAND)
-            return 0;
+            return FALSE;
 
         // BM_GETCHECK first, then the whole wParam is switched on.
-        LRESULT const checked = SendMessageA(GetDlgItem(dialog, 0x84), BM_GETCHECK, 0, 0);
+        LRESULT const checked =
+            SendMessageA(GetDlgItem(dialog, LOW_MACHINE_WARNING_CHECK_BOX), BM_GETCHECK, 0, 0);
         switch (wParam)
         {
         case IDOK:
         case IDYES:
-            SetSkipMachineWarnings(checked == 0);
-            EndDialog(dialog, 1);
-            return 1;
+            SetSkipMachineWarnings(checked == BST_UNCHECKED);
+            EndDialog(dialog, LOW_MACHINE_WARNING_ACCEPTED);
+            return TRUE;
         case IDCANCEL:
         case IDNO:
-            EndDialog(dialog, 2);
-            return 1;
+            EndDialog(dialog, LOW_MACHINE_WARNING_DECLINED);
+            return TRUE;
         default:
-            return 0;
+            return FALSE;
         }
-        return 0;
+        return FALSE;
     }
 
     // The ToolTip and Rollover objects the client pre-init creates. Both use the nickname as the
@@ -383,12 +409,12 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     // The local render mode PerfOptions.ini's [Display] may overwrite.
     DisplaySettings mode;
-    mode.ModeIndex = -1;
+    mode.ModeIndex = RENDER_MODE_SELECT_INDEX;
     mode.RefreshRate = 60;
     mode.Width = 0;
     mode.Height = 0;
-    mode.ColorBpp = -1;
-    mode.DepthBpp = -1;
+    mode.ColorBpp = RENDER_MODE_DISPLAY_COLOR_BPP;
+    mode.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
     mode.StencilBpp = 0;
     mode.Interval = 1;
     mode.BufferCount = 2;
@@ -397,8 +423,8 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     const bool perfOptionsCurrent = LoadPerfOptions("PerfOptions.ini", &mode);
 
     // The low-machine warning. With text: show the cursor until visible (counting the extra
-    // calls), run dialog 0x82, hide it extra + 1 times, free the text (not zeroed); anything
-    // but 1 from the dialog fails InitializeEngine.
+    // calls), run dialog LOW_MACHINE_WARNING_DIALOG, hide it extra + 1 times, free the text (not
+    // zeroed); anything but LOW_MACHINE_WARNING_ACCEPTED from the dialog fails InitializeEngine.
     {
         HUDWideText warningText;
         warningText.Text = nullptr;
@@ -415,7 +441,8 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
                 ++extraShows;
             }
             INT_PTR const result =
-                DialogBoxParamA(g_ClientGlobals.Resources, MAKEINTRESOURCEA(0x82), g_ClientGlobals.Window,
+                DialogBoxParamA(g_ClientGlobals.Resources, MAKEINTRESOURCEA(LOW_MACHINE_WARNING_DIALOG),
+                                g_ClientGlobals.Window,
                                 LowMachineWarningDialogProc,
                                 reinterpret_cast<LPARAM>(&warningText));
             if (extraShows >= 0)
@@ -427,7 +454,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
                     --extraShows;
                 } while (extraShows != 0);
             }
-            bool const accepted = result == 1;
+            bool const accepted = result == LOW_MACHINE_WARNING_ACCEPTED;
             if (warningText.Text != nullptr)
                 free(warningText.Text);
             if (!accepted)
@@ -519,9 +546,9 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     CDataConfigPump pump;
     const int configResult = DataConfig::Startup(g_Display.INIPath.CStr(),
                                                  &Archetype::g_CliObjFactory, &pump);
-    if (configResult == 1)
+    if (configResult == DATA_CONFIG_STARTUP_ABORTED)
         return false;
-    if (configResult != 0)
+    if (configResult != DATA_CONFIG_STARTUP_OK)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Config::startup() failed.\n");

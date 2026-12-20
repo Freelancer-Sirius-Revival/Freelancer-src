@@ -34,19 +34,43 @@
 #include <string.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // The window size used when no surface size is known.
+    constexpr unsigned FALLBACK_SURFACE_WIDTH = 640;
+    constexpr unsigned FALLBACK_SURFACE_HEIGHT = 480;
+
+    // The size the window shrinks to when the render device is shut down.
+    constexpr unsigned SHUTDOWN_WINDOW_SIZE = 10;
+
+    // The wait before a failed frame start rebuilds the buffers.
+    constexpr DWORD DEVICE_RECOVERY_WAIT_MILLISECONDS = 1000;
+
+    // A "DitherControl" option value at or above this turns dithering on.
+    constexpr double DITHER_OPTION_ON = 0.3;
+
+    // SelectInitialRenderMode: the first mode without a saved size, and a larger one on an
+    // adapter with hardware geometry.
+    constexpr unsigned START_MODE_WIDTH = 800;
+    constexpr unsigned START_MODE_HEIGHT = 600;
+    constexpr unsigned HARDWARE_GEOMETRY_MODE_WIDTH = 1024;
+    constexpr unsigned HARDWARE_GEOMETRY_MODE_HEIGHT = 768;
+} // namespace
+
 // RenderMgr.cpp globals (declared in RenderMgr.h).
 int g_FpuPrecisionWanted = 53;
 int g_FpuPrecisionFound = 24;
 HWND g_RenderMgrWindow = nullptr;          // written by CreateGameWindow
-unsigned g_RenderSurfaceWidth = 640;
-unsigned g_RenderSurfaceHeight = 480;
+unsigned g_RenderSurfaceWidth = FALLBACK_SURFACE_WIDTH;
+unsigned g_RenderSurfaceHeight = FALLBACK_SURFACE_HEIGHT;
 bool g_RenderSurfaceFullscreen = false;
 bool g_RenderMgrShuttingDown = false;     // ShutdownRenderMgr's re-entry latch
 bool g_RenderPostCreate = true;
 bool g_RenderFrameBegun = false;
 float g_RenderGamma = 1.3f;
 int g_RenderDither = 1;
-int g_RenderMipFilter = 2;                 // D3DTEXF_LINEAR
+int g_RenderMipFilter = D3DTEXF_LINEAR;
 int g_GameWindowedStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 
 // Helpers local to this file.
@@ -313,10 +337,10 @@ namespace
         {
             // Device recovery: RenderMgrCreateBuffers recreates the buffers; only a non-negative swap is
             // followed by BeginScene.
-            Sleep(1000);
+            Sleep(DEVICE_RECOVERY_WAIT_MILLISECONDS);
             if (RenderMgrCreateBuffers(g_RenderMgrWindow, &g_Display, &g_Display))
             {
-                FramePipeline()->ClearBuffers(3, nullptr);
+                FramePipeline()->ClearBuffers(D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, nullptr);
                 if (FramePipeline()->SwapBuffers() >= 0)
                     g_RenderFrameBegun = FramePipeline()->BeginScene() >= 0;
             }
@@ -346,7 +370,7 @@ namespace
         Win3DSetDepthWrite(1);
         Win3DDisable(WIN3D_BLEND);
         Win3DEnable(WIN3D_DEPTH_TEST);
-        Win3DSetDepthFunc(4);
+        Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
         Win3DEnable(WIN3D_CULL_FACE);
 
         if (g_FpExceptionTrap)
@@ -411,9 +435,9 @@ void ApplyGammaRampOption(float value)
 // Retail: 0x00424630
 void ApplyDitherControlOption(float value)
 {
-    // Below 0.3 (or unordered) stores 0; the compare is in double.
+    // Below DITHER_OPTION_ON (or unordered) stores 0; the compare is in double.
     g_RenderDither = 1;
-    if (!((double)value >= 0.3))
+    if (!((double)value >= DITHER_OPTION_ON))
         g_RenderDither = 0;
 }
 
@@ -453,8 +477,8 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     if (local.Fullscreen == 0)
     {
         // Windowed -- adapter format and depth, and never larger than the desktop.
-        local.ColorBpp = -1;
-        local.DepthBpp = -1;
+        local.ColorBpp = RENDER_MODE_DISPLAY_COLOR_BPP;
+        local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
         if (borderless)
         {
             local.Width = monitor.rcMonitor.right - monitor.rcMonitor.left;
@@ -474,8 +498,8 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         }
     }
 
-    local.DepthBpp = -1;
-    local.ModeIndex = -1;
+    local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
+    local.ModeIndex = RENDER_MODE_SELECT_INDEX;
     bool laidOut = false;
     if (local.Fullscreen != 0)
     {
@@ -539,11 +563,11 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     FontDeviceReset();
     // The UI scene camera viewport {0, 0, w - 1, h - 1}.
     {
-        int viewRect[4];
-        viewRect[0] = 0;
-        viewRect[1] = 0;
-        viewRect[2] = (int)g_RenderSurfaceWidth - 1;
-        viewRect[3] = (int)g_RenderSurfaceHeight - 1;
+        int viewRect[VIEW_RECT_EDGE_COUNT];
+        viewRect[VIEW_RECT_LEFT] = 0;
+        viewRect[VIEW_RECT_TOP] = 0;
+        viewRect[VIEW_RECT_RIGHT] = (int)g_RenderSurfaceWidth - 1;
+        viewRect[VIEW_RECT_BOTTOM] = (int)g_RenderSurfaceHeight - 1;
         Win3DGetCamera()->SetViewportEx(viewRect, 1);
     }
     // The current client state's Resize: CSpaceApp, CGF / CIntroFocus (a shared body),
@@ -574,7 +598,7 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
     HWND const hwnd = g_RenderMgrWindow;
     g_RenderMgrShuttingDown = true;
     RenderMgrReleaseCursorClip();
-    ApplyGameWindowLayout(hwnd, false, 10, 10);
+    ApplyGameWindowLayout(hwnd, false, SHUTDOWN_WINDOW_SIZE, SHUTDOWN_WINDOW_SIZE);
     if (DALib::g_Pipeline != nullptr && restoreWindowedMode)
     {
         if (g_Display.Width != 0 && g_Display.Height != 0 && g_Display.Fullscreen != 0)
@@ -589,18 +613,18 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
     g_RenderMgrShuttingDown = false;
 }
 
-// A zero width or height in the options object is replaced by 640/480 locally only -- it is
-// never written back. The window handle is also stored in g_RenderMgrWindow.
+// A zero width or height in the options object is replaced by FALLBACK_SURFACE_WIDTH /
+// FALLBACK_SURFACE_HEIGHT locally only -- it is never written back. The window handle is also stored in g_RenderMgrWindow.
 // Retail: 0x004246e0
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title)
 {
     const HINSTANCE instance = GetModuleHandleA(nullptr);
     int width = display->Width;
     if (width == 0)
-        width = 640;
+        width = FALLBACK_SURFACE_WIDTH;
     int height = display->Height;
     if (height == 0)
-        height = 480;
+        height = FALLBACK_SURFACE_HEIGHT;
 
     int x = 0;
     int y = 0;
@@ -734,7 +758,8 @@ bool ToggleRenderFullscreen()
 }
 
 // Retry a windowed request at each colour depth, then try the current mode if sized.
-// A missing current size falls back to a 640x480 layout without creating buffers.
+// A missing current size falls back to a FALLBACK_SURFACE_WIDTH x FALLBACK_SURFACE_HEIGHT layout
+// without creating buffers.
 // Retail: 0x00424ce0
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 {
@@ -747,7 +772,7 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
     {
         if (g_Display.Width == 0)
         {
-            ApplyGameWindowLayout(hwnd, false, 640, 480);
+            ApplyGameWindowLayout(hwnd, false, FALLBACK_SURFACE_WIDTH, FALLBACK_SURFACE_HEIGHT);
             return ok;
         }
         if (g_Display.Height != 0)
@@ -756,7 +781,7 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
             for (unsigned index = 0; index < _countof(COLOR_BITS); ++index)
             {
                 local.ColorBpp = COLOR_BITS[index];
-                local.DepthBpp = -1;
+                local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
                 ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
                 if (ok)
                     return true;
@@ -766,17 +791,17 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 
     if (g_Display.Width != 0 && g_Display.Height != 0)
         return RenderMgrCreateBuffers(hwnd, &g_Display, &g_Display);
-    ApplyGameWindowLayout(hwnd, false, 640, 480);
+    ApplyGameWindowLayout(hwnd, false, FALLBACK_SURFACE_WIDTH, FALLBACK_SURFACE_HEIGHT);
     return ok;
 }
 
 // Choose a starting size and colour depth from the settings or the adapter capabilities.
-// Retry at 800x600 in the same colour depth, then at 16 bits.
+// Retry at START_MODE_WIDTH x START_MODE_HEIGHT in the same colour depth, then at 16 bits.
 // Retail: 0x00424dd0
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 {
     RenderMode local;
-    local.ModeIndex = -1;
+    local.ModeIndex = RENDER_MODE_SELECT_INDEX;
     local.RefreshRate = 60;
     local.StencilBpp = 0;
     local.Interval = 1;
@@ -799,28 +824,29 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
         local.Fullscreen = fullscreen;
         unsigned long videoMemory = 0;
         DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
-        width = 800;
-        height = 600;
+        width = START_MODE_WIDTH;
+        height = START_MODE_HEIGHT;
         format = 16;
-        videoMemory >>= 20;
-        if (videoMemory >= 17)
+        videoMemory >>= BYTES_TO_MB_SHIFT;
+        if (videoMemory >= MIN_32_BIT_VIDEO_MEMORY_MB)
         {
             unsigned long hardwareGeometry = 0;
             DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_GEOMETRY, &hardwareGeometry);
             format = 32;
             if (hardwareGeometry != 0)
             {
-                width = 1024;
-                height = 768;
+                width = HARDWARE_GEOMETRY_MODE_WIDTH;
+                height = HARDWARE_GEOMETRY_MODE_HEIGHT;
             }
         }
         // Decomp-only: full screen with no saved [Display] size on a 32-bit capable adapter,
-        // the first rung is the desktop's own size when it is at least 800x600 and at least
-        // as wide as 4:3 -- a widescreen monitor starts native instead of stretching 1024x768.
+        // the first rung is the desktop's own size when it is at least START_MODE_WIDTH x
+        // START_MODE_HEIGHT and at least as wide as 4:3 -- a widescreen monitor starts native
+        // instead of stretching HARDWARE_GEOMETRY_MODE_WIDTH x HARDWARE_GEOMETRY_MODE_HEIGHT.
         int desktopWidth = 0;
         int desktopHeight = 0;
         if (fullscreen != 0 && format == 32 && WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) &&
-            desktopWidth >= 800 && desktopHeight >= 600 &&
+            desktopWidth >= (int)START_MODE_WIDTH && desktopHeight >= (int)START_MODE_HEIGHT &&
             desktopWidth * 3 >= desktopHeight * 4)
         {
             width = (unsigned)desktopWidth;
@@ -830,10 +856,10 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 
     const unsigned modes[][3] = {
         {width, height, (unsigned)format},
-        {800, 600, (unsigned)format},
-        {800, 600, 16},
+        {START_MODE_WIDTH, START_MODE_HEIGHT, (unsigned)format},
+        {START_MODE_WIDTH, START_MODE_HEIGHT, 16},
     };
-    local.DepthBpp = -1;
+    local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
     bool ok = false;
     for (unsigned index = 0; index < _countof(modes); ++index)
     {

@@ -83,6 +83,11 @@ bool ToggleRenderFullscreen();
 // creates the buffers.
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen);
 
+// The shift from bytes to megabytes, and the video memory in megabytes from which an adapter
+// runs 32-bit modes.
+constexpr int BYTES_TO_MB_SHIFT = 20;
+constexpr unsigned long MIN_32_BIT_VIDEO_MEMORY_MB = 17;
+
 // Decomp-only, the display modes.
 //
 // mode->Fullscreen as InitializeEngine passes it to SelectStartRenderMode: the command line

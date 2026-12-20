@@ -31,6 +31,16 @@
 
 #include <map>
 
+// Constants local to this file.
+namespace
+{
+    // EquipDescList::RemoveEquipmentItem's count that removes the whole item.
+    constexpr int REMOVE_WHOLE_ITEM = -1;
+
+    // The rank level while a RequestRankLevel answer is pending.
+    constexpr int RANK_LEVEL_PENDING = -1;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -71,7 +81,7 @@ namespace
     // CreateParms::VoiceID.
     unsigned s_PlayerVoiceID = 0;
 
-    // The player's rank level; -1 while a RequestRankLevel answer is pending
+    // The player's rank level; RANK_LEVEL_PENDING while a RequestRankLevel answer is pending
     // (HUDMessageQueueRequestRankRefresh).
     int s_PlayerRankLevel = 0;
 
@@ -168,7 +178,7 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
 
     // Another hardpoint: the item is removed whole and its copy added back.
     EquipDesc moved(*item);
-    int const removed = s_PlayerEquipDescList.RemoveEquipmentItem(id, -1);
+    int const removed = s_PlayerEquipDescList.RemoveEquipmentItem(id, REMOVE_WHOLE_ITEM);
     moved.SetHardpoint(*hardpoint);
     moved.SetCount(count);
     moved.SetStatus(health);
@@ -394,14 +404,14 @@ void SetPlayerRankLevel(int level)
     s_PlayerRankLevel = level;
 }
 
-// The rank level becomes -1 (pending) and the server is asked for it again;
+// The rank level becomes RANK_LEVEL_PENDING and the server is asked for it again;
 // CNNShipTrader::Update notices the change.
 // Retail: 0x004c55f0
 void HUDMessageQueueRequestRankRefresh()
 {
-    SetPlayerRankLevel(-1);
+    SetPlayerRankLevel(RANK_LEVEL_PENDING);
     unsigned char data[4] = {0, 0, 0, 0};
-    g_Server->RequestRankLevel(GetPlayerConnectionID(), data, 4);
+    g_Server->RequestRankLevel(GetPlayerConnectionID(), data, sizeof(data));
 }
 
 // Retail: 0x004c4ce0
