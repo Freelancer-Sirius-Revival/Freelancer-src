@@ -82,16 +82,14 @@ CAnimScript* const INVALID_ANIM_SCRIPT = reinterpret_cast<CAnimScript*>((ptrdiff
 
 struct CMixerNode;
 
-// The evaluation stack MixerWalkPlayback keeps on its frame: up to 0x100 node pointers and the
-// count. No bound check.
+// The evaluation stack of MixerWalkPlayback: the nodes of one mixer list, head first.
 struct MixerStack
 {
 private:
-    CMixerNode* m_Nodes[0x100];
-    unsigned long m_Count;
+    std::vector<CMixerNode*> m_Nodes;
 
 public:
-    unsigned long GetCount() const { return m_Count; }
+    unsigned long GetCount() const { return (unsigned long)m_Nodes.size(); }
 
     // Defined in Mixer.cpp.
     void Push(CMixerNode* node);

@@ -457,6 +457,7 @@ Guards of this kind, one row per fix:
 | Common.dll, `FormationLeaderState::RequestRelease` | A release after the owner's ship is gone calls through a null pointer. | Nothing is requested, and the result is 0. |
 | Common.dll, golem controller creation | Out of memory, the missing controller is used. | The part gets no golem. |
 | Server.dll, `Server_RdlAppend` | Out of memory, a chat text node is written through a null pointer. | The node is left out. |
+| EngBase.dll, `MixerWalkPlayback` | A mixer list of more than 256 nodes is written past the 256-entry evaluation stack. | The stack holds every node of the list. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

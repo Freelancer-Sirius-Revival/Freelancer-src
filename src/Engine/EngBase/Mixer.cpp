@@ -149,22 +149,22 @@ void MixerList::InsertBefore(CMixerNode* where, CMixerNode* node)
     Count += 1;
 }
 
-// No bound check.
+// The stack grows with the list (docs/deviations.md, guards).
 // Retail: 0x0661d0b0
 void MixerStack::Push(CMixerNode* node)
 {
-    m_Nodes[m_Count] = node;
-    m_Count += 1;
+    m_Nodes.push_back(node);
 }
 
 // 0 when empty.
 // Retail: 0x0661d0d0
 CMixerNode* MixerStack::Pop()
 {
-    if (m_Count == 0)
+    if (m_Nodes.empty())
         return nullptr;
-    m_Count -= 1;
-    return m_Nodes[m_Count];
+    CMixerNode* const node = m_Nodes.back();
+    m_Nodes.pop_back();
+    return node;
 }
 
 // Pop, then the node's Evaluate on this stack.
@@ -671,9 +671,8 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
         index += 1;
     }
 
-    // Every node, head first, onto a zeroed stack.
+    // Every node, head first, onto the stack.
     MixerStack stack;
-    std::memset(&stack, 0, sizeof(stack));
     cursor = list->Head;
     while (cursor != nullptr)
     {
