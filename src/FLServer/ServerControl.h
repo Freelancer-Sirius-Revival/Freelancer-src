@@ -70,10 +70,10 @@ public:
 	bool SetServerDescription(const wchar_t* text);
 	bool SetServerPort(unsigned int port);              // StartupParams.Port
 	void SetBandwidthLogPath(const char* path);
-	void SetAllowNewPlayers(unsigned char value);       // StartupParams.AllowNewPlayers
-	unsigned char GetAllowNewPlayers() const;
-	void SetAllowPvp(unsigned char value);              // StartupParams.AllowPvp
-	unsigned char GetAllowPvp() const;
+	void SetAllowNewPlayers(bool value);       // StartupParams.AllowNewPlayers
+	bool GetAllowNewPlayers() const;
+	void SetAllowPvp(bool value);              // StartupParams.AllowPvp
+	bool GetAllowPvp() const;
 	void SetAutoAcceptConfig(bool value);
 
 	StartupInfo const& GetStartupInfo() const { return StartupParams; }

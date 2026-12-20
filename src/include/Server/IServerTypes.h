@@ -77,13 +77,13 @@ struct StartupInfo // retail: SStartupInfo
     unsigned int Port;
 
     // Players may damage other players. Stored in g_AllowPvp; the damage paths drop
-    // player-on-player hits while it is 0. FLServer: "Allow Players to Harm Other
-    // Players"; single player sets 1.
-    unsigned char AllowPvp;
+    // player-on-player hits while it is clear. FLServer: "Allow Players to Harm Other
+    // Players"; single player sets it.
+    bool AllowPvp;
 
     // New accounts may be created (PlayerDB::Init keeps it; it gates account creation at
-    // login). FLServer: "Allow New Players"; single player 1.
-    unsigned char AllowNewPlayers;
+    // login). FLServer: "Allow New Players"; single player sets it.
+    bool AllowNewPlayers;
 
     unsigned char Pad_0x212[2];
 };

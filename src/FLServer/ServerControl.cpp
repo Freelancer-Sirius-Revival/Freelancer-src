@@ -66,9 +66,9 @@ ServerControl::ServerControl()
 	memset(INIFileName, 0, sizeof(INIFileName));
 	memset(INIPath, 0, sizeof(INIPath));
 	memset(&StartupParams, 0, sizeof(StartupParams));
-	StartupParams.AllowPvp = 0;
+	StartupParams.AllowPvp = false;
 	StartupParams.Port = DEFAULT_GAME_SERVER_PORT;
-	StartupParams.AllowNewPlayers = 1;
+	StartupParams.AllowNewPlayers = true;
 	memset(INIDir, 0, sizeof(INIDir));
 	memset(INIDrive, 0, sizeof(INIDrive));
 
@@ -333,26 +333,26 @@ void ServerControl::SetBandwidthLogPath(const char* path)
 }
 
 // Retail: 0x00402370
-void ServerControl::SetAllowNewPlayers(unsigned char value)
+void ServerControl::SetAllowNewPlayers(bool value)
 {
 	StartupParams.AllowNewPlayers = value;
 }
 
 // Returns the raw byte.
 // Retail: 0x00402380
-unsigned char ServerControl::GetAllowNewPlayers() const
+bool ServerControl::GetAllowNewPlayers() const
 {
 	return StartupParams.AllowNewPlayers;
 }
 
 // Retail: 0x00402390
-void ServerControl::SetAllowPvp(unsigned char value)
+void ServerControl::SetAllowPvp(bool value)
 {
 	StartupParams.AllowPvp = value;
 }
 
 // Retail: 0x004023a0
-unsigned char ServerControl::GetAllowPvp() const
+bool ServerControl::GetAllowPvp() const
 {
 	return StartupParams.AllowPvp;
 }

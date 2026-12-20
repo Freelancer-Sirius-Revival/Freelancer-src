@@ -29,10 +29,10 @@
 
 // Called only from IServerImpl::Startup. maxPlayers is not read.
 // Retail: 0x06cfffd0
-void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp)
+void Server_PlayerSubsystemInit(unsigned int maxPlayers, bool allowPvp)
 {
     (void)maxPlayers;
-    g_AllowPvp = (unsigned char)allowPvp;
+    g_AllowPvp = allowPvp;
     SysDB_Initialize();
     ServerFuseDB::LoadAll();
 }

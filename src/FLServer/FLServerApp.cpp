@@ -812,7 +812,7 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 	}
 	SetRemoteClientSessionName(m_ServerControl.ServerName.c_str());
 	SetRemoteClientPassword(m_ServerControl.ServerPassword.c_str());
-	SetRemoteClientResponseData(m_ServerControl.GetAllowPvp() != 0, m_ServerControl.GetAllowNewPlayers() != 0,
+	SetRemoteClientResponseData(m_ServerControl.GetAllowPvp(), m_ServerControl.GetAllowNewPlayers(),
 		(int)g_ServerVersion, m_ServerControl.ServerDescription.c_str(), g_Server.GetServerID(),
 		g_Server.GetServerSig());
 	static_cast<CMainFrame*>(m_pMainWnd)->OpenBandwidthLog(m_ServerControl.BandwidthLogPath);

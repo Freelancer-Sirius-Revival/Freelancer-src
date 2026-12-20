@@ -859,7 +859,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
             if (obj->IsDestroyed())
                 continue;
             // Player-on-player damage is skipped unless g_AllowPvp is set.
-            if (g_AllowPvp == 0 && inflictor != nullptr && inflictor->IsPlayer() &&
+            if (!g_AllowPvp && inflictor != nullptr && inflictor->IsPlayer() &&
                 obj->IsPlayer())
                 continue;
 
@@ -1042,7 +1042,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     CSrvGameObject* const shooter = FindObject(info.AttackerID);
 
     // Without PvP (g_AllowPvp), a player's shot at a missing or player target ends here.
-    if (g_AllowPvp == 0 && shooter != nullptr && shooter->IsPlayer())
+    if (!g_AllowPvp && shooter != nullptr && shooter->IsPlayer())
     {
         if (target == nullptr)
             return;
@@ -1110,7 +1110,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     CSrvGameObject* const source = FindObject(rec.SourceID);
 
     // Without PvP (g_AllowPvp), a player source never damages a player target.
-    if (g_AllowPvp == 0 && source != nullptr && source->IsPlayer())
+    if (!g_AllowPvp && source != nullptr && source->IsPlayer())
     {
         if (target == nullptr)
             return;

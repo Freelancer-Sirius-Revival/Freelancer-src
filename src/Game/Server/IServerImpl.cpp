@@ -135,7 +135,7 @@ bool IServerImpl::Startup(const StartupInfo& info)
     RefreshLoadingProgress();
     if (CreateID("Freelancer") == 0)
         return false;
-    g_Players.Init(info.MaxPlayers, info.AllowNewPlayers != 0);
+    g_Players.Init(info.MaxPlayers, info.AllowNewPlayers);
     RefreshLoadingProgress();
     // The module path; the INI path goes to DataConfig below.
     Server_LoadClientDll(info.ModulePath);
@@ -877,7 +877,7 @@ namespace
 } // namespace
 
 // See StarSystem.h.
-unsigned char g_AllowPvp = 1;
+bool g_AllowPvp = true;
 
 // Server_FormatTString256 -- the vsprintf into the local buffer is unbounded.
 // Retail: 0x06d5f040

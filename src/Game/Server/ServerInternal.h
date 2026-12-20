@@ -92,7 +92,7 @@ void Server_UpdateControllers(float dt);
 extern char g_DllPath[MAX_PATH]; // the path pub::DLLLoadLibrary loads from
 
 // ObjectLookup.cpp
-void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp);
+void Server_PlayerSubsystemInit(unsigned int maxPlayers, bool allowPvp);
 void Server_CleanupPhysics();
 void Server_UpdateSpace(float dt);
 

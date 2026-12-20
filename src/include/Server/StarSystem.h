@@ -727,7 +727,7 @@ public:
     // ------------------------------------------------------------------
     // MunitionCollision: one munition hitting one object.
     //  (1) target = FindObject(info.ObjectID), shooter = FindObject(info.AttackerID).
-    //  (2) g_AllowPvp == 0 and a shooter that IsPlayer(): return unless there is a
+    //  (2) g_AllowPvp clear and a shooter that IsPlayer(): return unless there is a
     //      target and it is not a player.
     //  (3) No target, or a destroyed one: return.
     //  (4) MunitionImpact {shooter, munition, sub-object, hit position} and a DamageList
@@ -1012,8 +1012,8 @@ void SysDB_Shutdown();
 // "Allow Players to Harm Other Players", initial value 1. Set once at server startup from
 // the server configuration (FLServer.exe's Server Configuration dialog checkbox). Read
 // only by Explode, MunitionCollision and CollisionDamage, which drop player-on-player
-// damage while it is 0. Defined in src/Game/Server/IServerImpl.cpp.
-extern unsigned char g_AllowPvp;
+// damage while it is clear. Defined in src/Game/Server/IServerImpl.cpp.
+extern bool g_AllowPvp;
 
 // The one-entry cache of the object lookup by id (Server_LookupGameObject,
 // SrvGameObject.h), defined in src/Game/Server/Space/ObjectLookup.cpp. Readers and

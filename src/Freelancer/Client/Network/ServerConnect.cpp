@@ -150,8 +150,8 @@ bool StartServer(char const* iniPath)
     strcpy(info.INIPath, iniPath);
     info.MaxPlayers = 1;
     info.Port = DEFAULT_GAME_SERVER_PORT;
-    info.AllowPvp = 1;
-    info.AllowNewPlayers = 1;
+    info.AllowPvp = true;
+    info.AllowNewPlayers = true;
     if (!g_Server->Startup(info))
         return false;
     // Decomp-only: the plugins learn of the new session (ClientPlugins.h).
