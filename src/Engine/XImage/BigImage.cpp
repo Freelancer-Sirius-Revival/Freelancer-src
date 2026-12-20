@@ -125,9 +125,10 @@ namespace
                             void** outHandle)
     {
         // outHandle receives a pointer to the render pipeline's 8-byte texture wrapper, not an
-        // IDirect3DTexture8. Every call passes one level and no flags.
-        return pipeline->CreateTexture((int)width, (int)height,
-                                       reinterpret_cast<unsigned int*>(format), 1, 0, outHandle);
+        // IDirect3DTexture8. Every call passes one level and no flags. The pipeline only reads
+        // the format.
+        unsigned int pipelineFormat = (unsigned int)*format;
+        return pipeline->CreateTexture((int)width, (int)height, &pipelineFormat, 1, 0, outHandle);
     }
 
     Genresult DestroyTexture(IRenderPipeline* pipeline, void* handle)
@@ -139,10 +140,12 @@ namespace
                                   unsigned long srcH, unsigned long pitch, unsigned long* format,
                                   const void* pixels)
     {
-        // Every call uploads level 0 and passes null for the last two arguments.
+        // Every call uploads level 0 and passes null for the last two arguments. The pipeline
+        // only reads the format.
+        unsigned int pipelineFormat = (unsigned int)*format;
         return pipeline->SetTextureLevelData(
             handle, 0, (int)srcW, (int)srcH,
-            (unsigned int)pitch, reinterpret_cast<unsigned int*>(format), pixels,
+            (unsigned int)pitch, &pipelineFormat, pixels,
             nullptr, nullptr);
     }
 
