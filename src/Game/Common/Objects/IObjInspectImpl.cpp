@@ -946,9 +946,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             outVal.Value = floatVal;
             return 0;
         case EQUIP_VAL_MUNITION_KIND:
-            // The CruiseDisruptor byte 1 -> cruise disruptor; HP_TYPE_TORPEDO -> torpedo; else
-            // by Seeker.
-            if (*reinterpret_cast<unsigned char const*>(&ammo->CruiseDisruptor) == 1)
+            if (ammo->CruiseDisruptor)
                 intVal = MUNITION_KIND_CRUISE_DISRUPTOR;
             else if (ammo->HPType == HP_TYPE_TORPEDO)
                 intVal = MUNITION_KIND_TORPEDO;
