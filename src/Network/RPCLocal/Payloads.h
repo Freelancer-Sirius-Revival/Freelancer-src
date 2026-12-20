@@ -336,7 +336,8 @@ struct PayloadServerRemoteObjectCargoUpdate
     unsigned int ObjectID;       // the ship whose cargo is synced
 };
 
-// The 21 channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp.
+// The 21 client-bound channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp; the
+// server-bound ones are declared with the channel-3 table below.
 extern const RPCClientBoundCodec COMMON_PACKET_CODECS[];
 extern const unsigned int COMMON_PACKET_CODEC_COUNT;
 
@@ -1648,7 +1649,12 @@ struct RPCServerBoundCodec
 extern const RPCServerBoundCodec CLIENT_PACKET_CODECS[];
 extern const unsigned int CLIENT_PACKET_CODEC_COUNT;
 
-// nullptr for a channel/opcode with no channel-3 codec (only 0x0a GFREQUESTSHIPINFO).
+// The server-bound channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp.
+extern const RPCServerBoundCodec COMMON_SERVER_BOUND_CODECS[];
+extern const unsigned int COMMON_SERVER_BOUND_CODEC_COUNT;
+
+// The server-bound codec of a channel-1 or channel-3 packet; nullptr for any other channel and
+// for an opcode with no codec (on channel 3 only 0x0a GFREQUESTSHIPINFO).
 const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode);
 
 // The client-side dispatcher for channels 1 and 3.

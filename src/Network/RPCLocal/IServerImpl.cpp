@@ -67,7 +67,7 @@ namespace
     //
     // The session id is never on the wire, with one exception: StopTradeRequest puts
     // its single argument in the target-id field of its siblings (reproduced by the receiver,
-    // PayloadChannel3.cpp, PLAYER_TRADE_STOP_TRADE_REQUEST).
+    // PayloadChannel1.cpp, DeliverPlayerTradeToServer).
     // ============================================================================
     // -----------------------------------------------------------------------
     // Allocates the packet class PacketType registered for id, fills it with the sender's
