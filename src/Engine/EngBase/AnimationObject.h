@@ -398,8 +398,8 @@ private:
     InnerUnknown<CAnimationObject> m_Inner;
 
 public:
-    // The inner unknown's interface table.
-    static const InterfaceEntry INNER_IIDS[];
+    // The facet the inner unknown answers for iid, or null.
+    IDAComponent* FindFacet(const char* iid);
 
     explicit CAnimationObject(IDAComponent* outer);
     // Frees the handle list and the mixer nodes; the members go after.

@@ -221,45 +221,107 @@ namespace
         return handle->Children.data() + count;
     }
 
-    const unsigned long JOINT_UTF_NAME_BYTES = 0x40;
-    const unsigned long JOINT_UTF_HEADER_BYTES = 0x80;
-    const unsigned long JOINT_UTF_MAX_BYTES = 0xD8;
-
-    void CopyPayloadDwords(unsigned long* dest, const unsigned long* source,
-                           unsigned long count)
+    // A record of a Cmpnd\Cons\<Type> file: the two part names, then the joint fields as stored.
+    struct ConsRecordHeader
     {
-        unsigned long index = 0;
-        while (index < count)
-        {
-            dest[index] = source[index];
-            index += 1;
-        }
+        char ParentName[0x40];
+        char ChildName[0x40];
+    };
+
+    // Fix, Trans and Loose joints.
+    struct ConsFixRecord : ConsRecordHeader
+    {
+        Vector ChildPos;
+        Matrix Orient;
+    };
+
+    // Pris and Rev joints.
+    struct ConsRevRecord : ConsRecordHeader
+    {
+        Vector ParentPos;
+        Vector ChildPos;
+        Matrix Orient;
+        Vector Axis;
+        float Minimum;
+        float Maximum;
+    };
+
+    // Cyl joints: the Rev fields and the second limit pair.
+    struct ConsCylRecord : ConsRevRecord
+    {
+        unsigned long Min2;
+        unsigned long Max2;
+    };
+
+    struct ConsSphereRecord : ConsRecordHeader
+    {
+        Vector ParentPos;
+        Vector ChildPos;
+        Matrix Orient;
+        float YawMin;
+        float YawMax;
+        float PitchMin;
+        float PitchMax;
+        float RollMin;
+        float RollMax;
+    };
+
+    static_assert(sizeof(ConsFixRecord) == 0xB0, "Cons Fix record");
+    static_assert(sizeof(ConsRevRecord) == 0xD0, "Cons Rev record");
+    static_assert(sizeof(ConsCylRecord) == 0xD8, "Cons Cyl record");
+    static_assert(sizeof(ConsSphereRecord) == 0xD4, "Cons Sphere record");
+
+    // One record of any joint type, as read from the file.
+    union ConsRecord
+    {
+        ConsRecordHeader Header;
+        ConsFixRecord Fix;
+        ConsRevRecord Rev;
+        ConsCylRecord Cyl;
+        ConsSphereRecord Sphere;
+    };
+
+    // The fields Pris, Rev and Cyl records share.
+    void ReadRevFields(const ConsRevRecord& record, EngineJointBlock& joint)
+    {
+        joint.ParentPos = record.ParentPos;
+        joint.ChildPos = record.ChildPos;
+        joint.Orient = record.Orient;
+        joint.Axis = record.Axis;
+        BitCopy(joint.Minimum, record.Minimum);
+        BitCopy(joint.Maximum, record.Maximum);
     }
 
-    // Decode the type-specific joint payload from the UTF record.
-    void RemapJointPayload(unsigned long type, const unsigned char* utfExtra,
-                           unsigned long* payload)
+    // The joint block of a record of the given type. Fields the type does not store stay zero.
+    void ReadJointBlock(unsigned long type, const ConsRecord& record, EngineJointBlock& joint)
     {
-        const unsigned long* source = (const unsigned long*)utfExtra;
         switch (type)
         {
         case JOINT_TYPE_FIX:
         case JOINT_TYPE_TRANS:
         case JOINT_TYPE_LOOSE:
-            CopyPayloadDwords(payload + 4, source, 12);
+            joint.ChildPos = record.Fix.ChildPos;
+            joint.Orient = record.Fix.Orient;
             break;
         case JOINT_TYPE_PRIS:
         case JOINT_TYPE_REV:
-            CopyPayloadDwords(payload + 1, source, 20);
+            ReadRevFields(record.Rev, joint);
             break;
         case JOINT_TYPE_CYL:
-            CopyPayloadDwords(payload + 1, source, 22);
+            ReadRevFields(record.Cyl, joint);
+            joint.Min2 = record.Cyl.Min2;
+            joint.Max2 = record.Cyl.Max2;
             break;
         case JOINT_TYPE_SPHERE:
-            CopyPayloadDwords(payload + 1, source, 15);
-            payload[16] = source[19];
-            payload[17] = source[20];
-            CopyPayloadDwords(payload + 19, source + 15, 4);
+            joint.ParentPos = record.Sphere.ParentPos;
+            joint.ChildPos = record.Sphere.ChildPos;
+            joint.Orient = record.Sphere.Orient;
+            BitCopy(joint.YawMin, record.Sphere.YawMin);
+            BitCopy(joint.YawMax, record.Sphere.YawMax);
+            BitCopy(joint.PitchMin, record.Sphere.PitchMin);
+            BitCopy(joint.PitchMax, record.Sphere.PitchMax);
+            BitCopy(joint.RollMin, record.Sphere.RollMin);
+            BitCopy(joint.RollMax, record.Sphere.RollMax);
             break;
         default:
             break;
@@ -273,33 +335,32 @@ namespace
         unsigned long left = fileSize / recordSize;
         while (left != 0)
         {
-            unsigned char buffer[JOINT_UTF_MAX_BYTES];
+            ConsRecord record;
             unsigned long bytesRead = 0;
-            if (fs->Read((unsigned long)file, buffer, recordSize, &bytesRead, 0) != 0 &&
+            if (fs->Read((unsigned long)file, &record, recordSize, &bytesRead, 0) != 0 &&
                 bytesRead == recordSize)
             {
-                const char* firstName = (const char*)buffer;
-                const char* secondName = (const char*)(buffer + JOINT_UTF_NAME_BYTES);
-                ArchetypeChild* firstPart =
-                    handle->FindChildByCRC(DACOM_CRC::GetCRC32(firstName));
-                ArchetypeChild* secondPart =
-                    handle->FindChildByCRC(DACOM_CRC::GetCRC32(secondName));
-                if (firstPart == nullptr || secondPart == nullptr)
+                const char* parentName = record.Header.ParentName;
+                const char* childName = record.Header.ChildName;
+                ArchetypeChild* parentPart =
+                    handle->FindChildByCRC(DACOM_CRC::GetCRC32(parentName));
+                ArchetypeChild* childPart =
+                    handle->FindChildByCRC(DACOM_CRC::GetCRC32(childName));
+                if (parentPart == nullptr || childPart == nullptr)
                 {
                     char message[0x2000];
-                    _snprintf(message, sizeof(message), "Joint %s<->%s not found!", firstName,
-                              secondName);
+                    _snprintf(message, sizeof(message), "Joint %s<->%s not found!", parentName,
+                              childName);
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
                 else
                 {
-                    // A zeroed temporary appended at the end.
-                    ConstraintRecord record = {};
-                    record.ChildPart = secondPart;
-                    record.ParentPart = firstPart;
-                    record.Payload[0] = type;
-                    RemapJointPayload(type, buffer + JOINT_UTF_HEADER_BYTES, record.Payload);
-                    handle->Constraints.push_back(record);
+                    ConstraintRecord constraint = {};
+                    constraint.ChildPart = childPart;
+                    constraint.ParentPart = parentPart;
+                    constraint.Joint.Type = type;
+                    ReadJointBlock(type, record, constraint.Joint);
+                    handle->Constraints.push_back(constraint);
                 }
             }
             left -= 1;
@@ -555,7 +616,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
     for (ConstraintRecord& constraint : handle->Constraints)
     {
         if ((unsigned char)callback(ToIndex(constraint.ParentPart->Handle),
-                                    ToIndex(constraint.ChildPart->Handle), constraint.Payload, context) == 0)
+                                    ToIndex(constraint.ChildPart->Handle), &constraint.Joint, context) == 0)
             break;
     }
     return GR_OK;
@@ -606,17 +667,17 @@ void* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetypeIndex,
 // Helpers local to this file.
 namespace
 {
-    // Joint type to UTF record size.
+    // Joint type to Cons record size.
     unsigned long JointUTFRecordSize(unsigned long type)
     {
         if (type == JOINT_TYPE_FIX || type == JOINT_TYPE_TRANS || type == JOINT_TYPE_LOOSE)
-            return 0xB0;
+            return sizeof(ConsFixRecord);
         if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
-            return 0xD0;
+            return sizeof(ConsRevRecord);
         if (type == JOINT_TYPE_CYL)
-            return 0xD8;
+            return sizeof(ConsCylRecord);
         if (type == JOINT_TYPE_SPHERE)
-            return 0xD4;
+            return sizeof(ConsSphereRecord);
         return 0;
     }
 } // namespace

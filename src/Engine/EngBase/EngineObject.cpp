@@ -648,25 +648,22 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex fromInde
     return INVALID_INSTANCE_INDEX;
 }
 
-// Name is the part child (PartChild, whose name leads the record), CRC its CRC. A root
-// instance (no ParentArchetype) gets the empty name.
+// The part's name and CRC. A root instance (no ParentArchetype) gets the empty name.
 // Retail: 0x06622530
 NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex instanceIndex)
 {
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (out == nullptr)
         return nullptr;
-    if (instance == nullptr || instance->ParentArchetype == nullptr)
+    if (instance == nullptr || instance->ParentArchetype == nullptr ||
+        instance->PartChild == nullptr)
     {
         out->Name = nullptr;
         out->CRC = DACOM_CRC::GetCRC32(nullptr);
         return out;
     }
-    out->Name = (char*)(instance->PartChild);
-    if (instance->PartChild != nullptr)
-        out->CRC = instance->PartChild->CRC;
-    else
-        out->CRC = DACOM_CRC::GetCRC32(nullptr);
+    out->Name = instance->PartChild->Name;
+    out->CRC = instance->PartChild->CRC;
     return out;
 }
 

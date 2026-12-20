@@ -475,14 +475,16 @@ Genresult DACOM_API CHardpointFactory::CreateInstance(ComponentDesc* desc, void*
     return GR_OK;
 }
 
-// IHardpoint answers with the object, IEngineComponent and IAggregateComponent with the
-// IEngineComponent facet; a null iid ends it.
-const InterfaceEntry CHardpointObject::INNER_IIDS[] = {
-    {IID_IHardpoint, 0},
-    {IID_IEngineComponent, 0x04},
-    {IID_IAggregateComponent, 0x04},
-    {nullptr, 0},
-};
+// The facet that answers iid, or null. IAggregateComponent gets the IEngineComponent facet.
+IDAComponent* CHardpointObject::FindFacet(const char* iid)
+{
+    if (std::strcmp(iid, IID_IHardpoint) == 0)
+        return static_cast<IHardpoint*>(this);
+    if (std::strcmp(iid, IID_IEngineComponent) == 0 ||
+        std::strcmp(iid, IID_IAggregateComponent) == 0)
+        return static_cast<IEngineComponent*>(this);
+    return nullptr;
+}
 
 // QueryInterface, AddRef and Release forward to m_Controller. No checks. The IEngineComponent
 // facet reaches them too.

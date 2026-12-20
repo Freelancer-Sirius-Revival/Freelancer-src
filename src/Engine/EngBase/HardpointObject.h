@@ -19,8 +19,8 @@ private:
     InnerUnknown<CHardpointObject> m_Inner;
 
 public:
-    // The inner unknown's interface table.
-    static const InterfaceEntry INNER_IIDS[];
+    // The facet the inner unknown answers for iid, or null.
+    IDAComponent* FindFacet(const char* iid);
 
     explicit CHardpointObject(IDAComponent* outer);
     ~CHardpointObject();

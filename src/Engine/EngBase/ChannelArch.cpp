@@ -120,6 +120,15 @@ unsigned long CChannelArchetypeObject::FrameIndexAt(float time) const
 // Helpers local to this file.
 namespace
 {
+    // The Header file of a channel.
+    struct ChannelHeaderRecord
+    {
+        unsigned long FrameCount;
+        float SampleRate;  // negative: each frame stores its key time
+        unsigned long Flags;
+    };
+    static_assert(sizeof(ChannelHeaderRecord) == 0xC, "Channel header record");
+
     unsigned long ChannelStrideFromHeader(unsigned long flags, float sampleRate)
     {
         // A negative sample rate stores a key time with each frame.
@@ -143,17 +152,17 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     const int headerHandle = fileSystem->OpenByDesc(&desc);
     if (headerHandle == -1)
         return (Genresult)0xFFFFFFFA;
-    unsigned long header[3];
+    ChannelHeaderRecord header;
     unsigned long bytesRead = 0;
-    const int headerOk = fileSystem->Read((unsigned long)headerHandle, header, sizeof(header),
+    const int headerOk = fileSystem->Read((unsigned long)headerHandle, &header, sizeof(header),
                                   &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)headerHandle);
     if (headerOk == 0 || bytesRead != sizeof(header))
         return (Genresult)0xFFFFFFFA;
 
-    m_FrameCount = header[0];
-    BitCopy(m_SampleRate, header[1]); // file dword, stored as is
-    m_Flags = header[2];
+    m_FrameCount = header.FrameCount;
+    BitCopy(m_SampleRate, header.SampleRate);
+    m_Flags = header.Flags;
     m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
     desc.Path = NAME_FRAMES;

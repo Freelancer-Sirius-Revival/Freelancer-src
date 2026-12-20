@@ -887,15 +887,19 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void*
     return GR_OK;
 }
 
-// Each interface with its facet's offset in the object, then a null iid.
-const InterfaceEntry CAnimationObject::INNER_IIDS[] = {
-    {IID_IAnimation2, 0},
-    {IID_IAnimation, 0},
-    {IID_IChannel, 0x08},
-    {IID_IRootData, 0x0C},
-    {IID_IAggregateComponent, 0x04},
-    {nullptr, 0},
-};
+// The facet that answers iid, or null. IAnimation gets the IAnimation2 facet.
+IDAComponent* CAnimationObject::FindFacet(const char* iid)
+{
+    if (std::strcmp(iid, IID_IAnimation2) == 0 || std::strcmp(iid, IID_IAnimation) == 0)
+        return static_cast<IAnimation2*>(this);
+    if (std::strcmp(iid, IID_IChannel) == 0)
+        return static_cast<IChannel*>(this);
+    if (std::strcmp(iid, IID_IRootData) == 0)
+        return static_cast<IRootData*>(this);
+    if (std::strcmp(iid, IID_IAggregateComponent) == 0)
+        return static_cast<IAggregateComponent*>(this);
+    return nullptr;
+}
 
 // Forward to the controller; the other three facets reach it too. No checks.
 // Retail: 0x0661a980

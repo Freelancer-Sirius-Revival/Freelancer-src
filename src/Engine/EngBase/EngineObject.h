@@ -22,13 +22,13 @@ struct ArchetypeChild
     struct ArchetypeHandle* Handle;
 };
 
-// An element of ArchetypeHandle::Constraints. The payload starts with the joint type; the rest
-// is remapped from the UTF record (not linear).
+// An element of ArchetypeHandle::Constraints: the two parts and the joint block read from their
+// Cons record.
 struct ConstraintRecord
 {
     ArchetypeChild* ChildPart;
     ArchetypeChild* ParentPart;
-    unsigned long Payload[ENGINE_JOINT_PAYLOAD_DWORDS];  // 0x17, EngBase/EngBase.h
+    EngineJointBlock Joint;
 };
 
 // Pooled archetype handle; destroy members before returning storage.
@@ -154,7 +154,7 @@ public:
 
     // Read the instance's own bounding sphere through its callbacks.
     void GetOwnExtent(float* outExtent, Vector* outVec);
-    void ConnectChild(EngineInstance* child, const unsigned long* payload);
+    void ConnectChild(EngineInstance* child, const EngineJointBlock* joint);
     void InvalidateExtentChain(bool fromThis);
     void SetExtentAndInvalidate(float extent, const Vector* center, bool selfOnly);
     void UnlinkChild(EngineInstance* node);

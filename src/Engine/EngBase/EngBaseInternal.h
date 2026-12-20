@@ -198,8 +198,8 @@ struct CHardpointObject;
 struct CEngineObject;
 
 // The nondelegating inner unknown of an aggregatable component (Animation, Hardpoint). It starts
-// with one reference and deletes its object at the last release. T::INNER_IIDS lists the
-// interfaces it answers, each with its facet's offset in the object.
+// with one reference and deletes its object at the last release. T::FindFacet names the
+// interfaces it answers.
 template<typename T>
 struct InnerUnknown : IDAComponent
 {
@@ -213,7 +213,15 @@ public:
     // Retail: 0x0661a880 (Animation), 0x06627e30 (Hardpoint)
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        return QueryInterfaceTable(m_Object, T::INNER_IIDS, iid, out);
+        IDAComponent* facet = m_Object->FindFacet(iid);
+        if (facet == nullptr)
+        {
+            *out = nullptr;
+            return GR_INTERFACE_UNSUPPORTED;
+        }
+        facet->AddRef();
+        *out = facet;
+        return GR_OK;
     }
 
     // Retail: 0x06627ef0

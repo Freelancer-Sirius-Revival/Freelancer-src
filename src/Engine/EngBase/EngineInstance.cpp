@@ -80,12 +80,12 @@ void EngineInstance::UnlinkChild(EngineInstance* node)
     node->PrevSibling = nullptr;
 }
 
-// Copy the joint payload into the child's Relative, then link it as the last child.
+// Copy the joint block into the child's Relative, then link it as the last child.
 // Retail: 0x0661ec90
-void EngineInstance::ConnectChild(EngineInstance* child, const unsigned long* payload)
+void EngineInstance::ConnectChild(EngineInstance* child, const EngineJointBlock* joint)
 {
     child->WorldDirty = true;
-    std::memcpy(&child->Relative, payload, sizeof(child->Relative));
+    child->Relative = *joint;
     EngineInstance* last = LastChild;
     LastChild = child;
     if (last == nullptr)
@@ -482,7 +482,8 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
     }
     if ((long)child->ChildCount > 0)
         EraseRootInstance(child);
-    parent->ConnectChild(child, payload);
+    // IEngine::CreateJoint still takes the block as dwords.
+    parent->ConnectChild(child, reinterpret_cast<const EngineJointBlock*>(payload));
     if (parent->ChildCount == 1 && parent->Parent == nullptr)
         InsertRootInstance(parent);
     UpdateInstance(ToIndex(child), 0, nullptr);
@@ -696,7 +697,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngi
         }
 
         lastParent = parent->second;
-        lastParent->ConnectChild(child->second, constraint.Payload);
+        lastParent->ConnectChild(child->second, &constraint.Joint);
     }
 
     // Without a resolved joint, the part with the lowest CRC acts as the root.
