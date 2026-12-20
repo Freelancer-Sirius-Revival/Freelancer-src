@@ -25,7 +25,6 @@ namespace Archetype
         FLODNode* MakeLODNode()
         {
             FLODNode* node = new FLODNode();
-            memset(node, 0, sizeof(FLODNode));
             node->Ranges[0] = LOD_RANGES_END;
             node->MinSpecLOD = 1;
             return node;
@@ -115,8 +114,7 @@ namespace Archetype
 
             // The first node whose part CRC is 0 or matches; no list, or no match -> done.
             unsigned long const partCRC = DACOM_CRC::GetCRC32(partName);
-            FLODNode* const head = ctx->Head;
-            FLODNode* match = head;
+            FLODNode* match = ctx->Head;
             if (match == nullptr)
                 return 1;
             while (match->ObjCRC != 0 && match->ObjCRC != partCRC)
@@ -129,8 +127,6 @@ namespace Archetype
 
             // The first "previous" range is stored as a float; the cap is clamped (signed) to
             // the level count.
-            head->Applied = 1;
-            match->Applied = 1;
             float priorScaled = (float)((double)raw[0] *
                                                    (double)ctx->DistanceScale *
                                                    ARCH_LOD_RANGE_SCALE);

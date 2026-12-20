@@ -5,8 +5,6 @@
 
 #pragma once
 
-#include <cstddef>
-
 class INIReader;
 
 namespace Archetype
@@ -25,16 +23,10 @@ namespace Archetype
     {
         float Ranges[MAX_LOD_RANGES + 1];  // LOD_RANGES_END in the slot after the last range
         unsigned ObjCRC;
-        // 0 at creation; 1 on the head and the matched node once applied; nothing reads it.
-        unsigned char Applied;
+        // The applied flag is removed: nothing read it.
         int MinSpecLOD;
         FLODNode* Next;
     };
-
-    static_assert(sizeof(FLODNode) == 0x34, "LOD node sizeof 0x34");
-    static_assert(offsetof(FLODNode, ObjCRC) == 0x24, "LOD CRC +0x24");
-    static_assert(offsetof(FLODNode, MinSpecLOD) == 0x2C, "MinSpecLOD +0x2C");
-    static_assert(offsetof(FLODNode, Next) == 0x30, "LOD next +0x30");
 
     // Frees every node of the list from head on.
     void FreeLODList(FLODNode* head);

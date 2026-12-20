@@ -142,8 +142,7 @@ namespace
 
     int   s_ProjectionKind = PROJECTION_KIND_NONE;
     float s_ProjectionParams[PROJECTION_PARAM_COUNT] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-    int   s_ProjectionSetCount = 0;
-    int   s_ProjectionSkipCount = 0;
+    // The set and skip counters of the projection cache are removed: nothing read them.
 
     // The perspective setter's own cache kind, sharing the ortho cache but only ever comparing /
     // storing the first four slots.
@@ -695,12 +694,8 @@ void Win3DSetProjection(float left, float right, float bottom, float top, float 
         }
 
         if (!changed)
-        {
-            ++s_ProjectionSkipCount;
             return;
-        }
 
-        ++s_ProjectionSetCount;
         s_ProjectionKind = PROJECTION_KIND_ORTHO;
     }
 
@@ -794,12 +789,8 @@ void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farP
         }
 
         if (!changed)
-        {
-            ++s_ProjectionSkipCount;
             return;
-        }
 
-        ++s_ProjectionSetCount;
         s_ProjectionKind = PROJECTION_KIND_PERSPECTIVE;
     }
 
@@ -888,8 +879,6 @@ void Win3DPopProjection()
 // Retail: 0x004214a0
 void Win3DOnPresentFrame()
 {
-    s_ProjectionSetCount = 0;
-    s_ProjectionSkipCount = 0;
     s_ProjectionCacheEnabled = (unsigned char)(GetGameOption(GAME_OPT_LIKE_PETAL) == 0 ? 1 : 0);
 }
 
@@ -1191,8 +1180,7 @@ namespace
     void FuzzyJitter(Vector* out, Vector const* p, float radius)
     {
         Vector const offset = RandomVector(radius);
-        Vector const offsetXyz = {offset.x, offset.y, offset.z};
-        Win3DVec3Add(out, p, &offsetXyz);
+        Win3DVec3Add(out, p, &offset);
     }
 
     // Scale v in place by wanted / |v|, each product rounded to float.
@@ -1466,9 +1454,8 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
             TransformMathEngine()->QuaternionToMatrix(mat, rotation);
             Vector rotated;
             Win3DTransformByMatrix(rotated, mat, source);
-            Vector const rotatedXyz = {rotated.x, rotated.y, rotated.z};
             Vector onArc;
-            Win3DVec3Add(&onArc, &line->Control, &rotatedXyz);
+            Win3DVec3Add(&onArc, &line->Control, &rotated);
             FuzzyJitter(&next, &onArc, jitter);
         }
 

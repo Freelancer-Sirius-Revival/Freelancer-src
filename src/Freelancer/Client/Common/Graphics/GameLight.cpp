@@ -26,9 +26,8 @@
 // Helpers local to this file.
 namespace
 {
-    // The gamelit enable list: count, head, tail, chained through CGameLight::m_ListNext /
-    // m_ListPrev.
-    int s_GameLightCount = 0;
+    // The gamelit enable list: head, tail, chained through CGameLight::m_ListNext /
+    // m_ListPrev. Its count is removed: nothing read it.
     CGameLight* s_GameLightHead = nullptr;
     CGameLight* s_GameLightTail = nullptr;
 
@@ -70,7 +69,7 @@ bool CGameLight::Enable()
         return true;
     if (!CEngineLight::Enable())
         return false;
-    // Append at the tail, count and reference.
+    // Append at the tail and reference.
     m_ListPrev = s_GameLightTail;
     if (s_GameLightTail != nullptr)
         s_GameLightTail->m_ListNext = this;
@@ -78,7 +77,6 @@ bool CGameLight::Enable()
         s_GameLightHead = this;
     s_GameLightTail = this;
     m_ListNext = nullptr;
-    ++s_GameLightCount;
     ++m_RefCount;
     return true;
 }
@@ -109,10 +107,9 @@ void CGameLight::Disable()
         prev->m_ListNext = m_ListNext;
         m_ListNext->m_ListPrev = m_ListPrev;
     }
-    // Clear the links, count and reference; deleted at <= 0.
+    // Clear the links and the reference; deleted at <= 0.
     m_ListPrev = nullptr;
     m_ListNext = nullptr;
-    --s_GameLightCount;
     int const remaining = --m_RefCount;
     if (remaining <= 0)
         GameLightCallDestroy(this);
@@ -139,9 +136,7 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
 
     Transform world;
     MathEngineCached(g_GameLightMath)->MulTransform(world, *instance, m_LocalXform);
-
-    Transform const copy = world;
-    SetTransform(&copy.rotation, &copy.translation);
+    SetTransform(&world.rotation, &world.translation);
 
     // The free-motion velocity = 0.
     m_VelocityX = 0.0f;
@@ -205,20 +200,9 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
     light->SetPosition(pos3);
     light->SetColorBytes(rgb);
     light->SetRadius(range);
-    if (light->Enable())
-        return light;
-
-    int const remaining = --light->m_RefCount;
-    if (remaining <= 0)
-    {
-        delete light;
-    }
-    // The range goes to this %d as an int (truncated).
-    // Not reached: Enable always succeeds (CEngineLight::Enable).
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Could not load light of range %d",
-          __FILE__, __LINE__,
-          (int)range);
-    return nullptr;
+    // Enable always succeeds (CEngineLight::Enable).
+    light->Enable();
+    return light;
 }
 
 Light::CAnimationArch::CAnimationArch()
@@ -317,11 +301,7 @@ void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRange
                                       float intensityScale, float timeScale, float startTime)
 {
     if (Def != nullptr)
-    {
         Def->KeyBuffers.Append(static_cast<void*>(this->Keys));
-        this->Keys = nullptr;
-        Def = nullptr;
-    }
 
     Def = anim;
     MetaNode<void>* spare = anim->KeyBuffers.GetHead();
@@ -470,8 +450,7 @@ void CGameLight::Tick(float dt)
             m_EngineIndex);
         Transform world;
         MathEngineCached(g_GameLightMath)->MulTransform(world, *instance, m_LocalXform);
-        Transform const copy = world;
-        SetTransform(&copy.rotation, &copy.translation);
+        SetTransform(&world.rotation, &world.translation);
     }
     if (m_Anim.Keys != nullptr)
         m_Anim.TickAnim(dt, this);
@@ -496,7 +475,6 @@ void CGameLight::LeaveSystem()
 {
     CGameLight* localHead = nullptr;
     CGameLight* localTail = nullptr;
-    int localCount = 0;              // never read
     CGameLight* light = s_GameLightHead;
     while (light != nullptr)
     {
@@ -536,12 +514,10 @@ void CGameLight::LeaveSystem()
             localTail->m_ListNext = light;
         else
             localHead = light;
-        ++localCount;
         localTail = light;
         light->m_ListNext = nullptr;
         light = next;
     }
-    (void)localCount;
 
     // Each local entry unlinked from its neighbours, its links cleared, then re-enabled.
     light = localHead;
@@ -678,11 +654,7 @@ CGameLight::~CGameLight()
 {
     Light::CAnimationArch* const def = m_Anim.Def;
     if (def != nullptr)
-    {
         def->KeyBuffers.Append(static_cast<void*>(m_Anim.Keys));
-        m_Anim.Keys = nullptr;
-        m_Anim.Def = nullptr;
-    }
 }
 
 // Retail: 0x005375a0
@@ -767,7 +739,6 @@ namespace
         if (node == nullptr)
             return nullptr;
         s_LightPayloadFree = node->Next;
-        node->Next = nullptr;
         return node;
     }
 
@@ -885,7 +856,6 @@ namespace
             if ((light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
                 continue;
             FLightGridPayload record;
-            record.Next = nullptr;
             record.Light = light;
             record.Ix = (int)light->GetPosition().x;
             record.Iz = (int)light->GetPosition().z;

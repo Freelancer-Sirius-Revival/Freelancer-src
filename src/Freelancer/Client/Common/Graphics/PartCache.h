@@ -41,8 +41,7 @@ private:
     unsigned m_Tag;              // packed colour copied to each vertex
     unsigned char m_Hidden;
     unsigned char m_Active;
-    // The original clears another byte here that nothing reads.
-    unsigned char m_SkipWeightTest;
+    // A flag that skipped the wire edge weight test is removed: it was never set.
 
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
     void BuildFromMeshEdges(IMesh* mesh, Transform const* xform);

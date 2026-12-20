@@ -72,8 +72,7 @@ struct EngineCharacterBodyDesc
 private:
     int m_Count;
     DeformPartDesc* m_Entries;                    // = &m_Entry[0]
-    // Never written or read; IDeformable::CreateAlias reads only m_Count and m_Entries.
-    unsigned char m_Unknown08[0x60];
+    // A 0x60-byte block after m_Entries is removed: nothing wrote or read it.
     static const int PART_CAPACITY = 8;
     DeformPartDesc m_Entry[PART_CAPACITY];
     EngineCharacterPartPath m_Part[PART_CAPACITY];
@@ -88,8 +87,6 @@ struct EngineCharacterBodyDesc::LayoutCheck
     static_assert(offsetof(EngineCharacterBodyDesc, m_Count) == 0 &&
                       offsetof(EngineCharacterBodyDesc, m_Entries) == offsetof(DeformPartTable, Entries),
                   "FEngineCharacterBodyDesc starts with an FDeformPartTable");
-    static_assert(offsetof(EngineCharacterBodyDesc, m_Entry) == 0x68, "BodyDesc entries at +0x68");
-    static_assert(offsetof(EngineCharacterBodyDesc, m_Part) == 0x128, "BodyDesc paths at +0x128");
 };
 
 // ------------------------------------------------------------------------------------------

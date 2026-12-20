@@ -87,12 +87,12 @@ void CEngineLight::StoreType(int lightType, bool alsoD3DType)
 
 namespace
 {
-    // Global intrusive list of registered lights (head/tail/count), linked through
+    // Global intrusive list of registered lights (head/tail), linked through
     // CEngineLight::m_RegListNext (next) / m_RegListPrev (prev). Insert via
     // CEngineLight::LinkIntoRegisteredList.
     CEngineLight* s_LightListHead = nullptr;
     CEngineLight* s_LightListTail = nullptr;
-    int s_LightListCount = 0;
+    // The list's count is removed: nothing read it.
 
     // The 3D math engine of the soft-light path, acquired once.
     CI3DMathEngine* s_SoftLightMath = nullptr;
@@ -164,7 +164,6 @@ void CEngineLight::UnlinkFromList()
     CEngineLight* const prev = m_RegListPrev;
     if (prev == nullptr) s_LightListHead = next; else prev->m_RegListNext = next;
     if (next == nullptr) s_LightListTail = prev; else next->m_RegListPrev = prev;
-    --s_LightListCount;
 
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 0);
 }
@@ -172,22 +171,16 @@ void CEngineLight::UnlinkFromList()
 // Remove the pipeline light after unlinking it from the current selection.
 void CEngineLight::DestructLightBody()
 {
-    unsigned char const was = m_Flags;
-    if ((was & LIGHT_FLAG_REGISTERED) != 0) // registered
+    if ((m_Flags & LIGHT_FLAG_REGISTERED) != 0)
     {
-        if ((was & LIGHT_FLAG_LINKED) != 0) // linked into the global list
-        {
-            m_Flags = (unsigned char)(m_Flags & ~LIGHT_FLAG_LINKED);
+        if ((m_Flags & LIGHT_FLAG_LINKED) != 0) // linked into the global list
             UnlinkFromList();
-        }
 
         // RemoveLight with hardware lights, else DestroyLight, both with the D3DLIGHT8.
         if (s_PipelineLightState == 0)
             DALib::g_Pipeline->RemoveLight(&m_D3d);
         else
             DALib::g_Pipeline->DestroyLight(&m_D3d);
-        // Clear "registered".
-        m_Flags = (unsigned char)(m_Flags & ~LIGHT_FLAG_REGISTERED);
     }
 }
 
@@ -205,9 +198,8 @@ CEngineLight::CEngineLight(int lightType)
     m_Position.y = 0.f;
     m_Position.x = 0.f;
     m_Flags = 0;
-    // The type switch (types 1..3 also write m_D3d.Type) runs before the D3DLIGHT8 is zeroed,
-    // so only m_Type survives.
-    StoreType(lightType, true);
+    // Only m_Type: the D3DLIGHT8 is zeroed below.
+    StoreType(lightType, false);
 
     QueryPipelineLightState();
 
@@ -584,11 +576,7 @@ FLightCurveName* FLightCurveName::Init(char const* source)
     this->Len = 0;
     Text[0] = '\0';
     if (source == nullptr)
-    {
-        this->Len = 0;
-        Text[0] = '\0';
         return this;
-    }
     unsigned length = (unsigned)strlen(source);
     if (length >= sizeof(Text))
         length = sizeof(Text) - 1;
@@ -951,7 +939,6 @@ void CEngineLight::LinkIntoRegisteredList()
     s_LightListTail = this;
     m_RegListPrev = oldTail;
     m_RegListNext = nullptr;
-    ++s_LightListCount;
 
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 1);
 }
@@ -978,12 +965,9 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
             if ((m_Flags & LIGHT_FLAG_HAS_CURVE) != 0 &&
                 (m_Type == LIGHT_DIRECTIONAL || m_Type == LIGHT_SPOT))
             {
-                if (m_Type != LIGHT_POINT)
-                {
-                    m_D3d.Direction.x = dir.x;
-                    m_D3d.Direction.y = dir.y;
-                    m_D3d.Direction.z = -dir.z;
-                }
+                m_D3d.Direction.x = dir.x;
+                m_D3d.Direction.y = dir.y;
+                m_D3d.Direction.z = -dir.z;
                 Vector neg;
                 Vec3Negate(&neg, &dir);
                 m_Orient.e[0][2] = neg.x;
@@ -1064,7 +1048,6 @@ void CEngineLight::ClearRegisteredList()
     }
     s_LightListHead = nullptr;
     s_LightListTail = nullptr;
-    s_LightListCount = 0;
 }
 
 // Helpers local to this file.

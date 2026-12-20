@@ -113,7 +113,6 @@ PartCacheEntry::PartCacheEntry()
     m_Tag = OPAQUE_WHITE;
     m_Hidden = 0;
     m_Active = 1;
-    m_SkipWeightTest = 0;
 }
 
 // Release each part's buffers in hierarchy order before freeing the shared index buffer.
@@ -291,12 +290,9 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
             do
             {
                 // The first edge at or below the cutoff ends the group.
-                if (m_SkipWeightTest == 0)
-                {
-                    double const weight = (double)weights[weightIndex[pair]];
-                    if (weight <= WIRE_EDGE_MIN_ANGLE)
-                        break;
-                }
+                double const weight = (double)weights[weightIndex[pair]];
+                if (weight <= WIRE_EDGE_MIN_ANGLE)
+                    break;
 
                 // The counting pass only moves the cursor.
                 if (m_Indices != nullptr)
@@ -629,8 +625,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
             camera->GetViewTransform();
         Transform product;
         PartCacheMath()->MulTransform(product, *view, *xform);
-        Transform modelview = product;
-        DALib::g_Pipeline->SetModelview(&modelview);
+        DALib::g_Pipeline->SetModelview(&product);
     }
     else
     {

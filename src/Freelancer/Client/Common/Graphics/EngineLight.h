@@ -59,7 +59,7 @@ struct CEngineLight
     unsigned char GetFlags() const { return m_Flags; }
 
     // Walks the registered list: SetLightEnable(m_D3d, 0) and LIGHT_FLAG_LINKED cleared on each
-    // light, then head, tail and count zeroed.
+    // light, then head and tail zeroed.
     static void ClearRegisteredList();
 
 private:

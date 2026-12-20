@@ -21,8 +21,6 @@
 #include <stdint.h>
 #include <string.h>
 
-static_assert(sizeof(EngineCharacterBodyDesc) == 0x5c8, "BodyDesc is 0x5c8");
-
 // Helpers local to this file.
 namespace
 {
@@ -239,11 +237,7 @@ EngineCharacterAccessoryLink::EngineCharacterAccessoryLink()
 
 EngineCharacterAccessoryLink::~EngineCharacterAccessoryLink()
 {
-    // Free the buffer, zero the three pointers.
     delete[] MaterialPaths.Begin;
-    MaterialPaths.Begin = nullptr;
-    MaterialPaths.End = nullptr;
-    MaterialPaths.Capacity = nullptr;
 }
 
 // Return the loaded instance even if the hardpoints fail to connect.
@@ -284,9 +278,7 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 EngineCharacterBody::EngineCharacterBody()
 {
     // The holders are built by their member initialisers (no instance, both material slots
-    // null). The names are emptied twice.
-    for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
-        EmptyName(m_AnimNames[index]);
+    // null).
     // Identity rotation, zero position.
     TransformSetIdentity(m_RootTransform);
     m_Deformable = nullptr;
@@ -366,11 +358,10 @@ void EngineCharacterBody::Advance(float dt)
     DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
     DALib::g_Anim->MixerWalk((unsigned long)bone, scaled);
 
-    // The bone read again (the same test as GetRootBone), then UpdateInstance with the scaled
+    // The bone read again, then UpdateInstance with the scaled
     // time as its third argument.
     int root = INVALID_INSTANCE_INDEX;
-    if (m_Deformable != nullptr)
-        DALib::g_Deform->GetFirstBone(m_Deformable, &root);
+    DALib::g_Deform->GetFirstBone(m_Deformable, &root);
     DALib::g_Engine->UpdateInstance(root, 0, AsOpaqueDword(scaled));
 
     // No playback left -> every slot emptied (no id test here, unlike StopAnimations).
@@ -423,7 +414,6 @@ bool EngineCharacterBody::Build(Costume const& key)
 
         char const* const first = CStrOrEmpty(found->Materials.front());
         CacheString material;
-        material.Clear();
         material.Value = StringAlloc(first, true);
         holder->SetMaterials(material.Value, nullptr);
     }
@@ -508,7 +498,6 @@ EngineCharacterCache::~EngineCharacterCache()
         {
             delete body;
         }
-        it->Body = nullptr;
         it = m_Nodes.erase(it);
     }
 }
@@ -539,8 +528,6 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         node.CostumeKey.AccessoryIDs[index] = key.AccessoryIDs[index];
 
     EngineCharacterBody* body = new EngineCharacterBody();
-
-    body->Reset();
     {
         EngineCharacterBodyDesc desc(key);
         body->m_Deformable = desc.CreateDeformable();
@@ -571,7 +558,6 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 
         char const* const first = CStrOrEmpty(found->Materials.front());
         CacheString material;
-        material.Clear();
         material.Value = StringAlloc(first, true);
         holder->SetMaterials(material.Value, nullptr);
     }
@@ -596,7 +582,6 @@ void EngineCharacterCache::DeleteAll()
     while (it != m_Nodes.end())
     {
         delete it->Body;
-        it->Body = nullptr;
         it = m_Nodes.erase(it);
     }
 }

@@ -116,11 +116,6 @@ void SwappedMaterial::Release()
         DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
         SwapTexRecord = nullptr;
     }
-    MaterialName = nullptr;
-    OriginalTexRecord = nullptr;
-    SwapTexRecord = nullptr;
-    Swapped = 0;
-    OriginalTexture = nullptr;
 }
 
 // A matching material counts as success even when it lacks a string Dt_name.

@@ -120,11 +120,7 @@ CGraphData::CGraphData(CGraphData const& other)
 // Retail: 0x00419100
 CGraphData::~CGraphData()
 {
-    if (m_Data != nullptr)
-    {
-        free(m_Data);
-        m_Data = nullptr;
-    }
+    free(m_Data);
 }
 
 // Retail: 0x004191d0
@@ -366,9 +362,7 @@ int GraphLibraryLoad(char const* path)
         return created;
     }
 
-    // The {len, char[0x80]} name buffer CopyBoundedString fills, and the 0x2000-byte key
-    // array.
-    unsigned nameLen = 0;
+    // The name buffer CopyBoundedString fills, and the 0x2000-byte key array.
     char name[0x80];
     name[0] = '\0';
     GraphPoint points[GRAPH_MAX_POINTS];
@@ -378,7 +372,6 @@ int GraphLibraryLoad(char const* path)
         if (!reader.IsHeader("IGraph"))
             continue;
 
-        nameLen = 0;
         name[0] = '\0';
         if (!reader.ReadValue())
             continue;
@@ -390,14 +383,9 @@ int GraphLibraryLoad(char const* path)
             {
                 char const* const value = reader.GetValueString();
                 if (value == nullptr)
-                {
-                    nameLen = 0;
                     name[0] = '\0';
-                }
                 else
-                {
-                    nameLen = CopyBoundedString(name, sizeof(name), value);
-                }
+                    CopyBoundedString(name, sizeof(name), value);
                 continue;
             }
 
@@ -492,7 +480,6 @@ int GraphLibraryLoad(char const* path)
         } while (reader.ReadValue());
     }
 
-    (void)nameLen;
     return created;
 }
 
@@ -503,5 +490,4 @@ void GraphLibraryShutdown()
     // Release the head until it drops off the list (the library holds the last reference).
     while (!s_GraphLibrary.empty())
         s_GraphLibrary.front().Release();
-    s_GraphLibrary.clear();
 }

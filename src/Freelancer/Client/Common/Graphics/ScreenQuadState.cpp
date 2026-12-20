@@ -114,7 +114,7 @@ namespace
         int LiveCount;
         ScreenQuadBatchNode* Current;
         TextureFrame MatKey;
-        int Sentinel;                   // -1
+        // A field set to -1 and never read is removed.
 
         // Live nodes moved to the free list, then every free node freed.
         void Destroy();
@@ -141,7 +141,7 @@ namespace
         return MathEngineCached(s_ScreenQuadMath);
     }
 
-    // Every field zeroed, then RecordCount and RotVertCount zeroed again.
+    // Every field zeroed.
     // Retail: 0x00403160
     void ScreenQuadBatchNode::Init()
     {
@@ -155,8 +155,6 @@ namespace
         RotVertCapacity = 0;
         TextureHandle = nullptr;
         BlendMode = SCREEN_QUAD_BLEND_OPAQUE;
-        RecordCount = 0;
-        RotVertCount = 0;
     }
 
     // The fields are not cleared: the node is freed next.
@@ -294,7 +292,6 @@ namespace
             Container.LiveCount = 0;
             Container.Current = nullptr;
             Container.MatKey = {};
-            Container.Sentinel = -1;
         }
 
         ~ScreenQuadBatchEntry()
@@ -377,17 +374,7 @@ namespace
         c->MatKey = SCREEN_QUAD_DEFAULT_FRAME;
         void* const texture = reinterpret_cast<void*>((uintptr_t)c->MatKey.Handle);
 
-        // BeginBatch's search inlined (a new entry has no nodes).
-        if (c->Current != nullptr && c->Current->TextureHandle != texture)
-        {
-            c->Current = c->LiveHead;
-            while (c->Current != nullptr && c->Current->TextureHandle != texture)
-                c->Current = c->Current->Next;
-        }
-
-        if (c->Current != nullptr)
-            return c;
-
+        // A new entry has no current node: a new one is made current.
         ScreenQuadBatchNode* const node = AllocBatchNode(c);
         c->Current = node;
         AppendToLiveList(c, node);

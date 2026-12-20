@@ -835,10 +835,9 @@ EffectArch* FindEffectArch(unsigned const* nicknameID)
 }
 
 // Retail: 0x0040e960
-void EffectArch::AddRef(unsigned param1)
+void EffectArch::AddRef(unsigned /*param1*/)
 {
     // The VisEffect AddRef's result is not read.
-    (void)param1;
     if (VisEffect != nullptr)
         VisEffect->AddRef();
     if (SndEffect != nullptr)
@@ -1032,7 +1031,7 @@ int ALELibRelease(int handle)
     // Nothing is unloaded.
     it->second.RefCount -= 1;
     int const count = it->second.RefCount;
-    if (count != 0 && count < 0)
+    if (count < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s ref count < 0!",
               __FILE__, __LINE__, it->first.c_str());

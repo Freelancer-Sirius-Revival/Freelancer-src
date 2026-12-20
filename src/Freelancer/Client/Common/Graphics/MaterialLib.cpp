@@ -291,7 +291,7 @@ namespace Archetype
             }
         }
 
-        if (entry != nullptr && forceApply && entry->MaterialID != NO_MATERIAL_GROUP)
+        if (forceApply && entry->MaterialID != NO_MATERIAL_GROUP)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
