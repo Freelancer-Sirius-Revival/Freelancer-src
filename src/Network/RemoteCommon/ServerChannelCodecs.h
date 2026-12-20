@@ -162,7 +162,7 @@ public:
     {
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.Put(&this->Size, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&this->Size)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.PutBlock(this->Data, this->Size)) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
@@ -173,7 +173,7 @@ public:
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-        if (!stream.Get(&this->Size, 4)) return MarshalError;
+        if (!stream.GetField(&this->Size)) return MarshalError;
         if (!RPCWireFits(*this, this->Size)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;
         this->Data = static_cast<unsigned char*>(::operator new(this->Size, std::nothrow));

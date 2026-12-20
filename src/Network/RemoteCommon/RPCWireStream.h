@@ -108,6 +108,13 @@ public:
         return true;
     }
 
+    // A field of its type's width: the encoder and the decoder of a field share the type, so
+    // both move the same number of bytes.
+    template<typename FieldType>
+    bool PutField(const FieldType* value) { return Put(value, sizeof(FieldType)); }
+    template<typename FieldType>
+    bool GetField(FieldType* value) { return Get(value, sizeof(FieldType)); }
+
     // PLAYER_TRADE may count a DWORD conditionally while physically accessing it
     // in both directions. These operations do not introduce a synthetic check.
     bool Reserve(unsigned int width, unsigned int error) { return Advance(width, error); }

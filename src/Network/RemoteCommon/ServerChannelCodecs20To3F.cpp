@@ -19,8 +19,8 @@ unsigned int CServerRequestCreateShipRespPacket::Encode(unsigned char** bufferHo
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&Success, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&ShipID, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Success)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ShipID)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -29,8 +29,8 @@ unsigned int CServerRequestCreateShipRespPacket::Decode(const unsigned char* buf
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&Success, 1)) return MarshalError;
-    if (!stream.Get(&ShipID, 4)) return MarshalError;
+    if (!stream.GetField(&Success)) return MarshalError;
+    if (!stream.GetField(&ShipID)) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -42,7 +42,7 @@ unsigned int CServerAdjustAttitudePacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&VibeHandle, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&VibeHandle)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.PutFloat(Attitude)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -52,8 +52,8 @@ unsigned int CServerAdjustAttitudePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&VibeHandle, 4)) return MarshalError;
-    if (!stream.Get(&Attitude, 4)) return MarshalError;
+    if (!stream.GetField(&VibeHandle)) return MarshalError;
+    if (!stream.GetField(&Attitude)) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -83,15 +83,15 @@ unsigned int CServerCreateCounterPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&ArchetypeNickname, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&ObjID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&OwnerPlayer, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&OwnerID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&SubObjID, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Orientation, 16)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Position, 12)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Velocity, 12)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&AngularVelocity, 12)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ArchetypeNickname)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ObjID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&OwnerPlayer)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&OwnerID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&SubObjID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Orientation)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Position)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Velocity)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&AngularVelocity)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -100,15 +100,15 @@ unsigned int CServerCreateCounterPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&ArchetypeNickname, 4)) return MarshalError;
-    if (!stream.Get(&ObjID, 4)) return MarshalError;
-    if (!stream.Get(&OwnerPlayer, 4)) return MarshalError;
-    if (!stream.Get(&OwnerID, 4)) return MarshalError;
-    if (!stream.Get(&SubObjID, 2)) return MarshalError;
-    if (!stream.Get(&Orientation, 16)) return MarshalError;
-    if (!stream.Get(&Position, 12)) return MarshalError;
-    if (!stream.Get(&Velocity, 12)) return MarshalError;
-    if (!stream.Get(&AngularVelocity, 12)) return MarshalError;
+    if (!stream.GetField(&ArchetypeNickname)) return MarshalError;
+    if (!stream.GetField(&ObjID)) return MarshalError;
+    if (!stream.GetField(&OwnerPlayer)) return MarshalError;
+    if (!stream.GetField(&OwnerID)) return MarshalError;
+    if (!stream.GetField(&SubObjID)) return MarshalError;
+    if (!stream.GetField(&Orientation)) return MarshalError;
+    if (!stream.GetField(&Position)) return MarshalError;
+    if (!stream.GetField(&Velocity)) return MarshalError;
+    if (!stream.GetField(&AngularVelocity)) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -135,21 +135,21 @@ unsigned int CServerCreateGuidedPacket::Encode(unsigned char** bufferHolder,
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     const unsigned short smallID = Archetype::LargeIDToSmallID(ArchetypeNickname);
-    if (!stream.Put(&smallID, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&OwnerID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&SubObjID, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&TargetID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&TargetSubObjID, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&ObjID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Position, 12)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&smallID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&OwnerID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&SubObjID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&TargetID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&TargetSubObjID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ObjID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Position)) return PACKET_ENCODE_OVERFLOW;
     const unsigned char x = RPCServerQuantize127(&Orientation.x);
     const unsigned char y = RPCServerQuantize127(&Orientation.y);
     const unsigned char z = RPCServerQuantize127(&Orientation.z);
     const unsigned char w = RPCServerQuantize127(&Orientation.w);
-    if (!stream.Put(&x, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&y, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&z, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&w, 1)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&x)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&y)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&z)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&w)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -162,22 +162,22 @@ unsigned int CServerCreateGuidedPacket::Decode(const unsigned char* buffer,
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     OwnerPlayer = 0;
     unsigned short smallID;
-    if (!stream.Get(&smallID, 2)) return MarshalError;
+    if (!stream.GetField(&smallID)) return MarshalError;
     ArchetypeNickname = Archetype::SmallIDToLargeID(smallID);
-    if (!stream.Get(&OwnerID, 4)) return MarshalError;
-    if (!stream.Get(&SubObjID, 2)) return MarshalError;
-    if (!stream.Get(&TargetID, 4)) return MarshalError;
-    if (!stream.Get(&TargetSubObjID, 2)) return MarshalError;
-    if (!stream.Get(&ObjID, 4)) return MarshalError;
-    if (!stream.Get(&Position, 12)) return MarshalError;
+    if (!stream.GetField(&OwnerID)) return MarshalError;
+    if (!stream.GetField(&SubObjID)) return MarshalError;
+    if (!stream.GetField(&TargetID)) return MarshalError;
+    if (!stream.GetField(&TargetSubObjID)) return MarshalError;
+    if (!stream.GetField(&ObjID)) return MarshalError;
+    if (!stream.GetField(&Position)) return MarshalError;
     unsigned char x;
     unsigned char y;
     unsigned char z;
     unsigned char w;
-    if (!stream.Get(&x, 1)) return MarshalError;
-    if (!stream.Get(&y, 1)) return MarshalError;
-    if (!stream.Get(&z, 1)) return MarshalError;
-    if (!stream.Get(&w, 1)) return MarshalError;
+    if (!stream.GetField(&x)) return MarshalError;
+    if (!stream.GetField(&y)) return MarshalError;
+    if (!stream.GetField(&z)) return MarshalError;
+    if (!stream.GetField(&w)) return MarshalError;
     RPCServerExpand127(x, &Orientation.x);
     RPCServerExpand127(y, &Orientation.y);
     RPCServerExpand127(z, &Orientation.z);
@@ -204,10 +204,10 @@ unsigned int CServerSystemSwitchInPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&ShipID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&JumpObjTypeBits, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Position, 12)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Orientation, 16)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ShipID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&JumpObjTypeBits)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Position)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Orientation)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -216,10 +216,10 @@ unsigned int CServerSystemSwitchInPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&ShipID, 4)) return MarshalError;
-    if (!stream.Get(&JumpObjTypeBits, 4)) return MarshalError;
-    if (!stream.Get(&Position, 12)) return MarshalError;
-    if (!stream.Get(&Orientation, 16)) return MarshalError;
+    if (!stream.GetField(&ShipID)) return MarshalError;
+    if (!stream.GetField(&JumpObjTypeBits)) return MarshalError;
+    if (!stream.GetField(&Position)) return MarshalError;
+    if (!stream.GetField(&Orientation)) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -241,8 +241,8 @@ unsigned int CServerExplodeAsteroidMinePacket::Encode(unsigned char** bufferHold
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&MineID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Position, 12)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&MineID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Position)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -251,8 +251,8 @@ unsigned int CServerExplodeAsteroidMinePacket::Decode(const unsigned char* buffe
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&MineID, 4)) return MarshalError;
-    if (!stream.Get(&Position, 12)) return MarshalError;
+    if (!stream.GetField(&MineID)) return MarshalError;
+    if (!stream.GetField(&Position)) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -273,10 +273,10 @@ unsigned int CServerItemTractoredPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&LootID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&ShipID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&TractorEquipID, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&UnitsTaken, 2)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&LootID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ShipID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&TractorEquipID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&UnitsTaken)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -285,10 +285,10 @@ unsigned int CServerItemTractoredPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&LootID, 4)) return MarshalError;
-    if (!stream.Get(&ShipID, 4)) return MarshalError;
-    if (!stream.Get(&TractorEquipID, 2)) return MarshalError;
-    if (!stream.Get(&UnitsTaken, 2)) return MarshalError;
+    if (!stream.GetField(&LootID)) return MarshalError;
+    if (!stream.GetField(&ShipID)) return MarshalError;
+    if (!stream.GetField(&TractorEquipID)) return MarshalError;
+    if (!stream.GetField(&UnitsTaken)) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -331,14 +331,14 @@ unsigned int CServerSetAddItemPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&ArchID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&ID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Count, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ArchID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Count)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.PutFloat(Health)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Equipped, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Mission, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&AddResult, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&HardpointSize, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Equipped)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Mission)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&AddResult)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&HardpointSize)) return PACKET_ENCODE_OVERFLOW;
     if (HardpointSize != 0)
     {
         if (!stream.PutBlock(Hardpoint, HardpointSize)) return PACKET_ENCODE_OVERFLOW;
@@ -353,14 +353,14 @@ unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&ArchID, 4)) return MarshalError;
-    if (!stream.Get(&ID, 4)) return MarshalError;
-    if (!stream.Get(&Count, 4)) return MarshalError;
-    if (!stream.Get(&Health, 4)) return MarshalError;
-    if (!stream.Get(&Equipped, 1)) return MarshalError;
-    if (!stream.Get(&Mission, 1)) return MarshalError;
-    if (!stream.Get(&AddResult, 4)) return MarshalError;
-    if (!stream.Get(&HardpointSize, 4)) return MarshalError;
+    if (!stream.GetField(&ArchID)) return MarshalError;
+    if (!stream.GetField(&ID)) return MarshalError;
+    if (!stream.GetField(&Count)) return MarshalError;
+    if (!stream.GetField(&Health)) return MarshalError;
+    if (!stream.GetField(&Equipped)) return MarshalError;
+    if (!stream.GetField(&Mission)) return MarshalError;
+    if (!stream.GetField(&AddResult)) return MarshalError;
+    if (!stream.GetField(&HardpointSize)) return MarshalError;
     if (HardpointSize != 0)
     {
         // One block could fill StringAlloc's pool, so a hardpoint block above
@@ -433,8 +433,8 @@ unsigned int CServerRequestSpaceScriptPacket::Encode(unsigned char** bufferHolde
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&NameSize, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ObjectID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&NameSize)) return PACKET_ENCODE_OVERFLOW;
     if (NameSize != 0)
     {
         if (!stream.PutBlock(Name, NameSize)) return PACKET_ENCODE_OVERFLOW;
@@ -450,8 +450,8 @@ unsigned int CServerRequestSpaceScriptPacket::Decode(const unsigned char* buffer
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&ObjectID, 4)) return MarshalError;
-    if (!stream.Get(&NameSize, 4)) return MarshalError;
+    if (!stream.GetField(&ObjectID)) return MarshalError;
+    if (!stream.GetField(&NameSize)) return MarshalError;
     if (NameSize != 0)
     {
         // The name must lie inside the received block and fit the receiver's name record
@@ -482,9 +482,9 @@ unsigned int CServerSetMissionObjectiveStatePacket::Encode(unsigned char** buffe
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&MissionID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&ObjectiveIndex, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&State, 2)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&MissionID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ObjectiveIndex)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&State)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -493,9 +493,9 @@ unsigned int CServerSetMissionObjectiveStatePacket::Decode(const unsigned char* 
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&MissionID, 4)) return MarshalError;
-    if (!stream.Get(&ObjectiveIndex, 4)) return MarshalError;
-    if (!stream.Get(&State, 2)) return MarshalError;
+    if (!stream.GetField(&MissionID)) return MarshalError;
+    if (!stream.GetField(&ObjectiveIndex)) return MarshalError;
+    if (!stream.GetField(&State)) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -514,9 +514,9 @@ unsigned int CServerReplaceMissionObjectivePacket::Encode(unsigned char** buffer
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&MissionID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&ObjectiveIndex, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&TextSize, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&MissionID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ObjectiveIndex)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&TextSize)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.PutBlock(TextData, TextSize)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -527,8 +527,8 @@ unsigned int CServerReplaceMissionObjectivePacket::Decode(const unsigned char* b
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&MissionID, 4)) return MarshalError;
-    if (!stream.Get(&ObjectiveIndex, 4)) return MarshalError;
+    if (!stream.GetField(&MissionID)) return MarshalError;
+    if (!stream.GetField(&ObjectiveIndex)) return MarshalError;
     const unsigned int result = RPCWireDecodeOwnedBlock(*this, stream, TextSize, TextData);
     if (result != 0) return result;
     return stream.Finish(outLength, false);
@@ -590,12 +590,12 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&MissionID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Count, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&MissionType, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Title.Size, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&MissionID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Count)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&MissionType)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Title.Size)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.PutBlock(Title.Data, Title.Size)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Description.Size, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Description.Size)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.PutBlock(Description.Data, Description.Size)) return PACKET_ENCODE_OVERFLOW;
     if (Count != 0)
     {
@@ -603,8 +603,8 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
              it != Objectives.end(); ++it)
         {
             const RPCServerMissionObjectiveRecord* record = *it;
-            if (!stream.Put(&record->State, 1)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->Size, 4)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&record->State)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&record->Size)) return PACKET_ENCODE_OVERFLOW;
             if (!stream.PutBlock(record->Data, record->Size)) return PACKET_ENCODE_OVERFLOW;
         }
     }
@@ -619,9 +619,9 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&MissionID, 4)) return MarshalError;
-    if (!stream.Get(&Count, 4)) return MarshalError;
-    if (!stream.Get(&MissionType, 4)) return MarshalError;
+    if (!stream.GetField(&MissionID)) return MarshalError;
+    if (!stream.GetField(&Count)) return MarshalError;
+    if (!stream.GetField(&MissionType)) return MarshalError;
     if (RPCWireDecodeOwnedBlock(*this, stream, Title.Size, Title.Data) != 0) return PACKET_DECODE_OVERRUN;
     if (RPCWireDecodeOwnedBlock(*this, stream, Description.Size, Description.Data) != 0) return PACKET_DECODE_OVERRUN;
     for (unsigned int index = 0; index < Count; ++index)
@@ -632,7 +632,7 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
         record->Size = 0;
         record->Data = nullptr;
         Objectives.push_back(record);
-        if (!stream.Get(&record->State, 1)) return MarshalError;
+        if (!stream.GetField(&record->State)) return MarshalError;
         if (RPCWireDecodeOwnedBlock(*this, stream, record->Size, record->Data) != 0) return PACKET_DECODE_OVERRUN;
     }
     return stream.Finish(outLength, false);
@@ -654,9 +654,9 @@ unsigned int CServerRepairObjectPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&EquipID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Points, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ObjectID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&EquipID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Points)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -665,9 +665,9 @@ unsigned int CServerRepairObjectPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&ObjectID, 4)) return MarshalError;
-    if (!stream.Get(&EquipID, 4)) return MarshalError;
-    if (!stream.Get(&Points, 4)) return MarshalError;
+    if (!stream.GetField(&ObjectID)) return MarshalError;
+    if (!stream.GetField(&EquipID)) return MarshalError;
+    if (!stream.GetField(&Points)) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -697,33 +697,33 @@ unsigned int CServerCreateLootPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&OwnerID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Kind, 1)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&OwnerID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Kind)) return PACKET_ENCODE_OVERFLOW;
     const unsigned char count = (unsigned char)Loot.size();
-    if (!stream.Put(&count, 1)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&count)) return PACKET_ENCODE_OVERFLOW;
     if (count != 0)
     {
         for (std::list<RPCServerLootRecord>::const_iterator it = Loot.begin();
             it != Loot.end(); ++it)
         {
             const RPCServerLootRecord& record = *it;
-            if (!stream.Put(&record.LootID, 4)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&record.LootID)) return PACKET_ENCODE_OVERFLOW;
             const unsigned short contentsID = Archetype::LargeIDToSmallID(record.ContentsNickname);
-            if (!stream.Put(&contentsID, 2)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&contentsID)) return PACKET_ENCODE_OVERFLOW;
             if (!stream.PutFloat(record.ContentsHitPts)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record.Units, 2)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&record.Units)) return PACKET_ENCODE_OVERFLOW;
             const unsigned short containerID = Archetype::LargeIDToSmallID(record.ContainerNickname);
-            if (!stream.Put(&containerID, 2)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&containerID)) return PACKET_ENCODE_OVERFLOW;
             if (!stream.PutFloat(record.HitPts)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record.NameOverride, 4)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record.Position, 12)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&record.NameOverride)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&record.Position)) return PACKET_ENCODE_OVERFLOW;
             if (SinglePlayer())
             {
-                if (!stream.Put(&record.Velocity, 12)) return PACKET_ENCODE_OVERFLOW;
-                if (!stream.Put(&record.Orientation, 16)) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.PutField(&record.Velocity)) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.PutField(&record.Orientation)) return PACKET_ENCODE_OVERFLOW;
             }
-            if (!stream.Put(&record.MarkedBy, 1)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record.Temporary, 1)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&record.MarkedBy)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&record.Temporary)) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);
@@ -736,10 +736,10 @@ unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&OwnerID, 4)) return MarshalError;
-    if (!stream.Get(&Kind, 1)) return MarshalError;
+    if (!stream.GetField(&OwnerID)) return MarshalError;
+    if (!stream.GetField(&Kind)) return MarshalError;
     unsigned char count;
-    if (!stream.Get(&count, 1)) return MarshalError;
+    if (!stream.GetField(&count)) return MarshalError;
     for (unsigned char index = 0; index < count; ++index)
     {
         RPCServerLootRecord fresh;
@@ -760,25 +760,25 @@ unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
         fresh.Temporary = 0;
         Loot.push_back(fresh);
         RPCServerLootRecord& record = Loot.back();
-        if (!stream.Get(&record.LootID, 4)) return MarshalError;
+        if (!stream.GetField(&record.LootID)) return MarshalError;
         unsigned short contentsID;
-        if (!stream.Get(&contentsID, 2)) return MarshalError;
+        if (!stream.GetField(&contentsID)) return MarshalError;
         record.ContentsNickname = Archetype::SmallIDToLargeID(contentsID);
-        if (!stream.Get(&record.ContentsHitPts, 4)) return MarshalError;
-        if (!stream.Get(&record.Units, 2)) return MarshalError;
+        if (!stream.GetField(&record.ContentsHitPts)) return MarshalError;
+        if (!stream.GetField(&record.Units)) return MarshalError;
         unsigned short containerID;
-        if (!stream.Get(&containerID, 2)) return MarshalError;
+        if (!stream.GetField(&containerID)) return MarshalError;
         record.ContainerNickname = Archetype::SmallIDToLargeID(containerID);
-        if (!stream.Get(&record.HitPts, 4)) return MarshalError;
-        if (!stream.Get(&record.NameOverride, 4)) return MarshalError;
-        if (!stream.Get(&record.Position, 12)) return MarshalError;
+        if (!stream.GetField(&record.HitPts)) return MarshalError;
+        if (!stream.GetField(&record.NameOverride)) return MarshalError;
+        if (!stream.GetField(&record.Position)) return MarshalError;
         if (SinglePlayer())
         {
-            if (!stream.Get(&record.Velocity, 12)) return MarshalError;
-            if (!stream.Get(&record.Orientation, 16)) return MarshalError;
+            if (!stream.GetField(&record.Velocity)) return MarshalError;
+            if (!stream.GetField(&record.Orientation)) return MarshalError;
         }
-        if (!stream.Get(&record.MarkedBy, 1)) return MarshalError;
-        if (!stream.Get(&record.Temporary, 1)) return MarshalError;
+        if (!stream.GetField(&record.MarkedBy)) return MarshalError;
+        if (!stream.GetField(&record.Temporary)) return MarshalError;
     }
     return stream.Finish(outLength, false);
 }
@@ -899,16 +899,16 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
             }
         }
     }
-    if (!stream.Put(&Flags, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Target, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Flags)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Target)) return PACKET_ENCODE_OVERFLOW;
     if (((unsigned char)MaskAffiliation & Flags) != 0)
     {
-        if (!stream.Put(&Affiliation, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&Affiliation)) return PACKET_ENCODE_OVERFLOW;
     }
     if (((unsigned char)MaskDisplayName & Flags) != 0)
     {
         const unsigned char length = (unsigned char)DisplayNameLength;
-        if (!stream.Put(&length, 1)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&length)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.PutBlock(DisplayName, (unsigned int)DisplayNameLength << 1))
         {
             return PACKET_ENCODE_OVERFLOW;
@@ -916,9 +916,9 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
     }
     if (((unsigned char)MaskNames & Flags) != 0)
     {
-        if (!stream.Put(&NameA.Size, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&NameA.Size)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.PutBlock(NameA.Data, NameA.Size)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&NameB.Size, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&NameB.Size)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.PutBlock(NameB.Data, NameB.Size)) return PACKET_ENCODE_OVERFLOW;
     }
     if (IsMPServer())
@@ -930,19 +930,19 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         if (((unsigned char)MaskRelationsWord & Flags) != 0)
         {
             const unsigned short count = (unsigned short)relationCount;
-            if (!stream.Put(&count, 2)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&count)) return PACKET_ENCODE_OVERFLOW;
         }
         else
         {
             const unsigned char count = (unsigned char)relationCount;
-            if (!stream.Put(&count, 1)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&count)) return PACKET_ENCODE_OVERFLOW;
         }
         for (std::list< Reputation::Relation*>::const_iterator it = Relations.begin();
             it != Relations.end(); ++it)
         {
             const Reputation::Relation* relation = *it;
             if (!stream.PutFloat(relation->Feeling)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&relation->GroupID, 4)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&relation->GroupID)) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);
@@ -959,11 +959,11 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&Flags, 1)) return MarshalError;
-    if (!stream.Get(&Target, 4)) return MarshalError;
+    if (!stream.GetField(&Flags)) return MarshalError;
+    if (!stream.GetField(&Target)) return MarshalError;
     if (((unsigned char)MaskAffiliation & Flags) != 0)
     {
-        if (!stream.Get(&Affiliation, 4)) return MarshalError;
+        if (!stream.GetField(&Affiliation)) return MarshalError;
     }
     else
     {
@@ -974,7 +974,7 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
         if (((unsigned char)MaskDisplayName & Flags) != 0)
         {
             signed char length;
-            if (!stream.Get(&length, 1)) return MarshalError;
+            if (!stream.GetField(&length)) return MarshalError;
             DisplayNameLength = (int)length;
             if (MarshalCursor + ((unsigned int)DisplayNameLength << 1) > MarshalLimit)
             {
@@ -1010,13 +1010,13 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
             if ((present & MaskRelationsWord) != 0)
             {
                 unsigned short word;
-                if (!stream.Get(&word, 2)) return MarshalError;
+                if (!stream.GetField(&word)) return MarshalError;
                 count = word;
             }
             else
             {
                 unsigned char byte;
-                if (!stream.Get(&byte, 1)) return MarshalError;
+                if (!stream.GetField(&byte)) return MarshalError;
                 count = byte;
             }
             for (unsigned int index = 0; index < count; ++index)
@@ -1024,15 +1024,15 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
                 Reputation::Relation* relation = static_cast< Reputation::Relation*>(
                     ::operator new(sizeof(Reputation::Relation), std::nothrow));
                 if (relation == nullptr) return PACKET_NO_MEMORY;
-                if (!stream.Get(&relation->Feeling, 4)) return MarshalError;
-                if (!stream.Get(&relation->GroupID, 4)) return MarshalError;
+                if (!stream.GetField(&relation->Feeling)) return MarshalError;
+                if (!stream.GetField(&relation->GroupID)) return MarshalError;
                 Relations.push_back(relation);
             }
         }
     }
     else
     {
-        if (!stream.Get(&Attitude, 4)) return MarshalError;
+        if (!stream.GetField(&Attitude)) return MarshalError;
     }
     MarshalError = 0;
     return stream.Finish(outLength, false);
@@ -1083,7 +1083,7 @@ unsigned int CServerSetGroupFeelingsPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&NameSize, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&NameSize)) return PACKET_ENCODE_OVERFLOW;
     if (NameSize > 0) // unsigned
     {
         if (!stream.PutBlock(Name, NameSize)) return PACKET_ENCODE_OVERFLOW;
@@ -1096,7 +1096,7 @@ unsigned int CServerSetGroupFeelingsPacket::Encode(unsigned char** bufferHolder,
             const Reputation::Relation* relation = *it;
             if (relation == nullptr) continue;
             if (!stream.PutFloat(relation->Feeling)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&relation->GroupID, 4)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.PutField(&relation->GroupID)) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);
@@ -1110,7 +1110,7 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&NameSize, 4)) return MarshalError;
+    if (!stream.GetField(&NameSize)) return MarshalError;
     // The receiver copies NameSize bytes into the 16-byte name of ServerSetGroupFeelingsInfo
     // (strncpy into a stack field). Here a larger size fails.
     if (NameSize > sizeof(ServerSetGroupFeelingsInfo::Name))
@@ -1127,7 +1127,7 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
         if (!stream.Get(Name, NameSize)) return MarshalError;
     }
     unsigned short count;
-    if (!stream.Get(&count, 2)) return MarshalError;
+    if (!stream.GetField(&count)) return MarshalError;
     for (unsigned short index = 0; index < count; ++index)
     {
         Reputation::Relation* relation = static_cast< Reputation::Relation*>(
@@ -1135,8 +1135,8 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
         if (relation == nullptr) return PACKET_NO_MEMORY;
         // Linked first, so the packet frees it on a failure.
         Relations.push_back(relation);
-        if (!stream.Get(&relation->Feeling, 4)) return MarshalError;
-        if (!stream.Get(&relation->GroupID, 4)) return MarshalError;
+        if (!stream.GetField(&relation->Feeling)) return MarshalError;
+        if (!stream.GetField(&relation->GroupID)) return MarshalError;
     }
     return stream.Finish(outLength, false);
 }
@@ -1168,17 +1168,17 @@ unsigned int CServerCreateMinePacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&ObjID, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ObjID)) return PACKET_ENCODE_OVERFLOW;
     const unsigned short smallID = Archetype::LargeIDToSmallID(ArchetypeNickname);
-    if (!stream.Put(&smallID, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&OwnerID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&SubObjID, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Position, 12)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&smallID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&OwnerID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&SubObjID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Position)) return PACKET_ENCODE_OVERFLOW;
     if (SinglePlayer())
     {
-        if (!stream.Put(&Orientation, 16)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&Velocity, 12)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&AngularVelocity, 12)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&Orientation)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&Velocity)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&AngularVelocity)) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -1189,18 +1189,18 @@ unsigned int CServerCreateMinePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&ObjID, 4)) return MarshalError;
+    if (!stream.GetField(&ObjID)) return MarshalError;
     unsigned short smallID;
-    if (!stream.Get(&smallID, 2)) return MarshalError;
+    if (!stream.GetField(&smallID)) return MarshalError;
     ArchetypeNickname = Archetype::SmallIDToLargeID(smallID);
-    if (!stream.Get(&OwnerID, 4)) return MarshalError;
-    if (!stream.Get(&SubObjID, 2)) return MarshalError;
-    if (!stream.Get(&Position, 12)) return MarshalError;
+    if (!stream.GetField(&OwnerID)) return MarshalError;
+    if (!stream.GetField(&SubObjID)) return MarshalError;
+    if (!stream.GetField(&Position)) return MarshalError;
     if (SinglePlayer())
     {
-        if (!stream.Get(&Orientation, 16)) return MarshalError;
-        if (!stream.Get(&Velocity, 12)) return MarshalError;
-        if (!stream.Get(&AngularVelocity, 12)) return MarshalError;
+        if (!stream.GetField(&Orientation)) return MarshalError;
+        if (!stream.GetField(&Velocity)) return MarshalError;
+        if (!stream.GetField(&AngularVelocity)) return MarshalError;
     }
     OwnerPlayer = 0;
     return stream.Finish(outLength, false);
@@ -1215,8 +1215,8 @@ unsigned int CServerRemoteObjectCargoUpdatePacket::Encode(unsigned char** buffer
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Flag, 1)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&ObjectID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&Flag)) return PACKET_ENCODE_OVERFLOW;
     const unsigned int result = EncodeEquipment(stream);
     if (result != 0) return result;
     return stream.FinishEncodeSuccess(outLength);
@@ -1227,8 +1227,8 @@ unsigned int CServerRemoteObjectCargoUpdatePacket::Decode(const unsigned char* b
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&ObjectID, 4)) return MarshalError;
-    if (!stream.Get(&Flag, 1)) return MarshalError;
+    if (!stream.GetField(&ObjectID)) return MarshalError;
+    if (!stream.GetField(&Flag)) return MarshalError;
     const unsigned int result = DecodeEquipment(stream);
     if (result != 0) return result;
     return stream.Finish(outLength, false);

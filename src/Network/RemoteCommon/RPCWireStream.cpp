@@ -30,13 +30,13 @@ unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups)
 {
     const unsigned short count = (unsigned short)groups.size();
-    if (!stream.Put(&count, 2)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&count)) return PACKET_ENCODE_OVERFLOW;
     if (count == 0)
         return 0;
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin();
         it != groups.end(); ++it)
     {
-        if (!stream.Put(&it->ID, 2)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&it->ID)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.PutFloat(it->Health)) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
@@ -49,14 +49,14 @@ unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stre
 {
     groups.clear();
     unsigned short count;
-    if (!stream.Get(&count, 2)) return packet.MarshalError;
+    if (!stream.GetField(&count)) return packet.MarshalError;
     for (unsigned int index = 0; index < count; ++index)
     {
         // The node is appended value-initialized before the bounds check.
         groups.emplace_back();
         CollisionGroupDesc& group = groups.back();
-        if (!stream.Get(&group.ID, 2)) return packet.MarshalError;
-        if (!stream.Get(&group.Health, 4)) return packet.MarshalError;
+        if (!stream.GetField(&group.ID)) return packet.MarshalError;
+        if (!stream.GetField(&group.Health)) return packet.MarshalError;
     }
     return 0;
 }
@@ -99,7 +99,7 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
             // The read pointer moves on before every field but the last is stored; the last
             // field is stored before the pointer moves.
             unsigned int value;
-            if (!stream.Get(&value, 4)) return packet.MarshalError;
+            if (!stream.GetField(&value)) return packet.MarshalError;
             *fields[index] = value;
         }
         else
@@ -115,7 +115,7 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, unsigned char*& data)
 {
-    if (!stream.Get(&blockSize, 4)) return packet.MarshalError;
+    if (!stream.GetField(&blockSize)) return packet.MarshalError;
     // The room for the block is tested without moving the cursor before the allocation.
     if (!RPCWireFits(packet, blockSize))
     {

@@ -167,45 +167,45 @@ namespace
         if (record->Count == 1) flags |= EQUIP_RECORD_UNIT_COUNT;
         // float vs double 1.0: only an ordered equal sets the bit.
         if ((double)record->Health == 1.0) flags |= EQUIP_RECORD_FULL_HEALTH;
-        if (!stream.Put(&flags, 1)) return false;
+        if (!stream.PutField(&flags)) return false;
         if ((flags & EQUIP_RECORD_UNIT_COUNT) == 0)
         {
             if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0)
             {
-                if (!stream.Put(&record->Count, 4)) return false;
+                if (!stream.PutField(&record->Count)) return false;
             }
             else
             {
                 const unsigned char narrow = (unsigned char)(
                     (unsigned int)record->Count & 0xff);
-                if (!stream.Put(&narrow, 1)) return false;
+                if (!stream.PutField(&narrow)) return false;
             }
         }
         if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0)
         {
             const unsigned char health = RPCServerQuantize255(&record->Health);   // before the check
-            if (!stream.Put(&health, 1)) return false;
+            if (!stream.PutField(&health)) return false;
         }
         const unsigned short smallArch = Archetype::LargeIDToSmallID(record->ArchID);
-        if (!stream.Put(&smallArch, 2)) return false;
+        if (!stream.PutField(&smallArch)) return false;
         if ((flags & EQUIP_RECORD_WIDE_ID) != 0)
         {
-            if (!stream.Put(&record->ID, 2)) return false;
+            if (!stream.PutField(&record->ID)) return false;
         }
         else
         {
             const unsigned char narrow = (unsigned char)(record->ID & 0xff);
-            if (!stream.Put(&narrow, 1)) return false;
+            if (!stream.PutField(&narrow)) return false;
         }
         if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) return true;
         if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0)
         {
             // The low byte of the size goes out, then the whole size's worth of bytes.
             const unsigned char length = (unsigned char)(record->HardpointSize & 0xff);
-            if (!stream.Put(&length, 1)) return false;
+            if (!stream.PutField(&length)) return false;
             return stream.PutBlock(record->Hardpoint, record->HardpointSize);
         }
-        return stream.Put(&code, 1);
+        return stream.PutField(&code);
     }
 } // namespace
 
@@ -214,52 +214,52 @@ namespace
 unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     const RPCServerCreateObjectFields& fields)
 {
-    if (!stream.Put(&fields.ObjID, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&fields.ObjID)) return PACKET_ENCODE_OVERFLOW;
     // The archetype is narrowed before its two bytes are checked.
     const unsigned short smallArch = Archetype::LargeIDToSmallID(fields.ArchetypeID);
-    if (!stream.Put(&smallArch, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&fields.DockingBaseID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&fields.VibeGroupID, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&smallArch)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&fields.DockingBaseID)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&fields.VibeGroupID)) return PACKET_ENCODE_OVERFLOW;
     // Body goes out before Head; LeftHand and RightHand never travel.
-    if (!stream.Put(&fields.Costume.Body, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&fields.Costume.Head, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&fields.Costume.Body)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&fields.Costume.Head)) return PACKET_ENCODE_OVERFLOW;
     const unsigned char idCount = (unsigned char)(
         (unsigned int)fields.Costume.Count & 0xff);
-    if (!stream.Put(&idCount, 1)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&idCount)) return PACKET_ENCODE_OVERFLOW;
     // Count dwords as one block of Count << 2 bytes.
     if (!stream.PutBlock(fields.Costume.IDs,
             (unsigned int)fields.Costume.Count << 2))
         return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&fields.VoiceID, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&fields.VoiceID)) return PACKET_ENCODE_OVERFLOW;
     // One 12-byte check, then an integer copy.
-    if (!stream.Put(&fields.Position, 12)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&fields.Position)) return PACKET_ENCODE_OVERFLOW;
     // All four bytes are computed first, x, y, z, w (memory order is w first), and only then
     // checked and written one by one.
     const unsigned char quatX = RPCServerQuantize127(&fields.Orientation.x);
     const unsigned char quatY = RPCServerQuantize127(&fields.Orientation.y);
     const unsigned char quatZ = RPCServerQuantize127(&fields.Orientation.z);
     const unsigned char quatW = RPCServerQuantize127(&fields.Orientation.w);
-    if (!stream.Put(&quatX, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&quatY, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&quatZ, 1)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&quatW, 1)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&quatX)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&quatY)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&quatZ)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&quatW)) return PACKET_ENCODE_OVERFLOW;
     const unsigned char hull = RPCServerQuantizeHull(fields.HitPts, fields.ArchetypeID);
-    if (!stream.Put(&hull, 1)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&hull)) return PACKET_ENCODE_OVERFLOW;
     if (SinglePlayer())
     {
-        if (!stream.Put(&fields.LoadoutID, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&fields.LoadoutID)) return PACKET_ENCODE_OVERFLOW;
     }
     // A null equipment list ships a zero word.
     const std::list<RPCEquipWireRecord*>* records = fields.Equipment.Records;
     if (records == nullptr)
     {
         const unsigned short none = 0;
-        if (!stream.Put(&none, 2)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&none)) return PACKET_ENCODE_OVERFLOW;
     }
     else
     {
         const unsigned short count = (unsigned short)(records->size() & 0xffff);
-        if (!stream.Put(&count, 2)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&count)) return PACKET_ENCODE_OVERFLOW;
         for (std::list<RPCEquipWireRecord*>::const_iterator it = records->begin();
              it != records->end(); ++it)
         {
@@ -270,24 +270,24 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     // health byte.
     const unsigned char groupCount =
         (unsigned char)(fields.CollisionGroups.size() & 0xff);
-    if (!stream.Put(&groupCount, 1)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&groupCount)) return PACKET_ENCODE_OVERFLOW;
     for (std::list<CollisionGroupDesc>::const_iterator group = fields.CollisionGroups.begin();
          group != fields.CollisionGroups.end(); ++group)
     {
         const unsigned char groupID = (unsigned char)(group->ID & 0xff);
-        if (!stream.Put(&groupID, 1)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&groupID)) return PACKET_ENCODE_OVERFLOW;
         const unsigned char health = RPCServerQuantize255(&group->Health);
-        if (!stream.Put(&health, 1)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&health)) return PACKET_ENCODE_OVERFLOW;
     }
     if (!SinglePlayer()) return 0;
     // The damage list only travels in single player; HitPts goes through x87.
     const unsigned int damageCount = (unsigned int)fields.Damage.Entries.size();
-    if (!stream.Put(&damageCount, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutField(&damageCount)) return PACKET_ENCODE_OVERFLOW;
     for (std::list<DamageEntry>::const_iterator entry = fields.Damage.Entries.begin();
          entry != fields.Damage.Entries.end(); ++entry)
     {
-        if (!stream.Put(&entry->SubObjID, 2)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&entry->Fate, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&entry->SubObjID)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutField(&entry->Fate)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.PutFloat(entry->HitPts)) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
@@ -302,7 +302,7 @@ namespace
         RPCWireStream& stream, RPCEquipWireRecord* record)
     {
         unsigned char flags = 0;
-        if (!stream.Get(&flags, 1)) return packet.MarshalError;
+        if (!stream.GetField(&flags)) return packet.MarshalError;
         record->Mission = (unsigned char)((flags >> 1) & 1);
         record->Equipped = (unsigned char)(flags & 1);
         if ((flags & EQUIP_RECORD_UNIT_COUNT) != 0)
@@ -311,12 +311,12 @@ namespace
         }
         else if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0)
         {
-            if (!stream.Get(&record->Count, 4)) return packet.MarshalError;
+            if (!stream.GetField(&record->Count)) return packet.MarshalError;
         }
         else
         {
             unsigned char narrow = 0;
-            if (!stream.Get(&narrow, 1)) return packet.MarshalError;
+            if (!stream.GetField(&narrow)) return packet.MarshalError;
             record->Count = (int)narrow;
         }
         if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0)
@@ -326,20 +326,20 @@ namespace
         else
         {
             unsigned char health = 0;
-            if (!stream.Get(&health, 1)) return packet.MarshalError;
+            if (!stream.GetField(&health)) return packet.MarshalError;
             RPCServerExpand255(health, &record->Health);
         }
         unsigned short smallArch = 0;
-        if (!stream.Get(&smallArch, 2)) return packet.MarshalError;
+        if (!stream.GetField(&smallArch)) return packet.MarshalError;
         record->ArchID = Archetype::SmallIDToLargeID(smallArch);
         if ((flags & EQUIP_RECORD_WIDE_ID) != 0)
         {
-            if (!stream.Get(&record->ID, 2)) return packet.MarshalError;
+            if (!stream.GetField(&record->ID)) return packet.MarshalError;
         }
         else
         {
             unsigned char narrow = 0;
-            if (!stream.Get(&narrow, 1)) return packet.MarshalError;
+            if (!stream.GetField(&narrow)) return packet.MarshalError;
             record->ID = (unsigned short)narrow;
         }
         if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0)
@@ -351,7 +351,7 @@ namespace
         if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0)
         {
             unsigned char length = 0;
-            if (!stream.Get(&length, 1)) return packet.MarshalError;
+            if (!stream.GetField(&length)) return packet.MarshalError;
             record->HardpointSize = (unsigned short)length;
             if (record->HardpointSize == 0) return 0;
             // The room is tested before allocating.
@@ -371,7 +371,7 @@ namespace
             return 0;
         }
         unsigned char code = 0;
-        if (!stream.Get(&code, 1)) return packet.MarshalError;
+        if (!stream.GetField(&code)) return packet.MarshalError;
         // An unknown code leaves the record without a hardpoint.
         const char* name = RPCServerHardpointCodeToName((unsigned int)code);
         if (name == nullptr) return 0;
@@ -403,18 +403,18 @@ namespace
 unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     RPCServerCreateObjectFields& fields)
 {
-    if (!stream.Get(&fields.ObjID, 4)) return MarshalError;
+    if (!stream.GetField(&fields.ObjID)) return MarshalError;
     unsigned short smallArch = 0;
-    if (!stream.Get(&smallArch, 2)) return MarshalError;
+    if (!stream.GetField(&smallArch)) return MarshalError;
     fields.ArchetypeID = Archetype::SmallIDToLargeID(smallArch);
-    if (!stream.Get(&fields.DockingBaseID, 4)) return MarshalError;
-    if (!stream.Get(&fields.VibeGroupID, 4)) return MarshalError;
-    if (!stream.Get(&fields.Costume.Body, 4)) return MarshalError;
-    if (!stream.Get(&fields.Costume.Head, 4)) return MarshalError;
+    if (!stream.GetField(&fields.DockingBaseID)) return MarshalError;
+    if (!stream.GetField(&fields.VibeGroupID)) return MarshalError;
+    if (!stream.GetField(&fields.Costume.Body)) return MarshalError;
+    if (!stream.GetField(&fields.Costume.Head)) return MarshalError;
     fields.Costume.LeftHand = 0;
     fields.Costume.RightHand = 0;
     unsigned char idCount = 0;
-    if (!stream.Get(&idCount, 1)) return MarshalError;
+    if (!stream.GetField(&idCount)) return MarshalError;
     // RPCServerCreateObjectRead copies Count ids into CEqObjCreateInfo::CostumeAccessory[8]
     // with no bound. Here a count above the eight slots fails; the sticky error stops the
     // caller's next field.
@@ -434,31 +434,31 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
         if (fields.Costume.IDs == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Get(fields.Costume.IDs, bytes)) return MarshalError;
     }
-    if (!stream.Get(&fields.VoiceID, 4)) return MarshalError;
+    if (!stream.GetField(&fields.VoiceID)) return MarshalError;
     // One 12-byte check, then an integer copy.
-    if (!stream.Get(&fields.Position, 12)) return MarshalError;
+    if (!stream.GetField(&fields.Position)) return MarshalError;
     // The four bytes are read first, then sign-extended and stored x, y, z, w.
     unsigned char quatX = 0;
     unsigned char quatY = 0;
     unsigned char quatZ = 0;
     unsigned char quatW = 0;
-    if (!stream.Get(&quatX, 1)) return MarshalError;
-    if (!stream.Get(&quatY, 1)) return MarshalError;
-    if (!stream.Get(&quatZ, 1)) return MarshalError;
-    if (!stream.Get(&quatW, 1)) return MarshalError;
+    if (!stream.GetField(&quatX)) return MarshalError;
+    if (!stream.GetField(&quatY)) return MarshalError;
+    if (!stream.GetField(&quatZ)) return MarshalError;
+    if (!stream.GetField(&quatW)) return MarshalError;
     RPCServerExpand127(quatX, &fields.Orientation.x);
     RPCServerExpand127(quatY, &fields.Orientation.y);
     RPCServerExpand127(quatZ, &fields.Orientation.z);
     RPCServerExpand127(quatW, &fields.Orientation.w);
     unsigned char hull = 0;
-    if (!stream.Get(&hull, 1)) return MarshalError;
+    if (!stream.GetField(&hull)) return MarshalError;
     fields.HitPts = RPCServerExpandHull(hull, fields.ArchetypeID);
     if (SinglePlayer())
     {
-        if (!stream.Get(&fields.LoadoutID, 4)) return MarshalError;
+        if (!stream.GetField(&fields.LoadoutID)) return MarshalError;
     }
     unsigned short equipCount = 0;
-    if (!stream.Get(&equipCount, 2)) return MarshalError;
+    if (!stream.GetField(&equipCount)) return MarshalError;
     // The collision loop below seeds its nodes from this counter.
     unsigned int equipIndex = 0;
     for (; (unsigned short)equipIndex < equipCount; ++equipIndex)
@@ -478,7 +478,7 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
         if (error != 0) return error;
     }
     unsigned char groupCount = 0;
-    if (!stream.Get(&groupCount, 1)) return MarshalError;
+    if (!stream.GetField(&groupCount)) return MarshalError;
     for (unsigned int group = 0; group < (unsigned int)groupCount; ++group)
     {
         // The node is linked first; its value is {equipment counter, leftover}. ID is
@@ -491,15 +491,15 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
         fields.CollisionGroups.push_back(value);
         CollisionGroupDesc& linked = fields.CollisionGroups.back();
         unsigned char groupID = 0;
-        if (!stream.Get(&groupID, 1)) return MarshalError;
+        if (!stream.GetField(&groupID)) return MarshalError;
         linked.ID = (unsigned short)groupID;
         unsigned char health = 0;
-        if (!stream.Get(&health, 1)) return MarshalError;
+        if (!stream.GetField(&health)) return MarshalError;
         RPCServerExpand255(health, &linked.Health);
     }
     if (!SinglePlayer()) return 0;
     unsigned int damageCount = 0;
-    if (!stream.Get(&damageCount, 4)) return MarshalError;
+    if (!stream.GetField(&damageCount)) return MarshalError;
     for (unsigned int index = 0; index < damageCount; ++index)
     {
         // The seeded entry is linked and counted before the reads fill it in place.
@@ -510,9 +510,9 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
         fields.Damage.Entries.push_back(value);
         ++fields.Damage.Count;
         DamageEntry& linked = fields.Damage.Entries.back();
-        if (!stream.Get(&linked.SubObjID, 2)) return MarshalError;
-        if (!stream.Get(&linked.Fate, 4)) return MarshalError;
-        if (!stream.Get(&linked.HitPts, 4)) return MarshalError;     // integer move
+        if (!stream.GetField(&linked.SubObjID)) return MarshalError;
+        if (!stream.GetField(&linked.Fate)) return MarshalError;
+        if (!stream.GetField(&linked.HitPts)) return MarshalError;     // integer move
     }
     return 0;
 }
