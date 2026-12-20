@@ -614,13 +614,16 @@ int DACOM_API CTriMeshArch::CloseFaceGroupChannels()
 // Constants local to this file.
 namespace
 {
-    // Edge indices and angles are handled separately after the vertex channels.
-    int const CHANNEL_LOCK_COUNT = 9;
-    unsigned long const CHANNEL_LOCK_ORDER[CHANNEL_LOCK_COUNT] = {
-        MESH_CHANNEL_POSITION, MESH_CHANNEL_NORMAL, MESH_CHANNEL_TEX0, MESH_CHANNEL_TEX1,
-        MESH_CHANNEL_DIFFUSE, MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2,
-        MESH_CHANNEL_EXTRA3
-    };
+    // The vertex channels in stream order, then the four extra channels; the edge channels lock
+    // after them.
+    const int LOCKABLE_CHANNEL_COUNT = STREAM_COUNT + (int)TriMeshGroup::EXTRA_STREAM_COUNT;
+
+    unsigned long LockableChannel(int index)
+    {
+        if (index < STREAM_COUNT)
+            return VERTEX_STREAMS[index].Channel;
+        return (unsigned long)MESH_CHANNEL_EXTRA0 << (index - STREAM_COUNT);
+    }
 } // namespace
 
 // Skip channels already locked. A failure leaves earlier locks in place.
@@ -632,9 +635,9 @@ int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
     if (!m_Groups[m_Cursor]->HasChannels(mask))
         return GR_NOT_FOUND;
     PrivatizeCursorGroup();
-    for (int index = 0; index < CHANNEL_LOCK_COUNT; ++index)
+    for (int index = 0; index < LOCKABLE_CHANNEL_COUNT; ++index)
     {
-        const unsigned long bit = CHANNEL_LOCK_ORDER[index];
+        const unsigned long bit = LockableChannel(index);
         if ((mask & bit) != 0 && (m_LockedMask & bit) == 0)
         {
             if (LockChannel(bit) < 0)
@@ -660,10 +663,10 @@ int DACOM_API CTriMeshArch::UnlockFaceGroupChannels()
         return -1;
     if (m_LockedMask == 0)
         return 0;
-    for (int index = 0; index < CHANNEL_LOCK_COUNT; ++index)
+    for (int index = 0; index < LOCKABLE_CHANNEL_COUNT; ++index)
     {
-        if ((m_LockedMask & CHANNEL_LOCK_ORDER[index]) != 0)
-            UnlockChannel(CHANNEL_LOCK_ORDER[index]);
+        if ((m_LockedMask & LockableChannel(index)) != 0)
+            UnlockChannel(LockableChannel(index));
     }
     if ((m_LockedMask & MESH_CHANNEL_EDGE_ANGLES) != 0)
         UnlockEdgeAngles();
@@ -682,61 +685,19 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** outData, void**
     const unsigned long bits = (unsigned long)channel;
     if (!group->HasChannels(bits))
         return -1;
-    const RpVertexStream* stream = nullptr;
-    switch (bits)
+    if (bits == MESH_CHANNEL_EDGE_ANGLES)
     {
-    case MESH_CHANNEL_POSITION:
-    case MESH_CHANNEL_EDGE_INDICES:
-        stream = &group->Vertices->Position;
-        break;
-    case MESH_CHANNEL_TEX0:
-        stream = &group->Vertices->Tex[0];
-        break;
-    case MESH_CHANNEL_TEX1:
-        stream = &group->Vertices->Tex[1];
-        break;
-    case MESH_CHANNEL_NORMAL:
-        stream = &group->Vertices->Normal;
-        break;
-    case MESH_CHANNEL_DIFFUSE:
-        stream = &group->Vertices->Diffuse;
-        break;
-    case MESH_CHANNEL_EDGE_ANGLES:
         *outData = group->EdgeAngles;
         *outStride = (void*)(4);
         *outCount = (void*)((uintptr_t)(group->EdgeCount >> 1));
         *outElementSize = (void*)(4);
         return 0;
-    case MESH_CHANNEL_EXTRA0:
-    case MESH_CHANNEL_EXTRA1:
-    case MESH_CHANNEL_EXTRA2:
-    case MESH_CHANNEL_EXTRA3:
-    {
-        int extra = 0;
-        if (bits == MESH_CHANNEL_EXTRA1)
-            extra = 1;
-        else if (bits == MESH_CHANNEL_EXTRA2)
-            extra = 2;
-        else if (bits == MESH_CHANNEL_EXTRA3)
-            extra = 3;
-        if (group->ExtraStreams == nullptr)
-        {
-            *outData = nullptr;
-            *outStride = nullptr;
-            *outCount = nullptr;
-            *outElementSize = nullptr;
-            return 0;
-        }
-        stream = &group->ExtraStreams[extra];
-        *outData = (unsigned char*)stream->Base;
-        *outStride = (void*)((uintptr_t)stream->Stride);
-        *outCount = (void*)((uintptr_t)stream->Count);
-        *outElementSize = (void*)((uintptr_t)stream->ByteSize);
-        return 0;
     }
-    default:
+    const RpVertexStream* stream = (bits == MESH_CHANNEL_EDGE_INDICES)
+                                       ? &group->Vertices->Position
+                                       : group->ChannelStream(bits);
+    if (stream == nullptr)
         return -1;
-    }
     *outData = (unsigned char*)stream->Base;
     *outStride = (void*)((uintptr_t)stream->Stride);
     *outCount = (void*)((uintptr_t)stream->Count);
@@ -786,49 +747,18 @@ int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* data, void* data
     if (m_EditMode != MESH_OPEN_EDIT)
         return -1;
     TriMeshGroup* group = m_Groups[m_Cursor];
-    const unsigned char* src = static_cast<const unsigned char*>(data);
-    const unsigned long srcStride = (unsigned long)((uintptr_t)dataStride);
-    const unsigned long size = (unsigned long)((uintptr_t)elementSize);
-    const unsigned long count = (unsigned long)((uintptr_t)elementCount);
-    switch ((unsigned long)channel)
-    {
-    case MESH_CHANNEL_POSITION:
-        if (count != group->Vertices->Position.Count)
-            group->SetEdges(0, nullptr, nullptr);
-        TriMeshStreamWrite(&group->Vertices->Position, src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_TEX0:
-        TriMeshStreamWrite(&group->Vertices->Tex[0], src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_TEX1:
-        TriMeshStreamWrite(&group->Vertices->Tex[1], src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_NORMAL:
-        TriMeshStreamWrite(&group->Vertices->Normal, src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_DIFFUSE:
-        TriMeshStreamWrite(&group->Vertices->Diffuse, src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_EXTRA0:
-    case MESH_CHANNEL_EXTRA1:
-    case MESH_CHANNEL_EXTRA2:
-    case MESH_CHANNEL_EXTRA3:
-    {
-        int extra = 0;
-        if (channel == MESH_CHANNEL_EXTRA1)
-            extra = 1;
-        else if (channel == MESH_CHANNEL_EXTRA2)
-            extra = 2;
-        else if (channel == MESH_CHANNEL_EXTRA3)
-            extra = 3;
-        if (group->ExtraStreams == nullptr)
-            group->AllocateExtraStreams();
-        TriMeshStreamWrite(&group->ExtraStreams[extra], src, srcStride, size, count);
-        return 0;
-    }
-    default:
+    const unsigned long bits = (unsigned long)channel;
+    if (ExtraStreamIndex(bits) >= 0 && group->ExtraStreams == nullptr)
+        group->AllocateExtraStreams();
+    RpVertexStream* stream = group->ChannelStream(bits);
+    if (stream == nullptr)
         return -1;
-    }
+    const unsigned long count = (unsigned long)((uintptr_t)elementCount);
+    if (bits == MESH_CHANNEL_POSITION && count != stream->Count)
+        group->SetEdges(0, nullptr, nullptr);
+    TriMeshStreamWrite(stream, static_cast<const unsigned char*>(data), (unsigned long)((uintptr_t)dataStride),
+                       (unsigned long)((uintptr_t)elementSize), count);
+    return 0;
 }
 
 // Helpers local to this file.
@@ -959,57 +889,22 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
     PrivatizeCursorGroup();
     TriMeshGroup* group = m_Groups[m_Cursor];
     RpVertexSrcDesc* desc = group->Vertices;
-    if ((flags & MESH_CHANNEL_POSITION) != 0)
+    for (int kind = 0; kind < STREAM_COUNT; ++kind)
     {
+        const VertexStreamInfo& info = VERTEX_STREAMS[kind];
+        if ((flags & info.Channel) == 0)
+            continue;
         result = 0;
-        if (desc->Position.IndexArray == nullptr)
+        RpVertexStream& stream = StreamOf(*desc, (VertexStreamKind)kind);
+        if (stream.IndexArray == nullptr)
         {
-            desc->Position.IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf |= D3DFVF_XYZ;
+            stream.IndexArray = new unsigned long[desc->SrcCount];
+            desc->SrcFvf = (desc->SrcFvf & ~info.FvfClear) | info.FvfSet;
         }
     }
-    if ((flags & MESH_CHANNEL_NORMAL) != 0)
+    for (unsigned long extra = 0; extra < TriMeshGroup::EXTRA_STREAM_COUNT; ++extra)
     {
-        result = 0;
-        if (desc->Normal.IndexArray == nullptr)
-        {
-            desc->Normal.IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf |= D3DFVF_NORMAL;
-        }
-    }
-    if ((flags & MESH_CHANNEL_TEX0) != 0)
-    {
-        result = 0;
-        if (desc->Tex[0].IndexArray == nullptr)
-        {
-            desc->Tex[0].IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
-        }
-    }
-    if ((flags & MESH_CHANNEL_TEX1) != 0)
-    {
-        result = 0;
-        if (desc->Tex[1].IndexArray == nullptr)
-        {
-            desc->Tex[1].IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX2;
-        }
-    }
-    if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
-    {
-        result = 0;
-        if (desc->Diffuse.IndexArray == nullptr)
-        {
-            desc->Diffuse.IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf |= D3DFVF_DIFFUSE;
-        }
-    }
-    const unsigned long extraBits[TriMeshGroup::EXTRA_STREAM_COUNT] = {
-        MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3
-    };
-    for (int extra = 0; extra < (int)TriMeshGroup::EXTRA_STREAM_COUNT; ++extra)
-    {
-        if ((flags & extraBits[extra]) == 0)
+        if ((flags & ((unsigned long)MESH_CHANNEL_EXTRA0 << extra)) == 0)
             continue;
         result = 0;
         if (group->ExtraStreams == nullptr)
@@ -1042,42 +937,18 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     PrivatizeCursorGroup();
     TriMeshGroup* group = m_Groups[m_Cursor];
     RpVertexSrcDesc* desc = group->Vertices;
-    if ((flags & MESH_CHANNEL_POSITION) != 0)
+    for (int kind = 0; kind < STREAM_COUNT; ++kind)
     {
-        TriMeshStreamFree(&desc->Position);
-        desc->SrcFvf &= ~D3DFVF_XYZ;
+        const VertexStreamInfo& info = VERTEX_STREAMS[kind];
+        if ((flags & info.Channel) == 0)
+            continue;
+        TriMeshStreamFree(&StreamOf(*desc, (VertexStreamKind)kind));
+        desc->SrcFvf = (desc->SrcFvf & ~(info.FvfClear | info.FvfSet)) | info.FvfOnRemove;
         result = 0;
     }
-    if ((flags & MESH_CHANNEL_NORMAL) != 0)
+    for (unsigned long extra = 0; extra < TriMeshGroup::EXTRA_STREAM_COUNT; ++extra)
     {
-        TriMeshStreamFree(&desc->Normal);
-        desc->SrcFvf &= ~D3DFVF_NORMAL;
-        result = 0;
-    }
-    if ((flags & MESH_CHANNEL_TEX0) != 0)
-    {
-        TriMeshStreamFree(&desc->Tex[0]);
-        desc->SrcFvf &= ~D3DFVF_TEXCOUNT_MASK;
-        result = 0;
-    }
-    if ((flags & MESH_CHANNEL_TEX1) != 0)
-    {
-        TriMeshStreamFree(&desc->Tex[1]);
-        desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
-        result = 0;
-    }
-    if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
-    {
-        TriMeshStreamFree(&desc->Diffuse);
-        desc->SrcFvf &= ~D3DFVF_DIFFUSE;
-        result = 0;
-    }
-    const unsigned long extraBits[TriMeshGroup::EXTRA_STREAM_COUNT] = {
-        MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3
-    };
-    for (int extra = 0; extra < (int)TriMeshGroup::EXTRA_STREAM_COUNT; ++extra)
-    {
-        if ((flags & extraBits[extra]) != 0 && group->ExtraStreams != nullptr)
+        if ((flags & ((unsigned long)MESH_CHANNEL_EXTRA0 << extra)) != 0 && group->ExtraStreams != nullptr)
         {
             TriMeshStreamFree(&group->ExtraStreams[extra]);
             group->ExtraIndexCounts[extra] = 0;
@@ -1141,62 +1012,27 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
 
     if (file->OpenNode("Geometry") != 0)
     {
-        // The pool bytes handed from each pool read to its stream.
-        unsigned char* poolBase = nullptr;
-        unsigned long count = 0;
-
-        if (TriMeshReadLeaf(file, "Points", 0xC, &poolBase, &count))
-            Vertices.Position.Count = count;
-        Vertices.Position.Base = poolBase;
-        Vertices.SrcFvf = D3DFVF_XYZ;
-        Vertices.Position.Stride = 0xC;
-        Vertices.Position.ByteSize = 0xC;
-        TriMeshReadCornerIndices(file, "Point_indices", &Vertices, &Vertices.Position);
-
-        if (TriMeshReadLeaf(file, "Vertex_normals", 0xC, &poolBase, &count))
-            Vertices.Normal.Count = count;
-        if (Vertices.Normal.Count != 0)
+        // Each pool, then its corner indices, in table order. The position stream is always
+        // described; another stream only when its pool has elements.
+        for (int index = 0; index < STREAM_COUNT; ++index)
         {
-            Vertices.SrcFvf |= D3DFVF_NORMAL;
-            Vertices.Normal.Base = poolBase;
-            Vertices.Normal.Stride = 0xC;
-            Vertices.Normal.ByteSize = 0xC;
-            TriMeshReadCornerIndices(file, "Vertex_normal_indices", &Vertices, &Vertices.Normal);
-        }
-
-        if (TriMeshReadLeaf(file, "UV0", 0x8, &poolBase, &count))
-            Vertices.Tex[0].Count = count;
-        if (Vertices.Tex[0].Count != 0)
-        {
-            Vertices.SrcFvf = (Vertices.SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
-            Vertices.Tex[0].Base = poolBase;
-            Vertices.Tex[0].Stride = 0x8;
-            Vertices.Tex[0].ByteSize = 0x8;
-            TriMeshReadCornerIndices(file, "UV0_indices", &Vertices, &Vertices.Tex[0]);
-        }
-
-        if (TriMeshReadLeaf(file, "UV1", 0x8, &poolBase, &count))
-            Vertices.Tex[1].Count = count;
-        if (Vertices.Tex[1].Count != 0)
-        {
-            Vertices.SrcFvf = (Vertices.SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX2;
-            Vertices.Tex[1].Base = poolBase;
-            Vertices.Tex[1].Stride = 0x8;
-            Vertices.Tex[1].ByteSize = 0x8;
-            TriMeshReadCornerIndices(file, "UV1_indices", &Vertices, &Vertices.Tex[1]);
-        }
-
-        // Color0 hands its buffer over in a slot of its own, not the pool slot.
-        unsigned char* colorBase = nullptr;
-        if (TriMeshReadLeaf(file, "Color0", 0x4, &colorBase, &count))
-            Vertices.Diffuse.Count = count;
-        if (Vertices.Diffuse.Count != 0)
-        {
-            Vertices.SrcFvf |= D3DFVF_DIFFUSE;
-            Vertices.Diffuse.Base = colorBase;
-            Vertices.Diffuse.Stride = 0x4;
-            Vertices.Diffuse.ByteSize = 0x4;
-            TriMeshReadCornerIndices(file, "Color0_indices", &Vertices, &Vertices.Diffuse);
+            const VertexStreamKind kind = (VertexStreamKind)index;
+            const VertexStreamInfo& info = VERTEX_STREAMS[kind];
+            RpVertexStream& stream = StreamOf(Vertices, kind);
+            unsigned char* pool = nullptr;
+            unsigned long count = 0;
+            if (TriMeshReadLeaf(file, info.PoolLeaf, info.ElementBytes, &pool, &count))
+                stream.Count = count;
+            if (kind != STREAM_POSITION && stream.Count == 0)
+            {
+                delete[] pool;
+                continue;
+            }
+            stream.Base = pool;
+            stream.Stride = info.ElementBytes;
+            stream.ByteSize = info.ElementBytes;
+            Vertices.SrcFvf = (Vertices.SrcFvf & ~info.FvfClear) | info.FvfSet;
+            TriMeshReadCornerIndices(file, info.IndexLeaf, &Vertices, &stream);
         }
 
         TriMeshReadArray(file, "UV0_anim_lookup", &m_UVAnim.LookupCount, &m_UVAnim.Lookup);
@@ -1338,48 +1174,19 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
 // Channel locking (Lock/UnlockFaceGroupChannels)
 // ---------------------------------------------------------------------------------------
 
-// The per-vertex index array a channel locks: 1 position, 8 normal,
-// 2 tex0, 4 tex1, 0x10 diffuse; 0x4000..0x20000 extra stream 0..3. Null for anything else.
-const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
-{
-    RpVertexSrcDesc* desc = Vertices;
-    switch (channel)
-    {
-    case MESH_CHANNEL_POSITION: return &desc->Position.IndexArray;
-    case MESH_CHANNEL_NORMAL: return &desc->Normal.IndexArray;
-    case MESH_CHANNEL_TEX0: return &desc->Tex[0].IndexArray;
-    case MESH_CHANNEL_TEX1: return &desc->Tex[1].IndexArray;
-    case MESH_CHANNEL_DIFFUSE: return &desc->Diffuse.IndexArray;
-    case MESH_CHANNEL_EXTRA0: return &ExtraStreams[0].IndexArray;
-    case MESH_CHANNEL_EXTRA1: return &ExtraStreams[1].IndexArray;
-    case MESH_CHANNEL_EXTRA2: return &ExtraStreams[2].IndexArray;
-    case MESH_CHANNEL_EXTRA3: return &ExtraStreams[3].IndexArray;
-    default: return nullptr;
-    }
-}
-
 // Expand rebased face indices into a temporary 16-bit channel index for each corner.
 // Retail: 0x06c25e30
 int CTriMeshArch::LockChannel(unsigned long channel)
 {
     TriMeshGroup* group = m_Groups[m_Cursor];
-    if (channel == MESH_CHANNEL_EXTRA0 || channel == MESH_CHANNEL_EXTRA1 || channel == MESH_CHANNEL_EXTRA2 || channel == MESH_CHANNEL_EXTRA3)
-    {
-        if (group->ExtraStreams == nullptr)
-            group->AllocateExtraStreams();
-    }
-    // TriMeshGroup::ChannelIndexArray is non-null exactly for the nine lockable channels, and for
-    // those TriMeshLockedSlot gives their slot (never 5).
-    const unsigned long** indexArray = group->ChannelIndexArray(channel);
-    if (indexArray == nullptr)
-        return -1;
-    const int slot = TriMeshLockedSlot(channel);
-    const unsigned long* source = *indexArray;
-    if (source == nullptr)
+    if (ExtraStreamIndex(channel) >= 0 && group->ExtraStreams == nullptr)
+        group->AllocateExtraStreams();
+    const RpVertexStream* stream = group->ChannelStream(channel);
+    if (stream == nullptr || stream->IndexArray == nullptr)
         return -1;
     unsigned short* copy = new unsigned short[group->IndexCount];
-    m_Locked[slot] = copy;
-    const unsigned long* base = source + group->MinIndex;
+    m_Locked[TriMeshLockedSlot(channel)] = copy;
+    const unsigned long* base = stream->IndexArray + group->MinIndex;
     for (unsigned long index = 0; index < group->IndexCount; ++index)
         copy[index] = (unsigned short)(base[group->Indices[index]]);
     return 0;
@@ -1390,34 +1197,20 @@ int CTriMeshArch::LockChannel(unsigned long channel)
 int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
     TriMeshGroup* group = m_Groups[m_Cursor];
-    unsigned long* dest = nullptr;
-    unsigned short** slot = nullptr;
-    const bool extra = (channel == MESH_CHANNEL_EXTRA0 || channel == MESH_CHANNEL_EXTRA1 || channel == MESH_CHANNEL_EXTRA2 || channel == MESH_CHANNEL_EXTRA3);
-    if (!extra || group->ExtraStreams != nullptr)
-    {
-        // Non-null exactly for the nine mapped channels (see LockChannel).
-        const unsigned long** indexArray = group->ChannelIndexArray(channel);
-        if (indexArray != nullptr)
-        {
-            dest = (unsigned long*)*indexArray;
-            slot = &m_Locked[TriMeshLockedSlot(channel)];
-        }
-    }
-    // A null slot (an unmapped channel, or an extra one without streams) answers -1, as
-    // LockChannel does.
-    if (slot == nullptr)
+    RpVertexStream* stream = group->ChannelStream(channel);
+    if (stream == nullptr)
         return -1;
+    unsigned short*& slot = m_Locked[TriMeshLockedSlot(channel)];
     if (m_EditMode == MESH_OPEN_EDIT)
     {
         group->MinIndex = 0;
-        TriMeshGroup* edited = m_Groups[m_Cursor];
-        const unsigned short* written = *slot;
-        for (unsigned long index = 0; index < edited->IndexCount; ++index)
-            dest[edited->Indices[index]] = written[index];
-        m_Groups[m_Cursor]->Rebase();
+        unsigned long* dest = const_cast<unsigned long*>(stream->IndexArray);
+        for (unsigned long index = 0; index < group->IndexCount; ++index)
+            dest[group->Indices[index]] = slot[index];
+        group->Rebase();
     }
-    delete[] *slot;
-    *slot = nullptr;
+    delete[] slot;
+    slot = nullptr;
     return 0;
 }
 

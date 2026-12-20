@@ -75,33 +75,15 @@ namespace
     {
         // A stream the descriptor does not have gets no map.
         std::unique_ptr<long[]> vertexMap = TriMeshNewMap(source->SrcCount);
-        std::unique_ptr<long[]> positionMap;
-        if (((unsigned char)source->SrcFvf & D3DFVF_XYZ) != 0)
-            positionMap = TriMeshNewMap(source->Position.Count);
-        std::unique_ptr<long[]> normalMap;
-        if (((unsigned char)source->SrcFvf & D3DFVF_NORMAL) != 0)
-            normalMap = TriMeshNewMap(source->Normal.Count);
-        std::unique_ptr<long[]> tex0Map;
-        if ((source->SrcFvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1)
-            tex0Map = TriMeshNewMap(source->Tex[0].Count);
-        std::unique_ptr<long[]> tex1Map;
-        if ((source->SrcFvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2)
-            tex1Map = TriMeshNewMap(source->Tex[1].Count);
-        std::unique_ptr<long[]> colorMap;
-        if (((unsigned char)source->SrcFvf & D3DFVF_DIFFUSE) != 0)
-            colorMap = TriMeshNewMap(source->Diffuse.Count);
+        std::unique_ptr<long[]> elementMaps[STREAM_COUNT];
+        unsigned long elementsUsed[STREAM_COUNT] = {};
+        for (int kind = 0; kind < STREAM_COUNT; ++kind)
+        {
+            if (FvfHasStream(source->SrcFvf, (VertexStreamKind)kind))
+                elementMaps[kind] = TriMeshNewMap(StreamOf(*source, (VertexStreamKind)kind).Count);
+        }
 
         unsigned long verticesUsed = 0;
-        unsigned long positionsUsed = 0;
-        unsigned long normalsUsed = 0;
-        unsigned long tex0Used = 0;
-        unsigned long tex1Used = 0;
-        unsigned long colorsUsed = 0;
-        const unsigned long* positionIndices = source->Position.IndexArray;
-        const unsigned long* normalIndices = source->Normal.IndexArray;
-        const unsigned long* tex0Indices = source->Tex[0].IndexArray;
-        const unsigned long* tex1Indices = source->Tex[1].IndexArray;
-        const unsigned long* colorIndices = source->Diffuse.IndexArray;
         for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
         {
             TriMeshGroup* group = list[groupIndex];
@@ -113,37 +95,25 @@ namespace
                     continue;
                 verticesUsed += 1;
                 vertexMap[vertex] = -2;
-                if (positionMap != nullptr && positionMap[positionIndices[vertex]] == -1)
+                for (int kind = 0; kind < STREAM_COUNT; ++kind)
                 {
-                    positionMap[positionIndices[vertex]] = -2;
-                    positionsUsed += 1;
-                }
-                if (normalMap != nullptr && normalMap[normalIndices[vertex]] == -1)
-                {
-                    normalMap[normalIndices[vertex]] = -2;
-                    normalsUsed += 1;
-                }
-                if (tex0Map != nullptr && tex0Map[tex0Indices[vertex]] == -1)
-                {
-                    tex0Map[tex0Indices[vertex]] = -2;
-                    tex0Used += 1;
-                }
-                if (tex1Map != nullptr && tex1Map[tex1Indices[vertex]] == -1)
-                {
-                    tex1Map[tex1Indices[vertex]] = -2;
-                    tex1Used += 1;
-                }
-                if (colorMap != nullptr && colorMap[colorIndices[vertex]] == -1)
-                {
-                    colorMap[colorIndices[vertex]] = -2;
-                    colorsUsed += 1;
+                    long* map = elementMaps[kind].get();
+                    if (map == nullptr)
+                        continue;
+                    const unsigned long element = StreamOf(*source, (VertexStreamKind)kind).IndexArray[vertex];
+                    if (map[element] == -1)
+                    {
+                        map[element] = -2;
+                        elementsUsed[kind] += 1;
+                    }
                 }
             }
         }
 
-        if (verticesUsed == source->SrcCount && positionsUsed == source->Position.Count &&
-            normalsUsed == source->Normal.Count && tex0Used == source->Tex[0].Count &&
-            tex1Used == source->Tex[1].Count && colorsUsed == source->Diffuse.Count)
+        bool allUsed = (verticesUsed == source->SrcCount);
+        for (int kind = 0; kind < STREAM_COUNT; ++kind)
+            allUsed = allUsed && elementsUsed[kind] == StreamOf(*source, (VertexStreamKind)kind).Count;
+        if (allUsed)
         {
             for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
                 list[groupIndex]->Rebase();
@@ -153,11 +123,9 @@ namespace
         dest->Flags = source->Flags;
         dest->SrcFvf = source->SrcFvf;
         TriMeshDenseMap(vertexMap.get(), (long)source->SrcCount, -2);
-        TriMeshDenseMap(positionMap.get(), (long)source->Position.Count, -2);
-        TriMeshDenseMap(normalMap.get(), (long)source->Normal.Count, -2);
-        TriMeshDenseMap(tex0Map.get(), (long)(source->Tex[0].Count), -2);
-        TriMeshDenseMap(tex1Map.get(), (long)(source->Tex[1].Count), -2);
-        TriMeshDenseMap(colorMap.get(), (long)source->Diffuse.Count, -2);
+        for (int kind = 0; kind < STREAM_COUNT; ++kind)
+            TriMeshDenseMap(elementMaps[kind].get(), (long)StreamOf(*source, (VertexStreamKind)kind).Count, -2);
+        const long* positionMap = elementMaps[STREAM_POSITION].get();
         for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
         {
             TriMeshGroup* group = list[groupIndex];
@@ -168,22 +136,13 @@ namespace
             group->Rebase();
         }
         dest->SrcCount = verticesUsed;
-        const long sourceCount = (long)source->SrcCount;
-        if (positionMap != nullptr)
-            TriMeshCompactStream(&source->Position, sourceCount, &dest->Position, verticesUsed, positionsUsed,
-                                 vertexMap.get(), positionMap.get());
-        if (normalMap != nullptr)
-            TriMeshCompactStream(&source->Normal, sourceCount, &dest->Normal, verticesUsed, normalsUsed,
-                                 vertexMap.get(), normalMap.get());
-        if (tex0Map != nullptr)
-            TriMeshCompactStream(&source->Tex[0], sourceCount, &dest->Tex[0], verticesUsed, tex0Used,
-                                 vertexMap.get(), tex0Map.get());
-        if (tex1Map != nullptr)
-            TriMeshCompactStream(&source->Tex[1], sourceCount, &dest->Tex[1], verticesUsed, tex1Used,
-                                 vertexMap.get(), tex1Map.get());
-        if (colorMap != nullptr)
-            TriMeshCompactStream(&source->Diffuse, sourceCount, &dest->Diffuse, verticesUsed, colorsUsed,
-                                 vertexMap.get(), colorMap.get());
+        for (int kind = 0; kind < STREAM_COUNT; ++kind)
+        {
+            if (elementMaps[kind] != nullptr)
+                TriMeshCompactStream(&StreamOf(*source, (VertexStreamKind)kind), (long)source->SrcCount,
+                                     &StreamOf(*dest, (VertexStreamKind)kind), verticesUsed, elementsUsed[kind],
+                                     vertexMap.get(), elementMaps[kind].get());
+        }
         return 0;
     }
 } // namespace
@@ -276,11 +235,7 @@ int CTriMeshArch::CompactVertices()
     TriMeshGroup* first = begin[0];
     bool same = true;
     unsigned long sumVertices = 0;
-    unsigned long sumPositions = 0;
-    unsigned long sumNormals = 0;
-    unsigned long sumTex0 = 0;
-    unsigned long sumTex1 = 0;
-    unsigned long sumColors = 0;
+    unsigned long sumElements[STREAM_COUNT] = {};
     for (size_t index = 0; index < count; ++index)
     {
         const RpVertexSrcDesc* desc = begin[index]->Vertices;
@@ -288,18 +243,12 @@ int CTriMeshArch::CompactVertices()
             return 0;
         if (first->Vertices->SrcFvf == desc->SrcFvf && first->Vertices->Flags == desc->Flags)
         {
-            const unsigned long fvf = desc->SrcFvf;
             sumVertices += desc->SrcCount;
-            if (((unsigned char)fvf & D3DFVF_XYZ) != 0)
-                sumPositions += desc->Position.Count;
-            if (((unsigned char)fvf & D3DFVF_NORMAL) != 0)
-                sumNormals += desc->Normal.Count;
-            if ((fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1)
-                sumTex0 += desc->Tex[0].Count;
-            if ((fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2)
-                sumTex1 += desc->Tex[1].Count;
-            if (((unsigned char)fvf & D3DFVF_DIFFUSE) != 0)
-                sumColors += desc->Diffuse.Count;
+            for (int kind = 0; kind < STREAM_COUNT; ++kind)
+            {
+                if (FvfHasStream(desc->SrcFvf, (VertexStreamKind)kind))
+                    sumElements[kind] += StreamOf(*desc, (VertexStreamKind)kind).Count;
+            }
         }
         else
             same = false;
@@ -315,54 +264,28 @@ int CTriMeshArch::CompactVertices()
         return 0;
     }
 
+    // The position stream is always made; another stream when the groups have elements of it.
     const RpVertexSrcDesc* firstDesc = first->Vertices;
     Vertices.Flags = firstDesc->Flags;
     Vertices.SrcFvf = firstDesc->SrcFvf;
     Vertices.SrcCount = sumVertices;
-    Vertices.Position.Count = sumPositions;
-    Vertices.Position.ByteSize = firstDesc->Position.ByteSize;
-    Vertices.Position.Stride = firstDesc->Position.Stride;
-    Vertices.Position.IndexArray = new unsigned long[sumVertices];
-    Vertices.Position.Base = new unsigned char[firstDesc->Position.Stride * sumPositions];
-    if (sumNormals != 0)
+    bool made[STREAM_COUNT] = {};
+    for (int kind = 0; kind < STREAM_COUNT; ++kind)
     {
-        Vertices.Normal.Count = sumNormals;
-        Vertices.Normal.ByteSize = firstDesc->Normal.ByteSize;
-        Vertices.Normal.Stride = firstDesc->Normal.Stride;
-        Vertices.Normal.IndexArray = new unsigned long[sumVertices];
-        Vertices.Normal.Base = new unsigned char[firstDesc->Normal.Stride * sumNormals];
-    }
-    if (sumTex0 != 0)
-    {
-        Vertices.Tex[0].Count = sumTex0;
-        Vertices.Tex[0].ByteSize = firstDesc->Tex[0].ByteSize;
-        Vertices.Tex[0].Stride = firstDesc->Tex[0].Stride;
-        Vertices.Tex[0].IndexArray = new unsigned long[sumVertices];
-        Vertices.Tex[0].Base = new unsigned char[firstDesc->Tex[0].Stride * sumTex0];
-    }
-    if (sumTex1 != 0)
-    {
-        Vertices.Tex[1].Count = sumTex1;
-        Vertices.Tex[1].ByteSize = firstDesc->Tex[1].ByteSize;
-        Vertices.Tex[1].Stride = firstDesc->Tex[1].Stride;
-        Vertices.Tex[1].IndexArray = new unsigned long[sumVertices];
-        Vertices.Tex[1].Base = new unsigned char[firstDesc->Tex[1].Stride * sumTex1];
-    }
-    if (sumColors != 0)
-    {
-        Vertices.Diffuse.Count = sumColors;
-        Vertices.Diffuse.ByteSize = firstDesc->Diffuse.ByteSize;
-        Vertices.Diffuse.Stride = firstDesc->Diffuse.Stride;
-        Vertices.Diffuse.IndexArray = new unsigned long[sumVertices];
-        Vertices.Diffuse.Base = new unsigned char[firstDesc->Diffuse.Stride * sumColors];
+        made[kind] = (kind == STREAM_POSITION || sumElements[kind] != 0);
+        if (!made[kind])
+            continue;
+        const RpVertexStream& model = StreamOf(*firstDesc, (VertexStreamKind)kind);
+        RpVertexStream& stream = StreamOf(Vertices, (VertexStreamKind)kind);
+        stream.Count = sumElements[kind];
+        stream.ByteSize = model.ByteSize;
+        stream.Stride = model.Stride;
+        stream.IndexArray = new unsigned long[sumVertices];
+        stream.Base = new unsigned char[model.Stride * sumElements[kind]];
     }
 
     unsigned long doneVertices = 0;
-    unsigned long donePositions = 0;
-    unsigned long doneNormals = 0;
-    unsigned long doneTex0 = 0;
-    unsigned long doneTex1 = 0;
-    unsigned long doneColors = 0;
+    unsigned long doneElements[STREAM_COUNT] = {};
     for (size_t index = 0; index < count; ++index)
     {
         TriMeshGroup* group = begin[index];
@@ -371,47 +294,20 @@ int CTriMeshArch::CompactVertices()
             group->Indices[corner] = (unsigned short)(
                 group->Indices[corner] + (unsigned short)doneVertices);
         RpVertexSrcDesc* desc = group->Vertices;
-        unsigned long* positionOut = (unsigned long*)Vertices.Position.IndexArray;
-        TriMeshAppendIndices(positionOut, doneVertices, desc->Position.IndexArray, desc->SrcCount, donePositions);
-        TriMeshAppendElements((unsigned char*)Vertices.Position.Base, Vertices.Position.Stride,
-                              donePositions, desc->Position.Base, desc->Position.Stride, desc->Position.Count, 0xC);
-        if (sumNormals != 0)
+        for (int kind = 0; kind < STREAM_COUNT; ++kind)
         {
-            TriMeshAppendIndices((unsigned long*)Vertices.Normal.IndexArray, doneVertices,
-                                 desc->Normal.IndexArray, desc->SrcCount, doneNormals);
-            TriMeshAppendElements((unsigned char*)Vertices.Normal.Base, Vertices.Normal.Stride,
-                                  doneNormals, desc->Normal.Base, desc->Normal.Stride, desc->Normal.Count, 0xC);
-        }
-        if (sumTex0 != 0)
-        {
-            TriMeshAppendIndices((unsigned long*)Vertices.Tex[0].IndexArray, doneVertices,
-                                 desc->Tex[0].IndexArray, desc->SrcCount, doneTex0);
-            TriMeshAppendElements((unsigned char*)(Vertices.Tex[0].Base), Vertices.Tex[0].Stride,
-                                  doneTex0, desc->Tex[0].Base, desc->Tex[0].Stride, desc->Tex[0].Count,
-                                  Vertices.Tex[0].ByteSize);
-        }
-        if (sumTex1 != 0)
-        {
-            TriMeshAppendIndices((unsigned long*)Vertices.Tex[1].IndexArray, doneVertices,
-                                 desc->Tex[1].IndexArray, desc->SrcCount, doneTex1);
-            TriMeshAppendElements((unsigned char*)(Vertices.Tex[1].Base), Vertices.Tex[1].Stride,
-                                  doneTex1, desc->Tex[1].Base, desc->Tex[1].Stride, desc->Tex[1].Count,
-                                  Vertices.Tex[1].ByteSize);
-        }
-        if (sumColors != 0)
-        {
-            TriMeshAppendIndices((unsigned long*)Vertices.Diffuse.IndexArray, doneVertices,
-                                 desc->Diffuse.IndexArray, desc->SrcCount, doneColors);
-            TriMeshAppendElements((unsigned char*)Vertices.Diffuse.Base, Vertices.Diffuse.Stride,
-                                  doneColors, desc->Diffuse.Base, desc->Diffuse.Stride, desc->Diffuse.Count,
-                                  Vertices.Diffuse.ByteSize);
+            const RpVertexStream& source = StreamOf(*desc, (VertexStreamKind)kind);
+            if (made[kind])
+            {
+                RpVertexStream& stream = StreamOf(Vertices, (VertexStreamKind)kind);
+                TriMeshAppendIndices(const_cast<unsigned long*>(stream.IndexArray), doneVertices,
+                                     source.IndexArray, desc->SrcCount, doneElements[kind]);
+                TriMeshAppendElements(const_cast<unsigned char*>(stream.Base), stream.Stride, doneElements[kind],
+                                      source.Base, source.Stride, source.Count, stream.ByteSize);
+            }
+            doneElements[kind] += source.Count;
         }
         doneVertices += desc->SrcCount;
-        doneNormals += desc->Normal.Count;
-        doneTex0 += desc->Tex[0].Count;
-        doneTex1 += desc->Tex[1].Count;
-        donePositions += desc->Position.Count;
-        doneColors += desc->Diffuse.Count;
         TriMeshDescFree(desc);
         delete desc;
         group->Vertices = &Vertices;

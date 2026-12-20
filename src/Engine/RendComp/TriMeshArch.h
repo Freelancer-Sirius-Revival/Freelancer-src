@@ -1,5 +1,5 @@
-// Declarations of the TriMesh archetype: vertex streams, face groups, triangle classes and the
-// UV animation state of a TriMesh instance.
+// Declarations of the TriMesh archetype: the vertex stream table, face groups and the UV
+// animation state of a TriMesh instance.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
@@ -30,6 +30,43 @@ enum MeshLockSlot : int
     MESH_LOCK_COUNT = 10,
 };
 
+// The five vertex streams of a RpVertexSrcDesc, in the order Load reads them; the first five
+// MeshLockSlot values follow the same order.
+enum VertexStreamKind : int
+{
+    STREAM_POSITION,
+    STREAM_NORMAL,
+    STREAM_TEX0,
+    STREAM_TEX1,
+    STREAM_DIFFUSE,
+    STREAM_COUNT
+};
+
+// Per-stream facts: the IMesh channel bit, the UTF leaves of the pool and of its corner indices,
+// the element size, the FVF bits a present stream clears and sets, and the bits a removed stream
+// leaves set (the texture count of the remaining set).
+struct VertexStreamInfo
+{
+    unsigned long Channel;
+    const char* PoolLeaf;
+    const char* IndexLeaf;
+    unsigned long ElementBytes;
+    unsigned long FvfClear;
+    unsigned long FvfSet;
+    unsigned long FvfOnRemove;
+};
+
+extern const VertexStreamInfo VERTEX_STREAMS[STREAM_COUNT];
+
+const RpVertexStream& StreamOf(const RpVertexSrcDesc& desc, VertexStreamKind kind);
+RpVertexStream& StreamOf(RpVertexSrcDesc& desc, VertexStreamKind kind);
+// The stream of one channel bit; null for the edge and extra channels.
+RpVertexStream* StreamOfChannel(RpVertexSrcDesc& desc, unsigned long channel);
+// Whether an FVF has the stream: its bit, or for a texture set a large enough texture count.
+bool FvfHasStream(unsigned long fvf, VertexStreamKind kind);
+// The extra stream (0 to 3) of an extra channel bit; -1 for any other channel.
+int ExtraStreamIndex(unsigned long channel);
+
 // CTriMeshArch::m_Flags.
 enum TriMeshArchFlag : unsigned long
 {
@@ -59,6 +96,9 @@ struct TriMeshGroup
 
     void AllocateExtraStreams();
     void FreeExtraStreams();
+    // The stream a lockable channel indexes: a stream of Vertices, or the extra stream of an
+    // extra channel (null while the group has no extra streams). Null for other channels.
+    RpVertexStream* ChannelStream(unsigned long channel);
 
     unsigned long Type;             // D3D primitive type: 4 list, 5 strip
     unsigned long MaterialCRC;         // CRC of the lower-cased "Material_name"
@@ -78,9 +118,6 @@ struct TriMeshGroup
     unsigned long* ExtraIndexCounts;   // AllocateExtraStreams: per extra stream count
     RpVertexStream* ExtraStreams;     // four streams, IMesh channels 0x4000..
     unsigned long Bucket;              // hook-up sort key 0..4 (IMaterial flags)
-
-    // Defined in TriMeshArch.cpp.
-    const unsigned long** ChannelIndexArray(unsigned long channel);
 };
 
 // The UV0 animation block of the archetype (zeroed by the constructor and the reset).
