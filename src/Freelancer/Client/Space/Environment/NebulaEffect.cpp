@@ -51,6 +51,96 @@
 
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // NebulaZoneShell::UserData: the tint the exclusion-shell draw copies in and its faded alpha.
+    enum ZoneShellUserData
+    {
+        SHELL_USER_DATA_RED,
+        SHELL_USER_DATA_GREEN,
+        SHELL_USER_DATA_BLUE,
+        SHELL_USER_DATA_UNUSED,
+        SHELL_USER_DATA_ALPHA,
+        SHELL_USER_DATA_COUNT
+    };
+
+    // The background and dynamic lightning re-arm the countdown at
+    // (rand fraction * FLASH_REARM_SPAN - FLASH_REARM_BASE) * gap: 0.8 to 1.5 gaps before the
+    // next flash.
+    constexpr float FLASH_REARM_SPAN = 0.7f;
+    constexpr double FLASH_REARM_BASE = 1.5;
+
+    // [Exterior] bit_radius_random_variation is capped below 1, so the smallest bit keeps a
+    // positive radius.
+    constexpr double MAX_BIT_RADIUS_VARIATION = 0.9999;
+
+    // Range of the nebula's dynamic lightning light.
+    constexpr float NEBULA_LIGHT_RANGE = 500000.0f;
+
+    // D3DRS_AMBIENT while the fog shell, the exterior bits and the clouds draw: full white.
+    constexpr int AMBIENT_WHITE = (int)D3DCOLOR_XRGB(0xff, 0xff, 0xff);
+
+    // The exclusion shell fades in from this immersion and is opaque at 1 (scale 1 / (1 - 0.2)).
+    constexpr float SHELL_FADE_START_IMMERSION = 0.2f;
+    constexpr float SHELL_FADE_SCALE = 1.25f;
+    // zone_shell meshes are modelled at a radius of 1000; the shell is scaled to the zone radius.
+    constexpr float ZONE_SHELL_MESH_SCALE = 0.001f;
+
+    // ZoneExteriorFactor: a squared distance from the zone centre below this counts as inside.
+    constexpr double ZONE_CENTRE_DISTANCE_SQUARED = 0.1;
+
+    // FogFactor: the squared exterior factor is not taken below this.
+    constexpr float MIN_FOG_FACTOR_SQUARED = 0.0001f;
+    // FogFarClamp: the draw distance reaches this far past the fog end and the exclusion zone.
+    constexpr float FOG_FAR_MARGIN = 500.0f;
+
+    // Below this nebula detail no exterior bits are made.
+    constexpr double MIN_EXTERIOR_DETAIL = 0.05;
+    // One exterior bit at each pole of the zone.
+    constexpr int EXTERIOR_POLE_BIT_COUNT = 2;
+    // An exterior bit is re-aimed when its axis tilts out of the view plane by more than this
+    // (|dot| of the view direction and the axis).
+    constexpr double EXTERIOR_BIT_REAIM_DOT = 0.25;
+
+    // Update: the exterior bits are re-aimed every second outside the zone; the exclusion
+    // zones are re-sorted after a quarter second.
+    constexpr float EXTERIOR_ORIENT_INTERVAL_SECONDS = 1.0f;
+    constexpr float EXCLUSION_SORT_INTERVAL_SECONDS = 0.25f;
+    // The active exclusion zone is dropped once the camera's immersion falls below this.
+    constexpr float EXCLUSION_LEAVE_IMMERSION = 0.0001f;
+    // Clouds update inside the zone and up to this far outside it.
+    constexpr double CLOUDS_UPDATE_OUTSIDE_RANGE = 300.0;
+
+    // The two fill sheets and their edges reach this far past the zone's extent.
+    constexpr float FILL_SHEET_REACH_SCALE = 1.15f;
+    // Sheet A fades in as 1 - |dot| of the view and its axis rises from 0.0001 to 0.005
+    // (scale 1 / 0.0049); sheet B from 0.2 to 0.4 (scale 1 / 0.2).
+    constexpr float SHEET_A_FADE_START = 0.0001f;
+    constexpr float SHEET_A_FADE_SCALE = 204.08163f;
+    constexpr float SHEET_B_FADE_START = 0.2f;
+    constexpr float SHEET_B_FADE_SCALE = 5.0f;
+
+    // DrawExteriorBits sorts the bits back to front after this long, and swaps a pair only when
+    // their squared distances differ by more than EXTERIOR_SORT_MIN_GAP_SQUARED.
+    constexpr float EXTERIOR_SORT_INTERVAL_SECONDS = 1.15f;
+    constexpr double EXTERIOR_SORT_MIN_GAP_SQUARED = 10.0;
+    // D3DRS_ALPHAREF while the exterior bits draw.
+    constexpr int EXTERIOR_BIT_ALPHA_REF = 4;
+    // Outside the zone the bits facing away fade with the fog span: none below 7000, all from
+    // 10000 (scale 1 / 3000).
+    constexpr float EXTERIOR_EDGE_FADE_START = 7000.0f;
+    constexpr float EXTERIOR_EDGE_FADE_END = 10000.0f;
+    constexpr float EXTERIOR_EDGE_FADE_SCALE = 0.00033333333f;
+    // A bit whose facing dot is below this takes the edge fade.
+    constexpr float EXTERIOR_EDGE_DOT = 0.1f;
+    // With back-bit culling a bit facing the camera by less than this fades out (scale 1 / 0.05).
+    constexpr double EXTERIOR_BACK_FADE_DOT = 0.05;
+    constexpr double EXTERIOR_BACK_FADE_SCALE = 20.0;
+    // A bit fainter than this is not drawn.
+    constexpr double EXTERIOR_MIN_ALPHA = 0.01;
+} // namespace
+
 // The zone_shell mesh an [Exclusion Zones] section loads. The five user-data floats, the
 // shell scalar and the max alpha start at 1.0f, the tint at black. UserData is handed to the engine as the
 // instance's user data, and the exclusion-shell draw copies the tint into its first three
@@ -60,7 +150,7 @@
 struct NebulaZoneShell
 {
     CMeshHolder Handle;
-    float UserData[5];    // colour r, g, b; one unused float; alpha
+    float UserData[SHELL_USER_DATA_COUNT]; // colour r, g, b; one unused float; alpha
     float ShellScalar;
     float MaxAlpha;
     ColorRGB Tint;
@@ -178,17 +268,17 @@ void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
     {
         DALib::g_Pipeline->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
         DALib::g_Pipeline->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
-        DALib::g_Pipeline->SetRenderState(D3DRS_RANGEFOGENABLE, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_RANGEFOGENABLE, FALSE);
     }
 
-    unsigned packed = (unsigned)r | 0xffffff00;
+    unsigned packed = (unsigned)r | OPAQUE_ALPHA_SEED;
     packed = (packed << 8) | (unsigned)g;
     packed = (packed << 8) | (unsigned)b;
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGCOLOR, (int)packed);
 
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGSTART, BitCast<int>(fogStart));
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGEND, BitCast<int>(fogEnd));
-    DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, TRUE);
 }
 
 // Helpers local to this file.
@@ -235,12 +325,12 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
     {
         int const rArm = rand();
         m_DynLightningTimer = (float)(
-            ((double)rArm * 3.0517578125e-05f * (double)0.7f - 1.5) *
+            ((double)rArm * RAND_SCALE * (double)FLASH_REARM_SPAN - FLASH_REARM_BASE) *
             m_DynLightningGap);
 
-        double const first = (double)rand() * 3.0517578125e-05f;
-        double const second = (double)rand() * 3.0517578125e-05f;
-        double const third = (double)rand() * 3.0517578125e-05f;
+        double const first = (double)rand() * RAND_SCALE;
+        double const second = (double)rand() * RAND_SCALE;
+        double const third = (double)rand() * RAND_SCALE;
         double const z = (third + third) - 1.0;
         double const y = (second + second) - 1.0;
         double const x = (first + first) - 1.0;
@@ -263,10 +353,10 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
         intensity = intensity + m_DynIntensityIncrease;
 
     // Flick stays unrounded (x87).
-    float const u0 = (float)((double)rand() * 3.0517578125e-05f);
+    float const u0 = (float)((double)rand() * RAND_SCALE);
     int const rFlick = rand();
     double const flick =
-        (double)rFlick * u0 * intensity * 3.0517578125e-05f;
+        (double)rFlick * u0 * intensity * RAND_SCALE;
     // Red and green are stored as float, blue stays on the FPU.
     float cr = (float)(flick * m_DynLightningColor.r);
     float cg = (float)(flick * m_DynLightningColor.g);
@@ -329,7 +419,7 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
         {
             // At most eight shapes (m_ExteriorShapes); a miss is logged and stores null, the
             // count goes up either way. Rebuild makes no bits while a shape is null.
-            if (m_ExteriorShapeCount < 8)
+            if (m_ExteriorShapeCount < NEBULA_SHAPE_CAPACITY)
             {
                 char const* const name = reader.GetValueString();
                 TexShape* const shape = m_Shapes.Find(name);
@@ -369,11 +459,10 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
         }
         else if (reader.IsValue("bit_radius_random_variation"))
         {
-            // Compared against double 0.9999, clamped to float 0.9999f; a NaN passes both
-            // clamps.
+            // Compared as a double, clamped as a float; a NaN passes both clamps.
             float v = reader.GetValueFloat(0);
-            if ((double)v > 0.9999)
-                v = 0.9999f;
+            if ((double)v > MAX_BIT_RADIUS_VARIATION)
+                v = (float)MAX_BIT_RADIUS_VARIATION;
             if ((double)v < 0.0)
                 v = 0.0f;
             m_BitRadiusMin = 1.0f - v;
@@ -544,7 +633,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             }
 
             NebulaZoneShell* const newShell = new NebulaZoneShell;
-            for (int i = 0; i < 5; ++i)
+            for (int i = 0; i < SHELL_USER_DATA_COUNT; ++i)
                 newShell->UserData[i] = 1.0f;
             newShell->ShellScalar = 1.0f;
             newShell->MaxAlpha = 1.0f;
@@ -565,9 +654,9 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             // The first three floats are set to 1.0f again after the user-data hand-off.
             DALib::g_Engine->SetInstanceUserData(newShell->Handle.EngineInstance,
                                                &newShell->UserData[0]);
-            newShell->UserData[0] = 1.0f;
-            newShell->UserData[1] = 1.0f;
-            newShell->UserData[2] = 1.0f;
+            newShell->UserData[SHELL_USER_DATA_RED] = 1.0f;
+            newShell->UserData[SHELL_USER_DATA_GREEN] = 1.0f;
+            newShell->UserData[SHELL_USER_DATA_BLUE] = 1.0f;
 
             // Unique insert keyed by the zone's shell id (the same CreateID), result
             // discarded.
@@ -632,7 +721,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     m_BitAlpha = 0.75f;
     m_Opacity = 0.75f;
     m_ExteriorShapeCount = 0;
-    for (int i = 0; i < 8; ++i)
+    for (int i = 0; i < NEBULA_SHAPE_CAPACITY; ++i)
         m_ExteriorShapeWeights[i] = 1.0f;
     m_FogDistance = 10000.0f;
     m_FogNear = 0.0f;
@@ -738,7 +827,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             light->SetPosition(&zero);
             unsigned char white[3] = {0xff, 0xff, 0xff};
             light->SetColorBytes(white);
-            light->SetRangeRaw(500000.0f);
+            light->SetRangeRaw(NEBULA_LIGHT_RANGE);
             // Success turns it straight off again when it is enabled (AmbientTick's flicker
             // enables it).
             if (!light->Enable())
@@ -746,7 +835,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
                 light->Release();
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Could not create nebula light of range %d",
-                      __FILE__, __LINE__, 500000);
+                      __FILE__, __LINE__, (int)NEBULA_LIGHT_RANGE);
                 m_DynamicLight = nullptr;
             }
             else if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
@@ -837,11 +926,11 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
         return;
 
     SetMaterialBatchBinOrder(1, -1);
-    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_DEPTH_TEST);
     CEngineLight::ClearRegisteredList();
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, AMBIENT_WHITE);
 
     ICamera* const cam = camera;
     Transform const xform = cam->GetTransform();
@@ -850,7 +939,7 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
     DrawFillSheets(xform.translation.x, xform.translation.y, xform.translation.z);
 
     SetMaterialBatchBinOrder(1, 1);
-    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
     Win3DSetDepthWrite(1);
     Win3DEnable(WIN3D_DEPTH_TEST);
 }
@@ -872,16 +961,16 @@ void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
     FogApplyColorAndRange(&m_FogColor.r, farZ, fogEnd);
 
     SetMaterialBatchBinOrder(1, -1);
-    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_DEPTH_TEST);
     CEngineLight::ClearRegisteredList();
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, AMBIENT_WHITE);
 
     DrawExteriorBits(camera);
 
     SetMaterialBatchBinOrder(1, 1);
-    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
     Win3DSetDepthWrite(1);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_FOG); // GL_FOG
@@ -899,31 +988,31 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 
     // Depth test and culling are left alone.
     SetMaterialBatchBinOrder(1, -1);
-    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
     CEngineLight::ClearRegisteredList();
     int savedAmbient = 0;
     DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &savedAmbient);
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, AMBIENT_WHITE);
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_FOG);
 
     // Kept on the FPU.
-    double alpha = ((double)m_ExclusionImmersion - 0.2f) * 1.25f;
+    double alpha = ((double)m_ExclusionImmersion - SHELL_FADE_START_IMMERSION) * SHELL_FADE_SCALE;
     if (alpha < 0.0)
         alpha = 0.0f;
     else if (alpha > 1.0)
         alpha = 1.0f;
 
     NebulaZoneShell* const shell = m_ActiveExclusionShell;
-    shell->UserData[0] = shell->Tint.r;
-    shell->UserData[1] = shell->Tint.g;
-    shell->UserData[2] = shell->Tint.b;
-    shell->UserData[4] = (float)(alpha * shell->MaxAlpha);
+    shell->UserData[SHELL_USER_DATA_RED] = shell->Tint.r;
+    shell->UserData[SHELL_USER_DATA_GREEN] = shell->Tint.g;
+    shell->UserData[SHELL_USER_DATA_BLUE] = shell->Tint.b;
+    shell->UserData[SHELL_USER_DATA_ALPHA] = (float)(alpha * shell->MaxAlpha);
 
     Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
     Universe::IZone const& zone = *excl->ZonePtr;
     float const scale = (float)(
-        (double)zone.GetRadius() * shell->ShellScalar * 0.001f);
+        (double)zone.GetRadius() * shell->ShellScalar * ZONE_SHELL_MESH_SCALE);
     Transform scaleXf;
     memset(&scaleXf, 0, sizeof(scaleXf));
     scaleXf.rotation.e[0][0] = scale;
@@ -943,7 +1032,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 
     SetMaterialBatchBinOrder(1, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, savedAmbient);
     Win3DSetDepthWrite(1);
 }
@@ -969,7 +1058,7 @@ float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
         return 0.0f;
 
     // >= or unordered goes on.
-    if (distSq < 0.1)
+    if (distSq < ZONE_CENTRE_DISTANCE_SQUARED)
         return 1.0f;
 
     double const dist = sqrt((double)distSq);
@@ -1053,7 +1142,7 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
         {
             int const r = rand();
             m_BackLightningTimer = (float)(
-                ((double)r * 3.0517578125e-05f * (double)0.7f - 1.5) *
+                ((double)r * RAND_SCALE * (double)FLASH_REARM_SPAN - FLASH_REARM_BASE) *
                 m_BackLightningGap);
         }
     }
@@ -1072,10 +1161,10 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
     }
 
     // Scale stays on the FPU.
-    float const u0 = (float)((double)rand() * 3.0517578125e-05f);
+    float const u0 = (float)((double)rand() * RAND_SCALE);
     int const rand2 = rand();
     double const scale = (double)rand2 * m_BackLightningIntensity * u0 *
-                         3.0517578125e-05f;
+                         RAND_SCALE;
     // The green and blue products are stored as float before the base is added; the red
     // product stays on the FPU.
     float const greenProduct = (float)(scale * m_BackLightningColor.g);
@@ -1121,8 +1210,8 @@ float CNebulaEffect::FogFactor(Vector const* camPos)
     if (!(f < 1.0f))
         return farZ;
     f = f * f;
-    if (f < 0.0001f)
-        f = 0.0001f;
+    if (f < MIN_FOG_FACTOR_SQUARED)
+        f = MIN_FOG_FACTOR_SQUARED;
     return (float)(farZ / f);
 }
 
@@ -1132,13 +1221,13 @@ float CNebulaEffect::GetFogEnd()
     return m_FogEnd;
 }
 
-// Allow 500 units beyond the fog end and any active exclusion diameter, subject to the floor.
+// Allow FOG_FAR_MARGIN units beyond the fog end and any active exclusion diameter, subject to the floor.
 // Retail: 0x00509710
 float CNebulaEffect::FogFarClamp(float drawFar)
 {
     (void)drawFar;
     // The compare below uses the unrounded sum.
-    const double sum = (double)GetFogEnd() + 500.0f;
+    const double sum = (double)GetFogEnd() + FOG_FAR_MARGIN;
     float v = (float)sum;
     // An unordered sum is kept.
     const float floorValue = m_FogFarMin;
@@ -1150,7 +1239,7 @@ float CNebulaEffect::FogFarClamp(float drawFar)
         return v;
 
     const double radius = (double)excl->ZonePtr->GetRadius();
-    const double r = (radius + radius) + 500.0;
+    const double r = (radius + radius) + FOG_FAR_MARGIN;
     if (!(v > r))
         return (float)r;
     return v;
@@ -1352,10 +1441,10 @@ void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
         double const dzExt = (double)offsetZ * inv;
         float const dzF = (float)dzExt;
 
-        // Only strictly above 0.25 re-aims.
+        // Only strictly above the limit re-aims.
         double const dot =
             fabs((dzExt * bit->Axis.z + dy * bit->Axis.y) + (double)dx * bit->Axis.x);
-        if (!(dot > 0.25))
+        if (!(dot > EXTERIOR_BIT_REAIM_DOT))
             continue;
 
         // N = D x O, on the FPU.
@@ -1408,8 +1497,8 @@ void CNebulaEffect::Rebuild()
     m_ExteriorBits = nullptr;
     m_ExteriorBitCount = 0;
 
-    // Only an ordered "less" than 0.05 returns. The zone is the one pointer tested.
-    if ((double)s_NebulaDetail < 0.05 || m_Zone == nullptr)
+    // Only an ordered "less" returns. The zone is the one pointer tested.
+    if ((double)s_NebulaDetail < MIN_EXTERIOR_DETAIL || m_Zone == nullptr)
         return;
 
     // Every bit is drawn with a shape of [Exterior]: a nebula with no shape (no nebula file or
@@ -1481,8 +1570,8 @@ void CNebulaEffect::Rebuild()
         }
     }
 
-    // + 2 for the two polar caps; the buffer is neither tested nor cleared.
-    int const bitCount = bitTotal + 2;
+    // The buffer is neither tested nor cleared.
+    int const bitCount = bitTotal + EXTERIOR_POLE_BIT_COUNT;
     m_ExteriorBitCount = bitCount;
     NebulaExteriorBit* const bits =
         static_cast<NebulaExteriorBit*>(operator new((unsigned)bitCount * sizeof(NebulaExteriorBit)));
@@ -1498,20 +1587,20 @@ void CNebulaEffect::Rebuild()
         float const radiusHi = m_BitRadiusMax;
         int const rRadius = rand();
         bit->Radius = (float)(
-            ((double)rRadius * 3.0517578125e-05f *
+            ((double)rRadius * RAND_SCALE *
                  ((double)radiusHi - radiusLo) +
              radiusLo) *
             scale);
         // A random angle in [0, 2pi).
         int const rAngle = rand();
-        double const angle = (double)rAngle * 3.0517578125e-05f * (double)TWO_PI_FLOAT;
+        double const angle = (double)rAngle * RAND_SCALE * (double)TWO_PI_FLOAT;
         bit->Axis.x = (float)sin(angle);
         bit->Axis.y = (float)cos(angle);
         bit->Axis.z = 0.0f;
         // The weights accumulate on the FPU. A pick past the last running sum (weights that
         // are zero or no numbers) takes the last shape.
         int const rPick = rand();
-        float const pick = (float)((double)rPick * 3.0517578125e-05f);
+        float const pick = (float)((double)rPick * RAND_SCALE);
         int const weightCount = m_ExteriorShapeCount;
         bit->Shape = m_ExteriorShapes[weightCount - 1];
         double running = 0.0f;
@@ -1642,10 +1731,10 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     unsigned char const cameraCut = camera->Cut;
 
     // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when
-    // m_ExteriorOrientTimer is above 1.0 or the camera cut, then restart that timer.
+    // m_ExteriorOrientTimer is above the interval or the camera cut, then restart that timer.
     if (m_InsideFade < 1.0)
     {
-        if (m_ExteriorOrientTimer > 1.0f || cameraCut != 0)
+        if (m_ExteriorOrientTimer > EXTERIOR_ORIENT_INTERVAL_SECONDS || cameraCut != 0)
         {
             OrientExteriorBits(camPos.x, camPos.y, camPos.z);
             m_ExteriorOrientTimer = 0.0f;
@@ -1653,13 +1742,13 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     }
 
     // Partly inside: the exclusion manager is sorted around the camera on a camera cut, or
-    // when m_ExclusionSortTimer is above 0.25 and m_ExteriorOrientTimer is not zero (only an
+    // when m_ExclusionSortTimer is above the interval and m_ExteriorOrientTimer is not zero (only an
     // ordered equal skips).
     if (m_InsideFade > 0.0)
     {
         bool sort = cameraCut != 0;
         if (!sort)
-            sort = m_InsideFade > 0.0 && m_ExclusionSortTimer > 0.25f &&
+            sort = m_InsideFade > 0.0 && m_ExclusionSortTimer > EXCLUSION_SORT_INTERVAL_SECONDS &&
                     !(m_ExteriorOrientTimer == 0.0f);
         if (sort && m_ExclusionMgr != nullptr)
             m_ExclusionMgr->Sort(&camPos);
@@ -1700,14 +1789,14 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         m_FogEnd = m_FogDistance + m_FogNear;
         m_FogStart = m_FogNear;
 
-        // m_ActiveExclusionZone is dropped when the camera's immersion falls below 1e-4 (>= and
+        // m_ActiveExclusionZone is dropped when the camera's immersion falls below the limit (>= and
         // unordered keep it); m_ExclusionImmersion keeps that immersion.
         Exclusion::NebulaExclusionZone** const exclSlot = &m_ActiveExclusionZone;
         if (*exclSlot != nullptr)
         {
             float const immersion = (*exclSlot)->ZonePtr->GetImmersion(camPos);
             m_ExclusionImmersion = immersion;
-            if (immersion < 9.999999747378752e-05f)
+            if (immersion < EXCLUSION_LEAVE_IMMERSION)
             {
                 *exclSlot = nullptr;
                 m_ExclusionImmersion = 0.0f;
@@ -1761,8 +1850,8 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
             GameLightVirtualDisable(light);
     }
 
-    // Update clouds anywhere inside the zone and less than 300 units outside it.
-    if (depth < 300.0)
+    // Update clouds anywhere inside the zone and less than CLOUDS_UPDATE_OUTSIDE_RANGE outside it.
+    if (depth < CLOUDS_UPDATE_OUTSIDE_RANGE)
     {
         NebulaCloudsListNode* const cloudSent = this->m_Clouds.Sentinel;
         for (NebulaCloudsListNode* n = cloudSent->Next; n != cloudSent; n = n->Next)
@@ -1790,7 +1879,7 @@ namespace
     double NebulaInvSqrt(float x)
     {
         int xBits = BitCast<int>(x);
-        int const yBits = 0x5f3759df - (xBits >> 1);
+        int const yBits = FAST_INV_SQRT_MAGIC - (xBits >> 1);
         float y = BitCast<float>(yBits);
         return (1.5f - (double)y * y * x * 0.5f) * y;
     }
@@ -1804,7 +1893,8 @@ namespace
         v->z = s * v->z;
     }
 
-    // The DrawFillSheets fog-sheet edge: normalize, then scale to the zone's reach * 1.15f;
+    // The DrawFillSheets fog-sheet edge: normalize, then scale to the zone's reach *
+    // FILL_SHEET_REACH_SCALE;
     // both factors on the FPU.
     void NebulaSheetEdge(Universe::IZone* zone, Vector* edge)
     {
@@ -1816,7 +1906,7 @@ namespace
         edge->y = (float)(edge->y * inv);
         edge->z = (float)(edge->z * inv);
         Vector dir = *edge;
-        float const reach = zone->GetRadiusAlong(dir) * 1.15f;
+        float const reach = zone->GetRadiusAlong(dir) * FILL_SHEET_REACH_SCALE;
         double const scale = reach / Vec3Length(edge);
         edge->x = (float)(edge->x * scale);
         edge->y = (float)(edge->y * scale);
@@ -1874,7 +1964,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     double const dotA = fabs(((double)axisA.y * look.y +
                               (double)axisA.x * look.x) +
                              (double)axisA.z * look.z);
-    double const faceARaw = ((1.0 - dotA) - (double)0.0001f) * 204.08163f;
+    double const faceARaw = ((1.0 - dotA) - (double)SHEET_A_FADE_START) * SHEET_A_FADE_SCALE;
     float faceA = (float)faceARaw;
     if (faceARaw > 1.0)
         faceA = 1.0f;
@@ -1890,7 +1980,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
                                   (double)look.y * axisA.x);
     NebulaSheetEdge(zone, &edgeA);
 
-    double const axisScale = (double)extA * 1.15f;
+    double const axisScale = (double)extA * FILL_SHEET_REACH_SCALE;
     axisA.x = (float)(axisA.x * axisScale);
     axisA.y = (float)(axisA.y * axisScale);
     axisA.z = (float)(axisA.z * axisScale);
@@ -1899,7 +1989,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     double const dotY = fabs(((double)col1.y * look.y +
                               (double)col1.x * look.x) +
                              (double)col1.z * look.z);
-    double const faceBRaw = ((1.0 - dotY) - (double)0.2f) * 5.0f;
+    double const faceBRaw = ((1.0 - dotY) - (double)SHEET_B_FADE_START) * SHEET_B_FADE_SCALE;
     float faceB = (float)faceBRaw;
     if (faceBRaw > 1.0)
         faceB = 1.0f;
@@ -1911,7 +2001,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
         double const dotB = fabs(((double)axisB.y * look.y +
                                   (double)axisB.x * look.x) +
                                  (double)axisB.z * look.z);
-        double const refined = ((1.0 - dotB) - (double)0.2f) * faceB * 5.0f;
+        double const refined = ((1.0 - dotB) - (double)SHEET_B_FADE_START) * faceB * SHEET_B_FADE_SCALE;
         faceB = (float)refined;
         if (refined < 0.0)
             faceB = 0.0f;
@@ -1925,7 +2015,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     edgeB.z = (float)((double)col1.y * look.x -
                                   (double)look.y * col1.x);
     NebulaSheetEdge(zone, &edgeB);
-    NebulaScaleVec3(&col1, size.y * 1.15f);
+    NebulaScaleVec3(&col1, size.y * FILL_SHEET_REACH_SCALE);
 
     Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_CULL_FACE);
@@ -2024,12 +2114,12 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
             return;
     }
 
-    // Back-to-front bubble sort while m_ExteriorSortTimer is above 1.15f, by squared distance
-    // to the camera. A pair swaps only when the later one is farther by more than 10. The
-    // previous distance is cached only right after a swap -- the swapped-down record keeps its
-    // value; a pair left alone inside the 10 band keeps the flag as it was.
+    // Back-to-front bubble sort while m_ExteriorSortTimer is above the interval, by squared
+    // distance to the camera. A pair swaps only when the later one is farther by more than the
+    // gap. The previous distance is cached only right after a swap -- the swapped-down record
+    // keeps its value; a pair left alone inside the gap keeps the flag as it was.
     // m_ExteriorSortTimer is zeroed after the sort, including when there is only one bit.
-    if (m_ExteriorSortTimer > 1.15f)
+    if (m_ExteriorSortTimer > EXTERIOR_SORT_INTERVAL_SECONDS)
     {
         int swapped = 0;
         do
@@ -2062,7 +2152,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
                     prevCached = false;
                     continue;
                 }
-                if (!(fabs(prevDistSq - curDistSq) > 10.0))
+                if (!(fabs(prevDistSq - curDistSq) > EXTERIOR_SORT_MIN_GAP_SQUARED))
                     continue;
                 ++swapped;
                 NebulaExteriorBit const tmp = *prev;
@@ -2088,7 +2178,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     // other id takes its descriptor's HasAlpha byte.
     if (boundShape->AlphaCache < 0)
     {
-        int format = PixelFormatFromD3D(0);
+        int format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
         DALib::g_TextureLib->GetGroupPixelFormat(boundShape->Texture, nullptr, &format);
         boundShape->AlphaCache = TextureFormatHasAlpha(format);
     }
@@ -2101,7 +2191,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 
     int savedAlphaRef = 0;
     DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, 4);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, EXTERIOR_BIT_ALPHA_REF);
 
     // Base alpha m_BitAlpha, faded out over the second half of m_InsideFade.
     float const fade = m_InsideFade;
@@ -2111,17 +2201,18 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
                                                ((double)fade - 0.5))) * baseAlpha);
 
     // Edge fade: an m_InsideFade above zero (or unordered) gives 0; only a non-positive one gets the
-    // span ramp (below 7000 -> 0, from 10000 up -> 1, linear in between).
+    // span ramp (0 below EXTERIOR_EDGE_FADE_START, 1 from EXTERIOR_EDGE_FADE_END, linear in
+    // between).
     float edgeFade = 1.0f;
     if (!(fade <= 0.0f))
         edgeFade = 0.0f;
     else
     {
         float const span = m_FogStart - m_FogNear;
-        if (span < 7000.0f)
+        if (span < EXTERIOR_EDGE_FADE_START)
             edgeFade = 0.0f;
-        else if (span < 10000.0f)
-            edgeFade = (float)(1.0 - (10000.0f - span) * 0.00033333333f);
+        else if (span < EXTERIOR_EDGE_FADE_END)
+            edgeFade = (float)(1.0 - (EXTERIOR_EDGE_FADE_END - span) * EXTERIOR_EDGE_FADE_SCALE);
     }
 
     Win3DBegin(WIN3D_QUADS);
@@ -2165,15 +2256,15 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
             float const dot = toCam.x * (sx * inv) + toCam.z * (sz * inv) + toCam.y * (sy * inv);
             if (mode == 0)
             {
-                if (dot < 0.1f)
+                if (dot < EXTERIOR_EDGE_DOT)
                     a = edgeFade * baseAlpha;
             }
             else
             {
                 if (dot < 0.0f)
                     continue;
-                if (dot < 0.05)
-                    a = (float)(dot * baseAlpha * 20.0);
+                if (dot < EXTERIOR_BACK_FADE_DOT)
+                    a = (float)(dot * baseAlpha * EXTERIOR_BACK_FADE_SCALE);
             }
         }
 
@@ -2197,7 +2288,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 
         if (depth < r)
             a = (depth / r) * a;
-        if (a < 0.01)
+        if (a < EXTERIOR_MIN_ALPHA)
             continue;
 
         // The additive path premultiplies the colour.
@@ -2257,7 +2348,7 @@ void CNebulaEffect::Shutdown()
     while (n != sentinel)
     {
         if (n->Clouds != nullptr)
-            n->Clouds->Destroy(1);
+            n->Clouds->Destroy(NebulaClouds::DESTROY_FREE);
         n = n->Next;
     }
     n = sentinel->Next;
@@ -2339,11 +2430,11 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
 
     // Every registered light is turned off and depth writes stop.
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
-    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 0);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
     CEngineLight::ClearRegisteredList();
     unsigned long savedAmbient = 0;
     PipelineGetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, &savedAmbient);
-    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, (unsigned long)(-1));
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, (unsigned long)AMBIENT_WHITE);
     Win3DSetDepthWrite(0);
 
     FogApplyColorAndRange(&m_FogColor.r, m_FogStart, m_FogEnd);
@@ -2357,7 +2448,7 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     // Depth writes resume and fog is disabled.
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_CW);
-    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 1);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, TRUE);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, savedAmbient);
     Win3DSetDepthWrite(1);
     Win3DDisable(WIN3D_FOG);
@@ -2367,7 +2458,7 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
         return;
 
     unsigned long lockDesc[5];
-    lockDesc[4] = (unsigned long)PixelFormatFromD3D(0);
+    lockDesc[4] = (unsigned long)PixelFormatFromD3D(D3DFMT_UNKNOWN);
     DALib::g_Pipeline->LockBuffer(lockDesc);
     DALib::g_Pipeline->UnlockBuffer();
 }

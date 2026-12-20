@@ -43,6 +43,23 @@ namespace
     float const COLOR_SCALE = 1.0f / 255.0f;
     float const ZERO = 0.0f;
 
+    // [Exterior] defaults of a planet ring: thickness_edge, inner_edge and outer_edge,
+    // num_segments and transition_dist.
+    constexpr float DEFAULT_RING_EDGE = 0.1f;
+    constexpr int DEFAULT_RING_SEGMENTS = 32;
+    constexpr float DEFAULT_RING_TRANSITION_DIST = 150.0f;
+
+    // The ring is drawn in this many pieces, each culled on its own.
+    constexpr int RING_PIECE_COUNT = 8;
+    // A piece's last segment is rounded down from its end offset plus this.
+    constexpr float PIECE_END_BIAS = 9.99999975e-05f; // float 1e-4
+
+    // DrawPiece scales the ring colour and opacity by this into a byte, with no clamp.
+    constexpr double BYTE_SCALE = 255.0;
+
+    // The ring's detail_shape is dropped while the texture-detail option is below this.
+    constexpr float MIN_DETAIL_TEXTURE_OPTION = 0.4f;
+
     // Global TexturePanels instance list (TexturePanelsCreate).
     TexturePanelsGlobalNode s_PanelsListSentinel = {&s_PanelsListSentinel, &s_PanelsListSentinel,
                                                      nullptr};
@@ -58,8 +75,8 @@ namespace
     }
 
     // Render states of both texture paths.
-    unsigned long const RS_PANEL_BOTH[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
-                                          D3DRS_ALPHABLENDENABLE, 1,
+    unsigned long const RS_PANEL_BOTH[] = {D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE,
+                                          D3DRS_ALPHABLENDENABLE, TRUE,
                                           D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
                                           D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
     // Texture stages 0, 1 and 2: COLOROP, COLORARG1, COLORARG2, ALPHAOP, ALPHAARG1, ALPHAARG2.
@@ -386,9 +403,9 @@ CTexturePanels::CTexturePanels()
     sentinel->Clouds = nullptr;
     m_ListSentinel = sentinel;
     m_ListCount = 0;
-    m_ThicknessEdge = 0.1f;
-    m_InnerEdge = 0.1f;
-    m_OuterEdge = 0.1f;
+    m_ThicknessEdge = DEFAULT_RING_EDGE;
+    m_InnerEdge = DEFAULT_RING_EDGE;
+    m_OuterEdge = DEFAULT_RING_EDGE;
     m_Loaded = 0;
     m_Zone = nullptr;
     m_Visibility = 0.0f;
@@ -396,8 +413,8 @@ CTexturePanels::CTexturePanels()
     m_PieceCount = 0;
     m_Pieces = nullptr;
     m_MeshVertexCount = 0;
-    m_NumSegments = 32;
-    m_TransitionDist = 150.0f;
+    m_NumSegments = DEFAULT_RING_SEGMENTS;
+    m_TransitionDist = DEFAULT_RING_TRANSITION_DIST;
     m_DetailTileU = 10.0f;
     m_DetailTileV = 2;
     m_ColorR = 1.0f;
@@ -724,7 +741,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     RenderStateRestorer saveCullMode(D3DRS_CULLMODE);
     saveCullMode.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveCullMode.State, D3DCULL_NONE);
     RenderStateRestorer saveZWrite(D3DRS_ZWRITEENABLE);
-    saveZWrite.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZWrite.State, 0);
+    saveZWrite.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZWrite.State, FALSE);
     RenderStateRestorer saveZFunc(D3DRS_ZFUNC);
     saveZFunc.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZFunc.State, D3DCMP_LESSEQUAL);
 
@@ -769,8 +786,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     s_PanelBatcher.PrimitiveType = D3DPT_TRIANGLESTRIP;
     s_PanelBatcher.CloseLoop = 0;
     s_PanelBatcher.StripMode = 0;
-    // Scaled by the double 255.0, truncated, low byte kept. No clamp.
-    double const BYTE_SCALE = 255.0;
+    // Truncated, low byte kept.
     s_PanelBatcher.ColorR = (unsigned char)(int)(m_ColorR * BYTE_SCALE);
     s_PanelBatcher.ColorG = (unsigned char)(int)(m_ColorG * BYTE_SCALE);
     s_PanelBatcher.ColorB = (unsigned char)(int)(m_ColorB * BYTE_SCALE);
@@ -849,7 +865,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     if (m_DetailShape != nullptr)
         PipelineApplyTssPairTable(DALib::g_Pipeline, 1, TSS_STAGE2);
 
-    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
 }
 
 
@@ -880,14 +896,14 @@ void CTexturePanels::Load(char const* iniPath,
     m_Zone->GetShape();
 
     // Colour and detail_tile keep whatever they held.
-    m_OuterEdge = 0.1f;
-    m_InnerEdge = 0.1f;
-    m_ThicknessEdge = 0.1f;
+    m_OuterEdge = DEFAULT_RING_EDGE;
+    m_InnerEdge = DEFAULT_RING_EDGE;
+    m_ThicknessEdge = DEFAULT_RING_EDGE;
     m_Opacity = 1.0f;
     m_Shape = nullptr;
     m_DetailShape = nullptr;
-    m_NumSegments = 32;
-    m_TransitionDist = 150.0f;
+    m_NumSegments = DEFAULT_RING_SEGMENTS;
+    m_TransitionDist = DEFAULT_RING_TRANSITION_DIST;
 
     // A failed open or an empty file skips the parse but NOT the rest.
     INIReader reader;
@@ -986,13 +1002,12 @@ void CTexturePanels::Load(char const* iniPath,
     float const innerRadius = m_Zone->GetSize().y;
     m_Zone->GetSize();
 
-    // TWO_PI is the float 2pi widened to double. Neither buffer is cleared.
-    double const TWO_PI = TWO_PI_FLOAT;
-    float const angleStep = (float)(TWO_PI / (double)m_NumSegments);
+    // Neither buffer is cleared.
+    float const angleStep = (float)((double)TWO_PI_FLOAT / (double)m_NumSegments);
     m_MeshVertexCount = m_NumSegments * 2;
     m_MeshBuffer = static_cast<Vector*>(operator new((size_t)(m_NumSegments * 2) * sizeof(Vector)));
-    m_PieceCount = 8;
-    m_Pieces = static_cast<TexturePanelPiece*>(operator new(8 * sizeof(TexturePanelPiece)));
+    m_PieceCount = RING_PIECE_COUNT;
+    m_Pieces = static_cast<TexturePanelPiece*>(operator new(RING_PIECE_COUNT * sizeof(TexturePanelPiece)));
 
     Transform zoneXf;
     ZoneToTransform(*m_Zone, zoneXf);
@@ -1041,7 +1056,6 @@ void CTexturePanels::Load(char const* iniPath,
     // vertices 2*FirstSegment .. 2*LastSegment+1.
     float const span = (float)((double)m_NumSegments /
                                           (double)m_PieceCount);
-    float const LAST_BIAS = 9.99999975e-05f; // float 1e-4
     double end = 0.0;
     int prevLast = 0;
     // The box lives across pieces: a piece with FirstSegment > LastSegment reuses the previous
@@ -1057,7 +1071,7 @@ void CTexturePanels::Load(char const* iniPath,
         TexturePanelPiece* const piece = &m_Pieces[pieceIndex];
         end += span;
         piece->FirstSegment = prevLast;
-        piece->LastSegment = (int)((double)LAST_BIAS + end); // ftol
+        piece->LastSegment = (int)((double)PIECE_END_BIAS + end); // ftol
         prevLast = piece->LastSegment;
 
         int const firstVertex = piece->FirstSegment * 2;
@@ -1104,9 +1118,9 @@ void CTexturePanels::Load(char const* iniPath,
     }
 
     // The perf option with IDS 0x658 (high_detail_textures) drops the detail shape when its
-    // applied value is below 0.4f or unordered.
+    // applied value is below MIN_DETAIL_TEXTURE_OPTION or unordered.
     PerfOption const* const highDetail = FindPerfOptionByIDs(IDS_TEXTURE_DETAIL);
-    if (highDetail != nullptr && !(highDetail->Applied >= 0.4f))
+    if (highDetail != nullptr && !(highDetail->Applied >= MIN_DETAIL_TEXTURE_OPTION))
         m_DetailShape = nullptr;
 
     // A shape whose frame-0 handle the pipeline rejects is dropped.

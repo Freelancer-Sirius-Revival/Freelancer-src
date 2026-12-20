@@ -19,6 +19,13 @@ struct ICamera;
 struct CGameLight;
 struct CSpaceCamera;
 
+// The most puff_shape keys of a [Clouds] block and [Exterior] shape keys of a nebula.
+constexpr int NEBULA_SHAPE_CAPACITY = 8;
+// The lightning_shape values of a [Clouds] block.
+constexpr int CLOUDS_LIGHTNING_SHAPE_COUNT = 4;
+// The bolt segments of a [Lightning] section.
+constexpr int LIGHTNING_SEGMENT_COUNT = 8;
+
 // One puff of a [Clouds] block. The lightning fields run while the clouds'
 // lightning_duration is positive (NebulaClouds::Update).
 struct NebulaCloudPuff
@@ -55,9 +62,9 @@ private:
     int m_PuffCount;                             // table size, m_PuffCountINI * m_DetailCountScale
     int m_PuffBudget;                            // puffs allowed active at this visibility
     int m_ActiveCount;
-    TexShape* m_LightningShapes[4];             // lightning_shape
-    TexShape* m_PuffShapes[8];                  // puff_shape
-    float m_PuffWeights[8];                      // puff_weights, normalised
+    TexShape* m_LightningShapes[CLOUDS_LIGHTNING_SHAPE_COUNT]; // lightning_shape
+    TexShape* m_PuffShapes[NEBULA_SHAPE_CAPACITY];            // puff_shape
+    float m_PuffWeights[NEBULA_SHAPE_CAPACITY];               // puff_weights, normalised
     int m_PuffShapeCount;
     Vector m_Up;                                 // billboard up, re-squared to the camera per draw
     Vector m_PuffColorA;                         // puff_colora
@@ -117,7 +124,12 @@ public:
     void ApplyDetail(float detail);
     // Re-seed every puff of the table around the centre.
     void RegenExcluded(void* exclusionCtx);
-    // ReleaseBits, then free this block when bit 0 of flags is set.
+    // Destroy's flag: free the block after ReleaseBits.
+    enum DestroyFlags : unsigned char
+    {
+        DESTROY_FREE = 0x01
+    };
+    // ReleaseBits, then free this block when DESTROY_FREE is set in flags.
     void Destroy(unsigned char flags);
 
     // Per-frame puff update: fade, cull, sort, respawn, drift, move; the active count goes to
@@ -229,8 +241,8 @@ struct NebulaLightning
     // The original has a float here that nothing writes or reads.
     TextureRef const* Texture;            // zeroed by the load
     // The original has three floats here that the load zeroes; nothing reads them.
-    NebulaLightningSegment Segments[8];
-    int SegmentAge[8];                     // a segment draws while below 3
+    NebulaLightningSegment Segments[LIGHTNING_SEGMENT_COUNT];
+    int SegmentAge[LIGHTNING_SEGMENT_COUNT]; // a segment draws while below LIGHTNING_SEGMENT_MAX_AGE
     Universe::IZone* Zone;                 // zeroed by the load, then the nebula zone
     unsigned char Active;
 
@@ -288,8 +300,8 @@ private:
     float m_ExteriorSortTimer;
     float m_ExteriorOrientTimer;
     TexShape* m_FillShape;                            // [Exterior] fill_shape
-    TexShape* m_ExteriorShapes[8];                    // [Exterior] shape
-    float m_ExteriorShapeWeights[8];                   // [Exterior] shape_weights
+    TexShape* m_ExteriorShapes[NEBULA_SHAPE_CAPACITY];      // [Exterior] shape
+    float m_ExteriorShapeWeights[NEBULA_SHAPE_CAPACITY];    // [Exterior] shape_weights
     int m_ExteriorShapeCount;
     float m_BitRadius;                                 // [Exterior] bit_radius
     ColorRGB m_ExteriorColor;                          // [Exterior] color
