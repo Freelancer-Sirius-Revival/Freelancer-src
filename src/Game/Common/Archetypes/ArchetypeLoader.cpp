@@ -216,8 +216,7 @@ namespace
                 ++dangling;
             } while (record->EngineIndex != INVALID_ARCHETYPE_INDEX);
 
-            if (dangling != 0)
-                g_Fdump(FDUMP_WARNING, format, __FILE__, line, record->Nickname.GetLogString(), dangling);
+            g_Fdump(FDUMP_WARNING, format, __FILE__, line, record->Nickname.GetLogString(), dangling);
         }
         delete record;
     }

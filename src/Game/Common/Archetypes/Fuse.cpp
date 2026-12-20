@@ -231,8 +231,6 @@ CFuse::~CFuse()
     {
         delete it->second;
     }
-    m_Actions.clear();
-    m_Burns.clear();
 }
 
 // Retail: 0x062bd100

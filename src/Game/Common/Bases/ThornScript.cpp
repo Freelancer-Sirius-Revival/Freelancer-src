@@ -174,6 +174,5 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
         return out;
     }
 
-    out.SetIdentity();
     return out;
 }

@@ -72,9 +72,8 @@ namespace Archetype
             return TABLE;
         }
 
-        // A null entry name is skipped; otherwise the first entry that matches name (DACOM.DLL
-        // stricmp) stores its value and returns true. No match returns false with outValue
-        // untouched. No guard on name or outValue.
+        // The first entry that matches name (DACOM.DLL stricmp) stores its value and returns
+        // true. No match returns false with outValue untouched. No guard on name or outValue.
         // Retail: 0x062fbb90
         bool TryLookupDockType(char const* name, unsigned* outValue)
         {
@@ -82,8 +81,6 @@ namespace Archetype
             DockTypeEntry const* table = DockTypeTable(&count);
             for (unsigned index = 0; index < count; ++index)
             {
-                if (table[index].Text == nullptr)
-                    continue;
                 if (CallDacomStricmp(name, table[index].Text) == 0)
                 {
                     *outValue = table[index].Value;
@@ -151,7 +148,7 @@ namespace Archetype
             unsigned index = 0;
             for (; index < count; ++index)
             {
-                if (table[index].Name != nullptr && CallDacomStricmp(name, table[index].Name) == 0)
+                if (CallDacomStricmp(name, table[index].Name) == 0)
                     return table[index].Type;
             }
             return defaultValue;
@@ -179,7 +176,6 @@ namespace Archetype
             }
             DamageObjInfo info;
             info.Hardpoint.Value = hp;
-            info.Arch.Clear();
             list.push_back(info);
         }
 
@@ -191,7 +187,6 @@ namespace Archetype
                 return;
             }
             DamageObjInfo info;
-            info.Hardpoint.Clear();
             info.Arch.ID = archID;
             list.push_back(info);
         }
@@ -310,8 +305,6 @@ namespace Archetype
     DamageObjInfoList::~DamageObjInfoList()
     {
         delete Items;
-        Items = nullptr;
-        Count = 0;
     }
 
     // Returns at once on self-assignment.
@@ -357,8 +350,6 @@ namespace Archetype
     FuseIgnitionList::~FuseIgnitionList()
     {
         delete Items;
-        Items = nullptr;
-        Count = 0;
     }
 
     FuseIgnitionList& FuseIgnitionList::operator=(FuseIgnitionList const& other)
@@ -374,7 +365,7 @@ namespace Archetype
     // Retail: 0x062f9930
     CollisionGroup::CollisionGroup()
         : Next(nullptr)
-        , ID(0)
+        , ID(SUBOBJ_ID_NONE)
         , Type(DEFAULT_GROUP_TYPE)
         , HitPts(0)
         , Separable(false)
@@ -392,7 +383,6 @@ namespace Archetype
         , LinkedEquipHealth(0.0f)
     {
         // ObjName gets the StringCache pool's shared empty string, not a literal.
-        ID = SUBOBJ_ID_NONE;
         ObjName.Clear();
         SeparationExplosion.Clear();
         DebrisType.Clear();
@@ -615,9 +605,7 @@ namespace Archetype
             delete group;
             group = next;
         }
-        CollisionGroups = nullptr;
         delete Fuses;
-        Fuses = nullptr;
     }
 
     // Backs the ship and solar "inherit=" key (LoadShips / LoadSolar). Copies the
@@ -702,9 +690,6 @@ namespace Archetype
         if (reader.IsValue("shield_link"))
         {
             ShieldLink link;
-            link.ShieldArch.Clear();
-            link.EquipID = 0;
-            link.Hardpoint.Clear();
             char const* archName = reader.GetValueString(0);
             link.ShieldArch.ID = CreateID(archName);
             ++ShieldIDNext;
@@ -794,10 +779,7 @@ namespace Archetype
     // Retail: 0x0626c950
     bool CEqObjArchetype::DockTerminalValid(int index) const
     {
-        // index != -1, a non-null end, and index below the element count.
-        if (index == -1 || DockingSpheres.empty())
-            return false;
-        return (size_t)index < DockingSpheres.size();
+        return index >= 0 && (size_t)index < DockingSpheres.size();
     }
 
     CSolarArchetype::CSolarArchetype(ICliObj* companion)
@@ -916,9 +898,7 @@ namespace Archetype
     // Retail: 0x0626d000
     CShipArchetype::~CShipArchetype()
     {
-        // Each LegalHps entry owns an inner vector<CacheString>; clearing the vector frees its
-        // buffers. The pool strings are not freed.
-        LegalHps.clear();
+        // The LegalHps member frees its entries; the pool strings are not freed.
     }
 
     // Retail: 0x062f21b0

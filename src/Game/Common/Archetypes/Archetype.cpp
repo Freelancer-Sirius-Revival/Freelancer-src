@@ -377,8 +377,6 @@ unsigned __cdecl DecodeType(char const* name)
     unsigned count = sizeof(Archetype::OBJECT_TYPES) / sizeof(Archetype::OBJECT_TYPES[0]);
     for (unsigned index = 0; index < count; ++index)
     {
-        if (Archetype::OBJECT_TYPES[index].Name == nullptr)
-            continue;
         // DACOM.DLL stricmp, not the CRT one.
         if (CallDacomStricmp(name, Archetype::OBJECT_TYPES[index].Name) == 0)
             return Archetype::OBJECT_TYPES[index].Bits;
@@ -438,25 +436,19 @@ namespace Archetype
         ExplosionArch.Clear();
     }
 
-    // The three string members cleared, an empty surfaces map, then operator=(other).
-    // Companion starts at null before operator= releases the old companion.
+    // An empty surfaces map, then operator=(other). Companion starts at null before operator=
+    // releases the old companion.
     // Retail: 0x062f01f0
     CRootArchetype::CRootArchetype(CRootArchetype const& other)
     {
         Companion = nullptr;
-        Nickname.Clear();
-        DAArchetype.Clear();
-        ExplosionArch.Clear();
         operator=(other);
     }
 
     CRootArchetype::~CRootArchetype()
     {
         if (Companion != nullptr)
-        {
             Companion->Release();
-            Companion = nullptr;
-        }
     }
 
     // Offer unrecognised keys to the client companion. Accept mission_property without storing it.
@@ -620,9 +612,6 @@ namespace Archetype
         *engineIndex = DALib::g_Engine->FindArchetype(&name);
         if (*engineIndex == INVALID_ARCHETYPE_INDEX)
         {
-            // The CRC is taken again.
-            name.Name = pathBuf;
-            name.CRC = DACOM_CRC::GetCRC32(pathBuf);
             *engineIndex = DALib::g_Engine->CreateArchetypeHandle(&name, filesys);
         }
         return true;
@@ -686,11 +675,6 @@ namespace Archetype
                     char name[256];
                     char ext[256];
                     char surPath[MAX_PATH];
-                    drive[0] = '\0';
-                    dir[0] = '\0';
-                    name[0] = '\0';
-                    ext[0] = '\0';
-                    surPath[0] = '\0';
                     _splitpath(path, drive, dir, name, ext);
                     // DACOM.DLL stricmp, not the CRT one.
                     if (CallDacomStricmp(ext, ".sph") != 0)
@@ -699,7 +683,6 @@ namespace Archetype
                         PhyArch::LoadSurfaces(surPath, PhyParts);
                     }
                 }
-                loaded = true;
             }
         }
 
@@ -716,11 +699,11 @@ namespace Archetype
             return false;
 
         char const* path = DAArchetype.Value;
-        char drive[4] = {0};
-        char dir[MAX_PATH] = {0};
-        char name[256] = {0};
-        char ext[256] = {0};
-        char surPath[MAX_PATH] = {0};
+        char drive[4];
+        char dir[MAX_PATH];
+        char name[256];
+        char ext[256];
+        char surPath[MAX_PATH];
         _splitpath(path, drive, dir, name, ext);
         // DACOM.DLL stricmp, not the CRT one.
         if (CallDacomStricmp(ext, ".sph") == 0)

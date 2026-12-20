@@ -206,20 +206,15 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     if (postureToken == nullptr)
         postureToken = "";
     Valid = 1;
-    if (prefixToken == nullptr || charTypeToken == nullptr || segmentToken == nullptr ||
-        zoneToken == nullptr || nameToken == nullptr)
+    if (charTypeToken == nullptr || segmentToken == nullptr || zoneToken == nullptr ||
+        nameToken == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint name %s does not match naming convention\n",
               __FILE__, __LINE__, fullName);
     }
 
-    if (strcmp(prefixToken, "zs") == 0)
-        ZoneScript = 1;
-    else if (strcmp(prefixToken, "zg") == 0)
-        ZoneScript = 0;
-    else
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint name prefix %s (of %s) is not zs/ or zg/\n",
-              __FILE__, __LINE__, prefixToken, fullName);
+    // The prefix is "zs" or "zg" here.
+    ZoneScript = strcmp(prefixToken, "zs") == 0 ? 1 : 0;
 
     if (strcmp(charTypeToken, "pc") == 0)
         CharType = SETPOINT_CHAR_PC;

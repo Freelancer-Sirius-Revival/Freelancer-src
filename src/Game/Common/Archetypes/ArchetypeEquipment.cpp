@@ -363,13 +363,6 @@ namespace Archetype
             return true;
         }
 
-        // Never reached: CRootArchetype::Read already takes "hit_pts".
-        if (reader.IsValue("hit_pts"))
-        {
-            HitPts = reader.GetValueFloat(0);
-            return true;
-        }
-
         if (reader.IsValue("volume"))
         {
             Volume = reader.GetValueFloat(0);
@@ -823,9 +816,6 @@ namespace Archetype
     {
         // Frees the hp-type array before the base destructors run.
         free(HPShieldTypesBegin);
-        HPShieldTypesBegin = nullptr;
-        HPShieldTypesEnd = nullptr;
-        HPShieldTypesCap = nullptr;
     }
 
 

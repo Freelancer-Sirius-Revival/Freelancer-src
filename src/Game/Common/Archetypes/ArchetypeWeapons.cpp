@@ -233,9 +233,6 @@ namespace Archetype
     {
         // Frees the hp-type array before the base destructors run.
         free(HPGunTypesBegin);
-        HPGunTypesBegin = nullptr;
-        HPGunTypesEnd = nullptr;
-        HPGunTypesCap = nullptr;
     }
 
     // Helpers local to this file.

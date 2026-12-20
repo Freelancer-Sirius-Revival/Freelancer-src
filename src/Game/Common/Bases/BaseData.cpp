@@ -83,7 +83,6 @@ BaseData::~BaseData()
 {
     for (std::list<RoomData*>::iterator it = Rooms.begin(); it != Rooms.end(); ++it)
         delete *it;
-    Rooms.clear();
 }
 
 // Retail: 0x06261d90
@@ -448,9 +447,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
                     valueType = reader.GetValueInt(5);
                 if (!reader.IsValueEmpty(6))
                     valuePriceMult = reader.GetValueFloat(6);
-                // Index 7 is read and discarded.
-                if (!reader.IsValueEmpty(7))
-                    reader.GetValueFloat(7);
+                // Index 7 is ignored.
 
                 bool keep = false;
                 if (goodID != 0 && current != nullptr)

@@ -268,10 +268,7 @@ void GoodInfoList::Destroy()
 {
     std::list<CGoodInfo*>::iterator it = m_Goods.begin();
     for (; it != m_Goods.end(); ++it)
-    {
-        if (*it != nullptr)
-            delete *it;
-    }
+        delete *it;
     m_Goods.clear();
     m_ByID.clear();
     m_ByArch.clear();
@@ -326,7 +323,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
     s_GoodBlockRejected = false;
 
-    // {name, category} pairs, walked with DACOM stricmp; a null name is skipped.
+    // {name, category} pairs, walked with DACOM stricmp.
     struct CategoryName
     {
         char const* Name;
@@ -386,8 +383,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             bool found = false;
             for (unsigned index = 0; index < sizeof(CATEGORIES) / sizeof(CATEGORIES[0]); ++index)
             {
-                if (CATEGORIES[index].Name != nullptr &&
-                    CallDacomStricmp(text, CATEGORIES[index].Name) == 0)
+                if (CallDacomStricmp(text, CATEGORIES[index].Name) == 0)
                 {
                     info->Category = CATEGORIES[index].Category;
                     found = true;

@@ -140,8 +140,7 @@ namespace
         return record;
     }
 
-    // Deletes every record of one record vector and empties it; ~RoomData runs one per vector
-    // after Destroy().
+    // Deletes every record of one record vector and empties it.
     template <class RecordType>
     void PurgeRoomRecords(std::vector<RecordType*>& records)
     {
@@ -149,21 +148,8 @@ namespace
         for (; index < records.size(); ++index)
         {
             delete records[index];
-            records[index] = nullptr;
         }
         records.clear();
-    }
-
-    // Identity frame at the origin, with the default fov and planes.
-    void ResetRoomCamera(RoomCameraInfo& camera)
-    {
-        camera.Frame.Pos.x = 0.0f;
-        camera.Frame.Pos.y = 0.0f;
-        camera.Frame.Pos.z = 0.0f;
-        MatrixSetIdentity(camera.Frame.Orient);
-        camera.Fov = 35.0f;
-        camera.NearPlane = 0.25f;
-        camera.FarPlane = 1000000.0f;
     }
 } // namespace
 
@@ -176,21 +162,10 @@ RoomData::RoomData()
     Clear();
 }
 
-// The vectors are already empty after Destroy(), so the purges find nothing. Camera's member
-// destructor destroys it after the purges (disjoint members).
 // Retail: 0x06274300
 RoomData::~RoomData()
 {
     Destroy();
-    PurgeRoomRecords(AmbientScripts);
-    PurgeRoomRecords(FlashLightSets);
-    PurgeRoomRecords(Hotspots);
-    PurgeRoomRecords(ShipPlacements);
-    PurgeRoomRecords(CharacterPlacements);
-    PurgeRoomRecords(Setpoints);
-    PurgeRoomRecords(Props);
-    PurgeRoomRecords(Lights);
-    PurgeRoomRecords(Cameras);
 }
 
 // Helpers local to this file.
@@ -496,21 +471,16 @@ void RoomData::Load()
     Loaded = true;
 }
 
-// The camera's name pointer is zeroed without a free (a name left by an earlier SetupCamera
-// with no UnsetupCamera in between leaks). The three debug names install a fixed pose; any
+// The camera is cleared without a free of its name (a name left by an earlier SetupCamera
+// with no UnsetupCamera in between leaks). The three debug names install a fixed frame; any
 // other name takes the first camera of Cameras with that name.
 // Retail: 0x06275bb0
 void RoomData::SetupCamera()
 {
-    Camera.Name = nullptr;
-    ResetRoomCamera(Camera);
+    Camera.Clear();
 
     if (CameraName == nullptr)
-    {
-        // The defaults are written once more.
-        ResetRoomCamera(Camera);
         return;
-    }
 
     if (CallDacomStricmp(CameraName, "debug_detailtest") == 0)
     {
@@ -526,15 +496,11 @@ void RoomData::SetupCamera()
         Camera.Frame.Orient.e[2][0] = -0.1724f;
         Camera.Frame.Orient.e[2][1] = -0.1828f;
         Camera.Frame.Orient.e[2][2] = 0.9679f;
-        Camera.Fov = 35.0f;
-        Camera.NearPlane = 0.25f;
-        Camera.FarPlane = 1000000.0f;
         return;
     }
 
     if (CallDacomStricmp(CameraName, "debug_straight_up") == 0)
     {
-        Camera.Frame.Pos = {0.0f, 0.0f, 0.0f};
         Camera.Frame.Orient.e[0][0] = 1.0f;
         Camera.Frame.Orient.e[0][1] = 0.0f;
         Camera.Frame.Orient.e[0][2] = 0.0f;
@@ -544,9 +510,6 @@ void RoomData::SetupCamera()
         Camera.Frame.Orient.e[2][0] = 0.0f;
         Camera.Frame.Orient.e[2][1] = 1.0f;
         Camera.Frame.Orient.e[2][2] = 0.0f;
-        Camera.Fov = 35.0f;
-        Camera.NearPlane = 0.25f;
-        Camera.FarPlane = 1000000.0f;
         return;
     }
 
@@ -565,9 +528,6 @@ void RoomData::SetupCamera()
         Camera.Frame.Orient.e[0][2] = 0.98374f;
         Camera.Frame.Orient.e[1][2] = 0.17834f;
         Camera.Frame.Orient.e[2][2] = 0.021429f;
-        Camera.Fov = 35.0f;
-        Camera.NearPlane = 0.25f;
-        Camera.FarPlane = 1000000.0f;
         return;
     }
 
@@ -641,8 +601,7 @@ void RoomData::Clear()
     GlareLightWorldSpaceDir = true;
     GlareLightColor = {0.0f, 0.0f, 0.0f};
     CameraName = nullptr;
-    Camera.Name = nullptr;
-    ResetRoomCamera(Camera);
+    Camera.Clear();
     // The records are kept (leaked unless Destroy() purged them first).
     Cameras.clear();
     Lights.clear();
@@ -679,12 +638,10 @@ void RoomData::Destroy()
     Clear();
 }
 
-// The diagnostic was compiled out; only GetFileName is called.
+// The diagnostic was compiled out.
 // Retail: 0x06277090
-void RoomData::Warn(INIReader* reader, bool error)
+void RoomData::Warn(INIReader*, bool)
 {
-    (void)error;
-    reader->GetFileName();
 }
 
 // Select the room camera and resolve all flashlight sets against one hardpoint summary.
@@ -862,10 +819,6 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         {
             ReadAmbientScript(reader);
         }
-        else
-        {
-            reader->GetFileName();
-        }
     }
 }
 
@@ -965,8 +918,6 @@ void RoomData::ReadCameraBlock(INIReader* reader)
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: far_plane is obsolete in %s, use a camera name\n",
                   __FILE__, __LINE__, reader->GetFileName());
-        else
-            reader->GetFileName();
     }
 }
 
@@ -992,10 +943,6 @@ void RoomData::ReadSoundBlock(INIReader* reader)
                 CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
                 AmbientLoop = false;
         }
-        else
-        {
-            reader->GetFileName();
-        }
     }
 }
 
@@ -1019,8 +966,6 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
         else if (reader->IsValue("zoom_out"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out in file %s is obsolete\n",
                   __FILE__, __LINE__, reader->GetFileName());
-        else
-            reader->GetFileName(); // called, result unused
     }
 
     // A block without a name matches no placement; it is reported and left out.
@@ -1086,10 +1031,6 @@ void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
             MallocStrcpy(const_cast<char**>(&place->LaunchingScript),
                           reader->GetValueString());
         }
-        else
-        {
-            reader->GetFileName();
-        }
     }
 }
 
@@ -1114,10 +1055,6 @@ void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
                     MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name);
                 place->Frame = setpoint->Frame;
             }
-        }
-        else
-        {
-            reader->GetFileName();
         }
     }
 }
@@ -1183,8 +1120,6 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
                 }
             }
         }
-        else
-            reader->GetFileName(); // called, result unused
     }
 }
 
