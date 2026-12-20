@@ -210,12 +210,10 @@ namespace
             desc.UniqueID = -1;
             desc.PrimaryIndex = monitorIndex;
             desc.SecondaryIndex = cameraIndex;
-            // This heap event is never freed.
-            CThornEvent* temporary = new(std::nothrow) CThornEvent(THORN_TYPE_SET_CAMERA, &desc);
-            const ThornEventDesc* temporaryDesc = temporary != nullptr
-                ? &temporary->GetMonitorCameraDesc() : nullptr;
+            // AddEvent copies the temporary event's descriptor.
+            const CThornEvent temporary(THORN_TYPE_SET_CAMERA, &desc);
             int eventID;
-            AddEvent(temporaryDesc, &eventID);
+            AddEvent(&temporary.GetMonitorCameraDesc(), &eventID);
             return result;
         }
 
