@@ -39,8 +39,7 @@ enum ExcludeObjectType
 // The exclusion data of one zone inside an asteroid field.
 struct COMMON_API AsteroidExclusionZone
 {
-    // User-declared so that no implicit move members are generated and exported:
-    // VC6 had none, and retail exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     AsteroidExclusionZone& operator=(AsteroidExclusionZone const&) = default;
 
     Universe::IZone const* ZonePtr;
@@ -62,7 +61,7 @@ struct COMMON_API AsteroidExclusionZone
     float         BillboardCount;     // default -1.0f
 
     AsteroidExclusionZone();
-    // Empty; the original exports it.
+    // Empty, but exported.
     ~AsteroidExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
     bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
@@ -72,8 +71,7 @@ struct COMMON_API AsteroidExclusionZone
 // The exclusion data of one zone inside a nebula: its distance, fog range and shell mesh.
 struct COMMON_API NebulaExclusionZone
 {
-    // User-declared so that no implicit move members are generated and exported:
-    // VC6 had none, and retail exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     NebulaExclusionZone& operator=(NebulaExclusionZone const&) = default;
 
     Universe::IZone const* ZonePtr;
@@ -87,7 +85,7 @@ struct COMMON_API NebulaExclusionZone
     IDString     ZoneShellName;      // CreateID of the "zone_shell" mesh name
 
     NebulaExclusionZone();
-    // Empty; the original exports it.
+    // Empty, but exported.
     ~NebulaExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
     bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
@@ -101,15 +99,12 @@ struct COMMON_API NebulaExclusionZone
     void SetZoneShellName(const char* name);  // retail: set_zone_shell_name
 };
 
-// The abstract base of both managers. Its destructor is not virtual. The original exports
-// nothing of this class, so it carries no COMMON_API (C4275 on the exported managers is
-// expected).
+// The abstract base of both managers. Its destructor is not virtual. Nothing of this class is
+// exported, so it carries no COMMON_API (C4275 on the exported managers is expected).
 class CExclusionZoneMgr  // retail: ExclusionZoneMgr
 {
 public:
     virtual void push_back(Universe::IZone const* zone, Universe::IZone const* parent) = 0;
-    // The original declares outValue / observer as void*; every caller passes a float* (or null)
-    // and a Vector* respectively.
     virtual bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) = 0;
     virtual void Sort(Vector const* observer) = 0;
 
@@ -125,12 +120,12 @@ protected:
 class COMMON_API CAsteroidExclusionZoneMgr : public CExclusionZoneMgr
 {
 public:
-    // Not virtual, as in the original.
+    // Not virtual.
     ~CAsteroidExclusionZoneMgr();
     void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
     // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
-    // UpdateDist(*observer) on every zone (no null test), then the zones sorted by MaxDistSq.
+    // UpdateDist(*observer) on every zone, then the zones sorted by MaxDistSq.
     void Sort(Vector const* observer) override;  // retail: sort
 
     CAsteroidExclusionZoneMgr();
@@ -152,7 +147,6 @@ private:
     // m_MaxCliDist through this friend instead. No export and no Common behaviour change.
     friend struct ::CliAsteroidExclusionInline;
 
-    // Private, as in the original.
     // retail: is_cliasteroid_excluded
     bool IsCliasteroidExcluded(const Vector& pos, float* outFrequency);
     // retail: is_cmnasteroid_excluded
@@ -178,14 +172,13 @@ private:
 class COMMON_API CNebulaExclusionZoneMgr : public CExclusionZoneMgr
 {
 public:
-    // Not virtual, as in the original. The class still has a vptr because IsExcluded /
+    // Not virtual. The class still has a vptr because IsExcluded /
     // push_back / Sort are virtual.
     ~CNebulaExclusionZoneMgr();
     void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
     // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
-    // UpdateDist inlined on every zone with a ZonePtr (no null test of observer), then the
-    // zones sorted by MaxDistSq.
+    // UpdateDist inlined on every zone with a ZonePtr, then the zones sorted by MaxDistSq.
     void Sort(Vector const* observer) override;  // retail: sort
 
     CNebulaExclusionZoneMgr();
@@ -204,8 +197,8 @@ private:
     NebulaExclusionZone** m_Begin;
     NebulaExclusionZone** m_End;
     NebulaExclusionZone** m_CapacityEnd;
-    // Squared distance (SetMaxDistance squares its argument). The original constructor leaves
-    // it unset until SetMaxDistance; here it starts at 0.0f. Nothing in Common reads it.
+    // Squared distance (SetMaxDistance squares its argument). Starts at 0.0f. Nothing in Common
+    // reads it.
     float                 m_MaxDist;
 };
 

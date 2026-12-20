@@ -36,7 +36,7 @@ class CDAPDamageSpaceObj;
 class CPacketFactory;
 
 // C4275: IServer / IChatServer are interfaces from IServer.h and are not exported
-// themselves -- exactly as in retail, which exports no IServer / IChatServer symbol.
+// themselves.
 #pragma warning(push)
 #pragma warning(disable : 4275)
 
@@ -46,7 +46,7 @@ class CPacketFactory;
 // ===========================================================================
 struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     // The copy members are user-declared so the compiler does not also generate and export
-    // move members the original does not have.
+    // move members.
     IServerImpl();
     IServerImpl(const IServerImpl& other);
     IServerImpl& operator=(const IServerImpl& other);
@@ -153,7 +153,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     void SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) override;
 
     // --- non-virtual exports ---
-    // Empty; the original shares the body with OnConnect and SetActiveConnection.
+    // Empty.
     void GetServerStats(ServerStats& stats);
     // The FLPACKET_SERVER_CHARACTERINFO receiver; HandlePacket calls it with (packet, real
     // client, 1).
@@ -168,7 +168,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
 
 protected:
     // The packet-type registry. Zeroed by the default constructor, filled by Startup, read
-    // untested by every serializing method and released by Shutdown. The copy constructor
+    // by every serializing method and released by Shutdown. The copy constructor
     // and operator= copy the pointer as it is, with no AddRef.
     CPacketFactory* m_PacketFactory;
 };
@@ -176,8 +176,7 @@ protected:
 #pragma warning(pop)
 
 // ===========================================================================
-// Data exports. The original's names are the undecorated C names `Client` and `Server`;
-// g_Client and g_Server here are extern "C" data exports as well.
+// Data exports, both extern "C".
 //   g_Server -- the IServerImpl above; GetServerInterface returns its address,
 //          GetChatServerInterface its IChatServer subobject (g_Server + 4).
 //   g_Client -- rpclocal's IClient proxy (src/Network/RPCLocal/LocalClientProxy.cpp);

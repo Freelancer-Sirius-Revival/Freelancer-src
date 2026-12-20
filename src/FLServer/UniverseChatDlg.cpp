@@ -125,7 +125,7 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 				const ChatID sender(0);
 				g_Server.SubmitChat(sender, size, s_ChatUniverseBuffer, CHAT_ID_UNIVERSE, -1);
 			}
-			// Retail releases the server lock before the list is destroyed.
+			// The server lock is released before the list is destroyed.
 			UnlockServer();
 		}
 	}

@@ -1,6 +1,6 @@
 // Async: Common.dll's work-item interface; the work runs synchronously on the calling thread.
 //
-// No worker pool exists in retail either. Async::CAction is the work item, AddWork runs it once and
+// No worker pool exists. Async::CAction is the work item, AddWork runs it once and
 // deletes it when it asks to be. Defined in src/Game/Common/Core/Async.cpp.
 //
 // Retail: Common.dll, namespace Async.
@@ -26,8 +26,8 @@ namespace Async
         CAction(bool inDeleteWhenDone = false);
         CAction(CAction const& other);
 
-        // Retail exports no copy assignment (VC6 never generated one); deleting it keeps the
-        // compiler from generating and exporting one, and from declaring move members.
+        // No copy assignment is exported; deleting it keeps the compiler from generating and
+        // exporting one, and from declaring move members.
         CAction& operator=(CAction const&) = delete;
 
         // The work body AddWork runs.

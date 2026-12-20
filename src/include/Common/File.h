@@ -25,9 +25,8 @@ public:
     File& operator=(File const&);
 
     // A null or empty path skips the body; otherwise the path is copied into
-    // m_Name (unbounded in the original), fopen(m_Name, "rb"), and on success m_Length = file
-    // size, m_Offset = 0. A handle already open is overwritten, not closed (as in the
-    // original). Returns m_Handle != null.
+    // m_Name (truncated to fit), fopen(m_Name, "rb"), and on success m_Length = file size,
+    // m_Offset = 0. A handle already open is overwritten, not closed. Returns m_Handle != null.
     bool Open(char const* path);  // retail: open
     void Close();                                         // retail: close
     // retail: read

@@ -30,9 +30,9 @@ enum StateMachineEventType  // retail: STATE_MACHINE_EVENT_TYPE
 };
 
 // ---------------------------------------------------------------------------
-// State machine family. Retail exports these classes member by member: no vftable, no
-// compiler-generated copy/assignment and no destructor it did not declare is exported, so
-// COMMON_API sits on the members retail exports, not on the classes.
+// State machine family. These classes are exported member by member: no vftable, no
+// compiler-generated copy/assignment and no undeclared destructor is exported, so
+// COMMON_API sits on the exported members, not on the classes.
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
@@ -179,14 +179,9 @@ public:
 // ---------------------------------------------------------------------------
 // IMessageRouter — abstract message routing interface. Nothing of it is exported and nothing
 // in Common.dll implements it; the class only stores the pointer and calls through it.
-// There is no virtual destructor. The callers:
-//   RouteMessage       CMessageHandler's Send* functions
-//   RegisterHandler    the CMessageHandler constructor; the result is the handler's id
-//   UnregisterHandler  the CMessageHandler destructor
-//   LookupHandlerByID  CStateMachineGroup::RemoveStateMachine(id); the result is the
-//                      registered CMessageHandler sub-object
-// The handler passed to and returned from the last three is always the CMessageHandler
-// (sub-)object that registered itself. Method names are this decomp's own.
+// There is no virtual destructor. RegisterHandler returns the handler's id, LookupHandlerByID
+// the registered CMessageHandler sub-object. The handler passed to and returned from the last
+// three is always the CMessageHandler (sub-)object that registered itself.
 // ---------------------------------------------------------------------------
 
 class CMessageHandler;
@@ -204,7 +199,7 @@ public:
 
 // ---------------------------------------------------------------------------
 // CMessageHandler — sends messages via IMessageRouter. ReceiveMessage is pure; the class is
-// abstract in the original too.
+// abstract.
 // ---------------------------------------------------------------------------
 
 class CMessageHandler  // retail: MessageHandler
@@ -240,9 +235,8 @@ public:
     // retail: process
     COMMON_API virtual void Process(const CSMEventData* event);
 
-    // Pure in CStateMachine and in both derived classes, as in the original; concrete
-    // machines in other modules supply it. Common.dll never implements it, so there is
-    // nothing to name it from. Its shape comes from the calls in Process and
+    // Pure in CStateMachine and in both derived classes; concrete machines in other modules
+    // supply it. Its shape comes from the calls in Process and
     // HandleStateChange: (event, a state -- m_CurrentState, or the -1 "any state"), returning
     // a bool that Process tests. The second argument is taken as a const reference.
     virtual bool OnStateEvent(const CSMEventData* event, int const& state) = 0;
@@ -286,7 +280,7 @@ public:
     COMMON_API virtual void ReceiveMessage(CStateMachineMessage* msg) override;
 
 protected:
-    // Not virtual, as in the original.
+    // Not virtual.
     // retail: send_delayed_message_to_me
     COMMON_API void SendDelayedMessageToMe(CStateMachineMessage* msg, float delay,
                                                SmMessageScope scope, int targetID);

@@ -1,8 +1,8 @@
 // CDeadReckonedVector, the network dead reckoning of a remote object's position: a quadratic
 // fitted through the last three samples, blended into the previous track.
 //
-// Implemented in Physics/DeadReckonedVector.cpp. Retail emits the inline members into
-// Common.dll and Server.dll alike; SHARED_INLINE_API reproduces that.
+// Implemented in Physics/DeadReckonedVector.cpp. SHARED_INLINE_API emits the inline members
+// into Common.dll and Server.dll alike.
 //
 // Retail: Common.dll, class CDeadReckonedVector.
 
@@ -22,15 +22,15 @@
 // over a short "converge" window via a second quadratic (m_BlendVelocity/m_BlendAcceleration)
 // anchored at m_BlendBasePosition.
 //
-// Exports: the original makes this class dllexport in every module that compiles it, so its
+// Exports: the class is dllexport in every module that compiles it, so its
 // inline members (CalcError, GetSample, the two Normalize members, the copy constructor,
 // operator= and the vtable) are emitted into and exported from Common.dll and Server.dll
 // alike. The copy constructor and operator= are the compiler's memberwise ones, left
 // implicit. Every other member has its only body in Common.dll; Server.dll imports the
-// destructor. SHARED_INLINE_API reproduces this: dllexport in Common.dll and Server.dll,
+// destructor. SHARED_INLINE_API does this: dllexport in Common.dll and Server.dll,
 // dllimport elsewhere; Server.dll has its own local deleting destructor.
 //
-// Every accessor is non-const in the original's exports, so they stay non-const here.
+// Every accessor is non-const.
 class SHARED_INLINE_API CDeadReckonedVector
 {
 public:
@@ -94,7 +94,7 @@ public:
         m_TrackedPosition.z = (float)(invLen * z);
     }
 
-    // The original adds half the acceleration times dt squared to the velocity.
+    // Adds half the acceleration times dt squared to the velocity.
     Vector ProjectVelocity(double dt);
     void Reset();
     void SetMaxCorrectiveConvergeTime(double time);

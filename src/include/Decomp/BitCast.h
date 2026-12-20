@@ -9,8 +9,6 @@
 // BitCopy stores the bits into an existing object and is exact for every bit pattern: use it
 // where a float object receives bits that may be anything (an integer or a pointer kept in a
 // float slot, a field read from a file or a packet).
-//
-// The original's compiler moves the bits with plain integer moves; C++ needs a copy.
 
 #pragma once
 

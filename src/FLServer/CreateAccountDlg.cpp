@@ -1,5 +1,4 @@
-// Implementation of the "Create Account" dialog (declared in CreateAccountDlg.h; unused in
-// retail and here).
+// Implementation of the "Create Account" dialog (declared in CreateAccountDlg.h; unused).
 //
 // Retail: FLServer.exe, class CCreateAccountDlg.
 

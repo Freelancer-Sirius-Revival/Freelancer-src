@@ -106,10 +106,8 @@ struct IRenderPipeline : IDAComponent
                                                     unsigned int pitch, unsigned int* srcFormat,
                                                     const void* pixels, void* unused,
                                                     void* palette) = 0;
-    // The original takes a RECT by value after each (handle, level) pair, but only the pairs
-    // are read: the surface copy (D3DXLoadSurfaceFromSurface with D3DX_FILTER_POINT) always
-    // runs with null rects. No caller exists in any module, so the RECT parameters are not
-    // declared. The first pair is the destination.
+    // The surface copy (D3DXLoadSurfaceFromSurface with D3DX_FILTER_POINT) runs with null rects.
+    // The first pair is the destination.
     virtual Genresult DACOM_API BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel) = 0;
     // The two arguments after the handle are never read.
     virtual Genresult DACOM_API SetRenderTarget(void* handle, void* unusedA,
@@ -138,7 +136,7 @@ struct IRenderPipeline : IDAComponent
                                                        unsigned long unused) = 0;
     virtual Genresult DACOM_API DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
                                                 unsigned int count, void* unused) = 0;
-    // The last argument is never read, but every caller (shading.dll) passes it.
+    // The last argument is never read.
     virtual Genresult DACOM_API DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                        unsigned int baseVertex, unsigned int numVerts,
                                                        const void* indices,
@@ -281,8 +279,7 @@ struct IRPVertexBuffer : IDAComponent
     virtual Genresult DACOM_API IsVBValid(void* handle) = 0;
 };
 
-// rp8.dll has two IGammaControl implementations with the same methods. The only freelancer.exe
-// caller calls SetGammaEnable with one byte and SetGammaFunction with (7, gamma, 0, 1.0f, 0).
+// rp8.dll has two IGammaControl implementations with the same methods.
 // IGammaControl channel selector.
 enum RpGammaChannel
 {

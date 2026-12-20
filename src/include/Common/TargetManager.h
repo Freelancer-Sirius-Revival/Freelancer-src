@@ -25,9 +25,8 @@ class PathfindManager; // Common/PathfindManager.h -- the user-zone probes of th
 class CTargetManager : public IObjInspect::CSubtargetEnumerator  // retail: TargetManager
 {
 public:
-    // Sole caller SystemManager's constructor. Zeroes the per-tick candidate counters and
-    // clamp flags and sets m_SubtargetID = SUBOBJ_ID_NONE, nothing else. m_Owner and the
-    // forced-target count stay unset until Attach.
+    // Zeroes the per-tick candidate counters and clamp flags and sets m_SubtargetID =
+    // SUBOBJ_ID_NONE, nothing else. m_Owner and the forced-target count stay unset until Attach.
     CTargetManager();
 
     // Keeps the closest-facing subtarget; see the definition. Always returns false.
@@ -48,18 +47,16 @@ public:
     void UpdateCommitTimer(float dt);
 
     // The owner's current target: IObjInspect::GetTarget(IObjRW*&) on m_Owner->Watcher's
-    // object into a zeroed local, which is returned. The object is not null-tested, as in the
-    // original. Fifteen call sites; IBehaviorManager::GetDebuggerTarget forwards here.
+    // object into a zeroed local, which is returned.
     IObjRW* GetTarget() const;
 
     // Asks the owner ship for its current target. Same pointer as target -> false. Both
     // non-null with equal GetID() -> true, no change. Otherwise the ship's
-    // IObjAffect::SetTarget(target, subTarget, -1) and true. Callers CFaceBehavior::Evaluate
-    // and the trail behavior.
+    // IObjAffect::SetTarget(target, subTarget, -1) and true.
     bool RetargetOwner(IObjRW* target, unsigned short subTarget);
 
     // Same receiver as GetTarget, then IObjInspect::GetSubtarget(unsigned short&) into a local
-    // seeded with SUBOBJ_ID_NONE, which is returned. Sole caller UpdateBehaviorTick.
+    // seeded with SUBOBJ_ID_NONE, which is returned.
     unsigned short GetSubTarget() const;
 
     // Stores newState in m_AttackState unless it is already there, and reports the change
@@ -67,8 +64,7 @@ public:
     // CombatStateNotification: ATTACK_STATE_ENGAGED -> (CSN_ENGAGE, owner id, owner's target
     // id or 0), ATTACK_STATE_NO_ENGAGE -> (CSN_NO_ENGAGE, owner id, 0),
     // ATTACK_STATE_COMBAT_OVER -> (CSN_COMBAT_OVER, owner id, 0); other values only store.
-    // ATTACK_STATE_ENGAGED also copies the own ship's position into m_AnchorPosition. Callers
-    // ScanAutoTurretTargets and UpdateAttackTargetOverride.
+    // ATTACK_STATE_ENGAGED also copies the own ship's position into m_AnchorPosition.
     void SetAttackState(int newState);
 
     // The per-tick attack-target arbitration, called from IBehaviorManager::UpdateBehaviorTick
@@ -93,8 +89,7 @@ public:
     // The share of nearby combat power that is hostile: own toughness plus every
     // friendly-enough scanned object's, against every hostile-enough one's; returns
     // hostile / (own + hostile) when that sum exceeds 0.01, else 0.0f. The quotient is
-    // returned unrounded as a double, and both callers compare it unrounded.
-    // Callers UpdateAttackTargetOverride and GetScanResponse.
+    // returned unrounded as a double, and the callers compare it unrounded.
     double GetHostilePowerRatio();
 
     // The body of the exported IBehaviorManager::GetScanResponse, which forwards here.
@@ -102,7 +97,7 @@ public:
     // GetHostilePowerRatio() is below the personality's loot-flee threshold and 0 otherwise.
     pub::AI::ScanResponse GetScanResponse(Uint type);
 
-    // Sole caller: ScanAutoTurretTargets. Walks the personality's job attack order -- the
+    // Walks the personality's job attack order -- the
     // {class, range, weapon flags} records of JobParams.AttackPreferences, ended by
     // ATTACK_CLASS_END -- and returns true on the first record whose class mask meets
     // candidate's lazily cached type flags.

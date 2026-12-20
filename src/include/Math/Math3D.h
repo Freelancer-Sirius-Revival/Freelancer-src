@@ -2,8 +2,8 @@
 // angle constants.
 //
 // The 3DMathEngine interface (X86Math.h), the engine and render interfaces and Common's exported
-// classes are all spelled in terms of them. The class names are the original's. Matrix is 3x3
-// row-major, Transform is Matrix then translation, Quaternion is (w, x, y, z).
+// classes are all spelled in terms of them. Matrix is 3x3 row-major, Transform is Matrix then
+// translation, Quaternion is (w, x, y, z).
 //
 // Retail: Common.dll, classes Vector, Matrix and Transform.
 
@@ -23,7 +23,7 @@ constexpr double HALF_PI_DOUBLE = 1.5707963267948966;
 constexpr double DEGREES_TO_RADIANS_DOUBLE = 0.017453292519943295;
 
 // An aggregate (no constructor): `Vector V = {1, 2, 3};` and `= {}` are used everywhere. The
-// original's three-float constructor is Vec3Assign in INIReader.h for that reason.
+// three-float initialisation is Vec3Assign in INIReader.h for that reason.
 class Vector
 {
 public:
@@ -31,8 +31,7 @@ public:
     float y;
     float z;
 
-    // The member operators are not exported; the original compiles them out of line in each
-    // module. The assignment operators return this.
+    // The member operators are not exported. The assignment operators return this.
 
     Vector& operator-=(Vector const& v)
     {
@@ -42,7 +41,6 @@ public:
         return *this;
     }
 
-    // Each sum in the original's operand order.
     Vector& operator+=(Vector const& v)
     {
         x = v.x + x;
@@ -60,7 +58,7 @@ public:
     }
 
     // 1/s once, kept unrounded (double) for the three multiplies so that only the stores round,
-    // then this times that reciprocal. The callers normalise by a length already computed.
+    // then this times that reciprocal.
     Vector& operator/=(float s)
     {
         double const inv = 1.0 / (double)s;
@@ -83,7 +81,7 @@ public:
 class Matrix
 {
 public:
-    // Leaves the nine floats alone, as retail's does. Defaulted rather than written out, so
+    // Leaves the nine floats alone. Defaulted rather than written out, so
     // that a struct holding a Matrix is still zeroed as a whole by `= {}`.
     Matrix() = default;
 
@@ -107,8 +105,7 @@ public:
     float e[3][3];
 };
 
-// Writes the identity. Decomp helper: the original writes the nine values in place wherever it
-// needs an identity (Csys::SetIdentity), without a function.
+// Writes the identity.
 inline void MatrixSetIdentity(Matrix& out)
 {
     out.e[0][0] = 1.0f;
@@ -130,8 +127,6 @@ public:
 };
 
 // Writes the identity rotation and a zero translation (twelve plain stores, inlined).
-// freelancer.exe has a function for it; elsewhere the original writes it in
-// place, often as a memset of the Transform and the three diagonal 1.0f stores.
 inline void TransformSetIdentity(Transform& out)
 {
     MatrixSetIdentity(out.rotation);

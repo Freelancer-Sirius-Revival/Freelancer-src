@@ -24,8 +24,7 @@ struct COMMON_API ShipGunStats
     {
     }
 
-    // User-declared so that no implicit move members are generated and exported: the
-    // original has none and exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     ShipGunStats& operator=(ShipGunStats const&) = default;
 
     int ActiveGunCount;
@@ -64,8 +63,8 @@ struct COMMON_API CShip : public CEqObj, public PhySys::CController
     };
 
     CShip();
-    // Exported but has no caller in any module; delegates to the CEqObj and
-    // PhySys::CController copy constructors (see Ship.cpp).
+    // Exported; delegates to the CEqObj and PhySys::CController copy constructors (see
+    // Ship.cpp).
     CShip(CShip const& other);
     virtual ~CShip();
 
@@ -74,7 +73,6 @@ struct COMMON_API CShip : public CEqObj, public PhySys::CController
     virtual void Init(CreateParms const& parms);  // retail: init
 
 protected:
-    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     // retail: alloc_equip
@@ -86,9 +84,8 @@ public:
     virtual unsigned GetName() const;  // retail: get_name
     // Per-frame update of the ship.
     virtual int Update(float dt, unsigned flags) override;  // retail: update
-    // Opens the bay doors. The original returns float, but its counter path leaves
-    // script - stored unrounded on the x87 stack and the client adds it there, so this returns
-    // double (the Server drops the result).
+    // Opens the bay doors. Returns double: the counter path returns script - stored unrounded,
+    // and the client adds it unrounded.
     double OpenBay();  // retail: open_bay
     // Notifies the ship about a target change.
     void NotifySetTarget(CShip* targetShip, bool isTarget);  // retail: notify_set_target
@@ -108,7 +105,7 @@ public:
     // Also sends the exit event to each following ship.
     void RequestExitTradelane();  // retail: request_exit_tradelane
     void SetTradelaneSpeed(float speed);  // retail: set_tradelane_speed
-    // A reference to m_FollowOffset; not const, as in the original.
+    // A reference to m_FollowOffset; not const.
     Vector const& GetFollowOffset();  // retail: get_follow_offset
     void SetFollowOffset(Vector const& offset);  // retail: set_follow_offset
 
@@ -118,7 +115,6 @@ public:
     FormationRtype RemoveFormationFollower(IObjRW* follower);  // retail: remove_formation_follower
 
 private:
-    // Private, as in the original.
     void RecalculateFormationSpeed();  // retail: recalculate_formation_speed
 
 public:
@@ -169,9 +165,7 @@ public:
     bool GetFarthestActiveGunRange(float& outRange) const;  // retail: get_farthest_active_gun_range
     // Returns the cached gun statistics by reference.
     ShipGunStats const& GetGunStats() const;  // retail: get_gun_stats
-    // Returns the remaining cargo hold capacity. The original returns float, but leaves
-    // hold - used unrounded on the x87 stack and its callers keep it there, so this returns
-    // double.
+    // Returns the remaining cargo hold capacity, hold - used, unrounded as a double.
     double GetCargoHoldRemaining() const;  // retail: get_cargo_hold_remaining
     // Returns the remaining repair kit capacity.
     int GetRepairKitCapacityRemaining() const;  // retail: get_repair_kit_capacity_remaining
@@ -192,7 +186,7 @@ public:
     bool IsLaunching() const;  // retail: is_launching
     // Returns true if the ship is jumping.
     bool IsJumping() const;  // retail: is_jumping
-    // Checks if the other object is an enemy by reputation. Not const, as in the original.
+    // Checks if the other object is an enemy by reputation.
     bool IsEnemy(IObjInspect* otherInspect);  // retail: is_enemy
     // Returns the group name hash.
     unsigned GetGroupName() const;  // retail: get_group_name
@@ -224,19 +218,18 @@ public:
     void JumpIn(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration);
 
 private:
-    // Collects force components for the thrust calculation. Private, as in the original.
+    // Collects force components for the thrust calculation.
     // retail: collect_force_components
     void CollectForceComponents(float throttle, ThrustEquipType thrustType,
                                   float& outThrust, float& outLinearDrag) const;
-    // Collects angular force components for rotation. Private, as in the original.
+    // Collects angular force components for rotation.
     // retail: collect_angular_force_components
     void CollectAngularForceComponents(unsigned axis, float throttle,
                                           float& outTorque, float& outAngularDrag) const;
 
 public:
-    // Returns the linear drag coefficient. The original returns float, but the zone branch
-    // leaves the product unrounded on the x87 stack and every caller (all in CEEngine) keeps
-    // it there, so this returns double. No caller outside Common imports it.
+    // Returns the linear drag coefficient. Returns double: the zone branch's product is
+    // unrounded, and the callers use it unrounded.
     double GetLinearDrag() const;  // retail: get_linear_drag
     // Returns the angular drag vector.
     Vector GetAngularDrag() const;  // retail: get_angular_drag
@@ -314,12 +307,12 @@ private:
     // retail: get_initial_speed_to_coast_distance
     float GetInitialSpeedToCoastDistance(float speed, float mass, float drag) const;
     // Does nothing: CShip's own PhySys controller exerts no force; its equipment controllers
-    // (CEEngine, CEThruster, CSteering, ...) do. Private, as in the original.
+    // (CEEngine, CEThruster, CSteering, ...) do.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
-    // Field access. The ones with an original name are inline in the original too.
+    // Field access.
     bool IsPlayer() const { return m_IsPlayer != 0; }  // retail: is_player
     // The member m_BayState hides the enum inside CShip, hence the elaborated type specifier.
     enum BayState GetBayState() const { return (enum BayState)m_BayState; }  // retail: get_bay_state

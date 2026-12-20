@@ -24,8 +24,6 @@
 //
 // IVP_Core's destructor calls core_is_going_to_be_deleted_event(IVP_Core*) on every attached
 // controller when (Flags & 0xC) != 4.
-//
-// The destructor is declared last, in the original's virtual function order.
 class IVP_Core;
 class IVP_Environment;
 
@@ -45,7 +43,7 @@ public:
 };
 
 // IVP's controller-priority enum, the return type of get_controller_priority; a global-scope
-// enum. Values are the original's, names the IVP SDK's: PhySys::CController returns 1500
+// enum. Names are the IVP SDK's: PhySys::CController returns 1500
 // (IVP_CP_MOTION); the friction system's controllers (IVP_ListManager in ivp_mindist.h) give 0
 // for the static friction handle, 600 for the friction system itself and 2000 for the energy
 // handle.
@@ -69,8 +67,7 @@ public:
     // An inline default of this base: every class that does not override it, in Common.dll
     // and in Server.dll (Mine, Guided), carries a copy of the body. So it returns a float and
     // is not pure. Named after Ipion's IVP_Controller, whose second virtual function is
-    // get_minimum_simulation_frequency (default 1.0); its other virtual functions line up with
-    // the original's one for one.
+    // get_minimum_simulation_frequency (default 1.0).
     virtual float get_minimum_simulation_frequency() { return 1.0f; }
 
     // The helpers in ivp_controller.cpp walk the vector of cores it returns.
@@ -88,8 +85,7 @@ public:
     // Named by the six exported overrides (CEEngine, CEThruster, CNudgeEngine, CShip,
     // CSteering, CStrafeEngine). Pure in PhySys::CController, so every concrete controller
     // overrides it; IVP_Controller_Golem's override is FLControllerGolem's force integrator
-    // (FLControllerGolem.cpp). Its only caller is the per-PSI controller loop in
-    // ivp_simulation_unit.cpp.
+    // (FLControllerGolem.cpp).
     virtual void do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList) = 0;
 
     // Simulation runs higher priorities first. PhySys::CController returns 1500.
@@ -109,8 +105,7 @@ struct FLControllerGolemParms;  // the stack-built tuning block, src/Game/Common
 // ============================================================================
 // Adds no virtual function, overrides only the destructor and has no data members.
 // Header-only on purpose: Server.dll derives Mine/Guided from PhySys::CController and does
-// not link the IVP sources (they are compiled into Common.dll), as the original Server.dll
-// carries its own copies of this family's inline defaults.
+// not link the IVP sources (they are compiled into Common.dll).
 class IVP_Controller_Dependent : public IVP_Controller
 {
 public:
@@ -138,9 +133,8 @@ public:
 };
 
 // The first part of the golem tuning block -- the part IVP_Controller_Motion's constructor
-// reads (Field_0x1c is never read). The name is the decomp's; the original type name is not
-// known. The split mirrors the original's own construction of the block: the golem block's
-// initializer first fills these nine floats with their defaults, then adds its own five.
+// reads (Field_0x1c is never read). The golem block's initializer first fills these nine
+// floats with their defaults, then adds its own five.
 // FLControllerGolemParms (src/Game/Common/Physics/PhySysInternal.h) derives from this.
 struct IVP_Controller_Motion_Parms
 {
@@ -164,8 +158,7 @@ struct IVP_Controller_Motion_Parms
 class IVP_Controller_Motion : public IVP_Controller_Independent
 {
 public:
-    // The first argument is the IVP_Real_Object, not the CObject: both callers (through the
-    // golem constructor, in RCBegin and in the golem attach) pass the CObject's physics body.
+    // The first argument is the CObject's physics body (an IVP_Real_Object), not the CObject.
     IVP_Controller_Motion(IVP_Real_Object* InBody, IVP_Controller_Motion_Parms const& Parms);
 
     virtual ~IVP_Controller_Motion();

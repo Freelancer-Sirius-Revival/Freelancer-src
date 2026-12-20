@@ -48,8 +48,7 @@ private:
 
 // CEShieldIntruderChecker: a phantom callback that counts the objects inside a shield. Not
 // exported. Common.dll only ever destroys one; nothing creates it (the CEShield ctor zeroes
-// m_IntruderChecker, the copy ctor copies it), so every path below is dead in the original.
-// Kept anyway.
+// m_IntruderChecker, the copy ctor copies it), so every path below is dead. Kept anyway.
 class CEShieldIntruderChecker : public PhySys::CObjectCB
 {
 public:

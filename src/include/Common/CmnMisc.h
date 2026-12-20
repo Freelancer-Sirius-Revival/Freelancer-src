@@ -33,8 +33,7 @@ struct CObject;
 // One entry of the option table SelectOptionFromString searches: a name and its value.
 struct COMMON_API OptionSpec  // retail: option_spec
 {
-    // User-declared so that no implicit move members are generated and exported:
-    // VC6 had none, and retail exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     OptionSpec& operator=(OptionSpec const&) = default;
 
     char const* Name;
@@ -101,8 +100,7 @@ COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 // Math utilities
 // ============================================================================
 
-// The unexported fast inverse square root lives next to its only two callers as FastInvSqrtX87
-// in AIRaycast.cpp.
+// The unexported fast inverse square root is FastInvSqrtX87 in AIRaycast.cpp.
 
 // ============================================================================
 // Math/utility globals
@@ -117,7 +115,7 @@ extern bool g_SinglePlayer;
 COMMON_API extern bool g_PlayerTrailAvailable; // retail: PlayerTrailAvailable
 
 // IDString constants. The real definition, not a local forward declaration: these four are
-// IDString objects in the original too, and a bare "struct IDString;" here would disagree with
+// IDString objects, and a bare "struct IDString;" here would disagree with
 // FLIDMaker.h's dllimport-decorated one (C2371).
 COMMON_API extern IDString g_DeathCommFuse;  // retail: DEATH_COMM_FUSE
 COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND

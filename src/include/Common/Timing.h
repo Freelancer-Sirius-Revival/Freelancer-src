@@ -30,8 +30,7 @@ namespace Timing
     struct COMMON_API Delta
     {
     public:
-        // User-declared so that no implicit move members are generated and exported:
-        // VC6 had none, and retail exports exactly the copy assignment.
+        // User-declared so that no implicit move members are generated and exported.
         Delta& operator=(Delta const&) = default;
 
         Delta();

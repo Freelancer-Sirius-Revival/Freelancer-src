@@ -20,7 +20,7 @@ struct WeaponType
     std::map<unsigned, float> ShieldMods;
 };
 
-// Not exported: internal to Common.dll, no caller outside it.
+// Not exported: internal to Common.dll.
 void __cdecl WeaponModDBLoad(char const* path);
 void __cdecl WeaponModDBDestroy();
 // The weapon's shield map lookup; a miss at either level gives 1.0f.

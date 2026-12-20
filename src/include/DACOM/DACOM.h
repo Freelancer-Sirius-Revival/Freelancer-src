@@ -75,7 +75,7 @@ inline Genresult QueryInterfaceTable(void* object, const InterfaceEntry* table, 
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-// Decrement a nonzero count. At zero, restore the original's count of one for teardown
+// Decrement a nonzero count. At zero, restore the count of one for teardown
 // and tell the caller to destroy the object and return zero.
 inline bool DacomReleaseReachesZero(unsigned long& refCount)
 {
@@ -220,7 +220,7 @@ extern "C"
 }
 
 // FDUMP of one message with its source file and line, in the format of its severity
-// (FdumpFormat). The modules call FDUMP through the import with no null test.
+// (FdumpFormat).
 inline void FdumpAt(int severity, const char* file, int line, const char* message)
 {
     g_Fdump(severity, FdumpFormat(severity), file, line, message);

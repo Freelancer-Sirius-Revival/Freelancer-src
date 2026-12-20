@@ -12,8 +12,7 @@ namespace Render
         DEVICE_ABILITY_SLOT0 = 0,
         // The gamma calls require 1, SetGammaEnable / GetGammaEnable 1 and 2. They hold the bits
         // of D3DCAPS2_FULLSCREENGAMMA and D3DCAPS2_CANCALIBRATEGAMMA, but RP9 tests them in
-        // RasterCaps (where they are D3DPRASTERCAPS_ANISOTROPY and D3DPRASTERCAPS_WFOG), as the
-        // original does.
+        // RasterCaps (where they are D3DPRASTERCAPS_ANISOTROPY and D3DPRASTERCAPS_WFOG).
         DEVICE_ABILITY_FULLSCREEN_GAMMA = 1,
         DEVICE_ABILITY_CALIBRATE_GAMMA = 2,
         DEVICE_ABILITY_VIDEO_MEMORY = 3,

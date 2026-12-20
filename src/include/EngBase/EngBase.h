@@ -217,7 +217,7 @@ struct IEngine : IDAComponent
                                                     float* out) = 0;
     // An iterator over the engine's hierarchy-root map. -1 -> the first root (or -1 when there
     // is none); a mapped root -> the next root in key order (or -1 at the end); anything not in
-    // the map -> -1. The name is a label; the original name is not known.
+    // the map -> -1.
     virtual InstanceIndex DACOM_API FindMappedInstance(InstanceIndex instance) = 0;
     virtual InstanceIndex DACOM_API GetInstanceParent(InstanceIndex instance) = 0;
     // Pass INVALID_INSTANCE_INDEX for the first child, then the previous result for the next

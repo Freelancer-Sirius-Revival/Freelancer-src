@@ -25,20 +25,18 @@ struct CEqObj;
 
 class COMMON_API ArchGroup  // retail: CArchGroup
 {
-    // Destroy is protected, yet its only callers are ArchGroupManager::DestroyGroups,
-    // DestroyDeadGroups, DestroyLowerGroups and DestroyDeadGroup, so the manager is a friend.
+    // Destroy is protected; the manager calls it, so the manager is a friend.
     friend class ArchGroupManager;
 
 public:
-    // The owner pointer parameter itself is const, as in the original.
+    // The owner pointer parameter itself is const.
     ArchGroup(Archetype::CollisionGroup const& arch, CEqObj* const ownerObj);
     ~ArchGroup();
-    // No copy assignment, as in the original.
+    // No copy assignment.
     ArchGroup& operator=(ArchGroup const&) = delete;
 
     void SetRelativeHealth(float frac);
-    // Returns double: the original declares float but leaves the quotient unrounded on the x87
-    // stack, and its callers use it unrounded.
+    // Returns double: the quotient unrounded, which the callers use unrounded.
     double GetRelativeHealth() const;
     // Records the fate. DestroyDeadGroups handles the instance later.
     void Kill(DamageEntry::SubObjFate fateValue);
@@ -51,7 +49,7 @@ public:
     // m_HitPts / m_Arch->HitPts (same ratio as GetRelativeHealth).
     void GetCollisionGroupDesc(CollisionGroupDesc& out) const;
     CacheString const& Name() const;
-    // m_Arch->ID, no null check.
+    // m_Arch->ID.
     unsigned short GetID() const;
     // -1 once destroyed, else m_RootIndex.
     long GetRootIndex() const;
@@ -73,8 +71,7 @@ public:
     int InstDepthInGroup(long instIndex) const;
     float GetHitPoints() const;
     void SetHitPoints(float newHitPts);
-    // Returns double: the original declares float but leaves the exact int value on the x87
-    // stack, and its callers use it there.
+    // Returns double: the exact int value, which the callers use unrounded.
     double GetMaxHitPoints() const;
     unsigned GetCollisionGroupType() const;
     // Transfers ownership of the detached object to the caller.
@@ -89,10 +86,10 @@ public:
     unsigned LinkedEquipmentType() const;
     float LinkedEquipmentDamage() const;
     float ExplosionResistance() const;
-    // m_Arch->DmgObjs and m_Arch->GroupDmgObjs (no null check on m_Arch).
+    // m_Arch->DmgObjs and m_Arch->GroupDmgObjs.
     Archetype::DamageObjInfoList const& ParentDamageObjs() const;
     Archetype::DamageObjInfoList const& GroupDamageObjs() const;
-    // m_Arch->Fuses (no null check).
+    // m_Arch->Fuses.
     Archetype::FuseIgnitionList const& FuseIgnitions() const;
 
 protected:
@@ -147,10 +144,9 @@ private:
 };
 
 // Cursor for ArchGroupManager::Traverse(): an "at start" flag plus the current position. The
-// original holds a tree node pointer; here it is the current group's map key, because a
-// std::map iterator is not trivially copyable in Debug builds and would add exported copy,
-// destructor and move members the original does not have. The defaulted copy assignment
-// below keeps the implicit move members from being declared.
+// position is the current group's map key, because a std::map iterator is not trivially
+// copyable in Debug builds and would add exported copy, destructor and move members. The
+// defaulted copy assignment below keeps the implicit move members from being declared.
 class COMMON_API ArchGrpTraverser  // retail: CArchGrpTraverser
 {
 public:
@@ -164,8 +160,7 @@ private:
     unsigned short m_CurrentKey;  // the key of the current group
 };
 
-// The map of a CEqObj's ArchGroups by id. The original embeds the std::map; here it is on
-// the heap, and the members beside it stand for the original's other tree fields.
+// The map of a CEqObj's ArchGroups by id, held on the heap.
 class COMMON_API ArchGroupManager  // retail: CArchGroupManager
 {
 public:
@@ -218,7 +213,7 @@ protected:
     // recurses (its own lower groups first) and is then destroyed normally instead.
     void DestroyLowerGroups(ArchGroup const& deadGroup);
 
-    // Exported as in the original; nothing in Common.dll reads it.
+    // Exported; nothing in Common.dll reads it.
     static int const MAX_GROUP_DEPTH;
 
 private:

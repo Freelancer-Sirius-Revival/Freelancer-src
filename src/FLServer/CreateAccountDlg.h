@@ -1,7 +1,7 @@
 // The "Create Account" dialog (dialog 0x8a in ServerResources.dll): creates an account with a
 // password through g_Players.CreateAccount / SetAccountPassword.
 //
-// Retail compiles it in but never constructs it, and nothing creates it here either.
+// Nothing creates it.
 //
 // Retail: FLServer.exe, class CCreateAccountDlg (the name follows the dialog caption).
 

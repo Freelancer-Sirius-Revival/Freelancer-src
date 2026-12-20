@@ -120,8 +120,7 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 // Rotates `from` toward `to` by a fixed, caller-supplied angle (not the angle between them)
 // around the shortest-arc axis cross(from, to). Returns `to` unchanged when the two are within
 // ~2.56 degrees (dot > 0.999), avoiding a degenerate axis. The rotation goes through the math
-// engine's QuaternionToMatrix and TransformMatrix. Sole caller NudgeObstaclePathPoint passes
-// angle = 0.3f.
+// engine's QuaternionToMatrix and TransformMatrix.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 
 // The candidate describes the obstacle capsule. Cast from its midpoint towards the ship,
@@ -130,16 +129,15 @@ Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
                                        Transform const& ship, Vector* outPoint, bool checkHeading);
 
-// A PathfindManager member in the original that never reads `this`; fills a deflection slot
-// (Timer = capsule radius, Point = segment start, Direction = segment vector) for an obstacle
-// candidate: from GetPhysicalRadius / GetAtmosphereRange when GetArchetypeExtents
-// reports a sphere, otherwise a capsule along the longest extent of the archetype
-// box, transformed to world space. Always returns true.
+// Fills a deflection slot (Timer = capsule radius, Point = segment start, Direction = segment
+// vector) for an obstacle candidate: from GetPhysicalRadius / GetAtmosphereRange when
+// GetArchetypeExtents reports a sphere, otherwise a capsule along the longest extent of the
+// archetype box, transformed to world space. Always returns true.
 bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot);
 
 // ----------------------------------------------------------------------------
-// TurnHelper::GetAngularThrottle. TurnHelper is a namespace in the original, not a class,
-// and GetAngularThrottle is the only export it has.
+// TurnHelper::GetAngularThrottle. TurnHelper is a namespace, not a class, and
+// GetAngularThrottle is its only export.
 //
 // Pipeline:
 //   1. transposedA = Transpose(a)

@@ -19,9 +19,8 @@
 
 typedef unsigned int Uint;
 
-// A global enum, as in the original. Enumerator names are the decomp's; the values are those
-// CShip::AddFormationFollower / RemoveFormationFollower and Content's HandleFormationRequest
-// return.
+// The values CShip::AddFormationFollower / RemoveFormationFollower and Content's
+// HandleFormationRequest return.
 enum FormationRtype  // retail: FORMATION_RTYPE
 {
     FORMATION_RTYPE_OK = 0,
@@ -149,7 +148,7 @@ enum DirectivePriority
 };
 
 // The eight CContentCallback enums (CSNType, FollowStatusType, ...) are nested in
-// pub::AI::CContentCallback, as in the original.
+// pub::AI::CContentCallback.
 
 // ============================================================================
 // Forward declarations for nested Personality structs
@@ -163,8 +162,8 @@ struct CDirectiveCallback;
 // GSplinePath — spline path for AI navigation
 // ============================================================================
 
-// The original exports only two members: a constructor that initialises nothing and a flat
-// 12-dword copy assignment. No module uses either, so the fields are not known.
+// Only two members are exported: a constructor that initialises nothing and a flat 12-dword
+// copy assignment. No module uses either, so the fields are not known.
 struct COMMON_API GSplinePath
 {
     uint32_t Opaque[12];   // meaning not known

@@ -17,13 +17,12 @@
 // The channel, opcode and FLPACKET_* name in each comment below are the packet's entry in the
 // packet registry; see src/Network/RPCLocal/PacketRegistry.cpp for the whole registry.
 //
-// NAMES. The original has no names for the IClient members (rpclocal exports only the ctor,
-// operator= and vftable), so every name here follows one rule:
+// NAMES. Every name here follows one rule:
 //   * a packet sender is `Send` + the channel word of its FLPACKET_* registry string
 //     (COMMON = channel 1, SERVER = channel 2) + the rest of that string in PascalCase:
 //     FLPACKET_COMMON_FIREWEAPON -> SendCommonFireWeapon, FLPACKET_SERVER_SET_CAMERA ->
 //     SendServerSetCamera. Run-together words are split where English splits them; the
-//     abbreviations the original itself spells out elsewhere are kept as it spells them
+//     abbreviations used elsewhere in the code are kept as they are spelt there
 //     (GF as in IServerImpl::GFGoodBuy, NN as in pub::Player::SendNNMessage, Msg, Obj,
 //     Arch, Resp, Cfg). When several methods send ONE packet type (PLAYER_TRADE,
 //     PLAYERLIST, MISCOBJUPDATE) the packet name gets a suffix: for PLAYER_TRADE the name
@@ -35,15 +34,15 @@
 //     Update, OnConnect, DumpPacketStats) and DALib's CDPClientProxy names that
 //     RemoteClient.dll calls (GetSendQSize, GetSendQBytes, GetLinkSaturation, Disconnect).
 //
-// TYPES. The argument count is the original's (a by-value Costume takes 13 dwords).
-// Argument types follow rpclocal's sender, freelancer.exe's receiver and Server.dll's caller.
+// TYPES. Argument types follow rpclocal's sender, freelancer.exe's receiver and Server.dll's
+// caller.
 // Conventions:
 //   * clientID is the connection/session id the packet goes to. rpclocal's PushToClient
 //     never reads it; RemoteClient's hands it to DALib. Twenty-one senders take it BY
 //     REFERENCE (`const unsigned int&`): they dereference it before calling PushToClient,
 //     and rpclocal's receiver passes the address of a stack/static 1 for exactly those.
 //   * a struct the callee always dereferences and never null-tests is `const T&`; the
-//     callee only reads it. Pointers remain where the original tests for null (packet,
+//     callee only reads it. Pointers remain where the callee tests for null (packet,
 //     name), where a caller passes null (LoadHint's hint), or the argument is an array
 //     (textIDs) or a byte block whose ownership moves.
 //   * byte blocks: `const unsigned char* data, unsigned int size` when the sender copies
@@ -112,7 +111,7 @@ struct ServerRepairObjectInfo;
 // ============================================================================
 // Export macros for rpclocal.dll (src/include/RPC/IServerImpl.h uses both).
 //
-// RPC_ICLIENT_API -- IClient is exported, never imported. The original rpclocal.dll,
+// RPC_ICLIENT_API -- IClient is exported, never imported. rpclocal.dll,
 // Server.dll and freelancer.exe each export their own ctor, copy ctor, operator= and vftable,
 // and no module imports any of them.
 // So the macro is dllexport in those modules (and RemoteClient) and plain everywhere else
@@ -144,7 +143,7 @@ struct ServerRepairObjectInfo;
 // ============================================================================
 class RPC_ICLIENT_API IClient {
 public:
-    // Exported by retail. User-declared (so no move members are generated and exported) and
+    // Exported. User-declared (so no move members are generated and exported) and
     // defined once per module that links IClient (see RPC_ICLIENT_API); all trivial.
     IClient();
     IClient(const IClient& other);
@@ -213,7 +212,7 @@ virtual void SendServerCharSelectVerified(unsigned int clientID, const ServerCha
     // FLPACKET_SERVER_CONNECTRESPONSE once, then drains the client-to-server queue;
     // IServerImpl::Update calls it on Client. RemoteClient.dll's is CDPServer::DispatchMsgs.
     // Mirrors IServerImpl::Update. Returns 1 on every path, in rpclocal and in freelancer.exe's
-    // own implementation; both known callers discard it.
+    // own implementation.
     virtual int Update() = 0;
     // rpclocal: clears the connection-established flags, the id unread. RemoteClient.dll:
     // CDPClientProxy::Disconnect on clientID's proxy.
@@ -315,8 +314,8 @@ virtual void SendServerCreateGuided(const unsigned int& clientID, const ServerCr
     // FLPACKET_SERVER_EXPLODEASTEROIDMINE (channel 2, opcode 0x31)
 virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) = 0;
     // FLPACKET_SERVER_SETGUIDEDTARGET (channel 2, opcode 0x4a)
-    // The widths are the original's (dword, dword, word); the names are from the packet name
-    // only: no decomp caller, and freelancer.exe's receiver does nothing.
+    // The widths are dword, dword, word; the names are from the packet name only: nothing sends
+    // it, and freelancer.exe's receiver does nothing.
     virtual void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                            unsigned short targetSubObjID) = 0;
     // FLPACKET_COMMON_UPDATEOBJECT (channel 1, opcode 0x01)

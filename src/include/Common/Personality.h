@@ -259,10 +259,9 @@ public:
         MissileUseStruct& operator=(MissileUseStruct const& other);
     };
 
-    // The [DamageReactionBlock] settings. operator= copies all seventeen floats, but the
-    // original constructor writes only the first fifteen and leaves Field3C and Field40 unset;
-    // here they start at zero. No loader key writes them and nothing reads them; their purpose
-    // is not known.
+    // The [DamageReactionBlock] settings. operator= copies all seventeen floats. Field3C and
+    // Field40 start at zero. No loader key writes them and nothing reads them; their purpose is
+    // not known.
     struct COMMON_API DamageReactionStruct
     {
         float EvadeBreakDamageTriggerPercent;
@@ -429,15 +428,15 @@ public:
         // attack anchor. Content recognises "combat_drift_distance" in [JobBlock] but never
         // stores it, so the ctor default always applies.
         float    CombatDriftDistance;
-        // Twelve records plus the terminator record. The original constructor writes record 0 =
+        // Twelve records plus the terminator record. The constructor writes record 0 =
         // {ATTACK_CLASS_ANYTHING, 5000.0, all four AttackWeapon bits} and record 1's class =
-        // ATTACK_CLASS_END only; here the rest starts at zero.
+        // ATTACK_CLASS_END; the rest starts at zero.
         AttackPreference AttackPreferences[13];
         // "attack_subtarget_order" entries (AttackSubtarget), terminated by ATTACK_SUBTARGET_END.
-        // The original constructor writes {ATTACK_SUBTARGET_ANYTHING, ATTACK_SUBTARGET_END};
-        // here the rest starts at zero.
+        // The constructor writes {ATTACK_SUBTARGET_ANYTHING, ATTACK_SUBTARGET_END}; the rest starts
+        // at zero.
         int32_t  AttackSubtargetOrder[8];
-        uint8_t  WaitForLeaderTarget;      // unset by the original constructor; zero here
+        uint8_t  WaitForLeaderTarget;      // starts at zero
         float    MaximumLeaderTargetDistance;
         int32_t  FieldTargetingMode;            // FieldTargeting, default FIELD_TARGETING_ALWAYS
         int32_t  LootPreferenceMask;            // LootPreference bits
@@ -445,7 +444,7 @@ public:
         // ScanForCargoCount / ScanForCargo: the faction's "scan_for_cargo" archetype ids; the
         // loot behavior matches a commodity's good id against them.
         int32_t  ScanForCargoCount;
-        uint32_t ScanForCargo[16];          // unset by the original constructor; zero here
+        uint32_t ScanForCargo[16];          // starts at zero
         int32_t  FleeSceneThreatStyle;
         float    FleeWhenHullDamagedPercent;
         uint8_t  FleeWhenLeaderFleesStyle;

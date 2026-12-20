@@ -1,13 +1,12 @@
 // Vc6Sort: the std::sort of Visual C++ 6, for the places whose order of equal elements, or
-// whose comparison that is not a strict weak order, must come out as in the original.
+// whose comparison that is not a strict weak order, must come out as with that sort.
 //
 // Median-of-three quicksort while a range holds more than 16 elements, then an insertion sort
 // of the first 16 and an unguarded insert of every later element. The algorithm is not stable:
 // the order it leaves equal elements in, and the result of a comparison that is not transitive
 // or treats some elements as unordered, follow from these exact steps. The current CRT's
 // std::sort orders such elements differently. less(a, b) is true when a goes first. Elements
-// are copied with their copy constructor and assigned with their operator=. The original's
-// modules each compile their own copy of this sort.
+// are copied with their copy constructor and assigned with their operator=.
 
 #pragma once
 

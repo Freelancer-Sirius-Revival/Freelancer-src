@@ -13,8 +13,8 @@
 class CTextRenderContext;
 class CDeviceTRC;
 
-// A global enum, as in the original. Enumerator names are the decomp's. Values from the RDLX
-// "JUST" tag handler: the "loc" attribute maps 'C'/'c' to 1, 'R'/'r' to 2, anything else to 0.
+// Values from the RDLX "JUST" tag handler: the "loc" attribute maps 'C'/'c' to 1, 'R'/'r' to
+// 2, anything else to 0.
 enum TextJustify
 {
     TEXT_JUSTIFY_LEFT = 0,
@@ -32,8 +32,7 @@ class RenderDisplayList;
 // ============================================================================
 struct COMMON_API Rect
 {
-    // User-declared so that no implicit move members are generated and exported:
-    // VC6 had none, and retail exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     Rect& operator=(Rect const&) = default;
 
     int Left;
@@ -66,7 +65,7 @@ struct COMMON_API Rect
 // Fields all equal, or both rects "null" (Width == 0 or Height == 0).
 COMMON_API bool operator==(Rect const& a, Rect const& b);
 
-// As in the original, not !(a == b): its "non-empty" check tests Width > 0 && Height > 0
+// Not !(a == b): its "non-empty" check tests Width > 0 && Height > 0
 // (signed), where operator== tests != 0 (see Rect.cpp).
 COMMON_API bool operator!=(Rect const& a, Rect const& b);
 
@@ -91,7 +90,7 @@ COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b);  // retail: rec
 
 // The mission-log blob PackMissionLogData writes: this 8-byte header, then Count flattened
 // FmtStrs (ExtractMissionLogData reads one; Freelancer.exe's StoryStarLoadHistory reads Count
-// and walks the records from +8). The original's name for the struct is not known.
+// and walks the records from +8).
 struct MissionLogDataHeader
 {
     int Type;   // +0x00 -- PackMissionLogData's Type (0 no record, 1 one FmtStr)
@@ -107,8 +106,8 @@ COMMON_API int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned 
 
 class CTextRenderContext;
 class RenderDisplayList;
-// The RDLX layout / line-breaking pass: walks rdl's node list (a deque of list frames, as in
-// the original), measuring, splitting, wrapping, justifying and positioning each line into
+// The RDLX layout / line-breaking pass: walks rdl's node list (a deque of list frames),
+// measuring, splitting, wrapping, justifying and positioning each line into
 // outRdl, with a single-line "truncate with an ellipsis" mode gated by singleLine. The edge-case
 // trim when the ellipsis itself does not fit and the meaning of the return value are judgment
 // calls (see RenderDisplayList.cpp).

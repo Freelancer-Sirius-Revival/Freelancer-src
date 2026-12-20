@@ -11,8 +11,7 @@
 struct COMMON_API CSimple : public CObject
 {
 public:
-    // The default member initializers are the original's default constructor, which sets
-    // every field here and nothing else.
+    // The default member initializers set every field.
     struct CreateParms
     {
         unsigned ID = 0;                  // -> m_ID
@@ -53,10 +52,10 @@ public:
     float GetHitPts() const;  // retail: get_hit_pts
     // Stores the hit points as given, without clamping.
     virtual void SetHitPts(float newHitPts);  // retail: set_hit_pts
-    // Pure, as in the original: every subclass builds its own physics.
+    // Pure: every subclass builds its own physics.
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity) = 0;
-    // m_HitPts / the archetype's HitPts. A double because the original leaves the quotient
-    // unrounded on the x87 stack and its callers compare it there.
+    // m_HitPts / the archetype's HitPts. A double because the callers compare the quotient
+    // unrounded.
     double GetRelativeHealth() const;  // retail: get_relative_health
     // Not virtual. Re-samples the current zone's interference modifier and scales the cached
     // m_ZoneImmersion (set by UpdateZones) with it, clamped to [0,1].
@@ -73,7 +72,7 @@ public:
     void SetOwnerPlayer(unsigned int playerID);
 
 protected:
-    // Protected, as in the original; called from the derived classes' Update().
+    // Protected; called from the derived classes' Update().
     void UpdateZones(float dt, unsigned int flags);  // retail: update_zones
 
 public:
@@ -118,7 +117,7 @@ protected:
     {
         bool operator()(CacheString const& left, CacheString const& right) const
         {
-            // An unsigned pointer compare, as in the original.
+            // An unsigned pointer compare.
             return left.Value < right.Value;
         }
     };

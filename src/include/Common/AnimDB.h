@@ -1,6 +1,6 @@
 // AnimDB: Common.dll's table of registered animation channels, which it ticks once per frame.
 //
-// Retail exports two registration families: Add(int) / Rem(int) for freelancer.exe (muzzle joint,
+// Two registration families are exported: Add(int) / Rem(int) for freelancer.exe (muzzle joint,
 // bay, gates) and Add(CVChannel*) / Rem(CVChannel const*) for per-frame joint channels, plus Count,
 // Shutdown and Update. Defined in src/Game/Common/Objects/AnimDB.cpp.
 //

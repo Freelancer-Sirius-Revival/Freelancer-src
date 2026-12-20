@@ -212,9 +212,8 @@ struct GunMessageName
     const char* Element;
 };
 
-// The table in the original's order: the lookup compares the root element's name with each
-// entry in turn (case-insensitive) and takes the first match. "ConInfo" is listed twice
-// (entries 1 and 3).
+// The lookup compares the root element's name with each entry in turn (case-insensitive) and
+// takes the first match. "ConInfo" is listed twice (entries 1 and 3).
 inline constexpr GunMessageName GUN_MESSAGE_NAMES[184] = {
     {GUN_TYPE_CONNECT, "Connect"},
     {GUN_TYPE_CON_INFO, "ConInfo"},

@@ -47,8 +47,7 @@ private:
 	// The original has a CButton here that no control is bound to; nothing reads it.
 	CRichEditCtrl m_AccountNameEdit; // CONTROL_ACCOUNT_NAME
 
-	// Set by the creator before DoModal; the constructor leaves it uninitialised, as in the
-	// original.
+	// Set by the creator before DoModal; the constructor leaves it uninitialised.
 	CAccount* m_Account;
 
 public:

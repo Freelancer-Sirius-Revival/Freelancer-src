@@ -23,8 +23,8 @@ namespace Archetype
         // Backs the Ship/Solar "inherit=" copy (LoadShips / LoadSolar). CRootArchetype::operator=
         // for the base, then deep-clones the CollisionGroups chain node by node and assigns
         // DockingSpheres. ShieldIDNext, ShieldLinks, Fuses, Nomad and DockingCamera are not
-        // copied, and a non-empty destination chain is not freed (both callers assign into
-        // fresh objects). Returns CEqObjArchetype const&, as the original does.
+        // copied, and a non-empty destination chain is not freed, so the destination must be a
+        // fresh object. Returns CEqObjArchetype const&.
         CEqObjArchetype const& operator=(CEqObjArchetype const& other);
 
         virtual bool Read(INIReader& reader);  // retail: read
@@ -49,15 +49,14 @@ namespace Archetype
         CollisionGroup* CollisionGroups;              // linked list
         unsigned short ShieldIDNext;              // ShieldIDMaker, starts at 0xfff0
         std::vector<ShieldLink> ShieldLinks;
-        // The fuse list, filled by Read's "fuse" case. The original keeps a list here; the decomp
-        // keeps a heap vector, which the client and the server iterate. The two words after it
-        // stand for the rest of the original's list and are not used.
+        // The fuse list, filled by Read's "fuse" case: a heap vector, which the client and the
+        // server iterate. The two words after it are not used.
         // The client's EquippedObjScanFuseIgnitions (ClientEquipFX.cpp) compares hit points
         // against these thresholds and ignites the named fuse; the server's equipment sweep
         // (ServerEquip.cpp) does the same against the ServerFuseDB (ServerFuse.cpp).
         std::vector<GroupFuse>* Fuses;
-        unsigned FusesHeadSlot;                  // the original list's head node; not used
-        unsigned FusesSize;                      // the original list's size; not used
+        unsigned FusesHeadSlot;                  // not used
+        unsigned FusesSize;                      // not used
         bool Nomad;
         bool DockingCamera;                      // default true
         struct DockingSphere

@@ -1,8 +1,8 @@
 // FLIDMaker, CreateID and IDString: the hash-id maker of Common.dll that turns names into the
 // 32-bit ids the data files use.
 //
-// The decorated exports match retail Common.dll. Common.dll is linked into freelancer.exe as well
-// as being a project of its own.
+// The decorated exports match the original Common.dll. Common.dll is linked into freelancer.exe
+// as well as being a project of its own.
 //
 // Retail: Common.dll, Common\FLIDMaker.cpp.
 
@@ -37,8 +37,8 @@ protected:
     FLIDMaker();
     ~FLIDMaker();
 
-    // Copy ctor / operator= stay implicit: the original exports the compiler-generated copy
-    // assignment and no copy ctor.
+    // Copy ctor / operator= stay implicit: the compiler-generated copy assignment is exported, and
+    // no copy ctor.
 
 private:
     FlidCRCState* m_CRCState;
@@ -54,7 +54,7 @@ COMMON_API unsigned int __cdecl CreateNicknameID(char const* name);
 COMMON_API char const* __cdecl FormatLogID(unsigned int id, bool hex = false);
 
 // 4-byte nickname-id holder. Not a string: GetString formats ID as "0x"+hex into a rotating scratch.
-// The original exports only these three members (no class-level export: no operator=).
+// Only these three members are exported (no class-level export: no operator=).
 struct IDString  // retail: ID_String
 {
 public:

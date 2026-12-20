@@ -64,7 +64,7 @@ public:
     virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
                               double timestamp);
 
-    // Memberwise assignment; no self-assignment test, as in the original.
+    // Memberwise assignment; no self-assignment test.
     CRemotePhysicsSimulation& operator=(const CRemotePhysicsSimulation& other)
     {
         m_PositionDRV = other.m_PositionDRV;
@@ -197,7 +197,7 @@ private:
 // object's GolemController. It has a CRemotePhysicsSimulation as its second base; its
 // priority is IVP_Controller_Motion's.
 //
-// The original does not export it. Server.dll only names it in a dynamic_cast and then reads
+// Not exported. Server.dll only names it in a dynamic_cast and then reads
 // the simulation base's sample count and latest sample through the inline accessors. Defined
 // in src/Game/Common/Physics/RemotePhysics.cpp.
 // ============================================================================

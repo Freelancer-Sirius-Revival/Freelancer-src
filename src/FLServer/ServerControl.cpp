@@ -36,7 +36,6 @@ bool LoadStringChecked(CString& out, UINT id)
 	return loaded;
 }
 
-// Stores in retail order.
 // Retail: 0x00401440
 ServerControl::ServerControl()
 	: ServerPassword()
@@ -123,8 +122,7 @@ bool ServerControl::SetINIPath(const char* path)
 }
 
 // A 0x104-character path passes the length test, so the copy writes its terminator into
-// StartupParams.INIPath[0], as in the original; the copy goes through the struct base to keep
-// that.
+// StartupParams.INIPath[0]. The copy goes through the struct base to keep that.
 // Retail: 0x00401a20
 bool ServerControl::SetClientModulePath(const char* modulePath)
 {
@@ -152,8 +150,8 @@ bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 	return true;
 }
 
-// Retail stores the new stream even when the open failed (failbit set);
-// LogOpen only tracks that the allocation succeeded.
+// The new stream is stored even when the open failed (failbit set). LogOpen only tracks
+// that the allocation succeeded.
 // Retail: 0x00401a90
 bool ServerControl::OpenLog(const char* fileName)
 {

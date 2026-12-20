@@ -71,8 +71,7 @@ namespace
     IGunConnection::ConnectStatus s_LastGunStatus = IGunConnection::STATUS_NONE;
     // Server frames run since startup (incremented by the server thread, no reader).
     unsigned int s_ServerFrameCount = 0;
-    // The server thread's frame period in seconds (1/30). The original keeps it writable but
-    // nothing writes it.
+    // The server thread's frame period in seconds (1/30). Nothing writes it.
     float s_ServerFramePeriod = 0.0333333351f;
 } // namespace
 
@@ -269,8 +268,7 @@ namespace
     }
 
     // The list-server (gun) thread: once a second, under g_AppMutex, creates the
-    // CGunWrapper when there is none, pumps it and logs its status changes. The original's
-    // thread function does not match CreateThread's signature; here it is declared WINAPI.
+    // CGunWrapper when there is none, pumps it and logs its status changes.
     // Retail: 0x0040afc0
     DWORD WINAPI GunThreadProc(LPVOID)
     {
@@ -486,8 +484,8 @@ BOOL CFLServerApp::InitInstance()
 	}
 	g_ServerVersion = (((minor & 0xff) | (major << 8)) << 16) | (build & 0xffff);
 
-	// Decomp-only: the decomp's own texts, then the test for the original's two resource DLLs
-	// the server loads below, which are taken from the game installation. Without
+	// Decomp-only: the decomp's own texts, then the test for the two resource DLLs the server
+	// loads below, which are taken from the game installation. Without
 	// ServerResources.dll the window has no menus and dialogs, without resources.dll the game
 	// texts the server shows are empty; the start ends here with a message that names the file.
 	DecompStrings::LoadAtStart();
@@ -512,8 +510,6 @@ BOOL CFLServerApp::InitInstance()
 		AfxMessageBox(100, 0, (UINT)-1);
 		return FALSE;
 	}
-	// Retail calls CWinApp::Enable3dControls here: obsolete in MFC 14 (3-D controls are always
-	// on), so there is nothing to call.
 
 	if (m_RichEditModule == NULL)
 	{
@@ -560,8 +556,8 @@ BOOL CFLServerApp::InitInstance()
 	{
 		CString name;
 		LoadStringChecked(name, IDS_FREELANCER_SERVER);
-		// Retail calls the virtual CWnd::Create; CFormView::Create is protected in MFC 14, so
-		// dispatch through the public CWnd declaration.
+		// CFormView::Create is protected in MFC 14, so the call goes through the public virtual
+		// CWnd::Create.
 		static_cast<CWnd*>(m_SummaryForm)->Create(NULL, name, WS_CHILD, rect, m_pMainWnd, AFX_IDW_PANE_FIRST + 1, &context);
 		SendMessageA(m_SummaryForm->m_hWnd, WM_INITIALUPDATE, 0, 0);
 	}
@@ -584,8 +580,7 @@ BOOL CFLServerApp::InitInstance()
 		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
 		m_ServerControl.SetLogLevel(savedLevel);
 	}
-	// The notice of [Developer] server_traffic_panes, read by the frame's OnCreate; the
-	// original has no such notice.
+	// The notice of [Developer] server_traffic_panes, read by the frame's OnCreate.
 	WriteServerTrafficPanesNotice();
 
 	UpdateWindow(m_pMainWnd->m_hWnd);
@@ -841,7 +836,7 @@ bool CFLServerApp::ReadFreelancerINI(const char* path)
 		}
 		else if (reader.IsHeader("Server"))
 		{
-			// Retail tests "death_penalty" and ignores the answer.
+			// "death_penalty" is tested, and the answer is ignored.
 			while (reader.ReadValue())
 			{
 				reader.IsValue("death_penalty");

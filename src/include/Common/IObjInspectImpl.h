@@ -35,13 +35,12 @@ class PathfindManager; // PathfindManager.h
 inline IObjRW* ObjRwFromWatchable(void* watchableSubObject);
 
 // The same for a typed Watchable, also a const one (a watcher's target() is const): the
-// object is returned writable, as the original uses it.
+// object is returned writable.
 inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable);
 
 // The object a watcher watches, or null: ObjRwFromWatchable of its target(). Reads the target
-// once per call; a caller that reads it twice calls this twice. Callers that use the result
-// without a test do so where the original does. It stands above the SystemManager.h include
-// because SystemManager::OwnerObject uses it.
+// once per call; a caller that reads it twice calls this twice. It stands above the
+// SystemManager.h include because SystemManager::OwnerObject uses it.
 inline IObjRW* WatchedObject(BaseWatcher const& watcher)
 {
     return ObjRwFromWatchable(watcher.Target());
@@ -99,15 +98,15 @@ enum ShipVoiceNotice
 // IObjAffect abstract interface — mutation methods.
 struct IObjAffect
 {
-    // No virtual destructor: the original's first method is SetThrottle.
+    // No virtual destructor: the first method is SetThrottle.
 
     // The answer to a RequestEvent. DockBehavior and InstantTradeLaneBehavior implement it as
     // a second base. The caller is Server.dll's CSrvShip::RequestReturned, which passes its
     // own three arguments; pub::SpaceObj::Dock calls it with (0, its DockHostResponse, the
     // dock port). A false answer drops the callback.
     //
-    // Not COMMON_API: the original exports no CRequestCB member. No virtual destructor: the
-    // interface has the one method.
+    // Not COMMON_API: no CRequestCB member is exported. No virtual destructor: the interface has
+    // the one method.
     struct CRequestCB  // retail: RequestCB
     {
         virtual bool OnResult(int requestType, int response, int arg3) = 0;
@@ -129,7 +128,7 @@ struct IObjAffect
     // sourceClient: the methods from FireWeapons to UseItem end in a client id that CSrvShip
     // first normalises (-1 -> 0) and then hands to the system notifier, which skips the
     // player whose id equals it. In single player a non-zero value also skips the local
-    // simulation step. Common.dll's own callers always pass -1.
+    // simulation step.
 
     virtual int SetThrottle(float throttle) = 0;
     // Ship: CShip::SetThrottle(throttle); returns 0.
@@ -149,7 +148,6 @@ struct IObjAffect
     // Ship: points CShip::m_FormationLeader at leader (null stays null), the field
     // IObjInspect::GetFormationLeader reads, then, for a player ship, reports
     // GetFormationOffset + leader->GetID() to the client.
-    // Caller: pub::AI::UpdateFormationState.
 
     virtual int SetFormationOffset(Vector const& offset) = 0;
     // Ship: copies offset into CShip::FormationOffset (the field GetFormationOffset reads),
@@ -269,8 +267,7 @@ inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable)
     return static_cast<IObjRW*>(const_cast<CWatchable*>(watchable));
 }
 
-// A watcher target that names an object. Retail tests the watched pointer for null, downcasts
-// it to IObjRW and tests the result again, which is this test.
+// A watcher target that names an object (ObjRwFromWatchable answers non-null).
 inline bool IsLiveWatchable(CWatchable const* target)
 {
     return ObjRwFromWatchable(target) != nullptr;
@@ -281,8 +278,6 @@ inline bool IsWatcherLive(BaseWatcher const& watcher)
     return IsLiveWatchable(watcher.Target());
 }
 
-// The original inlines it at both callers (Server.dll's CSrvShip and freelancer.exe's client
-// ship).
 inline void CShip::SetFormationLeader(IObjRW* leader)
 {
     m_FormationLeader.Set(leader != nullptr ? static_cast<CWatchable const*>(leader) : nullptr);
@@ -378,7 +373,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     bool IsPlayer() const override;  // retail: is_player
     // retail: get_hardpoint
     int GetHardpoint(char const* name, Vector* pos, Matrix* orient) const override;
-    // Not an IObjInspect method: a private, non-virtual export in the original.
+    // Not an IObjInspect method: a private, non-virtual export.
 private:
     // retail: find_equipment
     int FindEquipment(CEquip const*& outEquip, unsigned short const& equipID) const;
@@ -440,8 +435,7 @@ public:
     int TraverseRings(Uint& outRing, bool forward) const override;  // retail: traverse_rings
     bool IsDying() const override;  // retail: is_dying
 
-    // The decomp's delegate-cast helpers (CSimple / CShip / CEqObj by ObjectClass mask) are
-    // file-local functions in IObjInspectImpl.cpp: the original exports no
-    // such members.
+    // The delegate-cast helpers (CSimple / CShip / CEqObj by ObjectClass mask) are file-local
+    // functions in IObjInspectImpl.cpp.
 };
 

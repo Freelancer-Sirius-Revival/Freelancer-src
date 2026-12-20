@@ -1,8 +1,8 @@
 // INIReader and its building blocks: the text and binary (BINI) ini file readers of Common.dll,
 // the file mapping and line parser under them, and OrientedBox.
 //
-// The decorated exports match retail Common.dll (linked into freelancer.exe). The object layout is
-// not retail-compatible (no MSVCP60 std::string). See docs/re/common.md (INI).
+// The decorated exports match the original Common.dll (linked into freelancer.exe). The object
+// layout differs from the original's (no MSVCP60 std::string). See docs/re/common.md (INI).
 //
 // Retail: Common.dll, Common\Ini.cpp.
 
@@ -123,8 +123,8 @@ protected:
     unsigned int m_Cursor;
 };
 
-// LineParser32 -- one text line plus a read position. The original exports every method
-// (whole struct).
+// LineParser32 -- one text line plus a read position. Every method is exported (whole
+// struct).
 struct COMMON_API LineParser32
 {
     LineParser32();
@@ -173,8 +173,8 @@ struct COMMON_API TextFile32 : public FileMap
     unsigned int LineNum;
 };
 
-// Retail exports only the public API below, member by member (no private helper and
-// no static constant of this decomp leaves the DLL), so the class itself is not dllexport.
+// Only the public API below is exported, member by member (no private helper and no static
+// constant leaves the DLL), so the class itself is not dllexport.
 //
 // INIReader reads a text INI file or a binary BINI file through one interface: headers,
 // values and their parameters.
@@ -243,8 +243,7 @@ public:
     COMMON_API bool IsValueEmpty(unsigned int index);  // retail: is_value_empty
     COMMON_API bool GetValueBool(unsigned int index);  // retail: get_value_bool
     COMMON_API int GetValueInt(unsigned int index);  // retail: get_value_int
-    // The original leaves the result unrounded on the x87 stack and callers use it at that
-    // precision, so this returns double.
+    // Callers use the result unrounded, so this returns double.
     COMMON_API double GetValueFloat(unsigned int index);  // retail: get_value_float
     COMMON_API char const* GetValueString(unsigned int index);  // retail: get_value_string
     // Returns the whole parameter list, joining the individual values for BINI.
@@ -259,7 +258,7 @@ public:
     COMMON_API void GetState(State& out) const;  // retail: get_state
     COMMON_API void SetState(State const& in);  // retail: set_state
     COMMON_API bool IsNumber(char const* candidate) const;  // retail: is_number
-    // The retail build compiled the link logging out.
+    // Does nothing: the link logging is compiled out.
     COMMON_API void LogLink(char const* link) const;  // retail: log_link
 
 private:

@@ -26,10 +26,9 @@ class EquipDescList;
 struct COMMON_API EquipDesc
 {
     EquipDesc();
-    // A plain member-by-member copy; the original exports it.
+    // A plain member-by-member copy, exported.
     EquipDesc(EquipDesc const& other);
-    // The original exports an explicit operator= too; it is the same plain member-by-member
-    // copy as the copy ctor (there are no owned resources).
+    // The same plain member-by-member copy as the copy ctor (there are no owned resources).
     EquipDesc& operator=(EquipDesc const& other) = default;
 
     // The hardpoint name of the internal cargo bay, "BAY", allocated by a dynamic initialiser.
@@ -62,9 +61,8 @@ struct COMMON_API EquipDesc
     bool IsInternal() const;  // retail: is_internal
     bool GetTemporary() const;  // retail: get_temporary
     // Only counts toward cargo space when the item sits in the internal cargo-bay hardpoint;
-    // externally-mounted equipment (guns, shields, etc.) always returns 0. Returns double:
-    // the original declares float but returns the Count * Volume product unrounded, and
-    // freelancer.exe's callers use it unrounded.
+    // externally-mounted equipment (guns, shields, etc.) always returns 0. Returns double: the
+    // Count * Volume product unrounded, which freelancer.exe's callers use unrounded.
     double GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
     // True when `other` stacks onto this entry: same archetype, mission flag, owner and
@@ -88,25 +86,21 @@ struct COMMON_API EquipDesc
 
 static_assert(sizeof(EquipDesc) == 0x20, "EquipDesc sizeof 0x20");
 
-// The original Common.dll exports every member of this STL instantiation (std::list, 55
-// members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). Here the current
-// instantiation is exported instead: the definition is in EquipDesc.cpp; other modules
-// import it through this declaration. It must precede the first use that would implicitly
-// instantiate the class, which is why it sits directly after the element type.
+// Common.dll exports this STL instantiation (std::list): the definition is in EquipDesc.cpp;
+// other modules import it through this declaration. It must precede the first use that would
+// implicitly instantiate the class, which is why it sits directly after the element type.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::list<EquipDesc>;
 #endif
-// The original Common.dll exports every member of this STL instantiation (std::vector, 47
-// members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). Here the current
-// instantiation is exported instead: the definition is in EquipDesc.cpp; other modules
-// import it through this declaration. It must precede the first use that would implicitly
-// instantiate the class, which is why it sits directly after the element type.
+// Common.dll exports this STL instantiation (std::vector): the definition is in EquipDesc.cpp;
+// other modules import it through this declaration. It must precede the first use that would
+// implicitly instantiate the class, which is why it sits directly after the element type.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<EquipDesc>;
 #endif
 
-// A vector of EquipDesc in the original's layout: an allocator byte and three pointers,
-// stride 0x20. Not std::vector. The default ctor zeroes all four fields.
+// A vector of EquipDesc as an allocator byte and three pointers, stride 0x20. Not
+// std::vector. The default ctor zeroes all four fields.
 struct COMMON_API EquipDescVector
 {
     EquipDescVector();
@@ -158,8 +152,8 @@ public:
 
 // ---------------------------------------------------------------------------
 // EquipDescList: a Common.dll class that freelancer.exe uses as a single client-side static
-// instance, which it adds to and searches. The container is a std::list<EquipDesc>, as in the
-// original. The list matters: element addresses never move, and callers keep raw EquipDesc
+// instance, which it adds to and searches. The container is a std::list<EquipDesc>.
+// The list matters: element addresses never move, and callers keep raw EquipDesc
 // pointers into it across inserts and erases of other elements. freelancer.exe's trade screen
 // holds its selected item while it adds to the same list, and the trade rows point into it
 // between refreshes.
@@ -168,14 +162,10 @@ class COMMON_API EquipDescList
 {
 public:
     EquipDescList();
-    // The original's copy ctor deep-copies its list node by node. std::list<EquipDesc>'s own
-    // copy ctor does the same deep copy in the same order, so the implicit memberwise copy
-    // matches; declared `= default` explicitly since EquipDescList also declares a destructor.
+    // Deep-copies the list node by node. Declared `= default` explicitly since EquipDescList also
+    // declares a destructor.
     EquipDescList(EquipDescList const& other) = default;
     ~EquipDescList();
-
-    // The original exports no clear(): callers empty the list with inline list code, which is
-    // Clear() here.
 
     // When combinable and an existing element matches desc's ArchID, Mission, Owner and
     // Hardpoint, merges desc into it (the same health-aware rule as
@@ -239,7 +229,6 @@ public:
     void Assign(Iterator first, Iterator last) { m_Items.assign(first, last); }
 
 private:
-    // The only member, as in the original (whose list is an allocator byte, a head and a size).
-    // There is no id counter.
+    // The only member. There is no id counter.
     std::list<EquipDesc> m_Items;
 };

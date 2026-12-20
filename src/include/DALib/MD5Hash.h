@@ -1,7 +1,7 @@
 // CMD5Hash: the MD5 digest class (used by CPlayerAccount, among others).
 //
 // The class is exported by DALib; the macro below keeps per-module exports of the header-defined
-// members, as in the original.
+// members.
 //
 // Retail: DALib.dll, class MD5Hash.
 
@@ -19,8 +19,8 @@ public:
     CMD5Hash();
     virtual ~CMD5Hash();
 
-    // `void* const` (const pointer to mutable data) keeps the exported signature of the
-    // original. The body only reads data; callers holding const data cast it.
+    // `void* const` (const pointer to mutable data) keeps the exported signature. The body only
+    // reads data; callers holding const data cast it.
     bool AddData(void* const data, unsigned long length);
     // Finalize the digest in place by appending padding and the original bit count.
     bool CalcValue();

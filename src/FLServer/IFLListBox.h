@@ -1,8 +1,6 @@
 // Abstract interface, the first base of CFLListBox, kept free of MFC types so that non-MFC
 // translation units (StarSystemList.cpp) can fill a list through it.
 //
-// The original names are unknown; the method order is the original's.
-//
 // Retail: FLServer.exe, the first base of CFLListBox.
 
 #pragma once

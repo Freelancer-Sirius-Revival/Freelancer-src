@@ -38,8 +38,8 @@ namespace
 	}
 } // namespace
 
-// IMPLEMENT_DYNCREATE(CFLSummaryForm, CFormView) spelled out, because the original runtime
-// class name is "FLSummaryForm" (no C).
+// IMPLEMENT_DYNCREATE(CFLSummaryForm, CFormView) spelled out, because the runtime class name
+// is "FLSummaryForm" (no C).
 // Retail: 0x0040e8b0
 CObject* PASCAL CFLSummaryForm::CreateObject()
 {
@@ -68,9 +68,8 @@ BEGIN_MESSAGE_MAP(CFLSummaryForm, CFormView)
 	ON_WM_CTLCOLOR()
 END_MESSAGE_MAP()
 
-// The original leaves m_ShownStats, m_Initialized and the two resource handles unwritten until
-// OnInitialUpdate; here m_Initialized starts false so the timer and OnUpdate paths never read
-// an indeterminate bool.
+// m_ShownStats and the two resource handles stay unwritten until OnInitialUpdate. m_Initialized
+// starts false so the timer and OnUpdate paths never read an indeterminate bool.
 // Retail: 0x0040e930
 CFLSummaryForm::CFLSummaryForm()
 	: CFormView(IDD)
@@ -79,7 +78,7 @@ CFLSummaryForm::CFLSummaryForm()
 }
 
 // The strings, the font and the brush, then the controls, are released by
-// their destructors in reverse declaration order, as retail does explicitly.
+// their destructors in reverse declaration order.
 // Retail: 0x0040ec60
 CFLSummaryForm::~CFLSummaryForm()
 {

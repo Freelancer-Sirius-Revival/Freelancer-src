@@ -116,7 +116,7 @@ public:
     // retail: set_attributes
     void SetAttributes(const TextRenderAttributes& inAttrs, unsigned int inMask);
 
-    // Accessors, all non-const as in the original:
+    // Accessors, all non-const:
     // retail: get_attributes
     const TextRenderAttributes& GetAttributes();
     unsigned int GetMask();                      // retail: get_mask
@@ -140,14 +140,13 @@ public:
 
 private:
     TextRenderAttributes m_Attrs;
-    // The original's constructors leave this unset and nothing reads it; here they zero it.
+    // The constructors zero it; nothing reads it.
     unsigned int m_Unused08;
     unsigned int m_Mask;
     unsigned int m_DefaultMask;
 };
 
-// CTextNode — owns a wide string (a VC6 basic_string<unsigned short> in the original, a
-// std::wstring here).
+// CTextNode — owns a wide string (a std::wstring).
 class COMMON_API CTextNode : public CRDLNode  // retail: TextNode
 {
 public:
@@ -289,7 +288,7 @@ public:
 
     // Two floats, stored raw.
     void SetPos(float h, float v);  // retail: set_pos
-    // Accessors, all non-const as in the original:
+    // Accessors, all non-const:
     float GetPosH();              // retail: get_pos_h
     float GetPosV();              // retail: get_pos_v
     void SetPosH(float h);        // retail: set_pos_h
@@ -344,8 +343,8 @@ class COMMON_API CJustifyNode : public CRDLNode  // retail: JustifyNode
 {
 public:
     CJustifyNode(const CJustifyNode& other);
-    // The original has no default constructor; its exported default constructor closure
-    // (which calls this with 0) is what a defaulted argument produces.
+    // The defaulted argument produces the exported default constructor closure (which calls this
+    // with 0).
     explicit CJustifyNode(TextJustify mode = TEXT_JUSTIFY_LEFT);
 
     CJustifyNode& operator=(const CJustifyNode& other);
@@ -436,8 +435,8 @@ public:
     CRDLRefNode(RenderDisplayList& ref);
     CRDLRefNode(const CRDLRefNode& other);
 
-    // The member is a reference, which also deletes the implicit copy assignment; the
-    // original exports no operator= either.
+    // The member is a reference, which also deletes the implicit copy assignment; no operator=
+    // is exported.
     const RenderDisplayList& GetList();  // retail: get_list
 
     virtual void Update(float dt) override;
@@ -485,7 +484,7 @@ public:
     int GetElementCount() const;  // retail: get_element_count
     // retail: get_element_pos
     bool GetElementPos(CTextRenderContext& ctx, int index, float& outH, float& outV, float& outDepth);
-    // An empty body in retail.
+    // Empty.
     void Optimize();  // retail: optimize
 
     RdlListNode* GetNodeList() const { return m_NodeList; }
@@ -495,7 +494,7 @@ public:
     void DecrementCount() { --m_Count; }
 
 private:
-    // The original is a VC6 std::list<CRDLNode*>: allocator byte, head sentinel, size. List
+    // A list laid out as allocator byte, head sentinel, size. List
     // cells are RdlListNode blocks; every module allocates them with malloc and frees them with
     // free.
     unsigned char m_Allocator;    // +0x00  the list's allocator byte, never read
@@ -511,8 +510,7 @@ static_assert(sizeof(RenderDisplayList) == 0x0C, "RenderDisplayList must be 0x0C
 class COMMON_API StyleCollection
 {
 public:
-    // User-declared so that no implicit move members are generated and exported:
-    // VC6 had none, and retail exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     StyleCollection& operator=(StyleCollection const&) = default;
 
     // The registry value type; nothing of it is exported. Used exactly as a RenderDisplayList
@@ -531,7 +529,7 @@ public:
     // retail: set_style
     static void __cdecl SetStyle(unsigned short id, const TextRenderAttributes& attrs);
     static RenderDisplayList& __cdecl GetStyle(unsigned short id);  // retail: get_style
-    // An empty body in retail: it never removes anything.
+    // Empty: it never removes anything.
     static void __cdecl RemoveStyle(unsigned short id);  // retail: remove_style
 
 protected:
@@ -541,8 +539,8 @@ protected:
 
 // ============================================================================
 // CBinaryRDLReader / CBinaryRDLWriter -- binary serialization for RDL (the chat wire format).
-// Both are concrete, with no data and no destructor: the original exports constructor, copy
-// constructor and operator= for each, and neither has a virtual destructor.
+// Both are concrete, with no data and no destructor: constructor, copy constructor and
+// operator= are exported for each, and neither has a virtual destructor.
 //
 // Stream = back-to-back records {int32 Type; uint32 Length; byte Payload[Length]}:
 //   1 CTRANode       Length 8: +0 Attrs.Packed, +4 mask (m_Mask)
@@ -610,8 +608,7 @@ public:
 
     // Same SAX wiring as ReadFile, but wraps (buffer, size) in a BSTR and calls
     // ISAXXMLReader::parse(VARIANT). A failed allocation of the BSTR copy or a failed
-    // VariantClear throws through _com_issue_error, as in the original (which also throws
-    // when the _bstr_t wrapper cannot be allocated). See XMLReader.cpp.
+    // VariantClear throws through _com_issue_error. See XMLReader.cpp.
     // retail: read_buffer
     virtual bool ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size);
     // Creates MSXML2's SAXXMLReader COM object, registers an ISAXContentHandler sink

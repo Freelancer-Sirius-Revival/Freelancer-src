@@ -5,10 +5,9 @@
 //                         the array, PixelFormatFromD3D maps a D3DFORMAT back to its id).
 //   g_PixelFormatDescs -- 15 descriptors of 0x4c bytes, indexed by id (PixelFormatGetDesc).
 //
-// The original links this code into every module that uses it, each with its own copy of the two
-// .data tables; the tables are defined here as inline variables, so each module still has its
-// own. Nothing writes them after load. The modules with a copy: freelancer, Deformable2, Shading,
-// flmaterials, ximage and rp8 (the last with one of the two tables).
+// The two tables are defined as inline variables, so each module that uses them has its own
+// copy. Nothing writes them after load. The modules with a copy: freelancer, Deformable2,
+// Shading, flmaterials, ximage and rp8 (the last with one of the two tables).
 //
 // Retail: the RenderPipeline utility library's RPUL\Pixel.cpp, compiled into each module.
 
@@ -92,8 +91,7 @@ inline unsigned long* PixelFormatGetD3DFormats()
     return g_PixelFormatD3D;
 }
 
-// The id whose D3DFORMAT equals d3dFormat, or 0 when none does. Every caller seeds a format
-// id with PixelFormatFromD3D(0), i.e. id 0.
+// The id whose D3DFORMAT equals d3dFormat, or 0 when none does.
 inline int PixelFormatFromD3D(unsigned long d3dFormat)
 {
     const unsigned long* const formats = PixelFormatGetD3DFormats();
@@ -118,8 +116,8 @@ inline PixelFormatDesc* PixelFormatGetDesc(int id)
 // matching channel widths. Stores its id in *outID and returns true; otherwise stores
 // PixelFormatFromD3D(0) and returns false.
 //
-// As in the original, the blue width is compared against the descriptor's red width (the two
-// are equal in all nine descriptors).
+// The blue width is compared against the descriptor's red width (the two are equal in all
+// nine descriptors).
 inline bool PixelFormatFind(unsigned long* outID, unsigned long bpp, unsigned long redBits,
                             unsigned long greenBits, unsigned long blueBits, unsigned long alphaBits)
 {

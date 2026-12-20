@@ -232,7 +232,7 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API FindTextureByCRC(const NameKey* query, void** outTex) = 0;
     // AddRef sourceRecord and hand back a playback id for the id-keyed calls below.
     virtual Genresult DACOM_API CreatePlaybackGroup(void* sourceRecord, int* outID) = 0;
-    // Release a texture record pointer, with cleanup. Callers pass the record from
+    // Release a texture record pointer, with cleanup. record is the pointer from
     // FindTextureByCRC, not an integer id.
     virtual Genresult DACOM_API ReleaseTextureRecord(void* record) = 0;
     // AddRef / release a playback entry by id.

@@ -3,7 +3,7 @@
 //
 // Implemented by Common's EngineObject, EngBase's own CInstanceTransform and Deformable2's
 // CBoneRuntime, and handed to IEngine by every caller. InstanceIndex and ArchetypeIndex are
-// `long` as in the original and are -1 when invalid; the alias names are the decomp's.
+// `long` and are -1 when invalid.
 //
 // Retail: EngBase.dll, IEngineInstance.
 
@@ -13,17 +13,15 @@
 #include "DACOM/DACOM.h"
 #include "Math/Math3D.h"
 
-// Engine instance and archetype ids, `long` as in the original. Both are -1 when invalid. The
-// alias names are ours; EngBase hands out the addresses of its own instance and archetype records
-// as the values.
+// Engine instance and archetype ids, `long`. Both are -1 when invalid. EngBase hands out the
+// addresses of its own instance and archetype records as the values.
 typedef long InstanceIndex;
 typedef long ArchetypeIndex;
 static const InstanceIndex INVALID_INSTANCE_INDEX = -1;
 static const ArchetypeIndex INVALID_ARCHETYPE_INDEX = -1;
 
 // IEngineInstance: the engine's callbacks for one instance, each with the engine instance as its
-// first argument. The original names come from EngineObject's exported overrides in Common.dll
-// (initialize_instance, set_position, get_transform, get_centered_radius, ...).
+// first argument.
 struct IEngineInstance
 {
     virtual void DACOM_API InitializeInstance(InstanceIndex inst) = 0;

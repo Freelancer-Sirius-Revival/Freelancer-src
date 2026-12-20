@@ -35,7 +35,7 @@ namespace pub
             ESCORT = 1
         };
 
-        // Not exported by the original.
+        // Not exported.
         void __cdecl LoadFromFile(char const* path);
         void __cdecl Free();
         COMMON_API void __cdecl RefreshStateGraph();  // retail: refresh_state_graph

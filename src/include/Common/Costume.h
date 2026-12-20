@@ -28,11 +28,10 @@ public:
     // Zeroed vector, room for 16 pairs, then 20.0f / 1280.0f.
     DetailSwitchTable() : m_FovXHalf(20.0f), m_SizeX(1280.0f) { m_Table.reserve(0x10); }
 
-    // The vector reserve that LoadBodyparts calls with a count of 16. The original class has
-    // no such member, hence a friend free function (CostumeDescriptions.cpp) rather than a
-    // member of this exported class.
+    // The vector reserve that LoadBodyparts calls with a count of 16. A friend free function
+    // (CostumeDescriptions.cpp), so that this exported class exports no extra member.
     friend void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count);
-    // Memberwise copy and assignment, as in the original.
+    // Memberwise copy and assignment.
     DetailSwitchTable(DetailSwitchTable const&) = default;
     DetailSwitchTable& operator=(DetailSwitchTable const&) = default;
     ~DetailSwitchTable() = default;
@@ -198,7 +197,6 @@ struct Costume
         return true;
     }
 
-    // The original's assignment operator; the comm inbox and every CharacterInfo copy use it.
     // Copies the four parts, the count, and only the first AccessoryCount accessory ids; the
     // rest keeps what it had. A count above the slots (modded data, a damaged record or
     // packet) is cut to COSTUME_ACCESSORY_CAPACITY; a negative (high-bit) count gives no
@@ -229,7 +227,7 @@ public:
 
     // Memberwise. Borrowed pointers inside the copied records (Bodypart::SwitchTable /
     // PetalAnimations, CostumeEntry::Parts / Accessories) keep pointing into the source
-    // object, as in the original.
+    // object.
     CostumeDescriptions(CostumeDescriptions const&) = default;
     CostumeDescriptions& operator=(CostumeDescriptions const&) = default;
 

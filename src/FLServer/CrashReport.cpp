@@ -129,8 +129,7 @@ namespace
 		GetModuleFileNameA(NULL, modulePath, MAX_PATH);
 		MultiByteToWideChar(CP_UTF8, 0, modulePath, -1, block->ModuleFileName, MAX_PATH);
 
-		// The original runs dxdiag.exe here (up to 60 s); the decomp skips it so a crash exits
-		// without hanging on dxdiag.
+		// dxdiag.exe is not run here, so a crash exits without waiting up to 60 s on dxdiag.
 		block->AdditionalFiles[0] = L'\0';
 
 		ErrorHandler::Deactivate();

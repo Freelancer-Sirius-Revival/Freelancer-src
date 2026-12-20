@@ -83,8 +83,7 @@ private:
     // retail: get_instance_flags
     virtual unsigned long DACOM_API GetInstanceFlags(long inst) const;
     virtual bool DACOM_API JointChanged(long inst);  // retail: joint_changed
-    // Base-level defaults: the getters always return the zero vector (the original backs
-    // them with a lazily-constructed function-local static) and the setters do nothing.
+    // Base-level defaults: the getters always return the zero vector and the setters do nothing.
     // CObject's no-arg GetVelocity() / GetAngularVelocity() hide them by name.
     virtual Vector const& DACOM_API GetVelocity(long inst) const;  // retail: get_velocity
     virtual void DACOM_API SetVelocity(long inst, Vector const& vel);  // retail: set_velocity
@@ -101,7 +100,6 @@ public:
     Matrix const& GetOrientation() const;  // retail: get_orientation
     Vector const& GetPosition() const;  // retail: get_position
     long GetIndex() const;  // retail: get_index
-    // The original returns a const-qualified float.
     float const GetRadius() const;  // retail: get_radius
     void UpdateTree() const;  // retail: update_tree
 
@@ -149,11 +147,11 @@ struct COMMON_API CObject : public CEngineObject
         CLASS_EQ_OBJ = 0x103,
         // The three low bits every CProjectile subclass carries (CMine, CCounterMeasure, CBeam,
         // CGuided); CProjectile is abstract, no object is allocated with exactly this value. The
-        // original tests (ObjectClass & 7) == 7 to mean "a projectile".
+        // test for "a projectile" is (ObjectClass & 7) == 7.
         CLASS_PROJECTILE = 0x07,
         // The bits every CMunition subclass carries (CLASS_BEAM, CLASS_GUIDED; CMine and
         // CCounterMeasure derive from CProjectile directly and lack 0x20). CMunition is abstract;
-        // no object is allocated with exactly this value. The original tests
+        // no object is allocated with exactly this value. The test is
         // (ObjectClass & 0x27) == 0x27.
         CLASS_MUNITION = 0x27,
         CLASS_MINE = 0x0f,
@@ -168,9 +166,9 @@ struct COMMON_API CObject : public CEngineObject
         CLASS_DYNAMIC_ASTEROID = 0x4001
     };
 
-    // Flag bits for Update(float, unsigned) below, exported by the original. UPDATE_DUMB is
-    // NO_DYNAMICS|NO_SCANNER|NO_BEHAVIOR|NO_ACTIONS|NO_COUNTERMEASURE_AI. The original exports
-    // no constant for bit 0x02.
+    // Flag bits for Update(float, unsigned) below, exported. UPDATE_DUMB is
+    // NO_DYNAMICS|NO_SCANNER|NO_BEHAVIOR|NO_ACTIONS|NO_COUNTERMEASURE_AI. No constant is exported
+    // for bit 0x02.
     static unsigned int const UPDATE_DEFAULT;
     static unsigned int const NO_DYNAMICS;
     static unsigned int const NO_SCANNER;
@@ -180,7 +178,7 @@ struct COMMON_API CObject : public CEngineObject
     static unsigned int const UPDATE_DUMB;
 
 protected:
-    // Protected, as in the original; CObject::Alloc, a static member, builds the bare
+    // Protected; CObject::Alloc, a static member, builds the bare
     // CLASS_OBJECT case.
     explicit CObject(Class objectClass = CLASS_OBJECT);
 
@@ -190,7 +188,7 @@ public:
     CObject(CObject const& other);
 
 protected:
-    // Protected, as in the original: objects die through Release().
+    // Protected: objects die through Release().
     virtual ~CObject();
 
 public:
@@ -266,11 +264,11 @@ public:
 
     // Per-size Heap pools for the sizes of CObject, CProjectile, CGuided, CBeam, CSolar and
     // CShip; every other size goes to malloc/free. noexcept so a new-expression checks the
-    // result for null before running the constructor, as the original's CObject::Alloc does.
+    // result for null before running the constructor.
     static void* operator new(unsigned int size) noexcept;
     static void operator delete(void* ptr, unsigned int size);
 
-    // The original exports no CObject::operator=, and nothing assigns a CObject.
+    // No CObject::operator= is exported, and nothing assigns a CObject.
     CObject& operator=(CObject const&) = delete;
 
     // Stores the physics body and the PhySys system it lives in.
@@ -331,8 +329,7 @@ public:
     // CBase::NotifyOfDestruction(this) on every element. Nothing in Common calls Advise
     // itself.
     std::list<CBase*> Advisors;         // +0x8c .. +0x97
-    // +0x98: the copy constructor copies the source's live count instead of resetting it to 1,
-    // as in the original.
+    // +0x98: the copy constructor copies the source's live count instead of resetting it to 1.
     unsigned RefCount;
 private:
 
@@ -357,7 +354,7 @@ struct CObject::LayoutCheck
     static_assert(offsetof(CObject, RefCount) == 0x98, "CObject+0x98 refcount");
 };
 
-// The class test the original writes out wherever it narrows a CObject: true when the object's
+// The class test for narrowing a CObject: true when the object's
 // ObjectClass has every bit of objectClass (CLASS_EQ_OBJ 0x103 matches ships and solars too).
 // Reads ObjectClass once per call; object must not be null.
 inline bool IsObjectClass(CObject const* object, CObject::Class objectClass)

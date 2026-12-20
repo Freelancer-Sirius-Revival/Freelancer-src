@@ -40,12 +40,12 @@ enum PotionState
     POTION_STATE_POST_USE_DELAY = 2,  // waits m_PostUseDelay, then re-arms
 };
 
-// Abstract base of the hull and shield helpers; no virtual destructor, as in the original.
+// Abstract base of the hull and shield helpers; no virtual destructor.
 struct CPotionHelper  // retail: PotionHelper
 {
     // m_State = POTION_STATE_ARMED, m_EquipID = SUBOBJ_ID_NONE, m_Count = 0, m_Timer = 0,
-    // m_PreUseDelay = 2.0f, m_PostUseDelay = 5.0f, m_UseAtRatio = 0.35f. The original leaves
-    // m_Type to SetType; here it starts at zero.
+    // m_PreUseDelay = 2.0f, m_PostUseDelay = 5.0f, m_UseAtRatio = 0.35f, m_Type = 0 (SetType
+    // sets it).
     CPotionHelper();
 
     // m_Type = A_CLASS_REPAIR_KIT (hull) / A_CLASS_SHIELD_BATTERY (shield). Nothing in
@@ -104,8 +104,7 @@ struct CShieldHelper : CPotionHelper  // retail: ShieldHelper
 // Tallies the repair items in the cargo and runs the hull and shield helpers.
 struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager
 {
-    // The original leaves m_Owner and m_CheckTimer to SystemManager::Init; here both start at
-    // zero.
+    // m_Owner and m_CheckTimer start at zero; SystemManager::Init sets them.
     CRepairManager();
 
     // Returns true on every path.

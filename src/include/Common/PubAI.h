@@ -3,8 +3,7 @@
 //
 // The base types are in PubTypes.h, Personality in Personality.h and CBaseOp with the
 // directive ops in DirectiveOps.h; this header includes them and declares CContentCallback
-// and CDirectiveCallback. FormationRtype and the other global enums are the original's, with
-// the decomp's enumerator names.
+// and CDirectiveCallback.
 //
 // Retail: Common.dll, namespace pub::AI.
 
@@ -30,11 +29,10 @@ namespace pub { namespace AI {
 // CContentCallback — interface for content-driven AI events
 // ============================================================================
 
-// The original compiles these ten virtuals inline into every module that sees the header,
-// and each module (Common.dll, Server.dll, Freelancer.exe) exports its own copy: member-level
-// export only, no constructor, destructor, operator= or vftable. The default bodies are
-// empty or return false. The declaration order is the original's slot order. Ten slots,
-// one per exported virtual: there is no virtual destructor.
+// These ten virtuals are inline, and each module that sees the header (Common.dll, Server.dll,
+// Freelancer.exe) exports its own copy: member-level export only, no constructor, destructor,
+// operator= or vftable. The default bodies are empty or return false. Ten slots, one per
+// exported virtual: there is no virtual destructor.
 struct CContentCallback  // retail: ContentCallback
 {
     // Values the engine sends: 0, 2, 4 (TargetManager::SetAttackState). Content's

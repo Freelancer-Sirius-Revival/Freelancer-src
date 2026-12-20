@@ -12,7 +12,6 @@ COperationCompleteDlg::COperationCompleteDlg(CWnd* parent)
 {
 }
 
-// Empty in retail.
 // Retail: 0x00413da0
 void COperationCompleteDlg::DoDataExchange(CDataExchange* dx)
 {

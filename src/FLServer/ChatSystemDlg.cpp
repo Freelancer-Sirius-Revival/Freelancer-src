@@ -18,8 +18,7 @@
 // Helpers local to this file.
 namespace
 {
-	// The open system chat windows by system id. The original compares the keys signed, so
-	// the key type is int.
+	// The open system chat windows by system id. The keys compare signed, so the key type is int.
 	std::map<int, CChatSystemDlg*> s_ChatSystemDialogs;
 
 	// The encoded outgoing message.
@@ -143,7 +142,7 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 				const ChatID sender(0);
 				g_Server.SubmitChat(sender, size, s_ChatSystemBuffer, CHAT_ID_SYSTEM, (int)m_SystemID);
 			}
-			// Retail releases the server lock before the list is destroyed.
+			// The server lock is released before the list is destroyed.
 			UnlockServer();
 		}
 	}

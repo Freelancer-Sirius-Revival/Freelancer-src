@@ -53,7 +53,7 @@ CFLListBox::~CFLListBox()
 // Reflects WM_DRAWITEM to the virtual DrawItem. Written out by hand because
 // ON_WM_DRAWITEM_REFLECT would take &CFLListBox::DrawItem, whose member-pointer representation
 // (CWnd is not the first base) does not convert to a CWnd member pointer; the entry holds
-// &CListBox::DrawItem, which dispatches virtually, as in the original.
+// &CListBox::DrawItem, which dispatches virtually.
 BEGIN_MESSAGE_MAP(CFLListBox, CListBox)
 	{ WM_DRAWITEM + WM_REFLECT_BASE, 0, 0, 0, AfxSig_vs,
 		(AFX_PMSG)(AFX_PMSGW)(static_cast<void (AFX_MSG_CALL CWnd::*)(LPDRAWITEMSTRUCT)>(&CListBox::DrawItem)) },

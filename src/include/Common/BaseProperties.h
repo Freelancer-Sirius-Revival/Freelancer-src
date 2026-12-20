@@ -289,7 +289,7 @@ public:
     // retail: get_key
     unsigned long GetKey() const;
 
-    // Key defaults to -1; Init() resets it to 0, as in the original. Server.dll's
+    // Key defaults to -1; Init() resets it to 0. Server.dll's
     // RoomEntry::CreateAmbientScript then stores the allocated handle directly; there is no
     // setter.
     int Key;                // default -1; 0 right after Init(); handle id once registered
@@ -310,16 +310,15 @@ enum AmbientScriptType
 // AmbientScriptInfo -- the record of a room's "scene =" line. RoomData keeps them behind
 // pointers in AmbientScripts: ReadAmbientScript writes the type, copies the script path with
 // MallocStrcpy and stores the priority id, and the destructor frees Path. freelancer.exe
-// reads the three fields directly when a room scene starts. The original exports only the
-// constructor, destructor, Clear and Destroy, and no other module imports them.
+// reads the three fields directly when a room scene starts.
 // ---------------------------------------------------------------------------
 struct COMMON_API AmbientScriptInfo
 {
     AmbientScriptInfo();
     ~AmbientScriptInfo();
-    // The original exports no operator=, and nothing assigns an AmbientScriptInfo. Without
-    // this the implicit copy assignment of a COMMON_API struct is exported. The implicit copy
-    // constructor is not exported, so it is left as is.
+    // Nothing assigns an AmbientScriptInfo. Without this the implicit copy assignment of a
+    // COMMON_API struct is exported. The implicit copy constructor is not exported, so it is left
+    // as is.
     AmbientScriptInfo& operator=(AmbientScriptInfo const&) = delete;
 
     void Clear();  // retail: clear
@@ -349,7 +348,7 @@ struct COMMON_API CBaseHint  // retail: BaseHint
 
 protected:
     // The hint's kind. CCostumeHint's constructor sets it to 1 (CCostumeHint is the only known
-    // subclass). The original's CBaseHint constructor leaves it unset; here it starts at zero.
+    // subclass). CBaseHint's constructor sets it to zero.
     unsigned m_Kind;
 };
 

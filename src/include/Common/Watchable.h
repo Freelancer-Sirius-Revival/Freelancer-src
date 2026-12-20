@@ -37,7 +37,7 @@ static_assert(sizeof(CWatchable) == 0x04, "Watchable size");
 // ---------------------------------------------------------------------------
 // CCommReferrable - holder of a voice "msg_id_prefix" (a base of Archetype::Ship and of
 // CGoodInfo). The virtual functions are HasVoiceInfo, GetMsgIDPrefix and ReadCommINIData; there
-// is no virtual destructor, and the original exports no destructor at all.
+// is no virtual destructor, and no destructor is exported at all.
 // ---------------------------------------------------------------------------
 
 struct COMMON_API CCommReferrable  // retail: CommReferrable
@@ -107,8 +107,8 @@ struct CSimple;  // SimpleWatcher's owner
 // CSimple for SimpleWatcher). Its copy constructor re-derives the owner
 // from the source and watches it again, which keeps the intrusive chain right when a
 // std::vector of them reallocates (copy the element, destroy the old one). Its destructor is
-// BaseWatcher's. The original only ever appends to the vectors of these and never erases or
-// assigns an element, so assignment is deleted rather than inherited from BaseWatcher's raw
+// BaseWatcher's. The vectors of these are only ever appended to, never erased from or
+// assigned an element, so assignment is deleted rather than inherited from BaseWatcher's raw
 // two-dword operator=.
 template <class T, unsigned watchableOffset>
 struct Watcher : public BaseWatcher

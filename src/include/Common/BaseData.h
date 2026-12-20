@@ -19,9 +19,8 @@ class INIReader;
 // Market / bases
 // ---------------------------------------------------------------------------
 
-// How a base trades a good. The type name and values are the original's; the enumerator
-// names are the decomp's. Server.dll's market filters take 0 for both directions, 1 for demand
-// only and 2 for sale only; any other value matches neither.
+// How a base trades a good. Server.dll's market filters take 0 for both directions, 1 for
+// demand only and 2 for sale only; any other value matches neither.
 enum TransactionType
 {
     TRANSACTION_BUY_AND_SELL = 0,      // base both sells it and buys it
@@ -35,8 +34,7 @@ enum TransactionType
 // indexes 1 and 2) have no known reader; their names rest on the INI order and the defaults.
 struct COMMON_API MarketGoodInfo
 {
-    // User-declared so that no implicit move members are generated and exported:
-    // VC6 had none, and retail exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     MarketGoodInfo& operator=(MarketGoodInfo const&) = default;
 
     MarketGoodInfo();

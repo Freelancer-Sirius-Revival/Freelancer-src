@@ -140,7 +140,7 @@ public:
     TractorFailureCode ErrorCode;
 
 protected:
-    // Protected static constants, as in the original (defined in TractorArm.cpp).
+    // Protected static constants (defined in TractorArm.cpp).
     // ACQUIRE_DELAY (1.0) is moved into Timer when State becomes MODE_HOLDING -- the countdown
     // before the towed CLoot is consumed. GRAB_TOLERANCE_SQUARED (1.0) has no reader in
     // Common.dll.
@@ -150,13 +150,13 @@ protected:
 
 struct IObjDB;
 
-// ScanList -- a list of up to 256 watched objects, at global scope as in the original. Its
+// ScanList -- a list of up to 256 watched objects, at global scope. Its
 // only instance is CEScanner's Scans member; IObjInspectImpl::GetScanlist hands out a pointer
 // to it.
 struct COMMON_API ScanList
 {
-    // AddInRange calls AddObj on every candidate. CEScanner is the implementor. The original
-    // has no table of its own for it, so it is a pure interface.
+    // AddInRange calls AddObj on every candidate. CEScanner is the implementor; CFilter is a pure
+    // interface.
     struct CFilter  // retail: Filter
     {
         virtual bool AddObj(IObjRW* obj) = 0;
@@ -202,7 +202,7 @@ public:
     float GetCargoScanRange() const;
 
     // Values of ScanCargo: out of range returns SCAN_TOO_FAR, insufficient power
-    // SCAN_NOT_ENOUGH_POWER. Callers check only SCAN_COMPLETE.
+    // SCAN_NOT_ENOUGH_POWER.
     enum ScanResult
     {
         SCAN_TOO_FAR = 0,
@@ -218,7 +218,6 @@ public:
     static CEScanner const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
 protected:
-    // Protected, as in the original.
     virtual bool AddObj(IObjRW* obj) override;  // retail: add_obj
 
 public:

@@ -3,8 +3,7 @@
 //
 // thorn.dll queries them by IID (IID_IGeoTransformControl and friends, in IIDs.h) and calls
 // methods on them. freelancer.exe implements them, as several facets of one attach object
-// (Client/Gf/ScriptBase.cpp in the original; here CThornComponent and its per-entity-type
-// subclasses).
+// (CThornComponent and its per-entity-type subclasses).
 //
 // Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 
@@ -26,10 +25,10 @@
 // shape disagreed, the caller wins. The placeholder methods (SlotN) have assumed argument
 // widths; nothing calls them.
 //
-// The method count of each interface follows the original. Every Thorn object in
-// freelancer.exe (CThornComponent and its thirteen derived classes) is nine facets in one
-// fixed order: ICompoundControl, ISoundControl, IIKControl, IGeoTransformControl,
-// ICameraControl, ID3DLightControl, IPSysControl, IFogControl, IReverbControl.
+// Every Thorn object in freelancer.exe (CThornComponent and its thirteen derived classes) is
+// nine facets in one fixed order: ICompoundControl, ISoundControl, IIKControl,
+// IGeoTransformControl, ICameraControl, ID3DLightControl, IPSysControl, IFogControl,
+// IReverbControl.
 // ILightControl, IScriptControl, ISubtitleControl and IUserEventControl are not among them --
 // a Thorn object answers E_NOINTERFACE (-3) for them.
 
@@ -52,8 +51,7 @@ struct IGeoTransformControl : IDAComponent
 struct ICameraControl : IDAComponent
 {
     // CameraSlot4 and CameraSlot9 carry the facet prefix (see ICompoundControl).
-    // The float pointers carry the raw float word until the callee reads it; the original
-    // forwards dwords without evaluating floating arguments.
+    // The float pointers carry the raw float word until the callee reads it.
     virtual Genresult DACOM_API SetFov(const float* fov) = 0;
     virtual Genresult DACOM_API CameraSlot4(void* arg) = 0;
     virtual Genresult DACOM_API SetAspect(const float* aspect) = 0;
@@ -85,8 +83,8 @@ struct ICompoundControl : IDAComponent
     // NAMES. A Thorn object inherits all nine facets, so two facets' methods with one name and
     // one signature would be a single override in C++ -- CThornCompound's motion stop would
     // answer ISoundControl's and IIKControl's stop too. Every method a sibling facet also
-    // declares therefore has a name of its own: from the original bodies where they say what
-    // the method does, the facet's prefix plus the method's position where they do not.
+    // declares therefore has a name of its own: from what its body does where that is known, the
+    // facet's prefix plus the method's position where it is not.
     //
     // START_MOTION and its stop, with the motion descriptor (Thorn.h ThornMotionEventDesc).
     virtual Genresult DACOM_API StartMotion(void* desc) = 0;
@@ -125,11 +123,10 @@ struct IIKControl : IDAComponent
 // "1.11_ILightControl" -- light and scene entities. ThornScene sends the cone cutoff to
 // SetCutoff and the on/off flag to SetOn.
 //
-// No implementation in the original. ILightControl, ISubtitleControl and IUserEventControl
-// have no provider in any shipped binary: the IID strings exist only in thorn.dll,
-// freelancer.exe's Thorn objects answer E_NOINTERFACE for them, and thorn's own script engine
-// answers only IScriptEngine / IGeoTransformControl / IScriptControl. In the original these
-// queries always fail and the controls stay null. thorn.dll calls ILightControl's methods up
+// No module implements ILightControl, ISubtitleControl or IUserEventControl: the IID strings
+// exist only in thorn.dll, freelancer.exe's Thorn objects answer E_NOINTERFACE for them, and
+// thorn's own script engine answers only IScriptEngine / IGeoTransformControl / IScriptControl.
+// These queries always fail and the controls stay null. thorn.dll calls ILightControl's methods up
 // to GetInfinite and the other two interfaces' first two methods only, so the methods after
 // those have neither a body nor a call site: their widths are not known and they keep
 // placeholders.
@@ -195,8 +192,7 @@ struct IFogControl : IDAComponent
                                              unsigned int* outMode) = 0;
     virtual Genresult DACOM_API SetPacked(ThornFog8 const* packed) = 0;
     virtual Genresult DACOM_API GetPacked(ThornFog8* out) = 0;
-    // The original has no such method: it takes the range as raw float words and comes after
-    // the original's methods, which keep their order.
+    // Added by the decomp, after the other methods: takes the range as raw float words.
     virtual Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                               const float* density) = 0;
 };
@@ -243,8 +239,8 @@ struct ISoundControl : IDAComponent
 };
 
 // "1.11_ISubtitleControl". Thorn binds it separately from IUserEventControl: subtitle calls
-// pass a string ID, user-event calls a descriptor. No implementation in the original (see
-// ILightControl); Slot5..Slot15 are never called and keep placeholders.
+// pass a string ID, user-event calls a descriptor. No implementation (see ILightControl);
+// Slot5..Slot15 are never called and keep placeholders.
 struct ISubtitleControl : IDAComponent
 {
     virtual Genresult DACOM_API ShowSubtitle(int stringID) = 0;
@@ -263,8 +259,7 @@ struct ISubtitleControl : IDAComponent
 };
 
 // "1.11_IUserEventControl", queried into every entity's m_UserEventControl. No
-// implementation in the original (see ILightControl); Slot5..Slot15 are never called and keep
-// placeholders.
+// implementation (see ILightControl); Slot5..Slot15 are never called and keep placeholders.
 struct IUserEventControl : IDAComponent
 {
     virtual Genresult DACOM_API StartUserEvent(void* desc) = 0;

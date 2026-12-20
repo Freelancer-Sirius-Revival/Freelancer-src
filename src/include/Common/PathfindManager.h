@@ -82,7 +82,7 @@ public:
     };
 
     // The user zone Server.dll's pub::AI::SubmitState builds from CSetZoneBehaviorParams (see
-    // Pub.cpp) and UserZoneContainsPoint tests. Nested in PathfindManager, as in the original.
+    // Pub.cpp) and UserZoneContainsPoint tests. Nested in PathfindManager.
     //   Mode       0 = sphere at TargetPoint / Radius, 1 = oriented box, 2 = live target,
     //              anything else = no test;
     //   Invert     the probe's answer is flipped when non-zero (tested as a whole dword);
@@ -131,8 +131,8 @@ public:
     // m_AvoidRecordKind has AVOID_RECORD_NUDGE set).
     void SetAvoidanceAllowed(int value, unsigned int mask);
 
-    // Not exported. The per-tick update; its one caller is IBehaviorManager::UpdateBehaviorTick
-    // with the tick's dt. Only for ship owner types: a 1 s zone-property probe
+    // Not exported. The per-tick update, with the tick's dt. Only for ship owner types: a 1 s
+    // zone-property probe
     // (m_ZoneStatusFlags / m_ZoneProperties), a reset of the obstacle state while Idle, Launch,
     // FreeFlight or no behavior runs, the 0.1 s RefreshAvoidance and the nudge hand-off to the
     // ThrustManager, then (with m_ObstacleAvoidanceEnabled and m_AvoidPointAllowed set)
@@ -155,8 +155,7 @@ public:
     int SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
 
     // Not exported. Is probePoint inside the user zone? A zone that is not active
-    // (m_UserZoneActive clear) admits everything; Invert flips the answer. The original has a
-    // second float* argument that it never reads; it is dropped here.
+    // (m_UserZoneActive clear) admits everything; Invert flips the answer.
     bool UserZoneContainsPoint(Vector const* probePoint);
 
     // Not exported. 0 with the unit direction from the owner towards the user zone (away from

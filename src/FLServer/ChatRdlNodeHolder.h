@@ -11,9 +11,9 @@
 // handlers call: it links a new cell whose value is a clone of the holder's node.
 
 // The list's value type: owns one node. The send handlers keep one on the stack for the first
-// clone of their stack node. The destructor deletes a non-null node and nulls the pointer; the
-// original runs it both on the normal path and during exception unwinding, so the first clone
-// is held in this RAII object.
+// clone of their stack node. The destructor deletes a non-null node and nulls the pointer. It
+// runs both on the normal path and during exception unwinding, so the first clone is held in
+// this RAII object.
 struct ChatRdlNodeHolder
 {
 	explicit ChatRdlNodeHolder(CRDLNode* inNode)

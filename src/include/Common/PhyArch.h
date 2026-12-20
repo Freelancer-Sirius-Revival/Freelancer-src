@@ -21,14 +21,13 @@ class IVP_Compact_Surface;
 namespace PhyArch
 {
     // One physical part of an archetype: the mapped value of Archetype::Root::PhyParts, which
-    // GetPhyPart returns. Every special member below is exported, as in the original.
+    // GetPhyPart returns. Every special member below is exported.
     struct COMMON_API Part
     {
-        // NotFixed = 1, no surface, empty hardpoint vector. The extents are not written, as in
-        // the original.
+        // NotFixed = 1, no surface, empty hardpoint vector. The extents are not written.
         Part();
-        // Member copy -- the surface POINTER is copied, not the surface (retail only
-        // copy-constructs from parts without one).
+        // Member copy -- the surface POINTER is copied, not the surface (copies are made only from
+        // parts without one).
         Part(Part const& other);
         // Frees the surface and the hardpoint vector.
         ~Part();
@@ -48,7 +47,7 @@ namespace PhyArch
         std::vector<unsigned> HardpointIDs; // 'hpid'
     };
 
-    // Fills the caller's map, which is Archetype::Root::PhyParts. Modern std::map, same shape.
+    // Fills the caller's map, which is Archetype::Root::PhyParts.
     COMMON_API bool __cdecl LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts);
 
     // Lazily initialized default Part with unit box extents (-0.5..+0.5).

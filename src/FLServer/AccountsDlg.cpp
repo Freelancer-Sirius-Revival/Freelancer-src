@@ -16,7 +16,7 @@
 namespace
 {
 	// Character rows store their distance below the account row (1, 2, ...); account rows
-	// store the CAccount pointer. Retail tells them apart with an unsigned `<= 0x80`.
+	// store the CAccount pointer. They are told apart with an unsigned `<= 0x80`.
 	const DWORD_PTR MAX_CHARACTER_ROW_DATA = 0x80;
 } // namespace
 
@@ -102,7 +102,7 @@ void CAccountsDlg::RefreshAccountList()
 {
 	const HWND list = m_AccountList.m_hWnd;
 	const LRESULT selection = ::SendMessageA(list, LB_GETCURSEL, 0, 0);
-	::SendMessageA(list, LB_GETTOPINDEX, 0, 0); // result unused, as in the original
+	::SendMessageA(list, LB_GETTOPINDEX, 0, 0); // result unused
 	::SendMessageA(list, LB_RESETCONTENT, 0, 0);
 	LockServer();
 	std::map<CaseInsensitiveWString, CAccount*>::const_iterator it = g_Players.GetAccountNameMap().begin();

@@ -9,7 +9,7 @@
 
 #include "ArchGroupManager.h"
 
-// Return type of CEqObj::Activate. The original names none of these values; the names are ours.
+// Return type of CEqObj::Activate.
 // CEqObj::Activate and CSolar::Activate return OBJ_ACTIVATE_CHANGED when the stored flag changed
 // and OBJ_ACTIVATE_NO_CHANGE when it already held the requested value. Every failure path
 // returns OBJ_ACTIVATE_FAILED; CSolar's lane-ring branch returns OBJ_ACTIVATE_CHANGED.
@@ -69,8 +69,7 @@ struct COMMON_API CEqObj : public CSimple
         // the CSimple part zeroed with HitPts -1.0f and an identity orientation, the CEqObj
         // fields zeroed with VibeID -1, the equipment vector and collision-group list empty.
         // The costume's accessory ids are not written. Run on a freshly constructed record,
-        // whose std containers already start empty. Callers: SetWaypoint and the multiplayer
-        // CREATESOLAR build (freelancer's HUD_Waypoint.cpp).
+        // whose std containers already start empty.
         void SetDefaults();
 
         // The stores of Server.dll's default constructor of this record (CreateSolar and
@@ -92,7 +91,7 @@ struct COMMON_API CEqObj : public CSimple
     };
 
 protected:
-    // Protected in the original. Its default-constructor closure passes CLASS_EQ_OBJ.
+    // Its default-constructor closure passes CLASS_EQ_OBJ.
     explicit CEqObj(Class objectClass = CLASS_EQ_OBJ);
 
 public:
@@ -101,8 +100,7 @@ public:
     CEqObj(CEqObj const& other);
 
 protected:
-    // The destructor and Init are protected virtuals in the original. CShip::Init and
-    // CSolar::Init reach Init through the qualified base call.
+    // CShip::Init and CSolar::Init reach Init through the qualified base call.
     virtual ~CEqObj();
 
     CEqObj& operator=(CEqObj const&) = delete;
@@ -121,7 +119,6 @@ public:
     virtual void GetEquipDescList(EquipDescVector& outList) const;  // retail: get_equip_desc_list
 
 protected:
-    // Protected in the original.
     // retail: alloc_equip
     virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
                                 bool missionFlag);
@@ -158,7 +155,7 @@ public:
     // archetype's DockingSpheres, which m_DockingPoints mirrors 1:1.
     virtual ObjActivateResult Activate(bool on, unsigned dockIndex);  // retail: activate
     // Appends one bool per m_DockingPoints entry (Active) and returns true if
-    // any docking point is active. Not const in the original.
+    // any docking point is active.
     virtual bool GetActivateState(std::vector<bool>& outStates);  // retail: get_activate_state
     // out = GetVelocity() first; then CExternalEquip::GetVelocity or
     // ArchGroup::GetVelocity into a temporary that overwrites out on success.
@@ -190,7 +187,7 @@ public:
     // spawn a new CECargo (as AddCargoItem does).
     bool SyncCargo(EquipDescList const& list);  // retail: sync_cargo
 
-    // A const method returning a non-const pointer, as in the original.
+    // A const method returning a non-const pointer.
     Archetype::CEqObjArchetype* Eqobjarch() const;  // retail: eqobjarch
     // m_AttachedDamageObjs.find(name) != end().
     bool IsDamagedObjAttached(CacheString const& name) const;  // retail: is_damaged_obj_attached
@@ -198,8 +195,7 @@ public:
     void AttachingDamagedObj(CacheString const& name);  // retail: attaching_damaged_obj
 
 protected:
-    // Protected in the original. LinkShields is declared with the protected virtuals at the
-    // end of the class.
+    // LinkShields is declared with the protected virtuals at the end of the class.
     bool AddEquippedItem(EquipDesc const& desc);  // retail: add_equipped_item
     bool AddCargoItem(EquipDesc const& desc);  // retail: add_cargo_item
 
@@ -227,13 +223,12 @@ public:
     // ComputeExplosionDmgBoundingSphere for the one-time computation.
     // retail: get_explosion_dmg_bounding_sphere
     bool GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
-    // Not const in the original.
     IBehaviorManager* GetBehaviorInterface();  // retail: get_behavior_interface
 
     void SetControlExclusion(unsigned int flags);  // retail: set_control_exclusion
     bool IsControlExcluded(unsigned int flags) const;  // retail: is_control_excluded
     float GetCloakPercentage() const;  // retail: get_cloak_percentage
-    // m_CloakPercent >= 1.0f (fully cloaked). Returns int 1/0 as in the original.
+    // m_CloakPercent >= 1.0f (fully cloaked). Returns int 1/0.
     int IsCloaked() const;  // retail: is_cloaked
     unsigned GetBase() const;  // retail: get_base
     bool IsBase() const;  // retail: is_base
@@ -275,8 +270,7 @@ public:
     virtual unsigned short InstToSubobjID(long instance) const;  // retail: inst_to_subobj_id
 
 protected:
-    // A protected virtual in the original, declared after AllocEquip. CShip and CSolar do not
-    // override it.
+    // CShip and CSolar do not override it.
     virtual void LinkShields();  // retail: link_shields
 
     // Keeps a slot for each docking sphere even if its animation fails.
@@ -286,9 +280,8 @@ protected:
     void ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 private:
-    // Private in the original. Called from Update() every tick; see EqObj.cpp.
+    // Called from Update() every tick; see EqObj.cpp.
     void UpdateDockingAnimations(float dt);  // retail: update_docking_animations
-    // Private in the original. Called by DestroySubObjs(); see EqObj.cpp.
     void DestroyEquipment(DamageList const& damage, bool allowSeparation);  // retail: destroy_equipment
 
 public:

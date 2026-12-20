@@ -2,8 +2,8 @@
 //
 // One object carries both interfaces; GetChatClientInterface returns the IChatClient
 // sub-object of the same instance, not a second object. The object (g_Client) and the two
-// getters live in ClientExports.cpp. The slot bodies are split along the original's translation
-// units: IClientS.cpp holds the space side, IClientImpl.cpp everything else (the game-flow mirror
+// getters live in ClientExports.cpp. The slot bodies are split in two files: IClientS.cpp holds
+// the space side, IClientImpl.cpp everything else (the game-flow mirror
 // forwards, the player-state / chat / trade block, the login forwards and three shared stubs).
 //
 // Most message handlers ignore their first argument, the client connection ID.

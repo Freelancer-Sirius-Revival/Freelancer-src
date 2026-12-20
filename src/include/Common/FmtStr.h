@@ -17,17 +17,17 @@
 // Append* post-increments its own counter and stamps the old value into the new node's Flags,
 // which is how the formatter later binds each value to its placeholder.
 //
-// Exported member by member: the original exports exactly the members marked below and no
-// default constructor, yet every owner default-constructs FmtStr inline (e.g. the
-// MissionVendorProperties constructor zeroes the head, the mad-lib id and the counters in
-// place). So the default constructor below is inline and unexported.
+// Exported member by member: the members marked below, and no default constructor. Every owner
+// default-constructs FmtStr inline (e.g. the MissionVendorProperties constructor zeroes the
+// head, the mad-lib id and the counters in place), so the default constructor below is inline
+// and unexported.
 // ============================================================================
 struct FmtStr
 {
     struct NavMarker;
 
-    // Node in the FmtStr linked list. The original exports no default constructor for it
-    // (only the (tag, data, flags), (void const*), (void const*, int&) and copy constructors).
+    // Node in the FmtStr linked list. No default constructor is exported for it (only the
+    // (tag, data, flags), (void const*), (void const*, int&) and copy constructors).
     struct COMMON_API Val
     {
         Val* Next;          // next node (or null)
@@ -45,7 +45,7 @@ struct FmtStr
 
         Val(unsigned short inType, void* inData, unsigned char inFlags);
         // Build from a serialized Val (InitFromVoid), optionally reporting the bytes consumed.
-        // Exported retail overloads; no decomp caller.
+        // Exported overloads.
         Val(void const* src, int& outConsumed);
         explicit Val(void const* src);
         // The copy constructor forwards to operator=, which deep-copies the TAG_FMT_STR and
@@ -53,7 +53,7 @@ struct FmtStr
         Val(const Val& other);
         ~Val();
 
-        // Retail returns a const reference.
+        // Returns a const reference.
         Val const& operator=(const Val& other);
         bool operator==(const Val& other) const;
 
@@ -64,8 +64,7 @@ struct FmtStr
         unsigned int GetFlattenedSize() const;  // retail: get_flattened_size
 
     private:
-        // Private in the original. Also called by FmtStr::AppendVoid and FmtStr::Unflatten,
-        // so FmtStr is a friend.
+        // Called by FmtStr::AppendVoid and FmtStr::Unflatten, so FmtStr is a friend.
         friend struct FmtStr;
         int InitFromVoid(const void* src);
     };
@@ -138,8 +137,7 @@ public:
     Val* GetHead() const { return m_Head; }
     unsigned int GetMadLibID() const { return m_MadLibID; }
 
-    // Inline and unexported (see the struct note); zeroes what the original's inlined default
-    // construction zeroes.
+    // Inline and unexported (see the struct note).
     FmtStr()
         : m_Head(nullptr), m_MadLibID(0)
     {
@@ -157,9 +155,8 @@ public:
 
     COMMON_API void Destroy();  // retail: destroy
 
-    // Destroy, then the fields of the inline default construction zeroed: how the original
-    // reuses an FmtStr, written out at each use (e.g. Act_SetTitle). Inline and unexported like
-    // the default constructor.
+    // Destroy, then the fields of the inline default construction zeroed. Inline and unexported
+    // like the default constructor.
     void Reset()
     {
         Destroy();

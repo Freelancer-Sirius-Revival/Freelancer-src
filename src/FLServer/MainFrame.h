@@ -24,11 +24,11 @@ public:
 
 	// (Re)opens the bandwidth CSV log; called by CFLServerApp::OnServerStartupFinished.
 	void OpenBandwidthLog(const char* path);
-	// Closes the bandwidth log. No caller in retail.
+	// Closes the bandwidth log.
 	void CloseBandwidthLog();
 
-	// CCmdUI handlers with no message-map entry and no caller in retail (strings 0xf028..0xf02c).
-	// Here they drive the traffic panes when [Developer] server_traffic_panes is on.
+	// CCmdUI handlers (strings 0xf028..0xf02c) that drive the traffic panes when [Developer]
+	// server_traffic_panes is on.
 	void OnUpdateTraffic(CCmdUI* cmdUI);
 	void OnUpdateConnects(CCmdUI* cmdUI);
 	void OnUpdateThroughput(CCmdUI* cmdUI);
@@ -68,5 +68,5 @@ private:
 };
 
 // Writes the notice of [Developer] server_traffic_panes to the server's log when the frame
-// found the switch on; called by CFLServerApp::InitInstance. The original has no such notice.
+// found the switch on.
 void WriteServerTrafficPanesNotice();

@@ -45,7 +45,7 @@ BOOL CServerNewsDlg::OnInitDialog()
 	return TRUE;
 }
 
-// The original uses the edit limit as a character count for storage and a byte count for retrieval.
+// The edit limit is used as a character count for storage and a byte count for retrieval.
 // Retail: 0x00413620
 void CServerNewsDlg::OnOK()
 {

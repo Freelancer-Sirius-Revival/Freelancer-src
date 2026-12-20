@@ -43,8 +43,7 @@ public:
 
 protected:
     // Builds a near-immovable IVP body (Mass 1000, linear and angular damping 1e6);
-    // velocity and angularVelocity are never applied, as in the original, so asteroids never
-    // move.
+    // velocity and angularVelocity are never applied, so asteroids never move.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
 
@@ -55,7 +54,7 @@ public:
     virtual Vector GetVelocity() const;  // retail: get_velocity
 
     Archetype::CAsteroidArchetype const* Asteroidarch() const;  // retail: asteroidarch
-    // The four accessors are non-const, as in the original.
+    // The four accessors are non-const.
     unsigned long GetAsteroidID();  // retail: get_asteroid_id
     bool IsMine();  // retail: is_mine
     bool IsInstantKill();  // retail: is_instant_kill

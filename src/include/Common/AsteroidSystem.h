@@ -1,9 +1,7 @@
 // CmnAsteroid: the asteroid field simulation of Common.dll, the grid of cubes that spawns and
 // culls asteroids.
 //
-// Distinct from the CAsteroid / CDynamicAsteroid object classes in Asteroid.h. The original's
-// hand-built list and map nodes are std::list and std::map here, with the same observable
-// behaviour.
+// Distinct from the CAsteroid / CDynamicAsteroid object classes in Asteroid.h.
 //
 // Retail: Common.dll, Common\CAsteroidSystem.cpp.
 
@@ -65,7 +63,7 @@ namespace CmnAsteroid
 
     // AsteroidField::Load's "[LootableZone]" record, one per block: the four ids cleared, the
     // counts and difficulties defaulting to 1/1/1/1/100/1. The dynamic_loot_* keys fill the
-    // Dynamic fields. As in the original, the asteroid_loot_* keys are recognised but stored
+    // Dynamic fields. The asteroid_loot_* keys are recognised but stored
     // nowhere, so the Asteroid fields keep their defaults; they still reach the target zone's
     // SetLootableInfo with the rest of the record.
     struct LootableZoneEntry
@@ -91,7 +89,7 @@ namespace CmnAsteroid
     // Lifetime: Load appends a default entry, then stores the archetype into it without an
     // AddRef. Destroying an entry releases its archetype, which balances the archetype's
     // Load() in AsteroidField::Load. Copies are plain as well, so a copied list releases the
-    // same archetypes again, as in the original.
+    // same archetypes again.
     struct AsteroidCubeArchEntry
     {
         // No archetype, zero extent, identity orientation, no flags.
@@ -134,7 +132,7 @@ namespace CmnAsteroid
 
     // The part of a field that AsteroidCube::Init reads: the spawn list and the cube size its
     // extents are scaled by. AsteroidField derives from it, so the field converts to it
-    // implicitly; Init's only caller passes the field itself, as in the original.
+    // implicitly.
     struct AsteroidCubeArch
     {
         std::list<AsteroidCubeArchEntry> ArchList;
@@ -187,7 +185,7 @@ namespace CmnAsteroid
         explicit AsteroidCube(AsteroidField* ownerField);
         ~AsteroidCube();
 
-        // The accessors are non-const, as in the original.
+        // The accessors are non-const.
         Vector GetPos();  // retail: get_pos
         Matrix GetOrient();  // retail: get_orient
         unsigned long GetID();  // retail: get_id
@@ -254,7 +252,7 @@ namespace CmnAsteroid
         void Load(INIReader& reader, int cubeSize);  // retail: load
 
     private:
-        // Private; its one caller is AsteroidSystem::Update, a friend.
+        // Private; AsteroidSystem is a friend.
         friend class AsteroidSystem;
         // Every CUBE_STATE_UNKNOWN cube accumulates dt into StateTimer and turns
         // CUBE_STATE_FAR above 3.0f, CUBE_STATE_NEAR otherwise.

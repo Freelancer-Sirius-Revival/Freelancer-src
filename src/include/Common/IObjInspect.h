@@ -38,7 +38,7 @@ enum DirectiveInfoKind
     DIRECTIVE_INFO_MANEUVER = 2,  // a player maneuver, completed by EVENT_SET_MANEUVER
 };
 
-// The directive the behavior manager runs. The original exports no member of it (only
+// The directive the behavior manager runs. No member of it is exported (only
 // IBehaviorManager's GetCurrentDirective / SetCurrentDirective name it), so no export macro:
 // a dllexport POD would still export its implicit operator=.
 struct IDirectiveInfo
@@ -75,8 +75,8 @@ struct EquipStatus
     unsigned char Flags;        // EQUIP_STATUS_FLAG_* bits, see above
     unsigned EquipFlags;        // LAUNCHER_STATUS_* bits from CELauncher::GetStatus
 
-    // The original's default constructor: clears the low 3 bits of Flags and the low 29 bits
-    // of EquipFlags (IObjInspectImpl.cpp). Nothing in the decomp calls it.
+    // Clears the low 3 bits of Flags and the low 29 bits of EquipFlags (IObjInspectImpl.cpp).
+    // Nothing calls it.
     void InitBits();
 };
 
@@ -156,14 +156,10 @@ struct IObjRW;
 
 // ScanList is declared in UtilityEquip.h, next to CEScanner, which holds one.
 
-// IObjInspect -- pure virtual query methods on game objects, all const, in the original's
-// order.
+// IObjInspect -- pure virtual query methods on game objects, all const.
 //
 // Not members of this interface: a destructor (IObjInspectImpl's destructor overrides
 // IObjAffect's, the second base) and IObjInspectImpl's private non-virtual FindEquipment.
-//
-// GetTransform and GetOrientation have one shared body in the original, so both slots return
-// the same address and their order here (transform, then orientation) changes nothing.
 struct IObjInspect
 {
     // Nested enumerator callback types, for EnumerateCargo and EnumerateSubtargets.
@@ -188,7 +184,6 @@ struct IObjInspect
     virtual Vector GetCenterOfMass() const = 0;
     virtual int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const = 0;
     virtual long GetIndex() const = 0;
-    // The const-qualified return is the original's.
     virtual unsigned int const GetID() const = 0;
     virtual int GetGoodID(unsigned& outID) const = 0;
     virtual int GetArchetypeExtents(Vector& minimum, Vector& maximum) const = 0;
@@ -296,8 +291,7 @@ struct IObjInspect
     virtual CObject const* Cobject() const = 0;
 };
 
-// The original Common.dll exports every member of std::vector<IObjInspect*>; the decomp
-// reproduces that export.
+// Common.dll exports std::vector<IObjInspect*>.
 // The definition is in IObjInspectImpl.cpp; other modules import it through this declaration.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<IObjInspect*>;

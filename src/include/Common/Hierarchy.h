@@ -52,6 +52,5 @@ COMMON_API long __cdecl CompoundInstanceFindFirstName(long instance, char const*
 // its m_RootIndex.
 COMMON_API long __cdecl FindChild(long instance, char const* name);
 
-// Does nothing; the original body is empty. Nothing in Common.dll, Server.dll or
-// freelancer.exe imports or calls it.
+// Does nothing.
 COMMON_API void __cdecl ToggleIceCap(bool on);

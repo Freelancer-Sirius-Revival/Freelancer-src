@@ -41,9 +41,9 @@ namespace
 
 // Only flags are parsed, and only once the app pointer exists; everything
 // else goes to CCommandLineInfo::ParseParam. Integer switches use MsvcrtAtoi. A rejected
-// value is logged with the matching IDS_ message. 'C' falls through into the unknown-switch path
-// (retail has no break there): it sets m_ServerControl's flag, logs IDS_UNKNOWN_PARAMETER and
-// hands the parameter to MFC as well.
+// value is logged with the matching IDS_ message. 'C' falls through into the unknown-switch path:
+// it sets m_ServerControl's flag, logs IDS_UNKNOWN_PARAMETER and hands the parameter to MFC as
+// well.
 // Retail: 0x00413880
 void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL last)
 {
@@ -126,7 +126,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 	case 'H':
 	case 'h':
 	{
-		// rate is left unset when sscanf matches nothing, as in the original.
+		// rate is left unset when sscanf matches nothing.
 		float rate;
 		sscanf(param + 1, "%f", &rate);
 		if (!control.SetUpdateRate(rate))
@@ -156,7 +156,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 	case 'C':
 	case 'c':
 		control.SetAutoAcceptConfig(true);
-		// fall through: retail continues into the unknown-switch path.
+		// fall through into the unknown-switch path.
 	default:
 	{
 		CString format;

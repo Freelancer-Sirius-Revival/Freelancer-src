@@ -1,7 +1,6 @@
 // Squared length, length and normalise of a Vector, with double
 // intermediates in one fixed operand order. Callers that keep a result unrounded hold it as
-// double; callers that store it round once. The game's modules each compile their own copy of
-// these helpers.
+// double; callers that store it round once.
 
 #pragma once
 

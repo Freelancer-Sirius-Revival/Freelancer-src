@@ -7,8 +7,7 @@
 #include "ChatRdlNodeHolder.h"
 
 // Inserts the cell before the sentinel. A null tail links the cell to itself (as VC6's
-// _Buynode does); value's node is not tested for null. Cells are malloc'd because Common's
-// ~RenderDisplayList frees them with free().
+// _Buynode does). Cells are malloc'd because Common's ~RenderDisplayList frees them with free().
 // Retail: 0x004149a0
 void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value)
 {

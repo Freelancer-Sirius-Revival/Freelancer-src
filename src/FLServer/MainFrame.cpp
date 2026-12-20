@@ -29,12 +29,11 @@ namespace
 	const UINT INDICATOR_UPTIME = 0xe707;
 	const UINT STATUS_INDICATORS[] = { ID_SEPARATOR, INDICATOR_UPTIME };
 
-	// The panes of the five update handlers the original compiles but never connects; the
-	// original has no such panes. Their indicator ids are the ids of ServerResources.dll's
-	// strings beside the uptime pane's, each the placeholder of one handler's text (MFC sizes a
-	// pane by its id's string): 0xe706 "0000000.00 kbi, 0000000.00 kbo", 0xe708 "Connects: 00",
-	// 0xe709 "0000  bp/s", 0xe70a "PktOut: 00000", 0xe70b "PktIn: 00000". The original code names
-	// none of these ids; the panes follow the order of the ids.
+	// The panes of the five traffic update handlers. Their indicator ids are the ids of
+	// ServerResources.dll's strings beside the uptime pane's, each the placeholder of one
+	// handler's text (MFC sizes a pane by its id's string): 0xe706 "0000000.00 kbi, 0000000.00
+	// kbo", 0xe708 "Connects: 00", 0xe709 "0000  bp/s", 0xe70a "PktOut: 00000", 0xe70b "PktIn:
+	// 00000". The panes follow the order of the ids.
 	const UINT INDICATOR_TRAFFIC = 0xe706;
 	const UINT INDICATOR_CONNECTS = 0xe708;
 	const UINT INDICATOR_THROUGHPUT = 0xe709;
@@ -43,8 +42,7 @@ namespace
 	const UINT TRAFFIC_STATUS_INDICATORS[] = { ID_SEPARATOR, INDICATOR_TRAFFIC, INDICATOR_UPTIME,
 		INDICATOR_CONNECTS, INDICATOR_THROUGHPUT, INDICATOR_PACKETS_OUT, INDICATOR_PACKETS_IN };
 
-	// [Developer] server_traffic_panes of freelancer.ini, read by OnCreate. The original has no
-	// such switch.
+	// [Developer] server_traffic_panes of freelancer.ini, read by OnCreate.
 	bool s_TrafficPanes = false;
 
 	// The freelancer.ini beside the program, the file InitInstance later reads through
@@ -196,9 +194,8 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_WM_CLOSE()
 	ON_WM_GETMINMAXINFO()
 	ON_UPDATE_COMMAND_UI(INDICATOR_UPTIME, &CMainFrame::OnUpdateUptime)
-	// The five traffic panes, which the original does not have. Only those panes ask for these
-	// ids, and they exist only with server_traffic_panes on, so without it the entries are
-	// never reached.
+	// The five traffic panes. Only those panes ask for these ids, and they exist only with
+	// server_traffic_panes on, so without it the entries are never reached.
 	ON_UPDATE_COMMAND_UI(INDICATOR_TRAFFIC, &CMainFrame::OnUpdateTraffic)
 	ON_UPDATE_COMMAND_UI(INDICATOR_CONNECTS, &CMainFrame::OnUpdateConnects)
 	ON_UPDATE_COMMAND_UI(INDICATOR_THROUGHPUT, &CMainFrame::OnUpdateThroughput)
@@ -219,8 +216,8 @@ CMainFrame::CMainFrame()
 	m_PrevSampleTime = 0;
 	m_SampleTime = 0;
 	m_ClientCount = 0;
-	// winbase.h #defines GetCurrentTime() as GetTickCount(), so VC6 compiled CTime::GetCurrentTime
-	// into CTime::GetTickCount (the MFC42 import retail calls); ATL's CTime names it the same.
+	// winbase.h #defines GetCurrentTime() as GetTickCount(), so CTime::GetCurrentTime is named
+	// CTime::GetTickCount here.
 	m_StartTime = CTime::GetTickCount();
 	m_BandwidthLog = NULL;
 }
@@ -253,8 +250,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 	{
 		return -1;
 	}
-	// With [Developer] server_traffic_panes the five traffic panes as well; the original has
-	// only the two.
+	// With [Developer] server_traffic_panes the five traffic panes as well.
 	s_TrafficPanes = ReadServerTrafficPanesSwitch();
 	const UINT* indicators = s_TrafficPanes ? TRAFFIC_STATUS_INDICATORS : STATUS_INDICATORS;
 	int indicatorCount = s_TrafficPanes ? (int)(sizeof(TRAFFIC_STATUS_INDICATORS) / sizeof(UINT)) : 2;
@@ -390,9 +386,9 @@ void CMainFrame::OnUpdatePacketsIn(CCmdUI* cmdUI)
 	cmdUI->SetText(PacketsInText(m_PacketsReceived));
 }
 
-// The uptime pane: "%D:%H:%M:%S" since the frame was built. Retail measures
-// the text in the status bar's font and widens pane 0 (not the uptime pane) to that width
-// with SBPS_STRETCH added.
+// The uptime pane: "%D:%H:%M:%S" since the frame was built. The text is measured in the
+// status bar's font, and pane 0 (not the uptime pane) is widened to that width with
+// SBPS_STRETCH added.
 // Retail: 0x004124c0
 void CMainFrame::OnUpdateUptime(CCmdUI* cmdUI)
 {
@@ -438,7 +434,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 
 		if (m_BandwidthLog != NULL)
 		{
-			// The time field is 32-bit, as in the original.
+			// The time field is 32-bit.
 			struct __timeb32 now;
 			_ftime32(&now);
 			fprintf(m_BandwidthLog, "%d.%04d, %d", (int)now.time, (int)now.millitm, m_ClientCount);
@@ -525,10 +521,9 @@ void CMainFrame::CloseBandwidthLog()
 	}
 }
 
-// The notice of the [Developer] switch server_traffic_panes, which the original does not
-// have. OnCreate reads the
-// switch before the console view can keep text (the new document empties the view), so
-// InitInstance calls this once the frame and its document are set up.
+// The notice of the [Developer] switch server_traffic_panes. OnCreate reads the switch before
+// the console view can keep text (the new document empties the view), so InitInstance calls
+// this once the frame and its document are set up.
 void WriteServerTrafficPanesNotice()
 {
 	if (s_TrafficPanes)

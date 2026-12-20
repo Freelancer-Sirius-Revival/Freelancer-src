@@ -21,7 +21,7 @@ public:
 
 private:
 	CRichEditCtrl m_PasswordEdit; // CONTROL_PASSWORD
-	CAccount* m_Account;          // OnOK expects an account here, but the dialog has no caller
+	CAccount* m_Account;          // OnOK expects an account here, but nothing opens the dialog
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

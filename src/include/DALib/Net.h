@@ -1,8 +1,8 @@
 // The DirectPlay 8 network classes of DALib.dll (CDPClient, CDPServer, CDPMsgList, CGunWrapper,
 // ...), the transport that RemoteClient.dll and remoteserver.dll are built on.
 //
-// Members defined in the header are exported from DALib and from each module that retail exports
-// its own copies from (freelancer.exe, RemoteClient.dll, remoteserver.dll); static accessors are
+// Members defined in the header are exported from DALib and from each module that exports its
+// own copies (freelancer.exe, RemoteClient.dll, remoteserver.dll); static accessors are
 // kept out of line. Only DALIB_API is needed from Core.h, so FLServer.exe's MFC code can
 // include this header without the DirectX 8 render headers.
 //
@@ -31,8 +31,8 @@
 #include <utility>
 #include <vector>
 
-// Retail stamps module-local copies of the header-defined members (implicit copy ctor/operator=,
-// inline virtuals, vftable) into each module that subclasses these classes, and exports them:
+// Each module that subclasses these classes gets module-local copies of the header-defined
+// members (implicit copy ctor/operator=, inline virtuals, vftable) and exports them:
 // freelancer.exe IDPMsgHandler, CDPMsgList, CDPClient, CDPServer,
 // CGunWrapper; RemoteClient.dll IDPMsgHandler, CDPMsgList, CDPClientProxy, CDPServer;
 // remoteserver.dll IDPMsgHandler, CDPMsgList, CDPClient. Out-of-line members are still DALib's,
@@ -71,7 +71,7 @@
 
 // C4251: the std:: members of the exported classes below need no dll-interface -- every module
 // that touches them compiles them from this header with the same STL.
-// C4275: CGunWrapper's base Gun2::IGUNQueueRead is not exported, as in retail (no export names it).
+// C4275: CGunWrapper's base Gun2::IGUNQueueRead is not exported (no export names it).
 #pragma warning(push)
 #pragma warning(disable : 4251 4275)
 
@@ -83,8 +83,8 @@ class CDPServer;
 class DALIB_NET_BASE_API IDPMsgHandler
 {
 public:
-    // User-declared so that no implicit move members are generated and exported:
-    // VC6 had none, and retail exports exactly the default ctor, copy ctor and this.
+    // User-declared so that no implicit move members are generated and exported: the exports are
+    // exactly the default ctor, copy ctor and this.
     IDPMsgHandler& operator=(IDPMsgHandler const&) = default;
 
     virtual void OnReceive(unsigned char* data, unsigned long size)
@@ -259,8 +259,7 @@ public:
     void UpdateQueueHistory();
     unsigned int GetSendQSize();
     unsigned int GetSendQBytes();
-    // DPN_MSGID_SEND_COMPLETE hook, called from CDPServer::HandleDPServerMsg; the original body
-    // is empty.
+    // DPN_MSGID_SEND_COMPLETE hook, called from CDPServer::HandleDPServerMsg. The body is empty.
     void OnMsgSent(unsigned long sendTime);
 
 private:

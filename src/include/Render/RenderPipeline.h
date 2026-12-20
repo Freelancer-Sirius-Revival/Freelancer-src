@@ -51,8 +51,7 @@ inline Genresult PipelineSetRenderState(IRenderPipeline* pipeline, D3DRENDERSTAT
     return pipeline->SetRenderState(state, (int)value);
 }
 
-// GetRenderState takes an int*: the original passes the caller's out pointer straight through,
-// here the value goes through a local int.
+// GetRenderState takes an int*, so the value goes through a local int.
 inline Genresult PipelineGetRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state,
                                          unsigned long* out)
 {
@@ -62,7 +61,7 @@ inline Genresult PipelineGetRenderState(IRenderPipeline* pipeline, D3DRENDERSTAT
     return result;
 }
 
-// No null test, as in the original: callers own the pipeline's validity.
+// pipeline must not be null.
 inline Genresult PipelineSetTextureStageState(IRenderPipeline* pipeline, unsigned long stage,
                                                unsigned long type, unsigned long value)
 {
@@ -87,8 +86,7 @@ inline Genresult PipelineSetTextureStageTexture(IRenderPipeline* pipeline, unsig
                                            reinterpret_cast<void*>(handle));
 }
 
-// The second argument is the 4x4 UV matrix, which the flmaterials callers fill from the
-// material animation just before.
+// The second argument is the 4x4 UV matrix.
 inline Genresult PipelineSetTextureStageTransform(IRenderPipeline* pipeline, unsigned long stage,
                                                    const float* matrix16)
 {
@@ -101,9 +99,8 @@ inline Genresult PipelineVerifyState(IRenderPipeline* pipeline)
 }
 
 // Render-state and texture-stage-state tables: the first dword is the first state or type,
-// then pairs of value and next state or type; a next of 0 ends the table. The original inlines
-// this loop at every site; as there, neither the pipeline nor the table pointer is tested, and
-// the tables are constants.
+// then pairs of value and next state or type; a next of 0 ends the table. The tables are
+// constants.
 inline void PipelineApplyRsTable(IRenderPipeline* pipeline, const unsigned long* table)
 {
     unsigned long state = table[0];

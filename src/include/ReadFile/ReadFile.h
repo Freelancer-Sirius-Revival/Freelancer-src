@@ -46,7 +46,7 @@ struct FileSystemDesc : ComponentDesc
 
     // Each module compiles its own copy. The 0x34 descriptor for newPath with the interface
     // name ("FileSystem"): GENERIC_READ, share 1, OPEN_EXISTING, 0x8000080, FindHandle = -1;
-    // returns this. The original clears only +0x08..+0x33; the whole record is zeroed here.
+    // returns this. The whole record is zeroed.
     FileSystemDesc* Init(const char* newPath, const char* newInterfaceName)
     {
         *this = FileSystemDesc{};

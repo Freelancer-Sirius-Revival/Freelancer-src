@@ -1,8 +1,8 @@
 // WeightedVector<T>: Common.dll's vector of weighted choices with a weighted random Pick.
 //
 // On its own so that Universe.h can hold the zone population (IZone::m_Population) without
-// including the goods headers; EquipDesc.h includes it too. The original instantiates and
-// exports it only for T = unsigned int.
+// including the goods headers; EquipDesc.h includes it too. It is instantiated and exported
+// only for T = unsigned int.
 //
 // Retail: Common.dll, template weighted_vector.
 
@@ -15,8 +15,8 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------
-// WeightedVector<T> -- the explicit instantiation below exports exactly the original's
-// members: three constructors, the destructor, both operator= (returning `const&`),
+// WeightedVector<T> -- the explicit instantiation below exports these members: three
+// constructors, the destructor, both operator= (returning `const&`),
 // GetSumOfWeights and both Pick overloads.
 template <typename T>
 class WeightedVector  // retail: weighted_vector
@@ -39,8 +39,7 @@ public:
     ~WeightedVector() {}
 
     // Not std::vector's operator=: erase everything, reserve(other.size()), then append every
-    // pair of other. As in the original, there is no self-assignment test, so `v = v` empties
-    // v.
+    // pair of other. There is no self-assignment test, so `v = v` empties v.
     WeightedVector const& operator=(WeightedVector const& other)
     {
         Items.clear();
@@ -60,8 +59,7 @@ public:
         return *this;
     }
 
-    // The sum is never stored and is returned unrounded, hence double (no caller in any
-    // module).
+    // The sum is never stored and is returned unrounded, hence double.
     double GetSumOfWeights() const
     {
         double sum = 0.0;
@@ -112,7 +110,7 @@ public:
     std::vector<std::pair<T, float>> Items;
 };
 
-// The original Common.dll exports the unsigned int instantiation. The explicit instantiation
+// Common.dll exports the unsigned int instantiation. The explicit instantiation
 // definition is in EquipDesc.cpp; importing modules take it from Common.dll.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API WeightedVector<unsigned int>;

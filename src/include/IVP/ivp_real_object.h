@@ -206,9 +206,9 @@ struct IVP_NarrowPhaseCacheSlot
     Vector           CorePositionWs;
     char             _pad68[0x70 - 0x68]; // Purpose not known.
 
-    // The slot transforms: the IVP_U_Matrix operations on WorldTransform, kept as
-    // the original's own out-of-line copies; each body is the same x87 sequence
-    // as the matrix method it forwards to. See ivp_real_object.cpp.
+    // The slot transforms: the IVP_U_Matrix operations on WorldTransform. Each body
+    // is the same x87 sequence as the matrix method it forwards to. See
+    // ivp_real_object.cpp.
     // vimult4: world position -> slot space.
     void transform_world_to_slot_space(const IVP_U_Point* WorldPos, IVP_U_Point* OutLocalPos);
 
@@ -344,10 +344,10 @@ class IVP_Object
 public:
     // init_object_core(Father->environment), Father->add_object(this), then
     // object_name = strdup of the template's long name (null for a null
-    // string). No null test on Father or Template.
+    // string).
     IVP_Object(IVP_Cluster* Father, const IVP_RealObjectConstructionTemplate* Template);
 
-    // init_object_core(Environment). Only caller: IVP_Cluster's constructor.
+    // init_object_core(Environment).
     explicit IVP_Object(IVP_Environment* Environment);
 
     // Unlinks from the father cluster when there is one (remove_object), frees
@@ -369,7 +369,6 @@ public:
 class IVP_Cluster : public IVP_Object
 {
 public:
-    // The only caller is the cluster manager's constructor (the root cluster).
     explicit IVP_Cluster(IVP_Environment* Environment);
 
     // While first_object is set, deletes it; every child's ~IVP_Object unlinks
@@ -587,8 +586,7 @@ public:
     // For every synapse in synapse_list_head whose two objects' cores carry
     // different MindistEventStamp values, re-runs the mindist's
     // DispatchNarrowPhaseSolve and, unless it has a recalc_result, reschedules it
-    // (RescheduleCollisionEvent(0, 2)). Decomp name. Callers include
-    // IVP_Split_Object_From_Core.
+    // (RescheduleCollisionEvent(0, 2)).
     void recheck_mindists_of_other_cores();
 
     // The SDK's beam_object_to_new_position: moves the core so that this object
@@ -604,33 +602,28 @@ public:
 
     // ---- PhySys-facing helpers (IVP SDK names where the SDK has the method). ----
 
-    // core->set_mass. Caller PhySys::SetMass.
+    // core->set_mass.
     void change_mass(float NewMass);
 
     // With an OV element, core->Environment->mindist_manager->RecheckOvElement(this).
-    // Caller PhySys::SetCollisionGroup.
     void recheck_collision_filter();
 
-    // *Out = core->MWorldFCore.vv (x, y, z; Out->hesse untouched). Decomp name.
-    // Caller PhySys::GetClosestPhantomIntruderPos.
+    // *Out = core->MWorldFCore.vv (x, y, z; Out->hesse untouched).
     void get_core_position_ws(IVP_U_Point* Out) const;
 
-    // core->UpperLimitRadius. Callers in PhySys (the radius query and the
-    // closest point on a synapse).
+    // core->UpperLimitRadius.
     float get_upper_limit_radius() const;
 
-    // EnsureInSimulation, then core->SpeedChange += *SpeedWs. Callers include
-    // PhySys::AddToVelocity.
+    // EnsureInSimulation, then core->SpeedChange += *SpeedWs.
     void async_add_speed_object_ws(const IVP_U_Point* SpeedWs);
 
-    // EnsureInSimulation, then core->RotSpeedChange += *RotSpeedCs. Callers
-    // include PhySys::AddToAngularVelocityOS.
+    // EnsureInSimulation, then core->RotSpeedChange += *RotSpeedCs.
     void async_add_rot_speed_object_cs(const IVP_U_Point* RotSpeedCs);
 
     // EnsureInSimulation; the core's interpolated matrix at
     // environment->current_time takes PositionWs (vimult4) and ImpulseWs
     // (vimult) into core space; core->apply_impulse_at_point(PosCs, ImpulseCs,
-    // ImpulseWs). Callers include PhySys::AddImpulseAtPoint.
+    // ImpulseWs).
     void async_push_object_ws(const IVP_U_Point* PositionWs, const IVP_U_Point* ImpulseWs);
 
     // If (flags & 0xFF) == 8, forwards into friction_core's sim-unit wake pass.
@@ -642,13 +635,10 @@ public:
 
     // The library's get_cache_object_no_lock: the same lazy resolve +
     // conditional refresh as ResolveNarrowPhaseCacheSlot without the refcount
-    // bump. The original has no function for it: it is inlined twice in
-    // IVP_Create_Exact_Mindists.
+    // bump.
     struct IVP_NarrowPhaseCacheSlot* get_cache_object_no_lock();
 
-    // The matching refcount decrement. The original has no function for it:
-    // the three narrow-phase handlers each decrement both sides' slots inline
-    // at their end.
+    // The matching refcount decrement.
     void ReleaseNarrowPhaseCacheSlot(struct IVP_NarrowPhaseCacheSlot* Slot);
 
     // Builds an IVP_U_Matrix from the quaternion (IVP_U_Quat::set_matrix) and
@@ -685,9 +675,8 @@ public:
 // virtual other than the (empty) destructor.
 //
 // "IVP_Polygon" and "IVP_Ball" are the upstream IVP/Ipion names for the
-// IVP_POLYGON / IVP_BALL pair; no retail symbol confirms them. IVP_Ball alone
-// takes a radius and the default surface manager, consistent with sphere vs
-// polyhedron.
+// IVP_POLYGON / IVP_BALL pair. IVP_Ball alone takes a radius and the default
+// surface manager, consistent with sphere vs polyhedron.
 // ============================================================================
 
 // object_type IVP_POLYGON: an object with a polyhedral surface.
@@ -715,7 +704,7 @@ public:
              const IVP_U_Point* InitialPosition);
 };
 
-// ---- Core merge / split, both free functions in the original. Decomp names. ----
+// ---- Core merge / split, both free functions. ----
 
 // Welds Object into Host's core. Distance < 0 (or NaN) means "measure it": the
 // distance between the two cores' positions extrapolated to Host's environment

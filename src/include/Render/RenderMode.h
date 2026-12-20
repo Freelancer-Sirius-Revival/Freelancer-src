@@ -5,8 +5,8 @@
 
 #pragma once
 
-// A mode listed by GetDisplayModeEnum. The client originally initialized a second
-// format after these fields. The pipeline and both callers leave it unused.
+// A mode listed by GetDisplayModeEnum. The original has a second format after these fields;
+// nothing reads it.
 struct PipelineDisplayMode
 {
     unsigned int Index;

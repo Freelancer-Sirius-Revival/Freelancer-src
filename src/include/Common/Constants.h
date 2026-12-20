@@ -15,7 +15,7 @@
 class INIReader;
 
 // ---------------------------------------------------------------------------
-// ReadConstants — the globals keep the original namespace names.
+// ReadConstants
 // ---------------------------------------------------------------------------
 COMMON_API bool __cdecl ReadConstants(char const* relPath);
 

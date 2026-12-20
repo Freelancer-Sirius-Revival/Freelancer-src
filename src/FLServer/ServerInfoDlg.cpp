@@ -1,5 +1,4 @@
-// Implementation of the "Server Information..." dialog (declared in ServerInfoDlg.h; unused in
-// retail and here).
+// Implementation of the "Server Information..." dialog (declared in ServerInfoDlg.h; unused).
 //
 // Retail: FLServer.exe, class CServerInfoDlg.
 

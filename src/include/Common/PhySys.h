@@ -1,7 +1,8 @@
 // PhySys: the physics layer of Common.dll, the controllers, collision callbacks and the hull and
 // surface setup that put the game objects on the IVP physics engine.
 //
-// Retail's physics is IVP (Innovative Physics, the Ipion library). See docs/re/common_physys.md.
+// The physics engine is IVP (Innovative Physics, the Ipion library). See
+// docs/re/common_physys.md.
 //
 // Retail: Common.dll, namespace PhySys.
 
@@ -26,7 +27,7 @@ namespace PhyArch
 }
 
 // The two IVP SDK types the collision filter is spelled in. Neither is dereferenced here; they
-// give g_CollisionFilter the original's exported type. IVP_BOOL is IVP's own boolean enum,
+// give g_CollisionFilter its exported type. IVP_BOOL is IVP's own boolean enum,
 // IVP_Real_Object its rigid body.
 enum IVP_BOOL
 {
@@ -47,8 +48,8 @@ class IVP_Time;
 // ivp_controller.h (only the name is needed here).
 class IVP_Event_Sim;
 
-// The golem force controller held in CObject::GolemController. It lives at global scope, as in
-// the original. Defined in FLControllerGolem.cpp.
+// The golem force controller held in CObject::GolemController. It lives at global scope.
+// Defined in FLControllerGolem.cpp.
 class CFLControllerGolem;
 
 // IVP_Controller_Dependent, CController's base, and the IVP_CONTROLLER_PRIORITY enum that
@@ -126,7 +127,7 @@ namespace PhySys
     // retail: BULLET_LENGTH_FUDGE
     COMMON_API extern float g_BulletLengthFudge;
 
-    // The global collision filter function pointer, with the original's exported type.
+    // The global collision filter function pointer, with its exported type.
     typedef IVP_BOOL(__cdecl* CollisionFilterFn)(IVP_Real_Object* a, IVP_Real_Object* b);
     COMMON_API extern CollisionFilterFn g_CollisionFilter;  // retail: m_pCollisionFilter
 
@@ -166,10 +167,9 @@ namespace PhySys
 
     // ---- DetachParms ----
     // The parameters for Detach, which hands them unchanged to the body builder; the name, mass
-    // and inertia fields work as in CreateParms. Both callers in the original fill the same
-    // values: the default dampings, an empty name, mass 1 (the explosion's piece detach then
-    // sets radius * 200) and no inertia. A default-constructed record holds these values
-    // (dampings read from the globals at construction).
+    // and inertia fields work as in CreateParms. A default-constructed record holds the default
+    // dampings (read from the globals at construction), an empty name, mass 1 and no inertia.
+    // The explosion's piece detach then sets the mass to radius * 200.
     struct DetachParms
     {
         float LinearDamping = g_DefaultLinearDamping;
@@ -185,7 +185,7 @@ namespace PhySys
     // phantom; the phantom's listener calls Added when an intruder's CObject enters the phantom
     // and Deleted when it leaves, and drops the callback without a call when the phantom goes
     // away. Implemented by Server's CSrvMedMine and by CEShieldGenerator and
-    // CSphereIntruderChecker. It has no virtual destructor, as in the original.
+    // CSphereIntruderChecker. It has no virtual destructor.
     struct CObjectCB
     {
         virtual void Added(CObject* obj) = 0;     // an intruder entered the phantom
@@ -193,8 +193,8 @@ namespace PhySys
     };
 
     // ---- PhantomParms ----
-    // The parameters of the three CreatePhantom overloads. Both builders in the original fill
-    // every field, with the identity as Orientation.
+    // The parameters of the three CreatePhantom overloads. Every field must be filled, with the
+    // identity as Orientation.
     struct PhantomParms
     {
         unsigned SystemID;
@@ -248,7 +248,7 @@ namespace PhySys
     // ---- Controller ----
     // The base of the game's IVP force controllers (CShip, CEEngine, CEThruster, CSteering,
     // CNudgeEngine, CStrafeEngine, CJumpInAction, CLaunchAction, LaneAction). Its direct base
-    // is IVP_Controller_Dependent, as in the original, which adds no virtual function and no
+    // is IVP_Controller_Dependent, which adds no virtual function and no
     // field. get_minimum_simulation_frequency and reset_time keep IVP_Controller's defaults.
     // C4275: IVP_Controller_Dependent is not exported; Common.dll exports no IVP symbol either,
     // only CController's own members.
@@ -272,11 +272,11 @@ namespace PhySys
         void Rotate(Vector const& torque, float dt);  // retail: rotate
 
     protected:
-        // All four are protected, as in the original. get_associated_controlled_cores hands
+        // All four are protected. get_associated_controlled_cores hands
         // IVP the m_Cores vector.
         void core_is_going_to_be_deleted_event(IVP_Core* core) override;
         IVP_U_Vector<IVP_Core>* get_associated_controlled_cores() override;
-        // Pure, as in the original, so CController is abstract; every concrete controller
+        // Pure, so CController is abstract; every concrete controller
         // overrides it. IVP's simulation unit calls it once per PSI.
         void do_simulation_controller(IVP_Event_Sim* eventSim,
                                       IVP_U_Vector<IVP_Core>* coreList) override = 0;
@@ -319,15 +319,12 @@ namespace PhySys
     // Beams a body onto an absolute world pose by re-seating its fixed offset inside its own
     // IVP_Core; see the definition in FLControllerGolem.cpp.
     //
-    // The original takes a fifth argument that both callers push and the body never reads; it
-    // is dropped here.
-    //
     // referenceBodyOrNull is an IVP_Real_Object whose cached narrow-phase world transform
-    // pre-multiplies the requested pose. Both callers pass null.
+    // pre-multiplies the requested pose.
     //
     // worldQuat is an IVP_U_Quat in IVP's (x, y, z, w) order, the same convention as
     // IVP_Controller_Golem::set_target_quaternion.
-    // Always returns 1, as in the original; neither caller inspects the result.
+    // Always returns 1.
     bool __cdecl BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull,
                                      IVP_Real_Object* body,
                                      IVP_U_Quat const* worldQuat,

@@ -39,8 +39,7 @@ namespace
 	DecompExtended::Registration s_ServerConfigKeysRegistration(SERVER_CONFIG_KEYS);
 
 	// FLServer.cfg — written and read field by field in this order (binary, "wb" / "rb").
-	// Version 2 files lack the trailing AllowPvp byte. Retail keeps every field as a separate
-	// local of OnInitDialog / OnOK.
+	// Version 2 files lack the trailing AllowPvp byte.
 	enum ConfigVersion
 	{
 		CONFIG_VERSION_NO_PVP = 2,
@@ -66,11 +65,10 @@ namespace
 CServerConfigDlg::CServerConfigDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
-	// As in the original, the control pointers stay unset; OnInitDialog assigns them before
-	// anything reads them.
+	// The control pointers stay unset; OnInitDialog assigns them before anything reads them.
 }
 
-// Binds no controls; the original body is empty.
+// Binds no controls.
 // Retail: 0x00407040
 void CServerConfigDlg::DoDataExchange(CDataExchange* dx)
 {
@@ -143,8 +141,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 	}
 
 	// Command-line /C switch: with a saved configuration,
-	// accept it without showing the dialog. As in the original, the test is on the (already
-	// closed) FILE pointer.
+	// accept it without showing the dialog. The test is on the (already closed) FILE pointer.
 	if (g_App->GetServerControl().AutoAcceptConfig && file != nullptr)
 	{
 		OnOK();

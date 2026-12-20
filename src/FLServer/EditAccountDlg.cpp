@@ -125,8 +125,8 @@ void CEditAccountDlg::OnOK()
 }
 
 // "Kick Account From Server": applies the "Banned" box like OnOK, but with the
-// account access lock taken unconditionally, then closes the dialog with IDCANCEL. Retail does
-// nothing else here (no logout call of its own).
+// account access lock taken unconditionally, then closes the dialog with IDCANCEL. It makes no
+// logout call of its own.
 // Retail: 0x00409770
 void CEditAccountDlg::OnKickAccount()
 {

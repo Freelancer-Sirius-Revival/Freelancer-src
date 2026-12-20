@@ -71,8 +71,8 @@ struct NewCharFaction
 namespace NewChar
 {
     // -----------------------------------------------------------------------
-    // The interface of the new-character database: sixteen pure virtuals, in the original
-    // order. No virtual destructor: the sole instance is the static singleton, never deleted
+    // The interface of the new-character database: sixteen pure virtuals. No virtual
+    // destructor: the sole instance is the static singleton, never deleted
     // through the interface.
     // -----------------------------------------------------------------------
     class IDatabase
@@ -124,7 +124,7 @@ namespace NewChar
 
         // Walks the factions in ascending NicknameID order, calling callback(NicknameID,
         // &faction, context) per entry and stopping early when it returns false. Returns true
-        // when the walk completed; the callers ignore it.
+        // when the walk completed.
         bool ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const override;
 
         // Per-key erase on the factions, packages and pilots, the same shape as RemoveExtra.
@@ -139,8 +139,7 @@ namespace NewChar
         NewCharExtra const* FindExtra(unsigned id) const override;
 
         // The faction / package / pilot inserts of a finished record: false when the key is
-        // present, else a new entry with every member copied and true. Load is their only
-        // caller in Common.dll.
+        // present, else a new entry with every member copied and true.
         bool InsertFaction(NewCharFaction const& faction) override;
         bool InsertPackage(NewCharPackage const& package) override;
         bool InsertPilot(NewCharPilot const& pilot) override;

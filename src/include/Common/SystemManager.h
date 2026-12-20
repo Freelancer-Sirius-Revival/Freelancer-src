@@ -72,7 +72,7 @@ struct AITarget
     // The guard is raised after the vcall.
     unsigned GetFlags();
 
-    // The guard is raised before the vcall. Most retail call sites inline it.
+    // The guard is raised before the vcall.
     void RefreshPos();
 
     // Cache both attitudes on first use, including a zero pair for missing objects or a
@@ -89,7 +89,7 @@ enum ThrottleMode
 
 // ---------------------------------------------------------------------------
 // ThrustManager -- SystemManager::Thrust: the AI's throttle, cruise, engine, thruster and
-// nudge control of the own ship. Of its methods the original exports only EngageCruise.
+// nudge control of the own ship. Of its methods only EngageCruise is exported.
 // Definitions: ThrustManager.cpp.
 // ---------------------------------------------------------------------------
 struct ThrustManager
@@ -99,7 +99,6 @@ struct ThrustManager
     SystemManager* Owner;
 
     // Upper clamp applied to SetThrottle's incoming throttle. Initialised to 5.0f.
-    // Retail's name is unknown.
     float MaxThrottle;
 
     // SetAxisThrottle refreshes it from IObjInspect::GetAxisThrottle, compares it against the
@@ -129,12 +128,12 @@ struct ThrustManager
     // The auto-avoidance switch. 1 from the initialiser, cleared when the watched object
     // IsPlayer() -- a player starts with it off. Written by the export
     // IBehaviorManager::UpdateCurrentBehaviorAutoAvoidance(bool) through SetAutoAvoidance.
-    // Read by the SystemManager tick. Retail's member name is unknown.
+    // Read by the SystemManager tick.
     unsigned char AutoAvoidance;
 
 
     // SystemManager::Init's ThrustManager initialiser block. Separate from any constructor
-    // because the original runs it late, once the owner's Watcher has a live target;
+    // because it runs late, once the owner's Watcher has a live target;
     // SystemManager's constructor leaves these members alone.
     void Init(SystemManager* owner);
 
@@ -190,13 +189,13 @@ struct ThrustManager
 };
 
 // ---------------------------------------------------------------------------
-// AITargetVector -- the original's `std::vector<AITarget>` layout, held by the timer table as
+// AITargetVector -- a `std::vector<AITarget>` layout, held by the timer table as
 // m_Targets. Defined here so the timer table can hold it by value; AITargetList.h's
 // AITargetList aliases the table.
 // ---------------------------------------------------------------------------
 struct AITargetVector
 {
-    // The (empty, padded) allocator member; the original constructor writes one byte here.
+    // The (empty, padded) allocator member.
     unsigned char AllocatorPad[4];
     AITarget* Begin;   // _First
     AITarget* End;     // _Last  (one past the live range)
@@ -206,8 +205,7 @@ struct AITargetVector
     // AITarget& value)` / `_Insert_n`, all three branches. Growth, when needed, is
     // `newCapacity = size() + max(size(), count)`, allocated with a raw `operator new` and
     // released with `operator delete` -- no element destructors run because the element type
-    // has none. The only caller (SystemManagerTimerTable::BuildAITargetList) always uses
-    // where == End and count == 1, i.e. push_back; the other two branches are kept too.
+    // has none.
     void InsertAITargets(AITarget* where, unsigned count, AITarget const& value);
 };
 
@@ -303,7 +301,7 @@ private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
     float m_DecayScale;              // +0xD8 = 0.5f, the second factor of m_DamageLevel's decay
-    unsigned char Reserved0xDC;    // +0xDC byte retail leaves uninitialized
+    unsigned char Reserved0xDC;    // +0xDC unused byte, zeroed
     // +0xE0: the heap-allocated sentinel of the circular candidate list; it starts out
     // pointing at itself.
     SystemManagerTimerListNode* m_ListHeadNode;
@@ -358,7 +356,7 @@ public:
 
     // Unless the own ship (m_Owner->Watcher) is missing or its scanner
     // (m_ScannerEquipID) reports EQUIP_STATUS_FLAG_DESTROYED, outList = the ship's
-    // GetScanlist(filterMask, m_KeepCache); true when that answered 0. Callers test outList.
+    // GetScanlist(filterMask, m_KeepCache); true when that answered 0.
     // Definition: SystemManagerTimerTable.cpp.
     bool GetOwnScanList(ScanList const*& outList, unsigned filterMask);
 
@@ -505,8 +503,7 @@ static_assert(offsetof(SystemManagerTimerTable, m_MinMissileImpactTime) == 0xF4,
 // SystemManagerTimerTable-scoped free functions (SystemManagerTimerTable.cpp).
 
 // ---------------------------------------------------------------------------
-// SystemManagerGunGroupManager -- SystemManager::GunGroups. The original's class name is
-// unknown.
+// SystemManagerGunGroupManager -- SystemManager::GunGroups.
 //
 // It runs the AI's guns and mine droppers: ResolveHardpoints fills m_Guns from
 // FindEquipment(EQUIP_TYPE_GUN) and m_MineDroppers from FindEquipment(EQUIP_TYPE_MINE_DROPPER);
@@ -724,8 +721,8 @@ public:
 
     // The lead position on target (useDirectAim: the own
     // ship's lead-fire position for subtargetID or for the ship), scattered inside a random
-    // cone of spreadAngle shaped by gun_fire_accuracy_power(_npc). unusedSubobjSlot is passed
-    // by both callers and never read.
+    // cone of spreadAngle shaped by gun_fire_accuracy_power(_npc). unusedSubobjSlot is never
+    // read.
     void ComputeLeadFirePosition(Vector* outPos, IObjRW* target, unsigned short unusedSubobjSlot,
                                  unsigned char useDirectAim, float spreadAngle, unsigned short subtargetID);
 
@@ -798,10 +795,7 @@ static_assert(offsetof(SystemManagerGunGroupManager, m_Guns) == 0x30, "GunGroups
 //   CruiseAllowed    -- set to 1 up front, and on the non-cruise path rewritten to
 //                       `MaxProjection < 20.0f && MinAlignCos > 0.995`; its only reader,
 //                       CGotoBehavior::ApplyFormationEnvelope, drops cruise on 0.
-// Callers zero only the four floats before the call and let the callee write the byte;
-// CGotoBehavior::ApplyFormationEnvelope reads Throttle / AngularSpeed / CruiseAllowed,
-// CDockBehavior's per-tick speed caps read Speed / AngularSpeed, CSplineMoveIdea::Update
-// reads Throttle twice.
+// The four floats must be zeroed before the call; the callee writes the byte.
 // ============================================================================
 struct FormationFollowerEnvelope
 {
@@ -914,8 +908,7 @@ public:
     // Null while m_LeaderSuppressed is set, else the follow leader.
     IObjRW* GetFollowLeader() const;
 
-    // Their purpose in the original is not known; the predicates are written out at the
-    // definitions.
+    // The predicates are written out at the definitions.
     bool FollowerDirectiveGateA() const;
     bool IsWithinFormationExitTime() const;
 
@@ -956,7 +949,6 @@ private:
 // ---------------------------------------------------------------------------
 // SystemManager itself: the per-ship AI system block. IBehaviorManager's constructor
 // allocates it, keeps it as m_Sys and calls SystemManager::Init right after the constructor.
-// The original has no out-of-line destructor (see ~SystemManager in SystemManager.cpp).
 // ---------------------------------------------------------------------------
 class SystemManager
 {
@@ -964,8 +956,8 @@ public:
     SystemManager();
     ~SystemManager();
 
-    // The owner ship: the object of Watcher, or null. The original re-reads the watcher at
-    // every use, so nothing is cached.
+    // The owner ship: the object of Watcher, or null. The watcher is re-read at every use, so
+    // nothing is cached.
     IObjRW* OwnerObject() const { return WatchedObject(Watcher); }
 
     int OwnerObjectID;                                 // the owner's GetID, cached by SystemManager::Init
@@ -981,8 +973,8 @@ public:
     // parameters; SystemManager::Update clears it (and re-reads the own personality) once no
     // live leader is left.
     unsigned char LeaderParamsBorrowed;
-    // The embedded ThrustManager. `Thrust.Owner != nullptr` is retail's "has this
-    // ThrustManager been initialised yet" test.
+    // The embedded ThrustManager. `Thrust.Owner != nullptr` is the "has this ThrustManager been
+    // initialised yet" test.
     ThrustManager Thrust;
 
     SystemManagerTimerTable Timers;
@@ -1029,7 +1021,7 @@ public:
     // holds a live object -- initialises the ThrustManager, the gun groups, the
     // formation-leader state, the tractor record (owner + the first equipment id of
     // EQUIP_TYPE_TRACTOR) and the RepairManager, and binds the countermeasure droppers.
-    // CTargetManager::Attach runs unconditionally. Returns true (the caller ignores it).
+    // CTargetManager::Attach runs unconditionally. Returns true.
     bool Init(IObjRW* object, IBehaviorManager* manager);
 
     // The per-tick update, called from IBehaviorManager::UpdateBehaviorTick.

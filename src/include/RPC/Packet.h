@@ -1,7 +1,7 @@
 // The RPC packet base and the packet-type registry, shared by rpclocal.dll, RemoteClient.dll and
 // RemoteServer.dll.
 //
-// The original compiles this code into each of them: remoteserver's IServerImpl::FireWeapon
+// Each of them has its own copy: remoteserver's IServerImpl::FireWeapon
 // allocates through its own packet factory, whose body is the same as rpclocal's
 // CPacketFactory::Allocate (null out -> 4, (channel << 16 | opcode) map lookup, miss -> 0x19,
 // else the factory's answer). Nothing here is exported: each module links its own member
@@ -209,7 +209,7 @@ enum FLPacket : unsigned int
 };
 
 // The three channels of the packet id (id >> 16): FLPACKET_COMMON_*, FLPACKET_SERVER_* and
-// FLPACKET_CLIENT_*, the prefixes of the retail registration strings.
+// FLPACKET_CLIENT_*, the prefixes of the registration strings.
 enum FLPacketChannel : unsigned int
 {
     PACKET_CHANNEL_COMMON = 1,
@@ -322,7 +322,7 @@ public:
 };
 
 // ===========================================================================
-// CDAPacket -- the packet base class (the original's name), exactly 0x20 bytes.
+// CDAPacket -- the packet base class, exactly 0x20 bytes.
 //
 // Every packet constructor makes the same five base stores:
 //     [+0x04] = 1 ; [+0x08] = 0 ; [+0x10] = 0 ; [+0x1c] = 0 ; [+0x0c] = packetID
@@ -338,10 +338,10 @@ class CDAPacket : public CRPCRefObject {
 public:
     explicit CDAPacket(unsigned int inPacketID);
 
-    // --- the packet virtuals, in the original's order ---
+    // --- the packet virtuals ---
     ~CDAPacket() override;
     // Marshal the payload out for the network transport. The first argument is a pointer to
-    // the buffer pointer, which the original never writes back (the moving cursor is
+    // the buffer pointer, which is never written back (the moving cursor is
     // MarshalPtr). outLength includes the two header bytes. CDAPacket's own body writes the
     // header and nothing else.
     virtual unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
@@ -357,8 +357,7 @@ public:
     unsigned int GetChannel() const { return PacketID >> 16; }
     unsigned int GetOpcode() const { return PacketID & 0xfff; }
 
-    // MarshalPtr holds an address (the original's +0x18 is an unsigned char*); it stays an
-    // integer because a pointer-typed member changes the reloads the codecs compile to.
+    // MarshalPtr holds an address as an integer.
     unsigned char* MarshalBuffer() const { return reinterpret_cast<unsigned char*>(MarshalPtr); }
     void SetMarshalBuffer(unsigned char* buffer) { MarshalPtr = reinterpret_cast<unsigned int>(buffer); }
 
@@ -367,15 +366,14 @@ protected:
     // their header (RemoteCommon's ServerChannelCodecs.cpp). RemoteClient's and RemoteServer's
     // encoders are the same; RemoteClient's decoder checks the id array and a hardpoint text
     // run before it allocates them, and returns 5 when that allocation fails, and the decomp
-    // follows RemoteClient. Run on the packet's own marshal scratch; the original ignores the
-    // return and lets the sticky error stop the packet's next field. Encode returns 0 or 0x16,
+    // follows RemoteClient. Run on the packet's own marshal scratch. Encode returns 0 or 0x16,
     // Decode 0 or the stream error (5 on an allocation failure).
     unsigned int EncodeCreateObject(RPCWireStream& stream,
                                     const RPCServerCreateObjectFields& fields);
     unsigned int DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
 
 public:
-    // --- the members of the original's CDAPacket (the use count at +0x04 is CRPCRefObject's) ---
+    // --- the members of CDAPacket (the use count at +0x04 is CRPCRefObject's) ---
     // +0x08 -- every packet constructor zeroes it, but the connection queues
     // (std::deque<CDAPacket*>, PacketQueue in src/Network/RPCLocal/Transport.h) do not use it.
     // Nothing in rpclocal, RemoteClient or RemoteServer reads it; its purpose is not known.
@@ -394,7 +392,7 @@ public:
 };
 
 // The compiler must place the vptr first and pack the seven dwords behind it, so the
-// payload really does begin at +0x20 exactly as retail's does.
+// payload begins at +0x20.
 static_assert(sizeof(CDAPacket) == 0x20, "CDAPacket must be 0x20 bytes, as the original's");
 
 // ===========================================================================
@@ -405,7 +403,7 @@ static_assert(sizeof(CDAPacket) == 0x20, "CDAPacket must be 0x20 bytes, as the o
 // generated body is RPCPacketFactory<T> below.
 typedef int (*PacketFactoryFn)(CDAPacket** outPacket);
 
-// Retail's two factory return codes.
+// The two factory return codes.
 const int PACKET_FACTORY_OK = 0;
 const int PACKET_FACTORY_NO_MEMORY = 5;
 

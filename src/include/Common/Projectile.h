@@ -53,9 +53,8 @@ public:
 
     CMunition& operator=(CMunition const&) = delete;
 
-    // No null check, as in the original.
     Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
-};
+    };
 
 // A guided missile: CMunition plus the target watch, the subtarget and the motor state.
 struct COMMON_API CGuided : public CMunition
@@ -63,8 +62,7 @@ struct COMMON_API CGuided : public CMunition
 public:
     struct COMMON_API CreateParms : CProjectile::CreateParms
     {
-        // User-declared so that no implicit move members are generated and exported: the
-        // original has none and exports exactly the default constructor and copy assignment.
+        // User-declared so that no implicit move members are generated and exported.
         CreateParms& operator=(CreateParms const&) = default;
 
         IObjRW* Target = nullptr;
@@ -80,7 +78,6 @@ public:
     virtual int Update(float dt, unsigned flags);  // retail: update
 
 protected:
-    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
@@ -125,12 +122,10 @@ public:
 
     CBeam& operator=(CBeam const&) = delete;
 
-    // CBeam redeclares it, as in the original, hiding CMunition::Munitionarch with the same
-    // body.
+    // CBeam redeclares it, hiding CMunition::Munitionarch with the same body.
     Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
 
 protected:
-    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
@@ -172,11 +167,9 @@ public:
 
     virtual int Update(float dt, unsigned flags);  // retail: update
 
-    // Not const, as in the original.
     Archetype::CMineArchetype const* Minearch();  // retail: minearch
 
 protected:
-    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
@@ -198,11 +191,9 @@ public:
 
     virtual int Update(float dt, unsigned flags);  // retail: update
 
-    // Not const, as in the original.
     Archetype::CCounterMeasureArchetype const* CountermeasureArch();  // retail: countermeasure_arch
 
 protected:
-    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time

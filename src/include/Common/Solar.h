@@ -10,8 +10,7 @@ struct COMMON_API CSolar : public CEqObj
 {
 public:
     explicit CSolar(Class objectClass = CLASS_SOLAR);
-    // Exported but has no caller in any module. CEqObj(other), then every CSolar field in
-    // declaration order.
+    // Exported. CEqObj(other), then every CSolar field in declaration order.
     CSolar(CSolar const& other);
     virtual ~CSolar();
 
@@ -124,7 +123,7 @@ protected:
     // Builds a PhySys::CreateParms (mass from the archetype, damping mode selected by whether
     // angularVelocity is ~zero) and calls BuildIVPSphere for a ".sph" mesh or BuildIVPReal
     // otherwise, then adds angularVelocity via PhySys::AddToAngularVelocityOS when it's
-    // non-zero. velocity is never used, as in the original.
+    // non-zero. velocity is never used.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity) override;
     // Starts animName as the gate animation (PlayScript into m_GateAnim, the same sequence

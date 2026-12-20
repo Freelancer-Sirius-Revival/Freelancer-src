@@ -23,7 +23,6 @@ CShutdownDlg::CShutdownDlg(CWnd* parent)
 {
 }
 
-// Empty in retail.
 // Retail: 0x00415ea0
 void CShutdownDlg::DoDataExchange(CDataExchange* dx)
 {

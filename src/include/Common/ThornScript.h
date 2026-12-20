@@ -13,8 +13,8 @@
 #include "Thorn/Thorn.h"
 
 // ---------------------------------------------------------------------------
-// The original's names for thorn.dll's entity descriptor and its two property tails, as
-// Common's exported signatures use them. The layouts are the ones Thorn.h publishes; the names
+// Common's names for thorn.dll's entity descriptor and its two property tails, as its
+// exported signatures use them. The layouts are the ones Thorn.h publishes; the names
 // stay distinct types for those signatures.
 // ---------------------------------------------------------------------------
 struct ThornEntity : ThornEntitySnap
@@ -42,13 +42,12 @@ COMMON_API bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char c
 COMMON_API bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key,
                                           float* out);
 // Reads the entity's UsrFlg byte: bit 0 -> 1, bit 1 -> 2 (bit 1 wins), else 0.
-// The second parameter is accepted and ignored, as in the original.
+// The second parameter is accepted and ignored.
 COMMON_API unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* unused);
 // Creates the "IScriptEngine" component through DALib::g_Dacom, queries
 // "1.11_IScriptEngine" off it, then feeds it the script file opened as a "DOS" filesystem.
 COMMON_API IScriptEngine* __cdecl ThornScriptLoad(char const* path);
-// Releases the engine and nulls the pointer; in the original it shares its body with
-// DAEngineReleaseFilesystem.
+// Releases the engine and nulls the pointer.
 COMMON_API void __cdecl ThornScriptDestroy(IScriptEngine** engine);
 // The first THORN_ENTITY_DEFORMABLE entity whose "actor" user property equals actorName wins
 // (with a null actorName: no actor property, or any actor except "player"); its Csys takes x

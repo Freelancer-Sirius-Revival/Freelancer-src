@@ -33,7 +33,7 @@ static const unsigned int NO_AFFILIATION = 0xffffffff;
 
 class INIReader;
 // The save writer Reputation::Save writes through. Declared once, in ISave.h
-// (Server implements it); retail's export spells it `struct ISave` at global scope.
+// (Server implements it); the exports spell it `struct ISave` at global scope.
 struct ISave;
 
 namespace CmnReputation
@@ -117,8 +117,7 @@ namespace Reputation
             float Delta;
         };
 
-        // Per-group-id dynamic reputation record. Not exported by the original, so not
-        // COMMON_API.
+        // Per-group-id dynamic reputation record. Not exported, so not COMMON_API.
         struct VibeValue
         {
             unsigned Affiliation;              // NO_AFFILIATION by default
@@ -146,7 +145,7 @@ namespace Reputation
             VibeValue& operator=(VibeValue const& other) = delete; // copying goes through CopyFieldsFrom
             ~VibeValue();
 
-            // retail's shared copy/assign tail (this = destination). Public
+            // The shared copy/assign tail (this = destination). Public
             // because Reputation::Vibe::Alloc applies it to an existing entry directly.
             void CopyFieldsFrom(VibeValue const& other);
 
@@ -154,11 +153,9 @@ namespace Reputation
             // Vibe::SetGroupFeelingsTowards (Vibe.cpp).
             void UpdatePlayerAffiliation();
             // GroupFeelings' feeling for sourceAffiliation, 0 when absent or
-            // when sourceAffiliation is NO_AFFILIATION. Called only by Vibe::AdjustAttitude.
+            // when sourceAffiliation is NO_AFFILIATION.
             float FindGroupFeelingOverride(unsigned sourceAffiliation) const;
         };
-        // The layout differs from the original's: GroupFeelings goes last. All access is
-        // through the named members.
 
         COMMON_API unsigned __cdecl Count();
         COMMON_API bool __cdecl Verify(int groupID);
@@ -175,7 +172,7 @@ namespace Reputation
         COMMON_API int __cdecl Free(int const& groupID);
         COMMON_API void __cdecl FreeDynamic();
 
-        // Common.dll-internal (not exported by the original), called by the universe load:
+        // Common.dll-internal, called by the universe load:
         // static-store loading mode on, capacity at least 0x1000 slots;
         void __cdecl BeginStaticLoad();
         // loading mode off, the static store sorted by key;
@@ -200,7 +197,7 @@ namespace Reputation
         COMMON_API int __cdecl SetInfocard(int const& groupID, unsigned infocard);
         COMMON_API int __cdecl GetRank(int const& groupID, unsigned& out);
         COMMON_API int __cdecl SetRank(int const& groupID, unsigned rank);
-        // displayNameOut receives a pointer into the entry's internal buffer, as in the original.
+        // displayNameOut receives a pointer into the entry's internal buffer.
         COMMON_API int __cdecl GetName(int const& groupID, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
         // displayName may be null (clears the stored display name); otherwise copied via
         // wcsncpy(..., 0x17) with a forced NUL at DisplayName[0x17].
@@ -214,18 +211,18 @@ namespace Reputation
         COMMON_API int __cdecl SetAttitudeTowardsPlayer(int groupID, float attitude);
 
         // Bulk getter: Affiliation, Rank, GroupFeelings (as a Relation[] snapshot), Name,
-        // PilotName and DisplayName. Returns -2 if groupID has no entry. As in the original,
-        // countOut is a byte counter, so more than 255 entries wrap and overwrite from the
-        // start; the callers pass a 0xff-entry buffer.
+        // PilotName and DisplayName. Returns -2 if groupID has no entry. countOut is a byte
+        // counter, so more than 255 entries wrap and overwrite from the start. relations must hold
+        // 0xff entries.
         // displayNameOut aliases the entry's buffer, as in GetName.
         COMMON_API int __cdecl Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
         // Bulk setter: replaces Affiliation, Rank, GroupFeelings (from relations[0..count)),
         // Name, PilotName and DisplayName. Returns -1 if groupID == -1, -2 if no entry exists
-        // (does not create one; callers EnsureExists first).
+        // (does not create one).
         //  - an NPC entry (ClientID == 0) caches its new affiliation's group record in
         //    AffiliationGroup (null when the group is not registered);
         //  - only relations entries whose GroupID is a registered group are kept;
-        //  - unlike SetName, displayName is copied with no null check, as in the original;
+        //  - unlike SetName, displayName must not be null;
         //  - ends with the auto-affiliation pass UpdatePlayerAffiliation, which reads the
         //    story-faction id list shared with IsStoryFaction (fc_*_grp MakeID values truncated
         //    to 16 bits).

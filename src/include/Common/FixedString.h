@@ -16,9 +16,8 @@ struct FixedString  // retail: TString
     char Data[n];
 
     // The empty string: length 0, then the terminator at data[0]; the rest of data is left as
-    // it is. The original writes these two stores inline wherever it default-constructs the
-    // string (in Content.dll, the Act and Cnd constructors). A member function, so that
-    // FixedString stays an aggregate inside packet and save records.
+    // it is. A member function, so that FixedString stays an aggregate inside packet and save
+    // records.
     void Clear()
     {
         Length = 0;

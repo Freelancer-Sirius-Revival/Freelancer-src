@@ -40,10 +40,8 @@ inline const char* FdumpFormat(int severity)
 }
 
 // _vsnprintf(buffer, 0x2000, format, ...) and return buffer: the message text a module hands to
-// FDUMP. Every caller passes a stack buffer of 0x2000 bytes or more. No terminator is forced, so the
-// text is left unterminated when it fills all 0x2000 bytes. The original has a copy in each module:
-// dacom, Deformable2, EngBase, flmaterials, rp9, SoundManager, SoundStreamer, system, ximage,
-// alchemy and Common (whose callers hand the text to OutputDebugStringA).
+// FDUMP. buffer must hold at least 0x2000 bytes. No terminator is forced, so the text is left
+// unterminated when it fills all 0x2000 bytes.
 inline char* FormatFdumpText(char* buffer, const char* format, ...)
 {
     va_list args;

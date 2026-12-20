@@ -5,13 +5,6 @@
 // Every interface starts with QueryInterface, AddRef and Release of the one object, which all
 // interfaces share.
 //
-// Names: the original's own names are known only for IGunConnection, IGunHost, IGunBrowser,
-// IGunConnection::ConnectStatus, Gun2::GUNQueueMessage and Gun2::IGUNQueueRead with its method
-// Read. Every other method name, the other interface and structure names (IGunHttp,
-// IGunAccount, IGunFriends, IGunChat, IGunXml, GUNMessage, GUNResponse, GUNServerRow,
-// GUNPageRes, IGunHostEnum) and the GUN_E_ names describe what the code does; they are not the
-// original's.
-//
 // Retail: gundll.dll, COM class and interfaces.
 
 #pragma once
@@ -71,7 +64,7 @@ namespace Gun2
 
     // One row of a page as Freelancer reads it. The library builds a row from the attributes
     // of a <Row> element in document order (the column count, then one text per column).
-    // The original reads columns 1..5 unconditionally. CLoginMgr::Read skips incomplete rows.
+    // CLoginMgr::Read skips incomplete rows.
     struct GUNServerRow
     {
         unsigned long ColumnCount;     // +0x00 CLoginMgr::Read requires at least six columns
@@ -119,8 +112,7 @@ namespace Gun2
 namespace Gun2
 {
     // Implemented by the caller (DALib CGunWrapper, freelancer.exe CLoginMgr). Read runs on the
-    // thread that calls IGunConnection::DispatchQueue. The interface and method names are the
-    // original's.
+    // thread that calls IGunConnection::DispatchQueue.
     struct IGUNQueueRead
     {
         // A negative result counts as a failed item: DispatchQueue then returns S_FALSE.
@@ -221,9 +213,9 @@ struct IGunBrowser : public IUnknown
                                           const wchar_t* str, unsigned long cx) = 0;
 };
 
-// The four interfaces the game never queries, and the row helpers. Their method counts and
-// argument counts are the original's; the meaning of most arguments is not known, so they are
-// given as argumentN (a number or a pointer). The comments describe the original methods.
+// The four interfaces the game never queries, and the row helpers. The meaning of most
+// arguments is not known, so they are given as argumentN (a number or a pointer). The comments
+// describe the methods of the original gundll.dll.
 // GunUnused.cpp checks their preconditions and returns E_NOTIMPL.
 
 // {EEEEEE22}.

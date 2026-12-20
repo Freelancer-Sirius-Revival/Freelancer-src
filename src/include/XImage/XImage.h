@@ -1,8 +1,6 @@
 // The tiled-image interface of ximage.dll: IBigImage2 (a large image drawn as textured tiles),
 // IBigImageSource and the creation descriptor.
 //
-// The original provider of IBigImageSource and its other methods are not known.
-//
 // Retail: ximage.dll.
 
 #pragma once
@@ -16,8 +14,7 @@
 
 struct IRenderPipeline;
 
-// The three operations BigImage uses. The original provider and its other methods are not
-// known.
+// The three operations BigImage uses.
 struct IBigImageSource : IDAComponent
 {
     // The meaning of arg4 is not known; BigImage passes 0.
@@ -53,7 +50,7 @@ static_assert(sizeof(BigImageDesc) == 0x2C, "BigImage descriptor extent");
 
 struct IBigImage2 : IDAComponent
 {
-    // Its purpose and return contract in the original are not known; never called in the tree.
+    // Never called in the tree.
     virtual Genresult DACOM_API NoOp(void* a, void* b) = 0;
 
     // A null or empty source selects the whole image. Draw visits tiles by column.
@@ -70,7 +67,7 @@ struct IBigImage2 : IDAComponent
     virtual Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                               unsigned long width, unsigned long height,
                                               unsigned long pitch) = 0; // -2 on bad parameters
-    // Its purpose in the original is not known; never called in the tree.
+    // Never called in the tree.
     virtual Genresult DACOM_API ReturnMinusSeven(void* unused) = 0;
 };
 

@@ -11,8 +11,7 @@
 std::vector<HMODULE> g_ResourceDlls;
 
 // The returned base is computed before the push_back (size 0 when the vector
-// has no storage yet). The original grows the storage to size + max(size, 1); here
-// std::vector chooses its capacity, which nothing observes.
+// has no storage yet).
 // Retail: 0x00417480
 unsigned int AddResourceDll(HMODULE module)
 {

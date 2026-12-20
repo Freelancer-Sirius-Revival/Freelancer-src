@@ -25,7 +25,7 @@ class CImeUiFont;
 // ---------------------------------------------------------------------------------------------
 // Caret / CInputBox / IMEInputBox -- the input-box half of imeui.dll. freelancer.exe derives
 // its own box from IMEInputBox (CFLIMEInputBox), so the classes are public. The access
-// specifiers match the original's exported names. Full classes are exported by IMEUI_API.
+// specifiers are part of the exported names. Full classes are exported by IMEUI_API.
 //
 // IMEInputBox adds Draw and DrawString, both pure, and IMEShowToolbar. IMEFocus::Draw calls
 // Draw on every registered box with the draw context; the IME font's draw calls DrawString on

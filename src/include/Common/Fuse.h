@@ -18,13 +18,11 @@
 #include <string>
 #include <vector>
 
-// Retail Common.dll exports every member of this STL instantiation (VC6 std::vector, 47
-// members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The decomp
-// exports the modern MSVC instantiation instead: the definition is in Fuse.cpp; other modules
-// import it through this declaration. It must precede the first use that would implicitly
-// instantiate the class, which is why it sits right after
-// the includes. Its user is CFuseAction::m_TriggeredSubObjs (sub-object ids), so the element
-// stays unsigned short: it is not a VC6 wide string.
+// Common.dll exports this STL instantiation (std::vector): the definition is in Fuse.cpp;
+// other modules import it through this declaration. It must precede the first use that would
+// implicitly instantiate the class, which is why it sits right after the includes. Its user is
+// CFuseAction::m_TriggeredSubObjs (sub-object ids), so the element stays unsigned short: it is
+// not a wide string.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<unsigned short>;
 #endif
@@ -80,8 +78,6 @@ public:
     virtual int Load();
     virtual int UnLoad();
 
-    // MSVC lays overloaded virtuals out in reverse declaration order: declaring the no-argument
-    // overload first keeps the original's order of the two overloads.
     virtual bool IsTriggered() const;
     virtual bool IsTriggered(unsigned short subObjID) const;
     virtual void Trigger(unsigned sourceID, unsigned short subObjID);
@@ -109,8 +105,7 @@ protected:
 class COMMON_API CFuse  // retail: Fuse
 {
 public:
-    // The original has no separate default constructor: its default constructor closure calls
-    // this one with IDString{CreateID("")} and -1.0f.
+    // No separate default constructor: the defaults are IDString{CreateID("")} and -1.0f.
     CFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = -1.0f);
     CFuse(CFuse const& other);
     virtual ~CFuse();
@@ -137,7 +132,7 @@ public:
     // Tests whether any burn covers t, a fraction of the lifetime in [0, 1].
     bool IsSpentAt(float t) const;
 
-    // Inline getters the original exports.
+    // Inline getters, exported.
     bool IsDeathFuse() const { return m_DeathFuse; }
     float Lifetime() const { return m_LifetimeSec; }
     // The size of the action map.
@@ -155,14 +150,12 @@ protected:
     std::list<FuseBurn> m_Burns;
 };
 
-// The list of fuse INI paths. A class in the original, with public static members, an implicit
-// copy assignment and the path list as a protected static member; consumer modules read the list
-// from a class derived from FuseDB.
+// The list of fuse INI paths, a protected static member; consumer modules read the list from a
+// class derived from FuseDB.
 class COMMON_API FuseDB
 {
 public:
-    // User-declared so that no implicit move members are generated and exported: VC6 had
-    // none, and retail exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     FuseDB& operator=(FuseDB const&) = default;
 
     static void __cdecl AddFuseINIFile(char const* path);

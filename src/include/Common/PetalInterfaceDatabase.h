@@ -38,7 +38,7 @@ public:
     PetalInterfaceDatabase();
     ~PetalInterfaceDatabase();
 
-    // Both exported, as in the original: memberwise copies of the seven maps, PetalRecord::Mesh
+    // Both exported: memberwise copies of the seven maps, PetalRecord::Mesh
     // included (a deep std::string copy).
     PetalInterfaceDatabase(PetalInterfaceDatabase const&) = default;
     PetalInterfaceDatabase& operator=(PetalInterfaceDatabase const&) = default;
@@ -61,7 +61,7 @@ public:
     PetalRecord const* FindRecord(int category, unsigned long nicknameID) const;
 
 private:
-    // The fourth parameter is char**, not a pointer-to-const array, as in the original.
+    // The fourth parameter is char**, not a pointer-to-const array.
     // retail: add_record
     void AddRecord(int category, char const* nickname, char const* mesh, char** extraNames,
                     int extraCount);

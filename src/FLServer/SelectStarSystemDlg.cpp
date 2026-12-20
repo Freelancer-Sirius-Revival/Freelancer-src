@@ -63,7 +63,7 @@ void CSelectStarSystemDlg::OnCancel()
 
 // Opens (or brings to front) the chat window of the selected system (the
 // row's item data), then destroys this window; with no selection only the window is destroyed.
-// Retail takes no server lock here.
+// No server lock is taken here.
 // Retail: 0x00406370
 void CSelectStarSystemDlg::OnOK()
 {

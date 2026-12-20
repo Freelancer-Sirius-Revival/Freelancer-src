@@ -18,7 +18,7 @@
 
 // ============================================================================
 // IVP phantoms: IVP_Template_Phantom, IVP_Listener_Phantom and
-// IVP_Controller_Phantom. Names are the IVP SDK's, as in the original.
+// IVP_Controller_Phantom. Names are the IVP SDK's.
 //
 // A phantom is the volume controller an IVP_Real_Object gets from
 // convert_to_phantom; it is stored in the object's controller_phantom. The

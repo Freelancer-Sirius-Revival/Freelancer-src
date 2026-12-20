@@ -34,8 +34,7 @@ protected:
 	virtual BOOL OnInitDialog();
 	virtual void OnOK();
 
-	// Controls fetched with GetDlgItem by OnInitDialog (MFC temporary wrappers, as in the
-	// original).
+	// Controls fetched with GetDlgItem by OnInitDialog (MFC temporary wrappers).
 	CWnd* m_MaxPlayersSpin;         // CONTROL_MAX_PLAYERS_SPIN (msctls_updown32)
 	CWnd* m_ServerNameEdit;         // CONTROL_SERVER_NAME (RICHEDIT20W)
 	CWnd* m_DescriptionEdit;        // CONTROL_DESCRIPTION (RICHEDIT20W)

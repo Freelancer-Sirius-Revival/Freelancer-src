@@ -21,7 +21,7 @@
 
 namespace MediaPlayer
 {
-    // Inside the namespace so that the decorated name of SetApproach matches retail.
+    // Inside the namespace, which is part of the decorated name of SetApproach.
     enum Approach
     {
         APPROACH_STANDARD = 0, // the DirectShow player

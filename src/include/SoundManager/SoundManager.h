@@ -125,9 +125,6 @@ struct ISoundSource : IDAComponent
     // committed once per tick by CommitDeferredSettings) and 1 => dwApply 0 (DS3D_IMMEDIATE);
     // anything else is a warning and 1.
     virtual Genresult DACOM_API GetApplyMode(unsigned long* out) = 0;
-    // In the original GetEaxEnvironment, GetSoundMode and GetApplyMode share one body that
-    // answers "unsupported".
-
     // The extra argument is an offset in milliseconds. The playing list holds a reference until Stop.
     virtual unsigned char __thiscall Start(void* arch, int extra) = 0;
     // CStreamedSource opens a stream here. The base implementation returns zero.
@@ -243,7 +240,7 @@ struct ISoundManager : IDAComponent
     // source is a plain PCM descriptor (SoundPcmSource), not a COM object, fed to the same
     // CSoundArchetype::FillFromPcm as CreateArchetypePcm.
     virtual int DACOM_API CreateArchetypeFromSource(void* source, unsigned long archFlags) = 0;
-    // Freelancer passes the caller's IFileSystem, not a path.
+    // fileSystem is an IFileSystem, not a path.
     virtual int DACOM_API CreateArchetypeFromWav(IDAComponent* fileSystem,
                                                  unsigned long archFlags) = 0;
     virtual Genresult DACOM_API DestroyArchetype(int id) = 0;

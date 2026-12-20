@@ -1,8 +1,7 @@
 // TextOrEmpty: a C string, or "" (L"" for a wide one) when the pointer is null.
 //
 // For the places that pass a possibly-null name or message on to code that needs a string. The
-// pointer is read once per call. The original compiles the inline `p != nullptr ? p : ""` at
-// each place.
+// pointer is read once per call.
 
 #pragma once
 

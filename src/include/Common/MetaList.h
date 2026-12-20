@@ -28,7 +28,7 @@ class CMetaList  // retail: MetaList
 {
 public:
     // m_Head, m_Tail, m_FreeList = 0; m_UseHeap = the argument. The default argument makes
-    // the compiler emit the exported default constructor closure the original has.
+    // the compiler emit an exported default constructor closure.
     CMetaList(bool inUseHeap = false)
         : m_Head(nullptr), m_Tail(nullptr), m_UseHeap(inUseHeap), m_FreeList(nullptr)
     {
@@ -213,7 +213,7 @@ protected:
         (void)other;
     }
 
-    // Empty; returns void, as in the original.
+    // Empty; returns void.
     void operator=(CMetaList const& other)
     {
         (void)other;
@@ -253,8 +253,8 @@ protected:
     MetaNode<T>* m_FreeList;
 };
 
-// How COwnerList<T>::Free releases one element. The original deletes Data, an element type
-// with a trivial destructor, so only an operator delete call is left: the class one where T
+// How COwnerList<T>::Free releases one element. Data has a trivial destructor, so deleting
+// it is only an operator delete call: the class one where T
 // declares it (COwnerList<GoodDesc>), the global one otherwise. The generic form calls the
 // global operator delete directly because COwnerList<pub::SpaceObj::CargoDesc> is
 // instantiated with CargoDesc incomplete; an element type with its own operator delete

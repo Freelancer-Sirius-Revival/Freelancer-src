@@ -1,8 +1,7 @@
-// StringID: the ids of the retail string resources that the code asks for by number.
+// StringID: the ids of the game's string resources that the code asks for by number.
 //
 // An id is the index of the resource DLL in freelancer.ini's [Resources] list (resources.dll
-// itself is 0) times 0x10000, plus the string's number in that DLL. The retail names are not known
-// (only IDS_HOTSPOT_* survive, as text in freelancer.exe); the names here are made from the
+// itself is 0) times 0x10000, plus the string's number in that DLL. The names are made from the
 // English text, which the comment on each line gives. Ids that reach the code from data (ini
 // files, archetypes, the server) are not listed.
 

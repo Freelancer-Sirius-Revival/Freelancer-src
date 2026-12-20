@@ -31,8 +31,8 @@ enum MeshChannel
     MESH_CHANNEL_EXTRA3 = 0x20000
 };
 
-// Mode of IMesh::OpenFaceGroup. Every caller outside RendComp reads (1); the Set* / Add* /
-// Remove* operations of CTriMeshArch require 2 (the edited group is made private).
+// Mode of IMesh::OpenFaceGroup. The Set* / Add* / Remove* operations of CTriMeshArch require 2
+// (the edited group is made private).
 enum MeshOpenMode
 {
     MESH_OPEN_READ = 1,

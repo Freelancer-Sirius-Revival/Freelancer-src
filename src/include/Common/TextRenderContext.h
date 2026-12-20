@@ -37,8 +37,8 @@ enum TextAttr : unsigned int
 
 // ============================================================================
 // TextRenderAttributes — opaque attribute bundle; only the first dword is ever copied.
-// The original reserves a second, unused dword after each attribute in CTextRenderContext
-// and CTRANode. Both classes keep it separate so copying attributes copies only Packed.
+// CTextRenderContext and CTRANode keep a second, unused dword after each attribute, so
+// copying attributes copies only Packed.
 // ============================================================================
 struct TextRenderAttributes
 {
@@ -80,7 +80,7 @@ public:
         unsigned char Unused0B; // alignment byte, never read
     };
 
-    // The original exports nothing of CTextImage itself (no constructor or destructor), so it
+    // Nothing of CTextImage itself is exported (no constructor or destructor), so it
     // is not COMMON_API: the only concrete image is CDeviceTRC's, created and destroyed inside
     // Common.dll through CreateImage / DestroyImage.
     class CTextImage  // retail: Image
@@ -112,7 +112,7 @@ public:
     // Position/origin
     void SetPos(int h, int v);  // retail: set_pos
     void SetOrigin(int h, int v);  // retail: set_origin
-    // Non-const in the original.
+    // Non-const.
     int GetPosH();  // retail: get_pos_h
     int GetPosV();  // retail: get_pos_v
     int GetOriginH();  // retail: get_origin_h
@@ -127,8 +127,8 @@ public:
     void PopState();  // retail: pop_state
     void ResetToDefault();  // retail: reset_to_default
 
-    // Virtual device interface. The original exports none of these for the base class, so they
-    // are pure here; CDeviceTRC implements them.
+    // Virtual device interface. None of these is exported for the base class, so they are pure;
+    // CDeviceTRC implements them.
     virtual int GetCellWidth() const = 0;
     virtual int GetCellHeight() const = 0;
     virtual void GetTextVisualSize(const wchar_t* text, VisualSize& size, int len) const = 0;
@@ -144,8 +144,7 @@ public:
     virtual void DestroyImage(CTextImage* img) = 0;
 
 private:
-    // State save/restore. Private in the original; besides the class only LayoutRichText calls them,
-    // so it is a friend.
+    // State save/restore. Private; LayoutRichText calls them, so it is a friend.
     friend COMMON_API bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl,
                                                   int maxWidth, RenderDisplayList& outRdl,
                                                   int originH, int originV, bool singleLine,
@@ -163,9 +162,9 @@ protected:
     TextRenderAttributes m_CurrentAttrs; // current attributes
 
 private:
-    unsigned long m_Unused20;     // never written or read by the original
+    unsigned long m_Unused20;     // never written or read
     TextRenderAttributes m_DefaultAttrs; // default attributes
-    unsigned long m_Unused28;     // never written or read by the original
+    unsigned long m_Unused28;     // never written or read
 
 protected:
     int m_PosV;
@@ -222,7 +221,7 @@ public:
         ~WinFont();
 
         // FontDesc to LOGFONTA. lfHeight is the unscaled size (UnscaledSize); the caller
-        // rescales it. No null guard on desc.Name. Defined in TextRenderContext.cpp.
+        // rescales it. Defined in TextRenderContext.cpp.
         void BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc);
 
         LOGFONTA LogFont;
@@ -254,7 +253,7 @@ public:
     virtual void ExecuteImage(const CTextImage* img, bool draw) override;  // retail: execute_image
     virtual void SetClipRect(const RECT& newClip) override;  // retail: set_clip_rect
     virtual void GetClipRect(RECT& outRect) override;  // retail: get_clip_rect
-    // The pointer parameter itself is const in the original.
+    // The pointer parameter itself is const.
     virtual CTextImage* CreateImage(const char* const filename) override;  // retail: create_image
     virtual void DestroyImage(CTextImage* img) override;  // retail: destroy_image
 
@@ -278,6 +277,6 @@ private:
     HDC m_MHdc;
     // The cached clip rectangle in context coordinates. SetClipRect stores its argument here;
     // GetClipRect refreshes it from the DC's clip region (zeroed when the DC has none) and
-    // returns it. Both constructors zero it (the original's CDeviceTRC(HDC) leaves it unset).
+    // returns it. Both constructors zero it.
     RECT m_ClipRect;
 };

@@ -64,7 +64,7 @@ struct IObjDB
 
 class INIReader;
 
-// In a global-namespace SolarReps, as in the original. Takes the nickname as an IDString;
+// In a global-namespace SolarReps. Takes the nickname as an IDString;
 // returns its ID when Reputation::Vibe::Verify accepts it, else -1.
 namespace SolarReps
 {

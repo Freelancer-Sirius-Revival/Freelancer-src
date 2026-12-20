@@ -22,7 +22,6 @@ public:
         bool Temporary;     // -> m_Temporary
     };
 
-    // The original's default-constructor closure passes CLASS_LOOT.
     explicit CLoot(Class objectClass = CLASS_LOOT);
     // CSimple's copy, then CLoot's own fields.
     CLoot(CLoot const& other);
@@ -37,7 +36,6 @@ public:
     virtual unsigned GetName() const;  // retail: get_name
 
 protected:
-    // A protected virtual in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
 
@@ -50,7 +48,7 @@ public:
     void SetContentsHitPts(float pts);  // retail: set_contents_hit_pts
     bool IsLootTemporary() const;  // retail: is_loot_temporary
     bool CanAITractor() const;  // retail: can_ai_tractor
-    // A non-const pointer from a const method, as in the original (ContainerArch alike).
+    // A non-const pointer from a const method (ContainerArch alike).
     Archetype::CEquipmentArchetype* ContentsArch() const;  // retail: contents_arch
     Archetype::CEquipmentArchetype* ContainerArch() const;  // retail: container_arch
     void RemoveUnits(unsigned count) { m_Units = m_Units - count; }

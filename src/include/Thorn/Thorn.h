@@ -125,7 +125,7 @@ struct IPersistString : IDAComponent
 };
 
 // The MOTION_PATH entity's descriptor tail: the path type name and the path's persistence
-// interface. The original keeps a string object there; here it is a plain pointer.
+// interface.
 struct ThornMotionPathDesc
 {
     const char* PathType;
@@ -598,7 +598,7 @@ struct IThornSaveParser
 };
 
 // The THN script engine, implemented by thorn's CScriptEngine (ScriptEngine.cpp). Names come
-// from what the original methods do; Slot3, Slot25Start and Slot27..Slot30 are stubs or an
+// from what the methods do; Slot3, Slot25Start and Slot27..Slot30 are stubs or an
 // alias whose purpose is not known and keep placeholder names.
 struct IScriptEngine : IDAComponent
 {
@@ -619,8 +619,7 @@ struct IScriptEngine : IDAComponent
     virtual int DACOM_API GetScriptDuration() = 0;
     virtual Genresult DACOM_API SetScriptDuration(int ms) = 0;
     virtual int DACOM_API GetClockMs() = 0;
-    // Stores the loop flag and returns 0. Not DACOM_API: the original takes this one as a
-    // member call.
+    // Stores the loop flag and returns 0. Not DACOM_API: this one is a member call.
     virtual Genresult __thiscall SetLooping(unsigned char value) = 0;
     virtual Genresult DACOM_API GetPlayState() = 0;
     virtual Genresult DACOM_API StartPlayback(int arg) = 0;

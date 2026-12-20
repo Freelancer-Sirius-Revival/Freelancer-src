@@ -32,9 +32,7 @@ struct IObjRW;
 struct IObjInspect;
 struct EquipStatus;  // IObjInspect.h
 
-// The original nests this enum inside a global IObject. Common.dll exports no IObject member, so
-// whether IObjInspect derives from IObject is not known; only the scope the enum needs is
-// declared.
+// IObject is only the scope of this enum.
 struct IObject
 {
     enum ThrustEquipType
@@ -209,12 +207,11 @@ public:
     static void* operator new(size_t size) noexcept;
     static void operator delete(void* block);
 
-    // The original exports no copy assignment for CEquip or any class derived from it (the
-    // copy constructors are exported). Deleting it keeps the compiler from generating
-    // and exporting one, and from declaring move members.
+    // CEquip and its derived classes export no copy assignment (the copy constructors are
+    // exported). Deleting it keeps the compiler from generating and exporting one, and from
+    // declaring move members.
     CEquip& operator=(CEquip const&) = delete;
 
-    // Declared in the original's order.
     virtual bool IsActive() const;
     virtual bool IsDestroyed() const;
     virtual bool IsFunctioning() const;
@@ -317,11 +314,10 @@ public:
     // Queries the engine's hardpoint store for m_ConnectionIndex and m_HardpointName on every
     // call (no cache), so a moving parent is reflected.
     virtual bool GetHardPointInfo(HardpointInfo& info) const;
-    // Zeroes out; when connected copies m_Owner->GetVelocity() (no null check on m_Owner).
-    // Always returns false, as in the original.
+    // Zeroes out; when connected copies m_Owner->GetVelocity(). Always returns false.
     virtual bool GetVelocity(Vector& out) const;
     // Zeroes out; when connected, the world position of the GetParentConnector(false)
-    // instance. Always returns false, as in the original.
+    // instance. Always returns false.
     virtual bool GetCenterOfMass(Vector& out) const;
     static CExternalEquip* __cdecl Cast(CEquip* equip);  // retail: cast
     static CExternalEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
@@ -339,7 +335,7 @@ private:
 };
 
 // How a CAttachedEquip hangs on its parent: CNonPhysAttachment or CPhysAttachment. The class
-// is abstract; the original exports only its constructors, destructor and assignment.
+// is abstract.
 class COMMON_API CAttachmentObj
 {
 public:
@@ -503,8 +499,7 @@ private:
 class COMMON_API EquipTraverser  // retail: CEquipTraverser
 {
 public:
-    // User-declared so that no implicit move members are generated and exported: the original
-    // has none and exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     EquipTraverser& operator=(EquipTraverser const&) = default;
 
     EquipTraverser();
@@ -524,7 +519,7 @@ public:
     unsigned TypeMask;
     unsigned char IncludeDestroyed;
     int State;
-    CEquip* Current;                  // last returned (the original keeps the list node)
+    CEquip* Current;                  // last returned
 };
 
 class COMMON_API EquipManager  // retail: CEquipManager
@@ -547,9 +542,7 @@ public:
     int CleanUp();
     int Size() const;
     bool HasDecayingCargo() const;
-    // Const, and it hands back a const CEquip. The original's callers (GetScanlist, for one)
-    // immediately treat the result as mutable, so the constness buys nothing; the signature is
-    // kept as in the original.
+    // Const, and it hands back a const CEquip.
     CEquip const* FindFirst(unsigned typeMask) const;
     // The same body as the const overload.
     CEquip* FindFirst(unsigned typeMask);
@@ -557,8 +550,8 @@ public:
     // The non-const Traverse.
     CEquip const* Traverse(EquipTraverser& walk) const;
     // Mirror of Traverse that walks both lists back-to-front and visits Internal before
-    // External (the reverse of Traverse's External-then-Internal order). The original returns
-    // null when either list is empty (OR, not AND); here the guard is Traverse's.
+    // External (the reverse of Traverse's External-then-Internal order). The empty-list guard is
+    // Traverse's.
     CEquip* ReverseTraverse(EquipTraverser& walk);
     // The non-const ReverseTraverse.
     CEquip const* ReverseTraverse(EquipTraverser& walk) const;
@@ -574,7 +567,7 @@ public:
     unsigned short InstToSubObjID(long instance) const;
     // Cross-checks a serialized EquipDescList against this manager's live equipment
     // (ID/ArchID/relative-health match, plus a hardpoint stricmp for external equips whose
-    // result is never checked, as in the original), then walks every live equip that reports
+    // result is never checked), then walks every live equip that reports
     // a GetEquipDesc() and requires each to be present in the list.
     bool VerifyListSync(EquipDescList const& other) const;
 
@@ -592,10 +585,10 @@ public:
 
 private:
     CEqObj* m_Owner;
-    unsigned m_ExternalAllocator;       // the original's list allocator byte
+    unsigned m_ExternalAllocator;       // the list's allocator byte
     std::list<CEquip*>* m_External;
     unsigned m_ExternalCount;
-    unsigned m_InternalAllocator;       // the original's list allocator byte
+    unsigned m_InternalAllocator;       // the list's allocator byte
     std::list<CEquip*>* m_Internal;
     unsigned m_InternalCount;
     int m_DecayingCargoCount;

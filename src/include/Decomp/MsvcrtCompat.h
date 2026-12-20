@@ -1,10 +1,10 @@
-// MsvcrtAtoi and MsvcrtWtoi: atoi and _wtoi with the 32-bit wraparound of the retail MSVCRT.DLL.
+// MsvcrtAtoi and MsvcrtWtoi: atoi and _wtoi with the 32-bit wraparound of the system MSVCRT.DLL.
 //
-// Retail modules import atoi, atol and _wtoi from the system MSVCRT.DLL: the classic loops that
-// skip whitespace, take one optional sign and accumulate total = 10 * total + digit with no
-// overflow check. The UCRT the decomp links saturates instead. Data files store 32-bit hash ids in
-// decimal (ShipArchetype = 2806013121) and retail reads them back through the wrap, so the decomp
-// must too. The behaviour of the system msvcrt.dll is listed below.
+// The atoi, atol and _wtoi of the system MSVCRT.DLL are the classic loops that skip whitespace,
+// take one optional sign and accumulate total = 10 * total + digit with no overflow check. The
+// UCRT the decomp links saturates instead. Data files store 32-bit hash ids in decimal
+// (ShipArchetype = 2806013121), which read back correctly only through the wrap. The behaviour of
+// the system msvcrt.dll is listed below.
 
 #pragma once
 
@@ -67,7 +67,7 @@ inline bool MsvcrtIsWideSpace(wchar_t c)
            code == 0x2029 || code == 0x202f || code == 0x205f || code == 0x3000;
 }
 
-// Use the original CRT's wide spaces and decimal digits with the same wrap as MsvcrtAtoi.
+// Use msvcrt.dll's wide spaces and decimal digits with the same wrap as MsvcrtAtoi.
 inline int MsvcrtWtoi(wchar_t const* text)
 {
     wchar_t c = *text;

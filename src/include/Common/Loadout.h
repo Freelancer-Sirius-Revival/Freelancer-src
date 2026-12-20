@@ -21,8 +21,7 @@ namespace Loadout
 {
     struct COMMON_API Map
     {
-        // User-declared so that no implicit move members are generated and exported:
-        // VC6 had none, and retail exports exactly the copy assignment.
+        // User-declared so that no implicit move members are generated and exported.
         Map& operator=(Map const&) = default;
 
         unsigned NicknameID;

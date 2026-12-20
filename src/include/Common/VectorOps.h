@@ -5,8 +5,8 @@
 
 #pragma once
 
-// The original's Vector(float, float, float) constructor; not exported. A function here
-// because Vector stays an aggregate (Math3D.h).
+// The three-float Vector initialisation; not exported. A function because Vector stays an
+// aggregate (Math3D.h).
 inline void Vec3Assign(Vector* dst, float x, float y, float z)
 {
     dst->x = x;
@@ -81,8 +81,7 @@ struct OrientedBox
 };
 
 // out = normalize(b) * (|a| * clamp(dot(normalize(a), normalize(b)), -1, 1)): a's length
-// projected onto b's direction, as a vector along b. Used by FollowBehavior. The original name
-// is not known.
+// projected onto b's direction, as a vector along b. Used by FollowBehavior.
 // Precision: a is normalised with a double inverse (lengths gated at > 0.01f, else zero); b's
 // inverse is rounded to float, b.z * inv is rounded to float while b.x * inv and b.y * inv
 // stay in double; the dot product stays in double and is clamped (NaN kept);

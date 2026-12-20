@@ -134,7 +134,7 @@ public:
     int32_t  Mode;                 // 0  (Validate: != 0)
     Uint     TargetID;             // 0  FACE_KIND_OBJECT object (Validate: != 0 in that mode)
     Vector   FacePoint;            // 0,0,0  FACE_KIND_POINT point
-    Matrix   Orientation;          // FACE_KIND_ORIENTATION; the original's default ctor leaves it unset
+    Matrix   Orientation;          // FACE_KIND_ORIENTATION; starts zeroed
     uint8_t  KillEngine;          // 1  CFaceBehavior: SetEngineActive(KillEngine == 0) on engage
 
     CDirectiveFaceOp();
@@ -337,8 +337,7 @@ class COMMON_API CDirectiveWaitForShip : public CBaseOp  // retail: DirectiveWai
 {
 public:
     Uint     ShipID;               // 0      ship to wait for
-    // The original's default ctor leaves it unset (here it starts at zero); only the copy ctor
-    // writes it, and nothing reads it.
+    // Starts at zero; only the copy ctor writes it, and nothing reads it.
     uint32_t Field10;
 
     CDirectiveWaitForShip();
@@ -352,8 +351,7 @@ public:
 class COMMON_API CDirectiveWaitForPlayerManeuverOp : public CBaseOp
 {
 public:
-    // Passed to BehaviorTypes::GetBehaviorID() in Validate(). The original's default ctor
-    // leaves it unset; here it starts null.
+    // Passed to BehaviorTypes::GetBehaviorID() in Validate(). Starts null.
     char const* BehaviorName;
 
     CDirectiveWaitForPlayerManeuverOp();
@@ -458,14 +456,13 @@ struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBeh
         ZONE_BOX = 1,      // oriented box BoxMin..BoxMax
         ZONE_OBJECT = 2,   // sphere around the live position of the object TargetID names
     };
-    // A ZoneMode. The original's default ctor leaves it unset; here it starts at ZONE_SPHERE.
+    // A ZoneMode. Starts at ZONE_SPHERE.
     int32_t Mode;
     // An InvertMode; starts at INVERT_CLEAR_USER_ZONE, for which Validate skips its checks.
     int32_t ZoneInvertMode;
     Vector  TargetPoint;           // 0,0,0  sphere centre
     Uint    TargetID;              // 0      object of ZONE_OBJECT
-    // Box corners of ZONE_BOX. The original's default ctor leaves them unset; here they start
-    // at zero.
+    // Box corners of ZONE_BOX. They start at zero.
     Vector  BoxMin;
     Vector  BoxMax;
     float   Radius;                // 0.0    (Validate: != 0.0)

@@ -180,7 +180,7 @@ struct PayloadServerSetDirective {
     // reads it
     unsigned int Field_0x04;
     unsigned char DockApproachCleared;       // +0x08  a byte on both sides; dock op+0x14
-    unsigned char Pad_0x09[3];      // +0x09  the original leaves these three bytes untouched
+    unsigned char Pad_0x09[3];      // +0x09  the codecs' field-wise copy leaves these untouched
     float DelaySeconds;               // +0x0c  delay op+0x0c (DelaySeconds)
     unsigned int DockObjectID;        // +0x10  dock op+0x0c (DockObjectID)
     int DockSecondaryObjectID;                 // +0x14  dock op+0x10
@@ -220,7 +220,6 @@ static_assert(sizeof(PayloadServerSetDirective) == 0x94, "SETDIRECTIVE payload 0
 // IClient::SendServerSetMissionMessage, FLPACKET_SERVER_SET_MISSION_MESSAGE (channel 2,
 // opcode 0x45).
 //
-// The original's own name (Server.dll exports CPlayerGroup::SetMissionMessage taking it).
 // pub::Player::DisplayMissionMessage builds it: the FmtStr default-constructed inline then
 // assigned from the caller's text, Type = the MissionMessageType. rpclocal's sender flattens
 // Text and ships Type; rpclocal keeps its own spelling through the typedef below.
@@ -289,8 +288,7 @@ struct ServerBurnFuseInfo {
 // record. Built by pub::Player::SetMissionObjectives, CPlayerGroup::SetMissionObjectives and,
 // empty, CPlayerGroup::DelMember.
 // ---------------------------------------------------------------------------
-// The original's receiver rebuilds the element array with an array new (count in the first
-// dword); here it is a plain array plus the struct's Count.
+// The element array is a plain array plus the struct's Count.
 struct ServerMissionObjectiveEntry {
     FmtStr Text;
     unsigned int State;             // a BYTE on the wire, widened to a dword here
@@ -409,7 +407,7 @@ static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct
 // ---------------------------------------------------------------------------
 // IClient::SendServerRepairObject, FLPACKET_SERVER_REPAIROBJECT (channel 2, opcode 0x3c).
 // The packet widens EquipID to a dword. The local receiver restores the word and zeroes
-// its padding, which the original leaves untouched.
+// its padding.
 // ---------------------------------------------------------------------------
 struct ServerRepairObjectInfo {
     unsigned int ObjectID;
@@ -448,8 +446,7 @@ struct PayloadServerSetCamera {
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerAdjustAttitude, FLPACKET_SERVER_ADJUSTATTITUDE (channel 2, opcode 0x2a).
-// The second field is a float on both sides. The argument IS the wire payload; no Server.dll
-// caller.
+// The second field is a float on both sides. The argument IS the wire payload.
 // ---------------------------------------------------------------------------
 struct PayloadServerAdjustAttitude {
     unsigned int VibeHandle;    // +0x00

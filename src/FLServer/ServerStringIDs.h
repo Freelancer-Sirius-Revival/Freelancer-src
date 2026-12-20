@@ -1,7 +1,6 @@
 // ServerStringID: the ids of the serverresources.dll strings that FLServer loads by number.
 //
-// The retail names are not known; the names here are made from the English text, which the
-// comment on each line gives.
+// The names are made from the English text, which the comment on each line gives.
 //
 // Decomp-only: no retail counterpart.
 

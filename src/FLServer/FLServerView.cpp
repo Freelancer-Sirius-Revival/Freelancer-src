@@ -21,8 +21,7 @@
 #include <cstdarg>
 #include <cstdio>
 
-// Guards the console view pointer, the FDUMP swap and the log buffer. The original creates it
-// from the document's static initializer; it is defined here next to its only users.
+// Guards the console view pointer, the FDUMP swap and the log buffer.
 HANDLE g_LogMutex = CreateMutexA(NULL, FALSE, NULL);
 
 // Helpers local to this file.
@@ -130,7 +129,7 @@ BOOL CFLServerView::OnPreparePrinting(CPrintInfo* info)
 	return DoPreparePrinting(info);
 }
 
-// Deactivates an in-place item that belongs to this view. As in the original, the base
+// Deactivates an in-place item that belongs to this view. The base
 // OnDestroy runs first; it Release()s m_lpRichEditOle without clearing it, and
 // GetInPlaceActiveItem then calls IRichEditOle::GetObject through that pointer. The 2003
 // riched20 still held the object; the MFC 14 / msftedit control frees it on that Release, so
@@ -216,8 +215,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	s_LogBuffer[sizeof(s_LogBuffer) - 1] = '\0';
 	TrimLogSourcePath(s_LogBuffer);
 	size_t length = strlen(s_LogBuffer);
-	// An empty line gets the '\n' too; the original decides that by reading the zero byte
-	// before the buffer.
+	// An empty line gets the '\n' too.
 	if ((length == 0 || s_LogBuffer[length - 1] != '\n') && length < 0x400)
 	{
 		s_LogBuffer[length] = '\n';

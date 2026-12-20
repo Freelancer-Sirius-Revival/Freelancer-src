@@ -78,7 +78,7 @@ struct CI3DMathEngine : IDAComponent
 };
 
 // Call helper, not part of the interface: calls QuatSlerp with the weight's 32 bits put into
-// the argument by an integer move, as the original callers push it. A float argument can be
+// the argument by an integer move. A float argument can be
 // passed through an x87 load and store, which turns a signalling NaN into a quiet one. The
 // argument takes the same stack space for both types.
 inline Genresult I3DMathEngineQuatSlerpRaw(CI3DMathEngine* math, Quaternion& dst,
@@ -93,9 +93,8 @@ inline Genresult I3DMathEngineQuatSlerpRaw(CI3DMathEngine* math, Quaternion& dst
     return slot(math, dst, a, b, bits);
 }
 
-// Creates a 3DMathEngine component through the component manager. Neither the manager nor the
-// result is tested; the out slot starts null. Every module that uses the engine has its own
-// copy; the callers keep their own caches.
+// Creates a 3DMathEngine component through the component manager. The out slot starts null.
+// The callers keep their own caches.
 inline CI3DMathEngine* Create3DMathEngine()
 {
     MathDesc desc;
@@ -107,7 +106,7 @@ inline CI3DMathEngine* Create3DMathEngine()
     return static_cast<CI3DMathEngine*>(instance);
 }
 
-// The lazy cache retail writes out at its call sites: `if (cache == 0) cache = create(); use cache`.
+// The lazy cache: `if (cache == 0) cache = create(); use cache`.
 inline CI3DMathEngine* MathEngineCached(CI3DMathEngine*& cache)
 {
     if (cache == nullptr)

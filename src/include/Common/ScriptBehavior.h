@@ -45,14 +45,11 @@ enum ScriptEntryKind
     SCRIPT_ENTRY_OFFER_TAKEN = 6, // a multiplayer group offer another player accepted
 };
 
-// CharacterBehaviorDescription — input to ScriptBehavior::Init. The original does not export
-// it.
+// CharacterBehaviorDescription — input to ScriptBehavior::Init. Not exported.
 struct CharacterBehaviorDescription
 {
-    // Used by Content's bar scene creator and generic-script behavior builder. After the two
-    // FmtStr zeroing constructors the original runs FmtStr::Destroy on both and zeroes them
-    // again, a no-op on a freshly constructed FmtStr. IDArray and StringArray are not
-    // written.
+    // Used by Content's bar scene creator and generic-script behavior builder. IDArray and
+    // StringArray are not written.
     CharacterBehaviorDescription()
         : LocationID(0), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(0), StartRoomLocationID(0), BindSingleCharacter(1),
           IDArrayCount(0), ScriptCount(0), DialogType(0), OfferID(0), OfferKind(0),
@@ -95,8 +92,7 @@ struct CharacterBehaviorDescription
     unsigned Filter;
 
     // Content's GenericScripts.cpp: text is appended to ScriptFiles, with value in
-    // ScriptKinds, when it is non-null and non-empty. No bound check (32 slots), as in the
-    // original.
+    // ScriptKinds, when it is non-null and non-empty. No bound check (32 slots).
     void AppendText(char const* text, unsigned int value);
 };
 

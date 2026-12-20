@@ -35,8 +35,7 @@ struct CGoodDescList;
 // ---------------------------------------------------------------------------
 struct COMMON_API GoodDesc
 {
-    // User-declared so that no implicit move members are generated and exported:
-    // VC6 had none, and retail exports exactly the copy assignment.
+    // User-declared so that no implicit move members are generated and exported.
     GoodDesc& operator=(GoodDesc const&) = default;
 
     GoodDesc() : GoodID(0), Count(-1), Price(1.0f), Field0C(1.0f) {}
@@ -91,9 +90,8 @@ COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, 
 COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescList* list);
 
 // Finds the entry with goodID in list. The whole list is walked and every match overwrites the
-// result, so this returns the last matching node / GoodDesc, as in the original. Optionally
-// reports the owning node through outNode (nullptr on no match). Does not null-check list, as
-// in the original.
+// result, so this returns the last matching node / GoodDesc. Optionally reports the owning
+// node through outNode (nullptr on no match).
 // retail: find_good_item
 COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode);
@@ -103,7 +101,7 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 // into one: the two sides of a trade (goods offered / requested).
 //
 // Field00, Field04 and Flag08 are marshaled; the default constructor leaves Field04
-// uninitialized, as in the original. Server.dll's IServerImpl::TradeResponse copies all three
+// uninitialized. Server.dll's IServerImpl::TradeResponse copies all three
 // unread into controller message 0x3f; no reader of them is known.
 // ---------------------------------------------------------------------------
 class COMMON_API TradeResponseInfo
@@ -129,7 +127,7 @@ public:
         return *this;
     }
 
-    // Shallow, as in the original: it only resets Field00 and Flag08 and leaves the goods lists
+    // Shallow: it only resets Field00 and Flag08 and leaves the goods lists
     // and Field04 alone.
     void Clear()  // retail: clear
     {
@@ -168,7 +166,7 @@ enum GoodCategory
     GOOD_CATEGORY_UNKNOWN = 0xFFFFFFFF,
 };
 
-// Derives from CCommReferrable, as in the original, without overriding it: ReadGoodBlock's last
+// Derives from CCommReferrable without overriding it: ReadGoodBlock's last
 // fallback is its ReadCommINIData, and Server.dll's pub::TranslateGoodToMsgIDPrefix uses its
 // CCommReferrable interface.
 struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
@@ -200,8 +198,8 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     int IDsName;
     int IDsInfo;
     unsigned HullGoodID;
-    // Filled by "addon" (no slot or anything else / "mid" / "high"). Lists in the original;
-    // vectors here, as only the order of the elements matters.
+    // Filled by "addon" (no slot or anything else / "mid" / "high"). Only the order of the
+    // elements matters.
     std::vector<EquipDesc> AddonLow;
     std::vector<EquipDesc> AddonMid;
     std::vector<EquipDesc> AddonHigh;
@@ -216,7 +214,7 @@ public:
     GoodInfoList();
     ~GoodInfoList();
 
-    // Memberwise copies, as in the original: the list is copied node by node (the pointers,
+    // Memberwise copies: the list is copied node by node (the pointers,
     // not the CGoodInfo objects) and both maps are copied. Shallow: the copy shares the
     // CGoodInfo objects with its source.
     GoodInfoList(GoodInfoList const& other) = default;

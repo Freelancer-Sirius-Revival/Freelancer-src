@@ -2,8 +2,8 @@
 // includes the Common headers, plus the variant for members that several modules export.
 //
 // Common.vcxproj defines COMMON_EXPORTS; do not define it in freelancer or other DLLs. The second
-// macro below covers members that retail emits into Common.dll, Server.dll and freelancer.exe
-// alike, each with its own body.
+// macro below covers members that Common.dll, Server.dll and freelancer.exe each export, each
+// with its own body.
 //
 // Decomp-only: build plumbing for the decomp's header-based exports.
 
@@ -16,18 +16,17 @@
 #define COMMON_API __declspec(dllimport)
 #endif
 
-// A member that retail emits into BOTH Common.dll and Server.dll, each with its own
+// A member emitted into BOTH Common.dll and Server.dll, each with its own
 // body and its own ordinal -- what a shared header or a shared .cpp compiled into both
 // modules produces (e.g. CRemotePhysicsSimulation; see its class comment in
 // Pub.h). A single class-level macro cannot express "dllexport in both
 // modules", so these carry their own.
 //
-// freelancer.exe is the third such module: the original FreeLancer.exe exports its own
+// freelancer.exe is the third such module: it exports its own
 // copies of the same inline members of CDeadReckonedVector and CRemotePhysicsSimulation, so
 // FREELANCER_EXPORTS (Freelancer.vcxproj) selects dllexport too. A member whose body is not
 // compiled into the exe (only header-inline and implicit members are) is merely declared
-// there, and the exe's calls to it resolve through Common.lib's import thunk, as in the
-// original.
+// there, and the exe's calls to it resolve through Common.lib's import thunk.
 #if defined(COMMON_EXPORTS) || defined(SERVER_EXPORTS) || defined(FREELANCER_EXPORTS)
 #define SHARED_INLINE_API __declspec(dllexport)
 #else

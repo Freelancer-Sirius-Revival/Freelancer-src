@@ -93,7 +93,7 @@ public:
     void CheckSphere(unsigned systemID, Vector const& center, float radius, std::list<CObject*>& out);
 
 protected:
-    // CObjectCB's two callbacks, protected as in the original.
+    // CObjectCB's two callbacks, protected.
     virtual void Added(CObject* object) override;  // retail: added
     virtual void Deleted(CObject* object) override;  // retail: deleted
 

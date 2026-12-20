@@ -42,8 +42,6 @@ public:
     const char* GetAccountNameChar();
     const char* GetAccountNameSigChar();
 
-    // The original returns a VC6 wide basic_string by value; here the same functions return
-    // std::wstring.
     std::wstring GetAccountName();
     std::wstring GetAccountNameSig();
     std::wstring GetServerSignature(const char* text);

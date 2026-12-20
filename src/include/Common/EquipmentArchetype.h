@@ -14,8 +14,7 @@ namespace Archetype
     struct COMMON_API CEquipmentArchetype : public CRootArchetype  // retail: Equipment
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CEquipmentArchetype& operator=(CEquipmentArchetype const&) = default;
 
         explicit CEquipmentArchetype(ICliObj* companion = nullptr);
@@ -43,8 +42,7 @@ namespace Archetype
     struct COMMON_API CLootCrateArchetype : public CEquipmentArchetype  // retail: LootCrate
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CLootCrateArchetype& operator=(CLootCrateArchetype const&) = default;
 
         explicit CLootCrateArchetype(ICliObj* companion = nullptr);
@@ -99,8 +97,7 @@ namespace Archetype
     struct COMMON_API CPowerArchetype : public CEquipmentArchetype  // retail: Power
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CPowerArchetype& operator=(CPowerArchetype const&) = default;
 
         explicit CPowerArchetype(ICliObj* companion = nullptr);
@@ -118,8 +115,7 @@ namespace Archetype
     struct COMMON_API CEngineArchetype : public CEquipmentArchetype  // retail: Engine
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CEngineArchetype& operator=(CEngineArchetype const&) = default;
 
         explicit CEngineArchetype(ICliObj* companion = nullptr);
@@ -160,8 +156,7 @@ namespace Archetype
     struct COMMON_API CShieldArchetype : public CAttachedEquipmentArchetype  // retail: Shield
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CShieldArchetype& operator=(CShieldArchetype const&) = default;
 
         explicit CShieldArchetype(ICliObj* companion = nullptr);
@@ -196,8 +191,7 @@ namespace Archetype
         float RebuildPowerDraw;
         float OfflineThreshold;
         float OfflineRebuildTime;
-        // The allocator byte of the original's hp_shield_type vector; the copy constructor
-        // copies it. Zero in the decomp.
+        // An allocator byte that the copy constructor copies. Always zero.
         unsigned char HPShieldTypesAllocator;
         // malloc'd [begin, end, cap) array of hp_shield_type ids, growing by doubling. The
         // destructor frees HPShieldTypesBegin.
@@ -209,8 +203,7 @@ namespace Archetype
     struct COMMON_API CThrusterArchetype : public CAttachedEquipmentArchetype  // retail: Thruster
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CThrusterArchetype& operator=(CThrusterArchetype const&) = default;
 
         explicit CThrusterArchetype(ICliObj* companion = nullptr);
@@ -252,8 +245,7 @@ namespace Archetype
         bool AzimuthValid;
         bool ElevationValid;
         bool AutoTurret;
-        // The allocator byte of the original's hp_gun_type vector; the copy constructor copies
-        // it. Zero in the decomp. Aligned to 4 like the vector object it stands for.
+        // An allocator byte that the copy constructor copies. Always zero. Aligned to 4.
         alignas(4) unsigned char HPGunTypesAllocator;
         // malloc'd [begin, end, cap) array of hp_gun_type ids, growing by doubling. The
         // destructor frees HPGunTypesBegin.
@@ -269,8 +261,7 @@ namespace Archetype
     struct COMMON_API CMineDropperArchetype : public CLauncherArchetype  // retail: MineDropper
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CMineDropperArchetype& operator=(CMineDropperArchetype const&) = default;
 
         explicit CMineDropperArchetype(ICliObj* companion = nullptr);
@@ -283,8 +274,7 @@ namespace Archetype
     struct COMMON_API CCounterMeasureDropperArchetype : public CLauncherArchetype
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CCounterMeasureDropperArchetype& operator=(CCounterMeasureDropperArchetype const&) = default;
 
         explicit CCounterMeasureDropperArchetype(ICliObj* companion = nullptr);
@@ -299,8 +289,7 @@ namespace Archetype
     struct COMMON_API CScannerArchetype : public CEquipmentArchetype  // retail: Scanner
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CScannerArchetype& operator=(CScannerArchetype const&) = default;
 
         explicit CScannerArchetype(ICliObj* companion = nullptr);
@@ -317,8 +306,7 @@ namespace Archetype
     struct COMMON_API CLightArchetype : public CEquipmentArchetype  // retail: Light
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CLightArchetype& operator=(CLightArchetype const&) = default;
 
         explicit CLightArchetype(ICliObj* companion = nullptr);
@@ -334,8 +322,7 @@ namespace Archetype
     struct COMMON_API CTractorArchetype : public CEquipmentArchetype  // retail: Tractor
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CTractorArchetype& operator=(CTractorArchetype const&) = default;
 
         explicit CTractorArchetype(ICliObj* companion = nullptr);
@@ -351,8 +338,7 @@ namespace Archetype
     struct COMMON_API CCargoPodArchetype : public CAttachedEquipmentArchetype  // retail: CargoPod
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CCargoPodArchetype& operator=(CCargoPodArchetype const&) = default;
 
         explicit CCargoPodArchetype(ICliObj* companion = nullptr);
@@ -380,8 +366,7 @@ namespace Archetype
     struct COMMON_API CInternalFXEquipArchetype : public CEquipmentArchetype
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CInternalFXEquipArchetype& operator=(CInternalFXEquipArchetype const&) = default;
 
         explicit CInternalFXEquipArchetype(ICliObj* companion = nullptr);
@@ -395,8 +380,7 @@ namespace Archetype
     struct COMMON_API CRepairDroidArchetype : public CEquipmentArchetype  // retail: RepairDroid
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CRepairDroidArchetype& operator=(CRepairDroidArchetype const&) = default;
 
         explicit CRepairDroidArchetype(ICliObj* companion = nullptr);
@@ -434,8 +418,7 @@ namespace Archetype
     struct COMMON_API CCommodityArchetype : public CEquipmentArchetype  // retail: Commodity
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CCommodityArchetype& operator=(CCommodityArchetype const&) = default;
 
         explicit CCommodityArchetype(ICliObj* companion = nullptr);
@@ -459,8 +442,7 @@ namespace Archetype
     struct COMMON_API CRepairKitArchetype : public CEquipmentArchetype  // retail: RepairKit
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CRepairKitArchetype& operator=(CRepairKitArchetype const&) = default;
 
         explicit CRepairKitArchetype(ICliObj* companion = nullptr);
@@ -476,8 +458,7 @@ namespace Archetype
     struct COMMON_API CShieldBatteryArchetype : public CEquipmentArchetype  // retail: ShieldBattery
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CShieldBatteryArchetype& operator=(CShieldBatteryArchetype const&) = default;
 
         explicit CShieldBatteryArchetype(ICliObj* companion = nullptr);
@@ -495,8 +476,7 @@ namespace Archetype
     struct COMMON_API CTradeLaneEquipArchetype : public CEquipmentArchetype
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CTradeLaneEquipArchetype& operator=(CTradeLaneEquipArchetype const&) = default;
 
         explicit CTradeLaneEquipArchetype(ICliObj* companion = nullptr);
@@ -516,7 +496,7 @@ namespace Archetype
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
         // The "inherit=" donor copy does not use it (the munition, mine and counter-measure
-        // assignments do its work themselves); the original exports it.
+        // assignments do its work themselves); it is exported.
         CProjectileArchetype& operator=(CProjectileArchetype const& other);
 
         float Lifetime;
@@ -570,13 +550,12 @@ namespace Archetype
         bool CruiseDisruptor;
 
     protected:
-        // Protected, as in the original.
         virtual void FreeResources();  // retail: free_resources
         static long s_BeamArchIndex;  // retail: BEAM_ARCH_INDEX
 
         // CShieldGeneratorArchetype::GetHPTypeByIndex reads its default table up to index 34,
-        // one past the 34-entry table; that entry is s_BeamArchIndex, which the original
-        // returns as the hp type.
+        // one past the 34-entry table; that entry is s_BeamArchIndex, which is returned as the hp
+        // type.
         friend struct CShieldGeneratorArchetype;
     };
 

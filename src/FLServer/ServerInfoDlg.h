@@ -1,7 +1,7 @@
 // The "Server Information..." dialog (dialog 0x83 in ServerResources.dll): a resizable window
 // holding one tree view (control 1005) that hides itself on close.
 //
-// Retail compiles it in but never constructs it, and nothing creates it here either.
+// Nothing creates it.
 //
 // Retail: FLServer.exe, class CServerInfoDlg (the name follows the dialog caption).
 

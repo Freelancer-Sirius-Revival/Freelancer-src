@@ -82,7 +82,7 @@ struct COMMON_API SetpointProperties
 struct COMMON_API RoomCameraInfo
 {
     RoomCameraInfo();
-    // The original exports operator= but no copy constructor: the copy constructor is the
+    // operator= is exported, but no copy constructor: the copy constructor is the
     // implicit trivial one (a raw member copy, Name shared), which is not exported. RoomData's
     // own copy uses it for the embedded Camera.
     ~RoomCameraInfo();
@@ -105,7 +105,7 @@ struct COMMON_API SetpointInfo
     // Name copied as a pointer, Frame copied, SetpointProperties copy constructor.
     SetpointInfo(SetpointInfo const& other);
     ~SetpointInfo();
-    // The original exports no operator=; RoomData keeps setpoints as SetpointInfo*.
+    // No operator= is exported; RoomData keeps setpoints as SetpointInfo*.
     SetpointInfo& operator=(SetpointInfo const& other) = delete;
 
     void Clear();  // retail: clear
@@ -120,7 +120,7 @@ struct COMMON_API SetpointInfo
 struct COMMON_API CharPlaceInfo
 {
     CharPlaceInfo();
-    // Retail exports neither a copy ctor nor operator=: placements live behind pointers
+    // Neither a copy ctor nor operator= is exported: placements live behind pointers
     // (RoomData::CharacterPlacements) and RoomData's own copy only copies those pointers.
     // (The implicit trivial copy ctor is not exported; operator= is deleted so that no
     // implicit copy assignment is exported either.)
@@ -149,7 +149,7 @@ struct COMMON_API CharPlaceInfo
 struct COMMON_API ShipPlaceInfo
 {
     ShipPlaceInfo();
-    // Retail exports neither a copy ctor nor operator= (see CharPlaceInfo).
+    // Neither a copy ctor nor operator= is exported (see CharPlaceInfo).
     ~ShipPlaceInfo();
 
     ShipPlaceInfo& operator=(ShipPlaceInfo const& other) = delete;
@@ -188,7 +188,7 @@ enum HotspotBehavior : int
 struct COMMON_API RoomButtonInfo
 {
     RoomButtonInfo();
-    // The original exports neither a copy constructor nor operator=: RoomData keeps its
+    // Neither a copy constructor nor operator= is exported: RoomData keeps its
     // hotspots as RoomButtonInfo*, appended by ReadHotspotBlock.
     ~RoomButtonInfo();
 
@@ -242,8 +242,8 @@ static_assert(offsetof(RoomLightInfo, Type) == 0xA4, "RoomLightInfo+0xA4 type by
 struct COMMON_API RoomPropInfo
 {
     RoomPropInfo();
-    // The original exports operator= (a plain copy) but no copy constructor (the implicit
-    // trivial one is not exported).
+    // operator= (a plain copy) is exported, but no copy constructor (the implicit trivial one is
+    // not exported).
     ~RoomPropInfo();
 
     RoomPropInfo& operator=(RoomPropInfo const& other);
@@ -322,7 +322,7 @@ public:
     void Fixup(long instance, CHardpointSummary const* hpSum, RoomData const* room);
 
 private:
-    // Private in the original. Fixup() inlines the same append rather than calling it.
+    // Fixup() does the same append itself rather than calling it.
     void AddLightCsys(Csys const& lightFrame);  // retail: add_light_csys
 
 public:
@@ -390,7 +390,7 @@ struct FlashLightSetInfo::LayoutCheck
 static_assert(sizeof(FlashLightSetInfo) == 0x1A2C, "FlashLightSetInfo sizeof 0x1A2C");
 
 // ---------------------------------------------------------------------------
-// RoomData -- one room of a base, with the fields in the original's order. Records are owned
+// RoomData -- one room of a base. Records are owned
 // through pointers in the vectors; Destroy() deletes them, Clear() only drops them.
 // freelancer.exe and Server.dll read the fields directly.
 // ---------------------------------------------------------------------------
@@ -409,8 +409,7 @@ public:
     void Load();  // retail: load
     // Does nothing. The room stays loaded and a later Load skips the INI.
     void Unload();  // retail: unload
-    // The only caller, BaseData::ReadRoomBlock, passes the base id, the room id (CreateID of
-    // "%X_%s"), the nickname and the file.
+    // Takes the base id, the room id (CreateID of "%X_%s"), the nickname and the file.
     // retail: init
     void Init(unsigned newBaseID, unsigned newRoomID, char const* newNickname, char const* newFile);
     void Clear();  // retail: clear
@@ -436,7 +435,6 @@ public:
     RoomCameraInfo const* GetCameraInfo() const;  // retail: get_camera_info
 
 private:
-    // Everything below is private in the original.
     void Warn(INIReader* reader, bool error);  // retail: warn
 
     void ReadFromINI(char const* relPath);  // retail: read_from_ini

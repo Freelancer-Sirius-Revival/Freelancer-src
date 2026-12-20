@@ -33,7 +33,7 @@ struct ClientStats  // retail: client_stats_t
     unsigned long ThroughputBPS;
 };
 
-// ErrorCode is the public name in retail's exported logging callback signature.
+// ErrorCode is part of the decorated name of the exported logging callback.
 struct ErrorCode
 {
     unsigned int Value;

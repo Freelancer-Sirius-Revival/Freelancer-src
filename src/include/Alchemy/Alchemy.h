@@ -140,9 +140,8 @@ struct IFxMesh : IDAComponent
 
 // The factory alchemy.dll keeps through IFxRuntime::BindMeshFactory; the mesh appearance
 // calls CreateMesh with two of its own values, a world position and the out pointer. Its
-// only implementation is freelancer.exe's FLFxMeshFactory. The original has a scalar
-// deleting destructor after CreateMesh, which Release calls; here the interface has none
-// (no virtual destructors on DACOM interfaces) and the implementation deletes itself.
+// only implementation is freelancer.exe's FLFxMeshFactory. The interface has no destructor
+// (no virtual destructors on DACOM interfaces), and the implementation deletes itself.
 struct IFxMeshFactory : IDAComponent
 {
     virtual Genresult DACOM_API CreateMesh(void* argA, void* argB, Vector const* position,
@@ -219,7 +218,7 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API SetLODInput(float lodInput) = 0;
     virtual Genresult DACOM_API GetBoundingSphere(void* arg) = 0;
     virtual Genresult DACOM_API GetBoundComponent(void** out) = 0;
-    // The original's scalar deleting destructor.
+    // The scalar deleting destructor's slot.
     virtual Genresult DACOM_API DestructorSlot() = 0;
     virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
 };

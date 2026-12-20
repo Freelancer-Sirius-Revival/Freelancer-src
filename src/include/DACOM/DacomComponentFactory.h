@@ -20,7 +20,7 @@
 // IUnknown methods (each module's retail addresses are given at its factory class); the copies
 // agree in effect:
 //   QueryInterface  *out = 0, then an exact compare of the IID with "1.11_IComponentFactory"
-//                   (over the 0x17 bytes including the terminator; no null test of iid or out),
+//                   (over the 0x17 bytes including the terminator),
 //                   then *out = this and AddRef.
 //   AddRef          ++RefCount, returned.
 //   Release         RefCount saturates at zero; on zero it is reset to 1 and the block freed

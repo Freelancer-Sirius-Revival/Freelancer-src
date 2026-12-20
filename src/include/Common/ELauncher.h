@@ -52,7 +52,7 @@ public:
     virtual bool IsDisabled() const override;
     virtual bool Connect(char const* hpName) override;
     virtual void GetStatus(EquipStatus& outStatus) const override;
-    // Virtuals introduced here. The original declares the last six protected.
+    // Virtuals introduced here.
     // Restarts the timer even on failure, except during the refire delay.
     virtual FireResult Fire(Vector const& target);
     // Charges ammunition and power separately from Fire, once per bound barrel.
@@ -252,7 +252,7 @@ public:
     virtual ~CEMineDropper();
     static CEMineDropper* __cdecl Cast(CEquip* equip);  // retail: cast
     static CEMineDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    // m_Arch and the projectile, typed; non-const as in the original.
+    // m_Arch and the projectile, typed.
     Archetype::CMineDropperArchetype const* MineDropperArch();
     Archetype::CMineArchetype const* MineArch();
 
@@ -279,7 +279,7 @@ public:
 
     static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);  // retail: cast
     static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    // m_Arch and the projectile, typed; non-const as in the original.
+    // m_Arch and the projectile, typed.
     Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
     Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
 };

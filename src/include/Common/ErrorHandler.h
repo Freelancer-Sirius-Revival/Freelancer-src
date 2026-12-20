@@ -63,7 +63,7 @@ namespace ErrorHandler
     // and LocalFree()s the FormatMessage buffer. `format` is the caller-supplied
     // printf-style template (e.g. "%s(%d) : *** ERROR: ...: %s") -- source/line are
     // its first two substitutions, the Win32 message text is the third. The severity is
-    // only ever masked with & 0xf, and the format is a non-const char* as in the original.
+    // only ever masked with & 0xf, and the format is a non-const char*.
     // retail: log_last_error
     COMMON_API void __cdecl LogLastError(char const* source, int line, SeverityLevel severity,
                                             char* format, unsigned long errorCode);

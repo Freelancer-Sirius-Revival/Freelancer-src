@@ -13,8 +13,7 @@ namespace Archetype
     struct COMMON_API CAsteroidArchetype : public CRootArchetype  // retail: Asteroid
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CAsteroidArchetype& operator=(CAsteroidArchetype const&) = default;
 
         explicit CAsteroidArchetype(ICliObj* companion = nullptr);
@@ -37,8 +36,7 @@ namespace Archetype
     struct COMMON_API CDynamicAsteroidArchetype : public CRootArchetype  // retail: DynamicAsteroid
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported (VC6
-        // had none); retail's is the memberwise one, exactly what this defaults to.
+        // User-declared so that no implicit move assignment is generated and exported.
         CDynamicAsteroidArchetype& operator=(CDynamicAsteroidArchetype const&) = default;
 
         explicit CDynamicAsteroidArchetype(ICliObj* companion = nullptr);

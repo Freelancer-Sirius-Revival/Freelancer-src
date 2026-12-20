@@ -36,7 +36,7 @@ protected:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    // Protected static, as in the original.
+    // Protected static.
     static float const AXIS_CHANGE_THRESHOLD;
 
 private:
@@ -71,7 +71,7 @@ protected:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    // Protected static, as in the original.
+    // Protected static.
     static float const NUDGE_CHANGE_THRESHOLD;
 
 private:

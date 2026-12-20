@@ -210,7 +210,7 @@ public:
     // retail: get_personality
     COMMON_API void GetPersonality(pub::AI::Personality& outPersonality);
     COMMON_API pub::AI::ScanResponse GetScanResponse(Uint type);  // retail: get_scan_response
-    // Returns a const Vector by value, as the original's export does.
+    // Returns a const Vector by value.
     COMMON_API const Vector GetShipUpDirection();  // retail: get_ship_up_direction
     COMMON_API IStateGraph const* GetStateGraph();  // retail: get_state_graph
     COMMON_API SystemManager* GetSys();  // retail: get_sys
@@ -218,7 +218,7 @@ public:
     COMMON_API bool LockManeuvers(bool lock);  // retail: lock_maneuvers
     COMMON_API void RefreshStateGraph();  // retail: refresh_state_graph
     COMMON_API void ResetCurrentBehaviorDirection();  // retail: reset_current_behavior_direction
-    // Nested in the class, as in the original.
+    // Nested in the class.
     enum IBehaviorCameraMode
     {
         CAMERA_MODE_NORMAL = 0,
@@ -248,8 +248,7 @@ public:
     // not the raw sensitivity.
     float GetTurnSensitivityFactor() const;
     // Not exported: the owner object, the object m_OwnerWatcher watches, or null when nothing
-    // is watched. The original re-reads it before every call and uses it without a further
-    // test, so nothing is cached.
+    // is watched. It is re-read before every use, so nothing is cached.
     IObjRW* OwnerObject() const { return ObjRwFromWatchable(m_OwnerWatcher.Target()); }
     COMMON_API void SetUserTurningInputState(bool state);  // retail: set_user_turning_input_state
     COMMON_API void SubmitCameraUp(Vector const& up);  // retail: submit_camera_up
@@ -292,8 +291,7 @@ public:
     // and force is clear.
     bool SetCurrentBehavior(int newIndex, bool force, pub::AI::CBaseOp const* directiveArg);
 
-    // The m_DirectiveCallbacks fan-out that reports a finished directive. The original
-    // writes the loop out inline at both of UpdateBehaviorTick's sites.
+    // The m_DirectiveCallbacks fan-out that reports a finished directive.
     void NotifyDirectiveCallbacks();
 
     // Called from 15 sites across the behaviors: the behavior reports which behavior index
@@ -305,10 +303,9 @@ public:
     // axis (column 2 of GetTransform) has |y| < 0.707f, m_LevelCameraFlag is dropped for the
     // ThrustManager's CheckSteeringGate query and, when that passes, m_ShipUpDirection =
     // (0, 1, 0) and m_ShipUpDirFlag = 0; m_LevelCameraFlag is then set again.
-    // Sole caller: CFaceIdea::Update for the player ship.
     void RelevelShipUpDirection(bool apply);
 
-    // Sole caller CFleeBehavior::Perform. With a content callback: forwards to its
+    // With a content callback: forwards to its
     // RequestFleeDestination with all six arguments. Without one: IsPlayer on the own iface
     // for effect, then false.
     bool RequestFleeDestination(Uint objectID, pub::AI::CContentCallback::FleeReason reason,
@@ -317,19 +314,18 @@ public:
 
     // Only while the attack state is not ATTACK_STATE_ENGAGED and Follow is current: with a
     // content callback, its FollowEvent with all four arguments and true; without one, IsPlayer
-    // on the own iface for effect. False otherwise. Caller: CFollowBehavior.
+    // on the own iface for effect. False otherwise.
     bool NotifyFollowEvent(Uint objectID1, Uint objectID2,
                            pub::AI::CContentCallback::FollowStatusType status, float distance);
 
-    // NotifyFollowEvent's twin for Goto and Dock, through TetherObjectEvent. Caller:
-    // ProximityWatcher::NotifyZoneChange.
+    // NotifyFollowEvent's twin for Goto and Dock, through TetherObjectEvent.
     bool NotifyTetherEvent(Uint objectID1, Uint objectID2,
                            pub::AI::CContentCallback::TetherStatusType status, Vector const& position);
 
     // The lead-event sibling of NotifyFollowEvent: only while the attack state is not
     // ATTACK_STATE_ENGAGED and Guide is current; with a content callback, its LeadObjectEvent
     // with the five arguments and true; without one, IsPlayer on the own iface for effect and
-    // false. All four callers are in CGuideBehavior::Update.
+    // false.
     bool NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode, float clearance,
                           Vector const* point);
 
@@ -337,8 +333,8 @@ public:
     // CEqObj disconnects by passing null.
     void ConnectObjectDB(IObjDB* objectDB);
 
-    // The class's only virtual (no virtual destructor), so the vptr comes first as in the
-    // original. Not exported: Server.dll calls it through the vptr.
+    // The class's only virtual (no virtual destructor), so the vptr comes first. Not exported:
+    // Server.dll calls it through the vptr.
     // event->EventType selects one of eight cases; event->Data is the per-case payload (the
     // Behavior*Event records above). Types above 7, and any event while m_CurrentBehaviorIndex
     // == BEHAVIOR_NONE, are ignored.
@@ -448,8 +444,8 @@ private:
     unsigned m_ContentCbCreationType;     // +0x114
     // The directive result NotifyDirectiveCallbacks hands to every registered
     // m_DirectiveCallbacks[] entry (m_PendingCompletedBehavior is the callback's first
-    // parameter). Written by SetDirectiveResult (15 callers across the behaviors, e.g. Delay,
-    // Goto and Guide), by the constructor, by OnEvent and by UpdateBehaviorTick.
+    // parameter). Written by SetDirectiveResult, by the constructor, by OnEvent and by
+    // UpdateBehaviorTick.
     // m_PendingCompletedBehavior holds the finished behavior index, the current directive's
     // BehaviorID, or BEHAVIOR_NONE (the reset the tick leaves).
     pub::AI::DirectiveResult m_PendingDirectiveResult;  // +0x118
@@ -527,7 +523,7 @@ struct IBehaviorManager::LayoutCheck
 // BehaviorTypes — static lookup table for behavior IDs/names
 // ============================================================================
 
-// Free functions in a namespace, as the original's exports are.
+// Free functions in a namespace.
 namespace BehaviorTypes
 {
     COMMON_API int __cdecl GetBehaviorID(char const* name);  // retail: get_behavior_id

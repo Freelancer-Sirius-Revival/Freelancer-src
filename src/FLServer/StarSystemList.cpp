@@ -20,7 +20,6 @@
 void LockServer();
 void UnlockServer();
 
-// As in the original, GetSystem's result is used without a null test.
 // Retail: 0x00417700
 void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars)
 {
