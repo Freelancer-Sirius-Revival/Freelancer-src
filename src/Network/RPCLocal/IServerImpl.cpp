@@ -72,8 +72,7 @@ namespace
     // -----------------------------------------------------------------------
     // Allocates the packet class PacketType registered for id, fills it with the sender's
     // arguments through the Fill overload of that class and pushes it.
-    // A refused allocation drops the call; a fill that fails (a block it cannot allocate when
-    // memory is exhausted) releases the packet.
+    // A refused allocation drops the call.
     // -----------------------------------------------------------------------
     template<typename PacketType, typename... ArgType>
     void SendToServer(IServerImpl* self, FLPacket id, const ArgType&... args)
@@ -84,11 +83,7 @@ namespace
             return;
         }
 
-        if (!Fill(*packet, args...))
-        {
-            packet->Release();
-            return;
-        }
+        Fill(*packet, args...);
 
         // Always through the virtual call.
         self->PushToServer(packet);
@@ -219,13 +214,6 @@ bool IServerImpl::Startup(const StartupInfo& info)
     // created it already through the client proxy's startup, which registers channels 2
     // and 1.
     m_PacketFactory = RPCGetPacketFactory();
-    // Without the factory (memory exhausted) no packet can be sent: Server.dll is shut down
-    // and freed again, as Shutdown does, and the start-up fails.
-    if (m_PacketFactory == nullptr)
-    {
-        RPCShutdownServerDll();
-        return false;
-    }
     // Channel 3, then channel 1. A failed registration does not fail the start-up.
     if (RPCRegisterClientPackets(m_PacketFactory) == 0)
     {
@@ -315,8 +303,9 @@ void IServerImpl::Connect(const char* serverName, unsigned short* password)
     // create one (RPCCreateConnection); a new connection sets the connected byte. Always
     // forwarded to the real IServer.
     LocalSession& session = RPCSession();
-    if (session.Connection == nullptr && RPCCreateConnection() != nullptr)
+    if (session.Connection == nullptr)
     {
+        RPCCreateConnection();
         session.Connected = true;
     }
     s_ServerInterface->Connect(serverName, password);
@@ -782,12 +771,7 @@ void IServerImpl::DumpPacketStats(const char* name)
 {
     // DumpStats on the singleton (RPCGetPacketFactory), not this->m_PacketFactory -- asked
     // afresh (a dump before Startup builds an empty registry); never forwarded to Server.dll.
-    // Without a factory (memory exhausted) nothing is written.
     CPacketFactory* const factory = RPCGetPacketFactory();
-    if (factory == nullptr)
-    {
-        return;
-    }
     factory->DumpStats(name);
 }
 // Retail: 0x06d8dbb0

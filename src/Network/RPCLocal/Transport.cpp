@@ -37,55 +37,6 @@ unsigned int CDAPacket::Decode(const unsigned char*, unsigned int, unsigned int*
     return 0;
 }
 
-// The two links every node starts with.
-struct RPCEmbeddedListNode
-{
-    RPCEmbeddedListNode* Next;
-    RPCEmbeddedListNode* Prev;
-};
-
-// The MSVCP60 std::list header, as every embedded list in this module wears it.
-// Type-agnostic on purpose: the node size comes from the caller, so one body covers
-// node sizes 0x0c, 0x10, 0x14 and 0x50 alike.
-struct RPCEmbeddedListHeader
-{
-    RPCEmbeddedListNode* Head;     // the sentinel node
-    unsigned int Size;
-};
-
-// Nothing is tested, not even the operator new result; the sentinel's value bytes are left as
-// operator new returned them.
-void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize)
-{
-    RPCEmbeddedListHeader* header = static_cast<RPCEmbeddedListHeader*>(listHeader);
-    RPCEmbeddedListNode* sentinel =
-        static_cast<RPCEmbeddedListNode*>(::operator new(nodeSize));
-    sentinel->Next = sentinel;
-    sentinel->Prev = sentinel;
-    header->Size = 0;
-    header->Head = sentinel;
-}
-
-// list::erase in a loop, then the sentinel.
-void RPCPacketDestroyEmbeddedList(void* listHeader)
-{
-    RPCEmbeddedListHeader* header = static_cast<RPCEmbeddedListHeader*>(listHeader);
-    RPCEmbeddedListNode* sentinel = header->Head;
-    RPCEmbeddedListNode* node = sentinel->Next;
-    while (node != sentinel)
-    {
-        RPCEmbeddedListNode* erased = node;
-        node = node->Next;
-        erased->Prev->Next = erased->Next;
-        erased->Next->Prev = erased->Prev;
-        ::operator delete(erased);
-        --header->Size;
-    }
-    ::operator delete(header->Head);
-    header->Head = nullptr;
-    header->Size = 0;
-}
-
 // ===========================================================================
 // CPacketFactory -- the packet-type registry.
 // Registration call: RegisterType(channel << 16 | opcode, name, factory).
@@ -117,7 +68,7 @@ CPacketFactory* RPCGetPacketFactory()
 {
     if (s_Session.Factory == nullptr)
     {
-        s_Session.Factory = new (std::nothrow) CPacketFactory();
+        s_Session.Factory = new CPacketFactory();
     }
     return s_Session.Factory;
 }
@@ -218,7 +169,7 @@ RPCConnection* RPCCreateConnection()
 {
     if (s_Session.Connection == nullptr)
     {
-        s_Session.Connection = new (std::nothrow) RPCConnection();
+        s_Session.Connection = new RPCConnection();
     }
     return s_Session.Connection;
 }

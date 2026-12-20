@@ -58,7 +58,7 @@ void CServerLoginResponsePacket::Dump(std::ostream& out) const
 // Retail: 0x06d93310
 void CDAPCharacterInfo::Dump(std::ostream& out) const
 {
-    const unsigned int count = Wire.Records.Size;
+    const unsigned int count = (unsigned int)Wire.Records.size();
     if (count == 0)
     {
         return;

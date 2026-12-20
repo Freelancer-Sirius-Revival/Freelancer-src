@@ -37,22 +37,8 @@ class IChatServer;
 // Routing header: CDAPacket's PacketID.
 //   Channel = header >> 16 ; Opcode = header & 0xfff ; the payload follows the CDAPacket base.
 
-// Builds one MSVCP60 std::list embedded in a packet, as eight constructors do inline (e.g.
-// CHARACTERINFO's): allocator byte, operator new(8 + sizeof(T)) sentinel linked to itself,
-// size 0, head = sentinel. CREATESHIP and CREATESOLAR reach the same result through
-// COMMON.DLL's std::list<CollisionGroupDesc>::list and DamageList::DamageList. Nothing is
-// tested. The allocator byte is stored as 0; nothing reads it.
-// listHeader is the packet's list member (an MSVCP60 std::list header).
-void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize);
-
-// Tears down one list built by RPCPacketBuildListSentinel, as every packet
-// destructor does (e.g. CREATELOOT's): unlink and free each node, then the
-// sentinel; head = 0, size = 0. Node values are not touched; a destructor that owns them
-// frees them first.
-void RPCPacketDestroyEmbeddedList(void* listHeader);
-
 // The session's packet factory. Returns it when there is one (use count not incremented),
-// otherwise builds and stores a new one (null when it cannot be allocated).
+// otherwise builds and stores a new one.
 // IServerImpl::Shutdown releases it and clears the session.
 CPacketFactory* RPCGetPacketFactory();
 
@@ -124,8 +110,7 @@ LocalSession& RPCSession();
 // session. IServerImpl::Shutdown calls it after releasing the packet factory.
 void RPCEndSession();
 
-// Returns the session's connection, creating it when there is none (null when it cannot be
-// allocated).
+// Returns the session's connection, creating it when there is none.
 RPCConnection* RPCCreateConnection();
 
 // ===========================================================================

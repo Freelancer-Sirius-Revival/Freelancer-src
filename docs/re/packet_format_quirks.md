@@ -92,7 +92,7 @@ Both the encoder and decoder skip `payload+0x04`.
 
 **Original.** The sender `0x06d8aae0` and the receiver `caseD_28` (`0x06d811c8`) convert a 0x48-byte record to the 0x46-byte wire form and back; 16 of the 18 transfers are mutually inverse, two are not: sender `06d8abe3` (`record+0x30` -> `wire+0x38`) and `06d8abea` (`record+0x2c` -> `wire+0x3c`), receiver `06d812c7` (`wire+0x38` -> `record+0x2c`) and `06d812cd` (`wire+0x3c` -> `record+0x30`), so the two fields are swapped over the round trip. The list counter is truncated to a byte (`06d811e9 MOVZX ESI,AL`), the walk uses a byte index over the whole list (`06d81267..06d812ea`). The packet sends two extra vectors only in single player (`06d92b7f`, `06d92ff1`).
 
-**Decomp.** The loot record (`RPCLootWireRecord`, `src/Network/RPCLocal/Payloads.h`) holds the orientation as a `Quaternion`; `DeliverCreateLoot` in `PayloadChannel2.cpp` swaps its X and Y and repeats the walk.
+**Decomp.** The loot record (`RPCLootWireRecord`, `src/Network/RPCLocal/Payloads.h`) holds the orientation as a `Quaternion`; `DeliverCreateLoot` in `PayloadChannel2.cpp` swaps its X and Y and keeps the byte count.
 
 ### 3.5 `0x29 SETREPUTATION`
 

@@ -510,6 +510,7 @@ Guards of this kind, one row per fix:
 | rpclocal.dll, `DeliverSetReputation` | A display name of more than 23 characters is written past the 24-character name of the reputation record. | The name is cut to 23 characters. |
 | rpclocal.dll, `DeliverSetGroupFeelings` | A group name of more than 15 characters is written past the 16-byte name of the group feelings record. | The name is cut to 15 characters. |
 | rpclocal.dll, `CClientSaveGamePacket` | When the description copy of a SAVEGAME packet cannot be allocated (memory exhausted), the released packet frees its uninitialised description pointer. | The packet constructor sets the description to null. |
+| rpclocal.dll, the packet senders and receivers | When memory runs out, a list element or a copied block is left out, or the whole packet is dropped, and the client or Server.dll goes on with a shorter list or without the call. | A failed allocation throws, and the program ends with the crash report. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

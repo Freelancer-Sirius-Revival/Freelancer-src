@@ -1,7 +1,6 @@
 // The fill functions of the channel-3 packets (FLPACKET_CLIENT_*). An IServerImpl sender
 // allocates its packet and passes it to the Fill overload of the packet's class with its own
-// arguments; the session id is not among them. A Fill returns false only when a block cannot
-// be allocated (memory exhausted), and the sender then releases the packet.
+// arguments; the session id is not among them.
 //
 // The functions are defined in PayloadChannel3.cpp beside the packet's Deliver.
 //
@@ -19,53 +18,52 @@
 
 // A packet whose payload is one dword, the sender's one value.
 template<FLPacket ID>
-inline bool Fill(CLocalPacket<ID, PayloadClientDword>& packet, unsigned int value)
+inline void Fill(CLocalPacket<ID, PayloadClientDword>& packet, unsigned int value)
 {
     packet.Wire.Field_0x00 = value;
-    return true;
 }
 
-bool Fill(CClientLoginPacket& packet, const LoginInfo& info);
-bool Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info);
-bool Fill(CClientRequestLaunchPacket& packet, unsigned int shipID);
-bool Fill(CClientRTCDonePacket& packet, unsigned int rtcID);
+void Fill(CClientLoginPacket& packet, const LoginInfo& info);
+void Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info);
+void Fill(CClientRequestLaunchPacket& packet, unsigned int shipID);
+void Fill(CClientRTCDonePacket& packet, unsigned int rtcID);
 // SELECTCHARACTER and DESTROYCHAR.
-bool Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID);
-bool Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full);
-bool Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full);
-bool Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info);
-bool Fill(CClientBadlandsObjectCollisionPacket& packet, const SPBadLandsObjCollisionInfo& info);
-bool Fill(CClientGFGoodSellPacket& packet, const GFGoodSellInfo& info);
-bool Fill(CClientGFGoodVaporizedPacket& packet, const GFGoodVaporizedInfo& info);
-bool Fill(CClientGFGoodBuyPacket& packet, const GFGoodBuyInfo& info);
-bool Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
+void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID);
+void Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full);
+void Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full);
+void Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info);
+void Fill(CClientBadlandsObjectCollisionPacket& packet, const SPBadLandsObjCollisionInfo& info);
+void Fill(CClientGFGoodSellPacket& packet, const GFGoodSellInfo& info);
+void Fill(CClientGFGoodVaporizedPacket& packet, const GFGoodVaporizedInfo& info);
+void Fill(CClientGFGoodBuyPacket& packet, const GFGoodBuyInfo& info);
+void Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
           pub::Controller::MissionOfferKind offerKind, bool accepted);
-bool Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* hardpoint, int count,
+void Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* hardpoint, int count,
           float health, bool mounted);
-bool Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const char* hardpoint,
+void Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const char* hardpoint,
           int count, float health, bool mounted);
-bool Fill(CClientRequestRemoveItemPacket& packet, unsigned short equipID, int count);
-bool Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description);
-bool Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
+void Fill(CClientRequestRemoveItemPacket& packet, unsigned short equipID, int count);
+void Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description);
+void Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
           unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity);
-bool Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size);
-bool Fill(CClientCargoScanPacket& packet, unsigned int scannerID, unsigned int targetID);
-bool Fill(CClientSetManeuverPacket& packet, const SetManeuverInfo& info);
-bool Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
+void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size);
+void Fill(CClientCargoScanPacket& packet, unsigned int scannerID, unsigned int targetID);
+void Fill(CClientSetManeuverPacket& packet, const SetManeuverInfo& info);
+void Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
           unsigned int secondID, bool noTimeout);
-bool Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
+void Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
           unsigned long param4);
-bool Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
+void Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int msgID, CommResult result);
-bool Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& info);
-bool Fill(CClientLaunchCompletePacket& packet, unsigned int baseObjID, unsigned int shipID);
-bool Fill(CClientJumpInCompletePacket& packet, unsigned int systemID, unsigned int shipID);
-bool Fill(CClientHailPacket& packet, unsigned int shipID, unsigned int targetID, unsigned int systemID);
-bool Fill(CClientRequestUseItemPacket& packet, const SPUseItem& info);
-bool Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool invincible,
+void Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& info);
+void Fill(CClientLaunchCompletePacket& packet, unsigned int baseObjID, unsigned int shipID);
+void Fill(CClientJumpInCompletePacket& packet, unsigned int systemID, unsigned int shipID);
+void Fill(CClientHailPacket& packet, unsigned int shipID, unsigned int targetID, unsigned int systemID);
+void Fill(CClientRequestUseItemPacket& packet, const SPUseItem& info);
+void Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool invincible,
           InvincibilityReason reason);
-bool Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment);
-bool Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo);
-bool Fill(CClientRequestCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups);
-bool Fill(CClientRequestHullStatusPacket& packet, float hullStatus);
-bool Fill(CClientRequestDifficultyScalePacket& packet, float scale);
+void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment);
+void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo);
+void Fill(CClientRequestCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups);
+void Fill(CClientRequestHullStatusPacket& packet, float hullStatus);
+void Fill(CClientRequestDifficultyScalePacket& packet, float scale);

@@ -59,20 +59,13 @@ namespace
     }
 
     // The hardpoint name, strlen + 1 bytes, copied into a block for Hardpoint and HardpointSize
-    // of REQADDITEM and REQMODIFYITEM. hardpoint must not be null. False when the block cannot
-    // be allocated (memory exhausted); then nothing is stored.
+    // of REQADDITEM and REQMODIFYITEM. hardpoint must not be null.
     template<typename PayloadType>
-    bool CopyHardpoint(PayloadType& wire, const char* hardpoint)
+    void CopyHardpoint(PayloadType& wire, const char* hardpoint)
     {
         const unsigned int size = RPCStringLength(hardpoint) + 1;
-        char* const block = static_cast<char*>(RPCCopyBlock(hardpoint, size));
-        if (block == nullptr)
-        {
-            return false;
-        }
-        wire.Hardpoint = block;
+        wire.Hardpoint = static_cast<char*>(RPCCopyBlock(hardpoint, size));
         wire.HardpointSize = size;
-        return true;
     }
 } // namespace
 
@@ -86,14 +79,13 @@ namespace
 
 // The payload is zeroed, so the characters behind each name's terminator are zero. CreateFlag
 // is stored as 0 or 1.
-bool Fill(CClientLoginPacket& packet, const LoginInfo& info)
+void Fill(CClientLoginPacket& packet, const LoginInfo& info)
 {
     PayloadClientLogin& wire = packet.Wire;
     wire = {};
     wcscpy(wire.AccountName, info.AccountName);
     wcscpy(wire.Password, info.Password);
     wire.CreateFlag = info.CreateFlag ? 1 : 0;
-    return true;
 }
 
 // Helpers local to this file.
@@ -121,7 +113,7 @@ namespace
 // IServer::SPMunitionCollision(SPMunitionCollisionInfo const&, uint).
 // The payload is the argument record; its pad stays zero.
 // ===========================================================================
-bool Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info)
+void Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info)
 {
     SPMunitionCollisionInfo& wire = packet.Wire;
     wire.ProjectileArchID = info.ProjectileArchID;
@@ -131,7 +123,6 @@ bool Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo&
     wire.HitPosX = info.HitPosX;
     wire.HitPosY = info.HitPosY;
     wire.HitPosZ = info.HitPosZ;
-    return true;
 }
 
 // Helpers local to this file.
@@ -153,22 +144,19 @@ namespace
 // dword, sessionID) in that order. Except REQUESTLAUNCH, the senders fill through the one-dword
 // Fill of PayloadChannel3.h. REQHULLSTATUS and REQDIFFICULTYSCALE send one float the same way.
 // ===========================================================================
-bool Fill(CClientRequestLaunchPacket& packet, unsigned int shipID)
+void Fill(CClientRequestLaunchPacket& packet, unsigned int shipID)
 {
     packet.Wire.Field_0x00 = shipID;
-    return true;
 }
 
-bool Fill(CClientRequestHullStatusPacket& packet, float hullStatus)
+void Fill(CClientRequestHullStatusPacket& packet, float hullStatus)
 {
     packet.Wire.Field_0x00 = hullStatus;
-    return true;
 }
 
-bool Fill(CClientRequestDifficultyScalePacket& packet, float scale)
+void Fill(CClientRequestDifficultyScalePacket& packet, float scale)
 {
     packet.Wire.Field_0x00 = scale;
-    return true;
 }
 
 // Helpers local to this file.
@@ -252,10 +240,9 @@ namespace
 // these four take the session FIRST, so the SECOND argument is sent and the receiver passes
 // (sessionID, the payload dword). Except RTCDONE, the senders fill through the one-dword Fill
 // of PayloadChannel3.h.
-bool Fill(CClientRTCDonePacket& packet, unsigned int rtcID)
+void Fill(CClientRTCDonePacket& packet, unsigned int rtcID)
 {
     packet.Wire.Field_0x00 = rtcID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -323,10 +310,9 @@ namespace
 // ch3 0x06 SELECTCHARACTER / 0x3a DESTROYCHAR -- the payload is the CharacterID, and the
 // receiver hands it straight to the method.
 // ===========================================================================
-bool Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
+void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
 {
     packet.CharID = charID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -351,18 +337,16 @@ namespace
 // ch3 0x08 REQUESTBASEINFO / 0x09 REQUESTLOCATIONINFO -- IServer::BaseInfoRequest and
 // LocationInfoRequest, both (uint, uint, bool). The bool travels as a byte.
 // ===========================================================================
-bool Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full)
+void Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full)
 {
     packet.Wire.ID = baseID;
     packet.Wire.Full = (unsigned char)(full ? 1 : 0);
-    return true;
 }
 
-bool Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full)
+void Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full)
 {
     packet.Wire.ID = locationID;
     packet.Wire.Full = (unsigned char)(full ? 1 : 0);
-    return true;
 }
 
 // Helpers local to this file.
@@ -388,7 +372,7 @@ namespace
 // ===========================================================================
 // ch3 0x0c OBJCOLLISION -- the payload is the argument record; its pads stay zero.
 // ===========================================================================
-bool Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info)
+void Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info)
 {
     SPObjCollisionInfo& wire = packet.Wire;
     wire.SourceID = info.SourceID;
@@ -396,7 +380,6 @@ bool Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info)
     wire.TargetID = info.TargetID;
     wire.TargetSubObjID = info.TargetSubObjID;
     wire.DamageBits = info.DamageBits;
-    return true;
 }
 
 // Helpers local to this file.
@@ -413,13 +396,12 @@ namespace
 // ===========================================================================
 // ch3 0x3d BADLANDSOBJCOLLISION -- the same idea, a three-field rotation.
 // ===========================================================================
-bool Fill(CClientBadlandsObjectCollisionPacket& packet, const SPBadLandsObjCollisionInfo& info)
+void Fill(CClientBadlandsObjectCollisionPacket& packet, const SPBadLandsObjCollisionInfo& info)
 {
     PayloadClientBadLandsObjCollision& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.SubObjID = info.SubObjID;
     wire.BadLandsObjID = info.BadLandsObjID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -442,32 +424,29 @@ namespace
 // ch3 0x11 GFGOODSELL / 0x12 GFGOODBUY / 0x3c GFGOODVAPORIZED -- straight copies of three,
 // four and three dwords.
 // ===========================================================================
-bool Fill(CClientGFGoodSellPacket& packet, const GFGoodSellInfo& info)
+void Fill(CClientGFGoodSellPacket& packet, const GFGoodSellInfo& info)
 {
     PayloadClientDwordTriple& wire = packet.Wire;
     wire.Field_0x00 = info.BaseID;
     wire.Field_0x04 = info.GoodID;
     wire.Field_0x08 = info.Count;
-    return true;
 }
 
-bool Fill(CClientGFGoodVaporizedPacket& packet, const GFGoodVaporizedInfo& info)
+void Fill(CClientGFGoodVaporizedPacket& packet, const GFGoodVaporizedInfo& info)
 {
     PayloadClientDwordTriple& wire = packet.Wire;
     wire.Field_0x00 = info.Field_0x00;
     wire.Field_0x04 = info.Field_0x04;
     wire.Field_0x08 = info.Field_0x08;
-    return true;
 }
 
-bool Fill(CClientGFGoodBuyPacket& packet, const GFGoodBuyInfo& info)
+void Fill(CClientGFGoodBuyPacket& packet, const GFGoodBuyInfo& info)
 {
     PayloadClientGFGoodBuy& wire = packet.Wire;
     wire.BaseID = info.BaseID;
     wire.Field_0x04 = info.Field_0x04;
     wire.GoodID = info.GoodID;
     wire.Count = info.Count;
-    return true;
 }
 
 // Helpers local to this file.
@@ -514,14 +493,13 @@ namespace
 // ===========================================================================
 // ch3 0x14 MISSIONRESPONSE -- IServer::MissionResponse.
 // ===========================================================================
-bool Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
+void Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
           pub::Controller::MissionOfferKind offerKind, bool accepted)
 {
     PayloadClientMissionResponse& wire = packet.Wire;
     wire.OfferID = offerID;
     wire.OfferKind = (unsigned int)offerKind;
     wire.Accepted = accepted ? 1 : 0;
-    return true;
 }
 
 // Helpers local to this file.
@@ -541,7 +519,7 @@ namespace
 // ch3 0x18 REQADDITEM / 0x1a REQMODIFYITEM -- IServer::ReqAddItem and ReqModifyItem.
 // The packet owns the hardpoint copy, so both are self-contained and get a destructor.
 // ===========================================================================
-bool Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* hardpoint, int count,
+void Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* hardpoint, int count,
           float health, bool mounted)
 {
     PayloadClientReqAddItem& wire = packet.Wire;
@@ -549,7 +527,7 @@ bool Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* 
     wire.Count = count;
     wire.Health = health;
     wire.Mounted = mounted ? 1 : 0;
-    return CopyHardpoint(wire, hardpoint);
+    CopyHardpoint(wire, hardpoint);
 }
 
 // Helpers local to this file.
@@ -566,7 +544,7 @@ namespace
 } // namespace
 
 // Stores the equipment ID after the count and hardpoint length. The packet owns the name.
-bool Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const char* hardpoint,
+void Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const char* hardpoint,
           int count, float health, bool mounted)
 {
     PayloadClientReqModifyItem& wire = packet.Wire;
@@ -575,7 +553,7 @@ bool Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const 
     wire.EquipID = equipID;
     wire.Health = health;
     wire.Mounted = mounted ? 1 : 0;
-    return CopyHardpoint(wire, hardpoint);
+    CopyHardpoint(wire, hardpoint);
 }
 
 // Helpers local to this file.
@@ -596,11 +574,10 @@ namespace
 // ch3 0x19 REQREMOVEITEM -- IServer::ReqRemoveItem.
 // The sender zero-extends the ushort into a dword; the receiver reads it back as a word.
 // ===========================================================================
-bool Fill(CClientRequestRemoveItemPacket& packet, unsigned short equipID, int count)
+void Fill(CClientRequestRemoveItemPacket& packet, unsigned short equipID, int count)
 {
     packet.Wire.EquipID = equipID;
     packet.Wire.Count = (unsigned int)count;
-    return true;
 }
 
 // Helpers local to this file.
@@ -621,19 +598,13 @@ namespace
 
 // CharacterID::operator= into the payload, as for SELECTCHARACTER, then the description with
 // its terminator; description must not be null.
-bool Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description)
+void Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description)
 {
     packet.Wire.CharID = charID;
     const unsigned int count = RPCWideLength(description) + 1;
-    wchar_t* const block =
+    packet.Wire.Description =
         static_cast<wchar_t*>(RPCCopyBlock(description, count * (unsigned int)sizeof(wchar_t)));
-    if (block == nullptr)
-    {
-        return false;
-    }
-    packet.Wire.Description = block;
     packet.Wire.DescriptionCount = count;
-    return true;
 }
 
 // Helpers local to this file.
@@ -652,7 +623,7 @@ namespace
 // ===========================================================================
 // ch3 0x20 MINEASTEROID -- IServer::MineAsteroid.
 // ===========================================================================
-bool Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
+void Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
           unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity)
 {
     PayloadClientMineAsteroid& wire = packet.Wire;
@@ -661,7 +632,6 @@ bool Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector
     wire.LootID = lootID;
     wire.SecondaryLoot = secondaryLoot;
     wire.Quantity = quantity;
-    return true;
 }
 
 // Helpers local to this file.
@@ -695,16 +665,10 @@ namespace
 // ===========================================================================
 
 // The blob is copied with no test of the source or the length.
-bool Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size)
+void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size)
 {
-    void* const block = RPCCopyBlock(data, (unsigned int)size);
-    if (block == nullptr)
-    {
-        return false;
-    }
     packet.Wire.Size = (unsigned int)size;
-    packet.Wire.Buffer = block;
-    return true;
+    packet.Wire.Buffer = RPCCopyBlock(data, (unsigned int)size);
 }
 
 // Helpers local to this file.
@@ -724,11 +688,10 @@ namespace
 // IServer::SPScanCargo; the receiver passes the two payload dwords as the two
 // references, so the packet's own storage backs them.
 // ===========================================================================
-bool Fill(CClientCargoScanPacket& packet, unsigned int scannerID, unsigned int targetID)
+void Fill(CClientCargoScanPacket& packet, unsigned int scannerID, unsigned int targetID)
 {
     packet.Wire.ScannerID = scannerID;
     packet.Wire.TargetID = targetID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -748,13 +711,12 @@ namespace
 // ch3 0x2f SETMANEUVER -- IServer::SetManeuver(uint session, SetManeuverInfo const&):
 // the session comes FIRST.
 // ===========================================================================
-bool Fill(CClientSetManeuverPacket& packet, const SetManeuverInfo& info)
+void Fill(CClientSetManeuverPacket& packet, const SetManeuverInfo& info)
 {
     PayloadClientDwordTriple& wire = packet.Wire;
     wire.Field_0x00 = info.ShipFrom;
     wire.Field_0x04 = info.ObjectID;
     wire.Field_0x08 = info.ManeuverID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -778,7 +740,7 @@ namespace
 // RequestCancel. The int event type and the trailing ulong are truncated to one byte each
 // on the way out and extended back on the way in.
 // ===========================================================================
-bool Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
+void Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
           unsigned int secondID, bool noTimeout)
 {
     PayloadClientRequestEvent& wire = packet.Wire;
@@ -787,10 +749,9 @@ bool Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigne
     wire.TargetID = targetID;
     wire.SecondID = secondID;
     wire.Flag = noTimeout ? 1 : 0;
-    return true;
 }
 
-bool Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
+void Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
           unsigned long param4)
 {
     PayloadClientRequestCancel& wire = packet.Wire;
@@ -798,7 +759,6 @@ bool Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsign
     wire.ShipID = shipID;
     wire.TargetID = targetID;
     wire.Field_0x0c = (unsigned char)param4;
-    return true;
 }
 
 // Helpers local to this file.
@@ -827,7 +787,7 @@ namespace
 // ch3 0x37 COMMCOMPLETE -- IServer::CommComplete. The method takes four payload values
 // and no session id.
 // ===========================================================================
-bool Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
+void Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int msgID, CommResult result)
 {
     PayloadClientCommComplete& wire = packet.Wire;
@@ -835,7 +795,6 @@ bool Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int
     wire.ReceiverID = receiverID;
     wire.MsgID = msgID;
     wire.Result = (unsigned int)result;
-    return true;
 }
 
 // Helpers local to this file.
@@ -856,7 +815,7 @@ namespace
 
 // wcsncpy of 0x40 wide characters out of the 0x18-character Name (it stops at the first NUL
 // and pads); all 0x90 payload bytes are written.
-bool Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& info)
+void Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& info)
 {
     PayloadClientCreateNewChar& wire = packet.Wire;
     wcsncpy(wire.Name, info.Name, 0x40);
@@ -865,7 +824,6 @@ bool Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& in
     wire.BaseID = info.BaseID;
     wire.PackageID = info.PackageID;
     wire.PilotID = info.PilotID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -894,18 +852,16 @@ namespace
 // ch3 0x3e LAUNCHCOMPLETE / 0x43 JUMPINCOMPLETE -- IServer::LaunchComplete and
 // JumpInComplete. Both arguments travel; no session is appended.
 // ===========================================================================
-bool Fill(CClientLaunchCompletePacket& packet, unsigned int baseObjID, unsigned int shipID)
+void Fill(CClientLaunchCompletePacket& packet, unsigned int baseObjID, unsigned int shipID)
 {
     packet.Wire.BaseObjID = baseObjID;
     packet.Wire.ShipID = shipID;
-    return true;
 }
 
-bool Fill(CClientJumpInCompletePacket& packet, unsigned int systemID, unsigned int shipID)
+void Fill(CClientJumpInCompletePacket& packet, unsigned int systemID, unsigned int shipID)
 {
     packet.Wire.SystemID = systemID;
     packet.Wire.ShipID = shipID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -931,13 +887,12 @@ namespace
 // ===========================================================================
 // ch3 0x3f HAIL -- IServer::Hail. All three arguments travel; no session is appended.
 // ===========================================================================
-bool Fill(CClientHailPacket& packet, unsigned int shipID, unsigned int targetID, unsigned int systemID)
+void Fill(CClientHailPacket& packet, unsigned int shipID, unsigned int targetID, unsigned int systemID)
 {
     PayloadClientHail& wire = packet.Wire;
     wire.ShipID = shipID;
     wire.TargetID = targetID;
     wire.SystemID = systemID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -954,13 +909,12 @@ namespace
 // ===========================================================================
 // ch3 0x40 REQUEST_USE_ITEM -- IServer::SPRequestUseItem. Identity mapping of SPUseItem.
 // ===========================================================================
-bool Fill(CClientRequestUseItemPacket& packet, const SPUseItem& info)
+void Fill(CClientRequestUseItemPacket& packet, const SPUseItem& info)
 {
     PayloadClientUseItem& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.ItemID = info.ItemID;
     wire.Count = info.Count;
-    return true;
 }
 
 // Helpers local to this file.
@@ -984,14 +938,13 @@ namespace
 // two byte arguments (the reason first, then the bool) and the receiver crosses them
 // back.
 // ===========================================================================
-bool Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool invincible,
+void Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool invincible,
           InvincibilityReason reason)
 {
     PayloadClientInvincibility& wire = packet.Wire;
     wire.ShipID = shipID;
     wire.Reason = (unsigned char)reason;
     wire.Invincible = invincible ? 1 : 0;
-    return true;
 }
 
 // Helpers local to this file.
@@ -1064,58 +1017,32 @@ namespace
 // Both containers are the real Common types (docs/re/rpclocal.md).
 // ===========================================================================
 
-// Helpers local to this file.
-namespace
+// The caller's EquipDescList, one record per item; internal items carry no hardpoint name.
+void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment)
 {
-    // The caller's EquipDescList, whose node chain is walked directly.
-    bool FillEquipList(CRPCEquipListPacket& packet, const EquipDescList& source)
-    {
-        // The local handle is filled, deep-copied into the packet and destroyed, also on a
-        // throw.
-        // A list that cannot be copied whole (memory exhausted) fails the packet: the server
-        // takes it as the ship's complete equipment.
-        RPCEquipWireHandle handle;
-        return RPCEquipHandleFromList(&handle, source) && packet.AssignEquipHandle(&handle);
-    }
-} // namespace
-
-bool Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment)
-{
-    return FillEquipList(packet, equipment);
+    packet.Wire.AddItems(equipment, HardpointRule::SKIP_INTERNAL, false);
 }
 
-bool Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo)
+void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo)
 {
-    return FillEquipList(packet, cargo);
+    packet.Wire.AddItems(cargo, HardpointRule::SKIP_INTERNAL, false);
 }
 
-// 0x36 REQCOLLISIONGROUPS. The payload is the list object: the caller's list is walked
-// directly into the list the packet constructor built; each value travels as 8 raw bytes. A
-// node that cannot be allocated (memory exhausted) fails the packet.
-bool Fill(CClientRequestCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups)
+// 0x36 REQCOLLISIONGROUPS. The payload is a copy of the caller's list.
+void Fill(CClientRequestCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups)
 {
-    return packet.AssignGroups(groups);
+    packet.Wire = groups;
 }
 
 // Helpers local to this file.
 namespace
 {
-    // Delivers a temporary list only if the entire handle could be copied.
-    bool DeliverReqEquipmentCommon(const CRPCEquipListPacket& packet, IServer* server,
+    // The server takes the list as the ship's complete equipment or cargo.
+    bool DeliverReqEquipmentCommon(const RPCEquipWireList& equipment, IServer* server,
                                    unsigned int sessionID, bool cargo)
     {
-        // An empty EquipDescList, then the handle (filled from the
-        // packet), the list refilled from it, one IServer call, and both destroyed in reverse
-        // order (also on a throw).
         EquipDescList list;
-        RPCEquipWireHandle handle;
-        // A list that cannot be copied whole (memory exhausted) is not delivered: the server
-        // takes it as the ship's complete equipment.
-        if (!packet.ExtractEquipHandle(&handle))
-        {
-            return true;
-        }
-        RPCEquipListFromHandle(list, &handle);
+        equipment.ApplyTo(list, HardpointRule::SKIP_INTERNAL, false);
 
         if (cargo)
         {
@@ -1133,25 +1060,20 @@ namespace
     bool DeliverReqEquipment(const CClientRequestEquipmentPacket& packet, IServer* server,
                              unsigned int sessionID)
     {
-        return DeliverReqEquipmentCommon(packet, server, sessionID, false);
+        return DeliverReqEquipmentCommon(packet.Wire, server, sessionID, false);
     }
 
     // Retail: 0x06d880a0
     bool DeliverReqCargo(const CClientRequestCargoPacket& packet, IServer* server,
                          unsigned int sessionID)
     {
-        return DeliverReqEquipmentCommon(packet, server, sessionID, true);
+        return DeliverReqEquipmentCommon(packet.Wire, server, sessionID, true);
     }
 
-    // Converts the packet nodes into a temporary list for the server call.
     bool DeliverReqCollisionGroups(const CClientRequestCollisionGroupsPacket& packet,
                                    IServer* server, unsigned int sessionID)
     {
-        // The node chain is copied into a std::list of this toolchain first (as the
-        // create-object header does).
-        std::list<CollisionGroupDesc> groups;
-        RPCCollisionGroupListFromWire(groups, &packet.Wire);
-        server->ReqCollisionGroups(groups, sessionID);
+        server->ReqCollisionGroups(packet.Wire, sessionID);
         return true;
     }
 } // namespace

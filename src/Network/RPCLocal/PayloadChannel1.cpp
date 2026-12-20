@@ -32,7 +32,7 @@
 // ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
 // ===========================================================================
 // The payload is the IClient sender's record (CommonUpdateObjectInfo); its pad stays zero.
-bool Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
+void Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
 {
     CommonUpdateObjectInfo& wire = packet.Wire;
     wire.State = info.State;
@@ -41,12 +41,11 @@ bool Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
     wire.Orientation = info.Orientation;
     wire.Timestamp = info.Timestamp;
     wire.Throttle = info.Throttle;
-    return true;
 }
 
 // The IServer sender's record (IServerImpl::SPObjUpdate): the fields copy across by name, the
 // double Timestamp narrowed to float. SPObjUpdateInfo holds the throttle as float bits.
-bool Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
+void Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
 {
     CommonUpdateObjectInfo& wire = packet.Wire;
     wire.State = info.State;
@@ -55,7 +54,6 @@ bool Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
     wire.Orientation = info.Orientation;
     wire.Timestamp = (float)info.Timestamp;
     std::memcpy(&wire.Throttle, &info.ThrottleBits, sizeof(wire.Throttle));
-    return true;
 }
 
 // Helpers local to this file.
@@ -91,10 +89,9 @@ namespace
 // The argument struct is FireWeaponInfo (see IServerTypes.h).
 // ===========================================================================
 // The payload is the argument record; the packet holds its own copy of the hardpoint ids.
-bool Fill(CCommonFireWeaponPacket& packet, const FireWeaponInfo& info)
+void Fill(CCommonFireWeaponPacket& packet, const FireWeaponInfo& info)
 {
     packet.Wire = info;
-    return true;
 }
 
 // Helpers local to this file.
@@ -119,14 +116,13 @@ namespace
 // ch1 op 0x04 FLPACKET_COMMON_SETTARGET
 // ===========================================================================
 // The payload is the argument record; its pads stay zero.
-bool Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
+void Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
 {
     SetTargetInfo& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.SubObjID = info.SubObjID;
     wire.TargetObjectID = info.TargetObjectID;
     wire.TargetSubObjID = info.TargetSubObjID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -152,38 +148,33 @@ namespace
     // ===========================================================================
     // Only a non-null body with a non-zero size is copied; otherwise Size and Buffer stay
     // zero.
-    bool FillChatBody(PayloadCommonChatMsg& wire, unsigned int size, const void* data)
+    void FillChatBody(PayloadCommonChatMsg& wire, unsigned int size, const void* data)
     {
         if (data != nullptr && size != 0)
         {
             wire.Size = size;
             wire.Buffer = RPCCopyBlock(data, size);
-            if (wire.Buffer == nullptr)
-            {
-                return false;
-            }
         }
-        return true;
     }
 } // namespace
 
 // The proxy's sender (IChatClient::SendCommonChatMsg): both chat ids go into the payload whole.
-bool Fill(CCommonChatMsgPacket& packet, ClientBound, ChatID targetID, ChatID senderID,
+void Fill(CCommonChatMsgPacket& packet, ClientBound, ChatID targetID, ChatID senderID,
           unsigned int size, const void* data)
 {
     packet.Wire.TargetID = targetID.ID;
     packet.Wire.SenderID = senderID.ID;
-    return FillChatBody(packet.Wire, size, data);
+    FillChatBody(packet.Wire, size, data);
 }
 
 // IServerImpl::SubmitChat: the sender id and the system id are not sent, and SenderID is zero;
 // the receiver rebuilds the two from the session id and -1.
-bool Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const void* data,
+void Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const void* data,
           ChatID targetID)
 {
     packet.Wire.TargetID = targetID.ID;
     packet.Wire.SenderID = 0;
-    return FillChatBody(packet.Wire, size, data);
+    FillChatBody(packet.Wire, size, data);
 }
 
 // Helpers local to this file.
@@ -221,13 +212,12 @@ namespace
 // ===========================================================================
 // ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP
 // ===========================================================================
-bool Fill(CCommonActivateEquipPacket& packet, const ActivateEquipInfo& info)
+void Fill(CCommonActivateEquipPacket& packet, const ActivateEquipInfo& info)
 {
     PayloadCommonActivateEquip& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.Activate = info.Activate ? 1u : 0u;
     wire.EquipID = info.EquipID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -261,13 +251,12 @@ namespace
 // ===========================================================================
 // ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE
 // ===========================================================================
-bool Fill(CCommonActivateCruisePacket& packet, const ActivateCruiseInfo& info)
+void Fill(CCommonActivateCruisePacket& packet, const ActivateCruiseInfo& info)
 {
     PayloadCommonActivateCruise& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.Activate = info.Activate ? 1u : 0u;
     wire.DisruptCruise = info.DisruptCruise ? 1u : 0u;
-    return true;
 }
 
 // Helpers local to this file.
@@ -301,14 +290,13 @@ namespace
 // ===========================================================================
 // ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE
 // ===========================================================================
-bool Fill(CCommonGoTradeLanePacket& packet, const GoTradelaneInfo& info)
+void Fill(CCommonGoTradeLanePacket& packet, const GoTradelaneInfo& info)
 {
     PayloadCommonGoTradelane& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.TradelaneRing1 = info.TradelaneRing1;
     wire.TradelaneRing2 = info.TradelaneRing2;
     wire.MidLane = info.MidLane ? 1u : 0u;
-    return true;
 }
 
 // Helpers local to this file.
@@ -345,22 +333,20 @@ namespace
 // See the note on PayloadCommonStopTradelane.
 // ===========================================================================
 // The IClient sender sends the ship id only: the receiver gets 0 for both rings.
-bool Fill(CCommonStopTradeLanePacket& packet, ClientBound, unsigned int shipID)
+void Fill(CCommonStopTradeLanePacket& packet, ClientBound, unsigned int shipID)
 {
     packet.Wire.ShipID = shipID;
     packet.Wire.TradelaneRing1 = 0;
     packet.Wire.TradelaneRing2 = 0;
-    return true;
 }
 
 // IServerImpl::StopTradelane sends ship, entrance and exit.
-bool Fill(CCommonStopTradeLanePacket& packet, ServerBound, unsigned int shipID,
+void Fill(CCommonStopTradeLanePacket& packet, ServerBound, unsigned int shipID,
           unsigned int entranceRingID, unsigned int exitRingID)
 {
     packet.Wire.ShipID = shipID;
     packet.Wire.TradelaneRing1 = entranceRingID;
     packet.Wire.TradelaneRing2 = exitRingID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -476,30 +462,27 @@ namespace
 // ADD_TRADE_EQUIP and DEL_TRADE_EQUIP carries EquipArchID -1. The IServer senders that have
 // no ship id (AcceptTrade, SetTradeMoney, AddTradeEquip, DelTradeEquip) pass 0.
 // ===========================================================================
-bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeInitiate, unsigned int shipID)
+void Fill(CCommonPlayerTradePacket& packet, PlayerTradeInitiate, unsigned int shipID)
 {
     packet.Wire.SubType = PLAYER_TRADE_INITIATE_TRADE;
     packet.Wire.ShipID = shipID;
-    return true;
 }
 
-bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeTerminate, int reason)
+void Fill(CCommonPlayerTradePacket& packet, PlayerTradeTerminate, int reason)
 {
     packet.Wire.SubType = PLAYER_TRADE_TERMINATE_TRADE;
     packet.Wire.Reason = (unsigned int)reason;
-    return true;
 }
 
-bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeSetMoney, unsigned int shipID,
+void Fill(CCommonPlayerTradePacket& packet, PlayerTradeSetMoney, unsigned int shipID,
           unsigned int money)
 {
     packet.Wire.SubType = PLAYER_TRADE_SET_TRADE_MONEY;
     packet.Wire.ShipID = shipID;
     packet.Wire.Money = money;
-    return true;
 }
 
-bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeAddEquip, unsigned int shipID,
+void Fill(CCommonPlayerTradePacket& packet, PlayerTradeAddEquip, unsigned int shipID,
           const EquipDesc& item)
 {
     packet.Wire.SubType = PLAYER_TRADE_ADD_TRADE_EQUIP;
@@ -508,11 +491,10 @@ bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeAddEquip, unsigned int sh
     packet.Wire.EquipCount = (unsigned int)item.Count;
     packet.Wire.EquipID = item.ID;
     packet.Wire.EquipStatus = item.Health;
-    return true;
 }
 
 // As ADD_TRADE_EQUIP without the health: EquipStatus keeps the constructor's 0.
-bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int shipID,
+void Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int shipID,
           const EquipDesc& item)
 {
     packet.Wire.SubType = PLAYER_TRADE_DEL_TRADE_EQUIP;
@@ -520,29 +502,25 @@ bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int sh
     packet.Wire.EquipArchID = item.ArchID;
     packet.Wire.EquipCount = (unsigned int)item.Count;
     packet.Wire.EquipID = item.ID;
-    return true;
 }
 
-bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeRequest, unsigned int shipID)
+void Fill(CCommonPlayerTradePacket& packet, PlayerTradeRequest, unsigned int shipID)
 {
     packet.Wire.SubType = PLAYER_TRADE_REQUEST_TRADE;
     packet.Wire.ShipID = shipID;
-    return true;
 }
 
-bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeAccept, unsigned int shipID, bool accepted)
+void Fill(CCommonPlayerTradePacket& packet, PlayerTradeAccept, unsigned int shipID, bool accepted)
 {
     packet.Wire.SubType = PLAYER_TRADE_ACCEPT_TRADE;
     packet.Wire.ShipID = shipID;
     packet.Wire.Accepted = accepted ? 1u : 0u;
-    return true;
 }
 
-bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeStopRequest, unsigned int shipID)
+void Fill(CCommonPlayerTradePacket& packet, PlayerTradeStopRequest, unsigned int shipID)
 {
     packet.Wire.SubType = PLAYER_TRADE_STOP_TRADE_REQUEST;
     packet.Wire.ShipID = shipID;
-    return true;
 }
 
 // Helpers local to this file.
@@ -644,13 +622,12 @@ namespace
 // ===========================================================================
 // ch1 op 0x14 FLPACKET_COMMON_JETTISONCARGO
 // ===========================================================================
-bool Fill(CCommonJettisonCargoPacket& packet, const JettisonCargoInfo& info)
+void Fill(CCommonJettisonCargoPacket& packet, const JettisonCargoInfo& info)
 {
     PayloadCommonJettisonCargo& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.ItemID = info.ItemID;
     wire.Count = info.Count;
-    return true;
 }
 
 // Helpers local to this file.
@@ -684,11 +661,10 @@ namespace
 // ===========================================================================
 // ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS
 // ===========================================================================
-bool Fill(CCommonActivateThrustersPacket& packet, const ActivateThrustersInfo& info)
+void Fill(CCommonActivateThrustersPacket& packet, const ActivateThrustersInfo& info)
 {
     packet.Wire.ObjectID = info.ObjectID;
     packet.Wire.Activate = info.Activate ? 1u : 0u;
-    return true;
 }
 
 // Helpers local to this file.
@@ -724,31 +700,19 @@ namespace
 // Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
 // section in Payloads.h). GetFlattenedSize includes nested strings recursively.
 // ===========================================================================
-// A block that cannot be allocated (memory exhausted) fails the packet; the packet's destructor
-// frees a title block already made.
-bool Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, const FmtStr& text,
+void Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, const FmtStr& text,
           unsigned int buttons)
 {
     PayloadCommonPopUpDialog& wire = packet.Wire;
     wire.TitleData = RPCFlattenFmtStr(title, wire.TitleSize);
-    if (wire.TitleData == nullptr)
-    {
-        return false;
-    }
     wire.TextData = RPCFlattenFmtStr(text, wire.TextSize);
-    if (wire.TextData == nullptr)
-    {
-        return false;
-    }
     wire.Buttons = buttons;
-    return true;
 }
 
 // IServerImpl::PopUpDialog sends the clicked button only; the FmtStr fields stay zero.
-bool Fill(CCommonPopUpDialogPacket& packet, ServerBound, PopUpButton buttons)
+void Fill(CCommonPopUpDialogPacket& packet, ServerBound, PopUpButton buttons)
 {
     packet.Wire.Buttons = (unsigned int)buttons;
-    return true;
 }
 
 // Helpers local to this file.
@@ -781,13 +745,12 @@ namespace
 // ===========================================================================
 // The payload is the argument record; its pad stays zero, and the packet holds its own copy
 // of the target ids.
-bool Fill(CCommonTractorObjectsPacket& packet, const TractorObjectsInfo& info)
+void Fill(CCommonTractorObjectsPacket& packet, const TractorObjectsInfo& info)
 {
     TractorObjectsInfo& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.TractorEquipID = info.TractorEquipID;
     wire.TargetIDs = info.TargetIDs;
-    return true;
 }
 
 // Helpers local to this file.

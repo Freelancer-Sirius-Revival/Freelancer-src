@@ -88,13 +88,7 @@ bool RPCDeliverAs(const CDAPacket* packet, IClient* client, IChatClient* chatCli
 // callers.
 inline void* RPCCopyBlock(const void* source, unsigned int size)
 {
-    void* block = ::operator new(size, std::nothrow);
-    // Null when the block cannot be allocated (memory exhausted); the callers then fail the
-    // packet.
-    if (block == nullptr)
-    {
-        return nullptr;
-    }
+    void* block = ::operator new(size);
     std::memcpy(block, source, size);
     return block;
 }
@@ -241,17 +235,6 @@ struct PayloadCommonPopUpDialog
     // (freelancer.exe's NNMissionMessagePopUp), client -> server the one clicked
     // (IServerImpl::PopUpDialog's only field).
     unsigned int Buttons;
-};
-
-// ch2 0x3d FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE. The first dword is the equipment handle
-// the packet owns (see Containers.h); Flag and ObjectID are written by the sender directly.
-struct PayloadServerRemoteObjectCargoUpdate
-{
-    unsigned int EquipHandle;    // owned by the packet
-    // IClient::SendServerRemoteObjectCargoUpdate's flag: Server.dll always passes 1 and
-    // freelancer.exe's handler never reads it; its meaning is not known.
-    unsigned char Flag;
-    unsigned int ObjectID;       // the ship whose cargo is synced
 };
 
 // The 21 client-bound channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp; the
@@ -621,8 +604,8 @@ struct PayloadServerDamageObject
 // ===========================================================================
 // ch2 0x28 FLPACKET_SERVER_CREATELOOT.
 //
-// The payload is { dword, byte, a std::list of loot records }. Both sides hold an array of
-// records on the caller's side and a std::list on the wire.
+// The payload is { dword, byte, the loot records }. Both sides hold an array of records on
+// the caller's side.
 //
 // See docs/re/packet_format_quirks.md: the sender stores the record's orientation as it is,
 // and the receiver puts its X into Y and its Y into X, so X and Y trade places across the
@@ -648,24 +631,11 @@ struct RPCLootWireRecord
     unsigned char Temporary;
 };
 
-struct RPCLootWireNode
-{
-    RPCLootWireNode* Next;
-    RPCLootWireNode* Prev;
-    RPCLootWireRecord Value;
-};
-
-struct RPCLootWireList
-{
-    RPCLootWireNode* Head;
-    unsigned int Size;
-};
-
 struct PayloadServerCreateLoot
 {
     unsigned int OwnerID;
     unsigned char Kind;       // the low byte of the argument's Kind
-    RPCLootWireList Items;
+    std::vector<RPCLootWireRecord> Items;
 };
 
 // The argument struct is Server.dll's ServerCreateLootRequest (CreateInfo.h). The
@@ -722,27 +692,7 @@ struct PayloadServerRequestSpaceScript
 
 // The element the reputation types carry is Common.dll's Reputation::Relation {GroupID,
 // Feeling}. Server.dll allocates the array of Reputation::GroupCount() relations and fills it
-// through Reputation::Vibe::Get.
-//
-// The list node's value is a pointer to a separately allocated element --
-// std::list<Relation*>, not std::list<Relation>. The receiver
-// copies the pair out and frees the value straight away.
-struct RPCRelationNode
-{
-    RPCRelationNode* Next;
-    RPCRelationNode* Prev;
-    ::Reputation::Relation* Value;
-};
-
-struct RPCRelationList
-{
-    RPCRelationNode* Head;         // dummy node; next == prev == itself when empty
-    unsigned int Size;
-
-    // The node half alone: the insert of a value the caller already allocated.
-    // False when the node cannot be allocated (memory exhausted).
-    bool Link(::Reputation::Relation* block);
-};
+// through Reputation::Vibe::Get; the packet holds a copy of the array.
 
 // ===========================================================================
 // ch2 0x29 FLPACKET_SERVER_SETREPUTATION.
@@ -765,7 +715,7 @@ struct PayloadServerSetReputation
     unsigned int MaskDisplayName;        // the constructor seeds 4
     unsigned int MaskRelationsByte;        // the constructor seeds 8
     unsigned int MaskRelationsWord;        // the constructor seeds 0x10
-    RPCRelationList Relations;
+    std::vector< ::Reputation::Relation> Relations;
     // The presence mask; it starts clear, the encoder rebuilds it.
     unsigned char Flags;
     unsigned int VibeHandle;
@@ -786,13 +736,13 @@ struct PayloadServerSetReputation
 // ch2 0x2b FLPACKET_SERVER_SETGROUPFEELINGS.
 //
 // The receiver calls the same IClient method, a straight relay. The name travels as a
-// narrow string; the relation list is the same std::list<Relation*>.
+// narrow string; the relations are carried as in SETREPUTATION.
 // ===========================================================================
 struct PayloadServerSetGroupFeelings
 {
     char* Name;                     // operator new(strlen+1) + strncpy
     unsigned int NameSize;          // strlen(name) + 1
-    RPCRelationList Relations;
+    std::vector< ::Reputation::Relation> Relations;
 };
 
 // ServerSetGroupFeelingsInfo (the IClient method's argument) is in IClientArgs.h.
@@ -832,33 +782,14 @@ struct PayloadServerSetMissionMessage
 // ===========================================================================
 // ch2 0x35 FLPACKET_SERVER_SETMISSIONOBJECTIVES.
 //
-// The receiver calls the same IClient method. Two top-level FmtStrs plus a list of
-// per-objective records, each its own allocation holding one more flattened FmtStr and a
-// state byte.
+// The receiver calls the same IClient method. Two top-level FmtStrs plus one record per
+// objective, holding one more flattened FmtStr and a state byte.
 // ===========================================================================
 struct RPCMissionObjectiveRecord
 {
     unsigned char State;
     unsigned int TextSize;
-    void* TextBuffer;
-};
-
-struct RPCMissionObjectiveNode
-{
-    RPCMissionObjectiveNode* Next;
-    RPCMissionObjectiveNode* Prev;
-    RPCMissionObjectiveRecord* Value;  // a pointer, not an inline value
-};
-
-struct RPCMissionObjectiveList
-{
-    RPCMissionObjectiveNode* Head;
-    unsigned int Size;
-
-    // Takes ownership of record (the sender hands over the block it just filled, and the
-    // packet destructor frees it). False when the node cannot be allocated (memory exhausted);
-    // the record then stays the caller's.
-    bool PushBack(RPCMissionObjectiveRecord* record);
+    void* TextBuffer;               // freed by the packet destructor
 };
 
 struct PayloadServerSetMissionObjectives
@@ -869,9 +800,7 @@ struct PayloadServerSetMissionObjectives
     void* TextABuffer;
     unsigned int TextBSize;         // flattened size of the second FmtStr
     void* TextBBuffer;
-    // The SETMISSIONOBJECTIVES fill increments Count after each successful list insertion.
-    unsigned int Count;
-    RPCMissionObjectiveList Objectives;
+    std::vector<RPCMissionObjectiveRecord> Objectives;
 };
 
 // ServerMissionObjectiveEntry / ServerSetMissionObjectivesInfo (the IClient method's
@@ -1370,5 +1299,5 @@ bool RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID);
 // (ch2 0x03) and IServerImpl::HandleDamageObject (ch2 0x05).
 // clientID is the value both pass as the IClient slot's first argument. Defined in
 // PayloadChannel2.cpp beside their codecs.
-__declspec(dllexport) bool RPCHandleCharacterInfo(const CDAPacket* packet, IClient* client, unsigned int clientID);
-__declspec(dllexport) bool RPCHandleDamageObject(const CDAPacket* packet, IClient* client, unsigned int clientID);
+bool RPCHandleCharacterInfo(const CDAPacket* packet, IClient* client, unsigned int clientID);
+bool RPCHandleDamageObject(const CDAPacket* packet, IClient* client, unsigned int clientID);

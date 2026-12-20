@@ -1,6 +1,5 @@
-// The 162 packet classes and their four shared bases. PacketRegistry.cpp registers them.
-// All inherit Encode and Decode from CDAPacket. Containers.cpp implements the list helpers
-// and PacketDump.cpp defines the Dump overrides.
+// The 162 packet classes and their shared bases. PacketRegistry.cpp registers them.
+// All inherit Encode and Decode from CDAPacket. PacketDump.cpp defines the Dump overrides.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 
@@ -18,40 +17,9 @@
 #include <new>
 #include <ostream>
 
-// The base of the five classes that carry one equipment handle pointer.
-class CRPCEquipListPacket : public CDAPacket
-{
-protected:
-    explicit CRPCEquipListPacket(unsigned int packetID) : CDAPacket(packetID) {}
-public:
-    ~CRPCEquipListPacket() override
-    {
-        RPCEquipWireHandle* handle = EquipHandle;
-        if (handle != nullptr)
-        {
-            handle->Destroy();
-            ::operator delete(handle);
-        }
-    }
-    // Allocates the handle when there is none, then deep-copies source into it
-    // (Containers.cpp). False when the handle cannot be allocated or the copy is incomplete
-    // (memory exhausted).
-    bool AssignEquipHandle(const RPCEquipWireHandle* source);
-    // The inverse, a deep copy into dest; no handle, no copy. False when the copy is
-    // incomplete (memory exhausted).
-    bool ExtractEquipHandle(RPCEquipWireHandle* dest) const;
-
-    // The heap-allocated handle the list hangs off.
-    RPCEquipWireHandle* EquipHandle = nullptr;
-};
-
 // The abstract base of CServerCreateShipPacket and CServerCreateSolarPacket. The
-// create-object header is held as the first member of each derived payload,
-// RPCCreateObjectWire (Containers.h); that type's
-// constructor and destructor do this class's work: the head stores, the Common.dll list and
-// DamageList constructors, and on the way out the DamageList, the list, the handle and the
-// id block. Destruction order: derived body, then the payload member (header last), then
-// CDAPacket.
+// create-object header is the first member of each derived payload, RPCCreateObjectWire
+// (Containers.h).
 class CRPCCreateObjectPacket : public CDAPacket
 {
 protected:
@@ -65,26 +33,6 @@ public:
 inline CRPCCreateObjectPacket::~CRPCCreateObjectPacket()
 {
 }
-
-// The base of the two collision-group classes, CServerSetCollisionGroupsPacket and
-// CClientRequestCollisionGroupsPacket; it holds their shared destructor. The derived
-// constructors build the list.
-class CRPCCollisionGroupPacket : public CDAPacket
-{
-protected:
-    explicit CRPCCollisionGroupPacket(unsigned int packetID) : CDAPacket(packetID) {}
-public:
-    ~CRPCCollisionGroupPacket() override
-    {
-        RPCPacketDestroyEmbeddedList(&Wire);
-    }
-    // Assigns source to the payload list (std::list::operator=). Called by the two senders,
-    // SendServerSetCollisionGroups and IServerImpl::ReqCollisionGroups. Defined in
-    // Containers.cpp. False when a node cannot be allocated (memory exhausted).
-    bool AssignGroups(const std::list<CollisionGroupDesc>& source);
-    // The std::list header itself.
-    RPCCollisionGroupList Wire{};
-};
 
 // The base of the two classes that carry a CharacterID, CClientSelectCharacterPacket and
 // CClientDestroyCharacterPacket; it holds their shared Dump.
@@ -113,9 +61,8 @@ public:
 // The fill function of a packet with no payload (the senders' Fill, PayloadChannel2.h and
 // PayloadChannel3.h): nothing to write.
 template<FLPacket ID>
-inline bool Fill(CLocalNoPayloadPacket<ID>& /*packet*/)
+inline void Fill(CLocalNoPayloadPacket<ID>& /*packet*/)
 {
-    return true;
 }
 
 // A packet whose payload starts value-initialised; the sender fills it.
@@ -331,16 +278,7 @@ using CServerRequestReturnedPacket = CLocalPacket<FLPACKET_SERVER_REQUEST_RETURN
 class CDAPCharacterInfo : public CDAPacket
 {
 public:
-    CDAPCharacterInfo() : CDAPacket(FLPACKET_SERVER_CHARACTERINFO)
-    {
-        RPCPacketBuildListSentinel(&Wire.Records, sizeof(RPCCharacterInfoWireNode));
-    }
-    ~CDAPCharacterInfo() override
-    {
-        // Every record first (two id blocks, the collision list, the equipment handle, the
-        // two strings, the record), then the nodes and the sentinel.
-        Wire.Records.Release();
-    }
+    CDAPCharacterInfo() : CDAPacket(FLPACKET_SERVER_CHARACTERINFO) {}
     void Dump(std::ostream& out) const override;
     PayloadServerCharacterInfo Wire{};
 };
@@ -401,27 +339,9 @@ public:
     PayloadServerDword Wire{};
 };
 
-// FLPACKET_SERVER_SETEQUIPMENT -- id 0x20024.
-class CServerSetEquipmentPacket : public CRPCEquipListPacket
-{
-public:
-    CServerSetEquipmentPacket() : CRPCEquipListPacket(FLPACKET_SERVER_SETEQUIPMENT) {}
-    ~CServerSetEquipmentPacket() override
-    {
-        // ~CRPCEquipListPacket frees the handle.
-    }
-};
+using CServerSetEquipmentPacket = CLocalPacket<FLPACKET_SERVER_SETEQUIPMENT, RPCEquipWireList>;
 
-// FLPACKET_SERVER_SETCARGO -- id 0x20025.
-class CServerSetCargoPacket : public CRPCEquipListPacket
-{
-public:
-    CServerSetCargoPacket() : CRPCEquipListPacket(FLPACKET_SERVER_SETCARGO) {}
-    ~CServerSetCargoPacket() override
-    {
-        // ~CRPCEquipListPacket frees the handle.
-    }
-};
+using CServerSetCargoPacket = CLocalPacket<FLPACKET_SERVER_SETCARGO, RPCEquipWireList>;
 
 using CServerRequestCreateShipRespPacket = CLocalPacket<FLPACKET_SERVER_REQUESTCREATESHIPRESP, PayloadServerRequestCreateShipResp>;
 
@@ -453,28 +373,7 @@ using CServerGFMissionVendorWhyEmptyPacket = CLocalPacket<FLPACKET_SERVER_GFMISS
 
 using CServerGFUpdateCharPacket = CLocalBlobPacket<FLPACKET_SERVER_GFUPDATECHAR, PayloadServerBlob>;
 
-// FLPACKET_SERVER_CREATELOOT -- id 0x20028.
-class CServerCreateLootPacket : public CDAPacket
-{
-public:
-    CServerCreateLootPacket() : CDAPacket(FLPACKET_SERVER_CREATELOOT)
-    {
-        RPCPacketBuildListSentinel(&Wire.Items, sizeof(RPCLootWireNode));
-    }
-    ~CServerCreateLootPacket() override
-    {
-        RPCPacketDestroyEmbeddedList(&Wire.Items);
-    }
-
-    // The Wire.Items list; bodies in Containers.cpp.
-    // The constructor's share, for a list not built yet: dummy node pointing at itself,
-    // size 0.
-    void InitLootList();
-    // Appends one node at the tail holding a copy of record, then increments the size. False
-    // when the list has no dummy or the node cannot be allocated (memory exhausted).
-    bool PushBackLoot(const RPCLootWireRecord& record);
-    PayloadServerCreateLoot Wire{};
-};
+using CServerCreateLootPacket = CLocalPacket<FLPACKET_SERVER_CREATELOOT, PayloadServerCreateLoot>;
 
 // FLPACKET_SERVER_SETREPUTATION -- id 0x20029.
 class CServerSetReputationPacket : public CDAPacket
@@ -487,26 +386,14 @@ public:
         Wire.MaskDisplayName = SET_REPUTATION_MASK_DISPLAY_NAME;
         Wire.MaskRelationsByte = SET_REPUTATION_MASK_RELATIONS_BYTE;
         Wire.MaskRelationsWord = SET_REPUTATION_MASK_RELATIONS_WORD;
-        RPCPacketBuildListSentinel(&Wire.Relations, sizeof(RPCRelationNode));
         Wire.Affiliation = NO_AFFILIATION;
     }
-    // Each relation is a separate allocation. The list helper frees only the nodes.
     ~CServerSetReputationPacket() override
     {
-        // Frees every node's value first, testing each for null.
-        RPCRelationNode* sentinel = Wire.Relations.Head;
-        for (RPCRelationNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        {
-            if (node->Value != nullptr)
-            {
-                ::operator delete(node->Value);
-            }
-        }
         if (Wire.DisplayName != nullptr)
         {
             ::operator delete(Wire.DisplayName);
         }
-        RPCPacketDestroyEmbeddedList(&Wire.Relations);
         if (Wire.NameBBuffer != nullptr)
         {
             ::operator delete(Wire.NameBBuffer);
@@ -526,27 +413,13 @@ using CServerAdjustAttitudePacket = CLocalPacket<FLPACKET_SERVER_ADJUSTATTITUDE,
 class CServerSetGroupFeelingsPacket : public CDAPacket
 {
 public:
-    CServerSetGroupFeelingsPacket() : CDAPacket(FLPACKET_SERVER_SETGROUPFEELINGS)
-    {
-        RPCPacketBuildListSentinel(&Wire.Relations, sizeof(RPCRelationNode));
-    }
-    // Releases the relation values before freeing the name and list nodes.
+    CServerSetGroupFeelingsPacket() : CDAPacket(FLPACKET_SERVER_SETGROUPFEELINGS) {}
     ~CServerSetGroupFeelingsPacket() override
     {
-        // Frees every node's value first, testing each for null.
-        RPCRelationNode* sentinel = Wire.Relations.Head;
-        for (RPCRelationNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        {
-            if (node->Value != nullptr)
-            {
-                ::operator delete(node->Value);
-            }
-        }
         if (Wire.Name != nullptr)
         {
             ::operator delete(Wire.Name);
         }
-        RPCPacketDestroyEmbeddedList(&Wire.Relations);
     }
     PayloadServerSetGroupFeelings Wire{};
 };
@@ -679,28 +552,14 @@ using CServerMarkObjPacket = CLocalPacket<FLPACKET_SERVER_MARKOBJ, PayloadServer
 class CServerSetMissionObjectivesPacket : public CDAPacket
 {
 public:
-    CServerSetMissionObjectivesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVES)
-    {
-        RPCPacketBuildListSentinel(&Wire.Objectives, sizeof(RPCMissionObjectiveNode));
-    }
-    // Each objective owns its text. Free both before removing the list nodes.
+    CServerSetMissionObjectivesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVES) {}
+    // Each objective owns its text.
     ~CServerSetMissionObjectivesPacket() override
     {
-        // Every record, its text block before the record itself.
-        RPCMissionObjectiveNode* sentinel = Wire.Objectives.Head;
-        for (RPCMissionObjectiveNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        for (const RPCMissionObjectiveRecord& record : Wire.Objectives)
         {
-            RPCMissionObjectiveRecord* record = node->Value;
-            if (record != nullptr)
-            {
-                if (record->TextBuffer != nullptr)
-                {
-                    ::operator delete(record->TextBuffer);
-                }
-                ::operator delete(record);
-            }
+            ::operator delete(record.TextBuffer);
         }
-        RPCPacketDestroyEmbeddedList(&Wire.Objectives);
         if (Wire.TextBBuffer != nullptr)
         {
             ::operator delete(Wire.TextBBuffer);
@@ -807,15 +666,7 @@ public:
     PayloadServerCreateSolar Wire{};
 };
 
-// FLPACKET_SERVER_SETCOLLISIONGROUPS -- id 0x20048.
-class CServerSetCollisionGroupsPacket : public CRPCCollisionGroupPacket
-{
-public:
-    CServerSetCollisionGroupsPacket() : CRPCCollisionGroupPacket(FLPACKET_SERVER_SETCOLLISIONGROUPS)
-    {
-        RPCPacketBuildListSentinel(&Wire, sizeof(RPCCollisionGroupNode));
-    }
-};
+using CServerSetCollisionGroupsPacket = CLocalPacket<FLPACKET_SERVER_SETCOLLISIONGROUPS, std::list<CollisionGroupDesc>>;
 
 using CServerSetHullStatusPacket = CLocalPacket<FLPACKET_SERVER_SETHULLSTATUS, PayloadServerSetHullStatus>;
 
@@ -865,19 +716,7 @@ public:
     PayloadServerPlayerList Wire{};
 };
 
-// FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE -- id 0x2003d.
-class CServerRemoteObjectCargoUpdatePacket : public CRPCEquipListPacket
-{
-public:
-    CServerRemoteObjectCargoUpdatePacket() : CRPCEquipListPacket(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE) {}
-    ~CServerRemoteObjectCargoUpdatePacket() override
-    {
-        // ~CRPCEquipListPacket frees the handle.
-    }
-    // The rest of PayloadServerRemoteObjectCargoUpdate; its first field is EquipHandle.
-    unsigned char Flag = 0;          // always 1 from Server.dll, never read by the receiver
-    unsigned int ObjectID = 0;       // the ship whose cargo is synced
-};
+using CServerRemoteObjectCargoUpdatePacket = CLocalPacket<FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, PayloadServerRemoteObjectCargoUpdate>;
 
 // FLPACKET_SERVER_MISCOBJUPDATE -- id 0x20054.
 class CServerMiscObjUpdatePacket : public CDAPacket
@@ -965,16 +804,7 @@ public:
     PayloadClientReqModifyItem Wire{};
 };
 
-// FLPACKET_CLIENT_REQCARGO -- id 0x30017.
-class CClientRequestCargoPacket : public CRPCEquipListPacket
-{
-public:
-    CClientRequestCargoPacket() : CRPCEquipListPacket(FLPACKET_CLIENT_REQCARGO) {}
-    ~CClientRequestCargoPacket() override
-    {
-        // ~CRPCEquipListPacket frees the handle.
-    }
-};
+using CClientRequestCargoPacket = CLocalPacket<FLPACKET_CLIENT_REQCARGO, RPCEquipWireList>;
 
 // FLPACKET_CLIENT_REQADDITEM -- id 0x30018.
 class CClientRequestAddItemPacket : public CDAPacket
@@ -993,16 +823,7 @@ public:
 
 using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, PayloadClientDword>;
 
-// FLPACKET_CLIENT_REQEQUIPMENT -- id 0x30016.
-class CClientRequestEquipmentPacket : public CRPCEquipListPacket
-{
-public:
-    CClientRequestEquipmentPacket() : CRPCEquipListPacket(FLPACKET_CLIENT_REQEQUIPMENT) {}
-    ~CClientRequestEquipmentPacket() override
-    {
-        // ~CRPCEquipListPacket frees the handle.
-    }
-};
+using CClientRequestEquipmentPacket = CLocalPacket<FLPACKET_CLIENT_REQEQUIPMENT, RPCEquipWireList>;
 
 // FLPACKET_CLIENT_MUNCOLLISION -- id 0x30003.
 class CClientMunitionCollisionPacket : public CDAPacket
@@ -1205,15 +1026,7 @@ using CClientDebugRelocateShipPacket = CLocalPacket<FLPACKET_CLIENT_DBGRELOCATE_
 
 using CClientSetManeuverPacket = CLocalPacket<FLPACKET_CLIENT_SETMANEUVER, PayloadClientDwordTriple>;
 
-// FLPACKET_CLIENT_REQCOLLISIONGROUPS -- id 0x30036.
-class CClientRequestCollisionGroupsPacket : public CRPCCollisionGroupPacket
-{
-public:
-    CClientRequestCollisionGroupsPacket() : CRPCCollisionGroupPacket(FLPACKET_CLIENT_REQCOLLISIONGROUPS)
-    {
-        RPCPacketBuildListSentinel(&Wire, sizeof(RPCCollisionGroupNode));
-    }
-};
+using CClientRequestCollisionGroupsPacket = CLocalPacket<FLPACKET_CLIENT_REQCOLLISIONGROUPS, std::list<CollisionGroupDesc>>;
 
 using CClientRequestHullStatusPacket = CLocalPacket<FLPACKET_CLIENT_REQHULLSTATUS, PayloadClientFloat>;
 

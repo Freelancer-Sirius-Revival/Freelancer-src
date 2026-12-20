@@ -77,9 +77,8 @@ public:
     // -----------------------------------------------------------------------
     // Allocates the packet class PacketType registered for id, fills it with the sender's
     // arguments through the Fill overload of that class (PayloadChannel1.h, PayloadChannel2.h)
-    // and pushes it. Without a packet factory (Startup could not allocate it; Server.dll goes
-    // on after a failed client start-up) or with a refused allocation nothing is sent; a fill
-    // that fails (a block it cannot allocate when memory is exhausted) releases the packet.
+    // and pushes it. Without a packet factory (Startup has not got it; Server.dll goes on
+    // after a failed client start-up) or with a refused allocation nothing is sent.
     template<typename PacketType, typename... ArgType>
     void SendToClient(unsigned int clientID, FLPacket id, const ArgType&... args)
     {
@@ -88,11 +87,7 @@ public:
         {
             return;
         }
-        if (!Fill(*packet, args...))
-        {
-            packet->Release();
-            return;
-        }
+        Fill(*packet, args...);
         PushToClient(clientID, packet);
     }
 
@@ -206,10 +201,6 @@ public:
             return false;
         }
         m_PacketFactory = RPCGetPacketFactory();
-        if (m_PacketFactory == nullptr)
-        {
-            return false;
-        }
         if (RPCRegisterServerPackets(m_PacketFactory) != 0)
         {
             return false;
@@ -1045,12 +1036,7 @@ public:
     // Retail: 0x06d8f480
     void DumpPacketStats(const char* name) override
     {
-        // Without a factory (memory exhausted) nothing is written.
         CPacketFactory* const factory = RPCGetPacketFactory();
-        if (factory == nullptr)
-        {
-            return;
-        }
         factory->DumpStats(name);
     }
 
