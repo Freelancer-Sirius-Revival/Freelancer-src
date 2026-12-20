@@ -12,8 +12,6 @@
 
 #include "../Runtime.h"
 
-#include "../MediaPlayer.h"
-
 #include <intrin.h>
 
 CRITICAL_SECTION g_MovieGraphLock;

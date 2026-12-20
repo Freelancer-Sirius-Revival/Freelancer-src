@@ -50,7 +50,6 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="MediaPlayer.h" />
     <ClInclude Include="MoviePlayer.h" />
     <ClInclude Include="Authorizer.h" />
     <ClInclude Include="Runtime.h" />

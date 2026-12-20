@@ -1,407 +1,373 @@
-// The DirectShow playback path of movie.dll: builds a filter graph around the WM ASF Reader,
-// subclasses the window to end playback on Shift or Escape, and runs the movie. The graph gets
-// a CServiceProvider (Authorizer.cpp) as its site. The CLSIDs and IIDs the path needs are kept
-// as local constants. Declared in MoviePlayer.h.
+// MoviePlayer: builds a filter graph around the WM ASF Reader, subclasses the game window to end
+// playback on Shift, Escape or the end of the movie, and runs the movie. The graph gets a
+// CServiceProvider (Authorizer.cpp) as its site. Declared in MoviePlayer.h.
 //
 // Retail: movie.dll, Movie\MoviePlayer.cpp.
 
 #include "MoviePlayer.h"
-#include "MediaPlayer.h"
 #include "Authorizer.h"
 
-#include <dshow.h>
-#include <servprov.h>
-#include <wmsecure.h>
 #include <olectl.h>
 #include <new>
 #include <stdlib.h>
 
-// Helpers local to this file.
+using Microsoft::WRL::ComPtr;
+
+// Constants and helpers local to this file.
 namespace
 {
     // CLSID_FilterGraph {E436EBB3-524F-11CE-9F53-0020AF0BA770}
     const GUID CLSID_FILTER_GRAPH =
-    	{0xE436EBB3, 0x524F, 0x11CE, {0x9F, 0x53, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+        {0xE436EBB3, 0x524F, 0x11CE, {0x9F, 0x53, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
     // CLSID_WMAsfReader {187463A0-5BB7-11D3-ACBE-0080C75E246E}
     const GUID CLSID_WM_ASF_READER =
-    	{0x187463A0, 0x5BB7, 0x11D3, {0xAC, 0xBE, 0x00, 0x80, 0xC7, 0x5E, 0x24, 0x6E}};
+        {0x187463A0, 0x5BB7, 0x11D3, {0xAC, 0xBE, 0x00, 0x80, 0xC7, 0x5E, 0x24, 0x6E}};
 
-    // IID_IGraphBuilder {56A868A9-0AD4-11CE-B03A-0020AF0BA770}
-    const GUID IID_GRAPH_BUILDER =
-    	{0x56A868A9, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // The message the graph posts to the game window when it has events.
+    const UINT GRAPH_EVENT_MESSAGE = WM_APP + 1;
 
-    // IID_IBaseFilter {56A86895-0AD4-11CE-B03A-0020AF0BA770}
-    const GUID IID_BASE_FILTER =
-    	{0x56A86895, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // Retail: 0x06ac16a0
+    bool __cdecl Movie_LogNegativeCode(long code, const char* file, int line)
+    {
+        char buffer[0x400];
+        if (code >= 0)
+            return code < 0;
 
-    // IID_IFileSourceFilter {56A868A6-0AD4-11CE-B03A-0020AF0BA770}
-    const GUID IID_FILE_SOURCE_FILTER =
-    	{0x56A868A6, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
-
-    // IID_IMediaControl {56A868B1-0AD4-11CE-B03A-0020AF0BA770}
-    const GUID IID_MEDIA_CONTROL =
-    	{0x56A868B1, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
-
-    // IID_IVideoWindow {56A868B4-0AD4-11CE-B03A-0020AF0BA770}
-    const GUID IID_VIDEO_WINDOW =
-    	{0x56A868B4, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
-
-    // IID_IBasicVideo {56A868B5-0AD4-11CE-B03A-0020AF0BA770}
-    const GUID IID_BASIC_VIDEO =
-    	{0x56A868B5, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
-
-    // IID_IMediaEventEx {56A868C0-0AD4-11CE-B03A-0020AF0BA770}
-    const GUID IID_MEDIA_EVENT_EX =
-    	{0x56A868C0, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
-
-    // IID_IObjectWithSite {FC4801A3-2BA9-11CF-A229-00AA003D7352}
-    const GUID IID_OBJECT_WITH_SITE =
-    	{0xFC4801A3, 0x2BA9, 0x11CF, {0xA2, 0x29, 0x00, 0xAA, 0x00, 0x3D, 0x73, 0x52}};
-
-    LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+        wsprintfA(buffer, "Error code = %08X, file=%s, line=%d", code, file, line);
+        char* end = buffer;
+        while (*end != 0)
+        {
+            end++;
+        }
+        *reinterpret_cast<unsigned short*>(end) = 0x000A;
+        OutputDebugStringA(buffer);
+        return code < 0;
+    }
 } // namespace
+
+MoviePlayer& MoviePlayer::Instance()
+{
+    static MoviePlayer* const s_Player = new MoviePlayer;
+    return *s_Player;
+}
 
 // Run() is inside this function; it returns while playback continues.
 // Retail: 0x06ac1e50
-long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
+HRESULT MoviePlayer::Play(HWND window, bool fullscreen, const char* path)
 {
-	long hr = 0;
-	CServiceProvider* serviceProvider = nullptr;
-	IObjectWithSite* site = nullptr;
-	wchar_t widePath[0x400];
-	IBaseFilter* asfReader = nullptr;
-	IFileSourceFilter* fileSource = nullptr;
-	IEnumPins* enumPins = nullptr;
-	IPin* pin = nullptr;
-	bool renderFailed = false;
-	IVideoWindow* video = nullptr;
-	IMediaControl* control = nullptr;
-	bool paused = false;
-	MSG message;
-	RECT client;
-	HWND frameWindow = nullptr;
-	long idealWidth = 0;
-	long idealHeight = 0;
-	long usedWidth = 0;
-	long usedHeight = 0;
-	long left = 0;
-	long top = 0;
-	long style = 0;
-	OAFilterState state = 0;
-	long nextHr = 0;
-	long stateHr = 0;
-	long renderHr = 0;
-	PIN_DIRECTION direction = PINDIR_INPUT;
+    m_Playing = false;
+    m_Window = window;
+    m_OriginalWndProc = (WNDPROC)SetWindowLongA(window, GWL_WNDPROC, (LONG)(LONG_PTR)WindowProc);
 
-	g_Playing = 0;
-	g_HwndParent = hwnd;
-	g_OriginalWndProc = (WNDPROC)SetWindowLongA(hwnd, GWL_WNDPROC, (LONG)(LONG_PTR)MoviePlaybackWndProc);
+    HRESULT hr = BuildGraph(path);
+    if (hr < 0)
+    {
+        Stop();
+        return hr;
+    }
 
-	hr = CoCreateInstance(CLSID_FILTER_GRAPH, nullptr, CLSCTX_INPROC_SERVER, IID_GRAPH_BUILDER, (void**)&g_GraphBuilder);
-	if (hr < 0)
-	{
-		goto Epilogue;
-	}
+    AttachVideoWindow();
+    if (!WaitUntilPaused())
+    {
+        return E_FAIL;
+    }
+    ShowVideoWindow();
+    FitVideo(fullscreen);
 
-	serviceProvider = new (std::nothrow) CServiceProvider;
-	// The provider cannot be allocated when memory is exhausted; the graph is not built.
-	if (serviceProvider == nullptr)
-	{
-		hr = E_OUTOFMEMORY;
-		goto Epilogue;
-	}
-	g_ServiceProvider = (IUnknown*)serviceProvider;
-	serviceProvider->AddRef();
+    m_Graph.As(&m_Events);
+    m_Events->SetNotifyWindow((OAHWND)m_Window, GRAPH_EVENT_MESSAGE, 0);
 
-	hr = g_GraphBuilder->QueryInterface(IID_OBJECT_WITH_SITE, (void**)&site);
-	if (hr >= 0)
-	{
-		site->SetSite((IUnknown*)(void*)serviceProvider);
-		site->Release();
-	}
-
-	mbstowcs(widePath, path, sizeof(widePath) / sizeof(widePath[0]));
-
-	if (g_GraphBuilder == nullptr)
-	{
-		hr = E_POINTER;
-		goto Epilogue;
-	}
-
-	asfReader = nullptr;
-	hr = CoCreateInstance(CLSID_WM_ASF_READER, nullptr, CLSCTX_INPROC_SERVER, IID_BASE_FILTER, (void**)&asfReader);
-	if (hr < 0)
-	{
-		goto Epilogue;
-	}
-
-	hr = g_GraphBuilder->AddFilter(asfReader, L"MovieSource");
-	if (hr < 0)
-	{
-		asfReader->Release();
-		goto Epilogue;
-	}
-
-	hr = asfReader->QueryInterface(IID_FILE_SOURCE_FILTER, (void**)&fileSource);
-	if (hr < 0)
-	{
-		asfReader->Release();
-		goto Epilogue;
-	}
-
-	hr = fileSource->Load(widePath, nullptr);
-	if (hr < 0)
-	{
-		fileSource->Release();
-		asfReader->Release();
-		goto Epilogue;
-	}
-
-	hr = asfReader->EnumPins(&enumPins);
-	if (hr < 0)
-	{
-		fileSource->Release();
-		asfReader->Release();
-		goto Epilogue;
-	}
-
-	renderFailed = false;
-	nextHr = enumPins->Next(1, &pin, nullptr);
-	if (nextHr < 0)
-	{
-		hr = nextHr;
-		fileSource->Release();
-		asfReader->Release();
-		goto Epilogue;
-	}
-
-	while (nextHr == 0)
-	{
-		pin->QueryDirection(&direction);
-		if (direction == PINDIR_OUTPUT)
-		{
-			renderHr = g_GraphBuilder->Render(pin);
-			if (renderHr != 0)
-			{
-				renderFailed = true;
-			}
-		}
-		pin->Release();
-		nextHr = enumPins->Next(1, &pin, nullptr);
-	}
-	enumPins->Release();
-	if (renderFailed)
-	{
-		hr = E_ABORT;
-	}
-	fileSource->Release();
-	asfReader->Release();
-	if (hr < 0)
-	{
-		goto Epilogue;
-	}
-
-	g_GraphBuilder->QueryInterface(IID_MEDIA_CONTROL, (void**)&g_MediaControl);
-	g_GraphBuilder->QueryInterface(IID_VIDEO_WINDOW, (void**)&g_VideoWindow);
-	g_GraphBuilder->QueryInterface(IID_BASIC_VIDEO, (void**)&g_BasicVideo);
-	g_InitSuccess = 1;
-
-	video = g_VideoWindow;
-	video->put_AutoShow(OAFALSE);
-	video->put_Visible(OAFALSE);
-	video->put_Owner((OAHWND)g_HwndParent);
-
-	control = g_MediaControl;
-	hr = control->Pause();
-	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
-	if (hr == S_FALSE)
-	{
-		paused = false;
-		// The E_FAIL exits of this loop return at once: the graph stays built and the window
-		// procedure stays replaced.
-		for (;;)
-		{
-			control = g_MediaControl;
-			stateHr = control->GetState(10, &state);
-			Movie_LogNegativeCode(stateHr, __FILE__, __LINE__);
-			if (stateHr == E_FAIL || stateHr == VFW_S_CANT_CUE)
-			{
-				return E_FAIL;
-			}
-			if (stateHr == S_OK && state == State_Paused)
-			{
-				paused = true;
-			}
-
-			while (PeekMessageA(&message, nullptr, 0, 0, 0) != 0)
-			{
-				if (GetMessageA(&message, nullptr, 0, 0) == 0)
-				{
-					return E_FAIL;
-				}
-				TranslateMessage(&message);
-				DispatchMessageA(&message);
-				Sleep(0);
-			}
-
-			if (g_GraphBuilder == nullptr)
-			{
-				return E_FAIL;
-			}
-			if (!paused)
-			{
-				continue;
-			}
-			break;
-		}
-	}
-
-	LockWindowUpdate(g_HwndParent);
-	video = g_VideoWindow;
-	video->put_Visible(OATRUE);
-	video->get_WindowStyle(&style);
-	style = (style & ~(long)(WS_CAPTION | WS_THICKFRAME)) | (long)(WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN);
-	video->put_WindowStyle(style);
-	LockWindowUpdate(nullptr);
-	hr = video->SetWindowForeground(OATRUE);
-	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
-
-	if ((unsigned char)fullscreen != 0)
-	{
-		frameWindow = GetDesktopWindow();
-	}
-	else
-	{
-		frameWindow = g_HwndParent;
-	}
-	GetClientRect(frameWindow, &client);
-
-	hr = video->GetMaxIdealImageSize(&idealWidth, &idealHeight);
-	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
-	hr = video->SetWindowPosition(0, 0, client.right, client.bottom);
-	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
-
-	usedWidth = idealWidth;
-	if (client.right < usedWidth)
-	{
-		usedWidth = client.right;
-	}
-	usedHeight = idealHeight;
-	if (client.bottom < usedHeight)
-	{
-		usedHeight = client.bottom;
-	}
-	left = (client.right - usedWidth) / 2;
-	top = (client.bottom - usedHeight) / 2;
-
-	hr = g_BasicVideo->SetDestinationPosition(left, top, usedWidth, usedHeight);
-	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
-
-	g_GraphBuilder->QueryInterface(IID_MEDIA_EVENT_EX, (void**)&g_MediaEventEx);
-	g_MediaEventEx->SetNotifyWindow((OAHWND)g_HwndParent, WM_APP + 1, 0);
-
-	control = g_MediaControl;
-	hr = control->Run();
-	if (hr >= 0)
-	{
-		g_Playing = 1;
-	}
-	else
-	{
-		g_Playing = 0;
-	}
-
-Epilogue:
-	if (g_Playing == 0)
-	{
-		Movie_ReleaseComAndRestoreWndProc();
-	}
-	return hr;
+    hr = m_Control->Run();
+    m_Playing = hr >= 0;
+    if (!m_Playing)
+    {
+        Stop();
+    }
+    return hr;
 }
 
-// Helpers local to this file.
-namespace
+// The graph with its site, the file's streams rendered, and the control interfaces.
+HRESULT MoviePlayer::BuildGraph(const char* path)
 {
-    // Shift and Escape stop playback. Drain graph events until the queue is empty or playback ends.
-    // Retail: 0x06ac1cf0
-    LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+    HRESULT hr = CoCreateInstance(CLSID_FILTER_GRAPH, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&m_Graph));
+    if (hr < 0)
     {
-    	if (message <= WM_NCACTIVATE)
-    	{
-    		if (message == WM_NCACTIVATE || message == WM_ACTIVATE)
-    		{
-    			return 0;
-    		}
-    		if (message == WM_PAINT)
-    		{
-    			if (GetUpdateRect(hwnd, nullptr, FALSE) == 0)
-    			{
-    				return 0;
-    			}
-    			PAINTSTRUCT paint;
-    			BeginPaint(hwnd, &paint);
-    			EndPaint(hwnd, &paint);
-    			return 0;
-    		}
-    		if (message == WM_ERASEBKGND)
-    		{
-    			return 0;
-    		}
-    	}
-    	else
-    	{
-    		UINT shifted = message - WM_KEYDOWN;
-    		if (shifted == 0)
-    		{
-    			if (wParam == VK_SHIFT || wParam == VK_ESCAPE)
-    			{
-    				Movie_ReleaseComAndRestoreWndProc();
-    			}
-    			return 0;
-    		}
-    		shifted -= WM_SYSCOMMAND - WM_KEYDOWN;
-    		if (shifted == 0)
-    		{
-    			return 0;
-    		}
-    		shifted -= (WM_APP + 1) - WM_SYSCOMMAND;
-    		if (shifted == 0)
-    		{
-    			IMediaEventEx* events = g_MediaEventEx;
-    			if (events == nullptr)
-    			{
-    				return 0;
-    			}
-    			long code = 0;
-    			LONG_PTR param1 = 0;
-    			LONG_PTR param2 = 0;
-    			if (events->GetEvent(&code, &param1, &param2, 0) < 0)
-    			{
-    				return 0;
-    			}
-    			for (;;)
-    			{
-    				events = g_MediaEventEx;
-    				events->FreeEventParams(code, param1, param2);
-                    if (code == EC_COMPLETE || code == EC_USERABORT)
-    				{
-    					Movie_ReleaseComAndRestoreWndProc();
-    					return 0;
-    				}
-    				events = g_MediaEventEx;
-    				if (events->GetEvent(&code, &param1, &param2, 0) < 0)
-    				{
-    					return 0;
-    				}
-    			}
-    		}
-    	}
-
-    	if (g_VideoWindow != nullptr && g_InitSuccess != 0)
-    	{
-    		g_VideoWindow->NotifyOwnerMessage((OAHWND)hwnd, (long)message, (LONG_PTR)wParam, (LONG_PTR)lParam);
-    	}
-    	return DefWindowProcA(hwnd, message, wParam, lParam);
+        return hr;
     }
-} // namespace
+
+    CServiceProvider* const serviceProvider = new (std::nothrow) CServiceProvider;
+    // The provider cannot be allocated when memory is exhausted; the graph is not built.
+    if (serviceProvider == nullptr)
+    {
+        return E_OUTOFMEMORY;
+    }
+    m_ServiceProvider = serviceProvider;
+
+    {
+        ComPtr<IObjectWithSite> site;
+        if (m_Graph.As(&site) >= 0)
+        {
+            site->SetSite(serviceProvider);
+        }
+    }
+
+    hr = RenderFile(path);
+    if (hr < 0)
+    {
+        return hr;
+    }
+
+    m_Graph.As(&m_Control);
+    m_Graph.As(&m_VideoWindow);
+    m_Graph.As(&m_BasicVideo);
+    return hr;
+}
+
+// Adds the WM ASF Reader for the file and renders each of its output pins. A pin whose Render
+// returns anything but S_OK makes the result E_ABORT.
+HRESULT MoviePlayer::RenderFile(const char* path)
+{
+    wchar_t widePath[0x400];
+    mbstowcs(widePath, path, sizeof(widePath) / sizeof(widePath[0]));
+
+    ComPtr<IBaseFilter> asfReader;
+    HRESULT hr = CoCreateInstance(CLSID_WM_ASF_READER, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&asfReader));
+    if (hr < 0)
+    {
+        return hr;
+    }
+    hr = m_Graph->AddFilter(asfReader.Get(), L"MovieSource");
+    if (hr < 0)
+    {
+        return hr;
+    }
+    ComPtr<IFileSourceFilter> fileSource;
+    hr = asfReader.As(&fileSource);
+    if (hr < 0)
+    {
+        return hr;
+    }
+    hr = fileSource->Load(widePath, nullptr);
+    if (hr < 0)
+    {
+        return hr;
+    }
+    ComPtr<IEnumPins> pins;
+    hr = asfReader->EnumPins(&pins);
+    if (hr < 0)
+    {
+        return hr;
+    }
+
+    bool renderFailed = false;
+    PIN_DIRECTION direction = PINDIR_INPUT;
+    ComPtr<IPin> pin;
+    HRESULT nextHr = pins->Next(1, &pin, nullptr);
+    if (nextHr < 0)
+    {
+        return nextHr;
+    }
+    while (nextHr == S_OK)
+    {
+        pin->QueryDirection(&direction);
+        if (direction == PINDIR_OUTPUT && m_Graph->Render(pin.Get()) != S_OK)
+        {
+            renderFailed = true;
+        }
+        pin.Reset();
+        nextHr = pins->Next(1, &pin, nullptr);
+    }
+    if (renderFailed)
+    {
+        hr = E_ABORT;
+    }
+    return hr;
+}
+
+// The video window stays hidden while the graph pauses.
+void MoviePlayer::AttachVideoWindow()
+{
+    m_VideoWindow->put_AutoShow(OAFALSE);
+    m_VideoWindow->put_Visible(OAFALSE);
+    m_VideoWindow->put_Owner((OAHWND)m_Window);
+}
+
+// Pauses the graph. When the pause has not completed (S_FALSE), dispatches the thread's messages
+// until the graph reports the paused state. False when the graph cannot cue, when WM_QUIT
+// arrives (it is taken from the queue), or when a key stopped the movie meanwhile.
+bool MoviePlayer::WaitUntilPaused()
+{
+    HRESULT hr = m_Control->Pause();
+    Movie_LogNegativeCode(hr, __FILE__, __LINE__);
+    if (hr != S_FALSE)
+    {
+        return true;
+    }
+
+    for (;;)
+    {
+        OAFilterState state = 0;
+        HRESULT stateHr = m_Control->GetState(10, &state);
+        Movie_LogNegativeCode(stateHr, __FILE__, __LINE__);
+        if (stateHr == E_FAIL || stateHr == VFW_S_CANT_CUE)
+        {
+            return false;
+        }
+        bool const paused = stateHr == S_OK && state == State_Paused;
+
+        MSG message;
+        while (PeekMessageA(&message, nullptr, 0, 0, PM_NOREMOVE) != 0)
+        {
+            if (GetMessageA(&message, nullptr, 0, 0) == 0)
+            {
+                return false;
+            }
+            TranslateMessage(&message);
+            DispatchMessageA(&message);
+            Sleep(0);
+        }
+
+        if (m_Graph == nullptr)
+        {
+            return false;
+        }
+        if (paused)
+        {
+            return true;
+        }
+    }
+}
+
+// Shows the video window as a child without caption or frame, in front.
+void MoviePlayer::ShowVideoWindow()
+{
+    LockWindowUpdate(m_Window);
+    m_VideoWindow->put_Visible(OATRUE);
+    long style = 0;
+    m_VideoWindow->get_WindowStyle(&style);
+    style = (style & ~(long)(WS_CAPTION | WS_THICKFRAME)) | (long)(WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN);
+    m_VideoWindow->put_WindowStyle(style);
+    LockWindowUpdate(nullptr);
+    HRESULT hr = m_VideoWindow->SetWindowForeground(OATRUE);
+    Movie_LogNegativeCode(hr, __FILE__, __LINE__);
+}
+
+// The video window covers the client area of the game window, or of the desktop in full screen.
+// The picture keeps the largest ideal size of the stream, cut to that area, and is centred.
+void MoviePlayer::FitVideo(bool fullscreen)
+{
+    HWND const frameWindow = fullscreen ? GetDesktopWindow() : m_Window;
+    RECT client;
+    GetClientRect(frameWindow, &client);
+
+    long idealWidth = 0;
+    long idealHeight = 0;
+    HRESULT hr = m_VideoWindow->GetMaxIdealImageSize(&idealWidth, &idealHeight);
+    Movie_LogNegativeCode(hr, __FILE__, __LINE__);
+    hr = m_VideoWindow->SetWindowPosition(0, 0, client.right, client.bottom);
+    Movie_LogNegativeCode(hr, __FILE__, __LINE__);
+
+    long const width = client.right < idealWidth ? client.right : idealWidth;
+    long const height = client.bottom < idealHeight ? client.bottom : idealHeight;
+    long const left = (client.right - width) / 2;
+    long const top = (client.bottom - height) / 2;
+    hr = m_BasicVideo->SetDestinationPosition(left, top, width, height);
+    Movie_LogNegativeCode(hr, __FILE__, __LINE__);
+}
+
+// Disables graph notifications before stopping playback and detaching the video window.
+// Retail: 0x06ac1be0
+void MoviePlayer::Stop()
+{
+    if (m_Events != nullptr)
+    {
+        m_Events->SetNotifyWindow(0, 0, 0);
+        m_Events.Reset();
+    }
+    if (m_Control != nullptr)
+    {
+        m_Control->Stop();
+    }
+    if (m_VideoWindow != nullptr)
+    {
+        m_VideoWindow->put_Visible(OAFALSE);
+        m_VideoWindow->put_Owner(0);
+    }
+    m_Control.Reset();
+    m_BasicVideo.Reset();
+    m_VideoWindow.Reset();
+    m_Graph.Reset();
+    m_ServiceProvider.Reset();
+
+    if (m_OriginalWndProc != nullptr)
+    {
+        SetWindowLongA(m_Window, GWL_WNDPROC, (LONG)reinterpret_cast<LONG_PTR>(m_OriginalWndProc));
+        m_OriginalWndProc = nullptr;
+    }
+    m_Playing = false;
+}
+
+// Retail: 0x06ac1cf0
+LRESULT CALLBACK MoviePlayer::WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    return Instance().HandleMessage(window, message, wParam, lParam);
+}
+
+// Shift and Escape stop playback; activation, painting and system commands are swallowed.
+// Other messages go to the video window and then to DefWindowProcA, not to the game.
+LRESULT MoviePlayer::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message)
+    {
+    case WM_ACTIVATE:
+    case WM_NCACTIVATE:
+    case WM_ERASEBKGND:
+    case WM_SYSCOMMAND:
+        return 0;
+    case WM_PAINT:
+        if (GetUpdateRect(window, nullptr, FALSE) != 0)
+        {
+            PAINTSTRUCT paint;
+            BeginPaint(window, &paint);
+            EndPaint(window, &paint);
+        }
+        return 0;
+    case WM_KEYDOWN:
+        if (wParam == VK_SHIFT || wParam == VK_ESCAPE)
+        {
+            Stop();
+        }
+        return 0;
+    case GRAPH_EVENT_MESSAGE:
+        HandleGraphEvents();
+        return 0;
+    }
+
+    if (m_VideoWindow != nullptr)
+    {
+        m_VideoWindow->NotifyOwnerMessage((OAHWND)window, (long)message, (LONG_PTR)wParam, (LONG_PTR)lParam);
+    }
+    return DefWindowProcA(window, message, wParam, lParam);
+}
+
+// Reads the graph's events until none is left; the end of the movie or an abort stops it.
+void MoviePlayer::HandleGraphEvents()
+{
+    if (m_Events == nullptr)
+    {
+        return;
+    }
+    long code = 0;
+    LONG_PTR param1 = 0;
+    LONG_PTR param2 = 0;
+    while (m_Events->GetEvent(&code, &param1, &param2, 0) >= 0)
+    {
+        m_Events->FreeEventParams(code, param1, param2);
+        if (code == EC_COMPLETE || code == EC_USERABORT)
+        {
+            Stop();
+            return;
+        }
+    }
+}
