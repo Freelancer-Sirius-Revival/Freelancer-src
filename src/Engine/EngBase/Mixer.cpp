@@ -390,7 +390,11 @@ CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
             m_Count = JointStateOf(relative->Type).Count;
             g_AnimEngine->GetJointParams(desc->Instance, 0, m_Values);
         }
-        // A null Relative leaves Count unset.
+        else
+        {
+            // A detached instance has no joint parameters to copy during a blend.
+            m_Count = 0;
+        }
         return;
     }
     if (desc->Kind == BIND_KIND_OBJECT)
