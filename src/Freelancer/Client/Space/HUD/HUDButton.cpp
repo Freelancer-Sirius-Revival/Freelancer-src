@@ -246,7 +246,6 @@ CHUD_Button::CHUD_Button(INIReader& reader)
     // position (0, 0, -5) straight into Placement, m_CommandID = 0, then the ini keys.
     m_Action.Length = 0;
     m_Action.Data[0] = '\0';
-    CHUDItem::m_Name = "Button";   // CHUDItem's name, not CWin3D's
     Placement.translation = {0.0f, 0.0f, -5.0f};
     m_CommandID = 0;
 

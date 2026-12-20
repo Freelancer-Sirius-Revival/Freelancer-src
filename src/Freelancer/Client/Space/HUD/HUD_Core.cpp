@@ -229,7 +229,6 @@ CHUD_Core::CHUD_Core(INIReader& /*reader*/)
     , m_NumberBoxes(nullptr)
 {
     // Create(nullptr, nullptr) is a direct (non-virtual) call.
-    CHUDItem::m_Name = "Core";
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Core");
     ClassName = "HUD_Core";

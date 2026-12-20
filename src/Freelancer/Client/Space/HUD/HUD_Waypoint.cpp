@@ -132,7 +132,6 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*reader*/)
 {
     // Create's steps run here, with CWin3D::Create called directly.
     s_HUDWaypoint = this;
-    CHUDItem::m_Name = "Waypoint";
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
     CWin3D::Create(nullptr, nullptr);

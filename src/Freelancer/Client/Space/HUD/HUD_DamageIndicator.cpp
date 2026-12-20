@@ -256,7 +256,6 @@ CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*reader*/)
     // Create()'s body is repeated here (CWin3D::Create() called directly). Flags are not
     // touched.
     s_HUDDamageIndicator = this;
-    CHUDItem::m_Name = "DamageIndicator";
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
     CWin3D::Create(nullptr, nullptr);

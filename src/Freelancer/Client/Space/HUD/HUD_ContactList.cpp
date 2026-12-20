@@ -583,7 +583,6 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
 {
     // Create(nullptr, nullptr) is a direct (non-virtual) call. m_RowLabels is not written here
     // (Draw() zeroes it before any read).
-    CHUDItem::m_Name = "ContactList";
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_ContactList");
     ClassName = "HUD_ContactList";

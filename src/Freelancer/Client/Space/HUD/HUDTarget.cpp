@@ -527,7 +527,6 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     m_HomePosition = {-0.296f, -0.367f, 0.0f};
     // m_CloseButton is left alone (Create below sets it).
 
-    CHUDItem::m_Name = "Target";
     // Create(0, 0) runs before the Win3D name is set.
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Target");

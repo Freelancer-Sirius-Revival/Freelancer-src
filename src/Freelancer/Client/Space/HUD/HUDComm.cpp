@@ -1503,7 +1503,6 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     CWin3D::Reparent(this, nullptr);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    CHUDItem::m_Name = "RadioReceiver";
     // Only the near and far planes.
     m_Camera.ZNear = 1.4f;
     m_Camera.ZFar = 50.0f;

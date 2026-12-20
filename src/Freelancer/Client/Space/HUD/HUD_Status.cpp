@@ -295,7 +295,6 @@ CHUD_Status::CHUD_Status(INIReader& /*reader*/)
 
     m_HomePosition = {0.295f, -0.367f, 0.0f};
 
-    CHUDItem::m_Name = "Test_Status";
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Status");
     ClassName = "HUD_Status";

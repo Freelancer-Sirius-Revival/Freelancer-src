@@ -311,7 +311,6 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         }
     }
 
-    CHUDItem::m_Name = "Maneuvers";
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Maneuvers");
     ClassName = "HUD_Maneuvers";

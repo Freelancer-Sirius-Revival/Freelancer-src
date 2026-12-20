@@ -188,8 +188,6 @@ void HUDMatrixRotateRows01(Matrix* m, float angle)
 
 CHUDItem::CHUDItem()
 {
-    m_Name.Length = 0;
-    m_Name.Data[0] = '\0';
     Next = nullptr;
     m_ToolTipIDs = 0;
 }
@@ -198,12 +196,6 @@ CHUDItem::CHUDItem()
 CHUDItem::~CHUDItem()
 {
     // m_Target's own destructor stops the watch.
-}
-
-// Retail: 0x0044fd00
-bool CHUDItem::Slot1()
-{
-    return false;
 }
 
 // Retail: 0x0053e4a0
@@ -251,18 +243,6 @@ bool CHUDItem::HandleCommand(SpaceCommand* command)
     return false;
 }
 
-// Retail: 0x0053f330
-bool CHUDItem::Slot9(SpaceCommand* command)
-{
-    (void)command;
-    return false;
-}
-
-// Retail: 0x00401e90
-void CHUDItem::Slot10()
-{
-}
-
 // Retail: 0x004c81d0
 void CHUDItem::ShowToolTip()
 {
@@ -298,13 +278,6 @@ CHUDItemFactory::~CHUDItemFactory()
 CHUDItem* CHUDItemFactory::Create(INIReader& reader)
 {
     (void)reader;
-    return nullptr;
-}
-
-// Retail: 0x0053e180
-CHUDItem* CHUDItemFactory::Slot1(void* param1)
-{
-    (void)param1;
     return nullptr;
 }
 
@@ -570,7 +543,6 @@ float HUDVectorAngle(float x, float y)
 
 CHUD_Steer::CHUD_Steer(INIReader& reader)
 {
-    m_Name = "Steer";
     m_Range = 200.0f;
     m_Radius = 40.0f;
     m_MeshHolder.LoadFromPath("interface\\hud\\HUD_steeringarrow.3db", 0, true);

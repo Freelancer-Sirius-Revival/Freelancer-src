@@ -36,8 +36,9 @@ extern double g_PlayerNameDrop;
 // FilterCommand() and HandleCommand() receive the command record the space command dispatch
 // hands the active camera (SpaceCommand, whose first dword is the command id; CHUD_Button::
 // MouseEvent() builds one) through the HUD camera's FilterCommand() and HandleCommand(). No HUD
-// element overrides Slot1() or FilterCommand() to Slot10(); the purpose of Slot1(), Slot9() and
-// Slot10() is not known.
+// element overrides FilterCommand() or HandleCommand(). The original's three further slots
+// (one before SetViewport(), two after HandleCommand()) return false or nothing; nothing calls
+// or overrides them, and the decomp leaves them out.
 // -------------------------------------------------------------------------------------------
 
 class CHUDItem  // retail: HUDItem
@@ -46,7 +47,6 @@ public:
     CHUDItem();
     virtual ~CHUDItem();
 
-    virtual bool Slot1();
     virtual void SetViewport(int const* viewRect4);
     virtual bool Init();
     virtual void Shutdown();
@@ -55,8 +55,6 @@ public:
     virtual void Render(CSpaceCamera* camera, float deltaSeconds);
     virtual bool FilterCommand(SpaceCommand* command);
     virtual bool HandleCommand(SpaceCommand* command);
-    virtual bool Slot9(SpaceCommand* command);
-    virtual void Slot10();
 
     // With a tool-tip id set, feed the tool-tip window with a rich-text copy of that string.
     // CHUD_Button::Update() calls it while the button is hovered.
@@ -64,7 +62,8 @@ public:
 
 
 protected:
-    FixedString<32> m_Name;
+    // The original has the element's name here (FixedString<32>, "Core", "Target", ...); nothing
+    // reads it.
     BaseWatcher m_Target;
     int m_ToolTipIDs;            // "tool_tip_id" in the CHUD_Button ini section
 
@@ -90,8 +89,7 @@ public:
 
     // Build the element for the [m_SectionName] section the reader sits on.
     virtual CHUDItem* Create(INIReader& reader);
-    // Never overridden and never called; its purpose is not known.
-    virtual CHUDItem* Slot1(void* param1);
+    // The original's second slot returns null; nothing calls or overrides it.
 
     CHUDItemFactory* GetNext() const { return m_Next; }
     FixedString<32> const& GetSectionName() const { return m_SectionName; }

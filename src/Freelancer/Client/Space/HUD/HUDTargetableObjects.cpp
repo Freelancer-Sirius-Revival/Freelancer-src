@@ -392,7 +392,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
 
     // Create's body; CWin3D::Create(0, 0) is called directly, not through the virtual.
     g_HUDTargetableObjects = this;
-    CHUDItem::m_Name = "Targetable_Objects";
     SetPosition(&Placement.translation);
     if (CWin3D::Create(nullptr, nullptr))
         RegisterEvent(USER_BUTTON0);
