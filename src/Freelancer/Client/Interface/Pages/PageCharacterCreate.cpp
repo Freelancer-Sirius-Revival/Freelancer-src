@@ -198,11 +198,9 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_SelectShip->GetToolTipHoverInfo()->IDsAlt = 0xadd;
 
     LoadIDsAlwaysCut(m_BackText, IDS_MP_CANCEL);
-    LoadIDsAlwaysCut(m_SelectAnotherAccountText, IDS_SELECT_ANOTHER_ACCOUNT);
     LoadIDsAlwaysCut(m_NameLabelText, IDS_ENTER_NAME);
     LoadIDsAlwaysCut(m_BaseLabelText, IDS_STARTING_LOCATION);
     LoadIDsAlwaysCut(m_ShipLabelText, IDS_MP_SHIP_COLON);
-    LoadIDsAlwaysCut(m_LoadoutLabelText, IDS_LOADOUT);
     LoadIDsAlwaysCut(m_MoneyLabelText, IDS_STARTING_FUNDS);
     LoadIDsAlwaysCut(m_TitleText, IDS_CREATE_A_NEW_CHARACTER);
 

@@ -76,8 +76,7 @@ private:
     // The original holds a pointer to g_CharacterCreateSelection.FactionIndex here that nothing
     // reads.
     RenderDisplayList m_BackText;          // IDS_MP_CANCEL, Back's text
-    // IDS_SELECT_ANOTHER_ACCOUNT "Select Another Account"; loaded, never referenced
-    RenderDisplayList m_SelectAnotherAccountText;
+    // The original loads IDS_SELECT_ANOTHER_ACCOUNT into a display list here; nothing reads it.
     double m_SlideT;                       // Create -1.0, 0..2 in; Leave 0, down to -0.9
     unsigned char m_Leaving;
     CharacterCreateLeave m_LeaveDirection;
@@ -95,7 +94,7 @@ private:
     RenderDisplayList m_NameLabelText;     // IDS_ENTER_NAME
     RenderDisplayList m_BaseLabelText;     // IDS_STARTING_LOCATION
     RenderDisplayList m_ShipLabelText;     // IDS_MP_SHIP_COLON
-    RenderDisplayList m_LoadoutLabelText;  // IDS_LOADOUT "LOADOUT:"; never referenced
+    // The original loads IDS_LOADOUT into a display list here; nothing reads it.
     RenderDisplayList m_MoneyLabelText;    // IDS_STARTING_FUNDS
     RenderDisplayList m_PackageDescText;   // the package's strid_desc
     RenderDisplayList m_TitleText;         // IDS_CREATE_A_NEW_CHARACTER

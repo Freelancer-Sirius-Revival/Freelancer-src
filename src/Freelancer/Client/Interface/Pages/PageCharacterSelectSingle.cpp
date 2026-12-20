@@ -182,8 +182,6 @@ void CPageCharacterSelectSingle::Destroy()
     {
         CWin3D* const next = child->GetNextSibling();
         FixedString<32> classCopy;
-        classCopy.Length = 0;
-        classCopy.Data[0] = '\0';
         classCopy = child->ClassName;
         child->Destroy();
         if (memcmp(classCopy.Data, "StaticControl", sizeof("StaticControl")) == 0)
@@ -349,26 +347,8 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     AppendStyle(m_ScreenTitle, TEXT_STYLE_SCREEN_TITLE);
     AppendRef(m_ScreenTitle, m_TitleText);
 
-    // ShowDetails(nullptr)'s dash fill once more, without the button changes.
-    {
-        RenderDisplayList dash;
-        AppendTextMaybeXMLRdl(DASH_TEXT, (unsigned)wcslen(DASH_TEXT), dash, false);
-        m_CharacterShip->ClearContent();
-        AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
-        m_CharacterShip->AppendContent(dash);
-        m_CharacterMoney->ClearContent();
-        AppendStyle(m_CharacterMoney, TEXT_STYLE_PAGE_LABEL);
-        m_CharacterMoney->AppendContent(dash);
-        m_CharacterRank->ClearContent();
-        AppendStyle(m_CharacterRank, TEXT_STYLE_PAGE_LABEL);
-        m_CharacterRank->AppendContent(dash);
-        m_CharacterLocation->ClearContent();
-        AppendStyle(m_CharacterLocation, TEXT_STYLE_PAGE_LABEL);
-        m_CharacterLocation->AppendContent(dash);
-
-        m_CharSelDesc->VisibleRows = VISIBLE_SAVE_ROWS;
-        m_CharSelTime->VisibleRows = VISIBLE_SAVE_ROWS;
-    }
+    m_CharSelDesc->VisibleRows = VISIBLE_SAVE_ROWS;
+    m_CharSelTime->VisibleRows = VISIBLE_SAVE_ROWS;
     return true;
 }
 

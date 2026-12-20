@@ -8,8 +8,6 @@
 #include "Interface/WinFactory.h"
 
 CUITextEdit::CUITextEdit()
-    : m_LocalWidth(0.0f)
-    , m_LocalHeight(0.0f)
 {
 }
 
@@ -30,9 +28,7 @@ bool CUITextEdit::Create(CWin3D* newParent, void* data)
     if (data != nullptr)
     {
         UIPayloadText const* const payload = static_cast<UIPayloadText const*>(data);
-        m_LocalWidth = payload->Right;
         m_NormWidth = payload->Right;
-        m_LocalHeight = payload->Bottom;
         m_NormHeight = payload->Bottom;
         ClearText();
         SetText(payload->CaptionUTF16, nullptr);

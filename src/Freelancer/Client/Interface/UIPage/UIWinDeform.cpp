@@ -216,11 +216,6 @@ void CUIWinDeform::SetCostume(char const* name)
         return;
 
     Costume local;
-    local.PartIDs[COSTUME_HEAD] = 0;
-    local.PartIDs[COSTUME_BODY] = 0;
-    local.PartIDs[COSTUME_LEFT_HAND] = 0;
-    local.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    local.AccessoryCount = 0;
     descs->GetCostume((int)found->ID, local);
 
     if (!Body.Build(local))

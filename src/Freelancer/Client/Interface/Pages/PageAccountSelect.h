@@ -69,8 +69,7 @@ private:
     CUIRichTextWin* m_Explain;        // "Explain"
     CWin3D* m_AccountBox;             // "AccountBoxShort" (UIWinObject)
     RenderDisplayList m_ExplainText; // TEXT_STYLE_BODY + IDS_MP_ACCOUNT_ID_HELP
-    // TEXT_STYLE_BODY + IDS_MP_ESRB_NOTICE (the ESRB online-play notice); no reader here
-    RenderDisplayList m_EsrbNoticeText;
+    // The original loads the ESRB online-play notice into a display list here; nothing shows it.
 
     // The leave sequence of ProcessMessage and OnEvent: leaving from m_SlideT 0, both buttons
     // inert and their surfaces frozen, the edit field and the explanation hidden, the slide

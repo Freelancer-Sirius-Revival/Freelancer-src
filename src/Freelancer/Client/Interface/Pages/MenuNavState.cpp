@@ -354,14 +354,11 @@ void MenuNavState::EnterState(int state)
         // Decomp-only: ChatWindowAllowed in place of multiplayer only.
         if (ChatWindowAllowed())
             ChatShowMsgWin(false);
-        // Unless the server page is already active: lists reset, the Gun made, the page loaded.
-        // A failed load goes back to MENU_STATE_MAIN_MENU.
+        // Lists reset, the Gun made, the page loaded. A failed load goes back to
+        // MENU_STATE_MAIN_MENU.
         CPageServerSelect& serverPage = GetPageServerSelect();
-        if (ActivePage == &serverPage)
-            break;
         g_LoginMgr.ResetServerLists();
         g_LoginMgr.CreateGun();
-        ReleaseActivePage();
         if (!serverPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_SERVER_SELECT)))
         {
             CurrentState = MENU_STATE_MAIN_MENU;
@@ -382,9 +379,6 @@ void MenuNavState::EnterState(int state)
         if (ChatWindowAllowed())
             ChatShowMsgWin(false);
         CPageAccountSelect& accountPage = GetPageAccountSelect();
-        if (ActivePage == &accountPage)
-            break;
-        ReleaseActivePage();
         if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_ACCOUNT_SELECT)))
         {
             CurrentState = MENU_STATE_MAIN_MENU;
@@ -736,16 +730,12 @@ int MenuNavState::Update(float deltaSeconds)
         RefreshLoadingProgress();
     }
 
-    // Per-state poll: a byte table over CurrentState - 1; index 10 polls nothing.
-    static unsigned char const POLL_INDEX[20] = {0, 10, 10, 10, 1, 2, 10, 10, 3, 4,
-                                                 10, 10, 5, 6, 10, 10, 7, 8, 10, 9};
-    unsigned const pollSlot = (unsigned)(CurrentState - 1);
-    unsigned char const poll = pollSlot < 20 ? POLL_INDEX[pollSlot] : 10;
-    switch (poll)
+    // The per-state poll.
+    switch (CurrentState)
     {
-    case 0:
+    case MENU_STATE_MAIN_MENU:
     {
-        // MENU_STATE_MAIN_MENU: not cleared here -- EnterMainMenu clears it.
+        // NextState is not cleared here -- EnterMainMenu clears it.
         int const next = GetTypeSelect().NextState;
         if (next != MENU_STATE_NONE)
         {
@@ -755,9 +745,9 @@ int MenuNavState::Update(float deltaSeconds)
         }
         break;
     }
-    case 1:
+    case MENU_STATE_SERVER_SELECT:
     {
-        // MENU_STATE_SERVER_SELECT: cleared once taken.
+        // Result is cleared once taken.
         CPageServerSelect& serverPage = GetPageServerSelect();
         if (serverPage.Result != MENU_STATE_NONE)
         {
@@ -766,9 +756,9 @@ int MenuNavState::Update(float deltaSeconds)
         }
         break;
     }
-    case 2:
+    case MENU_STATE_ACCOUNT_SELECT:
     {
-        // MENU_STATE_ACCOUNT_SELECT: cleared once taken.
+        // Result is cleared once taken.
         CPageAccountSelect& accountPage = GetPageAccountSelect();
         if (accountPage.Result != MENU_STATE_NONE)
         {
@@ -777,10 +767,9 @@ int MenuNavState::Update(float deltaSeconds)
         }
         break;
     }
-    case 3:
+    case MENU_STATE_CHARACTER_SELECT:
     {
-        // MENU_STATE_CHARACTER_SELECT. When reloading the character, the no-server-notify flag
-        // is cleared a second time.
+        // When reloading the character, the no-server-notify flag is cleared a second time.
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
         if (characterPage.GetLoadRequested() != 0)
         {
@@ -799,9 +788,8 @@ int MenuNavState::Update(float deltaSeconds)
         }
         break;
     }
-    case 4:
+    case MENU_STATE_OPTIONS:
     {
-        // MENU_STATE_OPTIONS.
         CPageOptions& options = GetPageOptions();
         CWinControl* const preferences = options.Preferences;
         if (preferences == nullptr)
@@ -827,25 +815,21 @@ int MenuNavState::Update(float deltaSeconds)
         }
         break;
     }
-    case 5:
-        // MENU_STATE_QUIT: the single-player start failed -- CLIENT_STATE_QUIT.
+    case MENU_STATE_QUIT:
+        // The single-player start failed -- CLIENT_STATE_QUIT.
         transitionCode = CLIENT_STATE_QUIT;
         break;
-    case 6:
+    case MENU_STATE_CHARACTER_CREATE:
     {
-        // MENU_STATE_CHARACTER_CREATE. The field is not cleared.
+        // The result is not cleared.
         CPageCharacterCreate& createPage = GetPageCharacterCreate();
         if (createPage.HasResult())
             CurrentState = createPage.GetResult();
         break;
     }
-    case 7:
-        // MENU_STATE_FLASHER: no poll.
-        break;
-    case 8:
+    case MENU_STATE_SINGLE_CHARACTER_SELECT:
     {
-        // MENU_STATE_SINGLE_CHARACTER_SELECT. Unlike MENU_STATE_CHARACTER_SELECT there is no
-        // write for the character reload.
+        // Unlike MENU_STATE_CHARACTER_SELECT there is no write for the character reload.
         CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
         if (singlePage.GetLoadRequested() != 0)
         {
@@ -862,9 +846,9 @@ int MenuNavState::Update(float deltaSeconds)
         }
         break;
     }
-    case 9:
-        // MENU_STATE_IN_GAME: into the game -- CLIENT_STATE_BASE when the player has a base,
-        // else CLIENT_STATE_SPACE.
+    case MENU_STATE_IN_GAME:
+        // Into the game -- CLIENT_STATE_BASE when the player has a base, else
+        // CLIENT_STATE_SPACE.
         transitionCode =
             (GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0 ? CLIENT_STATE_BASE : CLIENT_STATE_SPACE;
         break;
@@ -1114,7 +1098,6 @@ namespace
             SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
             // The gameflow script manager takes id 0xf.
             g_GFScriptManager.RegisterEvents();
-            m_Nav.ScriptTimeRemainder = 0.0f;
             ResetClientLocationController();
             EnterClientLocationBase(baseID);
             CNavBar::DestroyBar();

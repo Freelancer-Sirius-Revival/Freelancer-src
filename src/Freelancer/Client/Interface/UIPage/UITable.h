@@ -28,18 +28,6 @@ struct UITableRow
     {
     }
 
-    UITableRow(UITableRow const& other)
-        : Hoverable(other.Hoverable)
-        , Selectable(other.Selectable)
-        , Payload(other.Payload)
-    {
-        }
-
-    // The handle's release.
-    ~UITableRow()
-    {
-    }
-
     unsigned char Hoverable;  // Update only hovers rows with this set
     unsigned char Selectable; // MouseEvent selects only rows with this set
     UIFastTableRefPtr Payload;

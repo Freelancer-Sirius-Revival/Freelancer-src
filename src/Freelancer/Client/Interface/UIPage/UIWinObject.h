@@ -26,7 +26,7 @@ private:
     float m_Width;                           // the payload's Right
     float m_Height;                          // the payload's Bottom
     float m_Depth;                           // the payload's Depth (5th float)
-    Transform m_PageBlock;                   // SetTransform argument copy (ctor: identity)
-    float m_Origin[3];                       // m_PageBlock * (0, 0, 0)
-    float m_Corner[3];                       // m_PageBlock * (m_Width, -m_Height, 0)
+    // The original keeps a copy of SetTransform's argument here; nothing reads it.
+    float m_Origin[3];                       // SetTransform's block * (0, 0, 0)
+    float m_Corner[3];                       // SetTransform's block * (m_Width, -m_Height, 0)
 };

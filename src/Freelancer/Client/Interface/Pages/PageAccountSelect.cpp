@@ -98,7 +98,6 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     RegisterEvent(USER_CANCEL);
 
     LoadStyledIDs(m_ExplainText, TEXT_STYLE_BODY, IDS_MP_ACCOUNT_ID_HELP);
-    LoadStyledIDs(m_EsrbNoticeText, TEXT_STYLE_BODY, IDS_MP_ESRB_NOTICE);
 
     // The key field: the hex-and-dash allow list shown upper case, '-' for anything refused.
     m_AccountID->SetFixedStyle(true);

@@ -83,8 +83,7 @@ struct UIPayloadScrollCycle
 // What GetPageData returns and UIPage::CMasterWin keeps in m_PageData.
 struct UIPageData
 {
-    // 1.3333f after a successful load, else 0; CreatePage copies it into CPage::m_Aspect.
-    float Aspect;
+    // The original has an aspect here (1.3333f after a successful load) that nothing reads.
     UIWidgetEntry** Entries;       // null-terminated copy of the list, or null
 };
 

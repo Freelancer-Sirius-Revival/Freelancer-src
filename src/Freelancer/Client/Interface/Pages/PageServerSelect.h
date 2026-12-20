@@ -112,7 +112,7 @@ private:
     ServerSelectLeave m_LeaveDirection;
     int m_FirstVisible;                        // the scroll value at the last rebuild
     RenderDisplayList m_ColumnHeaders[SERVER_COLUMN_COUNT];      // COLUMN_HEADER_IDS
-    RenderDisplayList m_ServerNameText;        // IDS_SERVER_NAME "SERVER NAME"; no reader
+    // The original loads IDS_SERVER_NAME into a display list here; nothing reads it.
     RenderDisplayList m_DetailsHeader;         // IDS_SERVER_DESCRIPTION
     RenderDisplayList m_DetailsRestricted;     // IDS_OTHER_INFORMATION, trailing paragraph cut
     RenderDisplayList m_PingUnknown;           // "????" (SERVER_PING_PENDING)
@@ -133,12 +133,9 @@ private:
     RenderDisplayList m_StatusConnecting;
     // TEXT_STYLE_BODY + IDS_MP_GLOBAL_SERVER_CONNECTED (STATUS_CONNECTED)
     RenderDisplayList m_StatusConnected;
-    // TEXT_STYLE_DISABLED + IDS_MP_GLOBAL_SERVER_FAILED. Loaded by Create and never shown:
-    // RefreshListStatus shows m_StatusConnecting for STATUS_FAILED.
-    RenderDisplayList m_StatusConnectFailed;
-    // TEXT_STYLE_PAGE_LABEL + IDS_MP_ESRB_NOTICE. Loaded by Create and never shown; the notice
-    // the player sees is the type select's prompt.
-    RenderDisplayList m_EsrbNoticeText;
+    // The original loads IDS_MP_GLOBAL_SERVER_FAILED (RefreshListStatus shows m_StatusConnecting
+    // for STATUS_FAILED) and IDS_MP_ESRB_NOTICE (the notice the player sees is the type select's
+    // prompt) into two display lists here; nothing shows them.
     RenderDisplayList m_SubTitleLan;           // TEXT_STYLE_PAGE_PROMPT + IDS_LAN_GAMES_ONLY
     RenderDisplayList m_SubTitleInternet;      // TEXT_STYLE_PAGE_PROMPT + IDS_INTERNET_AND_LAN_GAMES
     CTextRenderContext::CTextImage* m_UpPip;         // interface\intro\images\uppip.bmp

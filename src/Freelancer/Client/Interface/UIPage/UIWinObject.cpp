@@ -18,9 +18,6 @@ CUIWinObject::CUIWinObject()
     , m_Height(0.0f)
     , m_Depth(0.0f)
 {
-    // m_PageBlock starts as the identity, the other members at zero.
-    TransformSetIdentity(m_PageBlock);
-
     for (int index = 0; index < 3; ++index)
     {
         m_Origin[index] = 0.0f;
@@ -45,10 +42,6 @@ void CUIWinObject::SetPosition(Vector const* newPosition)
 void CUIWinObject::SetTransform(Transform const* newXform)
 {
     Transform const& block = *newXform;
-
-    // Keep the page placement in m_PageBlock.
-    m_PageBlock = *newXform;
-
     Vector const translation = block.translation;
 
     // The half extent rotated by the block, plus the block translation.
@@ -126,15 +119,7 @@ void CUIWinObject::Draw()
         Transform model;
         MatrixSetIdentity(model.rotation);
         model.translation = {0.0f, 0.0f, m_Origin[2]};
-        // x87: (m_Corner[0] - m_Origin[0]) + m_Origin[0] and m_Origin[1] - (m_Origin[1] -
-        // m_Corner[1]), each rounded to float once.
-        float const right = (float)(
-            ((double)m_Corner[0] - (double)m_Origin[0]) +
-            (double)m_Origin[0]);
-        float const bottom = (float)(
-            (double)m_Origin[1] -
-            ((double)m_Origin[1] - (double)m_Corner[1]));
-        UIPageDrawLayoutFrame(&model, m_Origin[0], m_Origin[1], right, bottom);
+        UIPageDrawLayoutFrame(&model, m_Origin[0], m_Origin[1], m_Corner[0], m_Corner[1]);
     }
     CWinObject::Draw();
 }

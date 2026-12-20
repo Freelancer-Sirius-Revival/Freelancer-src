@@ -513,7 +513,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         CTextNode const node(L"-", -1);
         RdlAppendClone(m_PingNone, node);
     }
-    LoadIDs(m_ServerNameText, IDS_SERVER_NAME);
     LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
     LoadIDs(m_DetailsPassword, IDS_SERVER_REQUIRES_PASSWORD_CONNECT);
     LoadIDs(m_DetailsNoNewPlayers, IDS_ACCOUNT_CREATION_DISABLED_SERVER);
@@ -523,10 +522,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     LoadStyledIDs(m_StatusDisconnected, TEXT_STYLE_DISABLED, IDS_MP_GLOBAL_SERVER_DISCONNECTED);
     LoadStyledIDs(m_StatusConnecting, TEXT_STYLE_DISABLED, IDS_MP_GLOBAL_SERVER_CONNECTING);
     LoadStyledIDs(m_StatusConnected, TEXT_STYLE_BODY, IDS_MP_GLOBAL_SERVER_CONNECTED);
-    LoadStyledIDs(m_StatusConnectFailed, TEXT_STYLE_DISABLED, IDS_MP_GLOBAL_SERVER_FAILED);
     LoadIDsCut(m_LegendSkullText, IDS_MP_LEGEND_PVP);
     LoadIDsCut(m_LegendLockText, IDS_MP_LEGEND_PASSWORD);
-    LoadStyledIDs(m_EsrbNoticeText, TEXT_STYLE_PAGE_LABEL, IDS_MP_ESRB_NOTICE);
     LoadStyledIDs(m_SubTitleLan, TEXT_STYLE_PAGE_PROMPT, IDS_LAN_GAMES_ONLY);
     LoadStyledIDs(m_SubTitleInternet, TEXT_STYLE_PAGE_PROMPT, IDS_INTERNET_AND_LAN_GAMES);
 
@@ -680,9 +677,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_Refresh->SetSkipUpload(true);
     m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
     m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
-
-    // RefreshDetailsText a second time.
-    RefreshDetailsText();
     return true;
 }
 
@@ -772,7 +766,6 @@ void CPageServerSelect::RefreshListStatus()
     {
         CRDLRefNode const ref(m_StatusConnected);
         m_ListServerStatus->AppendNode(ref);
-        m_Refresh->SetInteractive(1); // redundant store
     }
     else
     {

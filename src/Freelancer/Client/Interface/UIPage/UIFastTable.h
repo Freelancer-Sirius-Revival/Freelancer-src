@@ -114,22 +114,6 @@ struct UIFastTableRow
     {
     }
 
-    // The three bytes, GroupID, then the handle.
-    UIFastTableRow& operator=(UIFastTableRow const& other)
-    {
-        Hoverable = other.Hoverable;
-        Selectable = other.Selectable;
-        RowLine = other.RowLine;
-        GroupID = other.GroupID;
-        Payload = other.Payload;
-        return *this;
-    }
-
-    // Payload's destructor releases the handle.
-    ~UIFastTableRow()
-    {
-    }
-
     unsigned char Hoverable;  // Update hovers only rows with this set
     unsigned char Selectable; // selection needs this and Hoverable
     unsigned char RowLine;    // Draw's row separator above this row (with m_DrawRowLines)
@@ -160,14 +144,12 @@ struct UIFastTableEdges
 // instantiation gives it.
 struct UIFastTableTip
 {
-    // SetTipMode's prototype: ToolTipHoverInfo::Reset. WorldPos and HalfExtents start at zero.
+    // SetTipMode's prototype: ToolTipHoverInfo::Reset.
     UIFastTableTip();
 
     // A deep copy of the caption, the FontString copied member by member (text deep-copied,
     // child slots copied with an AddRef each), then the rest.
     UIFastTableTip(UIFastTableTip const& other);
-
-    ~UIFastTableTip();
 
     ToolTipHoverInfo Info;
 

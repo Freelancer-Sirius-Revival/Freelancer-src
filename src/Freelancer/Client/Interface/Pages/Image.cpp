@@ -139,13 +139,7 @@ namespace
         // Retail: 0x00565830
         ~ImageMappedFile()
         {
-            // Close's body, then the release of Fs, which is already null by then.
             Close();
-            if (Fs != nullptr)
-            {
-                Fs->Release();
-                Fs = nullptr;
-            }
         }
 
         // A MappedFileResult.
@@ -269,13 +263,7 @@ CUIImage::CUIImage()
 // Retail: 0x00565010
 CUIImage::~CUIImage()
 {
-    // Release, then the member's own release, which finds it null.
     Release();
-    if (m_BigImage != nullptr)
-    {
-        m_BigImage->Release();
-        m_BigImage = nullptr;
-    }
 }
 
 // Retail: 0x005650d0
@@ -298,8 +286,6 @@ bool CUIImage::Load(char const* path)
         char const* const extension = dot + 1;
         if (_stricmp(extension, "bmp") == 0)
             return LoadBmp(path);
-        // It also compares against "tga" and drops the result.
-        (void)_stricmp(extension, "tga");
     }
     return LoadTGA(path);
 }
@@ -372,7 +358,6 @@ bool CUIImage::LoadBmp(char const* path)
             else
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__, BIG_IMAGE_FAILED);
-                result = false;
             }
         }
     }
@@ -470,8 +455,6 @@ bool CUIImage::LoadTGA(char const* path)
                 }
             }
         }
-        // Every exit closes the mapping; the destructor then finds Fs already cleared.
-        mapped.Close();
     }
     if (subFs != nullptr)
         subFs->Release();
@@ -510,7 +493,6 @@ void CUIImage::Draw()
     IRenderPipeline* pipeline = DALib::g_Pipeline;
     for (TextureStageSetting const* setting = IMAGE_STAGE0; setting->Type != 0; ++setting)
         pipeline->SetTextureStageState(0, setting->Type, setting->Value);
-    pipeline = DALib::g_Pipeline;
     for (TextureStageSetting const* setting = IMAGE_STAGE1; setting->Type != 0; ++setting)
         pipeline->SetTextureStageState(1, setting->Type, setting->Value);
 

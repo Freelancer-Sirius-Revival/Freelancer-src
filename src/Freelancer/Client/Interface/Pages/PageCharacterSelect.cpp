@@ -905,7 +905,6 @@ bool CPageCharacterSelect::OnEvent(unsigned msgID)
     if (!ConnectToServer(g_Display.INIPath.Text))
     {
         g_LoginMgr.Reset();
-        m_Result = MENU_STATE_MULTIPLAYER; // dead store, overwritten below
     }
     m_Result = MENU_STATE_SERVER_SELECT;
     return true;

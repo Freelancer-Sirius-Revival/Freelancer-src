@@ -86,7 +86,6 @@ void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height
 namespace UIPage
 {
     CPage::CPage()
-        : m_Aspect(1.0f)
     {
     }
 
@@ -176,16 +175,10 @@ namespace UIPage
 
             Transform placed;
             MathEngineCached(s_UIPageMathEngine)->MulTransform(placed, *mat, local);
-
-            // SetTransform gets a copy.
-            Transform placedCopy = placed;
-            widget->SetTransform(&placedCopy);
+            widget->SetTransform(&placed);
 
             // A duplicate name overwrites the earlier entry's pointer.
-            std::pair<std::map<std::string, CWin3D*>::iterator, bool> inserted =
-                m_Widgets.insert(std::make_pair(std::string(entry->InstanceName),
-                                              static_cast<CWin3D*>(nullptr)));
-            inserted.first->second = widget;
+            m_Widgets[std::string(entry->InstanceName)] = widget;
 
             // The recursion result overwrites the running result every iteration.
             result = Instantiate(entry->NestedChildren, widget, mat);
@@ -197,16 +190,6 @@ namespace UIPage
     CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent)
     {
         CPage* newPage = new CPage();
-
-        // The map is cleared here; on a freshly constructed page it is empty.
-        for (std::map<std::string, CWin3D*>::iterator it = newPage->m_Widgets.begin();
-             it != newPage->m_Widgets.end(); ++it)
-        {
-            delete it->second;
-        }
-        newPage->m_Widgets.clear();
-
-        newPage->m_Aspect = data->Aspect;
         if (!newPage->Instantiate(data->Entries, parent, mat))
         {
             delete newPage;

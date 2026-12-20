@@ -61,9 +61,6 @@ namespace
     // passes.
     char s_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
 
-    // A flag that is always 1: the m_IsNetworkAlive call is always skipped.
-    unsigned char const SKIP_NETWORK_ALIVE_PROBE = 1;
-
     // DLLVERSIONINFO as the DllGetVersion probe fills it (cbSize = 0x14).
     struct DllVersionInfo
     {
@@ -220,16 +217,12 @@ CTypeSelect::~CTypeSelect()
     m_IsNetworkAlive = nullptr;
 }
 
-// Only the presence of the multiplayer client matters while the network probe is skipped.
+// Only the presence of the multiplayer client matters; the original never calls
+// m_IsNetworkAlive.
 unsigned char CTypeSelect::ProbeMultiplayerAvailable()
 {
     // CDPClient::GetClient on g_LoginMgr's CDPClient base.
-    if (g_LoginMgr.GetClient() == nullptr)
-        return 0;
-    if (SKIP_NETWORK_ALIVE_PROBE != 0 || m_IsNetworkAlive == nullptr)
-        return 1;
-    DWORD flags = 0;
-    return m_IsNetworkAlive(&flags) != 0 ? 1 : 0;
+    return g_LoginMgr.GetClient() != nullptr ? 1 : 0;
 }
 
 // Register the column and start polling for multiplayer availability once per second.

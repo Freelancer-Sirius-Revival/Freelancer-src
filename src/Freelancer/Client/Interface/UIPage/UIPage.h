@@ -55,8 +55,7 @@ namespace UIPage
         virtual CWin3D* FindWidget(char const* name) = 0;
     };
 
-    // The widgets one PAGE_*.page layout built, by instance name, and the page's aspect (1.0f
-    // until CreatePage copies the descriptor's value).
+    // The widgets one PAGE_*.page layout built, by instance name.
     class CPage : public IUIPage  // retail: Page
     {
     public:
@@ -75,18 +74,15 @@ namespace UIPage
         bool Instantiate(UIWidgetEntry** entries, CWin3D* parent, Transform const* mat);
 
     private:
-        float m_Aspect;
-
+        // The original has the page's aspect here, copied from UIPageData and never read.
         std::map<std::string, CWin3D*> m_Widgets;
 
         CPage(CPage const&) = delete;
         CPage& operator=(CPage const&) = delete;
-
-        friend CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
     };
 
-    // A new CPage, m_Aspect = data->Aspect, Instantiate(data->Entries, parent,
-    // mat); on failure the page is deleted and null returned.
+    // A new CPage, Instantiate(data->Entries, parent, mat); on failure the page is deleted and
+    // null returned.
     CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
 
     // The root window of a PAGE screen: Create builds the CPage from the screen's UIPageData,

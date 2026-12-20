@@ -34,7 +34,6 @@ namespace
 
 UIPageDesc::UIPageDesc()
 {
-    m_Data.Aspect = 0.0f;
     m_Data.Entries = nullptr;
 }
 
@@ -192,7 +191,6 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
 
     ClearAllocations();
     m_EntryList.clear();
-    m_Data.Aspect = 0.0f;
     m_Data.Entries = nullptr;
 
     FILE* file = fopen(fullPath, "rt");
@@ -352,7 +350,6 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
 
         if (ok)
         {
-            m_Data.Aspect = 1.3333f;
             unsigned count = (unsigned)m_EntryList.size();
             UIWidgetEntry** array =
                 static_cast<UIWidgetEntry**>(TrackedNew((count + 1) * sizeof(UIWidgetEntry*)));

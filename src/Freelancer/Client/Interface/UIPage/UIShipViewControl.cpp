@@ -14,11 +14,8 @@
 // Constants local to this file.
 namespace
 {
-    // The rect and wire RGBA Create sets; both tables hold the same four floats and nothing
-    // writes them.
-    float const UI_SHIP_VIEW_RECT_COLOR[4] =
-        {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
-    float const UI_SHIP_VIEW_WIRE_COLOR[4] =
+    // The RGBA Create sets for both the rect and the wireframe.
+    float const UI_SHIP_VIEW_COLOR[4] =
         {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
 } // namespace
 
@@ -58,8 +55,8 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
     SetAttachPosition(&vector);
     SetShowRect(false);
     SetShowWireframe(true);
-    SetRectColor(UI_SHIP_VIEW_RECT_COLOR);
-    SetWireColor(UI_SHIP_VIEW_WIRE_COLOR);
+    SetRectColor(UI_SHIP_VIEW_COLOR);
+    SetWireColor(UI_SHIP_VIEW_COLOR);
     return created;
 }
 
@@ -69,21 +66,17 @@ void CUIShipViewControl::SetTransform(Transform const* newXform)
 {
     // The half extent turned by the rotation is the view size; that plus
     // the translation (each sum rounded to float) is the box's corner, the position.
-    Transform const block = *newXform;
-    float const translation[3] = {newXform->translation.x, newXform->translation.y,
-                                  newXform->translation.z};
-
     Vector turned;
     Vector source = m_HalfExtent;
     UIWidgetMathEngine()->TransformMatrix(turned, newXform->rotation, source);
 
     Vector corner;
-    corner.x = turned.x + translation[0];
-    corner.y = turned.y + translation[1];
-    corner.z = turned.z + translation[2];
+    corner.x = turned.x + newXform->translation.x;
+    corner.y = turned.y + newXform->translation.y;
+    corner.z = turned.z + newXform->translation.z;
     float const viewExtent[3] = {turned.x, turned.y, turned.z};
 
-    SetOrientation(&block.rotation);
+    SetOrientation(&newXform->rotation);
     SetPosition(&corner);
     SetViewSize(viewExtent);
 }

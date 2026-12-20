@@ -120,7 +120,7 @@ CUITable::~CUITable()
 // Retail: 0x00597ff0
 bool CUITable::SetColumnEdge(unsigned index, float x)
 {
-    if (index == 0 || m_ColumnEdges.empty() || index >= m_ColumnEdges.size())
+    if (index == 0 || index >= m_ColumnEdges.size())
         return false;
     unsigned const prev = index - 1;
     unsigned count = 2;
@@ -146,7 +146,7 @@ bool CUITable::SetColumnEdge(unsigned index, float x)
 // Retail: 0x00598100
 bool CUITable::SetRowEdge(unsigned index, float y)
 {
-    if (index == 0 || m_RowEdges.empty() || index >= m_RowEdges.size())
+    if (index == 0 || index >= m_RowEdges.size())
         return false;
     unsigned const prev = index - 1;
     unsigned count = 2;
@@ -175,9 +175,9 @@ bool CUITable::SetRowEdge(unsigned index, float y)
 // Retail: 0x00598210
 void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount)
 {
-    if (m_RowEdges.empty() || rowStart >= m_RowEdges.size())
+    if (rowStart >= m_RowEdges.size())
         return;
-    if (m_ColumnEdges.empty() || colStart >= m_ColumnEdges.size())
+    if (colStart >= m_ColumnEdges.size())
         return;
     if (rowCount == 0)
         rowCount = (unsigned)m_RowEdges.size() - rowStart;
@@ -212,8 +212,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
             Transform world;
             UITableMath()->MulTransform(world, Placement,
                                         offset);
-            Transform const copy = world;
-            (*cell)->SetTransform(&copy);
+            (*cell)->SetTransform(&world);
 
             float const columnWidth = col < (unsigned)m_ColumnEdges.size() - 1
                                           ? m_ColumnEdges[col + 1] - m_ColumnEdges[col]
@@ -245,16 +244,16 @@ bool CUITable::Create(CWin3D* newParent, void* data)
     }
 
     // Evenly spaced edges: rows going down from 0, columns going right from 0. No Layout here.
-    if (m_ColumnEdges.size() <= 0 || m_RowEdges.empty() || m_RowEdges.size() <= 0)
+    if (m_ColumnEdges.empty() || m_RowEdges.empty())
         return true;
 
     float const rowStep = (float)(
         m_Height / (double)(unsigned)m_RowEdges.size());
     float const columnStep = (float)(
         m_Width / (double)(unsigned)m_ColumnEdges.size());
-    for (unsigned i = 0; !m_RowEdges.empty() && i < m_RowEdges.size(); ++i)
+    for (unsigned i = 0; i < m_RowEdges.size(); ++i)
         m_RowEdges[i] = (float)(-((double)i * rowStep));
-    for (unsigned i = 0; !m_ColumnEdges.empty() && i < m_ColumnEdges.size(); ++i)
+    for (unsigned i = 0; i < m_ColumnEdges.size(); ++i)
         m_ColumnEdges[i] = (float)((double)i * columnStep);
     return true;
 }
@@ -266,9 +265,7 @@ void CUITable::SetTransform(Transform const* newXform)
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     float w = 0.0f;
-    Transform inverse;
-    UITableMath()->GeneralInverse(inverse, w, Placement);
-    m_InverseTransform = inverse;
+    UITableMath()->GeneralInverse(m_InverseTransform, w, Placement);
     Layout(0, 0, 0, 0);
 }
 
@@ -277,9 +274,7 @@ void CUITable::SetPosition(Vector const* newPosition)
 {
     Placement.translation = *newPosition;
     float w = 0.0f;
-    Transform inverse;
-    UITableMath()->GeneralInverse(inverse, w, Placement);
-    m_InverseTransform = inverse;
+    UITableMath()->GeneralInverse(m_InverseTransform, w, Placement);
     Layout(0, 0, 0, 0);
 }
 
@@ -329,7 +324,7 @@ void CUITable::Update()
 
     if (m_ColumnsResizable != 0)
     {
-        for (unsigned i = 1; !m_ColumnEdges.empty() && i < m_ColumnEdges.size(); ++i)
+        for (unsigned i = 1; i < m_ColumnEdges.size(); ++i)
         {
             float const edge = m_ColumnEdges[i];
             if (!(m_GrabDistance > fabs((double)local.x - edge)))
@@ -345,7 +340,7 @@ void CUITable::Update()
     }
 
     unsigned i = 0;
-    while (!m_RowEdges.empty() && i < m_RowEdges.size())
+    while (i < m_RowEdges.size())
     {
         float const edge = m_RowEdges[i];
         float const next = i + 1 < m_RowEdges.size() ? m_RowEdges[i + 1] : bottom;
@@ -365,7 +360,7 @@ void CUITable::Update()
             ++i;
             continue;
         }
-        if (!m_RowEdges.empty() && i < m_RowEdges.size() && m_Rows[i].Hoverable != 0)
+        if (m_Rows[i].Hoverable != 0)
         {
             m_HoveredRow = i;
             m_Hovered = 1;
@@ -398,12 +393,12 @@ void CUITable::Draw()
     Win3DVertex3f(0.0f, -m_Height, 0.0f);
     Win3DEnd();
     Win3DBegin(WIN3D_LINES);
-    for (unsigned i = 0; !m_RowEdges.empty() && i < m_RowEdges.size(); ++i)
+    for (unsigned i = 0; i < m_RowEdges.size(); ++i)
     {
         Win3DVertex3f(0.0f, m_RowEdges[i], 0.0f);
         Win3DVertex3f(m_Width, m_RowEdges[i], 0.0f);
     }
-    for (unsigned i = 0; !m_ColumnEdges.empty() && i < m_ColumnEdges.size(); ++i)
+    for (unsigned i = 0; i < m_ColumnEdges.size(); ++i)
     {
         Win3DVertex3f(m_ColumnEdges[i], 0.0f, 0.0f);
         Win3DVertex3f(m_ColumnEdges[i], -m_Height, 0.0f);
@@ -423,7 +418,7 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
             {
                 // Press on the hovered row: select it when it is both selectable and hoverable.
                 unsigned const row = m_HoveredRow;
-                if (!m_RowEdges.empty() && row < m_RowEdges.size() && m_Rows[row].Selectable != 0
+                if (row < m_RowEdges.size() && m_Rows[row].Selectable != 0
                     && m_Rows[row].Hoverable != 0)
                 {
                     m_SelectedRow = row;

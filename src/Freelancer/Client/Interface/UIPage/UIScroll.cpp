@@ -175,7 +175,6 @@ CUIScroll::CUIScroll()
     }
     TransformSetIdentity(m_InverseLayout);
     m_ScrollOffset = {0.0f, 0.0f, 0.0f};
-    m_DefaultPage = m_Page;
 
     if (!s_ScrollShapesLoaded)
     {
@@ -217,11 +216,8 @@ void CUIScroll::SetPosition(Vector const* newPosition)
     local.z = (float)((double)newPosition->z + sumZ);
     CWinControl::SetPosition(&local);
 
-    Transform inverse;
     float scratch = 0.0f;
-    UIScrollMath()->GeneralInverse(inverse, scratch,
-                                   Placement);
-    m_InverseLayout = inverse;
+    UIScrollMath()->GeneralInverse(m_InverseLayout, scratch, Placement);
 }
 
 // Retail: 0x00595e90
@@ -719,7 +715,7 @@ void CUIScroll::Draw()
     {
         Win3DColor4Ubv(m_ArrowHotColor);
     }
-    ScrollHitRect const thumb = m_Thumb;
+    ScrollHitRect const& thumb = m_Thumb;
     if (m_Horizontal)
     {
         // The middle between the two caps, then a cap at each end, each SCROLL_THUMB_CAP long.
@@ -964,11 +960,8 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         moved.y = (float)((double)base.y + m_ScrollOffset.y);
         moved.z = (float)((double)base.z + m_ScrollOffset.z);
         CWinControl::SetPosition(&moved);
-        Transform inverse;
         float scratch = 0.0f;
-        UIScrollMath()->GeneralInverse(inverse, scratch,
-                                       Placement);
-        m_InverseLayout = inverse;
+        UIScrollMath()->GeneralInverse(m_InverseLayout, scratch, Placement);
         return 1;
     }
     case SCROLL_PROP_SET_RANGE:

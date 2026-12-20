@@ -69,21 +69,9 @@ void FontString::CopyFrom(FontString const* other)
     if (other->m_Text != nullptr)
     {
         unsigned const length = (unsigned)wcslen(other->m_Text);
-        // Grow to length + 1: the fresh buffer is empty, so malloc, first char 0.
         unsigned const need = length + 1;
-        if (need > m_Capacity)
-        {
-            if (m_Text != nullptr)
-            {
-                m_Text = static_cast<wchar_t*>(realloc(m_Text, need * sizeof(wchar_t)));
-            }
-            else
-            {
-                m_Text = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-                m_Text[0] = L'\0';
-            }
-            m_Capacity = need;
-        }
+        m_Text = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
+        m_Capacity = need;
         wcsncpy(m_Text, other->m_Text, length);
         m_Text[length] = L'\0';
     }
@@ -116,7 +104,7 @@ void FontString::CopyFrom(FontString const* other)
     m_ExtentH = other->m_ExtentH;
     m_LayoutGen = other->m_LayoutGen;
     m_ScaleKey = other->m_ScaleKey;
-m_MultiLine = other->m_MultiLine;
+    m_MultiLine = other->m_MultiLine;
 }
 
 CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
@@ -208,11 +196,6 @@ UIFastTableTip::UIFastTableTip()
 {
     // The caption and the FontString: ToolTipHoverInfo's own ctor.
     Info.Reset();
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        Info.WorldPos[axis] = 0.0f;
-        Info.HalfExtents[axis] = 0.0f;
-    }
 }
 
 // Retail: 0x00590b40
@@ -226,20 +209,8 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
     {
         unsigned const length = (unsigned)wcslen(other.Info.CaptionW);
         unsigned const need = length + 1;
-        if (need > Info.CaptionCapacity)
-        {
-            if (Info.CaptionW != nullptr)
-            {
-                Info.CaptionW =
-                    static_cast<wchar_t*>(realloc(Info.CaptionW, need * sizeof(wchar_t)));
-            }
-            else
-            {
-                Info.CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-                Info.CaptionW[0] = L'\0';
-            }
-            Info.CaptionCapacity = need;
-        }
+        Info.CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
+        Info.CaptionCapacity = need;
         wcsncpy(Info.CaptionW, other.Info.CaptionW, length);
         Info.CaptionW[length] = L'\0';
     }
@@ -251,11 +222,6 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
         Info.HalfExtents[axis] = other.Info.HalfExtents[axis];
     }
     Info.Live = other.Info.Live;
-}
-
-UIFastTableTip::~UIFastTableTip()
-{
-    // ~ToolTipHoverInfo on the Info member: the FontString, then the caption.
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -339,7 +305,7 @@ void CUIFastTable::SetBorders(bool left, bool right, bool top, bool bottom)
 // Retail: 0x0058cbb0
 void CUIFastTable::SetHeaderRows(unsigned rows)
 {
-    if (!m_RowEdges.empty() && rows < m_RowEdges.size())
+    if (rows < m_RowEdges.size())
         m_HeaderRows = rows;
 }
 
@@ -352,12 +318,12 @@ void CUIFastTable::SetRowHighlights(bool quads)
 // Retail: 0x0058cbf0
 bool CUIFastTable::ClearCell(unsigned row, unsigned column)
 {
-    if (m_RowEdges.empty() || row >= m_RowEdges.size())
+    if (row >= m_RowEdges.size())
         return false;
-    if (m_ColEdges.empty() || column >= m_ColEdges.size())
+    if (column >= m_ColEdges.size())
         return false;
     unsigned const index = (unsigned)m_ColEdges.size() * row + column;
-    if (m_Cells.empty() || index >= m_Cells.size())
+    if (index >= m_Cells.size())
         return false;
     RdlClear(m_Cells[index].Source);
     MarkDirty(true, true);
@@ -367,12 +333,12 @@ bool CUIFastTable::ClearCell(unsigned row, unsigned column)
 // Retail: 0x0058cd00
 bool CUIFastTable::GetCell(unsigned row, unsigned column, UIFastTableCell** outCell)
 {
-    if (m_RowEdges.empty() || row >= m_RowEdges.size())
+    if (row >= m_RowEdges.size())
         return false;
-    if (m_ColEdges.empty() || column >= m_ColEdges.size())
+    if (column >= m_ColEdges.size())
         return false;
     unsigned const index = (unsigned)m_ColEdges.size() * row + column;
-    if (m_Cells.empty() || index >= m_Cells.size())
+    if (index >= m_Cells.size())
         return false;
     *outCell = &m_Cells[index];
     return true;
@@ -382,9 +348,9 @@ bool CUIFastTable::GetCell(unsigned row, unsigned column, UIFastTableCell** outC
 void CUIFastTable::InvalidateCell(unsigned row, unsigned column)
 {
     // No test against the cell count.
-    if (m_RowEdges.empty() || row >= m_RowEdges.size())
+    if (row >= m_RowEdges.size())
         return;
-    if (m_ColEdges.empty() || column >= m_ColEdges.size())
+    if (column >= m_ColEdges.size())
         return;
     MarkDirty(true, true);
 }
@@ -392,12 +358,12 @@ void CUIFastTable::InvalidateCell(unsigned row, unsigned column)
 // Retail: 0x0058ce10
 void CUIFastTable::SetCellSpanToEnd(unsigned row, unsigned column, bool span)
 {
-    if (m_RowEdges.empty() || row >= m_RowEdges.size())
+    if (row >= m_RowEdges.size())
         return;
-    if (m_ColEdges.empty() || column >= m_ColEdges.size())
+    if (column >= m_ColEdges.size())
         return;
     unsigned const index = (unsigned)m_ColEdges.size() * row + column;
-    if (m_Cells.empty() || index >= m_Cells.size())
+    if (index >= m_Cells.size())
         return;
     m_Cells[index].SpanToEnd = span ? 1 : 0;
 }
@@ -406,7 +372,7 @@ void CUIFastTable::SetCellSpanToEnd(unsigned row, unsigned column, bool span)
 bool CUIFastTable::SetColumnEdge(unsigned index, float x)
 {
     // Both limits are rounded to float before the tests.
-    if (index == 0 || m_ColEdges.empty() || index >= m_ColEdges.size())
+    if (index == 0 || index >= m_ColEdges.size())
         return false;
     double const minGap = (double)m_GrabDistance + m_GrabDistance;
     unsigned const prev = index - 1;
@@ -422,18 +388,15 @@ bool CUIFastTable::SetColumnEdge(unsigned index, float x)
         return true;
 
     m_ColEdges[index] = x;
-    if (!m_RowEdges.empty() && m_RowEdges.size() > 0 && !m_ColEdges.empty()
-        && prev < m_ColEdges.size())
-    {
+    if (!m_RowEdges.empty())
         MarkDirty(true, true);
-    }
     return true;
 }
 
 // Retail: 0x0058cfb0
 bool CUIFastTable::SetRowEdge(unsigned index, float y)
 {
-    if (index == 0 || m_RowEdges.empty() || index >= m_RowEdges.size())
+    if (index == 0 || index >= m_RowEdges.size())
         return false;
     double const minGap = (double)m_GrabDistance + m_GrabDistance;
     unsigned const prev = index - 1;
@@ -451,15 +414,11 @@ bool CUIFastTable::SetRowEdge(unsigned index, float y)
         return true;
 
     m_RowEdges[index] = y;
-    if (!m_RowEdges.empty() && prev < m_RowEdges.size() && !m_ColEdges.empty()
-        && m_ColEdges.size() > 0)
-    {
+    if (!m_ColEdges.empty())
         MarkDirty(true, true);
-    }
     return true;
 }
 
-// Each vector is copied into a buffer first.
 // Retail: 0x0058c370
 bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
 {
@@ -467,18 +426,14 @@ bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
     size_t const rowBytes = Rows.size() * sizeof(float);
     if (colBytes != 0)
     {
-        std::vector<float> buffer(Cols);
         RegSetValueExA(stack->Top(), "Columns", 0, REG_BINARY,
-                       reinterpret_cast<BYTE const*>(buffer.data()),
-                       (DWORD)colBytes);
+                       reinterpret_cast<BYTE const*>(Cols.data()), (DWORD)colBytes);
     }
     if (rowBytes == 0)
         return true;
 
-    std::vector<float> buffer(Rows);
     RegSetValueExA(stack->Top(), "Rows", 0, REG_BINARY,
-                   reinterpret_cast<BYTE const*>(buffer.data()),
-                   (DWORD)rowBytes);
+                   reinterpret_cast<BYTE const*>(Rows.data()), (DWORD)rowBytes);
     return true;
 }
 
@@ -530,7 +485,7 @@ bool UIFastTableEdges::LoadFromRegistry(RegKeyStack* stack)
 // Retail: 0x0058d0b0
 UIFastTableRow* CUIFastTable::GetRow(unsigned row)
 {
-    if (m_RowEdges.empty() || row >= m_RowEdges.size())
+    if (row >= m_RowEdges.size())
         return nullptr;
     return &m_Rows[row];
 }
@@ -552,12 +507,9 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
               "Table state does not match table.\n");
         return;
     }
-    // The first column edges are compared twice, the same way (unordered counts as unequal). A
-    // table without columns (a page file table line with 0 columns) has no first edge to
-    // compare.
-    float const* const inCols = in->Cols.data();
-    float const* const ownCols = m_ColEdges.data();
-    if (!m_ColEdges.empty() && (inCols[0] != ownCols[0] || inCols[0] != ownCols[0]))
+    // Unordered first column edges count as unequal. A table without columns (a page file table
+    // line with 0 columns) has no first edge to compare.
+    if (!m_ColEdges.empty() && in->Cols[0] != m_ColEdges[0])
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
               "Table state does not match table.\n");
@@ -565,7 +517,7 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
     }
     m_ColEdges = in->Cols;
     m_RowEdges = in->Rows;
-    if (!m_RowEdges.empty() && m_RowEdges.size() > 0 && !m_ColEdges.empty() && m_ColEdges.size() > 0)
+    if (!m_RowEdges.empty() && !m_ColEdges.empty())
         MarkDirty(true, true);
 }
 
@@ -579,7 +531,7 @@ void CUIFastTable::ClearSelection()
 // Retail: 0x0058d4b0
 bool CUIFastTable::SelectRow(unsigned row)
 {
-    if (m_RowEdges.empty() || row >= m_RowEdges.size())
+    if (row >= m_RowEdges.size())
         return false;
     UIFastTableRow const& state = m_Rows[row];
     if (state.Selectable == 0 || state.Hoverable == 0)
@@ -668,13 +620,11 @@ void CUIFastTable::SetTipMode(int mode)
         m_Tips.resize(count, prototype);
     }
 
-    // Every record reset, keyed this + 1 + index.
+    // Every record a copy of the reset prototype, keyed this + 1 + index.
     int key = (int)reinterpret_cast<intptr_t>(this) + 1;
     for (std::vector<UIFastTableTip>::iterator it = m_Tips.begin(); it != m_Tips.end(); ++it)
     {
-        it->Info.Reset();
         it->Info.IDs = key;
-        it->Info.IDsAlt = 0;
         ++key;
     }
 }
@@ -690,7 +640,7 @@ ToolTipHoverInfo* CUIFastTable::GetToolTipHoverInfo()
 // Retail: 0x0058d910
 ToolTipHoverInfo* CUIFastTable::GetRowTip(unsigned row)
 {
-    if (m_TipMode != TABLE_TIP_ROW || m_Tips.empty() || row >= m_Tips.size())
+    if (m_TipMode != TABLE_TIP_ROW || row >= m_Tips.size())
         return nullptr;
     return &m_Tips[row].Info;
 }
@@ -701,7 +651,7 @@ ToolTipHoverInfo* CUIFastTable::GetCellTip(unsigned row, unsigned column)
     if (m_TipMode != TABLE_TIP_CELL)
         return nullptr;
     unsigned const index = (unsigned)m_ColEdges.size() * row + column;
-    if (m_Tips.empty() || index >= m_Tips.size())
+    if (index >= m_Tips.size())
         return nullptr;
     return &m_Tips[index].Info;
 }
@@ -843,15 +793,15 @@ bool CUIFastTable::Create(CWin3D* newParent, void* data)
     }
 
     // Evenly spaced edges: rows going down from 0, columns going right from 0.
-    if (m_ColEdges.size() > 0 && !m_RowEdges.empty() && m_RowEdges.size() > 0)
+    if (!m_ColEdges.empty() && !m_RowEdges.empty())
     {
         float const rowStep = (float)(
             m_Height / (double)(unsigned)m_RowEdges.size());
         float const columnStep = (float)(
             m_Width / (double)(unsigned)m_ColEdges.size());
-        for (unsigned index = 0; !m_RowEdges.empty() && index < m_RowEdges.size(); ++index)
+        for (unsigned index = 0; index < m_RowEdges.size(); ++index)
             m_RowEdges[index] = (float)(-((double)index * rowStep));
-        for (unsigned index = 0; !m_ColEdges.empty() && index < m_ColEdges.size(); ++index)
+        for (unsigned index = 0; index < m_ColEdges.size(); ++index)
             m_ColEdges[index] = (float)((double)index * columnStep);
     }
     SetNormSize(m_Width, m_Height);
@@ -866,11 +816,8 @@ void CUIFastTable::SetTransform(Transform const* newXform)
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     float w = 0.0f;
-    Transform inverse;
-    UIFastTableMath()->GeneralInverse(inverse, w,
-                                      Placement);
-    m_InverseTransform = inverse;
-    if (!m_RowEdges.empty() && m_RowEdges.size() > 0 && !m_ColEdges.empty() && m_ColEdges.size() > 0)
+    UIFastTableMath()->GeneralInverse(m_InverseTransform, w, Placement);
+    if (!m_RowEdges.empty() && !m_ColEdges.empty())
         MarkDirty(true, true);
 }
 
@@ -880,11 +827,8 @@ void CUIFastTable::SetPosition(Vector const* newPosition)
     // CBaseRichTextWin's SetPosition, then the same inverse and dirty test as SetTransform.
     CBaseRichTextWin::SetPosition(newPosition);
     float w = 0.0f;
-    Transform inverse;
-    UIFastTableMath()->GeneralInverse(inverse, w,
-                                      Placement);
-    m_InverseTransform = inverse;
-    if (!m_RowEdges.empty() && m_RowEdges.size() > 0 && !m_ColEdges.empty() && m_ColEdges.size() > 0)
+    UIFastTableMath()->GeneralInverse(m_InverseTransform, w, Placement);
+    if (!m_RowEdges.empty() && !m_ColEdges.empty())
         MarkDirty(true, true);
 }
 
@@ -991,7 +935,7 @@ void CUIFastTable::Update()
         }
         if (fromTips)
         {
-            if (!m_Tips.empty() && index < m_Tips.size())
+            if (index < m_Tips.size())
                 info = &m_Tips[index].Info;
             else
                 info = nullptr;
@@ -1076,7 +1020,7 @@ void CUIFastTable::Update()
     }
 
     unsigned const row = m_HoverRow;
-    if (!m_RowEdges.empty() && row < m_RowEdges.size() && m_Rows[row].Hoverable != 0)
+    if (row < m_RowEdges.size() && m_Rows[row].Hoverable != 0)
     {
         m_HoveredRow = row;
         m_Hovered = 1;
@@ -1154,7 +1098,7 @@ void CUIFastTable::Draw()
     Win3DBegin(WIN3D_LINES);
     if (m_DrawRowLines != 0)
     {
-        for (unsigned index = 1; !m_RowEdges.empty() && index < m_RowEdges.size(); ++index)
+        for (unsigned index = 1; index < m_RowEdges.size(); ++index)
         {
             if (m_Rows[index].RowLine == 0)
                 continue;
@@ -1168,7 +1112,7 @@ void CUIFastTable::Draw()
         float top = 0.0f;
         if (m_HeaderRows > 0)
             top = m_RowEdges[m_HeaderRows];
-        for (unsigned index = 1; !m_ColEdges.empty() && index < m_ColEdges.size(); ++index)
+        for (unsigned index = 1; index < m_ColEdges.size(); ++index)
         {
             Win3DVertex3f(m_ColEdges[index], top, 0.0f);
             Win3DVertex3f(m_ColEdges[index], -m_Height, 0.0f);
@@ -1191,7 +1135,7 @@ void CUIFastTable::Draw()
     {
         while (first > 0 && m_Rows[first - 1].GroupID == group)
             --first;
-        while (!m_RowEdges.empty() && last + 1 < m_RowEdges.size() && m_Rows[last + 1].GroupID == group)
+        while (last + 1 < m_RowEdges.size() && m_Rows[last + 1].GroupID == group)
             ++last;
     }
     ColorRGBA8 color = {0, 0, 0, 0};

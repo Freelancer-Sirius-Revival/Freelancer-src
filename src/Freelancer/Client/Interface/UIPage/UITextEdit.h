@@ -15,7 +15,5 @@ public:
     // data is a UIPayloadText*.
     bool Create(CWin3D* newParent, void* data) override;
 
-private:
-    float m_LocalWidth;      // the payload's Right (also in m_NormWidth)
-    float m_LocalHeight;     // the payload's Bottom (also in m_NormHeight)
+    // The original has the payload's Right and Bottom here as well; nothing reads them.
 };
