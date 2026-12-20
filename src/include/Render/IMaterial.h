@@ -6,6 +6,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
+#include "Decomp/BitCast.h"
 #include "EngBase/IEngineInstance.h"
 #include "Render/IRenderPipeline.h"
 
@@ -23,6 +24,99 @@ enum MaterialSubmitFlag
     MATERIAL_SUBMIT_COMPUTE_DEPTH = 0x40,  // CBatchedMaterial derives SortDepth from the world translation, then sets 0x20
     MATERIAL_SUBMIT_USE_BUFFERS = 0x100,   // VertexListing / IndexScratch are valid: draw through the bound buffers (IRPDraw + IndexScratch->Bias)
     MATERIAL_SUBMIT_NO_ALPHA_TEST = 0x400,  // SinglePass skips its alpha-test scope
+};
+
+// The storage of one material parameter in its material, as IMaterial::GetParameterAddress gives
+// it: a word, a float, a colour, an owned text or a held component, or none. The float types of
+// MaterialParamType map to a float (MATERIAL_PARAM_FLOAT) or a colour (the vectors; VECTOR3 is
+// r, g, b).
+class MaterialParamTarget
+{
+public:
+    MaterialParamTarget() = default;
+    MaterialParamTarget(unsigned long* integer) : m_Kind(KIND_INTEGER), m_Address(integer) {}
+    MaterialParamTarget(float* value) : m_Kind(KIND_FLOAT), m_Address(value) {}
+    MaterialParamTarget(D3DCOLORVALUE* color) : m_Kind(KIND_COLOR), m_Address(color) {}
+    MaterialParamTarget(char** text) : m_Kind(KIND_TEXT), m_Address(text) {}
+    MaterialParamTarget(IDAComponent** component) : m_Kind(KIND_COMPONENT), m_Address(component) {}
+
+    // No storage: the material has no such parameter, or the parameter has no storage of its own.
+    bool IsEmpty() const { return m_Address == nullptr; }
+
+    // The storage, or null when it is of another kind.
+    unsigned long* Integer() const { return Get<unsigned long>(KIND_INTEGER); }
+    char** Text() const { return Get<char*>(KIND_TEXT); }
+    IDAComponent** Component() const { return Get<IDAComponent*>(KIND_COMPONENT); }
+
+    // Copies count floats (MaterialParamFloatCount of the value's type) into the storage: a float
+    // takes the first, a colour takes r, g and b and, with four, a. The floats are copied as bits,
+    // so that a value read from a material file keeps them.
+    void StoreFloats(const float* values, unsigned long count) const
+    {
+        if (float* value = Get<float>(KIND_FLOAT))
+        {
+            if (count != 0)
+                BitCopy(*value, values[0]);
+        }
+        else if (D3DCOLORVALUE* color = Get<D3DCOLORVALUE>(KIND_COLOR))
+        {
+            if (count == 4)
+                BitCopy(color->a, values[3]);
+            if (count >= 3)
+            {
+                BitCopy(color->b, values[2]);
+                BitCopy(color->g, values[1]);
+            }
+            if (count != 0)
+                BitCopy(color->r, values[0]);
+        }
+    }
+
+    // Copies count floats out of the storage, in the order StoreFloats takes them.
+    void LoadFloats(float* values, unsigned long count) const
+    {
+        if (const float* value = Get<float>(KIND_FLOAT))
+        {
+            if (count != 0)
+                BitCopy(values[0], *value);
+        }
+        else if (const D3DCOLORVALUE* color = Get<D3DCOLORVALUE>(KIND_COLOR))
+        {
+            if (count == 4)
+                BitCopy(values[3], color->a);
+            if (count >= 3)
+            {
+                BitCopy(values[2], color->b);
+                BitCopy(values[1], color->g);
+            }
+            if (count != 0)
+                BitCopy(values[0], color->r);
+        }
+    }
+
+    // The storage as an address, for code that still copies it as words (Deformable2's
+    // EyeMaterial).
+    void* Address() const { return m_Address; }
+
+private:
+    enum Kind
+    {
+        KIND_NONE,
+        KIND_INTEGER,
+        KIND_FLOAT,
+        KIND_COLOR,
+        KIND_TEXT,
+        KIND_COMPONENT,
+    };
+
+    template <class Type>
+    Type* Get(Kind kind) const
+    {
+        return m_Kind == kind ? static_cast<Type*>(m_Address) : nullptr;
+    }
+
+    Kind m_Kind = KIND_NONE;
+    void* m_Address = nullptr;
 };
 
 // Shared material contract. Keep the declared calling conventions and slot order.
@@ -63,8 +157,9 @@ struct IMaterial : IDAComponent
                                                      void* value) = 0;
     // Return the count; outBase is optional and receives the shared contiguous table.
     virtual unsigned long __thiscall GetParameterTable(void** outBase) = 0;
-    // Return the live backing address of the indexed property.
-    virtual void* __thiscall GetParameterAddress(unsigned long index) = 0;
+    // The storage of the indexed property in this material; empty when it has none. The return
+    // type is not the original's (a plain address); every implementation is in the decomp.
+    virtual MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) = 0;
     virtual Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) = 0;
     virtual unsigned long DACOM_API InnerAddRef() = 0;
     virtual unsigned long DACOM_API InnerRelease() = 0;

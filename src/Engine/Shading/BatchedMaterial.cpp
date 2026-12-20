@@ -435,7 +435,7 @@ unsigned long __thiscall CBatchedMaterial::GetParameterTable(void** outBase)
     return 0;
 }
 
-void* __thiscall CBatchedMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CBatchedMaterial::GetParameterAddress(unsigned long index)
 {
-    return nullptr;
+    return {};
 }

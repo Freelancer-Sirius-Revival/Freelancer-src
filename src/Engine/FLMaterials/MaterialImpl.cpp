@@ -94,6 +94,38 @@ namespace
         }
     }
 
+    // Copies the storage of a parameter into value, by the value's type: strings are copied,
+    // components AddRef'd. Type none and unknown types copy nothing.
+    void FlmLoadValue(const MaterialParamTarget& target, ShadingPropertyValue* value)
+    {
+        switch (value->Type)
+        {
+        case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_VECTOR3:
+        case MATERIAL_PARAM_VECTOR4:
+            target.LoadFloats(value->Floats, MaterialParamFloatCount(value->Type));
+            break;
+        case MATERIAL_PARAM_INTEGER:
+        case MATERIAL_PARAM_WRAP_MODE:
+        case MATERIAL_PARAM_ADDRESS_MODE:
+        case MATERIAL_PARAM_UNKNOWN_10:
+            if (unsigned long* integer = target.Integer())
+                value->Integer = *integer;
+            break;
+        case MATERIAL_PARAM_STRING:
+        case MATERIAL_PARAM_TEXTURE_NAME:
+            if (char** text = target.Text())
+                value->AssignText(value->Type, *text);
+            break;
+        case MATERIAL_PARAM_COMPONENT:
+            if (IDAComponent** component = target.Component())
+                value->AssignComponent(*component);
+            break;
+        default:
+            break;
+        }
+    }
+
     unsigned long FsOpen(IFileSystem* fileSystem, const char* path)
     {
         FileSystemDesc desc;
@@ -291,31 +323,29 @@ void FlmStoreComponent(IDAComponent** slot, IDAComponent* component)
 
 void CMaterialImpl::StoreIntoParameter(unsigned long index, const ShadingPropertyValue* value)
 {
-    void* target = GetParameterAddress(index);
-    if (target == nullptr)
-        return;
-
-    unsigned long* words = static_cast<unsigned long*>(target);
+    const MaterialParamTarget target = GetParameterAddress(index);
     switch (value->Type)
     {
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_VECTOR3:
     case MATERIAL_PARAM_VECTOR4:
-        for (unsigned long component = MaterialParamFloatCount(value->Type); component != 0; --component)
-            BitCopy(words[component - 1], value->Floats[component - 1]);
+        target.StoreFloats(value->Floats, MaterialParamFloatCount(value->Type));
         break;
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
-        words[0] = value->Integer;
+        if (unsigned long* integer = target.Integer())
+            *integer = value->Integer;
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
-        FlmStoreText(static_cast<char**>(target), value);
+        if (char** text = target.Text())
+            FlmStoreText(text, value);
         break;
     case MATERIAL_PARAM_COMPONENT:
-        FlmStoreComponent(static_cast<IDAComponent**>(target), value->Component);
+        if (IDAComponent** component = target.Component())
+            FlmStoreComponent(component, value->Component);
         break;
     default:
         break;
@@ -473,33 +503,10 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
     FlmScopedValue value;
     const unsigned long type = entry->Current.Type;
     value.Value.Type = type;
-    const unsigned long* raw = static_cast<const unsigned long*>(GetParameterAddress(index));
-    if (raw == nullptr)
+    const MaterialParamTarget target = GetParameterAddress(index);
+    if (target.IsEmpty())
         return false;
-    switch (type)
-    {
-    case MATERIAL_PARAM_FLOAT:
-    case MATERIAL_PARAM_VECTOR3:
-    case MATERIAL_PARAM_VECTOR4:
-        for (unsigned long component = MaterialParamFloatCount(type); component != 0; --component)
-            BitCopy(value.Value.Floats[component - 1], raw[component - 1]);
-        break;
-    case MATERIAL_PARAM_INTEGER:
-    case MATERIAL_PARAM_WRAP_MODE:
-    case MATERIAL_PARAM_ADDRESS_MODE:
-    case MATERIAL_PARAM_UNKNOWN_10:
-        value.Value.Integer = raw[0];
-        break;
-    case MATERIAL_PARAM_STRING:
-    case MATERIAL_PARAM_TEXTURE_NAME:
-        value.Value.AssignText(type, reinterpret_cast<const char*>(raw[0]));
-        break;
-    case MATERIAL_PARAM_COMPONENT:
-        value.Value.AssignComponent(reinterpret_cast<IDAComponent*>(raw[0]));
-        break;
-    default:
-        break;
-    }
+    FlmLoadValue(target, &value.Value);
     const char* path = entry->Name;
     if (type == MATERIAL_PARAM_COMPONENT || type == MATERIAL_PARAM_NONE || type > MATERIAL_PARAM_ADDRESS_MODE)
         return true;
@@ -910,36 +917,12 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
         result->ReleaseOwnedPayload();
     result->Type = realType;
 
-    void* raw = GetParameterAddress(index);
-    if (raw == nullptr)
+    const MaterialParamTarget target = GetParameterAddress(index);
+    if (target.IsEmpty())
         return GR_GENERIC;
-    const unsigned long* rawWords = static_cast<const unsigned long*>(raw);
-
     // The output type is read again after GetParameterAddress returns.
-    switch (result->Type)
-    {
-    case MATERIAL_PARAM_FLOAT:
-    case MATERIAL_PARAM_VECTOR3:
-    case MATERIAL_PARAM_VECTOR4:
-        for (unsigned long component = MaterialParamFloatCount(result->Type); component != 0; --component)
-            BitCopy(result->Floats[component - 1], rawWords[component - 1]);
-        return GR_OK;
-    case MATERIAL_PARAM_INTEGER:
-    case MATERIAL_PARAM_WRAP_MODE:
-    case MATERIAL_PARAM_ADDRESS_MODE:
-    case MATERIAL_PARAM_UNKNOWN_10:
-        result->Integer = rawWords[0];
-        return GR_OK;
-    case MATERIAL_PARAM_STRING:
-    case MATERIAL_PARAM_TEXTURE_NAME:
-        result->AssignText(result->Type, reinterpret_cast<const char*>(rawWords[0]));
-        return GR_OK;
-    case MATERIAL_PARAM_COMPONENT:
-        result->AssignComponent(reinterpret_cast<IDAComponent*>(rawWords[0]));
-        return GR_OK;
-    default:
-        return GR_OK;
-    }
+    FlmLoadValue(target, result);
+    return GR_OK;
 }
 
 Genresult DACOM_API CMaterialImpl::SetParameterValue(unsigned long index, void* value)
@@ -1093,9 +1076,9 @@ unsigned long __thiscall CMaterialImpl::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x066fad90
-void* __thiscall CMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
+MaterialParamTarget __thiscall CMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 {
-    return nullptr;
+    return {};
 }
 
 // Apply this texture entry's coordinates and wrapping to the selected stage.

@@ -147,7 +147,7 @@ public:
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry,
                                              void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     IRenderPipeline* m_Pipeline;
@@ -202,7 +202,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;

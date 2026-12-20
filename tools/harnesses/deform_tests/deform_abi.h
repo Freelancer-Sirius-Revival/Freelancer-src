@@ -556,6 +556,15 @@ namespace abi
         void* MaterialContext;
     };
 
+    // The return type of IMaterial::GetParameterAddress (Render/IMaterial.h): a class with
+    // constructors, returned through a hidden pointer.
+    struct MaterialParamTarget
+    {
+        MaterialParamTarget() {}
+        int Kind = 0;
+        void* Address = nullptr;
+    };
+
     struct IMaterial : IDAComponent
     {
         virtual Genresult __stdcall Initialize(IDAComponent*) ABI_UNEXPECTED("IMaterial::Initialize")
@@ -583,7 +592,7 @@ namespace abi
         virtual bool __thiscall ValueWithinDeclaredRange(unsigned long, void*, void*) ABI_UNEXPECTED("IMaterial::ValueWithinDeclaredRange")
         virtual Genresult __thiscall StoreParameterValue(unsigned long, void*, void*) ABI_UNEXPECTED("IMaterial::StoreParameterValue")
         virtual unsigned long __thiscall GetParameterTable(void**) ABI_UNEXPECTED("IMaterial::GetParameterTable")
-        virtual void* __thiscall GetParameterAddress(unsigned long) ABI_UNEXPECTED("IMaterial::GetParameterAddress")
+        virtual MaterialParamTarget __thiscall GetParameterAddress(unsigned long) { abi::UnexpectedCall("IMaterial::GetParameterAddress"); return {}; }
         virtual Genresult __stdcall InnerQueryInterface(const char*, void**) ABI_UNEXPECTED("IMaterial::InnerQueryInterface")
         virtual unsigned long __stdcall InnerAddRef() ABI_UNEXPECTED("IMaterial::InnerAddRef")
         virtual unsigned long __stdcall InnerRelease() ABI_UNEXPECTED("IMaterial::InnerRelease")

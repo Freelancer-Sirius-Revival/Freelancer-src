@@ -913,9 +913,9 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
 }
 
 // Retail: 0x066f7f70
-void* __thiscall CGenericPropertyMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CGenericPropertyMaterial::GetParameterAddress(unsigned long index)
 {
-    void* result = nullptr;
+    MaterialParamTarget result;
     switch (index)
     {
     case GENERIC_PROPERTY_AMBIENT: result = &m_Material.Ambient; break;
@@ -928,7 +928,7 @@ void* __thiscall CGenericPropertyMaterial::GetParameterAddress(unsigned long ind
     case GENERIC_PROPERTY_TEXTURE_WRAP: result = &m_TextureBlock[0].Wrap; break;
     case GENERIC_PROPERTY_TEXTURE_ADDRESS_U: result = &m_TextureBlock[0].AddressU; break;
     case GENERIC_PROPERTY_TEXTURE_ADDRESS_V: result = &m_TextureBlock[0].AddressV; break;
-    default: result = nullptr; break;
+    default: break;
     }
     return result;
 }
@@ -1158,9 +1158,9 @@ unsigned long __thiscall CColorizeMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x066f4a00
-void* __thiscall CColorizeMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CColorizeMaterial::GetParameterAddress(unsigned long index)
 {
-    void* result = nullptr;
+    MaterialParamTarget result;
     switch (index)
     {
     case COLORIZE_AMBIENT: result = &m_Material.Ambient; break;
@@ -1174,7 +1174,7 @@ void* __thiscall CColorizeMaterial::GetParameterAddress(unsigned long index)
     case COLORIZE_TEXTURE_ADDRESS_U: result = &m_TextureBlock[0].AddressU; break;
     case COLORIZE_TEXTURE_ADDRESS_V: result = &m_TextureBlock[0].AddressV; break;
     case COLORIZE_OPTIONS: result = &m_ColorizeOptionsFlags; break;
-    default: result = nullptr; break;
+    default: break;
     }
     return result;
 }
@@ -1551,8 +1551,7 @@ CNomadMaterial::CNomadMaterial()
       m_SecondTexture(0),
       m_StageCounter(0)
 {
-    for (int index = 0; index < 3; ++index)
-        m_NomadDiffuseColor[index] = 0.0f;
+    m_NomadDiffuseColor = {};
 }
 
 // Retry with one texture if the two-stage bind or verification fails.
@@ -1630,12 +1629,12 @@ unsigned long __thiscall CNomadMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x066f87a0
-void* __thiscall CNomadMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CNomadMaterial::GetParameterAddress(unsigned long index)
 {
-    void* result = nullptr;
+    MaterialParamTarget result;
     switch (index)
     {
-    case NOMAD_DIFFUSE: result = &m_NomadDiffuseColor[0]; break;
+    case NOMAD_DIFFUSE: result = &m_NomadDiffuseColor; break;
     case NOMAD_DIFFUSE_TEXTURE_NAME: result = &m_TextureBlock[0].Name; break;
     case NOMAD_DIFFUSE_TEXTURE_WRAP: result = &m_TextureBlock[0].Wrap; break;
     case NOMAD_DIFFUSE_TEXTURE_ADDRESS_U: result = &m_TextureBlock[0].AddressU; break;
@@ -1644,7 +1643,7 @@ void* __thiscall CNomadMaterial::GetParameterAddress(unsigned long index)
     case NOMAD_NOMAD_TEXTURE_WRAP: result = &m_TextureBlock[1].Wrap; break;
     case NOMAD_NOMAD_TEXTURE_ADDRESS_U: result = &m_TextureBlock[1].AddressU; break;
     case NOMAD_NOMAD_TEXTURE_ADDRESS_V: result = &m_TextureBlock[1].AddressV; break;
-    default: result = nullptr; break;
+    default: break;
     }
     return result;
 }
@@ -1953,7 +1952,7 @@ Genresult DACOM_API CVisibleCounterMaterial::Bind(MaterialSubmitContext* /*Conte
 }
 
 CWireMaterial::CWireMaterial()
-    : m_WireColorR(0.0f), m_WireColorG(0.0f), m_WireColorB(0.0f), m_WireColorA(0.0f), m_WireColorARGB(0),
+    : m_WireColor{0.0f, 0.0f, 0.0f, 0.0f}, m_WireColorARGB(0),
       m_WireGroupIndex(0)
 {
     SeedWhiteMaterial();
@@ -1981,10 +1980,10 @@ const char* __thiscall CWireMaterial::ClassName() { return NAME_WIRE_MATERIAL; }
 // Retail: 0x066fb1b0
 Genresult __thiscall CWireMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
-    m_WireColorR = 1.0f;
-    m_WireColorG = 1.0f;
-    m_WireColorB = 1.0f;
-    m_WireColorA = 1.0f;
+    m_WireColor.r = 1.0f;
+    m_WireColor.g = 1.0f;
+    m_WireColor.b = 1.0f;
+    m_WireColor.a = 1.0f;
     m_WireColorARGB = COLOR_OPAQUE_WHITE;
     return GR_OK;
 }
@@ -2013,19 +2012,19 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
     unsigned long blue;
     unsigned long alpha;
     // Overwrites the RGBA fields for every value type.
-    m_WireColorR = components[0];
-    m_WireColorG = components[1];
-    m_WireColorB = components[2];
-    m_WireColorA = components[3];
-    alpha = FlmWireColorByte(m_WireColorA);
-    red = FlmWireColorByte(m_WireColorR);
-    green = FlmWireColorByte(m_WireColorG);
-    blue = FlmWireColorByte(m_WireColorB);
+    m_WireColor.r = components[0];
+    m_WireColor.g = components[1];
+    m_WireColor.b = components[2];
+    m_WireColor.a = components[3];
+    alpha = FlmWireColorByte(m_WireColor.a);
+    red = FlmWireColorByte(m_WireColor.r);
+    green = FlmWireColorByte(m_WireColor.g);
+    blue = FlmWireColorByte(m_WireColor.b);
     m_WireColorARGB = D3DCOLOR_ARGB(alpha, red, green, blue);
-    m_Material.Ambient.r = m_WireColorR;
-    m_Material.Ambient.g = m_WireColorG;
-    m_Material.Ambient.b = m_WireColorB;
-    m_Material.Diffuse.a = m_WireColorA;
+    m_Material.Ambient.r = m_WireColor.r;
+    m_Material.Ambient.g = m_WireColor.g;
+    m_Material.Ambient.b = m_WireColor.b;
+    m_Material.Diffuse.a = m_WireColor.a;
     m_WireGroupIndex = 0;
     return GR_OK;
 }
@@ -2041,18 +2040,18 @@ unsigned long __thiscall CWireMaterial::GetParameterTable(void** outBase)
 
 // Only WIRE_COLOR, the RGBA colour.
 // Retail: 0x066fbe40
-void* __thiscall CWireMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CWireMaterial::GetParameterAddress(unsigned long index)
 {
     if (index != WIRE_COLOR)
-        return nullptr;
-    return &m_WireColorR;
+        return {};
+    return &m_WireColor;
 }
 
 // Retail: 0x066fb490
 Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     m_Pipeline->SetMaterial(&m_Material);
-    if ((double)m_WireColorA < WIRE_BLEND_THRESHOLD)
+    if ((double)m_WireColor.a < WIRE_BLEND_THRESHOLD)
         PipelineApplyRsTable(m_Pipeline, WIRE_RS_BLEND);
     else
         PipelineApplyRsTable(m_Pipeline, WIRE_RS_PLAIN);

@@ -172,7 +172,7 @@ inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const voi
 
 struct TexBlock
 {
-    const char* Name;
+    char* Name;                 // owned, new[]
     int TextureID;
     TextureFrame Frame;         // ITextureLibrary2::GetFrame; the draws read only Handle
     unsigned long Flags;

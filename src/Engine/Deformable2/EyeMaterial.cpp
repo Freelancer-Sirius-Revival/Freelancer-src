@@ -552,7 +552,7 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
         {
             MaterialParamValue cell(entry->Value.Type);
             const unsigned long* const address =
-                (const unsigned long*)(GetParameterAddress(index));
+                static_cast<const unsigned long*>(GetParameterAddress(index).Address());
             if (address == nullptr)
                 result = GR_GENERIC;
             else
@@ -792,7 +792,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, voi
     if (out->Type != type)
         out->Clear();
     out->Type = type;
-    const unsigned long* const address = (const unsigned long*)(GetParameterAddress(index));
+    const unsigned long* const address = static_cast<const unsigned long*>(GetParameterAddress(index).Address());
     if (address == nullptr)
         return GR_GENERIC;
     ReadCurrentValue(out, address);
@@ -943,7 +943,7 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
                                                         void* value)
 {
     const MaterialParamValue* const cell = static_cast<const MaterialParamValue*>(value);
-    unsigned long* const address = (unsigned long*)(GetParameterAddress(index));
+    unsigned long* const address = static_cast<unsigned long*>(GetParameterAddress(index).Address());
     if (address != nullptr && !CopyPlainValue(cell->Type, address, cell->Value))
     {
         switch (cell->Type)
@@ -1004,9 +1004,9 @@ unsigned long __thiscall CEyeMaterialImpl::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06600ba0
-void* __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
+MaterialParamTarget __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 {
-    return nullptr;
+    return {};
 }
 
 // =============================================================================================
@@ -1278,7 +1278,7 @@ unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x065ffe60
-void* __thiscall CEyeMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CEyeMaterial::GetParameterAddress(unsigned long index)
 {
     // The texture parameters point into the first texture row.
     switch (index)
@@ -1304,7 +1304,7 @@ void* __thiscall CEyeMaterial::GetParameterAddress(unsigned long index)
     case EYE_MATERIAL_TEXTURE_ADDRESS_V:
         return &m_TextureRows[0].AddressV;
     default:
-        return nullptr;
+        return {};
     }
 }
 

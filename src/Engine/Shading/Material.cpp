@@ -1188,6 +1188,33 @@ Genresult CMaterial::InitializeOwnedSchema()
 // Helpers local to this file.
 namespace
 {
+    // Copies the storage of a parameter into value, by the value's type: strings are copied,
+    // components AddRef'd; the integer, mode and unknown types copy the word.
+    void LoadPropertyValue(const MaterialParamTarget& target, ShadingPropertyValue* value)
+    {
+        switch (value->Type)
+        {
+        case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_VECTOR3:
+        case MATERIAL_PARAM_VECTOR4:
+            target.LoadFloats(value->Floats, MaterialParamFloatCount(value->Type));
+            break;
+        case MATERIAL_PARAM_STRING:
+        case MATERIAL_PARAM_TEXTURE_NAME:
+            if (char** text = target.Text())
+                value->AssignText(value->Type, *text);
+            break;
+        case MATERIAL_PARAM_COMPONENT:
+            if (IDAComponent** component = target.Component())
+                value->AssignComponent(*component);
+            break;
+        default:
+            if (unsigned long* integer = target.Integer())
+                value->Integer = *integer;
+            break;
+        }
+    }
+
     // Reads one word; the output is written only when the whole read succeeds.
     // Retail: 0x06eb3450
     Genresult ReadSinglePassWord(IFileSystem* fileSystem, const char* name, unsigned long* output)
@@ -1389,33 +1416,14 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
             continue;
         ShadingPropertyValue value = {};
         value.Type = record.Current.Type;
-        const unsigned long* target = (const unsigned long*)(GetParameterAddress(index));
-        if (target == nullptr)
+        const MaterialParamTarget target = GetParameterAddress(index);
+        if (target.IsEmpty())
         {
             value.ReleaseOwnedPayload();
             result = GR_GENERIC;
             continue;
         }
-        switch (value.Type)
-        {
-        case MATERIAL_PARAM_VECTOR4:
-            BitCopy(value.Floats[3], target[3]);
-            [[fallthrough]];
-        case MATERIAL_PARAM_VECTOR3:
-            BitCopy(value.Floats[2], target[2]);
-            BitCopy(value.Floats[1], target[1]);
-            [[fallthrough]];
-        default:
-            value.Integer = target[0];
-            break;
-        case MATERIAL_PARAM_STRING:
-        case MATERIAL_PARAM_TEXTURE_NAME:
-            value.AssignText(value.Type, reinterpret_cast<const char*>(target[0]));
-            break;
-        case MATERIAL_PARAM_COMPONENT:
-            value.AssignComponent(reinterpret_cast<IDAComponent*>(target[0]));
-            break;
-        }
+        LoadPropertyValue(target, &value);
         Genresult writeResult = GR_OK;
         switch (value.Type)
         {
@@ -2754,33 +2762,10 @@ Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* outD
         result->ReleaseOwnedPayload();
     result->Type = type;
 
-    void* target = GetParameterAddress(index);
-    if (target == nullptr)
+    const MaterialParamTarget target = GetParameterAddress(index);
+    if (target.IsEmpty())
         return GR_GENERIC;
-
-    switch (result->Type)
-    {
-    case MATERIAL_PARAM_FLOAT:
-    case MATERIAL_PARAM_VECTOR4:
-    case MATERIAL_PARAM_VECTOR3:
-    {
-        const unsigned long* words = static_cast<const unsigned long*>(target);
-        for (unsigned long component = MaterialParamFloatCount(result->Type); component != 0; --component)
-            BitCopy(result->Floats[component - 1], words[component - 1]);
-        break;
-    }
-    case MATERIAL_PARAM_STRING:
-    case MATERIAL_PARAM_TEXTURE_NAME:
-        result->AssignText(result->Type, *static_cast<const char* const*>(target));
-        break;
-    case MATERIAL_PARAM_COMPONENT:
-        result->AssignComponent(*static_cast<IDAComponent**>(target));
-        break;
-    default:
-        // The integer and mode types; unknown types also copy the first word.
-        result->Integer = *static_cast<unsigned long*>(target);
-        break;
-    }
+    LoadPropertyValue(target, result);
     return GR_OK;
 }
 
@@ -2941,43 +2926,40 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
 {
     const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
     const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
-    void* target = GetParameterAddress(index);
-    if (target != nullptr)
+    const MaterialParamTarget target = GetParameterAddress(index);
+    switch (typed->Type)
     {
-        unsigned long* words = static_cast<unsigned long*>(target);
-        switch (typed->Type)
+    case MATERIAL_PARAM_FLOAT:
+    case MATERIAL_PARAM_VECTOR3:
+    case MATERIAL_PARAM_VECTOR4:
+        target.StoreFloats(typed->Floats, MaterialParamFloatCount(typed->Type));
+        break;
+    case MATERIAL_PARAM_INTEGER:
+    case MATERIAL_PARAM_WRAP_MODE:
+    case MATERIAL_PARAM_ADDRESS_MODE:
+    case MATERIAL_PARAM_UNKNOWN_10:
+        if (unsigned long* integer = target.Integer())
+            *integer = typed->Integer;
+        break;
+    case MATERIAL_PARAM_STRING:
+    case MATERIAL_PARAM_TEXTURE_NAME:
+        if (char** textTarget = target.Text())
         {
-        case MATERIAL_PARAM_FLOAT:
-        case MATERIAL_PARAM_VECTOR3:
-        case MATERIAL_PARAM_VECTOR4:
-            for (unsigned long component = MaterialParamFloatCount(typed->Type); component != 0; --component)
-                BitCopy(words[component - 1], typed->Floats[component - 1]);
-            break;
-        case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_WRAP_MODE:
-        case MATERIAL_PARAM_ADDRESS_MODE:
-        case MATERIAL_PARAM_UNKNOWN_10:
-            words[0] = typed->Integer;
-            break;
-        case MATERIAL_PARAM_STRING:
-        case MATERIAL_PARAM_TEXTURE_NAME:
-        {
-            char** textTarget = static_cast<char**>(target);
             delete[] *textTarget;
             *textTarget = nullptr;
-            if (typed->Text == nullptr)
-                break;
-
-            const size_t size = std::strlen(typed->Text) + 1;
-            char* copy = new char[size];
-            *textTarget = copy;
-            // The source is read again after the allocation is stored.
-            std::strcpy(copy, typed->Text);
-            break;
+            if (typed->Text != nullptr)
+            {
+                const size_t size = std::strlen(typed->Text) + 1;
+                char* copy = new char[size];
+                *textTarget = copy;
+                // The source is read again after the allocation is stored.
+                std::strcpy(copy, typed->Text);
+            }
         }
-        case MATERIAL_PARAM_COMPONENT:
+        break;
+    case MATERIAL_PARAM_COMPONENT:
+        if (IDAComponent** componentTarget = target.Component())
         {
-            IDAComponent** componentTarget = static_cast<IDAComponent**>(target);
             IDAComponent* previous = *componentTarget;
             IDAComponent* component = typed->Component;
             *componentTarget = component;
@@ -2985,11 +2967,10 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
                 component->AddRef();
             if (previous != nullptr)
                 previous->Release();
-            break;
         }
-        default:
-            break;
-        }
+        break;
+    default:
+        break;
     }
     if (std::strcmp(record->Name, "Dc") == 0)
     {
@@ -3147,13 +3128,13 @@ unsigned long __thiscall CNullMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eb1a00
-void* __thiscall CNullMaterial::GetParameterAddress(unsigned long /*index*/)
+MaterialParamTarget __thiscall CNullMaterial::GetParameterAddress(unsigned long /*index*/)
 {
-    return nullptr;
+    return {};
 }
 
 // Retail: 0x06ebc5a0
-void* __thiscall CNebulaMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CNebulaMaterial::GetParameterAddress(unsigned long index)
 {
     // The fields of the texture block, not of the material itself.
     switch (index)
@@ -3162,12 +3143,12 @@ void* __thiscall CNebulaMaterial::GetParameterAddress(unsigned long index)
     case NEBULA_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
     case NEBULA_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
     case NEBULA_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].AddressV;
-    default: return nullptr;
+    default: return {};
     }
 }
 
 // Retail: 0x06ebc5a0
-void* __thiscall CFLightMapMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CFLightMapMaterial::GetParameterAddress(unsigned long index)
 {
     // The fields of the texture block, not of the material itself.
     switch (index)
@@ -3176,12 +3157,12 @@ void* __thiscall CFLightMapMaterial::GetParameterAddress(unsigned long index)
     case NEBULA_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
     case NEBULA_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
     case NEBULA_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].AddressV;
-    default: return nullptr;
+    default: return {};
     }
 }
 
 // Retail: 0x06eb2a90
-void* __thiscall CAtmosphereMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CAtmosphereMaterial::GetParameterAddress(unsigned long index)
 {
     switch (index)
     {
@@ -3204,12 +3185,12 @@ void* __thiscall CAtmosphereMaterial::GetParameterAddress(unsigned long index)
     case ATMOSPHERE_SCALE:
         return &m_Scale;
     default:
-        return nullptr;
+        return {};
     }
 }
 
 // Retail: 0x06eb89e0
-void* __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
 {
     // The five records address the emissive colour and the single Et texture block.
     switch (index)
@@ -3217,7 +3198,7 @@ void* __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
     case EC_ET_EMISSIVE:
         return &m_Material.Emissive;
     case EC_ET_EMISSIVE_TEXTURE_NAME:
-        return (char**)(&m_TexBlocks[0].Name);
+        return &m_TexBlocks[0].Name;
     case EC_ET_EMISSIVE_TEXTURE_WRAP:
         return &m_TexBlocks[0].Flags;
     case EC_ET_EMISSIVE_TEXTURE_ADDRESS_U:
@@ -3225,12 +3206,12 @@ void* __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
     case EC_ET_EMISSIVE_TEXTURE_ADDRESS_V:
         return &m_TexBlocks[0].AddressV;
     default:
-        return nullptr;
+        return {};
     }
 }
 
 // Retail: 0x06eb60b0
-void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
 {
     // Dc, then the diffuse and emissive texture blocks.
     switch (index)
@@ -3238,7 +3219,7 @@ void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
     case DC_DT_ET_DIFFUSE:
         return &m_Material.Diffuse;
     case DC_DT_ET_DIFFUSE_TEXTURE_NAME:
-        return (char**)(&m_TexBlocks[0].Name);
+        return &m_TexBlocks[0].Name;
     case DC_DT_ET_DIFFUSE_TEXTURE_WRAP:
         return &m_TexBlocks[0].Flags;
     case DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_U:
@@ -3246,7 +3227,7 @@ void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
     case DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_V:
         return &m_TexBlocks[0].AddressV;
     case DC_DT_ET_EMISSIVE_TEXTURE_NAME:
-        return (char**)(&m_TexBlocks[1].Name);
+        return &m_TexBlocks[1].Name;
     case DC_DT_ET_EMISSIVE_TEXTURE_WRAP:
         return &m_TexBlocks[1].Flags;
     case DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_U:
@@ -3254,12 +3235,12 @@ void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
     case DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_V:
         return &m_TexBlocks[1].AddressV;
     default:
-        return nullptr;
+        return {};
     }
 }
 
 // Retail: 0x06eb4fd0
-void* __thiscall CBtDetailMapMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CBtDetailMapMaterial::GetParameterAddress(unsigned long index)
 {
     switch (index)
     {
@@ -3277,12 +3258,12 @@ void* __thiscall CBtDetailMapMaterial::GetParameterAddress(unsigned long index)
     case BT_DETAIL_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[1].Flags;
     case BT_DETAIL_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].AddressU;
     case BT_DETAIL_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].AddressV;
-    default: return nullptr;
+    default: return {};
     }
 }
 
 // Retail: 0x06eb6b80
-void* __thiscall CDetailMap2PassMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CDetailMap2PassMaterial::GetParameterAddress(unsigned long index)
 {
     // The same body as CDetailMapMaterial's.
     switch (index)
@@ -3300,12 +3281,12 @@ void* __thiscall CDetailMap2PassMaterial::GetParameterAddress(unsigned long inde
     case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].AddressU;
     case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].AddressV;
     case DETAIL_MAP_TILE_RATE: return &m_DetailTileRate0;
-    default: return nullptr;
+    default: return {};
     }
 }
 
 // Retail: 0x06eb6b80
-void* __thiscall CDetailMapMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CDetailMapMaterial::GetParameterAddress(unsigned long index)
 {
     // The same body as CDetailMap2PassMaterial's.
     switch (index)
@@ -3323,12 +3304,12 @@ void* __thiscall CDetailMapMaterial::GetParameterAddress(unsigned long index)
     case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].AddressU;
     case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].AddressV;
     case DETAIL_MAP_TILE_RATE: return &m_DetailTileRate0;
-    default: return nullptr;
+    default: return {};
     }
 }
 
 // Retail: 0x06ebb2e0
-void* __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsigned long index)
 {
     // All 18 targets, including the distinct third texture block.
     switch (index)
@@ -3370,12 +3351,12 @@ void* __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsigned long index)
     case TWO_DETAIL_MAP_TILE_RATE1:
         return &m_DetailTileRate1;
     default:
-        return nullptr;
+        return {};
     }
 }
 
 // Retail: 0x06ebd770
-void* __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
 {
     // Ten SinglePass targets; an out-of-range index returns null.
     switch (index)
@@ -3393,7 +3374,7 @@ void* __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
     case SINGLE_PASS_OPACITY:
         return &m_Material.Diffuse.a;
     case SINGLE_PASS_TEXTURE_NAME:
-        return (char**)(&m_TexBlocks[0].Name);
+        return &m_TexBlocks[0].Name;
     case SINGLE_PASS_TEXTURE_WRAP:
         return &m_TexBlocks[0].Flags;
     case SINGLE_PASS_TEXTURE_ADDRESS_U:
@@ -3401,7 +3382,7 @@ void* __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
     case SINGLE_PASS_TEXTURE_ADDRESS_V:
         return &m_TexBlocks[0].AddressV;
     default:
-        return nullptr;
+        return {};
     }
 }
 

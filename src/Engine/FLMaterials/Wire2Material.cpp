@@ -39,7 +39,7 @@ namespace
 } // namespace
 
 CWire2Material::CWire2Material()
-    : m_WireColorR(0.0f), m_WireColorG(0.0f), m_WireColorB(0.0f), m_WireColorA(0.0f), m_WireColorARGB(0),
+    : m_WireColor{0.0f, 0.0f, 0.0f, 0.0f}, m_WireColorARGB(0),
       m_WireColorRGB555(0), m_WireGroupIndex(0)
 {
     SeedWhiteMaterial();
@@ -83,10 +83,10 @@ const char* __thiscall CWire2Material::ClassName() { return NAME_WIRE_MATERIAL2;
 // Retail: 0x066fbe60
 Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*desc*/)
 {
-    m_WireColorR = 1.0f;
-    m_WireColorG = 1.0f;
-    m_WireColorB = 1.0f;
-    m_WireColorA = 1.0f;
+    m_WireColor.r = 1.0f;
+    m_WireColor.g = 1.0f;
+    m_WireColor.b = 1.0f;
+    m_WireColor.a = 1.0f;
     m_WireColorARGB = COLOR_OPAQUE_WHITE;
     m_WireColorRGB555 = COLOR_OPAQUE_WHITE;
     return GR_OK;
@@ -147,11 +147,11 @@ unsigned long __thiscall CWire2Material::GetParameterTable(void** outBase)
 
 // Only WIRE_COLOR, the RGBA colour.
 // Retail: 0x066fbe40
-void* __thiscall CWire2Material::GetParameterAddress(unsigned long index)
+MaterialParamTarget __thiscall CWire2Material::GetParameterAddress(unsigned long index)
 {
     if (index != WIRE_COLOR)
-        return nullptr;
-    return &m_WireColorR;
+        return {};
+    return &m_WireColor;
 }
 
 // Retail: 0x066f32e0

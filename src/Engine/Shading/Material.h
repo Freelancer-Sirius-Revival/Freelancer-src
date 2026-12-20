@@ -126,7 +126,7 @@ public:
                                unsigned long flags) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     IImaInstance* m_MatAnim;
@@ -175,7 +175,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     bool m_SecondaryTextureEnabled;
@@ -201,7 +201,7 @@ public:
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // Class name "EcEtTwo".
@@ -243,7 +243,7 @@ public:
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     float m_FadeOff;                  // ATMOSPHERE_FADE_OFF, default 1.0
@@ -286,7 +286,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     bool m_SecondaryTextureEnabled;
@@ -339,7 +339,7 @@ public:
     const char* __thiscall ClassName() override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     unsigned long m_DetailFlipU;
@@ -364,7 +364,7 @@ public:
     const char* __thiscall ClassName() override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     unsigned long m_DetailFlipU;
@@ -408,7 +408,7 @@ public:
     Genresult DACOM_API GetPassCount(int* out) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     unsigned long m_DetailFlipU;
@@ -476,7 +476,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // Class name "Nebula".
@@ -487,7 +487,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // Class name "NebulaTwo".
@@ -513,7 +513,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // The complete material object: the material class, then the aggregation tail (the
@@ -621,7 +621,7 @@ public:
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;

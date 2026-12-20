@@ -131,7 +131,7 @@ public:
     bool SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                    unsigned long index);
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CMaterialImpl();
@@ -186,7 +186,7 @@ enum GenericPropertyParam
 class CGenericPropertyMaterial : public CMaterialImpl
 {
 public:
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // "BackdropMaterial" / "StarsphereMaterial".
@@ -253,7 +253,7 @@ public:
     const char* __thiscall ClassName() override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CColorizeMaterial();
@@ -376,7 +376,7 @@ public:
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CNomadMaterial();
@@ -390,7 +390,7 @@ protected:
     // The second texture is used (set by InitializeFromDescriptor and ApplyVerify, read by Bind
     // and Submit).
     unsigned char m_SecondTexture;
-    float m_NomadDiffuseColor[3];  // property 0, "Diffuse Color"
+    D3DCOLORVALUE m_NomadDiffuseColor; // property 0, "Diffuse Color" (r, g, b)
     // The original has a dword here that nothing reads or writes; it is left out.
     unsigned long m_StageCounter;
 };
@@ -472,15 +472,12 @@ public:
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CWireMaterial();
 
-    float m_WireColorR;             // RGBA, initially white
-    float m_WireColorG;
-    float m_WireColorB;
-    float m_WireColorA;
+    D3DCOLORVALUE m_WireColor;      // initially white
     unsigned long m_WireColorARGB;
     unsigned long m_WireGroupIndex; // cached facegroup cursor; group zero is retried once
 };
@@ -500,15 +497,12 @@ public:
     Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;
+    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CWire2Material();
 
-    float m_WireColorR;               // RGBA, initially white
-    float m_WireColorG;
-    float m_WireColorB;
-    float m_WireColorA;
+    D3DCOLORVALUE m_WireColor;        // initially white
     unsigned long m_WireColorARGB;
     unsigned long m_WireColorRGB555;  // reduced RGB for the shifted duplicate points
     unsigned long m_WireGroupIndex;   // cached facegroup cursor; group zero is retried once
