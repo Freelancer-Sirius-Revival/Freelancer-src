@@ -24,6 +24,9 @@ namespace
     // The message the graph posts to the game window when it has events.
     const UINT GRAPH_EVENT_MESSAGE = WM_APP + 1;
 
+    // WaitUntilPaused waits this long for the graph state on each pass.
+    constexpr LONG PAUSE_STATE_WAIT_MS = 10;
+
     // Retail: 0x06ac16a0
     bool __cdecl Movie_LogNegativeCode(long code, const char* file, int line)
     {
@@ -191,7 +194,7 @@ bool MoviePlayer::WaitUntilPaused()
     for (;;)
     {
         OAFilterState state = 0;
-        HRESULT stateHr = m_Control->GetState(10, &state);
+        HRESULT stateHr = m_Control->GetState(PAUSE_STATE_WAIT_MS, &state);
         Movie_LogNegativeCode(stateHr, __FILE__, __LINE__);
         if (stateHr == E_FAIL || stateHr == VFW_S_CANT_CUE)
         {

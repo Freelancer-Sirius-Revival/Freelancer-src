@@ -6,6 +6,13 @@
 #include "Movie/Movie.h"
 #include "MoviePlayer.h"
 
+// Constants local to this file.
+namespace
+{
+    // UpdateMovie waits this long before it reports whether the movie plays.
+    constexpr DWORD UPDATE_MOVIE_DELAY_MS = 300;
+} // namespace
+
 namespace MediaPlayer
 {
 
@@ -13,10 +20,10 @@ void __cdecl Startup()
 {
 }
 
-// Wait 300 milliseconds before each poll, including the final one.
+// Wait UPDATE_MOVIE_DELAY_MS before each poll, including the final one.
 bool __cdecl UpdateMovie()
 {
-    Sleep(300);
+    Sleep(UPDATE_MOVIE_DELAY_MS);
     return MoviePlayer::Instance().IsPlaying();
 }
 
