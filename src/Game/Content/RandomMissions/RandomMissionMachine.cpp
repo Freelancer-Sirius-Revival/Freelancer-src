@@ -644,7 +644,7 @@ CRmSolarMachine::~CRmSolarMachine()
 // Retail: 0x06f86a00
 bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    if (state < 0 || state != 0)
+    if (state != 0)
         return false;
     CSMControllerEvent const* controller =
         RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
@@ -700,7 +700,7 @@ CRmShipMachine::~CRmShipMachine()
 // Retail: 0x06f87e90
 bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    if (state < 0 || state != 0)
+    if (state != 0)
         return false;
     CSMControllerEvent const* controller =
         RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
@@ -799,7 +799,7 @@ CRmLootMachine::~CRmLootMachine()
 // Retail: 0x06f86fb0
 bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    if (state < 0 || state != 0)
+    if (state != 0)
         return false;
 
     // RM_MSG_DROP_LOOT {loot id, ship id}: the loot is taken from its holder and created again
@@ -814,18 +814,9 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         pub::Player::RemoveCargo(record->HolderID, record->CargoSlot, 1);
 
         pub::SpaceObj::LootInfo info;
-        info.SystemID = 0;
         info.EquipArchID = 0;
         info.NameID = 0;
-        info.OwnerObjID = 0;
-        info.Velocity = Vector{0.0f, 0.0f, 0.0f};
-        info.Position = Vector{0.0f, 0.0f, 0.0f};
-        info.AngularVelocity = Vector{0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(info.Orientation);
-        info.Units = 0;
-        info.HitPtsScale = 0.0f;
-        info.CanAITractor = 1;
-        info.Mission = 0;
         info.MarkForPlayer = 0;
 
         info.SystemID = player->GetSystemRecord()->GetSystemID();
@@ -1578,8 +1569,6 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
     std::memset(&info, 0, sizeof(info));
     MatrixSetIdentity(info.Orientation);
     info.VibeGroupID = -1;
-    info.VisitValue = 1;
-    info.HitPts = -1;
     Costume solarCostume;
     CSystemInfo* system = FindSystemInfo(&solar->DestSys);
     std::strcpy(info.Nickname, solar->Nickname.Data);

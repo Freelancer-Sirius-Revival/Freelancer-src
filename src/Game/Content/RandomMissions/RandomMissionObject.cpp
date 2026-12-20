@@ -58,9 +58,6 @@
 // Helpers local to this file.
 namespace
 {
-    // Live random mission objects. Nothing reads it.
-    int s_RmMissionObjectCount = 0;
-
     // A position counts as set when one axis squared exceeds it.
     float const RM_POSITION_AXIS_SQ = 1.0f;
     // Squared reach of the first path objective (1000 units).
@@ -105,7 +102,6 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
     HeartbeatInterval = RM_HEARTBEAT_SECONDS;
     pub::Controller::SetHeartbeatInterval(ControllerID, RM_HEARTBEAT_SECONDS);
     SetPlayer(m_Data->PlayerID);
-    ++s_RmMissionObjectCount;
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
         CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(m_PlayerStates[index]->GetPlayerID());
@@ -127,7 +123,6 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
 // Retail: 0x06f4b460
 CRandomMissionObject::~CRandomMissionObject()
 {
-    --s_RmMissionObjectCount;
 }
 
 // Random missions clear the base player's forced resend flag even for an existing record.
@@ -177,8 +172,7 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
         return;
     if (m_PlayerNames.size() < MAX_COUNTED_NAMES)
         ++m_PlayerCount;
-    if (std::find(m_PlayerNames.begin(), m_PlayerNames.end(), name) == m_PlayerNames.end())
-        m_PlayerNames.insert(m_PlayerNames.end(), name);
+    m_PlayerNames.insert(m_PlayerNames.end(), name);
 }
 
 // The CMissionObject body is reached from OnStateEvent.

@@ -232,10 +232,9 @@ void CRandomMissionData::LoadValue(INIReader* reader)
 // CRandomMissionLoader
 // =======================================================================================
 
-// The argument is not read (Load passes 1, CreateMission 0). srand(randomSeed)
-// makes the tree walk repeat the saved mission. 2 when the offer list is still empty, else 0.
+// srand(randomSeed) makes the tree walk repeat the saved mission. 2 when the offer list is still empty, else 0.
 // Retail: 0x06ef09c0
-int CRandomMissionLoader::FinalizeMission(int /*param1*/)
+int CRandomMissionLoader::FinalizeMission()
 {
     int result = RM_CREATE_OK;
     RmOfferQuery query;
@@ -296,7 +295,7 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
             continue;
         while (reader->ReadValue())
             m_Mission->LoadValue(reader);
-        loaded = FinalizeMission(1) == RM_CREATE_OK;
+        loaded = FinalizeMission() == RM_CREATE_OK;
     }
 
     reader->SetState(savedState);
@@ -474,9 +473,6 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
 {
     if (!(range > JUMP_RANGE_COST))
         return;
-
-    // Never used.
-    std::list<unsigned int> unusedList;
 
     // The coordinate of an arrival point not found yet.
     constexpr float NO_ARRIVAL = 1e10f;
@@ -751,7 +747,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
 
     if (m_Mission->EnemyGroup != NO_AFFILIATION)
     {
-        int const result = FinalizeMission(0);
+        int const result = FinalizeMission();
         *outMission = m_Mission;
         return result;
     }

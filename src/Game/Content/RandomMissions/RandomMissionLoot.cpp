@@ -382,11 +382,9 @@ void __cdecl LoadKillableSolars(INIReader* reader)
 RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
                                             unsigned int zoneTypeMask, float difficulty)
 {
-    // Candidate {entry, difficulty}; the difficulty is written and never read.
     struct Candidate
     {
         RmKillableSolar* Entry;
-        float Difficulty;
     };
     std::vector<Candidate> candidates;
 
@@ -407,7 +405,6 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
             continue;
         Candidate candidate;
         candidate.Entry = &entry;
-        candidate.Difficulty = difficulty;
         candidates.insert(candidates.end(), candidate);
     }
 

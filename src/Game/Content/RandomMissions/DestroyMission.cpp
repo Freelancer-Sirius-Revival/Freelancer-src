@@ -248,12 +248,6 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
                 return true;
             case Message::DOCK_REQUEST:
             case Message::SHIP_LEFT_SYSTEM:
-                // The players are scanned for one with a ship and the result is never read.
-                for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
-                {
-                    if (m_PlayerStates[index]->HasShip())
-                        break;
-                }
                 CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
                 return true;
             case Message::DOCK_EVENT:

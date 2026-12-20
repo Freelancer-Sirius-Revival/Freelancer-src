@@ -186,7 +186,7 @@ public:
 
 private:
     // Rebuild the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
-    int FinalizeMission(int param1);
+    int FinalizeMission();
     // True when no route leads from fromSystem to toSystem for playerID, or it passes a gate
     // locked for him.
     bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID);

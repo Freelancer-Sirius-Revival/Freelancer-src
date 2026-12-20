@@ -398,11 +398,9 @@ private:
 public:
     int Key = 0;                    // the CRmObjectiveMap key (AddObjective writes it)
 private:
-    // Never read: the base SetPosition ignores its argument and CRmObjectiveNavMarker keeps
-    // its own m_MarkerPosition; only the copies carry it along.
-    Vector m_Position = {};
-    // The original has a byte here that the constructors zero and the Clones copy; nothing
-    // reads it.
+    // The original has a position here that nothing reads (the base SetPosition ignores its
+    // argument), and a byte that the constructors zero and the Clones copy and nothing
+    // reads.
 };
 
 // ---------------------------------------------------------------------------------------

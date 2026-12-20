@@ -1132,8 +1132,6 @@ void CRmVignetteMachine::OnTargetBattleOver(CRmTriggerFiredMessage const* fired)
         RemoveMachine(fired->Sender);
     if (RmHasUnspawnedGroup(&m_VignetteOffer->TargetShips.Groups))
         return;
-    // Built and kept to the end unread.
-    CRmRecordList flagged = m_Ships->Query(0, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
     bool noneAlive = false;
     {
         CRmRecordList alive = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
@@ -1490,8 +1488,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         return true;
 
     // A mapped player with a ship left (RM_MSG_PLAYER_LEFT): the critical loot he holds is
-    // dropped next to his ship. False: the "any state" handler runs as well. The first
-    // FindContentPlayerState call's result is unused.
+    // dropped next to his ship. False: the "any state" handler runs as well.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_PLAYER_LEFT))
     {
         unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
@@ -1506,7 +1503,6 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
             return false;
 
         CRmLootRecord* const record = static_cast<CRmLootRecord*>(held.Records.front());
-        FindContentPlayerState(record->HolderID);
         SendDropLoot(record);
         return false;
     }

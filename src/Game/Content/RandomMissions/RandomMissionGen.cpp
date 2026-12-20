@@ -512,9 +512,8 @@ void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* c
     }
 }
 
-// The equal-window search of an empty list never matches. The
-// recursion goes into the child's NodeID, not the child id. A child that VignetteParams.ini
-// does not define is created by Link's operator[] with NodeID -1; the recursion finds no
+// The recursion goes into the child's NodeID, not the child id. A child that
+// VignetteParams.ini does not define is created by Link's operator[] with NodeID -1; the recursion finds no
 // node for it and ends there.
 // Retail: 0x06f9dad0
 void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
@@ -524,20 +523,7 @@ void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
         return;
     CRmVignetteNode& node = nodeIt->second;
     if (node.Windows.Windows.empty())
-    {
-        bool found = false;
-        for (std::list<CRmDifficultyWindow>::const_iterator it = node.Windows.Windows.begin();
-             it != node.Windows.Windows.end(); ++it)
-        {
-            if (it->Equals(&node.Params.Difficulty))
-            {
-                found = true;
-                break;
-            }
-        }
-        if (!found)
-            node.Windows.PushBack(&node.Params.Difficulty);
-    }
+        node.Windows.PushBack(&node.Params.Difficulty);
 
     for (unsigned int index = 0; index < node.Children.size(); ++index)
     {
