@@ -109,7 +109,7 @@ Source comments refer to several `.text` ranges that lack a separate function en
 | Rendering symptom | Module to check |
 |---|---|
 | No live `Csys` after slot 22 (`SET_CAMERA`, spatial) | Thorn.dll (IGeo 3/4) |
-| Fix/Cons joints, star sphere not at the origin | EngBase (IEngine 47/48) |
+| Fix/Cons joints, star sphere not at the origin | EngBase (`IEngine::CreateJoint`, `IEngine::DestroyJoint`) |
 | No PSYS flashes, `CreateEffect hr=-8` | alchemy / effect library |
 | Black nebula, SphereMesh seam | Shading / RendComp |
 | `front_button.cmp` VMesh handle=0 | ReadFile/RendComp (`OpenNode`) |

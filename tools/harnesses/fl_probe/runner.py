@@ -3484,12 +3484,12 @@ def parse_packet_ids(values: list[str] | None) -> set[int]:
 
 # Restrict substitution to client components with compatible DACOM interfaces. Both runs
 # use the same executable, data, server, clock and scenario. Never edit the installed game.
-RETAIL_CLIENT_MODULES = ("EngBase", "x86math")
+RETAIL_CLIENT_MODULES = ("x86math",)
 
 
 def compare_client_modules(args: argparse.Namespace) -> int:
     build = (args.bin[0] if args.bin else REPO_ROOT / "bin").resolve()
-    modules = list(dict.fromkeys(args.module or ["EngBase"]))
+    modules = list(dict.fromkeys(args.module or RETAIL_CLIENT_MODULES))
     replacements = {name.lower() + ".dll": args.retail_client / "EXE" / (name + ".dll")
                     for name in modules}
     for name, original in replacements.items():
@@ -3846,7 +3846,7 @@ def main(argv: list[str] | None = None) -> int:
     p_cmp.add_argument("--retail-client", type=Path, metavar="INSTALL",
                        help="Compare selected original client DLLs in the decomp host with the same build alone.")
     p_cmp.add_argument("--module", choices=RETAIL_CLIENT_MODULES, action="append",
-                       help="Original component for run A (repeatable, default EngBase).")
+                       help="Original component for run A (default x86math).")
     p_cmp.add_argument("--expect", default=None, help="[expect.<name>] set applied to both runs.")
     p_cmp.add_argument("--tolerance", default=None, help=tolerance_help)
     p_cmp.add_argument("--ignore-event", action="append", default=[],

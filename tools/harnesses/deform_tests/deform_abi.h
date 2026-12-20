@@ -274,9 +274,7 @@ namespace abi
         virtual const Matrix* __stdcall GetInstanceOrientation(InstanceIndex) ABI_UNEXPECTED("IEngine::GetInstanceOrientation")
         virtual void __stdcall SetInstanceMatrix(InstanceIndex, const Transform*) ABI_UNEXPECTED_VOID("IEngine::SetInstanceMatrix")
         virtual const Transform* __stdcall GetInstanceTransform(InstanceIndex) ABI_UNEXPECTED("IEngine::GetInstanceTransform")
-        virtual Genresult __stdcall NoOp41(void*, void*) ABI_UNEXPECTED("IEngine::NoOp41")
         virtual float* __stdcall GetIdentityMatrix(void*) ABI_UNEXPECTED("IEngine::GetIdentityMatrix")
-        virtual Genresult __stdcall NoOp43(void*, void*) ABI_UNEXPECTED("IEngine::NoOp43")
         virtual float* __stdcall GetIdentityMatrix2(void*) ABI_UNEXPECTED("IEngine::GetIdentityMatrix2")
         virtual void __stdcall SetTransformUser(InstanceIndex, unsigned long) ABI_UNEXPECTED_VOID("IEngine::SetTransformUser")
         virtual unsigned long __stdcall GetTransformUser(InstanceIndex) ABI_UNEXPECTED("IEngine::GetTransformUser")
@@ -290,7 +288,6 @@ namespace abi
         virtual InstanceIndex __stdcall GetRelatedInstance(InstanceIndex, unsigned long, InstanceIndex) ABI_UNEXPECTED("IEngine::GetRelatedInstance")
         virtual InstanceIndex __stdcall GetInstanceRoot(InstanceIndex) ABI_UNEXPECTED("IEngine::GetInstanceRoot")
         virtual void* __stdcall FindArchetypeChild(ArchetypeIndex, ArchetypeIndex) ABI_UNEXPECTED("IEngine::FindArchetypeChild")
-        virtual unsigned long __stdcall RejectOperation(void*, void*) ABI_UNEXPECTED("IEngine::RejectOperation")
     };
 
     // Implemented by the module (CDeformable).

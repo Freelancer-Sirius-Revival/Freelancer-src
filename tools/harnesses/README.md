@@ -549,14 +549,13 @@ python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/crash_
 ```powershell
 $probe = "tools/harnesses/fl_probe"
 python -I $probe compare "$probe/scenarios/client_channels.ini" --retail-client "C:\Games\Freelancer"
-python -I $probe compare "$probe/scenarios/crash_base_npcs.ini" --retail-client "C:\Games\Freelancer" --module EngBase
 ```
 
-`--module` accepts `EngBase` (default) and `x86math`. The decomp's `IDeformable` no longer has the original's unused methods, so the original Deformable2.dll does not fit the decomp client. Use `--bin` once to select a decomp build. The runner stages copies, prints the DLL hashes, checks which components loaded and reports the first trace difference. No files change in the original installation. Equal gameplay events do not show that individual poses are equal.
+`--module` accepts `x86math` only. The original EngBase and Deformable2 DLLs use different `IEngine` and `IDeformable` method tables. Use `--bin` once to select a decomp build. The runner stages copies, prints the DLL hashes, checks which components loaded and reports the first trace difference. No files change in the original installation. Equal gameplay events do not show that individual poses are equal.
 
 `client_channels.ini` creates a private mixer and samples an owner-driven channel. Check `channel_sample` for the playhead, callback time and count, binding and mixer membership. At twice normal speed, a 0.125 s tick advances the playhead to 0.25 s. Stopping leaves the channel in the mixer. Destruction removes it.
 
-`client_joint_dump.ini` (`joint_dump = true`) dumps the joint blocks of every `.cmp` file under `DATA` once the player is in space: `joint_cons` for each constraint record of the archetype, `joint_part` for each part of an instance with its joint block and its transform after one update, both as hex bytes. Stock data has Fix, Pris, Rev and Sphere joints. Compare the trace of two builds, or run it with `compare --module EngBase`.
+`client_joint_dump.ini` (`joint_dump = true`) dumps the joint blocks of every `.cmp` file under `DATA` once the player is in space: `joint_cons` for each constraint record of the archetype, `joint_part` for each part of an instance with its joint block and its transform after one update, both as hex bytes. Stock data has Fix, Pris, Rev and Sphere joints. Compare the traces of two decomp builds.
 
 ## Client audio tests
 

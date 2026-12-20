@@ -582,15 +582,6 @@ Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-// Always -1.
-// Retail: 0x06612df0
-unsigned long DACOM_API CEngineObject::RejectOperation(void* param1, void* param2)
-{
-    (void)param1;
-    (void)param2;
-    return ANIM_FAILED;
-}
-
 // Retail: 0x06622480
 InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex instanceIndex)
 {
@@ -702,21 +693,4 @@ unsigned long DACOM_API CEngineObject::Release()
     m_RefCount = 1;
     delete this;
     return 0;
-}
-
-// Empty; returns GR_GENERIC. NoOp43 and the hardpoint's UpdateInstance share the address.
-// Retail: 0x06626ce0
-Genresult DACOM_API CEngineObject::NoOp41(void* param1, void* param2)
-{
-    (void)param1;
-    (void)param2;
-    return GR_GENERIC;
-}
-
-// Retail: 0x06626ce0
-Genresult DACOM_API CEngineObject::NoOp43(void* param1, void* param2)
-{
-    (void)param1;
-    (void)param2;
-    return GR_GENERIC;
 }

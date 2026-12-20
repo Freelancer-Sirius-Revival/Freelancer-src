@@ -195,13 +195,9 @@ struct IEngine : IDAComponent
     virtual void DACOM_API SetInstanceMatrix(InstanceIndex instance,
                                              const Transform* xform) = 0;
     virtual const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) = 0;
-    // Its purpose is not known; never called in the tree.
-    virtual Genresult DACOM_API NoOp41(void* param1, void* param2) = 0;
     // GetIdentityMatrix and GetIdentityMatrix2: never called in the tree; both answer the
     // identity's zero translation.
     virtual float* DACOM_API GetIdentityMatrix(void* param1) = 0;
-    // Its purpose is not known; never called in the tree.
-    virtual Genresult DACOM_API NoOp43(void* param1, void* param2) = 0;
     virtual float* DACOM_API GetIdentityMatrix2(void* param1) = 0;
     virtual void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) = 0;
     virtual unsigned long DACOM_API GetTransformUser(InstanceIndex instance) = 0;
@@ -229,8 +225,6 @@ struct IEngine : IDAComponent
     // null.
     virtual void* DACOM_API FindArchetypeChild(ArchetypeIndex handle,
                                                ArchetypeIndex childHandle) = 0;
-    // Its purpose is not known; never called in the tree.
-    virtual unsigned long DACOM_API RejectOperation(void* param1, void* param2) = 0;
 };
 
 #ifndef FREELANCER_IENGINE2_DEFINED

@@ -305,11 +305,7 @@ public:
     const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex instance) override;
     void DACOM_API SetInstanceMatrix(InstanceIndex instance, const Transform* matrix) override;
     const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) override;
-    // Shared with NoOp43 and the hardpoint's UpdateInstance. Its purpose is not known.
-    Genresult DACOM_API NoOp41(void* param1, void* param2) override;
     float* DACOM_API GetIdentityMatrix(void* param1) override;
-    // Its purpose is not known.
-    Genresult DACOM_API NoOp43(void* param1, void* param2) override;
     float* DACOM_API GetIdentityMatrix2(void* param1) override;
     void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) override;
     unsigned long DACOM_API GetTransformUser(InstanceIndex instance) override;
@@ -326,8 +322,6 @@ public:
     InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags, InstanceIndex cursor) override;
     InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) override;
     void* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
-    // Its purpose is not known.
-    unsigned long DACOM_API RejectOperation(void* param1, void* param2) override;
     ArchetypeHandle* LookupArchetype(ArchetypeName* name);
     void DestroyInstanceBody(EngineInstance* instance);
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,

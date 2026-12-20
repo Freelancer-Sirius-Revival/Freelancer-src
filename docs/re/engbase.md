@@ -116,4 +116,4 @@ See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and 
 - These functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
 - `IEngine` slot 34 (bounding volume): without `CI3DMathEngine`, the vectors are copied without transformation.
 - ReadFile handles `CreateInstance` for nested UTF archives. The nested file system's `IEngineComponent` handles meshes. The client handles Thorn menu setup after spawning.
-- `IEngine` slots 41 and 43 and `IEngineComponent` slots 7–12 do nothing in the original, and the decomp matches this. Slot 57 always returns `-1`.
+- The decomp omits the original `IEngine` methods at slots 41, 43 and 57. All three return a fixed failure.
