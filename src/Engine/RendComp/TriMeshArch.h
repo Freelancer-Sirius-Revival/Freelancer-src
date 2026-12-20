@@ -1,5 +1,5 @@
-// Declarations of the TriMesh archetype: vertex streams, face groups, triangle classes and the
-// UV animation state of a TriMesh instance.
+// Declarations of the TriMesh archetype: the vertex stream table, face groups and the UV
+// animation state of a TriMesh instance.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
@@ -29,6 +29,37 @@ enum MeshLockSlot : int
     MESH_LOCK_EXTRA3 = 9,
     MESH_LOCK_COUNT = 10,
 };
+
+// The five vertex streams of a RpVertexSrcDesc, in the order Load reads them; the first five
+// MeshLockSlot values follow the same order.
+enum VertexStreamKind : int
+{
+    STREAM_POSITION,
+    STREAM_NORMAL,
+    STREAM_TEX0,
+    STREAM_TEX1,
+    STREAM_DIFFUSE,
+    STREAM_COUNT
+};
+
+// Per-stream facts: the IMesh channel bit, the UTF leaves of the pool and of its corner indices,
+// the element size, and the FVF bits a present stream clears and sets.
+struct VertexStreamInfo
+{
+    unsigned long Channel;
+    const char* PoolLeaf;
+    const char* IndexLeaf;
+    unsigned long ElementBytes;
+    unsigned long FvfClear;
+    unsigned long FvfSet;
+};
+
+extern const VertexStreamInfo VERTEX_STREAMS[STREAM_COUNT];
+
+const RpVertexStream& StreamOf(const RpVertexSrcDesc& desc, VertexStreamKind kind);
+RpVertexStream& StreamOf(RpVertexSrcDesc& desc, VertexStreamKind kind);
+// The stream of one channel bit; null for the edge and extra channels.
+RpVertexStream* StreamOfChannel(RpVertexSrcDesc& desc, unsigned long channel);
 
 // CTriMeshArch::m_Flags.
 enum TriMeshArchFlag : unsigned long
@@ -69,9 +100,6 @@ struct TriMeshGroup
     RpVertexSrcDesc* Vertices;        // the archetype's Vertices, which this group draws from
     // SharedVertices, ExtraIndexCounts, ExtraStreams: removed, only the edit methods set them.
     unsigned long Bucket;              // hook-up sort key 0..4 (IMaterial flags)
-
-    // Defined in TriMeshArch.cpp.
-    const unsigned long** ChannelIndexArray(unsigned long channel);
 };
 
 // The UV0 animation block of the archetype (zeroed by the constructor and the reset).
