@@ -178,6 +178,12 @@ class PatchStagedIniTest(unittest.TestCase):
         self.assertEqual(out, ["[Startup]", "movie_file = intro1.wmv", "[Developer]", "run_when_inactive = true",
                                "allow_multiple_instances = true", ""])
 
+    def test_freelancer_ini_keeps_first_intro_movie(self):
+        text = "[Startup]\n;movie_file = old.wmv\nmovie_file = intro1.wmv\nmovie_file = intro2.wmv\n"
+        out = runner.patch_freelancer_ini(text, None, intro_movies="first").split("\r\n")
+        self.assertEqual(out[:4], ["[Startup]", ";movie_file = old.wmv", "movie_file = intro1.wmv",
+                                   "; movie_file = intro2.wmv"])
+
     def test_dacom_ini(self):
         text = "[Libraries]\nfoo.dll\n; comment\n\n[RenderPipeline]\nLOCKABLE_BACKBUFFER = false\nOther = 1\n"
         self.assertEqual(runner.patch_dacom_ini(text).split("\r\n"), [

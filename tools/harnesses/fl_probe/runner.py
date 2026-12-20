@@ -1067,14 +1067,15 @@ def patch_dacom_ini(src_text: str, lockable: bool = True) -> str:
     return "\r\n".join(out) + "\r\n"
 
 
-def patch_freelancer_ini(src_text: str, login_char: str | None, intro_movies: bool = False) -> str:
-    """The staged freelancer.ini: [Login] replaced, the intro movies off (kept with
-    intro_movies), run_when_inactive on, and [ListServer] (with its comments, which name outside
-    hosts) reduced to 127.0.0.1."""
+def patch_freelancer_ini(src_text: str, login_char: str | None, intro_movies: bool | str = False) -> str:
+    """The staged freelancer.ini: [Login] replaced, the intro movies off (all kept with
+    intro_movies True, the first one with "first"), run_when_inactive on, and [ListServer] (with
+    its comments, which name outside hosts) reduced to 127.0.0.1."""
     lines = src_text.splitlines()
     out: list[str] = []
     cur_section = ""
     skip_section = False
+    movies_kept = 0
 
     for raw_line in lines:
         stripped = raw_line.strip()
@@ -1095,9 +1096,11 @@ def patch_freelancer_ini(src_text: str, login_char: str | None, intro_movies: bo
 
         if cur_section == "startup":
             key_part = stripped.split("=", 1)[0].strip().lower() if "=" in stripped else ""
-            if key_part == "movie_file" and not stripped.startswith(";") and not intro_movies:
-                out.append(f"; {raw_line}")
-                continue
+            if key_part == "movie_file" and not stripped.startswith(";"):
+                if not intro_movies or (intro_movies == "first" and movies_kept >= 1):
+                    out.append(f"; {raw_line}")
+                    continue
+                movies_kept += 1
 
         out.append(raw_line)
 
@@ -1408,7 +1411,7 @@ def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
             time.sleep(pause)
 
 
-def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool = False,
+def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool | str = False,
                     lockable: bool = True, client_dlls: dict[str, Path] | None = None) -> Path:
     if not (repo_bin / "freelancer.exe").is_file():
         raise FileNotFoundError(f"Game binaries folder has no freelancer.exe: {repo_bin}")
@@ -2640,7 +2643,8 @@ def _run_scenario(
             )
         char_name = probe_meta.get("char_name", "fl_probe_pilot").strip()
 
-    intro_movies = probe_meta.get("intro_movies", "").strip().lower() == "true"
+    intro_value = probe_meta.get("intro_movies", "").strip().lower()
+    intro_movies: bool | str = "first" if intro_value == "first" else intro_value == "true"
     lockable = probe_meta.get("lockable_backbuffer", "true").strip().lower() != "false"
     staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies, lockable, client_dlls)
     # freelancer_ini lines: the staged freelancer.ini (the client's, in multiplayer also the

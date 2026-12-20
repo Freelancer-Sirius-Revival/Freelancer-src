@@ -124,7 +124,7 @@ When you select multiple areas, the runner runs `quick` once, then each area in 
      - Runtime executables, DLLs, PDBs, and config templates copied from `bin/` alongside the compiled `fl_probe.dll`
    - The runner registers `fl_probe.dll` in the staged `[Libraries]` lists. By default it also sets `[RenderPipeline] LOCKABLE_BACKBUFFER = true` so the probe can read pixels for screenshots, videos and frame dissections. RP9 disables multisampling in this mode, so captured edges can look rougher than in normal play. Use `lockable_backbuffer = false` to measure the game's usual presentation settings without pixel capture.
    - The runner changes only the staged `freelancer.ini`.
-     - It disables `[Startup]` `movie_file` playback unless you set `[probe] intro_movies = true`. The probe patches freelancer.exe's `MediaPlayer::PlayMovie` and `StopMovie` imports from `movie.dll`. It logs and counts `movie_play` (`file`, `result`) and `movie_stop` (`played_s`).
+     - It disables `[Startup]` `movie_file` playback unless you set `[probe] intro_movies = true` (all movies) or `first` (the first movie only). The probe patches freelancer.exe's `MediaPlayer::PlayMovie` and `StopMovie` imports from `movie.dll`. It logs and counts `movie_play` (`file`, `result`) and `movie_stop` (`played_s`).
      - It sets `[Developer] run_when_inactive = true` so windowed mode keeps rendering in the background.
      - It replaces `[ListServer]` with `hostname = 127.0.0.1` and `port = 2300`, removing even commented references to external list servers.
      - To start from a save, it can add `[Login]` with `name = SinglePlayer` and `char = <name>`.
@@ -563,6 +563,8 @@ python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/client
 ```
 
 `lane_trace` records `lane_enter_fx` when the player's entry effect starts and `lane_join` when the ride starts. The test checks that the cue plays once and the ship is already riding the lane (CB-203). `audio_focus_test` sends the window two deactivation and reactivation cycles without switching desktop windows. It checks the DirectSound flags and volume offsets in both sound DLLs. These tests require the build's PDBs. They do not capture audio samples.
+
+`intro_movies.ini` (tier `measure`, run on request after changes to movie.dll) plays the first intro movie (`MGS_Logo_Final.wmv`, 10.6 s) to its end and waits for the main menu.
 
 ## Comparing runs and builds
 
