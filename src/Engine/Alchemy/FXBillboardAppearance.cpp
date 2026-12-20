@@ -162,7 +162,6 @@ namespace AlchemyImpl
 
         // The property hashes of the billboard sets, with the property names of the class
         // tables below.
-        const unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;        // Appearance_LODCurve
         const unsigned long BASIC_TRI_TEXTURE_HASH = 0xF863872E;           // BasicApp_TriTexture
         const unsigned long BASIC_QUAD_TEXTURE_HASH = 0xF87B5FD5;          // BasicApp_QuadTexture
         const unsigned long BASIC_MOTION_BLUR_HASH = 0xE91467F1;           // BasicApp_MotionBlur
@@ -666,7 +665,7 @@ namespace AlchemyImpl
     // The colour ramp comes first in all six.
     static void BuildDescriptorHead(CAppearanceRampDescriptor& descriptor)
     {
-        const float grey[3] = {0.8f, 0.8f, 0.8f};
+        const float grey[3] = {DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY};
         MakeRampColorRamp(grey, &descriptor.ColorRamp);
     }
 

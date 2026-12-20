@@ -345,7 +345,7 @@ namespace AlchemyImpl
     Genresult CGenericFXObjectBase::ComputeRelativeTransform(IDAComponent* other, Transform* out)
     {
         Transform* otherWorld = nullptr;
-        AsFXNode(other)->GetNodeTransform(0, &otherWorld);
+        AsFXNode(other)->GetNodeTransform(FX_TRANSFORM_WORLD, &otherWorld);
         Transform inverse;
         float w;
         NodeTransformMath()->GeneralInverse(inverse, w,

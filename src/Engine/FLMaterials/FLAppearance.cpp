@@ -387,7 +387,7 @@ namespace
         unsigned long reserve[2];
         reserve[0] = 1;
         reserve[1] = 0;
-        (static_cast<IMaterialLibrary*>(library))->SetGlobalRecord(4, reserve);
+        (static_cast<IMaterialLibrary*>(library))->SetGlobalRecord(MATERIAL_RECORD_HUD_ANIMATION, reserve);
     }
 
     class CFLAppearanceBase : public IFLAppearance

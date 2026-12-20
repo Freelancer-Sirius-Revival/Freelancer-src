@@ -202,6 +202,14 @@ enum FXNodeClass : unsigned long
     FX_NODE_CLASS_ALL = FX_NODE_CLASS_EMITTER | FX_NODE_CLASS_FIELD | FX_NODE_CLASS_APPEARANCE
 };
 
+// The transform slots of IFxEffect::SetTransform / GetTransform and of a node's
+// GetNodeTransform / SetNodeTransform.
+enum FXTransformSlot : unsigned long
+{
+    FX_TRANSFORM_WORLD = 0, // the composed world transform
+    FX_TRANSFORM_LOCAL = 1  // the raw local transform
+};
+
 struct IFxEffect : IDAComponent
 {
     virtual Genresult DACOM_API SetTransform(unsigned long slot, const Transform* source) = 0;

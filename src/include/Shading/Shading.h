@@ -379,6 +379,16 @@ enum MaterialMapRuleKey
     MAP_RULE_TYPE = 1, // the pattern matches the material type
 };
 
+// The global material records the materials read (IMaterialLibrary::SetGlobalRecord,
+// SetGlobalRecordValue, GetGlobalRecordValue). A value of at least 1 turns the feature on.
+enum MaterialGlobalRecord
+{
+    MATERIAL_RECORD_DETAIL_TEXTURES = 0,   // the detail map materials draw their detail texture
+    MATERIAL_RECORD_ATMOSPHERE = 1,        // the atmosphere material draws
+    MATERIAL_RECORD_EMISSIVE_TEXTURES = 2, // DcDtEt draws its emissive texture
+    MATERIAL_RECORD_HUD_ANIMATION = 4,     // HUDAnimMaterial plays its material animation
+};
+
 struct IMaterialLibrary : IDAComponent
 {
     // Prepend a compiled mapping rule; MAP_RULE_NAME matches the material name, MAP_RULE_TYPE

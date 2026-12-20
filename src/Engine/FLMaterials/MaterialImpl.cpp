@@ -20,9 +20,6 @@ namespace
     // 2^-23, the tolerance of the range tests; the bounds are widened by it in double.
     const double FLM_VERIFY_EPSILON = 0x1p-23;
 
-    // ShadingPropertyRecord::Flags bit: LoadFromFileSystem reports the entry when it fails to load.
-    constexpr unsigned long PARAM_FLAG_REPORT_LOAD_FAILURE = 0x4;
-
     // The bytes of one value in a property file: a vector of three or four floats, or one word.
     constexpr unsigned long VECTOR3_BYTES = 3 * sizeof(float);
     constexpr unsigned long VECTOR4_BYTES = 4 * sizeof(float);
@@ -776,7 +773,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
 }
 
 // Entries with MATERIAL_PARAM_FLAG_NOT_SAVED are not loaded. A failed entry with
-// PARAM_FLAG_REPORT_LOAD_FAILURE reports a diagnostic; the loop goes on and the result is still
+// MATERIAL_PARAM_FLAG_REPORT_LOAD_FAILURE reports a diagnostic; the loop goes on and the result is still
 // GR_OK.
 // Retail: 0x066f13e0
 Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
@@ -789,7 +786,7 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
         if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         if (LoadDeclaredParameter(fileSystem, entry, index) ||
-            (entry->Flags & PARAM_FLAG_REPORT_LOAD_FAILURE) == 0)
+            (entry->Flags & MATERIAL_PARAM_FLAG_REPORT_LOAD_FAILURE) == 0)
             continue;
 
         const char* instance = m_InstanceName != nullptr ? m_InstanceName : "(Unnamed)";

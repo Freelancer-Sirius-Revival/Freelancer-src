@@ -98,7 +98,7 @@ namespace AlchemyImpl
                 if (child != nullptr)
                 {
                     Transform* world = nullptr;
-                    fx->GetNodeTransform(0, &world);
+                    fx->GetNodeTransform(FX_TRANSFORM_WORLD, &world);
                     Transform saved = s_NodeWalkXform;
                     s_NodeWalkXform = *world;
                     PropagateNodeChainTransform(child, deltaBits);
@@ -332,7 +332,7 @@ namespace AlchemyImpl
         IGenericFx* const startFX = AsFXNode(start);
         startFX->ComposeNodeTransform(deltaBits, &s_NodeWalkXform);
         Transform* world = nullptr;
-        startFX->GetNodeTransform(0, &world);
+        startFX->GetNodeTransform(FX_TRANSFORM_WORLD, &world);
         s_NodeWalkXform = *world;
         PropagateNodeChainTransform(startFX->GetFirstChild(), deltaBits);
         return GR_OK;

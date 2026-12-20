@@ -301,7 +301,7 @@ namespace AlchemyImpl
             return GR_OK;
 
         Transform* world = nullptr;
-        GetNodeTransform(0, &world);
+        GetNodeTransform(FX_TRANSFORM_WORLD, &world);
 
         // Both halves of spawn are transformed as points -- the velocity picks up the
         // translation too.
@@ -447,7 +447,7 @@ namespace AlchemyImpl
             return result;
 
         Transform* world = nullptr;
-        GetNodeTransform(0, &world);
+        GetNodeTransform(FX_TRANSFORM_WORLD, &world);
 
         PooledParticle* item = m_InstanceListHead;
         while (item != nullptr)

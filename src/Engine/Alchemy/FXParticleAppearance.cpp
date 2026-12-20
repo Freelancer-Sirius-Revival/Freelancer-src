@@ -516,7 +516,7 @@ namespace AlchemyImpl
             m.rotation = rotation;
         }
 
-        r->LifeEffect->SetTransform(1, &m);
+        r->LifeEffect->SetTransform(FX_TRANSFORM_LOCAL, &m);
     }
 #pragma float_control(pop)
 
@@ -676,7 +676,7 @@ namespace AlchemyImpl
                         TransformSetIdentity(m);
                         // Position dwords copied without conversion.
                         m.translation = record->Pos;
-                        r->DeathEffect->SetTransform(1, &m);
+                        r->DeathEffect->SetTransform(FX_TRANSFORM_LOCAL, &m);
                         if (IsNonzeroParticleField(m_AppearanceOuterTime))
                             ForwardEffectFloat(r->DeathEffect, &IFxEffect::SetOuterTime,
                                                m_AppearanceOuterTime);

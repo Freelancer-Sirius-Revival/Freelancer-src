@@ -90,6 +90,7 @@ enum MaterialParamType
 enum MaterialParamFlag
 {
     MATERIAL_PARAM_FLAG_NOT_SAVED = 0x1,      // skipped by LoadProperties / SaveProperties
+    MATERIAL_PARAM_FLAG_REPORT_LOAD_FAILURE = 0x4, // flmaterials' loader reports the entry when it fails to load
     MATERIAL_PARAM_FLAG_ADDRESS_U = 0x20000,  // address-mode entry that reads the U field
     MATERIAL_PARAM_FLAG_ADDRESS_V = 0x40000,  // address-mode entry that reads the V field
 };

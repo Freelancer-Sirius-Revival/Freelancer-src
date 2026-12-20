@@ -1054,7 +1054,7 @@ void InitializeEcEtPropertySchema()
     static const float EMISSIVE_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float EMISSIVE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float EMISSIVE_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE], 0x4, "Ec", "Emissive Color",
+    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE], MATERIAL_PARAM_FLAG_REPORT_LOAD_FAILURE, "Ec", "Emissive Color",
                                 MATERIAL_PARAM_VECTOR3, EMISSIVE_DEFAULT,
                                 MATERIAL_PARAM_VECTOR3, EMISSIVE_MINIMUM,
                                 MATERIAL_PARAM_VECTOR3, EMISSIVE_MAXIMUM);

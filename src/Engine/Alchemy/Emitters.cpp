@@ -23,7 +23,6 @@ namespace AlchemyImpl
     {
 
         // Emitter property hashes (see the property tables below).
-        const unsigned long EMITTER_LOD_CURVE_HASH = 0xFE077E05;          // single-ramp ramp
         const unsigned long EMITTER_INITIAL_PARTICLES_HASH = 0x0F9A9D52;  // int
         const unsigned long EMITTER_FREQUENCY_HASH = 0x023C350C;
         const unsigned long EMITTER_MAX_PARTICLES_HASH = 0xF5042852;

@@ -2263,7 +2263,7 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
     {
         unsigned long outValue = 0;
         const Genresult got =
-            m_MaterialLibrary->GetGlobalRecordValue(4, &outValue);
+            m_MaterialLibrary->GetGlobalRecordValue(MATERIAL_RECORD_HUD_ANIMATION, &outValue);
         if (got >= 0)
             m_HUDAnimEnabled = (outValue >= 1) ? 1 : 0;
     }

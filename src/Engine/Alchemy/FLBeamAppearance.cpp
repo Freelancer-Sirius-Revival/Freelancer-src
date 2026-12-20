@@ -546,7 +546,7 @@ namespace AlchemyImpl
             }
 
             Transform* fieldWorld = nullptr;
-            field->GetNodeTransform(0, &fieldWorld);
+            field->GetNodeTransform(FX_TRANSFORM_WORLD, &fieldWorld);
             Vector negNodePos;
             BeamNegate(negNodePos, m_NodeWorldXform.translation);
             TransformPerpBoundsCenter(*fieldWorld,

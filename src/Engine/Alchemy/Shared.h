@@ -37,6 +37,12 @@ namespace AlchemyImpl
     constexpr unsigned long NODE_CLASS_NAME_HASH = 0xF54EF296;
     // Node_Name, the node's instance name (the second property of every node's set).
     constexpr unsigned long NODE_NAME_HASH = 0xEFA8CE01;
+    // Emitter_LODCurve and Appearance_LODCurve, the LOD curves of emitters and appearances.
+    constexpr unsigned long EMITTER_LOD_CURVE_HASH = 0xFE077E05;
+    constexpr unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;
+
+    // The red, green and blue of the key a colour ramp gets when it is made without one.
+    constexpr float DEFAULT_COLOR_KEY_GREY = 0.8f;
 
     extern const char FDUMP_ERROR_FMT[];
     extern const char FDUMP_WARNING_FMT[];

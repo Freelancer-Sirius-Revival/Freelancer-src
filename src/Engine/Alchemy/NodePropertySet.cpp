@@ -21,7 +21,6 @@ namespace AlchemyImpl
         // are in Shared.h.
         const unsigned long NODE_LIFE_SPAN_HASH = 0xF27FDE7D;
         const unsigned long NODE_TRANSFORM_HASH = 0xE13A59A1;
-        const unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;
 
         // The base set's property table (walked by EnumerateProps).
         const NodePropertyRow NODE_PROPERTY_ROWS[] = {

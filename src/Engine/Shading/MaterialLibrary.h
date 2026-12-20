@@ -9,15 +9,7 @@
 
 #include <map>
 
-// The global material records the materials read (IMaterialLibrary::SetGlobalRecordValue). A
-// value of at least 1 turns the feature on.
-enum MaterialGlobalRecord
-{
-    MATERIAL_RECORD_DETAIL_TEXTURES = 0,   // the detail map materials draw their detail texture
-    MATERIAL_RECORD_ATMOSPHERE = 1,        // the atmosphere material draws
-    MATERIAL_RECORD_EMISSIVE_TEXTURES = 2, // DcDtEt draws its emissive texture
-};
-
+// The record indices are MaterialGlobalRecord (Shading/Shading.h).
 unsigned long GetMaterialGlobalRecordValue(unsigned long index);
 void ActivateMaterialGlobalRecord(unsigned long index);
 

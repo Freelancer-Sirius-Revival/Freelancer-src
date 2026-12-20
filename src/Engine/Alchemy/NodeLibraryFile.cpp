@@ -33,12 +33,10 @@ namespace AlchemyImpl
         constexpr int TRANSFORM_HEADER_CHANNELS_BYTE = 3;
         constexpr unsigned char TRANSFORM_HEADER_HAS_CHANNELS = 0x80;
 
-        // The LOD curve hashes of old node libraries and the hashes of Emitter_LODCurve and
-        // Appearance_LODCurve that replace them.
+        // The LOD curve hashes of old node libraries, replaced by EMITTER_LOD_CURVE_HASH and
+        // APPEARANCE_LOD_CURVE_HASH.
         constexpr unsigned long OLD_EMITTER_LOD_CURVE_HASH = 0xEE1429BA;
-        constexpr unsigned long EMITTER_LOD_CURVE_HASH = 0xFE077E05;
         constexpr unsigned long OLD_APPEARANCE_LOD_CURVE_HASH = 0xF0382D6B;
-        constexpr unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;
 
         // The type word that ends a node's property list.
         constexpr unsigned short NODE_LIB_TYPE_END = 0;
@@ -333,7 +331,7 @@ namespace AlchemyImpl
             ramp->GetKeyValue(index, &child.Pointer);
             if (child.Pointer->GetKeyCount() == 0)
             {
-                const float grey[3] = {0.8f, 0.8f, 0.8f};
+                const float grey[3] = {DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY};
                 child.Pointer->AddKey(0.0f, grey);
             }
         }

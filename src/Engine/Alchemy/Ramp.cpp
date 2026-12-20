@@ -806,7 +806,7 @@ namespace AlchemyImpl
     {
         Reset();
         SetMode(RAMP_MODE_EASE_IN_OUT);
-        const float grey[3] = {0.8f, 0.8f, 0.8f};
+        const float grey[3] = {DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY};
         AddKey(0.0f, grey);
         return GR_OK;
     }
