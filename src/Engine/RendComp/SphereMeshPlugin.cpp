@@ -984,6 +984,9 @@ public:
                 bestFace = face;
             }
         }
+        // A camera at the centre (or a transform that is not a number) faces no face.
+        if (bestFace < 0)
+            return false;
         const double limit = (double)invDistance * archRadius;
         float threshold = (float)limit;
         if (limit > 0.57735026918962573)
