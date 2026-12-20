@@ -22,7 +22,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <list>
 #include <map>
 #include <new>
 #include <string>
@@ -32,218 +31,177 @@
 // SphereMesh (FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
 // ---------------------------------------------------------------------------------------
 
-// Sphere archetype and material hooks.
-class CSphereHandle : public IMatHookUp
+// Helpers local to this file.
+namespace
 {
-
-public:
-    IMaterial** Materials;       // Sides entries, zeroed; filled by HookUpMaterials
-    unsigned long Sides;          // "Sides": the number of materials
-    float Radius;                 // "Radius"; -1.0f after a reset
-    // Not written by the constructor; the load seeds 1.0f and an AtmosphereMaterial's
-    // parameter 8 overwrites it.
-    float Scale;
-    // Sides entries: _strdup'd, lowercased "M%d" names, 0 where the name did not load.
-    char** MaterialNames;
-    IMaterialLibrary* Library;    // the load's library argument, AddRef'd
-
-    // Ends with the reset.
-    // Retail: 0x06c2a950
-    CSphereHandle()
-        : Materials(nullptr)
-        , Sides(0)
-        , MaterialNames(nullptr)
-        , Library(nullptr)
+    // A 4-byte leaf; only an exact 4-byte read stores.
+    template <typename ValueType>
+    bool SphereReadValue(IFileSystem* file, const char* name, ValueType* out)
     {
-        ResetChecked();
+        static_assert(sizeof(ValueType) == 4, "a 4-byte leaf");
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
+        const int handle = file->OpenByDesc(&desc);
+        if (handle == -1)
+            return false;
+        ValueType value = ValueType();
+        unsigned long readCount = 0;
+        const bool read =
+            file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4;
+        if (read)
+            *out = value;
+        file->CloseFile((unsigned long)handle);
+        return read;
     }
 
-    // The reset, then the library Released and cleared.
+    // A material name leaf: at most 0x3F bytes, lowercased. False when it does not read whole.
+    bool SphereReadName(IFileSystem* file, const char* name, std::string* out)
+    {
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
+        const int handle = file->OpenByDesc(&desc);
+        if (handle == -1)
+            return false;
+        char buffer[0x40];
+        unsigned long size = file->GetSize((unsigned long)handle, 0);
+        if (size >= 0x3F)
+            size = 0x3F;
+        unsigned long readCount = 0;
+        const bool read =
+            file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0 && readCount == size;
+        if (read)
+        {
+            buffer[readCount] = '\0';
+            _strlwr(buffer);
+            *out = buffer;
+        }
+        file->CloseFile((unsigned long)handle);
+        return read;
+    }
+} // namespace
+
+// Sphere archetype: the radius, the atmosphere scale and the materials the sphere file names.
+class CSphereHandle : public IMatHookUp
+{
+private:
+    float m_Radius;                 // "Radius"; -1.0f after a reset
+    // 1.0f, or parameter 8 of an AtmosphereMaterial in the seventh material slot.
+    float m_Scale;
+    // One entry per "Sides": the lowercased "M%d" name (empty where it did not load) and the
+    // material HookUpMaterials found for it (null on a miss).
+    std::vector<std::string> m_MaterialNames;
+    std::vector<IMaterial*> m_Materials;
+    IMaterialLibrary* m_Library;    // the load's library, AddRef'd
+
+public:
+    // Retail: 0x06c2a950
+    CSphereHandle()
+        : m_Radius(-1.0f)
+        , m_Scale(1.0f)
+        , m_Library(nullptr)
+    {
+    }
+
+    // The reset, then the library released.
     // Retail: 0x06c2a970
     ~CSphereHandle()
     {
         Reset();
-        if (Library != nullptr)
-        {
-            Library->Release();
-            Library = nullptr;
-        }
+        if (m_Library != nullptr)
+            m_Library->Release();
     }
+
+    float Radius() const { return m_Radius; }
+    float Scale() const { return m_Scale; }
+    unsigned long MaterialCount() const { return (unsigned long)m_Materials.size(); }
+    IMaterial* Material(unsigned long index) const { return m_Materials[index]; }
 
     // Retail: 0x06c2a9b0
-    int Reset()
+    void Reset()
     {
-        Radius = -1.0f;
-        if (MaterialNames != nullptr)
+        m_Radius = -1.0f;
+        for (IMaterial* material : m_Materials)
         {
-            for (unsigned long index = 0; index < Sides; ++index)
-                std::free(MaterialNames[index]);
-            delete[] MaterialNames;
-            MaterialNames = nullptr;
+            if (material != nullptr)
+                material->Release();
         }
-        for (unsigned long index = 0; index < Sides; ++index)
-        {
-            if (Materials[index] != nullptr)
-            {
-                Materials[index]->Release();
-                Materials[index] = nullptr;
-            }
-        }
-        delete[] Materials;
-        Materials = nullptr;
-        Sides = 0;
-        return 0;
+        m_Materials.clear();
+        m_MaterialNames.clear();
     }
 
-    // The reset's result as 0 (>= 0) or -1.
-    // Retail: 0x06c2a9a0
-    int ResetChecked()
-    {
-        return (Reset() >= 0) ? 0 : -1;
-    }
-
-    // Read the radius and material names. The seventh material can supply the atmosphere scale.
+    // Read the radius and material names, find the materials, then the atmosphere scale.
     // Retail: 0x06c2aa50
-    int Load(IFileSystem* file, IRenderPipeline* /*Pipeline*/, IVertexBufferManager* /*VBManager*/,
-             IMaterialLibrary* library)
+    int Load(IFileSystem* file, IMaterialLibrary* library)
     {
-        Scale = 1.0f;
+        m_Scale = 1.0f;
         if (file->OpenNode("Sphere") == 0)
             return -1;
-
-        FileSystemDesc desc;
-        unsigned long readCount = 0;
-        desc.Init("Radius", "FileSystem");
-        bool read = false;
-        int handle = file->OpenByDesc(&desc);
-        if (handle != -1)
-        {
-            float value = 0.0f;
-            if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 &&
-                readCount == 4)
-            {
-                read = true;
-                Radius = value;
-            }
-            file->CloseFile((unsigned long)handle);
-        }
-        if (!read)
+        if (!SphereReadValue(file, "Radius", &m_Radius))
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                     "SphereMeshArchetype: load: no radius! invalid sphere file?");
-
-        desc.Init("Sides", "FileSystem");
-        read = false;
-        handle = file->OpenByDesc(&desc);
-        if (handle != -1)
-        {
-            unsigned long value = 0;
-            if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 &&
-                readCount == 4)
-            {
-                read = true;
-                Sides = value;
-            }
-            file->CloseFile((unsigned long)handle);
-        }
-        if (!read)
-        {
+        unsigned long sides = 0;
+        if (!SphereReadValue(file, "Sides", &sides))
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                     "SphereMeshArchetype: load: no sides! invalid sphere file?");
-            Sides = 0;
-        }
-
-        if (Sides != 0)
+        if (sides != 0)
         {
-            Materials = new IMaterial*[Sides]();
-            MaterialNames = new char*[Sides]();
-
-            char buffer[0x80];
-            for (unsigned long index = 0; index < Sides; ++index)
+            m_MaterialNames.resize(sides);
+            m_Materials.assign(sides, nullptr);
+            for (unsigned long index = 0; index < sides; ++index)
             {
                 char nodeName[0x80];
                 std::sprintf(nodeName, "M%d", (int)index);
-                desc.Init(nodeName, "FileSystem");
-                read = false;
-                handle = file->OpenByDesc(&desc);
-                if (handle != -1)
-                {
-                    unsigned long size = file->GetSize((unsigned long)handle, 0);
-                    if (size >= 0x3F)
-                        size = 0x3F;
-                    if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) !=
-                            0 &&
-                        readCount == size)
-                    {
-                        read = true;
-                        buffer[readCount] = '\0';
-                    }
-                    file->CloseFile((unsigned long)handle);
-                }
-                if (!read)
-                {
-                    FdumpAt(
-                        FDUMP_WARNING, __FILE__, __LINE__,
-                        "SphereMeshArchetype: load: material name not found! invalid sphere file?");
-                    MaterialNames[index] = nullptr;
-                }
-                else
-                {
-                    MaterialNames[index] = _strdup(buffer);
-                    _strlwr(MaterialNames[index]);
-                }
+                if (!SphereReadName(file, nodeName, &m_MaterialNames[index]))
+                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                            "SphereMeshArchetype: load: material name not found! invalid sphere file?");
             }
-
-            if (Library != library)
+            if (m_Library != library)
             {
-                if (Library != nullptr)
-                {
-                    Library->Release();
-                    Library = nullptr;
-                }
-                Library = library;
+                if (m_Library != nullptr)
+                    m_Library->Release();
+                m_Library = library;
                 if (library != nullptr)
                     library->AddRef();
             }
             HookUpMaterials();
-
-            if (Sides > 6)
-            {
-                IMaterial* candidate = Materials[6];
-                if (candidate != nullptr)
-                {
-                    candidate->CopyClassName(buffer, 0x80);
-                    if (std::strcmp(buffer, "AtmosphereMaterial") == 0)
-                    {
-                        unsigned long count = 0;
-                        candidate->GetParameterCount(&count);
-                        if (count > 8)
-                        {
-                            ShadingPropertyValue value;
-                            value.Type = 0;
-                            value.Integer = 0;
-                            candidate->GetParameterValue(8, &value);
-                            BitCopy(Scale, value.Floats[0]); // a pointer for types 5-7
-                            if (value.Type == MATERIAL_PARAM_STRING || value.Type == MATERIAL_PARAM_TEXTURE_NAME)
-                            {
-                                if (value.Text != nullptr)
-                                    HeapFree(GetProcessHeap(), 0,
-                                             value.Text);
-                            }
-                            else if (value.Type == MATERIAL_PARAM_COMPONENT)
-                            {
-                                IDAComponent* component =
-                                    value.Component;
-                                value.Component = nullptr;
-                                if (component != nullptr)
-                                    component->Release();
-                            }
-                        }
-                    }
-                }
-            }
+            ReadAtmosphereScale();
         }
         file->OpenNode("..");
         return 0;
+    }
+
+    // An AtmosphereMaterial in the seventh slot with more than eight parameters gives the scale
+    // in parameter 8.
+    void ReadAtmosphereScale()
+    {
+        if (m_Materials.size() <= 6 || m_Materials[6] == nullptr)
+            return;
+        IMaterial* candidate = m_Materials[6];
+        char className[0x80];
+        candidate->CopyClassName(className, sizeof(className));
+        if (std::strcmp(className, "AtmosphereMaterial") != 0)
+            return;
+        unsigned long count = 0;
+        candidate->GetParameterCount(&count);
+        if (count <= 8)
+            return;
+        ShadingPropertyValue value;
+        value.Type = 0;
+        value.Integer = 0;
+        candidate->GetParameterValue(8, &value);
+        BitCopy(m_Scale, value.Floats[0]); // a pointer for types 5-7
+        if (value.Type == MATERIAL_PARAM_STRING || value.Type == MATERIAL_PARAM_TEXTURE_NAME)
+        {
+            if (value.Text != nullptr)
+                HeapFree(GetProcessHeap(), 0, value.Text);
+        }
+        else if (value.Type == MATERIAL_PARAM_COMPONENT)
+        {
+            IDAComponent* component = value.Component;
+            value.Component = nullptr;
+            if (component != nullptr)
+                component->Release();
+        }
     }
 
     // No AddRef; *out is left untouched on a miss.
@@ -272,36 +230,53 @@ public:
 
     int DACOM_API HookUpMaterials() override
     {
-        if (Library == nullptr)
+        if (m_Library == nullptr)
             return -1;
         bool failed = false;
-        for (unsigned long index = 0; index < Sides; ++index)
+        for (size_t index = 0; index < m_Materials.size(); ++index)
         {
-            IMaterial* previous = Materials[index];
+            IMaterial* previous = m_Materials[index];
             NameKey query;
-            query.Name = MaterialNames[index];
+            query.Name = m_MaterialNames[index].c_str();
             query.CRC = DACOM_CRC::GetCRC32(query.Name);
-            if (Library->FindMaterialByCRC(&query, &Materials[index]) != 0)
+            if (m_Library->FindMaterialByCRC(&query, &m_Materials[index]) != 0)
             {
-                Materials[index] = nullptr;
+                m_Materials[index] = nullptr;
                 failed = true;
             }
             if (previous != nullptr)
                 previous->Release();
         }
-        if (failed)
-            return -1;
-        return 0;
+        return failed ? -1 : 0;
     }
 };
 
 // Helpers local to this file.
 namespace
 {
-    // Rotate the positive-Z patch to each face. Face 2 uses a float angle for sine and
-    // a double angle for cosine.
-    void SphereFaceRotation(Transform& out, int face, float halfPi)
+    int const SPHERE_FACE_COUNT = 6;
+    int const SPHERE_CORNER_COUNT = 8;
+    // 1/sqrt(3): the cube corners lie at +-k on each axis.
+    float const SPHERE_CORNER = 0.57735026f;
+    // The corner indices of each cube face.
+    int const SPHERE_FACE_CORNERS[SPHERE_FACE_COUNT][4] = {
+        {0, 3, 4, 7}, {0, 1, 4, 5}, {1, 2, 5, 6}, {2, 3, 6, 7}, {0, 1, 2, 3}, {4, 5, 6, 7}};
+    Vector const SPHERE_FACE_NORMALS[SPHERE_FACE_COUNT] = {
+        {0.0f, 0.0f, 1.0f},  {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f},
+        {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, -1.0f, 0.0f}};
+    Vector const SPHERE_CORNERS[SPHERE_CORNER_COUNT] = {
+        {SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER},    {SPHERE_CORNER, SPHERE_CORNER, -SPHERE_CORNER},
+        {-SPHERE_CORNER, SPHERE_CORNER, -SPHERE_CORNER},  {-SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER},
+        {SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER},   {SPHERE_CORNER, -SPHERE_CORNER, -SPHERE_CORNER},
+        {-SPHERE_CORNER, -SPHERE_CORNER, -SPHERE_CORNER}, {-SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER}};
+
+    // The turn of the positive-Z face patch onto a face (identity for face 0). Face 2 uses a float
+    // angle for the sine and a double angle for the cosine.
+    Transform SphereFaceRotation(int face)
     {
+        const float halfPi = (float)(PI_DOUBLE * 0.5);
+        Transform out;
+        TransformSetIdentity(out);
         double cosValue = 1.0;
         double sinValue = 0.0;
         bool aboutX = false;
@@ -330,66 +305,42 @@ namespace
             aboutX = true;
             break;
         default:
-            TransformSetIdentity(out);
-            return;
+            return out;
         }
         const float c = (float)cosValue;
         const float s = (float)sinValue;
         if (!aboutX)
         {
-            // [c 0 s; 0 1 0; -s 0 c], translation untouched (it stays 0).
+            // [c 0 s; 0 1 0; -s 0 c]
             out.rotation.e[0][0] = c;
-            out.rotation.e[0][1] = 0.0f;
             out.rotation.e[0][2] = s;
-            out.rotation.e[1][0] = 0.0f;
-            out.rotation.e[1][1] = 1.0f;
-            out.rotation.e[1][2] = 0.0f;
             out.rotation.e[2][0] = -s;
-            out.rotation.e[2][1] = 0.0f;
             out.rotation.e[2][2] = c;
-            return;
+            return out;
         }
-        // [1 0 0; 0 c -s; 0 s c], translation zeroed.
-        out.translation = {0.0f, 0.0f, 0.0f};
-        out.rotation.e[0][0] = 1.0f;
-        out.rotation.e[0][1] = 0.0f;
-        out.rotation.e[0][2] = 0.0f;
-        out.rotation.e[1][0] = 0.0f;
+        // [1 0 0; 0 c -s; 0 s c]
         out.rotation.e[1][1] = c;
         out.rotation.e[1][2] = -s;
-        out.rotation.e[2][0] = 0.0f;
         out.rotation.e[2][1] = s;
         out.rotation.e[2][2] = c;
+        return out;
     }
 } // namespace
 
-// A material slot; the first slot also owns the shared sphere geometry.
-struct SphereMaterialSlot
+// The face patch: the tessellated positive-Z face that every face of the sphere draws, turned.
+struct SphereGeometry
 {
-    IMaterial* Material;
     unsigned long BaseVertex;   // Tessellate's base vertex argument; IMaterial::Submit Start
     unsigned long VertexCount;  // vertices written by Tessellate; Submit Count
-    // Sized by Tessellate, emptied by ReleaseContents; the submit context's Indices.
+    // Sized by Tessellate; the submit context's Indices.
     std::vector<unsigned short> Indices;
     unsigned long IndexCount;   // indices written by Tessellate; Submit IndexSpan
 
-    SphereMaterialSlot()
-        : Material(nullptr)
-        , BaseVertex(0)
+    SphereGeometry()
+        : BaseVertex(0)
         , VertexCount(0)
         , IndexCount(0)
     {
-    }
-
-    // Retail: 0x06c2c660
-    void ReleaseContents()
-    {
-        if (Material != nullptr)
-        {
-            Material->Release();
-            Material = nullptr;
-        }
-        Indices.clear();
     }
 
     // One index store of Tessellate: the value as a word at Indices[IndexCount], then
@@ -740,29 +691,42 @@ public:
     };
 
 private:
+    // What the draw finds from the camera: the unit direction from the centre to the camera, the
+    // inverse distance, the face turned most towards the camera (-1 when none is) and the cube
+    // corners, of which the best face's four are turned by the world rotation.
+    struct FaceView
+    {
+        Vector ToCamera;
+        float InvDistance;
+        int BestFace;
+        Vector Corners[SPHERE_CORNER_COUNT];
+    };
+
     CHook m_Hook;
     enum SphereFlag : unsigned long { SPHERE_TESSELLATED = 1, SPHERE_REBUILD_REQUESTED = 2 };
     unsigned long m_Flags;
-    // Archetype radius (Set/GetRadius); the tessellation radius and the level formula's scale.
+    // Archetype radius (Set/GetRadius); the tessellation radius.
     float m_Radius;
     CSphereHandle* m_Arch;
     InstanceIndex m_InstID;
-    // 1.5f (Set/GetLODDistanceScale). The draw multiplies the camera distance by it before the
-    // level update; the exe's level_of_detail option writes it.
+    // 1.5f (Set/GetLODDistanceScale); the exe's level_of_detail option writes it. The level does
+    // not depend on the distance, so nothing else reads it.
     float m_LODDistanceScale;
-    int m_LevelMin;                 // 3, lower clamp of UpdateLevel
-    int m_LevelMax;                 // 9, upper clamp of UpdateLevel (Set/GetMaxTessellationLevel)
+    // m_LevelMin: removed, the level does not depend on the distance.
+    int m_LevelMax;                 // 9, the tessellation level (Set/GetMaxTessellationLevel)
     // The original has a dword here that Init zeroes; nothing reads it.
     int m_CachedLevel;              // -1, level of the current tessellation (UpdateLevel)
-    std::list<SphereMaterialSlot*> m_MaterialSlots;
+    // References to the archetype's materials: face f draws with m_Materials[f % size], the
+    // atmosphere with m_Materials[6].
+    std::vector<IMaterial*> m_Materials;
     // The original has a second list here that only the constructor and destructor touch.
+    SphereGeometry m_Geometry;      // the face patch every face draws
     RpVertexSrcDesc m_Desc;        // zeroed by the constructor
     // The tessellated vertex streams, sized by UpdateLevel; m_Desc points into them.
     std::vector<Vector> m_Positions;
     std::vector<Vector> m_Normals;
     std::vector<float> m_TexCoords; // two per vertex
     unsigned long m_VertexCount;    // vertices the streams are sized for (UpdateLevel)
-    bool m_HasAtmosphere;           // more than 6 archetype materials
 
 public:
     // Ends with Init(nullptr, -1).
@@ -774,17 +738,14 @@ public:
         , m_Arch(nullptr)
         , m_InstID(INVALID_INSTANCE_INDEX)
         , m_LODDistanceScale(1.5f)
-        , m_LevelMin(3)
         , m_LevelMax(9)
         , m_CachedLevel(-1)
         , m_VertexCount(0)
-        , m_HasAtmosphere(false)
     {
         std::memset(&m_Desc, 0, sizeof(m_Desc));
         Init(nullptr, (intptr_t)-1);
     }
 
-    // Reset, then the slot list is emptied and its head freed.
     // Retail: 0x06c2b190
     ~CSphereAnim()
     {
@@ -792,22 +753,18 @@ public:
     }
 
     // Retail: 0x06c2b3c0
-    int Reset()
+    void Reset()
     {
         m_Flags = 0;
         m_Arch = nullptr;
         m_InstID = INVALID_INSTANCE_INDEX;
-        for (std::list<SphereMaterialSlot*>::iterator walk = m_MaterialSlots.begin();
-             walk != m_MaterialSlots.end(); ++walk)
+        for (IMaterial* material : m_Materials)
         {
-            SphereMaterialSlot* slot = *walk;
-            if (slot != nullptr)
-            {
-                slot->ReleaseContents();
-                delete slot;
-            }
+            if (material != nullptr)
+                material->Release();
         }
-        m_MaterialSlots.clear();
+        m_Materials.clear();
+        m_Geometry = SphereGeometry();
         m_VertexCount = 0;
         m_Positions.clear();
         m_Normals.clear();
@@ -815,72 +772,63 @@ public:
         m_Desc.Position.Base = nullptr;
         m_Desc.Normal.Base = nullptr;
         m_Desc.Tex[0].Base = nullptr;
-        return 0;
     }
 
-    // Borrow the archetype and retain a separate material reference for each instance slot.
+    // Borrow the archetype and hold a reference to each of its materials.
     // Retail: 0x06c2b230
-    int Init(CSphereHandle* arch, InstanceIndex instID)
+    void Init(CSphereHandle* arch, InstanceIndex instID)
     {
         Reset();
         m_Arch = arch;
         m_InstID = instID;
-        m_HasAtmosphere = false;
         m_Flags = 0;
         m_LODDistanceScale = 1.5f;
         m_CachedLevel = -1;
-        m_LevelMin = 3;
         m_LevelMax = 9;
         m_VertexCount = 0;
         std::memset(&m_Desc, 0, sizeof(m_Desc));
         m_Desc.SrcFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
-        m_Desc.Flags = 0;
         m_Radius = 1.0f;
         if (m_Arch == nullptr)
-            return 0;
-        m_Radius = m_Arch->Radius;
-        unsigned long index = 0;
-        if (m_Arch->Sides == 0)
-            return 0;
-        for (; index < m_Arch->Sides; ++index)
+            return;
+        m_Radius = m_Arch->Radius();
+        for (unsigned long index = 0; index < m_Arch->MaterialCount(); ++index)
         {
-            SphereMaterialSlot* slot = new SphereMaterialSlot();
-            IMaterial* material = m_Arch->Materials[index];
-            slot->Material = material;
+            IMaterial* material = m_Arch->Material(index);
             if (material != nullptr)
                 material->AddRef();
-            m_MaterialSlots.push_back(slot);
+            m_Materials.push_back(material);
         }
-        if (index > 6)
-            m_HasAtmosphere = true;
-        return 0;
     }
 
-    // Refresh the instance slots from the archetype even after a failed material lookup.
+    // Refresh the instance's materials from the archetype even after a failed material lookup.
     int HookUpMaterials()
     {
         if (m_Arch == nullptr)
             return -1;
         m_Arch->HookUpMaterials();
-        std::list<SphereMaterialSlot*>::iterator walk = m_MaterialSlots.begin();
-        for (unsigned long index = 0; index < m_Arch->Sides; ++index)
+        for (size_t index = 0; index < m_Materials.size(); ++index)
         {
-            SphereMaterialSlot* slot = *walk;
-            IMaterial* previous = slot->Material;
-            slot->Material = m_Arch->Materials[index];
-            if (slot->Material != nullptr)
-                slot->Material->AddRef();
+            IMaterial* previous = m_Materials[index];
+            m_Materials[index] = m_Arch->Material((unsigned long)index);
+            if (m_Materials[index] != nullptr)
+                m_Materials[index]->AddRef();
             if (previous != nullptr)
                 previous->Release();
-            ++walk;
         }
         return 0;
     }
 
+    // A seventh material is the atmosphere.
+    bool HasAtmosphere() const
+    {
+        return m_Materials.size() > 6;
+    }
+
     // Always use the finest subdivision level (the original lowers it with distance). Rebuild
-    // only the first slot's geometry, which all faces share.
+    // the face patch when the level changed or a rebuild was requested.
     // Retail: 0x06c2c430
-    void UpdateLevel(float /*distance*/)
+    void UpdateLevel()
     {
         const int level = m_LevelMax;
         if (m_CachedLevel == level && (m_Flags & SPHERE_REBUILD_REQUESTED) == 0)
@@ -900,9 +848,8 @@ public:
         m_Desc.Normal.Base = reinterpret_cast<const unsigned char*>(m_Normals.data());
         m_Desc.Tex[0].Base = reinterpret_cast<const unsigned char*>(m_TexCoords.data());
         m_Desc.SrcCount = 0;
-        SphereMaterialSlot* geometry = *m_MaterialSlots.begin();
-        geometry->Tessellate(m_Radius, 0, level, 0, m_VertexCount, &m_Desc);
-        m_Desc.SrcCount = geometry->VertexCount;
+        m_Geometry.Tessellate(m_Radius, 0, level, 0, m_VertexCount, &m_Desc);
+        m_Desc.SrcCount = m_Geometry.VertexCount;
         m_Desc.Position.Count = m_Desc.SrcCount;
         m_Desc.Position.Stride = 0xC;
         m_Desc.Position.ByteSize = 0xC;
@@ -915,233 +862,195 @@ public:
         m_Desc.Tex[0].Count = m_Desc.SrcCount;
     }
 
-    // Draw the face most aligned with the camera direction and its visible neighbours. A material
-    // override suppresses the separate atmosphere pass. A sphere without material slots (no
-    // "Sides") is not drawn.
-    bool Draw(ICamera* camera, const Transform* mat, IMaterial* override)
+    // The camera's direction and inverse distance, the face turned most towards the camera, and
+    // that face's corners turned by the world rotation.
+    FaceView ViewOf(ICamera* camera, const Transform* world) const
     {
-        if (m_Arch == nullptr || m_InstID == INVALID_INSTANCE_INDEX || m_MaterialSlots.empty())
-            return false;
-        const Transform* view = (camera->GetViewTransform());
-        const Transform* world =
-            static_cast<const Transform*>(g_Engine->GetInstanceTransform(m_InstID));
-
-        Transform modelview;
-        if (mat != nullptr)
-        {
-            Transform product;
-            MathEngineCached(g_MathSphere)->MulTransform(product, *mat, *world);
-            const Transform local = product;
-            MathEngineCached(g_MathSphere)->MulTransform(modelview, *view, local);
-        }
-        else
-            MathEngineCached(g_MathSphere)->MulTransform(modelview, *view, *world);
-        Transform oriented = modelview;
-        Transform pipelined = oriented;
-        const float scaledRadius = m_Arch->Scale * m_Arch->Radius;
-        const float archRadius = m_Arch->Radius;
-
-        // The corner indices of each cube face.
-        const int faceCorners[6][4] = {
-            {0, 3, 4, 7}, {0, 1, 4, 5}, {1, 2, 5, 6}, {2, 3, 6, 7}, {0, 1, 2, 3}, {4, 5, 6, 7}};
-        // The face normals.
-        Vector normals[6] = {{0.0f, 0.0f, 1.0f},  {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f},
-                              {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, -1.0f, 0.0f}};
-        // The cube corners, +-k with k = 1/sqrt(3).
-        const float k = 0.57735026f;
-        Vector corners[8] = {{k, k, k},   {k, k, -k},   {-k, k, -k},  {-k, k, k},
-                              {k, -k, k},  {k, -k, -k},  {-k, -k, -k}, {-k, -k, k}};
+        FaceView view;
         const Matrix worldRotation = world->rotation;
-        bool visible[8] = {false, false, false, false, false, false, false, false};
-        for (int face = 0; face < 6; ++face)
-        {
-            Vector turned;
-            MathEngineCached(g_MathSphere)->TransformMatrix(turned, worldRotation, normals[face]);
-            normals[face] = turned;
-        }
-
         const Vector* cameraPos = camera->GetPosition();
         Vector toCamera;
         toCamera.x = cameraPos->x - world->translation.x;
         toCamera.y = cameraPos->y - world->translation.y;
         toCamera.z = cameraPos->z - world->translation.z;
-        float best = -1.0f;
-        int bestFace = -1;
         const float distance = (float)(std::sqrt(
             (double)toCamera.x * toCamera.x + (double)toCamera.z * toCamera.z +
             (double)toCamera.y * toCamera.y));
-        const float invDistance = 1.0f / distance;
-        toCamera.x *= invDistance;
-        toCamera.y *= invDistance;
-        toCamera.z *= invDistance;
-        for (int face = 0; face < 6; ++face)
+        view.InvDistance = 1.0f / distance;
+        toCamera.x *= view.InvDistance;
+        toCamera.y *= view.InvDistance;
+        toCamera.z *= view.InvDistance;
+        view.ToCamera = toCamera;
+
+        float best = -1.0f;
+        view.BestFace = -1;
+        for (int face = 0; face < SPHERE_FACE_COUNT; ++face)
         {
-            const float dot = toCamera.x * normals[face].x + toCamera.z * normals[face].z +
-                              toCamera.y * normals[face].y;
+            Vector normal;
+            MathEngineCached(g_MathSphere)->TransformMatrix(normal, worldRotation, SPHERE_FACE_NORMALS[face]);
+            const float dot = toCamera.x * normal.x + toCamera.z * normal.z + toCamera.y * normal.y;
             if (dot > best)
             {
                 best = dot;
-                bestFace = face;
+                view.BestFace = face;
             }
         }
-        // A camera at the centre (or a transform that is not a number) faces no face.
-        if (bestFace < 0)
-            return false;
-        const double limit = (double)invDistance * archRadius;
-        float threshold = (float)limit;
-        if (limit > 0.57735026918962573)
-            threshold = k;
-        const int* bestCorners = faceCorners[bestFace];
+        for (int corner = 0; corner < SPHERE_CORNER_COUNT; ++corner)
+            view.Corners[corner] = SPHERE_CORNERS[corner];
+        if (view.BestFace < 0)
+            return view;
         for (int index = 0; index < 4; ++index)
         {
-            const int corner = bestCorners[index];
-            Vector turned;
-            MathEngineCached(g_MathSphere)->TransformMatrix(turned, worldRotation, corners[corner]);
-            corners[corner] = turned;
-            const float dot = toCamera.z * corners[corner].z + toCamera.y * corners[corner].y +
-                              toCamera.x * corners[corner].x;
+            const int corner = SPHERE_FACE_CORNERS[view.BestFace][index];
+            MathEngineCached(g_MathSphere)->TransformMatrix(view.Corners[corner], worldRotation,
+                                                            SPHERE_CORNERS[corner]);
+        }
+        return view;
+    }
+
+    // Marks the best face's corners that lie more than the threshold towards the camera; the
+    // threshold is limit, at most k. The surface tests in float, the atmosphere in double.
+    template <typename Real>
+    static void MarkVisibleCorners(const FaceView& view, double limit, bool visible[SPHERE_CORNER_COUNT])
+    {
+        Real threshold = (Real)limit;
+        if (limit > 0.57735026918962573)
+            threshold = SPHERE_CORNER;
+        for (int index = 0; index < 4; ++index)
+        {
+            const int corner = SPHERE_FACE_CORNERS[view.BestFace][index];
+            const Vector& point = view.Corners[corner];
+            const Real dot = (Real)view.ToCamera.z * point.z + (Real)view.ToCamera.y * point.y +
+                             (Real)view.ToCamera.x * point.x;
             visible[corner] = dot > threshold;
         }
+    }
 
-        // The modelview origin into a local nothing reads afterwards.
-        Vector origin = {0.0f, 0.0f, 0.0f};
-        Vector viewCentre;
-        MathEngineCached(g_MathSphere)->TransformXform(viewCentre, pipelined, origin);
-
-        const float biased = distance * m_LODDistanceScale;
-        const float xScale = (float)(camera->GetXScaleOverNear()); // rounded to float
-        UpdateLevel(biased / (camera->GetZNear() * xScale));
-
-        IVertexBufferManager* vbManager = g_VBManager;
-        VertexMemoryLock lock;
-        if (vbManager->LockVertexMemory(m_Desc.SrcFvf, m_Desc.SrcCount, &lock) >= 0)
+    // The best face is drawn, and every face with a visible corner.
+    static bool FaceDrawn(int face, int bestFace, const bool visible[SPHERE_CORNER_COUNT])
+    {
+        if (face == bestFace)
+            return true;
+        for (int index = 0; index < 4; ++index)
         {
-            vbManager->CopyVertexData(lock.Vertices, lock.Listing.Fvf, &m_Desc, 0, m_Desc.SrcCount);
-            vbManager->UnlockVertexMemory(&lock);
+            if (visible[SPHERE_FACE_CORNERS[face][index]])
+                return true;
+        }
+        return false;
+    }
+
+    // Copy the patch vertices into vertex memory; a failed lock gives a listing without a buffer.
+    VBListing CopyVerticesToPipeline()
+    {
+        VertexMemoryLock lock;
+        if (g_VBManager->LockVertexMemory(m_Desc.SrcFvf, m_Desc.SrcCount, &lock) >= 0)
+        {
+            g_VBManager->CopyVertexData(lock.Vertices, lock.Listing.Fvf, &m_Desc, 0, m_Desc.SrcCount);
+            g_VBManager->UnlockVertexMemory(&lock);
         }
         else
             lock.Listing.VertexBuffer = nullptr;
+        return lock.Listing;
+    }
 
-        const float halfPi = (float)(PI_DOUBLE * 0.5);
+    // Submit the face patch turned onto a face with the face's material. An override draws in its
+    // place and the face's material becomes the replaced one.
+    void SubmitSurfaceFace(int face, const Transform* world, const Transform* view,
+                           IMaterial* override, MaterialSubmitContext& context)
+    {
+        IMaterial* material = m_Materials[(size_t)face % m_Materials.size()];
+        context.ReplacedMaterial = nullptr;
+        if (override != nullptr)
+        {
+            context.ReplacedMaterial = material;
+            material = override;
+        }
+        Transform faceWorld;
+        MathEngineCached(g_MathSphere)->MulTransform(faceWorld, *world, SphereFaceRotation(face));
+        int state = 1;
+        g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
+        Transform modelview;
+        if (state != 0)
+        {
+            MathEngineCached(g_MathSphere)->MulTransform(modelview, *view, faceWorld);
+            g_Pipeline->SetModelview(&modelview);
+        }
+        else
+            g_Pipeline->SetWorld(&faceWorld);
+        context.World = &faceWorld;
+        if (material != nullptr)
+        {
+            material->Bind(&context);
+            material->Submit(&context, D3DPT_TRIANGLELIST, m_Geometry.BaseVertex, m_Geometry.VertexCount, 0,
+                             m_Geometry.IndexCount, 0);
+            material->Teardown(&context);
+        }
+        context.World = nullptr;
+    }
+
+    // The atmosphere material over the faces its own visibility test (in double, against the
+    // scaled radius) passes. The face transform reaches the material only through the context.
+    void SubmitAtmosphere(const FaceView& view, const Transform* world, MaterialSubmitContext& context)
+    {
+        IMaterial* atmosphere = m_Materials[6];
+        if (atmosphere == nullptr)
+            return;
+        const float scaledRadius = m_Arch->Scale() * m_Arch->Radius();
+        bool visible[SPHERE_CORNER_COUNT] = {};
+        MarkVisibleCorners<double>(view, (double)view.InvDistance * scaledRadius, visible);
+        context.ReplacedMaterial = nullptr;
+        context.MaterialContext = g_Engine;
+        for (int face = 0; face < SPHERE_FACE_COUNT; ++face)
+        {
+            if (!FaceDrawn(face, view.BestFace, visible))
+                continue;
+            Transform faceWorld;
+            MathEngineCached(g_MathSphere)->MulTransform(faceWorld, *world, SphereFaceRotation(face));
+            context.World = &faceWorld;
+            atmosphere->Bind(&context);
+            atmosphere->Submit(&context, D3DPT_TRIANGLELIST, m_Geometry.BaseVertex, m_Geometry.VertexCount, 0,
+                               m_Geometry.IndexCount, 0);
+            atmosphere->Teardown(&context);
+        }
+        context.World = nullptr;
+    }
+
+    // Draw the face turned most towards the camera and its neighbours with a visible corner, then
+    // the atmosphere. A material override replaces every face material and suppresses the
+    // atmosphere. A sphere without material slots (no "Sides") is not drawn.
+    bool Draw(ICamera* camera, IMaterial* override)
+    {
+        if (m_Arch == nullptr || m_InstID == INVALID_INSTANCE_INDEX || m_Materials.empty())
+            return false;
+        const Transform* view = camera->GetViewTransform();
+        const Transform* world =
+            static_cast<const Transform*>(g_Engine->GetInstanceTransform(m_InstID));
+        const FaceView faces = ViewOf(camera, world);
+        // A camera at the centre (or a transform that is not a number) faces no face.
+        if (faces.BestFace < 0)
+            return false;
+        bool visible[SPHERE_CORNER_COUNT] = {};
+        MarkVisibleCorners<float>(faces, (double)faces.InvDistance * m_Arch->Radius(), visible);
+
+        UpdateLevel();
+        VBListing listing = CopyVerticesToPipeline();
         MaterialSubmitContext context;
         context.Inst = m_InstID;
         context.World = nullptr;
         context.View = view;
         context.SourceVertices = &m_Desc;
-        context.Indices = nullptr;
-        context.VertexListing = &lock.Listing;
+        context.Indices = m_Geometry.Indices.data();
+        context.VertexListing = &listing;
         context.IndexScratch = nullptr;
         context.ReplacedMaterial = nullptr;
         context.MaterialContext = nullptr;
-
-        Transform rotation;
-        SphereFaceRotation(rotation, 0, halfPi);
-        Transform faceWorld;
-        const std::list<SphereMaterialSlot*>::iterator first = m_MaterialSlots.begin();
-        std::list<SphereMaterialSlot*>::iterator walk = first;
-        for (int face = 0; face < 6; ++face)
+        for (int face = 0; face < SPHERE_FACE_COUNT; ++face)
         {
-            SphereMaterialSlot* geometry = *first;
-            IMaterial* material = (*walk)->Material;
-            context.ReplacedMaterial = nullptr;
-            if (override != nullptr)
-            {
-                context.ReplacedMaterial = material;
-                material = override;
-            }
-            context.Indices = geometry->Indices.data();
-            bool draw = true;
-            if (face != bestFace)
-            {
-                draw = false;
-                for (int index = 0; index < 4; ++index)
-                {
-                    if (visible[faceCorners[face][index]])
-                        draw = true;
-                }
-            }
-            if (draw)
-            {
-                if (face != 0)
-                    SphereFaceRotation(rotation, face, halfPi);
-                MathEngineCached(g_MathSphere)->MulTransform(oriented, *world, rotation);
-                faceWorld = oriented;
-                int state = 1;
-                g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
-                if (state != 0)
-                {
-                    Transform product;
-                    MathEngineCached(g_MathSphere)->MulTransform(product, *view, faceWorld);
-                    modelview = product;
-                    pipelined = modelview;
-                    g_Pipeline->SetModelview(&pipelined);
-                }
-                else
-                    g_Pipeline->SetWorld(&faceWorld);
-                context.World = &faceWorld;
-                if (material != nullptr)
-                {
-                    material->Bind(&context);
-                    material->Submit(&context, D3DPT_TRIANGLELIST, geometry->BaseVertex, geometry->VertexCount, 0,
-                                     geometry->IndexCount, 0);
-                    material->Teardown(&context);
-                }
-            }
-            if (walk == m_MaterialSlots.end())
-                walk = first;
-            else
-            {
-                ++walk;
-                if (walk == m_MaterialSlots.end())
-                    walk = first;
-            }
+            if (FaceDrawn(face, faces.BestFace, visible))
+                SubmitSurfaceFace(face, world, view, override, context);
         }
-
-        if (!m_HasAtmosphere || override != nullptr)
-            return true;
-
-        IMaterial* atmosphere = (*walk)->Material;
-        context.ReplacedMaterial = nullptr;
-        const double atmosphereLimit = (double)invDistance * scaledRadius;
-        double atmosphereThreshold = atmosphereLimit;
-        if (atmosphereLimit > 0.57735026918962573)
-            atmosphereThreshold = k;
-        for (int index = 0; index < 4; ++index)
-        {
-            const int corner = bestCorners[index];
-            const double dot = (double)toCamera.z * corners[corner].z +
-                               (double)toCamera.y * corners[corner].y +
-                               (double)toCamera.x * corners[corner].x;
-            visible[corner] = dot > atmosphereThreshold;
-        }
-        context.MaterialContext = g_Engine;
-        Transform atmosphereWorld;
-        for (int face = 0; face < 6; ++face)
-        {
-            SphereMaterialSlot* geometry = *first;
-            if (face != bestFace)
-            {
-                bool any = false;
-                for (int index = 0; index < 4; ++index)
-                {
-                    if (visible[faceCorners[face][index]])
-                        any = true;
-                }
-                if (!any)
-                    continue;
-            }
-            SphereFaceRotation(rotation, face, halfPi);
-            MathEngineCached(g_MathSphere)->MulTransform(oriented, *world, rotation);
-            atmosphereWorld = oriented;
-            context.World = &atmosphereWorld;
-            if (atmosphere == nullptr)
-                continue;
-
-            atmosphere->Bind(&context);
-            atmosphere->Submit(&context, D3DPT_TRIANGLELIST, geometry->BaseVertex, geometry->VertexCount, 0,
-                               geometry->IndexCount, 0);
-            atmosphere->Teardown(&context);
-        }
+        if (HasAtmosphere() && override == nullptr)
+            SubmitAtmosphere(faces, world, context);
         return true;
     }
 
@@ -1241,31 +1150,23 @@ public:
     // Retail: 0x06c2c370
     int DACOM_API GetMaterialCount(int* outCount) override
     {
-        *outCount = (int)(m_MaterialSlots.size());
+        *outCount = (int)(m_Materials.size());
         return 0;
     }
 
+    // An index outside the materials fails (-1).
     // Retail: 0x06c2c390
     int DACOM_API SetMaterial(int index, IMaterial* material) override
     {
-        int position = 0;
-        for (std::list<SphereMaterialSlot*>::iterator walk = m_MaterialSlots.begin();
-             walk != m_MaterialSlots.end(); ++walk)
-        {
-            if (position == index)
-            {
-                SphereMaterialSlot* slot = *walk;
-                IMaterial* previous = slot->Material;
-                slot->Material = material;
-                if (material != nullptr)
-                    material->AddRef();
-                if (previous != nullptr)
-                    previous->Release();
-                return 0;
-            }
-            position += 1;
-        }
-        return -1;
+        if (index < 0 || (size_t)index >= m_Materials.size())
+            return -1;
+        IMaterial* previous = m_Materials[index];
+        m_Materials[index] = material;
+        if (material != nullptr)
+            material->AddRef();
+        if (previous != nullptr)
+            previous->Release();
+        return 0;
     }
 
     // A valid empty slot succeeds with null. The caller releases any returned material.
@@ -1273,21 +1174,12 @@ public:
     int DACOM_API GetMaterial(int index, IMaterial** out) override
     {
         *out = nullptr;
-        int position = 0;
-        for (std::list<SphereMaterialSlot*>::iterator walk = m_MaterialSlots.begin();
-             walk != m_MaterialSlots.end(); ++walk)
-        {
-            if (position == index)
-            {
-                IMaterial* material = (*walk)->Material;
-                *out = material;
-                if (material != nullptr)
-                    material->AddRef();
-                return 0;
-            }
-            position += 1;
-        }
-        return -1;
+        if (index < 0 || (size_t)index >= m_Materials.size())
+            return -1;
+        *out = m_Materials[index];
+        if (*out != nullptr)
+            (*out)->AddRef();
+        return 0;
     }
 };
 
@@ -1311,17 +1203,15 @@ public:
         if (!IsValidHandle(handle))
             return 0;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
-        // A failed Init returns without freeing the instance, which leaks.
         CSphereAnim* anim = new (std::nothrow) CSphereAnim();
         if (anim == nullptr)
             return 0;
-        if (anim->Init(sphere, instID) < 0)
-            return 0;
+        anim->Init(sphere, instID);
         // Radius < 0.0f (unordered included) -> extent = Radius, else Scale * Radius.
         Vector center = {0.0f, 0.0f, 0.0f};
-        float extent = sphere->Radius;
-        if (0.0f <= sphere->Radius)
-            extent = sphere->Scale * sphere->Radius;
+        float extent = sphere->Radius();
+        if (0.0f <= sphere->Radius())
+            extent = sphere->Scale() * sphere->Radius();
         g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
         // An instID already mapped (a model whose LOD levels name the sphere plugin twice) keeps
         // its old instance, and the new one is freed.
@@ -1335,9 +1225,7 @@ public:
         CSphereHandle* handle = new (std::nothrow) CSphereHandle();
         if (handle == nullptr)
             return -1;
-        if (handle->ResetChecked() >= 0 &&
-            handle->Load(file, g_Pipeline, g_VBManager,
-                         g_MaterialLibrary) >= 0)
+        if (handle->Load(file, g_MaterialLibrary) >= 0)
             return (int)((intptr_t)handle);
         delete handle;
         return -1;
@@ -1374,9 +1262,9 @@ public:
             return 0;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
         float* box = out;
-        if (sphere->Radius >= 0.0f)
+        if (sphere->Radius() >= 0.0f)
         {
-            const float extent = sphere->Scale * sphere->Radius;
+            const float extent = sphere->Scale() * sphere->Radius();
             const float neg = -extent;
             box[MESH_BOX_MAX_X] = extent;
             box[MESH_BOX_MIN_X] = neg;
@@ -1406,16 +1294,14 @@ public:
         return 1;
     }
 
+    // The sphere draws at its instance transform; the extra transform is not used.
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long /*Flags*/,
-                         const Transform* xform, void* extra) override
+                                 const Transform* /*xform*/, void* extra) override
     {
         CSphereAnim* anim = FindInstance(inst);
         if (anim == nullptr)
             return 0;
-        return anim->Draw(camera, xform,
-                          static_cast<IMaterial*>(extra))
-                   ? 1
-                   : 0;
+        return anim->Draw(camera, static_cast<IMaterial*>(extra)) ? 1 : 0;
     }
 
     // The sphere plugin binds nothing.
