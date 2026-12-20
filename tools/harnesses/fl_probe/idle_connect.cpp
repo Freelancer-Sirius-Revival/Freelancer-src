@@ -7,7 +7,8 @@
 // "x-directplay:/hostname=<host>;port=<port>" (CRemoteServerImpl::Connect) and Freelancer's
 // application GUID. The host is 127.0.0.1, fixed here. The connections open one after the
 // other: each waits for its connect result (at most 10 s) and the given spacing before the next.
-// They are held until the hold time after the last connect has passed, then closed.
+// They are held until the hold time after the last connect has passed, then closed; the hold
+// ends early when the server has closed every accepted connection.
 //
 // The program loads fl_probe.dll first (role idle_connect), whose network guard refuses every
 // destination outside 127.0.0.0/8 and this machine's own addresses, and attempts nothing when
@@ -255,8 +256,19 @@ int main(int argc, char** argv) {
         }
     }
 
+    // The hold ends early once no connection is open any more: each one refused, without an
+    // answer or closed by the server.
     const DWORD holdUntil = Elapsed() + static_cast<DWORD>(holdSeconds * 1000.0);
     while (Elapsed() < holdUntil) {
+        bool anyOpen = false;
+        for (int i = 0; i < count; ++i) {
+            if (g_Connections[i].accepted && !g_Connections[i].closedByServer) {
+                anyOpen = true;
+            }
+        }
+        if (!anyOpen) {
+            break;
+        }
         Sleep(100);
     }
 

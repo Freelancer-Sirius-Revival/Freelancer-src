@@ -369,10 +369,61 @@ unsigned int PacketObjectId(const unsigned char* bytes, unsigned long size) {
     return obj;
 }
 
+// CHATMSG (FLPACKET_COMMON_CHATMSG, packet id 0x0105): a chat message, its text in the UTF-16
+// text records of a render display list.
+constexpr unsigned int kPacketChatMsg = 0x0105;
+constexpr LONG kChatPacketsLogged = 50;
+
+// The text of a chat message: every run of at least three printable ASCII characters stored as
+// UTF-16LE, joined by " | ", at most 200 characters. Both byte alignments are tried; the one
+// with the longer text is kept.
+std::string ChatPacketText(const unsigned char* bytes, unsigned long size) {
+    std::string best;
+    for (unsigned long start = 0; start < 2; ++start) {
+        std::string text;
+        std::string run;
+        for (unsigned long i = start; i <= size; i += 2) {
+            const bool printable = i + 1 < size && bytes[i + 1] == 0 && bytes[i] >= 0x20 && bytes[i] < 0x7f;
+            if (printable) {
+                run += static_cast<char>(bytes[i]);
+                continue;
+            }
+            if (run.size() >= 3) {
+                text += (text.empty() ? "" : " | ") + run;
+            }
+            run.clear();
+        }
+        if (text.size() > best.size()) {
+            best = text;
+        }
+    }
+    if (best.size() > 200) {
+        best.resize(200);
+    }
+    return best;
+}
+
+// A chat message sent: the log event `chat_packet` (kind = the side, `to`, `size`, `text`; the
+// first kChatPacketsLogged of the process), counted as `chat_packet` and `chat_packet.<side>`.
+void NoteChatPacket(const char* side, int receiver, const unsigned char* bytes, unsigned long size) {
+    static volatile LONG s_Logged = 0;
+    CountGameEvent("chat_packet");
+    CountGameEvent(std::string("chat_packet.") + side);
+    if (InterlockedIncrement(&s_Logged) > kChatPacketsLogged) {
+        return;
+    }
+    WriteLogLine(std::string("\"event\":\"chat_packet\",\"kind\":\"") + side + "\",\"to\":" + std::to_string(receiver) +
+                 ",\"size\":" + std::to_string(size) + ",\"text\":\"" + JsonEscape(ChatPacketText(bytes, size)) +
+                 "\",\"frame\":" + std::to_string(g_TotalFrames));
+}
+
 void TracePacket(const char* side, int receiver, const void* data, unsigned long size) {
     InterlockedIncrement(&g_PacketCount);
     const auto* bytes = static_cast<const unsigned char*>(data);
     const unsigned int id = PacketId(bytes, size);
+    if (id == kPacketChatMsg) {
+        NoteChatPacket(side, receiver, bytes, size);
+    }
     char body[320];
     int n = std::snprintf(body, sizeof(body),
                           "\"event\":\"packet\",\"side\":\"%s\",\"to\":%d,\"id\":%u,\"size\":%lu,\"hash\":\"%08x\"",

@@ -271,5 +271,45 @@ class OutsideHostsTest(unittest.TestCase):
             self.assertFalse(runner.is_loopback_name(name), name)
 
 
+class MpAccountTest(unittest.TestCase):
+    def test_parse_mp_admin(self):
+        self.assertFalse(runner.parse_mp_admin({}, True))
+        self.assertFalse(runner.parse_mp_admin({"mp_admin": " False "}, False))
+        self.assertTrue(runner.parse_mp_admin({"mp_admin": "TRUE"}, True))
+        for meta, multiplayer in (({"mp_admin": "yes"}, True), ({"mp_admin": "true"}, False),
+                                  ({"mp_admin": "true", "original_server": "references/x"}, True)):
+            with self.subTest(meta=meta, multiplayer=multiplayer), self.assertRaises(ValueError):
+                runner.parse_mp_admin(meta, multiplayer)
+
+    def account_root(self, user_dir: Path) -> Path:
+        return runner.mp_user_data_dir(user_dir) / "Accts" / "MultiPlayer"
+
+    def test_admin_marker_in_the_staged_account_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            user_dir = Path(tmp)
+            marker = runner.stage_mp_admin(user_dir)
+            account_dir = self.account_root(user_dir) / runner.server_account_dir_name(runner.MP_FIXTURE_ACCOUNT)
+            self.assertEqual(marker, account_dir / "admin")
+            self.assertEqual(marker.read_bytes(), b"")
+            self.assertTrue((self.account_root(user_dir) / "accounts.cfg").is_file())
+            name = (account_dir / "name").read_bytes()
+            self.assertEqual("".join(chr(int.from_bytes(name[i:i + 2], "little") ^ runner.MP_ACCOUNT_NAME_KEY)
+                                     for i in range(0, len(name), 2)), runner.MP_FIXTURE_ACCOUNT)
+
+    def test_character_and_admin_share_the_account_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            user_dir = Path(tmp) / "user"
+            character = runner.MP_FIXTURE_DIR / "li_fighter_li01.fl"
+            target = runner.stage_mp_character(character, user_dir)
+            marker = runner.stage_mp_admin(user_dir)
+            self.assertEqual(target.parent, marker.parent)
+            self.assertEqual(sorted(p.name for p in marker.parent.iterdir()), sorted(["admin", "name", target.name]))
+            self.assertEqual(target.read_bytes(), character.read_bytes())
+
+    def test_default_user_folder_is_the_staged_server_folder(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(runner, "MP_SERVER_USER_DIR", Path(tmp)):
+            self.assertTrue(runner.stage_mp_admin().is_relative_to(Path(tmp)))
+
+
 if __name__ == "__main__":
     unittest.main()

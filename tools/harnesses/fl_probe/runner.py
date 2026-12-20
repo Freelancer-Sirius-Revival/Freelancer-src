@@ -2165,22 +2165,50 @@ def mp_character_name(text: str) -> str:
     raise ValueError("mp_character: the file has no name line")
 
 
-def stage_mp_character(src: Path) -> Path:
-    """Writes the server's account files for a prepared character into the server's user folder
-    before the server starts: the fixture accounts.cfg, the account folder of
-    MP_FIXTURE_ACCOUNT with its "name" file, and the character file (plain text, which the
-    server reads as it reads its own FLS1 files) under its Server_AccountDirName file name."""
-    text = src.read_text(encoding="latin1")
-    char_name = mp_character_name(text)
-    root = mp_user_data_dir(MP_SERVER_USER_DIR) / "Accts" / "MultiPlayer"
+def stage_mp_account(user_dir: Path | None = None) -> Path:
+    """Writes the server's account of the client into the server's user folder before the
+    server starts: the fixture accounts.cfg and the account folder of MP_FIXTURE_ACCOUNT with
+    its "name" file. Returns the account folder."""
+    root = mp_user_data_dir(user_dir or MP_SERVER_USER_DIR) / "Accts" / "MultiPlayer"
     account_dir = root / server_account_dir_name(MP_FIXTURE_ACCOUNT)
     account_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(MP_FIXTURE_DIR / "accounts.cfg", root / "accounts.cfg")
     (account_dir / "name").write_bytes(b"".join(
         struct.pack("<H", ord(c) ^ MP_ACCOUNT_NAME_KEY) for c in MP_FIXTURE_ACCOUNT))
+    return account_dir
+
+
+def stage_mp_character(src: Path, user_dir: Path | None = None) -> Path:
+    """The account of stage_mp_account and the prepared character's file (plain text, which the
+    server reads as it reads its own FLS1 files) under its Server_AccountDirName file name."""
+    text = src.read_text(encoding="latin1")
+    char_name = mp_character_name(text)
+    account_dir = stage_mp_account(user_dir)
     target = account_dir / f"{server_account_dir_name(char_name)}.fl"
     shutil.copy2(src, target)
     return target
+
+
+def stage_mp_admin(user_dir: Path | None = None) -> Path:
+    """mp_admin = true: the account of stage_mp_account with the empty "admin" marker file,
+    which CAccount::InitFromFolder reads as admin rights (the chat command /teleport)."""
+    marker = stage_mp_account(user_dir) / "admin"
+    marker.write_bytes(b"")
+    return marker
+
+
+def parse_mp_admin(probe_meta: dict[str, str], multiplayer: bool) -> bool:
+    """[probe] mp_admin = true | false (default false); true needs a multiplayer scenario."""
+    value = probe_meta.get("mp_admin", "").strip().lower()
+    if value in ("", "false"):
+        return False
+    if value != "true":
+        raise ValueError(f"mp_admin must be true or false: {value!r}")
+    if not multiplayer:
+        raise ValueError("mp_admin needs multiplayer = true")
+    if probe_meta.get("original_server", "").strip():
+        raise ValueError("mp_admin needs the decomp's server (no original_server)")
+    return True
 
 
 def remove_mp_user_dirs(keep_in: Path | None) -> None:
@@ -2257,6 +2285,8 @@ def run_scenario(
         if not mp_character.is_file():
             raise FileNotFoundError(f"mp_character not found: {mp_character}")
         mp_character_name(mp_character.read_text(encoding="latin1"))
+    # mp_admin = true: the client's account has admin rights on the runner's server.
+    mp_admin = parse_mp_admin(probe_meta, multiplayer)
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     # --set data_files=off: the run with the game's own data (no data_file / data_append /
@@ -2495,6 +2525,8 @@ def run_scenario(
                                   window_size)
             if mp_character is not None:
                 stage_mp_character(mp_character)
+            if mp_admin:
+                stage_mp_admin()
             server.start()
             server.wait_ready()
             if idle is not None:

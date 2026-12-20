@@ -127,7 +127,9 @@ uintptr_t ResolvePdbGlobalAddress(HMODULE mod, const std::string& name) {
 // replaced as one "%s" argument and logs the lines of the server's report checks:
 // "LOG: anticheat <check> by ... client <n>: <finding>, hit <h>: <detail>" as `anticheat` (kind
 // <check>, `finding`, `hit`, `text`; counted as `anticheat` and `anticheat.<check>`) and the
-// original detector's "Possible cheating detected" as `cheat_detected`. A module that sets
+// original detector's "Possible cheating detected" as `cheat_detected`, and the connection limit
+// lines ("Connections: ...") as `connection_limit` (kind `refused`, `login_timeout`,
+// `pending_evicted`, `blocked`, `unblocked`; counted as `connection_limit.<kind>`). A module that sets
 // g_Fdump again is wrapped again on the next frame.
 // watch_object = <label>, <object>: the object's hull (pub::SpaceObj::GetHealth), shield and
 // position, logged as `watch` (kind <label>) at the first read, when the hull or the shield
@@ -142,7 +144,40 @@ FnFdump* g_FdumpSlot = nullptr;
 
 FnFdump g_RealFdump = nullptr;
 
+// The kind of a "Connections: ..." line (the connection limits of DPServer.cpp), the kinds the
+// runner gives the console's lines (`server_limit`); nullptr for any other line.
+const char* ConnectionLineKind(const char* text) {
+    const char* line = std::strstr(text, "Connections: ");
+    if (line == nullptr) {
+        return nullptr;
+    }
+    if (std::strstr(line, "connect from ") != nullptr && std::strstr(line, " refused") != nullptr) {
+        return "refused";
+    }
+    if (std::strstr(line, "closed: no login within") != nullptr) {
+        return "login_timeout";
+    }
+    if (std::strstr(line, "closed: pending limit") != nullptr) {
+        return "pending_evicted";
+    }
+    if (std::strstr(line, " unblocked") != nullptr) {
+        return "unblocked";
+    }
+    if (std::strstr(line, " blocked for ") != nullptr) {
+        return "blocked";
+    }
+    return nullptr;
+}
+
 void NoteServerLogLine(const char* text) {
+    const char* connectionKind = ConnectionLineKind(text);
+    if (connectionKind != nullptr) {
+        WriteGameEvent(std::string("\"event\":\"connection_limit\",\"kind\":\"") + connectionKind + "\",\"text\":\"" +
+                       JsonEscape(Trim(text)) + "\",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("connection_limit");
+        CountGameEvent(std::string("connection_limit.") + connectionKind);
+        return;
+    }
     static const char kAnticheat[] = "LOG: anticheat ";
     const char* line = std::strstr(text, kAnticheat);
     if (line != nullptr) {

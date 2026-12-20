@@ -627,8 +627,8 @@ Genresult __stdcall HookSwapBuffers(void* self) {
 
 }  // namespace
 
-// New lines of the server's log since the last read: counts of the chosen events and the last
-// of them.
+// New lines of the server's log since the last read: every event counted as server.<event>
+// (and server.<event>.<kind>) for wait_event, counts of the chosen events and the last of them.
 void OverlayReadServerLog() {
     OverlayState& o = g_Overlay;
     if (!o.serverChecked) {
@@ -666,6 +666,16 @@ void OverlayReadServerLog() {
             }
             const std::string name = line.substr(nameStart, nameEnd - nameStart);
             CountGameEvent("server." + name);
+            // An event with a kind also counts as server.<event>.<kind>
+            // (server.connection_limit.unblocked).
+            const size_t kindAt = line.find("\"kind\":\"", nameEnd);
+            if (kindAt != std::string::npos) {
+                const size_t kindStart = kindAt + 8;
+                const size_t kindEnd = line.find('"', kindStart);
+                if (kindEnd != std::string::npos) {
+                    CountGameEvent("server." + name + "." + line.substr(kindStart, kindEnd - kindStart));
+                }
+            }
             if (std::find(wanted.begin(), wanted.end(), name) == wanted.end()) {
                 continue;
             }
