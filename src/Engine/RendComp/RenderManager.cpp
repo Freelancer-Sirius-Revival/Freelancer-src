@@ -57,6 +57,85 @@ namespace
             return storedTangent;
         return viewTangent;
     }
+
+    // The largest of the matrix's three axis lengths; the cull radius and the LOD distance scale
+    // with it.
+    float LargestAxisLength(const Transform& m)
+    {
+        const float len2 = (float)(std::sqrt((double)m.rotation.e[2][2] * m.rotation.e[2][2] +
+                                             (double)m.rotation.e[1][2] * m.rotation.e[1][2] +
+                                             (double)m.rotation.e[0][2] * m.rotation.e[0][2]));
+        const float len1 = (float)(std::sqrt((double)m.rotation.e[2][1] * m.rotation.e[2][1] +
+                                             (double)m.rotation.e[1][1] * m.rotation.e[1][1] +
+                                             (double)m.rotation.e[0][1] * m.rotation.e[0][1]));
+        const double len0Wide = std::sqrt((double)m.rotation.e[2][0] * m.rotation.e[2][0] +
+                                          (double)m.rotation.e[1][0] * m.rotation.e[1][0] +
+                                          (double)m.rotation.e[0][0] * m.rotation.e[0][0]);
+        const float len0 = (float)len0Wide;
+        const float larger = (len0Wide < (double)len1) ? len1 : len0;
+        return (larger < len2) ? len2 : larger;
+    }
+
+    // The matrix the plugin draws with: mat as given when there is none or DRAW_MATRIX_READY is
+    // set; otherwise mat with the offset rotation and the conjugation by world that the flags ask
+    // for, built in composed. Those two flags are then cleared and DRAW_MATRIX_READY is set.
+    const Transform* ComposeDrawMatrix(const Transform* mat, const Transform* world,
+                                       unsigned long& flags, Transform& composed)
+    {
+        if (mat == nullptr || (flags & DRAW_MATRIX_READY) != 0)
+            return mat;
+        const Transform* source = mat;
+        Transform rotated;
+        if ((flags & DRAW_ROTATE_OFFSET) != 0)
+        {
+            Vector offset;
+            MathEngineCached(g_MathRenderMgr)->Rotate(offset, *mat, mat->translation);
+            rotated.rotation = mat->rotation;
+            rotated.translation = offset;
+            source = &rotated;
+            flags &= ~DRAW_ROTATE_OFFSET;
+        }
+        composed = *source;
+        if ((flags & DRAW_CONJUGATE) != 0)
+        {
+            Vector offset;
+            TransformPoint3(&offset, world, &world->translation);
+            Transform inverse;
+            VectorNegate3(&offset, &inverse.translation);
+            TransposeXform3X3(world, &inverse.rotation);
+            Transform worldTimesMatrix;
+            MathEngineCached(g_MathRenderMgr)->MulTransform(worldTimesMatrix, *world, composed);
+            const Transform left = worldTimesMatrix;
+            Transform conjugated;
+            MathEngineCached(g_MathRenderMgr)->MulTransform(conjugated, left, inverse);
+            composed = conjugated;
+            flags &= ~DRAW_CONJUGATE;
+        }
+        flags |= DRAW_MATRIX_READY;
+        return &composed;
+    }
+
+    // The instance's extent sphere (a radius below 0.001 counts as 1) in view space: depth gets
+    // the distance of its centre along the view axis, and the result is its rank against the
+    // camera frustum, SPHERE_INSIDE with DRAW_NO_CULL.
+    int CullRank(ICamera* camera, InstanceIndex inst, const Transform* world, float scale,
+                 unsigned long flags, float& depth)
+    {
+        float radius = 0.0f;
+        Vector center;
+        g_Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SELF, &radius, &center);
+        if (radius < 0.001)
+            radius = 1.0f;
+        Vector worldCenter;
+        MathEngineCached(g_MathRenderMgr)->TransformXform(worldCenter, *world, center);
+        const Transform* view = (camera->GetViewTransform());
+        Vector viewCenter;
+        MathEngineCached(g_MathRenderMgr)->TransformXform(viewCenter, *view, worldCenter);
+        depth = (viewCenter.z < 0.0f) ? -viewCenter.z : viewCenter.z;
+        if ((flags & DRAW_NO_CULL) != 0)
+            return SPHERE_INSIDE;
+        return camera->ClassifySphere(&viewCenter, radius * scale);
+    }
 } // namespace
 
 class CRenderManager : public IEngineComponent, public IRenderer2
@@ -149,11 +228,16 @@ private:
     IDAComponent* m_Outer;      // the creation descriptor's Outer, or &m_Inner when not aggregated
     CInner m_Inner;
     bool m_PluginsLoaded;
-    PluginNode m_PluginSentinel;
-    unsigned long m_PluginCount;
+    std::vector<IRenderComponent*> m_Plugins; // in [RenderManager] order
 
 public:
-    FLODSet* FindSet(int id);
+    FLODSet* FindSet(ArchetypeIndex archetype);
+    ArchetypeIndex InstanceArchetype(InstanceIndex inst);
+    int DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float threshold, unsigned long flags,
+                        float scale, float depth, const Transform* drawMatrix, void* extra,
+                        int rank);
+    int MergeChildRanks(ICamera* camera, InstanceIndex inst, float threshold, unsigned long flags,
+                        const Transform* drawMatrix, void* extra, int rank);
     int MultiLevel(int id, IFileSystem* file);
     int WalkPlugins(int id, IFileSystem* file);
     int LoadPlugins();
@@ -220,12 +304,8 @@ CRenderManager::CRenderManager()
     : m_Parent(nullptr)
     , m_Outer(nullptr)
     , m_PluginsLoaded(false)
-    , m_PluginCount(0)
 {
     m_Inner.Init(this);
-    m_PluginSentinel.Next = &m_PluginSentinel;
-    m_PluginSentinel.Prev = &m_PluginSentinel;
-    m_PluginSentinel.Plugin = nullptr;
     g_Engine = nullptr;
 }
 
@@ -336,26 +416,13 @@ unsigned long DACOM_API CRenderManager::CInner::Release()
     return 0;
 }
 
-// Release every plugin, then unlink and free every node, counting down.
+// Release every plugin, first to last, then empty the list.
 // Retail: 0x06c33bf0
 int CRenderManager::UnloadPlugins()
 {
-    PluginNode* walk = m_PluginSentinel.Next;
-    while (walk != &m_PluginSentinel)
-    {
-        walk->Plugin->Release();
-        walk = walk->Next;
-    }
-    walk = m_PluginSentinel.Next;
-    while (walk != &m_PluginSentinel)
-    {
-        PluginNode* node = walk;
-        walk = walk->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        delete node;
-        m_PluginCount -= 1;
-    }
+    for (IRenderComponent* plugin : m_Plugins)
+        plugin->Release();
+    m_Plugins.clear();
     m_PluginsLoaded = false;
     return 0;
 }
@@ -403,16 +470,7 @@ int CRenderManager::LoadPlugins()
             desc.Engine = g_Engine;
             void* child = nullptr;
             if (DACOM_Acquire()->CreateInstance(&desc, &child) >= 0)
-            {
-                // push_back, the value copied as is.
-                PluginNode* node = new PluginNode();
-                node->Plugin = static_cast<IRenderComponent*>(child);
-                node->Next = &m_PluginSentinel;
-                node->Prev = m_PluginSentinel.Prev;
-                m_PluginSentinel.Prev->Next = node;
-                m_PluginSentinel.Prev = node;
-                m_PluginCount += 1;
-            }
+                m_Plugins.push_back(static_cast<IRenderComponent*>(child));
         }
         lineIndex += 1;
     }
@@ -451,12 +509,22 @@ int DACOM_API CRenderManager::Initialize()
     return (LoadPlugins() >= 0) ? 0 : -1;
 }
 
-FLODSet* CRenderManager::FindSet(int id)
+FLODSet* CRenderManager::FindSet(ArchetypeIndex archetype)
 {
-    ArchetypeMap::iterator found = m_Archetypes.find(id);
+    ArchetypeMap::iterator found = m_Archetypes.find(ArchetypeKey(archetype));
     if (found == m_Archetypes.end())
         return nullptr;
     return &found->second;
+}
+
+// The instance's archetype, INVALID_ARCHETYPE_INDEX when it has none. The engine's handle is
+// released at once.
+ArchetypeIndex CRenderManager::InstanceArchetype(InstanceIndex inst)
+{
+    const ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
+    if (arch != INVALID_ARCHETYPE_INDEX)
+        g_Engine->ReleaseHandle(arch);
+    return arch;
 }
 
 // Switch2 gives one more boundary than there are levels. Keep the last claim at each level
@@ -520,24 +588,23 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
             level->Release();
             level = nullptr;
         }
-        if (child->CreateInstance(&levelDesc, (void**)(&level)) < 0 ||
-            m_PluginSentinel.Next == &m_PluginSentinel)
+        if (child->CreateInstance(&levelDesc, (void**)(&level)) < 0 || m_Plugins.empty())
         {
             failed = true;
             break;
         }
         // Every plugin is asked and the last claim is kept; the handle a later claim replaces
         // is destroyed. WalkPlugins stops at the first.
-        for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
+        for (IRenderComponent* plugin : m_Plugins)
         {
-            const int claimed = walk->Plugin->Claim(level);
+            const int claimed = plugin->Claim(level);
             if (claimed == -1)
                 continue;
 
             if (claimedFlag)
                 set.Entries[index].Plugin->DestroyHandle(set.Entries[index].Handle);
             set.Entries[index].Handle = (void*)((intptr_t)claimed);
-            set.Entries[index].Plugin = walk->Plugin;
+            set.Entries[index].Plugin = plugin;
             claimedFlag = true;
         }
         if (!claimedFlag)
@@ -578,9 +645,9 @@ int CRenderManager::WalkPlugins(int id, IFileSystem* file)
     ArchetypeMap::iterator found = m_Archetypes.find(id);
     if (found == m_Archetypes.end())
         return -1;
-    for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
+    for (IRenderComponent* plugin : m_Plugins)
     {
-        const int claimed = walk->Plugin->Claim(file);
+        const int claimed = plugin->Claim(file);
         if (claimed == -1)
             continue;
         FLODSet& set = found->second;
@@ -588,7 +655,7 @@ int CRenderManager::WalkPlugins(int id, IFileSystem* file)
         set.LODRanges[0] = 0.0f;
         set.LODRanges[1] = g_SingleLodDistance;
         set.Entries[0].Handle = (void*)((intptr_t)claimed);
-        set.Entries[0].Plugin = walk->Plugin;
+        set.Entries[0].Plugin = plugin;
         return 0;
     }
     return -1;
@@ -650,7 +717,7 @@ int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex archetype)
 
 int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out)
 {
-    FLODSet* set = FindSet(ArchetypeKey(archetype));
+    FLODSet* set = FindSet(archetype);
     if (set == nullptr)
         return -1;
     if (set->CurrentLOD == set->LODCount)
@@ -665,7 +732,7 @@ int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const cha
 // Create all levels, rolling back earlier ones in reverse order on the first failure.
 int DACOM_API CRenderManager::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
-    FLODSet* set = FindSet(ArchetypeKey(archetype));
+    FLODSet* set = FindSet(archetype);
     if (set == nullptr)
         return 0;
     const int count = set->LODCount;
@@ -682,11 +749,10 @@ int DACOM_API CRenderManager::CreateInstance(InstanceIndex instance, ArchetypeIn
 
 int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(instance);
+    const ArchetypeIndex arch = InstanceArchetype(instance);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
-    FLODSet* set = FindSet(ArchetypeKey(arch));
+    FLODSet* set = FindSet(arch);
     if (set == nullptr)
         return 0;
     const int count = set->LODCount;
@@ -699,18 +765,17 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
 // Retail: 0x06c32a40
 int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, void* deltaBits)
 {
-    for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
-        walk->Plugin->UpdateMeshInstance(instance, deltaBits);
+    for (IRenderComponent* plugin : m_Plugins)
+        plugin->UpdateMeshInstance(instance, deltaBits);
     return 0;
 }
 
 int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* iid, void** out)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(instance);
+    const ArchetypeIndex arch = InstanceArchetype(instance);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
-    FLODSet* set = FindSet(ArchetypeKey(arch));
+    FLODSet* set = FindSet(arch);
     if (set == nullptr)
         return -1;
     if (set->CurrentLOD == set->LODCount)
@@ -726,8 +791,8 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
 // Retail: 0x06c324f0
 int DACOM_API CRenderManager::Notify(void* deltaBits)
 {
-    for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
-        walk->Plugin->UpdateMeshInstances(deltaBits);
+    for (IRenderComponent* plugin : m_Plugins)
+        plugin->UpdateMeshInstances(deltaBits);
     return 0;
 }
 
@@ -735,7 +800,7 @@ int DACOM_API CRenderManager::Notify(void* deltaBits)
 int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* queryMode,
                                             void* flags, void* param5, int* out, void* param7)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
     FLODEntry* entry = set->Pick(lod);
@@ -749,7 +814,7 @@ int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* 
 // Retail: 0x06c33350
 int DACOM_API CRenderManager::GetBounds(ArchetypeIndex id, float lod, float* out)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
     FLODEntry* entry = set->Pick(lod);
@@ -762,7 +827,7 @@ int DACOM_API CRenderManager::GetBounds(ArchetypeIndex id, float lod, float* out
 // Retail: 0x06c333d0
 int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* out)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
     FLODEntry* entry = set->Pick(lod);
@@ -790,135 +855,76 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
 
     ICamera* camera = static_cast<ICamera*>(cameraArg);
     const Transform* world = static_cast<const Transform*>(g_Engine->GetInstanceTransform(inst));
-
-    float scale = 1.0f;
-    if (mat != nullptr)
-    {
-        const Transform* m = mat;
-        const float len2 = (float)(std::sqrt((double)m->rotation.e[2][2] * m->rotation.e[2][2] +
-                                                        (double)m->rotation.e[1][2] * m->rotation.e[1][2] +
-                                                        (double)m->rotation.e[0][2] * m->rotation.e[0][2]));
-        const float len1 = (float)(std::sqrt((double)m->rotation.e[2][1] * m->rotation.e[2][1] +
-                                                        (double)m->rotation.e[1][1] * m->rotation.e[1][1] +
-                                                        (double)m->rotation.e[0][1] * m->rotation.e[0][1]));
-        const double len0Wide = std::sqrt((double)m->rotation.e[2][0] * m->rotation.e[2][0] +
-                                          (double)m->rotation.e[1][0] * m->rotation.e[1][0] +
-                                          (double)m->rotation.e[0][0] * m->rotation.e[0][0]);
-        const float len0 = (float)len0Wide;
-        const float larger = (len0Wide < (double)len1) ? len1 : len0;
-        scale = (larger < len2) ? len2 : larger;
-    }
-
+    const float scale = (mat != nullptr) ? LargestAxisLength(*mat) : 1.0f;
     Transform composed;
-    const Transform* drawMatrix = mat;
-    if (mat != nullptr && (flags & DRAW_MATRIX_READY) == 0)
-    {
-        const Transform* source = mat;
-        Transform rotated;
-        if ((flags & DRAW_ROTATE_OFFSET) != 0)
-        {
-            Vector offset;
-            MathEngineCached(g_MathRenderMgr)->Rotate(offset, *mat, mat->translation);
-            rotated.rotation = mat->rotation;
-            rotated.translation = offset;
-            source = &rotated;
-            flags &= ~DRAW_ROTATE_OFFSET;
-        }
-        composed = *source;
-        if ((flags & DRAW_CONJUGATE) != 0)
-        {
-            Vector offset;
-            TransformPoint3(&offset, world, &world->translation);
-            Transform inverse;
-            VectorNegate3(&offset, &inverse.translation);
-            TransposeXform3X3(world, &inverse.rotation);
-            Transform worldTimesMatrix;
-            MathEngineCached(g_MathRenderMgr)->MulTransform(worldTimesMatrix, *world, composed);
-            const Transform left = worldTimesMatrix;
-            Transform conjugated;
-            MathEngineCached(g_MathRenderMgr)->MulTransform(conjugated, left, inverse);
-            composed = conjugated;
-            flags &= ~DRAW_CONJUGATE;
-        }
-        flags |= DRAW_MATRIX_READY;
-        drawMatrix = &composed;
-    }
-
-    float radius = 0.0f;
-    Vector center;
-    g_Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SELF, &radius, &center);
-    if (radius < 0.001)
-        radius = 1.0f;
-    Vector worldCenter;
-    MathEngineCached(g_MathRenderMgr)->TransformXform(worldCenter, *world, center);
-    const Transform* view = (camera->GetViewTransform());
-    Vector viewCenter;
-    MathEngineCached(g_MathRenderMgr)->TransformXform(viewCenter, *view, worldCenter);
-    const float depth = (viewCenter.z < 0.0f) ? -viewCenter.z : viewCenter.z;
-
-    int rank = SPHERE_INSIDE;
-    bool draw = true;
-    if ((flags & DRAW_NO_CULL) == 0)
-    {
-        rank = camera->ClassifySphere(&viewCenter, radius * scale);
-        draw = rank >= SPHERE_STRADDLING;
-    }
-
-    if (draw)
-    {
-        ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
-        if (arch != INVALID_ARCHETYPE_INDEX)
-        {
-            g_Engine->ReleaseHandle(arch);
-            FLODSet* set = FindSet(ArchetypeKey(arch));
-            if (set != nullptr)
-            {
-                unsigned long submitFlags = flags;
-                FLODEntry* entry = nullptr;
-                if ((flags & DRAW_KEEP_CURRENT) != 0)
-                {
-                    if (set->CurrentLOD < set->LODCount)
-                        entry = set->Entries.data() + set->CurrentLOD;
-                }
-                else if ((flags & DRAW_PICK_SWITCH) == 0)
-                {
-                    entry = set->Entries.data();
-                }
-                else
-                {
-                    if (set->RootLODSelection)
-                        g_Engine->GetInstanceRoot(inst);
-                    const float halfFovXDeg = camera->GetHalfFovXDeg();
-                    const int* viewport = camera->GetViewport();
-                    const float halfWidth = (float)((viewport[2] - viewport[0] + 1) / 2);
-                    const float xScale = (float)(camera->GetXScaleOverNear()); // rounded to float
-                    const double zNear = camera->GetZNear();
-                    const double viewTangent = LodViewTangent(
-                        viewport, (double)halfWidth / (zNear * xScale), halfFovXDeg);
-                    const float distance = (float)(viewTangent / scale * depth * threshold);
-                    submitFlags &= ~DRAW_PICK_SWITCH;
-                    entry = set->Pick(distance);
-                }
-
-                if (entry != nullptr)
-                {
-                    set->CurrentLOD = (int)(entry - set->Entries.data());
-                    entry->Plugin->BindMeshInstance(inst, entry->Handle);
-                    entry->Plugin->RenderInstance(camera, entry->Handle, inst, submitFlags,
-                                          drawMatrix, extra);
-                }
-                else
-                {
-                    set->CurrentLOD = set->LODCount;
-                    rank = SPHERE_OUTSIDE;
-                }
-            }
-        }
-    }
-
+    const Transform* drawMatrix = ComposeDrawMatrix(mat, world, flags, composed);
+    float depth = 0.0f;
+    int rank = CullRank(camera, inst, world, scale, flags, depth);
+    if (rank >= SPHERE_STRADDLING)
+        rank = DrawSelectedLOD(camera, inst, threshold, flags, scale, depth, drawMatrix, extra, rank);
     if ((flags & DRAW_NO_CHILDREN) != 0)
         return rank;
+    return MergeChildRanks(camera, inst, threshold, flags, drawMatrix, extra, rank);
+}
 
+// Draw the LOD the flags select (the current one, the first one, or the one for the view
+// distance) and make it the archetype's current LOD. When none is selected the current LOD
+// becomes LODCount and the rank SPHERE_OUTSIDE; an instance without a render archetype keeps
+// its rank.
+int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float threshold,
+                                    unsigned long flags, float scale, float depth,
+                                    const Transform* drawMatrix, void* extra, int rank)
+{
+    const ArchetypeIndex arch = InstanceArchetype(inst);
+    if (arch == INVALID_ARCHETYPE_INDEX)
+        return rank;
+    FLODSet* set = FindSet(arch);
+    if (set == nullptr)
+        return rank;
+    unsigned long submitFlags = flags;
+    FLODEntry* entry = nullptr;
+    if ((flags & DRAW_KEEP_CURRENT) != 0)
+    {
+        if (set->CurrentLOD < set->LODCount)
+            entry = set->Entries.data() + set->CurrentLOD;
+    }
+    else if ((flags & DRAW_PICK_SWITCH) == 0)
+    {
+        entry = set->Entries.data();
+    }
+    else
+    {
+        if (set->RootLODSelection)
+            g_Engine->GetInstanceRoot(inst);
+        const float halfFovXDeg = camera->GetHalfFovXDeg();
+        const int* viewport = camera->GetViewport();
+        const float halfWidth = (float)((viewport[2] - viewport[0] + 1) / 2);
+        const float xScale = (float)(camera->GetXScaleOverNear()); // rounded to float
+        const double zNear = camera->GetZNear();
+        const double viewTangent = LodViewTangent(
+            viewport, (double)halfWidth / (zNear * xScale), halfFovXDeg);
+        const float distance = (float)(viewTangent / scale * depth * threshold);
+        submitFlags &= ~DRAW_PICK_SWITCH;
+        entry = set->Pick(distance);
+    }
+
+    if (entry == nullptr)
+    {
+        set->CurrentLOD = set->LODCount;
+        return SPHERE_OUTSIDE;
+    }
+    set->CurrentLOD = (int)(entry - set->Entries.data());
+    entry->Plugin->BindMeshInstance(inst, entry->Handle);
+    entry->Plugin->RenderInstance(camera, entry->Handle, inst, submitFlags, drawMatrix, extra);
+    return rank;
+}
+
+// Each child draws with the same arguments; a child rank that differs from the running rank
+// merges into the larger one, capped at SPHERE_STRADDLING.
+int CRenderManager::MergeChildRanks(ICamera* camera, InstanceIndex inst, float threshold,
+                                    unsigned long flags, const Transform* drawMatrix, void* extra,
+                                    int rank)
+{
     InstanceIndex child = g_Engine->GetRelatedInstance(
         inst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
@@ -938,31 +944,28 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
 // Retail: 0x06c33460
 int DACOM_API CRenderManager::GetInstanceLODCount(InstanceIndex inst, int* out)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
+    const ArchetypeIndex arch = InstanceArchetype(inst);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
     return GetArchetypeLODCount(arch, out);
 }
 
 // Retail: 0x06c334b0
 int DACOM_API CRenderManager::GetInstanceCurrentLOD(InstanceIndex inst, int* out)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
+    const ArchetypeIndex arch = InstanceArchetype(inst);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
     return GetArchetypeCurrentLOD(arch, out);
 }
 
 // A successful bind changes the shared archetype selection. LODCount clears it and still returns -1.
 int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
+    const ArchetypeIndex arch = InstanceArchetype(inst);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
-    FLODSet* set = FindSet(ArchetypeKey(arch));
+    FLODSet* set = FindSet(arch);
     if (set == nullptr)
         return -1;
     int result = -1;
@@ -982,7 +985,7 @@ int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
 // Retail: 0x06c335b0
 int DACOM_API CRenderManager::GetArchetypeLODCount(ArchetypeIndex id, int* out)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr)
         return -1;
     *out = set->LODCount;
@@ -992,7 +995,7 @@ int DACOM_API CRenderManager::GetArchetypeLODCount(ArchetypeIndex id, int* out)
 // Retail: 0x06c33610
 int DACOM_API CRenderManager::GetArchetypeCurrentLOD(ArchetypeIndex id, int* out)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr)
         return -1;
     *out = set->CurrentLOD;
@@ -1003,7 +1006,7 @@ int DACOM_API CRenderManager::GetArchetypeCurrentLOD(ArchetypeIndex id, int* out
 // Retail: 0x06c33670
 int DACOM_API CRenderManager::SetArchetypeLOD(ArchetypeIndex id, int index)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr || index > set->LODCount)
         return -1;
     set->CurrentLOD = index;
@@ -1014,7 +1017,7 @@ int DACOM_API CRenderManager::SetArchetypeLOD(ArchetypeIndex id, int index)
 int DACOM_API CRenderManager::GetArchetypeLODRange(ArchetypeIndex id, int index,
                                                    float* outNearDistance, float* outFarDistance)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr || index >= set->LODCount)
         return -1;
     *outNearDistance = set->LODRanges[index];
@@ -1029,7 +1032,7 @@ int DACOM_API CRenderManager::SetArchetypeLODRange(ArchetypeIndex id, int index,
 {
     if (!(nearDistance <= farDistance))
         return -1;
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr || index >= set->LODCount)
         return -1;
     set->LODRanges[index] = nearDistance;
@@ -1041,10 +1044,9 @@ int DACOM_API CRenderManager::SetArchetypeLODRange(ArchetypeIndex id, int index,
 int DACOM_API CRenderManager::GetInstanceLODRange(InstanceIndex inst, int index,
                                                   float* outNearDistance, float* outFarDistance)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
+    const ArchetypeIndex arch = InstanceArchetype(inst);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
     return GetArchetypeLODRange(arch, index, outNearDistance, outFarDistance);
 }
 
@@ -1052,10 +1054,9 @@ int DACOM_API CRenderManager::GetInstanceLODRange(InstanceIndex inst, int index,
 int DACOM_API CRenderManager::SetInstanceLODRange(InstanceIndex inst, int index, float nearDistance,
                                                   float farDistance)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
+    const ArchetypeIndex arch = InstanceArchetype(inst);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
     return SetArchetypeLODRange(arch, index, nearDistance, farDistance);
 }
 
@@ -1064,7 +1065,7 @@ int DACOM_API CRenderManager::SetInstanceLODRange(InstanceIndex inst, int index,
 int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
                                                  void* flags, void* param5, int* out, void* param7)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
     const int index = (int)((intptr_t)lodIndex);
@@ -1079,7 +1080,7 @@ int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodInd
 int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, void* /*param2*/,
                                                            unsigned long flags)
 {
-    FLODSet* set = FindSet(ArchetypeKey(id));
+    FLODSet* set = FindSet(id);
     if (set == nullptr)
         return -1;
     set->RootLODSelection = (flags & 1) != 0;
@@ -1090,10 +1091,9 @@ int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, vo
 int DACOM_API CRenderManager::SetInstanceRootLODSelection(InstanceIndex id, void* param2,
                                                           void* flags)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(id);
+    const ArchetypeIndex arch = InstanceArchetype(id);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
     return SetArchetypeRootLODSelection(arch, param2, (unsigned long)((uintptr_t)flags));
 }
 
@@ -1102,7 +1102,7 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
                                                            unsigned long* out)
 {
     *out = 0;
-    FLODSet* set = FindSet(ArchetypeKey(key));
+    FLODSet* set = FindSet(key);
     if (set == nullptr)
         return -1;
     if (set->RootLODSelection)
@@ -1114,10 +1114,9 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
 int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void* param2,
                                                           unsigned long* out)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(id);
+    const ArchetypeIndex arch = InstanceArchetype(id);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    g_Engine->ReleaseHandle(arch);
     return GetArchetypeRootLODSelection(arch, param2, out);
 }
 
