@@ -57,6 +57,10 @@ namespace
     constexpr float MIN_AVOID_SPEED = 1.0f;
     // A steering target whose squared length is at most this is not set.
     constexpr double MIN_TARGET_LENGTH_SQUARED = 1.0;
+    // SteerTowardTarget: above this cosine the target direction is taken as is; the avoid point
+    // lies this far along the heading.
+    constexpr double TARGET_PARALLEL_COSINE = 0.98;
+    constexpr float TARGET_AVOID_POINT_DISTANCE = 1000.0f;
     // ChooseSlot's start value for the lowest timer, and its step while no timer is below it.
     constexpr float LOWEST_SLOT_TIMER_START = 100000000.0f;
     constexpr int NO_SLOT_STEP = -1;
@@ -147,6 +151,9 @@ namespace
     unsigned const OBSTACLE_SOLAR_TYPE_MASK = OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION |
                                             OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_WEAPONS_PLATFORM |
                                             OBJ_DESTROYABLE_DEPOT | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE;
+
+    // A writable global (2.0f) that SteerTowardTarget reads.
+    float s_AvoidTurnGain = 2.0f;
 } // namespace
 
 // ============================================================================
@@ -407,6 +414,64 @@ namespace
         return heading;
     }
 
+    // No obstacle within the look-ahead. Only with ContactTimer below 0, which AgeTimers never
+    // leaves, and a steering target that a ray from the nose hits on the way, Forward is turned
+    // toward the target by (1 - dot) * s_AvoidTurnGain, or the target direction is taken when
+    // the two are nearly parallel; AvoidDirection and an AvoidPoint TARGET_AVOID_POINT_DISTANCE
+    // along it are set and Active is left as it is. Otherwise Active is cleared. The steering
+    // branch is never taken.
+    void SteerTowardTarget(ObstacleAvoidance& avoidance, ProbeFrame const& frame, Vector const& target,
+                           bool haveTarget)
+    {
+        if (!(avoidance.ContactTimer < 0.0f) || !haveTarget)
+        {
+            avoidance.Active = 0;
+            return;
+        }
+
+        Vector const& nose = frame.Nose;
+        PhySys::RayHit targetHit[1];
+        if (PhySys::FindRayCollisions(avoidance.PhysSystemID, nose, target, targetHit, 1) <= 0)
+        {
+            avoidance.Active = 0;
+            return;
+        }
+
+        Vector toTarget{ target.x - nose.x, target.y - nose.y, target.z - nose.z };
+        double const invLength = 1.0f / std::sqrt((double)toTarget.z * toTarget.z
+                                                  + (double)toTarget.y * toTarget.y
+                                                  + (double)toTarget.x * toTarget.x);
+        toTarget.x = (float)(toTarget.x * invLength);
+        toTarget.y = (float)(toTarget.y * invLength);
+        toTarget.z = (float)(toTarget.z * invLength);
+
+        // axis = forward x toTarget; dot stays unrounded.
+        Vector const& forward = frame.Forward;
+        Vector const axis{
+            (float)((double)toTarget.z * forward.y - (double)forward.z * toTarget.y),
+            (float)((double)forward.z * toTarget.x - (double)toTarget.z * forward.x),
+            (float)((double)toTarget.y * forward.x - (double)forward.y * toTarget.x) };
+        double const dot = (double)toTarget.z * forward.z + (double)forward.y * toTarget.y
+                           + (double)forward.x * toTarget.x;
+
+        // Otherwise (unordered too) Forward is turned about Axis.
+        Vector heading;
+        if (std::fabs(dot) > TARGET_PARALLEL_COSINE)
+        {
+            heading = toTarget;
+        }
+        else
+        {
+            double const halfAngle = (1.0 - dot) * s_AvoidTurnGain * 0.5f;
+            heading = TurnAboutAxis(frame.Math, axis, halfAngle, forward);
+        }
+
+        avoidance.AvoidDirection = heading;
+        Vector const reach{ heading.x * TARGET_AVOID_POINT_DISTANCE, heading.y * TARGET_AVOID_POINT_DISTANCE,
+                            heading.z * TARGET_AVOID_POINT_DISTANCE };
+        avoidance.AvoidPoint = Vector{ reach.x + nose.x, reach.y + nose.y, reach.z + nose.z };
+    }
+
     // Picks the slot for a cone hit, walking (CursorIndex + K) % 25 for K = 0..24. An expired
     // slot is taken at once and CursorIndex becomes K, the step count, not the slot index.
     // Otherwise the lowest timer below LOWEST_SLOT_TIMER_START is tracked by K, and Slots[K] is
@@ -626,7 +691,7 @@ void ObstacleAvoidance::Update(float dt)
     // No obstacle within the look-ahead.
     if (probe == PROBE_CLEAR)
     {
-        Active = 0;
+        SteerTowardTarget(*this, frame, target, haveTarget);
         return;
     }
 
