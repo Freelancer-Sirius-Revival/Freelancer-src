@@ -240,7 +240,7 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
     {
         CHardpointSummary& hardpoints = m_Character->GetHardpoints();
         int const index = hardpoints.FindName(name);
-        if (index == -1)
+        if (index == NO_HARDPOINT)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Invalid hardpoint name %s in get_sub_part_transform()\n",

@@ -501,7 +501,7 @@ void CObjectShip::StartEngineEffects()
     {
         FormatHardpointName(&hpName, "HpEngine0%d", number);
         int const index = m_Visuals.GetSummary()->FindName(hpName.Value);
-        if (index == -1)
+        if (index == NO_HARDPOINT)
             continue;
         HardpointInfo const& info = m_Visuals.GetSummary()->GetInfo(index);
         const InstanceIndex hpInstance =
@@ -546,7 +546,7 @@ void CObjectShip::StartEngineSound()
         {
             FormatHardpointName(&hpName, "HpEngine0%d", number);
             int const index = m_Visuals.GetSummary()->FindName(hpName.Value);
-            if (index == -1)
+            if (index == NO_HARDPOINT)
                 continue;
 
             // character_loop_sound, the element's source as the handle. Bits 3..7 of the flag
@@ -634,7 +634,7 @@ void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /
     if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         return;
     int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
-    if (index == -1)
+    if (index == NO_HARDPOINT)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", __FILE__, __LINE__,
               hardpoint->Value);
@@ -652,7 +652,7 @@ void CObjectShip::UnmountEquipment(int removeResult, unsigned /*ArchId*/, unsign
     if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         return;
     int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
-    if (index == -1)
+    if (index == NO_HARDPOINT)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", __FILE__, __LINE__,
               hardpoint->Value);
@@ -694,9 +694,9 @@ void CObjectShip::PlayLaunchScript()
 // Retail: 0x00447c30
 void CObjectShip::PlayLandingScript(char const* script)
 {
-    SetFadeImmediate(1.0f);
+    SetFadeImmediate(FADE_LEVEL_COVERED);
     // 1.0 / the fade duration divided in double, then rounded to float.
-    SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_CLEAR, static_cast<float>(1.0 / (double)GetFadeDuration()));
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
     Csys frame;
     frame.SetIdentity();
@@ -934,7 +934,7 @@ Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, Ins
 {
     Csys out;
     int const index = summary->FindName(hpName);
-    if (index == -1)
+    if (index == NO_HARDPOINT)
     {
         out.Pos = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(out.Orient);

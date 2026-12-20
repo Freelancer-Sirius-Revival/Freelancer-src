@@ -237,7 +237,7 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
         else if (targetType == THORN_TARGET_HARDPOINT)
         {
             int const index = m_Hardpoints.FindName(name);
-            if (index == -1)
+            if (index == NO_HARDPOINT)
                 return GR_GENERIC;
             long const hpInstance = m_Hardpoints.GetInstance(index);
             HardpointInfo const info = m_Hardpoints.GetInfo(index);

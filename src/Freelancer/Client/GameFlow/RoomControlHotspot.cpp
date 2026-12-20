@@ -129,7 +129,7 @@ void CExitDoorButton::Activate()
     m_State = EXIT_DOOR_STATE_FADING;
     m_Elapsed = 0.0f;
     // The fade runs at the speed of its current duration; 1.0 is a double.
-    SetFadeTarget(1.0f, (float)(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)GetFadeDuration()));
     SetClientMouseCursorDrawFlag(0);
     ApplyClientLocationAudio(GetLocation());
 }
@@ -150,7 +150,7 @@ void CExitDoorButton::Update(float delta)
             return;
         m_State = EXIT_DOOR_STATE_FADED;
         SetClientMouseCursorDrawFlag(1);
-        SetFadeImmediate(1.0f);
+        SetFadeImmediate(FADE_LEVEL_COVERED);
         return;
     }
     if (m_State != EXIT_DOOR_STATE_FADED)

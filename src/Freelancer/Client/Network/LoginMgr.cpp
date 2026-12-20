@@ -83,11 +83,6 @@ namespace
     constexpr size_t LOGIN_HEX_CAPACITY = 0x400;
     constexpr size_t HEX_CHARS_PER_WIDE_CHAR = 4;
 
-    // The WaitForServerResponse timeouts of every request: the multiplayer dialog opens after
-    // the first, the wait ends after the second.
-    constexpr float SERVER_WAIT_DIALOG_SECONDS = 5.0f;
-    constexpr float SERVER_WAIT_LIMIT_SECONDS = 60.0f;
-
     // A LAN entry silent this long shows no ping; silent this long, it is dropped.
     constexpr unsigned long LAN_NO_ANSWER_MILLISECONDS = 5000;
     constexpr unsigned long LAN_DROP_MILLISECONDS = 30000;

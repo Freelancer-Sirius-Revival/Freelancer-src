@@ -303,4 +303,9 @@ enum ServerWaitResult : int
 
 // Pump the server for up to spTimeout seconds. In multiplayer, show a cancellable dialog
 // after mpTimeout seconds. Both timeouts count from the start of the request.
+// The WaitForServerResponse timeouts of every request: the multiplayer dialog opens after the
+// first, the wait ends after the second.
+constexpr float SERVER_WAIT_DIALOG_SECONDS = 5.0f;
+constexpr float SERVER_WAIT_LIMIT_SECONDS = 60.0f;
+
 ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout);

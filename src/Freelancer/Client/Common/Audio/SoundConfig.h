@@ -53,6 +53,8 @@ float GetClientDialoguePanFactor();
 
 // The silence floor every dB path clamps to.
 const float SILENCE_DB = -96.f;
+// Full volume, in dB.
+const float FULL_VOLUME_DB = 0.f;
 
 // The fade rate, in dB per second, of a fade without a duration: the value changes at once.
 const float INSTANT_FADE_RATE = 1000000.f;

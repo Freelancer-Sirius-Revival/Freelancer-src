@@ -314,7 +314,7 @@ void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary* summ
         if (!static_cast<Archetype::CLightArchetype*>(arch)->AlwaysOn)
             return;
         int const index = summary->FindName(item->GetHardpoint().Value);
-        if (index == -1)
+        if (index == NO_HARDPOINT)
             return;
         m_Flashlights.Add(companion, index);
         return;

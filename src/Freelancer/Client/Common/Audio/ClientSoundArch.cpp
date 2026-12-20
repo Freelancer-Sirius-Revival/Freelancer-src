@@ -1713,7 +1713,7 @@ namespace
         Archetype::ISound* const soundArch = static_cast<Archetype::ISound*>(archArg);
         if (DALib::g_Streamer == nullptr)
             return 1;
-        unsigned long const mode = IsLooping() != 0 ? 2u : 0u;
+        unsigned long const mode = IsLooping() != 0 ? STREAM_CREATE_LOOP : 0u;
         char const* const name = soundArch->GetFileName();
         m_StreamHandle = DALib::g_Streamer->CreateStream(name, DALib::g_DataFileSystem, mode);
         if (!IsStreamHandle(m_StreamHandle))

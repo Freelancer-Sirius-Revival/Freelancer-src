@@ -309,7 +309,7 @@ namespace
             Csys frame;
             frame.Pos = {0.0f, 0.0f, 0.0f};
             MatrixSetIdentity(frame.Orient);
-            return CreateCharacterObject(props, nullptr, -1, room, 1, frame);
+            return CreateCharacterObject(props, nullptr, NO_CHARACTER_PLACEMENT, room, 1, frame);
         }
 
         if (found == -1)
@@ -469,7 +469,7 @@ CRoomRuntime::~CRoomRuntime()
     m_MainInstance = ROOM_OBJECT_NO_INSTANCE;
     m_Room->Unfixup();
 
-    SetFadeImmediate(1.0f);
+    SetFadeImmediate(FADE_LEVEL_COVERED);
 
     // Then the member destructors: m_ShipPads first, m_Placements, m_Scripts (a second pass
     // over the emptied table); then ~CEventHandler and ~CRoomObject.
@@ -1673,7 +1673,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     runtime->BuildButtons();
 
     // The fade opened at the speed of its current duration.
-    SetFadeTarget(0.0f, (float)(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_CLEAR, (float)(1.0 / (double)GetFadeDuration()));
     SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
     SetClientMouseCursorDrawFlag(1);
     runtime->RegisterEvent(USER_CANCEL);

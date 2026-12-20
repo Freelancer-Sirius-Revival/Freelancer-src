@@ -37,6 +37,9 @@ COMMON_API void __cdecl HardpointToWorld(long handle, HardpointInfo& info);
 // ---------------------------------------------------------------------------
 // CHardpointSummary — runtime hardpoint enumeration from compound instances
 // ---------------------------------------------------------------------------
+// What CHardpointSummary::FindName answers for a name the summary does not have.
+constexpr int NO_HARDPOINT = -1;
+
 class COMMON_API CHardpointSummary  // retail: HardpointSummary
 {
 public:

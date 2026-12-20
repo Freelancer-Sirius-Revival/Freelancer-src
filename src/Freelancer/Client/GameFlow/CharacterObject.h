@@ -216,6 +216,8 @@ void ReleaseSharedCharacterLOD();
 
 // A new CCharacterObject for owner from props at placement (index
 // placementIndex) and frame.
+// The placementIndex of a character without a placement.
+constexpr int NO_CHARACTER_PLACEMENT = -1;
 CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPlaceInfo* placement,
                                         int placementIndex, CRoomRuntime* owner,
                                         unsigned char scriptSpatial, Csys const& frame);

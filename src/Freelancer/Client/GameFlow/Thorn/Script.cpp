@@ -384,9 +384,9 @@ bool GFScript::Update(int ms)
                 if (!(secondsExact > (double)GetFadeDuration()))
                 {
                     if (seconds > 0.0f)
-                        SetFadeTarget(1.0f, (float)(1.0 / (double)seconds));
+                        SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)seconds));
                     else
-                        SetFadeImmediate(1.0f);
+                        SetFadeImmediate(FADE_LEVEL_COVERED);
                     m_FadeStarted = 1;
                 }
             }
@@ -396,7 +396,7 @@ bool GFScript::Update(int ms)
             m_Engine->TickPlayback(m_Duration - m_Engine->GetClockMs());
             if (m_Fade != 0)
             {
-                SetFadeImmediate(1.0f);
+                SetFadeImmediate(FADE_LEVEL_COVERED);
                 m_FadeStarted = 1;
             }
             m_Finished = 1;
@@ -409,7 +409,7 @@ bool GFScript::Update(int ms)
     m_Engine->TickPlayback(SCRIPT_END_EXTRA_TICK_MS);
     if (m_Fade != 0)
     {
-        SetFadeImmediate(1.0f);
+        SetFadeImmediate(FADE_LEVEL_COVERED);
         m_FadeStarted = 1;
     }
     return m_Finished != 0;

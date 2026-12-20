@@ -14,10 +14,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The fade levels of a covered and a clear screen.
-    const float FADE_LEVEL_COVERED = 1.0f;
-    const float FADE_LEVEL_CLEAR = 0.0f;
-
     // The duration of a fade that is given none, and its speed (1.0 / duration).
     const float DEFAULT_FADE_SECONDS = 1.0f;
     const float DEFAULT_FADE_SPEED = 1.0f;

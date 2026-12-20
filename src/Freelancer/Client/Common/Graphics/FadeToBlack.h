@@ -33,6 +33,10 @@ float GetFadeTarget();
 // its remaining time against this to decide when to start fading out.
 float GetFadeDuration();
 
+// The fade levels of a covered and a clear screen.
+constexpr float FADE_LEVEL_COVERED = 1.0f;
+constexpr float FADE_LEVEL_CLEAR = 0.0f;
+
 // Aim at a new level at the given speed, leaving the colour alone.
 void SetFadeTarget(float target, float speed);
 

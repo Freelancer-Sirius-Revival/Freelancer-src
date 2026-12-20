@@ -583,12 +583,12 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
             float shadowY1 = (float)((double)y1 + scale);
             // A page clipped away on x goes on to the next one.
             if (ScreenQuadClip1D(&clipX0, &x1, &u0, &u1, clipLeftF, clipRightF,
-                                 (float)((double)x1 - x0 + 1.0)) == 0)
+                                 (float)((double)x1 - x0 + 1.0)) == SCREEN_QUAD_CLIP_REJECTED)
                 continue;
             // A page clipped away on y ends the whole paint.
             if (ScreenQuadClip1D(&clipY0, &y1, &v0, &v1, 0.0f,
                                  (float)((int)g_RenderSurfaceHeight - 1),
-                                 (float)((double)y1 - clipY0 + 1.0)) == 0)
+                                 (float)((double)y1 - clipY0 + 1.0)) == SCREEN_QUAD_CLIP_REJECTED)
                 return;
 
             // The shadow quad first, with its own UVs; colour = the tint's alpha over this
@@ -605,12 +605,12 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
                     (double)(int)col->PageH);
                 if (ScreenQuadClip1D(&shadowX0, &shadowX1, &shadowU0, &shadowU1, clipLeftF,
                                      clipRightF,
-                                     (float)((double)shadowX1 -
-                                                        shadowX0 + 1.0)) != 0 &&
+                                     (float)((double)shadowX1 - shadowX0 + 1.0)) !=
+                        SCREEN_QUAD_CLIP_REJECTED &&
                     ScreenQuadClip1D(&shadowY0, &shadowY1, &shadowV0, &shadowV1, 0.0f,
                                      (float)((int)g_RenderSurfaceHeight - 1),
-                                     (float)((double)shadowY1 -
-                                                        shadowY0 + 1.0)) != 0)
+                                     (float)((double)shadowY1 - shadowY0 + 1.0)) !=
+                        SCREEN_QUAD_CLIP_REJECTED)
                 {
                     unsigned const color = NumberPackColor(
                         (unsigned char)(FontAtlasDrawColor() >> 24), m_Color);
@@ -1689,13 +1689,13 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
     // y first.
     if (ScreenQuadClip1D(&clipY0, &clipY1, &clipV0, &clipV1, 0.0f,
                          (float)(screenH - 1),
-                         (float)((double)y1 - y0 + 1.0)) == 0)
+                         (float)((double)y1 - y0 + 1.0)) == SCREEN_QUAD_CLIP_REJECTED)
     {
         return;
     }
     if (ScreenQuadClip1D(&clipX0, &clipX1, &clipU0, &clipU1, 0.0f,
                          (float)(screenW - 1),
-                         (float)((double)x1 - x0 + 1.0)) == 0)
+                         (float)((double)x1 - x0 + 1.0)) == SCREEN_QUAD_CLIP_REJECTED)
     {
         return;
     }
@@ -1741,7 +1741,8 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
             float shadowU1 = uv.u1;
             if (ScreenQuadClip1D(&shadowX0, &shadowX1, &shadowU0, &shadowU1, 0.0f,
                                  (float)(screenW - 1),
-                                 (float)((double)shadowX1 - shadowX0 + 1.0)) != 0)
+                                 (float)((double)shadowX1 - shadowX0 + 1.0)) !=
+                SCREEN_QUAD_CLIP_REJECTED)
             {
                 unsigned const tint = FontAtlasDrawColor();
                 unsigned const color =

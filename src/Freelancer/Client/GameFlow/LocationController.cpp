@@ -52,17 +52,6 @@
 #include <string.h>
 #include <windows.h>
 
-// Constants local to this file.
-namespace
-{
-    // A negative fade makes SetClientBackgroundMusic / SetClientBackgroundAmbient use
-    // music_fade_time.
-    constexpr float MUSIC_FADE_DEFAULT = -1.f;
-    // The Gf audio fade levels in dB.
-    constexpr float AUDIO_FADE_SILENT_DB = -96.f;
-    constexpr float AUDIO_FADE_FULL_DB = 0.f;
-} // namespace
-
 // Types and helpers local to this file.
 namespace
 {
@@ -194,15 +183,17 @@ namespace
                 ambientID = 0;
         }
 
-        SetClientBackgroundMusic(musicID, room->MusicLoop ? 1u : 0u, MUSIC_FADE_DEFAULT);
-        SetClientBackgroundAmbient(ambientID, room->AmbientLoop ? 1u : 0u, MUSIC_FADE_DEFAULT);
+        SetClientBackgroundMusic(musicID, room->MusicLoop ? SOUND_KEY_LOOP : 0u,
+                                 MUSIC_FADE_DEFAULT);
+        SetClientBackgroundAmbient(ambientID, room->AmbientLoop ? SOUND_KEY_LOOP : 0u,
+                                   MUSIC_FADE_DEFAULT);
         s_LocationKeepAudio = false;
 
         // music_fade_time; the fades go through the GameFlow script manager.
         float fadeSeconds = 0.f;
         GetClientDuckingConfig(nullptr, nullptr, &fadeSeconds);
-        SnapClientAudioFade(AUDIO_FADE_SILENT_DB);
-        SetClientAudioFade(AUDIO_FADE_FULL_DB, fadeSeconds);
+        SnapClientAudioFade(SILENCE_DB);
+        SetClientAudioFade(FULL_VOLUME_DB, fadeSeconds);
     }
 } // namespace
 
@@ -402,7 +393,8 @@ namespace
             for (int syncIndex = 0; syncIndex < 3; ++syncIndex)
             {
                 unsigned char* const flag = syncFlags[syncIndex];
-                if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
+                if (WaitForServerResponse(flag, SERVER_WAIT_DIALOG_SECONDS,
+                                          SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "Synchronization failed\n");
@@ -456,7 +448,8 @@ namespace
         for (int syncIndex = 0; syncIndex < 2; ++syncIndex)
         {
             unsigned char* const flag = syncFlags[syncIndex];
-            if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
+            if (WaitForServerResponse(flag, SERVER_WAIT_DIALOG_SECONDS,
+                                      SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Synchronization failed\n");

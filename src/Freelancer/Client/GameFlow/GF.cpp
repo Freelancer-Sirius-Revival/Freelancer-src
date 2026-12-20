@@ -673,12 +673,12 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     SetPlayerLocationID(locationID);
     SetGameflowLocationBase(baseID);
     LoadFlashlightTextures();
-    PreloadClientSoundArchesByCategory(2);
+    PreloadClientSoundArchesByCategory(SOUND_PERSIST_GAMEFLOW);
     RefreshLoadingProgress();
     SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
     RefreshLoadingProgress();
-    SetFadeImmediate(1.0f);
-    SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
+    SetFadeImmediate(FADE_LEVEL_COVERED);
+    SetFadeTarget(FADE_LEVEL_CLEAR, static_cast<float>(1.0 / (double)GetFadeDuration()));
     RefreshLoadingProgress();
     ResetHotspotTracking();
     MouseSetCursor("arrow", false);
@@ -728,7 +728,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 // Retail: 0x00558a30
 void RequestGameflowMissionBriefing()
 {
-    SetFadeImmediate(1.0f);
+    SetFadeImmediate(FADE_LEVEL_COVERED);
     s_GameflowMissionBriefing = true;
 }
 
@@ -741,7 +741,7 @@ void LeaveGameflowBase()
     ReleaseSharedCharacterLOD();
     CharacterInfoDB::ResetScripts();
     StopAllClientSounds();
-    UnloadClientSoundArchesByCategory(2);
+    UnloadClientSoundArchesByCategory(SOUND_PERSIST_GAMEFLOW);
     ReleaseFlashlightTextures();
     ResetEngineInstanceCache();
     SetPlayerBaseID(0);

@@ -459,7 +459,7 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
         {
             QueueClientLocationChange(m_Location, 0.0f, true);
         }
-        SetFadeImmediate(1.0f);
+        SetFadeImmediate(FADE_LEVEL_COVERED);
         HoldGameflowTime();
         moved = true;
     }

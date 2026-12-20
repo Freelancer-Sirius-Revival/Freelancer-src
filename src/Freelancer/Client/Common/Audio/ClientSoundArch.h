@@ -27,6 +27,10 @@ Archetype::ISound* LookupClientSoundArch(struct IDString const* id);
 // whose DALib::g_Sound id is still NO_SM_ARCH_ID is acquired once. Mask 1 from the space entry, 2 from the
 // base entry.
 void PreloadClientSoundArchesByCategory(unsigned mask);
+// The masks of the two walks: the archetypes with "persistent = space" and
+// "persistent = gameflow".
+constexpr unsigned SOUND_PERSIST_SPACE = 0x1;
+constexpr unsigned SOUND_PERSIST_GAMEFLOW = 0x2;
 // The same walk and test (DALib::g_Sound id NO_SM_ARCH_ID included), releasing once. Mask 1
 // from the space exit, 2 from the base exit.
 void UnloadClientSoundArchesByCategory(unsigned mask);
@@ -129,7 +133,9 @@ unsigned char BindClientBackgroundAmbient(ISoundSource** outSource);
 // A background music source is bound, has its stream and is not paused; music that has
 // played to its end answers false.
 bool IsClientBackgroundMusicPlaying();
-// Start nicknameID as the background music / ambience, fading the previous source out.
+// Start nicknameID as the background music / ambience, fading the previous source out. flags:
+// SOUND_KEY_LOOP; a negative fade (MUSIC_FADE_DEFAULT) uses music_fade_time.
+constexpr float MUSIC_FADE_DEFAULT = -1.f;
 unsigned char SetClientBackgroundMusic(unsigned nicknameID, unsigned flags, float fade);
 unsigned char SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade);
 // Fade the background music / ambience source to targetDB at rate dB per second (the fade

@@ -1130,7 +1130,7 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
     {
         control->SetUserData(control->GetUserData() | ROOM_FADE_PENDING);
         Current = button;
-        SetFadeTarget(1.0f, (float)(1.0 / (double)GetFadeDuration()));
+        SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)GetFadeDuration()));
         m_FadingOut = 1;
         m_FadeTimer = 0.0f;
         CurrentRoomRuntime()->ClearCameraMoving();
@@ -1191,7 +1191,7 @@ void CNavBar::CameraToDesk()
         room->SnapCamera("Camera_0");
 
     // Fade back in.
-    SetFadeTarget(0.0f, (float)(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_CLEAR, (float)(1.0 / (double)GetFadeDuration()));
     m_FadingIn = 1;
     m_FadeTimer = 0.0f;
 }

@@ -506,7 +506,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
             char const* const accessoryHP = found->AccessoryHardpoint.c_str();
             int const characterIndex = m_Hardpoints.FindName(characterHP);
             int const accessoryIndex = m_AccessoryHardpoints[index].FindName(accessoryHP);
-            if (characterIndex != -1 && accessoryIndex != -1)
+            if (characterIndex != NO_HARDPOINT && accessoryIndex != NO_HARDPOINT)
             {
                 NameKey accessoryKey;
                 accessoryKey.Name = accessoryHP;
