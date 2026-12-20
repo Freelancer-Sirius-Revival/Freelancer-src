@@ -1,5 +1,5 @@
 // The nebula's cloud puffs (NebulaClouds: the [Clouds] section, the per-frame update, the puff
-// table and its draw) and the [Lightning] load (NebulaLightning). The nebula (NebulaEffect.cpp)
+// table and its draw) and the lightning flashes (NebulaLightning). The nebula (NebulaEffect.cpp)
 // and the planetary ring (TexturePanels.cpp) each own cloud layers.
 //
 // The classes are declared in NebulaEffect.h.
@@ -72,7 +72,7 @@ namespace
     // A puff's lightning timer while lightning_duration is not positive.
     constexpr float PUFF_LIGHTNING_OFF = -1.0f;
 
-    // A puff's lightning countdown restarts at
+    // The puff and nebula [Lightning] countdowns restart at
     // (LIGHTNING_REARM_BASE - rand fraction * LIGHTNING_REARM_SPAN) * gap: 0.8 to 1.5 gaps.
     constexpr double LIGHTNING_REARM_BASE = (double)(-0.8f);
     constexpr double LIGHTNING_REARM_SPAN = (double)0.7f;
@@ -97,6 +97,11 @@ namespace
     constexpr int CLOUDS_ALPHA_REF = 5;
     // Each puff is two triangles.
     constexpr int VERTICES_PER_PUFF = 6;
+
+    // A lightning bolt quad reaches this far past the segment's half length.
+    constexpr float LIGHTNING_QUAD_SCALE = 1.15f;
+    // A bolt segment draws while its age is below this.
+    constexpr int LIGHTNING_SEGMENT_MAX_AGE = 3;
 
     // Clouds whose texture has no alpha channel blend as ONE, INVSRCCOLOR ([Fixes]
     // nebula_cloud_dest_blend); off, the second store sets SRCBLEND again and DESTBLEND keeps
@@ -1289,12 +1294,169 @@ unsigned char TextureFormatHasAlpha(int formatID)
     return (unsigned char)(PixelFormatGetDesc(formatID)->HasAlpha & 0xff);
 }
 
-// [Lightning] INI; no test of `this`. Its values are never used (see NebulaLightning).
+// [Lightning] INI into the nebula's lightning member; no test of `this`.
 // Retail: 0x00552570
 void NebulaLightning::LoadINI(INIReader& reader)
 {
+    Zone = nullptr;
     while (reader.ReadValue())
     {
+        if (reader.IsValue("gap"))
+            Gap = reader.GetValueFloat(0);
+        else if (reader.IsValue("color"))
+        {
+            Color.r = reader.GetValueFloat(0) * (1.0f / 255.0f);
+            Color.g = reader.GetValueFloat(1) * (1.0f / 255.0f);
+            Color.b = reader.GetValueFloat(2) * (1.0f / 255.0f);
+        }
+        else if (reader.IsValue("size"))
+            Size = reader.GetValueFloat(0);
+        else if (reader.IsValue("duration"))
+            Duration = reader.GetValueFloat(0);
     }
-    (void)rand();
+    Texture = nullptr;
+    // The first flash is a negative countdown (the puff re-arm factors). This is the only
+    // write of Timer in Freelancer.exe, so the draw's "Timer >= 0" test keeps a lightning with
+    // a positive gap dark for good.
+    int const r = rand();
+    Active = 1;
+    Timer = (float)(
+        (LIGHTNING_REARM_BASE -
+         (double)r * RAND_SCALE * LIGHTNING_REARM_SPAN) *
+        Gap);
+}
+
+// Clear the lightning's Active flag.
+// Retail: 0x005526d0
+void NebulaLightning::Disable()
+{
+    Active = 0;
+}
+
+// Helpers local to this file.
+namespace
+{
+    // One lightning bolt segment as a camera-facing quad. The vector steps each store float.
+    // Retail: 0x005526f0
+    void LightningDrawSegment(NebulaLightningSegment const* seg, float const* eye)
+    {
+        Vector const* const a = &seg->a;
+        Vector const* const b = &seg->b;
+
+        Vector eyeMinusA;
+        eyeMinusA.x = eye[0] - a->x;
+        eyeMinusA.y = eye[1] - a->y;
+        eyeMinusA.z = eye[2] - a->z;
+
+        Vector ba;
+        ba.x = b->x - a->x;
+        ba.y = b->y - a->y;
+        ba.z = b->z - a->z;
+
+        // Both products and the difference stay on the FPU, one float store (a float*float
+        // product is exact in double).
+        Vector cross;
+        cross.x = (float)((double)eyeMinusA.z * ba.y -
+                                      (double)ba.z * eyeMinusA.y);
+        cross.y = (float)((double)ba.z * eyeMinusA.x -
+                                      (double)eyeMinusA.z * ba.x);
+        cross.z = (float)((double)eyeMinusA.y * ba.x -
+                                      (double)ba.y * eyeMinusA.x);
+
+        // The sum is stored to float first.
+        Vector mid;
+        mid.x = (a->x + b->x) * 0.5f;
+        mid.y = (a->y + b->y) * 0.5f;
+        mid.z = (a->z + b->z) * 0.5f;
+
+        Vector halfChord;
+        halfChord.x = mid.x - a->x;
+        halfChord.y = mid.y - a->y;
+        halfChord.z = mid.z - a->z;
+
+        // Both lengths and the quotient stay on the FPU; no zero test.
+        double const lenHalf = sqrt((double)halfChord.x * halfChord.x +
+                                    (double)halfChord.y * halfChord.y +
+                                    (double)halfChord.z * halfChord.z);
+        double const lenCross = sqrt((double)cross.x * cross.x +
+                                     (double)cross.y * cross.y +
+                                     (double)cross.z * cross.z);
+        double const scale = lenHalf / lenCross;
+        cross.x = (float)(cross.x * scale);
+        cross.y = (float)(cross.y * scale);
+        cross.z = (float)(cross.z * scale);
+
+        float const k = LIGHTNING_QUAD_SCALE;
+        Vector edge;
+        edge.x = a->x - mid.x;
+        edge.y = a->y - mid.y;
+        edge.z = a->z - mid.z;
+        edge.x *= k;
+        edge.y *= k;
+        edge.z *= k;
+        cross.x *= k;
+        cross.y *= k;
+        cross.z *= k;
+
+        float const* const uvBase = seg->UVs;
+
+        Win3DTexCoord2f(uvBase[2], uvBase[3]);
+        Win3DVertex3f(mid.x + edge.x, mid.y + edge.y, mid.z + edge.z);
+        Win3DTexCoord2f(uvBase[4], uvBase[3]);
+        Win3DVertex3f(mid.x + cross.x, mid.y + cross.y, mid.z + cross.z);
+        Win3DTexCoord2f(uvBase[4], uvBase[5]);
+        Win3DVertex3f(mid.x - edge.x, mid.y - edge.y, mid.z - edge.z);
+        Win3DTexCoord2f(uvBase[2], uvBase[5]);
+        Win3DVertex3f(mid.x - cross.x, mid.y - cross.y, mid.z - cross.z);
+    }
+
+} // namespace
+
+// The lightning flash draw.
+// Retail: 0x005529b0
+void NebulaLightning::Draw(ICamera* camera)
+{
+    // Nothing unless Active and the countdown Timer is not below zero (only an ordered "less"
+    // returns), and nothing while Texture is null, before any render state is touched. Nothing
+    // in Freelancer.exe loads Texture (zeroed by the load), builds the segments or advances the
+    // countdown, so with gap <= 0, NaN or no gap key the original goes on and faults reading the
+    // null texture.
+    if (Active == 0 || Timer < 0.0f || Texture == nullptr)
+        return;
+
+    Win3DDisable(WIN3D_CULL_FACE);
+    Win3DEnable(WIN3D_BLEND);
+    Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
+    Win3DSetDepthWrite(0);
+
+    // The red product stays on the FPU between the two multiplies; green and blue are
+    // rounded to float after the first.
+    double const jitter = (double)rand() * RAND_SCALE;
+    float const flashIntensity = Intensity;
+    float const red =
+        (float)((double)Color.r * jitter * flashIntensity);
+    float const green = (float)(
+        (double)(float)(Color.g * jitter) * flashIntensity);
+    float const blue = (float)(
+        (double)(float)(Color.b * jitter) * flashIntensity);
+
+    Win3DApplyCamera(camera);
+
+    Win3DBindTexture(Texture->GetGPUHandle(0));
+
+    Win3DColor3f(red, green, blue);
+    Win3DBegin(WIN3D_QUADS);
+
+    // Each segment draws while its age is below LIGHTNING_SEGMENT_MAX_AGE; the eye is re-read
+    // per segment.
+    for (int i = 0; i < LIGHTNING_SEGMENT_COUNT; ++i)
+    {
+        if (SegmentAge[i] < LIGHTNING_SEGMENT_MAX_AGE)
+            LightningDrawSegment(&Segments[i], (const float*)camera->GetPosition());
+    }
+
+    Win3DEnd();
+    Win3DSetDepthWrite(1);
+    Win3DDisable(WIN3D_BLEND);
+    Win3DEnable(WIN3D_CULL_FACE);
 }

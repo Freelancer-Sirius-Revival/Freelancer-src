@@ -785,6 +785,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             else if (reader.IsHeader("Lightning"))
             {
                 m_Lightning.LoadINI(reader);
+                m_Lightning.Zone = m_Zone;
             }
             else if (reader.IsHeader("BackgroundLightning"))
             {
@@ -847,7 +848,8 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     m_FlagLoaded = 1;
 }
 
-// Screen fog fade overlay. No test of `this` or Camera.
+// Screen fog fade overlay, then the lightning (m_Lightning). No test of `this` or
+// Camera.
 // Retail: 0x00508b00
 void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 {
@@ -860,10 +862,10 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
     // Only an ordered "less" clears m_FullOverlayDrawn.
     if (*fadePtr < 1.0f)
         m_FullOverlayDrawn = 0;
-    // Otherwise a set m_FullOverlayDrawn draws nothing.
+    // Otherwise a set m_FullOverlayDrawn goes straight to the lightning.
     if (!(*fadePtr < 1.0f) && m_FullOverlayDrawn != 0)
         drawOverlay = false;
-    // <= 0 or unordered draws nothing.
+    // <= 0 or unordered skips to the lightning.
     else if (!(*fadePtr > 0.0f))
         drawOverlay = false;
 
@@ -898,6 +900,10 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         Win3DEnable(WIN3D_CULL_FACE);
         Win3DApplyCameraPerspective(cam);
     }
+
+    // m_InsideFade is re-read; only a value strictly above 0 draws the lightning.
+    if (*fadePtr > 0.0f)
+        m_Lightning.Draw(camera);
 }
 
 // Fog shell (fill sheets) under the g_MaterialBatcher / depth gate. No test of
@@ -1302,6 +1308,8 @@ CNebulaEffect::CNebulaEffect()
       m_ActiveExclusionShell(nullptr)
 {
     // Bytes not stored below are deliberately left untouched.
+    m_Lightning.Active = 0;
+
     m_ExteriorShapeCount = 0;
     m_ExteriorBitCount = 0;
     m_ExteriorBits = nullptr;
@@ -2358,6 +2366,8 @@ void CNebulaEffect::Shutdown()
         }
         shells.clear();
     }
+
+    m_Lightning.Disable();
 
     // The effect / sound / light companion m_Companion is stopped and released. Nothing in
     // this file ever fills it.
