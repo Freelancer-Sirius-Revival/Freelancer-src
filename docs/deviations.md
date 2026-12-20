@@ -521,6 +521,7 @@ Guards of this kind, one row per fix:
 | IMEUI.dll, `Caret::UpdateCaret` | A visible caret updated before `SetBlink` reads an uninitialised flag. | Blinking starts off. |
 | XImage.dll, `RegisterBigImage` | A failed allocation passes a null factory to the component manager and calls `Release` on it. | The factory stays unregistered. |
 | SoundManager.dll, `CreateArchetypePcm`, `CreateArchetypeFromSource`, `CreateArchetypeFromWav` | On allocation failure the loader fills or releases a null archetype. | It logs the failure and returns `NO_ARCHETYPE_ID`. |
+| Common.dll, `CRemotePhysicsSimulation` | Before `SetLogging`, `Tracef` and copies of the simulation read an uninitialised flag. | Logging starts off. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

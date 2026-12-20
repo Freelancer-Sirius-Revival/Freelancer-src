@@ -222,10 +222,10 @@ void CRemotePhysicsSimulation::Tracef(char const* format, ...)
     fflush(s_RemotePhysTraceFile);
 }
 
-// Member construction plus Reset. m_Orientation and m_Logging are not written:
-// m_Logging keeps whatever the allocation held until SetLogging.
+// Reset leaves the logging flag alone so that later resets preserve SetLogging.
 // Retail: 0x06291c70
 CRemotePhysicsSimulation::CRemotePhysicsSimulation()
+    : m_Logging(false)
 {
     Reset();
 }
