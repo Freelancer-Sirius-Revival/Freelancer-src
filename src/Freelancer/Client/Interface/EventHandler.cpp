@@ -202,7 +202,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
     s_HUDCmdRecord.MsgID = msgID;
 
     // equal_range on msgID, with the mode-1 filter. The handlers go into a 32-slot stack
-    // buffer with no bound check (never more than 32 per id).
+    // buffer; handlers past the 32nd of an id are left out.
     CEventHandler* collected[32];
     int count = 0;
     for (size_t index = 0; index < registry.size(); ++index)
@@ -212,6 +212,8 @@ int HUDDispatchCommand(unsigned msgID, int mode)
             continue;
         if (mode == 1 && s_HUDCmdMode1Filter != nullptr && entry.Handler != s_HUDCmdMode1Filter)
             continue;
+        if (count >= (int)_countof(collected))
+            break;
         collected[count] = entry.Handler;
         ++count;
     }
