@@ -81,6 +81,7 @@ CAnimScript* const INVALID_ANIM_SCRIPT = reinterpret_cast<CAnimScript*>((ptrdiff
 // Animation mixer: bind-key and descriptor maps hold linked evaluation nodes.
 
 struct CMixerNode;
+struct CMixerLeaf;
 
 // The evaluation stack of MixerWalkPlayback: the nodes of one mixer list, head first.
 struct MixerStack
@@ -121,9 +122,15 @@ struct MixerList
     void Append(CMixerNode* node);
     void InsertBefore(CMixerNode* where, CMixerNode* node);
     void Unlink(CMixerNode* node);
-    void UnlinkAndFree(CMixerNode* node);
+    // Unlinks the node, then deletes it.
+    void Remove(CMixerNode* node);
     void FreeList();
     void UnlinkParentBlend(CMixerNode* node, unsigned char outer);
+    // The leaf that plays Typed, or null.
+    CMixerLeaf* FindLeaf(const CTypedChannel* typed) const;
+    // Drops what a finished blend faded from. A blend there is unwound (UnlinkParentBlend); a
+    // leaf is marked CHANNEL_STATE_AT_END, leaves the list and is deleted.
+    void DropOutgoing(CMixerNode* outer);
 };
 
 // A node of a mixer list; a new node is unlinked and kept.
@@ -440,6 +447,7 @@ public:
     void MixerDestroyAll();                           // the mixer nodes, for the destructor
     // Does not read this.
     void MixerWalkPlayback(const ChannelBinding* desc, MixerList* list, float dt);
+    void WalkDescMap(MixerDescMap* inner, float dt);
     void MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags);
     void MixerUnbindTyped(CTypedChannel* typed);
 
