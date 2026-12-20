@@ -38,7 +38,6 @@ namespace
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
     void DropFileSystem(IFileSystem** slot);
     void NegateVec3(const Vector* source, Vector* dest);
-    void Transpose3X3(const Matrix* source, Matrix* dest);
 } // namespace
 
 // Helpers local to this file.
@@ -898,23 +897,6 @@ namespace
         dest->x = -source->x;
         dest->y = -source->y;
         dest->z = -source->z;
-    }
-
-    // 3x3 transpose. Every element is loaded before the first store, so an in-place transpose
-    // works.
-    // Retail: 0x065f70d0
-    void Transpose3X3(const Matrix* source, Matrix* dest)
-    {
-        Matrix copy = *source;
-        dest->e[0][0] = copy.e[0][0];
-        dest->e[0][1] = copy.e[1][0];
-        dest->e[0][2] = copy.e[2][0];
-        dest->e[1][0] = copy.e[0][1];
-        dest->e[1][1] = copy.e[1][1];
-        dest->e[1][2] = copy.e[2][1];
-        dest->e[2][0] = copy.e[0][2];
-        dest->e[2][1] = copy.e[1][2];
-        dest->e[2][2] = copy.e[2][2];
     }
 } // namespace
 

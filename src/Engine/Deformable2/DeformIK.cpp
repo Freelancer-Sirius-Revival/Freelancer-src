@@ -911,15 +911,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
     Matrix trans;
     if ((m_AimFlags & IK_AIM_ORIENTATION_TARGET) != 0)
     {
-        trans.e[0][0] = local.e[0][0];
-        trans.e[0][1] = local.e[1][0];
-        trans.e[0][2] = local.e[2][0];
-        trans.e[1][0] = local.e[0][1];
-        trans.e[1][1] = local.e[1][1];
-        trans.e[1][2] = local.e[2][1];
-        trans.e[2][0] = local.e[0][2];
-        trans.e[2][1] = local.e[1][2];
-        trans.e[2][2] = local.e[2][2];
+        Transpose3X3(&local, &trans);
         AcquireMathEngine()->MulMatrix(local,
                                        trans,
                                        *m_TargetOrientation);
@@ -948,15 +940,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
         dir = {(float)(x * inv), (float)(y * inv), (float)(z * inv)};
         Matrix look;
         IkLookAt(&look, &dir, &local, (unsigned char)m_AimFlags);
-        trans.e[0][0] = local.e[0][0];
-        trans.e[0][1] = local.e[1][0];
-        trans.e[0][2] = local.e[2][0];
-        trans.e[1][0] = local.e[0][1];
-        trans.e[1][1] = local.e[1][1];
-        trans.e[1][2] = local.e[2][1];
-        trans.e[2][0] = local.e[0][2];
-        trans.e[2][1] = local.e[1][2];
-        trans.e[2][2] = local.e[2][2];
+        Transpose3X3(&local, &trans);
         AcquireMathEngine()->MulMatrix(local,
                                        trans,
                                        look);
@@ -1294,17 +1278,8 @@ void CIkEvent::WriteQuats(const IkDlsFrame* frame)
     {
         if (m_LockBytes[joint] == 0)
         {
-            const Matrix* parent = &frame->NewRot[joint];
             Matrix parentT;
-            parentT.e[0][0] = parent->e[0][0];
-            parentT.e[0][1] = parent->e[1][0];
-            parentT.e[0][2] = parent->e[2][0];
-            parentT.e[1][0] = parent->e[0][1];
-            parentT.e[1][1] = parent->e[1][1];
-            parentT.e[1][2] = parent->e[2][1];
-            parentT.e[2][0] = parent->e[0][2];
-            parentT.e[2][1] = parent->e[1][2];
-            parentT.e[2][2] = parent->e[2][2];
+            Transpose3X3(&frame->NewRot[joint], &parentT);
             Matrix product;
             IkMathMulMatrix(&product, &parentT, &frame->NewRot[joint + 1]);
             Matrix local;
