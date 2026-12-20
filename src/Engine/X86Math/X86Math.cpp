@@ -27,18 +27,44 @@ namespace
     const unsigned int COMPONENT_NAME_BYTES = 13;
     static_assert(sizeof(COMPONENT_NAME) == COMPONENT_NAME_BYTES, "CMPSB ECX=0xD");
 
-    // Reciprocal square root mantissa bytes. Readers index with (bits >> 14) & 0x3FF.
-    unsigned char s_InvSqrtTable[0x400];
+    // The fields of a float's bits.
+    constexpr unsigned int FLOAT_EXPONENT_SHIFT = 23;
+    constexpr unsigned int FLOAT_EXPONENT_MASK = 0xFF;
+    constexpr unsigned int FLOAT_SIGN_EXPONENT_MASK = 0xFF800000;
 
-    // Called from DllMain. Fills all 0x400 entries: the x87 square root, 1.0 in double divided
-    // by it, rounded to float, then (bits + 0x2000) >> 15.
+    // s_InvSqrtTable has one entry per value of a float's lowest exponent bit and top nine
+    // mantissa bits: (bits >> INV_SQRT_INDEX_SHIFT) & INV_SQRT_INDEX_MASK.
+    constexpr unsigned int INV_SQRT_TABLE_SIZE = 0x400;
+    constexpr unsigned int INV_SQRT_INDEX_SHIFT = 14;
+    constexpr unsigned int INV_SQRT_INDEX_MASK = INV_SQRT_TABLE_SIZE - 1;
+
+    // OR'd onto an index before the shift, these bits give the float in [0.5, 2) that the entry
+    // stands for (0xFC00 << 14 is 0x3F000000, the bits of 0.5f).
+    constexpr unsigned int INV_SQRT_SAMPLE_HIGH_BITS = 0xFC00;
+
+    // An entry is the reciprocal root's mantissa from bit 15 up, rounded with the bias.
+    constexpr unsigned int INV_SQRT_BYTE_SHIFT = 15;
+    constexpr unsigned int INV_SQRT_BYTE_ROUNDING = 0x2000;
+
+    // The entry of mantissa 1.0 with an odd exponent field (X = 1.0, 4.0, ...).
+    constexpr unsigned int INV_SQRT_ONE_INDEX = 0x200;
+
+    // The first guess's sign and exponent field: 0x5F000000 (biased exponent 190, that is
+    // 127 + 127 / 2) minus half the input's biased exponent.
+    constexpr unsigned int INV_SQRT_GUESS_EXPONENT_BASE = 0x5F000000;
+
+    // Reciprocal square root mantissa bytes.
+    unsigned char s_InvSqrtTable[INV_SQRT_TABLE_SIZE];
+
+    // Called from DllMain. Fills every entry: the x87 square root, 1.0 in double divided by it,
+    // rounded to float, then (bits + INV_SQRT_BYTE_ROUNDING) >> INV_SQRT_BYTE_SHIFT.
     // Retail: 0x06f71010
     void BuildInvSqrtTable()
     {
         const double one = 1.0;
-        for (unsigned int index = 0; index < 0x400; ++index)
+        for (unsigned int index = 0; index < INV_SQRT_TABLE_SIZE; ++index)
         {
-            unsigned int bits = (index | 0xFC00) << 14;
+            unsigned int bits = (index | INV_SQRT_SAMPLE_HIGH_BITS) << INV_SQRT_INDEX_SHIFT;
             unsigned int recipBits = 0;
             __asm
             {
@@ -47,11 +73,11 @@ namespace
                 fdivr qword ptr [one]
                 fstp dword ptr [recipBits]
             }
-            s_InvSqrtTable[index] = (unsigned char)((recipBits + 0x2000) >> 15);
+            s_InvSqrtTable[index] =
+                (unsigned char)((recipBits + INV_SQRT_BYTE_ROUNDING) >> INV_SQRT_BYTE_SHIFT);
         }
-        // Index 0x200 is the mantissa-1.0 slot (X = 1.0, 4.0, ...): its computed byte wraps
-        // to 0x00 and is patched to 0xFF.
-        s_InvSqrtTable[0x200] = 0xFF;
+        // The computed byte of the mantissa-1.0 entry wraps to 0x00 and is patched to 0xFF.
+        s_InvSqrtTable[INV_SQRT_ONE_INDEX] = 0xFF;
     }
 
     // Use the exponent and table byte as a first guess, then apply two Newton steps.
@@ -63,10 +89,11 @@ namespace
             float value;
         } pun;
         pun.value = x;
-        unsigned int exponent = (pun.bits >> 23) & 0xFF;
-        const unsigned int tableIndex = (pun.bits >> 14) & 0x3FF;
-        unsigned int guess = (0x5F000000 - (exponent << 22)) & 0xFF800000;
-        guess |= (unsigned int)s_InvSqrtTable[tableIndex] << 15;
+        unsigned int exponent = (pun.bits >> FLOAT_EXPONENT_SHIFT) & FLOAT_EXPONENT_MASK;
+        const unsigned int tableIndex = (pun.bits >> INV_SQRT_INDEX_SHIFT) & INV_SQRT_INDEX_MASK;
+        unsigned int guess = (INV_SQRT_GUESS_EXPONENT_BASE - (exponent << (FLOAT_EXPONENT_SHIFT - 1))) &
+                             FLOAT_SIGN_EXPONENT_MASK;
+        guess |= (unsigned int)s_InvSqrtTable[tableIndex] << INV_SQRT_BYTE_SHIFT;
         pun.bits = guess;
         float y = pun.value;
         y = (3.0f - y * y * x) * y * 0.5f;
@@ -190,7 +217,7 @@ namespace
     }
 
     // Dot product with one matrix row. Each coefficient is classed as zero, one or other, and
-    // the class triple picks one of 27 kernels that skip the needless multiplies and adds.
+    // the class triple picks one of FAST_DOT_KERNEL_COUNT kernels that skip the needless multiplies and adds.
     // Only TransformListMatrix and TransformListXform use it. A kernel takes the vector and
     // leaves its result on the x87 stack.
     struct FastDot
@@ -232,14 +259,29 @@ namespace
 
     typedef float (FastDot::*FastDotKernel)(const Vector* vec);
 
-    // The three digits of the kernel index stand for zero (Z), one (O) or general (G).
+    // The class of a row coefficient: one digit of the kernel index, zero (Z), one (O) or
+    // general (G).
+    enum LaneClass
+    {
+        LANE_ZERO = 0,
+        LANE_ONE = 1,
+        LANE_GENERAL = 2,
+        LANE_CLASS_COUNT = 3
+    };
+
+    // One kernel per class triple.
+    constexpr int FAST_DOT_KERNEL_COUNT = LANE_CLASS_COUNT * LANE_CLASS_COUNT * LANE_CLASS_COUNT;
+
+    // The kernels are used when the three rows together save at least this many operations.
+    constexpr int FAST_DOT_MIN_SAVED_OPS = 4;
+
     int ClassifyLane(float x)
     {
         if (x == 0.0f)
-            return 0;
+            return LANE_ZERO;
         if (x == 1.0f)
-            return 1;
-        return 2;
+            return LANE_ONE;
+        return LANE_GENERAL;
     }
 
     // All three coefficients are zero: the result is +0.0.
@@ -549,7 +591,7 @@ namespace
         }
     }
 
-    const FastDotKernel FAST_DOT_KERNELS[27] = {
+    const FastDotKernel FAST_DOT_KERNELS[FAST_DOT_KERNEL_COUNT] = {
         &FastDot::FastDotZZZ, &FastDot::FastDotZZO, &FastDot::FastDotZZG, &FastDot::FastDotZOZ,
         &FastDot::FastDotZOO, &FastDot::FastDotZOG, &FastDot::FastDotZGZ, &FastDot::FastDotZGO,
         &FastDot::FastDotZGG, &FastDot::FastDotOZZ, &FastDot::FastDotOZO, &FastDot::FastDotOZG,
@@ -558,7 +600,7 @@ namespace
         &FastDot::FastDotGZG, &FastDot::FastDotGOZ, &FastDot::FastDotGOO, &FastDot::FastDotGOG,
         &FastDot::FastDotGGZ, &FastDot::FastDotGGO, &FastDot::FastDotGGG};
 
-    const int FAST_DOT_SAVED_OPS[27] = {5, 5, 4, 5, 4, 3, 4, 3, 2, 5, 4, 3, 4, 3, 2, 3, 2, 1, 4, 3, 2, 3, 2, 1, 2, 1, 0};
+    const int FAST_DOT_SAVED_OPS[FAST_DOT_KERNEL_COUNT] = {5, 5, 4, 5, 4, 3, 4, 3, 2, 5, 4, 3, 4, 3, 2, 3, 2, 1, 4, 3, 2, 3, 2, 1, 2, 1, 0};
 
     static_assert(sizeof(FastDotKernel) == 4, "MSVC simple-class member pointer is a code address");
 
@@ -580,7 +622,8 @@ namespace
         dot.a = a;
         dot.b = b;
         dot.c = c;
-        const int kernelID = ClassifyLane(a) * 9 + ClassifyLane(b) * 3 + ClassifyLane(c);
+        const int kernelID = ClassifyLane(a) * (LANE_CLASS_COUNT * LANE_CLASS_COUNT) +
+                             ClassifyLane(b) * LANE_CLASS_COUNT + ClassifyLane(c);
         dot.savedOps = FAST_DOT_SAVED_OPS[kernelID];
         dot.kernel = FAST_DOT_KERNELS[kernelID];
     }
@@ -600,7 +643,7 @@ namespace
         const Vector* src = source;
         Vector* out = dst;
 
-        if (row0.savedOps + row1.savedOps + row2.savedOps < 4)
+        if (row0.savedOps + row1.savedOps + row2.savedOps < FAST_DOT_MIN_SAVED_OPS)
         {
             while (src < end)
             {
