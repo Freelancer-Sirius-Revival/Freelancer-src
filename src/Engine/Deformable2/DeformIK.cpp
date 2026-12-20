@@ -732,7 +732,12 @@ void CIkEvent::Stop()
 
 bool CIkEvent::HasLeftMixer() const
 {
-    return (m_StateFlags & IK_STATE_STOPPED) != 0 && g_Channel->InMixer(m_ChannelKeys[0]) == 0;
+    if ((m_StateFlags & IK_STATE_STOPPED) == 0)
+        return false;
+    // An event without joints has no channel in the mixer.
+    if (m_JointCount == 0)
+        return true;
+    return g_Channel->InMixer(m_ChannelKeys[0]) == 0;
 }
 
 // Retail: 0x065fb030
