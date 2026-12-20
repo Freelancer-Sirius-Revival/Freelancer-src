@@ -99,6 +99,10 @@ The material is found by the CRC of its name in `IMaterialLibrary` (`FindMateria
 - Only `VMeshWire` (wireframe and collision, primitive `2`) and the client callback of `BigImage` (screen tiles) call `IRPDraw` directly.
 - The submit context is the structure `MaterialSubmitContext` (0x24 bytes). Its fields are indices, the VB listing, an 8-byte scratch with the index base, and the replaced material. They are declared in `src/include/Render/IMaterial.h` and filled by the plugins in the layout of the original.
 
+**Face group edits**
+
+Both meshes answer `IMesh` reads of a face group (count, primitive type, material, data and indices of a channel, locking). Neither mesh implements the methods that change a face group. `AddFaceGroup`, `RemoveFaceGroup`, `SetFaceGroupMaterial`, `SetFaceGroupMaterialContext`, `SetFaceGroupData`, `SetFaceGroupIndices`, `SetFaceGroupIndexCount`, `AddFaceGroupChannels` and `RemoveFaceGroupChannels` log a notice and return `GR_NOT_IMPLEMENTED`. `OpenFaceGroup` opens a group for reading in either mode, and the extra channels (`0x4000` to `0x20000`) are never present. The original TriMesh implemented these methods, with a recompaction of the vertex streams after an edit, and a plane split (`IRenderComponent::SplitByPlane`). Neither the game nor its data calls them. The decomp does not have them, and the TriMesh `SplitByPlane` returns 0 like the other plugins.
+
 ### Vertex layout
 
 The HUD wireframe, asteroid billboard and nebula paths use [FvfSize.h](../../src/include/Render/FvfSize.h) to find the start of each vertex and its colour and texture coordinates. The original client calculates position size at `0x00552440`, colour size at `0x00552480` and texture coordinate size at `0x004061a0`.

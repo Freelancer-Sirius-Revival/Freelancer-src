@@ -140,7 +140,6 @@ CTriMeshArch::CTriMeshArch()
     , m_Cursor(0)
     , m_LockedMask(0)
     , m_PrebuiltVertexBuffer(nullptr)
-    , m_EditMode(0)
     , m_MaterialLibrary(nullptr)
     , m_Pipeline(nullptr)
     , m_VBManager(nullptr)
@@ -181,7 +180,7 @@ CTriMeshArch::~CTriMeshArch()
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
 }
 
-// Close the edit before freeing the groups, shared streams and UV animation. Keep the interfaces.
+// Close the open group before freeing the groups, streams and UV animation. Keep the interfaces.
 // Retail: 0x06c23ea0
 int CTriMeshArch::Reset()
 {
@@ -206,7 +205,6 @@ int CTriMeshArch::Reset()
     delete[] m_UVAnim.Frames;
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
     m_Flags = 0;
-    m_EditMode = 0;
     return 0;
 }
 
@@ -449,20 +447,19 @@ int DACOM_API CTriMeshArch::GetFaceGroupCount(int* out)
     return 0;
 }
 
-// Open an edit on group index.
+// Open group index for reading; the mode is ignored because the mesh has no edit methods.
 // Retail: 0x06c226a0
-int DACOM_API CTriMeshArch::OpenFaceGroup(int index, int mode)
+int DACOM_API CTriMeshArch::OpenFaceGroup(int index, int /*mode*/)
 {
     if (!CursorAtEnd())
         return -1;
     if (m_Groups.data() == nullptr || (unsigned int)index >= m_Groups.size())
         return -1;
-    m_EditMode = mode;
     m_Cursor = (size_t)index;
     return 0;
 }
 
-// Apply locked changes while the cursor is valid. An edit also compacts the vertex streams.
+// Release the locked channels and close the open group.
 // Retail: 0x06c226f0
 int DACOM_API CTriMeshArch::CloseFaceGroup()
 {
@@ -471,45 +468,17 @@ int DACOM_API CTriMeshArch::CloseFaceGroup()
     CloseFaceGroupChannels();
     UnlockFaceGroupChannels();
     m_Cursor = m_Groups.size();
-    if (m_EditMode == MESH_OPEN_EDIT)
-    {
-        ShareGroupVertices(false);
-        CompactVertices();
-    }
     return 0;
 }
 
-// The new group of type primitiveType is appended.
-// Retail: 0x06c22740
-int DACOM_API CTriMeshArch::AddFaceGroup(void* primitiveType)
+int DACOM_API CTriMeshArch::AddFaceGroup(void* /*primitiveType*/)
 {
-    if (!CursorAtEnd())
-        return -1;
-    TriMeshGroup* group = TriMeshGroupNew();
-    group->Type = (unsigned long)((uintptr_t)primitiveType);
-    m_Groups.insert(m_Groups.end(), 1, group);
-    m_Cursor = m_Groups.size();
-    return 0;
+    return ReportNotImplemented("TriMeshArch add_facegroup: not implemented");
 }
 
-// An index outside the list fails (-1). The removed group is freed as Reset does.
-// Retail: 0x06c227a0
-int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
+int DACOM_API CTriMeshArch::RemoveFaceGroup(int /*index*/)
 {
-    m_Cursor = m_Groups.size();
-    if (m_Groups.data() == nullptr)
-        return -1;
-    if (index < 0 || (size_t)index >= m_Groups.size())
-        return -1;
-    TriMeshGroup* const group = m_Groups[index];
-    if (group != nullptr)
-    {
-        group->ReleaseResources();
-        delete group;
-    }
-    m_Groups.erase(m_Groups.begin() + index);
-    m_Cursor = m_Groups.size();
-    return 0;
+    return ReportNotImplemented("TriMeshArch remove_facegroup: not implemented");
 }
 
 // Retail: 0x06c22800
@@ -540,38 +509,9 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
     return 0;
 }
 
-// The old material is released once and the new one AddRef'd once: the group holds one
-// reference (ReleaseResources releases once).
-// Retail: 0x06c22880
-int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
+int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* /*material*/)
 {
-    if (CursorAtEnd())
-        return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
-    if (group->Material != nullptr)
-    {
-        group->Material->Release();
-        group->Material = nullptr;
-    }
-    if (group->MaterialCRC != 0)
-        group->MaterialCRC = 0;
-    IMaterial* newMaterial = material;
-    if (newMaterial == nullptr)
-        return 0;
-    if (group->Material != newMaterial)
-    {
-        if (group->Material != nullptr)
-        {
-            group->Material->Release();
-            group->Material = nullptr;
-        }
-        group->Material = newMaterial;
-        newMaterial->AddRef();
-    }
-    char materialName[0x40];
-    if (newMaterial->GetName(materialName, sizeof(materialName)) == 0)
-        group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
-    return 0;
+    return ReportNotImplemented("TriMeshArch set_facegroup_material: not implemented");
 }
 
 // Retail: 0x06c22960
@@ -583,17 +523,12 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterialContext(void** out)
     return 0;
 }
 
-// Retail: 0x06c22990
-int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* context)
+int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* /*context*/)
 {
-    if (CursorAtEnd())
-        return -1;
-    m_Groups[m_Cursor]->MaterialContext = context;
-    return 0;
+    return ReportNotImplemented("TriMeshArch set_facegroup_material_context: not implemented");
 }
 
-// A missing channel (HasChannels) -> GR_NOT_FOUND; else the group is made private in mode 2
-// (PrivatizeCursorGroup).
+// A missing channel (HasChannels) -> GR_NOT_FOUND.
 // Retail: 0x06c229c0
 int DACOM_API CTriMeshArch::OpenFaceGroupChannels(unsigned long flags)
 {
@@ -601,7 +536,6 @@ int DACOM_API CTriMeshArch::OpenFaceGroupChannels(unsigned long flags)
         return -1;
     if (!m_Groups[m_Cursor]->HasChannels(flags))
         return GR_NOT_FOUND;
-    PrivatizeCursorGroup();
     return 0;
 }
 
@@ -614,12 +548,12 @@ int DACOM_API CTriMeshArch::CloseFaceGroupChannels()
 // Constants local to this file.
 namespace
 {
-    // Edge indices and angles are handled separately after the vertex channels.
-    int const CHANNEL_LOCK_COUNT = 9;
+    // Edge indices and angles are handled separately after the vertex channels. The extra
+    // channels never pass HasChannels.
+    int const CHANNEL_LOCK_COUNT = 5;
     unsigned long const CHANNEL_LOCK_ORDER[CHANNEL_LOCK_COUNT] = {
         MESH_CHANNEL_POSITION, MESH_CHANNEL_NORMAL, MESH_CHANNEL_TEX0, MESH_CHANNEL_TEX1,
-        MESH_CHANNEL_DIFFUSE, MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2,
-        MESH_CHANNEL_EXTRA3
+        MESH_CHANNEL_DIFFUSE
     };
 } // namespace
 
@@ -631,7 +565,6 @@ int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
         return -1;
     if (!m_Groups[m_Cursor]->HasChannels(mask))
         return GR_NOT_FOUND;
-    PrivatizeCursorGroup();
     for (int index = 0; index < CHANNEL_LOCK_COUNT; ++index)
     {
         const unsigned long bit = CHANNEL_LOCK_ORDER[index];
@@ -707,33 +640,6 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** outData, void**
         *outCount = (void*)((uintptr_t)(group->EdgeCount >> 1));
         *outElementSize = (void*)(4);
         return 0;
-    case MESH_CHANNEL_EXTRA0:
-    case MESH_CHANNEL_EXTRA1:
-    case MESH_CHANNEL_EXTRA2:
-    case MESH_CHANNEL_EXTRA3:
-    {
-        int extra = 0;
-        if (bits == MESH_CHANNEL_EXTRA1)
-            extra = 1;
-        else if (bits == MESH_CHANNEL_EXTRA2)
-            extra = 2;
-        else if (bits == MESH_CHANNEL_EXTRA3)
-            extra = 3;
-        if (group->ExtraStreams == nullptr)
-        {
-            *outData = nullptr;
-            *outStride = nullptr;
-            *outCount = nullptr;
-            *outElementSize = nullptr;
-            return 0;
-        }
-        stream = &group->ExtraStreams[extra];
-        *outData = (unsigned char*)stream->Base;
-        *outStride = (void*)((uintptr_t)stream->Stride);
-        *outCount = (void*)((uintptr_t)stream->Count);
-        *outElementSize = (void*)((uintptr_t)stream->ByteSize);
-        return 0;
-    }
     default:
         return -1;
     }
@@ -744,91 +650,10 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** outData, void**
     return 0;
 }
 
-// Helpers local to this file.
-namespace
+int DACOM_API CTriMeshArch::SetFaceGroupData(int /*channel*/, void* /*data*/, void* /*dataStride*/,
+                                             void* /*elementSize*/, void* /*elementCount*/)
 {
-    // Pack elements contiguously but keep the caller's stride in the descriptor.
-    void TriMeshStreamWrite(RpVertexStream* stream, const unsigned char* src, unsigned long srcStride,
-                            unsigned long size, unsigned long count)
-    {
-        const unsigned long needed = size * count;
-        if (needed > stream->Count * stream->ByteSize)
-        {
-            delete[] stream->Base;
-            stream->Base = new unsigned char[needed];
-        }
-        unsigned char* dest = (unsigned char*)stream->Base;
-        if (srcStride == size)
-            std::memcpy(dest, src, srcStride * count);
-        else
-        {
-            unsigned long offset = 0;
-            for (unsigned long index = 0; index < count; ++index)
-            {
-                std::memcpy(dest + offset, src, size);
-                src += srcStride;
-                offset += size;
-            }
-        }
-        stream->Stride = srcStride;
-        stream->Count = count;
-        stream->ByteSize = size;
-    }
-} // namespace
-
-// Changing the position count discards both edge arrays before copying the new positions.
-// Retail: 0x06c22fe0
-int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* data, void* dataStride,
-                                             void* elementSize, void* elementCount)
-{
-    if (CursorAtEnd())
-        return -1;
-    if (m_EditMode != MESH_OPEN_EDIT)
-        return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
-    const unsigned char* src = static_cast<const unsigned char*>(data);
-    const unsigned long srcStride = (unsigned long)((uintptr_t)dataStride);
-    const unsigned long size = (unsigned long)((uintptr_t)elementSize);
-    const unsigned long count = (unsigned long)((uintptr_t)elementCount);
-    switch ((unsigned long)channel)
-    {
-    case MESH_CHANNEL_POSITION:
-        if (count != group->Vertices->Position.Count)
-            group->SetEdges(0, nullptr, nullptr);
-        TriMeshStreamWrite(&group->Vertices->Position, src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_TEX0:
-        TriMeshStreamWrite(&group->Vertices->Tex[0], src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_TEX1:
-        TriMeshStreamWrite(&group->Vertices->Tex[1], src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_NORMAL:
-        TriMeshStreamWrite(&group->Vertices->Normal, src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_DIFFUSE:
-        TriMeshStreamWrite(&group->Vertices->Diffuse, src, srcStride, size, count);
-        return 0;
-    case MESH_CHANNEL_EXTRA0:
-    case MESH_CHANNEL_EXTRA1:
-    case MESH_CHANNEL_EXTRA2:
-    case MESH_CHANNEL_EXTRA3:
-    {
-        int extra = 0;
-        if (channel == MESH_CHANNEL_EXTRA1)
-            extra = 1;
-        else if (channel == MESH_CHANNEL_EXTRA2)
-            extra = 2;
-        else if (channel == MESH_CHANNEL_EXTRA3)
-            extra = 3;
-        if (group->ExtraStreams == nullptr)
-            group->AllocateExtraStreams();
-        TriMeshStreamWrite(&group->ExtraStreams[extra], src, srcStride, size, count);
-        return 0;
-    }
-    default:
-        return -1;
-    }
+    return ReportNotImplemented("TriMeshArch set_facegroup_data: not implemented");
 }
 
 // Helpers local to this file.
@@ -878,27 +703,9 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** outIndices, 
     return 0;
 }
 
-// Replace the entire locked channel copy. UnlockChannel writes it back to the stream.
-// Retail: 0x06c237c0
-int DACOM_API CTriMeshArch::SetFaceGroupIndices(int channel, void* src, int count)
+int DACOM_API CTriMeshArch::SetFaceGroupIndices(int /*channel*/, void* /*src*/, int /*count*/)
 {
-    if (CursorAtEnd())
-        return -1;
-    if (m_EditMode != MESH_OPEN_EDIT)
-        return -1;
-    const unsigned long bits = (unsigned long)channel;
-    if ((m_LockedMask & bits) == 0)
-        return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
-    if ((unsigned long)count != group->IndexCount)
-        return -1;
-    if (bits == MESH_CHANNEL_EDGE_INDICES || bits == MESH_CHANNEL_EDGE_ANGLES)
-        return -1;
-    const int slot = TriMeshLockedSlot(bits);
-    if (slot < 0)
-        return -1;
-    std::memcpy(m_Locked[slot], src, (unsigned long)count * 2);
-    return 0;
+    return ReportNotImplemented("TriMeshArch set_facegroup_indices: not implemented");
 }
 
 // Selector 1 = the index count, 2 = EdgeCount.
@@ -921,186 +728,19 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(int selector, void** out)
     return -1;
 }
 
-// Discard edges even if the requested index count is unchanged.
-// Retail: 0x06c235a0
-int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int selector, int count)
+int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int /*selector*/, int /*count*/)
 {
-    if (CursorAtEnd())
-        return -1;
-    if (m_EditMode != MESH_OPEN_EDIT)
-        return -1;
-    if (m_LockedMask != 0)
-        return -1;
-    if (selector != 1)
-        return -1;
-    PrivatizeCursorGroup();
-    m_Groups[m_Cursor]->SetEdges(0, nullptr, nullptr);
-    TriMeshGroup* group = m_Groups[m_Cursor];
-    if (group->IndexCount != (unsigned long)count)
-    {
-        delete[] group->Indices;
-        group->Indices = new unsigned short[(unsigned long)count];
-        group->IndexCount = (unsigned long)count;
-    }
-    return 0;
+    return ReportNotImplemented("TriMeshArch set_facegroup_index_count: not implemented");
 }
 
-// Allocate missing index arrays. A request for edge channels fails after the other changes.
-// Retail: 0x06c23970
-int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
+int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long /*flags*/)
 {
-    if (CursorAtEnd())
-        return -1;
-    if (m_EditMode != MESH_OPEN_EDIT)
-        return -1;
-    if (m_LockedMask != 0)
-        return -1;
-    int result = -1;
-    PrivatizeCursorGroup();
-    TriMeshGroup* group = m_Groups[m_Cursor];
-    RpVertexSrcDesc* desc = group->Vertices;
-    if ((flags & MESH_CHANNEL_POSITION) != 0)
-    {
-        result = 0;
-        if (desc->Position.IndexArray == nullptr)
-        {
-            desc->Position.IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf |= D3DFVF_XYZ;
-        }
-    }
-    if ((flags & MESH_CHANNEL_NORMAL) != 0)
-    {
-        result = 0;
-        if (desc->Normal.IndexArray == nullptr)
-        {
-            desc->Normal.IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf |= D3DFVF_NORMAL;
-        }
-    }
-    if ((flags & MESH_CHANNEL_TEX0) != 0)
-    {
-        result = 0;
-        if (desc->Tex[0].IndexArray == nullptr)
-        {
-            desc->Tex[0].IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
-        }
-    }
-    if ((flags & MESH_CHANNEL_TEX1) != 0)
-    {
-        result = 0;
-        if (desc->Tex[1].IndexArray == nullptr)
-        {
-            desc->Tex[1].IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX2;
-        }
-    }
-    if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
-    {
-        result = 0;
-        if (desc->Diffuse.IndexArray == nullptr)
-        {
-            desc->Diffuse.IndexArray = new unsigned long[desc->SrcCount];
-            desc->SrcFvf |= D3DFVF_DIFFUSE;
-        }
-    }
-    const unsigned long extraBits[TriMeshGroup::EXTRA_STREAM_COUNT] = {
-        MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3
-    };
-    for (int extra = 0; extra < (int)TriMeshGroup::EXTRA_STREAM_COUNT; ++extra)
-    {
-        if ((flags & extraBits[extra]) == 0)
-            continue;
-        result = 0;
-        if (group->ExtraStreams == nullptr)
-            group->AllocateExtraStreams();
-        if (group->ExtraStreams[extra].IndexArray == nullptr)
-        {
-            group->ExtraStreams[extra].IndexArray =
-                new unsigned long[desc->SrcCount];
-            group->ExtraIndexCounts[extra] = desc->SrcCount;
-        }
-    }
-    if ((flags & MESH_CHANNEL_EDGE_INDICES) != 0)
-        result = -1;
-    if ((flags & MESH_CHANNEL_EDGE_ANGLES) != 0)
-        result = -1;
-    return result;
+    return ReportNotImplemented("TriMeshArch add_facegroup_channels: not implemented");
 }
 
-// Keep the edge count while either the index or angle array survives.
-// Retail: 0x06c23bd0
-int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
+int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long /*flags*/)
 {
-    if (CursorAtEnd())
-        return -1;
-    if (m_EditMode != MESH_OPEN_EDIT)
-        return -1;
-    if (m_LockedMask != 0)
-        return -1;
-    int result = -1;
-    PrivatizeCursorGroup();
-    TriMeshGroup* group = m_Groups[m_Cursor];
-    RpVertexSrcDesc* desc = group->Vertices;
-    if ((flags & MESH_CHANNEL_POSITION) != 0)
-    {
-        TriMeshStreamFree(&desc->Position);
-        desc->SrcFvf &= ~D3DFVF_XYZ;
-        result = 0;
-    }
-    if ((flags & MESH_CHANNEL_NORMAL) != 0)
-    {
-        TriMeshStreamFree(&desc->Normal);
-        desc->SrcFvf &= ~D3DFVF_NORMAL;
-        result = 0;
-    }
-    if ((flags & MESH_CHANNEL_TEX0) != 0)
-    {
-        TriMeshStreamFree(&desc->Tex[0]);
-        desc->SrcFvf &= ~D3DFVF_TEXCOUNT_MASK;
-        result = 0;
-    }
-    if ((flags & MESH_CHANNEL_TEX1) != 0)
-    {
-        TriMeshStreamFree(&desc->Tex[1]);
-        desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
-        result = 0;
-    }
-    if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
-    {
-        TriMeshStreamFree(&desc->Diffuse);
-        desc->SrcFvf &= ~D3DFVF_DIFFUSE;
-        result = 0;
-    }
-    const unsigned long extraBits[TriMeshGroup::EXTRA_STREAM_COUNT] = {
-        MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3
-    };
-    for (int extra = 0; extra < (int)TriMeshGroup::EXTRA_STREAM_COUNT; ++extra)
-    {
-        if ((flags & extraBits[extra]) != 0 && group->ExtraStreams != nullptr)
-        {
-            TriMeshStreamFree(&group->ExtraStreams[extra]);
-            group->ExtraIndexCounts[extra] = 0;
-            result = 0;
-        }
-    }
-    if ((flags & MESH_CHANNEL_EDGE_INDICES) != 0)
-    {
-        delete[] group->EdgeIndices;
-        group->EdgeIndices = nullptr;
-        if (group->EdgeAngles == nullptr)
-            group->EdgeCount = 0;
-        result = 0;
-    }
-    if ((flags & MESH_CHANNEL_EDGE_ANGLES) == 0)
-        return result;
-
-    delete[] group->EdgeAngles;
-    group->EdgeAngles = nullptr;
-    if (group->EdgeIndices == nullptr)
-        group->EdgeCount = 0;
-    result = 0;
-    return result;
+    return ReportNotImplemented("TriMeshArch remove_facegroup_channels: not implemented");
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1252,7 +892,6 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
                 TriMeshReadArray(file, "Edge_angles", &angleCount, &group->EdgeAngles);
                 group->Rebase();
                 group->Vertices = &Vertices;
-                group->SharedVertices = group->Vertices;
                 m_Groups.insert(m_Groups.end(), group);
                 m_Cursor = m_Groups.size();
                 file->OpenNode("..");
@@ -1314,13 +953,7 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
         TriMeshGroup* group = TriMeshGroupCopy(m_Groups[index]);
-        if (group->Vertices == group->SharedVertices)
-        {
-            group->Vertices = &copy->Vertices;
-            group->SharedVertices = group->Vertices;
-        }
-        else
-            group->SharedVertices = &copy->Vertices;
+        group->Vertices = &copy->Vertices;
         copy->m_Groups.insert(copy->m_Groups.end(), 1, group);
     }
     copy->m_Flags = m_Flags;
@@ -1338,8 +971,8 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
 // Channel locking (Lock/UnlockFaceGroupChannels)
 // ---------------------------------------------------------------------------------------
 
-// The per-vertex index array a channel locks: 1 position, 8 normal,
-// 2 tex0, 4 tex1, 0x10 diffuse; 0x4000..0x20000 extra stream 0..3. Null for anything else.
+// The per-vertex index array a channel locks: 1 position, 8 normal, 2 tex0, 4 tex1,
+// 0x10 diffuse. Null for anything else.
 const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
 {
     RpVertexSrcDesc* desc = Vertices;
@@ -1350,10 +983,6 @@ const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
     case MESH_CHANNEL_TEX0: return &desc->Tex[0].IndexArray;
     case MESH_CHANNEL_TEX1: return &desc->Tex[1].IndexArray;
     case MESH_CHANNEL_DIFFUSE: return &desc->Diffuse.IndexArray;
-    case MESH_CHANNEL_EXTRA0: return &ExtraStreams[0].IndexArray;
-    case MESH_CHANNEL_EXTRA1: return &ExtraStreams[1].IndexArray;
-    case MESH_CHANNEL_EXTRA2: return &ExtraStreams[2].IndexArray;
-    case MESH_CHANNEL_EXTRA3: return &ExtraStreams[3].IndexArray;
     default: return nullptr;
     }
 }
@@ -1363,13 +992,8 @@ const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
 int CTriMeshArch::LockChannel(unsigned long channel)
 {
     TriMeshGroup* group = m_Groups[m_Cursor];
-    if (channel == MESH_CHANNEL_EXTRA0 || channel == MESH_CHANNEL_EXTRA1 || channel == MESH_CHANNEL_EXTRA2 || channel == MESH_CHANNEL_EXTRA3)
-    {
-        if (group->ExtraStreams == nullptr)
-            group->AllocateExtraStreams();
-    }
-    // TriMeshGroup::ChannelIndexArray is non-null exactly for the nine lockable channels, and for
-    // those TriMeshLockedSlot gives their slot (never 5).
+    // TriMeshGroup::ChannelIndexArray is non-null exactly for the five lockable channels, and for
+    // those TriMeshLockedSlot gives their slot.
     const unsigned long** indexArray = group->ChannelIndexArray(channel);
     if (indexArray == nullptr)
         return -1;
@@ -1385,37 +1009,13 @@ int CTriMeshArch::LockChannel(unsigned long channel)
     return 0;
 }
 
-// In edit mode scatter the corner indices back in order, then rebase the group and free the copy.
+// Free the locked copy of a lockable channel; anything else answers -1, as LockChannel does.
 // Retail: 0x06c26000
 int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
-    TriMeshGroup* group = m_Groups[m_Cursor];
-    unsigned long* dest = nullptr;
-    unsigned short** slot = nullptr;
-    const bool extra = (channel == MESH_CHANNEL_EXTRA0 || channel == MESH_CHANNEL_EXTRA1 || channel == MESH_CHANNEL_EXTRA2 || channel == MESH_CHANNEL_EXTRA3);
-    if (!extra || group->ExtraStreams != nullptr)
-    {
-        // Non-null exactly for the nine mapped channels (see LockChannel).
-        const unsigned long** indexArray = group->ChannelIndexArray(channel);
-        if (indexArray != nullptr)
-        {
-            dest = (unsigned long*)*indexArray;
-            slot = &m_Locked[TriMeshLockedSlot(channel)];
-        }
-    }
-    // A null slot (an unmapped channel, or an extra one without streams) answers -1, as
-    // LockChannel does.
-    if (slot == nullptr)
+    if (m_Groups[m_Cursor]->ChannelIndexArray(channel) == nullptr)
         return -1;
-    if (m_EditMode == MESH_OPEN_EDIT)
-    {
-        group->MinIndex = 0;
-        TriMeshGroup* edited = m_Groups[m_Cursor];
-        const unsigned short* written = *slot;
-        for (unsigned long index = 0; index < edited->IndexCount; ++index)
-            dest[edited->Indices[index]] = written[index];
-        m_Groups[m_Cursor]->Rebase();
-    }
+    unsigned short** slot = &m_Locked[TriMeshLockedSlot(channel)];
     delete[] *slot;
     *slot = nullptr;
     return 0;
@@ -1463,25 +1063,13 @@ int CTriMeshArch::TriangleCount()
     return (int)total;
 }
 
-// Vertices over every group -- a private descriptor's SrcCount each time, the
-// shared descriptor's once.
+// Every group draws from the archetype's Vertices: their count once there is a group.
 // Retail: 0x06c26260
 int CTriMeshArch::VertexCount()
 {
-    bool sharedCounted = false;
-    unsigned long total = 0;
-    for (size_t index = 0; index < m_Groups.size(); ++index)
-    {
-        const TriMeshGroup* group = m_Groups[index];
-        if (group->Vertices != group->SharedVertices)
-            total += group->Vertices->SrcCount;
-        else if (!sharedCounted)
-        {
-            total += group->SharedVertices->SrcCount;
-            sharedCounted = true;
-        }
-    }
-    return (int)total;
+    if (m_Groups.empty())
+        return 0;
+    return (int)Vertices.SrcCount;
 }
 
 // Retail: 0x06c265f0

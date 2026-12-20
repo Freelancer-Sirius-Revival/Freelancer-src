@@ -36,13 +36,6 @@ namespace
                 "the part has no geometry\n",
                 __FILE__, __LINE__, ref->CRC);
     }
-
-    // Reports an IMesh operation the VMesh part does not support.
-    int ReportNotImplemented(const char* message)
-    {
-        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
-        return GR_NOT_IMPLEMENTED;
-    }
 } // namespace
 
 // The vertex descriptor is left as allocated.

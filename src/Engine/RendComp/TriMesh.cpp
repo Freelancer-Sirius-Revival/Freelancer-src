@@ -332,8 +332,6 @@ public:
         for (size_t index = 0; index < arch->GetGroups().size(); ++index)
         {
             TriMeshGroup* group = arch->GetGroups()[index];
-            if (group->Vertices != group->SharedVertices)
-                context.VertexListing = nullptr;
             context.SourceVertices = group->Vertices;
             context.Indices = group->Indices;
             IMaterial* material = group->Material;

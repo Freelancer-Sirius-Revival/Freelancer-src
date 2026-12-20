@@ -35,6 +35,13 @@ static const unsigned long REGISTER_PRIORITY = 0x80000000;
 static const unsigned long HANDLE_FAIL = 0xFFFFFFFF;
 
 // A plugin's LOD handle is valid unless it is null or HANDLE_FAIL.
+// Reports an IMesh operation the mesh does not support (the edit methods of both meshes).
+inline int ReportNotImplemented(const char* message)
+{
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
+    return GR_NOT_IMPLEMENTED;
+}
+
 inline bool IsValidHandle(const void* handle)
 {
     return handle != nullptr && handle != (const void*)HANDLE_FAIL;

@@ -43,8 +43,6 @@ enum TriMeshArchFlag : unsigned long
 // One face group: Initialize sets Type 4, Bucket 4 and everything else 0.
 struct TriMeshGroup
 {
-    static constexpr unsigned long EXTRA_STREAM_COUNT = 4;
-
     void Initialize();
     void ReleaseResources();
     void CopyFrom(const TriMeshGroup* source);
@@ -52,13 +50,8 @@ struct TriMeshGroup
     void SetEdges(unsigned long count, const unsigned short* indices, const float* angles);
     void Rebase();
     void Unrebase();
-    void CopyHeader(const TriMeshGroup* source);
     bool HasChannels(unsigned long channels) const;
     void ConvertStripToList();
-    void PrivatizeVertices();
-
-    void AllocateExtraStreams();
-    void FreeExtraStreams();
 
     unsigned long Type;             // D3D primitive type: 4 list, 5 strip
     unsigned long MaterialCRC;         // CRC of the lower-cased "Material_name"
@@ -73,10 +66,8 @@ struct TriMeshGroup
     unsigned short* EdgeIndices;       // "Edge_indices" (position indices)
     float* EdgeAngles;                 // "Edge_angles", EdgeCount / 2 entries
     unsigned long EdgeCount;         // number of endpoint indices, two per edge
-    RpVertexSrcDesc* Vertices;        // the vertex source this group draws from
-    RpVertexSrcDesc* SharedVertices;  // the archetype's Vertices; == Vertices when shared
-    unsigned long* ExtraIndexCounts;   // AllocateExtraStreams: per extra stream count
-    RpVertexStream* ExtraStreams;     // four streams, IMesh channels 0x4000..
+    RpVertexSrcDesc* Vertices;        // the archetype's Vertices, which this group draws from
+    // SharedVertices, ExtraIndexCounts, ExtraStreams: removed, only the edit methods set them.
     unsigned long Bucket;              // hook-up sort key 0..4 (IMaterial flags)
 
     // Defined in TriMeshArch.cpp.
@@ -102,7 +93,6 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest,
                        unsigned long indexCount);
 void TriMeshDescFree(RpVertexSrcDesc* desc);
 void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest);
-RpVertexSrcDesc* TriMeshDescNew();
 TriMeshGroup* TriMeshGroupNew();
 
 class CTriMeshAnim;
@@ -154,7 +144,7 @@ private:
     CRenderableFacet m_RenderableFacet;
     std::vector<TriMeshGroup*> m_Groups;
 public:
-    RpVertexSrcDesc Vertices;             // the shared vertex source (Load, CompactVertices)
+    RpVertexSrcDesc Vertices;             // the vertex source of every group (Load)
 private:
     TriMeshUVAnim m_UVAnim;
     // TriMeshArchFlag: bit0 loaded, bit1 sphere cached, bit2 box cached, bit3 centroid computed.
@@ -166,11 +156,11 @@ private:
     float m_SphereRadius;                    // -1.0f after a reset
     // Handed to Draw via GetPrebuiltListing as a ready vertex listing; it is only ever zeroed.
     void* m_PrebuiltVertexBuffer;
-    // The edit cursor, an index into m_Groups; m_Cursor == m_Groups.size() means none is open.
+    // The open group, an index into m_Groups; m_Cursor == m_Groups.size() means none is open.
     size_t m_Cursor;
     unsigned long m_LockedMask;              // channels locked by LockFaceGroupChannels
     unsigned short* m_Locked[MESH_LOCK_COUNT];            // per-channel locked index copies
-    int m_EditMode;                          // OpenFaceGroup mode (2 = private geometry)
+    // m_EditMode: removed, the mesh has no edit methods.
     IMaterialLibrary* m_MaterialLibrary;     // set by Load
     IRenderPipeline* m_Pipeline;
     IVertexBufferManager* m_VBManager;
@@ -186,7 +176,6 @@ public:
     int Load(IFileSystem* file, IRenderPipeline* pipeline, IVertexBufferManager* vbManager,
              IMaterialLibrary* library, int tristrips);
     int Clone(CTriMeshArch** out);
-    int CompactVertices();
     int GetBox(float* out);
     int GetSphere(Vector* outCenter, float* outRadius);
     int GetCenter(Vector* out);
@@ -197,8 +186,6 @@ public:
     int TriangleCount();
     int VertexCount();
     bool GetPrebuiltListing(void** out);
-    int PrivatizeCursorGroup();
-    int ShareGroupVertices(bool all);
 
     // IDAComponent.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
