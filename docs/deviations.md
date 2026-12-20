@@ -488,6 +488,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `StarSysEnter` | Entering a system id the universe does not have logs "Player trying to ENTER invalid system" and then crashes reading the null system's file name. | The function returns after the error; the client stays without a system. |
 | freelancer.exe, `StarSysLoadINI` | When the light heap cannot allocate a `[LightSource]` of a system file, the client calls `Load` on the null light and crashes. | The light is left out with an error in the log. |
 | freelancer.exe, `CTexturePanels::Load` | A planet ring (`ring =` of a solar) whose zone the system does not have crashes the client on the null zone before the "planet ring must have zone" error is reached. | The error is logged and the ring stays invisible: `CTexturePanels::Update` returns while the zone is missing. |
+| freelancer.exe, `CliDynamicAsteroid::ParseINI`, `Update` | An asteroid field's `[DynamicAsteroids]` section whose `asteroid` archetype is missing or has no mesh crashes the client when it loads or draws the field. | The field places no dynamic asteroids. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

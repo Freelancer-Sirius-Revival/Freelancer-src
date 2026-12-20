@@ -508,7 +508,10 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
             mesh->Release();
     }
 
-    // With no archetype too, through whatever m_Mesh holds.
+    // Without an archetype there is no mesh, and the manager places no asteroids (Update). The
+    // original reads the null m_Mesh here and crashes.
+    if (this->m_Mesh == nullptr)
+        return;
     CliAsteroidFillVertexSource(&m_MeshDesc, this->m_Mesh->Verts,
                                 (unsigned short)m_MeshVertTotal);
 }
@@ -555,6 +558,11 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         m_SlotPtrs = nullptr;
         return;
     }
+
+    // A section without a loaded archetype and mesh (ParseINI) places nothing; the original
+    // crashes creating the first asteroid or drawing it.
+    if (m_Arch == nullptr || m_Mesh == nullptr)
+        return;
 
     if (m_SlotPtrs == nullptr)
     {
