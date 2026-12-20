@@ -224,12 +224,6 @@ CEArmor const* __cdecl CEArmor::Cast(CEquip const* equip)
     return Cast(const_cast<CEquip*>(equip));
 }
 
-// Retail: 0x06295970
-void CECargoPod::Destroy()
-{
-    CExternalEquip::Destroy();
-}
-
 CECargo const* CECargoPod::GetContents() const
 {
     return m_Cargo;

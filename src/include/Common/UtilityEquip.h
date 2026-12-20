@@ -268,8 +268,6 @@ public:
 
     // A cargo pod is lootable iff it holds a CECargo with a non-zero stack count.
     virtual bool IsLootable() const override;
-    // Only calls CExternalEquip::Destroy.
-    virtual void Destroy() override;
     // The cargo stack in the pod.
     CECargo const* GetContents() const;
 

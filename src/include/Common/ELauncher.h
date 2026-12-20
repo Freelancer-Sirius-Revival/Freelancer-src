@@ -166,7 +166,6 @@ public:
 
     virtual bool Update(float dt, unsigned flags) override;
     virtual bool Connect(char const* hpName) override;
-    virtual FireResult Fire(Vector const& target) override;
     virtual void ConsumeFireResources() override;
     // If IsActive() changes and m_Owner is a CShip, marks the ship's gun stats dirty so
     // GetGunStats recomputes.

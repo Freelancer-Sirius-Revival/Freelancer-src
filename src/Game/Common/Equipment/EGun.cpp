@@ -346,12 +346,6 @@ bool CEGun::IsGuided() const
     return MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE;
 }
 
-// Retail: 0x062976e0
-FireResult CEGun::Fire(Vector const& target)
-{
-    return CELauncher::Fire(target);
-}
-
 // Check the first barrel's cone after the launcher checks and before the cruise restriction.
 // Retail: 0x062976f0
 FireResult CEGun::CanFire(Vector const& target) const

@@ -628,12 +628,6 @@ CacheString CExternalEquip::GetParentHPName() const
     return m_HardpointName;
 }
 
-// Retail: 0x0629ed20
-bool CExternalEquip::Update(float dt, unsigned flags)
-{
-    return CEquip::Update(dt, flags);
-}
-
 CExternalEquip* __cdecl CExternalEquip::Cast(CEquip* equip)
 {
     if (equip == nullptr || (equip->GetType() & EXTERNAL_EQUIP_MASK) == 0)

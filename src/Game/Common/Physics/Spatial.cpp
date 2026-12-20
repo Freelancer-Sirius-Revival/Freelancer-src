@@ -687,10 +687,6 @@ public:
     // Retail: 0x0632ee30
     virtual ~CLinearPartition() override {}
 
-    // Returns 0.
-    // Retail: 0x06325390
-    virtual int Slot04() override { return 0; }
-
     // erase(begin, end).
     // Retail: 0x0632ea80
     virtual void Clear() override
@@ -748,13 +744,6 @@ public:
 
     // Returns 0.
     virtual int QueryRay(SpatialRay const*, SpatialQueryResult*) override { return 0; }
-
-    // Zero six dwords.
-    // Retail: 0x0632edf0
-    virtual void Slot24(unsigned long out[6]) override
-    {
-        memset(out, 0, 6 * sizeof(unsigned long));
-    }
 };
 
 // ============================================================================
@@ -776,9 +765,6 @@ public:
         Release();
     }
 
-    // Retail: 0x06325390
-    virtual int Slot04() override { return 0; }
-
     // Retail: 0x0632eed0
     virtual void Clear() override
     {
@@ -791,13 +777,6 @@ public:
     virtual int QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result) override;
     virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) override;
     virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) override;
-
-    // Shared with CLinearPartition.
-    // Retail: 0x0632edf0
-    virtual void Slot24(unsigned long out[6]) override
-    {
-        memset(out, 0, 6 * sizeof(unsigned long));
-    }
 
 private:
     void Release();

@@ -440,8 +440,8 @@ public:
     //      it returns 0. The 0x7FFDFF mask is the object-type set to scan for.
     //   6. Reserve exactly list->Count elements if the CURRENT CAPACITY (not the
     //      size) is smaller, by hand: operator new, CopyElemRange the live range
-    //      into the new buffer, DestroyAITargetRange the old range, operator
-    //      delete the old buffer, then Cap/End/Begin.
+    //      into the new buffer, operator delete the old buffer, then
+    //      Cap/End/Begin.
     //   7. For each of list->Count entries, take the watched Watchable, recover the
     //      IObjRW the same way, build a fresh AITarget whose AttitudeRefIface is
     //      the OWNER's object and whose Iface is the candidate, prime

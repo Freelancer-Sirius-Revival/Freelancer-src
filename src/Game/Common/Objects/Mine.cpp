@@ -64,12 +64,6 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
         PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
-// Retail: 0x062aca00
-int CMine::Update(float dt, unsigned flags)
-{
-    return CProjectile::Update(dt, flags);
-}
-
 // Leave the owner collision group when safe time expires.
 // Retail: 0x062aca10
 void CMine::ExpireSafeTime()
@@ -110,11 +104,6 @@ void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularV
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
-}
-
-int CCounterMeasure::Update(float dt, unsigned flags)
-{
-    return CProjectile::Update(dt, flags);
 }
 
 // Leave the owner collision group when safe time expires.

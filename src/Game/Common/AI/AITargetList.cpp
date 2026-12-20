@@ -162,16 +162,6 @@ void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin)
     }
 }
 
-// The vector's destroy-a-range step. AITarget has no destructor, so it does nothing per
-// element. Kept as a real call so the two sites that use it stay legible.
-// Retail: 0x0628f050
-void DestroyAITargetRange(AITargetVector* self, AITarget* first, AITarget* last)
-{
-    (void)self;
-    (void)first;
-    (void)last;
-}
-
 // The `erase(begin(), end())` at the start of BuildAITargetList: `End = Begin`.
 void ClearAITargetVector(AITargetVector* self)
 {

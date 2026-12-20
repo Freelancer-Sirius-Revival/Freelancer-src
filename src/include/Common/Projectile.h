@@ -165,8 +165,6 @@ public:
 
     CMine& operator=(CMine const&) = delete;
 
-    virtual int Update(float dt, unsigned flags);  // retail: update
-
     Archetype::CMineArchetype const* Minearch();  // retail: minearch
 
 protected:
@@ -188,8 +186,6 @@ public:
     virtual ~CCounterMeasure();
 
     CCounterMeasure& operator=(CCounterMeasure const&) = delete;
-
-    virtual int Update(float dt, unsigned flags);  // retail: update
 
     Archetype::CCounterMeasureArchetype const* CountermeasureArch();  // retail: countermeasure_arch
 

@@ -580,12 +580,6 @@ RenderDisplayList& __cdecl StyleCollection::GetStyle(unsigned short id)
     return s_EmptyStyle;
 }
 
-// Retail: 0x062a8920
-void __cdecl StyleCollection::RemoveStyle(unsigned short)
-{
-    // Never removes a style.
-}
-
 // ============================================================================
 // RenderDisplayList -- linked list of CRDLNode pointers.
 // ============================================================================
@@ -797,12 +791,6 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     outWidth = maxH - minH;
     outHeight = maxV - minV;
     outDepth = maxAscent;
-}
-
-// Retail: 0x062a8920
-void RenderDisplayList::Optimize()
-{
-    // Does nothing.
 }
 
 // The sum of every node's GetElementSize -- not the node count.

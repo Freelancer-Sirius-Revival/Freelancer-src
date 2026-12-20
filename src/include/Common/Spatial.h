@@ -44,12 +44,10 @@ struct SpatialRay
 };
 
 // The base of CBspPartition and CLinearPartition. The names below describe what both
-// implementations do. Slot04 and Slot24 are never called and keep placeholder names.
+// implementations do.
 struct ISpatialPartition
 {
     virtual ~ISpatialPartition() {}
-    // Both implementations return 0.
-    virtual int Slot04() = 0;
     virtual void Clear() = 0;
     virtual void Remove(void* object) = 0;
     virtual void Add(SpatialEntry const* entry) = 0;
@@ -60,8 +58,6 @@ struct ISpatialPartition
     // BSP limits plane crossings by ray length but may return hits beyond the endpoint.
     // Linear returns zero.
     virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) = 0;
-    // Both implementations zero the six values.
-    virtual void Slot24(unsigned long out[6]) = 0;
 };
 
 // Call helpers.

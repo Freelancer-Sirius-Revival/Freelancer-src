@@ -492,8 +492,6 @@ public:
     int GetElementCount() const;  // retail: get_element_count
     // retail: get_element_pos
     bool GetElementPos(CTextRenderContext& ctx, int index, float& outH, float& outV, float& outDepth);
-    // Empty.
-    void Optimize();  // retail: optimize
 
     RdlListNode* GetNodeList() const { return m_NodeList; }
     int GetCount() const { return m_Count; }
@@ -536,8 +534,6 @@ public:
     // retail: set_style
     static void __cdecl SetStyle(unsigned short id, const TextRenderAttributes& attrs);
     static RenderDisplayList& __cdecl GetStyle(unsigned short id);  // retail: get_style
-    // Empty: it never removes anything.
-    static void __cdecl RemoveStyle(unsigned short id);  // retail: remove_style
 
 protected:
     // Keyed by the 16-bit style id.

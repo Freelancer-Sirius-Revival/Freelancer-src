@@ -194,14 +194,6 @@ bool NewChar::CDatabase::Load(char const* path)
     return true;
 }
 
-// Retail: 0x0629ba10
-bool NewChar::CDatabase::Slot15(void* param1)
-{
-    // Always false, the argument ignored. The function's meaning is not known.
-    (void)param1;
-    return false;
-}
-
 // Retail: 0x06313fd0
 void NewChar::CDatabase::Shutdown()
 {

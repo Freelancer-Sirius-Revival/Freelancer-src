@@ -317,7 +317,6 @@ public:
     // m_Destroyed when IsConnected(), else true (an unconnected equip counts as destroyed).
     virtual bool IsDestroyed() const override;
     virtual void Destroy() override;
-    virtual bool Update(float dt, unsigned flags) override;
     virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const override;
     // Virtuals introduced here: IsConnected, Connect, GetParentHPName, GetParentConnector,
     // GetHardPointInfo, GetVelocity, GetCenterOfMass, Disconnect.

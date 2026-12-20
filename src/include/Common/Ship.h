@@ -91,7 +91,6 @@ public:
     void NotifySetTarget(CShip* targetShip, bool isTarget);  // retail: notify_set_target
     // Launches the ship from a dock or base.
     void Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex);  // retail: launch
-    int GetStatus(char* param1, int param2) const;  // retail: get_status
 
     // Physics setters
     void SetThrottle(float throttleValue);  // retail: set_throttle

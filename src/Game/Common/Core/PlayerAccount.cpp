@@ -122,8 +122,6 @@ namespace
 // CPlayerAccount
 // ===========================================================================
 
-unsigned long CPlayerAccount::s_AccountIndex = 0;
-
 CPlayerAccount::CPlayerAccount()
     : m_HashName(nullptr)
     , m_HashVerify(nullptr)
@@ -141,13 +139,6 @@ CPlayerAccount::CPlayerAccount(const CPlayerAccount& other)
 CPlayerAccount::~CPlayerAccount()
 {
     TossHashes();
-}
-
-// Ignores index and leaves s_AccountIndex untouched.
-// Retail: 0x062a8920
-void CPlayerAccount::SetAcctIndex(unsigned long index)
-{
-    (void)index;
 }
 
 // Retail: 0x063065a0
