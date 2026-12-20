@@ -148,7 +148,7 @@ namespace
         if (++s_ResourceStringIndex == RESOURCE_STRING_BUFFERS)
             s_ResourceStringIndex = 0;
         wchar_t* text = s_ResourceStrings[s_ResourceStringIndex];
-        if (LoadStringW(module, id, text, 2048) == 0)
+        if (LoadStringW(module, id, text, _countof(s_ResourceStrings[0])) == 0)
             wsprintfW(text, L"%d Not defined", id);
         return text;
     }
