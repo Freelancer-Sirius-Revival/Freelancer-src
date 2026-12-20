@@ -37,375 +37,231 @@
 // ENCODE / DECODE are CDAPacket's own in every class. DUMP is the class's own, with its
 // body in PacketDump.cpp; 150 classes keep the no-op dump.
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     // What the three registrators return.
     constexpr int REGISTER_OK = 0;
     constexpr int REGISTER_NULL_FACTORY = 4;
+
+    // One packet type: its id, the name DumpStats prints (the enumerator's spelling) and its
+    // factory.
+    struct PacketRegistration
+    {
+        FLPacket ID;
+        const char* Name;
+        PacketFactoryFn Factory;
+    };
+
+#define RPC_PACKET(id, PacketType) { id, #id, &RPCPacketFactory<PacketType> }
+
+    // Channel 1, FLPACKET_COMMON_*.
+    const PacketRegistration COMMON_PACKETS[] = {
+        RPC_PACKET(FLPACKET_COMMON_FIREWEAPON, CCommonFireWeaponPacket),
+        RPC_PACKET(FLPACKET_COMMON_UPDATEOBJECT, CCommonUpdateObjectPacket),
+        RPC_PACKET(FLPACKET_COMMON_CHATMSG, CCommonChatMsgPacket),
+        RPC_PACKET(FLPACKET_COMMON_ACTIVATEEQUIP, CCommonActivateEquipPacket),
+        RPC_PACKET(FLPACKET_COMMON_SETTARGET, CCommonSetTargetPacket),
+        RPC_PACKET(FLPACKET_COMMON_ACTIVATECRUISE, CCommonActivateCruisePacket),
+        RPC_PACKET(FLPACKET_COMMON_ACTIVATETHRUSTERS, CCommonActivateThrustersPacket),
+        RPC_PACKET(FLPACKET_COMMON_GOTRADELANE, CCommonGoTradeLanePacket),
+        RPC_PACKET(FLPACKET_COMMON_STOPTRADELANE, CCommonStopTradeLanePacket),
+        RPC_PACKET(FLPACKET_COMMON_SET_WEAPON_GROUP, CCommonSetWeaponGroupPacket),
+        RPC_PACKET(FLPACKET_COMMON_PLAYER_TRADE, CCommonPlayerTradePacket),
+        RPC_PACKET(FLPACKET_COMMON_SET_VISITED_STATE, CCommonSetVisitedStatePacket),
+        RPC_PACKET(FLPACKET_COMMON_JETTISONCARGO, CCommonJettisonCargoPacket),
+        RPC_PACKET(FLPACKET_COMMON_REQUEST_BEST_PATH, CCommonRequestBestPathPacket),
+        RPC_PACKET(FLPACKET_COMMON_REQUEST_PLAYER_STATS, CCommonRequestPlayerStatsPacket),
+        RPC_PACKET(FLPACKET_COMMON_POP_UP_DIALOG, CCommonPopUpDialogPacket),
+        RPC_PACKET(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, CCommonRequestGroupPositionsPacket),
+        RPC_PACKET(FLPACKET_COMMON_SET_MISSION_LOG, CCommonSetMissionLogPacket),
+        RPC_PACKET(FLPACKET_COMMON_REQUEST_RANK_LEVEL, CCommonRequestRankLevelPacket),
+        RPC_PACKET(FLPACKET_COMMON_SET_INTERFACE_STATE, CCommonSetInterfaceStatePacket),
+        RPC_PACKET(FLPACKET_COMMON_TRACTOROBJECTS, CCommonTractorObjectsPacket),
+    };
+
+    // Channel 2, FLPACKET_SERVER_*.
+    const PacketRegistration SERVER_PACKETS[] = {
+        RPC_PACKET(FLPACKET_SERVER_CONNECTRESPONSE, CServerConnectResponsePacket),
+        RPC_PACKET(FLPACKET_SERVER_LOGINRESPONSE, CServerLoginResponsePacket),
+        RPC_PACKET(FLPACKET_SERVER_DAMAGEOBJECT, CDAPDamageSpaceObj),
+        RPC_PACKET(FLPACKET_SERVER_DESTROYOBJECT, CServerDestroyObjectPacket),
+        RPC_PACKET(FLPACKET_SERVER_CREATESHIP, CServerCreateShipPacket),
+        RPC_PACKET(FLPACKET_SERVER_REQUEST_RETURNED, CServerRequestReturnedPacket),
+        RPC_PACKET(FLPACKET_SERVER_CHARACTERINFO, CDAPCharacterInfo),
+        RPC_PACKET(FLPACKET_SERVER_LAUNCH, CServerLaunchPacket),
+        RPC_PACKET(FLPACKET_SERVER_CHARSELECTVERIFIED, CServerCharSelectVerifiedPacket),
+        RPC_PACKET(FLPACKET_SERVER_ACTIVATEOBJECT, CServerActivateObjectPacket),
+        RPC_PACKET(FLPACKET_SERVER_LAND, CServerLandPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, CServerGFCompleteNewsBroadcastListPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, CServerGFCompleteMissionComputerListPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFCOMPLETECHARLIST, CServerGFCompleteCharListPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, CServerGFCompleteScriptBehaviorListPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, CServerGFCompleteAmbientScriptListPacket),
+        RPC_PACKET(FLPACKET_SERVER_SYSTEM_SWITCH_OUT, CServerSystemSwitchOutPacket),
+        RPC_PACKET(FLPACKET_SERVER_SYSTEM_SWITCH_IN, CServerSystemSwitchInPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETSHIPARCH, CServerSetShipArchPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETEQUIPMENT, CServerSetEquipmentPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETCARGO, CServerSetCargoPacket),
+        RPC_PACKET(FLPACKET_SERVER_REQUESTCREATESHIPRESP, CServerRequestCreateShipRespPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETSTARTROOM, CServerSetStartRoomPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFDESTROYCHARACTER, CServerGFDestroyCharacterPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, CServerGFDestroyNewsBroadcastPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER, CServerGFDestroyMissionComputerPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR, CServerGFDestroyScriptBehaviorPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, CServerGFDestroyAmbientScriptPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFSCRIPTBEHAVIOR, CServerGFScriptBehaviorPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, CServerGFUpdateAmbientScriptPacket),
+        RPC_PACKET(FLPACKET_SERVER_MISSIONSAVEA, CServerMissionSaveAPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER, CServerGFUpdateMissionComputerPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFUPDATENEWSBROADCAST, CServerGFUpdateNewsBroadcastPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE, CServerGFMissionVendorAcceptancePacket),
+        RPC_PACKET(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, CServerGFMissionVendorWhyEmptyPacket),
+        RPC_PACKET(FLPACKET_SERVER_GFUPDATECHAR, CServerGFUpdateCharPacket),
+        RPC_PACKET(FLPACKET_SERVER_CREATELOOT, CServerCreateLootPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETREPUTATION, CServerSetReputationPacket),
+        RPC_PACKET(FLPACKET_SERVER_ADJUSTATTITUDE, CServerAdjustAttitudePacket),
+        RPC_PACKET(FLPACKET_SERVER_SETGROUPFEELINGS, CServerSetGroupFeelingsPacket),
+        RPC_PACKET(FLPACKET_SERVER_CREATEMINE, CServerCreateMinePacket),
+        RPC_PACKET(FLPACKET_SERVER_CREATECOUNTER, CServerCreateCounterPacket),
+        RPC_PACKET(FLPACKET_SERVER_EXPLODEASTEROIDMINE, CServerExplodeAsteroidMinePacket),
+        RPC_PACKET(FLPACKET_SERVER_LOADHINT, CServerLoadHintPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETDIRECTIVE, CServerSetDirectivePacket),
+        RPC_PACKET(FLPACKET_SERVER_CREATEGUIDED, CServerCreateGuidedPacket),
+        RPC_PACKET(FLPACKET_SERVER_ITEMTRACTORED, CServerItemTractoredPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETREMOVEITEM, CServerSetRemoveItemPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETADDITEM, CServerSetAddItemPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETCASH, CServerSetCashPacket),
+        RPC_PACKET(FLPACKET_SERVER_REQUESTSPACESCRIPT, CServerRequestSpaceScriptPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, CServerSetMissionObjectiveStatePacket),
+        RPC_PACKET(FLPACKET_SERVER_CFGINTERFACENOTIFICATION, CServerCfgInterfaceNotificationPacket),
+        RPC_PACKET(FLPACKET_SERVER_MARKOBJ, CServerMarkObjPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETMISSIONOBJECTIVES, CServerSetMissionObjectivesPacket),
+        RPC_PACKET(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE, CServerReplaceMissionObjectivePacket),
+        RPC_PACKET(FLPACKET_SERVER_SET_STORY_CUE, CServerSetStoryCuePacket),
+        RPC_PACKET(FLPACKET_SERVER_SET_CAMERA, CServerSetCameraPacket),
+        RPC_PACKET(FLPACKET_SERVER_REVERT_CAMERA, CServerRevertCameraPacket),
+        RPC_PACKET(FLPACKET_SERVER_SET_MISSION_MESSAGE, CServerSetMissionMessagePacket),
+        RPC_PACKET(FLPACKET_SERVER_REPAIROBJECT, CServerRepairObjectPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETNUMKILLS, CServerSetNumKillsPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETMISSIONSUCCESSES, CServerSetMissionSuccessesPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETMISSIONFAILURES, CServerSetMissionFailuresPacket),
+        RPC_PACKET(FLPACKET_SERVER_BURNFUSE, CServerBurnFusePacket),
+        RPC_PACKET(FLPACKET_SERVER_CREATESOLAR, CServerCreateSolarPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETCOLLISIONGROUPS, CServerSetCollisionGroupsPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETHULLSTATUS, CServerSetHullStatusPacket),
+        RPC_PACKET(FLPACKET_SERVER_SETGUIDEDTARGET, CServerSetGuidedTargetPacket),
+        RPC_PACKET(FLPACKET_SERVER_SENDCOMM, CServerSendCommPacket),
+        RPC_PACKET(FLPACKET_SERVER_USE_ITEM, CServerUseItemPacket),
+        RPC_PACKET(FLPACKET_SERVER_SCANNOTIFY, CServerScanNotifyPacket),
+        RPC_PACKET(FLPACKET_SERVER_PLAYERLIST, CServerPlayerListPacket),
+        RPC_PACKET(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, CServerRemoteObjectCargoUpdatePacket),
+        RPC_PACKET(FLPACKET_SERVER_MISCOBJUPDATE, CServerMiscObjUpdatePacket),
+        RPC_PACKET(FLPACKET_SERVER_FORMATION_UPDATE, CServerFormationUpdatePacket),
+        RPC_PACKET(FLPACKET_SERVER_OBJECTCARGOUPDATE, CServerObjectCargoUpdatePacket),
+        RPC_PACKET(FLPACKET_SERVER_SENDNNMESSAGE, CServerSendNNMessagePacket),
+        RPC_PACKET(FLPACKET_SERVER_SET_MUSIC, CServerSetMusicPacket),
+        RPC_PACKET(FLPACKET_SERVER_CANCEL_MUSIC, CServerCancelMusicPacket),
+        RPC_PACKET(FLPACKET_SERVER_PLAY_SOUND_EFFECT, CServerPlaySoundEffectPacket),
+    };
+
+    // Channel 3, FLPACKET_CLIENT_*.
+    const PacketRegistration CLIENT_PACKETS[] = {
+        RPC_PACKET(FLPACKET_CLIENT_REQCHANGECASH, CClientRequestChangeCashPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQSETCASH, CClientRequestSetCashPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQREMOVEITEM, CClientRequestRemoveItemPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQMODIFYITEM, CClientRequestModifyItemPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQCARGO, CClientRequestCargoPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQADDITEM, CClientRequestAddItemPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQSHIPARCH, CClientRequestShipArchPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQEQUIPMENT, CClientRequestEquipmentPacket),
+        RPC_PACKET(FLPACKET_CLIENT_MUNCOLLISION, CClientMunitionCollisionPacket),
+        RPC_PACKET(FLPACKET_CLIENT_BADLANDSOBJCOLLISION, CClientBadlandsObjectCollisionPacket),
+        RPC_PACKET(FLPACKET_CLIENT_OBJCOLLISION, CClientObjectCollisionPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUEST_EVENT, CClientRequestEventPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUEST_CANCEL, CClientRequestCancelPacket),
+        RPC_PACKET(FLPACKET_CLIENT_CARGOSCAN, CClientCargoScanPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUESTLAUNCH, CClientRequestLaunchPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUESTCHARINFO, CClientRequestCharInfoPacket),
+        RPC_PACKET(FLPACKET_CLIENT_SKIP_AUTOSAVE, CClientSkipAutosavePacket),
+        RPC_PACKET(FLPACKET_CLIENT_SELECTCHARACTER, CClientSelectCharacterPacket),
+        RPC_PACKET(FLPACKET_CLIENT_COMMCOMPLETE, CClientCommCompletePacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUESTNEWCHARINFO, CClientRequestNewCharInfoPacket),
+        RPC_PACKET(FLPACKET_CLIENT_CREATENEWCHAR, CClientCreateNewCharacterPacket),
+        RPC_PACKET(FLPACKET_CLIENT_DESTROYCHAR, CClientDestroyCharacterPacket),
+        RPC_PACKET(FLPACKET_CLIENT_LOGIN, CClientLoginPacket),
+        RPC_PACKET(FLPACKET_CLIENT_ENTERBASE, CClientEnterBasePacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUESTBASEINFO, CClientRequestBaseInfoPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUESTLOCATIONINFO, CClientRequestLocationInfoPacket),
+        RPC_PACKET(FLPACKET_CLIENT_GFREQUESTSHIPINFO, CClientGFRequestShipInfoPacket),
+        RPC_PACKET(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, CClientSystemSwitchOutCompletePacket),
+        RPC_PACKET(FLPACKET_CLIENT_EXITBASE, CClientExitBasePacket),
+        RPC_PACKET(FLPACKET_CLIENT_ENTERLOCATION, CClientEnterLocationPacket),
+        RPC_PACKET(FLPACKET_CLIENT_EXITLOCATION, CClientExitLocationPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUESTCREATESHIP, CClientRequestCreateShipPacket),
+        RPC_PACKET(FLPACKET_CLIENT_INTERFACEITEMUSED, CClientInterfaceItemUsedPacket),
+        RPC_PACKET(FLPACKET_CLIENT_RTCDONE, CClientRTCDonePacket),
+        RPC_PACKET(FLPACKET_CLIENT_ABORT_MISSION, CClientAbortMissionPacket),
+        RPC_PACKET(FLPACKET_CLIENT_LAUNCHCOMPLETE, CClientLaunchCompletePacket),
+        RPC_PACKET(FLPACKET_CLIENT_JUMPINCOMPLETE, CClientJumpInCompletePacket),
+        RPC_PACKET(FLPACKET_CLIENT_HAIL, CClientHailPacket),
+        RPC_PACKET(FLPACKET_CLIENT_GFGOODBUY, CClientGFGoodBuyPacket),
+        RPC_PACKET(FLPACKET_CLIENT_GFGOODSELL, CClientGFGoodSellPacket),
+        RPC_PACKET(FLPACKET_CLIENT_GFGOODVAPORIZED, CClientGFGoodVaporizedPacket),
+        RPC_PACKET(FLPACKET_CLIENT_GFSELECTOBJECT, CClientGFSelectObjectPacket),
+        RPC_PACKET(FLPACKET_CLIENT_SAVEGAME, CClientSaveGamePacket),
+        RPC_PACKET(FLPACKET_CLIENT_MINEASTEROID, CClientMineAsteroidPacket),
+        RPC_PACKET(FLPACKET_CLIENT_MISSIONRESPONSE, CClientMissionResponsePacket),
+        RPC_PACKET(FLPACKET_CLIENT_TRADERESPONSE, CClientTradeResponsePacket),
+        RPC_PACKET(FLPACKET_CLIENT_DBGCREATESHIP, CClientDebugCreateShipPacket),
+        RPC_PACKET(FLPACKET_CLIENT_DBGLOADSYSTEM, CClientDebugLoadSystemPacket),
+        RPC_PACKET(FLPACKET_CLIENT_DBGFREESYSTEM, CClientDebugFreeSystemPacket),
+        RPC_PACKET(FLPACKET_CLIENT_DOCK, CClientDockPacket),
+        RPC_PACKET(FLPACKET_CLIENT_DBGCONSOLE, CClientDebugConsolePacket),
+        RPC_PACKET(FLPACKET_CLIENT_DBGDESTROYOBJECT, CClientDebugDestroyObjectPacket),
+        RPC_PACKET(FLPACKET_CLIENT_DBGRELOCATE_SHIP, CClientDebugRelocateShipPacket),
+        RPC_PACKET(FLPACKET_CLIENT_SETMANEUVER, CClientSetManeuverPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQCOLLISIONGROUPS, CClientRequestCollisionGroupsPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQHULLSTATUS, CClientRequestHullStatusPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQUEST_USE_ITEM, CClientRequestUseItemPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQINVINCIBILITY, CClientRequestInvincibilityPacket),
+        RPC_PACKET(FLPACKET_CLIENT_MISSIONSAVEB, CClientMissionSaveBPacket),
+        RPC_PACKET(FLPACKET_CLIENT_REQDIFFICULTYSCALE, CClientRequestDifficultyScalePacket),
+    };
+
+#undef RPC_PACKET
+
+    // A null packet factory returns REGISTER_NULL_FACTORY; otherwise every RegisterType result
+    // is ignored and REGISTER_OK returned.
+    template<unsigned int COUNT>
+    int RegisterPackets(CPacketFactory* packetFactory, const PacketRegistration (&packets)[COUNT])
+    {
+        if (packetFactory == nullptr)
+        {
+            return REGISTER_NULL_FACTORY;
+        }
+        for (const PacketRegistration& packet : packets)
+        {
+            packetFactory->RegisterType(packet.ID, packet.Name, packet.Factory);
+        }
+        return REGISTER_OK;
+    }
 } // namespace
 
-// One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
-// RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9ace0
 int RPCRegisterCommonPackets(CPacketFactory* packetFactory)
 {
-    if (packetFactory == nullptr)
-    {
-        return REGISTER_NULL_FACTORY;
-    }
-    packetFactory->RegisterType(FLPACKET_COMMON_FIREWEAPON, "FLPACKET_COMMON_FIREWEAPON",
-                             &RPCPacketFactory<CCommonFireWeaponPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_UPDATEOBJECT, "FLPACKET_COMMON_UPDATEOBJECT",
-                             &RPCPacketFactory<CCommonUpdateObjectPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_CHATMSG, "FLPACKET_COMMON_CHATMSG",
-                             &RPCPacketFactory<CCommonChatMsgPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_ACTIVATEEQUIP, "FLPACKET_COMMON_ACTIVATEEQUIP",
-                             &RPCPacketFactory<CCommonActivateEquipPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_SETTARGET, "FLPACKET_COMMON_SETTARGET",
-                             &RPCPacketFactory<CCommonSetTargetPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_ACTIVATECRUISE, "FLPACKET_COMMON_ACTIVATECRUISE",
-                             &RPCPacketFactory<CCommonActivateCruisePacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_ACTIVATETHRUSTERS, "FLPACKET_COMMON_ACTIVATETHRUSTERS",
-                             &RPCPacketFactory<CCommonActivateThrustersPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_GOTRADELANE, "FLPACKET_COMMON_GOTRADELANE",
-                             &RPCPacketFactory<CCommonGoTradeLanePacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_STOPTRADELANE, "FLPACKET_COMMON_STOPTRADELANE",
-                             &RPCPacketFactory<CCommonStopTradeLanePacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_SET_WEAPON_GROUP, "FLPACKET_COMMON_SET_WEAPON_GROUP",
-                             &RPCPacketFactory<CCommonSetWeaponGroupPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_PLAYER_TRADE, "FLPACKET_COMMON_PLAYER_TRADE",
-                             &RPCPacketFactory<CCommonPlayerTradePacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_SET_VISITED_STATE, "FLPACKET_COMMON_SET_VISITED_STATE",
-                             &RPCPacketFactory<CCommonSetVisitedStatePacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_JETTISONCARGO, "FLPACKET_COMMON_JETTISONCARGO",
-                             &RPCPacketFactory<CCommonJettisonCargoPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_REQUEST_BEST_PATH, "FLPACKET_COMMON_REQUEST_BEST_PATH",
-                             &RPCPacketFactory<CCommonRequestBestPathPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_REQUEST_PLAYER_STATS, "FLPACKET_COMMON_REQUEST_PLAYER_STATS",
-                             &RPCPacketFactory<CCommonRequestPlayerStatsPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_POP_UP_DIALOG, "FLPACKET_COMMON_POP_UP_DIALOG",
-                             &RPCPacketFactory<CCommonPopUpDialogPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, "FLPACKET_COMMON_REQUEST_GROUP_POSITIONS",
-                             &RPCPacketFactory<CCommonRequestGroupPositionsPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_SET_MISSION_LOG, "FLPACKET_COMMON_SET_MISSION_LOG",
-                             &RPCPacketFactory<CCommonSetMissionLogPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_REQUEST_RANK_LEVEL, "FLPACKET_COMMON_REQUEST_RANK_LEVEL",
-                             &RPCPacketFactory<CCommonRequestRankLevelPacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_SET_INTERFACE_STATE, "FLPACKET_COMMON_SET_INTERFACE_STATE",
-                             &RPCPacketFactory<CCommonSetInterfaceStatePacket>);
-    packetFactory->RegisterType(FLPACKET_COMMON_TRACTOROBJECTS, "FLPACKET_COMMON_TRACTOROBJECTS",
-                             &RPCPacketFactory<CCommonTractorObjectsPacket>);
-    return REGISTER_OK;
+    return RegisterPackets(packetFactory, COMMON_PACKETS);
 }
 
-// One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
-// RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9bc80
 int RPCRegisterServerPackets(CPacketFactory* packetFactory)
 {
-    if (packetFactory == nullptr)
-    {
-        return REGISTER_NULL_FACTORY;
-    }
-    packetFactory->RegisterType(FLPACKET_SERVER_CONNECTRESPONSE, "FLPACKET_SERVER_CONNECTRESPONSE",
-                             &RPCPacketFactory<CServerConnectResponsePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_LOGINRESPONSE, "FLPACKET_SERVER_LOGINRESPONSE",
-                             &RPCPacketFactory<CServerLoginResponsePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_DAMAGEOBJECT, "FLPACKET_SERVER_DAMAGEOBJECT",
-                             &RPCPacketFactory<CDAPDamageSpaceObj>);
-    packetFactory->RegisterType(FLPACKET_SERVER_DESTROYOBJECT, "FLPACKET_SERVER_DESTROYOBJECT",
-                             &RPCPacketFactory<CServerDestroyObjectPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATESHIP, "FLPACKET_SERVER_CREATESHIP",
-                             &RPCPacketFactory<CServerCreateShipPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_REQUEST_RETURNED, "FLPACKET_SERVER_REQUEST_RETURNED",
-                             &RPCPacketFactory<CServerRequestReturnedPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CHARACTERINFO, "FLPACKET_SERVER_CHARACTERINFO",
-                             &RPCPacketFactory<CDAPCharacterInfo>);
-    packetFactory->RegisterType(FLPACKET_SERVER_LAUNCH, "FLPACKET_SERVER_LAUNCH",
-                             &RPCPacketFactory<CServerLaunchPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CHARSELECTVERIFIED, "FLPACKET_SERVER_CHARSELECTVERIFIED",
-                             &RPCPacketFactory<CServerCharSelectVerifiedPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_ACTIVATEOBJECT, "FLPACKET_SERVER_ACTIVATEOBJECT",
-                             &RPCPacketFactory<CServerActivateObjectPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_LAND, "FLPACKET_SERVER_LAND",
-                             &RPCPacketFactory<CServerLandPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, "FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST",
-                             &RPCPacketFactory<CServerGFCompleteNewsBroadcastListPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, "FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST",
-                             &RPCPacketFactory<CServerGFCompleteMissionComputerListPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETECHARLIST, "FLPACKET_SERVER_GFCOMPLETECHARLIST",
-                             &RPCPacketFactory<CServerGFCompleteCharListPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, "FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST",
-                             &RPCPacketFactory<CServerGFCompleteScriptBehaviorListPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, "FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST",
-                             &RPCPacketFactory<CServerGFCompleteAmbientScriptListPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SYSTEM_SWITCH_OUT, "FLPACKET_SERVER_SYSTEM_SWITCH_OUT",
-                             &RPCPacketFactory<CServerSystemSwitchOutPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SYSTEM_SWITCH_IN, "FLPACKET_SERVER_SYSTEM_SWITCH_IN",
-                             &RPCPacketFactory<CServerSystemSwitchInPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETSHIPARCH, "FLPACKET_SERVER_SETSHIPARCH",
-                             &RPCPacketFactory<CServerSetShipArchPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETEQUIPMENT, "FLPACKET_SERVER_SETEQUIPMENT",
-                             &RPCPacketFactory<CServerSetEquipmentPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETCARGO, "FLPACKET_SERVER_SETCARGO",
-                             &RPCPacketFactory<CServerSetCargoPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_REQUESTCREATESHIPRESP, "FLPACKET_SERVER_REQUESTCREATESHIPRESP",
-                             &RPCPacketFactory<CServerRequestCreateShipRespPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETSTARTROOM, "FLPACKET_SERVER_SETSTARTROOM",
-                             &RPCPacketFactory<CServerSetStartRoomPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYCHARACTER, "FLPACKET_SERVER_GFDESTROYCHARACTER",
-                             &RPCPacketFactory<CServerGFDestroyCharacterPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, "FLPACKET_SERVER_GFDESTROYNEWSBROADCAST",
-                             &RPCPacketFactory<CServerGFDestroyNewsBroadcastPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER, "FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER",
-                             &RPCPacketFactory<CServerGFDestroyMissionComputerPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR, "FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR",
-                             &RPCPacketFactory<CServerGFDestroyScriptBehaviorPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, "FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT",
-                             &RPCPacketFactory<CServerGFDestroyAmbientScriptPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFSCRIPTBEHAVIOR, "FLPACKET_SERVER_GFSCRIPTBEHAVIOR",
-                             &RPCPacketFactory<CServerGFScriptBehaviorPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, "FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT",
-                             &RPCPacketFactory<CServerGFUpdateAmbientScriptPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_MISSIONSAVEA, "FLPACKET_SERVER_MISSIONSAVEA",
-                             &RPCPacketFactory<CServerMissionSaveAPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER, "FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER",
-                             &RPCPacketFactory<CServerGFUpdateMissionComputerPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFUPDATENEWSBROADCAST, "FLPACKET_SERVER_GFUPDATENEWSBROADCAST",
-                             &RPCPacketFactory<CServerGFUpdateNewsBroadcastPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE, "FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE",
-                             &RPCPacketFactory<CServerGFMissionVendorAcceptancePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, "FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY",
-                             &RPCPacketFactory<CServerGFMissionVendorWhyEmptyPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFUPDATECHAR, "FLPACKET_SERVER_GFUPDATECHAR",
-                             &RPCPacketFactory<CServerGFUpdateCharPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATELOOT, "FLPACKET_SERVER_CREATELOOT",
-                             &RPCPacketFactory<CServerCreateLootPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETREPUTATION, "FLPACKET_SERVER_SETREPUTATION",
-                             &RPCPacketFactory<CServerSetReputationPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_ADJUSTATTITUDE, "FLPACKET_SERVER_ADJUSTATTITUDE",
-                             &RPCPacketFactory<CServerAdjustAttitudePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETGROUPFEELINGS, "FLPACKET_SERVER_SETGROUPFEELINGS",
-                             &RPCPacketFactory<CServerSetGroupFeelingsPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATEMINE, "FLPACKET_SERVER_CREATEMINE",
-                             &RPCPacketFactory<CServerCreateMinePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATECOUNTER, "FLPACKET_SERVER_CREATECOUNTER",
-                             &RPCPacketFactory<CServerCreateCounterPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_EXPLODEASTEROIDMINE, "FLPACKET_SERVER_EXPLODEASTEROIDMINE",
-                             &RPCPacketFactory<CServerExplodeAsteroidMinePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_LOADHINT, "FLPACKET_SERVER_LOADHINT",
-                             &RPCPacketFactory<CServerLoadHintPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETDIRECTIVE, "FLPACKET_SERVER_SETDIRECTIVE",
-                             &RPCPacketFactory<CServerSetDirectivePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATEGUIDED, "FLPACKET_SERVER_CREATEGUIDED",
-                             &RPCPacketFactory<CServerCreateGuidedPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_ITEMTRACTORED, "FLPACKET_SERVER_ITEMTRACTORED",
-                             &RPCPacketFactory<CServerItemTractoredPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETREMOVEITEM, "FLPACKET_SERVER_SETREMOVEITEM",
-                             &RPCPacketFactory<CServerSetRemoveItemPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETADDITEM, "FLPACKET_SERVER_SETADDITEM",
-                             &RPCPacketFactory<CServerSetAddItemPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETCASH, "FLPACKET_SERVER_SETCASH",
-                             &RPCPacketFactory<CServerSetCashPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_REQUESTSPACESCRIPT, "FLPACKET_SERVER_REQUESTSPACESCRIPT",
-                             &RPCPacketFactory<CServerRequestSpaceScriptPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, "FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE",
-                             &RPCPacketFactory<CServerSetMissionObjectiveStatePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CFGINTERFACENOTIFICATION, "FLPACKET_SERVER_CFGINTERFACENOTIFICATION",
-                             &RPCPacketFactory<CServerCfgInterfaceNotificationPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_MARKOBJ, "FLPACKET_SERVER_MARKOBJ",
-                             &RPCPacketFactory<CServerMarkObjPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETMISSIONOBJECTIVES, "FLPACKET_SERVER_SETMISSIONOBJECTIVES",
-                             &RPCPacketFactory<CServerSetMissionObjectivesPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE, "FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE",
-                             &RPCPacketFactory<CServerReplaceMissionObjectivePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SET_STORY_CUE, "FLPACKET_SERVER_SET_STORY_CUE",
-                             &RPCPacketFactory<CServerSetStoryCuePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SET_CAMERA, "FLPACKET_SERVER_SET_CAMERA",
-                             &RPCPacketFactory<CServerSetCameraPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_REVERT_CAMERA, "FLPACKET_SERVER_REVERT_CAMERA",
-                             &RPCPacketFactory<CServerRevertCameraPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SET_MISSION_MESSAGE, "FLPACKET_SERVER_SET_MISSION_MESSAGE",
-                             &RPCPacketFactory<CServerSetMissionMessagePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_REPAIROBJECT, "FLPACKET_SERVER_REPAIROBJECT",
-                             &RPCPacketFactory<CServerRepairObjectPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETNUMKILLS, "FLPACKET_SERVER_SETNUMKILLS",
-                             &RPCPacketFactory<CServerSetNumKillsPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETMISSIONSUCCESSES, "FLPACKET_SERVER_SETMISSIONSUCCESSES",
-                             &RPCPacketFactory<CServerSetMissionSuccessesPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETMISSIONFAILURES, "FLPACKET_SERVER_SETMISSIONFAILURES",
-                             &RPCPacketFactory<CServerSetMissionFailuresPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_BURNFUSE, "FLPACKET_SERVER_BURNFUSE",
-                             &RPCPacketFactory<CServerBurnFusePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATESOLAR, "FLPACKET_SERVER_CREATESOLAR",
-                             &RPCPacketFactory<CServerCreateSolarPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETCOLLISIONGROUPS, "FLPACKET_SERVER_SETCOLLISIONGROUPS",
-                             &RPCPacketFactory<CServerSetCollisionGroupsPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETHULLSTATUS, "FLPACKET_SERVER_SETHULLSTATUS",
-                             &RPCPacketFactory<CServerSetHullStatusPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETGUIDEDTARGET, "FLPACKET_SERVER_SETGUIDEDTARGET",
-                             &RPCPacketFactory<CServerSetGuidedTargetPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SENDCOMM, "FLPACKET_SERVER_SENDCOMM",
-                             &RPCPacketFactory<CServerSendCommPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_USE_ITEM, "FLPACKET_SERVER_USE_ITEM",
-                             &RPCPacketFactory<CServerUseItemPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SCANNOTIFY, "FLPACKET_SERVER_SCANNOTIFY",
-                             &RPCPacketFactory<CServerScanNotifyPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_PLAYERLIST, "FLPACKET_SERVER_PLAYERLIST",
-                             &RPCPacketFactory<CServerPlayerListPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, "FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE",
-                             &RPCPacketFactory<CServerRemoteObjectCargoUpdatePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_MISCOBJUPDATE, "FLPACKET_SERVER_MISCOBJUPDATE",
-                             &RPCPacketFactory<CServerMiscObjUpdatePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_FORMATION_UPDATE, "FLPACKET_SERVER_FORMATION_UPDATE",
-                             &RPCPacketFactory<CServerFormationUpdatePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_OBJECTCARGOUPDATE, "FLPACKET_SERVER_OBJECTCARGOUPDATE",
-                             &RPCPacketFactory<CServerObjectCargoUpdatePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SENDNNMESSAGE, "FLPACKET_SERVER_SENDNNMESSAGE",
-                             &RPCPacketFactory<CServerSendNNMessagePacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_SET_MUSIC, "FLPACKET_SERVER_SET_MUSIC",
-                             &RPCPacketFactory<CServerSetMusicPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_CANCEL_MUSIC, "FLPACKET_SERVER_CANCEL_MUSIC",
-                             &RPCPacketFactory<CServerCancelMusicPacket>);
-    packetFactory->RegisterType(FLPACKET_SERVER_PLAY_SOUND_EFFECT, "FLPACKET_SERVER_PLAY_SOUND_EFFECT",
-                             &RPCPacketFactory<CServerPlaySoundEffectPacket>);
-    return REGISTER_OK;
+    return RegisterPackets(packetFactory, SERVER_PACKETS);
 }
 
-// One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
-// RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9f100
 int RPCRegisterClientPackets(CPacketFactory* packetFactory)
 {
-    if (packetFactory == nullptr)
-    {
-        return REGISTER_NULL_FACTORY;
-    }
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQCHANGECASH, "FLPACKET_CLIENT_REQCHANGECASH",
-                             &RPCPacketFactory<CClientRequestChangeCashPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQSETCASH, "FLPACKET_CLIENT_REQSETCASH",
-                             &RPCPacketFactory<CClientRequestSetCashPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQREMOVEITEM, "FLPACKET_CLIENT_REQREMOVEITEM",
-                             &RPCPacketFactory<CClientRequestRemoveItemPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQMODIFYITEM, "FLPACKET_CLIENT_REQMODIFYITEM",
-                             &RPCPacketFactory<CClientRequestModifyItemPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQCARGO, "FLPACKET_CLIENT_REQCARGO",
-                             &RPCPacketFactory<CClientRequestCargoPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQADDITEM, "FLPACKET_CLIENT_REQADDITEM",
-                             &RPCPacketFactory<CClientRequestAddItemPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQSHIPARCH, "FLPACKET_CLIENT_REQSHIPARCH",
-                             &RPCPacketFactory<CClientRequestShipArchPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQEQUIPMENT, "FLPACKET_CLIENT_REQEQUIPMENT",
-                             &RPCPacketFactory<CClientRequestEquipmentPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_MUNCOLLISION, "FLPACKET_CLIENT_MUNCOLLISION",
-                             &RPCPacketFactory<CClientMunitionCollisionPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_BADLANDSOBJCOLLISION, "FLPACKET_CLIENT_BADLANDSOBJCOLLISION",
-                             &RPCPacketFactory<CClientBadlandsObjectCollisionPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_OBJCOLLISION, "FLPACKET_CLIENT_OBJCOLLISION",
-                             &RPCPacketFactory<CClientObjectCollisionPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUEST_EVENT, "FLPACKET_CLIENT_REQUEST_EVENT",
-                             &RPCPacketFactory<CClientRequestEventPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUEST_CANCEL, "FLPACKET_CLIENT_REQUEST_CANCEL",
-                             &RPCPacketFactory<CClientRequestCancelPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_CARGOSCAN, "FLPACKET_CLIENT_CARGOSCAN",
-                             &RPCPacketFactory<CClientCargoScanPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUESTLAUNCH, "FLPACKET_CLIENT_REQUESTLAUNCH",
-                             &RPCPacketFactory<CClientRequestLaunchPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUESTCHARINFO, "FLPACKET_CLIENT_REQUESTCHARINFO",
-                             &RPCPacketFactory<CClientRequestCharInfoPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_SKIP_AUTOSAVE, "FLPACKET_CLIENT_SKIP_AUTOSAVE",
-                             &RPCPacketFactory<CClientSkipAutosavePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_SELECTCHARACTER, "FLPACKET_CLIENT_SELECTCHARACTER",
-                             &RPCPacketFactory<CClientSelectCharacterPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_COMMCOMPLETE, "FLPACKET_CLIENT_COMMCOMPLETE",
-                             &RPCPacketFactory<CClientCommCompletePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUESTNEWCHARINFO, "FLPACKET_CLIENT_REQUESTNEWCHARINFO",
-                             &RPCPacketFactory<CClientRequestNewCharInfoPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_CREATENEWCHAR, "FLPACKET_CLIENT_CREATENEWCHAR",
-                             &RPCPacketFactory<CClientCreateNewCharacterPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_DESTROYCHAR, "FLPACKET_CLIENT_DESTROYCHAR",
-                             &RPCPacketFactory<CClientDestroyCharacterPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_LOGIN, "FLPACKET_CLIENT_LOGIN",
-                             &RPCPacketFactory<CClientLoginPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_ENTERBASE, "FLPACKET_CLIENT_ENTERBASE",
-                             &RPCPacketFactory<CClientEnterBasePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUESTBASEINFO, "FLPACKET_CLIENT_REQUESTBASEINFO",
-                             &RPCPacketFactory<CClientRequestBaseInfoPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUESTLOCATIONINFO, "FLPACKET_CLIENT_REQUESTLOCATIONINFO",
-                             &RPCPacketFactory<CClientRequestLocationInfoPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_GFREQUESTSHIPINFO, "FLPACKET_CLIENT_GFREQUESTSHIPINFO",
-                             &RPCPacketFactory<CClientGFRequestShipInfoPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, "FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE",
-                             &RPCPacketFactory<CClientSystemSwitchOutCompletePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_EXITBASE, "FLPACKET_CLIENT_EXITBASE",
-                             &RPCPacketFactory<CClientExitBasePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_ENTERLOCATION, "FLPACKET_CLIENT_ENTERLOCATION",
-                             &RPCPacketFactory<CClientEnterLocationPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_EXITLOCATION, "FLPACKET_CLIENT_EXITLOCATION",
-                             &RPCPacketFactory<CClientExitLocationPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUESTCREATESHIP, "FLPACKET_CLIENT_REQUESTCREATESHIP",
-                             &RPCPacketFactory<CClientRequestCreateShipPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_INTERFACEITEMUSED, "FLPACKET_CLIENT_INTERFACEITEMUSED",
-                             &RPCPacketFactory<CClientInterfaceItemUsedPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_RTCDONE, "FLPACKET_CLIENT_RTCDONE",
-                             &RPCPacketFactory<CClientRTCDonePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_ABORT_MISSION, "FLPACKET_CLIENT_ABORT_MISSION",
-                             &RPCPacketFactory<CClientAbortMissionPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_LAUNCHCOMPLETE, "FLPACKET_CLIENT_LAUNCHCOMPLETE",
-                             &RPCPacketFactory<CClientLaunchCompletePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_JUMPINCOMPLETE, "FLPACKET_CLIENT_JUMPINCOMPLETE",
-                             &RPCPacketFactory<CClientJumpInCompletePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_HAIL, "FLPACKET_CLIENT_HAIL",
-                             &RPCPacketFactory<CClientHailPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_GFGOODBUY, "FLPACKET_CLIENT_GFGOODBUY",
-                             &RPCPacketFactory<CClientGFGoodBuyPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_GFGOODSELL, "FLPACKET_CLIENT_GFGOODSELL",
-                             &RPCPacketFactory<CClientGFGoodSellPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_GFGOODVAPORIZED, "FLPACKET_CLIENT_GFGOODVAPORIZED",
-                             &RPCPacketFactory<CClientGFGoodVaporizedPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_GFSELECTOBJECT, "FLPACKET_CLIENT_GFSELECTOBJECT",
-                             &RPCPacketFactory<CClientGFSelectObjectPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_SAVEGAME, "FLPACKET_CLIENT_SAVEGAME",
-                             &RPCPacketFactory<CClientSaveGamePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_MINEASTEROID, "FLPACKET_CLIENT_MINEASTEROID",
-                             &RPCPacketFactory<CClientMineAsteroidPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_MISSIONRESPONSE, "FLPACKET_CLIENT_MISSIONRESPONSE",
-                             &RPCPacketFactory<CClientMissionResponsePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_TRADERESPONSE, "FLPACKET_CLIENT_TRADERESPONSE",
-                             &RPCPacketFactory<CClientTradeResponsePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_DBGCREATESHIP, "FLPACKET_CLIENT_DBGCREATESHIP",
-                             &RPCPacketFactory<CClientDebugCreateShipPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_DBGLOADSYSTEM, "FLPACKET_CLIENT_DBGLOADSYSTEM",
-                             &RPCPacketFactory<CClientDebugLoadSystemPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_DBGFREESYSTEM, "FLPACKET_CLIENT_DBGFREESYSTEM",
-                             &RPCPacketFactory<CClientDebugFreeSystemPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_DOCK, "FLPACKET_CLIENT_DOCK",
-                             &RPCPacketFactory<CClientDockPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_DBGCONSOLE, "FLPACKET_CLIENT_DBGCONSOLE",
-                             &RPCPacketFactory<CClientDebugConsolePacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_DBGDESTROYOBJECT, "FLPACKET_CLIENT_DBGDESTROYOBJECT",
-                             &RPCPacketFactory<CClientDebugDestroyObjectPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_DBGRELOCATE_SHIP, "FLPACKET_CLIENT_DBGRELOCATE_SHIP",
-                             &RPCPacketFactory<CClientDebugRelocateShipPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_SETMANEUVER, "FLPACKET_CLIENT_SETMANEUVER",
-                             &RPCPacketFactory<CClientSetManeuverPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQCOLLISIONGROUPS, "FLPACKET_CLIENT_REQCOLLISIONGROUPS",
-                             &RPCPacketFactory<CClientRequestCollisionGroupsPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQHULLSTATUS, "FLPACKET_CLIENT_REQHULLSTATUS",
-                             &RPCPacketFactory<CClientRequestHullStatusPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQUEST_USE_ITEM, "FLPACKET_CLIENT_REQUEST_USE_ITEM",
-                             &RPCPacketFactory<CClientRequestUseItemPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQINVINCIBILITY, "FLPACKET_CLIENT_REQINVINCIBILITY",
-                             &RPCPacketFactory<CClientRequestInvincibilityPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_MISSIONSAVEB, "FLPACKET_CLIENT_MISSIONSAVEB",
-                             &RPCPacketFactory<CClientMissionSaveBPacket>);
-    packetFactory->RegisterType(FLPACKET_CLIENT_REQDIFFICULTYSCALE, "FLPACKET_CLIENT_REQDIFFICULTYSCALE",
-                             &RPCPacketFactory<CClientRequestDifficultyScalePacket>);
-    return REGISTER_OK;
+    return RegisterPackets(packetFactory, CLIENT_PACKETS);
 }
-
-// Both halves (client and common, server and common) register on the packet factory
-// RPCGetPacketFactory hands back. That factory is a singleton, so both halves fill ONE table
-// and the second channel-1 registration answers PACKET_REGISTER_DUPLICATE per id, which these
-// registrators ignore.
