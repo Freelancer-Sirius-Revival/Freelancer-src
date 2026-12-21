@@ -854,7 +854,7 @@ bool RPCHandleIncomingPacket(CDAPacket* packet)
 // Retail: 0x06d84490
 bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID)
 {
-    return RPCHandleCharacterInfo(reinterpret_cast<const CDAPacket*>(packet), client, clientID);
+    return RPCHandleCharacterInfo(packet, client, clientID);
 }
 
 // Export ordinal 42. Not called by HandlePacket (its channel-2 case 5 inlines the same
@@ -862,7 +862,7 @@ bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client
 // Retail: 0x06d84c60
 bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
 {
-    return RPCHandleDamageObject(reinterpret_cast<const CDAPacket*>(packet), client, clientID);
+    return RPCHandleDamageObject(packet, client, clientID);
 }
 
 // ============================================================================

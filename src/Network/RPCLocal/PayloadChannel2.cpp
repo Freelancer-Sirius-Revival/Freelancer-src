@@ -1183,14 +1183,13 @@ namespace
 // The body of IServerImpl::HandleDamageObject, the exported member IServerImpl.cpp forwards
 // to. Same as the HandlePacket case except the client method's first argument is the third
 // parameter instead of LOCAL_CLIENT_ID, and a null packet returns false.
-bool RPCHandleDamageObject(const CDAPacket* packet, IClient* client, unsigned int clientID)
+bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
 {
     if (packet == nullptr)
     {
         return false;
     }
-    const PayloadServerDamageObject* wire =
-        &static_cast<const CDAPDamageSpaceObj*>(packet)->Wire;
+    const PayloadServerDamageObject* wire = &packet->Wire;
     DamageList local;
     local = wire->Damage;
     client->SendServerDamageObject(clientID, wire->ObjectID, local);
@@ -1782,7 +1781,7 @@ void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const E
     wire->Count = (unsigned short)item.Count;  // truncated to a word
     wire->Status = item.Health;
     // The Mission byte as stored, not normalised.
-    wire->Mission = *reinterpret_cast<const unsigned char*>(&item.Mission);
+    BitCopy(wire->Mission, item.Mission);
 }
 
 // Helpers local to this file.
@@ -2102,10 +2101,9 @@ void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
 // The body of IServerImpl::HandleCharacterInfo; IServerImpl.cpp's exported member forwards
 // here. clientID is SendServerCharacterInfo's first argument (the HandlePacket case passes
 // 1). The packet must not be null, unlike in HandleDamageObject.
-bool RPCHandleCharacterInfo(const CDAPacket* packet, IClient* client, unsigned int clientID)
+bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, unsigned int clientID)
 {
-    const PayloadServerCharacterInfo* wire =
-        &static_cast<const CDAPCharacterInfo*>(packet)->Wire;
+    const PayloadServerCharacterInfo* wire = &packet->Wire;
     // The local CharacterSet: a MetaList (m_UseHeap = false) that behaves as a
     // COwnerList<CharacterSet::CharacterInfo>; its destructor frees every record and node
     // after the client has consumed it.

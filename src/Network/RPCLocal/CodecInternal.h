@@ -159,5 +159,7 @@ bool RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID);
 // (ch2 0x03) and IServerImpl::HandleDamageObject (ch2 0x05).
 // clientID is the value both pass as the IClient slot's first argument. Defined in
 // PayloadChannel2.cpp beside their codecs.
-bool RPCHandleCharacterInfo(const CDAPacket* packet, IClient* client, unsigned int clientID);
-bool RPCHandleDamageObject(const CDAPacket* packet, IClient* client, unsigned int clientID);
+class CDAPCharacterInfo;
+class CDAPDamageSpaceObj;
+bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, unsigned int clientID);
+bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID);
