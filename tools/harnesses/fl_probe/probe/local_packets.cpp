@@ -287,6 +287,32 @@ bool IsPadding(const std::string& name) {
            (name[3] == '_' || std::isxdigit(static_cast<unsigned char>(name[3])));
 }
 
+// The channel 3 collision traces predate the float members. Keep their unsigned bit patterns
+// and field names, without changing how Vector or Damage is printed in other packets. Older
+// PDBs already have the trace fields.
+bool CollectHitPosition(const FieldPlan& hit, std::vector<FieldPlan>& fields) {
+    if (hit.value.kind != ValueKind::Struct || hit.value.size != 12 || hit.value.type->fields.size() != 3) {
+        return false;
+    }
+    const auto& components = hit.value.type->fields;
+    constexpr const char* names[] = {"x", "y", "z"};
+    constexpr const char* keys[] = {"HitPosX", "HitPosY", "HitPosZ"};
+    for (size_t i = 0; i < 3; ++i) {
+        const auto& component = components[i];
+        if (component.name != names[i] || component.value.kind != ValueKind::Float || component.value.size != 4) {
+            return false;
+        }
+    }
+    for (size_t i = 0; i < 3; ++i) {
+        FieldPlan component = components[i];
+        component.name = keys[i];
+        component.offset += hit.offset;
+        component.value.kind = ValueKind::Unsigned;
+        fields.push_back(std::move(component));
+    }
+    return true;
+}
+
 // The data members of a type, those of its base classes included (offsets from the type's
 // start), except the CDAPacket base, padding and allocator bytes.
 void CollectMembers(ULONG type, uint32_t base, std::vector<FieldPlan>& fields) {
@@ -319,6 +345,15 @@ void CollectMembers(ULONG type, uint32_t base, std::vector<FieldPlan>& fields) {
             bits < static_cast<ULONG64>(field.value.size) * 8) {
             field.value.bitPos = static_cast<int>(bitPos);
             field.value.bits = static_cast<uint32_t>(bits);
+        }
+        if (field.name == "HitPos" && TypeName(type) == "SPMunitionCollisionInfo" &&
+            CollectHitPosition(field, fields)) {
+            continue;
+        }
+        if (field.name == "Damage" && TypeName(type) == "SPObjCollisionInfo" &&
+            field.value.kind == ValueKind::Float && field.value.size == 4) {
+            field.name = "DamageBits";
+            field.value.kind = ValueKind::Unsigned;
         }
         fields.push_back(std::move(field));
     }
