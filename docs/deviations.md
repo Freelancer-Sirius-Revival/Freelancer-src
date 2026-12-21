@@ -581,6 +581,10 @@ The decomp starts these fields at zero unless an entry below specifies another v
 - Content.dll, `CMissionObject::SnapshotVibeInfos` (`src/Game/Content/Missions/MissionObjectSave.cpp`): the reputations of the label rows, which go into the save game's `[MsnVibeInfo]`.
 - Content.dll, `CRandomMissionData` (`src/Game/Content/RandomMissions/RandomMission.h`): `random_seed` (`+0x64`). A save without the key keeps the start value, writes it back and seeds `srand` with it.
 
+**Animation channels**
+
+- EngBase.dll starts each new `CTypedChannel` with `PlayState` and `PlayFlags` cleared. A channel waiting for its first `Play` stays stopped even when its memory previously held a playing channel.
+
 ### Sound archetype cleanup at shutdown
 
 The original releases each sound archetype until its reference count reaches zero and then clears the set, but the objects and their file data stay allocated until the process exits. The decomp frees both before it clears the set, so the debug memory checker does not report them as leaks.

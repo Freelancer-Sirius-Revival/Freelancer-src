@@ -42,8 +42,8 @@ struct CTypedChannel
     float Rate;                                // negative for reverse playback
     float Scale;
     float TranslationScale;                    // additional scale for translations
-    unsigned long PlayFlags;                   // CHANNEL_STATE_* bits
-    unsigned char PlayState;                   // PLAY_STATE_PLAYING controls standalone playback
+    unsigned long PlayFlags = 0;               // CHANNEL_STATE_* bits
+    unsigned char PlayState = 0;               // PLAY_STATE_PLAYING controls standalone playback
 
     // A failed bind clears the playing bit without disturbing the rest of the state.
     void StorePlayingBit(unsigned long bound)
