@@ -659,6 +659,19 @@ CIkEvent::CIkEvent(IkListNode* owner, const DeformAimDesc& aim, const std::vecto
     }
 }
 
+namespace
+{
+    // IK uses the first four values. A loose joint writes seven. Preserve any components
+    // left untouched by a shorter joint or a failed query.
+    void ReadJointRotation(InstanceIndex instance, Quaternion& rotation)
+    {
+        float values[7];
+        std::memcpy(values, &rotation, sizeof(rotation));
+        g_Engine->GetJointParams(instance, 0, values);
+        std::memcpy(&rotation, values, sizeof(rotation));
+    }
+} // namespace
+
 // Each joint's bind rotation is its current joint rotation; the Euler middle of its limits is
 // computed first and overwritten.
 void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
@@ -690,12 +703,8 @@ void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
             ((double)relative->RollMax + (double)relative->RollMin) * 0.5);
         IkEulerRebuild(&m_BindMats[index], yaw, pitch, roll);
 
-        // A loose joint gets seven floats from EngBase's GetJointParams, so the buffer holds
-        // seven.
-        float values[7];
-        g_Engine->GetJointParams(jointInstance, 0, values);
-        Quaternion rotation;
-        std::memcpy(&rotation, values, sizeof(rotation));
+        Quaternion rotation = {1.0f, 0.0f, 0.0f, 0.0f};
+        ReadJointRotation(jointInstance, rotation);
         Matrix liveMat;
         IkMathQuatToMatrix(&liveMat, &rotation);
         m_BindMats[index] = liveMat;
@@ -935,9 +944,10 @@ int CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBindi
             if (m_ChannelKeys[index] != channelKey)
                 continue;
 
-            g_Engine->GetJointParams(
-                m_JointIDs[index], 0,
-                outQuat);
+            Quaternion rotation;
+            std::memcpy(&rotation, outQuat, sizeof(rotation));
+            ReadJointRotation(m_JointIDs[index], rotation);
+            std::memcpy(outQuat, &rotation, sizeof(rotation));
             return 1;
         }
         return 1;
@@ -1576,7 +1586,7 @@ void CIkEvent::SolveChain()
     int joint = 0;
     while (joint < m_JointCount)
     {
-        g_Engine->GetJointParams(m_JointIDs[joint], 0, &m_Quats[joint].w);
+        ReadJointRotation(m_JointIDs[joint], m_Quats[joint]);
         IkCopy3(&frame.CurPos[joint + 1], g_Engine->GetInstancePosition(m_JointIDs[joint]));
         IkCopy9(&frame.CurRot[joint + 1], g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
         joint += 1;
