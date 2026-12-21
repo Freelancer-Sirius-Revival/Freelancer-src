@@ -2,11 +2,9 @@
 
 `movie.dll` plays the intro movies through DirectShow. This page documents its exports and its playback paths. The decomp skips these movies by default. To enable them, set `[Startup] play_movies = true` in [decomp_extended.ini](../ini/decomp_extended.md).
 
-This standalone DLL loads independently of DACOM. The implementation is in `src/Engine/Movie/`. The public header `src/include/Movie/Movie.h` declares six cdecl `MediaPlayer::*` exports. The original also exports `FreeMovie`, which has no effect and no caller; the decomp does not have it. As in the original executable, `PlayStartupMovies` in `src/Freelancer/Client/Core/EngineInit.cpp` uses six statically imported functions from `movie.lib`: `SetApproach`, `Startup`, `PlayMovie`, `UpdateMovie`, `StopMovie` and `Shutdown`.
+This standalone DLL loads independently of DACOM. The implementation is in `src/Engine/Movie/`. The public header `src/include/Movie/Movie.h` declares three cdecl `MediaPlayer::*` exports. `PlayStartupMovies` in `src/Freelancer/Client/Core/EngineInit.cpp` calls `PlayMovie`, `UpdateMovie` and `StopMovie`, statically imported through `movie.lib`. The decomp omits the original's `FreeMovie` export, which has no effect and no caller.
 
 Function addresses are in the comments at the definitions in `src/Engine/Movie/`. The exports use one `MoviePlayer` (`MoviePlayer.h`).
-
-`SetApproach` ignores its argument. `Startup` and `Shutdown` have no effect.
 
 - `PlayMovie` builds a `CLSID_FilterGraph` and `CLSID_WMAsfReader` graph (`IFileSourceFilter::Load`, `EnumPins` and `Render`, `IMediaControl::Run`). It returns while the movie is still playing.
 - `PlayMovie` subclasses the window. The window procedure reads the graph events on notification `0x8001`. `EC_COMPLETE`, `EC_USERABORT`, Shift or Escape end the movie, which releases the COM objects and restores the window procedure.

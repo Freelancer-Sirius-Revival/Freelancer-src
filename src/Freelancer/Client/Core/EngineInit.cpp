@@ -170,9 +170,6 @@ namespace
     // import library.
     bool PlayStartupMovies()
     {
-        MediaPlayer::SetApproach(MediaPlayer::APPROACH_STANDARD);
-        MediaPlayer::Startup();
-
         for (unsigned index = 0; index < _countof(g_Display.MovieFiles); ++index)
         {
             const ClientPathString& movie = g_Display.MovieFiles[index];
@@ -187,7 +184,6 @@ namespace
             {
                 if (!PumpInitMessages())
                 {
-                    // Stop the movie and fail; MediaPlayer is not shut down.
                     MediaPlayer::StopMovie();
                     return false;
                 }
@@ -195,7 +191,6 @@ namespace
             MediaPlayer::StopMovie();
         }
 
-        MediaPlayer::Shutdown();
         return true;
     }
 } // namespace

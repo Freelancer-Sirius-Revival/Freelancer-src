@@ -1,5 +1,4 @@
-// The six exported MediaPlayer functions of movie.dll, declared in include/Movie/Movie.h. They
-// use the one MoviePlayer (MoviePlayer.cpp).
+// The three MediaPlayer exports of movie.dll (Movie/Movie.h) share one MoviePlayer.
 //
 // Retail: movie.dll, namespace MediaPlayer.
 
@@ -16,10 +15,6 @@ namespace
 namespace MediaPlayer
 {
 
-void __cdecl Startup()
-{
-}
-
 // Wait UPDATE_MOVIE_DELAY_MS before each poll, including the final one.
 bool __cdecl UpdateMovie()
 {
@@ -35,15 +30,6 @@ void __cdecl StopMovie()
 long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 {
     return MoviePlayer::Instance().Play(hwnd, fullscreen, path);
-}
-
-void __cdecl Shutdown()
-{
-}
-
-// Ignores its argument: the decomp has only the DirectShow player.
-void __cdecl SetApproach(Approach)
-{
 }
 
 } // namespace MediaPlayer
