@@ -263,9 +263,7 @@ namespace
                     info.AttackerID = wire->AttackerID;
                     info.ObjectID = wire->ObjectID;
                     info.SubObjID = wire->SubObjID;
-                    info.HitPosX = BitCast<unsigned int>(wire->HitPosition.x);
-                    info.HitPosY = BitCast<unsigned int>(wire->HitPosition.y);
-                    info.HitPosZ = BitCast<unsigned int>(wire->HitPosition.z);
+                    BitCopy(info.HitPos, wire->HitPosition);
                     server->SPMunitionCollision(info, clientID);
                 }
                 break;
@@ -320,7 +318,7 @@ namespace
                     info.Pad_0x06 = 0;
                     info.TargetID = wire->TargetID;
                     info.TargetSubObjID = wire->TargetSubObjID;
-                    info.DamageBits = BitCast<unsigned int>(wire->Damage);
+                    BitCopy(info.Damage, wire->Damage);
                     server->SPObjCollision(info, clientID);
                 }
                 break;

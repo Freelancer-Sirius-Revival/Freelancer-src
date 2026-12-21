@@ -249,8 +249,7 @@ struct SPObjUpdateInfo // retail: SSPObjUpdateInfo
     unsigned char Pad_0x2d[3];
 };
 
-// SPMunitionCollision's record, read by CStarSystem::MunitionCollision; the hit position
-// stays raw float bits because rpclocal's wire marshalling copies dwords.
+// SPMunitionCollision's record, read by CStarSystem::MunitionCollision.
 struct SPMunitionCollisionInfo // retail: SSPMunitionCollisionInfo
 {
     unsigned int ProjectileArchID; // munition archetype id (Archetype::GetEquipment)
@@ -258,9 +257,7 @@ struct SPMunitionCollisionInfo // retail: SSPMunitionCollisionInfo
     unsigned int ObjectID;         // Server.dll looks the object up by this member
     unsigned short SubObjID;       // sub-object hit (MunitionImpact::SubObjID)
     unsigned short Pad_0x0e;
-    unsigned int HitPosX;          // hit position x (float bits, MunitionImpact::HitPos)
-    unsigned int HitPosY;          // hit position y (float bits)
-    unsigned int HitPosZ;          // hit position z (float bits)
+    Vector HitPos;                 // MunitionImpact::HitPos
 };
 
 // SPObjCollision's record. The client object that collided sends it about itself (source)
@@ -273,7 +270,7 @@ struct SPObjCollisionInfo // retail: SSPObjCollisionInfo
     unsigned int TargetID;          // the partner; Server.dll looks the object up by this field
     unsigned short TargetSubObjID;  // the partner's sub-object
     unsigned short Pad_0x0e;
-    unsigned int DamageBits;        // collision damage float bits (CollisionDamageInfo::Damage)
+    float Damage;                   // CollisionDamageInfo::Damage
 };
 
 // SPBadLandsObjCollision's record.

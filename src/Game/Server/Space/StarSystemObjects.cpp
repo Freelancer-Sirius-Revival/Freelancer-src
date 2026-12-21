@@ -19,6 +19,7 @@
 #include "SrvGameObject.h"
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
+#include "Decomp/BitCast.h"
 #include "../ServerInternal.h"
 #include <cstring>
 #include <cmath>
@@ -1030,7 +1031,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     impact.Munition = static_cast<Archetype::CMunitionArchetype const*>(munitionArch);
     impact.ShooterID = info.AttackerID;
     impact.SubObjID = info.SubObjID;
-    std::memcpy(&impact.HitPos, &info.HitPosX, sizeof(Vector));
+    BitCopy(impact.HitPos, info.HitPos);
 
     DamageList damage;
 

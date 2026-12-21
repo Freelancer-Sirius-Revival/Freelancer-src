@@ -27,7 +27,6 @@
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/EquipmentArchetype.h"
-#include "Decomp/BitCast.h"
 #include <climits>
 #include <cmath>
 #include <cstdarg>
@@ -701,7 +700,7 @@ bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject* target, 
     // The stock client sends this only for objects it owns, with a damage computed from speeds
     // and masses (finite, not negative).
     unsigned int const owner = OwnerOf(target, sessionID);
-    float const damage = BitCast<float>(info.DamageBits);
+    float const damage = info.Damage;
     if (owner != sessionID)
     {
         ReportImpossible(sessionID, "obj_collision", "object %s of player %u, source %s",
@@ -795,11 +794,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
             ReportMeasured(sessionID, "hit_range", "object %s %.0f m from the ship, munition %s, %.0f m allowed",
                            FormatLogID(info.ObjectID), distance, FormatLogID(info.ProjectileArchID), allowed);
 
-        Vector hit;
-        hit.x = BitCast<float>(info.HitPosX);
-        hit.y = BitCast<float>(info.HitPosY);
-        hit.z = BitCast<float>(info.HitPosZ);
-        double const offset = Distance(hit, victimPos);
+        double const offset = Distance(info.HitPos, victimPos);
         double const allowedOffset = radius * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
         if (!(offset <= allowedOffset))
             ReportMeasured(sessionID, "hit_position", "impact %.0f m from object %s, %.0f m allowed", offset,

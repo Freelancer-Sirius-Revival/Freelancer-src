@@ -661,7 +661,7 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* contac
     info.TargetID = other->GetID();
     info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     info.Pad_0x0e = 0;
-    info.DamageBits = BitCast<unsigned>(damage);
+    BitCopy(info.Damage, damage);
     GetLocalServerInterface()->SPObjCollision(info, GetPlayerConnectionID());
 }
 

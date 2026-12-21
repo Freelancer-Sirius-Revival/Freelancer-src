@@ -572,9 +572,7 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
     packet->AttackerID = info.AttackerID;
     packet->ObjectID = info.ObjectID;
     packet->SubObjID = info.SubObjID;
-    BitCopy(packet->HitPosition.x, info.HitPosX);
-    BitCopy(packet->HitPosition.y, info.HitPosY);
-    BitCopy(packet->HitPosition.z, info.HitPosZ);
+    BitCopy(packet->HitPosition, info.HitPos);
     PushToServer(packet);
 }
 
@@ -598,7 +596,7 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int se
     packet->SourceSubObjID = info.SourceSubObjID;
     packet->TargetID = info.TargetID;
     packet->TargetSubObjID = info.TargetSubObjID;
-    BitCopy(packet->Damage, info.DamageBits);
+    BitCopy(packet->Damage, info.Damage);
     PushToServer(packet);
 }
 

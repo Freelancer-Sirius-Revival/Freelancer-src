@@ -11,6 +11,7 @@
 #include "ContainersInternal.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
+#include "Decomp/BitCast.h"
 // CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS, for which a real
 // std::list<CollisionGroupDesc> is built.
 #include "Common/Object.h"
@@ -120,9 +121,7 @@ void Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo&
     wire.AttackerID = info.AttackerID;
     wire.ObjectID = info.ObjectID;
     wire.SubObjID = info.SubObjID;
-    wire.HitPosX = info.HitPosX;
-    wire.HitPosY = info.HitPosY;
-    wire.HitPosZ = info.HitPosZ;
+    BitCopy(wire.HitPos, info.HitPos);
 }
 
 // Helpers local to this file.
@@ -379,7 +378,7 @@ void Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info)
     wire.SourceSubObjID = info.SourceSubObjID;
     wire.TargetID = info.TargetID;
     wire.TargetSubObjID = info.TargetSubObjID;
-    wire.DamageBits = info.DamageBits;
+    BitCopy(wire.Damage, info.Damage);
 }
 
 // Helpers local to this file.
