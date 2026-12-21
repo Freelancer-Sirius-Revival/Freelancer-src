@@ -1473,9 +1473,9 @@ void CNNNavMap::UpdateHoverTip()
                         {
                             ToolTipHoverSetCaption(&record, display);
                         }
-                        else if (record.CaptionW != nullptr && record.CaptionW[0] != L'\0')
+                        else
                         {
-                            record.CaptionW[0] = L'\0';
+                            record.Caption.Clear();
                         }
                         record.IDs = rep + 1;
                         NavMapPlaceHoverAtCursor(&record);

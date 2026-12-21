@@ -336,7 +336,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 
     wchar_t scratch[0x100];
     wchar_t resolved[0x800];
-    if (info->CaptionW == nullptr)
+    if (info->Caption.Text == nullptr)
     {
         // The stored IDsAlt with a capacity of 0x80; on a miss the scratch is emptied, not
         // blanked.
@@ -348,7 +348,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     }
     else
     {
-        wcscpy(resolved, info->CaptionW);
+        wcscpy(resolved, info->Caption.Text);
     }
 
     // A single space clears visibility here. UpdateFromHover still calls ShowAndActivate.
@@ -536,8 +536,7 @@ void ToolTipHoverInfo::Reset()
     IDsAlt = 0;
     IDs = -1;
     AuxField = 0;
-    if (CaptionW != nullptr && CaptionW[0] != L'\0')
-        CaptionW[0] = L'\0';
+    Caption.Clear();
     Live = 0;
 }
 

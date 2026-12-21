@@ -1075,8 +1075,7 @@ namespace
             return;
         }
         int const mode = (object->GetOwnerPlayer() == 0) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
-        if (!HUDBuildObjectCaption(object, reinterpret_cast<HUDWideText*>(&info->CaptionW), mode,
-                                   true))
+        if (!HUDBuildObjectCaption(object, &info->Caption, mode, true))
         {
             return;
         }

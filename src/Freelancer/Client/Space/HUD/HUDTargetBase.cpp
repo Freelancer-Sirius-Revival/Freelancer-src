@@ -1859,12 +1859,7 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
         ToolTipHoverInfo info;
         info.IDs = (int)m_SubTargetID;
 
-        size_t const length = wcslen(text);
-        unsigned const need = (unsigned)(length + 1);
-        info.CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-        info.CaptionCapacity = need;
-        wcsncpy(info.CaptionW, text, length);
-        info.CaptionW[length] = 0;
+        info.Caption.Assign(text, WIDE_LENGTH_TO_NUL);
         NNToolTipFeedHover(&info);
         return;
     }

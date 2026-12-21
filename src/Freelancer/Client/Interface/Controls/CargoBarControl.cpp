@@ -50,23 +50,7 @@ void ToolTipHoverInit(ToolTipHoverInfo* info)
 // Grows the caption buffer to length + 1, then wcsncpy and a terminating NUL.
 void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
 {
-    unsigned const length = (unsigned)wcslen(text);
-    unsigned const need = length + 1;
-    if (need > info->CaptionCapacity)
-    {
-        if (info->CaptionW != nullptr)
-        {
-            info->CaptionW = static_cast<wchar_t*>(realloc(info->CaptionW, need * sizeof(wchar_t)));
-        }
-        else
-        {
-            info->CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-            info->CaptionW[0] = L'\0';
-        }
-        info->CaptionCapacity = need;
-    }
-    wcsncpy(info->CaptionW, text, length);
-    info->CaptionW[length] = L'\0';
+    info->Caption.Assign(text, (unsigned)wcslen(text));
 }
 
 // ~ToolTipHoverInfo releases the text before the caption buffer.
@@ -74,12 +58,7 @@ void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
 void ToolTipHoverInfo::Destroy()
 {
     Text.Destroy();
-    if (CaptionW != nullptr)
-    {
-        free(CaptionW);
-        CaptionW = nullptr;
-        CaptionCapacity = 0;
-    }
+    Caption.Free();
 }
 
 // Helpers local to this file.

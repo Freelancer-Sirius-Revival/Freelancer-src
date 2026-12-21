@@ -18,7 +18,7 @@ struct ToolTipHoverInfo;
 struct ToolTipHoverInfo
 {
     ToolTipHoverInfo()
-        : IDs(0), IDsAlt(0), CaptionW(nullptr), CaptionCapacity(0), AuxField(0),
+        : IDs(0), IDsAlt(0), Caption{}, AuxField(0),
           WorldPos{0.0f, 0.0f, 0.0f}, HalfExtents{0.0f, 0.0f, 0.0f}, Live(0)
     {
     }
@@ -29,8 +29,7 @@ struct ToolTipHoverInfo
 
     int IDs;                     // label IDS; also the record's key
     int IDsAlt;                  // alternate IDS the tool tip resolves
-    wchar_t* CaptionW;           // null -> resolve via IDsAlt
-    unsigned CaptionCapacity;    // wchar count of CaptionW
+    HUDWideText Caption;         // resolve via IDsAlt when Caption.Text is null
     FontString Text;
     int AuxField;                // key command nickname id
     float WorldPos[3];

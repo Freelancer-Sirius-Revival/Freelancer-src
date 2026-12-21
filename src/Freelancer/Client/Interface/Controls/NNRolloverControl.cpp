@@ -262,8 +262,8 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     ToolTipHoverInfo record;
     record.IDsAlt = found->second;
     record.IDs = info->IDs;
-    if (info->CaptionW != nullptr)
-        ToolTipHoverSetCaption(&record, info->CaptionW);
+    if (info->Caption.Text != nullptr)
+        ToolTipHoverSetCaption(&record, info->Caption.Text);
 
     Flags |= WIN3D_ACTIVE;
     if (m_Entry.IDs == record.IDs)
@@ -286,7 +286,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     }
     else
     {
-        SetText(record.CaptionW);
+        SetText(record.Caption.Text);
     }
     SetPosition(&m_Anchor);
     KnowledgeMapReveal((unsigned)record.IDsAlt);
@@ -329,7 +329,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float holdSecon
     }
     else
     {
-        SetText(info->CaptionW);
+        SetText(info->Caption.Text);
     }
     SetPosition(&m_Anchor);
     KnowledgeMapReveal((unsigned)info->IDsAlt);
@@ -368,7 +368,7 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSec
     }
     else
     {
-        SetText(info->CaptionW);
+        SetText(info->Caption.Text);
     }
     SetPosition(&m_Anchor);
     KnowledgeMapReveal((unsigned)info->IDsAlt);

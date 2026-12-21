@@ -205,15 +205,7 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
     // reset); the copy below then sets the fields.
     Info.IDs = other.Info.IDs;
     Info.IDsAlt = other.Info.IDsAlt;
-    if (other.Info.CaptionW != nullptr)
-    {
-        unsigned const length = (unsigned)wcslen(other.Info.CaptionW);
-        unsigned const need = length + 1;
-        Info.CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-        Info.CaptionCapacity = need;
-        wcsncpy(Info.CaptionW, other.Info.CaptionW, length);
-        Info.CaptionW[length] = L'\0';
-    }
+    Info.Caption.Assign(other.Info.Caption.Text, WIDE_LENGTH_TO_NUL);
     Info.Text.CopyFrom(&other.Info.Text);
     Info.AuxField = other.Info.AuxField;
     for (int axis = 0; axis < 3; ++axis)
