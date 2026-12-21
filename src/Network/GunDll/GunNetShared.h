@@ -15,23 +15,7 @@
 
 #include <cstddef>
 
-// DirectPlay 8 values the transport uses that SDK/DPlay8Min.h does not define (dplay8.h and
-// dpaddr.h values).
-#ifndef DPNERR_HOSTREJECTEDCONNECTION
-#define DPNERR_HOSTREJECTEDCONNECTION ((HRESULT)0x80158260L)
-#endif
-#ifndef DPNERR_HOSTTERMINATEDSESSION
-#define DPNERR_HOSTTERMINATEDSESSION ((HRESULT)0x80158270L)
-#endif
-#ifndef DPNERR_NOCONNECTION
-#define DPNERR_NOCONNECTION ((HRESULT)0x80158480L)
-#endif
-#ifndef DPNERR_TIMEDOUT
-#define DPNERR_TIMEDOUT ((HRESULT)0x80158630L)
-#endif
-#ifndef DPNERR_USERCANCEL
-#define DPNERR_USERCANCEL ((HRESULT)0x80158650L)
-#endif
+// DirectPlay 8 address keys the transport uses that SDK/DPlay8Min.h does not define (dpaddr.h).
 #ifndef DPNA_KEY_HOSTNAME
 #define DPNA_KEY_HOSTNAME L"hostname"
 #define DPNA_KEY_PORT L"port"
