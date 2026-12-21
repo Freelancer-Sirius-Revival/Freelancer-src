@@ -447,6 +447,7 @@ Guards of this kind, one row per fix:
 | Server.dll, `pub::Player::AddCargo`, `RemoveCargo`, `ForceLand` | A call for a ship in a jump crashes the server. | The call fails, with a warning. |
 | Common.dll, `pub::StateGraph::GetStateGraph` | The id -1 of a missing state graph reads before the array. | The id -1 gives -1. |
 | Common.dll, the universe loader | A zone's mesh handle is released twice at load, and the zone keeps the released handle. | The zone in the zone map keeps the handle. |
+| Content.dll, `CMissionObject::LoadRandEncsSave` | An unknown `encounter_type` for `RandomMission` in a save leaves the encounter parameters null and crashes the loader. | The loader warns and skips that value. It also terminates long nicknames without matching a shorter name. |
 | Content.dll, `Trigger::Load` | A second `Cnd_` line in a `[Trigger]` leaks the first condition and keeps its messages, which the second condition then reads as its own. | The second condition replaces the first, with a warning. |
 | RemoteClient.dll, RemoteServer.dll, `CPopUpDialogPacket::Encode` | A pop-up whose title is longer than its text sends bytes read past the text block. | Zero bytes are sent in their place. The packet layout is unchanged. |
 | freelancer.exe, loading a game | A failed reconnect or character selection leaves the client running a destroyed state. | The client returns to the main menu. |

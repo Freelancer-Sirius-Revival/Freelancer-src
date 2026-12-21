@@ -21,6 +21,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -1001,19 +1002,19 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
     }
 }
 
-// The values of one [RandomEncounter] section of the save. The nickname buffer starts zeroed
-// until "nickname" strncpy's it (0x20, possibly unterminated). "enabled" updates every RandEncs
-// record of that name (not for "RandomMission"); "encounter_type" creates a new record only for
-// the name "RandomMission".
+// In [RandomEncounter], "enabled" updates every matching encounter except RandomMission.
+// Only RandomMission creates a new encounter from "encounter_type".
 // Retail: 0x06f11b90
 void CMissionObject::LoadRandEncsSave(INIReader* reader)
 {
-    char nickname[0x20] = {};
+    // Keep an extra character before the terminator so an overlong name cannot match
+    // a full-length nickname.
+    char nickname[sizeof(MissionRandEnc::Nickname.Data) + 1] = {};
     while (reader->ReadValue())
     {
         if (reader->IsValue("nickname"))
         {
-            std::strncpy(nickname, reader->GetValueString(0), sizeof(nickname));
+            std::strncpy(nickname, reader->GetValueString(0), sizeof(nickname) - 1);
         }
         else if (reader->IsValue("enabled"))
         {
@@ -1051,12 +1052,16 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
                 paramsName = "SPParams";
                 populatorName = "SPPzr";
             }
-            if (paramsName != nullptr)
+            if (paramsName == nullptr || !CreateRandEncParams(paramsName, &record.Params.Pointer) ||
+                !CreateRandEncPopulator(populatorName, &record.Populator.Pointer))
             {
-                CreateRandEncParams(paramsName, &record.Params.Pointer);
-                CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
-                record.Populator->Parse(reader, record.Params);
+                g_Fdump(FDUMP_WARNING,
+                        "%s(%d) : *** WARNING: %s: [RandomEncounter] RandomMission cannot load "
+                        "encounter_type '%s'.\n",
+                        __FILE__, __LINE__, reader->GetFileName(), type);
+                continue;
             }
+            record.Populator->Parse(reader, record.Params);
             record.Params->ControllerID = ControllerID;
             record.Params->Player = PlayerState;
             RandEncs.push_back(record);
