@@ -15,11 +15,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Four zero bytes, the Description of every EyeMaterial parameter.
-    const char PARAM_NO_DESCRIPTION[4] = {0, 0, 0, 0};
     const char* const TEXTURE_NAME_NONE = "(None)";
-    // The defaults and ranges CEyeMaterial::GetParameterTable hands MaterialParamValue::Set by
-    // address.
     const float PARAM_ZEROS[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     const float PARAM_ONES[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     // FLT_EPSILON, the slack of ValueWithinDeclaredRange's range test.
@@ -31,6 +27,7 @@ namespace
     constexpr size_t MATERIAL_NAME_CAPACITY = 64;
     constexpr unsigned int EYE_BASE_RENDER_FLAGS = 0x8u;
     constexpr unsigned long TEXTURE_WRAP_FIRST_COORD_SET = 4;
+    constexpr unsigned long ADDRESS_MODE_CLAMP = D3DTADDRESS_CLAMP - D3DTADDRESS_WRAP;
 
     // Dt_flags stores U and V in two bits each, then four bits for the wrap mode.
     enum AddressAxis
@@ -54,41 +51,12 @@ namespace
         return (void*)((uintptr_t)value);
     }
 
-    unsigned long PointerToDword(const void* pointer)
+    struct ScopedPropertyValue
     {
-        return (unsigned long)((uintptr_t)pointer);
-    }
+        ShadingPropertyValue Value = {};
 
-    // The number of dwords a value of this type holds in place: one for the scalar types, three
-    // and four for the vectors, none for strings, components and unknown types.
-    unsigned long PlainValueDwords(int type)
-    {
-        switch (type)
-        {
-        case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_FLOAT:
-        case MATERIAL_PARAM_WRAP_MODE:
-        case MATERIAL_PARAM_ADDRESS_MODE:
-        case MATERIAL_PARAM_UNKNOWN_10:
-            return 1;
-        case MATERIAL_PARAM_VECTOR3:
-            return 3;
-        case MATERIAL_PARAM_VECTOR4:
-            return 4;
-        default:
-            return 0;
-        }
-    }
-
-    // Copies a value held in place. False for strings, components and unknown types, which each
-    // caller copies its own way.
-    bool CopyPlainValue(int type, unsigned long* dest, const unsigned long* source)
-    {
-        const unsigned long count = PlainValueDwords(type);
-        for (unsigned long index = 0; index < count; ++index)
-            dest[index] = source[index];
-        return count != 0;
-    }
+        ~ScopedPropertyValue() { Value.ReleaseOwnedPayload(); }
+    };
 
     // The node's dword, or 0 when the node is missing or shorter.
     unsigned long ReadMaterialDword(IFileSystem* fs, const char* key)
@@ -170,168 +138,10 @@ namespace
     }
 } // namespace
 
-// =============================================================================================
-// MaterialParamValue
-// =============================================================================================
-
-MaterialParamValue::MaterialParamValue()
-    : Type(MATERIAL_PARAM_NONE)
-{
-    Value[0] = 0;
-}
-
-MaterialParamValue::MaterialParamValue(int type)
-    : Type(type)
-{
-    Value[0] = 0;
-}
-
-MaterialParamValue::~MaterialParamValue()
-{
-    Clear();
-}
-
-// Release the owned payload and clear only the first word. The type stays intact.
-// Retail: 0x065fe5c0
-void MaterialParamValue::Clear()
-{
-    if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
-    {
-        if (Value[0] != 0)
-            HeapFree(GetProcessHeap(), 0, DwordToPointer(Value[0]));
-        Value[0] = 0;
-        return;
-    }
-    if (Type == MATERIAL_PARAM_COMPONENT)
-    {
-        IDAComponent* const com = static_cast<IDAComponent*>((DwordToPointer(Value[0])));
-        Value[0] = 0;
-        if (com != nullptr)
-        {
-            com->Release();
-            Value[0] = 0;
-        }
-        return;
-    }
-    Value[0] = 0;
-}
-
-// Retail: 0x065fe620
-void MaterialParamValue::DupString(const char* src)
-{
-    if (Value[0] != 0)
-    {
-        HeapFree(GetProcessHeap(), 0, DwordToPointer(Value[0]));
-        Value[0] = 0;
-    }
-    if (src == nullptr)
-        return;
-    const size_t length = std::strlen(src) + 1;
-    char* const copy = (char*)(HeapAlloc(GetProcessHeap(), 0, length));
-    Value[0] = PointerToDword(copy);
-    std::memcpy(copy, src, length);
-}
-
-// Retain the replacement before releasing the old component, even if they are the same.
-// Retail: 0x065fe930
-void MaterialParamValue::SwapCom(IDAComponent* newCom)
-{
-    IDAComponent* const old = static_cast<IDAComponent*>((DwordToPointer(Value[0])));
-    Value[0] = PointerToDword(newCom);
-    if (newCom != nullptr)
-        newCom->AddRef();
-    if (old != nullptr)
-        old->Release();
-}
-
-// Retail: 0x065fef00
-MaterialParamValue& MaterialParamValue::operator=(const MaterialParamValue& src)
-{
-    // The old value is cleared by the OLD type when the types differ, then copied by the new
-    // one.
-    if (src.Type != Type)
-        Clear();
-    Type = src.Type;
-    if (CopyPlainValue(src.Type, Value, src.Value))
-        return *this;
-    if (src.Type == MATERIAL_PARAM_STRING || src.Type == MATERIAL_PARAM_TEXTURE_NAME)
-        DupString((const char*)(DwordToPointer(src.Value[0])));
-    else if (src.Type == MATERIAL_PARAM_COMPONENT)
-        SwapCom(static_cast<IDAComponent*>((DwordToPointer(src.Value[0]))));
-    return *this;
-}
-
-// Integer and mode arguments carry the value directly. Float and vector arguments point to it.
-// Retail: 0x065ffab0
-void MaterialParamValue::Set(int type, unsigned long value)
-{
-    if (type != Type)
-        Clear();
-    Type = type;
-    switch (type)
-    {
-    case MATERIAL_PARAM_INTEGER:
-    case MATERIAL_PARAM_WRAP_MODE:
-    case MATERIAL_PARAM_ADDRESS_MODE:
-    case MATERIAL_PARAM_UNKNOWN_10:
-        Value[0] = value;
-        break;
-    case MATERIAL_PARAM_FLOAT:
-    case MATERIAL_PARAM_VECTOR3:
-    case MATERIAL_PARAM_VECTOR4:
-        CopyPlainValue(type, Value, (const unsigned long*)(DwordToPointer(value)));
-        break;
-    case MATERIAL_PARAM_STRING:
-    case MATERIAL_PARAM_TEXTURE_NAME:
-        DupString((const char*)(DwordToPointer(value)));
-        break;
-    case MATERIAL_PARAM_COMPONENT:
-        SwapCom(static_cast<IDAComponent*>((DwordToPointer(value))));
-        break;
-    default:
-        break;
-    }
-}
-
-// =============================================================================================
-// MaterialParamDesc / MaterialTextureRow
-// =============================================================================================
-
-// Retail: 0x065ffc20
-MaterialParamDesc::MaterialParamDesc()
-    : Flags(0)
-    , Key(nullptr)
-    , Name(nullptr)
-    , Description(nullptr)
-{
-}
-
-MaterialParamDesc::~MaterialParamDesc()
-{
-    Flags = 0;
-    Key = nullptr;
-    Name = nullptr;
-    Description = nullptr;
-}
-
-void MaterialParamDesc::Init(int type, unsigned long flags, const char* key,
-                              const char* name, const char* description,
-                              unsigned long defaultValue, unsigned long minValue,
-                              unsigned long maxValue)
-{
-    Flags = flags;
-    Key = key;
-    Name = name;
-    Description = description;
-    Value.Set(type, defaultValue);
-    Min.Set(type, minValue);
-    Max.Set(type, maxValue);
-}
-
 MaterialTextureRow::MaterialTextureRow()
     : Name(nullptr)
     , Handle(NO_PLAYBACK_GROUP)
-    , Frame(0)
+    , Frame{}
     , WrapMode(TEXTURE_WRAP_FIRST_COORD_SET)
     , AddressU(0)
     , AddressV(0)
@@ -404,13 +214,13 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 
     // One texture row per MATERIAL_PARAM_TEXTURE_NAME parameter, then every parameter's default
     // stored through StoreParameterValue.
-    MaterialParamDesc* table = nullptr;
+    ShadingPropertyRecord* table = nullptr;
     const unsigned long count = GetParameterTable((void**)(&table));
     m_TextureRowCount = 0;
     unsigned long index = 0;
     while (index < count)
     {
-        if (table[index].Value.Type == MATERIAL_PARAM_TEXTURE_NAME)
+        if (table[index].Current.Type == MATERIAL_PARAM_TEXTURE_NAME)
             m_TextureRowCount += 1;
         index += 1;
     }
@@ -419,7 +229,7 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
     index = 0;
     while (index < count)
     {
-        StoreParameterValue(index, &table[index], &table[index].Value);
+        StoreParameterValue(index, &table[index], &table[index].Current);
         index += 1;
     }
     return GR_OK;
@@ -430,34 +240,38 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 {
     IFileSystem* const fs = fileSystem;
-    MaterialParamDesc* table = nullptr;
+    ShadingPropertyRecord* table = nullptr;
     const unsigned long count = GetParameterTable((void**)(&table));
     unsigned long index = 0;
     while (index < count)
     {
-        MaterialParamDesc* const entry = &table[index];
+        ShadingPropertyRecord* const entry = &table[index];
         if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) == 0)
         {
-            MaterialParamValue cell(entry->Value.Type);
+            ScopedPropertyValue property;
+            ShadingPropertyValue& cell = property.Value;
+            cell.Type = entry->Current.Type;
             // A value whose node is missing or short is not stored.
             bool store = true;
             switch (cell.Type)
             {
             case MATERIAL_PARAM_INTEGER:
+                store = ReadUtfNode(fs, entry->Name, &cell.Integer, sizeof(cell.Integer));
+                break;
             case MATERIAL_PARAM_FLOAT:
             case MATERIAL_PARAM_VECTOR3:
             case MATERIAL_PARAM_VECTOR4:
-                store = ReadUtfNode(fs, entry->Key, cell.Value,
-                                         PlainValueDwords(cell.Type) * sizeof(unsigned long));
+                store = ReadUtfNode(fs, entry->Name, cell.Floats,
+                                    MaterialParamFloatCount(cell.Type) * sizeof(float));
                 break;
             case MATERIAL_PARAM_STRING:
             case MATERIAL_PARAM_TEXTURE_NAME:
             {
                 char* text;
-                store = ReadMaterialText(fs, entry->Key, &text);
+                store = ReadMaterialText(fs, entry->Name, &text);
                 if (store)
                 {
-                    cell.DupString(text);
+                    cell.AssignText(cell.Type, text);
                     delete[] text;
                 }
                 break;
@@ -465,17 +279,17 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
             case MATERIAL_PARAM_WRAP_MODE:
             {
                 unsigned long raw;
-                store = ReadUtfNode(fs, entry->Key, &raw, sizeof(raw));
+                store = ReadUtfNode(fs, entry->Name, &raw, sizeof(raw));
                 if (store)
-                    cell.Value[0] = (raw >> WRAP_SHIFT) & WRAP_MASK;
+                    cell.Integer = (raw >> WRAP_SHIFT) & WRAP_MASK;
                 break;
             }
             case MATERIAL_PARAM_ADDRESS_MODE:
             {
                 unsigned long raw;
-                store = ReadUtfNode(fs, entry->Key, &raw, sizeof(raw));
+                store = ReadUtfNode(fs, entry->Name, &raw, sizeof(raw));
                 if (store)
-                    cell.Value[0] = MaterialAddressModeBits(raw,
+                    cell.Integer = MaterialAddressModeBits(raw,
                                                             MaterialAddressModeWhich(entry->Flags));
                 break;
             }
@@ -493,54 +307,45 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
 // Helpers local to this file.
 namespace
 {
-    // Fills cell, already of the parameter's type, from the parameter's storage at address.
-    void ReadCurrentValue(MaterialParamValue* cell, const unsigned long* address)
-    {
-        if (CopyPlainValue(cell->Type, cell->Value, address))
-            return;
-        if (cell->Type == MATERIAL_PARAM_STRING || cell->Type == MATERIAL_PARAM_TEXTURE_NAME)
-            cell->DupString((const char*)(DwordToPointer(address[0])));
-        else if (cell->Type == MATERIAL_PARAM_COMPONENT)
-            cell->SwapCom(static_cast<IDAComponent*>((DwordToPointer(address[0]))));
-    }
-
     // Writes cell to the node of entry. A wrap or address mode replaces only its bits of the
     // stored Dt_flags word, which is read first (0 when missing). True when the write succeeds
     // or the type writes nothing.
-    bool WriteValue(IFileSystem* fs, const MaterialParamDesc* entry, const MaterialParamValue& cell)
+    bool WriteValue(IFileSystem* fs, const ShadingPropertyRecord* entry,
+                    const ShadingPropertyValue& cell)
     {
         switch (cell.Type)
         {
         case MATERIAL_PARAM_INTEGER:
+            return WriteMaterialNode(fs, entry->Name, &cell.Integer, sizeof(cell.Integer));
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_VECTOR3:
         case MATERIAL_PARAM_VECTOR4:
-            return WriteMaterialNode(fs, entry->Key, cell.Value,
-                                     PlainValueDwords(cell.Type) * sizeof(unsigned long));
+            return WriteMaterialNode(fs, entry->Name, cell.Floats,
+                                     MaterialParamFloatCount(cell.Type) * sizeof(float));
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {
-            const char* text = (const char*)(DwordToPointer(cell.Value[0]));
+            const char* text = cell.Text;
             if (text == nullptr)
                 text = cell.Type == MATERIAL_PARAM_TEXTURE_NAME ? TEXTURE_NAME_NONE : "";
-            return WriteMaterialNode(fs, entry->Key, text, (unsigned long)(std::strlen(text) + 1));
+            return WriteMaterialNode(fs, entry->Name, text, (unsigned long)(std::strlen(text) + 1));
         }
         case MATERIAL_PARAM_WRAP_MODE:
         {
-            unsigned long raw = ReadMaterialDword(fs, entry->Key);
-            raw ^= ((cell.Value[0] << WRAP_SHIFT) ^ raw) & (WRAP_MASK << WRAP_SHIFT);
-            return WriteMaterialNode(fs, entry->Key, &raw, sizeof(raw));
+            unsigned long raw = ReadMaterialDword(fs, entry->Name);
+            raw ^= ((cell.Integer << WRAP_SHIFT) ^ raw) & (WRAP_MASK << WRAP_SHIFT);
+            return WriteMaterialNode(fs, entry->Name, &raw, sizeof(raw));
         }
         case MATERIAL_PARAM_ADDRESS_MODE:
         {
             // Pair 0 (U) writes bits 0..1 and then bits 2..3 as well; pair 1 writes bits 2..3.
-            unsigned long raw = ReadMaterialDword(fs, entry->Key);
+            unsigned long raw = ReadMaterialDword(fs, entry->Name);
             const int which = MaterialAddressModeWhich(entry->Flags);
-            const unsigned long mode = cell.Value[0];
+            const unsigned long mode = cell.Integer;
             if (which == ADDRESS_U)
                 raw ^= (raw ^ mode) & ADDRESS_MASK;
             raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
-            return WriteMaterialNode(fs, entry->Key, &raw, sizeof(raw));
+            return WriteMaterialNode(fs, entry->Name, &raw, sizeof(raw));
         }
         default:
             return true;
@@ -554,23 +359,24 @@ namespace
 Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 {
     IFileSystem* const fs = fileSystem;
-    MaterialParamDesc* table = nullptr;
+    ShadingPropertyRecord* table = nullptr;
     const unsigned long count = GetParameterTable((void**)(&table));
     Genresult result = GR_OK;
     unsigned long index = 0;
     while (index < count)
     {
-        const MaterialParamDesc* const entry = &table[index];
+        const ShadingPropertyRecord* const entry = &table[index];
         if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) == 0)
         {
-            MaterialParamValue cell(entry->Value.Type);
-            const unsigned long* const address =
-                static_cast<const unsigned long*>(GetParameterAddress(index).Address());
-            if (address == nullptr)
+            ScopedPropertyValue property;
+            ShadingPropertyValue& cell = property.Value;
+            cell.Type = entry->Current.Type;
+            const MaterialParamTarget target = GetParameterAddress(index);
+            if (target.IsEmpty())
                 result = GR_GENERIC;
             else
             {
-                ReadCurrentValue(&cell, address);
+                cell.ReadFrom(target);
                 if (!WriteValue(fs, entry, cell))
                     result = GR_GENERIC;
             }
@@ -600,7 +406,7 @@ Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
         if (row->Handle == NO_PLAYBACK_GROUP)
-            row->Frame = 0;
+            row->Frame.Handle = 0;
         else if (row->SingleFrame == 0)
             m_TextureLib->GetFrame(row->Handle, TEXTURE_FRAME_CURRENT, &row->Frame);
         index += 1;
@@ -777,18 +583,21 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterCount(unsigned long* outCount)
 // Retail: 0x065fed30
 Genresult DACOM_API CEyeMaterialImpl::GetParameterDescriptor(unsigned long index, void* outDesc)
 {
-    MaterialParamDesc* table = nullptr;
+    ShadingPropertyRecord* table = nullptr;
     if (GetParameterTable((void**)(&table)) <= index)
         return GR_GENERIC;
-    const MaterialParamDesc* const entry = &table[index];
-    MaterialParamDesc* const out = static_cast<MaterialParamDesc*>(outDesc);
+    const ShadingPropertyRecord* const entry = &table[index];
+    ShadingPropertyRecord* const out = static_cast<ShadingPropertyRecord*>(outDesc);
+    if (out == entry)
+        return GR_OK;
+
     out->Flags = entry->Flags;
-    out->Key = entry->Key;
     out->Name = entry->Name;
     out->Description = entry->Description;
-    out->Value = entry->Value;
-    out->Min = entry->Min;
-    out->Max = entry->Max;
+    out->Metadata = entry->Metadata;
+    out->Current.CopyFrom(&entry->Current);
+    out->Minimum.CopyFrom(&entry->Minimum);
+    out->Maximum.CopyFrom(&entry->Maximum);
     return GR_OK;
 }
 
@@ -797,18 +606,15 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, voi
 {
     // outDesc is one value cell: retyped to the parameter's type (old value cleared by its old
     // type), then filled from GetParameterAddress.
-    MaterialParamDesc* table = nullptr;
+    ShadingPropertyRecord* table = nullptr;
     if (GetParameterTable((void**)(&table)) <= index)
         return GR_GENERIC;
-    MaterialParamValue* const out = static_cast<MaterialParamValue*>(outDesc);
-    const int type = table[index].Value.Type;
-    if (out->Type != type)
-        out->Clear();
-    out->Type = type;
-    const unsigned long* const address = static_cast<const unsigned long*>(GetParameterAddress(index).Address());
-    if (address == nullptr)
+    ShadingPropertyValue* const out = static_cast<ShadingPropertyValue*>(outDesc);
+    out->SetType(table[index].Current.Type);
+    const MaterialParamTarget target = GetParameterAddress(index);
+    if (target.IsEmpty())
         return GR_GENERIC;
-    ReadCurrentValue(out, address);
+    out->ReadFrom(target);
     return GR_OK;
 }
 
@@ -816,7 +622,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, voi
 // Retail: 0x065ff1f0
 Genresult DACOM_API CEyeMaterialImpl::SetParameterValue(unsigned long index, void* value)
 {
-    MaterialParamDesc* table = nullptr;
+    ShadingPropertyRecord* table = nullptr;
     if (GetParameterTable((void**)(&table)) <= index)
         return GR_GENERIC;
     if (!ValueWithinDeclaredRange(index, &table[index], value))
@@ -845,10 +651,10 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
         return 1;
     // PixelFormatFromD3D(D3DFMT_UNKNOWN) is the result when the frame is 0.
     Genresult result = PixelFormatFromD3D(D3DFMT_UNKNOWN);
-    if (m_TextureRows[0].Frame == 0)
+    if (m_TextureRows[0].Frame.Handle == 0)
         return result;
     int format;
-    result = m_Pipeline->GetTextureFormat(DwordToPointer(m_TextureRows[0].Frame), &format);
+    result = m_Pipeline->GetTextureFormat(DwordToPointer(m_TextureRows[0].Frame.Handle), &format);
     if (result < 0)
         return result;
     const bool oneBitAlpha = PixelFormatGetDesc(format)->Alpha.Bits == 1;
@@ -878,7 +684,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         MaterialTextureRow* const row = &m_TextureRows[index];
         ITextureLibrary2* const library = m_TextureLib;
         const int oldHandle = row->Handle;
-        row->Frame = 0;
+        row->Frame.Handle = 0;
         bool verified = true;
         row->Handle = NO_PLAYBACK_GROUP;
         row->SingleFrame = 1;
@@ -920,23 +726,15 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
 bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index*/, void* entry,
                                                         void* value)
 {
-    const MaterialParamDesc* const desc = static_cast<const MaterialParamDesc*>(entry);
-    const MaterialParamValue* const cell = static_cast<const MaterialParamValue*>(value);
-    if (cell->Type != desc->Value.Type)
+    const ShadingPropertyRecord* const desc = static_cast<const ShadingPropertyRecord*>(entry);
+    const ShadingPropertyValue* const cell = static_cast<const ShadingPropertyValue*>(value);
+    if (cell->Type != desc->Current.Type)
         return false;
-    int components;
-    if (desc->Value.Type == MATERIAL_PARAM_FLOAT)
-        components = 1;
-    else if (desc->Value.Type == MATERIAL_PARAM_VECTOR3)
-        components = 3;
-    else if (desc->Value.Type == MATERIAL_PARAM_VECTOR4)
-        components = 4;
-    else
-        return true;
-    const float* const minimum = (const float*)(&desc->Min.Value[0]);
-    const float* const maximum = (const float*)(&desc->Max.Value[0]);
-    const float* const candidate = (const float*)(&cell->Value[0]);
-    int component = 0;
+    const unsigned long components = MaterialParamFloatCount(cell->Type);
+    const float* const minimum = desc->Minimum.Floats;
+    const float* const maximum = desc->Maximum.Floats;
+    const float* const candidate = cell->Floats;
+    unsigned long component = 0;
     while (component < components)
     {
         const double test = (double)(candidate[component]);
@@ -954,48 +752,53 @@ bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index
 Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, void* entry,
                                                         void* value)
 {
-    const MaterialParamValue* const cell = static_cast<const MaterialParamValue*>(value);
-    unsigned long* const address = static_cast<unsigned long*>(GetParameterAddress(index).Address());
-    if (address != nullptr && !CopyPlainValue(cell->Type, address, cell->Value))
+    const ShadingPropertyValue* const cell = static_cast<const ShadingPropertyValue*>(value);
+    const MaterialParamTarget target = GetParameterAddress(index);
+    switch (cell->Type)
     {
-        switch (cell->Type)
+    case MATERIAL_PARAM_INTEGER:
+    case MATERIAL_PARAM_WRAP_MODE:
+    case MATERIAL_PARAM_ADDRESS_MODE:
+    case MATERIAL_PARAM_UNKNOWN_10:
+        if (unsigned long* integer = target.Integer())
+            *integer = cell->Integer;
+        break;
+    case MATERIAL_PARAM_FLOAT:
+    case MATERIAL_PARAM_VECTOR3:
+    case MATERIAL_PARAM_VECTOR4:
+        target.StoreFloats(cell->Floats, MaterialParamFloatCount(cell->Type));
+        break;
+    case MATERIAL_PARAM_STRING:
+    case MATERIAL_PARAM_TEXTURE_NAME:
+        if (char** text = target.Text())
         {
-        case MATERIAL_PARAM_STRING:
-        case MATERIAL_PARAM_TEXTURE_NAME:
-        {
-            char** const text = (char**)(address);
-            if (*text != nullptr)
+            delete[] *text;
+            *text = nullptr;
+            if (cell->Text != nullptr)
             {
-                delete[] *text;
-                *text = nullptr;
-            }
-            const char* const source = (const char*)(DwordToPointer(cell->Value[0]));
-            if (source != nullptr)
-            {
-                const size_t length = std::strlen(source) + 1;
+                const size_t length = std::strlen(cell->Text) + 1;
                 *text = new char[length];
-                std::memcpy(*text, source, length);
+                std::memcpy(*text, cell->Text, length);
             }
-            break;
         }
-        case MATERIAL_PARAM_COMPONENT:
+        break;
+    case MATERIAL_PARAM_COMPONENT:
+        if (IDAComponent** slot = target.Component())
         {
-            IDAComponent** const slot = reinterpret_cast<IDAComponent**>(address);
             IDAComponent* const old = *slot;
-            IDAComponent* const newCom = static_cast<IDAComponent*>((DwordToPointer(cell->Value[0])));
-            *slot = newCom;
-            if (newCom != nullptr)
-                newCom->AddRef();
+            IDAComponent* const component = cell->Component;
+            *slot = component;
+            if (component != nullptr)
+                component->AddRef();
             if (old != nullptr)
                 old->Release();
-            break;
         }
-        default:
-            break;
-        }
+        break;
+    default:
+        break;
     }
 
-    const char* const key = (static_cast<const MaterialParamDesc*>(entry))->Key;
+    const char* const key = (static_cast<const ShadingPropertyRecord*>(entry))->Name;
     if (key[0] == 'D' && key[1] == 'c' && key[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -1171,7 +974,7 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     // plus 1.
     IRenderPipeline* const stagePipeline = m_Pipeline;
     const MaterialTextureRow* const row = m_TextureRows;
-    stagePipeline->SetTextureStageTexture(0, DwordToPointer(row->Frame));
+    stagePipeline->SetTextureStageTexture(0, DwordToPointer(row->Frame.Handle));
     stagePipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX,
         (int)(row->WrapMode >= TEXTURE_WRAP_FIRST_COORD_SET ? row->WrapMode - TEXTURE_WRAP_FIRST_COORD_SET : 0));
     stagePipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, (int)(row->AddressU + 1));
@@ -1245,48 +1048,82 @@ const char* __thiscall CEyeMaterial::ClassName()
     return EYE_MATERIAL_NAME;
 }
 
-// Build the shared defaults on first use. Wrap and both address modes share one file key.
+namespace
+{
+    struct EyeParameterTable
+    {
+        ShadingPropertyRecord Entries[EYE_MATERIAL_PARAM_COUNT] = {};
+
+        EyeParameterTable()
+        {
+            SetFloats(EYE_MATERIAL_AMBIENT, "Ac", "Ambient Color", MATERIAL_PARAM_VECTOR3, PARAM_ONES);
+            SetFloats(EYE_MATERIAL_DIFFUSE, "Dc", "Diffuse Color", MATERIAL_PARAM_VECTOR3, PARAM_ONES);
+            SetFloats(EYE_MATERIAL_EMISSIVE, "Ec", "Emissive Color", MATERIAL_PARAM_VECTOR3, PARAM_ZEROS);
+            SetFloats(EYE_MATERIAL_SPECULAR, "Sc", "Specular Color", MATERIAL_PARAM_VECTOR3, PARAM_ZEROS);
+            SetFloats(EYE_MATERIAL_SPECULAR_POWER, "Sp", "Specular Power", MATERIAL_PARAM_FLOAT, PARAM_ZEROS);
+            SetFloats(EYE_MATERIAL_OPACITY, "Oc", "Opacity ", MATERIAL_PARAM_FLOAT, PARAM_ONES);
+
+            auto& texture = SetRow(EYE_MATERIAL_TEXTURE_NAME, "Dt_name", "Texture Name");
+            texture.Current.AssignText(MATERIAL_PARAM_TEXTURE_NAME, TEXTURE_NAME_NONE);
+            texture.Minimum.SetType(MATERIAL_PARAM_TEXTURE_NAME);
+            texture.Maximum.SetType(MATERIAL_PARAM_TEXTURE_NAME);
+
+            SetMode(EYE_MATERIAL_TEXTURE_WRAP, "Texture Wrap Mode", MATERIAL_PARAM_WRAP_MODE,
+                    TEXTURE_WRAP_FIRST_COORD_SET, 0);
+            SetMode(EYE_MATERIAL_TEXTURE_ADDRESS_U, "Texture U Address Mode", MATERIAL_PARAM_ADDRESS_MODE,
+                    ADDRESS_MODE_CLAMP, MATERIAL_PARAM_FLAG_ADDRESS_U);
+            SetMode(EYE_MATERIAL_TEXTURE_ADDRESS_V, "Texture V Address Mode", MATERIAL_PARAM_ADDRESS_MODE,
+                    ADDRESS_MODE_CLAMP, MATERIAL_PARAM_FLAG_ADDRESS_V);
+        }
+
+        ~EyeParameterTable()
+        {
+            for (unsigned int i = EYE_MATERIAL_PARAM_COUNT; i != 0; --i)
+            {
+                auto& row = Entries[i - 1];
+                row.Maximum.ReleaseOwnedPayload();
+                row.Minimum.ReleaseOwnedPayload();
+                row.Current.ReleaseOwnedPayload();
+            }
+        }
+
+        ShadingPropertyRecord& SetRow(EyeMaterialParam index, const char* key, const char* label)
+        {
+            auto& row = Entries[index];
+            row.Name = key;
+            row.Description = label;
+            row.Metadata = "";
+            return row;
+        }
+
+        void SetFloats(EyeMaterialParam index, const char* key, const char* label,
+                       MaterialParamType type, const float* current)
+        {
+            auto& row = SetRow(index, key, label);
+            row.Current.AssignFloats(type, current);
+            row.Minimum.AssignFloats(type, PARAM_ZEROS);
+            row.Maximum.AssignFloats(type, PARAM_ONES);
+        }
+
+        // Wrap and both address modes share one file key.
+        void SetMode(EyeMaterialParam index, const char* label, MaterialParamType type,
+                     unsigned long current, unsigned long flags)
+        {
+            auto& row = SetRow(index, "Dt_flags", label);
+            row.Flags = flags;
+            row.Current.AssignInteger(type, current);
+            row.Minimum.AssignInteger(type, 0);
+            row.Maximum.AssignInteger(type, 0);
+        }
+    };
+} // namespace
+
 // Retail: 0x065ff750
 unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
 {
-    static MaterialParamDesc s_Table[EYE_MATERIAL_PARAM_COUNT];
-    if (s_Table[EYE_MATERIAL_AMBIENT].Value.Type == MATERIAL_PARAM_NONE)
-    {
-        const unsigned long ones = PointerToDword(PARAM_ONES);
-        const unsigned long zeros = PointerToDword(PARAM_ZEROS);
-        s_Table[EYE_MATERIAL_AMBIENT].Init(
-            MATERIAL_PARAM_VECTOR3, 0, "Ac", "Ambient Color",
-            PARAM_NO_DESCRIPTION, ones, zeros, ones);
-        s_Table[EYE_MATERIAL_DIFFUSE].Init(
-            MATERIAL_PARAM_VECTOR3, 0, "Dc", "Diffuse Color",
-            PARAM_NO_DESCRIPTION, ones, zeros, ones);
-        s_Table[EYE_MATERIAL_EMISSIVE].Init(
-            MATERIAL_PARAM_VECTOR3, 0, "Ec", "Emissive Color",
-            PARAM_NO_DESCRIPTION, zeros, zeros, ones);
-        s_Table[EYE_MATERIAL_SPECULAR].Init(
-            MATERIAL_PARAM_VECTOR3, 0, "Sc", "Specular Color",
-            PARAM_NO_DESCRIPTION, zeros, zeros, ones);
-        s_Table[EYE_MATERIAL_SPECULAR_POWER].Init(
-            MATERIAL_PARAM_FLOAT, 0, "Sp", "Specular Power",
-            PARAM_NO_DESCRIPTION, zeros, zeros, ones);
-        s_Table[EYE_MATERIAL_OPACITY].Init(
-            MATERIAL_PARAM_FLOAT, 0, "Oc", "Opacity ",
-            PARAM_NO_DESCRIPTION, ones, zeros, ones);
-        s_Table[EYE_MATERIAL_TEXTURE_NAME].Init(
-            MATERIAL_PARAM_TEXTURE_NAME, 0, "Dt_name", "Texture Name",
-            PARAM_NO_DESCRIPTION, PointerToDword(TEXTURE_NAME_NONE), 0, 0);
-        s_Table[EYE_MATERIAL_TEXTURE_WRAP].Init(
-            MATERIAL_PARAM_WRAP_MODE, 0, "Dt_flags", "Texture Wrap Mode",
-            PARAM_NO_DESCRIPTION, TEXTURE_WRAP_FIRST_COORD_SET, 0, 0);
-        s_Table[EYE_MATERIAL_TEXTURE_ADDRESS_U].Init(
-            MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
-            PARAM_NO_DESCRIPTION, 2, 0, 0);
-        s_Table[EYE_MATERIAL_TEXTURE_ADDRESS_V].Init(
-            MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
-            PARAM_NO_DESCRIPTION, 2, 0, 0);
-    }
+    static EyeParameterTable s_Table;
     if (outBase != nullptr)
-        *outBase = s_Table;
+        *outBase = s_Table.Entries;
     return EYE_MATERIAL_PARAM_COUNT;
 }
 

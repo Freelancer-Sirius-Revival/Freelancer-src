@@ -94,38 +94,6 @@ namespace
         }
     }
 
-    // Copies the storage of a parameter into value, by the value's type: strings are copied,
-    // components AddRef'd. Type none and unknown types copy nothing.
-    void FlmLoadValue(const MaterialParamTarget& target, ShadingPropertyValue* value)
-    {
-        switch (value->Type)
-        {
-        case MATERIAL_PARAM_FLOAT:
-        case MATERIAL_PARAM_VECTOR3:
-        case MATERIAL_PARAM_VECTOR4:
-            target.LoadFloats(value->Floats, MaterialParamFloatCount(value->Type));
-            break;
-        case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_WRAP_MODE:
-        case MATERIAL_PARAM_ADDRESS_MODE:
-        case MATERIAL_PARAM_UNKNOWN_10:
-            if (unsigned long* integer = target.Integer())
-                value->Integer = *integer;
-            break;
-        case MATERIAL_PARAM_STRING:
-        case MATERIAL_PARAM_TEXTURE_NAME:
-            if (char** text = target.Text())
-                value->AssignText(value->Type, *text);
-            break;
-        case MATERIAL_PARAM_COMPONENT:
-            if (IDAComponent** component = target.Component())
-                value->AssignComponent(*component);
-            break;
-        default:
-            break;
-        }
-    }
-
     unsigned long FsOpen(IFileSystem* fileSystem, const char* path)
     {
         FileSystemDesc desc;
@@ -506,7 +474,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
     const MaterialParamTarget target = GetParameterAddress(index);
     if (target.IsEmpty())
         return false;
-    FlmLoadValue(target, &value.Value);
+    value.Value.ReadFrom(target);
     const char* path = entry->Name;
     if (type == MATERIAL_PARAM_COMPONENT || type == MATERIAL_PARAM_NONE || type > MATERIAL_PARAM_ADDRESS_MODE)
         return true;
@@ -921,7 +889,7 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
     if (target.IsEmpty())
         return GR_GENERIC;
     // The output type is read again after GetParameterAddress returns.
-    FlmLoadValue(target, result);
+    result->ReadFrom(target);
     return GR_OK;
 }
 

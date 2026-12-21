@@ -2700,32 +2700,6 @@ Genresult DACOM_API CMaterial::GetParameterCount(unsigned long* outCount)
     return GR_OK;
 }
 
-// Retail: 0x06eb1d40
-void ShadingPropertyValue::CopyFrom(const ShadingPropertyValue* source)
-{
-    // Captures the type, then releases before reading the live source payload.
-    const unsigned long sourceType = source->Type;
-    SetType(sourceType);
-    switch (sourceType)
-    {
-    case MATERIAL_PARAM_FLOAT:
-    case MATERIAL_PARAM_VECTOR3:
-    case MATERIAL_PARAM_VECTOR4:
-        AssignFloats(sourceType, source->Floats);
-        break;
-    case MATERIAL_PARAM_STRING:
-    case MATERIAL_PARAM_TEXTURE_NAME:
-        AssignText(sourceType, source->Text);
-        break;
-    case MATERIAL_PARAM_COMPONENT:
-        AssignComponent(source->Component);
-        break;
-    default:
-        Integer = source->Integer;
-        break;
-    }
-}
-
 // Copy the schema defaults and limits. GetParameterValue reads the live value.
 // Retail: 0x06eb1b70
 Genresult DACOM_API CMaterial::GetParameterDescriptor(unsigned long index, void* outDesc)

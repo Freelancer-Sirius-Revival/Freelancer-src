@@ -1,7 +1,6 @@
 // Declarations of the EyeMaterial class: an IMaterial implementation with a parameter table,
 // built on a shared material base and an aggregated inner unknown.
 //
-// The cell and descriptor types here hold the tagged DWORD values of the material parameters.
 // Materials named by the pattern "^eye*" are bound to this class (BindEyeMaterials).
 //
 // Retail: Deformable2.dll, EyeMaterial (shared material base in imaterialimpl.h).
@@ -10,82 +9,12 @@
 
 #include "Deformable2Internal.h"
 
-// Values retain their tagged DWORD representation.
-// String cells use the process heap; component cells hold references.
-struct MaterialParamValue
-{
-    int Type;
-    unsigned long Value[4];
-
-    // Type = 0, Value[0] = 0 (the other three dwords are left as they were).
-    MaterialParamValue();
-    // Default construction, then Clear() when the wanted type is not 0, then Type = type.
-    // Value[0] is 0 either way.
-    explicit MaterialParamValue(int type);
-    // Clears the value.
-    ~MaterialParamValue();
-
-    MaterialParamValue& operator=(const MaterialParamValue& src);
-    MaterialParamValue(const MaterialParamValue&) = delete;
-
-    // MATERIAL_PARAM_STRING and MATERIAL_PARAM_TEXTURE_NAME free Value[0], MATERIAL_PARAM_COMPONENT
-    // releases it; Value[0] = 0 in every case.
-    void Clear();
-    // HeapFree Value[0], then a HeapAlloc copy of src (null src leaves 0).
-    void DupString(const char* src);
-    // Value[0] = newCom, AddRef it, Release the old one.
-    void SwapCom(IDAComponent* newCom);
-    // value is the value itself for MATERIAL_PARAM_INTEGER, MATERIAL_PARAM_WRAP_MODE,
-    // MATERIAL_PARAM_ADDRESS_MODE and MATERIAL_PARAM_UNKNOWN_10, a pointer to the value for
-    // MATERIAL_PARAM_FLOAT, MATERIAL_PARAM_VECTOR3 and MATERIAL_PARAM_VECTOR4, the string for
-    // MATERIAL_PARAM_STRING and MATERIAL_PARAM_TEXTURE_NAME and the object for
-    // MATERIAL_PARAM_COMPONENT.
-    void Set(int type, unsigned long value);
-};
-
-static_assert(sizeof(MaterialParamValue) == 0x14, "material parameter cell is 0x14 bytes");
-
-// One entry of a material's parameter table (0x4C bytes, the stride of the table).
-struct MaterialParamDesc
-{
-    // MATERIAL_PARAM_FLAG_NOT_SAVED: skipped by LoadFromFileSystem / SaveProperties;
-    // MATERIAL_PARAM_FLAG_ADDRESS_U / MATERIAL_PARAM_FLAG_ADDRESS_V pick the bit pair of a
-    // MATERIAL_PARAM_ADDRESS_MODE dword
-    unsigned long Flags;
-    const char* Key;          // file key ("Dc", "Dt_name", ...)
-    const char* Name;         // display name
-    const char* Description;  // the empty string for every EyeMaterial entry
-    MaterialParamValue Value; // default
-    MaterialParamValue Min;
-    MaterialParamValue Max;
-
-    // Zeroes the four header dwords and every cell's Type/Value[0].
-    MaterialParamDesc();
-    // The header is zeroed, then the cells are cleared Max, Min, Value -- member destruction
-    // order.
-    ~MaterialParamDesc();
-    MaterialParamDesc(const MaterialParamDesc&) = delete;
-    MaterialParamDesc& operator=(const MaterialParamDesc&) = delete;
-
-    void Init(int type, unsigned long flags, const char* key, const char* name,
-              const char* description, unsigned long defaultValue, unsigned long minValue,
-              unsigned long maxValue);
-};
-
-static_assert(sizeof(MaterialParamDesc) == 0x4C, "material parameter descriptor is 0x4C bytes");
-static_assert(offsetof(MaterialParamDesc, Value) == 0x10, "descriptor value cell +0x10");
-static_assert(offsetof(MaterialParamDesc, Min) == 0x24, "descriptor min cell +0x24");
-static_assert(offsetof(MaterialParamDesc, Max) == 0x38, "descriptor max cell +0x38");
-
 // One texture row, one per MATERIAL_PARAM_TEXTURE_NAME parameter (Initialize counts them).
 struct MaterialTextureRow
 {
     char* Name;                 // owned char[] from StoreParameterValue
     int Handle;                 // ITextureLibrary2 playback group id, -1 = none
-    // ITextureLibrary2::GetFrame writes both: the current stage handle and the frame's four UV
-    // floats.
-    unsigned long Frame;
-    float FrameUV[4];
+    TextureFrame Frame;         // current stage handle and UV rectangle
     unsigned long WrapMode;    // "Texture Wrap Mode", default 4
     unsigned long AddressU;     // "Texture U Address Mode"
     unsigned long AddressV;     // "Texture V Address Mode"

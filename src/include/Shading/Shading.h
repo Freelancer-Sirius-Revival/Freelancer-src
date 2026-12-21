@@ -19,8 +19,7 @@
 
 // A material parameter value, tagged by Type (MaterialParamType). A string is a process-heap
 // copy the value owns; a component is a reference the value holds. Floats comes first so that
-// an empty initializer clears the whole payload. Deformable2's MaterialParamValue and
-// MaterialParamDesc pass through the same IMaterial calls and have the layout of these records.
+// an empty initializer clears the whole payload.
 struct ShadingPropertyValue
 {
     unsigned long Type;
@@ -118,9 +117,63 @@ struct ShadingPropertyValue
             previous->Release();
     }
 
-    // The assignment: the tag of source, then its payload; strings are copied, components
-    // AddRef'd. Defined in Shading's Material.cpp.
-    void CopyFrom(const ShadingPropertyValue* source);
+    // Read a material parameter using this value's declared type. The value owns its copy
+    // of the text or its reference to the component. Undeclared types leave it unchanged.
+    void ReadFrom(const MaterialParamTarget& target)
+    {
+        switch (Type)
+        {
+        case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_VECTOR3:
+        case MATERIAL_PARAM_VECTOR4:
+            target.LoadFloats(Floats, MaterialParamFloatCount(Type));
+            break;
+        case MATERIAL_PARAM_INTEGER:
+        case MATERIAL_PARAM_WRAP_MODE:
+        case MATERIAL_PARAM_ADDRESS_MODE:
+        case MATERIAL_PARAM_UNKNOWN_10:
+            if (unsigned long* integer = target.Integer())
+                Integer = *integer;
+            break;
+        case MATERIAL_PARAM_STRING:
+        case MATERIAL_PARAM_TEXTURE_NAME:
+            if (char** text = target.Text())
+                AssignText(Type, *text);
+            break;
+        case MATERIAL_PARAM_COMPONENT:
+            if (IDAComponent** component = target.Component())
+                AssignComponent(*component);
+            break;
+        default:
+            break;
+        }
+    }
+
+    // Retail: 0x06eb1d40
+    void CopyFrom(const ShadingPropertyValue* source)
+    {
+        // Captures the type, then releases before reading the live source payload.
+        const unsigned long sourceType = source->Type;
+        SetType(sourceType);
+        switch (sourceType)
+        {
+        case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_VECTOR3:
+        case MATERIAL_PARAM_VECTOR4:
+            AssignFloats(sourceType, source->Floats);
+            break;
+        case MATERIAL_PARAM_STRING:
+        case MATERIAL_PARAM_TEXTURE_NAME:
+            AssignText(sourceType, source->Text);
+            break;
+        case MATERIAL_PARAM_COMPONENT:
+            AssignComponent(source->Component);
+            break;
+        default:
+            Integer = source->Integer;
+            break;
+        }
+    }
 };
 
 // One row of a material's parameter table: the file name and description of the parameter, its
@@ -267,12 +320,6 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) = 0;
     // Allocate a fresh unnamed group with no playback members.
     virtual Genresult DACOM_API AllocateNewTextureID(int* outID) = 0;
-
-    // Eye materials store the frame handle immediately before the UV rectangle.
-    Genresult GetFrame(int id, int frame, unsigned long* out)
-    {
-        return GetFrame(id, frame, reinterpret_cast<TextureFrame*>(out));
-    }
 };
 
 // Material animation key data shared by the library and its instances.
