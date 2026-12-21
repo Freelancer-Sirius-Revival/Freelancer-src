@@ -270,10 +270,10 @@ inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable)
     return static_cast<IObjRW*>(const_cast<CWatchable*>(watchable));
 }
 
-// A watcher target that names an object (ObjRwFromWatchable answers non-null).
+// True when target watches an object.
 inline bool IsLiveWatchable(CWatchable const* target)
 {
-    return ObjRwFromWatchable(target) != nullptr;
+    return target != nullptr;
 }
 
 inline bool IsWatcherLive(BaseWatcher const& watcher)
@@ -283,7 +283,7 @@ inline bool IsWatcherLive(BaseWatcher const& watcher)
 
 inline void CShip::SetFormationLeader(IObjRW* leader)
 {
-    m_FormationLeader.Set(leader != nullptr ? static_cast<CWatchable const*>(leader) : nullptr);
+    m_FormationLeader.Set(leader);
 }
 
 // ============================================================================

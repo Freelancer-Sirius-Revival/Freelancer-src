@@ -23,7 +23,6 @@ using CmnCobject::CopyMatrix9;
 // Constants local to this file.
 namespace
 {
-    const float HIT_PTS_USE_MAX = -1.0f;
     const float HIT_PTS_NEGATIVE_FALLBACK = 0.5f;
     // m_CachedRadius before the bounds are cached; 0 is a valid radius.
     constexpr float RADIUS_NOT_CACHED = -1.0f;

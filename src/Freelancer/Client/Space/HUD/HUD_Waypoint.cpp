@@ -531,7 +531,7 @@ IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
 // Retail: 0x004f4930
 void CEqObj::CreateParms::SetDefaults()
 {
-    HitPts = -1.0f;
+    HitPts = HIT_PTS_USE_MAX;
     ID = 0;
     ObjDB = nullptr;
     OwnerPlayer = 0;

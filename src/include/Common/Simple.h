@@ -9,6 +9,9 @@
 #include "Common/Universe.h"
 #include "Common/Watchable.h"
 
+// CreateParms::HitPts sentinel meaning the archetype's maximum hit points.
+constexpr float HIT_PTS_USE_MAX = -1.0f;
+
 struct COMMON_API CSimple : public CObject, protected CWatchable
 {
     friend struct Watcher<CSimple>;
@@ -20,7 +23,7 @@ public:
         unsigned ID = 0;                  // -> m_ID
         IObjDB* ObjDB = nullptr;          // Connect() -> m_ObjectDB
         unsigned OwnerPlayer = 0;         // -> m_OwnerPlayer
-        float HitPts = -1.0f;             // -1.0f = archetype max
+        float HitPts = HIT_PTS_USE_MAX;   // archetype max
         Vector Pos{0.0f, 0.0f, 0.0f};     // -> m_Transform.translation
         Matrix Orient{1.0f, 0.0f, 0.0f,
                        0.0f, 1.0f, 0.0f,
