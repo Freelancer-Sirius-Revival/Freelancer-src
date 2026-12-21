@@ -465,6 +465,7 @@ Guards of this kind, one row per fix:
 | Common.dll, golem controller creation | Out of memory, the missing controller is used. | The part gets no golem. |
 | Server.dll, `Server_RdlAppend` | Out of memory, a chat text node is written through a null pointer. | The node is left out. |
 | Server.dll, `Server_VibeID_Alloc` and Content.dll, `CSystemInfo::RemoveMissionObject` | With all 4096 reputation IDs in use and zero allocated last, the search never ends. Removing a mission object without an ID can throw. | The search returns `NO_VIBE_ID` after one pass. Mission object cleanup skips that ID. |
+| Server.dll, `PlayerData::ApplySavedCharacter` and `Teardown` | Replacing a character or closing a session frees the reputation record but leaves its ID reserved. | Both paths free the record and its ID. |
 | EngBase.dll, `MixerWalkPlayback` | A mixer list of more than 256 nodes is written past the 256-entry evaluation stack. | The stack holds every node of the list. |
 | EngBase.dll, `CMixerOverlay` | A blend on a detached joint can copy an uninitialised number of floats into a seven-float array. | An overlay without a joint copies no parameters. |
 | EngBase.dll, `CTypedChannel::Collect` | A tick that crosses more than 64 event keys can overrun the key buffer. Before the first timestamp, the frame lookup can use time values as indices. A looping clip with no duration can recurse indefinitely. | Playback sends the first 64 keys, limits the scan to the frame array and stops a loop that cannot advance. |

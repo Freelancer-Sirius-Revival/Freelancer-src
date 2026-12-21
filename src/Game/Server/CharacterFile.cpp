@@ -1432,7 +1432,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
     // The rep vibe is rebuilt.
     if (RepVibe != NO_VIBE_ID)
-        ::Reputation::Vibe::Free(RepVibe);
+        pub::Reputation::Free(RepVibe);
     RepVibe = (int)Server_VibeID_Alloc();
     ::Reputation::Vibe::Alloc(RepVibe);
     ::Reputation::Vibe::SetClientID(RepVibe, sessionID);

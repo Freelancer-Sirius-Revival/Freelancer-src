@@ -252,7 +252,7 @@ void PlayerData::Teardown()
     // (c)
     if (RepVibe != NO_VIBE_ID)
     {
-        Reputation::Vibe::Free(RepVibe);
+        pub::Reputation::Free(RepVibe);
         RepVibe = NO_VIBE_ID;
     }
 
