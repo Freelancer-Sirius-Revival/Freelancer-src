@@ -18,6 +18,7 @@
 
 class CObjListDirective;
 struct EquipDesc;                 // EquipDesc.h
+struct EquipDescVector;           // EquipDesc.h
 struct PatrolPath;               // PatrolPath.h
 
 // Guides.cpp globals: the squared lane entry range of the trade and patrol route flee
@@ -333,6 +334,8 @@ public:
     void QueueScanEvent(GcsEventType type, unsigned int lootTakerID);
 
 private:
+    void SelectScanCargo(EquipDescVector* cargo);
+
     MissionDirectiveList m_Directives;            // the directives Update hands out
     CargoScanState m_State = SCAN_OFF;
     // Set by SetShip: the scanner's cargo scan range (pub::SpaceObj::GetScannerRange's second
@@ -528,6 +531,9 @@ protected:
     std::list<unsigned int> m_CombatIDs;
     bool m_Restart = false;                       // Start acts only when set
     bool m_NodeEndSent = false;                   // "at node end" line sent
+
+private:
+    void RemoveCombatant(unsigned int objectID);
 };
 
 // Type 6 "dock_guide".

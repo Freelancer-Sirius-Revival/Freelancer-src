@@ -17,6 +17,7 @@
 #include "Core/ContentInternal.h"
 #include "Server/GameObjectEvents.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
@@ -494,25 +495,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             break;
         ObjectDestroyedMessage const* const destroyed =
             static_cast<ObjectDestroyedMessage const*>(parms);
-        for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
-        {
-            if (*it == destroyed->ObjID)
-            {
-                m_CombatIDs.erase(it);
-                break;
-            }
-        }
-        if (m_CombatIDs.empty())
-        {
-            m_Ship->SetCommMuted(false);
-            if (m_PrevState != m_State)
-            {
-                GotoGuideState const old = m_State;
-                m_State = m_PrevState;
-                m_PrevState = old;
-                m_Restart = true;
-            }
-        }
+        RemoveCombatant(destroyed->ObjID);
         break;
     }
     case Message::COMBAT_STATE:
@@ -522,68 +505,24 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         pub::AI::CContentCallback::CSNType const type = msg->Type;
         unsigned int const objectID = msg->ObjectID;
         unsigned int const targetID = msg->TargetID;
-        if (m_State == GOTO_COMBAT)
+        if (m_State == GOTO_COMBAT && type == pub::AI::CContentCallback::CSN_COMBAT_OVER)
         {
-            if (type == pub::AI::CContentCallback::CSN_COMBAT_OVER)
-            {
-                for (std::list<unsigned int>::iterator it = m_CombatIDs.begin();
-                     it != m_CombatIDs.end(); ++it)
-                {
-                    if (*it == objectID)
-                    {
-                        m_CombatIDs.erase(it);
-                        break;
-                    }
-                }
-                if (!m_CombatIDs.empty())
-                    break;
-
-                m_Ship->SetCommMuted(false);
-                if (m_PrevState == m_State)
-                    break;
-
-                GotoGuideState const old = m_State;
-                m_State = m_PrevState;
-                m_PrevState = old;
-                m_Restart = true;
-                break;
-            }
-            if (type != pub::AI::CContentCallback::CSN_ENGAGE)
-                break;
-            if (objectID != m_TargetID && objectID != m_Ship->SpaceObjID &&
-                targetID != m_TargetID && targetID != m_Ship->SpaceObjID)
-                break;
-            bool knownID = false;
-            for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
-            {
-                if (*it == objectID)
-                {
-                    knownID = true;
-                    break;
-                }
-            }
-            if (!knownID)
-                m_CombatIDs.push_back(objectID);
+            RemoveCombatant(objectID);
             break;
         }
-        if (m_State != GOTO_APPROACH && m_State != GOTO_WAIT_FOR_TARGET && m_State != GOTO_LEAD_TO_WAYPOINT && m_State != GOTO_TRADE_LANE)
-            break;
         if (type != pub::AI::CContentCallback::CSN_ENGAGE)
+            break;
+        if (m_State != GOTO_COMBAT && m_State != GOTO_APPROACH &&
+            m_State != GOTO_WAIT_FOR_TARGET && m_State != GOTO_LEAD_TO_WAYPOINT &&
+            m_State != GOTO_TRADE_LANE)
             break;
         if (objectID != m_TargetID && objectID != m_Ship->SpaceObjID &&
             targetID != m_TargetID && targetID != m_Ship->SpaceObjID)
             break;
-        bool known = false;
-        for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
-        {
-            if (*it == objectID)
-            {
-                known = true;
-                break;
-            }
-        }
-        if (!known)
+        if (std::find(m_CombatIDs.begin(), m_CombatIDs.end(), objectID) == m_CombatIDs.end())
             m_CombatIDs.push_back(objectID);
+        if (m_State == GOTO_COMBAT)
+            break;
         if (m_State == GOTO_TRADE_LANE)
             m_State = GOTO_WAIT_FOR_TARGET;
         m_Ship->SetCommMuted(true);
@@ -597,6 +536,19 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         break;
     }
     FinishEvent();
+}
+
+void CGotoGuide::RemoveCombatant(unsigned int objectID)
+{
+    std::list<unsigned int>::iterator const it =
+        std::find(m_CombatIDs.begin(), m_CombatIDs.end(), objectID);
+    if (it != m_CombatIDs.end())
+        m_CombatIDs.erase(it);
+    if (m_CombatIDs.empty())
+    {
+        m_Ship->SetCommMuted(false);
+        SetState(m_PrevState);
+    }
 }
 
 void CGotoGuide::FinishEvent()

@@ -807,6 +807,32 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
     return GetStatus();
 }
 
+// The wanted good of the highest level found in cargo; on equal levels the one
+// taking more cargo space (a tie keeps the old one).
+void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
+{
+    unsigned int affiliation = m_Ship->ReputationHandle->GetAffiliation();
+    CFactionProps* props = GetFactionProps(&affiliation);
+    m_Cargo = nullptr;
+    FactionScanLevel bestLevel = SCAN_LEVEL_LOW;
+    float bestSpace = -1.0f;
+    for (std::vector<FactionScanCargo>::const_iterator wanted = props->ScanForCargo.begin();
+         wanted != props->ScanForCargo.end(); ++wanted)
+    {
+        EquipDesc* found = cargo->TraverseEquipmentType(wanted->Archetype, nullptr);
+        if (found == nullptr)
+            continue;
+        float const space = (float)found->GetCargoSpaceOccupied();
+        if (wanted->Level > bestLevel ||
+            (wanted->Level == bestLevel && space > bestSpace))
+        {
+            bestSpace = space;
+            bestLevel = wanted->Level;
+            m_Cargo = found;
+        }
+    }
+}
+
 // The HEARTBEAT loop. stop starts set; a state that moves on clears it and the loop runs the
 // new state at once; the loop ends at the first state that leaves stop set, or when a state
 // returns directly.
@@ -896,28 +922,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             CargoScanRequest scan(m_TargetID);
             unsigned int const shipID = m_Ship->SpaceObjID;
             pub::SpaceObj::ActivateEquipment(shipID, &scan.Info);
-            unsigned int affiliation = m_Ship->ReputationHandle->GetAffiliation();
-            CFactionProps* props = GetFactionProps(&affiliation);
-            // The wanted good of the highest level found in the cargo; on equal levels the one
-            // taking more cargo space (a tie keeps the old one).
-            m_Cargo = nullptr;
-            FactionScanLevel bestLevel = SCAN_LEVEL_LOW;
-            float bestSpace = -1.0f;
-            for (std::vector<FactionScanCargo>::const_iterator wanted = props->ScanForCargo.begin();
-                 wanted != props->ScanForCargo.end(); ++wanted)
-            {
-                EquipDesc* found = scan.Result->TraverseEquipmentType(wanted->Archetype, nullptr);
-                if (found == nullptr)
-                    continue;
-                float const space = (float)found->GetCargoSpaceOccupied();
-                if (wanted->Level > bestLevel ||
-                    (wanted->Level == bestLevel && space > bestSpace))
-                {
-                    bestSpace = space;
-                    bestLevel = wanted->Level;
-                    m_Cargo = found;
-                }
-            }
+            SelectScanCargo(scan.Result);
 
             if (m_Cargo == nullptr)
             {
