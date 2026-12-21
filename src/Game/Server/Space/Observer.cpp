@@ -170,9 +170,6 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
         req.Kind = LOOT_CREATE_EXISTING;
         req.Items = &desc;
         req.Count = 1;
-        req.Pad11[0] = 0;
-        req.Pad11[1] = 0;
-        req.Pad11[2] = 0;
 
         g_ClientInterface->SendServerCreateLoot(playerID, req);
     }
@@ -193,7 +190,6 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
     else if (isCounter || IsObjectClass(raw, CObject::CLASS_MINE))
     {
         ServerCreateProjectileInfo info;
-        info.Pad0e = 0;
         info.AngularVelocity = {0.0f, 0.0f, 0.0f};
         ServerCreateProjectileInfoFill(&info, static_cast<CProjectile*>(raw));
         if (isCounter)
@@ -205,8 +201,6 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
     {
         CGuided* const guided = static_cast<CGuided*>(raw);
         ServerCreateGuidedInfo info;
-        info.Pad26 = 0;
-        info.Pad36 = 0;
         ServerCreateGuidedInfoFill(&info, guided);
 
         g_ClientInterface->SendServerCreateGuided(m_PlayerID, info);

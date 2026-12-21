@@ -488,9 +488,6 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
         req.Kind = LOOT_CREATE_EXISTING;
         req.Items = descs;
         req.Count = (unsigned char)filled;
-        req.Pad11[0] = 0;
-        req.Pad11[1] = 0;
-        req.Pad11[2] = 0;
 
         if (filled > 0)
         {

@@ -220,7 +220,6 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     info.ArchetypeNickname = arch->GetID();
     info.OwnerID = rec.OwnerID;
     info.SubObjID = rec.EquipID;
-    info.Pad0e = 0;
     info.Position = parms.Pos;
     Server_MatrixToQuat(info.Orientation, parms.Orient);
     info.Velocity = parms.Velocity;
@@ -303,7 +302,6 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     info.ArchetypeNickname = arch->GetID();
     info.OwnerID = rec.OwnerID;
     info.SubObjID = rec.EquipID;
-    info.Pad0e = 0;
     info.Position = parms.Pos;
     Server_MatrixToQuat(info.Orientation, parms.Orient);
     info.Velocity = parms.Velocity;
@@ -375,12 +373,10 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     Server_MatrixToQuat(info.Orientation, parms.Orient);
     info.TargetID = rec.TargetID;
     info.TargetSubObjID = rec.TargetSubID;
-    info.Pad26 = 0;
     info.ArchetypeNickname = arch->GetID();
     info.OwnerPlayer = 0;
     info.OwnerID = rec.OwnerID;
     info.SubObjID = rec.EquipID;
-    info.Pad36 = 0;
 
     for (CObserver& view : m_Players)
     {

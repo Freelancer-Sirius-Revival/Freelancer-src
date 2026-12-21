@@ -345,7 +345,6 @@ struct ServerCreateLootRequest
     LootCreateKind Kind;
     ServerLootDesc* Items;
     unsigned char Count;              // number of Items, narrowed to one byte
-    unsigned char Pad11[3];
 };
 
 // The record ServerCreateProjectileInfoFill fills, sent through
@@ -357,14 +356,10 @@ struct ServerCreateProjectileInfo
     unsigned int ArchetypeNickname;
     unsigned int OwnerID;             // CProjectile::GetOwner()
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
-    unsigned short Pad0e;
     Vector Position;
     Quaternion Orientation;
     Vector Velocity;
-    // A third Vector, not padding. Neither builder ever writes it, but both call
-    // sites (the countermeasure and the mine branch) construct it with three
-    // zeroes.
-    Vector AngularVelocity;
+    Vector AngularVelocity;           // initial spin at creation, zero for a new observer
     unsigned int OwnerPlayer;          // always 0
 };
 
@@ -377,12 +372,10 @@ struct ServerCreateGuidedInfo
     Quaternion Orientation;
     unsigned int TargetID;            // target->GetID() or 0
     unsigned short TargetSubObjID;    // CGuided::GetSubTarget()
-    unsigned short Pad26;
     unsigned int ArchetypeNickname;
     unsigned int OwnerPlayer;          // always 0
     unsigned int OwnerID;             // CProjectile::GetOwner()
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
-    unsigned short Pad36;
 };
 
 // ---------------------------------------------------------------------------

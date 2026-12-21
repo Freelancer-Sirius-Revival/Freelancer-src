@@ -461,7 +461,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 // An empty list sends nothing, nor does a list whose array cannot be allocated
                 // (memory exhausted). count is the low byte of the list size (the decoder reads
                 // at most 255 records), so every element gets a record, copied at a byte index.
-                // The request's pad bytes start at zero.
                 const CServerCreateLootPacket* typed =
                     static_cast<const CServerCreateLootPacket*>(packet);
                 const std::list<RPCServerLootRecord>& loot = typed->Loot;
@@ -471,9 +470,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 request.Count = count;
                 request.OwnerID = typed->OwnerID;
                 request.Kind = (LootCreateKind)typed->Kind;
-                request.Pad11[0] = 0;
-                request.Pad11[1] = 0;
-                request.Pad11[2] = 0;
                 ServerLootDesc* items = static_cast<ServerLootDesc*>(
                     ::operator new((unsigned int)count * sizeof(ServerLootDesc), std::nothrow));
                 if (items == nullptr) break;
@@ -590,7 +586,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATEMINE):
             {
-                // Pad0e starts at zero.
                 const CServerCreateMinePacket* typed =
                     static_cast<const CServerCreateMinePacket*>(packet);
                 ServerCreateProjectileInfo info;
@@ -598,7 +593,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 info.ArchetypeNickname = typed->ArchetypeNickname;
                 info.OwnerID = typed->OwnerID;
                 info.SubObjID = typed->SubObjID;
-                info.Pad0e = 0;
                 BitCopy(info.Position, typed->Position);
                 BitCopy(info.Orientation, typed->Orientation);
                 BitCopy(info.Velocity, typed->Velocity);
@@ -609,7 +603,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATECOUNTER):
             {
-                // Pad0e stays unwritten; the game never reads it.
                 const CServerCreateCounterPacket* typed =
                     static_cast<const CServerCreateCounterPacket*>(packet);
                 ServerCreateProjectileInfo info;
@@ -774,8 +767,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED):
             {
-                // Pad26 and Pad36 stay unwritten; the game never reads them. The packet's
-                // OwnerPlayer never crosses the wire (the decoder zeroes it), so it is always 0.
+                // The decoder sets OwnerPlayer to zero. The packet omits it.
                 const CServerCreateGuidedPacket* typed =
                     static_cast<const CServerCreateGuidedPacket*>(packet);
                 ServerCreateGuidedInfo info;

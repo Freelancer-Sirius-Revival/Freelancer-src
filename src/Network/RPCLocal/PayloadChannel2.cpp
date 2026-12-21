@@ -270,7 +270,7 @@ namespace
 // ===========================================================================
 // ch2 0x2c FLPACKET_SERVER_CREATEMINE
 // ===========================================================================
-// The payload is the argument record (the one CREATECOUNTER sends too); its pad stays zero.
+// CREATEMINE and CREATECOUNTER use the same projectile record.
 void FillProjectile(ServerCreateProjectileInfo& wire, const ServerCreateProjectileInfo& info)
 {
     wire.ObjID = info.ObjID;
@@ -1307,7 +1307,7 @@ namespace
 
 // ===========================================================================
 // ch2 0x37 FLPACKET_SERVER_CREATEGUIDED
-// The payload is the argument record; its pads stay zero. LOCAL_CLIENT_ID is by reference.
+// LOCAL_CLIENT_ID is passed by reference.
 // ===========================================================================
 void Fill(CServerCreateGuidedPacket& packet, const ServerCreateGuidedInfo& info)
 {
