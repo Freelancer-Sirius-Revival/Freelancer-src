@@ -131,8 +131,6 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     CWin3D();
     virtual ~CWin3D();
 
-    // False.
-    virtual bool Slot1(unsigned param1, unsigned param2);
     // Null here; CWinControl returns this.
     virtual CWinControl* AsWinControl();
     // Parent == ancestor, else ask the parent.
@@ -162,25 +160,16 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     virtual void MouseOver(Vector const* ray);
     virtual void MouseEnter(Vector const* ray);
     virtual void MouseLeave(Vector const* ray);
-    // Nothing.
-    virtual void Slot17();
     // False here. The input handler passes the mouse wheel value for USER_WHEEL.
     virtual bool MouseWheelEvent(int value);
     // Bubble to the parent's MouseEvent; false at the root.
     virtual bool MouseEvent(Win3DMouseEvent const* event);
     // False here. Win3DDispatchKey passes (key, &modifier byte).
     virtual bool KeyEvent(unsigned key, unsigned char* modifiers);
-    // False.
-    virtual bool Slot21(unsigned param1, unsigned param2, unsigned param3, unsigned param4);
     // False here. The input handler passes the record's WParam / LParam for USER_CHAR.
     virtual bool CharEvent(unsigned wParam, unsigned lParam);
     // False here. Broadcast by Win3DBroadcast.
     virtual bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3);
-    // Slot24 on every child.
-    virtual void Slot24(unsigned param1);
-    // 1.0f.
-    virtual float Slot25();
-    virtual float Slot26();
     virtual int GetHitPriority();
 
     // Draw this object's visible children sorted by DrawLayer, then Placement.translation.z.

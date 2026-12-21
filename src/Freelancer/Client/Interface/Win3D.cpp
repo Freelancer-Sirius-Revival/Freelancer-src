@@ -379,12 +379,6 @@ CWin3D::~CWin3D()
     Unregister(this);
 }
 
-// Retail: 0x0043d8a0
-bool CWin3D::Slot1(unsigned /*param1*/, unsigned /*param2*/)
-{
-    return false;
-}
-
 // Retail: 0x004b5010
 CWinControl* CWin3D::AsWinControl()
 {
@@ -500,11 +494,6 @@ void CWin3D::MouseLeave(Vector const* /*Ray*/)
 {
 }
 
-// Retail: 0x00401e90
-void CWin3D::Slot17()
-{
-}
-
 // Retail: 0x0053f330
 bool CWin3D::MouseWheelEvent(int /*Value*/)
 {
@@ -526,13 +515,6 @@ bool CWin3D::KeyEvent(unsigned /*Key*/, unsigned char* /*Modifiers*/)
     return false;
 }
 
-// Retail: 0x0043d8f0
-bool CWin3D::Slot21(unsigned /*param1*/, unsigned /*param2*/, unsigned /*param3*/,
-                    unsigned /*param4*/)
-{
-    return false;
-}
-
 // Retail: 0x0043d8a0
 bool CWin3D::CharEvent(unsigned /*WParam*/, unsigned /*LParam*/)
 {
@@ -543,26 +525,6 @@ bool CWin3D::CharEvent(unsigned /*WParam*/, unsigned /*LParam*/)
 bool CWin3D::ProcessMessage(unsigned /*msg*/, unsigned /*param2*/, unsigned /*param3*/)
 {
     return false;
-}
-
-// Forward the argument to each child in sibling order.
-// Retail: 0x0043d900
-void CWin3D::Slot24(unsigned param1)
-{
-    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-        child->Slot24(param1);
-}
-
-// Retail: 0x0043d930
-float CWin3D::Slot25()
-{
-    return 1.0f;
-}
-
-float CWin3D::Slot26()
-{
-    // The same body as Slot25.
-    return 1.0f;
 }
 
 // Retail: 0x0043d940
