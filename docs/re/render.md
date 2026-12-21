@@ -101,7 +101,11 @@ The material is found by the CRC of its name in `IMaterialLibrary` (`FindMateria
 
 **Face group edits**
 
-Both meshes answer the `IMesh` reads of a face group (count, primitive type, material, data and indices of a channel, locking). Only TriMesh implements the methods that change a face group: `AddFaceGroup`, `RemoveFaceGroup`, the material setters, `SetFaceGroupData`, `SetFaceGroupIndices`, `SetFaceGroupIndexCount`, `AddFaceGroupChannels` and `RemoveFaceGroupChannels`, with up to four extra channels (`0x4000` to `0x20000`). A group opened in edit mode gets its own copy of the vertex streams, and `CloseFaceGroup` compacts the streams of all groups again. No code in the game calls these methods, and `tools/harnesses/trimesh_tests` tests them. The VMesh part logs a notice and returns `GR_NOT_IMPLEMENTED` for them. The original TriMesh could also split a mesh by a plane; the decomp does not have that split, and `IRenderComponent` has no `SplitByPlane` slot.
+Both TriMesh and VMesh handles and instances answer `IID_IMeshRead`. Use `OpenFaceGroup(index)` to read a group's primitive type, material and channels. The material comes with a reference. `GetFaceGroupData` returns a borrowed `MeshStreamView` with byte stride, element size and count. VMesh interleaves its channels. Read-only close leaves the stream valid until the mesh changes or is destroyed. Lock channels before reading their 16-bit indices through `MeshIndexView`. Unlock or close ends the lifetime of temporary indices.
+
+Only TriMesh answers `IID_IMeshEdit`. Its `IMeshEdit` extends `IMeshRead` with group, material and channel edits. Use `OpenFaceGroupForEdit(index)` for geometry changes. Channel edits use private streams, with up to four extra channels. `CloseFaceGroup` writes back locked indices and compacts the streams. An instance follows its current level of detail. Close the group before switching levels.
+
+The old `1.11_IMesh` query fails. Tools and plugins using the old interface need the new headers and a rebuild. The original TriMesh could also split a mesh by a plane; the decomp does not have that split, and `IRenderComponent` has no `SplitByPlane` slot.
 
 `ResetMesh` clears the TriMesh selection so a tool can add the first group again. `AddFaceGroup` gives the new group an empty vertex descriptor. A tool can write a position channel before assigning any triangle corners. `python -I tools/harnesses/trimesh_tests editor` checks both operations, reopens the new group and compares the first group's positions after removing the new one.
 

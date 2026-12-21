@@ -590,7 +590,7 @@ namespace
                               indexSpan, flags);
     }
 
-    // Wire drawing queries the shared IMesh and IVMeshWire interfaces.
+    // Wire drawing queries the shared IMeshRead and IVMeshWire interfaces.
 
     // Reject near-degenerate edges; Wire2 offsets duplicate points by the half-width.
     const double WIRE_EDGE_DEGENERATE_THRESHOLD = 0.1;
@@ -598,31 +598,21 @@ namespace
 
     struct MeshEdgeArrays
     {
-        float* Values;
-        unsigned short* ValueIndices;
-        float* Positions;
-        unsigned short* PositionIndices;
-        unsigned long IndexCount;
+        MeshStreamView Angles;
+        MeshIndexView AngleIndices;
+        MeshStreamView Positions;
+        MeshIndexView PositionIndices;
     };
 
-    // Fetch color/value and position channel arrays and their independent indices.
-    void MeshFetchEdgeArrays(IMesh* mesh, MeshEdgeArrays& arrays)
+    void MeshFetchEdgeArrays(IMeshRead* mesh, MeshEdgeArrays& arrays)
     {
-        void* unusedB;
-        void* unusedC;
-        void* unusedD;
-        void* unusedCount;
-        void* indexCount;
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, (void**)(&arrays.Values),
-            &unusedB, &unusedC, &unusedD);
-        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, (void**)(&arrays.ValueIndices), &unusedCount);
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, (void**)(&arrays.Positions),
-            &unusedB, &unusedC, &unusedD);
-        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, (void**)(&arrays.PositionIndices), &indexCount);
-        arrays.IndexCount = (unsigned long)((uintptr_t)indexCount);
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, &arrays.Angles);
+        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, &arrays.AngleIndices);
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, &arrays.Positions);
+        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, &arrays.PositionIndices);
     }
 
-    void MeshFinalizeIteration(IMesh* mesh)
+    void MeshFinalizeIteration(IMeshRead* mesh)
     {
         mesh->UnlockFaceGroupChannels();
         mesh->CloseFaceGroupChannels();
@@ -668,9 +658,9 @@ namespace
             return GR_OK;
         }
         ScopedComponentReference meshReference;
-        if (engine->QueryInstance(context->Inst, IID_IMesh, &meshReference.Object) < 0)
+        if (engine->QueryInstance(context->Inst, IID_IMeshRead, &meshReference.Object) < 0)
             return GR_GENERIC;
-        IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
+        IMeshRead* mesh = static_cast<IMeshRead*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
             return GR_OK;
         return WireDrawEdges(pipeline, vertexBufferManager, mesh, wireColor, 0, false);
@@ -813,12 +803,12 @@ ShadingPropertyRecord* FlmWireColorDescBase(bool wire2)
     return &state.Entry;
 }
 
-bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor)
+bool MeshSelectAndAdvanceCursor(IMeshRead* mesh, unsigned long* cursor)
 {
-    if (mesh->OpenFaceGroup((int)(*cursor), MESH_OPEN_READ) != 0)
+    if (mesh->OpenFaceGroup((int)(*cursor)) != 0)
     {
         *cursor = 0;
-        if (mesh->OpenFaceGroup(0, MESH_OPEN_READ) < 0)
+        if (mesh->OpenFaceGroup(0) < 0)
             return false;
     }
     ++*cursor;
@@ -827,7 +817,7 @@ bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor)
 
 // Stop at the first edge at or below the threshold. Wire2 expands each edge into four triangles.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
-                       IMesh* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2)
+                       IMeshRead* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2)
 {
     if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) == GR_NOT_FOUND)
     {
@@ -835,12 +825,13 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
         return GR_OK;
     }
     mesh->LockFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES);
-    MeshEdgeArrays arrays;
+    MeshEdgeArrays arrays = {};
     MeshFetchEdgeArrays(mesh, arrays);
     VertexMemoryLock lockOut;
     IVertexBufferManager* manager = vertexBufferManager;
+    const unsigned long indexCount = arrays.PositionIndices.Count;
     const unsigned long reservationCount =
-        wire2 ? arrays.IndexCount * (WIRE2_VERTICES_PER_EDGE / INDICES_PER_EDGE) : arrays.IndexCount;
+        wire2 ? indexCount * (WIRE2_VERTICES_PER_EDGE / INDICES_PER_EDGE) : indexCount;
     if (manager->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, reservationCount, &lockOut) >= 0)
     {
         const unsigned long stride = (unsigned long)(FvfStride(lockOut.Listing.Fvf));
@@ -848,18 +839,19 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
             FvfPositionSize(lockOut.Listing.Fvf) + FvfNormalSize(lockOut.Listing.Fvf));
         unsigned char* dest = (unsigned char*)(lockOut.Vertices);
         unsigned long validVertexCount = 0;
-        for (unsigned long edge = 0; edge < arrays.IndexCount / INDICES_PER_EDGE; ++edge)
+        for (unsigned long edge = 0; edge < indexCount / INDICES_PER_EDGE; ++edge)
         {
-            // Exits for less/equal; unordered falls through and draws.
-            if ((double)(arrays.Values[arrays.ValueIndices[edge]]) <=
-                WIRE_EDGE_DEGENERATE_THRESHOLD)
+            float angle;
+            std::memcpy(&angle, arrays.Angles.Element(arrays.AngleIndices.Data[edge]), sizeof(angle));
+            // An unordered angle falls through and draws.
+            if ((double)angle <= WIRE_EDGE_DEGENERATE_THRESHOLD)
                 break;
             if (!wire2)
             {
                 for (unsigned long endpoint = 0; endpoint < INDICES_PER_EDGE; ++endpoint)
                 {
-                    const unsigned short index = arrays.PositionIndices[edge * INDICES_PER_EDGE + endpoint];
-                    std::memcpy(dest, arrays.Positions + (unsigned long)index * FLOATS_PER_POSITION,
+                    const unsigned short index = arrays.PositionIndices.Data[edge * INDICES_PER_EDGE + endpoint];
+                    std::memcpy(dest, arrays.Positions.Element(index),
                         FLOATS_PER_POSITION * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) = color0;
                     dest += stride;
@@ -874,8 +866,8 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
                 const signed char offsets[WIRE2_VERTICES_PER_EDGE] = {0, 0, -1, 0, -1, -1, 0, 0, 1, 0, 1, 1};
                 for (unsigned long slot = 0; slot < WIRE2_VERTICES_PER_EDGE; ++slot)
                 {
-                    const unsigned short index = arrays.PositionIndices[edge * INDICES_PER_EDGE + endpoints[slot]];
-                    std::memcpy(dest, arrays.Positions + (unsigned long)index * FLOATS_PER_POSITION,
+                    const unsigned short index = arrays.PositionIndices.Data[edge * INDICES_PER_EDGE + endpoints[slot]];
+                    std::memcpy(dest, arrays.Positions.Element(index),
                         FLOATS_PER_POSITION * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) =
                         colorSelectors[slot] == 0 ? color0 : color1;

@@ -124,16 +124,18 @@ def write_index_part(out_dir: Path) -> Path:
     vertices = [(0, 0), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
     groups = [(0, 1, 2, 0, 2, 3), (0, 3, 4, 0, 4, 5), (0, 5, 6)]
     indices = sum(groups, ())
-    # VmeshDataHeader, facegroup-relative triangle lists with D3DFVF_XYZ positions.
-    header = struct.pack("<II4H", 1, 4, len(groups), len(indices), 2, len(vertices))
+    # VmeshDataHeader and facegroup-relative triangle lists. Interleave positions and
+    # normals so the channel stride differs from the size of one element.
+    xyz_normal = 0x002 | 0x010  # D3DFVF_XYZ | D3DFVF_NORMAL
+    header = struct.pack("<II4H", 1, 4, len(groups), len(indices), xyz_normal, len(vertices))
     records = b"".join(struct.pack("<I4H", 0, 0, max(group), len(group), 0) for group in groups)
     corners = struct.pack(f"<{len(indices)}H", *indices)
-    positions = b"".join(struct.pack("<3f", x, y, 0) for x, y in vertices)
+    streams = b"".join(struct.pack("<6f", x, y, 0, 0, 0, 1) for x, y in vertices)
     # VmeshRef starts at group 1 and index 6. All indices are relative to vertex zero.
     start = len(groups[0])
     ref = struct.pack("<II6H10f", 60, mesh_crc, 0, len(vertices), start, len(indices) - start,
                       1, len(groups) - 1, 1, -1, 1, -1, 0, 0, 0, 0, 0, 1.5)
-    library = ("VMeshLibrary", [(name, [("VMeshData", header + records + corners + positions)])])
+    library = ("VMeshLibrary", [(name, [("VMeshData", header + records + corners + streams)])])
     part = ("VMeshPart", [("VMeshRef", ref)])
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / "index_start.3db"

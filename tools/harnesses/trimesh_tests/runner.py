@@ -1,18 +1,17 @@
 """Build and run the RendComp TriMesh test (trimesh_test.exe).
 
-The program loads TriMesh .3db files through RendComp's TriMesh plugin and logs each mesh through
-IMesh (stream descriptors and bytes, corner indices, edge arrays), then runs edit cycles (strided
-and packed stream writes, corner index edits, added and removed channels, the compaction of
-CloseFaceGroup), a group added and removed, and a clone. The log is compared with
-reference/edit_log.txt.
+The program loads TriMesh .3db files through RendComp's TriMesh plugin. IMeshRead supplies
+stream descriptors, bytes, corner indices and edge arrays. IMeshEdit writes strided and packed
+streams, changes corner indices, adds and removes channels and groups and edits a clone.
+The log is compared with reference/edit_log.txt.
 
   run      build, stage, run, compare with the reference (exit 1 on a difference)
-  editor   reset a populated TriMesh and edit a new group (matching Release headers required)
+  editor   check TriMesh queries, locks, reset, new groups and LOD changes (matching Release headers)
   index-start   check VMesh face-group and part indices without the stock files or reference
   record   build, stage, run, write the reference
   repeat   run twice and compare the two logs (determinism)
 
-The program loads dacom.dll, ReadFile.dll and RendComp.dll from a staged copy
+The program stages dacom.dll, ReadFile.dll, RendComp.dll and, for editor, EngBase.dll
 (.out/bins/<label>/), never from bin/ directly. --bin names the folder (default bin/)."""
 
 from __future__ import annotations
@@ -57,7 +56,8 @@ def build(force: bool = False) -> Path:
     headers = [REPO_ROOT / "src/include/RendComp/RendComp.h", REPO_ROOT / "src/include/Render/IMesh.h",
                REPO_ROOT / "src/include/ReadFile/ReadFile.h", REPO_ROOT / "src/include/DACOM/DACOM.h"]
     rendcomp = REPO_ROOT / "src/Engine/RendComp"
-    headers.extend([rendcomp / "TriMeshArch.h", rendcomp / "RendCompInternal.h",
+    headers.extend([REPO_ROOT / "src/include/DACOM/IIDs.h", REPO_ROOT / "src/include/EngBase/EngBase.h",
+                    rendcomp / "TriMeshArch.h", rendcomp / "RendCompInternal.h",
                     REPO_ROOT / "src/include/Decomp/PluginBuild.h"])
     exe = BUILD_DIR / "trimesh_test.exe"
     newest = max(p.stat().st_mtime for p in [source, Path(__file__), *headers])
@@ -93,15 +93,18 @@ def git_commit() -> str:
     return result.stdout.strip() or "unknown"
 
 
-def stage(bin_dir: Path) -> Path:
-    """Copies the three DLLs (and symbol files) into .out/bins/rc-<hash of RendComp.dll>-<hash
+def stage(bin_dir: Path, editor: bool = False) -> Path:
+    """Copies the DLLs (and symbol files) into .out/bins/rc-<hash of RendComp.dll>-<hash
     of the others>/ with their hashes in stage.json."""
     bin_dir = bin_dir.resolve()
-    for name in BINARIES[:3]:
+    required = BINARIES[:3] + (("EngBase.dll",) if editor else ())
+    binaries = BINARIES + (("EngBase.dll", "EngBase.pdb") if editor else ())
+    for name in required:
         if not (bin_dir / name).is_file():
             raise FileNotFoundError(f"{bin_dir / name} not found")
-    hashes = {name: sha256_file(bin_dir / name) for name in BINARIES if (bin_dir / name).is_file()}
-    others = hashlib.sha256((hashes["dacom.dll"] + hashes["ReadFile.dll"]).encode("ascii")).hexdigest()
+    hashes = {name: sha256_file(bin_dir / name) for name in binaries if (bin_dir / name).is_file()}
+    dependencies = "".join(hashes[name] for name in required if name != "RendComp.dll")
+    others = hashlib.sha256(dependencies.encode("ascii")).hexdigest()
     target = BINS_DIR / f"rc-{hashes['RendComp.dll'][:8]}-{others[:6]}"
     if (target / "stage.json").is_file():
         return target
@@ -149,12 +152,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="trimesh_tests", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("run", "editor", "index-start", "record", "repeat"))
-    parser.add_argument("--bin", default=str(REPO_ROOT / "bin"), help="folder of the three DLLs (default bin/)")
+    parser.add_argument("--bin", default=str(REPO_ROOT / "bin"), help="folder of the DLLs (default bin/)")
     parser.add_argument("--force-build", action="store_true")
     args = parser.parse_args(argv)
 
     exe = build(args.force_build)
-    bins = stage(Path(args.bin))
+    bins = stage(Path(args.bin), args.command == "editor")
     print(f"binaries: {bins.name}")
     stamp = time.strftime("%Y%m%d-%H%M%S")
     if args.command in ("index-start", "editor"):

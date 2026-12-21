@@ -168,11 +168,11 @@ void TriMeshGroup::PrivatizeVertices()
         TriMeshDescCopy(SharedVertices, Vertices);
 }
 
-// In MESH_OPEN_EDIT mode the edited group is made private (PrivatizeVertices). Returns 0.
+// Keep edits local to the selected group.
 // Retail: 0x06c26610
 int CTriMeshArch::PrivatizeCursorGroup()
 {
-    if (m_EditMode == MESH_OPEN_EDIT)
+    if (m_Editing)
         m_Groups[m_Cursor]->PrivatizeVertices();
     return 0;
 }

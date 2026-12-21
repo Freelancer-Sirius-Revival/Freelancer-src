@@ -13,7 +13,7 @@
 #include <map>
 
 struct IVMeshWire;
-struct IMesh;
+struct IMeshRead;
 struct ICamera;
 
 // Position and tag colour share one vertex stream.
@@ -44,8 +44,8 @@ private:
     // A flag that skipped the wire edge weight test is removed: it was never set.
 
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
-    void BuildFromMeshEdges(IMesh* mesh, Transform const* xform);
-    unsigned BuildFromMesh(IMesh* mesh, Transform const* xform);
+    void BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform);
+    unsigned BuildFromMesh(IMeshRead* mesh, Transform const* xform);
 
 public:
     PartCacheEntry();

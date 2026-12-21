@@ -234,22 +234,20 @@ namespace
 
 // Vertices start after the facegroups and the index array (VmeshDataHeader::VertexArray); a
 // VmeshRef's range adds VertexStart * stride.
-// The record's IndexArray is never written.
 // Retail: 0x06c2e020
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,
                             unsigned long vertexCount, unsigned int channelID,
-                            VmeshChannelRecord* out)
+                            MeshStreamView* out)
 {
     const unsigned long fvf = header->Fvf;
     if (!VMeshChannelPresent(fvf, channelID))
         return false;
     const unsigned int stride = FvfStride(fvf);
     const unsigned char* vertices = header->VertexArray();
-    out->Pointer = (unsigned char*)(vertices + vertexStart * stride +
-                                              VMeshChannelByteOffset(fvf, channelID));
-    out->ElemBytes = VMeshChannelElemBytes(channelID);
-    out->Stride = (int)stride;
-    out->VertexCount = (int)vertexCount;
+    out->Data = vertices + vertexStart * stride + VMeshChannelByteOffset(fvf, channelID);
+    out->ElementSize = (unsigned long)VMeshChannelElemBytes(channelID);
+    out->Stride = stride;
+    out->Count = vertexCount;
     return true;
 }
 
@@ -260,14 +258,14 @@ namespace
                                unsigned long vertexCount, unsigned int channelID,
                                RpVertexStream* out)
     {
-        VmeshChannelRecord record;
+        MeshStreamView record;
         if (!VMeshFillChannelRecord(header, vertexStart, vertexCount, channelID, &record))
             return;
 
-        out->Base = static_cast<const unsigned char*>(record.Pointer);
-        out->ByteSize = record.ElemBytes;
+        out->Base = record.Data;
+        out->ByteSize = record.ElementSize;
         out->Stride = record.Stride;
-        out->Count = record.VertexCount;
+        out->Count = record.Count;
     }
 } // namespace
 

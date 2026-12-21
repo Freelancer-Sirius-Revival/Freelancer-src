@@ -110,7 +110,7 @@ namespace
 } // namespace
 
 // Animated TriMesh instance with material and UV-animation facets.
-class CTriMeshAnim : public IMesh
+class CTriMeshAnim : public IMeshEdit
 {
 public:
     class CHookFacet : public IMatHookUp
@@ -366,9 +366,14 @@ public:
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (Iids::Equal(iid, IID_IMesh))
+        if (Iids::Equal(iid, IID_IMeshEdit))
         {
-            *out = static_cast<IMesh*>(this);
+            *out = static_cast<IMeshEdit*>(this);
+            return GR_OK;
+        }
+        if (Iids::Equal(iid, IID_IMeshRead))
+        {
+            *out = static_cast<IMeshRead*>(this);
             return GR_OK;
         }
         if (Iids::Equal(iid, IID_IMatHookUp))
@@ -378,7 +383,7 @@ public:
         }
         if (Iids::Equal(iid, IID_IDAComponent))
         {
-            *out = static_cast<IMesh*>(this);
+            *out = static_cast<IMeshRead*>(this);
             return GR_OK;
         }
         if (Iids::Equal(iid, IID_ITriMeshAnim))
@@ -401,7 +406,7 @@ public:
         return 1;
     }
 
-    // Each forwards to the same IMesh method of the live archetype.
+    // Forward reads and edits to the live archetype.
     int DACOM_API ResetMesh() override
     {
         return m_MeshLive->ResetMesh();
@@ -414,15 +419,19 @@ public:
     {
         return m_MeshLive->GetFaceGroupCount(out);
     }
-    int DACOM_API OpenFaceGroup(int index, int mode) override
+    int DACOM_API OpenFaceGroup(int index) override
     {
-        return m_MeshLive->OpenFaceGroup(index, mode);
+        return m_MeshLive->OpenFaceGroup(index);
+    }
+    int DACOM_API OpenFaceGroupForEdit(int index) override
+    {
+        return m_MeshLive->OpenFaceGroupForEdit(index);
     }
     int DACOM_API CloseFaceGroup() override
     {
         return m_MeshLive->CloseFaceGroup();
     }
-    int DACOM_API AddFaceGroup(void* primitiveType) override
+    int DACOM_API AddFaceGroup(unsigned int primitiveType) override
     {
         return m_MeshLive->AddFaceGroup(primitiveType);
     }
@@ -466,29 +475,27 @@ public:
     {
         return m_MeshLive->UnlockFaceGroupChannels();
     }
-    int DACOM_API GetFaceGroupData(int channel, void** outData, void** outStride,
-                                   void** outElementSize, void** outCount) override
+    int DACOM_API GetFaceGroupData(MeshChannel channel, MeshStreamView* out) override
     {
-        return m_MeshLive->GetFaceGroupData(channel, outData, outStride, outElementSize, outCount);
+        return m_MeshLive->GetFaceGroupData(channel, out);
     }
-    int DACOM_API SetFaceGroupData(int channel, void* data, void* dataStride, void* elementSize,
-                                   void* elementCount) override
+    int DACOM_API SetFaceGroupData(MeshChannel channel, const MeshStreamView& source) override
     {
-        return m_MeshLive->SetFaceGroupData(channel, data, dataStride, elementSize, elementCount);
+        return m_MeshLive->SetFaceGroupData(channel, source);
     }
-    int DACOM_API GetFaceGroupIndices(int channel, void** outIndices, void** outCount) override
+    int DACOM_API GetFaceGroupIndices(MeshChannel channel, MeshIndexView* out) override
     {
-        return m_MeshLive->GetFaceGroupIndices(channel, outIndices, outCount);
+        return m_MeshLive->GetFaceGroupIndices(channel, out);
     }
-    int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override
+    int DACOM_API SetFaceGroupIndices(MeshChannel channel, const unsigned short* indices, int count) override
     {
-        return m_MeshLive->SetFaceGroupIndices(channel, src, count);
+        return m_MeshLive->SetFaceGroupIndices(channel, indices, count);
     }
-    int DACOM_API GetFaceGroupIndexCount(int selector, void** out) override
+    int DACOM_API GetFaceGroupIndexCount(MeshIndexSelector selector, unsigned long* out) override
     {
         return m_MeshLive->GetFaceGroupIndexCount(selector, out);
     }
-    int DACOM_API SetFaceGroupIndexCount(int selector, int count) override
+    int DACOM_API SetFaceGroupIndexCount(MeshIndexSelector selector, int count) override
     {
         return m_MeshLive->SetFaceGroupIndexCount(selector, count);
     }

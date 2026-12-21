@@ -240,11 +240,11 @@ private:
     float m_EmptyCubeFreq;                               // empty_cube_frequency
     unsigned char m_Loaded;                             // the field ini opened
     RpVertexSrcDesc m_MeshDesc;                         // CliAsteroidFillVertexSource
-    IMaterial* m_Material;                               // first IMesh material
+    IMaterial* m_Material;                               // first IMeshRead material
     void* m_MeshVerts;                                   // merged stride-0x2C verts
     void* m_MeshIndices;                                 // ushort indices
     unsigned m_MeshIndexCount;
-    unsigned m_PrimitiveType;                            // IMesh face-group primitive type
+    unsigned m_PrimitiveType;                            // IMeshRead face-group primitive type
     float m_DiffuseColor0;                               // diffuse_color / tint_field / 255
     float m_DiffuseColor1;
     float m_DiffuseColor2;
@@ -380,8 +380,8 @@ private:
     unsigned char m_SpawnAllowed;                 // Update (zone, tradelane, exclusion)
     unsigned char m_AnyVisible;                   // Update: some slot above alpha 0.005
     RpVertexSrcDesc m_MeshDesc;                   // CliAsteroidFillVertexSource, as the field
-    IMaterial* m_Material;                         // IMesh::GetFaceGroupMaterial; released
-    unsigned m_PrimitiveType;                      // IMesh::GetFaceGroupPrimitiveType
+    IMaterial* m_Material;                         // IMeshRead::GetFaceGroupMaterial; released
+    unsigned m_PrimitiveType;                      // IMeshRead::GetFaceGroupPrimitiveType
     CliDynamicAsteroidMesh* m_Mesh;               // ParseINI
     unsigned m_MeshVertTotal;
     unsigned m_MeshIndexTotal;
@@ -420,7 +420,7 @@ public:
     void Destroy();
 
     // The [DynamicAsteroids] keys, the slot array rebuilt, the archetype's mesh
-    // copied (IMesh / IRenderableMesh), then the vertex source descriptor. Called from
+    // copied (IMeshRead / IRenderableMesh), then the vertex source descriptor. Called from
     // CliAsteroid::LoadFieldINI.
     void ParseINI(INIReader& reader);
 

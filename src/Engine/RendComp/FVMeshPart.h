@@ -1,4 +1,4 @@
-// The VMesh part archetype class CFVMeshPart and its three interface faces (IMesh, IMatHookUp,
+// The VMesh part archetype class CFVMeshPart and its three interface faces (IMeshRead, IMatHookUp,
 // IRenderableMesh), shared by the part code and the VMesh render plugin.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMPartArch.cpp.
@@ -12,8 +12,8 @@
 
 class CFVMeshPart;
 
-// The IMesh face.
-class CFVMeshPartMesh : public IMesh
+// The IMeshRead face.
+class CFVMeshPartMesh : public IMeshRead
 {
 public:
     void SetOwner(CFVMeshPart* value) { m_Owner = value; }
@@ -25,32 +25,18 @@ public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    int DACOM_API ResetMesh() override;
-    int DACOM_API RefreshMaterials(unsigned long flags) override;
     int DACOM_API GetFaceGroupCount(int* out) override;
-    int DACOM_API OpenFaceGroup(int index, int mode) override;
+    int DACOM_API OpenFaceGroup(int index) override;
     int DACOM_API CloseFaceGroup() override;
-    int DACOM_API AddFaceGroup(void* primitiveType) override;
-    int DACOM_API RemoveFaceGroup(int index) override;
     int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) override;
     int DACOM_API GetFaceGroupMaterial(IMaterial** out) override;
-    int DACOM_API SetFaceGroupMaterial(IMaterial* material) override;
-    int DACOM_API GetFaceGroupMaterialContext(void** out) override;
-    int DACOM_API SetFaceGroupMaterialContext(void* context) override;
     int DACOM_API OpenFaceGroupChannels(unsigned long flags) override;
     int DACOM_API CloseFaceGroupChannels() override;
     int DACOM_API LockFaceGroupChannels(unsigned long mask) override;
     int DACOM_API UnlockFaceGroupChannels() override;
-    int DACOM_API GetFaceGroupData(int channel, void** outData, void** outStride,
-                                   void** outElementSize, void** outCount) override;
-    int DACOM_API SetFaceGroupData(int channel, void* data, void* dataStride, void* elementSize,
-                                   void* elementCount) override;
-    int DACOM_API GetFaceGroupIndices(int channel, void** outIndices, void** outCount) override;
-    int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override;
-    int DACOM_API GetFaceGroupIndexCount(int selector, void** out) override;
-    int DACOM_API SetFaceGroupIndexCount(int selector, int count) override;
-    int DACOM_API AddFaceGroupChannels(unsigned long flags) override;
-    int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;
+    int DACOM_API GetFaceGroupData(MeshChannel channel, MeshStreamView* out) override;
+    int DACOM_API GetFaceGroupIndices(MeshChannel channel, MeshIndexView* out) override;
+    int DACOM_API GetFaceGroupIndexCount(MeshIndexSelector selector, unsigned long* out) override;
 };
 
 // The IMatHookUp face.
@@ -99,7 +85,7 @@ public:
     const VmeshRef* Ref() const { return m_Ref; }
     const RpVertexSrcDesc* VertexDesc() const { return &m_VertexDesc; }
 
-    // The facegroup selection of the IMesh face.
+    // The facegroup selection of the IMeshRead face.
     bool HasSelection() const { return m_Cursor >= 0; }
     int SelectFacegroup(int index);
     static constexpr int NO_FACE_GROUP = -1;

@@ -1,5 +1,5 @@
 // trimesh_test.exe: loads TriMesh .3db files through RendComp's TriMesh plugin and logs every
-// face group through IMesh: the stream descriptors, the stream bytes, the corner indices of each
+// face group through IMeshRead: the stream descriptors, the stream bytes, the corner indices of each
 // channel and the edge arrays. Then it runs edit cycles on each mesh (strided and packed stream
 // writes, reordered corner indices, added and removed channels, the compaction of CloseFaceGroup)
 // and a clone, and logs the mesh after each.
@@ -8,10 +8,12 @@
 //        trimesh_test.exe <bin folder> <log file> --index-start <VMesh .3db file>
 //        trimesh_test.exe <bin folder> <log file> --editor <TriMesh .3db file>
 //
-// The program loads dacom.dll, ReadFile.dll and RendComp.dll from <bin folder>. It needs no
-// renderer: the plugin's Claim loads the geometry without a pipeline or material library.
+// The editor test also loads EngBase.dll to create a TriMesh instance. All tests
+// run without a render pipeline or material library.
 
 #include "DACOM/DACOM.h"
+#include "DACOM/IIDs.h"
+#include "EngBase/EngBase.h"
 #include "Decomp/PluginBuild.h"
 #include "ReadFile/ReadFile.h"
 #include "Render/IMesh.h"
@@ -28,7 +30,7 @@
 
 namespace
 {
-    // D3DPRIMITIVETYPE values of IMesh::GetFaceGroupPrimitiveType and AddFaceGroup.
+    // D3DPRIMITIVETYPE values of GetFaceGroupPrimitiveType and AddFaceGroup.
     const unsigned long PRIMITIVE_TRIANGLE_LIST = 4;
 
     FILE* s_Log = nullptr;
@@ -88,7 +90,7 @@ namespace
     typedef ICOManager*(__cdecl* AcquireFn)();
     typedef void(__cdecl* FdumpFn)(int flags, const char* format, ...);
 
-    ICOManager* StartDacom(const std::string& binFolder)
+    ICOManager* StartDacom(const std::string& binFolder, bool editor)
     {
         SetDllDirectoryA(binFolder.c_str());
         HMODULE dacom = LoadLibraryA((binFolder + "\\dacom.dll").c_str());
@@ -108,15 +110,36 @@ namespace
             return nullptr;
         }
         *fdump = &CaptureFdump;
-        const std::string ini = "[DACOM]\r\nIgnoreDACOMEnv = true\r\nDllPath = " + binFolder +
-                                "\r\n[Libraries]\r\nReadFile.dll\r\nRendComp.dll\r\n";
+        std::string ini = "[DACOM]\r\nIgnoreDACOMEnv = true\r\nDllPath = " + binFolder +
+                          "\r\n[Libraries]\r\nReadFile.dll\r\nRendComp.dll\r\n";
+        if (editor)
+            ini += "EngBase.dll\r\n[Engine]\r\nRenderManager\r\n[RenderManager]\r\nTriMesh\r\n";
         manager->SetINIConfig(ini.c_str(), 2);
         return manager;
     }
 
+    // Give the TriMesh plugin a live engine for the instance extent call.
+    IEngine* StartEngine(ICOManager* manager, IDAComponent* parent)
+    {
+        ComponentDesc desc = {sizeof(ComponentDesc), "Engine"};
+        void* created = nullptr;
+        if (manager->CreateInstance(&desc, &created) < 0 || created == nullptr)
+            return nullptr;
+        IEngine* engine = static_cast<IEngine*>(created);
+        void* renderer = nullptr;
+        if (engine->LoadEngineComponents(parent) < 0 ||
+            engine->QueryInterface(IID_IRenderer2, &renderer) < 0 || renderer == nullptr)
+        {
+            engine->Release();
+            return nullptr;
+        }
+        static_cast<IRenderer2*>(renderer)->Release();
+        return engine;
+    }
+
     struct ChannelName
     {
-        unsigned long Bit;
+        MeshChannel Bit;
         const char* Name;
     };
 
@@ -138,28 +161,24 @@ namespace
 
     // The stream of one channel as GetFaceGroupData describes it. A TriMesh stream holds
     // count * elementSize bytes, so an element that the stride places beyond them is not read.
-    void LogStream(IMesh* mesh, const ChannelName& channel)
+    void LogStream(IMeshRead* mesh, const ChannelName& channel)
     {
-        void* data = nullptr;
-        void* stride = nullptr;
-        void* elementSize = nullptr;
-        void* count = nullptr;
-        const int result = mesh->GetFaceGroupData((int)channel.Bit, &data, &stride, &elementSize, &count);
+        MeshStreamView stream;
+        const int result = mesh->GetFaceGroupData(channel.Bit, &stream);
         if (result != 0)
         {
             Log("    %s: GetFaceGroupData %d\n", channel.Name, result);
             return;
         }
-        const unsigned long strideBytes = (unsigned long)(uintptr_t)stride;
-        const unsigned long sizeBytes = (unsigned long)(uintptr_t)elementSize;
-        const unsigned long elements = (unsigned long)(uintptr_t)count;
+        const unsigned long strideBytes = stream.Stride;
+        const unsigned long sizeBytes = stream.ElementSize;
+        const unsigned long elements = stream.Count;
         Log("    %s: stride %lu size %lu count %lu data %s\n", channel.Name, strideBytes, sizeBytes,
-            elements, data != nullptr ? "set" : "null");
-        if (data == nullptr)
+            elements, stream.Data != nullptr ? "set" : "null");
+        if (stream.Data == nullptr)
         {
             return;
         }
-        const unsigned char* base = static_cast<const unsigned char*>(data);
         const unsigned long available = elements * sizeBytes;
         for (unsigned long index = 0; index < elements; ++index)
         {
@@ -170,34 +189,30 @@ namespace
                 Log("beyond the data\n");
                 continue;
             }
-            LogBytes(base + offset, sizeBytes);
+            LogBytes(stream.Element(index), sizeBytes);
             Log("\n");
         }
     }
 
-    void LogShorts(const char* label, const void* values, unsigned long count)
+    void LogShorts(const char* label, const unsigned short* values, unsigned long count)
     {
         Log("    %s (%lu):", label, count);
-        const unsigned short* shorts = static_cast<const unsigned short*>(values);
         for (unsigned long index = 0; index < count; ++index)
         {
-            Log(" %u", (unsigned int)shorts[index]);
+            Log(" %u", (unsigned int)values[index]);
         }
         Log("\n");
     }
 
     // The corner indices of every present vertex channel, through a lock of all of them.
-    void LogCornerIndices(IMesh* mesh)
+    void LogCornerIndices(IMeshRead* mesh)
     {
         unsigned long mask = 0;
         for (const ChannelName& channel : VERTEX_CHANNELS)
         {
-            void* data = nullptr;
-            void* stride = nullptr;
-            void* size = nullptr;
-            void* count = nullptr;
-            if (mesh->GetFaceGroupData((int)channel.Bit, &data, &stride, &size, &count) == 0 &&
-                data != nullptr && mesh->LockFaceGroupChannels(channel.Bit) == 0)
+            MeshStreamView stream;
+            if (mesh->GetFaceGroupData(channel.Bit, &stream) == 0 &&
+                stream.Data != nullptr && mesh->LockFaceGroupChannels(channel.Bit) == 0)
             {
                 mask |= channel.Bit;
                 mesh->UnlockFaceGroupChannels();
@@ -216,19 +231,18 @@ namespace
             {
                 continue;
             }
-            void* indices = nullptr;
-            void* count = nullptr;
-            if (mesh->GetFaceGroupIndices((int)channel.Bit, &indices, &count) == 0 && indices != nullptr)
+            MeshIndexView indices;
+            if (mesh->GetFaceGroupIndices(channel.Bit, &indices) == 0 && indices.Data != nullptr)
             {
-                LogShorts(channel.Name, indices, (unsigned long)(uintptr_t)count);
+                LogShorts(channel.Name, indices.Data, indices.Count);
             }
         }
         mesh->UnlockFaceGroupChannels();
     }
 
-    void LogGroup(IMesh* mesh, int group)
+    void LogGroup(IMeshRead* mesh, int group)
     {
-        const int openResult = mesh->OpenFaceGroup(group, MESH_OPEN_READ);
+        const int openResult = mesh->OpenFaceGroup(group);
         Log("  group %d: OpenFaceGroup %d\n", group, openResult);
         if (openResult != 0)
         {
@@ -238,35 +252,30 @@ namespace
         mesh->GetFaceGroupPrimitiveType(&type);
         unsigned long indexCount = 0;
         unsigned long edgeCount = 0;
-        mesh->GetFaceGroupIndexCount(1, (void**)&indexCount);
-        mesh->GetFaceGroupIndexCount(2, (void**)&edgeCount);
+        mesh->GetFaceGroupIndexCount(MESH_INDICES_FACE, &indexCount);
+        mesh->GetFaceGroupIndexCount(MESH_INDICES_EDGE, &edgeCount);
         Log("    type %u indices %lu edges %lu\n", type, indexCount, edgeCount);
         for (const ChannelName& channel : VERTEX_CHANNELS)
         {
             LogStream(mesh, channel);
         }
-        void* edges = nullptr;
-        void* edgeTotal = nullptr;
-        if (mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, &edges, &edgeTotal) == 0 && edges != nullptr)
+        MeshIndexView edges;
+        if (mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, &edges) == 0 && edges.Data != nullptr)
         {
-            LogShorts("edge indices", edges, (unsigned long)(uintptr_t)edgeTotal);
+            LogShorts("edge indices", edges.Data, edges.Count);
         }
-        void* angles = nullptr;
-        void* angleStride = nullptr;
-        void* angleSize = nullptr;
-        void* angleCount = nullptr;
-        if (mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, &angles, &angleStride, &angleSize, &angleCount) == 0 &&
-            angles != nullptr)
+        MeshStreamView angles;
+        if (mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, &angles) == 0 && angles.Data != nullptr)
         {
-            Log("    edge angles (%lu): ", (unsigned long)(uintptr_t)angleCount);
-            LogBytes(static_cast<const unsigned char*>(angles), (unsigned long)(uintptr_t)angleCount * 4);
+            Log("    edge angles (%lu): ", angles.Count);
+            LogBytes(angles.Data, angles.Count * sizeof(float));
             Log("\n");
         }
         LogCornerIndices(mesh);
         mesh->CloseFaceGroup();
     }
 
-    void LogMesh(IMesh* mesh, const char* label)
+    void LogMesh(IMeshRead* mesh, const char* label)
     {
         int groups = 0;
         mesh->GetFaceGroupCount(&groups);
@@ -278,25 +287,21 @@ namespace
     }
 
     // The elements of a channel's stream, packed (count * size bytes).
-    std::vector<unsigned char> ReadStream(IMesh* mesh, unsigned long channel, unsigned long* size,
+    std::vector<unsigned char> ReadStream(IMeshRead* mesh, MeshChannel channel, unsigned long* size,
                                           unsigned long* count)
     {
-        void* data = nullptr;
-        void* stride = nullptr;
-        void* elementSize = nullptr;
-        void* elementCount = nullptr;
+        MeshStreamView stream;
         std::vector<unsigned char> bytes;
         *size = 0;
         *count = 0;
-        if (mesh->GetFaceGroupData((int)channel, &data, &stride, &elementSize, &elementCount) != 0 ||
-            data == nullptr)
+        if (mesh->GetFaceGroupData(channel, &stream) != 0 || stream.Data == nullptr)
         {
             return bytes;
         }
-        *size = (unsigned long)(uintptr_t)elementSize;
-        *count = (unsigned long)(uintptr_t)elementCount;
+        *size = stream.ElementSize;
+        *count = stream.Count;
         // As LogStream: an element that the stride places beyond count * size bytes reads as zeros.
-        const unsigned long strideBytes = (unsigned long)(uintptr_t)stride;
+        const unsigned long strideBytes = stream.Stride;
         const unsigned long available = *count * *size;
         bytes.assign(available, 0);
         for (unsigned long index = 0; index < *count; ++index)
@@ -304,7 +309,7 @@ namespace
             const unsigned long offset = index * strideBytes;
             if (offset + *size <= available)
             {
-                std::memcpy(&bytes[index * *size], static_cast<const unsigned char*>(data) + offset, *size);
+                std::memcpy(&bytes[index * *size], stream.Element(index), *size);
             }
         }
         return bytes;
@@ -312,7 +317,7 @@ namespace
 
     // The values of a channel's stream rewritten with every float increased by delta, passed at
     // srcStride bytes per element.
-    int WriteShifted(IMesh* mesh, unsigned long channel, float delta, unsigned long srcStride)
+    int WriteShifted(IMeshEdit* mesh, MeshChannel channel, float delta, unsigned long srcStride)
     {
         unsigned long size = 0;
         unsigned long count = 0;
@@ -332,37 +337,34 @@ namespace
             }
             std::memcpy(&source[index * srcStride], values, size);
         }
-        return mesh->SetFaceGroupData((int)channel, source.data(), (void*)(uintptr_t)srcStride,
-                                      (void*)(uintptr_t)size, (void*)(uintptr_t)count);
+        return mesh->SetFaceGroupData(channel, {source.data(), srcStride, size, count});
     }
 
-    unsigned long GroupIndexCount(IMesh* mesh)
+    bool HasNoFaceIndices(IMeshRead* mesh)
     {
         unsigned long count = 0;
-        mesh->GetFaceGroupIndexCount(1, (void**)&count);
-        return count;
+        return mesh->GetFaceGroupIndexCount(MESH_INDICES_FACE, &count) == 0 && count == 0;
     }
 
     // Set the corner indices of a channel: value(corner) for every corner.
     template <typename Value>
-    int SetCornerIndices(IMesh* mesh, unsigned long channel, Value value)
+    int SetCornerIndices(IMeshEdit* mesh, MeshChannel channel, Value value)
     {
         const int lockResult = mesh->LockFaceGroupChannels(channel);
         if (lockResult != 0)
         {
             return lockResult;
         }
-        void* indices = nullptr;
-        void* count = nullptr;
-        mesh->GetFaceGroupIndices((int)channel, &indices, &count);
-        const unsigned long corners = (unsigned long)(uintptr_t)count;
+        MeshIndexView indices = {};
+        mesh->GetFaceGroupIndices(channel, &indices);
+        const unsigned long corners = indices.Count;
         std::vector<unsigned short> values(corners);
-        const unsigned short* current = static_cast<const unsigned short*>(indices);
+        const unsigned short* current = indices.Data;
         for (unsigned long corner = 0; corner < corners; ++corner)
         {
             values[corner] = value(corner, current, corners);
         }
-        const int setResult = mesh->SetFaceGroupIndices((int)channel, values.data(), (int)corners);
+        const int setResult = mesh->SetFaceGroupIndices(channel, values.data(), (int)corners);
         mesh->UnlockFaceGroupChannels();
         return setResult;
     }
@@ -371,9 +373,9 @@ namespace
     // coordinates), logged while the group is open; a packed rewrite; the texture corner
     // indices reversed per vertex; a new diffuse channel with three colours; a new extra
     // channel. CloseFaceGroup compacts the streams.
-    void EditCycleOne(IMesh* mesh)
+    void EditCycleOne(IMeshEdit* mesh)
     {
-        Log("edit 1: OpenFaceGroup %d\n", mesh->OpenFaceGroup(0, MESH_OPEN_EDIT));
+        Log("edit 1: OpenFaceGroup %d\n", mesh->OpenFaceGroupForEdit(0));
         Log("  strided tex0 write %d\n", WriteShifted(mesh, MESH_CHANNEL_TEX0, 0.5f, 12));
         LogStream(mesh, VERTEX_CHANNELS[2]);
         Log("  packed tex0 write %d\n", WriteShifted(mesh, MESH_CHANNEL_TEX0, 0.25f, 8));
@@ -392,7 +394,8 @@ namespace
         Log("  AddFaceGroupChannels(diffuse) %d\n", mesh->AddFaceGroupChannels(MESH_CHANNEL_DIFFUSE));
         const unsigned long colours[3] = {0xFF102030, 0x80405060, 0x40708090};
         Log("  diffuse write %d\n",
-            mesh->SetFaceGroupData(MESH_CHANNEL_DIFFUSE, (void*)colours, (void*)4, (void*)4, (void*)3));
+            mesh->SetFaceGroupData(MESH_CHANNEL_DIFFUSE,
+                                   {colours, sizeof(*colours), sizeof(*colours), std::size(colours)}));
         Log("  diffuse corner indices %d\n",
             SetCornerIndices(mesh, MESH_CHANNEL_DIFFUSE,
                              [](unsigned long corner, const unsigned short* /*current*/, unsigned long /*corners*/) {
@@ -402,7 +405,8 @@ namespace
         Log("  AddFaceGroupChannels(extra0) %d\n", mesh->AddFaceGroupChannels(MESH_CHANNEL_EXTRA0));
         const float extra[2] = {1.5f, -2.25f};
         Log("  extra0 write %d\n",
-            mesh->SetFaceGroupData(MESH_CHANNEL_EXTRA0, (void*)extra, (void*)4, (void*)4, (void*)2));
+            mesh->SetFaceGroupData(MESH_CHANNEL_EXTRA0,
+                                   {extra, sizeof(*extra), sizeof(*extra), std::size(extra)}));
         Log("  extra0 corner indices %d\n",
             SetCornerIndices(mesh, MESH_CHANNEL_EXTRA0,
                              [](unsigned long corner, const unsigned short* /*current*/, unsigned long /*corners*/) {
@@ -413,9 +417,9 @@ namespace
     }
 
     // Edit cycle 2 on group 0: the added channels removed again, positions moved by 1.
-    void EditCycleTwo(IMesh* mesh)
+    void EditCycleTwo(IMeshEdit* mesh)
     {
-        Log("edit 2: OpenFaceGroup %d\n", mesh->OpenFaceGroup(0, MESH_OPEN_EDIT));
+        Log("edit 2: OpenFaceGroup %d\n", mesh->OpenFaceGroupForEdit(0));
         Log("  RemoveFaceGroupChannels(diffuse | extra0) %d\n",
             mesh->RemoveFaceGroupChannels(MESH_CHANNEL_DIFFUSE | MESH_CHANNEL_EXTRA0));
         Log("  position write %d\n", WriteShifted(mesh, MESH_CHANNEL_POSITION, 1.0f, 12));
@@ -424,7 +428,7 @@ namespace
 
     // Edit cycle 3 on the last group of a mesh with several: its texture coordinates rewritten
     // packed while the others still share the archetype's streams.
-    void EditCycleLastGroup(IMesh* mesh)
+    void EditCycleLastGroup(IMeshEdit* mesh)
     {
         int groups = 0;
         mesh->GetFaceGroupCount(&groups);
@@ -433,36 +437,56 @@ namespace
             Log("edit 3: skipped, %d group\n", groups);
             return;
         }
-        Log("edit 3: OpenFaceGroup %d\n", mesh->OpenFaceGroup(groups - 1, MESH_OPEN_EDIT));
+        Log("edit 3: OpenFaceGroup %d\n", mesh->OpenFaceGroupForEdit(groups - 1));
         Log("  packed tex0 write %d\n", WriteShifted(mesh, MESH_CHANNEL_TEX0, 0.125f, 8));
         Log("  CloseFaceGroup %d\n", mesh->CloseFaceGroup());
     }
 
     // A group added and removed again; the operations a read-mode group refuses.
-    void EditCycleGroups(IMesh* mesh)
+    void EditCycleGroups(IMeshEdit* mesh)
     {
-        Log("groups: AddFaceGroup %d\n", mesh->AddFaceGroup((void*)(uintptr_t)PRIMITIVE_TRIANGLE_LIST));
+        Log("groups: AddFaceGroup %d\n", mesh->AddFaceGroup(PRIMITIVE_TRIANGLE_LIST));
         int groups = 0;
         mesh->GetFaceGroupCount(&groups);
         Log("  count %d\n", groups);
         Log("  RemoveFaceGroup %d\n", mesh->RemoveFaceGroup(groups - 1));
         mesh->GetFaceGroupCount(&groups);
         Log("  count %d\n", groups);
-        Log("read mode: OpenFaceGroup %d\n", mesh->OpenFaceGroup(0, MESH_OPEN_READ));
+        Log("read mode: OpenFaceGroup %d\n", mesh->OpenFaceGroup(0));
         Log("  SetFaceGroupData %d\n", WriteShifted(mesh, MESH_CHANNEL_TEX0, 1.0f, 8));
         Log("  AddFaceGroupChannels %d\n", mesh->AddFaceGroupChannels(MESH_CHANNEL_DIFFUSE));
         Log("  RemoveFaceGroupChannels %d\n", mesh->RemoveFaceGroupChannels(MESH_CHANNEL_TEX0));
         Log("  CloseFaceGroup %d\n", mesh->CloseFaceGroup());
     }
 
-    IMesh* QueryMesh(IRenderComponent* plugin, void* handle)
+    IMeshEdit* QueryEditor(IRenderComponent* plugin, void* handle)
     {
-        IMesh* mesh = nullptr;
-        if (plugin->QueryHandle(handle, IID_IMesh, (void**)&mesh) < 0)
-        {
+        void* editor = nullptr;
+        if (plugin->QueryHandle(handle, IID_IMeshEdit, &editor) < 0)
             return nullptr;
-        }
-        return mesh;
+        return static_cast<IMeshEdit*>(editor);
+    }
+
+    // The old table includes edits and a different method order.
+    const char OLD_MESH_IID[] = "1.11_IMesh";
+
+    // A VMesh instance queries the shared part directly, without an animation object.
+    bool CheckPartQueries(IRenderComponent* plugin, void* handle, IMeshRead* mesh)
+    {
+        void* read = nullptr;
+        void* missing = nullptr;
+        const bool passed =
+            plugin->QueryHandle(handle, IID_IMeshEdit, &missing) < 0 &&
+            plugin->QueryHandle(handle, OLD_MESH_IID, &missing) < 0 &&
+            mesh->QueryInterface(IID_IMeshEdit, &missing) < 0 &&
+            plugin->QueryMeshInstance(INVALID_INSTANCE_INDEX, handle, IID_IMeshEdit, &missing) < 0 &&
+            plugin->QueryMeshInstance(INVALID_INSTANCE_INDEX, handle, OLD_MESH_IID, &missing) < 0 &&
+            plugin->QueryMeshInstance(INVALID_INSTANCE_INDEX, handle, IID_IMeshRead, &read) == GR_OK &&
+            read == mesh;
+        if (read != nullptr)
+            static_cast<IMeshRead*>(read)->Release();
+        Log("VMesh handle and instance queries %s\n", passed ? "passed" : "failed");
+        return passed;
     }
 
     bool CheckIndices(const char* label, const unsigned short* actual, unsigned long count,
@@ -484,7 +508,7 @@ namespace
     }
 
     // The part skips a six-index group. Its next group starts six indices into the part.
-    int CheckIndexStart(IMesh* mesh, IRenderableMesh* renderable)
+    int CheckIndexStart(IMeshRead* mesh, IRenderableMesh* renderable)
     {
         const unsigned short expected[] = {0, 3, 4, 0, 4, 5, 0, 5, 6};
         const int total = (int)std::size(expected);
@@ -500,20 +524,34 @@ namespace
         bool passed = true;
         for (int group = 0; group < groupCount; ++group)
         {
-            if (mesh->OpenFaceGroup(group, MESH_OPEN_READ) != 0)
+            if (mesh->OpenFaceGroup(group) != 0)
             {
                 Log("cannot open VMesh group %d\n", group);
                 return 2;
             }
-            void* data = nullptr;
-            void* count = nullptr;
-            if (mesh->GetFaceGroupIndices(MESH_CHANNEL_POSITION, &data, &count) != 0)
+            const float last[] = {-1.0f, -1.0f, 0.0f};
+            const float normal[] = {0.0f, 0.0f, 1.0f};
+            MeshStreamView stream;
+            MeshStreamView normals;
+            if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) != GR_NOT_FOUND ||
+                mesh->GetFaceGroupData(MESH_CHANNEL_POSITION, &stream) != 0 || stream.Data == nullptr ||
+                stream.Stride != sizeof(last) + sizeof(normal) || stream.ElementSize != sizeof(last) ||
+                stream.Count != 7 || std::memcmp(stream.Element(6), last, sizeof(last)) != 0 ||
+                mesh->GetFaceGroupData(MESH_CHANNEL_NORMAL, &normals) != 0 || normals.Data == nullptr ||
+                normals.Stride != stream.Stride || normals.ElementSize != sizeof(normal) ||
+                normals.Count != stream.Count || std::memcmp(normals.Element(6), normal, sizeof(normal)) != 0)
+            {
+                Log("VMesh group %d returned unexpected channels or positions\n", group);
+                passed = false;
+            }
+            MeshIndexView indices;
+            if (mesh->GetFaceGroupIndices(MESH_CHANNEL_POSITION, &indices) != 0)
             {
                 Log("GetFaceGroupIndices failed on group %d\n", group);
                 passed = false;
             }
             else if (!CheckIndices(group == 0 ? "GetFaceGroupIndices(0)" : "GetFaceGroupIndices(1)",
-                                   static_cast<const unsigned short*>(data), (unsigned long)(uintptr_t)count,
+                                   indices.Data, indices.Count,
                                    group == 0 ? expected : expected + 6, group == 0 ? 6 : 3))
                 passed = false;
             mesh->CloseFaceGroup();
@@ -569,14 +607,16 @@ namespace
             Log("cannot load VMesh library and part\n");
             return 2;
         }
-        IMesh* mesh = QueryMesh(plugin, handle);
+        void* read = nullptr;
+        plugin->QueryHandle(handle, IID_IMeshRead, &read);
+        IMeshRead* mesh = static_cast<IMeshRead*>(read);
         IRenderableMesh* renderable = nullptr;
         plugin->QueryHandle(handle, IID_IRenderableMesh, (void**)&renderable);
         int result = 2;
         if (mesh != nullptr && renderable != nullptr)
-            result = CheckIndexStart(mesh, renderable);
+            result = CheckPartQueries(plugin, handle, mesh) ? CheckIndexStart(mesh, renderable) : 1;
         else
-            Log("missing IMesh or IRenderableMesh\n");
+            Log("missing IMeshRead or IRenderableMesh\n");
         if (renderable != nullptr)
             renderable->Release();
         if (mesh != nullptr)
@@ -585,7 +625,7 @@ namespace
         return result;
     }
 
-    bool CheckReset(IMesh* mesh)
+    bool CheckReset(IMeshEdit* mesh)
     {
         int count = 0;
         if (mesh->GetFaceGroupCount(&count) != 0 || count == 0 || mesh->ResetMesh() != 0 ||
@@ -594,7 +634,7 @@ namespace
             Log("ResetMesh did not empty a populated mesh\n");
             return false;
         }
-        const int added = mesh->AddFaceGroup((void*)(uintptr_t)PRIMITIVE_TRIANGLE_LIST);
+        const int added = mesh->AddFaceGroup(PRIMITIVE_TRIANGLE_LIST);
         if (added != 0 || mesh->GetFaceGroupCount(&count) != 0 || count != 1)
         {
             Log("AddFaceGroup after ResetMesh returned %d, expected one group\n", added);
@@ -604,9 +644,9 @@ namespace
         return true;
     }
 
-    std::vector<unsigned char> FirstPositions(IMesh* mesh)
+    std::vector<unsigned char> FirstPositions(IMeshRead* mesh)
     {
-        if (mesh->OpenFaceGroup(0, MESH_OPEN_READ) != 0)
+        if (mesh->OpenFaceGroup(0) != 0)
             return {};
         unsigned long size = 0;
         unsigned long count = 0;
@@ -615,7 +655,7 @@ namespace
         return data;
     }
 
-    bool CheckNewGroup(IMesh* mesh, const CTriMeshArch* arch)
+    bool CheckNewGroup(IMeshEdit* mesh, const CTriMeshArch* arch)
     {
         const auto original = FirstPositions(mesh);
         const auto& groups = arch->GetGroups();
@@ -628,7 +668,7 @@ namespace
         }
         const auto* first = groups.front();
         const auto* vertices = first->Vertices;
-        if (mesh->AddFaceGroup((void*)(uintptr_t)PRIMITIVE_TRIANGLE_LIST) != 0)
+        if (mesh->AddFaceGroup(PRIMITIVE_TRIANGLE_LIST) != 0)
         {
             Log("cannot append a group to the loaded mesh\n");
             return false;
@@ -653,11 +693,11 @@ namespace
 
         // A position pool can be filled before there are any triangle corners.
         float positions[][3] = {{0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}};
-        if (mesh->OpenFaceGroup(group, MESH_OPEN_EDIT) != 0 || GroupIndexCount(mesh) != 0 ||
+        if (mesh->OpenFaceGroupForEdit(group) != 0 || !HasNoFaceIndices(mesh) ||
             mesh->AddFaceGroupChannels(MESH_CHANNEL_POSITION) != 0 ||
-            mesh->SetFaceGroupData(MESH_CHANNEL_POSITION, positions, (void*)sizeof(positions[0]),
-                                   (void*)sizeof(positions[0]), (void*)std::size(positions)) != 0 ||
-            mesh->CloseFaceGroup() != 0 || mesh->OpenFaceGroup(group, MESH_OPEN_READ) != 0)
+            mesh->SetFaceGroupData(MESH_CHANNEL_POSITION,
+                                   {positions, sizeof(*positions), sizeof(*positions), std::size(positions)}) != 0 ||
+            mesh->CloseFaceGroup() != 0 || mesh->OpenFaceGroup(group) != 0)
         {
             Log("cannot edit and reopen new group %d\n", group);
             return false;
@@ -682,6 +722,73 @@ namespace
         return true;
     }
 
+    // A mask with an unknown bit fails after acquiring the position lock.
+    bool CheckReadLocks(IMeshRead* mesh)
+    {
+        constexpr unsigned long UNUSED_BIT = 0x20;
+        if (mesh->OpenFaceGroup(0) != 0)
+            return false;
+        MeshStreamView positions;
+        MeshIndexView indices;
+        const bool locked =
+            mesh->OpenFaceGroup(0) < 0 &&
+            mesh->OpenFaceGroupChannels(MESH_CHANNEL_EXTRA3) == GR_NOT_FOUND &&
+            mesh->GetFaceGroupData(MESH_CHANNEL_POSITION, &positions) == 0 &&
+            positions.Data != nullptr && positions.Count > 0 &&
+            mesh->LockFaceGroupChannels(MESH_CHANNEL_POSITION | UNUSED_BIT) == -1 &&
+            mesh->GetFaceGroupIndices(MESH_CHANNEL_POSITION, &indices) == 0 &&
+            indices.Data != nullptr && indices.Count > 0;
+        if (mesh->CloseFaceGroup() != 0 || !locked || mesh->OpenFaceGroup(0) != 0)
+            return false;
+
+        MeshStreamView reopened;
+        const bool released = mesh->GetFaceGroupIndices(MESH_CHANNEL_POSITION, &indices) == 0 &&
+                              indices.Data == nullptr &&
+                              mesh->GetFaceGroupData(MESH_CHANNEL_POSITION, &reopened) == 0 &&
+                              positions.Data == reopened.Data;
+        return mesh->CloseFaceGroup() == 0 && released;
+    }
+
+    // The isolated plugin uses the instance id as a map key. EngBase ignores the
+    // extent update for INVALID_INSTANCE_INDEX, so no scene object is needed.
+    bool CheckTriMeshQueries(IRenderComponent* plugin, void* handle, void* empty, IMeshEdit* editor)
+    {
+        const InstanceIndex instance = INVALID_INSTANCE_INDEX;
+        if (!plugin->CreateMeshInstance(instance, handle))
+            return false;
+        void* read = nullptr;
+        void* edit = nullptr;
+        void* original = nullptr;
+        void* extension = nullptr;
+        void* missing = nullptr;
+        const bool queried = plugin->QueryHandle(handle, OLD_MESH_IID, &missing) < 0 &&
+                             plugin->QueryHandle(handle, IID_IMeshRead, &original) == GR_OK &&
+                             original == static_cast<IMeshRead*>(editor) &&
+                             plugin->QueryMeshInstance(instance, handle, OLD_MESH_IID, &missing) < 0 &&
+                             plugin->QueryMeshInstance(instance, handle, IID_IMeshRead, &read) == GR_OK &&
+                             plugin->QueryMeshInstance(instance, handle, IID_IMeshEdit, &edit) == GR_OK;
+        IMeshRead* mesh = static_cast<IMeshRead*>(read);
+        IMeshEdit* animation = static_cast<IMeshEdit*>(edit);
+        const bool passed = queried && mesh != nullptr && mesh == animation && mesh != original &&
+                            mesh->QueryInterface(IID_IMeshEdit, &extension) == GR_OK &&
+                            extension == animation && CheckReadLocks(mesh) &&
+                            plugin->BindMeshInstance(instance, empty) &&
+                            animation->OpenFaceGroupForEdit(0) == 0 &&
+                            HasNoFaceIndices(mesh) && animation->CloseFaceGroup() == 0 &&
+                            plugin->BindMeshInstance(instance, handle) && CheckReadLocks(mesh);
+        if (extension != nullptr)
+            static_cast<IMeshEdit*>(extension)->Release();
+        if (original != nullptr)
+            static_cast<IMeshRead*>(original)->Release();
+        if (animation != nullptr)
+            animation->Release();
+        if (mesh != nullptr)
+            mesh->Release();
+        plugin->DestroyMeshInstance(instance, handle);
+        Log("TriMesh handle, instance, locks and LOD rebind %s\n", passed ? "passed" : "failed");
+        return passed;
+    }
+
     int TestEditor(ICOManager* manager, IRenderComponent* plugin, const char* path)
     {
         FileSystemDesc desc;
@@ -695,14 +802,14 @@ namespace
         void* handle = plugin->Claim(file);
         file->Release();
         void* clone = handle != nullptr ? plugin->CloneHandle(handle) : nullptr;
-        IMesh* mesh = handle != nullptr ? QueryMesh(plugin, handle) : nullptr;
-        IMesh* copy = clone != nullptr ? QueryMesh(plugin, clone) : nullptr;
+        IMeshEdit* mesh = handle != nullptr ? QueryEditor(plugin, handle) : nullptr;
+        IMeshEdit* copy = clone != nullptr ? QueryEditor(plugin, clone) : nullptr;
         int result = 2;
         if (mesh != nullptr && copy != nullptr)
         {
             const bool reset = CheckReset(copy);
             const bool added = CheckNewGroup(mesh, static_cast<const CTriMeshArch*>(handle));
-            result = reset && added ? 0 : 1;
+            result = reset && added && CheckTriMeshQueries(plugin, handle, clone, mesh) ? 0 : 1;
         }
         else
             Log("cannot query both TriMesh handles\n");
@@ -735,17 +842,17 @@ namespace
             Log("Claim failed\n");
             return;
         }
-        IMesh* mesh = QueryMesh(plugin, handle);
+        IMeshEdit* mesh = QueryEditor(plugin, handle);
         if (mesh == nullptr)
         {
-            Log("no IMesh\n");
+            Log("no IMeshEdit\n");
             plugin->DestroyHandle(handle);
             return;
         }
         LogMesh(mesh, "loaded");
 
         void* clone = plugin->CloneHandle(handle);
-        IMesh* cloneMesh = (clone != nullptr) ? QueryMesh(plugin, clone) : nullptr;
+        IMeshEdit* cloneMesh = (clone != nullptr) ? QueryEditor(plugin, clone) : nullptr;
 
         EditCycleOne(mesh);
         LogMesh(mesh, "after edit 1");
@@ -794,32 +901,42 @@ int main(int argc, char** argv)
     unsigned int control = 0;
     _controlfp_s(&control, _PC_24, _MCW_PC);
 
-    ICOManager* manager = StartDacom(argv[1]);
+    const bool editor = argc == 5 && std::strcmp(argv[3], "--editor") == 0;
+    ICOManager* manager = StartDacom(argv[1], editor);
     if (manager == nullptr)
     {
         std::fprintf(stderr, "DACOM start-up failed in %s\n", argv[1]);
         return 2;
     }
     CStubComponent parent;
-    CStubComponent engine;
+    CStubComponent stub;
+    IEngine* engine = editor ? StartEngine(manager, &parent) : nullptr;
+    if (editor && engine == nullptr)
+    {
+        std::fprintf(stderr, "cannot start the headless engine\n");
+        return 2;
+    }
     PluginDesc desc = {};
     desc.Size = sizeof(PluginDesc);
     const bool indexStart = argc == 5 && std::strcmp(argv[3], "--index-start") == 0;
     desc.InterfaceName = indexStart ? NAME_VMESH : NAME_TRI_MESH;
     desc.Parent = &parent;
-    desc.Engine = &engine;
+    desc.Engine = engine != nullptr ? static_cast<IDAComponent*>(engine) : &stub;
     IRenderComponent* plugin = nullptr;
     if (manager->CreateInstance(&desc, (void**)&plugin) < 0 || plugin == nullptr)
     {
+        if (engine != nullptr)
+            engine->Release();
         std::fprintf(stderr, "no %s plugin\n", desc.InterfaceName);
         return 2;
     }
-    const bool editor = argc == 5 && std::strcmp(argv[3], "--editor") == 0;
     if (indexStart || editor)
     {
         const int result = editor ? TestEditor(manager, plugin, argv[4])
                                   : TestIndexStart(manager, plugin, argv[4]);
         plugin->Release();
+        if (engine != nullptr)
+            engine->Release();
         std::fclose(s_Log);
         return result;
     }

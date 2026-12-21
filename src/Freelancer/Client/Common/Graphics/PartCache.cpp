@@ -218,32 +218,27 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 // Count accepted edge indices on the first pass. On the second, weld their vertices
 // and write the remapped index pairs.
 // Retail: 0x00406230
-unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
+unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
 {
     unsigned short* remap = nullptr;
     unsigned acceptedIndices = 0;
     unsigned compacted = 0;
     unsigned writeCursor = 0;
-    Vector* positions = nullptr;
+    MeshStreamView positions = {};
 
     // The count pass leaves m_Indices null. Only the fill pass needs buffers.
     if (m_IndexCount != 0 && m_Indices == nullptr)
     {
         m_Indices = new unsigned short[m_IndexCount];
-        mesh->OpenFaceGroup(0, MESH_OPEN_READ);
+        mesh->OpenFaceGroup(0);
         mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES);
 
-        void* positionStride = nullptr;
-        void* positionSize = nullptr;
-        unsigned vertCap = 0;
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, reinterpret_cast<void**>(&positions),
-                               &positionStride, &positionSize, reinterpret_cast<void**>(&vertCap));
-
-        m_Vertices = new PartCacheVertex[vertCap];
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, &positions);
+        m_Vertices = new PartCacheVertex[positions.Count];
         mesh->CloseFaceGroup();
-        remap = new unsigned short[vertCap];
+        remap = new unsigned short[positions.Count];
         // Every entry REMAP_UNUSED.
-        memset(remap, 0xFF, vertCap * sizeof(*remap));
+        memset(remap, 0xFF, positions.Count * sizeof(*remap));
     }
 
     int groupCountCell = 0;
@@ -253,7 +248,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
     for (unsigned groupIndex = 0; groupIndex < groupCount; ++groupIndex)
     {
         // A negative select result skips the group (no close).
-        if (mesh->OpenFaceGroup((int)groupIndex, MESH_OPEN_READ) < 0)
+        if (mesh->OpenFaceGroup((int)groupIndex) < 0)
             continue;
 
         // GR_NOT_FOUND closes and returns 0 at once, without freeing the remap table or
@@ -266,32 +261,23 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
         }
         mesh->LockFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES);
 
-        float* weights = nullptr;
-        void* weightStride = nullptr;
-        void* weightSize = nullptr;
-        void* weightCount = nullptr;
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, reinterpret_cast<void**>(&weights),
-                               &weightStride, &weightSize, &weightCount);
-
-        unsigned short* weightIndex = nullptr;
-        void* weightIndexCount = nullptr;
-        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, reinterpret_cast<void**>(&weightIndex),
-                                  &weightIndexCount);
-
-        unsigned short* rawIndices = nullptr;
-        unsigned indexCount = 0;
-        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, reinterpret_cast<void**>(&rawIndices),
-                                  reinterpret_cast<void**>(&indexCount));
+        MeshStreamView angles = {};
+        MeshIndexView angleIndices = {};
+        MeshIndexView rawIndices = {};
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, &angles);
+        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, &angleIndices);
+        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, &rawIndices);
 
         // Fewer than two indices, no pairs.
-        if ((indexCount & 0xFFFFFFFE) != 0)
+        if (rawIndices.Count >= 2)
         {
             unsigned pair = 0;
             do
             {
                 // The first edge at or below the cutoff ends the group.
-                double const weight = (double)weights[weightIndex[pair]];
-                if (weight <= WIRE_EDGE_MIN_ANGLE)
+                float angle;
+                std::memcpy(&angle, angles.Element(angleIndices.Data[pair]), sizeof(angle));
+                if ((double)angle <= WIRE_EDGE_MIN_ANGLE)
                     break;
 
                 // The counting pass only moves the cursor.
@@ -299,7 +285,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
                 {
                     for (unsigned end = 0; end < 2; ++end)
                     {
-                        unsigned const rawIndex = rawIndices[pair * 2 + end];
+                        unsigned const rawIndex = rawIndices.Data[pair * 2 + end];
                         unsigned short mapped = remap[rawIndex];
                         if (mapped == REMAP_UNUSED)
                         {
@@ -307,9 +293,10 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
                             compacted += 1;
                             remap[rawIndex] = mapped;
 
-                            Vector const* source = &positions[rawIndex];
+                            Vector source;
+                            std::memcpy(&source, positions.Element(rawIndex), sizeof(source));
                             Vector transformed;
-                            PartCacheMath()->TransformXform(transformed, *xform, *source);
+                            PartCacheMath()->TransformXform(transformed, *xform, source);
 
                             PartCacheVertex* outVert = m_Vertices + mapped;
                             outVert->x = transformed.x;
@@ -325,7 +312,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
 
                 acceptedIndices += 2;
                 pair += 1;
-            } while (pair < (indexCount >> 1));
+            } while (pair < (rawIndices.Count >> 1));
         }
 
         // Closed after the pairs, including the weight break.
@@ -355,13 +342,13 @@ void PartCacheEntry::Build(InstanceIndex instance, unsigned tag)
     }
 
     PartComHolder mesh;
-    if (engine->QueryInstance(instance, IID_IMesh, reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
-        BuildFromMeshEdges(static_cast<IMesh*>(mesh.Ptr), &transform);
+    if (engine->QueryInstance(instance, IID_IMeshRead, reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
+        BuildFromMeshEdges(static_cast<IMeshRead*>(mesh.Ptr), &transform);
 }
 
 // Count the accepted indices first so the fill pass can allocate the index buffer.
 // Retail: 0x00406200
-void PartCacheEntry::BuildFromMeshEdges(IMesh* mesh, Transform const* xform)
+void PartCacheEntry::BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform)
 {
     m_IndexCount = BuildFromMesh(mesh, xform);
     BuildFromMesh(mesh, xform);

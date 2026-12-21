@@ -10,7 +10,6 @@
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -41,13 +40,6 @@ namespace
                 "%s(%d) : *** ERROR: A VMesh part names mesh data 0x%08lx, which is not loaded; "
                 "the part has no geometry\n",
                 __FILE__, __LINE__, ref->CRC);
-    }
-
-    // Reports an IMesh operation the VMesh part does not support.
-    int ReportNotImplemented(const char* message)
-    {
-        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
-        return GR_NOT_IMPLEMENTED;
     }
 } // namespace
 
@@ -84,7 +76,7 @@ CFVMeshPart::~CFVMeshPart()
     delete[] m_Ref;
 }
 
-// Exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMesh and IDAComponent -> m_Mesh;
+// Exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMeshRead and IDAComponent -> m_Mesh;
 // IMatHookUp -> m_Hook; IRenderableMesh -> m_Renderable. A miss returns -1 and leaves out
 // alone.
 // Retail: 0x06c31d10
@@ -95,9 +87,9 @@ Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
         *out = static_cast<IVMeshPart*>(this);
         return GR_OK;
     }
-    if (std::strcmp(iid, IID_IMesh) == 0)
+    if (std::strcmp(iid, IID_IMeshRead) == 0)
     {
-        *out = static_cast<IMesh*>(&m_Mesh);
+        *out = static_cast<IMeshRead*>(&m_Mesh);
         return GR_OK;
     }
     if (std::strcmp(iid, IID_IMatHookUp) == 0)
@@ -112,7 +104,7 @@ Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
     }
     if (std::strcmp(iid, IID_IDAComponent) == 0)
     {
-        *out = static_cast<IMesh*>(&m_Mesh);
+        *out = static_cast<IMeshRead*>(&m_Mesh);
         return GR_OK;
     }
     return GR_GENERIC;
@@ -410,7 +402,7 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
 }
 
 // ---------------------------------------------------------------------------------------
-// IMesh face. Every body reaches the part through m_Owner.
+// IMeshRead face. Every body reaches the part through m_Owner.
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06c31e00
@@ -430,18 +422,6 @@ unsigned long DACOM_API CFVMeshPartMesh::Release()
     return m_Owner->Release();
 }
 
-// Retail: 0x06c2f5e0
-int DACOM_API CFVMeshPartMesh::ResetMesh()
-{
-    return 0;
-}
-
-// Retail: 0x06c2c2d0
-int DACOM_API CFVMeshPartMesh::RefreshMaterials(unsigned long /*Flags*/)
-{
-    return 0;
-}
-
 // Facegroup count of the part.
 // Retail: 0x06c30a00
 int DACOM_API CFVMeshPartMesh::GetFaceGroupCount(int* out)
@@ -451,7 +431,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupCount(int* out)
 }
 
 // Retail: 0x06c30a20
-int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index, int /*Mode*/)
+int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index)
 {
     return m_Owner->SelectFacegroup(index);
 }
@@ -466,18 +446,6 @@ int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
     UnlockFaceGroupChannels();
     m_Owner->ClearSelection();
     return 0;
-}
-
-// Retail: 0x06c30a80
-int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*PrimitiveType*/)
-{
-    return ReportNotImplemented("VMPartArch add_facegroup: not implemented");
-}
-
-// Retail: 0x06c30ab0
-int DACOM_API CFVMeshPartMesh::RemoveFaceGroup(int /*Index*/)
-{
-    return ReportNotImplemented("VMPartArch remove_facegroup: not implemented");
 }
 
 // The VMeshData header's PrimitiveType.
@@ -501,28 +469,6 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
     if (material != nullptr)
         material->AddRef();
     return 0;
-}
-
-// Retail: 0x06c30b60
-int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterial(IMaterial* /*Material*/)
-{
-    return ReportNotImplemented("VMPartArch set_facegroup_material: not implemented");
-}
-
-// Retail: 0x06c30b90
-int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
-{
-    if (!m_Owner->HasSelection())
-        return -1;
-    return ReportNotImplemented("VMPartArch get_facegroup_material_context: not implemented");
-}
-
-// Retail: 0x06c30bd0
-int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*Context*/)
-{
-    if (!m_Owner->HasSelection())
-        return -1;
-    return ReportNotImplemented("VMPartArch set_facegroup_material_context: not implemented");
 }
 
 // Channel present -> 0, absent -> -8.
@@ -553,39 +499,19 @@ int DACOM_API CFVMeshPartMesh::UnlockFaceGroupChannels()
     return m_Owner->HasSelection() ? 0 : -1;
 }
 
-// The VMeshFillChannelRecord record over the part's vertex range -> *outData pointer,
-// *outStride stride, *outElementSize element size, *outCount vertex count.
+// The interleaved channel over the part's vertex range.
 // Retail: 0x06c30c60
-int DACOM_API CFVMeshPartMesh::GetFaceGroupData(int channel, void** outData, void** outStride,
-                                                void** outElementSize, void** outCount)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupData(MeshChannel channel, MeshStreamView* out)
 {
     if (!m_Owner->HasSelection())
         return -1;
-    const unsigned int channelID = (unsigned int)channel;
-    if (!m_Owner->ChannelPresent(channelID))
-        return -1;
-    VmeshChannelRecord record;
-    VMeshFillChannelRecord(m_Owner->GetHeader(), m_Owner->Ref()->VertexStart,
-                           m_Owner->Ref()->VertexCount, channelID, &record);
-    *outData = record.Pointer;
-    *outStride = (void*)((intptr_t)record.Stride);
-    *outCount = (void*)((intptr_t)record.VertexCount);
-    *outElementSize = (void*)((intptr_t)record.ElemBytes);
-    return 0;
-}
-
-// Retail: 0x06c30ce0
-int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
-                                                void* /*DataStride*/, void* /*ElementSize*/,
-                                                void* /*ElementCount*/)
-{
-    return ReportNotImplemented("VMPartArch set_facegroup_data: not implemented");
+    return VMeshFillChannelRecord(m_Owner->GetHeader(), m_Owner->Ref()->VertexStart,
+                                  m_Owner->Ref()->VertexCount, channel, out) ? 0 : -1;
 }
 
 // The part starts at IndexStart. Its facegroups occupy consecutive runs of indices.
 // Retail: 0x06c30d90
-int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIndices,
-                                                   void** outCount)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(MeshChannel /*channel*/, MeshIndexView* out)
 {
     if (!m_Owner->HasSelection())
         return -1;
@@ -604,45 +530,20 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIn
     if (offset + count > ref->IndexCount)
         return -1;
 
-    *outCount = (void*)((uintptr_t)count);
-    *outIndices = header->IndexArray() + ref->IndexStart + offset;
+    *out = {header->IndexArray() + ref->IndexStart + offset, count};
     return 0;
 }
 
-// Retail: 0x06c30df0
-int DACOM_API CFVMeshPartMesh::SetFaceGroupIndices(int /*Channel*/, void* /*Src*/, int /*Count*/)
-{
-    return ReportNotImplemented("VMPartArch set_facegroup_indices: not implemented");
-}
-
-// Selector 1 only -> the selected facegroup's IndexCount.
+// VMesh only supplies face indices.
 // Retail: 0x06c30d10
-int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(MeshIndexSelector selector, unsigned long* out)
 {
     if (!m_Owner->HasSelection())
         return -1;
     if (selector != MESH_INDICES_FACE)
         return -1;
-    *out = (void*)((uintptr_t)m_Owner->SelectedFacegroup().IndexCount);
+    *out = m_Owner->SelectedFacegroup().IndexCount;
     return 0;
-}
-
-// Retail: 0x06c30d60
-int DACOM_API CFVMeshPartMesh::SetFaceGroupIndexCount(int /*Selector*/, int /*Count*/)
-{
-    return ReportNotImplemented("VMPartArch set_facegroup_indices_count: not implemented");
-}
-
-// Retail: 0x06c30e20
-int DACOM_API CFVMeshPartMesh::AddFaceGroupChannels(unsigned long /*Flags*/)
-{
-    return ReportNotImplemented("VMPartArch add_elements: not implemented");
-}
-
-// Retail: 0x06c30e50
-int DACOM_API CFVMeshPartMesh::RemoveFaceGroupChannels(unsigned long /*Flags*/)
-{
-    return ReportNotImplemented("VMPartArch remove_elements: not implemented");
 }
 
 // ---------------------------------------------------------------------------------------

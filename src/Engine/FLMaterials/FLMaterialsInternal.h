@@ -657,10 +657,10 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
 
 // Both listings: select current group, retry zero on any nonzero result.
 // The caller owns the QI pointer before the call, including negative QI outputs.
-bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor);
+bool MeshSelectAndAdvanceCursor(IMeshRead* mesh, unsigned long* cursor);
 
 // OpenFaceGroupChannels returns a status; only GR_NOT_FOUND has its own branch. The index count comes
 // from the edge-index channel. Each accepted edge writes two vertices for Wire, twelve for
 // Wire2.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
-                       IMesh* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2);
+                       IMeshRead* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2);

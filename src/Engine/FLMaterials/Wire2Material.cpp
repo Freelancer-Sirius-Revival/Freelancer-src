@@ -29,9 +29,9 @@ namespace
             return GR_GENERIC;
         ScopedComponentReference meshReference;
         IEngine* engine = g_FlmEngineOuter;
-        if (engine->QueryInstance(submit->Inst, IID_IMesh, &meshReference.Object) < 0)
+        if (engine->QueryInstance(submit->Inst, IID_IMeshRead, &meshReference.Object) < 0)
             return GR_GENERIC;
-        IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
+        IMeshRead* mesh = static_cast<IMeshRead*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
             return GR_OK;
         return WireDrawEdges(pipeline, vertexBufferManager, mesh, colorFromP0, colorFromP1, true);

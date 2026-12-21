@@ -107,7 +107,7 @@ struct IRenderComponent : IDAComponent
     virtual bool DACOM_API BindMeshInstance(InstanceIndex inst, void* handle) = 0;
 };
 
-// IMesh — see Render/IMesh.h (shared with FLMaterialsInternal.h).
+// IMeshRead and IMeshEdit — see Render/IMesh.h (shared with FLMaterialsInternal.h).
 
 struct IMatHookUp : IDAComponent
 {
@@ -178,7 +178,7 @@ struct VmeshDataHeader
     // clear = "mesh in old format" (VMeshDataLoad refuses it)
     unsigned char Flags;
     unsigned char Unread01[3];  // +0x01..+0x03 unread
-    unsigned long PrimitiveType; // +0x04 IMaterial::Submit PrimType, IMesh GetFaceGroupPrimitiveType
+    unsigned long PrimitiveType; // +0x04 IMaterial::Submit PrimType, IMeshRead GetFaceGroupPrimitiveType
     unsigned short FaceGroups;  // +0x08
     unsigned short Indices;     // +0x0A
     unsigned short Fvf;         // +0x0C

@@ -460,10 +460,10 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
 
     if (m_Arch != nullptr)
     {
-        IMesh* mesh = nullptr;
+        IMeshRead* mesh = nullptr;
         IRenderableMesh* rMesh = nullptr;
         int const engineIndex = (int)m_Arch->EngineIndex;
-        if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMesh,
+        if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMeshRead,
                                                 reinterpret_cast<void**>(&mesh)) < 0)
         {
             // No mesh block and no vertex source descriptor.
@@ -474,7 +474,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
                 mesh->Release();
             return;
         }
-        mesh->OpenFaceGroup(0, MESH_OPEN_READ);
+        mesh->OpenFaceGroup(0);
         if (m_Material == nullptr)
             mesh->GetFaceGroupMaterial(&m_Material);
         mesh->GetFaceGroupPrimitiveType(&m_PrimitiveType);

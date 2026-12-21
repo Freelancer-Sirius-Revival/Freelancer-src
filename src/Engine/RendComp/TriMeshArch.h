@@ -42,7 +42,7 @@ enum VertexStreamKind : int
     STREAM_COUNT
 };
 
-// Per-stream facts: the IMesh channel bit, the UTF leaves of the pool and of its corner indices,
+// Per-stream facts: the mesh channel bit, the UTF leaves of the pool and of its corner indices,
 // the element size, the FVF bits a present stream clears and sets, and the bits a removed stream
 // leaves set (the texture count of the remaining set).
 struct VertexStreamInfo
@@ -115,7 +115,7 @@ struct TriMeshGroup
     unsigned long Type;             // D3D primitive type: 4 list, 5 strip
     unsigned long MaterialCRC;         // CRC of the lower-cased "Material_name"
     IMaterial* Material;               // bound by the hook-up (HookUpMaterials)
-    // IMesh Get/SetFaceGroupMaterialContext; Draw passes it into the submit context's
+    // IMeshEdit Get/SetFaceGroupMaterialContext; Draw passes it into the submit context's
     // MaterialContext.
     void* MaterialContext;
     unsigned long MinIndex;            // Rebase: smallest raw index, subtracted out
@@ -128,7 +128,7 @@ struct TriMeshGroup
     RpVertexSrcDesc* Vertices;        // the vertex source this group draws from
     RpVertexSrcDesc* SharedVertices;  // the archetype's Vertices; == Vertices when shared
     unsigned long* ExtraIndexCounts;   // AllocateExtraStreams: per extra stream count
-    RpVertexStream* ExtraStreams;     // four streams, IMesh channels 0x4000..
+    RpVertexStream* ExtraStreams;     // four streams, mesh channels 0x4000..
     unsigned long Bucket;              // hook-up sort key 0..4 (IMaterial flags)
 };
 
@@ -156,7 +156,7 @@ TriMeshGroup* TriMeshGroupNew();
 
 class CTriMeshAnim;
 
-class CTriMeshArch : public IMesh
+class CTriMeshArch : public IMeshEdit
 {
 public:
     // The IMatHookUp facet. QueryInterface forwards to the archetype; AddRef and Release
@@ -218,10 +218,12 @@ private:
     size_t m_Cursor;
     unsigned long m_LockedMask;              // channels locked by LockFaceGroupChannels
     unsigned short* m_Locked[MESH_LOCK_COUNT];            // per-channel locked index copies
-    int m_EditMode;                          // OpenFaceGroup mode (2 = private geometry)
+    bool m_Editing;
     IMaterialLibrary* m_MaterialLibrary;     // set by Load
     IRenderPipeline* m_Pipeline;
     IVertexBufferManager* m_VBManager;
+
+    int SelectFaceGroup(int index, bool editing);
 
 public:
     CTriMeshArch();
@@ -252,31 +254,32 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    // IMesh.
-    int DACOM_API ResetMesh() override;
-    int DACOM_API RefreshMaterials(unsigned long flags) override;
+    // IMeshRead.
     int DACOM_API GetFaceGroupCount(int* out) override;
-    int DACOM_API OpenFaceGroup(int index, int mode) override;
+    int DACOM_API OpenFaceGroup(int index) override;
     int DACOM_API CloseFaceGroup() override;
-    int DACOM_API AddFaceGroup(void* primitiveType) override;
-    int DACOM_API RemoveFaceGroup(int index) override;
     int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) override;
     int DACOM_API GetFaceGroupMaterial(IMaterial** out) override;
-    int DACOM_API SetFaceGroupMaterial(IMaterial* material) override;
-    int DACOM_API GetFaceGroupMaterialContext(void** out) override;
-    int DACOM_API SetFaceGroupMaterialContext(void* context) override;
     int DACOM_API OpenFaceGroupChannels(unsigned long flags) override;
     int DACOM_API CloseFaceGroupChannels() override;
     int DACOM_API LockFaceGroupChannels(unsigned long mask) override;
     int DACOM_API UnlockFaceGroupChannels() override;
-    int DACOM_API GetFaceGroupData(int channel, void** outData, void** outStride,
-                                   void** outElementSize, void** outCount) override;
-    int DACOM_API SetFaceGroupData(int channel, void* data, void* dataStride, void* elementSize,
-                                   void* elementCount) override;
-    int DACOM_API GetFaceGroupIndices(int channel, void** outIndices, void** outCount) override;
-    int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override;
-    int DACOM_API GetFaceGroupIndexCount(int selector, void** out) override;
-    int DACOM_API SetFaceGroupIndexCount(int selector, int count) override;
+    int DACOM_API GetFaceGroupData(MeshChannel channel, MeshStreamView* out) override;
+    int DACOM_API GetFaceGroupIndices(MeshChannel channel, MeshIndexView* out) override;
+    int DACOM_API GetFaceGroupIndexCount(MeshIndexSelector selector, unsigned long* out) override;
+
+    // IMeshEdit.
+    int DACOM_API OpenFaceGroupForEdit(int index) override;
+    int DACOM_API ResetMesh() override;
+    int DACOM_API RefreshMaterials(unsigned long flags) override;
+    int DACOM_API AddFaceGroup(unsigned int primitiveType) override;
+    int DACOM_API RemoveFaceGroup(int index) override;
+    int DACOM_API SetFaceGroupMaterial(IMaterial* material) override;
+    int DACOM_API GetFaceGroupMaterialContext(void** out) override;
+    int DACOM_API SetFaceGroupMaterialContext(void* context) override;
+    int DACOM_API SetFaceGroupData(MeshChannel channel, const MeshStreamView& source) override;
+    int DACOM_API SetFaceGroupIndices(MeshChannel channel, const unsigned short* indices, int count) override;
+    int DACOM_API SetFaceGroupIndexCount(MeshIndexSelector selector, int count) override;
     int DACOM_API AddFaceGroupChannels(unsigned long flags) override;
     int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;
 

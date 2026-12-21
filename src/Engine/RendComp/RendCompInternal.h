@@ -31,13 +31,6 @@ enum MeshBoxIndex : int
     MESH_BOX_COUNT = 6,
 };
 
-// The index array selected by IMesh::GetFaceGroupIndexCount.
-enum MeshIndexSelector : int
-{
-    MESH_INDICES_FACE = 1,
-    MESH_INDICES_EDGE = 2
-};
-
 static const unsigned long REGISTER_PRIORITY = 0x80000000;
 
 // A plugin's LOD handle is valid unless it is null.
@@ -211,16 +204,7 @@ Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* poin
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);
 VmeshData* VMeshDataFind(const NameKey* key);
 
-// One channel of a VMeshData vertex range, described by the {channelId, fvfTestMask,
-// elemByteSize} channel table.
-struct VmeshChannelRecord
-{
-    void* Pointer;              // first element of the channel
-    int ElemBytes;              // the channel table's element size
-    int Stride;                 // FVF vertex stride
-    int IndexArray;             // index array pointer (left unwritten by VMeshFillChannelRecord; matches RpVertexStream)
-    int VertexCount;
-};
+struct MeshStreamView;
 
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID);
 int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID);
@@ -228,7 +212,7 @@ int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID);
 // and out untouched when the channel is absent.
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,
                             unsigned long vertexCount, unsigned int channelID,
-                            VmeshChannelRecord* out);
+                            MeshStreamView* out);
 // The vertex-source descriptor of a vertex range.
 void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexStart,
                           unsigned long vertexCount, RpVertexSrcDesc* out);

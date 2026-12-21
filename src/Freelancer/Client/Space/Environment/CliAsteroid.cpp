@@ -1319,14 +1319,14 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
         {
             CmnAsteroid::AsteroidCubeArchEntry const& entry = *entryIt;
             Archetype::CAsteroidArchetype* const arch = entry.Arch;
-            IMesh* mesh = nullptr;
+            IMeshRead* mesh = nullptr;
             IRenderableMesh* rMesh = nullptr;
 
             int const engineIndex = (int)arch->EngineIndex;
-            if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMesh,
+            if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMeshRead,
                                                     reinterpret_cast<void**>(&mesh)) < 0)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: IMesh query failed, on asteroid arch (%s)",
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: IMeshRead query failed, on asteroid arch (%s)",
                       __FILE__, __LINE__,
                       arch->Nickname.GetLogString());
             }
@@ -1334,7 +1334,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
             // No mesh -> straight to the releases.
             if (mesh != nullptr)
             {
-                mesh->OpenFaceGroup(0, MESH_OPEN_READ);
+                mesh->OpenFaceGroup(0);
                 if (m_Material == nullptr)
                     mesh->GetFaceGroupMaterial(&m_Material);
                 mesh->GetFaceGroupPrimitiveType(&m_PrimitiveType);
