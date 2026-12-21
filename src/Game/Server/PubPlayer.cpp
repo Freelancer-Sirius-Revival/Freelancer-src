@@ -36,7 +36,7 @@
 #include "ServerInternal.h"
 #include <windows.h>
 #include <cstdint>
-#include <new>
+#include <memory>
 #include <cmath>
 #include <cstring>
 #include <map>
@@ -797,8 +797,8 @@ SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsign
     return 0;
 }
 
-// Touches no server-side mission log: one ServerSetMissionObjectivesInfo to the client.
-// The entry array is an array-new block (count cookie + entries).
+// Send the objectives without changing the server's mission log.
+// Both transports copy the entries during the call. An empty list passes a null pointer.
 // Retail: 0x06d55960
 SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID,
                                             const unsigned int& missionID,
@@ -815,35 +815,15 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID,
     payload.MissionType = type;
     payload.Description = desc;
 
-    ServerMissionObjectiveEntry* entries = nullptr;
-    if (count != 0)
+    std::unique_ptr<ServerMissionObjectiveEntry[]> const entries(
+        count == 0 ? nullptr : new ServerMissionObjectiveEntry[count]);
+    for (unsigned int index = 0; index < count; ++index)
     {
-        unsigned char* const block = static_cast<unsigned char*>(
-            operator new(count * sizeof(ServerMissionObjectiveEntry) + sizeof(count)));
-        if (block != nullptr)
-        {
-            *reinterpret_cast<unsigned int*>(block) = count;
-            entries = reinterpret_cast<ServerMissionObjectiveEntry*>(block + sizeof(count));
-            for (unsigned int i = 0; i < count; ++i)
-                new (&entries[i]) ServerMissionObjectiveEntry;
-        }
-        for (unsigned int i = 0; i < count; ++i)
-        {
-            entries[i].Text = objs[i].Description;
-            entries[i].State = objs[i].Type;
-        }
+        entries[index].Text = objs[index].Description;
+        entries[index].State = objs[index].Type;
     }
-    payload.Entries = entries;
-
+    payload.Entries = entries.get();
     g_ClientInterface->SendServerSetMissionObjectives(playerID, payload);
-
-    if (entries == nullptr)
-        return 0;
-    unsigned char* const block = reinterpret_cast<unsigned char*>(entries) - sizeof(count);
-    unsigned int const cookie = *reinterpret_cast<unsigned int*>(block);
-    for (unsigned int i = cookie; i != 0; --i)
-        entries[i - 1].~ServerMissionObjectiveEntry();
-    operator delete(block);
     return 0;
 }
 
