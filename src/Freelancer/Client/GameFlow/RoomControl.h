@@ -266,8 +266,8 @@ private:
     RoomData* m_Room;
     // -1 from the room load, then LoadProps takes them from the prop marked as the room's main
     // prop: its engine instance and its main script.
-    InstanceIndex m_MainInstance;         // RoomData::Fixup argument
-    unsigned long m_MainScript;           // loaded into m_Scripts when not ANIM_SCRIPT_NONE
+    InstanceIndex m_MainInstance{};         // RoomData::Fixup argument
+    unsigned long m_MainScript{};           // loaded into m_Scripts when not ANIM_SCRIPT_NONE
     AnimScriptSet m_Scripts;
     // The playback of each room animation (StartAnimations), -1 when it has none.
     unsigned long m_AnimationPlaybacks[RoomData::ANIMATION_SLOTS]; // all -1 at first
@@ -314,24 +314,24 @@ private:
     // ClearCameraMoving stop it). To* is where the camera goes (from a RoomData camera), From*
     // where it was when the move started.
     unsigned char m_CameraMoving;
-    float m_CameraMoveDuration;
+    float m_CameraMoveDuration{};
     // CNavBar stores it before a move (1, or 0 for the scripted track); UpdateCameraMove ends a
     // move at once when it and the skip latch are set.
     unsigned char m_CameraMoveSkippable;
-    float m_CameraMoveElapsed;
-    Quaternion m_CameraToQuat;
-    Vector m_CameraToPos;
-    float m_CameraToHalfFovX;
-    float m_CameraToZNear;
-    float m_CameraToZFar;
-    Quaternion m_CameraFromQuat;
-    Vector m_CameraFromPos;
-    float m_CameraFromHalfFovX;
-    float m_CameraFromZNear;
-    float m_CameraFromZFar;
-    RoomCameraDoneCallback m_CameraDone;
-    void* m_CameraDoneContext;
-    void* m_CameraDoneB;
+    float m_CameraMoveElapsed{};
+    Quaternion m_CameraToQuat{};
+    Vector m_CameraToPos{};
+    float m_CameraToHalfFovX{};
+    float m_CameraToZNear{};
+    float m_CameraToZFar{};
+    Quaternion m_CameraFromQuat{};
+    Vector m_CameraFromPos{};
+    float m_CameraFromHalfFovX{};
+    float m_CameraFromZNear{};
+    float m_CameraFromZFar{};
+    RoomCameraDoneCallback m_CameraDone{};
+    void* m_CameraDoneContext{};
+    void* m_CameraDoneB{};
     // The "Camera_Track_%d" step of TrackScriptCamera.
     int m_TrackCameraIndex;
     // The original has an int here that ClearButtons and BuildButtons zero and nothing reads.

@@ -354,8 +354,6 @@ CRoomRuntime::CRoomRuntime()
     m_Scripts.Init();
     m_ShipPads.Init();
 
-    // m_MainInstance / m_MainScript are not written here; the zero-filled block
-    // CRoomRuntime::Create hands in leaves them 0 until the room load sets -1.
     m_BaseID = 0;
     m_RoomID = 0;
     m_LocationBase = nullptr;
@@ -1626,10 +1624,7 @@ void CRoomRuntime::LoadFlashlights()
 // Retail: 0x004496b0
 CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 {
-    // The constructor gets a zero-filled block.
-    void* memory = operator new(sizeof(CRoomRuntime));
-    memset(memory, 0, sizeof(CRoomRuntime));
-    CRoomRuntime* runtime = new (memory) CRoomRuntime();
+    CRoomRuntime* const runtime = new CRoomRuntime();
 
     // The room load.
     runtime->m_RoomID = room->RoomID;
