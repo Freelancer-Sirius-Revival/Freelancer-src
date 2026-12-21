@@ -52,25 +52,25 @@ namespace
     }
 
     // The combat-mode tail of the Act_NagDistLeaving / Act_NagDistTowards parsers.
-    void ParseNagCombatMode(INIReader& reader, unsigned int slot, unsigned char* nagInCombat,
-                            unsigned char* nagOutOfCombat)
+    void ParseNagCombatMode(INIReader& reader, unsigned int slot, bool* nagInCombat,
+                            bool* nagOutOfCombat)
     {
         if (_stricmp(reader.GetValueString(slot), "NAG_IN_COMBAT") == 0)
         {
-            *nagInCombat = 1;
-            *nagOutOfCombat = 0;
+            *nagInCombat = true;
+            *nagOutOfCombat = false;
             return;
         }
         if (_stricmp(reader.GetValueString(slot), "NAG_OUT_OF_COMBAT") == 0)
         {
-            *nagInCombat = 0;
-            *nagOutOfCombat = 1;
+            *nagInCombat = false;
+            *nagOutOfCombat = true;
             return;
         }
         if (_stricmp(reader.GetValueString(slot), "NAG_ALWAYS") == 0)
         {
-            *nagInCombat = 1;
-            *nagOutOfCombat = 1;
+            *nagInCombat = true;
+            *nagOutOfCombat = true;
         }
     }
 
@@ -105,7 +105,7 @@ CMissionNag::CMissionNag()
     , VoiceID(0)
     , LineID(0)
     , SpeakerNameID(0)
-    , Done(0)
+    , Done(false)
 {
 }
 
@@ -210,12 +210,12 @@ CMissionNagDist::CMissionNagDist()
     , Position{0.0f, 0.0f, 0.0f}
     , LastPosition{0.0f, 0.0f, 0.0f}
     , Threshold(0.0f)
-    , PositionMode(0)
-    , NagInCombat(0)
-    , NagOutOfCombat(1)
-    , LeavingArea(0)
+    , PositionMode(false)
+    , NagInCombat(false)
+    , NagOutOfCombat(true)
+    , LeavingArea(false)
     , TimerID(0)
-    , Armed(0)
+    , Armed(false)
     , NagsLeft(NAGS_BEFORE_FAIL)
 {
     MessageIDs.push_back(pub::Controller::Message::HEARTBEAT);
@@ -249,8 +249,8 @@ void CMissionNagDist::Say(char const* name)
                             npc->GetFormationID() == ship->GetFormationID() && npc->GetFormationID() != NO_FORMATION_ID;
     if (!sameGroup)
     {
-        if (PositionMode != 0)
-            CMissionNag::Say(LeavingArea != 0 ? "nag_leaving_mission_area" : "nag_pos");
+        if (PositionMode)
+            CMissionNag::Say(LeavingArea ? "nag_leaving_mission_area" : "nag_pos");
         else
             CMissionNag::Say(name);
     }
@@ -296,7 +296,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
             Matrix orientation;
             pub::SpaceObj::GetLocation(TargetID, Position, orientation);
         }
-        if (Armed != 0)
+        if (Armed)
             return true;
         // Armed once the player is farther than Distance (only when D*D is below; unordered
         // returns).
@@ -310,7 +310,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         if (!(range * range < distSq))
             return true;
         state->GetPosition(&LastPosition);
-        Armed = 1;
+        Armed = true;
         StartTimer();
         return true;
     }
@@ -332,7 +332,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     {
         // The nag timer. Nag when the player came less than Threshold closer since the last
         // check and is still farther than Distance (unordered disarms); otherwise disarm.
-        if (Armed == 0)
+        if (!Armed)
             return true;
         if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->TimerID != TimerID)
             return true;
@@ -352,7 +352,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
             !(hereDist > (double)Distance))
         {
             TimerID = 0;
-            Armed = 0;
+            Armed = false;
             NagsLeft = NAGS_BEFORE_FAIL;
             return true;
         }
@@ -371,12 +371,12 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
                     static_cast<CContentShipBase*>(system->FindSpaceObj(TargetID));
                 if (target != nullptr)
                 {
-                    if (target->IsInCombat() && NagInCombat != 0)
+                    if (target->IsInCombat() && NagInCombat)
                         Say("nag_dst_ship");
-                    else if (!target->IsInCombat() && NagOutOfCombat != 0)
+                    else if (!target->IsInCombat() && NagOutOfCombat)
                         Say("nag_pos");
                     else
-                        Armed = 0;
+                        Armed = false;
                 }
             }
             else if ((type & OBJ_STATION) != 0 || (type & OBJ_DOCKING_RING) != 0)
@@ -396,7 +396,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
                 Say("nag_dst_tl");
             }
         }
-        if (Armed == 0)
+        if (!Armed)
             return true;
         state->GetPosition(&LastPosition);
         StartTimer();
@@ -416,7 +416,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
             return true;
         if (state->GetShipID() != docked->ShipID)
             return true;
-        Done = 1;
+        Done = true;
         return true;
     }
     if (messageID == Message::TRADELANE_ENTER)
@@ -428,7 +428,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
             return true;
         if (state->GetShipID() != lane->ShipID)
             return true;
-        Done = 1;
+        Done = true;
         return true;
     }
     if (messageID != Message::DOCK_EVENT)
@@ -450,11 +450,11 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     pub::SpaceObj::GetDockingTarget(TargetID, dockTarget);
     if ((type & OBJ_STATION) != 0 && (dock->BaseID & ID_VALUE_MASK) != 0 && dockTarget == dock->BaseID)
     {
-        Done = 1;
+        Done = true;
         return true;
     }
     if ((type & OBJ_DOCKING_RING) != 0 && TargetID == dock->TargetID)
-        Done = 1;
+        Done = true;
     return true;
 }
 
@@ -500,7 +500,7 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
         nag->HandleMessage(messageID, messageParms);
         // A done nag is unlinked and deleted, as every other nag removal does (CActNagOff,
         // ReplaceNag, EndMission). The original only unlinks it, so it leaks.
-        if (it->second->Done != 0)
+        if (it->second->Done)
         {
             delete it->second;
             it = nags.erase(it);
@@ -557,11 +557,11 @@ CActNagDistLeaving::CActNagDistLeaving(CMissionScript* mission)
     : CAct(mission)
     , m_NagID(0)
     , m_Position{0.0f, 0.0f, 0.0f}
-    , m_HasPosition(0)
+    , m_HasPosition(false)
     , m_Distance(DEFAULT_NAG_DISTANCE)
     , m_FailMadLibID(DEFAULT_STATE_MESSAGE_ID)
-    , m_NagInCombat(0)
-    , m_NagOutOfCombat(1)
+    , m_NagInCombat(false)
+    , m_NagOutOfCombat(true)
 {
     m_Speaker.Clear();
     m_Target.Clear();
@@ -582,7 +582,7 @@ void CActNagDistLeaving::Parse(INIReader& reader)
         float const y = reader.GetValueFloat(4);
         float const x = reader.GetValueFloat(3);
         m_Position = {x, y, z};
-        m_HasPosition = 1;
+        m_HasPosition = true;
         if (!reader.IsValueEmpty(6))
             m_FailMadLibID = (unsigned int)reader.GetValueInt(6);
         if (!reader.IsValueEmpty(7))
@@ -621,7 +621,7 @@ bool CActNagDistLeaving::Execute()
     else
     {
         nag->SpeakerID = 0;
-        nag->LeavingArea = 1;
+        nag->LeavingArea = true;
     }
     nag->TargetID = targetObjectID;
     nag->Distance = m_Distance;
@@ -629,7 +629,7 @@ bool CActNagDistLeaving::Execute()
     nag->NagInCombat = m_NagInCombat;
     nag->NagOutOfCombat = m_NagOutOfCombat;
     nag->PositionMode = m_HasPosition;
-    if (m_HasPosition != 0)
+    if (m_HasPosition)
         nag->Position = m_Position;
     m_Mission->ReplaceNag(m_NagID, nag);
     return true;
@@ -646,8 +646,8 @@ CActNagDistTowards::CActNagDistTowards(CMissionScript* mission)
     , m_Distance(DEFAULT_NAG_DISTANCE)
     , m_FailMadLibID(DEFAULT_STATE_MESSAGE_ID)
     , m_Position{0.0f, 0.0f, 0.0f}
-    , m_NagInCombat(0)
-    , m_NagOutOfCombat(1)
+    , m_NagInCombat(false)
+    , m_NagOutOfCombat(true)
 {
     m_Speaker.Clear();
     m_Target.Clear();
@@ -702,7 +702,7 @@ bool CActNagDistTowards::Execute()
     nag->Mission = m_Mission;
     nag->NagInCombat = m_NagInCombat;
     nag->NagOutOfCombat = m_NagOutOfCombat;
-    nag->PositionMode = 1;
+    nag->PositionMode = true;
     if (m_Target.Length != 0)
     {
         nag->TargetID = m_Mission->GetLabelObjectID(&m_Target);

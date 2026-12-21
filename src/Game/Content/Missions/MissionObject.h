@@ -40,6 +40,14 @@ class CRandEncPopulator;        // RandomEncounters.h (random encounter populato
 struct CContentPlayerState;
 struct CSystemInfo;
 
+enum MissionState : int
+{
+    MISSION_STATE_UNKNOWN = -1,
+    MISSION_STATE_FAIL = 0,
+    MISSION_STATE_SUCCEED = 1,
+    MISSION_STATE_NO_STATE = 2
+};
+
 // ---------------------------------------------------------------------------------------
 // [Msn*] records, filled by CMissionObject::LoadMission.
 // ---------------------------------------------------------------------------------------
@@ -425,7 +433,7 @@ public:
     // CMissionScript override calls it first.
     virtual void LoadMission(INIReader* reader);
     // -1 (the CMissionScript override maps FAIL/SUCCEED/NO_STATE).
-    virtual int MissionStateFromName(char const* name);
+    virtual MissionState MissionStateFromName(char const* name);
     // "NOT_IMPLEMENTED".
     virtual char const* MissionStateToName(int state);
     // No-op (CMissionScript overrides it). The argument is an NpcSystemEnterMessage: UpdateJumpers

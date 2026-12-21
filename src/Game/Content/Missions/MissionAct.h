@@ -14,6 +14,7 @@
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"
 #include "Server/Pub.h"
+#include "Server/SpaceObjInfo.h"
 #include "RPC/IClientArgs.h"
 #include "Common/FixedString.h"
 #include "X86Math/X86Math.h"
@@ -25,6 +26,7 @@
 class INIReader;
 struct Formation;
 struct CMissionScript;
+enum MissionState : int;
 
 // REP_* name -> reputation value (-1, -0.6, -0.2, 0, 0.2, 0.6, 1); any other name gives -2.
 // The name is passed by value.
@@ -73,7 +75,7 @@ public:
     bool Execute() override;
 
 private:
-    int m_State;              // (ctor -1) MissionStateFromName(s0)
+    MissionState m_State;              // (ctor -1) MissionStateFromName(s0)
     unsigned int m_MadLibID;   // (ctor 1) optional i1; passed with the state to SetDesiredMissionState
 };
 
@@ -119,7 +121,7 @@ public:
 private:
     Vector m_Center;
     float m_Radius;
-    int m_Mode;      // s4: "on" removes the exclusion sphere, "off" adds it
+    RandomPopSphereMode m_Mode;      // s4: "on" removes the exclusion sphere, "off" adds it
 };
 
 // Act_RpopAttClamp: clamps the attacks of the random population.
@@ -340,7 +342,7 @@ public:
 
 private:
     int m_ManeuverID;         // (ctor -1) BehaviorTypes::GetBehaviorID(s0)
-    unsigned char m_Enable;  // (ctor 1) GetValueBool(1)
+    bool m_Enable;           // GetValueBool(1)
 };
 
 // Act_LockManeuvers: locks or unlocks the maneuvers of the player's ship.
@@ -428,7 +430,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Visible;  // (ctor 0) !GetValueBool(1)
+    bool m_Visible;           // !GetValueBool(1)
     unsigned int m_ObjectiveID; // (ctor CreateID("")) CreateID(s0)
 };
 
@@ -471,7 +473,7 @@ public:
 private:
     unsigned int m_ObjectiveID; // (ctor CreateID("")) CreateID(s0)
     // s1 "ACTIVE", "INACTIVE", "COMPLETE" or "FAILED" (ctor NN_OBJECTIVE_INACTIVE).
-    int m_State;
+    NNObjectiveState m_State;
 };
 
 // Act_NNIds: shows the player a mad-lib text as an objective or history message.
@@ -485,7 +487,7 @@ public:
 private:
     int m_TextID;      // (ctor 1) GetValueInt(0)
     // s1 "OBJECTIVE", "HISTORY" or "OBJECTIVE_HISTORY" (ctor MISSION_MSG_OBJECTIVE_HISTORY).
-    int m_MessageType;
+    MissionMessageType m_MessageType;
 };
 
 // Act_PlayMusic: sets the player's music tracks; no values or "no_params" cancel the music.
@@ -499,7 +501,7 @@ public:
 private:
     // Track ids s0..s3 (ctor 0), PlayOnce b5 (ctor 0), fade f4 kept as float bits (ctor -1.0f).
     pub::Audio::Tryptich m_Music;
-    unsigned char m_Cancel;      // (ctor 0) no values / "no_params"
+    bool m_Cancel;               // no values / "no_params"
 };
 
 // Act_PlayerCanDock: allows or forbids the player to dock, with a list of exceptions.
@@ -609,12 +611,13 @@ public:
 
 private:
     FixedString<0x30> m_Formation; // s0 (its CreateID is the LabelObjects key)
-    unsigned char m_Cloak;    // (ctor 0) b1
+    bool m_Cloak;             // b1
 };
 
 // CActLockDock::m_Mode, the "lock" / "unlock" of the script line.
 enum LockDockMode
 {
+    LOCK_DOCK_UNSPECIFIED = -1,
     LOCK_DOCK_UNLOCK = 0,
     LOCK_DOCK_LOCK = 1
 };
@@ -632,7 +635,7 @@ private:
     FixedString<0x30> m_Gate;   // s1: gate nickname (pub::GetNicknameID)
     // s2: "lock" gives LOCK_DOCK_LOCK, "unlock" LOCK_DOCK_UNLOCK, anything else leaves it. It
     // starts at -1, a value Execute ignores like any other that is not a LockDockMode.
-    int m_Mode;
+    LockDockMode m_Mode;
 };
 
 // Act_Destroy: destroys a labelled object, with an explosion or silently.
@@ -646,7 +649,7 @@ public:
 private:
     FixedString<0x30> m_Label;
     // (ctor DESTROY_FUSE) s1 "EXPLODE" gives DESTROY_FUSE, "SILENT" DESTROY_VANISH.
-    int m_DestroyMode;
+    DestroyType m_DestroyMode;
 };
 
 // Act_LightFuse: lights a fuse on a labelled object.
@@ -701,11 +704,11 @@ public:
 
 private:
     FixedString<0x80> m_Path;
-    unsigned char m_Repeatable; // (ctor 0) s1 == "repeatable"
+    bool m_Repeatable;          // s1 == "repeatable"
 };
 
 // Act_PilotParams and the initial NPC job settings in SubmitNpcPersonality.
-enum PilotFleeMode
+enum PilotFleeMode : int
 {
     PILOT_NO_FLEE = 0,
     PILOT_NORMAL_FLEE = 1
@@ -720,7 +723,7 @@ public:
     bool Execute() override;
 
 private:
-    int m_FleeMode;            // the flee mode named by s1
+    PilotFleeMode m_FleeMode;            // the flee mode named by s1
     FixedString<0x30> m_Label;
 };
 
@@ -772,11 +775,11 @@ public:
 private:
     FixedString<0x30> m_Npc;
     // (ctor SET_FLEE_CLEAR) s0 "SET_POS", "SET_OBJ" or "CLEAR".
-    int m_Mode;
+    SetFleeMode m_Mode;
     Vector m_Position;          // SET_POS f2..f4
     FixedString<0x30> m_Target;     // SET_OBJ s2
     float m_Distance;           // f5 / f3
-    unsigned char m_Dock;      // b6 / b4; SetFleeObject's third argument
+    bool m_Dock;               // b6 / b4; SetFleeObject's third argument
 };
 
 // Act_SetLifeTime: sets the life time of a mission NPC, or of every NPC with a label.
@@ -829,8 +832,8 @@ public:
 
 private:
     FixedString<0x30> m_Label;         // s0: "Player", a LabelObjects key or a label
-    unsigned char m_Invulnerable; // (ctor 0) b1
-    unsigned char m_PlayerCanDamage; // (ctor 0) optional b2: SetInvincible's third argument (!fromPlayers)
+    bool m_Invulnerable;          // b1
+    bool m_PlayerCanDamage;          // optional b2: SetInvincible's third argument (!fromPlayers)
     float m_MaxHPLoss;             // (ctor 0) optional f3: SetInvincible's max HP loss fraction
 };
 
@@ -857,7 +860,7 @@ public:
 
 private:
     unsigned int m_LabelID;    // CreateID(s0): a label on the NPCs
-    unsigned char m_Jumper;   // (ctor 0) b1
+    bool m_Jumper;            // b1
 };
 
 // Act_SendComm: sends a comm from a labelled object to another, to the player or to anyone.
@@ -960,8 +963,8 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Shown;               // (ctor 0; Parse leaves it)
-    unsigned char m_Armed;               // (ctor 0; Parse sets 1)
+    bool m_Shown;                        // Parse leaves it false.
+    bool m_Armed;                        // Set by Parse.
     unsigned int m_SystemID;              // (ctor 0) pub::GetSystemID(s0)
     std::vector<unsigned int> m_Groups;   // GetReputationGroup(s1..s49), unique
 };
@@ -1120,14 +1123,15 @@ private:
     FixedString<0x30> m_Name;        // s0: [MsnShip] / [MsnFormation] nickname
     // Rotation from the normalized quaternion f5..f8 (ctor identity), position f2..f4.
     Transform m_Placement;
-    unsigned char m_Position;   // (ctor 0) value 2 present
-    unsigned char m_Orientation; // (ctor 0) value 5 present
+    bool m_Position;            // value 2 present
+    bool m_Orientation;          // value 5 present
     unsigned int m_ObjList;      // CreateID(s1): the first slot's init_objectives
 };
 
 // CActSpawnShipRel::m_Mode, the fourth value of the script line.
 enum SpawnRelMode
 {
+    SPAWN_REL_UNSPECIFIED = -1,
     SPAWN_REL_POINT = 0,         // POINT
     SPAWN_REL_DIRECTIONAL = 1,   // DIRECTIONAL
     SPAWN_REL_RELATIVE = 2       // RELATIVE
@@ -1146,12 +1150,10 @@ private:
     FixedString<0x30> m_RelObj;      // s2: label of the reference object
     FixedString<0x30> m_NewNickname; // s8 (with m_Rename)
     Transform m_Offset;         // rotation identity (never parsed), offset f4..f6
-    // s3: "POINT", "DIRECTIONAL" or "RELATIVE" (SpawnRelMode), else unchanged. It starts at
-    // -1, a mode ComputeSpawnPlacement treats like any other that is not a SpawnRelMode
-    // (rotation only).
-    int m_Mode;
+    // Unknown values leave the mode unchanged. The default sets only the rotation.
+    SpawnRelMode m_Mode;
     // The original has a byte here that the constructor zeroes; nothing reads it.
-    unsigned char m_Rename;     // (ctor 0) value 8 present
+    bool m_Rename;              // value 8 present
     unsigned int m_ObjList;      // CreateID(s1)
     float m_Heading;             // (ctor -1.0f) optional f7, degrees about Y (< 0: none)
 };
@@ -1170,8 +1172,8 @@ private:
     FixedString<0x30> m_Name;         // s0: [MsnSolar] nickname
     // Rotation from the normalized quaternion f4..f7 (ctor identity), position f1..f3.
     Transform m_Placement;
-    unsigned char m_Position;    // (ctor 0) value 1 present
-    unsigned char m_Orientation; // (ctor 0) value 4 present
+    bool m_Position;             // value 1 present
+    bool m_Orientation;          // value 4 present
 };
 
 class CActSpawnFormation : public CAct
@@ -1184,8 +1186,8 @@ public:
 private:
     FixedString<0x30> m_Name;         // s0: [MsnShip] / [MsnFormation] nickname
     Transform m_Placement;       // as in CActSpawnSolar
-    unsigned char m_Position;
-    unsigned char m_Orientation;
+    bool m_Position;
+    bool m_Orientation;
 };
 
 class CActSpawnLoot : public CAct
@@ -1198,8 +1200,8 @@ public:
 private:
     FixedString<0x30> m_Name;         // s0: [MsnLoot] nickname
     Transform m_Placement;       // as in CActSpawnSolar
-    unsigned char m_Position;
-    unsigned char m_Orientation;
+    bool m_Position;
+    bool m_Orientation;
 };
 
 // Act_StartDialog: starts a mission dialog, optionally after a delay.
@@ -1215,5 +1217,5 @@ private:
     int m_DelaySeconds;           // i1 (ctor -1): 1..10 (and -1) arm the delay
     // (ctor 0) The next Execute queues the action on the mission timers for m_DelaySeconds
     // instead of starting the dialog.
-    unsigned char m_DelayPending;
+    bool m_DelayPending;
 };

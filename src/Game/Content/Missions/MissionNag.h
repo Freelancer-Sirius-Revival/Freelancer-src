@@ -47,7 +47,7 @@ public:
     unsigned int LineID;              // GetNicknameID of the last line
     unsigned int SpeakerNameID;       // [NPC] individual_name, or IDS_BLANK
 
-    unsigned char Done;              // set: DispatchNagMessage removes the object
+    bool Done;                       // set: DispatchNagMessage removes the object
     std::vector<pub::Controller::Message> MessageIDs; // messages HandleMessage gets
 };
 
@@ -86,12 +86,12 @@ public:
     Vector Position;                  // the target's position
     Vector LastPosition;              // the player's position at the last check
     float Threshold;                  // 900.0 per timer start
-    unsigned char PositionMode;      // Say speaks the position lines
-    unsigned char NagInCombat;
-    unsigned char NagOutOfCombat;
-    unsigned char LeavingArea;       // "nag_leaving_mission_area"
+    bool PositionMode;               // Say speaks the position lines
+    bool NagInCombat;
+    bool NagOutOfCombat;
+    bool LeavingArea;                // "nag_leaving_mission_area"
     unsigned int TimerID;             // pub::SetTimer id
-    unsigned char Armed;
+    bool Armed;
     int NagsLeft;
 };
 
@@ -121,11 +121,11 @@ private:
     FixedString<0x30> m_Speaker;
     FixedString<0x30> m_Target;           // s2 (label, or "position")
     Vector m_Position;                // f3..f5 with "position"
-    unsigned char m_HasPosition;
+    bool m_HasPosition;
     float m_Distance;
     unsigned int m_FailMadLibID;
-    unsigned char m_NagInCombat;
-    unsigned char m_NagOutOfCombat;
+    bool m_NagInCombat;
+    bool m_NagOutOfCombat;
 };
 
 // Act_NagDistTowards: adds a distance nag under m_NagID, replacing one with the same id.
@@ -143,8 +143,8 @@ private:
     float m_Distance;
     unsigned int m_FailMadLibID;
     Vector m_Position;                // f3..f5 ("POS" form)
-    unsigned char m_NagInCombat;
-    unsigned char m_NagOutOfCombat;
+    bool m_NagInCombat;
+    bool m_NagOutOfCombat;
 };
 
 // Act_NagOff: removes the nag under m_NagID.

@@ -32,7 +32,7 @@ struct MissionDialogLine
     FixedString<0x30> Target;                         // value 1 (empty when absent)
     // The first line of the section (the id before it, masked with ID_VALUE_MASK, is 0);
     // StartMissionDialog sends this line at once.
-    unsigned char First;
+    bool First;
     // The original has a byte here that the loader zeroes; nothing reads it.
     // The pending comm the speaker gets: Key = the id of the line before this one in the
     // section (0 for the first), TextID = pub::GetNicknameID of value 2, TargetID = the target's

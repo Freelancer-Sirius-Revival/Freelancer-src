@@ -976,10 +976,10 @@ void CMissionObject::OnMissionFail()
 }
 
 // Retail: 0x06eef520
-int CMissionObject::MissionStateFromName(char const* name)
+MissionState CMissionObject::MissionStateFromName(char const* name)
 {
     (void)name;
-    return -1;
+    return MISSION_STATE_UNKNOWN;
 }
 
 // Retail: 0x06ea14a0

@@ -144,16 +144,8 @@ namespace
         return value;
     }
 
-    // Cnd_DistShip / Cnd_DistVec m_TickMode: when the timer runs.
-    enum CndTickMode
-    {
-        CND_TICK_ALWAYS = 0,       // "TICK_ALWAYS"
-        CND_TICK_TOWARDS = 1,      // "TICK_TOWARDS": while the distance does not grow
-        CND_TICK_AWAY = 2,         // "TICK_AWAY": while it does not shrink
-    };
-
     // Cnd_DistShip / Cnd_DistVec: a missing or unknown slot leaves the mode unchanged.
-    void ParseTickMode(INIReader& reader, unsigned int slot, int& tickMode)
+    void ParseTickMode(INIReader& reader, unsigned int slot, CndTickMode& tickMode)
     {
         if (reader.IsValueEmpty(slot))
             return;
@@ -173,12 +165,12 @@ namespace
 
     // Shared tail of Cnd_DistShip / Cnd_DistVec Matches. distanceSq is the squared distance
     // rounded to float.
-    bool TickDistanceCondition(float distanceSq, float limitSq, unsigned char inside,
-                               float& tickTimer, float tickInterval, int tickMode,
+    bool TickDistanceCondition(float distanceSq, float limitSq, bool inside,
+                               float& tickTimer, float tickInterval, CndTickMode tickMode,
                                float& lastDistanceSq, float deltaSeconds)
     {
         // Out of range (and unordered) reloads the timer and fails.
-        bool const inRange = (inside != 0) ? (distanceSq < limitSq) : (distanceSq > limitSq);
+        bool const inRange = inside ? (distanceSq < limitSq) : (distanceSq > limitSq);
         if (!inRange)
         {
             tickTimer = tickInterval;
@@ -563,7 +555,7 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*eventID*/, void const* ev
         static_cast<ObjectDestroyedMessage const*>(eventParms);
     // A different destroy type only passes for ALL, or for ALL_IGNORE_LANDING while the
     // player has a ship.
-    if (destroyed->Kind != m_Mode && m_Mode != CND_DESTROYED_ALL)
+    if ((int)destroyed->Kind != (int)m_Mode && m_Mode != CND_DESTROYED_ALL)
     {
         if (m_Mission->PlayerState->GetShipObject() == nullptr)
             return false;
@@ -730,7 +722,7 @@ void CCndDistCircle::OnActivate()
 CCndDistShip::CCndDistShip(CMissionScript* mission)
     : CCnd(mission)
     , m_DistanceSq(0.0f)
-    , m_Inside(0)
+    , m_Inside(false)
     , m_TickTimer(0.0f)
     , m_TickInterval(0.0f)
     , m_TickMode(CND_TICK_ALWAYS)
@@ -747,9 +739,9 @@ void CCndDistShip::Parse(INIReader& reader)
 {
     char const* sideName = reader.GetValueString(0);
     if (_stricmp(sideName, "inside") == 0)
-        m_Inside = 1;
+        m_Inside = true;
     else if (_stricmp(sideName, "outside") == 0)
-        m_Inside = 0;
+        m_Inside = false;
     m_ObjectA = reader.GetValueString(1);
     m_ObjectB = reader.GetValueString(2);
     m_DistanceSq = SquareIfGreater(reader.GetValueFloat(3));
@@ -839,7 +831,7 @@ CCndDistVec::CCndDistVec(CMissionScript* mission)
     : CCnd(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_DistanceSq(0.0f)
-    , m_Inside(0)
+    , m_Inside(false)
     , m_TickTimer(0.0f)
     , m_TickInterval(0.0f)
     , m_TickMode(CND_TICK_ALWAYS)
@@ -854,9 +846,9 @@ void CCndDistVec::Parse(INIReader& reader)
 {
     char const* sideName = reader.GetValueString(0);
     if (_stricmp(sideName, "inside") == 0)
-        m_Inside = 1;
+        m_Inside = true;
     else if (_stricmp(sideName, "outside") == 0)
-        m_Inside = 0;
+        m_Inside = false;
     m_ObjectLabel = reader.GetValueString(1);
     m_Position.x = reader.GetValueFloat(2);
     m_Position.y = reader.GetValueFloat(3);
@@ -935,8 +927,8 @@ CCndDistVecLbl::CCndDistVecLbl(CMissionScript* mission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_Label(NULL_ID)
     , m_DistanceSq(0.0f)
-    , m_Inside(0)
-    , m_Any(0)
+    , m_Inside(false)
+    , m_Any(false)
     , m_TickTimer(0.0f)
     , m_TickInterval(0.0f)
 {
@@ -947,10 +939,10 @@ void CCndDistVecLbl::Parse(INIReader& reader)
 {
     char const* sideName = reader.GetValueString(0);
     if (_stricmp(sideName, "inside") == 0)
-        m_Inside = 1;
+        m_Inside = true;
     else if (_stricmp(sideName, "outside") == 0)
-        m_Inside = 0;
-    m_Any = (_stricmp(reader.GetValueString(1), "any") == 0) ? 1 : 0;
+        m_Inside = false;
+    m_Any = (_stricmp(reader.GetValueString(1), "any") == 0);
     m_Label = CreateID(reader.GetValueString(2));
     m_Position.x = reader.GetValueFloat(3);
     m_Position.y = reader.GetValueFloat(4);
@@ -973,7 +965,7 @@ bool CCndDistVecLbl::Matches(pub::Controller::Message /*eventID*/, void const* e
     if (m_Mission->PlayerState->GetSystemRecord() == nullptr)
         return false;
     float const deltaSeconds = *static_cast<float const*>(eventParms);
-    if (m_Any != 0)
+    if (m_Any)
         return MatchesAny(deltaSeconds);
     return MatchesAll(deltaSeconds);
 }
@@ -997,7 +989,7 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
             double const dz = (double)position.z - (double)m_Position.z;
             double const currentSq = dz * dz + dx * dx + dy * dy;
             bool const inRange =
-                (m_Inside != 0) ? (currentSq < m_DistanceSq) : (currentSq > m_DistanceSq);
+                m_Inside ? (currentSq < m_DistanceSq) : (currentSq > m_DistanceSq);
             if (inRange)
             {
                 m_TickTimer -= deltaSeconds;
@@ -1034,7 +1026,7 @@ bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
             double const dz = (double)position.z - (double)m_Position.z;
             double const currentSq = dz * dz + dy * dy + dx * dx;
             bool const inRange =
-                (m_Inside != 0) ? (currentSq < m_DistanceSq) : (currentSq > m_DistanceSq);
+                m_Inside ? (currentSq < m_DistanceSq) : (currentSq > m_DistanceSq);
             if (inRange)
                 ++inRangeCount;
         }
@@ -1110,7 +1102,7 @@ bool CCndEncLaunched::Matches(pub::Controller::Message /*eventID*/, void const* 
 
 CCndHasMsn::CCndHasMsn(CMissionScript* mission)
     : CCnd(mission)
-    , m_WantsNoMission(0)
+    , m_WantsNoMission(false)
 {
 }
 
@@ -1122,11 +1114,11 @@ void CCndHasMsn::Parse(INIReader& reader)
     answer = reader.GetValueString(0);
     if (strcmp(answer.Data, "yes") == 0)
     {
-        m_WantsNoMission = 0;
+        m_WantsNoMission = false;
         return;
     }
     if (strcmp(answer.Data, "no") == 0)
-        m_WantsNoMission = 1;
+        m_WantsNoMission = true;
 }
 
 // Retail: 0x06ec26b0
@@ -1136,8 +1128,8 @@ bool CCndHasMsn::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     if (player == nullptr)
         return false;
     if ((player->GetLiveMission() & ID_VALUE_MASK) != 0)
-        return m_WantsNoMission == 0;
-    return m_WantsNoMission == 1;
+        return !m_WantsNoMission;
+    return m_WantsNoMission;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1233,14 +1225,14 @@ void CCndHealthDec::OnActivate()
 
 CCndInSpace::CCndInSpace(CMissionScript* mission)
     : CCnd(mission)
-    , m_InSpace(1)
+    , m_InSpace(true)
 {
 }
 
 // Retail: 0x06ecdb30
 void CCndInSpace::Parse(INIReader& reader)
 {
-    m_InSpace = reader.GetValueBool(0) ? 1 : 0;
+    m_InSpace = reader.GetValueBool(0);
 }
 
 // "in space" means the player state holds a ship object.
@@ -1250,7 +1242,7 @@ bool CCndInSpace::Matches(pub::Controller::Message /*eventID*/, void const* /*ev
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
     if (player == nullptr)
         return false;
-    if (m_InSpace != 0)
+    if (m_InSpace)
         return player->GetShipObject() != nullptr;
     return player->GetShipObject() == nullptr;
 }
@@ -1261,7 +1253,7 @@ bool CCndInSpace::Matches(pub::Controller::Message /*eventID*/, void const* /*ev
 
 CCndInTradelane::CCndInTradelane(CMissionScript* mission)
     : CCnd(mission)
-    , m_InLane(1)
+    , m_InLane(true)
 {
     m_ObjectLabel.Clear();
 }
@@ -1269,7 +1261,7 @@ CCndInTradelane::CCndInTradelane(CMissionScript* mission)
 // Retail: 0x06ec2750
 void CCndInTradelane::Parse(INIReader& reader)
 {
-    m_InLane = reader.GetValueBool(0) ? 1 : 0;
+    m_InLane = reader.GetValueBool(0);
     m_ObjectLabel = reader.GetValueString(1);
 }
 
@@ -1288,8 +1280,8 @@ bool CCndInTradelane::Matches(pub::Controller::Message /*eventID*/, void const* 
     if (object == nullptr)
         return false;
     if (object->IsInTradeLane())
-        return m_InLane != 0;
-    return m_InLane == 0;
+        return m_InLane;
+    return !m_InLane;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1298,7 +1290,7 @@ bool CCndInTradelane::Matches(pub::Controller::Message /*eventID*/, void const* 
 
 CCndInZone::CCndInZone(CMissionScript* mission)
     : CCnd(mission)
-    , m_InZone(1)
+    , m_InZone(true)
     , m_ZoneFlags(0)
     , m_ObjectID(0)
 {
@@ -1308,7 +1300,7 @@ CCndInZone::CCndInZone(CMissionScript* mission)
 // Retail: 0x06ec2850
 void CCndInZone::Parse(INIReader& reader)
 {
-    m_InZone = reader.GetValueBool(0) ? 1 : 0;
+    m_InZone = reader.GetValueBool(0);
     m_ObjectLabel = reader.GetValueString(1);
     if (reader.IsValueEmpty(2))
         return;
@@ -1363,7 +1355,7 @@ bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
         if ((m_ZoneFlags & properties) != 0)
             matched = true;
     }
-    if (m_InZone != 0)
+    if (m_InZone)
         return matched;
     if (!matched)
         return true;
@@ -1637,12 +1629,11 @@ constexpr int NPC_SYSTEM_VALUE_LIMIT = 50;
 CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* mission)
     : CCnd(mission)
     , m_SystemID(0)
-    , m_AnySystem(0)
-    , m_DelayRunning(0)
+    , m_AnySystem(false)
+    , m_DelayRunning(false)
     , m_DelayStart(0.0f)
     , m_DelayElapsed(0.0f)
     , m_Delay(0.0f)
-    , m_LoadedSameSystem(0)
 {
 }
 
@@ -1651,7 +1642,7 @@ CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* mission)
 void CCndNpcSystemEnter::Parse(INIReader& reader)
 {
     if (_stricmp(reader.GetValueString(0), "ANY") == 0)
-        m_AnySystem = 1;
+        m_AnySystem = true;
     else
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 
@@ -1705,7 +1696,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
             if (shipID == msg->ShipID)
             {
                 if ((enteredSystem & ID_VALUE_MASK) != 0 &&
-                    (enteredSystem == m_SystemID || m_AnySystem != 0))
+                    (enteredSystem == m_SystemID || m_AnySystem))
                     it->SystemID = enteredSystem;
                 else
                     result = false;
@@ -1733,7 +1724,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         pub::SpaceObj::GetType(msg->ArrivalObjID, type);
         if ((type & OBJ_JUMP_HOLE) == 0 && (type & OBJ_JUMP_GATE) == 0)
             return true;
-        m_DelayRunning = 1;
+        m_DelayRunning = true;
         m_DelayStart = m_Mission->GetElapsedTime();
         m_DelayElapsed = 0.0f;
         m_Delay = NPC_SYSTEM_ENTER_JUMP_DELAY;
@@ -1743,7 +1734,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
     {
         if (m_Awaited.empty())
             return false;
-        if (m_Mission->PlayerState->GetSystemID() != m_SystemID && m_AnySystem == 0)
+        if (m_Mission->PlayerState->GetSystemID() != m_SystemID && !m_AnySystem)
             return false;
         CContentNpcShip const* const npc =
             *static_cast<CContentNpcShip* const*>(eventParms);
@@ -1758,7 +1749,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         }
         if (m_Awaited.empty())
         {
-            m_DelayRunning = 1;
+            m_DelayRunning = true;
             m_DelayStart = m_Mission->GetElapsedTime();
             m_DelayElapsed = 0.0f;
             m_Delay = NPC_SYSTEM_ENTER_CREATED_DELAY;
@@ -1769,13 +1760,13 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
             return false;
 
         m_Awaited.clear();
-        m_DelayRunning = 1;
+        m_DelayRunning = true;
         m_DelayStart = m_Mission->GetElapsedTime();
         m_DelayElapsed = 0.0f;
         m_Delay = NPC_SYSTEM_ENTER_CREATED_DELAY;
         return false;
     }
-    if (eventID != pub::Controller::Message::HEARTBEAT || m_DelayRunning == 0)
+    if (eventID != pub::Controller::Message::HEARTBEAT || !m_DelayRunning)
         return false;
 
     // The unrounded difference is compared, not the stored float.
@@ -1806,7 +1797,6 @@ void CCndNpcSystemEnter::Save(FILE* file)
 void CCndNpcSystemEnter::Load(INIReader* reader)
 {
     unsigned int firstSystem = 0;
-    m_LoadedSameSystem = 1;
     while (reader->ReadValue())
     {
         if (!reader->IsValue("Cnd_NPCSystemEnter"))
@@ -1825,9 +1815,8 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
                 if ((firstSystem & ID_VALUE_MASK) == 0)
                     firstSystem = (unsigned int)(
                         reader->GetValueInt((unsigned int)(slot + 1)));
-                if (firstSystem !=
-                    (unsigned int)reader->GetValueInt((unsigned int)(slot + 1)))
-                    m_LoadedSameSystem = 0;
+                // Keep the extra read for the missing-value diagnostic.
+                (void)reader->GetValueInt((unsigned int)(slot + 1));
                 slot += 2;
                 if (reader->IsValueEmpty((unsigned int)slot))
                     break;
@@ -1840,7 +1829,7 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
 CCndNpcSystemExit::CCndNpcSystemExit(CMissionScript* mission)
     : CCnd(mission)
     , m_SystemID(0)
-    , m_AnySystem(0)
+    , m_AnySystem(false)
 {
 }
 
@@ -1850,7 +1839,7 @@ CCndNpcSystemExit::CCndNpcSystemExit(CMissionScript* mission)
 void CCndNpcSystemExit::Parse(INIReader& reader)
 {
     if (_stricmp(reader.GetValueString(0), "ANY") == 0)
-        m_AnySystem = 1;
+        m_AnySystem = true;
     else
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 
@@ -1904,7 +1893,7 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*eventID*/, void const
         unsigned int const leftSystem = msg->SystemID;
         if (shipID == msg->ShipID)
         {
-            if ((leftSystem & ID_VALUE_MASK) != 0 && (leftSystem == m_SystemID || m_AnySystem != 0))
+            if ((leftSystem & ID_VALUE_MASK) != 0 && (leftSystem == m_SystemID || m_AnySystem))
                 it->SystemID = leftSystem;
         }
         else if (it->SystemID != leftSystem)
@@ -1990,7 +1979,7 @@ bool CCndPlayerLaunch::Matches(pub::Controller::Message /*eventID*/, void const*
 CCndPlayerManeuver::CCndPlayerManeuver(CMissionScript* mission)
     : CCnd(mission)
     , m_BehaviorID(0)
-    , m_Inverse(0)
+    , m_Inverse(false)
     , m_TargetID(0)
 {
     m_TargetLabel.Clear();
@@ -2004,7 +1993,7 @@ void CCndPlayerManeuver::Parse(INIReader& reader)
         return;
     m_TargetLabel = reader.GetValueString(1);
     if (strstr(m_TargetLabel.Data, "inverse") != nullptr)
-        m_Inverse = 1;
+        m_Inverse = true;
 }
 
 // The player ship runs behaviour m_BehaviorID against the wanted target; "inverse"
@@ -2036,7 +2025,7 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*eventID*/, void cons
             }
         }
     }
-    if (m_Inverse != 0)
+    if (m_Inverse)
         return !result;
     return result;
 }
@@ -2561,7 +2550,7 @@ CCndTimer::CCndTimer(CMissionScript* mission)
     : CCnd(mission)
     , m_Elapsed(0.0f)
     , m_Duration(0.0f)
-    , m_RunOnBase(1)
+    , m_RunOnBase(true)
 {
 }
 
@@ -2582,11 +2571,11 @@ void CCndTimer::Parse(INIReader& reader)
 
     if (_stricmp(reader.GetValueString(2), "RUN_ON_BASE") == 0)
     {
-        m_RunOnBase = 1;
+        m_RunOnBase = true;
         return;
     }
     if (_stricmp(reader.GetValueString(2), "RUN_IN_SPACE_ONLY") == 0)
-        m_RunOnBase = 0;
+        m_RunOnBase = false;
 }
 
 // eventParms is the float* delta the HEARTBEAT message carries; docked time counts only with
@@ -2597,7 +2586,7 @@ bool CCndTimer::Matches(pub::Controller::Message /*eventID*/, void const* eventP
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
     if (player == nullptr)
         return false;
-    if (player->GetShipObject() == nullptr && m_RunOnBase == 0)
+    if (player->GetShipObject() == nullptr && !m_RunOnBase)
         return false;
     float const* delta = static_cast<float const*>(eventParms);
     if (delta != nullptr)
@@ -2777,7 +2766,7 @@ bool CCndWatchTrigger::Matches(pub::Controller::Message /*eventID*/, void const*
     TriggerMap::const_iterator found = m_Mission->GetTriggerMap().find(m_WatchedTriggerID);
     if (found == m_Mission->GetTriggerMap().end())
         return false;
-    int const state = found->second.State;
+    TriggerState const state = found->second.State;
     if (m_WantedState == ID_STATE_ACTIVE && state == TRIGGER_STATE_ACTIVE)
         return true;
     if (m_WantedState == ID_STATE_INACTIVE && state == TRIGGER_STATE_INACTIVE)

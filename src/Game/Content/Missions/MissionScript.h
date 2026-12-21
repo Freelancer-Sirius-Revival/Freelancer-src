@@ -28,31 +28,30 @@ class CAct;
 class CMissionNag;
 class INIReader;
 struct CMissionScript;
+enum PilotFleeMode : int;
 
 // The "scan_clamp" flag: cleared by EndMission, set by the offer acceptance, loaded by
 // LoadMissionState, saved by SaveMissionState, read by the guides.
-extern unsigned char g_MissionScanClamp;
+extern bool g_MissionScanClamp;
 
-int const TRIGGER_STATE_ACTIVE = 0;   // "ACTIVE"
-int const TRIGGER_STATE_INACTIVE = 1; // "INACTIVE"; the default
-int const TRIGGER_STATE_COMPLETE = 2; // "COMPLETE"
-
-// Mission states (m_PreviousMissionState / m_MissionState; MissionStateFromName names them).
-int const MISSION_STATE_FAIL = 0;
-int const MISSION_STATE_SUCCEED = 1;
-int const MISSION_STATE_NO_STATE = 2;
+enum TriggerState
+{
+    TRIGGER_STATE_ACTIVE = 0,
+    TRIGGER_STATE_INACTIVE = 1,  // default
+    TRIGGER_STATE_COMPLETE = 2
+};
 
 // One [Trigger] section: the value of CMissionScript's trigger map, built on the stack by
 // LoadTriggerSection, filled by Load and copied into the map. The copy shares the Condition
 // and Actions pointers; DeleteContents deletes them.
 struct Trigger
 {
-    int State;                 // default INACTIVE
+    TriggerState State;
     CCnd* Condition;
     std::list<CAct*> Actions;
     CMissionScript* Mission;
     std::vector<pub::Controller::Message> EventIDs; // message ids the condition listens to
-    unsigned char Repeatable; // "repeatable"
+    bool Repeatable;          // "repeatable"
     unsigned int ID;           // CreateID(nickname)
 
     // Reads the rest of the [Trigger] section into the trigger (Cnd_* / Act_* objects,
@@ -87,14 +86,14 @@ struct MissionRTC
     FixedString<0x80> Path;
     int BarSceneHandle;                // bar scene of the RTC location slot (-1 none)
     CharacterEncounter* Encounter;    // the started script
-    unsigned char Finished;
-    unsigned char Repeatable;         // saved as "rtc = %s, true/false"
+    bool Finished;
+    bool Repeatable;                  // saved as "rtc = %s, true/false"
 
     MissionRTC()
         : BarSceneHandle(-1)
         , Encounter(nullptr)
-        , Finished(0)
-        , Repeatable(0)
+        , Finished(false)
+        , Repeatable(false)
     {
         Path.Clear();
     }
@@ -131,12 +130,12 @@ struct CMissionScript : CMissionObject
     // The CMissionObject body, then [Trigger] / [NPC] / [Dialog].
     void LoadMission(INIReader* reader) override;
     // "FAIL" -> 0, "SUCCEED" -> 1, "NO_STATE" -> 2, else -1 (stricmp).
-    int MissionStateFromName(char const* name) override;
+    MissionState MissionStateFromName(char const* name) override;
     // NPC_SYSTEM_ENTER with the argument as the parms.
     void OnNpcSystemEnter(void const* parms) override;
     // Unless m_IgnoreFail is set and state is FAIL: m_MissionState = state,
     // m_StateMessageID = madLibID.
-    virtual void SetDesiredMissionState(int state, unsigned int madLibID);
+    virtual void SetDesiredMissionState(MissionState state, unsigned int madLibID);
     // Applies m_MissionState when it differs from m_PreviousMissionState.
     virtual void ApplyDesiredMissionState();
 
@@ -178,7 +177,7 @@ struct CMissionScript : CMissionObject
     // The save load (PLAYER_LOAD).
     void LoadMissionState(INIReader* reader);
     // Apply the NPC's job settings for the requested PilotFleeMode.
-    static void SubmitNpcPersonality(CContentNpcShip* npc, int mode);
+    static void SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mode);
     // Stop and free every started RTC script, then empty m_RTCScripts (destructor,
     // EndMission).
     void ReleaseRTCScripts();
@@ -186,7 +185,7 @@ struct CMissionScript : CMissionObject
     // its bar scene (rtc->BarSceneHandle) and keep it in rtc->Encounter, otherwise free it.
     // Act_AddRTC, Mission_01b, OnBaseEnter, OnPlayerMissionChanged.
     void StartRTCScript(MissionRTC* rtc);
-    // Undo Act_StaticCam -- m_CutsceneActive = 0, the player ship vulnerable
+    // Undo Act_StaticCam -- the player ship vulnerable
     // again, m_NagClamp cleared, every NPC's comms unmuted, the ship handed one Avoidance(true)
     // directive, the GCS clamp off. Act_RevertCam.
     void RevertStaticCam();
@@ -214,9 +213,8 @@ struct CMissionScript : CMissionObject
     MissionNNPath& GetNNPath() { return m_NNPath; }
     IStoryMissionEvents* GetStoryEvents() const { return m_StoryEvents; }
     int GetJoinedChapter() const { return m_JoinedChapter; }
-    void SetCutsceneActive(unsigned char value) { m_CutsceneActive = value; }
     // The four reputation pop-up members, stored in this order.
-    void SetRepPopUp(unsigned char shown, unsigned char armed, unsigned int systemID,
+    void SetRepPopUp(bool shown, bool armed, unsigned int systemID,
                      std::vector<unsigned int> const& groups)
     {
         m_RepPopUpShown = shown;
@@ -269,13 +267,11 @@ protected:
     // the mission (JoinMissionAsGroup -> pub::Player::SetMsnID notify -> MISSIONSAVEA ->
     // PlayerData::MissionSave's descripStrID); 32000 + 100 per story mission.
     unsigned int m_JoinSaveStringID;
-    // (ctor 0): set with the cutscene clamps by Act_CallThorn / Act_StaticCam, cleared
-    // by RevertStaticCam. Nothing in the script mission reads it.
-    unsigned char m_CutsceneActive;
+    // The original also tracks whether a cutscene is active. Nothing reads that flag.
     // The reputation pop-up is up (OnSystemEnterPopUp sets it, POP_UP_DIALOG answers it).
-    unsigned char m_RepPopUpShown;
+    bool m_RepPopUpShown;
     // The reputation pop-up is armed (cleared by the answer and the acceptance).
-    unsigned char m_RepPopUpArmed;
+    bool m_RepPopUpArmed;
     unsigned int m_RepPopUpSystemID;                            // system the pop-up waits for
     std::vector<unsigned int> m_RepPopUpGroups;                 // groups set to 0.6 on "yes"
     // Trigger id of the last Act_Save; written by the trigger save as "trigger = %u".
@@ -284,7 +280,7 @@ protected:
     // GUIDE_NOT_FOLLOWED, CheckFriendlyFire).
     unsigned int m_StateMessageID;
     // (ctor 0): objectives need a renumber (base enter / space enter clear it).
-    unsigned char m_NeedsObjectiveRenumber;
+    bool m_NeedsObjectiveRenumber;
     // Started RTC scripts. Walked by ReleaseRTCScripts, OnBaseExit and Cnd_RTCDone.
     std::list<MissionRTC> m_RTCScripts;
     // Labels named by Act_DisableFriendlyFire (which appends each one not yet listed).

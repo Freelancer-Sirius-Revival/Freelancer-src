@@ -146,7 +146,7 @@ private:
     float m_PlaneB;
     float m_PlaneC;
     float m_PlaneD;
-    int m_Side;                  // CndPlaneSide
+    CndPlaneSide m_Side;
     unsigned int m_ObjectID;     // GetLabelShipID(m_ObjectLabel)
 };
 
@@ -177,7 +177,7 @@ private:
     unsigned int m_Label;        // CreateID(s0)
     FixedString<0x30> m_KillerLabel; // optional s3
     unsigned int m_KillerObjID;  // GetLabelShipID(m_KillerLabel)
-    int m_Mode;                  // CndDestroyedMode (default CND_DESTROYED_ALL_IGNORE_LANDING)
+    CndDestroyedMode m_Mode;
 };
 
 // Cnd_DistCircle: message HEARTBEAT.
@@ -201,6 +201,14 @@ private:
     float m_PlaneOffset;         // -dot(m_Normal, location)
 };
 
+// Cnd_DistShip / Cnd_DistVec m_TickMode: when the timer runs.
+enum CndTickMode
+{
+    CND_TICK_ALWAYS = 0,       // "TICK_ALWAYS"
+    CND_TICK_TOWARDS = 1,      // "TICK_TOWARDS": while the distance does not grow
+    CND_TICK_AWAY = 2,         // "TICK_AWAY": while it does not shrink
+};
+
 // Cnd_DistShip: message HEARTBEAT.
 class CCndDistShip : public CCnd
 {
@@ -216,10 +224,10 @@ private:
     FixedString<0x30> m_ObjectA;
     FixedString<0x30> m_ObjectB;
     float m_DistanceSq;           // f3, squared when > 0
-    unsigned char m_Inside;      // "inside" 1 / "outside" 0
+    bool m_Inside;               // true for "inside", false for "outside"
     float m_TickTimer;            // OnActivate sets it to m_TickInterval
     float m_TickInterval;         // f4 when > 0
-    int m_TickMode;               // CndTickMode (MissionCnd.cpp)
+    CndTickMode m_TickMode;
     float m_LastDistanceSq;       // squared distance of the last tick (OnActivate 0)
     unsigned int m_ObjectAID;     // GetLabelObjectID(m_ObjectA)
     unsigned int m_ObjectBID;     // GetLabelObjectID(m_ObjectB)
@@ -240,10 +248,10 @@ private:
     Vector m_Position;
     FixedString<0x30> m_ObjectLabel;
     float m_DistanceSq;          // f5, squared when not <= 0
-    unsigned char m_Inside;
+    bool m_Inside;
     float m_TickTimer;           // OnActivate sets it to m_TickInterval
     float m_TickInterval;        // f6 when >= 0
-    int m_TickMode;              // CndTickMode (MissionCnd.cpp)
+    CndTickMode m_TickMode;
     float m_LastDistanceSq;      // squared distance of the last tick (OnActivate 0)
     unsigned int m_ObjectID;     // GetLabelShipID in OnActivate, GetLabelObjectID in Matches
 };
@@ -268,8 +276,8 @@ private:
     Vector m_Position;
     unsigned int m_Label;    // CreateID(s2); CreateID(null) until parsed
     float m_DistanceSq;      // f6, squared when not <= 0
-    unsigned char m_Inside;
-    unsigned char m_Any;    // s1 == "any"
+    bool m_Inside;
+    bool m_Any;             // s1 == "any"
     float m_TickTimer;       // OnActivate sets it to m_TickInterval
     float m_TickInterval;    // f7 when >= 0
 };
@@ -296,7 +304,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    int m_WantsNoMission; // "no" 1: holds while the player has no live mission; "yes" 0
+    bool m_WantsNoMission; // "no" requires no active mission
 };
 
 // Cnd_HealthDec: message OBJECT_DAMAGED.
@@ -325,7 +333,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned char m_InSpace; // b0
+    bool m_InSpace;          // b0
 };
 
 // Cnd_InTradelane: message HEARTBEAT.
@@ -338,7 +346,7 @@ public:
 
 private:
     FixedString<0x30> m_ObjectLabel;
-    unsigned char m_InLane;     // b0
+    bool m_InLane;              // b0
 };
 
 // Cnd_InZone: message HEARTBEAT.
@@ -351,7 +359,7 @@ public:
     void OnActivate() override;
 
 private:
-    unsigned char m_InZone;     // b0
+    bool m_InZone;              // b0
     unsigned int m_ZoneFlags;    // Universe::ZONE_PROP_* mask named by s2 (0 without one)
     FixedString<0x30> m_ObjectLabel;
     unsigned int m_ObjectID;     // GetLabelObjectID in OnActivate, GetLabelShipID in Matches
@@ -458,7 +466,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    int m_Response; // CndMsnResponse
+    CndMsnResponse m_Response;
 };
 
 // One entry of the Cnd_NPCSystemEnter / Cnd_NPCSystemExit lists: a ship label and the system
@@ -487,12 +495,12 @@ private:
     std::list<NpcSystemEntry> m_Awaited;
     std::list<NpcSystemEntry> m_Pending;     // working copy (OnActivate copies m_Ships)
     unsigned int m_SystemID;                  // pub::GetSystemID(s0)
-    unsigned char m_AnySystem;               // s0 == "ANY"
-    unsigned char m_DelayRunning;            // set by Matches on NPC_SYSTEM_ENTER / NPC_SHIP_CREATED
+    bool m_AnySystem;                        // s0 == "ANY"
+    bool m_DelayRunning;                     // set by Matches on NPC_SYSTEM_ENTER / NPC_SHIP_CREATED
     float m_DelayStart;                       // mission time at start
     float m_DelayElapsed;                     // mission time - start (HEARTBEAT)
     float m_Delay;                            // NPC_SYSTEM_ENTER_*_DELAY (MissionCnd.cpp)
-    unsigned char m_LoadedSameSystem;        // Load: every saved system id equal
+    // The original also stores whether every saved system ID matches. Nothing reads it.
 };
 
 // Cnd_NPCSystemExit: message NPC_SYSTEM_EXIT. Its OnActivate is Cnd_NPCSystemEnter's.
@@ -511,7 +519,7 @@ private:
     std::list<NpcSystemEntry> m_Awaited;     // copy of m_Pending made by Load
     std::list<NpcSystemEntry> m_Pending;
     unsigned int m_SystemID;
-    unsigned char m_AnySystem;
+    bool m_AnySystem;
 };
 
 // Cnd_PlayerLaunch: message PLAYER_LAUNCH. Parse does nothing.
@@ -535,7 +543,7 @@ public:
 private:
     int m_BehaviorID;            // BehaviorTypes::GetBehaviorID(s0)
     FixedString<0x30> m_TargetLabel; // optional s1
-    unsigned char m_Inverse;    // s1 contains "inverse"
+    bool m_Inverse;             // s1 contains "inverse"
     unsigned int m_TargetID;     // GetLabelShipID(m_TargetLabel)
 };
 
@@ -711,7 +719,7 @@ public:
 private:
     float m_Elapsed;
     float m_Duration;
-    unsigned char m_RunOnBase;
+    bool m_RunOnBase;
 };
 
 // Cnd_TLEntered: message TRADELANE_ENTER.
@@ -790,7 +798,7 @@ public:
     void OnActivate() override;
 
 private:
-    int m_Compare;               // CndVibeCompare
+    CndVibeCompare m_Compare;
     FixedString<0x30> m_ObjectA;
     FixedString<0x30> m_ObjectB;
     unsigned int m_ObjectAID;    // GetLabelObjectID(m_ObjectA)

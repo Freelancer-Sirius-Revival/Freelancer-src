@@ -44,7 +44,7 @@ void MissionDialog::Load(INIReader* reader)
             line.Comm.Key = prevLineID;
             line.Comm.TextID = pub::GetNicknameID(reader->GetValueString(2));
             line.Comm.TargetID = 0;   // StartMissionDialog writes it
-            line.First = (prevLineID & ID_VALUE_MASK) == 0 ? 1 : 0;
+            line.First = (prevLineID & ID_VALUE_MASK) == 0;
             it->second.push_back(line);
             prevLineID = line.Comm.TextID;
         }
@@ -114,7 +114,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
             else
             {
                 line.Comm.TargetID = lineTargetID;
-                if (line.First != 0)
+                if (line.First)
                 {
                     // A missing player state keeps the previous speaker; a player without a
                     // ship, or a missing object, sets it null. Both clear result.

@@ -47,7 +47,7 @@
 #include <string.h>
 #include <windows.h>
 
-unsigned char g_MissionScanClamp = 0;
+bool g_MissionScanClamp = false;
 
 // Constants local to this file.
 namespace
@@ -316,7 +316,7 @@ void Trigger::Load(INIReader* reader)
         if (reader->IsValue("repeatable"))
         {
             if (reader->GetValueBool(0))
-                Repeatable = 1;
+                Repeatable = true;
             continue;
         }
     }
@@ -342,7 +342,7 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
             trigger.State = TRIGGER_STATE_INACTIVE;
             trigger.Condition = nullptr;
             trigger.Mission = this;
-            trigger.Repeatable = 0;
+            trigger.Repeatable = false;
             trigger.ID = triggerID;
             trigger.Load(reader);
             // A trigger with no Cnd_ line has nothing to test when it is activated; it is left
@@ -396,7 +396,7 @@ void Trigger::Fire()
     State = TRIGGER_STATE_COMPLETE;
     for (CAct* action : Actions)
         action->Execute();
-    if (Repeatable != 0)
+    if (Repeatable)
         Rearm();
 }
 
@@ -502,7 +502,7 @@ void CMissionScript::TickTimers(float deltaSeconds)
 }
 
 // Retail: 0x06eb8260
-int CMissionScript::MissionStateFromName(char const* name)
+MissionState CMissionScript::MissionStateFromName(char const* name)
 {
     if (_stricmp(name, "FAIL") == 0)
         return MISSION_STATE_FAIL;
@@ -510,11 +510,11 @@ int CMissionScript::MissionStateFromName(char const* name)
         return MISSION_STATE_SUCCEED;
     if (_stricmp(name, "NO_STATE") == 0)
         return MISSION_STATE_NO_STATE;
-    return -1;
+    return MISSION_STATE_UNKNOWN;
 }
 
 // Retail: 0x06eb9730
-void CMissionScript::SetDesiredMissionState(int state, unsigned int madLibID)
+void CMissionScript::SetDesiredMissionState(MissionState state, unsigned int madLibID)
 {
     if (m_IgnoreFail && state == MISSION_STATE_FAIL)
         return;
@@ -567,7 +567,7 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
                 }
             }
         }
-        it->Finished = 1;
+        it->Finished = true;
     }
 }
 
@@ -617,12 +617,11 @@ CMissionScript::CMissionScript(unsigned int const* controllerID,
     , m_StoryCue(0)
     , m_TitleStringID(0)
     , m_JoinSaveStringID(0)
-    , m_CutsceneActive(0)
-    , m_RepPopUpShown(0)
-    , m_RepPopUpArmed(0)
+    , m_RepPopUpShown(false)
+    , m_RepPopUpArmed(false)
     , m_RepPopUpSystemID(0)
     , m_StateMessageID(DEFAULT_STATE_MESSAGE_ID)
-    , m_NeedsObjectiveRenumber(0)
+    , m_NeedsObjectiveRenumber(false)
 {
     // The original also clears a global dword here that nothing reads.
     CMissionObject::SetPlayer(parms->PlayerID);
@@ -711,7 +710,6 @@ void CMissionScript::RevertStaticCam()
     if (FindContentPlayerState(PlayerID) == nullptr)
         return;
     // The ship id is not masked here.
-    m_CutsceneActive = 0;
     pub::SpaceObj::SetInvincible(PlayerState->GetShipID(), false, true, 0.0f);
     m_NagClamp = false;
     std::map<unsigned int, CContentNpcShip*>::const_iterator npcIt = NpcObjects.begin();
@@ -842,7 +840,7 @@ void CMissionScript::EndMission()
     g_MissionDialogs.erase(g_MissionDialogs.begin(), g_MissionDialogs.end());
     // The SpacePop clamps back to their defaults.
     SpacePopSetAttackClamp(false);
-    g_MissionScanClamp = 0;
+    g_MissionScanClamp = false;
     SpacePopSetEncounterEnabled(true);
     SpacePopSetPopulationEnabled(true);
     SpacePopClearExclusionSpheres();
@@ -954,7 +952,7 @@ void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const* di
 {
     if (dialog->PlayerID != PlayerID)
         return;
-    if (m_RepPopUpShown != 0)
+    if (m_RepPopUpShown)
     {
         if ((dialog->Buttons & POP_UP_BUTTON_YES) != 0)
         {
@@ -963,9 +961,9 @@ void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const* di
             pub::Player::GetRep(PlayerID, playerRep);
             for (unsigned int group : m_RepPopUpGroups)
                 pub::Reputation::SetReputation(playerRep, group, ACCEPTED_REPUTATION);
-            m_RepPopUpArmed = 0;
+            m_RepPopUpArmed = false;
         }
-        m_RepPopUpShown = 0;
+        m_RepPopUpShown = false;
     }
     DispatchTriggerEvent(Message::POP_UP_DIALOG, dialog);
 }
@@ -1193,7 +1191,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
 
     if (PendingDestroy == 0)
     {
-        if (m_NeedsObjectiveRenumber == 0 && m_NNPath.IsActive()
+        if (!m_NeedsObjectiveRenumber && m_NNPath.IsActive()
             && (PlayerState->GetLiveMission() == ControllerID
                 || (PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0))
             m_NNPath.HandleMessage(messageID, messageParms);
@@ -1225,10 +1223,10 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
         desc.Filter = PlayerID;
         sceneIt->Handle = (int)pub::GF::AmbientScriptCreate(desc);
     }
-    if (m_NeedsObjectiveRenumber != 0)
+    if (m_NeedsObjectiveRenumber)
     {
         RenumberAllObjectives();
-        m_NeedsObjectiveRenumber = 0;
+        m_NeedsObjectiveRenumber = false;
     }
     else if (m_NNPath.IsActive())
     {
@@ -1256,7 +1254,7 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
                 delete it->Encounter;
                 it->Encounter = nullptr;
             }
-            if (it->Finished != 0)
+            if (it->Finished)
                 it = m_RTCScripts.erase(it);
             else
                 ++it;
@@ -1282,7 +1280,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
     std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
     for (; it != m_RTCScripts.end(); ++it)
     {
-        if (it->Finished != 0 || it->Repeatable != 0)
+        if (it->Finished || it->Repeatable)
             continue;
         if (FindContentPlayerState(PlayerID) == nullptr)
             continue;
@@ -1300,7 +1298,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
         if (character->CharacterID != select->CharacterID)
             continue;
         character->SetBehavior((unsigned long)(-1));
-        it->Finished = 1;
+        it->Finished = true;
     }
     DispatchTriggerEvent(Message::GF_OBJ_SELECT, select);
 }
@@ -1320,7 +1318,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
         std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
         for (; it != m_RTCScripts.end(); ++it)
         {
-            if (it->Finished != 0 || it->Encounter == nullptr)
+            if (it->Finished || it->Encounter == nullptr)
                 continue;
             if (it->Encounter->LocationID != locationID)
                 continue;
@@ -1331,7 +1329,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
         it = m_RTCScripts.begin();
         while (it != m_RTCScripts.end())
         {
-            if (it->Finished != 1 || it->Encounter == nullptr)
+            if (!it->Finished || it->Encounter == nullptr)
             {
                 ++it;
                 continue;
@@ -1371,13 +1369,13 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
         pub::Controller::Destroy(liveMission);
         PlayerState->EndLiveMission(liveMission, VNPC_MISSION_ABORTED, true);
     }
-    m_RepPopUpShown = 0;
-    m_RepPopUpArmed = 0;
+    m_RepPopUpShown = false;
+    m_RepPopUpArmed = false;
     m_RepPopUpSystemID = 0;
     m_RepPopUpGroups.clear();
     SpacePopSetAttackClamp(true);
     SpacePopSetEncounterEnabled(false);
-    g_MissionScanClamp = 1;
+    g_MissionScanClamp = true;
     IDString noVnpc;
     noVnpc.Clear();
     PlayerState->JoinMissionAsGroup(ControllerID, 0, &noVnpc, true, m_JoinSaveStringID);
@@ -1407,7 +1405,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
         HideAllObjectives();
         m_NNPath.SendObjectives(false, false);
     }
-    m_NeedsObjectiveRenumber = 0;
+    m_NeedsObjectiveRenumber = false;
 }
 
 // Notify triggers before the base class removes the destroyed object's labels.
@@ -1451,7 +1449,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* sy
 // Retail: 0x06eba1f0
 void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const* systemEnter)
 {
-    if (m_RepPopUpArmed == 0 || systemEnter->SystemID != m_RepPopUpSystemID ||
+    if (!m_RepPopUpArmed || systemEnter->SystemID != m_RepPopUpSystemID ||
         systemEnter->PlayerID != PlayerID)
         return;
     FmtStr title;
@@ -1461,7 +1459,7 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
     text.BeginMadLib(REP_CHANGE_TEXT_STRID);
     text.EndMadLib();
     pub::Player::PopUpDialog(PlayerID, title, text, POP_UP_BUTTON_YES | POP_UP_BUTTON_LATER);
-    m_RepPopUpShown = 1;
+    m_RepPopUpShown = true;
 }
 
 // Retail: 0x06eb9cd0
@@ -1530,7 +1528,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         for (; it != m_RTCScripts.end(); ++it)
         {
             if (it->Encounter == nullptr || it->Encounter->MissionTextID == 0 ||
-                it->Finished != 0)
+                it->Finished)
             {
                 continue;
             }
@@ -1584,7 +1582,7 @@ void CMissionScript::SaveMissionState(FILE* file)
     fprintf(file, g_SpacePopAttackClamp ? "att_clamp = true\n" : "att_clamp = false\n");
     fprintf(file, SpacePopGetEncounterEnabled() ? "tradelane_attacks = true\n"
                                                       : "tradelane_attacks = false\n");
-    fprintf(file, g_MissionScanClamp == 1 ? "scan_clamp = true\n" : "scan_clamp = false\n");
+    fprintf(file, g_MissionScanClamp ? "scan_clamp = true\n" : "scan_clamp = false\n");
     fprintf(file, ContentIsGcsClampEnabled() ? "gcs_clamp = true\n" : "gcs_clamp = false\n");
     fprintf(file, SpacePopGetHostileClamp() ? "hostile_clamp = true\n"
                                                   : "hostile_clamp = false \n");
@@ -1603,9 +1601,9 @@ void CMissionScript::SaveMissionState(FILE* file)
     std::list<MissionRTC>::iterator scriptIt = m_RTCScripts.begin();
     for (; scriptIt != m_RTCScripts.end(); ++scriptIt)
     {
-        if (scriptIt->Finished != 0)
+        if (scriptIt->Finished)
             continue;
-        fprintf(file, "rtc = %s, %s\n", scriptIt->Path.Data, scriptIt->Repeatable != 0 ? "true" : "false");
+        fprintf(file, "rtc = %s, %s\n", scriptIt->Path.Data, scriptIt->Repeatable ? "true" : "false");
     }
     std::list<MissionAmbientScene>::iterator sceneIt = AmbientScenes.begin();
     for (; sceneIt != AmbientScenes.end(); ++sceneIt)
@@ -1639,7 +1637,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
     {
         if (reader->IsHeader("MissionState"))
         {
-            m_NeedsObjectiveRenumber = 1;
+            m_NeedsObjectiveRenumber = true;
             missionStateSeen = true;
             while (reader->ReadValue())
             {
@@ -1650,7 +1648,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                         ReleaseRTCScripts();
                     MissionRTC script;
                     script.Path = reader->GetValueString(0);
-                    script.Repeatable = reader->GetValueBool(1) ? 1 : 0;
+                    script.Repeatable = reader->GetValueBool(1);
                     m_RTCScripts.push_back(script);
                     rtcReleased = true;
                     continue;
@@ -1699,7 +1697,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 }
                 if (reader->IsValue("scan_clamp"))
                 {
-                    g_MissionScanClamp = reader->GetValueBool(0) ? 1 : 0;
+                    g_MissionScanClamp = reader->GetValueBool(0);
                     continue;
                 }
                 if (reader->IsValue("gcs_clamp"))
@@ -1794,7 +1792,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
 
 // Apply mission job settings for no_flee or restore the pilot's values for normal_flee.
 // Retail: 0x06ebb620
-void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
+void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mode)
 {
     if (npc == nullptr)
         return;

@@ -70,7 +70,7 @@ namespace
     private:
         // Once-flag: set when the player first enters Li01_01_Base; gates the
         // [Mission01aSave] block.
-        unsigned char m_BaseEnterHandled;
+        bool m_BaseEnterHandled;
         // The original has two blocks here whose first values the constructor sets to -1,
         // and two bytes that it zeroes; nothing reads them.
     };
@@ -80,7 +80,7 @@ namespace
     CMission01a::CMission01a(unsigned int const* controllerID,
                              CStoryMissionCreateParms const* parms)
         : CMissionScript(controllerID, parms)
-        , m_BaseEnterHandled(0)
+        , m_BaseEnterHandled(false)
     {
         SetChapter(STORY_CHAPTER_MISSION01A, STORY_CHAPTER_MISSION01A_ACCEPTED, 0x5528, 0x7d00);
         HeartbeatInterval = MISSION_HEARTBEAT_INTERVAL;
@@ -106,9 +106,9 @@ namespace
                 return;
             if (baseEnter->BaseID != s_Li0101BaseID)
                 return;
-            if (m_BaseEnterHandled != 0)
+            if (m_BaseEnterHandled)
                 return;
-            m_BaseEnterHandled = 1;
+            m_BaseEnterHandled = true;
             ApplyDesiredMissionState();
             return;
         }
@@ -121,7 +121,7 @@ namespace
             if (!pub::SinglePlayer())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_SAVE, messageParms);
-            if (m_BaseEnterHandled == 0)
+            if (!m_BaseEnterHandled)
                 return;
             fprintf(save->File, "\n[Mission01aSave]\n");
             fprintf(save->File, "MissionStateNum = %d\n\n", m_PreviousMissionState);
@@ -171,14 +171,14 @@ namespace
 
         // Once-flag: set by BASE_ENTER after the group join, by PLAYER_LOAD and by
         // LoadSuccessState.
-        unsigned char m_BaseEnterHandled;
+        bool m_BaseEnterHandled;
     };
 
     // Retail: 0x06ea1f50
     CMission01b::CMission01b(unsigned int const* controllerID,
                              CStoryMissionCreateParms const* parms)
         : CMissionScript(controllerID, parms)
-        , m_BaseEnterHandled(0)
+        , m_BaseEnterHandled(false)
     {
         // The story controller accepts 01b as soon as 01a ends.
         SetChapter(STORY_CHAPTER_MISSION01B_ACCEPTED, STORY_CHAPTER_MISSION01B_ACCEPTED, 0x55f0, 0x7d64);
@@ -200,7 +200,7 @@ namespace
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
             if (PlayerState->GetPlayerID() != baseEnter->PlayerID)
                 return;
-            if (m_BaseEnterHandled != 0)
+            if (m_BaseEnterHandled)
                 return;
             unsigned int baseID = 0;
             pub::GetBaseID(baseID, "Li01_02_base");
@@ -210,7 +210,7 @@ namespace
             GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
                                         ControllerID);
             SpacePopSetAttackClamp(true);
-            m_BaseEnterHandled = 1;
+            m_BaseEnterHandled = true;
             MissionRTC node;
             node.Path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
             StartRTCScript(&node);
@@ -242,7 +242,7 @@ namespace
             load->Reader->Reset();
             LoadSuccessState(load->Reader);
             load->Reader->SetState(savedState);
-            m_BaseEnterHandled = 1;
+            m_BaseEnterHandled = true;
             return;
         }
         CMissionScript::HandleMissionMessage(messageID, messageParms);
@@ -252,7 +252,7 @@ namespace
     // Retail: 0x06ea2410
     void CMission01b::LoadSuccessState(INIReader* reader)
     {
-        m_BaseEnterHandled = 1;
+        m_BaseEnterHandled = true;
         IDString vnpc;
         vnpc.Clear();
         PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);

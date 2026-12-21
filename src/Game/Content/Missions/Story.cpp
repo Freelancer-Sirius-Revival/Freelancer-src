@@ -68,7 +68,7 @@ namespace
     DecompExtended::Registration s_StoryKeysRegistration(STORY_KEYS);
 
     // CStory save and load share this process-wide flag.
-    unsigned char s_StoryDebugFlag = 0;
+    bool s_StoryDebugFlag = false;
 
     // The last campaign controller created by CStory.
     unsigned int s_StoryMissionController = 0;
@@ -380,7 +380,7 @@ namespace
             fprintf(file, "%s = %d\n", "MissionNum", m_Chapter);
             fprintf(file, "%s = %f\n", "delta_worth", (double)m_RequiredWorth);
         }
-        fprintf(file, "%s = %d\n", "debug", s_StoryDebugFlag != 0 ? 1 : 0);
+        fprintf(file, "%s = %d\n", "debug", s_StoryDebugFlag ? 1 : 0);
     }
 
     // A saved mission restores its triggers before MISSION_START. A free-flight
@@ -450,7 +450,7 @@ namespace
                 }
                 else if (reader->IsValue("debug"))
                 {
-                    s_StoryDebugFlag = reader->GetValueBool(0) ? 1 : 0;
+                    s_StoryDebugFlag = reader->GetValueBool(0);
                 }
             } while (reader->ReadValue());
         }

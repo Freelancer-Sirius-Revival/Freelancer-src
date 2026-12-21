@@ -510,7 +510,7 @@ GuideRouteStatus CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
 // Retail: 0x06f0c6b0
 bool CCargoScanRoute::FindScanTarget()
 {
-    if (g_MissionScanClamp != 0)
+    if (g_MissionScanClamp)
         return false;
 
     CSystemInfo* system = m_Ship->GetSystem();
