@@ -267,9 +267,6 @@ void CObserver::SendPositionUpdate(unsigned int playerID, SystemTrackedObject* r
     CommonUpdateObjectInfo msg;
     msg.ObjectID = obj->GetID();
     msg.Throttle = 0.0f;         // the non-ship default
-    msg.Pad_0x29[0] = 0;
-    msg.Pad_0x29[1] = 0;
-    msg.Pad_0x29[2] = 0;
     msg.Orientation = orient;
     msg.Position = position;
     // The observer clock crosses the wire narrowed to a float.

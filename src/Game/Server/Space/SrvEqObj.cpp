@@ -1419,13 +1419,9 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
         info.ObjectID = GetID();
         info.FuseID = fuseID.ID;
         info.SubObjID = subObjID;
-        info.Pad_0x0e = 0;
         info.AtT = atT;
         info.Lifetime = lifetime;
         info.Lit = 1;
-        info.Pad_0x19[0] = 0;
-        info.Pad_0x19[1] = 0;
-        info.Pad_0x19[2] = 0;
         GetOwnerSystem()->BroadcastFuse(info);
     }
     return foundFlag;
@@ -1452,13 +1448,9 @@ bool CSrvEqObj::UnlightFuse(IDString const& fuseID, unsigned short subObjID, flo
         info.ObjectID = GetID();
         info.FuseID = fuseID.ID;
         info.SubObjID = subObjID;
-        info.Pad_0x0e = 0;
         info.AtT = atT;
         info.Lifetime = FUSE_KEEP_LIFETIME;
         info.Lit = 0;
-        info.Pad_0x19[0] = 0;
-        info.Pad_0x19[1] = 0;
-        info.Pad_0x19[2] = 0;
         GetOwnerSystem()->BroadcastFuse(info);
     }
     return found;

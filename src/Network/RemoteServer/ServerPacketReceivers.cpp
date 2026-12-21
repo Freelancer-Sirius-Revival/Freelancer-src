@@ -261,8 +261,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_ACTIVATEOBJECT):
             {
-                // A static; only the Activate byte is written, so the pad
-                // bytes after it stay zero.
                 const CServerActivateObjectPacket* typed =
                     static_cast<const CServerActivateObjectPacket*>(packet);
                 static PayloadServerActivateObject gActivateObjectStatic;
@@ -500,15 +498,12 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             case FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION):
             {
                 // The packet's relations are deep-copied into a local list and flattened into an
-                // array that is freed after the send. Rank, the pad bytes and the rest of
+                // array that is freed after the send. Rank and the unused part of
                 // DisplayName start at zero.
                 const CServerSetReputationPacket* typed =
                     static_cast<const CServerSetReputationPacket*>(packet);
                 ServerSetReputationInfo info;
                 info.Rank = 0;
-                info.Pad_0x15[0] = 0;
-                info.Pad_0x15[1] = 0;
-                info.Pad_0x15[2] = 0;
                 for (unsigned int index = 0; index < sizeof(info.DisplayName) / sizeof(info.DisplayName[0]); ++index)
                 {
                     info.DisplayName[index] = L'\0';
@@ -560,7 +555,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 // decoder admits at most 16 bytes. The relations are deep-copied and flattened as
                 // for FLPACKET_SERVER_SETREPUTATION. The array is freed after the call, as the game
                 // copies the relations (IClientImpl::SendServerSetGroupFeelings). For an empty
-                // list Relations is null; the pad bytes are zero.
+                // list Relations is null.
                 const CServerSetGroupFeelingsPacket* typed =
                     static_cast<const CServerSetGroupFeelingsPacket*>(packet);
                 ServerSetGroupFeelingsInfo info;
@@ -570,9 +565,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 RPCServerRelationListAppendCopy(local, typed->Relations);
                 info.RelationCount = (unsigned char)local.size();
                 info.Relations = nullptr;
-                info.Pad_0x15[0] = 0;
-                info.Pad_0x15[1] = 0;
-                info.Pad_0x15[2] = 0;
                 if (local.size() > 0)
                 {
                     info.Relations = RPCServerRelationArrayFromList(local);
@@ -808,7 +800,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 ServerRepairObjectInfo info;
                 info.ObjectID = typed->ObjectID;
                 info.EquipID = (unsigned short)typed->EquipID;
-                info.Pad_0x06 = 0;
                 info.Points = (unsigned int)typed->Points;
                 client->SendServerRepairObject(LOCAL_CLIENT_ID, info);
                 break;

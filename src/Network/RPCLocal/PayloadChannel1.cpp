@@ -32,7 +32,6 @@
 // ===========================================================================
 // ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
 // ===========================================================================
-// The payload is the IClient sender's record (CommonUpdateObjectInfo); its pad stays zero.
 void Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
 {
     CommonUpdateObjectInfo& wire = packet.Wire;

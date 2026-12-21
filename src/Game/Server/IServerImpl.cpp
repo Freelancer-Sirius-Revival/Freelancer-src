@@ -317,9 +317,6 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     info.Affiliation = 0;
     info.Rank = 0;
     info.RelationCount = 0;
-    info.Pad_0x15[0] = 0;
-    info.Pad_0x15[1] = 0;
-    info.Pad_0x15[2] = 0;
     info.VibeHandle = slot.RepVibe;
     info.Relations = static_cast< ::Reputation::Relation*>(
         ::operator new(::Reputation::GroupCount() * sizeof(::Reputation::Relation)));

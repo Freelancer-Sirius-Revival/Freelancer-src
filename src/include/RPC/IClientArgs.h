@@ -30,7 +30,6 @@ struct ServerSetReputationInfo
     unsigned int Rank;                // Get out-param 3 -- never reaches the wire
     ::Reputation::Relation* Relations;      // Get out-param 5
     unsigned char RelationCount;            // Get out-param 4 (a byte on both sides)
-    unsigned char Pad_0x15[3];
     FmtStr NameA;                           // Get out-param 6
     FmtStr NameB;                           // Get out-param 7
     wchar_t DisplayName[24];                // Get out-param 8, wcscpy'd in by the caller
@@ -62,7 +61,6 @@ struct PayloadServerActivateObject
 {
     unsigned int ObjectID;
     unsigned char Activate;
-    unsigned char Pad_0x05[3];
     unsigned int ActivateParam;    // index into CObject::GetActivateState's vector
 };
 
@@ -140,7 +138,6 @@ struct CommonUpdateObjectInfo
     float Timestamp;            // timestamp
     float Throttle;             // SPObjUpdateInfo's throttle bits, bit copy
     unsigned char State;        // SPObjUpdateInfo::State (the ship's BehaviorIndex)
-    unsigned char Pad_0x29[3];
 };
 
 // ---------------------------------------------------------------------------
@@ -284,11 +281,9 @@ struct ServerBurnFuseInfo
     unsigned int ObjectID;
     unsigned int FuseID;        // IDString value
     unsigned short SubObjID;
-    unsigned short Pad_0x0e;
     float AtT;
     float Lifetime;
     unsigned char Lit;
-    unsigned char Pad_0x19[3];
 };
 
 // ---------------------------------------------------------------------------
@@ -359,7 +354,6 @@ struct ServerSetGroupFeelingsInfo
     char Name[0x10];
     ::Reputation::Relation* Relations;
     unsigned char RelationCount;
-    unsigned char Pad_0x15[3];
 };
 
 // ---------------------------------------------------------------------------
@@ -417,14 +411,12 @@ struct ServerDestroyObjectInfo
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerRepairObject, FLPACKET_SERVER_REPAIROBJECT (channel 2, opcode 0x3c).
-// The packet widens EquipID to a dword. The local receiver restores the word and zeroes
-// its padding.
+// The packet widens EquipID to a dword. The local receiver restores the word.
 // ---------------------------------------------------------------------------
 struct ServerRepairObjectInfo
 {
     unsigned int ObjectID;
     unsigned short EquipID;
-    unsigned short Pad_0x06;    // zeroed by the local receiver
     unsigned int Points;
 };
 
@@ -439,7 +431,6 @@ struct PayloadServerCfgInterfaceNotification
     unsigned int NotifType;
     unsigned int Param;
     unsigned char Enable;
-    unsigned char Pad_0x09[3];
 };
 
 // ---------------------------------------------------------------------------

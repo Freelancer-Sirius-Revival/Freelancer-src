@@ -410,9 +410,6 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 PayloadServerActivateObject activate;
                 activate.ObjectID = solar->GetID();
                 activate.Activate = 1;
-                activate.Pad_0x05[0] = 0;
-                activate.Pad_0x05[1] = 0;
-                activate.Pad_0x05[2] = 0;
                 activate.ActivateParam = index;
                 g_ClientInterface->SendServerActivateObject(sessionID, activate);
             }
@@ -589,7 +586,7 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
 
     PhySys::RCSet(ship, info.Position, info.Orientation, info.Timestamp);
 
-    // The update narrows the timestamp to float and leaves the pad bytes untouched.
+    // The update narrows the timestamp to float.
     CommonUpdateObjectInfo rec;
     rec.ObjectID = info.ObjectID;
     rec.Orientation = info.Orientation;

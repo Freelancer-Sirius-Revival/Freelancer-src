@@ -183,7 +183,7 @@ namespace
                                IClient* client, IChatClient*)
     {
         const PayloadServerActivateObject& wire = packet.Wire;
-        PayloadServerActivateObject info = { 0, 0, { 0, 0, 0 }, 0 };
+        PayloadServerActivateObject info = {};
         info.ObjectID = wire.ObjectID;
         info.Activate = wire.Activate;
         info.ActivateParam = wire.ActivateParam;
@@ -498,8 +498,7 @@ namespace
 // ===========================================================================
 // ch2 0x41 FLPACKET_SERVER_BURNFUSE
 // ===========================================================================
-// Built by CSrvEqObj::LightFuse / UnlightFuse. The payload is the argument record; its pads
-// stay zero.
+// Built by CSrvEqObj::LightFuse and CSrvEqObj::UnlightFuse.
 void Fill(CServerBurnFusePacket& packet, const ServerBurnFuseInfo& info)
 {
     ServerBurnFuseInfo& wire = packet.Wire;

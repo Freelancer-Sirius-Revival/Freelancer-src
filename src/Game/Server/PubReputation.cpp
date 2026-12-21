@@ -110,9 +110,6 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
         info.Affiliation = 0;
         info.Rank = 0;
         info.RelationCount = 0;
-        info.Pad_0x15[0] = 0;
-        info.Pad_0x15[1] = 0;
-        info.Pad_0x15[2] = 0;
         info.VibeHandle = *vibeHandle;
         info.Relations = static_cast< ::Reputation::Relation*>(
             ::operator new(GlobalReputation::GroupCount() * sizeof(GlobalReputation::Relation)));
@@ -145,9 +142,6 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
     info.Rank = 0;
     info.Relations = nullptr;
     info.RelationCount = 0;
-    info.Pad_0x15[0] = 0;
-    info.Pad_0x15[1] = 0;
-    info.Pad_0x15[2] = 0;
     info.DisplayName[0] = L'\0';
     info.VibeHandle = *vibeHandle;
     int const playerVibe = g_Players[sessionID].RepVibe;

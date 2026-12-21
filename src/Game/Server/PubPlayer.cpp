@@ -84,8 +84,6 @@ SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objID, MarkOb
     return 0;
 }
 
-// IClient::SendServerCfgInterfaceNotification with a
-// PayloadServerCfgInterfaceNotification; the three pad bytes stay unwritten.
 // Retail: 0x06d54a10
 SERVER_API int __cdecl CfgInterfaceNotification(unsigned int playerID, unsigned int notifType,
                                       bool enable, int param)

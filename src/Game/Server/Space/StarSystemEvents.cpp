@@ -386,7 +386,6 @@ bool CStarSystem::ActivateObject(CSrvGameObject* obj, bool on, unsigned int inde
     if (solar != nullptr && !IsObjectClass(solar, CObject::CLASS_SOLAR))
         solar = nullptr;
 
-    // The pad bytes are never written.
     PayloadServerActivateObject rec;
     rec.ObjectID = obj->GetID();
     rec.Activate = (unsigned char)on;
