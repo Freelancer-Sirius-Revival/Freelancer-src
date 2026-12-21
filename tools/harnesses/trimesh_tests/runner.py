@@ -7,6 +7,7 @@ CloseFaceGroup), a group added and removed, and a clone. The log is compared wit
 reference/edit_log.txt.
 
   run      build, stage, run, compare with the reference (exit 1 on a difference)
+  editor   reset a populated TriMesh and edit a new group (matching Release headers required)
   index-start   check VMesh face-group and part indices without the stock files or reference
   record   build, stage, run, write the reference
   repeat   run twice and compare the two logs (determinism)
@@ -44,6 +45,7 @@ DATA_DIR = REPO_ROOT / "DATA"
 MESHES = ("FX/MISC/tlrtube.3db",)
 BINARIES = ("dacom.dll", "ReadFile.dll", "RendComp.dll", "dacom.pdb", "ReadFile.pdb", "RendComp.pdb")
 RUN_TIMEOUT_S = 300
+EDITOR_TIMEOUT_S = 30
 # Source locations in log messages move with every edit of the module.
 SOURCE_LOCATION = re.compile(r"\S*\.(?:cpp|h)(?:\(\d+\))?", re.IGNORECASE)
 
@@ -54,6 +56,8 @@ def build(force: bool = False) -> Path:
     source = PACKAGE_DIR / "trimesh_test.cpp"
     headers = [REPO_ROOT / "src/include/RendComp/RendComp.h", REPO_ROOT / "src/include/Render/IMesh.h",
                REPO_ROOT / "src/include/ReadFile/ReadFile.h", REPO_ROOT / "src/include/DACOM/DACOM.h"]
+    rendcomp = REPO_ROOT / "src/Engine/RendComp"
+    headers.extend([rendcomp / "TriMeshArch.h", rendcomp / "RendCompInternal.h"])
     exe = BUILD_DIR / "trimesh_test.exe"
     newest = max(p.stat().st_mtime for p in [source, *headers])
     if force or not exe.is_file() or exe.stat().st_mtime < newest:
@@ -63,7 +67,7 @@ def build(force: bool = False) -> Path:
             f'call "{find_vcvars32()}" >nul || exit /b 1\r\n'
             "cl /nologo /std:c++17 /arch:IA32 /fp:precise /MT /O2 /W4 /EHsc /Zi "
             "/D_CRT_SECURE_NO_WARNINGS /DWIN32 "
-            f'/I"{REPO_ROOT / "src/include"}" '
+            f'/I"{REPO_ROOT / "src/include"}" /I"{rendcomp}" '
             f'/Fo"{BUILD_DIR / "trimesh_test.obj"}" /Fd"{BUILD_DIR / "trimesh_test.vc.pdb"}" '
             f'"{source}" /Fe"{exe}" /link /DEBUG || exit /b 1\r\n',
             encoding="ascii")
@@ -143,7 +147,7 @@ def run_once(exe: Path, bins: Path, log: Path) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="trimesh_tests", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("run", "index-start", "record", "repeat"))
+    parser.add_argument("command", choices=("run", "editor", "index-start", "record", "repeat"))
     parser.add_argument("--bin", default=str(REPO_ROOT / "bin"), help="folder of the three DLLs (default bin/)")
     parser.add_argument("--force-build", action="store_true")
     args = parser.parse_args(argv)
@@ -152,12 +156,13 @@ def main(argv: list[str] | None = None) -> int:
     bins = stage(Path(args.bin))
     print(f"binaries: {bins.name}")
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    if args.command == "index-start":
-        mesh = write_index_part(OUT_DIR / "meshes")
-        log = OUT_DIR / stamp / "index_start.txt"
+    if args.command in ("index-start", "editor"):
+        editor = args.command == "editor"
+        mesh = DATA_DIR / MESHES[0] if editor else write_index_part(OUT_DIR / "meshes")
+        log = OUT_DIR / stamp / ("editor.txt" if editor else "index_start.txt")
         log.parent.mkdir(parents=True, exist_ok=True)
-        result = subprocess.run([str(exe), str(bins), str(log), "--index-start", str(mesh)],
-                                check=False, timeout=RUN_TIMEOUT_S)
+        result = subprocess.run([str(exe), str(bins), str(log), f"--{args.command}", str(mesh)],
+                                check=False, timeout=EDITOR_TIMEOUT_S if editor else RUN_TIMEOUT_S)
         if log.is_file():
             print(log.read_text(encoding="latin-1"), end="")
         return result.returncode

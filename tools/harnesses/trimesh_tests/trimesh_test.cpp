@@ -6,6 +6,7 @@
 //
 // Usage: trimesh_test.exe <bin folder> <log file> <.3db file> [<.3db file> ...]
 //        trimesh_test.exe <bin folder> <log file> --index-start <VMesh .3db file>
+//        trimesh_test.exe <bin folder> <log file> --editor <TriMesh .3db file>
 //
 // The program loads dacom.dll, ReadFile.dll and RendComp.dll from <bin folder>. It needs no
 // renderer: the plugin's Claim loads the geometry without a pipeline or material library.
@@ -14,9 +15,11 @@
 #include "ReadFile/ReadFile.h"
 #include "Render/IMesh.h"
 #include "RendComp/RendComp.h"
+#include "TriMeshArch.h"
 
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <iterator>
 #include <string>
@@ -581,6 +584,120 @@ namespace
         return result;
     }
 
+    bool CheckReset(IMesh* mesh)
+    {
+        int count = 0;
+        if (mesh->GetFaceGroupCount(&count) != 0 || count == 0 || mesh->ResetMesh() != 0 ||
+            mesh->GetFaceGroupCount(&count) != 0 || count != 0)
+        {
+            Log("ResetMesh did not empty a populated mesh\n");
+            return false;
+        }
+        const int added = mesh->AddFaceGroup((void*)(uintptr_t)PRIMITIVE_TRIANGLE_LIST);
+        if (added != 0 || mesh->GetFaceGroupCount(&count) != 0 || count != 1)
+        {
+            Log("AddFaceGroup after ResetMesh returned %d, expected one group\n", added);
+            return false;
+        }
+        Log("ResetMesh allowed a new first group\n");
+        return true;
+    }
+
+    std::vector<unsigned char> FirstPositions(IMesh* mesh)
+    {
+        if (mesh->OpenFaceGroup(0, MESH_OPEN_READ) != 0)
+            return {};
+        unsigned long size = 0;
+        unsigned long count = 0;
+        auto data = ReadStream(mesh, MESH_CHANNEL_POSITION, &size, &count);
+        mesh->CloseFaceGroup();
+        return data;
+    }
+
+    bool CheckNewGroup(IMesh* mesh, const CTriMeshArch* arch)
+    {
+        const auto original = FirstPositions(mesh);
+        int group = 0;
+        if (original.empty() || mesh->GetFaceGroupCount(&group) != 0 || group == 0 ||
+            mesh->AddFaceGroup((void*)(uintptr_t)PRIMITIVE_TRIANGLE_LIST) != 0)
+        {
+            Log("cannot append a group to the loaded mesh\n");
+            return false;
+        }
+        // Check the storage before invoking any method that needs the vertex descriptor.
+        const auto& groups = arch->GetGroups();
+        if (groups.size() != (size_t)group + 1 || groups.back() == nullptr ||
+            groups.back()->Vertices == nullptr)
+        {
+            Log("new group %d has no vertex descriptor, skipped channel edit\n", group);
+            return false;
+        }
+
+        // A position pool can be filled before there are any triangle corners.
+        float positions[][3] = {{0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}};
+        if (mesh->OpenFaceGroup(group, MESH_OPEN_EDIT) != 0 || GroupIndexCount(mesh) != 0 ||
+            mesh->AddFaceGroupChannels(MESH_CHANNEL_POSITION) != 0 ||
+            mesh->SetFaceGroupData(MESH_CHANNEL_POSITION, positions, (void*)sizeof(positions[0]),
+                                   (void*)sizeof(positions[0]), (void*)std::size(positions)) != 0 ||
+            mesh->CloseFaceGroup() != 0 || mesh->OpenFaceGroup(group, MESH_OPEN_READ) != 0)
+        {
+            Log("cannot edit and reopen new group %d\n", group);
+            return false;
+        }
+        unsigned long size = 0;
+        unsigned long count = 0;
+        const auto read = ReadStream(mesh, MESH_CHANNEL_POSITION, &size, &count);
+        if (mesh->CloseFaceGroup() != 0 || size != sizeof(positions[0]) ||
+            count != std::size(positions) || read.size() != sizeof(positions) ||
+            std::memcmp(read.data(), positions, sizeof(positions)) != 0)
+        {
+            Log("new group %d did not keep its positions\n", group);
+            return false;
+        }
+        if (mesh->RemoveFaceGroup(group) != 0 || FirstPositions(mesh) != original)
+        {
+            Log("removing the edited group failed or changed the first group's positions\n");
+            return false;
+        }
+        Log("new group %d retained three positions and left the first group intact\n", group);
+        return true;
+    }
+
+    int TestEditor(ICOManager* manager, IRenderComponent* plugin, const char* path)
+    {
+        FileSystemDesc desc;
+        desc.Init(path, "FileSystem");
+        IFileSystem* file = nullptr;
+        if (manager->CreateInstance(&desc, (void**)&file) < 0 || file == nullptr)
+        {
+            Log("cannot open %s\n", path);
+            return 2;
+        }
+        void* handle = plugin->Claim(file);
+        file->Release();
+        void* clone = handle != nullptr ? plugin->CloneHandle(handle) : nullptr;
+        IMesh* mesh = handle != nullptr ? QueryMesh(plugin, handle) : nullptr;
+        IMesh* copy = clone != nullptr ? QueryMesh(plugin, clone) : nullptr;
+        int result = 2;
+        if (mesh != nullptr && copy != nullptr)
+        {
+            const bool reset = CheckReset(copy);
+            const bool added = CheckNewGroup(mesh, static_cast<const CTriMeshArch*>(handle));
+            result = reset && added ? 0 : 1;
+        }
+        else
+            Log("cannot query both TriMesh handles\n");
+        if (copy != nullptr)
+            copy->Release();
+        if (mesh != nullptr)
+            mesh->Release();
+        if (clone != nullptr)
+            plugin->DestroyHandle(clone);
+        if (handle != nullptr)
+            plugin->DestroyHandle(handle);
+        return result;
+    }
+
     void TestFile(ICOManager* manager, IRenderComponent* plugin, const char* path)
     {
         Log("== %s\n", path);
@@ -641,6 +758,8 @@ namespace
 
 int main(int argc, char** argv)
 {
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
     if (argc < 4)
     {
         std::fprintf(stderr, "usage: trimesh_test.exe <bin folder> <log file> <.3db file> ...\n");
@@ -676,9 +795,11 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "no %s plugin\n", desc.InterfaceName);
         return 2;
     }
-    if (indexStart)
+    const bool editor = argc == 5 && std::strcmp(argv[3], "--editor") == 0;
+    if (indexStart || editor)
     {
-        const int result = TestIndexStart(manager, plugin, argv[4]);
+        const int result = editor ? TestEditor(manager, plugin, argv[4])
+                                  : TestIndexStart(manager, plugin, argv[4]);
         plugin->Release();
         std::fclose(s_Log);
         return result;
