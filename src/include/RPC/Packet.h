@@ -215,10 +215,17 @@ enum FLPacketChannel : unsigned int
     PACKET_CHANNEL_CLIENT = 3,
 };
 
+// Registry packet ID bit layout: (channel & RPC_PACKET_WORD_MASK) << RPC_PACKET_CHANNEL_SHIFT |
+// (opcode & RPC_PACKET_WORD_MASK). Wire headers carry the low 12 bits of the opcode
+// (RPC_HEADER_OPCODE_MASK) and an 8-bit shifted channel (RPCWireStream.h).
+constexpr unsigned int RPC_PACKET_WORD_MASK = 0xffff;
+constexpr int RPC_PACKET_CHANNEL_SHIFT = 16;
+constexpr unsigned int RPC_HEADER_OPCODE_MASK = 0xfff;
+
 // The per-channel opcode half of an FLPacket id (the low 16 bits; the high half is the
 // channel): the registry key is (channel << 16 | opcode), used by CPacketFactory::Allocate
 // and the packet dispatchers.
-constexpr unsigned int FLPacketOpcode(FLPacket id) { return (unsigned int)id & 0xffff; }
+constexpr unsigned int FLPacketOpcode(FLPacket id) { return (unsigned int)id & RPC_PACKET_WORD_MASK; }
 
 // The per-equipment-record flag byte of the CREATESHIP / CREATESOLAR equipment lists (built and
 // taken apart by rpclocal and RemoteCommon). Every bit is a wire-width or presence switch.
@@ -355,12 +362,11 @@ public:
     // types share one no-op body; see src/Network/RPCLocal/PacketDump.cpp.
     virtual void Dump(std::ostream& out) const;
 
-    unsigned int GetChannel() const { return PacketID >> 16; }
-    unsigned int GetOpcode() const { return PacketID & 0xfff; }
+    unsigned int GetChannel() const { return PacketID >> RPC_PACKET_CHANNEL_SHIFT; }
+    unsigned int GetOpcode() const { return PacketID & RPC_HEADER_OPCODE_MASK; }
 
-    // MarshalPtr holds an address as an integer.
-    unsigned char* MarshalBuffer() const { return reinterpret_cast<unsigned char*>(MarshalPtr); }
-    void SetMarshalBuffer(unsigned char* buffer) { MarshalPtr = reinterpret_cast<unsigned int>(buffer); }
+    unsigned char* MarshalBuffer() const { return MarshalPtr; }
+    void SetMarshalBuffer(unsigned char* buffer) { MarshalPtr = buffer; }
 
 protected:
     // The object block that CREATESHIP's and CREATESOLAR's Encode / Decode write right after
@@ -389,7 +395,7 @@ public:
     // MarshalPtr alone.
     unsigned int MarshalCursor;   // bytes emitted/consumed so far
     unsigned int MarshalLimit;    // capacity of the caller's buffer
-    unsigned int MarshalPtr;      // moving read/write pointer into that buffer
+    unsigned char* MarshalPtr;    // moving read/write pointer into that buffer
     unsigned int MarshalError;    // 0 = ok, 0x16 = encode overflow, 0x17 = decode overrun
 };
 
@@ -459,7 +465,7 @@ public:
     int AllocateAs(FLPacket id, PacketType** out)
     {
         CDAPacket* packet = nullptr;
-        const int result = Allocate((unsigned int)id >> 16, FLPacketOpcode(id), &packet);
+        const int result = Allocate((unsigned int)id >> RPC_PACKET_CHANNEL_SHIFT, FLPacketOpcode(id), &packet);
         *out = static_cast<PacketType*>(packet);
         return result;
     }

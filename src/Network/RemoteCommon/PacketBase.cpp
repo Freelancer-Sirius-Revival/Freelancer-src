@@ -84,7 +84,8 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacke
     {
         return PACKET_ALLOCATE_NULL_OUT;
     }
-    const unsigned int packetID = ((channel & 0xffff) << 16) | (opcode & 0xffff);
+    const unsigned int packetID =
+        ((channel & RPC_PACKET_WORD_MASK) << RPC_PACKET_CHANNEL_SHIFT) | (opcode & RPC_PACKET_WORD_MASK);
     std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.find(packetID);
     if (it == m_Types.end())
     {

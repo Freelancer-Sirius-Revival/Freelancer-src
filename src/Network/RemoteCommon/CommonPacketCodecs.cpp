@@ -350,8 +350,8 @@ const unsigned int FIRE_WEAPON_Z_SHIFT = 4;
 // (_ftol). The commit stores the destination cached before the preceding payload write plus its
 // width; it never rereads MarshalPtr. The product is a double local: float * 127.0 has at most
 // 31 significant bits, so the double holds the x87 value exactly.
-unsigned char RPCUpdateQuantize(const float& value, unsigned int* pointerToCommit,
-    unsigned int committedPointer)
+unsigned char RPCUpdateQuantize(const float& value, unsigned char** pointerToCommit,
+    unsigned char* committedPointer)
 {
     const double scaled = value * FIRE_SMALL_SCALE;
     if (pointerToCommit != nullptr) *pointerToCommit = committedPointer;
@@ -453,22 +453,22 @@ unsigned int CUpdateObjectPacket::Encode(unsigned char** bufferHolder,
     positionBits[0] = BitCast<unsigned int>(Position.x);
     positionBits[1] = BitCast<unsigned int>(Position.y);
     positionBits[2] = BitCast<unsigned int>(Position.z);
-    const unsigned int positionDestination = MarshalPtr;
-    std::memcpy(reinterpret_cast<void*>(positionDestination), positionBits, sizeof(positionBits));
+    unsigned char* const positionDestination = MarshalPtr;
+    std::memcpy(positionDestination, positionBits, sizeof(positionBits));
     // All four conversions precede the first quaternion-byte capacity check.
     const unsigned char x = RPCUpdateQuantize(Orientation.x, &MarshalPtr,
         positionDestination + sizeof(positionBits));
-    const unsigned char y = RPCUpdateQuantize(Orientation.y, nullptr, 0);
-    const unsigned char z = RPCUpdateQuantize(Orientation.z, nullptr, 0);
-    const unsigned char w = RPCUpdateQuantize(Orientation.w, nullptr, 0);
+    const unsigned char y = RPCUpdateQuantize(Orientation.y, nullptr, nullptr);
+    const unsigned char z = RPCUpdateQuantize(Orientation.z, nullptr, nullptr);
+    const unsigned char w = RPCUpdateQuantize(Orientation.w, nullptr, nullptr);
     if (!stream.Put(&x, sizeof(x))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&y, sizeof(y))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&z, sizeof(z))) return PACKET_ENCODE_OVERFLOW;
     // w is stored at the cached destination, Throttle's multiply follows, then the pointer
     // commit, then _ftol.
     if (!stream.Reserve(sizeof(w), PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
-    const unsigned int wDestination = MarshalPtr;
-    std::memcpy(reinterpret_cast<void*>(wDestination), &w, sizeof(w));
+    unsigned char* const wDestination = MarshalPtr;
+    std::memcpy(wDestination, &w, sizeof(w));
     const unsigned char throttleByte =
         RPCUpdateQuantize(Throttle, &MarshalPtr, wDestination + sizeof(w));
     if (!stream.Put(&throttleByte, sizeof(throttleByte))) return PACKET_ENCODE_OVERFLOW;

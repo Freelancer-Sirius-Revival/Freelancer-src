@@ -157,7 +157,7 @@ unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolde
     stream.PutHeader();
     if (!stream.Put(&RepInstance, sizeof(RepInstance))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Reserve(sizeof(Time), PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
-    const unsigned int cached = MarshalPtr;
+    unsigned char* const cached = MarshalPtr;
     *reinterpret_cast<double*>(cached) = Time;
     MarshalPtr = cached + sizeof(Time);
     return stream.FinishEncodeSuccess(outLength);

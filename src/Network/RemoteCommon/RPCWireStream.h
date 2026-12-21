@@ -37,10 +37,9 @@ struct RPCWireStats
 
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID);
 
-// The packet header in front of every body: one word, the opcode's low twelve bits plus the
-// channel's low byte shifted up by eight.
+// The packet header in front of every body: one word, the opcode's low twelve bits
+// (RPC_HEADER_OPCODE_MASK, RPC/Packet.h) plus the channel's low byte shifted up by eight.
 const unsigned int RPC_HEADER_SIZE = sizeof(unsigned short);
-const unsigned int RPC_HEADER_OPCODE_MASK = 0xfff;
 const unsigned int RPC_HEADER_CHANNEL_MASK = 0xff;
 const unsigned int RPC_HEADER_CHANNEL_SHIFT = 8;
 // The receivers read the opcode from the low byte of the header word.
@@ -103,9 +102,9 @@ public:
     {
         const unsigned short header = (unsigned short)(
             (m_Packet.PacketID & RPC_HEADER_OPCODE_MASK) |
-            (((m_Packet.PacketID >> 16) & RPC_HEADER_CHANNEL_MASK) << RPC_HEADER_CHANNEL_SHIFT));
-        const unsigned int destination = m_Packet.MarshalPtr;
-        std::memcpy(reinterpret_cast<void*>(destination), &header, sizeof(header));
+            (((m_Packet.PacketID >> RPC_PACKET_CHANNEL_SHIFT) & RPC_HEADER_CHANNEL_MASK) << RPC_HEADER_CHANNEL_SHIFT));
+        unsigned char* const destination = m_Packet.MarshalPtr;
+        std::memcpy(destination, &header, sizeof(header));
         m_Packet.MarshalCursor = RPC_HEADER_SIZE;
         m_Packet.MarshalPtr = destination + RPC_HEADER_SIZE;
         m_Packet.MarshalError = 0;
@@ -116,8 +115,8 @@ public:
     bool Put(const void* value, unsigned int width)
     {
         if (!Advance(width, PACKET_ENCODE_OVERFLOW)) return false;
-        const unsigned int destination = m_Packet.MarshalPtr;
-        if (width != 0) std::memcpy(reinterpret_cast<void*>(destination), value, width);
+        unsigned char* const destination = m_Packet.MarshalPtr;
+        if (width != 0) std::memcpy(destination, value, width);
         m_Packet.MarshalPtr = destination + width;
         return true;
     }
@@ -131,11 +130,11 @@ public:
     // zero width performs no access.
     void PutReserved(const void* value, unsigned int width)
     {
-        const unsigned int destination = m_Packet.MarshalPtr;
+        unsigned char* const destination = m_Packet.MarshalPtr;
         const unsigned int dwordBytes = width & ~(sizeof(unsigned long) - 1);
         __movsd(reinterpret_cast<unsigned long*>(destination),
             static_cast<const unsigned long*>(value), width / sizeof(unsigned long));
-        __movsb(reinterpret_cast<unsigned char*>(destination + dwordBytes),
+        __movsb(destination + dwordBytes,
             static_cast<const unsigned char*>(value) + dwordBytes, width % sizeof(unsigned long));
         m_Packet.MarshalPtr = destination + width;
     }
@@ -164,7 +163,7 @@ public:
     bool PutFloat(const float& value)
     {
         if (!Advance(sizeof(value), PACKET_ENCODE_OVERFLOW)) return false;
-        const unsigned int cached = m_Packet.MarshalPtr;
+        unsigned char* const cached = m_Packet.MarshalPtr;
         *reinterpret_cast<float*>(cached) = value;
         m_Packet.MarshalPtr = cached + sizeof(value);
         return true;

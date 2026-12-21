@@ -5,6 +5,7 @@
 
 #include "ServerChannelCodecs.h"
 #include "ServerChannelCodecs40To5B.h"
+#include "Common/DirectiveOps.h"
 #include "Common/PubTypes.h"
 #include <cstddef>
 #include <cstdlib>
@@ -427,7 +428,7 @@ CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERV
     Directive.DelaySeconds = 0.0f;
     Directive.DockObjectID = 0;
     Directive.DockSecondaryObjectID = 0;
-    Directive.DockPortIndex = -1;
+    Directive.DockPortIndex = pub::AI::NO_DOCK_PORT;
     Directive.ProxTargetID = 0;
     Directive.ProxNearDist = 0.0f;
     Directive.ProxFarDist = 0.0f;
