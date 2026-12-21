@@ -1115,8 +1115,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
     if (!changed || local == 0)
         return 0;
 
-    SetTargetInfo info;
-    std::memset(&info, 0, sizeof(info));
+    SetTargetInfo info{};
     info.ObjectID = HostObjectID(this);
     info.SubObjID = *equipID;
     info.TargetObjectID = TargetObjectID(target);

@@ -1315,10 +1315,7 @@ void CHUDTarget::Update()
             else
             {
                 int const members = (int)GetFormationMemberCount();
-                // Both the watched pointer and the IObjRW 8 bytes below it are tested for null.
-                uintptr_t const rawLeader =
-                    reinterpret_cast<uintptr_t>(ship->GetFormationLeader().Target());
-                bool count = rawLeader != 0 && rawLeader != 8;
+                bool count = WatchedObject(ship->GetFormationLeader()) != nullptr;
                 if (!count && members != 0 && GetFormationMemberID(0) == ship->GetID())
                 {
                     count = true;

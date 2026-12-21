@@ -1553,8 +1553,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
     if (local == 0)
         return 0;
 
-    SetTargetInfo info;
-    std::memset(&info, 0, sizeof(info));
+    SetTargetInfo info{};
     info.ObjectID = HostObjectID(this);
     info.SubObjID = SUBOBJ_ID_NONE;
     info.TargetObjectID = TargetObjectID(target);
