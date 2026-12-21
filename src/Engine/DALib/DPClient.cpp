@@ -131,7 +131,7 @@ void CDPClient::Cleanup()
 // host and password are stored verbatim (DirectPlay consumes wchar_t URLs); a null password is
 // stored as the empty string.
 // Retail: 0x065c2340
-bool CDPClient::AddConnectAttempt(const wchar_t* host, wchar_t* password)
+bool CDPClient::AddConnectAttempt(const wchar_t* host, const wchar_t* password)
 {
     if (m_Connected)
         return false;

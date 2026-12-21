@@ -68,7 +68,7 @@ struct IServer
     virtual bool SwapConnections(FLConnection connA, FLConnection connB) = 0;
 
     // password: the wide-string session password, null when none.
-    virtual void Connect(const char* serverName, unsigned short* password) = 0;
+    virtual void Connect(const char* serverName, const wchar_t* password) = 0;
 
     // Leave the current location and base before logging out.
     virtual void DisConnect(unsigned int sessionID, FLConnection type) = 0;

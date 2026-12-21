@@ -99,7 +99,7 @@ struct CRemoteServerImpl final : IServerImpl
     void Shutdown() override;
     void Update() override;
     void PushToServer(CDAPacket* packet) override;
-    void Connect(const char* serverName, unsigned short* password) override;
+    void Connect(const char* serverName, const wchar_t* password) override;
     void DisConnect(unsigned int sessionID, FLConnection type) override;
     bool SwapConnections(FLConnection connA, FLConnection connB) override;
     // Called by the connection's OnReceive: decodes a received block packet by packet and
@@ -298,7 +298,7 @@ void CRemoteServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 // Skips the seven-character URL prefix of serverName ("tcpip, ", CLoginMgr::Connect) and queues
 // one connect attempt per port, right to left.
 // Retail: 0x06bd9b50
-void CRemoteServerImpl::Connect(const char* serverName, unsigned short* password)
+void CRemoteServerImpl::Connect(const char* serverName, const wchar_t* password)
 {
     const ptrdiff_t URL_PREFIX_LENGTH = 7;
     GUID applicationGUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
@@ -322,12 +322,12 @@ void CRemoteServerImpl::Connect(const char* serverName, unsigned short* password
             *comma = '\0';
             unsigned short port = (unsigned short)MsvcrtAtoi(comma + 1);
             _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, (unsigned int)port);
-            m_Connection->AddConnectAttempt(address, reinterpret_cast<wchar_t*>(password));
+            m_Connection->AddConnectAttempt(address, password);
             comma = std::strrchr(ports, ',');
         }
         unsigned short port = (unsigned short)MsvcrtAtoi(ports);
         _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, (unsigned int)port);
-        m_Connection->AddConnectAttempt(address, reinterpret_cast<wchar_t*>(password));
+        m_Connection->AddConnectAttempt(address, password);
     }
     m_Connection->ProcessConnectAttempt();
     std::free(copy);

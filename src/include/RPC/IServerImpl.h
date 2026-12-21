@@ -68,7 +68,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     void ElapseTime(float dt) override;
     void SetActiveConnection(FLConnection conn) override;
     bool SwapConnections(FLConnection connA, FLConnection connB) override;
-    void Connect(const char* serverName, unsigned short* password) override;
+    void Connect(const char* serverName, const wchar_t* password) override;
     void DisConnect(unsigned int sessionID, FLConnection type) override;
     void OnConnect(unsigned int sessionID) override;
     void Login(const LoginInfo& info, unsigned int sessionID) override;

@@ -296,7 +296,7 @@ bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
 
 // === Connections ===
 // Retail: 0x06d8f390
-void IServerImpl::Connect(const char* serverName, unsigned short* password)
+void IServerImpl::Connect(const char* serverName, const wchar_t* password)
 {
     // An existing connection is reused and the connected byte left as it was. Otherwise
     // create one (RPCCreateConnection); a new connection sets the connected byte. Always

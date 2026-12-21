@@ -179,7 +179,7 @@ public:
     void Cleanup();
     // password: the session password (null or empty for none), kept with the host until the
     // attempt is made.
-    bool AddConnectAttempt(const wchar_t* host, wchar_t* password);
+    bool AddConnectAttempt(const wchar_t* host, const wchar_t* password);
     // Consume the first attempt even if DirectPlay fails to start it.
     bool ProcessConnectAttempt();
     void Close();

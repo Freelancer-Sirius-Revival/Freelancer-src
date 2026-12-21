@@ -745,10 +745,10 @@ int CLoginMgr::Connect(bool disconnectFirst)
     }
 
     // A null pointer when the password is empty, not L"".
-    unsigned short* password = nullptr;
+    const wchar_t* password = nullptr;
     if (!m_ServerPassword.empty())
     {
-        password = reinterpret_cast<unsigned short*>(const_cast<wchar_t*>(m_ServerPassword.c_str()));
+        password = m_ServerPassword.c_str();
     }
     g_Server->Connect(address, password);
 

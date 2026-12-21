@@ -139,7 +139,7 @@ bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
     return true;
 }
 
-void IServerImpl::Connect(const char* serverName, unsigned short* password)
+void IServerImpl::Connect(const char* serverName, const wchar_t* password)
 {
 }
 

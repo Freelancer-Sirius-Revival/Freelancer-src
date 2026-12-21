@@ -224,7 +224,7 @@ void IServerImpl::SetActiveConnection(FLConnection /*conn*/) {}
 // Returns true.
 // Retail: 0x06d519e0
 bool IServerImpl::SwapConnections(FLConnection /*conn_a*/, FLConnection /*conn_b*/) { return true; }
-void IServerImpl::Connect(const char* serverName, unsigned short* password) {}
+void IServerImpl::Connect(const char* serverName, const wchar_t* password) {}
 
 // IServerImpl::DisConnect -- only the masked ids are tested; the second call of each pair
 // re-reads the id. `type` is ignored.
