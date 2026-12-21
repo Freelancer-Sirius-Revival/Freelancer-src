@@ -1461,13 +1461,13 @@ void CNNNavMap::UpdateHoverTip()
                 ToolTipHoverInit(&record);
                 // Only read when GetAffiliation returns 0 (it then wrote it).
                 unsigned affiliation = 0;
-                if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) != 0 ||
+                if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) != VIBE_RESULT_OK ||
                     affiliation == NO_AFFILIATION)
                 {
                     FmtStr name;
                     FmtStr pilotName;
                     wchar_t const* display = nullptr;
-                    if (Reputation::Vibe::GetName(rep, name, pilotName, display) == 0)
+                    if (Reputation::Vibe::GetName(rep, name, pilotName, display) == VIBE_RESULT_OK)
                     {
                         if (display != nullptr)
                         {

@@ -1313,7 +1313,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
                 // An NPC needs a faction.
                 int const vibe = (int)ship->GetVibe();
                 unsigned group = 0;
-                if (Reputation::Vibe::GetAffiliation(vibe, group, false) != 0 ||
+                if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
                     group == NO_AFFILIATION)
                 {
                     continue;
@@ -2020,7 +2020,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
             {
                 int const vibe = (int)ship->GetVibe();
                 unsigned group = 0;
-                if (Reputation::Vibe::GetAffiliation(vibe, group, false) != 0 ||
+                if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
                     group == NO_AFFILIATION)
                 {
                     m_Dirty = 1;
@@ -2251,14 +2251,14 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                 // ship type's name.
                 unsigned shortName = 0;
                 unsigned group = 0;
-                if (Reputation::Vibe::GetAffiliation(vibe, group, false) == 0)
+                if (Reputation::Vibe::GetAffiliation(vibe, group, false) == VIBE_RESULT_OK)
                 {
                     shortName = Reputation::GetShortName(group);
                 }
                 FmtStr nameA;
                 FmtStr nameB;
                 wchar_t const* display = nullptr;
-                if (Reputation::Vibe::GetName(vibe, nameA, nameB, display) == 0 &&
+                if (Reputation::Vibe::GetName(vibe, nameA, nameB, display) == VIBE_RESULT_OK &&
                     nameA.GetMadLibID() == 0 && nameB.GetMadLibID() != 0)
                 {
                     if (IsShortNameShown(shortName))
@@ -2308,7 +2308,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                 if (entry.WatchListed != 0 || s_AllPlayersShowFaction)
                 {
                     unsigned group = 0;
-                    if (Reputation::Vibe::GetAffiliation(vibe, group, false) == 0)
+                    if (Reputation::Vibe::GetAffiliation(vibe, group, false) == VIBE_RESULT_OK)
                     {
                         unsigned const shortName = Reputation::GetShortName(group);
                         if (IsShortNameShown(shortName))
@@ -2338,7 +2338,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                     FmtStr nameA;
                     FmtStr nameB;
                     wchar_t const* display = nullptr;
-                    if (Reputation::Vibe::GetName(vibe, nameA, nameB, display) == 0)
+                    if (Reputation::Vibe::GetName(vibe, nameA, nameB, display) == VIBE_RESULT_OK)
                     {
                         wcscat(name, display);
                         named = 1;

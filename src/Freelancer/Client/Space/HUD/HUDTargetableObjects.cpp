@@ -1826,7 +1826,7 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
         unsigned shortNameIDs = 0;
         int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
         unsigned affiliation = 0;
-        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
+        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == VIBE_RESULT_OK)
             shortNameIDs = Reputation::GetShortName(affiliation);
         wchar_t text[0x100];
         text[0] = 0;
@@ -2261,7 +2261,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             return;
         int const vibe = (int)(static_cast<CEqObj const*>(shipObject)->GetVibe());
         unsigned affiliation = 0;
-        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != 0)
+        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != VIBE_RESULT_OK)
             return;
     }
 
@@ -2605,7 +2605,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             {
                 int const vibe = (int)(static_cast<CEqObj const*>(ship)->GetVibe());
                 unsigned affiliation = 0;
-                if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
+                if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == VIBE_RESULT_OK)
                 {
                     unsigned const shortNameIDs = Reputation::GetShortName(affiliation);
                     if (shortNameIDs != 0 && shortNameIDs != 0xffffffff &&

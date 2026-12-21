@@ -733,8 +733,8 @@ bool CShip::IsEnemy(IObjInspect* otherInspect)
     int const thisVibeID = GetVibe();
     int const otherVibeID = static_cast<CEqObj const*>(delegate)->GetVibe();
     float attitude;
-    int const result = Reputation::Vibe::AttitudeTowards(otherVibeID, thisVibeID, attitude);
-    if (result != 0)
+    VibeResult const result = Reputation::Vibe::AttitudeTowards(otherVibeID, thisVibeID, attitude);
+    if (result != VIBE_RESULT_OK)
         return false;
 
     // Unordered is not an enemy.
@@ -748,8 +748,8 @@ unsigned CShip::GetGroupName() const
     if (m_GroupNameID != 0)
         return m_GroupNameID;
     unsigned affiliation = 0;
-    int result = Reputation::Vibe::GetAffiliation(GetVibe(), affiliation, false);
-    if (result == 0)
+    VibeResult const result = Reputation::Vibe::GetAffiliation(GetVibe(), affiliation, false);
+    if (result == VIBE_RESULT_OK)
         return Reputation::GetName(affiliation);
     return 0;
 }
@@ -2133,7 +2133,7 @@ namespace
         int const theirVibe = static_cast<CEqObj const*>(obj)->GetVibe();
         int const ownVibe = myVibe;
         float attitude = 0.0f;
-        if (Reputation::Vibe::AttitudeTowards(theirVibe, ownVibe, attitude) != 0)
+        if (Reputation::Vibe::AttitudeTowards(theirVibe, ownVibe, attitude) != VIBE_RESULT_OK)
             return false;
         return attitude <= s_HostileAttitude;
     }

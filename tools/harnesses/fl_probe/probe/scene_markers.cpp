@@ -2,6 +2,8 @@
 
 #include "probe_internal.h"
 
+enum VibeResult : int;
+
 namespace probe {
 
 // ---- Markers and annotations ----
@@ -375,20 +377,24 @@ const SceneSystemData& SceneSystem() {
 
 using FnGetRep = int(__cdecl*)(unsigned int, int&);
 
-using FnGetAffiliation = int(__cdecl*)(const int&, unsigned int&, bool);
+using FnGetAffiliation = VibeResult(__cdecl*)(const int&, unsigned int&, bool);
+using FnLegacyGetAffiliation = int(__cdecl*)(const int&, unsigned int&, bool);
 
 using FnGetGroupName = unsigned int(__cdecl*)(unsigned int);
 
 using FnGetNickname = int(__cdecl*)(void*, const unsigned int&);
 
-bool SceneShipGroupGuarded(FnGetRep getRep, FnGetAffiliation getAffiliation, unsigned int ship, unsigned int& group) {
+bool SceneShipGroupGuarded(FnGetRep getRep, FnGetAffiliation getAffiliation, FnLegacyGetAffiliation getLegacyAffiliation,
+                           unsigned int ship, unsigned int& group) {
     __try {
         int rep = 0;
         if (getRep(ship, rep) != 0 || rep == 0) {
             return false;
         }
         group = 0xffffffffu;
-        return getAffiliation(rep, group, false) == 0 && group != 0xffffffffu && group != 0;
+        const int result = getAffiliation != nullptr ? static_cast<int>(getAffiliation(rep, group, false))
+                                                     : getLegacyAffiliation(rep, group, false);
+        return result == 0 && group != 0xffffffffu && group != 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }
@@ -939,20 +945,23 @@ bool SceneShipFaction(unsigned int ship, SceneFaction& out) {
     static const HMODULE server = GetModuleHandleA("server.dll");
     static const HMODULE common = GetModuleHandleA("common.dll");
     static const auto getRep = reinterpret_cast<FnGetRep>(GetProcAddress(server, "?GetRep@SpaceObj@pub@@YAHIAAH@Z"));
-    static const auto getAffiliation =
-        reinterpret_cast<FnGetAffiliation>(GetProcAddress(common, "?GetAffiliation@Vibe@Reputation@@YAHABHAAI_N@Z"));
+    static const auto getAffiliation = reinterpret_cast<FnGetAffiliation>(
+        GetProcAddress(common, "?GetAffiliation@Vibe@Reputation@@YA?AW4VibeResult@@ABHAAI_N@Z"));
+    static const auto getLegacyAffiliation = getAffiliation == nullptr
+        ? reinterpret_cast<FnLegacyGetAffiliation>(GetProcAddress(common, "?GetAffiliation@Vibe@Reputation@@YAHABHAAI_N@Z"))
+        : nullptr;
     static const auto getName = reinterpret_cast<FnGetGroupName>(GetProcAddress(common, "?GetName@Reputation@@YAII@Z"));
     static auto getNickname =
         reinterpret_cast<FnGetNickname>(GetProcAddress(common, "?GetNickname@Reputation@@YAHAAU?$FixedString@$0BA@@@ABI@Z"));
     if (getNickname == nullptr) {
         getNickname = reinterpret_cast<FnGetNickname>(GetProcAddress(common, "?GetNickname@Reputation@@YAHAAV?$TString@$0BA@@@ABI@Z"));
     }
-    if (getRep == nullptr || getAffiliation == nullptr) {
+    if (getRep == nullptr || (getAffiliation == nullptr && getLegacyAffiliation == nullptr)) {
         return false;
     }
     static std::map<unsigned int, SceneFaction> known;
     unsigned int group = 0;
-    if (!SceneShipGroupGuarded(getRep, getAffiliation, ship, group)) {
+    if (!SceneShipGroupGuarded(getRep, getAffiliation, getLegacyAffiliation, ship, group)) {
         return false;
     }
     const auto it = known.find(group);

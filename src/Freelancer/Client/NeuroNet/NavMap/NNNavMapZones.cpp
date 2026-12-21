@@ -529,7 +529,7 @@ bool CNNNavMap::BuildZoneShading()
                 if (!zone->GetPopulationEntry(index, group, weight))
                     continue;
                 float feel = 0.0f;
-                if (Reputation::Vibe::GetGroupFeelingsTowards(playerVibe, group, feel) != 0)
+                if (Reputation::Vibe::GetGroupFeelingsTowards(playerVibe, group, feel) != VIBE_RESULT_OK)
                     continue;
                 weightedFeel = static_cast<float>((double)feel * (double)weight +
                                                   (double)weightedFeel);

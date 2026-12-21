@@ -637,8 +637,8 @@ float CEqObj::AttitudeTowards(CEqObj const* other) const
 {
     // 0.0f when the reputation call fails.
     float attitude = 0.0f;
-    int const result = Reputation::Vibe::AttitudeTowards(m_VibeID, other->m_VibeID, attitude);
-    if (result != 0)
+    VibeResult const result = Reputation::Vibe::AttitudeTowards(m_VibeID, other->m_VibeID, attitude);
+    if (result != VIBE_RESULT_OK)
         return 0.0f;
     return attitude;
 }
@@ -648,9 +648,9 @@ void CEqObj::AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
                                           float& outReverse) const
 {
     // Both outputs are zeroed only when the call fails.
-    int const result = Reputation::Vibe::AttitudeTowardsSymmetrical(
+    VibeResult const result = Reputation::Vibe::AttitudeTowardsSymmetrical(
         m_VibeID, other->m_VibeID, outAtt, outReverse);
-    if (result != 0)
+    if (result != VIBE_RESULT_OK)
     {
         outAtt = 0.0f;
         outReverse = 0.0f;

@@ -693,7 +693,7 @@ namespace
 
             int vibeID = (int)ship->GetVibe();
             unsigned affiliation = 0;
-            if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) == 0)
+            if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) == VIBE_RESULT_OK)
                 MarkFactionMet(affiliation);
         }
     }

@@ -2225,7 +2225,7 @@ float CNNDealer::GetBaseFactionFeeling()
         groupName = object.Reputation.Data;
         unsigned const group = Reputation::GetID(groupName);
         float feeling = 0.0f;
-        if (Reputation::Vibe::GetGroupFeelingsTowards(playerGroup, group, feeling) != 0)
+        if (Reputation::Vibe::GetGroupFeelingsTowards(playerGroup, group, feeling) != VIBE_RESULT_OK)
             return UNKNOWN_FACTION_FEELING;
         return feeling;
     }

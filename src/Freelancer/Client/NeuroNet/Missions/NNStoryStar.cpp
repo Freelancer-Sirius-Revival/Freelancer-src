@@ -772,8 +772,8 @@ void StoryStarResolveIDs(FmtStr* text)
             FmtStr name1;
             FmtStr name2;
             wchar_t const* displayName; // not read
-            int const found = Reputation::Vibe::GetName(groupID, name1, name2, displayName);
-            node->Value = found != 0 ? name1.GetMadLibID() : 0;
+            VibeResult const found = Reputation::Vibe::GetName(groupID, name1, name2, displayName);
+            node->Value = found != VIBE_RESULT_OK ? name1.GetMadLibID() : 0;
             break;
         }
         case FmtStr::TAG_REP_GROUP:

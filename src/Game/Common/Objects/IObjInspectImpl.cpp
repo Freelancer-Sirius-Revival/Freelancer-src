@@ -618,7 +618,7 @@ int IObjInspectImpl::GetRank(Uint& outRank) const
         return OBJ_RESULT_NOT_SUPPORTED;
     int vibeID = (int)eq->GetVibe();
     unsigned rank;
-    if (Reputation::Vibe::GetRank(vibeID, rank) == 0)
+    if (Reputation::Vibe::GetRank(vibeID, rank) == VIBE_RESULT_OK)
     {
         outRank = rank;
         return 0;
@@ -635,7 +635,7 @@ int IObjInspectImpl::GetAffiliation(Uint& outAffil) const
         return OBJ_RESULT_NOT_SUPPORTED;
     int vibeID = (int)eq->GetVibe();
     unsigned affiliation;
-    if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) == 0)
+    if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) == VIBE_RESULT_OK)
     {
         outAffil = affiliation;
         return 0;
@@ -726,8 +726,8 @@ int IObjInspectImpl::GetReputation(float& outRep, Uint const& groupID) const
     if (eq == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
     int vibeID = (int)eq->GetVibe();
-    int result = Reputation::Vibe::GetGroupFeelingsTowards(vibeID, groupID, outRep);
-    if (result != 0)
+    VibeResult const result = Reputation::Vibe::GetGroupFeelingsTowards(vibeID, groupID, outRep);
+    if (result != VIBE_RESULT_OK)
         return -4;
     return 0;
 }

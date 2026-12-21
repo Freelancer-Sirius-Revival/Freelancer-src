@@ -266,7 +266,7 @@ namespace
         FmtStr nameB;
         wchar_t const* resolved = nullptr;
         int const vibe = player.RepVibe;
-        if (::Reputation::Vibe::GetName(vibe, nameA, nameB, resolved) != -2 && resolved != nullptr)
+        if (::Reputation::Vibe::GetName(vibe, nameA, nameB, resolved) != VIBE_RESULT_NOT_FOUND && resolved != nullptr)
             character = Narrow(resolved);
         else
             character = ">>>BAD   NAME<<<";

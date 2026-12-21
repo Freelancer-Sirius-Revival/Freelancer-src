@@ -35,6 +35,15 @@ static const unsigned int NO_AFFILIATION = 0xffffffff;
 // answers it for an object without a vibe, and it is the vibe of a CEqObj that has none.
 constexpr int NO_VIBE_ID = -1;
 
+// Status returned by Reputation::Vibe. The public server wrappers map these separately.
+enum VibeResult : int
+{
+    VIBE_RESULT_OK = 0,
+    VIBE_RESULT_INVALID_ID = -1,       // Alloc and Set reject NO_VIBE_ID.
+    VIBE_RESULT_NOT_FOUND = -2,        // No entry for the first vibe.
+    VIBE_RESULT_TARGET_NOT_FOUND = -3  // Second vibe, group or group relation missing.
+};
+
 class INIReader;
 // The save writer Reputation::Save writes through. Declared once, in ISave.h
 // (Server implements it); the exports spell it `struct ISave` at global scope.
@@ -168,12 +177,12 @@ namespace Reputation
         // loses its affiliation, names, rank, feelings and client id -- but keeps its
         // attitude-delta list, which CopyFieldsFrom only prepends to), and returns 0. During
         // the universe load the entry lives in the static store, otherwise in the dynamic one.
-        COMMON_API int __cdecl Alloc(int const& groupID);
+        COMMON_API VibeResult __cdecl Alloc(int const& groupID);
         // Calls Alloc only when groupID has no entry yet. Always returns 0.
-        COMMON_API int __cdecl EnsureExists(int const& groupID);
+        COMMON_API VibeResult __cdecl EnsureExists(int const& groupID);
         // Frees groupID's DYNAMIC entry (-2 when it has none) and drops every
         // other entry's attitude deltas towards it.
-        COMMON_API int __cdecl Free(int const& groupID);
+        COMMON_API VibeResult __cdecl Free(int const& groupID);
         COMMON_API void __cdecl FreeDynamic();
 
         // Common.dll-internal, called by the universe load:
@@ -187,39 +196,39 @@ namespace Reputation
         // With excludeIfPlayerOwned and a player-owned entry (ClientID != 0), out
         // is 0xffffffff instead of the Affiliation. Returns -2 if groupID has no entry (out
         // preset to 0xffffffff either way).
-        COMMON_API int __cdecl GetAffiliation(int const& groupID, unsigned& out, bool excludeIfPlayerOwned);
+        COMMON_API VibeResult __cdecl GetAffiliation(int const& groupID, unsigned& out, bool excludeIfPlayerOwned);
         // -2 if groupID has no entry, -3 if affiliation is not a registered
         // group, 0 otherwise. On a real change outside SinglePlayer() with notify set, the
         // client's previous affiliation is recorded in the changed-affiliation map (see
         // GetChangedAffiliationClientMap) keyed by the entry's ClientID.
-        COMMON_API int __cdecl SetAffiliation(int const& groupID, unsigned affiliation, bool notify);
+        COMMON_API VibeResult __cdecl SetAffiliation(int const& groupID, unsigned affiliation, bool notify);
         // The DYNAMIC store only -- an entry that lives in the static store is not found
         // (-2 / 0). Returns 0/current ClientID, or -2/0.
-        COMMON_API int __cdecl SetClientID(int groupID, unsigned clientID);
+        COMMON_API VibeResult __cdecl SetClientID(int groupID, unsigned clientID);
         COMMON_API unsigned __cdecl GetClientID(int groupID);
-        COMMON_API int __cdecl GetInfocard(int const& groupID, unsigned& out);
-        COMMON_API int __cdecl SetInfocard(int const& groupID, unsigned infocard);
-        COMMON_API int __cdecl GetRank(int const& groupID, unsigned& out);
-        COMMON_API int __cdecl SetRank(int const& groupID, unsigned rank);
+        COMMON_API VibeResult __cdecl GetInfocard(int const& groupID, unsigned& out);
+        COMMON_API VibeResult __cdecl SetInfocard(int const& groupID, unsigned infocard);
+        COMMON_API VibeResult __cdecl GetRank(int const& groupID, unsigned& out);
+        COMMON_API VibeResult __cdecl SetRank(int const& groupID, unsigned rank);
         // displayNameOut receives a pointer into the entry's internal buffer.
-        COMMON_API int __cdecl GetName(int const& groupID, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
+        COMMON_API VibeResult __cdecl GetName(int const& groupID, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
         // displayName may be null (clears the stored display name); otherwise copied via
         // wcsncpy(..., 0x17) with a forced NUL at DisplayName[0x17].
-        COMMON_API int __cdecl SetName(int const& groupID, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
+        COMMON_API VibeResult __cdecl SetName(int const& groupID, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
         // -2 if groupID has no entry, -3 if GetFeelingsTowards(otherGroupID,
         // Affiliation) fails, else 0 with out = clamp(override + base).
-        COMMON_API int __cdecl GetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float& out);
+        COMMON_API VibeResult __cdecl GetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float& out);
         // Stores a difference from the faction baseline. Player records use a zero baseline.
-        COMMON_API int __cdecl SetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float feeling);
+        COMMON_API VibeResult __cdecl SetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float feeling);
         // Direct field write, no blending.
-        COMMON_API int __cdecl SetAttitudeTowardsPlayer(int groupID, float attitude);
+        COMMON_API VibeResult __cdecl SetAttitudeTowardsPlayer(int groupID, float attitude);
 
         // Bulk getter: Affiliation, Rank, GroupFeelings (as a Relation[] snapshot), Name,
         // PilotName and DisplayName. Returns -2 if groupID has no entry. countOut is a byte
         // counter, so more than 255 entries wrap and overwrite from the start. relations must hold
         // 0xff entries.
         // displayNameOut aliases the entry's buffer, as in GetName.
-        COMMON_API int __cdecl Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
+        COMMON_API VibeResult __cdecl Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
         // Bulk setter: replaces Affiliation, Rank, GroupFeelings (from relations[0..count)),
         // Name, PilotName and DisplayName. Returns -1 if groupID == -1, -2 if no entry exists
         // (does not create one).
@@ -230,7 +239,7 @@ namespace Reputation
         //  - ends with the auto-affiliation pass UpdatePlayerAffiliation, which reads the
         //    story-faction id list shared with IsStoryFaction (fc_*_grp MakeID values truncated
         //    to 16 bits).
-        COMMON_API int __cdecl Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
+        COMMON_API VibeResult __cdecl Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
 
         // AttitudeTowards and AttitudeTowardsSymmetrical both run AttitudeTowardsCore
         // (Vibe.cpp): -2 if fromGroupID has no entry, -3 if toGroupID has none (outAttitude = 0
@@ -239,10 +248,10 @@ namespace Reputation
         // AdjustAttitude: -2 / -3 the same way; stores in the from entry's delta list for
         // toGroupID the value `delta - clamp(override + base)` (or `delta - base` when the base
         // relation cannot be computed), so delta acts as a target attitude, not an increment.
-        COMMON_API int __cdecl AttitudeTowards(int const& fromGroupID, int const& toGroupID, float& out);
-        COMMON_API int __cdecl AttitudeTowardsSymmetrical(int const& fromGroupID,
-                                                          int const& toGroupID, float& outAttitude,
-                                                          float& outReverseAttitude);
-        COMMON_API int __cdecl AdjustAttitude(int const& fromGroupID, int const& toGroupID, float delta);
+        COMMON_API VibeResult __cdecl AttitudeTowards(int const& fromGroupID, int const& toGroupID, float& out);
+        COMMON_API VibeResult __cdecl AttitudeTowardsSymmetrical(int const& fromGroupID,
+                                                                 int const& toGroupID, float& outAttitude,
+                                                                 float& outReverseAttitude);
+        COMMON_API VibeResult __cdecl AdjustAttitude(int const& fromGroupID, int const& toGroupID, float delta);
     }
 }

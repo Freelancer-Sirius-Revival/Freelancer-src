@@ -1104,7 +1104,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
     CEqObj const* const eqObj = static_cast<CEqObj const*>(object);
     int const vibeID = (int)eqObj->GetVibe();
     unsigned affiliation = 0;
-    if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != 0 ||
+    if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != VIBE_RESULT_OK ||
         affiliation == NO_AFFILIATION)
     {
         if (name == 0)
@@ -1124,7 +1124,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
         FmtStr name1;
         FmtStr name2;
         wchar_t const* displayName = nullptr;
-        if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == 0 &&
+        if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == VIBE_RESULT_OK &&
             eqObj->GetOwnerPlayer() != 0 && displayName != nullptr)
         {
             HUDWideTextAssign(out, displayName, wcslen(displayName));
@@ -1140,7 +1140,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
         FmtStr name1;
         FmtStr name2;
         wchar_t const* displayName = nullptr; // GetName writes it on success
-        if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == 0)
+        if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == VIBE_RESULT_OK)
         {
             bool const noName1 = name1.GetMadLibID() == 0;
             if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
