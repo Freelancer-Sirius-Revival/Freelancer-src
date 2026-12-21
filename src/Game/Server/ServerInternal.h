@@ -50,9 +50,8 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID);
 // PlayerDB.cpp
 void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID);
 
-// PubReputation.cpp: the vibe-ID bitmap allocator PlayerData::ApplySavedCharacter calls before
-// Reputation::Vibe::Alloc.
-void Server_VibeID_Alloc(unsigned int* outID);
+// PubReputation.cpp. Returns a free bitmap index or the unsigned value of NO_VIBE_ID.
+unsigned int Server_VibeID_Alloc();
 
 // PlayerDB.cpp
 constexpr int ACCOUNT_NAME_FILE_CHARS = 1024;

@@ -58,11 +58,10 @@ namespace
     unsigned int s_VibeBitmapHint = 0;
 } // namespace
 
-// Scans from hint + 1; the wrap to 0 skips the hint test, and arriving back at the hint
-// fails whatever its bit says (the hint slot itself is never tried). Failure writes
-// 0xffffffff.
+// Scan from the slot after the hint. Wrapping to zero skips the hint test.
+// Reaching the hint without wrapping returns NO_VIBE_ID even if that slot is free.
 // Retail: 0x06d45b60
-void Server_VibeID_Alloc(unsigned int* outID)
+unsigned int Server_VibeID_Alloc()
 {
     unsigned int index = s_VibeBitmapHint + 1;
     if (index >= VIBE_ID_COUNT)
@@ -75,8 +74,7 @@ void Server_VibeID_Alloc(unsigned int* outID)
         {
             s_VibeBitmap[index / VIBE_IDS_PER_WORD] |= mask;
             s_VibeBitmapHint = index;
-            *outID = index;
-            return;
+            return index;
         }
         ++index;
         if (index >= VIBE_ID_COUNT)
@@ -84,17 +82,15 @@ void Server_VibeID_Alloc(unsigned int* outID)
         else if (index == s_VibeBitmapHint)
             break;
     }
-    *outID = (unsigned int)NO_VIBE_ID;
+    return (unsigned int)NO_VIBE_ID;
 }
 
 // Helpers local to this file.
 namespace
 {
-    // An id >= 0x1000 throws std::out_of_range.
     // Retail: 0x06d45c20
-    void Server_VibeID_Free(unsigned int const* id)
+    void Server_VibeID_Free(unsigned int index)
     {
-        unsigned int const index = *id;
         if (index >= VIBE_ID_COUNT)
             throw std::out_of_range("invalid bitset<N> position");
         s_VibeBitmap[index / VIBE_IDS_PER_WORD] &= ~(1u << (index % VIBE_IDS_PER_WORD));
@@ -174,9 +170,7 @@ namespace Reputation
 // Retail: 0x06d5f0f0
 SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const FmtStr& nicknameFmtstr)
 {
-    unsigned int vibeID;
-    Server_VibeID_Alloc(&vibeID);
-    vibeHandle = (int)vibeID;
+    vibeHandle = (int)Server_VibeID_Alloc();
     // A non-zero Vibe::Alloc result skips SetName and the notify.
     VibeResult const result = GlobalReputation::Vibe::Alloc(vibeHandle);
     if (result != VIBE_RESULT_OK)
@@ -187,13 +181,12 @@ SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const Fm
     return result;
 }
 
-// No guard: Vibe::Free, then the bitmap bit is cleared through the same reference
-// (Server_VibeID_Free throws for >= 0x1000).
+// Release the bitmap slot even if the vibe was missing. An out-of-range index throws.
 // Retail: 0x06d5f3e0
 SERVER_API int __cdecl Free(const int& vibeHandle)
 {
     VibeResult const result = GlobalReputation::Vibe::Free(vibeHandle);
-    Server_VibeID_Free(reinterpret_cast<unsigned int const*>(&vibeHandle));
+    Server_VibeID_Free((unsigned int)vibeHandle);
     return result;
 }
 
