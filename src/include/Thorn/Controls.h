@@ -227,23 +227,11 @@ struct ISoundControl : IDAComponent
 };
 
 // "1.11_ISubtitleControl". Thorn binds it separately from IUserEventControl: subtitle calls
-// pass a string ID, user-event calls a descriptor. No implementation (see ILightControl);
-// Slot5..Slot15 are never called and keep placeholders.
+// pass a string ID, user-event calls a descriptor. No implementation (see ILightControl).
 struct ISubtitleControl : IDAComponent
 {
     virtual Genresult DACOM_API ShowSubtitle(int stringID) = 0;
     virtual Genresult DACOM_API HideSubtitle(int stringID) = 0;
-    virtual Genresult DACOM_API Slot5() = 0;
-    virtual Genresult DACOM_API Slot6() = 0;
-    virtual Genresult DACOM_API Slot7(void* arg) = 0;
-    virtual Genresult DACOM_API Slot8(void* arg) = 0;
-    virtual Genresult DACOM_API Slot9(void* arg) = 0;
-    virtual Genresult DACOM_API Slot10(void* arg) = 0;
-    virtual Genresult DACOM_API Slot11(void* arg) = 0;
-    virtual Genresult DACOM_API Slot12(void* arg) = 0;
-    virtual Genresult DACOM_API Slot13(void* param1) = 0;
-    virtual Genresult DACOM_API Slot14(void* param1) = 0;
-    virtual Genresult DACOM_API Slot15(void* param1) = 0;
 };
 
 // "1.11_IUserEventControl", queried into every entity's m_UserEventControl. No

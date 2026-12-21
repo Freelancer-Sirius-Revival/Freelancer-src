@@ -1021,24 +1021,6 @@ namespace
             Call("HideSubtitle", IntText(id));
             return GR_OK;
         }
-        Genresult __stdcall Slot5() override { return Unused("Slot5"); }
-        Genresult __stdcall Slot6() override { return Unused("Slot6"); }
-        Genresult __stdcall Slot7(void*) override { return Unused("Slot7"); }
-        Genresult __stdcall Slot8(void*) override { return Unused("Slot8"); }
-        Genresult __stdcall Slot9(void*) override { return Unused("Slot9"); }
-        Genresult __stdcall Slot10(void*) override { return Unused("Slot10"); }
-        Genresult __stdcall Slot11(void*) override { return Unused("Slot11"); }
-        Genresult __stdcall Slot12(void*) override { return Unused("Slot12"); }
-        Genresult __stdcall Slot13(void*) override { return Unused("Slot13"); }
-        Genresult __stdcall Slot14(void*) override { return Unused("Slot14"); }
-        Genresult __stdcall Slot15(void*) override { return Unused("Slot15"); }
-
-    private:
-        Genresult Unused(const char* name)
-        {
-            Call(name);
-            return GR_GENERIC;
-        }
     };
 
     class UserEventFacet final : public FacetBase<IUserEventControl>
