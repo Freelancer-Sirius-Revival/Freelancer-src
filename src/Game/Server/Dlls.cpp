@@ -29,10 +29,11 @@
 #include "Content/Content.h"   // IDLL, CreateInstance / DestroyInstance (controller DLL entry points)
 #include <cstddef>
 
-// Variables local to this file.
+// Constants and variables local to this file.
 namespace
 {
     constexpr float HEARTBEAT_DISABLED = -1.0f;
+
     IClient* s_LoadedClientInterface = nullptr;
 
     IChatClient* s_LoadedChatClientInterface = nullptr;

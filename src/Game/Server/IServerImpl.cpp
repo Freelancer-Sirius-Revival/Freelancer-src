@@ -57,15 +57,16 @@ IClient* g_ClientInterface = nullptr;
 // call its single method (see PlayerGroup.cpp). Nothing writes it after Startup, so it
 // outlives Shutdown with its stale value.
 IChatClient* g_ChatClientInterface = nullptr;
-// Variables local to this file.
+// Constants and variables local to this file.
 namespace
 {
+    constexpr float MAX_DIFFICULTY_SCALE = 2.0f;
+
     // The server clock is two doubles plus this Delta; the server time is
     // g_ElapsedTimeAccum + g_ServerTimeBase. g_ElapsedTimeAccum is the running sum
     // ElapseTime adds ReadDt() into, never reset; g_ServerTimeBase is the base a loaded game
     // or world file sets (Server_LoadSinglePlayerState, Server_LoadWorldState) and Startup
     // zeroes.
-    constexpr float MAX_DIFFICULTY_SCALE = 2.0f;
     Timing::Delta s_TimingDelta;
 } // namespace
 double g_ElapsedTimeAccum = 0.0;

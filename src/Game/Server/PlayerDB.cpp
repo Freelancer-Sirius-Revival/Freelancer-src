@@ -53,7 +53,7 @@
 // Server_AccountDirName. The writer is in CharacterFile.cpp.
 // ===========================================================================
 
-// Variables local to this file.
+// Constants and variables local to this file.
 namespace
 {
     constexpr int CHEAT_MESSAGE_CHARS = 80;
@@ -61,6 +61,10 @@ namespace
     constexpr int MAX_ACCOUNT_ATTEMPTS = 4;
     constexpr int ACCOUNT_HASH_BYTES = 36;
     constexpr int RANDOM_HALF_BITS = sizeof(unsigned short) * CHAR_BIT;
+
+    constexpr unsigned int LAST_C1_CONTROL = 0x9f;
+    constexpr wchar_t LINE_SEPARATOR = L'\x2028';
+    constexpr wchar_t PARAGRAPH_SEPARATOR = L'\x2029';
 
     // NewPlayer.fl magic as one little-endian word.
     constexpr unsigned int FLS1_MAGIC_WORD = 0x31534c46;
@@ -194,7 +198,7 @@ void Server_AccountDirName(char* out, wchar_t const* accountName)
         lowered.push_back((wchar_t)towlower(accountName[i]));
 
     unsigned int const folded = Server_AccountCRC(
-        reinterpret_cast<unsigned char const*>(lowered.c_str()), length * 2);
+        reinterpret_cast<unsigned char const*>(lowered.c_str()), length * sizeof(wchar_t));
 
     sprintf(out, "%02x-%08x", length, folded);
 }
@@ -272,12 +276,6 @@ namespace
             out.append(1, (char)ch);
         return out;
     }
-
-    constexpr unsigned int ASCII_DELETE = 0x7f;
-    constexpr unsigned int LAST_C1_CONTROL = 0x9f;
-    constexpr wchar_t LINE_SEPARATOR = L'\x2028';
-    constexpr wchar_t PARAGRAPH_SEPARATOR = L'\x2029';
-
 } // namespace
 
 // Keeps names on one log line even when each wide character is narrowed to its low byte.
@@ -289,7 +287,7 @@ std::wstring Server_LogName(wchar_t const* name)
         wchar_t const ch = *name;
         unsigned int const narrowed = (unsigned int)ch & UCHAR_MAX;
         bool const control = narrowed < ' ' ||
-                             (narrowed >= ASCII_DELETE && narrowed <= LAST_C1_CONTROL) ||
+                             (narrowed >= (unsigned int)ASCII_DELETE && narrowed <= LAST_C1_CONTROL) ||
                              ch == LINE_SEPARATOR || ch == PARAGRAPH_SEPARATOR;
         out.append(1, control ? L'?' : ch);
     }

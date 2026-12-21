@@ -756,14 +756,13 @@ void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)
                                            &info.TargetPos, (int)playerID);
 }
 
-// Helpers local to this file.
+// Constants and helpers local to this file.
 namespace
 {
     constexpr char WEAPON_GROUP_PREFIX[] = "wg = ";
     constexpr int WEAPON_GROUP_PREFIX_LENGTH = sizeof(WEAPON_GROUP_PREFIX) - 1;
     constexpr int WEAPON_GROUP_LINE_SIZE = 0x1f0; // includes newline and terminator
     constexpr int MAX_INT_DIGITS = 10;
-    constexpr int ASCII_DELETE = 0x7f;
 
     // True when text has the shape of the weapon-group block a stock client sends
     // (WeaponGroups::SendToServer): zero or more lines

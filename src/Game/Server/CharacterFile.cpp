@@ -58,7 +58,7 @@
 // The head and multiplayer-only front of character selection are
 // PlayerData::SelectCharacter (PlayerData.cpp); its tail is
 // PlayerData::LoadSelectedCharacter below, and ApplySavedCharacter its record-to-slot copy.
-// Helpers local to this file.
+// Constants and helpers local to this file.
 namespace
 {
 

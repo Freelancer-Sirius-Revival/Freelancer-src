@@ -17,6 +17,9 @@ class CRDLNode;
 class IClient;
 class IChatClient;
 
+// IServerS.cpp and PlayerDB.cpp, control characters in weapon groups and logs.
+constexpr int ASCII_DELETE = 0x7f;
+
 // FLChatServer.cpp
 constexpr int DEFAULT_GROUP_MEMBERS = 8;
 constexpr int CHAT_TEXT_CAPACITY = 1024;

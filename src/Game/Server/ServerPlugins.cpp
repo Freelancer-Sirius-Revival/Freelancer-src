@@ -20,7 +20,7 @@
 #include <cstring>
 #include <cwchar>
 
-// Types and helpers local to this file.
+// Constants, types and helpers local to this file.
 namespace
 {
     // The host the server's plugins run under; 0 while none is attached.
