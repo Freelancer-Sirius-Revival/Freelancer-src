@@ -624,8 +624,8 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     case GOTO_KIND_OBJECT:
     {
         // Watch the object op.TargetID names.
-        IObjRW* const dest =
-            objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID));
+        unsigned const targetID = (unsigned)m_GotoOp.TargetID;
+        IObjRW* const dest = objDB->FindVerifiedObject(&targetID);
         m_DestinationWatcher.Set(dest);
         m_Move.SetArrivalRange(m_ArrivalRange);
         IObjRW* const watched = WatchedObject(m_DestinationWatcher);

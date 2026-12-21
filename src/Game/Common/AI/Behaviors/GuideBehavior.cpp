@@ -144,8 +144,8 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_FollowOp = op->FollowParams;
     bool result = true;
     // m_DestinationWatcher = the object the copied m_GotoOp's TargetID names.
-    IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject(
-        reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID));
+    unsigned const targetID = (unsigned)m_GotoOp.TargetID;
+    IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject(&targetID);
     m_DestinationWatcher.Set(gotoTarget);
     m_SampleInterval = op->SampleInterval;
     m_CourseAngleThreshold = op->CourseAngleThreshold;

@@ -1466,8 +1466,8 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_TerminalType = TERM_NONE;
     }
 
-    IObjRW* const prox =
-        objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_DockOp.TetherObjectID));
+    unsigned const tetherID = (unsigned)m_DockOp.TetherObjectID;
+    IObjRW* const prox = objDB->FindVerifiedObject(&tetherID);
     m_ProxWatcher.NearDistance = m_DockOp.TetherNearRange;
     m_ProxWatcher.FarDistance = m_DockOp.TetherFarRange;
     m_ProxWatcher.TargetWatcher.Set(prox);
