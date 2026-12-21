@@ -49,7 +49,6 @@ namespace GlobalReputation = ::Reputation;
 // Constants and variables local to this file.
 namespace
 {
-    constexpr unsigned int UNKNOWN_RANK = 0xffffffff;
     constexpr unsigned int INVALID_GROUP_NAME_ID = 0xffffffff;
     constexpr unsigned int VIBE_ID_COUNT = 4096;
     constexpr unsigned int VIBE_IDS_PER_WORD = 32;
@@ -281,7 +280,7 @@ SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float att
 // Retail: 0x06d5f590
 SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank)
 {
-    unsigned rankVal = 0;
+    unsigned rankVal;
     int result = GlobalReputation::Vibe::GetRank(vibeHandle, rankVal);
     if (result == 0)
     {
@@ -300,7 +299,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
 {
     unsigned int clientID = 0;
     // The old rank lookup uses the client ID. The write below uses the vibe handle.
-    unsigned int oldRank = UNKNOWN_RANK;
+    unsigned int oldRank;
     if (!SinglePlayer())
     {
         clientID = GlobalReputation::Vibe::GetClientID(vibeHandle);

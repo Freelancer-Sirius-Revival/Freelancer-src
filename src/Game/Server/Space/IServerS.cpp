@@ -418,10 +418,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     req.Equipment = EquipDescVector(player->GetEquipment());
     req.CollisionGroups = player->GetCollisionGroups();
 
-    unsigned int rank = 0;
-    ::Reputation::Vibe::GetRank(req.VibeGroupID, rank);
+    ::Reputation::Vibe::GetRank(req.VibeGroupID, req.ReputationRank);
     req.Throttle = PLAYER_LAUNCH_THROTTLE;
-    req.ReputationRank = rank;
     req.MarkPlayerID = 0;
 
     ::CSrvShip* const newShip = sys->CreateShip(req);

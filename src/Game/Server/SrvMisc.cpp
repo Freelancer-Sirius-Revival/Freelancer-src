@@ -48,8 +48,9 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                            EquipDescVector* out)
 {
     // Reserve size + cargo node count.
-    unsigned int requiredCapacity = (out->begin() == nullptr) ? 0
+    unsigned int const oldSize = (out->begin() == nullptr) ? 0
         : (unsigned int)(out->End - out->begin());
+    unsigned int requiredCapacity = oldSize;
     for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next)
         ++requiredCapacity;
     unsigned int const capacity = (out->begin() == nullptr) ? 0
@@ -63,8 +64,6 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         for (EquipDesc* src = out->begin(); src != out->End; ++src, ++dst)
             new (dst) EquipDesc(*src);
         // _Destroy is a no-op: EquipDesc's destructor is trivial.
-        unsigned int const oldSize = (out->begin() == nullptr) ? 0
-            : (unsigned int)(out->End - out->begin());
         ::operator delete(out->begin());
         out->Cap = newBuf + requiredCapacity;
         out->End = newBuf + oldSize;
@@ -104,8 +103,6 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                 EquipDesc* last = out->End - 1;
                 last->SetID(idMaker->CreateEquipID());
                 last->SetArchID(pod->Nickname.ID);
-                last->SetCount(1);
-                last->SetStatus(1.0f);
                 last->SetHardpoint(*hardpoint);
                 last->SetEquipped(true);
 
@@ -113,9 +110,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                 last = out->End - 1;
                 last->SetID(idMaker->CreateEquipID());
                 last->SetArchID(archID);
-                last->SetStatus(1.0f);
                 last->SetHardpoint(*hardpoint);
-                last->SetEquipped(false);
                 last->SetCount(unitsPerHardpoint);
                 remainingUnits -= unitsPerHardpoint;
             }
@@ -135,9 +130,6 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         last->SetID(idMaker->CreateEquipID());
         last->SetArchID(Good2Arch(desc->GoodID));
         last->SetCount((int)desc->Count);
-        last->SetStatus(1.0f);
-        last->MakeInternal();
-        last->SetEquipped(false);
     }
 }
 

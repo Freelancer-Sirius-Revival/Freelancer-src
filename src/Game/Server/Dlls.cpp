@@ -93,11 +93,9 @@ IClient* Server_GetLoadedClientInterface()
     return s_LoadedClientInterface;
 }
 
-// A length and up to 0x104 chars: the `path` value of the [Initial SP/MP DLLs] section,
+// The path value of the [Initial SP/MP DLLs] section,
 // empty until it is read. pub::DLLLoadLibrary (below) reads it as the directory for every relative
 // controller DLL name, so it keeps its value for the rest of the session.
-unsigned int g_DllPathLength = 0;
-
 char g_DllPath[MAX_PATH] = {0};
 
 // Controller / timer / physics infrastructure.
@@ -142,16 +140,10 @@ namespace
         return nullptr;
     }
 
-    unsigned int s_DeferredCount = 0;
-
-    unsigned int s_ControllerCount = 0;
-
     void ListRemove(ControllerNode* node)
     {
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
-        node->Prev = node;
-        node->Next = node;
     }
 
     // After the outermost heartbeat or broadcast, inserts deferred controllers by priority.
@@ -162,7 +154,6 @@ namespace
         {
             ControllerNode* next = cur->Next;
             ListRemove(cur);
-            s_DeferredCount--;
             ControllerNode* insertCur = s_ControllerListSentinel.Next;
             while (insertCur != &s_ControllerListSentinel)
             {
@@ -173,7 +164,6 @@ namespace
             cur->Prev = insertCur->Prev;
             insertCur->Prev->Next = cur;
             insertCur->Prev = cur;
-            s_ControllerCount++;
             cur = next;
         }
     }
@@ -202,7 +192,6 @@ namespace
             FreeLibrary(node->ModuleHandle);
             ListRemove(node);
             free(node);
-            s_ControllerCount--;
         }
         s_DestroyPending.clear();
     }
@@ -301,7 +290,6 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     if (deferred)
     {
         ListInsertBefore(&s_DeferredListSentinel, node);
-        s_DeferredCount++;
     }
     else
     {
@@ -312,7 +300,6 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
             cur = cur->Next;
         }
         ListInsertBefore(cur, node);
-        s_ControllerCount++;
     }
 
     RefreshLoadingProgress();
@@ -329,8 +316,6 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
     FreeLibrary(node->ModuleHandle);
     ListRemove(node);
-    if (deferred) s_DeferredCount--;
-    else s_ControllerCount--;
     free(node);
     return 0;
 }
@@ -347,17 +332,15 @@ void Server_LoadInitialDlls(const char* iniPath)
         { "NORMAL", pub::Controller::NORMAL }, { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
         { "LOWEST", pub::Controller::LOWEST },
     };
-    // Copies min(strlen, size-1) chars, terminates, returns the length. src must not be
-    // null.
+    // Copies min(strlen, size-1) chars and terminates. src must not be null.
     struct Bounded
     {
-        static unsigned int Copy(char* dst, unsigned int size, const char* src)
+        static void Copy(char* dst, unsigned int size, const char* src)
         {
             unsigned int len = (unsigned int)strlen(src);
             if (!(len < size)) len = size - 1;
             memcpy(dst, src, len);
             dst[len] = '\0';
-            return len;
         }
     };
 
@@ -379,12 +362,11 @@ void Server_LoadInitialDlls(const char* iniPath)
                     const char* pathValue = reader.GetValueString();
                     if (pathValue == nullptr)
                     {
-                        g_DllPathLength = 0;
                         g_DllPath[0] = '\0';
                     }
                     else
                     {
-                        g_DllPathLength = Bounded::Copy(g_DllPath, sizeof(g_DllPath), pathValue);
+                        Bounded::Copy(g_DllPath, sizeof(g_DllPath), pathValue);
                     }
                 }
                 else if (reader.IsValue("DLL"))

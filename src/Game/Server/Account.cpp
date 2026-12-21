@@ -153,7 +153,6 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID)
         char fileName[MAX_PATH];
         Server_AccountDirName(hash, it->c_str());
         _makepath(fileName, nullptr, "", hash, "fl");
-        _strlwr(hash);
         if (charID.compare(0, charID.size(), fileName, strlen(fileName)) != 0)
             continue;
 
@@ -164,10 +163,8 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID)
             wcstombs(dirName, Name.c_str(), MAX_PATH);
         char accountPath[MAX_PATH];
         _makepath(accountPath, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
-        Server_AccountDirName(hash, it->c_str());
         char filePath[MAX_PATH];
         _makepath(filePath, nullptr, accountPath, hash, "fl");
-        _strlwr(hash);
         _unlink(filePath);
         Characters.erase(it);
         return;

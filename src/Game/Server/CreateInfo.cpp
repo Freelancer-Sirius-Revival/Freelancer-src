@@ -108,29 +108,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     info->HitPts = (int)ship->GetHitPts();
 
     // GetRank reads the ship's reputation through its vibe ID.
-    {
-        unsigned int rank = 0;
-        int const groupID = (int)ship->GetVibe();
-        Reputation::Vibe::GetRank(groupID, rank);
-        info->ReputationRank = rank;
-    }
-
-    // A complete DamageList is built on the stack, one entry per item
-    // the EQUIP_TYPE_SHIELD traverser yields, and destroyed unread. The record's own Damage
-    // stays empty. Kept because CEquip::GetHitPoints is virtual and an override could have
-    // a side effect.
-    {
-        DamageList discarded;
-        EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        for (;;)
-        {
-            CEquip* const equip = ship->GetEquipManager().Traverse(walk);
-            if (equip == nullptr)
-                break;
-            discarded.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),
-                                       DamageEntry::SubObjFate::NONE);
-        }
-    }
+    Reputation::Vibe::GetRank(info->VibeGroupID, info->ReputationRank);
 }
 
 // Fills a CSolarCreateInfo from a solar. The ship fill minus everything ship-specific, plus
@@ -169,20 +147,6 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 
     // ftol.
     info->HitPts = (int)solar->GetHitPts();
-
-    // The same dead stack DamageList the ship fill builds; nothing reads it.
-    {
-        DamageList discarded;
-        EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        for (;;)
-        {
-            CEquip* const equip = solar->GetEquipManager().Traverse(walk);
-            if (equip == nullptr)
-                break;
-            discarded.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),
-                                       DamageEntry::SubObjFate::NONE);
-        }
-    }
 }
 
 // Fills a ServerLootDesc from a loot object.

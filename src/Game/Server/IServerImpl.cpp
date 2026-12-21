@@ -315,12 +315,10 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     info.Attitude = 0.0f;
     info.Affiliation = 0;
     info.Rank = 0;
-    info.Relations = nullptr;
     info.RelationCount = 0;
     info.Pad_0x15[0] = 0;
     info.Pad_0x15[1] = 0;
     info.Pad_0x15[2] = 0;
-    info.DisplayName[0] = L'\0';
     info.VibeHandle = slot.RepVibe;
     info.Relations = static_cast< ::Reputation::Relation*>(
         ::operator new(::Reputation::GroupCount() * sizeof(::Reputation::Relation)));
@@ -635,7 +633,6 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
     if (full && baseID != player->CurrentBase) return;
 
     // The accessor returns a static's address, so this test never fails.
-    if (GetBaseDB() == nullptr) return;
     GetBaseDB()->BaseInfo(sessionID, baseID, full);
 }
 // IServerImpl::LocationInfoRequest -- a room miss FDUMPs and returns.
@@ -647,7 +644,6 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
     // Unmasked compare.
     if (full && locationID != player->CurrentLocation) return;
 
-    if (GetBaseDB() == nullptr) return;
     GetBaseDB()->LocationInfo(sessionID, locationID, full);
 }
 // IServerImpl::GFObjSelect -- slot indexed raw, no session validation at all.
@@ -915,14 +911,9 @@ extern "C" {
     }
 }
 
-// Variables local to this file.
-namespace
-{
-    HMODULE s_Instance = nullptr;
-} // namespace
-
 BOOL WINAPI DllMain(HMODULE module, DWORD fdwReason, LPVOID reserved)
 {
-    if (fdwReason == DLL_PROCESS_ATTACH) { s_Instance = module; DisableThreadLibraryCalls(module); }
+    if (fdwReason == DLL_PROCESS_ATTACH)
+        DisableThreadLibraryCalls(module);
     return TRUE;
 }
