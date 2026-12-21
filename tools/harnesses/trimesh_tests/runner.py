@@ -7,6 +7,7 @@ CloseFaceGroup), a group added and removed, and a clone. The log is compared wit
 reference/edit_log.txt.
 
   run      build, stage, run, compare with the reference (exit 1 on a difference)
+  index-start   check VMesh face-group and part indices without the stock files or reference
   record   build, stage, run, write the reference
   repeat   run twice and compare the two logs (determinism)
 
@@ -27,7 +28,7 @@ import time
 from pathlib import Path
 
 from tools.harnesses.deform_tests.runner import find_vcvars32
-from tools.harnesses.trimesh_tests.meshes import write_meshes
+from tools.harnesses.trimesh_tests.meshes import write_index_part, write_meshes
 
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -142,7 +143,7 @@ def run_once(exe: Path, bins: Path, log: Path) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="trimesh_tests", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("run", "record", "repeat"))
+    parser.add_argument("command", choices=("run", "index-start", "record", "repeat"))
     parser.add_argument("--bin", default=str(REPO_ROOT / "bin"), help="folder of the three DLLs (default bin/)")
     parser.add_argument("--force-build", action="store_true")
     args = parser.parse_args(argv)
@@ -151,6 +152,16 @@ def main(argv: list[str] | None = None) -> int:
     bins = stage(Path(args.bin))
     print(f"binaries: {bins.name}")
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    if args.command == "index-start":
+        mesh = write_index_part(OUT_DIR / "meshes")
+        log = OUT_DIR / stamp / "index_start.txt"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        result = subprocess.run([str(exe), str(bins), str(log), "--index-start", str(mesh)],
+                                check=False, timeout=RUN_TIMEOUT_S)
+        if log.is_file():
+            print(log.read_text(encoding="latin-1"), end="")
+        return result.returncode
+
     current = run_once(exe, bins, OUT_DIR / stamp / "edit_log.txt")
     (OUT_DIR / stamp / "edit_log.normalised.txt").write_text(current, encoding="utf-8")
 

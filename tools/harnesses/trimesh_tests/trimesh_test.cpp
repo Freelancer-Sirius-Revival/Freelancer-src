@@ -5,6 +5,7 @@
 // and a clone, and logs the mesh after each.
 //
 // Usage: trimesh_test.exe <bin folder> <log file> <.3db file> [<.3db file> ...]
+//        trimesh_test.exe <bin folder> <log file> --index-start <VMesh .3db file>
 //
 // The program loads dacom.dll, ReadFile.dll and RendComp.dll from <bin folder>. It needs no
 // renderer: the plugin's Claim loads the geometry without a pipeline or material library.
@@ -17,6 +18,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -459,6 +461,126 @@ namespace
         return mesh;
     }
 
+    bool CheckIndices(const char* label, const unsigned short* actual, unsigned long count,
+                      const unsigned short* expected, unsigned long expectedCount)
+    {
+        if (actual != nullptr && count == expectedCount &&
+            std::memcmp(actual, expected, count * sizeof(*actual)) == 0)
+        {
+            Log("%s matched %lu indices\n", label, count);
+            return true;
+        }
+        Log("%s failed\n", label);
+        LogShorts("expected", expected, expectedCount);
+        if (actual != nullptr && count == expectedCount)
+            LogShorts("actual", actual, count);
+        else
+            Log("    %lu indices, data %s\n", count, actual != nullptr ? "set" : "null");
+        return false;
+    }
+
+    // The part skips a six-index group. Its next group starts six indices into the part.
+    int CheckIndexStart(IMesh* mesh, IRenderableMesh* renderable)
+    {
+        const unsigned short expected[] = {0, 3, 4, 0, 4, 5, 0, 5, 6};
+        const int total = (int)std::size(expected);
+        int groupCount = 0;
+        int indexCount = 0;
+        if (mesh->GetFaceGroupCount(&groupCount) != 0 || groupCount != 2 ||
+            renderable->GetIndexCount(&indexCount) != 0 || indexCount != total)
+        {
+            Log("expected 2 groups and %d indices, got %d and %d\n", total, groupCount, indexCount);
+            return 2;
+        }
+
+        bool passed = true;
+        for (int group = 0; group < groupCount; ++group)
+        {
+            if (mesh->OpenFaceGroup(group, MESH_OPEN_READ) != 0)
+            {
+                Log("cannot open VMesh group %d\n", group);
+                return 2;
+            }
+            void* data = nullptr;
+            void* count = nullptr;
+            if (mesh->GetFaceGroupIndices(MESH_CHANNEL_POSITION, &data, &count) != 0)
+            {
+                Log("GetFaceGroupIndices failed on group %d\n", group);
+                passed = false;
+            }
+            else if (!CheckIndices(group == 0 ? "GetFaceGroupIndices(0)" : "GetFaceGroupIndices(1)",
+                                   static_cast<const unsigned short*>(data), (unsigned long)(uintptr_t)count,
+                                   group == 0 ? expected : expected + 6, group == 0 ? 6 : 3))
+                passed = false;
+            mesh->CloseFaceGroup();
+        }
+
+        unsigned short copy[total] = {};
+        unsigned short* dest = copy;
+        if (renderable->CopyIndices(&dest, total) != 0)
+        {
+            Log("CopyIndices failed\n");
+            return 1;
+        }
+        if (!CheckIndices("CopyIndices", copy, total, expected, total))
+            passed = false;
+        return passed ? 0 : 1;
+    }
+
+    // Keep this one library load for the lifetime of the test process. Unloading the last
+    // mesh destroys GPU buffers through a render pipeline that the offline test does not have.
+    bool LoadVMeshLibrary(ICOManager* manager, IFileSystem* file)
+    {
+        AggregatedComponentDesc desc = {};
+        desc.Size = sizeof(desc);
+        desc.InterfaceName = NAME_VMESH_LIBRARY;
+        IAggregateComponent* aggregate = nullptr;
+        if (manager->CreateInstance(&desc, (void**)&aggregate) < 0 || aggregate == nullptr)
+            return false;
+        IVMeshLibrary* library = nullptr;
+        if (aggregate->Initialize() >= 0)
+            aggregate->QueryInterface(IID_IVMeshLibrary, (void**)&library);
+        aggregate->Release();
+        if (library == nullptr)
+            return false;
+        void* loaded = library->Load(file, -1);
+        library->Release();
+        return loaded != nullptr;
+    }
+
+    int TestIndexStart(ICOManager* manager, IRenderComponent* plugin, const char* path)
+    {
+        FileSystemDesc desc;
+        desc.Init(path, "FileSystem");
+        IFileSystem* file = nullptr;
+        if (manager->CreateInstance(&desc, (void**)&file) < 0 || file == nullptr)
+        {
+            Log("cannot open %s\n", path);
+            return 2;
+        }
+        void* handle = LoadVMeshLibrary(manager, file) ? plugin->Claim(file) : nullptr;
+        file->Release();
+        if (handle == nullptr)
+        {
+            Log("cannot load VMesh library and part\n");
+            return 2;
+        }
+        IMesh* mesh = QueryMesh(plugin, handle);
+        IRenderableMesh* renderable = nullptr;
+        plugin->QueryHandle(handle, IID_IRenderableMesh, (void**)&renderable);
+        int result = 2;
+        if (mesh != nullptr && renderable != nullptr)
+            result = CheckIndexStart(mesh, renderable);
+        else
+            Log("missing IMesh or IRenderableMesh\n");
+        if (renderable != nullptr)
+            renderable->Release();
+        if (mesh != nullptr)
+            mesh->Release();
+        plugin->DestroyHandle(handle);
+        return result;
+    }
+
     void TestFile(ICOManager* manager, IRenderComponent* plugin, const char* path)
     {
         Log("== %s\n", path);
@@ -544,14 +666,22 @@ int main(int argc, char** argv)
     CStubComponent engine;
     PluginDesc desc = {};
     desc.Size = sizeof(PluginDesc);
-    desc.InterfaceName = NAME_TRI_MESH;
+    const bool indexStart = argc == 5 && std::strcmp(argv[3], "--index-start") == 0;
+    desc.InterfaceName = indexStart ? NAME_VMESH : NAME_TRI_MESH;
     desc.Parent = &parent;
     desc.Engine = &engine;
     IRenderComponent* plugin = nullptr;
     if (manager->CreateInstance(&desc, (void**)&plugin) < 0 || plugin == nullptr)
     {
-        std::fprintf(stderr, "no TriMesh plugin\n");
+        std::fprintf(stderr, "no %s plugin\n", desc.InterfaceName);
         return 2;
+    }
+    if (indexStart)
+    {
+        const int result = TestIndexStart(manager, plugin, argv[4]);
+        plugin->Release();
+        std::fclose(s_Log);
+        return result;
     }
     for (int index = 3; index < argc; ++index)
     {
