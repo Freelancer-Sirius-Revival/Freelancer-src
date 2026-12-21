@@ -2699,19 +2699,16 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
     if (soundArch == nullptr)
         return 0;
 
-    // Each source comes from its Heap pool. A pool block is missing when memory is exhausted;
-    // the sound does not play then. The key's flags are read as one byte.
-    unsigned char const* const keyFlags =
-        playKey != nullptr ? reinterpret_cast<unsigned char const*>(&playKey->Flags) : nullptr;
+    // Each source comes from its Heap pool. If allocation fails, the sound does not play.
     CSoundSource* source = nullptr;
-    if (soundArch->IsStreamer() != 0 || (keyFlags != nullptr && (*keyFlags & SOUND_KEY_STREAMER) != 0))
+    if (soundArch->IsStreamer() != 0 || (playKey != nullptr && (playKey->Flags & SOUND_KEY_STREAMER) != 0))
     {
         void* const block = s_StreamedHeap.Malloc();
         if (block == nullptr)
             return 0;
         source = new (block) CStreamedSource();
     }
-    else if (keyFlags != nullptr && (*keyFlags & SOUND_KEY_SPATIAL) != 0)
+    else if (playKey != nullptr && (playKey->Flags & SOUND_KEY_SPATIAL) != 0)
     {
         void* const block = s_Source3DHeap.Malloc();
         if (block == nullptr)
@@ -2726,16 +2723,14 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
         source = new (block) CSoundSource(1);
     }
 
-    // With a key: SOURCE_COCKPIT = SOUND_KEY_COCKPIT, SOURCE_LOOP = SOUND_KEY_LOOP, m_AttenuationDB = the key's
-    // attenuation, then SetPosition with the key's position (CSpatialSource: the world
-    // position; the other classes: nothing). SetPosition takes a non-const pointer and only
-    // reads it.
+    // Only CSpatialSource uses the key's world position. SetPosition takes a non-const
+    // pointer and only reads it.
     if (playKey != nullptr)
     {
-        unsigned char bits = source->Flags;
-        bits = (unsigned char)((((*keyFlags >> 2) ^ bits) & SOURCE_COCKPIT) ^ bits);
-        bits = (unsigned char)(((*keyFlags ^ bits) & SOURCE_LOOP) ^ bits);
-        source->Flags = bits;
+        if ((playKey->Flags & SOUND_KEY_COCKPIT) != 0)
+            source->Flags |= SOURCE_COCKPIT;
+        if ((playKey->Flags & SOUND_KEY_LOOP) != 0)
+            source->Flags |= SOURCE_LOOP;
         source->SetAttenuationDBBits(playKey->AttenuationDB);
         source->SetPosition(const_cast<Vector*>(&playKey->Position));
     }
