@@ -678,7 +678,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
             s_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
 
             DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
-            DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
             DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1.0f, 0, nullptr,
                                    nullptr);
 

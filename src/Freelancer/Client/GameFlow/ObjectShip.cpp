@@ -420,7 +420,7 @@ void CObjectShip::Update(double deltaSeconds)
     }
 
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
-    DALib::g_Engine->UpdateInstance(m_Instance, 0, AsOpaqueDword(delta));
+    DALib::g_Engine->UpdateInstance(m_Instance, 0, delta);
     if (RunningLights != 0)
         m_Visuals.UpdateFlashLights(delta);
 }
@@ -798,7 +798,7 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
 void CDealerShipObject::Update(double deltaSeconds)
 {
     // No option test.
-    DALib::g_Engine->UpdateInstance(m_Instance, 0, AsOpaqueDword((float)deltaSeconds));
+    DALib::g_Engine->UpdateInstance(m_Instance, 0, (float)deltaSeconds);
 }
 
 // Retail: 0x00443870
@@ -925,7 +925,7 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
 
     Transform copy = placed;
     DALib::g_Engine->SetInstanceMatrix(instance, &copy);
-    DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
 }
 
 // Express the ship root in hardpoint coordinates. A missing hardpoint gives the identity.

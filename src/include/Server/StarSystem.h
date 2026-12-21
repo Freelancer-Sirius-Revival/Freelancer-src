@@ -840,7 +840,7 @@ public:
     //   parms->SystemID = the system id (parms not null-tested).
     //   The raw object (CLASS_OBJECT narrowing, not null-tested after it): position = pos,
     //     orientation = orient.
-    //   DALib::g_Engine->UpdateInstance(its instance, 0, null).
+    //   DALib::g_Engine->UpdateInstance(its instance, 0, 0.0f).
     //   obj->EnterSystem(this, parms); appended to m_Ships.
     //   A CShipCreateInfo, filled when the object is a CShip.
     //   Every player view: info.MarkedBy = obj->IsMarkedBy(player id), then

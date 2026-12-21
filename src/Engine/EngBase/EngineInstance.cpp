@@ -385,19 +385,19 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex instanceIndex)
 }
 
 // UpdateInstance on every engine component, no tests.
-void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* deltaBits)
+void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, float deltaSeconds)
 {
     ForEachEngineComponent([&](IEngineComponent* component)
-    { component->UpdateInstance(ToIndex(instance), deltaBits); });
+    { component->UpdateInstance(ToIndex(instance), deltaSeconds); });
 }
 
 // Components see the updated parent before its children receive their world transforms.
 // Retail: 0x06621ea0
 void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long flags,
-                                       void* deltaBits)
+                                       float deltaSeconds)
 {
     if ((flags & INSTANCE_UPDATE_COMPONENTS) != 0)
-        FanoutUpdateInstance(instance, deltaBits);
+        FanoutUpdateInstance(instance, deltaSeconds);
     if ((flags & INSTANCE_UPDATE_SELF_ONLY) != 0)
         return;
     EngineInstance* child = instance->FirstChild;
@@ -405,34 +405,34 @@ void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long f
     {
         // Skipping the ancestor pass still updates each descendant.
         child->ComposeWorld();
-        UpdateInstanceTree(child, flags, deltaBits);
+        UpdateInstanceTree(child, flags, deltaSeconds);
         child = child->NextSibling;
     }
 }
 
 // Notify components before recomputing descendant transforms for every registered root.
 // Retail: 0x06621de0
-Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* deltaBits)
+Genresult DACOM_API CEngineObject::NotifyEngineComponents(float deltaSeconds)
 {
     ForEachEngineComponent([&](IEngineComponent* component)
-    { component->Notify(deltaBits); });
+    { component->Notify(deltaSeconds); });
     for (EngineInstanceMap::iterator it = m_Instances.begin(); it != m_Instances.end();
          ++it)
-        UpdateInstanceTree(it->second, 0, nullptr);
+        UpdateInstanceTree(it->second, 0, 0.0f);
     return GR_OK;
 }
 
 // Compose the ancestors, then UpdateInstanceTree.
 // Retail: 0x06621e60
 Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex instanceIndex, unsigned long flags,
-                                                  void* deltaBits)
+                                                  float deltaSeconds)
 {
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return GR_OK;
     if ((flags & INSTANCE_UPDATE_SKIP_ANCESTORS) == 0)
         EngineComposeAncestors(instance);
-    UpdateInstanceTree(instance, flags, deltaBits);
+    UpdateInstanceTree(instance, flags, deltaSeconds);
     return GR_OK;
 }
 
@@ -485,7 +485,7 @@ bool DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
     parent->ConnectChild(child, joint);
     if (parent->ChildCount == 1 && parent->Parent == nullptr)
         InsertRootInstance(parent);
-    UpdateInstance(ToIndex(child), 0, nullptr);
+    UpdateInstance(ToIndex(child), 0, 0.0f);
     return true;
 }
 

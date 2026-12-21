@@ -280,7 +280,7 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
         instance = Placement.translation;
     }
     DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
 // Retail: 0x0055b5c0
@@ -299,7 +299,7 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
     if (!HasInstance(this))
         return;
     DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &Placement.rotation);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
 // Register the button and apply INI keys in order. Both event and tooltip can set the tooltip
@@ -362,7 +362,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 placed.y = Offset.y + Placement.translation.y;
                 placed.x = Placement.translation.x + Offset.x;
                 DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &placed);
-                DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+                DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
                 continue;
             }
             if (ini->IsValue("hardpoint"))
@@ -545,7 +545,7 @@ void CNNButtonControl::Draw()
         Vector angles = {0.0f, m_SpinAngle, 0.0f};
         Matrix spun = RotateMatrix(angles);
         DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &spun);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
 
     // The colours. Glow starts black.
@@ -855,7 +855,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
         placed.y = Offset.y + Placement.translation.y;
         placed.z = Offset.z + Placement.translation.z;
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &placed);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
 
     if (hardpoint != nullptr)
@@ -961,12 +961,12 @@ void CNNToggleButtonControl::PlaceToggleMesh()
         placed.y = Offset.y + Placement.translation.y;
         placed.z = Offset.z + Placement.translation.z;
         DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
-        DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
         if (HasInstance(this))
         {
             Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
             DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.EngineInstance, &xform.rotation);
-            DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
         }
     }
     RefreshAttachment();
@@ -1042,7 +1042,7 @@ void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
         return;
     Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
     DALib::g_Engine->SetInstanceMatrix(m_ToggleMesh.EngineInstance, &xform);
-    DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
 }
 
 // Retail: 0x0055c5a0
@@ -1059,7 +1059,7 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
     if (HasInstance(this))
     {
         DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &Placement.rotation);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
     if (!HasToggleInstance(this))
         return;
@@ -1067,7 +1067,7 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
         return;
     Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
     DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.EngineInstance, &xform.rotation);
-    DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
 }
 
 // Update the tooltip for the current state. Capture notifications use a separate cursor ray.
@@ -1189,7 +1189,7 @@ void CNNToggleButtonControl::Draw()
         turned.e[2][1] = 0.0f;
         turned.e[2][2] = c;
         DALib::g_Engine->SetInstanceOrientation(instance, &turned);
-        DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
         ColorRGBA8 const glow = {(unsigned char)(m_GlowARGB >> 16), (unsigned char)(m_GlowARGB >> 8),
                                  (unsigned char)m_GlowARGB, (unsigned char)(m_GlowARGB >> 24)};
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), instance, 1, glow, 1, 1.0f,
@@ -1243,7 +1243,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_
                 placed = Placement.translation;
             }
             DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
-            DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
         }
         return CNNButtonControl::SetProperty(msg, param2, param3);
     }

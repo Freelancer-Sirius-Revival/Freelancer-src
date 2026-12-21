@@ -1195,7 +1195,7 @@ void CNNNavMap::PlaceItems()
         MathEngineCached(g_NavMapMath)->Scale(xform.rotation, xform.rotation, meshScale);
         engine->SetInstanceMatrix(item->Mesh.EngineInstance, &xform);
         engine->SetInstancePosition(item->Mesh.EngineInstance, &place);
-        engine->UpdateInstance(item->Mesh.EngineInstance, 0, nullptr);
+        engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
 
         RefreshItemVisit(item);
     }

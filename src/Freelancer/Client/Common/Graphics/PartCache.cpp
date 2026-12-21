@@ -470,7 +470,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     Transform identity;
     TransformSetIdentity(identity);
     engine->SetInstanceMatrix(instance, &identity);
-    engine->UpdateInstance(instance, 0, nullptr);
+    engine->UpdateInstance(instance, 0, 0.0f);
 
     // Count the root and all descendants before allocating their entries.
     m_PartCount = 1;
@@ -499,7 +499,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     }
 
     engine->SetInstanceMatrix(instance, &savedTransform);
-    engine->UpdateInstance(instance, 0, nullptr);
+    engine->UpdateInstance(instance, 0, 0.0f);
 
     if ((int)m_TotalIndices > MAX_WIRE_INDICES)
     {

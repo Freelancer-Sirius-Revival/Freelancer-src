@@ -260,7 +260,7 @@ public:
     Genresult DACOM_API LoadEngineComponents(IDAComponent* systemContainer) override;
     unsigned long DACOM_API EnumerateEngineComponents(
         int(__cdecl* callback)(const char*, void*)) override;
-    Genresult DACOM_API NotifyEngineComponents(void* deltaBits) override;
+    Genresult DACOM_API NotifyEngineComponents(float deltaSeconds) override;
     Genresult DACOM_API SetSearchPath(const char* path) override;
     Genresult DACOM_API QuerySearchPath(char* dest, unsigned long maxChars) override;
     Genresult DACOM_API SetFilesystem(IDAComponent* newPath) override;
@@ -288,7 +288,7 @@ public:
     ArchetypeIndex DACOM_API GetInstanceArchetype(InstanceIndex instance) override;
     NameKey* DACOM_API GetInstanceName(NameKey* out, InstanceIndex instance) override;
     Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags,
-                                       void* deltaBits) override;
+                                       float deltaSeconds) override;
     Genresult DACOM_API SetInstanceTransform(InstanceIndex instance, IEngineInstance* transform) override;
     Genresult DACOM_API GetInstanceTransformObject(InstanceIndex instance, IEngineInstance** out) override;
     Genresult DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
@@ -330,13 +330,13 @@ public:
 
 private:
     void ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line);
-    void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* deltaBits);
+    void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, float deltaSeconds);
 
     // Steps shared by several methods.
     void ReplaceSearchPath(IDAComponent* newPath);
     void FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem);
     void FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle);
-    void FanoutUpdateInstance(EngineInstance* instance, void* deltaBits);
+    void FanoutUpdateInstance(EngineInstance* instance, float deltaSeconds);
     EngineInstance* CreateLeafInstance(ArchetypeHandle* handle, IEngineInstance* callbacks);
     void InsertRootInstance(EngineInstance* instance);
     void EraseRootInstance(EngineInstance* instance);

@@ -264,7 +264,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
 {
     Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
     m_EngineInstanceID = arch->CreateInstance(nullptr);
-    DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, 0.0f);
     if (m_EngineInstanceID == INVALID_INSTANCE_INDEX)
         return false;
 
@@ -424,7 +424,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     m_EquipObject = CObject::Alloc(CObject::CLASS_EQUIPMENT_OBJ);
     m_EquipObject->Open(arch);
     arch->CreateInstance(m_EquipObject);
-    DALib::g_Engine->UpdateInstance(m_EquipObject->GetIndex(), 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_EquipObject->GetIndex(), 0, 0.0f);
 
     char const* childHP = arch->HPChild.Value;
     long const inst = m_EquipObject->GetIndex();

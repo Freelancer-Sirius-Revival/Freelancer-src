@@ -103,7 +103,7 @@ int DumpInstance(IEngine* engine, ArchetypeIndex archetype, const std::string& f
         emit(line.c_str());
         return 0;
     }
-    engine->UpdateInstance(root, 0, nullptr);
+    engine->UpdateInstance(root, 0, 0.0f);
     int parts = 0;
     for (InstanceIndex part = engine->GetRelatedInstance(root, RELATED_DESCENDANTS,
                                                          INVALID_INSTANCE_INDEX);

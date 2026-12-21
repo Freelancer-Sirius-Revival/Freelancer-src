@@ -649,7 +649,7 @@ void CCharacterObject::Update(double deltaSeconds)
         DALib::g_Anim->MixerWalk((unsigned long)(
                                    (uintptr_t)GetEngineInstance()),
                                time);
-        DALib::g_Engine->UpdateInstance(GetEngineInstance(), 0, AsOpaqueDword(time));
+        DALib::g_Engine->UpdateInstance(GetEngineInstance(), 0, time);
     }
 
     // Over a 3D window: the arrow cursor, and no name.

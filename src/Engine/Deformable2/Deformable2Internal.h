@@ -300,9 +300,9 @@ struct CDeformable : IDeformable, IEngineComponent
     int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out) override;
     int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override;
     int DACOM_API DestroyInstance(InstanceIndex instance) override;
-    int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) override;
+    int DACOM_API UpdateInstance(InstanceIndex instance, float deltaSeconds) override;
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
-    int DACOM_API Notify(void* deltaBits) override;
+    int DACOM_API Notify(float deltaSeconds) override;
 };
 
 // Nondelegating unknown owned by the concrete aggregate.

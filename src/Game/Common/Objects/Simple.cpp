@@ -271,7 +271,7 @@ void CSimple::Init(CreateParms const& parms)
     CopyMatrix9(m_Transform.rotation, parms.Orient);
 
     // The engine instance was made by whoever created this object (see CSimple::Open).
-    DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, 0.0f);
 
     InitPhysics(parms.Velocity, parms.AngularVelocity);
 }

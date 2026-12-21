@@ -421,7 +421,7 @@ void __cdecl Update(float dt)
 
     // ---- Phase C ----------------------------------------------------------
     for (std::vector<int>::const_iterator it = seenIDs.begin(); it != seenIDs.end(); ++it)
-        DALib::g_Engine->UpdateInstance(*it, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(*it, 0, 0.0f);
 
     // ---- Phase D ----------------------------------------------------------
     std::vector<CObject*> objs;

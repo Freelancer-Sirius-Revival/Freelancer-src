@@ -225,7 +225,7 @@ namespace abi
     {
         virtual Genresult __stdcall LoadEngineComponents(IDAComponent*) ABI_UNEXPECTED("IEngine::LoadEngineComponents")
         virtual unsigned long __stdcall EnumerateEngineComponents(void*) ABI_UNEXPECTED("IEngine::EnumerateEngineComponents")
-        virtual Genresult __stdcall NotifyEngineComponents(void*) ABI_UNEXPECTED("IEngine::NotifyEngineComponents")
+        virtual Genresult __stdcall NotifyEngineComponents(float) ABI_UNEXPECTED("IEngine::NotifyEngineComponents")
         virtual Genresult __stdcall SetSearchPath(const char*) ABI_UNEXPECTED("IEngine::SetSearchPath")
         virtual Genresult __stdcall QuerySearchPath(char*, unsigned long) ABI_UNEXPECTED("IEngine::QuerySearchPath")
         virtual Genresult __stdcall SetFilesystem(IDAComponent*) ABI_UNEXPECTED("IEngine::SetFilesystem")
@@ -247,7 +247,7 @@ namespace abi
         virtual Genresult __stdcall DestroyInstance(InstanceIndex) ABI_UNEXPECTED("IEngine::DestroyInstance")
         virtual ArchetypeIndex __stdcall GetInstanceArchetype(InstanceIndex) ABI_UNEXPECTED("IEngine::GetInstanceArchetype")
         virtual NameKey* __stdcall GetInstanceName(NameKey*, InstanceIndex) ABI_UNEXPECTED("IEngine::GetInstanceName")
-        virtual Genresult __stdcall UpdateInstance(InstanceIndex, unsigned long, void*) ABI_UNEXPECTED("IEngine::UpdateInstance")
+        virtual Genresult __stdcall UpdateInstance(InstanceIndex, unsigned long, float) ABI_UNEXPECTED("IEngine::UpdateInstance")
         virtual Genresult __stdcall SetInstanceTransform(InstanceIndex, IEngineInstance*) ABI_UNEXPECTED("IEngine::SetInstanceTransform")
         virtual Genresult __stdcall GetInstanceTransformObject(InstanceIndex, IEngineInstance**) ABI_UNEXPECTED("IEngine::GetInstanceTransformObject")
         virtual Genresult __stdcall QueryInstance(InstanceIndex, const char*, void**) ABI_UNEXPECTED("IEngine::QueryInstance")
@@ -288,9 +288,9 @@ namespace abi
         virtual int __stdcall QueryArchetype(ArchetypeIndex archetype, const char* name, void** out) = 0;
         virtual int __stdcall CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) = 0;
         virtual int __stdcall DestroyInstance(InstanceIndex instance) = 0;
-        virtual int __stdcall UpdateInstance(InstanceIndex instance, void* deltaBits) = 0;
+        virtual int __stdcall UpdateInstance(InstanceIndex instance, float deltaSeconds) = 0;
         virtual int __stdcall QueryInstance(InstanceIndex instance, const char* iid, void** out) = 0;
-        virtual int __stdcall Notify(void* deltaBits) = 0;
+        virtual int __stdcall Notify(float deltaSeconds) = 0;
     };
 
     struct IAnimation2 : IDAComponent

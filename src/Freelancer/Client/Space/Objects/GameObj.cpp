@@ -90,8 +90,7 @@ void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     // through IEngineInstance::InitializeInstance). Open is not part of it.
     m_Object = CObject::Alloc(objectClass);
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0,
-                                  nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
     Advise(true);
 }
 

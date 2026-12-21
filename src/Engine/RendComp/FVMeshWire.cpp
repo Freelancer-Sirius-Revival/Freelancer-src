@@ -220,7 +220,7 @@ public:
 
     // Empty. Returns 0.
     // Retail: 0x06c2da60
-    int DACOM_API UpdateInstance(InstanceIndex /*Instance*/, void* /*deltaBits*/) override
+    int DACOM_API UpdateInstance(InstanceIndex /*Instance*/, float /*deltaSeconds*/) override
     {
         return 0;
     }
@@ -228,7 +228,7 @@ public:
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
 
     // Retail: 0x06c2fb50
-    int DACOM_API Notify(void* /*deltaBits*/) override
+    int DACOM_API Notify(float /*deltaSeconds*/) override
     {
         return 0;
     }

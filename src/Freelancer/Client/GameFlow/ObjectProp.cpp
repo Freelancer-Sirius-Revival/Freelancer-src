@@ -93,7 +93,7 @@ void CObjectProp::Update(double deltaSeconds)
     if (RunningLights != 0)
         m_Flashlights.Update(m_Hardpoints, delta);
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
-    DALib::g_Engine->UpdateInstance(m_Instance, INSTANCE_UPDATE_COMPONENTS, AsOpaqueDword(delta));
+    DALib::g_Engine->UpdateInstance(m_Instance, INSTANCE_UPDATE_COMPONENTS, delta);
 }
 
 // Retail: 0x00443870
@@ -195,7 +195,7 @@ void CObjectProp::Load(PropData const& data)
     xform.rotation = data.Orient;
     xform.translation = data.Pos;
     DALib::g_Engine->SetInstanceMatrix(m_Instance, &xform);
-    DALib::g_Engine->UpdateInstance(m_Instance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Instance, 0, 0.0f);
 }
 
 // Retail: 0x00446160

@@ -11,7 +11,6 @@
 #include "LuaProfile/LuaProfile.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
-#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 
 #include <cmath>
@@ -166,9 +165,9 @@ public:
     int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out) override;
     int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override;
     int DACOM_API DestroyInstance(InstanceIndex instance) override;
-    int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) override;
+    int DACOM_API UpdateInstance(InstanceIndex instance, float seconds) override;
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
-    int DACOM_API Notify(void* deltaBits) override;
+    int DACOM_API Notify(float seconds) override;
 
     int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
                                 void* param5, int* out, void* param7) override;
@@ -763,12 +762,10 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
     return 0;
 }
 
-// Broadcast to every plugin, including those outside the current LOD. deltaBits carries the bits
-// of a float: the seconds the animations advance.
+// Advance every plugin, including those outside the current LOD.
 // Retail: 0x06c32a40
-int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, void* deltaBits)
+int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, float seconds)
 {
-    const float seconds = BitCast<float>((unsigned long)(uintptr_t)deltaBits);
     for (IRenderComponent* plugin : m_Plugins)
         plugin->UpdateMeshInstance(instance, seconds);
     return 0;
@@ -791,11 +788,10 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
     return entry.Plugin->QueryMeshInstance(instance, entry.Handle, iid, out);
 }
 
-// Pass the update to each plugin for all its mesh instances (deltaBits as in UpdateInstance).
+// Advance all mesh instances in each plugin.
 // Retail: 0x06c324f0
-int DACOM_API CRenderManager::Notify(void* deltaBits)
+int DACOM_API CRenderManager::Notify(float seconds)
 {
-    const float seconds = BitCast<float>((unsigned long)(uintptr_t)deltaBits);
     for (IRenderComponent* plugin : m_Plugins)
         plugin->UpdateMeshInstances(seconds);
     return 0;

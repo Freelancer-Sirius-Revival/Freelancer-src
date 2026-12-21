@@ -284,7 +284,7 @@ Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
     DALib::g_Engine->SetInstancePosition(inst, &enginePos);
     Matrix engineOrient = GetFrame().TransFromFrame(worldOrient);
     DALib::g_Engine->SetInstanceOrientation(inst, &engineOrient);
-    DALib::g_Engine->UpdateInstance(inst, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(inst, 0, 0.0f);
     return GR_OK;
 }
 
@@ -308,7 +308,7 @@ Genresult DACOM_API CThornCompound::SetPosition(const Vector* position)
     const InstanceIndex inst = m_Instance;
     Vector enginePos = GetFrame().TransFromFrame(world);
     DALib::g_Engine->SetInstancePosition(inst, &enginePos);
-    DALib::g_Engine->UpdateInstance(inst, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(inst, 0, 0.0f);
     return GR_OK;
 }
 
@@ -319,7 +319,7 @@ Genresult DACOM_API CThornCompound::SetOrientation(const Matrix* orient9)
     Matrix engineOrient = GetFrame().TransFromFrame(InstanceOrientFromLocal());
     const InstanceIndex inst = m_Instance;
     DALib::g_Engine->SetInstanceOrientation(inst, &engineOrient);
-    DALib::g_Engine->UpdateInstance(inst, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(inst, 0, 0.0f);
     return GR_OK;
 }
 

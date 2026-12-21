@@ -423,7 +423,7 @@ void CNNPreferences::Update()
             Matrix rotation = RotateMatrix(angles);
             DALib::g_Engine->SetInstanceOrientation(m_BigBox->GetMeshHolder().EngineInstance,
                                                   &rotation);
-            DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().EngineInstance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().EngineInstance, 0, 0.0f);
         }
     }
     else

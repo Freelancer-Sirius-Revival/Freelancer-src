@@ -1355,11 +1355,11 @@ void CNNNavMap::LoadMapResources()
         for (int column = 0; column < 3; ++column)
             transform.rotation.e[row][column] = transform.rotation.e[row][column] * 1.5f;
     engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &transform);
-    engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, nullptr);
+    engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
 
     // The second one only positioned.
     engine->SetInstancePosition(m_ZoomedViewMapMesh.EngineInstance, &m_MeshPosition);
-    engine->UpdateInstance(m_ZoomedViewMapMesh.EngineInstance, 0, nullptr);
+    engine->UpdateInstance(m_ZoomedViewMapMesh.EngineInstance, 0, 0.0f);
 
     // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 by default (products in double).
     engine->SetInstancePosition(m_PrettyMapMesh.EngineInstance, &m_MeshPosition);
@@ -1369,7 +1369,7 @@ void CNNNavMap::LoadMapResources()
     transform.rotation.e[1][1] =
         (float)((double)transform.rotation.e[1][1] * g_NavMapUniverseStretchY);
     engine->SetInstanceMatrix(m_PrettyMapMesh.EngineInstance, &transform);
-    engine->UpdateInstance(m_PrettyMapMesh.EngineInstance, 0, nullptr);
+    engine->UpdateInstance(m_PrettyMapMesh.EngineInstance, 0, 0.0f);
 
     // The shapes.
     m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_DataFileSystem);

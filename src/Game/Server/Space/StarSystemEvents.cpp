@@ -316,7 +316,7 @@ void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vecto
     raw->SetPosition(pos);
     raw->SetOrientation(orient);
 
-    DALib::g_Engine->UpdateInstance(raw->GetIndex(), 0, nullptr);
+    DALib::g_Engine->UpdateInstance(raw->GetIndex(), 0, 0.0f);
 
     obj->EnterSystem(this, parms);
 

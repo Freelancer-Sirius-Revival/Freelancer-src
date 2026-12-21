@@ -24,12 +24,12 @@
 // Helpers local to this file.
 namespace
 {
-    // SetInstancePosition then UpdateInstance(instance, 0, null), the pair every CWinControl
+    // SetInstancePosition then UpdateInstance(instance, 0, 0.0f), the pair every CWinControl
     // method below issues after moving its instance.
     void SetInstancePositionAndUpdate(InstanceIndex instance, Vector* position)
     {
         DALib::g_Engine->SetInstancePosition(instance, position);
-        DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
     }
 } // namespace
 
@@ -178,7 +178,7 @@ void CWinControl::SetOrientation(Matrix const* newOrientation)
     {
         DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance,
                                               const_cast<Matrix*>(newOrientation));
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetOrientation(newOrientation);
@@ -506,7 +506,7 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
         xform.translation.y = Offset.y + Placement.translation.y;
         xform.translation.z = Offset.z + Placement.translation.z;
         DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
     RefreshAttachment();
 }
@@ -599,7 +599,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             xform.translation.y = Placement.translation.y + Offset.y;
             xform.translation.z = Placement.translation.z + Offset.z;
             DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
-            DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
         }
         return 1;
     case WIN_PROP_FLAG2D2:

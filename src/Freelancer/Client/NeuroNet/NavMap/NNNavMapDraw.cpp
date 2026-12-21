@@ -492,10 +492,10 @@ void CNNNavMap::Draw()
                     NavMapMath()->Scale(scaled.rotation, scaled.rotation,
                                         NAV_MAP_PLAIN_MARKER_SCALE);
                     engine->SetInstanceMatrix(item->Mesh.EngineInstance, &scaled);
-                    engine->UpdateInstance(item->Mesh.EngineInstance, 0, nullptr);
+                    engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
                     DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
                     engine->SetInstanceMatrix(item->Mesh.EngineInstance, &saved);
-                    engine->UpdateInstance(item->Mesh.EngineInstance, 0, nullptr);
+                    engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
                     continue;
                 }
 
@@ -507,7 +507,7 @@ void CNNNavMap::Draw()
                 {
                     CClientMeshHolder* const digit = &m_DigitMeshes[number];
                     engine->SetInstancePosition(digit->EngineInstance, &pos);
-                    engine->UpdateInstance(digit->EngineInstance, 0, nullptr);
+                    engine->UpdateInstance(digit->EngineInstance, 0, 0.0f);
                     DrawHolder(digit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
                     continue;
                 }
@@ -520,7 +520,7 @@ void CNNNavMap::Draw()
                 tensPosition.z = pos.z;
                 CClientMeshHolder* const tensDigit = &m_DigitMeshes[tens];
                 engine->SetInstancePosition(tensDigit->EngineInstance, &tensPosition);
-                engine->UpdateInstance(tensDigit->EngineInstance, 0, nullptr);
+                engine->UpdateInstance(tensDigit->EngineInstance, 0, 0.0f);
                 DrawHolder(tensDigit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
                 Vector onesPosition;
                 onesPosition.x = (float)((double)pos.x +
@@ -529,7 +529,7 @@ void CNNNavMap::Draw()
                 onesPosition.z = pos.z;
                 CClientMeshHolder* const onesDigit = &m_DigitMeshes[ones];
                 engine->SetInstancePosition(onesDigit->EngineInstance, &onesPosition);
-                engine->UpdateInstance(onesDigit->EngineInstance, 0, nullptr);
+                engine->UpdateInstance(onesDigit->EngineInstance, 0, 0.0f);
                 DrawHolder(onesDigit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
             }
         }
@@ -545,10 +545,10 @@ void CNNNavMap::Draw()
         MatrixSetIdentity(flat.rotation);
         flat.translation = {0.0f, 0.0f, NAV_MAP_FLAT_DEPTH};
         engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &flat);
-        engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, nullptr);
+        engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
         DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
         engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &saved);
-        engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, nullptr);
+        engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
 
         // The legend, loaded on first use and stretched.
         if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
@@ -563,7 +563,7 @@ void CNNNavMap::Draw()
                 legend.rotation.e[1][1] = (float)(
                     (double)legend.rotation.e[1][1] * g_NavMapUniverseStretchY);
                 engine->SetInstanceMatrix(m_LegendMesh.EngineInstance, &legend);
-                engine->UpdateInstance(m_LegendMesh.EngineInstance, 0, nullptr);
+                engine->UpdateInstance(m_LegendMesh.EngineInstance, 0, 0.0f);
             }
             DrawHolder(&m_LegendMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
         }
@@ -1287,7 +1287,7 @@ void CNNNavMap::DrawGroupMarkers()
         NavMapMath()->Scale(marker.rotation, marker.rotation, markerScale);
         marker.translation = {pointX, pointY, NAV_MAP_ZONE_DEPTH};
         engine->SetInstanceMatrix(m_GroupMarkerMesh.EngineInstance, &marker);
-        engine->UpdateInstance(m_GroupMarkerMesh.EngineInstance, 0, nullptr);
+        engine->UpdateInstance(m_GroupMarkerMesh.EngineInstance, 0, 0.0f);
         DrawHolder(&m_GroupMarkerMesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
     }
 }

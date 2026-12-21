@@ -228,7 +228,7 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     xform.translation = {0.0f, 0.0f, -1.0f};
     // The instance is used as it is, -1 included.
     DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &xform);
-    DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, 0.0f);
 }
 
 // Retail: 0x004d7400

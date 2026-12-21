@@ -646,7 +646,7 @@ bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     // As in CSrvLoot::Create and CSrvMine::Create.
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
 
     m_Object->Open(arch);
 

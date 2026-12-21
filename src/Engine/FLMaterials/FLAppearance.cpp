@@ -436,10 +436,10 @@ namespace
                 return GR_OK;
             }
             int DACOM_API DestroyInstance(InstanceIndex instance) override;
-            int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) override
+            int DACOM_API UpdateInstance(InstanceIndex instance, float deltaSeconds) override
             {
                 (void)instance;
-                (void)deltaBits;
+                (void)deltaSeconds;
                 return GR_OK;
             }
             int DACOM_API QueryInstance(InstanceIndex instance, const char* iid,
@@ -450,7 +450,7 @@ namespace
                 (void)out;
                 return GR_GENERIC;
             }
-            int DACOM_API Notify(void* deltaBits) override { (void)deltaBits; return GR_OK; }
+            int DACOM_API Notify(float deltaSeconds) override { (void)deltaSeconds; return GR_OK; }
 
         private:
             CFLAppearanceBase* m_Owner; // the appearance that holds this face

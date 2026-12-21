@@ -87,7 +87,7 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
     // CreateInstance runs before Open.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
 
     // The CGuided narrowing is not null-tested before Open.
     CObject* narrowed = m_Object;
@@ -589,7 +589,7 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
 
     // The CBeam narrowing is not null-tested before Open.
     CObject* narrowed = m_Object;

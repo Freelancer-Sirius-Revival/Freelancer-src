@@ -51,7 +51,7 @@ bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
     // Loot creates its engine instance after Open.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
 
     return GetIndex() != INVALID_INSTANCE_INDEX;
 }

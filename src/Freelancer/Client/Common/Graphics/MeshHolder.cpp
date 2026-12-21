@@ -269,7 +269,7 @@ void CMeshHolder::SetOrientation(Matrix const* orientation)
 // Retail: 0x00421070
 void CMeshHolder::Update()
 {
-    DALib::g_Engine->UpdateInstance(EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(EngineInstance, 0, 0.0f);
 }
 
 // Alpha occupies the fifth user float. Leave the fourth untouched.

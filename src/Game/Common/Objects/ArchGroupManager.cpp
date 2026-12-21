@@ -137,7 +137,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
         if (DALib::g_Hardpoint->ConnectHardpoints(handle, &parentKey,
                                                 obj->GetIndex(), &childKey) == 0)
         {
-            DALib::g_Engine->UpdateInstance(obj->GetIndex(), 0, nullptr);
+            DALib::g_Engine->UpdateInstance(obj->GetIndex(), 0, 0.0f);
 
             PhySys::CreateParms phy;
             phy.Mass = simple->Mass;

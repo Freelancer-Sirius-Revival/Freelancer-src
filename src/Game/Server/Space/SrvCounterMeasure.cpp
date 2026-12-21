@@ -51,7 +51,7 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
 
     // The CSimple narrowing is not null-tested.
     CObject* narrowed = m_Object;

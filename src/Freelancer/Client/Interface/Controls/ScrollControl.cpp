@@ -52,7 +52,7 @@ namespace
         if (!holder->HasInstance())
             return;
         DALib::g_Engine->SetInstanceMatrix(holder->EngineInstance, xform);
-        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, 0.0f);
     }
 
     // The same with SetInstancePosition (the "<part>_offset" keys).
@@ -61,7 +61,7 @@ namespace
         if (!holder->HasInstance())
             return;
         DALib::g_Engine->SetInstancePosition(holder->EngineInstance, position);
-        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, 0.0f);
     }
 
     // The "<part>_mesh" sequence.

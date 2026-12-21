@@ -1830,7 +1830,7 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
     xform.translation = currentTransform->translation;
     MathEngineCached(s_NavBarMath)->Scale(xform.rotation, xform.rotation, scale);
     DALib::g_Engine->SetInstanceMatrix(instance, &xform);
-    DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
 }
 
 // Retail: 0x00442060

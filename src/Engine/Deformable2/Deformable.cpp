@@ -638,7 +638,7 @@ int DACOM_API CDeformable::DestroyInstance(InstanceIndex /*instance*/)
 }
 
 // Retail: 0x065f1790
-int DACOM_API CDeformable::UpdateInstance(InstanceIndex /*instance*/, void* /*deltaBits*/)
+int DACOM_API CDeformable::UpdateInstance(InstanceIndex /*instance*/, float /*deltaSeconds*/)
 {
     return 0;
 }
@@ -651,7 +651,7 @@ int DACOM_API CDeformable::QueryInstance(InstanceIndex /*instance*/, const char*
 }
 
 // Retail: 0x065f16a0
-int DACOM_API CDeformable::Notify(void* /*deltaBits*/)
+int DACOM_API CDeformable::Notify(float /*deltaSeconds*/)
 {
     return 0;
 }

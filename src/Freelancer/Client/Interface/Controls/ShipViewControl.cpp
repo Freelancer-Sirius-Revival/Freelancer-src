@@ -698,7 +698,7 @@ void CShipViewControl::Update()
             moved.translation.y = (tip.y - centre.y) * 0.5f;
             moved.translation.z = (tip.z - centre.z) * 0.5f;
             DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &moved);
-            DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, 0.0f);
         }
         else
         {
@@ -1069,7 +1069,7 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     SetIdentity9(&placed.rotation);
     placed.translation = local;
     DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &placed);
-    DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, 0.0f);
     return m_Instance != -1;
 }
 

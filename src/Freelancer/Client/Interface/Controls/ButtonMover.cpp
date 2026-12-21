@@ -219,7 +219,7 @@ void CButtonScaler::Update()
         MathEngineCached(s_ButtonScalerMath)->Scale(xform.rotation, xform.rotation, scale);
 
         DALib::g_Engine->SetInstanceMatrix(instance, &xform);
-        DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
     }
 
     if (!m_Active)

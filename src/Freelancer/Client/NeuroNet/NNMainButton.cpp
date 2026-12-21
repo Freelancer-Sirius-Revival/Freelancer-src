@@ -782,7 +782,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     xform.translation = current->translation;
     MathEngineCached(s_NNMainButtonMath)->Scale(xform.rotation, xform.rotation, scale);
     DALib::g_Engine->SetInstanceMatrix(instance, &xform);
-    DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
 }
 
 // Retail: 0x0045da00
@@ -840,7 +840,7 @@ void CNNMainButton::SetGroupButtonMesh(int mode)
         if (instance != INVALID_INSTANCE_INDEX)
         {
             DALib::g_Engine->SetInstanceMatrix(instance, &saved);
-            DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
         }
     }
 }

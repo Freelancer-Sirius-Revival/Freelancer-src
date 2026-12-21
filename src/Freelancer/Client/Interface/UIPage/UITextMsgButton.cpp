@@ -105,7 +105,7 @@ void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
     Matrix identity;
     MatrixSetIdentity(identity);
     DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &identity);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
 // Reference both text lists so the button can restyle the caption without copying its body.

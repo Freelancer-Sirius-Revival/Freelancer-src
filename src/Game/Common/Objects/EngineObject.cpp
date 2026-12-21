@@ -20,7 +20,7 @@ namespace
     // As UpdateTree calls it: no test on DALib::g_Engine.
     void UpdateEngineInstance(long instance)
     {
-        DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
     }
 } // namespace
 

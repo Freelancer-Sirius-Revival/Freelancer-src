@@ -361,7 +361,7 @@ void EngineCharacterBody::Advance(float dt)
     // time as its third argument.
     int root = INVALID_INSTANCE_INDEX;
     DALib::g_Deform->GetFirstBone(m_Deformable, &root);
-    DALib::g_Engine->UpdateInstance(root, 0, AsOpaqueDword(scaled));
+    DALib::g_Engine->UpdateInstance(root, 0, scaled);
 
     // No playback left -> every slot emptied (no id test here, unlike StopAnimations).
     int running = 0;

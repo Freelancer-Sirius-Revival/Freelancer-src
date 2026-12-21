@@ -175,7 +175,7 @@ namespace
     // Retail: 0x004f6940
     Genresult DACOM_API CFLFXMesh::Update(void* deltaBits)
     {
-        DALib::g_Engine->UpdateInstance(EngineInstance, 0, deltaBits);
+        DALib::g_Engine->UpdateInstance(EngineInstance, 0, FloatFromOpaqueDword(deltaBits));
         return GR_OK;
     }
 

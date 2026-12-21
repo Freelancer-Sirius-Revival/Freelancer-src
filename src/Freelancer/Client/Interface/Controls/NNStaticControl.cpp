@@ -72,7 +72,7 @@ namespace
         transform.translation.y = self->Offset.y + self->Placement.translation.y;
         transform.translation.z = self->Offset.z + self->Placement.translation.z;
         DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &transform);
-        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
 
     // One plane rotation of the three rows of a 3x3, as SetOrientation and the angle
@@ -101,7 +101,7 @@ namespace
         double const forward = (double)newAngle;
         RotateColumns(&xform.rotation, colA, colB, cos(forward), sin(forward));
         DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &xform);
-        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
 
     // The "boolean" INI keys: only a value equal to 0.0 gives 0.
@@ -173,7 +173,7 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
             instance = Placement.translation;
         }
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
 
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -201,7 +201,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     double const roll = (double)m_CurRoll;
     RotateColumns(&turned, 0, 1, (float)cos(roll), sin(roll));
     DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &turned);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
 // Apply INI keys in order, then ask the parent to position its children again.
@@ -468,7 +468,7 @@ void CNNStaticControl::Draw()
         // camera's near / far.
         Vector const behind = {0.0f, 0.0f, WINDOW_DEPTH};
         m_MeshHolder.SetPosition(&behind);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
         m_Camera.SetViewportEx(rect, 1);
         CSpaceCamera const* const sceneCamera = Win3DGetCamera();
         m_Camera.ZNear = sceneCamera->ZNear;

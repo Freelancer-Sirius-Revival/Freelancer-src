@@ -106,7 +106,7 @@ struct IEngine : IDAComponent
     // A null callback requests the count. A zero low byte from the callback ends the walk.
     virtual unsigned long DACOM_API EnumerateEngineComponents(
         int(__cdecl* callback)(const char*, void*)) = 0;
-    virtual Genresult DACOM_API NotifyEngineComponents(void* deltaBits) = 0;
+    virtual Genresult DACOM_API NotifyEngineComponents(float deltaSeconds) = 0;
     virtual Genresult DACOM_API SetSearchPath(const char* path) = 0;
     virtual Genresult DACOM_API QuerySearchPath(char* dest, unsigned long maxChars) = 0;
     virtual Genresult DACOM_API SetFilesystem(IDAComponent* newPath) = 0;
@@ -158,7 +158,7 @@ struct IEngine : IDAComponent
                                                    InstanceIndex instance) = 0;
     // InstanceUpdateFlags select the transform walk and component callbacks.
     virtual Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags,
-                                              void* deltaBits) = 0;
+                                              float deltaSeconds) = 0;
     // The engine borrows caller-supplied callbacks until replacement or destruction.
     // Passing null installs an engine-owned transform with a copy of the previous state.
     virtual Genresult DACOM_API SetInstanceTransform(InstanceIndex instance,
@@ -237,10 +237,10 @@ struct IEngineComponent : IDAComponent
     // (instance, archetype). RendComp rolls the LODs back if one refuses.
     virtual int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) = 0;
     virtual int DACOM_API DestroyInstance(InstanceIndex instance) = 0;
-    virtual int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) = 0;
+    virtual int DACOM_API UpdateInstance(InstanceIndex instance, float deltaSeconds) = 0;
     // (instance, iid, out); resolves the instance to its archetype first.
     virtual int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) = 0;
-    virtual int DACOM_API Notify(void* deltaBits) = 0;
+    virtual int DACOM_API Notify(float deltaSeconds) = 0;
 };
 #endif
 
