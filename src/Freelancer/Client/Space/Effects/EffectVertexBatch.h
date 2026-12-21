@@ -53,8 +53,6 @@ private:
     float m_U;
     float m_V;
 
-    struct LayoutCheck;
-
     // The index-buffer growth body of EnsureIndices, which the reset and push paths repeat
     // inline. The allocation uses std::nothrow, and a null leaves the batch as it is. The old
     // buffer is freed even when null.
@@ -121,16 +119,6 @@ public:
 
     // Colour bytes = low byte of the truncated component * 255.0, alpha 0xff.
     void SetColor(float r, float g, float b);
-};
-
-static_assert(sizeof(EffectVertexBatch) == 0x3C, "batch object 0x3C");
-
-// The texture panels' batch is destroyed with Destroy, which touches only these three members.
-struct EffectVertexBatch::LayoutCheck
-{
-    static_assert(offsetof(EffectVertexBatch, m_Vertices) == 0x04, "Destroy frees +0x04");
-    static_assert(offsetof(EffectVertexBatch, m_Indices) == 0x10, "Destroy frees +0x10");
-    static_assert(offsetof(EffectVertexBatch, m_Pipeline) == 0x18, "Destroy releases +0x18");
 };
 
 // The Effect.cpp frame batch for beams and cross-billboards.

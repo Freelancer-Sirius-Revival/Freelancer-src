@@ -16,8 +16,6 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-// EffectVertexBatch::Destroy runs on the panel batch at exit.
-#include "Space/Effects/EffectVertexBatch.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/ClientMath.h"
 #include "Common/Graphics/PartCache.h"
@@ -159,6 +157,7 @@ namespace
         float StageU1;
         float StageV1;
 
+        void Destroy();
         // Reset counters and ensure index capacity for one more slot.
         void Reset();
         // Push one XYZ vertex from staging color/UV.
@@ -176,16 +175,18 @@ namespace
         nullptr, 0, nullptr, 128, 0u, 0u,
         0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
 
-    // The exit cleanup runs the effect batch's EffectVertexBatch::Destroy on this batch: it
-    // touches only the vertex array, the index array and the pipeline, which sit at the same
-    // offsets in both types.
-    // EffectVertexBatch::LayoutCheck asserts the same offsets on the effect batch.
-    static_assert(offsetof(PanelVertexBatcher, Verts) == 0x04,
-                  "EffectVertexBatch::Destroy frees the vertex array");
-    static_assert(offsetof(PanelVertexBatcher, Indices) == 0x10,
-                  "EffectVertexBatch::Destroy frees the index array");
-    static_assert(offsetof(PanelVertexBatcher, Pipeline) == 0x18,
-                  "EffectVertexBatch::Destroy releases the pipeline");
+    void PanelVertexBatcher::Destroy()
+    {
+        if (Pipeline != nullptr)
+        {
+            Pipeline->Release();
+            Pipeline = nullptr;
+        }
+        operator delete(Verts);
+        Verts = nullptr;
+        operator delete(Indices);
+        Indices = nullptr;
+    }
 
     // Once-flag of the batch's exit cleanup.
     unsigned char s_PanelBatcherDtorOnce = 0;
@@ -200,7 +201,7 @@ namespace
             if ((s_PanelBatcherDtorOnce & 1) != 0)
                 return;
             s_PanelBatcherDtorOnce = (unsigned char)(s_PanelBatcherDtorOnce | 1u);
-            (reinterpret_cast<EffectVertexBatch*>(&s_PanelBatcher))->Destroy();
+            s_PanelBatcher.Destroy();
         }
     };
 
