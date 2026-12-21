@@ -48,6 +48,7 @@ namespace
 	};
 	constexpr int LABEL_COLUMN = 0;
 	constexpr int VALUE_COLUMN = 1;
+	constexpr unsigned int STAT_NOT_SHOWN = 0xffffffff;
 
 	// The form's background: the pattern of ServerResources.dll's bitmap 0x9f, or a solid
 	// dark blue.
@@ -304,7 +305,13 @@ void CFLSummaryForm::OnInitialUpdate()
 		MAKELPARAM(LVSCW_AUTOSIZE_USEHEADER, 0));
 	m_LoadText.SetWindowText("");
 
-	memset(&m_ShownStats, 0xff, sizeof(m_ShownStats));
+	m_ShownStats = {};
+	m_ShownStats.PlayerCount = STAT_NOT_SHOWN;
+	m_ShownStats.LoginSuccessCount = STAT_NOT_SHOWN;
+	m_ShownStats.LogoutCount = STAT_NOT_SHOWN;
+	m_ShownStats.LoginFailCount = STAT_NOT_SHOWN;
+	m_ShownStats.PlayerDeathCount = STAT_NOT_SHOWN;
+	m_ShownStats.AbortMissionCount = STAT_NOT_SHOWN;
 
 	// The default format is a CHARFORMAT2 carrying only the text colour.
 	CHARFORMAT2A format;

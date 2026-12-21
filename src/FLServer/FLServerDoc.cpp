@@ -39,7 +39,7 @@ CFLServerDoc::CFLServerDoc()
 	m_AverageLoad = INITIAL_LOAD_MILLISECONDS;
 	m_LoadHistoryIndex = 0;
 	m_AverageDirty = true;
-	memset(&m_Stats, 0, sizeof(m_Stats));
+	m_Stats = {};
 }
 
 // Retail: 0x0040d990
