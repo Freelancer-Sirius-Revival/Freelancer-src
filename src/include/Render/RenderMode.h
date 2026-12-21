@@ -27,9 +27,9 @@ struct RenderMode
     int StencilBpp;   // stencil bits
     int Interval;     // present interval, 0 = immediate
     int BufferCount;  // front and back buffers
-    // Nonzero: full screen flips through BufferCount - 1 back buffers, windowed presents
-    // with a vsync copy when Interval is set; CreateBuffers writes back 1 for a flip or copy
+    // True: full screen flips through BufferCount - 1 back buffers, windowed presents
+    // with a vsync copy when Interval is set; CreateBuffers writes back true for a flip or copy
     // swap effect.
-    unsigned char SwapFlip;
+    bool SwapFlip;
     unsigned char Fullscreen;
 };

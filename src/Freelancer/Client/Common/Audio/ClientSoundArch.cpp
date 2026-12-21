@@ -240,9 +240,9 @@ namespace
 
         unsigned long DACOM_API MarkStarted() override;
         unsigned long DACOM_API GetStartTick() override;
-        unsigned char DACOM_API IsActive() override;
-        unsigned char DACOM_API Is3d() override;
-        unsigned char DACOM_API IsLooping() override;
+        bool DACOM_API IsActive() override;
+        bool DACOM_API Is3d() override;
+        bool DACOM_API IsLooping() override;
         int DACOM_API GetArchID() override;
         Genresult DACOM_API GetAttenuation(float* out) override;
         Genresult DACOM_API GetPitch(float* out) override;
@@ -261,22 +261,22 @@ namespace
         Genresult DACOM_API GetSoundMode(unsigned long* out) override;
         Genresult DACOM_API GetApplyMode(unsigned long* out) override;
 
-        unsigned char __thiscall Start(void* arch, int extra) override;
-        unsigned char __thiscall AltStart(void* arch) override;
+        bool __thiscall Start(void* arch, int extra) override;
+        bool __thiscall AltStart(void* arch) override;
         void __thiscall Stop() override;
         void __thiscall SetStartOffset(int offset) override;
 
         void __thiscall Pause() override;
         void __thiscall Resume() override;
-        unsigned long __thiscall IsPaused() override { return m_PauseTick != 0 ? 1u : 0u; }
-        unsigned char __thiscall IsFinished() override;
+        bool __thiscall IsPaused() override { return m_PauseTick != 0; }
+        bool __thiscall IsFinished() override;
         unsigned long __thiscall GetDurationMs() override;
         void __thiscall ComputeMixerScore(const Vector* listener) override;
         void __thiscall SetAttenuation(float attenuation) override;
         void __thiscall SetPan(float newPan) override;
-        void __thiscall SetLooping(unsigned char looping) override
+        void __thiscall SetLooping(bool looping) override
         {
-            Flags = (unsigned char)((Flags & ~SOURCE_LOOP) | (looping & 1u));
+            Flags = (unsigned char)((Flags & ~SOURCE_LOOP) | (looping ? SOURCE_LOOP : 0u));
         }
         // SetPosition, SetVelocity and SetPose do nothing here; only CSpatialSource has
         // bodies.
@@ -289,16 +289,16 @@ namespace
         int __thiscall GetAttachHandle() override { return INVALID_INSTANCE_INDEX; }
 
         // Retail: 0x0044fd00
-        unsigned char __thiscall IsFadedOut() override { return 0; }
+        bool __thiscall IsFadedOut() override { return false; }
         // A source that still plays is stopped, then the live count drops by one.
         ~CSoundSource() override;
         // ComputeMixerScore with the listener, then the negation of IsFinished. The time step
         // is not read.
         // Retail: 0x00429690
-        unsigned char __thiscall Update(const Vector* listener, float /*DeltaSeconds*/) override
+        bool __thiscall Update(const Vector* listener, float /*DeltaSeconds*/) override
         {
             ComputeMixerScore(listener);
-            return IsFinished() == 0 ? 1u : 0u;
+            return !IsFinished();
         }
 
         // The stop path once the source is known to be playing, shared by Stop, the
@@ -368,18 +368,18 @@ namespace
     {
         CStreamedSource();
 
-        unsigned char __thiscall Start(void* arch, int extra) override;
-        unsigned char __thiscall AltStart(void* arch) override;
+        bool __thiscall Start(void* arch, int extra) override;
+        bool __thiscall AltStart(void* arch) override;
         void __thiscall Stop() override;
         void __thiscall SetStartOffset(int offset) override;
         void __thiscall Pause() override;
         void __thiscall Resume() override;
-        unsigned char __thiscall IsFinished() override;
+        bool __thiscall IsFinished() override;
         void __thiscall SetAttenuation(float attenuation) override;
         void __thiscall SetPan(float newPan) override;
-        void __thiscall SetLooping(unsigned char looping) override;
-        unsigned char __thiscall IsFadedOut() override;
-        unsigned char __thiscall Update(const Vector* listener, float deltaSeconds) override;
+        void __thiscall SetLooping(bool looping) override;
+        bool __thiscall IsFadedOut() override;
+        bool __thiscall Update(const Vector* listener, float deltaSeconds) override;
 
         // The stream's volume from the dB terms.
         void ApplyVolume();
@@ -421,7 +421,7 @@ namespace
     {
         CSpatialSource();
 
-        unsigned char DACOM_API Is3d() override { return 1; }
+        bool DACOM_API Is3d() override { return true; }
 
         // The 3D getters CSoundSource answers as unsupported.
         Genresult DACOM_API GetPosition(Vector* out) override;
@@ -439,7 +439,7 @@ namespace
 
         // Advance the local position only for an attached source before scoring it.
         // Retail: 0x0042a020
-        unsigned char __thiscall Update(const Vector* listener, float deltaSeconds) override
+        bool __thiscall Update(const Vector* listener, float deltaSeconds) override
         {
             if (m_Source3DID != INVALID_INSTANCE_INDEX)
             {
@@ -749,21 +749,21 @@ namespace
 
     // The source has a node in s_PlayingSources.
     // Retail: 0x00429910
-    unsigned char DACOM_API CSoundSource::IsActive()
+    bool DACOM_API CSoundSource::IsActive()
     {
-        return m_ListNode != nullptr ? 1u : 0u;
+        return m_ListNode != nullptr;
     }
 
     // Plain and streamed sources are not 3D; CSpatialSource overrides it.
     // Retail: 0x0053f330
-    unsigned char DACOM_API CSoundSource::Is3d()
+    bool DACOM_API CSoundSource::Is3d()
     {
-        return 0;
+        return false;
     }
 
-    unsigned char DACOM_API CSoundSource::IsLooping()
+    bool DACOM_API CSoundSource::IsLooping()
     {
-        return (unsigned char)(Flags & SOURCE_LOOP);
+        return (Flags & SOURCE_LOOP) != 0;
     }
 
     // The archetype's GetSmArchID.
@@ -1077,9 +1077,9 @@ namespace
 
     // Plain and 3D sources have no second way to start; only CStreamedSource has one.
     // Retail: 0x0053f330
-    unsigned char __thiscall CSoundSource::AltStart(void* /*ArchArg*/)
+    bool __thiscall CSoundSource::AltStart(void* /*ArchArg*/)
     {
-        return 0;
+        return false;
     }
 
     // Until MarkStarted, m_StartTick holds the offset in milliseconds. Once started,
@@ -1245,24 +1245,24 @@ namespace
     // finished. Otherwise finished once start tick + GetDurationMs is below the DALib::g_Sound
     // clock (unsigned).
     // Retail: 0x00429840
-    unsigned char __thiscall CSoundSource::IsFinished()
+    bool __thiscall CSoundSource::IsFinished()
     {
         if ((Flags & SOURCE_LOOP) != 0)
-            return 0;
+            return false;
         if (m_Arch == nullptr || (DALib::g_Sound == nullptr && (Flags & SOURCE_PLAYED) != 0))
-            return 1;
+            return true;
 
         if ((Flags & SOURCE_STARTED) == 0)
-            return 0;
+            return false;
         if ((Flags & SOURCE_PLAYED) == 0)
-            return 0;
+            return false;
         if (m_Arch->GetSmArchID() == NO_SM_ARCH_ID)
-            return 1;
+            return true;
 
         unsigned const now = DALib::g_Sound->GetTickCountSlot();
         unsigned const duration = GetDurationMs();
         unsigned const end = (unsigned)m_StartTick + duration;
-        return end < now ? 1u : 0u;
+        return end < now;
     }
 
     // Latch the start tick once, then mark the source started.
@@ -1427,11 +1427,11 @@ namespace
     // Score before fading. An expired or unordered timer takes the target immediately.
     // Otherwise blend in power ratios using the unrounded time left.
     // Retail: 0x0042a6b0
-    unsigned char __thiscall CStreamedSource::Update(const Vector* listener, float deltaSeconds)
+    bool __thiscall CStreamedSource::Update(const Vector* listener, float deltaSeconds)
     {
         ComputeMixerScore(listener);
-        if (IsFinished() != 0)
-            return 0;
+        if (IsFinished())
+            return false;
         float const fromDB = m_AttenuationDB;
         float const toDB = m_FadeTargetDB;
         if (!(m_FadeTime < 0.f))
@@ -1457,7 +1457,7 @@ namespace
                 m_AttenuationDB = (float)result;
         }
         ApplyVolume();
-        return 1;
+        return true;
     }
 
     // The mixer's ranking predicate (the less of the sort): a goes before b when both are
@@ -1562,17 +1562,17 @@ namespace
 
     // Queue the linked archetype for the mixer. The playing list holds a reference until Stop.
     // Retail: 0x004291c0
-    unsigned char __thiscall CSoundSource::Start(void* archArg, int extra)
+    bool __thiscall CSoundSource::Start(void* archArg, int extra)
     {
         Archetype::ISound* const arch = static_cast<Archetype::ISound*>(archArg);
-        if (IsActive() != 0)
+        if (IsActive())
         {
             // Same archetype already playing (compared by id, not by pointer): only move the
             // start offset.
             if (arch->GetID() == this->m_Arch->GetID())
             {
                 SetStartOffset(extra);
-                return 1;
+                return true;
             }
             // Different archetype: stop, warn, then start the new one.
             Stop();
@@ -1580,11 +1580,11 @@ namespace
                   __FILE__, __LINE__, arch->GetFileName());
         }
         if (arch == nullptr)
-            return 0;
+            return false;
         Archetype::ISound* const linked = arch->GetLinked();
         this->m_Arch = linked;
         if (linked == nullptr)
-            return 0;
+            return false;
         Type = (int)linked->GetSourceType();
         m_StartTick = extra;
         Flags = (unsigned char)(Flags & ~(SOURCE_STARTED | SOURCE_TICK_LATCHED));
@@ -1593,15 +1593,15 @@ namespace
         if ((Flags & SOURCE_PLAYED) != 0)
         {
             if (DALib::g_Sound == nullptr)
-                return 0;
+                return false;
             if (this->m_Arch->Acquire() == 0)
-                return 0;
+                return false;
         }
         // AddRef for the list, then the push_back; m_ListNode = the new node. Playing it is the
         // mixer's job (TickClientSoundMixer hands the ranked sources to DALib::g_Sound).
         AddRef();
         m_ListNode = s_PlayingSources.PushBack(this);
-        return 1;
+        return true;
     }
 
     // m_MixerScale = MIXER_NO_SCORE, then s_AliveSoundSourceCount counts it.
@@ -1681,7 +1681,7 @@ namespace
     {
         if (DALib::g_Streamer != nullptr && IsStreamHandle(m_StreamHandle))
         {
-            if (CSoundSource::Start(arch, offset) != 0)
+            if (CSoundSource::Start(arch, offset))
             {
                 ApplyVolume();
                 DALib::g_Streamer->StartStream(m_StreamHandle);
@@ -1698,30 +1698,30 @@ namespace
 
     // AltStart (open the stream), then Restart.
     // Retail: 0x0042a1d0
-    unsigned char __thiscall CStreamedSource::Start(void* archArg, int extra)
+    bool __thiscall CStreamedSource::Start(void* archArg, int extra)
     {
         Archetype::ISound* const soundArch = static_cast<Archetype::ISound*>(archArg);
         AltStart(soundArch);
         Restart(soundArch, extra);
-        return IsStreamHandle(m_StreamHandle) ? 1u : 0u;
+        return IsStreamHandle(m_StreamHandle);
     }
 
     // Open the stream. No DALib::g_Streamer: true.
     // Retail: 0x0042a210
-    unsigned char __thiscall CStreamedSource::AltStart(void* archArg)
+    bool __thiscall CStreamedSource::AltStart(void* archArg)
     {
         Archetype::ISound* const soundArch = static_cast<Archetype::ISound*>(archArg);
         if (DALib::g_Streamer == nullptr)
-            return 1;
-        unsigned long const mode = IsLooping() != 0 ? STREAM_CREATE_LOOP : 0u;
+            return true;
+        unsigned long const mode = IsLooping() ? STREAM_CREATE_LOOP : 0u;
         char const* const name = soundArch->GetFileName();
         m_StreamHandle = DALib::g_Streamer->CreateStream(name, DALib::g_DataFileSystem, mode);
         if (!IsStreamHandle(m_StreamHandle))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to start streamer sound %s", __FILE__, __LINE__, soundArch->GetFileName());
-            return 0;
+            return false;
         }
-        return 1;
+        return true;
     }
 
     // Only a 0 handle is skipped (not -1).
@@ -1778,15 +1778,15 @@ namespace
 
     // Falls through to CSoundSource::IsFinished.
     // Retail: 0x0042a350
-    unsigned char __thiscall CStreamedSource::IsFinished()
+    bool __thiscall CStreamedSource::IsFinished()
     {
         if (!IsStreamHandle(m_StreamHandle))
-            return 1;
-        if (IsFadedOut() != 0)
-            return 1;
+            return true;
+        if (IsFadedOut())
+            return true;
         unsigned long const status = DALib::g_Streamer->QueryStatus(m_StreamHandle);
         if (status == STREAM_STATUS_FINISHED || status == STREAM_STATUS_INVALID)
-            return 1;
+            return true;
         return CSoundSource::IsFinished();
     }
 
@@ -1830,28 +1830,28 @@ namespace
     // Nothing when IsLooping already answers looping (a byte compare). Switching a playing
     // source to looping only warns; the bit is set either way.
     // Retail: 0x0042a170
-    void __thiscall CStreamedSource::SetLooping(unsigned char looping)
+    void __thiscall CStreamedSource::SetLooping(bool looping)
     {
         if (looping == IsLooping())
             return;
-        if (IsActive() != 0 && looping != 0)
+        if (IsActive() && looping)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: streamed source %s attributes changing _after_ the stream "
                   "was started",
                   __FILE__, __LINE__, GetArch()->GetFileName());
         }
-        Flags = (unsigned char)(((Flags ^ looping) & 1u) ^ Flags);
+        Flags = (unsigned char)((Flags & ~SOURCE_LOOP) | (looping ? SOURCE_LOOP : 0u));
     }
 
     // Faded out: m_FadeOut set and m_AttenuationDB at or below m_FadeTargetDB (a NaN is
     // false).
     // Retail: 0x0042a0a0
-    unsigned char __thiscall CStreamedSource::IsFadedOut()
+    bool __thiscall CStreamedSource::IsFadedOut()
     {
         if (m_FadeOut == 0)
-            return 0;
-        return m_AttenuationDB <= m_FadeTargetDB ? 1u : 0u;
+            return false;
+        return m_AttenuationDB <= m_FadeTargetDB;
     }
 
     int OpenWavFileSystem(char const* relPath, IFileSystem* parentFs, void** outFs)
@@ -2227,7 +2227,7 @@ namespace
     struct CThrusterSoundSource : CSoundSource
     {
         // Retail: 0x0052f3d0
-        unsigned char DACOM_API Is3d() override { return m_Exterior; }
+        bool DACOM_API Is3d() override { return m_Exterior != 0; }
         // Retail: 0x0052f3e0
         Genresult DACOM_API GetPosition(Vector* out) override
         {

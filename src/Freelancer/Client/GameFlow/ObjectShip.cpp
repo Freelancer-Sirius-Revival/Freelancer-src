@@ -246,7 +246,7 @@ ObjectShipEngineSound::~ObjectShipEngineSound()
     // keeps its own until the sound ends.
     if (Source != nullptr)
     {
-        Source->SetLooping(0);
+        Source->SetLooping(false);
         Source->Release();
     }
 }
@@ -594,9 +594,9 @@ void CObjectShip::StopEngineSound()
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
         if (m_LoopSounds[index].Source != nullptr)
-            m_LoopSounds[index].Source->SetLooping(0);
+            m_LoopSounds[index].Source->SetLooping(false);
         if (m_RumbleSounds[index].Source != nullptr)
-            m_RumbleSounds[index].Source->SetLooping(0);
+            m_RumbleSounds[index].Source->SetLooping(false);
     }
 }
 

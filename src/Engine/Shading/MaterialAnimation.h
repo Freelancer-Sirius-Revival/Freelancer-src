@@ -42,7 +42,7 @@ public:
     MaKeyBlock* DACOM_API GetKeyBlock() override;
     void DACOM_API ResetTime() override;
     void DACOM_API Tick(float dt) override;
-    unsigned char DACOM_API FillUVMatrix(float* out) override;
+    bool DACOM_API FillUVMatrix(float* out) override;
 
     CImaInstance* GetNext() const { return m_Next; }
     // Appends the instance to the tick list / takes it out again.

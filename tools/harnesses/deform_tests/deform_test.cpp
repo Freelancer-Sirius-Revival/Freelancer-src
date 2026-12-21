@@ -1365,7 +1365,7 @@ namespace
             float sampled[4] = {0.0f, 0.0f, 0.0f, 0.0f};
             s_Trace.clear();
             s_Tracing = index == 0;
-            const int result = channel.Owner->Apply(sampled, keys[index], &channel.Binding, (float)step * 0.05f);
+            const int result = channel.Owner->Apply(sampled, keys[index], &channel.Binding, (float)step * 0.05f) ? 1 : 0;
             s_Tracing = false;
             if (index == 0)
             {

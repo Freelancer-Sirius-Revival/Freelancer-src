@@ -21,7 +21,7 @@ struct IFLAppearance : IDAComponent
     virtual Genresult DACOM_API RemoveInstanceValue(int key) = 0;
     // Enable the light and copy three floats from each vector.
     virtual Genresult DACOM_API SetDirectionalLight(const float* direction, const float* color) = 0;
-    virtual Genresult DACOM_API SetDirectionalLightEnabled(unsigned char flag) = 0;
+    virtual Genresult DACOM_API SetDirectionalLightEnabled(bool flag) = 0;
     // Borrow the material until the overrides are released.
     virtual Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) = 0;
     // Pass the camera and engine instance to g_Renderer2 with the backdrop / starsphere

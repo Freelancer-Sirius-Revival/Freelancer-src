@@ -513,8 +513,8 @@ public:
     CIkEvent(const CIkEvent&) = delete;
     CIkEvent& operator=(const CIkEvent&) = delete;
 
-    int Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
-                        float time) override;
+    bool Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
+               float time) override;
 
     bool SetJointCount(unsigned int jointCount);
 

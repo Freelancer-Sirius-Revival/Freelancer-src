@@ -373,7 +373,7 @@ public:
     // Advance in seconds. An exact endpoint stays in the current frame.
     virtual void DACOM_API Tick(float dt) = 0;
     // Write a 4x4 UV transform from the current key and its rates of change.
-    virtual unsigned char DACOM_API FillUVMatrix(float* out) = 0;
+    virtual bool DACOM_API FillUVMatrix(float* out) = 0;
 };
 
 // Borrowed library master payload; ownership changes through library operations.
@@ -454,7 +454,7 @@ struct IMaterialLibrary : IDAComponent
                                                       unsigned long* outValue) = 0;
     // Returns a borrowed master record; remap enables the [MaterialMap] remapping.
     virtual MaterialLibraryRecord* DACOM_API CreateAfterMap(const char* name, const char* type,
-                                               unsigned char remap, IDAComponent* aggregateOuter) = 0;
+                                               bool remap, IDAComponent* aggregateOuter) = 0;
 };
 
 // Flush callbacks; fieldA and fieldB are the borrowed tags stored with the queued record.

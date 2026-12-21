@@ -361,7 +361,7 @@ namespace abi
     // The owner callback of a typed channel (CIkEvent in the module): a C++ member call.
     struct IChannelOwner
     {
-        virtual int Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
+        virtual bool Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                           float time) = 0;
     };
 
@@ -628,7 +628,7 @@ namespace abi
         virtual Genresult __stdcall SetGlobalRecord(unsigned long, const unsigned long*) ABI_UNEXPECTED("IMaterialLibrary::SetGlobalRecord")
         virtual Genresult __stdcall SetGlobalRecordValue(unsigned long, const unsigned long*) ABI_UNEXPECTED("IMaterialLibrary::SetGlobalRecordValue")
         virtual Genresult __stdcall GetGlobalRecordValue(unsigned long, unsigned long*) ABI_UNEXPECTED("IMaterialLibrary::GetGlobalRecordValue")
-        virtual void* __stdcall CreateAfterMap(const char*, const char*, unsigned char, IDAComponent*) ABI_UNEXPECTED("IMaterialLibrary::CreateAfterMap")
+        virtual void* __stdcall CreateAfterMap(const char*, const char*, bool, IDAComponent*) ABI_UNEXPECTED("IMaterialLibrary::CreateAfterMap")
     };
 
     // The answers of ICamera::ClassifySphere.

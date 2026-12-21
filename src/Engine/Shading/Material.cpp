@@ -1778,7 +1778,7 @@ Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
 
     float matrix[UV_MATRIX_ELEMENTS];
     IImaInstance* instance = m_MatAnim;
-    if (instance->FillUVMatrix(matrix) != 0)
+    if (instance->FillUVMatrix(matrix))
     {
         m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         m_Pipeline->SetTextureStageTransform(0, matrix);

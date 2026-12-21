@@ -798,7 +798,7 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
     local.StencilBpp = 0;
     local.Interval = 1;
     local.BufferCount = 2;
-    local.SwapFlip = 1;
+    local.SwapFlip = true;
 
     unsigned width;
     unsigned height;

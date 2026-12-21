@@ -411,7 +411,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     mode.StencilBpp = 0;
     mode.Interval = 1;
     mode.BufferCount = 2;
-    mode.SwapFlip = 1;
+    mode.SwapFlip = true;
     mode.Fullscreen = 1;
     const bool perfOptionsCurrent = LoadPerfOptions("PerfOptions.ini", &mode);
 

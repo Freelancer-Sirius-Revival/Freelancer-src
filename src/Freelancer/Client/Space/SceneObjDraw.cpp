@@ -1293,9 +1293,7 @@ namespace
         IAlchemy* alchemy = DALib::g_Alchemy;
         if (alchemy != nullptr)
         {
-            unsigned char const useBatcher =
-                (unsigned char)(GetGameOption(GAME_OPT_BATCH_PARTICLES) != 0 ? 1 : 0);
-            alchemy->SetUseMaterialBatcher(useBatcher);
+            alchemy->SetUseMaterialBatcher(GetGameOption(GAME_OPT_BATCH_PARTICLES) != 0);
 
             AlchemyDrawFlags flags;
             flags.UseDynamicVB = GetGameOption(GAME_OPT_USE_DYN_VB) == 1;

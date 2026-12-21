@@ -56,7 +56,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     Height = 768;
     Interval = 1;
     BufferCount = 2;
-    SwapFlip = 1;
+    SwapFlip = true;
     RefreshRate = 60;
     ModeIndex = RENDER_MODE_SELECT_INDEX;
     Fullscreen = 1;
@@ -195,7 +195,7 @@ bool DisplaySettings::ApplyCmdlineOverrides(const ClientCommandLine* commandLine
         {
         case 'B':
             found = true;
-            SwapFlip = plus ? 0 : 1;
+            SwapFlip = !plus;
             break;
         case 'F':
             found = true;

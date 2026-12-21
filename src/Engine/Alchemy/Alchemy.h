@@ -95,14 +95,14 @@ namespace AlchemyImpl
         Genresult DACOM_API BeginDraw() override;
         Genresult DACOM_API EndDraw() override;
 
-        Genresult DACOM_API SetUseMaterialBatcher(unsigned char value) override
+        Genresult DACOM_API SetUseMaterialBatcher(bool value) override
         {
-            g_Defaults.UseMaterialBatcher = value;
+            g_Defaults.UseMaterialBatcher = value ? 1 : 0;
             return GR_OK;
         }
-        Genresult DACOM_API GetUseMaterialBatcher() override
+        bool DACOM_API GetUseMaterialBatcher() override
         {
-            return (Genresult)g_Defaults.UseMaterialBatcher;
+            return g_Defaults.UseMaterialBatcher != 0;
         }
         Genresult DACOM_API EnqueueAppearance(void* listIndexRaw, IDAComponent* appearanceRaw) override;
         void* DACOM_API GetVertexBufferHandle() override
@@ -114,13 +114,13 @@ namespace AlchemyImpl
 
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
-        Genresult DACOM_API GetUseDynamicVB() override
+        bool DACOM_API GetUseDynamicVB() override
         {
-            return (Genresult)g_UseDynamicVB;
+            return g_UseDynamicVB != 0;
         }
-        Genresult DACOM_API GetCopyToDynamicVB() override
+        bool DACOM_API GetCopyToDynamicVB() override
         {
-            return (Genresult)g_CopyToDynamicVB;
+            return g_CopyToDynamicVB != 0;
         }
 
     private:

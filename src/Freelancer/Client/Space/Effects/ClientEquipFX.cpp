@@ -1402,7 +1402,7 @@ namespace
             }
             emitter->SetPose((int)m_Host->GetIndex(),
                              &poseXform);
-            emitter->SetLooping(ENGINE_SOUND_LOOP[index]);
+            emitter->SetLooping(ENGINE_SOUND_LOOP[index] != 0);
         }
 
         // In cruise (no class test) the cruise loop starts, otherwise rumble, character start
@@ -2153,7 +2153,7 @@ namespace
         // A Source3D; a failed allocation stores null and is used anyway.
         ISoundSource* const voice = CreateClientSoundSource3D();
         wrapper->m_Voice = voice;
-        voice->SetLooping(1);
+        voice->SetLooping(true);
         Transform identityXform;
         TransformSetIdentity(identityXform);
         voice->SetPose((int)host->GetIndex(),

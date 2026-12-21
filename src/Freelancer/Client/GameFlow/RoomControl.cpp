@@ -1818,7 +1818,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
         IFLAppearance* appearance = nullptr;
         if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                           reinterpret_cast<void**>(&appearance)) >= 0)
-            appearance->SetDirectionalLightEnabled(0);
+            appearance->SetDirectionalLightEnabled(false);
         if (appearance != nullptr)
             appearance->Release();
     }
@@ -1883,7 +1883,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     IFLAppearance* appearance = nullptr;
     if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                       reinterpret_cast<void**>(&appearance)) >= 0)
-        appearance->SetDirectionalLightEnabled(0);
+        appearance->SetDirectionalLightEnabled(false);
     if (appearance != nullptr)
         appearance->Release();
 }

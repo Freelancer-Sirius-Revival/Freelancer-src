@@ -411,7 +411,7 @@ struct ChannelPlayHeader
 // The owner is a C++ callback (this in ECX), unlike the DACOM sink below.
 struct IChannelOwner
 {
-    virtual int Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
+    virtual bool Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                                 float time) = 0;
 };
 // The channel owns the payload following its frame data.

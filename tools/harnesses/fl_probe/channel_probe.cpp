@@ -8,11 +8,11 @@ struct ProbeOwner : IChannelOwner {
     int calls = 0;
     float lastTime = 0;
 
-    int Apply(float* sampled, unsigned long, const ChannelBinding*, float time) override {
+    bool Apply(float* sampled, unsigned long, const ChannelBinding*, float time) override {
         ++calls;
         lastTime = time;
         *sampled = time;
-        return 0;
+        return false;
     }
 };
 }

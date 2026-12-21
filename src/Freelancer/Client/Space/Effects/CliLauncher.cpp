@@ -931,7 +931,7 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     // A Source3D.
     wrapper->TurretVoice = CreateClientSoundSource3D();
     // Looping, posed on the equipment's root with an identity frame.
-    wrapper->TurretVoice->SetLooping(1);
+    wrapper->TurretVoice->SetLooping(true);
     long const rootIndex = wrapper->LaunchEquip()->GetRootIndex();
     Transform const identity = IdentityTransform();
     wrapper->TurretVoice->SetPose((int)rootIndex,

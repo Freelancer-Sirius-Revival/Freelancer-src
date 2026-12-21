@@ -245,7 +245,7 @@ namespace
         ISoundSource* const sound = companion->Sound;
         if (sound != nullptr)
         {
-            sound->SetLooping((unsigned char)(arch->Flags & EFFECT_ARCH_FLAG_LOOPING));
+            sound->SetLooping((arch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
             if (arch->SndEffect == nullptr || sound->Start(arch->SndEffect, 0) == 0)
             {
                 sound->Release();
@@ -922,7 +922,7 @@ namespace
 
     // The same around SetDirectionalLightEnabled.
     // Retail: 0x00546400
-    void SetAppearanceDirectionalLightEnabled(unsigned char flag)
+    void SetAppearanceDirectionalLightEnabled(bool flag)
     {
         IFLAppearance* ifl = nullptr;
         if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
@@ -972,7 +972,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         DALib::g_Renderer->RenderInstance(camera, m_PilotMeshHolder.EngineInstance, 1.0f, DRAW_PICK_SWITCH, nullptr, extra);
     }
 
-    SetAppearanceDirectionalLightEnabled(0);
+    SetAppearanceDirectionalLightEnabled(false);
 
     // With a star (the star sphere list's first node), the unit direction from the star to this ship
     // is the appearance's directional light; the reciprocal length is stored as a float.

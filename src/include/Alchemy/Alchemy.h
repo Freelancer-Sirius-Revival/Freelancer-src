@@ -135,8 +135,8 @@ struct IAlchemy : IFxNodeLibrary
     virtual Genresult DACOM_API SetFilterCallback(void* fn) = 0;
     virtual Genresult DACOM_API BeginDraw() = 0;
     virtual Genresult DACOM_API EndDraw() = 0;
-    virtual Genresult DACOM_API SetUseMaterialBatcher(unsigned char value) = 0;
-    virtual Genresult DACOM_API GetUseMaterialBatcher() = 0;
+    virtual Genresult DACOM_API SetUseMaterialBatcher(bool value) = 0;
+    virtual bool DACOM_API GetUseMaterialBatcher() = 0;
     virtual Genresult DACOM_API EnqueueAppearance(void* listIndex, IDAComponent* appearance) = 0;
     virtual void* DACOM_API GetVertexBufferHandle() = 0;
     virtual Genresult DACOM_API SetDrawFlags(const AlchemyDrawFlags* flags) = 0;
@@ -144,8 +144,8 @@ struct IAlchemy : IFxNodeLibrary
     // out[ALCHEMY_DRAW_COUNTER_COUNT - 1].
     virtual Genresult DACOM_API CopyCounters(unsigned long* out) = 0;
     virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
-    virtual Genresult DACOM_API GetUseDynamicVB() = 0;
-    virtual Genresult DACOM_API GetCopyToDynamicVB() = 0;
+    virtual bool DACOM_API GetUseDynamicVB() = 0;
+    virtual bool DACOM_API GetCopyToDynamicVB() = 0;
 };
 
 // The mesh appearance's instance object. Its only implementation is freelancer.exe's

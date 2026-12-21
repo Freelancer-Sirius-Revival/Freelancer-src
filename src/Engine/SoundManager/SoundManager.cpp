@@ -907,9 +907,9 @@ Genresult DACOM_API CSoundArchetype::SetGain(float gain)
 }
 
 // Retail: 0x06ee15c0
-unsigned long DACOM_API CSoundArchetype::IsReady()
+bool DACOM_API CSoundArchetype::IsReady()
 {
-    return 1;
+    return true;
 }
 
 // Retail: 0x06ee15d0
@@ -3557,12 +3557,12 @@ Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*param1*/, void* /
 }
 
 // Retail: 0x06ee56a0
-unsigned long DACOM_API CSoundManager::GetArchetypeReady(int id)
+bool DACOM_API CSoundManager::GetArchetypeReady(int id)
 {
     CSoundArchetype* archetype = LookupArchetype(id);
     if (archetype == nullptr)
-        return 0;
-    const unsigned long ready = archetype->IsReady();
+        return false;
+    const bool ready = archetype->IsReady();
     archetype->Release();
     return ready;
 }

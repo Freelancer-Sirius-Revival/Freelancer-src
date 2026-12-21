@@ -82,7 +82,7 @@ public:
     Genresult DACOM_API GetGlobalRecordValue(unsigned long index,
                                               unsigned long* outValue) override;
     MaterialLibraryRecord* DACOM_API CreateAfterMap(const char* name, const char* type,
-                                       unsigned char remap, IDAComponent* aggregateOuter) override;
+                                       bool remap, IDAComponent* aggregateOuter) override;
     MaterialLibraryRecord* CreateGenericRecord(const char* name, const char* type,
                                        unsigned char remap, IDAComponent* aggregateOuter);
 

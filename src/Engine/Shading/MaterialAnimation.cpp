@@ -261,11 +261,11 @@ void DACOM_API CImaInstance::Tick(float dt)
 
 // Interpolate offsets and scale changes from the frame's start key and rates per second.
 // Retail: 0x06ec7330
-unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
+bool DACOM_API CImaInstance::FillUVMatrix(float* out)
 {
     // Only a null out returns early.
     if (out == nullptr)
-        return 0;
+        return false;
     std::memset(out, 0, UV_MATRIX_ELEMENTS * sizeof(float));
     out[UV_MATRIX_U_SCALE] = 1.0f;
     out[UV_MATRIX_V_SCALE] = 1.0f;
@@ -296,7 +296,7 @@ unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
     out[UV_MATRIX_U_OFFSET] = (float)(uOffsetDelta + uOffsetKey);
     out[UV_MATRIX_U_SCALE] = (float)(uScaleDelta + 1.0);
     out[UV_MATRIX_V_SCALE] = (float)((double)vScaleDelta + 1.0);
-    return 1;
+    return true;
 }
 
 CMatAnimAggregate::CMatAnimAggregate() : m_Owner(nullptr) {}

@@ -934,7 +934,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
 // Solve once on the first joint callback of a round. Each channel reads its own quaternion.
 // A stopped event supplies the current joint parameters instead.
 // Retail: 0x065fb540
-int CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBinding* binding, float time)
+bool CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBinding* binding, float time)
 {
     (void)time;
     if ((m_StateFlags & IK_STATE_STOPPED) != 0)
@@ -948,9 +948,9 @@ int CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBindi
             std::memcpy(&rotation, outQuat, sizeof(rotation));
             ReadJointRotation(m_JointIDs[index], rotation);
             std::memcpy(outQuat, &rotation, sizeof(rotation));
-            return 1;
+            return true;
         }
-        return 1;
+        return true;
     }
 
     const int oldTick = m_ApplyTick;
@@ -972,10 +972,10 @@ int CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBindi
         if (m_ChannelKeys[index] == channelKey)
         {
             std::memcpy(outQuat, &m_Quats[index], sizeof(Quaternion));
-            return 0;
+            return false;
         }
     }
-    return 0;
+    return false;
 }
 
 // Helpers local to this file.

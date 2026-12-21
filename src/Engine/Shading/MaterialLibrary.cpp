@@ -322,7 +322,7 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
             }
             if (typeRead)
             {
-                slot = CreateAfterMap(childName, type, 1, nullptr);
+                slot = CreateAfterMap(childName, type, true, nullptr);
                 if (slot != nullptr)
                 {
                     if (slot->Material->LoadFromFileSystem(fileSystem) >= 0)
@@ -529,7 +529,7 @@ Genresult DACOM_API CMaterialLibrary::FindOrCreate(const char* name, const char*
     MaterialLibraryRecord* record = FindByCRC(crc);
     if (record == nullptr)
     {
-        record = CreateAfterMap(name, type, 1, aggregateOuter);
+        record = CreateAfterMap(name, type, true, aggregateOuter);
         if (record == nullptr)
             return GR_GENERIC;
     }
@@ -777,7 +777,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
     std::strncpy(typeCopy, type, sizeof(typeCopy));
     typeCopy[sizeof(typeCopy) - 1] = '\0';
     char selectedType[0x104];
-    if (remap == 0 ||
+    if (!remap ||
         RemapType(nameCopy, typeCopy, (void*)sizeof(selectedType), selectedType) < 0)
         std::strcpy(selectedType, typeCopy);
 
@@ -820,11 +820,11 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
 // Apply batch rules to the remapped type. The unwrapped fallback recalculates the CRC from nameCopy.
 // Retail: 0x06ec9aa0
 MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* name, const char* type,
-                                                                unsigned char remap,
+                                                                bool remap,
                                                                 IDAComponent* aggregateOuter)
 {
     if (m_OwnerBatcher == nullptr)
-        return CreateGenericRecord(name, type, remap, aggregateOuter);
+        return CreateGenericRecord(name, type, remap ? 1 : 0, aggregateOuter);
 
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
     char nameCopy[MATERIAL_NAME_SIZE];
@@ -835,7 +835,7 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     std::strncpy(typeCopy, type, sizeof(typeCopy));
     typeCopy[sizeof(typeCopy) - 1] = '\0';
     char selectedType[0x104];
-    if (remap == 0 ||
+    if (!remap ||
         RemapType(nameCopy, typeCopy, (void*)sizeof(selectedType), selectedType) < 0)
         std::strcpy(selectedType, typeCopy);
 

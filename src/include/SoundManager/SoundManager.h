@@ -77,7 +77,7 @@ struct ISoundArchetype : IDAComponent
     // Unsupported, FDUMP only.
     virtual Genresult DACOM_API SetSamples(void* param1, void* param2) = 0;
     virtual Genresult DACOM_API SetGain(float gain) = 0;
-    virtual unsigned long DACOM_API IsReady() = 0;                 // always 1
+    virtual bool DACOM_API IsReady() = 0;                          // always true
     // Return the loop end as well as writing both endpoints.
     virtual Genresult DACOM_API GetLoopRange(unsigned long* start,
                                              unsigned long* end) = 0;
@@ -101,11 +101,11 @@ struct ISoundSource : IDAComponent
     // Unless flag 0x10 is set, calls MarkStarted, then returns the tick the sound started on.
     virtual unsigned long DACOM_API GetStartTick() = 0;
     // True while the source has a node in the playing list.
-    virtual unsigned char DACOM_API IsActive() = 0;
+    virtual bool DACOM_API IsActive() = 0;
     // CSpatialSource always returns true. Thruster sources follow their exterior flag.
-    virtual unsigned char DACOM_API Is3d() = 0;
+    virtual bool DACOM_API Is3d() = 0;
     // Bit 0 of the source's flag byte.
-    virtual unsigned char DACOM_API IsLooping() = 0;
+    virtual bool DACOM_API IsLooping() = 0;
     // Return the archetype's sound manager ID.
     virtual int DACOM_API GetArchID() = 0;
     // The per-source attenuation in dB.
@@ -137,9 +137,9 @@ struct ISoundSource : IDAComponent
     // anything else is a warning and 1.
     virtual Genresult DACOM_API GetApplyMode(unsigned long* out) = 0;
     // The extra argument is an offset in milliseconds. The playing list holds a reference until Stop.
-    virtual unsigned char __thiscall Start(void* arch, int extra) = 0;
-    // CStreamedSource opens a stream here. The base implementation returns zero.
-    virtual unsigned char __thiscall AltStart(void* arch) = 0;
+    virtual bool __thiscall Start(void* arch, int extra) = 0;
+    // CStreamedSource opens a stream here. The base implementation returns false.
+    virtual bool __thiscall AltStart(void* arch) = 0;
     virtual void __thiscall Stop() = 0;
     // Backdate a latched tick by offset milliseconds. Streamed sources reject restarts here.
     virtual void __thiscall SetStartOffset(int offset) = 0;
@@ -149,9 +149,9 @@ struct ISoundSource : IDAComponent
     // Adjusts a latched start tick, plays the buffer, then clears the pause tick.
     virtual void __thiscall Resume() = 0;
     // Pause timestamp != 0; pausing at clock zero still reports false.
-    virtual unsigned long __thiscall IsPaused() = 0;
+    virtual bool __thiscall IsPaused() = 0;
     // Looping suppresses the base time check. A stream can still finish on fade or stream status.
-    virtual unsigned char __thiscall IsFinished() = 0;
+    virtual bool __thiscall IsFinished() = 0;
     virtual unsigned long __thiscall GetDurationMs() = 0;
     // Writes the mixer score, keeping x87 rounding and unordered comparisons.
     virtual void __thiscall ComputeMixerScore(const Vector* listener) = 0;
@@ -159,8 +159,8 @@ struct ISoundSource : IDAComponent
     virtual void __thiscall SetAttenuation(float attenuation) = 0;
     // Clamps pan to [-10000, 10000]; NaN is stored unchanged.
     virtual void __thiscall SetPan(float pan) = 0;
-    // Replaces flag bit 0 with the argument's low bit.
-    virtual void __thiscall SetLooping(unsigned char looping) = 0;
+    // Replaces flag bit 0 with looping.
+    virtual void __thiscall SetLooping(bool looping) = 0;
     // One argument. In the two non-3D source classes it does nothing.
     virtual unsigned long __thiscall SetPosition(void* position) = 0;
 
@@ -173,11 +173,11 @@ struct ISoundSource : IDAComponent
     virtual int __thiscall GetAttachHandle() = 0;
 
     // Only a streamed source can finish fading when its attenuation reaches the target.
-    virtual unsigned char __thiscall IsFadedOut() = 0;
+    virtual bool __thiscall IsFadedOut() = 0;
     virtual ~ISoundSource() {}
     // Score the source and report whether it still plays. Attached spatial sources advance
     // their local position before scoring. Streamed sources also update their fades.
-    virtual unsigned char __thiscall Update(const Vector* listener, float deltaSeconds) = 0;
+    virtual bool __thiscall Update(const Vector* listener, float deltaSeconds) = 0;
 };
 
 // ISoundListenerPose -- the camera pose ISoundManager::MixerTick takes.
@@ -283,5 +283,5 @@ struct ISoundManager : IDAComponent
     virtual unsigned long DACOM_API GetArchetypeChannels(int id) = 0;
     // Log the unsupported operation and return GR_OK.
     virtual Genresult DACOM_API SetArchetypeSamples(void* param1, void* param2, void* param3) = 0;
-    virtual unsigned long DACOM_API GetArchetypeReady(int id) = 0;
+    virtual bool DACOM_API GetArchetypeReady(int id) = 0;
 };

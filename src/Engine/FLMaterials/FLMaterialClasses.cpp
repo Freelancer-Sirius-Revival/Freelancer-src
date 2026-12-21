@@ -1755,7 +1755,7 @@ Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext* context)
     // Animated water supplies a UV matrix and enables the corresponding texture transform.
     float uvTransform[16];
     std::memset(uvTransform, 0, sizeof(uvTransform));
-    if (m_MatAnim->FillUVMatrix(uvTransform) != 0)
+    if (m_MatAnim->FillUVMatrix(uvTransform))
     {
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         PipelineSetTextureStageTransform(m_Pipeline, 0, uvTransform);
@@ -2181,7 +2181,7 @@ Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext* context)
         return GR_OK;
 
     float uvTransform[16];
-    if (m_MatAnim->FillUVMatrix(uvTransform) != 0)
+    if (m_MatAnim->FillUVMatrix(uvTransform))
     {
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         PipelineSetTextureStageTransform(m_Pipeline, 0, uvTransform);

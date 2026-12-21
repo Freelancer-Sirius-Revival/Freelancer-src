@@ -481,7 +481,7 @@ namespace
         Genresult DACOM_API GetInstanceValue(int id, void** out) override;
         Genresult DACOM_API RemoveInstanceValue(int key) override;
         Genresult DACOM_API SetDirectionalLight(const float* direction, const float* color) override;
-        Genresult DACOM_API SetDirectionalLightEnabled(unsigned char flag) override;
+        Genresult DACOM_API SetDirectionalLightEnabled(bool flag) override;
         Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) override;
         Genresult DACOM_API DrawBackdrop(void* camera, InstanceIndex extra) override;
         Genresult DACOM_API DrawStarsphere(void* camera, InstanceIndex extra) override;
@@ -753,7 +753,7 @@ namespace
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::SetDirectionalLightEnabled(unsigned char flag)
+    Genresult DACOM_API CFLAppearanceBase::SetDirectionalLightEnabled(bool flag)
     {
         s_DirectionalLightEnabled = flag;
         return GR_OK;

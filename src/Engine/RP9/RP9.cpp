@@ -2463,7 +2463,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     DWORD swapEffect = D3DSWAPEFFECT_FORCE_DWORD;
     if (desc->Fullscreen == 0)
     {
-        if (desc->SwapFlip != 0 && bltNotFlip == 0 && interval != 0)
+        if (desc->SwapFlip && bltNotFlip == 0 && interval != 0)
             swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
         else
             swapEffect = D3DSWAPEFFECT_COPY;
@@ -2471,7 +2471,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     else
     {
         windowed = FALSE;
-        if (desc->SwapFlip != 0 && bltNotFlip == 0)
+        if (desc->SwapFlip && bltNotFlip == 0)
         {
             backBufferCount = (UINT)(desc->BufferCount - 1);
             swapEffect = D3DSWAPEFFECT_FLIP;
@@ -2649,7 +2649,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     m_Mode.BufferCount = (int)(present.BackBufferCount + 1);
     // The requested value: the client passes this mode back for the next mode change and for
     // the device recovery, which then pick the same swap effect and presentation interval.
-    m_Mode.SwapFlip = desc->SwapFlip != 0 ? 1 : 0;
+    m_Mode.SwapFlip = desc->SwapFlip;
     m_Mode.Fullscreen = present.Windowed == 0 ? 1 : 0;
     // D3D9 only: the depth width the D3DRS_ZBIAS conversion scales by; set before the default
     // render states (ZBIAS among them) are applied below.

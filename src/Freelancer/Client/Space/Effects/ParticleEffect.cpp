@@ -843,7 +843,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     }
     if (sound != nullptr)
     {
-        sound->SetLooping((unsigned char)(effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING));
+        sound->SetLooping((effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
         if (effectArch->SndEffect == nullptr ||
             sound->Start(effectArch->SndEffect, 0) == 0)
         {
@@ -989,7 +989,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     }
     if (sound != nullptr)
     {
-        sound->SetLooping((unsigned char)(effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING));
+        sound->SetLooping((effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
         if (effectArch->SndEffect == nullptr ||
             sound->Start(effectArch->SndEffect, 0) == 0)
         {

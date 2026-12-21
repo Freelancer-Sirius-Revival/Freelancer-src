@@ -93,7 +93,7 @@ public:
     unsigned long DACOM_API GetDurationMs() override;
     Genresult DACOM_API SetSamples(void* param1, void* param2) override;
     Genresult DACOM_API SetGain(float gain) override;
-    unsigned long DACOM_API IsReady() override;
+    bool DACOM_API IsReady() override;
     Genresult DACOM_API GetLoopRange(unsigned long* start, unsigned long* end) override;
 
     Genresult FillFromPcm(const unsigned short* fmt8, unsigned long byteCount,
@@ -288,7 +288,7 @@ public:
     float DACOM_API GetArchetypeGain(int id) override;
     unsigned long DACOM_API GetArchetypeChannels(int id) override;
     Genresult DACOM_API SetArchetypeSamples(void* param1, void* param2, void* param3) override;
-    unsigned long DACOM_API GetArchetypeReady(int id) override;
+    bool DACOM_API GetArchetypeReady(int id) override;
 
     Genresult DACOM_API GetInstanceStatus(int index, SoundInstanceStatus* out) override;
     Genresult DACOM_API BindParser() override;
