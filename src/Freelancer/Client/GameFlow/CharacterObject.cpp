@@ -35,6 +35,7 @@
 #include "Common/ScriptBehavior.h"
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/BitCast.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
 #include "Common/RTCSlider.h"
@@ -52,9 +53,29 @@
 #include <cstring>
 #include <new>
 
-// Constants local to this file.
+// Helpers and constants local to this file.
 namespace
 {
+    // Signed zero and NaN payloads count when deciding whether the pose changed.
+    bool SamePose(Vector const& a, Vector const& b, Matrix const& first, Matrix const& second)
+    {
+        if (BitCast<unsigned>(a.x) != BitCast<unsigned>(b.x) ||
+            BitCast<unsigned>(a.y) != BitCast<unsigned>(b.y) ||
+            BitCast<unsigned>(a.z) != BitCast<unsigned>(b.z))
+        {
+            return false;
+        }
+        for (int row = 0; row < 3; ++row)
+        {
+            for (int col = 0; col < 3; ++col)
+            {
+                if (BitCast<unsigned>(first.e[row][col]) != BitCast<unsigned>(second.e[row][col]))
+                    return false;
+            }
+        }
+        return true;
+    }
+
     // rand()'s range onto [0, 1).
     constexpr float RAND_SCALE = 1.0f / (RAND_MAX + 1);
     // DeformPartDesc::Flags bit: Deformable2 skips LOD 0.
@@ -613,8 +634,7 @@ void CCharacterObject::Update(double deltaSeconds)
     // A pose other than last frame's (compared bitwise, dword by dword) marks the pose dirty.
     Vector pos = *DALib::g_Engine->GetInstancePosition(GetEngineInstance());
     Matrix orient = *DALib::g_Engine->GetInstanceOrientation(GetEngineInstance());
-    if (m_HasLastPose == 0 || memcmp(&m_LastPos, &pos, sizeof(pos)) != 0 ||
-        memcmp(&m_LastOrient, &orient, sizeof(orient)) != 0)
+    if (m_HasLastPose == 0 || !SamePose(m_LastPos, pos, m_LastOrient, orient))
     {
         m_PoseDirty = 1;
     }
