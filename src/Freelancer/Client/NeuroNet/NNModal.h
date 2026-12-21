@@ -1,6 +1,6 @@
 // Shared state and entry points of the NeuroNet system: the pause and resume pair of the modal
 // dialogs, the CNNMainButton, arrival-text and mission-message singletons and their helpers,
-// NNSystemInit and NNSystemShutdown, and the raw-float helper of the dialogs' layouts.
+// NNSystemInit and NNSystemShutdown.
 //
 // Retail: freelancer.exe, the NeuroNet system functions around NN_Pause and NN_MainButton.
 
@@ -81,16 +81,3 @@ bool NNMainButtonHasActivePanel();
 // OnMouseFlightRawMessage; docked, with the main button idle, it shows the "click on characters
 // and buttons" hint and voice line.
 void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam);
-
-// A dword kept in a float slot, bit for bit: NavBar.cpp's room-button offset table carries four
-// of the original's pointer values past its last row.
-inline float NNFloatBits(unsigned bits)
-{
-    union
-    {
-        unsigned u;
-        float f;
-    } value;
-    value.u = bits;
-    return value.f;
-}

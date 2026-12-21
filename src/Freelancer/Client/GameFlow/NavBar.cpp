@@ -27,6 +27,7 @@
 #include "NeuroNet/Economy/NNInventory.h"
 #include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/NNModal.h"
+#include "Decomp/BitCast.h"
 #include "NeuroNet/Economy/NNRepair.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNToolTipControl.h"
@@ -141,8 +142,8 @@ namespace
         -0.0975f,                                                   // 4
         0.13f, 0.065f, 0.0f, -0.065f,
         -0.13f,                                                   // 5
-        NNFloatBits(0x00668830), NNFloatBits(0x00610c1c), NNFloatBits(0x00610c24),
-        NNFloatBits(0x00610c30)};                                                  // past row 5
+        BitCast<float>(0x00668830u), BitCast<float>(0x00610c1cu),
+        BitCast<float>(0x00610c24u), BitCast<float>(0x00610c30u)};  // past row 5
     // Row 1: a zero nothing writes.
     float s_NavBarRowOffset1[1] = {0.0f};
     // Indexed by the room button count 1..5; [0] is never read, since a zero count walks no
