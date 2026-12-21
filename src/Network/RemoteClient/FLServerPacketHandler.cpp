@@ -315,7 +315,6 @@ namespace
                     SPObjCollisionInfo info;
                     info.SourceID = wire->SourceID;
                     info.SourceSubObjID = wire->SourceSubObjID;
-                    info.Pad_0x06 = 0;
                     info.TargetID = wire->TargetID;
                     info.TargetSubObjID = wire->TargetSubObjID;
                     BitCopy(info.Damage, wire->Damage);

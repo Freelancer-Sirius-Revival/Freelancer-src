@@ -84,9 +84,7 @@ CObserver::~CObserver()
 // ---------------------------------------------------------------------------
 // Wire records sent from here:
 //
-// SendCommonSetTarget (ch1 op 0x04, packet 0x2c): SetTargetInfo
-//   {ObjectID, SubObjID, pad, TargetObjectID, TargetSubObjID, pad}, the same record
-//   IServer::SetTarget takes.
+// SendCommonSetTarget (ch1 op 0x04) takes the same SetTargetInfo as IServer::SetTarget.
 //
 // SendServerDestroyObject (ch2 op 0x06, 0x28): ServerDestroyObjectInfo, the object id and
 //   the destroy kind (DESTROY_VANISH here).
@@ -113,10 +111,8 @@ namespace
             SetTargetInfo msg;
             msg.ObjectID = ship->GetID();
             msg.SubObjID = SUBOBJ_ID_NONE;
-            msg.Pad_0x06 = 0;
             msg.TargetObjectID = target->GetID();
             msg.TargetSubObjID = subTarget;
-            msg.Pad_0x0e = 0;
             g_ClientInterface->SendCommonSetTarget(playerID, msg);
         }
 
@@ -139,10 +135,8 @@ namespace
             SetTargetInfo msg;
             msg.ObjectID = ship->GetID();
             msg.SubObjID = gun->GetID();
-            msg.Pad_0x06 = 0;
             msg.TargetObjectID = gunTarget->GetID();
             msg.TargetSubObjID = gunSub;
-            msg.Pad_0x0e = 0;
             g_ClientInterface->SendCommonSetTarget(playerID, msg);
         }
     }
@@ -212,10 +206,8 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
             SetTargetInfo msg;
             msg.ObjectID = guided->GetID();
             msg.SubObjID = SUBOBJ_ID_NONE;
-            msg.Pad_0x06 = 0;
             msg.TargetObjectID = target->GetID();
             msg.TargetSubObjID = guided->GetSubTarget();
-            msg.Pad_0x0e = 0;
             g_ClientInterface->SendCommonSetTarget(playerID, msg);
         }
     }

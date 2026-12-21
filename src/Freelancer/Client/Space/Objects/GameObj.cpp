@@ -652,14 +652,11 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* contac
     float const speed =
         sqrtf(relative.x * relative.x + relative.z * relative.z + relative.y * relative.y);
     float const damage = Collision::CalcCollisionDamage(speed, otherMass, myMass);
-    // Pad_0x0e is zero.
     SPObjCollisionInfo info;
     info.SourceID = GetID();
     info.SourceSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
-    info.Pad_0x06 = 0;
     info.TargetID = other->GetID();
     info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
-    info.Pad_0x0e = 0;
     BitCopy(info.Damage, damage);
     GetLocalServerInterface()->SPObjCollision(info, GetPlayerConnectionID());
 }

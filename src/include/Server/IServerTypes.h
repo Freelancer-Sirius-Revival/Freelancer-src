@@ -141,7 +141,6 @@ struct ActivateEquipInfo // retail: XActivateEquip
     unsigned int ObjectID;
     unsigned short EquipID;
     bool Activate;
-    unsigned char Pad_0x07;
 };
 
 // ActivateCruise's record.
@@ -150,7 +149,6 @@ struct ActivateCruiseInfo // retail: XActivateCruise
     unsigned int ObjectID;
     bool Activate;
     bool DisruptCruise;          // second argument of IObjAffect::ToggleCruise
-    unsigned char Pad_0x06[2];
 };
 
 // ActivateThrusters's record.
@@ -158,7 +156,6 @@ struct ActivateThrustersInfo // retail: XActivateThrusters
 {
     unsigned int ObjectID;
     bool Activate;
-    unsigned char Pad_0x05[3];
 };
 
 // SetTarget's record.
@@ -166,10 +163,8 @@ struct SetTargetInfo // retail: XSetTarget
 {
     unsigned int ObjectID;
     unsigned short SubObjID;        // compared against the SUBOBJ_ID_NONE export
-    unsigned short Pad_0x06;
     unsigned int TargetObjectID;
     unsigned short TargetSubObjID;
-    unsigned short Pad_0x0e;
 };
 
 // TractorObjects's record. The record owns its std::vector of ids.
@@ -177,7 +172,6 @@ struct TractorObjectsInfo // retail: XTractorObjects
 {
     unsigned int ObjectID;
     unsigned short TractorEquipID;
-    unsigned short Pad_0x06;
     std::vector<unsigned int> TargetIDs;
 };
 
@@ -189,7 +183,6 @@ struct GoTradelaneInfo // retail: XGoTradelane
     unsigned int TradelaneRing2;
     // Instant entry starts on the first segment. Observers skip the entrance cue.
     bool MidLane;
-    unsigned char Pad_0x0d[3];
 };
 
 // JettisonCargo's record.
@@ -197,7 +190,6 @@ struct JettisonCargoInfo // retail: XJettisonCargo
 {
     unsigned int ObjectID;
     unsigned short ItemID;
-    unsigned short Pad_0x06;
     unsigned int Count;
 };
 
@@ -246,7 +238,6 @@ struct SPObjUpdateInfo // retail: SSPObjUpdateInfo
     double Timestamp;            // read as an 8-byte double, narrowed to float on the wire
     float Throttle;
     unsigned char State;         // ship state/behavior byte
-    unsigned char Pad_0x2d[3];
 };
 
 // SPMunitionCollision's record, read by CStarSystem::MunitionCollision.
@@ -256,7 +247,6 @@ struct SPMunitionCollisionInfo // retail: SSPMunitionCollisionInfo
     unsigned int AttackerID;       // shooter object id (MunitionImpact::ShooterID, DamageList inflictor)
     unsigned int ObjectID;         // Server.dll looks the object up by this member
     unsigned short SubObjID;       // sub-object hit (MunitionImpact::SubObjID)
-    unsigned short Pad_0x0e;
     Vector HitPos;                 // MunitionImpact::HitPos
 };
 
@@ -266,10 +256,8 @@ struct SPObjCollisionInfo // retail: SSPObjCollisionInfo
 {
     unsigned int SourceID;          // the sending object
     unsigned short SourceSubObjID;  // the sub-object it was hit on
-    unsigned short Pad_0x06;
     unsigned int TargetID;          // the partner; Server.dll looks the object up by this field
     unsigned short TargetSubObjID;  // the partner's sub-object
-    unsigned short Pad_0x0e;
     float Damage;                   // CollisionDamageInfo::Damage
 };
 
@@ -281,7 +269,6 @@ struct SPBadLandsObjCollisionInfo // retail: SSPBadLandsObjCollisionInfo
     unsigned int BadLandsObjID;
     unsigned int ObjectID;      // the object destroyed (FindObject)
     unsigned short SubObjID;  // serialized by rpclocal; Server.dll does not read it
-    unsigned short Pad_0x0a;
 };
 
 // The visited-state block that IServer::SetVisitedState and IClient::SendCommonSetVisitedState

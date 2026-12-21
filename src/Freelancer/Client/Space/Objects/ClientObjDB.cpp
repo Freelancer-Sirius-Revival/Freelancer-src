@@ -890,7 +890,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
             continue;
 
         // The throttle is the ship's, 0 under engine kill; the server passes it on to the other
-        // players. The three pad bytes after State are 0.
+        // players.
         float const throttle = IsEngineKillOn(ship) ? 0.0f : ship->GetThrottle();
         SPObjUpdateInfo info;
         info.ObjectID = ship->GetID();
@@ -899,9 +899,6 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         info.Timestamp = block->ElapsedTime;
         BitCopy(info.Throttle, throttle);
         info.State = (unsigned char)ship->BehaviorIndex;
-        info.Pad_0x2d[0] = 0;
-        info.Pad_0x2d[1] = 0;
-        info.Pad_0x2d[2] = 0;
         GetLocalServerInterface()->SPObjUpdate(info,
                                                GetPlayerConnectionID());
 

@@ -391,10 +391,8 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 SetTargetInfo msg;
                 msg.ObjectID = solar->GetID();
                 msg.SubObjID = equip->GetID();
-                msg.Pad_0x06 = 0;
                 msg.TargetObjectID = target->GetID();
                 msg.TargetSubObjID = targetSub;
-                msg.Pad_0x0e = 0;
                 g_ClientInterface->SendCommonSetTarget(sessionID, msg);
             }
 

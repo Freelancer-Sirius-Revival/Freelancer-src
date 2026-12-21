@@ -112,7 +112,6 @@ namespace
 // ===========================================================================
 // ch3 0x03 FLPACKET_CLIENT_MUNCOLLISION --
 // IServer::SPMunitionCollision(SPMunitionCollisionInfo const&, uint).
-// The payload is the argument record; its pad stays zero.
 // ===========================================================================
 void Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info)
 {
@@ -369,7 +368,7 @@ namespace
 } // namespace
 
 // ===========================================================================
-// ch3 0x0c OBJCOLLISION -- the payload is the argument record; its pads stay zero.
+// ch3 0x0c OBJCOLLISION -- the payload is the argument record.
 // ===========================================================================
 void Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info)
 {

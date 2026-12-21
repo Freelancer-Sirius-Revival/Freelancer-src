@@ -647,7 +647,6 @@ void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsign
 // of its own action.
 // ===========================================================================
 
-// The record's pad byte is zero.
 // Retail: 0x06d0e500
 void CStarSystem::NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
                                        bool activate, int const& sourceClient)
@@ -744,7 +743,7 @@ void CStarSystem::BroadcastFuse(ServerBurnFuseInfo const& info)
 void CStarSystem::SendTractorObjects(unsigned int const& skipPlayerID, TractorObjectsInfo const& info)
 {
     // Every player but skipPlayerID that sees the tractoring object gets the target ids it
-    // can see (sent even when none survive). One pad word is never written.
+    // can see (sent even when none survive).
     for (CObserver& view : m_Players)
     {
         if (view.GetPlayerID() == skipPlayerID)

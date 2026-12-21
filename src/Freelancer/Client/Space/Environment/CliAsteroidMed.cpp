@@ -96,7 +96,6 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     info.BadLandsObjID = GetID();
     info.ObjectID = other->GetID();
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
-    info.Pad_0x0a = 0;
     server->SPBadLandsObjCollision(info, GetPlayerConnectionID());
 }
 

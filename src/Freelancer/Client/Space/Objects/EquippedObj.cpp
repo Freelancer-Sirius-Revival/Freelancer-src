@@ -1042,7 +1042,6 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
-    info.Pad_0x06 = 0;
     for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
         info.TargetIDs.push_back((*it)->GetID());
     GetLocalServerInterface()->TractorObjects(GetPlayerConnectionID(), info);
@@ -1076,7 +1075,6 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
-    info.Pad_0x06 = 0;
     info.TargetIDs.push_back(target->GetID());
     GetLocalServerInterface()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
@@ -1169,7 +1167,6 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
     info.ObjectID = GetID();
     info.EquipID = *equipID;
     info.Activate = activate;
-    info.Pad_0x07 = 0;
     GetLocalServerInterface()->ActivateEquip(GetPlayerConnectionID(),
                                              info);
     return 0;

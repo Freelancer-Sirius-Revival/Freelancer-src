@@ -114,7 +114,6 @@ namespace
 // ===========================================================================
 // ch1 op 0x04 FLPACKET_COMMON_SETTARGET
 // ===========================================================================
-// The payload is the argument record; its pads stay zero.
 void Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
 {
     SetTargetInfo& wire = packet.Wire;
@@ -740,8 +739,7 @@ namespace
 // ===========================================================================
 // ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
 // ===========================================================================
-// The payload is the argument record; its pad stays zero, and the packet holds its own copy
-// of the target ids.
+// The packet holds its own copy of the target ids.
 void Fill(CCommonTractorObjectsPacket& packet, const TractorObjectsInfo& info)
 {
     TractorObjectsInfo& wire = packet.Wire;

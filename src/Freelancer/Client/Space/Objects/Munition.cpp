@@ -311,7 +311,6 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* co
     info.ObjectID = other->GetID();
     // Only the low word of otherSubObjID identifies the part.
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
-    info.Pad_0x0e = 0;
     BitCopy(info.HitPos, contact->Point);
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
@@ -692,7 +691,6 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.ObjectID = other->GetID();
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
-    info.Pad_0x0e = 0;
     BitCopy(info.HitPos, contact->Point);
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
@@ -803,10 +801,8 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     SetTargetInfo info;
     info.ObjectID = GetID();
     info.SubObjID = SUBOBJ_ID_NONE;
-    info.Pad_0x06 = 0;
     info.TargetObjectID = (target != nullptr) ? target->GetID() : 0;
     info.TargetSubObjID = subTarget;
-    info.Pad_0x0e = 0;
     GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
     return 0;
 }
