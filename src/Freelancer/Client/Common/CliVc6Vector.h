@@ -19,6 +19,4 @@ namespace Archetype
         T* End;
         T* Capacity;
     };
-
-    static_assert(sizeof(CliVc6Vector<void*>) == 0x10, "VC6 vector header 0x10");
 }

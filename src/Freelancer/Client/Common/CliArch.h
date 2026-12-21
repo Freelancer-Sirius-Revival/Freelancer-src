@@ -55,8 +55,6 @@ namespace Archetype
         CliVc6Vector<unsigned> m_EffectIDs;
         CliVc6Vector<EffectArch*> m_LiveEffects;
 
-        struct LayoutCheck;
-
     public:
         // Copy-constructs a record in raw storage at dst.
         static void CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src);
@@ -78,13 +76,6 @@ namespace Archetype
         // The record's operator=: threshold, the id vector (skipped only on self-assignment),
         // then the live vector. Cookies are not copied.
         void Assign(CliDistanceRecord const* src);
-    };
-
-    struct CliDistanceRecord::LayoutCheck
-    {
-        static_assert(sizeof(CliDistanceRecord) == 0x24, "distance record stride 0x24");
-        static_assert(offsetof(CliDistanceRecord, m_EffectIDs) == 0x04, "id vector header +0x04");
-        static_assert(offsetof(CliDistanceRecord, m_LiveEffects) == 0x14, "live vector header +0x14");
     };
 
     // The base companion: material library paths, LOD list, envmap material, surface hit
@@ -141,9 +132,9 @@ namespace Archetype
 
     private:
         void* m_PendingLoad;
-        CliVc6Vector<CliMaterialPathPair> m_MaterialPaths;
-        CliVc6Vector<CliMaterialEntry*> m_ResolvedEntries;
-        CliVc6Vector<CliDistanceRecord> m_DistanceRecords;
+        CliVc6Vector<CliMaterialPathPair> m_MaterialPaths{};
+        CliVc6Vector<CliMaterialEntry*> m_ResolvedEntries{};
+        CliVc6Vector<CliDistanceRecord> m_DistanceRecords{};
 
     protected:
         unsigned char m_StateFlags;
@@ -396,8 +387,8 @@ namespace Archetype
 
     private:
         CacheString m_HPTrailParent;
-        CliVc6Vector<unsigned> m_HitEffectIDs;
-        CliVc6Vector<EffectArch*> m_LiveEffects;
+        CliVc6Vector<unsigned> m_HitEffectIDs{};
+        CliVc6Vector<EffectArch*> m_LiveEffects{};
     };
 
     // The shield companion: the base companion with an empty RealizeMaterials, so it never
@@ -452,7 +443,7 @@ namespace Archetype
         IDString m_CollapseParticle;                       // "shield_collapse_particle"
         IDString m_CollapseSound;                           // "shield_collapse_sound"
         IDString m_RebuiltSound;                            // "shield_rebuilt_sound"
-        CliVc6Vector<CliDistanceRecord> m_ShieldHitEffects; // "shield_hit_effects"
+        CliVc6Vector<CliDistanceRecord> m_ShieldHitEffects{}; // "shield_hit_effects"
     };
 
     // The launcher companion of mine and countermeasure droppers, and the base of

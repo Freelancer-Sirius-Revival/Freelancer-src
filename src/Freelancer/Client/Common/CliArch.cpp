@@ -227,9 +227,6 @@ namespace Archetype
         , m_PendingLoad(nullptr)
         , m_StateFlags(0)
     {
-        memset(&m_MaterialPaths, 0, sizeof(m_MaterialPaths));
-        memset(&m_ResolvedEntries, 0, sizeof(m_ResolvedEntries));
-        memset(&m_DistanceRecords, 0, sizeof(m_DistanceRecords));
         m_EnvmapMaterial.Clear();
     }
 
@@ -541,8 +538,7 @@ namespace Archetype
                 unsigned newCap = count + grow;
                 if (newCap < count + 1)
                     newCap = count + 1;
-                CliDistanceRecord* newBuf = new CliDistanceRecord[newCap];
-                memset(newBuf, 0, sizeof(CliDistanceRecord) * newCap);
+                CliDistanceRecord* newBuf = new CliDistanceRecord[newCap]();
                 unsigned index = 0;
                 while (index < count)
                 {
@@ -555,7 +551,7 @@ namespace Archetype
                 vec->Capacity = newBuf + newCap;
             }
 
-            memset(vec->End, 0, sizeof(CliDistanceRecord));
+            *vec->End = CliDistanceRecord{};
             CliDistanceRecord* added = vec->End;
             vec->End += 1;
             return added;
@@ -1952,8 +1948,6 @@ namespace Archetype
     CCliMunitionArchetype::CCliMunitionArchetype()
     {
         m_HPTrailParent.Clear();
-        memset(&m_HitEffectIDs, 0, sizeof(m_HitEffectIDs));
-        memset(&m_LiveEffects, 0, sizeof(m_LiveEffects));
     }
 
     // Free the m_LiveEffects and m_HitEffectIDs buffers (no EffectArch release --
@@ -2164,7 +2158,6 @@ namespace Archetype
         m_CollapseParticle.Clear();
         m_CollapseSound.Clear();
         m_RebuiltSound.Clear();
-        memset(&m_ShieldHitEffects, 0, sizeof(m_ShieldHitEffects));
     }
 
     // Every m_ShieldHitEffects record's buffers are freed -- no EffectArch release -- then
