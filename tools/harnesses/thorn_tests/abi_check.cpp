@@ -14,6 +14,7 @@
 SAME_SIZE(abi::EntitySnap, ThornEntitySnap);
 SAME_SIZE(abi::EventDesc, ThornEventDesc);
 SAME_SIZE(abi::PathEventDesc, ThornPathEventDesc);
+SAME_SIZE(abi::CameraProps, ThornCameraProps);
 SAME_SIZE(abi::CameraEventDesc, ThornCameraEventDesc);
 SAME_SIZE(abi::UserEventDesc, ThornUserEventDesc);
 SAME_SIZE(abi::AttachEventDesc, ThornAttachEventDesc);

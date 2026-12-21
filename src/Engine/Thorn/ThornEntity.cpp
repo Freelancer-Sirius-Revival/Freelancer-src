@@ -476,7 +476,7 @@ CThornCameraEntity::CThornCameraEntity(const ThornEntitySnap* desc)
 {
     m_MonitorLinks.Initialize();
     ApplyDesc(desc);
-    ApplyCameraProps(&m_Snap.Camera.Fovh);
+    ApplyCameraProps(m_Snap.Camera);
 }
 
 // Unlike Detach, the linked entities keep their links to this one; m_MonitorLinks frees its own
@@ -553,32 +553,32 @@ void CThornCameraEntity::InnerSetOrient(const Matrix* orient)
     }
 }
 
-void CThornCameraEntity::CaptureCameraProps(float* out4)
+void CThornCameraEntity::CaptureCameraProps(ThornCameraProps& out)
 {
     if (m_CameraControl != nullptr)
     {
         // The GET results go into the runtime cache.
-        m_CameraControl->GetFov(&m_CameraRuntimeProps[THORN_CAMERA_FOVH]);
-        m_CameraControl->GetNear(&m_CameraRuntimeProps[THORN_CAMERA_NEAR]);
-        m_CameraControl->GetFar(&m_CameraRuntimeProps[THORN_CAMERA_FAR]);
-        m_CameraControl->GetAspect(&m_CameraRuntimeProps[THORN_CAMERA_ASPECT]);
+        m_CameraControl->GetFov(&m_CameraRuntimeProps.Fovh);
+        m_CameraControl->GetNear(&m_CameraRuntimeProps.NearPlane);
+        m_CameraControl->GetFar(&m_CameraRuntimeProps.FarPlane);
+        m_CameraControl->GetAspect(&m_CameraRuntimeProps.Aspect);
     }
-    std::copy_n(m_CameraRuntimeProps, 4, out4);
+    out = m_CameraRuntimeProps;
 }
 
 // Publish the runtime values to the camera before forwarding them to its monitors.
 // Retail: 0x06f41540
-void CThornCameraEntity::ApplyCameraProps(const float* fovNearFarAspect)
+void CThornCameraEntity::ApplyCameraProps(const ThornCameraProps& props)
 {
     // The runtime values are written before the setters.
-    std::copy_n(fovNearFarAspect, 4, m_CameraRuntimeProps);
+    m_CameraRuntimeProps = props;
     if (m_CameraControl != nullptr)
     {
         // Every argument and receiver is reread after the preceding callback.
-        m_CameraControl->SetFov(&m_CameraRuntimeProps[THORN_CAMERA_FOVH]);
-        m_CameraControl->SetAspect(&m_CameraRuntimeProps[THORN_CAMERA_ASPECT]);
-        m_CameraControl->SetNear(&m_CameraRuntimeProps[THORN_CAMERA_NEAR]);
-        m_CameraControl->SetFar(&m_CameraRuntimeProps[THORN_CAMERA_FAR]);
+        m_CameraControl->SetFov(&m_CameraRuntimeProps.Fovh);
+        m_CameraControl->SetAspect(&m_CameraRuntimeProps.Aspect);
+        m_CameraControl->SetNear(&m_CameraRuntimeProps.NearPlane);
+        m_CameraControl->SetFar(&m_CameraRuntimeProps.FarPlane);
     }
     if (m_Snap.Type == THORN_ENTITY_MONITOR)
         return;
@@ -983,7 +983,7 @@ void CThornSceneEntity::RefreshSceneAmbient()
 // colour last read.
 void CThornSceneEntity::CaptureAmbientLight(ThornLightProps* out)
 {
-    std::memset(out, 0, sizeof(*out));
+    *out = {};
     if (m_LightControl != nullptr)
         m_LightControl->GetColor(m_SceneAmbient);
     std::copy_n(m_SceneAmbient, 3, out->Color);

@@ -196,12 +196,11 @@ public:
     void InnerSetPos(const Vector* pos) override;
     void InnerSetOrient(const Matrix* orient) override;
 
-    // Reads the camera control into the runtime words, then copies them out.
-    void CaptureCameraProps(float* out4);
-    // The camera runtime words, the camera control, then every monitor link.
-    void ApplyCameraProps(const float* fovNearFarAspect);
-    // Fov, near, far, aspect.
-    const float* GetCameraRuntimeProps() const { return m_CameraRuntimeProps; }
+    // Refresh the runtime properties from the camera control before copying them out.
+    void CaptureCameraProps(ThornCameraProps& out);
+    // Update the runtime properties, the camera control and then each monitor.
+    void ApplyCameraProps(const ThornCameraProps& props);
+    const ThornCameraProps& GetCameraRuntimeProps() const { return m_CameraRuntimeProps; }
     // Append other unless already linked; returns true if added.
     bool AddMonitorLink(CThornCameraEntity* other);
     // Erase the first link to other; returns true if one was found.
@@ -218,8 +217,8 @@ private:
 
     ICameraControl* m_CameraControl;
     ThornMonitorLinks m_MonitorLinks;
-    // The runtime camera words, separate from the descriptor's m_Snap.Camera.
-    float m_CameraRuntimeProps[4];
+    // Live values are separate from the descriptor in m_Snap.Camera.
+    ThornCameraProps m_CameraRuntimeProps;
 };
 
 // LIGHT: a light with its D3D light record.

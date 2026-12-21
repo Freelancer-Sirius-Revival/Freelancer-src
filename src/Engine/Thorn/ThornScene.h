@@ -46,15 +46,6 @@ static const int THORN_SPATIAL_BIT_POS = 0x1;
 static const int THORN_SPATIAL_BIT_ORIENT = 0x2;
 static const int THORN_SPATIAL_BIT_AXIS_ROT = 0x4;
 
-// Runtime camera slots follow ThornCameraProps. The event mask follows the script order below.
-enum ThornCameraSlot
-{
-    THORN_CAMERA_FOVH = 0,
-    THORN_CAMERA_NEAR = 1,
-    THORN_CAMERA_FAR = 2,
-    THORN_CAMERA_ASPECT = 3,
-};
-
 // Camera property bits in the loader's key order: fovh/aspect/near/far -> bits 1/2/4/8
 // (not the order of the camera control's getters).
 static const int THORN_CAM_BIT_FOVH = 0x1;

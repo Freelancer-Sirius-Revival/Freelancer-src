@@ -43,7 +43,7 @@ Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a,
 
 // SPATIAL: the math engine's MatrixToQuaternion writes straight into the event-owned destination, so
 // a later FP exception leaves the components already written.
-void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const void* source);
+void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const Matrix* source);
 
 // The event playback's math helpers (ThornEventMath.cpp).
 Genresult SceneMathMulTransform(CI3DMathEngine* math, Transform* out, const Transform* a, const Transform* b);

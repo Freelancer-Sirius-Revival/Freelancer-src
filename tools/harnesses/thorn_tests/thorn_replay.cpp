@@ -188,8 +188,12 @@ namespace
         {
         case ENTITY_CAMERA:
         case ENTITY_MONITOR:
-            out += " camera=" + FloatsText(&snap->Camera.Fovh, 4);
+        {
+            const CameraProps& camera = snap->Camera;
+            const float values[] = {camera.Fovh, camera.NearPlane, camera.FarPlane, camera.Aspect};
+            out += " camera=" + FloatsText(values, 4);
             break;
+        }
         case ENTITY_COMPOUND:
         case ENTITY_DEFORMABLE:
             out += " floor=" + FloatText(snap->FloorHeight);

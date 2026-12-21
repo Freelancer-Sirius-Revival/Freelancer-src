@@ -18,7 +18,6 @@
 #include <cstdarg>
 #include <cstddef>
 #include <cstdio>
-#include <cstring>
 #include <cstdlib>
 #include <malloc.h>
 #include <new>
@@ -65,13 +64,6 @@ namespace
         for (int step = 0; step < n; ++step)
             ++prop;
         return prop->first.c_str();
-    }
-
-    int ReadEventWord(const void* source, std::size_t byteOffset)
-    {
-        int word;
-        std::memcpy(&word, static_cast<const unsigned char*>(source) + byteOffset, sizeof(word));
-        return word;
     }
 } // namespace
 
@@ -493,13 +485,13 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
     // *outID = -1; the primary must exist; the secondary too, unless it is < 0 and the type
     // allows that.
     *outID = THORN_NO_EVENT_ID;
-    const int primary = ReadEventWord(desc, offsetof(ThornEventDesc, PrimaryIndex));
+    const int primary = desc->PrimaryIndex;
     if (!EntityExists(primary))
         return GR_GENERIC;
-    const int secondary = ReadEventWord(desc, offsetof(ThornEventDesc, SecondaryIndex));
+    const int secondary = desc->SecondaryIndex;
     if (secondary < 0)
     {
-        if (!EventAllowsMissingSecondary(ReadEventWord(desc, offsetof(ThornEventDesc, Type))))
+        if (!EventAllowsMissingSecondary(desc->Type))
             return GR_GENERIC;
     }
     else if (!EntityExists(secondary))
@@ -507,7 +499,7 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
 
     // The type is reread after validation. An unknown type returns success
     // with *outID still -1.
-    CThornEvent* event = CreateThornEvent(ReadEventWord(desc, offsetof(ThornEventDesc, Type)), desc);
+    CThornEvent* event = CreateThornEvent(desc->Type, desc);
     if (event == nullptr)
         return GR_OK;
 

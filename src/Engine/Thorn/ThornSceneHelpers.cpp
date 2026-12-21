@@ -13,7 +13,6 @@
 #include <cstdarg>
 #include <cstddef>
 #include <cstdio>
-#include <cstring>
 #include <cstdlib>
 #include <malloc.h>
 #include <new>
@@ -98,9 +97,8 @@ Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a,
     return status;
 }
 
-void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const void* source)
+void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const Matrix* source)
 {
-    Matrix matrixInput;
-    std::memcpy(&matrixInput, source, sizeof(matrixInput));
+    Matrix matrixInput = *source;
     math->MatrixToQuaternion(destination, matrixInput);
 }

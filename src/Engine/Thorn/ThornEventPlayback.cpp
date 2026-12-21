@@ -13,7 +13,6 @@
 #include "ThornMath.h"
 
 #include <algorithm>
-#include <cstring>
 
 // Constants local to this file.
 namespace
@@ -112,28 +111,19 @@ namespace
     // decay 1, damping 1.
     const ThornReverb4 REVERB_CAPTURE_DEFAULTS = {0, 0.0f, 1.0f, 1.0f};
 
-    // The mask indexes script slots (fovh, aspect, near, far).
-    // Use those same indices for the runtime arrays (fovh, near, far, aspect).
-    void InterpolateCameraProps(float* resultValues, const float* targetValues,
-                                const float* capturedValues,
-                                float u, int mask)
+    // The original applies each script key to the same slot in the runtime record.
+    // The last three slots differ in order, even with a secondary camera as target.
+    void InterpolateCameraProps(ThornCameraProps& result, const ThornCameraProps& target,
+                                const ThornCameraProps& captured, float u, int mask)
     {
         if ((mask & THORN_CAM_BIT_FOVH) != 0)
-            resultValues[SCRIPT_CAMERA_FOVH] =
-                (targetValues[SCRIPT_CAMERA_FOVH] - capturedValues[SCRIPT_CAMERA_FOVH]) * u +
-                capturedValues[SCRIPT_CAMERA_FOVH];
+            result.Fovh = (target.Fovh - captured.Fovh) * u + captured.Fovh;
         if ((mask & THORN_CAM_BIT_FAR) != 0)
-            resultValues[SCRIPT_CAMERA_FAR] =
-                (targetValues[SCRIPT_CAMERA_FAR] - capturedValues[SCRIPT_CAMERA_FAR]) * u +
-                capturedValues[SCRIPT_CAMERA_FAR];
+            result.Aspect = (target.Aspect - captured.Aspect) * u + captured.Aspect;
         if ((mask & THORN_CAM_BIT_ASPECT) != 0)
-            resultValues[SCRIPT_CAMERA_ASPECT] =
-                (targetValues[SCRIPT_CAMERA_ASPECT] - capturedValues[SCRIPT_CAMERA_ASPECT]) * u +
-                capturedValues[SCRIPT_CAMERA_ASPECT];
+            result.NearPlane = (target.NearPlane - captured.NearPlane) * u + captured.NearPlane;
         if ((mask & THORN_CAM_BIT_NEAR) != 0)
-            resultValues[SCRIPT_CAMERA_NEAR] =
-                (targetValues[SCRIPT_CAMERA_NEAR] - capturedValues[SCRIPT_CAMERA_NEAR]) * u +
-                capturedValues[SCRIPT_CAMERA_NEAR];
+            result.FarPlane = (target.FarPlane - captured.FarPlane) * u + captured.FarPlane;
     }
 
     ISubtitleControl* SubtitleOf(CThornEntity* entity)
@@ -259,7 +249,7 @@ bool CThornSetCameraEvent::Start(ThornScene& scene, int timeMs)
         destEnt->AddMonitorLink(sourceEnt);
     }
 
-    float props[4];
+    ThornCameraProps props;
     sourceEnt->CaptureCameraProps(props);
     destEnt->ApplyCameraProps(props);
 
@@ -396,9 +386,10 @@ bool CThornCameraPropEvent::StillRunning(int timeMs, ThornScene& scene)
     if (m_Desc.Mask == 0)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
-    float targetValues[4];
-    for (int index = 0; index < 4; ++index)
-        targetValues[index] = m_Desc.Target[index];
+    // Copy script slots in order into the runtime fields fovh, near, far, aspect.
+    ThornCameraProps target = {
+        m_Desc.Target[SCRIPT_CAMERA_FOVH], m_Desc.Target[SCRIPT_CAMERA_ASPECT],
+        m_Desc.Target[SCRIPT_CAMERA_NEAR], m_Desc.Target[SCRIPT_CAMERA_FAR]};
     // Only -1 skips; any other signed ID goes through the lookup.
     if (m_SecondaryIndex != THORN_NO_ENTITY)
     {
@@ -407,7 +398,7 @@ bool CThornCameraPropEvent::StillRunning(int timeMs, ThornScene& scene)
         {
             CThornCameraEntity* camera = dynamic_cast<CThornCameraEntity*>(secondary);
             if (camera != nullptr)
-                camera->CaptureCameraProps(targetValues);
+                camera->CaptureCameraProps(target);
         }
     }
     CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
@@ -421,11 +412,9 @@ bool CThornCameraPropEvent::StillRunning(int timeMs, ThornScene& scene)
     CThornCameraEntity* primary = dynamic_cast<CThornCameraEntity*>(*primaryEntry);
     if (primary == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
-    float resultValues[4];
-    for (int index = 0; index < 4; ++index)
-        resultValues[index] = primary->GetCameraRuntimeProps()[index];
-    InterpolateCameraProps(resultValues, targetValues, m_Capture, progress, m_Desc.Mask);
-    primary->ApplyCameraProps(resultValues);
+    ThornCameraProps result = primary->GetCameraRuntimeProps();
+    InterpolateCameraProps(result, target, m_Capture, progress, m_Desc.Mask);
+    primary->ApplyCameraProps(result);
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
@@ -598,7 +587,7 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
         SpatialMatrixToQuaternion(math, m_Desc.Rotation, secondaryOrientation);
         Transform hardpoint;
         InitializeEventFrameWords(&hardpoint.rotation);
-        std::memset(&hardpoint.translation, 0, sizeof(hardpoint.translation));
+        hardpoint.translation = {};
         if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &hardpoint))
         {
             // All 12 words are copied and the quaternion rebuilt even without a parent;
@@ -1203,7 +1192,7 @@ bool CThornFloorHeightEvent::StillRunning(int timeMs, ThornScene& scene)
             m_Desc.FloorHeight = secondary->InnerGetPos()->y;
             Transform hardpoint;
             MatrixSetIdentity(hardpoint.rotation);
-            std::memset(&hardpoint.translation, 0, sizeof(hardpoint.translation));
+            hardpoint.translation = {};
             if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &hardpoint))
                 m_Desc.FloorHeight = hardpoint.translation.y;
         }

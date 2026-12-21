@@ -180,8 +180,7 @@ protected:
 
 private:
     ThornCameraEventDesc m_Desc;
-    // fovh, near, far, aspect: the order of the camera control's getters.
-    float m_Capture[4];
+    ThornCameraProps m_Capture;
 };
 
 // PATH_ANIM: moves the primary along the secondary motion path.
