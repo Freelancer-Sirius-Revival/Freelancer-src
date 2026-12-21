@@ -20,10 +20,8 @@ namespace
 
 	// The shared chat-id header's "universe" id: the target of every message this dialog
 	// submits; the sender is a zero id built on the stack.
-	const ChatID CHAT_ID_UNIVERSE(0x00010000);
+	const ChatID CHAT_ID_UNIVERSE(ChatAddress::UNIVERSE);
 
-	// Style id of the outgoing message's CStyleNode.
-	const unsigned short CHAT_UNIVERSE_STYLE_ID = 0xd681;
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
 } // namespace
@@ -97,7 +95,7 @@ void CUniverseChatDlg::OnDestroy()
 	g_UniverseChatHook = nullptr;
 }
 
-// As CChatAccountDlg::OnMsgFilterInput, with CHAT_UNIVERSE_STYLE_ID, sender 0,
+// As CChatAccountDlg::OnMsgFilterInput, with ChatStyle::UNIVERSE, sender 0,
 // target the "universe" id, system -1.
 // Retail: 0x004182f0
 void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
@@ -116,13 +114,13 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 		LockServer();
 		{
 			RenderDisplayList rdl;
-			AppendChatStyledText(rdl, CHAT_UNIVERSE_STYLE_ID, text);
+			AppendChatStyledText(rdl, ChatStyle::UNIVERSE, text);
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
 			if (writer.WriteBuffer(rdl, s_ChatUniverseBuffer, sizeof(s_ChatUniverseBuffer), size))
 			{
-				const ChatID sender(0);
+				const ChatID sender(ChatAddress::CONSOLE);
 				g_Server.SubmitChat(sender, size, s_ChatUniverseBuffer, CHAT_ID_UNIVERSE, NO_CHAT_SYSTEM_ID);
 			}
 			// The server lock is released before the list is destroyed.

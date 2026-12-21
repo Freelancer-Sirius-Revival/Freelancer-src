@@ -429,7 +429,7 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
 // Retail: 0x0045e800
 void CChatTextInputDisplay::NextTarget()
 {
-    ChatID const own(GetPlayerConnectionID() & 0xffff);
+    ChatID const own = ChatIDForPlayer(GetPlayerConnectionID());
     ChatID result(0);
 
     if (m_Target.ID == CHAT_ID_SYSTEM.ID)
@@ -486,7 +486,7 @@ void CChatTextInputDisplay::NextTarget()
 // Retail: 0x0045e940
 void CChatTextInputDisplay::PrevTarget()
 {
-    ChatID const own(GetPlayerConnectionID() & 0xffff);
+    ChatID const own = ChatIDForPlayer(GetPlayerConnectionID());
     ChatID result(0);
 
     if (m_Target.ID == CHAT_ID_SYSTEM.ID && !ChatGroupIsEmpty())
@@ -633,7 +633,7 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
                     IChatServer* const chatServer = g_ChatServer;
                     if (chatServer != nullptr)
                     {
-                        chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff), outSize,
+                        chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()), outSize,
                                                s_ChatSendBuffer, target, NO_CHAT_SYSTEM_ID);
                     }
                 }

@@ -112,16 +112,16 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     {
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;    // 6
-        payload.Param = MakeChatID(playerID);
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(GROUP_CHAT_SOURCE_ID),
+        payload.Param = playerID & CHAT_PLAYER_MASK;
+        g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
     for (it = m_Members.begin(); it != m_Members.end(); ++it)
     {
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;    // 6
-        payload.Param = MakeChatID(*it);
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(playerID)), ChatID(GROUP_CHAT_SOURCE_ID),
+        payload.Param = *it & CHAT_PLAYER_MASK;
+        g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(playerID), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
 
@@ -205,15 +205,15 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
     {
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_LEFT;      // 8
-        payload.Param = MakeChatID(playerID);
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(GROUP_CHAT_SOURCE_ID),
+        payload.Param = playerID & CHAT_PLAYER_MASK;
+        g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
     {
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP; // 7
-        payload.Param = MakeChatID(playerID);
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(playerID)), ChatID(GROUP_CHAT_SOURCE_ID),
+        payload.Param = playerID & CHAT_PLAYER_MASK;
+        g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(playerID), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
 
@@ -316,7 +316,7 @@ void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param)
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)msgType;
         payload.Param = param;
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(GROUP_CHAT_SOURCE_ID),
+        g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
 }
@@ -335,7 +335,7 @@ void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...)
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
-        Server_SendStyledChat((unsigned short)style, MakeChatID(*it),
+        Server_SendStyledChat((unsigned short)style, ChatIDForPlayer(*it).ID,
                               L"%s", formattedMsg);
     }
 }
@@ -347,7 +347,7 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData)
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(CHAT_ID_GROUP),
+        g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP),
                                                   msgType, msgData);
     }
 }

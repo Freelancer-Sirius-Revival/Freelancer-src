@@ -39,7 +39,7 @@ namespace
         {
             if (PluginHost::HasHooks(s_Host, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE))
             {
-                int const isRdl = senderID.ID != GROUP_CHAT_SOURCE_ID ? 1 : 0;
+                int const isRdl = senderID.ID != ChatAddress::GROUP_CONTROL ? 1 : 0;
                 DecompServerChatDeliverArgs args = {sizeof(args), targetID.ID, senderID.ID, isRdl,
                                                     data, (unsigned int)size};
                 if (PluginHost::RunHooks(s_Host, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE,
@@ -209,7 +209,7 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,
                                    void const* data, ChatID target, int systemID, bool isText)
 {
-    isText = isText && data != nullptr && target.ID != GROUP_CHAT_SOURCE_ID;
+    isText = isText && data != nullptr && target.ID != ChatAddress::GROUP_CONTROL;
     line.Args = {sizeof(DecompServerSubmitChatArgs), sender.ID, target.ID, systemID, data,
                  (unsigned int)size, isText ? line.Text : nullptr, 0};
     line.Text[0] = L'\0';

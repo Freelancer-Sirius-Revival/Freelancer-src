@@ -42,7 +42,7 @@
 
 // What SubmitChat does, in order:
 //   1. builds the slash-command table once;
-//   2. group-control messages (target == GROUP_CHAT_SOURCE_ID) go straight to the
+//   2. group-control messages (target == ChatAddress::GROUP_CONTROL) go straight to the
 //      invite / leave / join verbs and nothing else happens;
 //   3. decodes the BinaryRDL text; a leading '/' is matched against the command
 //      table, and a matched command either swallows the message or rewrites the
@@ -50,10 +50,6 @@
 //   4. prefixes "<sender name>: " as rich text, appends the original payload (or
 //      a red "<message too big>"), re-encodes;
 //   5. routes on the target ChatID: private, universe, system, local, group.
-//
-// A ChatID value from a player/session id: the low word, bytes 2 and 3 zero.
-// Retail: 0x06d19180
-unsigned int MakeChatID(unsigned int id) { return id & CHAT_PLAYER_MASK; }
 
 // The exported hook slots g_PrivateChatHook / g_SystemChatHook /
 // g_UniverseChatHook are declared in Pub.h and defined further down this
@@ -64,20 +60,14 @@ namespace
 {
     // ---------------------------------------------------------------------------
     // Chat ids: a word and byte 2; byte 3 is zero. Byte 2 is the "channel" flag: a
-    // ChatID whose byte 2 is zero names a player. CHAT_ID_CONSOLE is the console, or
-    // "nobody". Every comparison in SubmitChat compares the full dword against these.
+    // ChatID whose byte 2 is zero names a player. ChatAddress::CONSOLE is the console, or
+    // "nobody". Every comparison in SubmitChat compares the full dword against ChatAddress.
     // ---------------------------------------------------------------------------
-    const unsigned int CHAT_ID_SYSTEM   = 0x00010001;
-    const unsigned int CHAT_ID_LOCAL    = 0x00010002;
     constexpr int CHAT_CHANNEL_SHIFT = 16;
     constexpr unsigned int CHAT_CHANNEL_MASK = 0xff;
     constexpr unsigned int GROUP_PARAM_MASK = 0xffff;
     constexpr int CHAT_ENCODED_CAPACITY = 1024;
 
-    constexpr unsigned short TEXT_STYLE_NOTICE = 0x3ea8;
-    constexpr unsigned short TEXT_STYLE_CHAT_SYSTEM = 0xd801;
-    constexpr unsigned short TEXT_STYLE_CHAT_LOCAL = 0x1d9d;
-    constexpr unsigned short TEXT_STYLE_CHAT_GROUP = 0xba28;
     constexpr unsigned short TEXT_STYLE_PLAYER_NAME = 0xd5ec;
     constexpr unsigned short TEXT_STYLE_CONSOLE_NAME = 0x6c0e;
     constexpr unsigned int CHAT_TOO_BIG_ATTRIBUTES = 0x1d1dbf11;
@@ -111,8 +101,6 @@ namespace
 
     DecompExtended::Registration s_GroupKeysRegistration(GROUP_KEYS);
 } // namespace
-// PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
-extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
 
 // The control block to every active slot, through the IChatClient. The ushort param is read
 // once, before the loop.
@@ -125,11 +113,11 @@ void Server_BroadcastGroupControl(BaseGroupMessage::Type msgType, unsigned int p
     unsigned int const word = param & GROUP_PARAM_MASK;
     do
     {
-        unsigned int const target = MakeChatID(slot->ClientID);
+        ChatID const target = ChatIDForPlayer(slot->ClientID);
         GroupMsgPayload payload;
         payload.MsgType = msgType;
         payload.Param = word;
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(target), ChatID(GROUP_CHAT_SOURCE_ID),
+        g_ChatClientInterface->SendCommonChatMsg(target, ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
         slot = g_Players.TraverseActive(slot);
     } while (slot != nullptr);
@@ -168,7 +156,7 @@ namespace
 // ---------------------------------------------------------------------------
 // The group verbs. Every reply goes to the client as an 8-byte control block
 // on the group-control channel: IChatClient::SendCommonChatMsg(recipient,
-// GROUP_CHAT_SOURCE_ID, 8, &{Type, ClientID}).
+// ChatAddress::GROUP_CONTROL, 8, &{Type, ClientID}).
 // ---------------------------------------------------------------------------
 struct ChatGroupControl
 {
@@ -184,8 +172,8 @@ namespace
         ChatGroupControl payload;
         payload.Type = type;
         payload.ClientID = clientID & CHAT_PLAYER_MASK;
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(recipient)),
-                                                  ChatID(GROUP_CHAT_SOURCE_ID), sizeof(payload), &payload);
+        g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(recipient),
+                                                  ChatID(ChatAddress::GROUP_CONTROL), sizeof(payload), &payload);
     }
 
     // The inviter asks the invitee into his group. name, when given, must match
@@ -452,7 +440,7 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
     unsigned int size = 0;
     if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
     {
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(target), ChatID(CHAT_ID_CONSOLE), size,
+        g_ChatClientInterface->SendCommonChatMsg(ChatID(target), ChatID(ChatAddress::CONSOLE), size,
                                                   s_ChatCommandBuffer);
     }
 }
@@ -496,7 +484,7 @@ namespace
     {
         RenderDisplayList rdl;
         {
-            CStyleNode node(TEXT_STYLE_NOTICE);
+            CStyleNode node(ChatStyle::NOTICE);
             Server_RdlAppend(rdl, node);
         }
         if (args->size() == 2)
@@ -569,7 +557,7 @@ namespace
     bool __cdecl ChatCommand_Universe(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
-            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_UNIVERSE, TEXT_STYLE_CHAT_UNIVERSE);
+            ChatCommand_Redirect(ctx, (*args)[2], ChatAddress::UNIVERSE, ChatStyle::UNIVERSE);
         return true;
     }
 
@@ -577,7 +565,7 @@ namespace
     bool __cdecl ChatCommand_System(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
-            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_SYSTEM, TEXT_STYLE_CHAT_SYSTEM);
+            ChatCommand_Redirect(ctx, (*args)[2], ChatAddress::SYSTEM, ChatStyle::SYSTEM);
         return true;
     }
 
@@ -585,7 +573,7 @@ namespace
     bool __cdecl ChatCommand_Local(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
-            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_LOCAL, TEXT_STYLE_CHAT_LOCAL);
+            ChatCommand_Redirect(ctx, (*args)[2], ChatAddress::LOCAL, ChatStyle::LOCAL);
         return true;
     }
 
@@ -593,7 +581,7 @@ namespace
     bool __cdecl ChatCommand_Group(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
-            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_GROUP, TEXT_STYLE_CHAT_GROUP);
+            ChatCommand_Redirect(ctx, (*args)[2], ChatAddress::GROUP, ChatStyle::GROUP);
         return true;
     }
 
@@ -602,7 +590,7 @@ namespace
     {
         RenderDisplayList rdl;
         {
-            CStyleNode node(TEXT_STYLE_NOTICE);
+            CStyleNode node(ChatStyle::NOTICE);
             Server_RdlAppend(rdl, node);
         }
         {
@@ -713,17 +701,17 @@ namespace
     {
         if (g_PrivateChatHook != nullptr)
         {
-            if (sender.ID == CHAT_ID_CONSOLE)
-                g_PrivateChatHook(message.Text, (int)(target.ID & CHAT_PLAYER_MASK));
-            else if (target.ID == CHAT_ID_CONSOLE)
+            if (sender.ID == ChatAddress::CONSOLE)
+                g_PrivateChatHook(message.Text, (int)target.GetPlayerID());
+            else if (target.ID == ChatAddress::CONSOLE)
                 g_PrivateChatHook(message.Text, (int)senderWord);
         }
         // To the target, when it is a live player ...
-        bool const targetIsPlayer = g_Players.IsValid(target.ID & CHAT_PLAYER_MASK);
+        bool const targetIsPlayer = g_Players.IsValid(target.GetPlayerID());
         if (targetIsPlayer)
             g_ChatClientInterface->SendCommonChatMsg(target, sender, message.EncodedSize, message.Encoded);
         // ... and back to the sender, unless the sender is that player and already has it.
-        if (!targetIsPlayer || (sender.ID & CHAT_PLAYER_MASK) != (target.ID & CHAT_PLAYER_MASK))
+        if (!targetIsPlayer || sender.GetPlayerID() != target.GetPlayerID())
             g_ChatClientInterface->SendCommonChatMsg(sender, target, message.EncodedSize, message.Encoded);
     }
 
@@ -741,7 +729,7 @@ namespace
         for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
              slot = g_Players.TraverseActive(slot))
         {
-            g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(slot->ClientID)), target,
+            g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(slot->ClientID), target,
                                                       message.EncodedSize, message.Encoded);
         }
     }
@@ -764,7 +752,7 @@ namespace
             if ((senderSlot != nullptr && slot->SystemID == senderSlot->SystemID) ||
                 (int)slot->SystemID == systemID)
             {
-                g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(slot->ClientID)), target,
+                g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(slot->ClientID), target,
                                                           message.EncodedSize, message.Encoded);
             }
         }
@@ -790,7 +778,7 @@ namespace
             std::set<unsigned int>::const_iterator it = owners.begin();
             for (; it != owners.end(); ++it)
             {
-                g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), target,
+                g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), target,
                                                           message.EncodedSize, message.Encoded);
             }
         }
@@ -839,7 +827,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     }
 
     // 2. Group control: {verb, player id}.
-    if (target.ID == GROUP_CHAT_SOURCE_ID)
+    if (target.ID == ChatAddress::GROUP_CONTROL)
     {
         if (size != sizeof(ChatGroupControl))
             return;
@@ -975,22 +963,22 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         SendPrivateChat(sender, target, senderWord, message);
         return;
     }
-    if (target.ID == CHAT_ID_UNIVERSE)
+    if (target.ID == ChatAddress::UNIVERSE)
     {
         SendUniverseChat(target, senderSlot, senderWord, message);
         return;
     }
-    if (target.ID == CHAT_ID_SYSTEM)
+    if (target.ID == ChatAddress::SYSTEM)
     {
         SendSystemChat(target, senderSlot, systemID, message);
         return;
     }
-    if (target.ID == CHAT_ID_LOCAL)
+    if (target.ID == ChatAddress::LOCAL)
     {
         SendLocalChat(sender, target, senderSlot, senderWord, message);
         return;
     }
-    if (target.ID == CHAT_ID_GROUP)
+    if (target.ID == ChatAddress::GROUP)
     {
         SendGroupChat(senderSlot, message);
         return;

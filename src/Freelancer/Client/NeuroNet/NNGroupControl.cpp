@@ -35,8 +35,6 @@ CWinfactory<CNNGroupControl> g_NNGroupControlFactory("NN_GroupControl");
 // Types and helpers local to this file.
 namespace
 {
-    // The low word of a player's connection id, which the chat ids and the group records carry.
-    constexpr unsigned PLAYER_ID_WORD_MASK = 0xffff;
     // A hidden request older than this expires.
     constexpr unsigned REQUEST_EXPIRY_MS = 20000u;
 
@@ -95,7 +93,7 @@ namespace
     // only when the node exists and its RDL pointer is non-null.
     RenderDisplayList* FindChatNameForWord(unsigned word)
     {
-        return g_ChatChannelTable->FindName(ChatIDForPlayer(word & PLAYER_ID_WORD_MASK));
+        return g_ChatChannelTable->FindName(ChatIDForPlayer(word));
     }
 } // namespace
 
@@ -107,8 +105,8 @@ void NNGroupSendWireMessage(unsigned opcode, ChatID player)
         return;
     NNGroupWireMessage message;
     message.Opcode = opcode;
-    message.Payload = player.ID & PLAYER_ID_WORD_MASK;
-    chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & PLAYER_ID_WORD_MASK), sizeof(message),
+    message.Payload = player.GetPlayerID();
+    chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()), sizeof(message),
                            &message, CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
 }
 
@@ -323,7 +321,7 @@ void CNNGroupControl::UpdateInactive()
             if ((unsigned)(nowMs - it->TimestampMs) <= REQUEST_EXPIRY_MS)
                 break;
             if (it->From.ID != CHAT_ID_NONE.ID && it->ShipID != 0)
-                g_Server->StopTradeRequest(it->From.ID & PLAYER_ID_WORD_MASK);
+                g_Server->StopTradeRequest(it->From.GetPlayerID());
             it = m_Requests.erase(it);
             changed = true;
         }
@@ -367,8 +365,8 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
             {
                 NNGroupWireMessage message;
                 message.Opcode = BaseGroupMessage::JOIN;
-                message.Payload = m_ShownFrom.ID & PLAYER_ID_WORD_MASK;
-                chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & PLAYER_ID_WORD_MASK),
+                message.Payload = m_ShownFrom.GetPlayerID();
+                chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()),
                                        sizeof(message), &message, CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
             }
         }
@@ -385,7 +383,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
                 CObject* const obj = const_cast<CObject*>(shipGo->Cobject());
                 CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
                 ship->SetTarget(static_cast<IObjRW*>(trader));
-                g_Server->RequestTrade(GetPlayerConnectionID(), m_ShownFrom.ID & PLAYER_ID_WORD_MASK);
+                g_Server->RequestTrade(GetPlayerConnectionID(), m_ShownFrom.GetPlayerID());
             }
         }
         m_Requests.erase(m_Requests.begin());
@@ -400,7 +398,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
         if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
             return CWinControl::SetProperty(msg, control, param3);
         if (m_ShownShipID != 0)
-            g_Server->StopTradeRequest(m_ShownFrom.ID & PLAYER_ID_WORD_MASK);
+            g_Server->StopTradeRequest(m_ShownFrom.GetPlayerID());
         m_Requests.erase(m_Requests.begin());
         RefreshRequestDisplay();
         if (m_Requests.empty())
@@ -415,11 +413,11 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
         if (chatServer == nullptr)
             return 0;
 
-        unsigned const connWord = GetPlayerConnectionID() & PLAYER_ID_WORD_MASK;
+        ChatID const own = ChatIDForPlayer(GetPlayerConnectionID());
         NNGroupWireMessage message;
         message.Opcode = BaseGroupMessage::LEAVE;
-        message.Payload = connWord;
-        chatServer->SubmitChat(ChatID(connWord), sizeof(message), &message,
+        message.Payload = own.ID;
+        chatServer->SubmitChat(own, sizeof(message), &message,
                                CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
         return 0;
     }
@@ -558,7 +556,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
             owner = static_cast<CSimple*>(obj)->GetOwnerPlayer();
         else
             owner = GetPlayerConnectionID();
-        request.From = ChatIDForPlayer(owner & PLAYER_ID_WORD_MASK);
+        request.From = ChatIDForPlayer(owner);
     }
 
     request.TimestampMs = GroupNowMsRounded();
@@ -613,7 +611,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     ChatMessageEntry* const entry = ChatAcquireEntry();
     NNGroupWireMessage const* const message = static_cast<NNGroupWireMessage const*>(buffer);
     unsigned const payload = message->Payload;
-    ChatID const key = ChatIDForPlayer(payload & PLAYER_ID_WORD_MASK);
+    ChatID const key = ChatIDForPlayer(payload);
 
     // Each case either appends to entry and commits it or discards it.
     RenderDisplayList* name = nullptr;

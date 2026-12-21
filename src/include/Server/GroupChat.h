@@ -6,7 +6,7 @@
 #pragma once
 
 // The first dword of a group-chat control message: an 8-byte record {type, player} sent with
-// FLPACKET_COMMON_CHAT_MSG to or from the group pseudo-id 0x00010004 (GROUP_CHAT_SOURCE_ID).
+// FLPACKET_COMMON_CHAT_MSG to or from the group pseudo-id 0x00010004 (ChatAddress::GROUP_CONTROL).
 // The client sends INVITE / LEAVE / JOIN (NNGroupSendWireMessage, the accept and leave buttons);
 // the server answers each with one of the rest (ChatGroup_Invite / _Join / _Leave),
 // CPlayerGroup sends MEMBER_JOINED / MEMBER_REMOVED_FROM_GROUP / MEMBER_LEFT and

@@ -23,17 +23,11 @@ constexpr int ASCII_DELETE = 0x7f;
 // FLChatServer.cpp
 constexpr int DEFAULT_GROUP_MEMBERS = 8;
 constexpr int CHAT_TEXT_CAPACITY = 1024;
-constexpr unsigned int CHAT_PLAYER_MASK = 0xffff;
-constexpr unsigned int CHAT_ID_CONSOLE = 0;
-constexpr unsigned int CHAT_ID_UNIVERSE = 0x00010000;
-constexpr unsigned int CHAT_ID_GROUP = 0x00010003;
-constexpr unsigned short TEXT_STYLE_CHAT_UNIVERSE = 0xd681;
-unsigned int MakeChatID(unsigned int id);
+constexpr unsigned int CHAT_ID_CONSOLE = ChatAddress::CONSOLE;
+constexpr unsigned int CHAT_ID_UNIVERSE = ChatAddress::UNIVERSE;
+constexpr unsigned short TEXT_STYLE_CHAT_UNIVERSE = ChatStyle::UNIVERSE;
 // Server.dll's own display-list append (shared with the cheat report).
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node);
-// The group-control chat channel, 0x00010004, which CPlayerGroup's senders in
-// PlayerGroup.cpp use too.
-extern const unsigned int GROUP_CHAT_SOURCE_ID;
 
 // The 8-byte block CPlayerGroup's group-control senders send through
 // IChatClient::SendCommonChatMsg: the message type and its ushort argument zero-extended.

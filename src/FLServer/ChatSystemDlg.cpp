@@ -26,10 +26,8 @@ namespace
 
 	// The shared chat-id header's "system" id: the target of every message this dialog
 	// submits; the sender is a zero id built on the stack.
-	const ChatID CHAT_ID_SYSTEM(0x00010001);
+	const ChatID CHAT_ID_SYSTEM(ChatAddress::SYSTEM);
 
-	// Style id of the outgoing message's CStyleNode.
-	const unsigned short CHAT_SYSTEM_STYLE_ID = 0xd801;
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
 	const int TITLE_CHARS = 0x400;
@@ -117,7 +115,7 @@ void CChatSystemDlg::OnCloseButton()
 	OnCancel();
 }
 
-// As CChatAccountDlg::OnMsgFilterInput, with CHAT_SYSTEM_STYLE_ID, sender 0,
+// As CChatAccountDlg::OnMsgFilterInput, with ChatStyle::SYSTEM, sender 0,
 // target the "system" id and this window's system id.
 // Retail: 0x00416760
 void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
@@ -136,13 +134,13 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 		LockServer();
 		{
 			RenderDisplayList rdl;
-			AppendChatStyledText(rdl, CHAT_SYSTEM_STYLE_ID, text);
+			AppendChatStyledText(rdl, ChatStyle::SYSTEM, text);
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
 			if (writer.WriteBuffer(rdl, s_ChatSystemBuffer, sizeof(s_ChatSystemBuffer), size))
 			{
-				const ChatID sender(0);
+				const ChatID sender(ChatAddress::CONSOLE);
 				g_Server.SubmitChat(sender, size, s_ChatSystemBuffer, CHAT_ID_SYSTEM, (int)m_SystemID);
 			}
 			// The server lock is released before the list is destroyed.

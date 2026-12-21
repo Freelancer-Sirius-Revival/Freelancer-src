@@ -32,12 +32,12 @@
 #include <string>
 #include <string.h>
 
-const ChatID CHAT_ID_GROUP(ChatChannelTable::CHANNEL | 3);
-const ChatID CHAT_ID_LOCAL(ChatChannelTable::CHANNEL | 2);
-const ChatID CHAT_ID_SYSTEM(ChatChannelTable::CHANNEL | 1);
-const ChatID CHAT_ID_UNIVERSE(ChatChannelTable::CHANNEL | 0);
-const ChatID CHAT_ID_NONE(0x00000000);
-const ChatID CHAT_ID_GROUP_INVITE(ChatChannelTable::CHANNEL | 4);
+const ChatID CHAT_ID_GROUP(ChatAddress::GROUP);
+const ChatID CHAT_ID_LOCAL(ChatAddress::LOCAL);
+const ChatID CHAT_ID_SYSTEM(ChatAddress::SYSTEM);
+const ChatID CHAT_ID_UNIVERSE(ChatAddress::UNIVERSE);
+const ChatID CHAT_ID_NONE(ChatAddress::CONSOLE);
+const ChatID CHAT_ID_GROUP_INVITE(ChatAddress::GROUP_CONTROL);
 
 ChatID g_ChatInputTarget;
 

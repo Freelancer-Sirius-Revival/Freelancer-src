@@ -479,6 +479,31 @@ struct ServerStats
 // SubmitChat uses this ID when the sender specifies no star system.
 constexpr int NO_CHAT_SYSTEM_ID = -1;
 
+// Low 16 bits of a player/connection ID, carried in a ChatID or group-control payload.
+constexpr unsigned int CHAT_PLAYER_MASK = 0xffff;
+
+// Raw ChatID::ID values for the built-in channels (byte 2 == 1) and console (0).
+namespace ChatAddress
+{
+    constexpr unsigned int CONSOLE = 0x00000000;
+    constexpr unsigned int UNIVERSE = 0x00010000;
+    constexpr unsigned int SYSTEM = 0x00010001;
+    constexpr unsigned int LOCAL = 0x00010002;
+    constexpr unsigned int GROUP = 0x00010003;
+    constexpr unsigned int GROUP_CONTROL = 0x00010004;
+}
+
+// StyleCollection IDs shared by the server, FLServer chat dialogs and client chat.
+namespace ChatStyle
+{
+    constexpr unsigned short UNIVERSE = 0xd681;
+    constexpr unsigned short SYSTEM = 0xd801;
+    constexpr unsigned short LOCAL = 0x1d9d;
+    constexpr unsigned short GROUP = 0xba28;
+    constexpr unsigned short PLAYER = 0x8283;
+    constexpr unsigned short NOTICE = 0x3ea8;
+}
+
 // ChatID: a chat identifier, passed by value.
 // Low 16 bits = player/session ID, upper bits = flags/channel info.
 struct ChatID // retail: CHAT_ID
@@ -487,7 +512,13 @@ struct ChatID // retail: CHAT_ID
 
     ChatID() : ID(0) {}
     ChatID(unsigned int id) : ID(id) {}
-    unsigned short GetPlayerID() const { return (unsigned short)(ID & 0xFFFF); }
+    unsigned short GetPlayerID() const { return (unsigned short)ID; }
 };
+
+// Builds a player ChatID from the low 16 bits of playerID (channel byte clear).
+inline ChatID ChatIDForPlayer(unsigned int playerID)
+{
+    return ChatID(playerID & CHAT_PLAYER_MASK);
+}
 
 // DamageEntry is defined in DamageList.h.

@@ -26,10 +26,8 @@ namespace
 
 	// The shared chat-id header's "console" id, all zero: the sender of every message this
 	// dialog submits.
-	const ChatID CHAT_ID_CONSOLE(0x00000000);
+	const ChatID CHAT_ID_CONSOLE(ChatAddress::CONSOLE);
 
-	// Style id of the outgoing message's CStyleNode.
-	const unsigned short CHAT_ACCOUNT_STYLE_ID = 0x8283;
 	// EM_EXLIMITTEXT limit of the input box and EM_GETTEXTEX byte count of the send path.
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
@@ -112,7 +110,7 @@ void CChatAccountDlg::OnCloseButton()
 
 // EN_MSGFILTER of the input box. On VK_RETURN (MSGFILTER::wParam; the message
 // itself is not tested) with a non-empty input, the text goes out as a CStyleNode with
-// CHAT_ACCOUNT_STYLE_ID and a CTextNode in the binary rich-text format, from the console id to
+// ChatStyle::PLAYER and a CTextNode in the binary rich-text format, from the console id to
 // the account's client id (0 when the account is not found), system -1. Either way the input
 // is cleared and the key is eaten (*result = 1); any other key passes (*result = 0).
 // Retail: 0x00414260
@@ -132,7 +130,7 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 		LockServer();
 		{
 			RenderDisplayList rdl;
-			AppendChatStyledText(rdl, CHAT_ACCOUNT_STYLE_ID, text);
+			AppendChatStyledText(rdl, ChatStyle::PLAYER, text);
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
@@ -141,7 +139,7 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 				CAccount* account = g_Players.FindAccountFromName(m_AccountName);
 				// The target id is the low word of the account's ClientID with bytes 2
 				// and 3 zero.
-				const ChatID target(account != nullptr ? (unsigned short)account->ClientID : 0u);
+				const ChatID target = account != nullptr ? ChatIDForPlayer(account->ClientID) : CHAT_ID_CONSOLE;
 				g_Server.SubmitChat(CHAT_ID_CONSOLE, size, s_ChatAccountBuffer, target, NO_CHAT_SYSTEM_ID);
 			}
 			// The server lock is released before the list is destroyed.

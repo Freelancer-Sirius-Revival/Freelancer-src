@@ -66,13 +66,13 @@ enum ChatTextStyle : unsigned short
     TEXT_STYLE_PAGE_LABEL = 0x5724,
     // The server list's LAN / Internet subtitles and the multiplayer type prompts.
     TEXT_STYLE_PAGE_PROMPT = 0xc9b7,
-    TEXT_STYLE_CHAT_SYSTEM = 0xd801,      // the system channel (also the group channel's list row)
-    TEXT_STYLE_CHAT_LOCAL = 0x1d9d,       // the local channel
-    TEXT_STYLE_CHAT_GROUP = 0xba28,       // the group channel (the input prefix)
-    TEXT_STYLE_CHAT_UNIVERSE = 0xd681,    // the universe channel
-    TEXT_STYLE_CHAT_CONSOLE = 0x73f7,     // the console target
-    TEXT_STYLE_CHAT_PLAYER = 0x8283,      // a player target / name
-    TEXT_STYLE_NOTICE = 0x3ea8,          // the system-notice prefix (group and chat notices)
+    TEXT_STYLE_CHAT_SYSTEM = ChatStyle::SYSTEM,      // the system channel (also the group channel's list row)
+    TEXT_STYLE_CHAT_LOCAL = ChatStyle::LOCAL,        // the local channel
+    TEXT_STYLE_CHAT_GROUP = ChatStyle::GROUP,        // the group channel (the input prefix)
+    TEXT_STYLE_CHAT_UNIVERSE = ChatStyle::UNIVERSE,  // the universe channel
+    TEXT_STYLE_CHAT_CONSOLE = 0x73f7,                // the console target
+    TEXT_STYLE_CHAT_PLAYER = ChatStyle::PLAYER,      // a player target / name
+    TEXT_STYLE_NOTICE = ChatStyle::NOTICE,           // the system-notice prefix (group and chat notices)
     TEXT_STYLE_BODY = 0x9ca4,            // info-card / panel body text (HUD chrome colour)
     TEXT_STYLE_BODY_HIGHLIGHT = 0x3d0a,   // the body attributes in the pulse amber
     TEXT_STYLE_CARD_TITLE = 0xf64,        // an info card's title line (HUD chrome colour)
@@ -100,12 +100,6 @@ extern ChatID g_ChatInputTarget;
 // decomp_extended.ini); CChatTextInputDisplay::Create sizes the line from them.
 extern float g_ChatInputWidth;
 extern float g_ChatInputHeight;
-
-// The player's chat id: the low word of playerID, byte 2 clear.
-inline ChatID ChatIDForPlayer(unsigned playerID)
-{
-    return ChatID(playerID & 0xffff);
-}
 
 // ---------------------------------------------------------------------------------------------
 // The channel / player-name table: the name of every channel and player, a generation that

@@ -36,9 +36,6 @@
 // Constants local to this file.
 namespace
 {
-    // The bits of a client id that make its chat id.
-    constexpr unsigned int CHAT_ID_PLAYER_MASK = 0xffff;
-
     // CTextNode's length that takes the whole text.
     constexpr int WHOLE_TEXT = -1;
 } // namespace
@@ -71,7 +68,7 @@ namespace
         unsigned int size = 0;
         if (!writer.WriteBuffer(rdl, buffer, sizeof(buffer), size))
             return 0;
-        chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & CHAT_ID_PLAYER_MASK), size, buffer,
+        chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()), size, buffer,
                                ChatID(target), NO_CHAT_SYSTEM_ID);
         return 1;
     }

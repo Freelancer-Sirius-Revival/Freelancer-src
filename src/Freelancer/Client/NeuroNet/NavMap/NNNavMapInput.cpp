@@ -93,7 +93,7 @@ namespace
         unsigned size = 0;
         if (!writer.WriteBuffer(rdl, buffer, sizeof(buffer), size))
             return;
-        chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff), size, buffer, CHAT_ID_NONE,
+        chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()), size, buffer, CHAT_ID_NONE,
                                NO_CHAT_SYSTEM_ID);
     }
 } // namespace
