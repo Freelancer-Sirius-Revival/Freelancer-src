@@ -1,9 +1,8 @@
 ﻿// The Async work-item service: AddWork runs an Action on the calling thread at once, so the
 // "asynchronous" queue never holds anything.
 //
-// Startup and Shutdown only count references. Without m_DeleteWhenDone the Action keeps an event
-// that AddWork signals after the run, for a caller that waits on it. DumpWorkQueue and
-// WorkQueueSize are empty stubs. The declarations are in Async.h.
+// Without m_DeleteWhenDone the Action keeps an event that AddWork signals after the run, for a
+// caller that waits on it. The declarations are in Async.h.
 //
 // Retail: Common.dll, namespace Async.
 
@@ -12,25 +11,8 @@
 #include <cstdlib>
 #include <windows.h>
 
-// Variables local to this file.
-namespace
-{
-    int s_AsyncRefcount = 0;
-} // namespace
-
 namespace Async
 {
-    void __cdecl Startup()
-    {
-        ++s_AsyncRefcount;
-    }
-
-    // Retail: 0x062fd5e0
-    void __cdecl Shutdown()
-    {
-        --s_AsyncRefcount;
-    }
-
     // Retail: 0x062fd400
     CAction::CAction(bool deleteWhenDone)
     {
@@ -82,16 +64,5 @@ namespace Async
 
         SetEvent(work->GetEvent());
         return true;
-    }
-
-    // Retail: 0x062a8920
-    void __cdecl DumpWorkQueue()
-    {
-    }
-
-    // Retail: 0x06325390
-    int __cdecl WorkQueueSize()
-    {
-        return 0;
     }
 }

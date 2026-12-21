@@ -17,7 +17,6 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
-#include "Common/RTCSlider.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
@@ -235,10 +234,7 @@ void RoomData::ReadSetScript(char const* relPath)
             unsigned long priorityID = 0;
             char const* const priorityText = ThornGetUserString(engine, index, "priority");
             if (priorityText != nullptr)
-            {
-                RtcSlider::ValidateSetting(priorityText, relPath);
                 priorityID = CreateID(priorityText);
-            }
             bool runningLights = false;
             if (ThornGetUserString(engine, index, "running_lights") != nullptr)
                 runningLights = true;
@@ -527,15 +523,6 @@ void RoomData::SetupCamera()
     }
 }
 
-// Does nothing: it neither clears Loaded nor frees the room contents, so a later Load() does
-// not re-read the INI. The contents are freed only by Destroy(), which ~RoomData runs when
-// BaseData tears its Rooms list down.
-// Retail: 0x062a8920
-void RoomData::Unload()
-{
-}
-
-
 // The previous strings are not freed. ReadRoomBlock passes the base id first and
 // the room id second.
 // Retail: 0x06277c10
@@ -620,12 +607,6 @@ void RoomData::Destroy()
     PurgeRoomRecords(FlashLightSets);
     PurgeRoomRecords(AmbientScripts);
     Clear();
-}
-
-// The diagnostic was compiled out.
-// Retail: 0x06277090
-void RoomData::Warn(INIReader*, bool)
-{
 }
 
 // Select the room camera and resolve all flashlight sets against one hardpoint summary.
@@ -753,11 +734,7 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
             MallocStrcpy(&GoodscartScript, reader->GetValueString());
             GoodscartPriorityID = 0;
             if (!reader->IsValueEmpty(1))
-            {
-                char const* const priorityName = reader->GetValueString(1);
-                RtcSlider::ValidateSetting(priorityName, reader->GetFileName());
-                GoodscartPriorityID = CreateID(priorityName);
-            }
+                GoodscartPriorityID = CreateID(reader->GetValueString(1));
         }
         else if (reader->IsValue("goodscart_script_fighter"))
         {
@@ -872,10 +849,7 @@ void RoomData::ReadAmbientScript(INIReader* reader)
 
     unsigned priority = 0;
     if (priorityName != nullptr)
-    {
-        RtcSlider::ValidateSetting(priorityName, reader->GetFileName());
         priority = CreateID(priorityName);
-    }
 
     AmbientScriptInfo* const script = AppendRoomRecord(AmbientScripts);
     script->Type = type;

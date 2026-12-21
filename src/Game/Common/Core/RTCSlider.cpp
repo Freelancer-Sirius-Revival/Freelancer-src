@@ -211,12 +211,3 @@ float __cdecl RtcSlider::GetDefaultFpsCap()
 {
     return s_DefaultFpsCap;
 }
-
-// Checks nothing.
-// Retail: 0x0627a710
-bool __cdecl RtcSlider::ValidateSetting(char const* name, char const* fileName)
-{
-    (void)name;
-    (void)fileName;
-    return true;
-}

@@ -19,7 +19,6 @@
 #include "Common/INIReader.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Reputation.h"
-#include "Common/Async.h"
 #include "Common/DataConfig.h"
 #include "Common/ErrorHandler.h"
 #include "Common/CmnMisc.h"
@@ -570,7 +569,6 @@ namespace
     {
         // Delete the loading screen's Image and its progress bar tree, set its shut-down flag.
         CLoadingScreen::Shutdown();
-        Async::Shutdown();
         if (g_ClientGlobals.CurrentState != nullptr)
         {
             g_ClientGlobals.CurrentState->Destroy();

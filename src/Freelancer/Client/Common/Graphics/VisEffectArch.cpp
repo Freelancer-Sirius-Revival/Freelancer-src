@@ -179,12 +179,11 @@ namespace
         return current != nullptr;
     }
 
-    // Formats into a 0x2000-byte buffer and hands the text to INIReader::LogLink.
-    void EffectArchLogLink(INIReader* reader, char const* format, char const* a, char const* b)
+    // Formats a missing-reference message into a 0x2000-byte scratch buffer.
+    void FormatEffectArchMiss(char const* format, char const* a, char const* b)
     {
         char buffer[0x2000];
         _snprintf(buffer, sizeof(buffer), format, a, b);
-        reader->LogLink(buffer);
     }
 
     // EffectArchLoadINI's [Effect] branch.
@@ -408,13 +407,11 @@ bool EffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("effect_type"))
     {
-        // EffectTypeIndexFromName into EffectType; EFFECT_TYPE_COUNT (unknown): LogLink("") and
-        // an error.
+        // EffectTypeIndexFromName into EffectType; EFFECT_TYPE_COUNT (unknown) logs an error.
         int const typeIndex = EffectTypeIndexFromName(reader->GetValueString());
         EffectType = typeIndex;
         if (typeIndex == EFFECT_TYPE_COUNT)
         {
-            reader->LogLink("");
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                   "unknown effect type");
             return true;
@@ -444,8 +441,8 @@ bool EffectArch::ParseValue(INIReader* reader)
             VisEffectName = VisEffect->Nickname;
         if (VisEffect == nullptr)
         {
-            EffectArchLogLink(reader, "[Effect] %s couldn't find [VisEffect] %s.",
-                              EffectArchNickname(this), name);
+            FormatEffectArchMiss("[Effect] %s couldn't find [VisEffect] %s.",
+                                 EffectArchNickname(this), name);
         }
         return true;
     }
@@ -456,8 +453,8 @@ bool EffectArch::ParseValue(INIReader* reader)
         VisGeneric = FindVisEffectByNickname(name);
         if (VisGeneric == nullptr)
         {
-            EffectArchLogLink(reader, "[Effect] %s couldn't find [VisEffect] %s.",
-                              EffectArchNickname(this), name);
+            FormatEffectArchMiss("[Effect] %s couldn't find [VisEffect] %s.",
+                                 EffectArchNickname(this), name);
         }
         return true;
     }
@@ -467,8 +464,8 @@ bool EffectArch::ParseValue(INIReader* reader)
         VisBeam = FindBeamEffectArchByNickname(name);
         if (VisBeam == nullptr)
         {
-            EffectArchLogLink(reader, "[Effect] %s couldn't find [VisBeam] %s.",
-                              EffectArchNickname(this), name);
+            FormatEffectArchMiss("[Effect] %s couldn't find [VisBeam] %s.",
+                                 EffectArchNickname(this), name);
         }
         return true;
     }
@@ -481,8 +478,8 @@ bool EffectArch::ParseValue(INIReader* reader)
         if (SndEffect == nullptr)
         {
             char const* const soundText = soundID.GetLogString();
-            EffectArchLogLink(reader, "[Effect] %s couldn't find [Sound] %s.",
-                              EffectArchNickname(this), soundText);
+            FormatEffectArchMiss("[Effect] %s couldn't find [Sound] %s.",
+                                 EffectArchNickname(this), soundText);
         }
         return true;
     }

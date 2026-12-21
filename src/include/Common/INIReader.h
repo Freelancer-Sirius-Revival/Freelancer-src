@@ -260,8 +260,6 @@ public:
     COMMON_API void GetState(State& out) const;  // retail: get_state
     COMMON_API void SetState(State const& in);  // retail: set_state
     COMMON_API bool IsNumber(char const* candidate) const;  // retail: is_number
-    // Does nothing: the link logging is compiled out.
-    COMMON_API void LogLink(char const* link) const;  // retail: log_link
 
 private:
     // The original's join buffer is char[0x100] and is filled with unbounded strcat: a value

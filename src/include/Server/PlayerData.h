@@ -533,7 +533,7 @@ public:
     // Mission log, a list of FmtStr. The save writer emits each entry as
     //   MadLibId, ValCount, { Data, TypeTag, Flags } x ValCount
     // recursing into a nested record for TypeTag 0x21; the loader rebuilds it with
-    // FmtStr::BeginMadLib / Append / EndMadLib.
+    // FmtStr::BeginMadLib and Append.
     // -----------------------------------------------------------------------
     std::list<FmtStr> MissionLog;
 

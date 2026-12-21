@@ -129,7 +129,7 @@ public:
 
     // CreateOfClass(CLASS_MINE, arch), then Open(arch) on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
-    // CObject::Find(id, CLASS_MINE), Advise(true), m_Object != 0.
+    // CObject::Find(id, CLASS_MINE), m_Object != 0.
     bool Find(unsigned const& id) override;
     // The projectile's update, then the CMine's update -- UPDATE_DEFAULT when the object's
     // owner is this connection, UPDATE_DUMB in multiplayer.
@@ -153,7 +153,7 @@ public:
 
     // CreateOfClass(CLASS_COUNTER_MEASURE, arch), Open on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
-    // CObject::Find(id, CLASS_COUNTER_MEASURE), Advise(true), m_Object != 0.
+    // CObject::Find(id, CLASS_COUNTER_MEASURE), m_Object != 0.
     bool Find(unsigned const& id) override;
     // As the mine's with CLASS_COUNTER_MEASURE.
     void Update(float dt) override;
@@ -175,7 +175,7 @@ public:
 
     // CreateOfClass(CLASS_GUIDED, arch), Open on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
-    // CObject::Find(id, CLASS_GUIDED), Advise(true), m_Object != 0.
+    // CObject::Find(id, CLASS_GUIDED), m_Object != 0.
     bool Find(unsigned const& id) override;
     // As the mine's with CLASS_GUIDED.
     void Update(float dt) override;
@@ -212,7 +212,7 @@ public:
 
     // CreateOfClass(CLASS_LOOT, arch), Open on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
-    // CObject::Find(id, CLASS_LOOT), Advise(true), m_Object != 0.
+    // CObject::Find(id, CLASS_LOOT), m_Object != 0.
     bool Find(unsigned const& id) override;
     // CClientGameobj::PostCreateInit, the crate's tractored_explosion into
     // m_TractoredExplosionArch, then the nebula lookup into m_CurrentNebula /

@@ -204,7 +204,7 @@ CObject::CObject(CObject const& other)
     // source's live count.
 }
 
-// Remove the object from searches before notifying advisors and dismantling physics.
+// Remove the object from searches before dismantling physics.
 // Retail: 0x062af440
 CObject::~CObject()
 {
@@ -212,8 +212,6 @@ CObject::~CObject()
     // The field is not reset.
     if (m_EngineInstanceID != INVALID_INSTANCE_INDEX)
         DALib::g_Engine->DestroyInstance(m_EngineInstanceID);
-    for (std::list<CBase*>::iterator it = Advisors.begin(); it != Advisors.end(); ++it)
-        (*it)->NotifyOfDestruction(this);
     // DetachPhantom unlinks the node itself.
     while (!Phantoms.empty())
         PhySys::DetachPhantom(Phantoms.front());
@@ -793,11 +791,4 @@ Vector CObject::GetCenterOfMass() const
     if (BodyPtr != nullptr)
         return PhySys::GetCenterOfMass(this);
     return m_Transform.translation;
-}
-
-// Does nothing.
-// Retail: 0x062a8920
-void __cdecl ToggleIceCap(bool on)
-{
-    (void)on;
 }

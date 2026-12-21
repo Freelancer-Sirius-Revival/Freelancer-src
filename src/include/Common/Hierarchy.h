@@ -1,5 +1,5 @@
 // The engine-instance hierarchy helpers: GetRoot, IsDescendant, Hierarchy::GetDepth, the
-// hardpoint position queries, the CompoundInstance walkers, FindChild and ToggleIceCap.
+// hardpoint position queries, the CompoundInstance walkers and FindChild.
 //
 // Implemented in Objects/Hierarchy.cpp. Engine instance handles are long (-1 = none).
 //
@@ -51,6 +51,3 @@ COMMON_API long __cdecl CompoundInstanceFindFirstName(long instance, char const*
 // (_stricmp, a null name reads as ""); -1 if none. Called by the ArchGroup constructor for
 // its m_RootIndex.
 COMMON_API long __cdecl FindChild(long instance, char const* name);
-
-// Does nothing.
-COMMON_API void __cdecl ToggleIceCap(bool on);

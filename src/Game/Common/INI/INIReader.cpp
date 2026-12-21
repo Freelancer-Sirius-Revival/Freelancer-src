@@ -1104,13 +1104,6 @@ void INIReader::SetState(State const& in)
     memcpy(m_ValueParams, in.TextReader.ValueParams, NAME_CHARS);
 }
 
-// Retail: 0x062ed730
-void INIReader::LogLink(char const* link) const
-{
-    // The link logging is compiled out; nothing happens.
-    (void)link;
-}
-
 // A quoted letter ('a') is a number; after any other
 // quote the checks continue past the quote. "0x" with an empty rest is a number. One sign
 // is allowed, only after the exponent marker. tolower is MSVCRT's on the sign-extended char.

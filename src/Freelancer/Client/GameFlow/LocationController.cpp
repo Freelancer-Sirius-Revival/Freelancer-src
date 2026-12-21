@@ -522,10 +522,9 @@ namespace
         return GetLocalServerInterface();
     }
 
-    // The server told the base's info is no longer wanted, RoomData::Unload on every room (the
-    // room runtimes are dropped separately by UnloadClientLocationRoomState /
-    // ReleaseClientLocationRoom when their count reaches 0), the base runtime destroyed. A
-    // lookup miss reads through null.
+    // The server told the base's info is no longer wanted and the base runtime is destroyed (room
+    // data stays loaded; room runtimes are dropped separately by UnloadClientLocationRoomState /
+    // ReleaseClientLocationRoom when their count reaches 0). A lookup miss reads through null.
     // Retail: 0x00439b50
     void UnloadLocationBase(unsigned baseID)
     {
@@ -533,11 +532,6 @@ namespace
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->BaseInfoRequest(baseID, GetPlayerConnectionID(), false);
-        for (std::list<FLocationRoomEntry>::iterator it = found->Rooms.begin();
-             it != found->Rooms.end(); ++it)
-        {
-            it->Room->Unload();
-        }
         // The runtime's destructor is the implicit member destructors in reverse order.
         delete found->Runtime;
         found->Runtime = nullptr;

@@ -756,7 +756,6 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
         for (std::vector<RmTextParam>::iterator param = entry->Params.begin();
              param != entry->Params.end(); ++param)
             source->GetTextParam(*param, &part);
-        part.EndMadLib();
         out->AppendFmtStr(part);
     }
 }
@@ -3035,7 +3034,6 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
     }
 
     BuildObjectives(query, outOffer, &objectives, filter);
-    text->EndMadLib();
 }
 
 // Objectives: the three RM_OBJ_GUIDE_TO_* keys get a CRmObjectiveNavMarker, the rest a

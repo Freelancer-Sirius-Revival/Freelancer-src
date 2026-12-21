@@ -13,7 +13,7 @@ This page documents the startup sequence of `freelancer.exe` up to the first fra
 7. `InitializeEngine` (`FUN_005b1300`):
    - `DALib::Startup` and `OpenData(data_path)` (loading `[Libraries]` from `DACOM.INI`).
    - Check the required engine components and report missing components through `g_Fdump`.
-   - `Async::Startup`, `Timing::Init`, `Pipeline::Init`, `PerfOptions.ini`.
+   - `Timing::Init`, `Pipeline::Init`, `PerfOptions.ini`.
    - The display parameters of the command line (`DisplaySettings::ApplyCmdlineOverrides`, applied to the mode that `PerfOptions.ini` filled).
    - Render device check, `DataConfig::Startup`.
 8. Enter the initial client state. Each loop iteration updates timing (`UpdateClientTiming`, `0x005b2360`) and processes window messages (`PumpMessages`, `0x005b0b60`). If `ClientPresentAllowed()` returns true, [TickClientFrame](../../src/Freelancer/Client/Core/FrameTick.cpp) runs the frame.

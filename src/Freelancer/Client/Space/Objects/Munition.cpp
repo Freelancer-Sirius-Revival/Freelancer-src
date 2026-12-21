@@ -545,7 +545,6 @@ void CClientMineGameobj::Create(Archetype::CRootArchetype* arch)
 bool CClientMineGameobj::Find(unsigned const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_MINE);
-    Advise(true);
     return m_Object != nullptr;
 }
 
@@ -595,7 +594,6 @@ void CClientCounterMeasureGameobj::Create(Archetype::CRootArchetype* arch)
 bool CClientCounterMeasureGameobj::Find(unsigned const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_COUNTER_MEASURE);
-    Advise(true);
     return m_Object != nullptr;
 }
 
@@ -647,7 +645,6 @@ void CClientGuidedGameobj::Create(Archetype::CRootArchetype* arch)
 bool CClientGuidedGameobj::Find(unsigned const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_GUIDED);
-    Advise(true);
     return m_Object != nullptr;
 }
 
@@ -834,7 +831,6 @@ void CClientLootGameobj::Create(Archetype::CRootArchetype* arch)
 bool CClientLootGameobj::Find(unsigned const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_LOOT);
-    Advise(true);
     return m_Object != nullptr;
 }
 

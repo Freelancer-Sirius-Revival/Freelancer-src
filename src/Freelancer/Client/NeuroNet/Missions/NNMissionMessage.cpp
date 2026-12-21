@@ -125,7 +125,6 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     notice.AppendString(IDS_OPEN_PARENTHESIS);
     notice.AppendInt((unsigned)count);
     notice.AppendString(IDS_CLOSE_PARENTHESIS);
-    notice.EndMadLib();
 
     NNMissionMessageDestroy();
 

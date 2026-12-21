@@ -35,7 +35,6 @@ namespace
         FmtStr name;
         FmtStr pilotName;
         name.BeginMadLib(idsName);
-        name.EndMadLib();
         Reputation::Vibe::SetName(handle, name, pilotName, nullptr);
 
         Reputation::Vibe::SetInfocard(handle, infocard);

@@ -239,13 +239,6 @@ CostumeDescriptions::CostumeDescriptions()
 {
 }
 
-// An empty body.
-// Retail: 0x062ed730
-void CostumeDescriptions::Warn(INIReader* reader)
-{
-    (void)reader;
-}
-
 // Retail: 0x062ff600
 CostumeDescriptions::~CostumeDescriptions()
 {

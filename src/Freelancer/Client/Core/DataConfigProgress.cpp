@@ -91,8 +91,6 @@ namespace
                 }
                 else if (reader.IsValue("bDrawScripts"))
                     s_IntroConfigState.DrawScripts = reader.GetValueBool(0);
-                else
-                    reader.LogLink("unknown ini parameter");
             } while (reader.ReadValue());
         }
 

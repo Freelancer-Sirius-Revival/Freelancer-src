@@ -331,7 +331,6 @@ namespace
             CMissionScript::OnMissionSucceed();
             FmtStr missionMsg;
             missionMsg.BeginMadLib(0x5faa);
-            missionMsg.EndMadLib();
             pub::Player::DisplayMissionMessage(targetPlayerID, missionMsg,
                                                MISSION_MSG_OBJECTIVE_HISTORY, true);
         }

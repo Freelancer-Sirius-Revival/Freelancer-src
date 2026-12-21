@@ -398,8 +398,6 @@ public:
 
     // ReadFromINI(FilePath) unless Loaded, then Loaded = true.
     void Load();  // retail: load
-    // Does nothing. The room stays loaded and a later Load skips the INI.
-    void Unload();  // retail: unload
     // Takes the base id, the room id (CreateID of "%X_%s"), the nickname and the file.
     // retail: init
     void Init(unsigned newBaseID, unsigned newRoomID, char const* newNickname, char const* newFile);
@@ -426,8 +424,6 @@ public:
     RoomCameraInfo const* GetCameraInfo() const;  // retail: get_camera_info
 
 private:
-    void Warn(INIReader* reader, bool error);  // retail: warn
-
     void ReadFromINI(char const* relPath);  // retail: read_from_ini
     void ReadSetScript(char const* relPath);  // retail: read_set_script
     void ReadAmbientScript(INIReader* reader);  // retail: read_ambient_script

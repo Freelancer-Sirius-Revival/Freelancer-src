@@ -203,7 +203,7 @@ struct MissionSolar
     unsigned int CostumeID;                           // solar costume ID (template 0)
     std::list<unsigned int> LabelIDs;                 // CreateID of the nickname and labels
     Costume SpaceCostume;                             // "costume" (ParseSpaceCostume)
-    FmtStr Name;                                      // "string_id" (BeginMadLib / EndMadLib)
+    FmtStr Name;                                      // "string_id" (BeginMadLib)
     unsigned char Visit;                              // "visit = unknowable" -> 0x80
 };
 

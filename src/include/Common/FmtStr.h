@@ -156,12 +156,11 @@ public:
 
     COMMON_API void Destroy();  // retail: destroy
 
-    // Destroy, then the fields of the inline default construction zeroed. Inline and unexported
-    // like the default constructor.
+    // Destroy, then zero the mad-lib id and counters (Destroy already clears m_Head). Inline
+    // and unexported like the default constructor.
     void Reset()
     {
         Destroy();
-        m_Head = nullptr;
         m_MadLibID = 0;
         for (int index = 0; index < KIND_COUNT; ++index)
         {
@@ -170,7 +169,6 @@ public:
     }
 
     COMMON_API void BeginMadLib(unsigned int id);  // retail: begin_mad_lib
-    COMMON_API void EndMadLib();  // retail: end_mad_lib
 
     // Takes ownership of an already-built node.
     COMMON_API void Append(Val* node);  // retail: append

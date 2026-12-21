@@ -421,11 +421,7 @@ bool CStartEffectAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("pos_offset"))
         {
-            if (m_Hardpoints.empty())
-            {
-                reader.LogLink("StartEffectAction::Read() pos_offset precedes any hardpoint.  Ignored.");
-            }
-            else
+            if (!m_Hardpoints.empty())
             {
                 float const x = reader.GetValueFloat(0);
                 float const y = reader.GetValueFloat(1);
@@ -436,11 +432,7 @@ bool CStartEffectAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("ori_offset"))
         {
-            if (m_Hardpoints.empty())
-            {
-                reader.LogLink("StartEffectAction::Read() ori_offset precedes any hardpoint.  Ignored.");
-            }
-            else
+            if (!m_Hardpoints.empty())
             {
                 // Value 2 builds a rotation about Y; value 0 then rotates rows 1/2, value 1
                 // rows 0/1. The Y angle's cosine comes from the unrounded product, its sine from

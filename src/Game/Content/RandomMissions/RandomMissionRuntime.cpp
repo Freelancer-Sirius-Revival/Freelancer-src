@@ -181,7 +181,6 @@ FmtStr* CRmParamText::Build(IRmTextParamSource* source)
     m_Text.BeginMadLib((unsigned int)StrID);
     for (std::vector<RmTextParam>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
         source->GetTextParam(*param, &m_Text);
-    m_Text.EndMadLib();
     return &m_Text;
 }
 

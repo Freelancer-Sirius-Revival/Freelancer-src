@@ -88,12 +88,10 @@ namespace
             else if (reader->IsValue("category"))
             {
                 item->Desc.CategoryName.BeginMadLib(reader->GetValueInt(0));
-                item->Desc.CategoryName.EndMadLib();
             }
             else if (reader->IsValue("headline"))
             {
                 item->Desc.Headline.BeginMadLib(reader->GetValueInt(0));
-                item->Desc.Headline.EndMadLib();
             }
             else if (reader->IsValue("text"))
             {
@@ -101,7 +99,6 @@ namespace
                 text.BeginMadLib(reader->GetValueInt(0));
                 for (unsigned int index = 1; !reader->IsValueEmpty(index); ++index)
                     text.AppendString(reader->GetValueInt(index));
-                text.EndMadLib();
             }
             else if (reader->IsValue("logo"))
             {
@@ -323,7 +320,6 @@ namespace
                 else
                 {
                     reason.BeginMadLib(ALREADY_ON_MISSION_STRID);
-                    reason.EndMadLib();
                 }
                 pub::GF::MissionVendorAcceptance(offer->VendorHandle, accept, reason,
                                                  msg->PlayerID);

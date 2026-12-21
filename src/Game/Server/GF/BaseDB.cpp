@@ -655,7 +655,7 @@ void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
     }
 }
 
-// LoadBase with RoomData::Unload. sessionID is never read.
+// Validates the base id; rooms remain loaded. sessionID is never read.
 // Retail: 0x06d142c0
 void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
 {
@@ -665,14 +665,6 @@ void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
         return;
-    }
-    BaseEntry* const base = it->second;
-    if (base == nullptr)
-        return;
-    for (int index = 0; index < base->NumRooms; ++index)
-    {
-        // The element address is tested.
-        base->Rooms[index].Data->Unload();
     }
 }
 

@@ -19,7 +19,6 @@
 #include "Common/Csys.h" // Acquire3DMathEngine (this module's own copy, defined below)
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/Async.h"
 #include "Common/DataConfig.h"
 #include "Common/DecompExtended.h"
 #include "Common/RTCSlider.h"
@@ -397,7 +396,6 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!PumpInitMessages())
         return false;
 
-    Async::Startup();
     Timing::Init();
     if (!StartupRenderPipeline())
         ShowEngineFatalError(IDS_ERR_DIRECTX_INIT_FAILED);

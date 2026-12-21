@@ -774,13 +774,6 @@ CBase& CBase::operator=(CBase const& other)
     return *this;
 }
 
-// Does nothing.
-// Retail: 0x062ed730
-void CBase::Advise(bool flag)
-{
-    (void)flag;
-}
-
 void CBase::Cobject(CObject* obj)
 {
     m_Object = obj;
@@ -796,11 +789,4 @@ CObject* CBase::Cobject() const
 long CBase::GetIndex() const
 {
     return m_Object->GetIndex();
-}
-
-// Does nothing.
-// Retail: 0x062ed730
-void CBase::NotifyOfDestruction(void* ptr)
-{
-    (void)ptr;
 }

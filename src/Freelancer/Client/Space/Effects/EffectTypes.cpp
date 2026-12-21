@@ -169,7 +169,6 @@ bool LoadEffectTypeSection(INIReader* reader)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                       "EffectTypes: unknown type");
-                reader->LogLink("EffectTypes");
             }
             else
             {
@@ -232,7 +231,6 @@ bool LoadEffectTypeSection(INIReader* reader)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                           "pbubble ranges backwards");
-                    reader->LogLink("EffectTypes");
                 }
             }
             else
@@ -266,7 +264,6 @@ bool LoadEffectLODSection(INIReader* reader)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid LOD type (%s)",
               __FILE__, __LINE__, typeName);
-        reader->LogLink("");
         return false;
     }
 

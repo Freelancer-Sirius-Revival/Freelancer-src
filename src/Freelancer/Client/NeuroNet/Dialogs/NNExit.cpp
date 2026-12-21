@@ -206,7 +206,6 @@ void NNExitPostShipLostMessage()
 {
     FmtStr text;
     text.BeginMadLib(IDS_YOU_ARE_DEAD);
-    text.EndMadLib();
     StoryStarOnMissionMessage(&text, MISSION_MSG_SHIP_LOST);
 }
 

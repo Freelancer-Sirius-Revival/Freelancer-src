@@ -407,7 +407,7 @@ public:
     BaseEntry* FindBase(unsigned int id);
     RoomEntry* FindLocation(unsigned int id);
 
-    // RoomData::Load / Unload of every room.
+    // LoadBase calls RoomData::Load on every room; UnloadBase checks the base id only.
     void LoadBase(unsigned int sessionID, unsigned int id);
     void UnloadBase(unsigned int sessionID, unsigned int id);
     void EnterLocation(unsigned int sessionID, unsigned int id);

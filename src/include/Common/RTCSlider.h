@@ -39,8 +39,4 @@ namespace RtcSlider
     COMMON_API float __cdecl GetSlider();  // retail: get_slider
     COMMON_API float __cdecl GetFpsCap();  // retail: get_fps_cap
     COMMON_API float __cdecl GetDefaultFpsCap();  // retail: get_default_fps_cap
-    // Returns true; both arguments are ignored. RoomData's loaders call it on every priority
-    // token before CreateID.
-    // retail: validate_setting
-    COMMON_API bool __cdecl ValidateSetting(char const* name, char const* fileName);
 }

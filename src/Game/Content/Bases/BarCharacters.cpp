@@ -532,7 +532,6 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     behavior.IDArrayCount = 0;
     behavior.RelocateLocationID = script->RelocateLocationID;
     behavior.NameFmtStr.BeginMadLib((unsigned int)script->MissionTextID);
-    behavior.NameFmtStr.EndMadLib();
     // Only the offer text pointer is tested.
     behavior.DialogType = script->FindActionText(ENCOUNTER_ACTION_OFFER) != nullptr ? DIALOG_MISSION : DIALOG_STORY;
     behavior.Filter = playerID;

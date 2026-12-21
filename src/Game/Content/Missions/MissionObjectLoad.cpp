@@ -189,7 +189,6 @@ namespace
             else if (reader->IsValue("string_id"))
             {
                 solar->Name.BeginMadLib((unsigned int)reader->GetValueInt(0));
-                solar->Name.EndMadLib();
             }
             else if (reader->IsValue("pilot"))
             {
@@ -248,12 +247,10 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
         if (reader->IsValue("mission_title"))
         {
             MissionTitle.BeginMadLib((unsigned int)reader->GetValueInt(0));
-            MissionTitle.EndMadLib();
         }
         else if (reader->IsValue("mission_offer"))
         {
             MissionOffer.BeginMadLib((unsigned int)reader->GetValueInt(0));
-            MissionOffer.EndMadLib();
         }
         else if (reader->IsValue("reward"))
         {

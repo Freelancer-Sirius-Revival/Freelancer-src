@@ -411,7 +411,6 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     FmtStr name;
     FmtStr name2;
     name.BeginMadLib(IDS_WAYPOINT);
-    name.EndMadLib();
     Reputation::Vibe::SetName(repGroup, name, name2, nullptr);
     Reputation::Vibe::SetInfocard(repGroup, 0);
 

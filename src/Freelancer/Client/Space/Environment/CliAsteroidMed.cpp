@@ -39,8 +39,6 @@ bool CCliMedAsteroidGameobj::Find(unsigned const& id)
     // The exe imports the reference overload of CObject::Find and passes the slot's own
     // reference argument through.
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
-    if (m_Object != nullptr)
-        Advise(true);
     return m_Object != nullptr;
 }
 

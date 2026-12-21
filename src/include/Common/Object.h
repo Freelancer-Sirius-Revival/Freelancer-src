@@ -309,9 +309,7 @@ public:
     PhySys::CPhyCollisionStateManager* CollisionStateMgr;
     // The copy constructor copies the pointer without AddRef.
     Archetype::CRootArchetype* Archetype;
-    // The advisors. Advise(CBase*, bool) adds and removes; ~CObject calls
-    // CBase::NotifyOfDestruction(this) on every element. Nothing in Common calls Advise
-    // itself.
+    // The advisors; Advise(CBase*, bool) adds and removes entries.
     std::list<CBase*> Advisors;
     // The copy constructor copies the source's live count instead of resetting it to 1.
     unsigned RefCount;

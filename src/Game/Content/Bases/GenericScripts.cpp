@@ -319,7 +319,6 @@ namespace
              index < CBarBribeOffer::HOSTILE_GROUP_COUNT && bribe->IDs[index] != NO_AFFILIATION;
              ++index)
             text->AppendRepGroup(bribe->IDs[index]);
-        text->EndMadLib();
     }
 
     // Mad-lib texts of a knowledge offer: the description around the info text and the
@@ -335,11 +334,9 @@ namespace
     {
         behavior->DescFmtStr.BeginMadLib(KNOW_OFFER_DESC_STRID);
         behavior->DescFmtStr.AppendString((unsigned int)know->InfoIDs);
-        behavior->DescFmtStr.EndMadLib();
         behavior->NameFmtStr.BeginMadLib(rand() / 0x8000 + KNOW_OFFER_NAME_STRID);
         behavior->NameFmtStr.AppendString((unsigned int)know->OfferIDs);
         behavior->NameFmtStr.AppendInt((unsigned int)know->Price);
-        behavior->NameFmtStr.EndMadLib();
     }
 
     // Check eligibility before adding offer lines. Only single player rates the difficulty.
@@ -556,7 +553,6 @@ namespace
             behavior->DescFmtStr.BeginMadLib((unsigned int)rumor->IDs[0]);
             for (int const* id = &rumor->IDs[1]; *id != 0; ++id)
                 behavior->DescFmtStr.AppendString((unsigned int)(*id));
-            behavior->DescFmtStr.EndMadLib();
             behavior->DialogType = DIALOG_RUMOR;
             return;
         }

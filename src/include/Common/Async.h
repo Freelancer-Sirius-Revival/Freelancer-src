@@ -14,9 +14,6 @@
 
 namespace Async
 {
-    COMMON_API void __cdecl Startup();
-    COMMON_API void __cdecl Shutdown();
-
     // The work item, run synchronously on the calling thread. Run() is the work body, which
     // AddWork runs once. m_DeleteWhenDone makes AddWork delete the action when it is done;
     // otherwise AddWork signals the Win32 event m_Event, which the destructor closes.
@@ -52,9 +49,4 @@ namespace Async
     // into work->m_Event without looking at the old handle. Runs the work body synchronously,
     // then either deletes the action or signals the event. Always returns true.
     COMMON_API bool __cdecl AddWork(CAction* work);
-
-    // Does nothing.
-    COMMON_API void __cdecl DumpWorkQueue();
-    // Returns 0; there is no queue.
-    COMMON_API int __cdecl WorkQueueSize();
 }

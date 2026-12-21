@@ -336,7 +336,6 @@ bool CActSave::Execute()
     m_Mission->SetSaveTriggerID(m_SaveTriggerID);
     FmtStr text;
     text.BeginMadLib(SAVE_MESSAGE_STRID);
-    text.EndMadLib();
     pub::Player::DisplayMissionMessage(m_Mission->PlayerID, text,
                                        MISSION_MSG_OBJECTIVE, true);
     pub::Save(m_Mission->PlayerID, m_SaveType);
@@ -388,7 +387,6 @@ namespace
     {
         text.Reset();
         text.BeginMadLib(madLibID);
-        text.EndMadLib();
     }
 } // namespace
 
@@ -1074,7 +1072,6 @@ bool CActNNIDs::Execute()
 {
     FmtStr text;
     text.BeginMadLib((unsigned int)m_TextID);
-    text.EndMadLib();
     pub::Player::DisplayMissionMessage(m_Mission->PlayerID, text,
                                        m_MessageType, true);
     return true;
@@ -1765,10 +1762,8 @@ bool CActPopUpDialog::Execute()
 {
     FmtStr title;
     title.BeginMadLib(m_TitleID);
-    title.EndMadLib();
     FmtStr text;
     text.BeginMadLib(m_TextID);
-    text.EndMadLib();
     pub::Player::PopUpDialog(m_Mission->PlayerID, title, text, m_Buttons);
     return true;
 }

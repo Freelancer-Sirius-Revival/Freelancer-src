@@ -312,7 +312,6 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             MissionOffer.Destroy();
             MissionOffer = FmtStr();
             MissionTitle.BeginMadLib(0x32fa + m_MissionData->Offers.front()->Type);
-            MissionTitle.EndMadLib();
             MissionOffer = m_MissionData->Description;
             CStateMachineMessage timeout(SMM_TIMEOUT);
             SendDelayedMessageToMe(&timeout, BRIEF_SECONDS, SMMS_SELF, 0);

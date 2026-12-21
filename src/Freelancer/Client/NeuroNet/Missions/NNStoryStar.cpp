@@ -498,7 +498,6 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
 
         // With a heading, it is queued and recorded (the message itself is recorded first for
         // a random mission's result); without one the message is queued and recorded.
-        heading.EndMadLib();
         if (heading.GetMadLibID() != 0)
         {
             StoryStarPushPending(&heading);
@@ -846,7 +845,6 @@ void StoryStarTick()
         FmtStr rankUp;
         rankUp.BeginMadLib(IDS_RANK_UP);
         rankUp.AppendInt((unsigned)g_StoryStarRankUp);
-        rankUp.EndMadLib();
         g_StoryStarRankUp = 0;
         g_StoryStarPending.push_front(rankUp);
         StoryStarResolveIDs(&g_StoryStarPending.front());

@@ -178,7 +178,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
             names->PickFormationDesig(&desig, &desigNumber, true);
         out->First.AppendString((unsigned int)desig);
         out->First.AppendInt((unsigned int)desigNumber);
-        out->First.EndMadLib();
 
         if (fighterNamed)
         {
@@ -199,7 +198,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
                 names->PickPilotName(&pilotFirst, &pilotLast, out->Gender, true);
                 out->Second.AppendString((unsigned int)pilotFirst);
                 out->Second.AppendString((unsigned int)pilotLast);
-                out->Second.EndMadLib();
                 return true;
             }
             // "Escort", the escort number, rank designation, a reserved last name only.
@@ -208,7 +206,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
             out->Second.AppendString(names->GetRankDesig(&request->RankLevel));
             names->PickPilotName(nullptr, &pilotLast, out->Gender, true);
             out->Second.AppendString((unsigned int)pilotLast);
-            out->Second.EndMadLib();
             return true;
         }
 
@@ -222,7 +219,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
         int largeShipName;
         names->PickLargeShipName(&largeShipName, true);
         out->Second.AppendString((unsigned int)largeShipName);
-        out->Second.EndMadLib();
         return true;
     }
 
@@ -240,7 +236,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
             names->PickFormationDesig(&desig, &desigNumber, true);
         out->First.AppendString((unsigned int)desig);
         out->First.AppendInt((unsigned int)desigNumber);
-        out->First.EndMadLib();
     }
 
     if (request->RankLevel != 0)
@@ -257,7 +252,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
     names->PickPilotName(&pilotFirst, &pilotLast, out->Gender, true);
     out->Second.AppendString((unsigned int)pilotFirst);
     out->Second.AppendString((unsigned int)pilotLast);
-    out->Second.EndMadLib();
     return true;
 }
 
@@ -274,7 +268,6 @@ bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentPlayerStateBase**
 {
     NpcNameParams name;
     name.Second.BeginMadLib((unsigned int)npc->IndividualName);
-    name.Second.EndMadLib();
     name.Affiliation = npc->Affiliation;
 
     CNpcNameReputation* object = new CNpcNameReputation(&name);

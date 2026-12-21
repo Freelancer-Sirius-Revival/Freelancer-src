@@ -186,7 +186,6 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
         PlayerState->GetShipObject() != nullptr && repInstance != -1)
         text.AppendRepInstance(repInstance);
     text.AppendNavMarker(marker);
-    text.EndMadLib();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -226,7 +225,6 @@ bool CNNObjectiveBase::BuildDescription()
     text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendBase(m_BaseID);
-    text.EndMadLib();
     return true;
 }
 
@@ -270,7 +268,6 @@ bool CNNObjectiveNavMarker::BuildDescription()
     text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendNavMarker(m_Marker);
-    text.EndMadLib();
     return true;
 }
 
@@ -309,7 +306,6 @@ bool CNNObjectiveIDs::BuildDescription()
     text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendString((unsigned int)IDs);
-    text.EndMadLib();
     return true;
 }
 
@@ -362,7 +358,6 @@ bool CNNObjectiveRepInst::BuildDescription()
     text.BeginMadLib((unsigned int)IDs);
     text.AppendRepInstance(rep);
     text.AppendNavMarker(m_Marker);
-    text.EndMadLib();
     return true;
 }
 
@@ -466,7 +461,6 @@ bool CNNObjectiveCount::BuildDescription()
     description.Reset();
     description.BeginMadLib((unsigned int)IDs);
     description.AppendInt(Count);
-    description.EndMadLib();
     return true;
 }
 

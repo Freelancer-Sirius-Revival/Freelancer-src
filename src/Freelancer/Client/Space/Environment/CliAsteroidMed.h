@@ -20,8 +20,7 @@ class CCliMedAsteroidGameobj : public CClientGameobj
 public:
     CCliMedAsteroidGameobj();
 
-    // CObject::Find(id, CObject::CLASS_ASTEROID) into m_Object, Advise(true) only when found;
-    // returns m_Object != nullptr.
+    // CObject::Find(id, CObject::CLASS_ASTEROID) into m_Object; returns m_Object != nullptr.
     bool Find(unsigned const& id) override;
     // An instant-kill asteroid (m_WatchListed) touched by a ship (CObject::CLASS_SHIP)
     // explodes at the contact point; anything else goes to CClientGameobj's handler with the

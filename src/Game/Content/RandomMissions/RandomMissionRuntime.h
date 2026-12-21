@@ -417,8 +417,7 @@ public:
     // The defaults, then StrID and the parameters of source.
     explicit CRmObjectiveNavMarker(CRmParamText const* source);
 
-    // CRmParamText::Build, and when the text was rebuilt the marker appended after
-    // EndMadLib.
+    // CRmParamText::Build, and when the text was rebuilt the marker is appended after it.
     FmtStr* Build(IRmTextParamSource* source) override;
     // A new member copy.
     CRmObjective* Clone() const override;

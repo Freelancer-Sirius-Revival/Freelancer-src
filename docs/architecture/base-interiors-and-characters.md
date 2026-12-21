@@ -55,7 +55,7 @@ Four files define a room. [World data](../ini/world-data.md#3-base-files-basedat
 
 The ID of a room is `CreateID("<base ID in hex>_<room nickname>")`, so the same room nickname at two bases gives two rooms. `start_room` names the room the client enters after docking. A `start_room` that is no room of the base stops the game with a message ([crash offset 3bb07](../crash_offsets.md)).
 
-[[RoomData::Unload]] keeps the data, so a room INI is read once per run. The server loads the rooms of a base on `BaseEnter` ([[BaseDB::LoadBase]]) for the placement queries of `Content.dll`, and the client loads them in [[LoadLocationBase]].
+Rooms stay loaded once read, so a room INI is read once per run. The server loads the rooms of a base on `BaseEnter` ([[BaseDB::LoadBase]]) for the placement queries of `Content.dll`, and the client loads them in [[LoadLocationBase]].
 
 ### The set script supplies props, cameras and placements
 

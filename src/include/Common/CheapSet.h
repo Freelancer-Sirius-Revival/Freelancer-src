@@ -41,15 +41,14 @@ struct CheapSet
         return Items.end();
     }
 
-    // Finds the value; when absent, appends it and finds it again. The bool is true for a new
-    // element and false for one already present.
+    // Finds the value; when absent, appends it. The bool is true for a new element and false
+    // for one already present.
     std::pair<Iterator, bool> Insert(T const& value)
     {
         Iterator it = Find(value);
         if (it != Items.end())
             return std::pair<Iterator, bool>(it, false);
-        Items.insert(Items.end(), value);
-        return std::pair<Iterator, bool>(Find(value), true);
+        return std::pair<Iterator, bool>(Items.insert(Items.end(), value), true);
     }
 
     // The element count; 0 while the vector has no storage.

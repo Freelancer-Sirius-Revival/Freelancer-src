@@ -242,7 +242,7 @@ Defaults come from `RoomData::Clear()`: both loop flags true, ambient colour (1,
 | `set_script` | path | none | Whole value; a Thorn scene script (`.thn`, not INI) loaded with `ThornScriptLoad`. Its entities supply the room's props, lights, cameras and setpoints (placements for characters whose setpoint names follow the `zs`/`zg` convention). No script means no props at all. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L769) |
 | `animation` | string | none | Repeatable. Appends a looping animation name. `animation` and `animation_oneshot` share 32 slots. The decomp logs an error for each further line and drops it, the original writes past the array. | same |
 | `animation_oneshot` | string | none | Repeatable. As `animation`, played once. | same |
-| `goodscart_script` | path[, priority] | none | `[0]` script, optional `[1]` priority name (hashed; passed through `RtcSlider::ValidateSetting`, which accepts everything). | same |
+| `goodscart_script` | path[, priority] | none | `[0]` script, optional `[1]` priority name (hashed). | same |
 | `cutoff_shadow_z` | float | off | `[0]`; presence turns the cut-off on. | same |
 | `extra_shadow_height_offset` | float | 0.0 | `[0]`. | same |
 | `scene` | list | none | Repeatable ambient script: `scene = [all,] ambient\|traffic\|once, script.thn [, priority]`. A leading `all` (case-insensitive) is dropped. After that exactly 2 or 3 values are required (else an error is logged and the line ignored). Type: `ambient` = 1, `traffic` = 2 (logged as obsolete but stored), `once` = 3; any other word logs an error and the line is ignored. Third value = priority name (hashed). Values are copied into 256-byte buffers without a length check. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L884) |

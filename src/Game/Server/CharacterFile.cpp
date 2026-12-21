@@ -159,7 +159,6 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index)
 
     FmtStr local;
     local.BeginMadLib(madLibID);
-    local.EndMadLib();
 
     for (int i = 0; i < count; ++i)
     {

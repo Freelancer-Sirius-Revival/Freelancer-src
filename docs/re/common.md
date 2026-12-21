@@ -12,7 +12,7 @@ Related pages: [common_archetype.md](common_archetype.md) (archetypes and client
 - Free functions are `__cdecl` and class methods are `__thiscall`. DACOM `__stdcall` is not used here.
 - The public interface is in flat headers `src/include/Common/<Subsystem>.h` (`COMMON_API`). Declarations that are shared only between several translation units of one subsystem are in `<Subsystem>Internal.h`, next to those files in the subdirectory of `src/Game/Common/`.
 - The decomp does not reproduce the VC6 STL layouts or the heap of the original. Containers are modern. Field offsets are kept wherever other modules read them; `static_assert` checks them where code still handles the record as raw memory. Offsets that lie after a container are correct only with the `std::` size in Debug and with `_ITERATOR_DEBUG_LEVEL=1` in Release (see `src/Directory.Build.targets`).
-- `DllMain` only disables thread notifications (`DisableThreadLibraryCalls`). The executable or Server initialises Common by calling `Async::Startup`, `Timing::Init`, `DataConfig::Startup` and `PhySys::Startup`.
+- `DllMain` only disables thread notifications (`DisableThreadLibraryCalls`). The executable or Server initialises Common by calling `Timing::Init`, `DataConfig::Startup` and `PhySys::Startup`.
 
 ## Source layout
 

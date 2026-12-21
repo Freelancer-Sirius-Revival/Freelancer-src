@@ -219,7 +219,6 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                               "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
                               __FILE__, __LINE__, local.m_ID.GetLogString(),
                               reader.GetNamePtr());
-                        reader.LogLink("");
                     }
                 }
 
@@ -252,7 +251,6 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "Voice [Sound] listed outside [Voice] block\n");
-                    reader.LogLink("");
                 }
                 else
                 {
@@ -291,7 +289,6 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                                   "parameter %s",
                                   __FILE__, __LINE__, current->GetName(),
                                   reader.GetNamePtr());
-                            reader.LogLink("");
                         }
                     }
 
@@ -300,7 +297,6 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: Voice (%s) missing [Sound] msg parameter",
                               __FILE__, __LINE__, current->GetName());
-                        reader.LogLink("");
                     }
                     else if (current->m_Messages.find(msg.m_ID.ID) == current->m_Messages.end())
                     {

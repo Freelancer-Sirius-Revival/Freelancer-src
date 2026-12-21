@@ -316,14 +316,12 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission
 
     outDescription->Title.BeginMadLib(0x734);
     outDescription->Title.AppendSystem(m_Mission->DestSys);
-    outDescription->Title.EndMadLib();
 
     outDescription->Description.BeginMadLib(0x72a);
     // GetGroupName always writes the name id.
     unsigned int groupNameID = 0;
     pub::Reputation::GetGroupName((unsigned int)mission->OfferGroup, groupNameID);
     outDescription->Description.AppendString(groupNameID);
-    outDescription->Description.EndMadLib();
 
     outDescription->Briefing = mission->Description;
     outDescription->Reward = (unsigned int)mission->Reward;
@@ -379,7 +377,6 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*mission*/, FmtS
     if (blocked)
     {
         outReason->BeginMadLib(0x740);
-        outReason->EndMadLib();
         *outCode = RM_REFUSAL_ROUTE_BLOCKED;
     }
     return !blocked;

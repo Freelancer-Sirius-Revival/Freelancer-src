@@ -2130,7 +2130,6 @@ namespace
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown [Sound] parameter %s.\n",
                   __FILE__, __LINE__,
                   reader.GetNamePtr());
-            reader.LogLink("");
             return false;
         }
         unsigned const lodID = CreateID(reader.GetValueString());
@@ -2495,7 +2494,6 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             id.ID = scratch.GetID();
             if (id.IsEmpty())
             {
-                reader.LogLink("Sound has no nickname!");
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Sound has no nickname.  Skipping. Filename(%s) "
                       "IniFile(%s).",

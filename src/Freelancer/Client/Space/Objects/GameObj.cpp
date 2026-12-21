@@ -91,7 +91,6 @@ void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     m_Object = CObject::Alloc(objectClass);
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
-    Advise(true);
 }
 
 // The create tail the solar and ship Create share.
@@ -109,7 +108,6 @@ bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsign
     // The overload that takes the id by reference. An id with no object of the class (one the
     // server already destroyed) connects nothing and answers false.
     self->CBase::Cobject(CObject::Find(id, objectClass));
-    self->Advise(true);
     CEqObj* const eqObj = ObjectCast<CEqObj>(self->GetObject(), objectClass);
     if (eqObj == nullptr)
         return false;
@@ -236,7 +234,6 @@ CClientGameobj::~CClientGameobj()
     m_Actions.Free();
     if (m_ExplosionArch != nullptr)
         ExplosionArchRelease(m_ExplosionArch);
-    Advise(false);
     if (m_Object != nullptr)
     {
         // A game light still attached to the object's instance (an effect light whose

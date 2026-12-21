@@ -96,7 +96,6 @@ namespace
         {
             reward.BeginMadLib(IDS_REWARD_TBD);
         }
-        reward.EndMadLib();
         reward.Sprintf(buffer, TEXT_BUFFER_CHARS);
     }
 

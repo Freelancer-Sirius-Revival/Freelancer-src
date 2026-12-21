@@ -786,7 +786,6 @@ void CMissionScript::OnMissionSucceed()
             m_StateMessageID = MISSION_SUCCESS_STRID;
         FmtStr missionMsg;
         missionMsg.BeginMadLib(m_StateMessageID);
-        missionMsg.EndMadLib();
         pub::Player::DisplayMissionMessage(PlayerID, missionMsg, MISSION_MSG_SUCCESS, true);
         PlayerState->CountRandomMissionCompleted(RM_MISSION_TYPE_SCRIPTED);
         DestroyMissionObjects();
@@ -802,7 +801,6 @@ void CMissionScript::OnMissionFail()
         m_StateMessageID = MISSION_FAILURE_STRID;
     FmtStr missionMsg;
     missionMsg.BeginMadLib(m_StateMessageID);
-    missionMsg.EndMadLib();
     pub::Player::DisplayMissionMessage(PlayerID, missionMsg, MISSION_MSG_FAILURE, true);
     std::map<unsigned int, CContentNpcShip*>::const_iterator it = NpcObjects.begin();
     for (; it != NpcObjects.end(); ++it)
@@ -1449,10 +1447,8 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
         return;
     FmtStr title;
     title.BeginMadLib(REP_CHANGE_TITLE_STRID);
-    title.EndMadLib();
     FmtStr text;
     text.BeginMadLib(REP_CHANGE_TEXT_STRID);
-    text.EndMadLib();
     pub::Player::PopUpDialog(PlayerID, title, text, POP_UP_BUTTON_YES | POP_UP_BUTTON_LATER);
     m_RepPopUpShown = true;
 }
@@ -1468,7 +1464,6 @@ void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* 
         return;
     FmtStr missionMsg;
     missionMsg.BeginMadLib(m_StateMessageID);
-    missionMsg.EndMadLib();
     pub::Player::DisplayMissionMessage(PlayerID, missionMsg, MISSION_MSG_FAILURE, true);
     PendingDestroy = true;
 }
@@ -1733,7 +1728,6 @@ void CMissionScript::LoadMissionState(INIReader* reader)
 
                 madLib->Reset();
                 madLib->BeginMadLib((unsigned int)reader->GetValueInt(0));
-                madLib->EndMadLib();
             }
             continue;
         }

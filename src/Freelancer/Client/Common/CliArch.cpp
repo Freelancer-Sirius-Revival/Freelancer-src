@@ -2471,17 +2471,14 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // The three "*_range" keys: when the first is greater (signed), LogLink with the
-        // "... out of order!" text and the second forced to the first.
-        void ReadEngineRange(INIReader* reader, int* range, char const* outOfOrder)
+        // The three "*_range" keys: when the first is greater (signed), the second is forced to
+        // the first.
+        void ReadEngineRange(INIReader* reader, int* range)
         {
             range[0] = reader->GetValueInt(0);
             range[1] = reader->GetValueInt(1);
             if (range[0] > range[1])
-            {
-                reader->LogLink(outOfOrder);
                 range[1] = range[0];
-            }
         }
     } // namespace
 
@@ -2543,13 +2540,13 @@ namespace Archetype
 
         if (reader->IsValue("rumble_pitch_range"))
         {
-            ReadEngineRange(reader, m_RumblePitchRange, "rumble_pitch_range out of order!");
+            ReadEngineRange(reader, m_RumblePitchRange);
             return true;
         }
 
         if (reader->IsValue("rumble_atten_range"))
         {
-            ReadEngineRange(reader, m_RumbleAttenRange, "rumble_atten_range out of order!");
+            ReadEngineRange(reader, m_RumbleAttenRange);
             return true;
         }
 
@@ -2567,8 +2564,7 @@ namespace Archetype
 
         if (reader->IsValue("character_pitch_range"))
         {
-            ReadEngineRange(reader, m_CharacterPitchRange,
-                            "character_pitch_range out of order!");
+            ReadEngineRange(reader, m_CharacterPitchRange);
             return true;
         }
 

@@ -377,8 +377,7 @@ private:
 
 // ---------------------------------------------------------------------------
 // CBase — lightweight base holding a CObject. IObjInspectImpl (IObjInspectImpl.h) embeds it
-// inline with no room for anything past m_Object. Advise() and NotifyOfDestruction() do
-// nothing.
+// inline with no room for anything past m_Object.
 struct COMMON_API CBase
 {
     CBase();
@@ -386,11 +385,9 @@ struct COMMON_API CBase
     virtual ~CBase();
     CBase& operator=(CBase const& other);
 
-    void Advise(bool flag);  // retail: advise
     void Cobject(CObject* obj);  // retail: cobject
     CObject* Cobject() const;  // retail: cobject
     long GetIndex() const;  // retail: get_index
-    void NotifyOfDestruction(void* ptr);  // retail: notify_of_destruction
     // Non-virtual read of m_Object for classes where IObjInspectImpl's virtual Cobject() hides
     // the one above.
     CObject* GetCObject() const { return m_Object; }

@@ -199,7 +199,7 @@ public:
     // projectile classes make it pure again.
     virtual void Create(Archetype::CRootArchetype* arch);
     // Pure here: attach to the CObject with this id (the ship and solar classes:
-    // CObject::Find(id, class), Advise(true), Connect).
+    // CObject::Find(id, class), Connect).
     virtual bool Find(unsigned const& id) = 0;
     // Resolve the archetype's explosion into m_ExplosionArch (and take references on what it
     // spawns), FDUMP a warning when the archetype names one that does not exist, then join the
@@ -416,7 +416,7 @@ public:
     void TradeLaneSolarActivate(bool activate, unsigned shipID);
 
     // CObject::Alloc(objectClass) into m_Object, arch->CreateInstance, DALib::g_Engine
-    // UpdateInstance(the instance, 0, 0), CBase::Advise(true). The object is not opened here.
+    // UpdateInstance(the instance, 0, 0). The object is not opened here.
     void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
 
 private:

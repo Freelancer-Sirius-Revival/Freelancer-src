@@ -262,8 +262,6 @@ private:
     // retail: load_bodypart
     void LoadBodypart(int typeID, int sex, DetailSwitchTable* detailSwitchTable, INIReader* reader);
     void LoadAccessory(INIReader* reader);  // retail: load_accessory
-    // An empty body.
-    void Warn(INIReader* reader);  // retail: warn
 
 public:
     // The client's CharacterInfo code reads the two name lists in place and there is no

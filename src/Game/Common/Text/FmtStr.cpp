@@ -508,12 +508,6 @@ void FmtStr::BeginMadLib(unsigned int id)
     m_MadLibID = id;
 }
 
-// Retail: 0x062a8920
-void FmtStr::EndMadLib()
-{
-    // Does nothing.
-}
-
 // Takes ownership of an already-built node; a null node is ignored.
 // node->Next is not touched, so a chain is appended whole.
 // Retail: 0x0630d850

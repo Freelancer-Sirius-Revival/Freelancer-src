@@ -121,7 +121,6 @@ FmtStr* CRmObjectiveNavMarker::Build(IRmTextParamSource* source)
         m_Text.BeginMadLib((unsigned int)StrID);
         for (std::vector<RmTextParam>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
             source->GetTextParam(*param, &m_Text);
-        m_Text.EndMadLib();
         FmtStr::NavMarker marker;
         marker.SystemID = m_MarkerSystemID;
         marker.TextIDs = m_MarkerValue;
@@ -283,7 +282,6 @@ FmtStr* CRmObjectiveCountdown::Build(IRmTextParamSource* source)
     m_Text.BeginMadLib((unsigned int)StrID);
     for (std::vector<RmTextParam>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
         source->GetTextParam(*param, &m_Text);
-    m_Text.EndMadLib();
     if (RmIsAwayFromOrigin(m_MarkerPosition))
     {
         FmtStr::NavMarker marker;
@@ -1601,7 +1599,6 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
     // installation name).
     FmtStr name;
     name.BeginMadLib((unsigned int)(solar->Arch->StringID + 0x507d0));
-    name.EndMadLib();
     {
         FmtStr empty;
         pub::Reputation::Alloc(info.VibeGroupID, name, empty);

@@ -374,7 +374,6 @@ CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch c
 {
     CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
     debris->CBase::Cobject(object);
-    debris->Advise(true);
     debris->Init(arch);
     ClientObjDB_RegisterGameobj(debris, false);
     return debris;
