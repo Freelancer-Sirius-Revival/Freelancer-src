@@ -11,6 +11,7 @@
 #include "GunDll/Protocol.h"
 
 #include <malloc.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
@@ -23,8 +24,6 @@ namespace
     // The coded text's buffer of a blob: characters per byte, and the characters added.
     constexpr unsigned long BLOB_TEXT_CHARS_PER_BYTE = 2;
     constexpr unsigned long BLOB_TEXT_SLACK = 4;
-    // The words of a row's block besides its column pointers: the count, 'ZONE' and the size.
-    constexpr unsigned long ROW_FIXED_WORDS = 3;
     const wchar_t FORMAT_LIST_OPEN[] = L"<%hs >";
     const wchar_t FORMAT_ITEM_OPEN[] = L"<%hs %hs=\"%d\" ";
     const wchar_t FORMAT_NUM[] = L"<%hs %hs=\"%d\" />";
@@ -203,39 +202,37 @@ HRESULT __stdcall GunCreateRow(unsigned long count, wchar_t* const* columns, Gun
         if (columns[index] != nullptr)
             characters += (unsigned long)wcslen(columns[index]) + 1;
     }
-    const unsigned long size = (count + ROW_FIXED_WORDS) * sizeof(unsigned long) + characters * sizeof(wchar_t);
-    unsigned long* const block = static_cast<unsigned long*>(GunAlloc(size));
-    if (block == nullptr)
+    const unsigned long size = offsetof(GunRow, Columns) + count * sizeof(wchar_t*) +
+                               sizeof(GunRowTail) + characters * sizeof(wchar_t);
+    GunRow* const created = static_cast<GunRow*>(GunAlloc(size));
+    if (created == nullptr)
         return E_OUTOFMEMORY;
-    // Behind the count and the column pointers: 'ZONE', the size, then the texts.
-    block[1 + count + 1] = size;
-    block[1 + count] = GUN_ROW_MAGIC;
-    wchar_t* text = reinterpret_cast<wchar_t*>(block + count + ROW_FIXED_WORDS);
-    block[0] = count;
+    created->ColumnCount = count;
+    GunRowTail* const tail = created->Tail();
+    tail->Size = size;
+    tail->Magic = GUN_ROW_MAGIC;
+    wchar_t* text = reinterpret_cast<wchar_t*>(tail + 1);
     for (unsigned long index = 0; index < count; ++index)
     {
         const wchar_t* const column = columns[index];
         if (column == nullptr)
         {
-            block[index + 1] = 0;
+            created->Columns[index] = nullptr;
             continue;
         }
         const size_t bytes = (wcslen(column) + 1) * sizeof(wchar_t);
         memcpy(text, column, bytes);
-        block[index + 1] = reinterpret_cast<unsigned long>(text);
+        created->Columns[index] = text;
         text += bytes / sizeof(wchar_t);
     }
-    *row = reinterpret_cast<GunRow*>(block);
+    *row = created;
     return S_OK;
 }
 
 // Retail: 0x1001c280
 bool __stdcall GunIsRow(const GunRow* row)
 {
-    if (row == nullptr)
-        return false;
-    // The word behind the column pointers.
-    return *reinterpret_cast<const unsigned long*>(row->Columns + row->ColumnCount) == GUN_ROW_MAGIC;
+    return row != nullptr && row->Tail()->Magic == GUN_ROW_MAGIC;
 }
 
 // Retail: 0x1001c2a0

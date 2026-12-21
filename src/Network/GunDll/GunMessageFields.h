@@ -39,11 +39,28 @@ HRESULT __stdcall GunFreeBlob(BOOL fromDocument, GunBlob* blob);
 // Rows: one block {count, column pointers, 'ZONE', block size, texts}
 // ---------------------------------------------------------------------------------------------
 
-// A row of text columns (the block GunCreateRow builds). Columns may be null.
+// The trailer follows the variable-length array of column pointers.
+struct GunRowTail
+{
+    unsigned long Magic;
+    unsigned long Size;
+};
+
+// The page reader sees the count followed by the column pointers. Columns may be null.
 struct GunRow
 {
     unsigned long ColumnCount;
-    wchar_t* Columns[1];         // ColumnCount entries, then 'ZONE', the block size, texts
+    wchar_t* Columns[1];         // ColumnCount entries, then the trailer and text buffer
+
+    GunRowTail* Tail()
+    {
+        return reinterpret_cast<GunRowTail*>(Columns + ColumnCount);
+    }
+
+    const GunRowTail* Tail() const
+    {
+        return reinterpret_cast<const GunRowTail*>(Columns + ColumnCount);
+    }
 };
 
 constexpr unsigned long GUN_ROW_MAGIC = 0x454e4f5a;   // 'ZONE'
