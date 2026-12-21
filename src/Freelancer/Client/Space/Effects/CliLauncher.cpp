@@ -386,8 +386,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
     {
         DALib::g_Anim->EvalPlayback(
-            (unsigned long)m_AnimJointIndex.Value, 0, 0.0f, 1.0f, nullptr,
-            AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+            (unsigned long)m_AnimJointIndex.Value, 0, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
         AnimDB::Add(m_AnimJointIndex.Value);
     }
 

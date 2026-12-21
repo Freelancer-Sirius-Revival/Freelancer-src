@@ -637,9 +637,8 @@ public:
     void DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, void* renderArg,
                    unsigned long flags);
 
-    // blendDuration and weight go to IAnimation2 as raw dwords.
-    int PlayAnim(void* animScript, const char* animName, float startTime, void* blendDuration,
-                 float speed, void* weight, unsigned long eventFlags, float heading,
+    int PlayAnim(void* animScript, const char* animName, float startTime, float blendDuration,
+                 float speed, float weight, unsigned long eventFlags, float heading,
                  void* sinkContext);
 
     int PlayAnimChain(void* animScript, const char* animName, void* startTime, void* blendDuration, void* speed,

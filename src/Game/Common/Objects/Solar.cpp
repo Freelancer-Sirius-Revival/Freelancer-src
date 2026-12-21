@@ -224,7 +224,7 @@ void CSolar::InitContinualAnim(char const* animName)
 
     // The two opaque dwords are 1.0f.
     DALib::g_Anim->EvalPlayback(front.Index, PLAY_FLAG_LOOP, CHANNEL_TIME_RESUME, 1.0f,
-                               nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+                               0.0f, 1.0f, 1.0f, nullptr);
     AnimDB::Add(front.Index);
 }
 
@@ -515,7 +515,7 @@ void CSolar::UpdateSystemGate(float dt)
                 if (m_GateAnim.Index == NO_ANIM_SCRIPT)
                     return;
                 DALib::g_Anim->EvalPlayback(m_GateAnim.Index, 0, CHANNEL_TIME_RESUME, 1.0f,
-                                           nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+                                           0.0f, 1.0f, 1.0f, nullptr);
                 AnimDB::Add(m_GateAnim.Index);
                 return;
             }
@@ -546,7 +546,7 @@ void CSolar::UpdateSystemGate(float dt)
         if (m_GateAnim.Index != NO_ANIM_SCRIPT)
         {
             DALib::g_Anim->EvalPlayback(m_GateAnim.Index, PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
-                                       nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+                                       0.0f, 1.0f, 1.0f, nullptr);
             AnimDB::Add(m_GateAnim.Index);
         }
         // Notify before entering GATE_ANIM_CLOSING and after entering GATE_ANIM_CLOSED.
@@ -556,7 +556,7 @@ void CSolar::UpdateSystemGate(float dt)
         return;
 
     case GATE_ANIM_CLOSING:
-        if (DALib::g_Anim->FilterObjects(m_GateAnim.Index) == 0)
+        if (!DALib::g_Anim->FilterObjects(m_GateAnim.Index))
             return;
         m_GateAnimState = GATE_ANIM_CLOSED;
         code = INotify::GATE_STATE_CLOSED;

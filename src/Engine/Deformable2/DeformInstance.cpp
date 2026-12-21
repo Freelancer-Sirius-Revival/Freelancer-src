@@ -577,7 +577,7 @@ namespace
 // Start playback on the root bone. A negative twist takes the heading from the current pose.
 // Retail: 0x065f41d0
 int CDeformInstance::PlayAnim(void* animScript, const char* animName, float startTime,
-                              void* blendDuration, float speed, void* weight,
+                              float blendDuration, float speed, float weight,
                               unsigned long eventFlags, float heading, void* sinkContext)
 {
     SweepExpiredList();
@@ -601,10 +601,10 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
         IRootData* root = nullptr;
         if (g_Animation->QueryInterface(IID_IRootData, (void**)&root) == 0)
         {
-            const unsigned char touched = root->Eval(
+            const bool touched = root->Eval(
                 (unsigned long)handle, &vec, eventFlags, startTime, speed, blendDuration, weight,
                 1.0f);
-            if (touched != 0)
+            if (touched)
             {
                 vec.z = 0.0f;
                 vec.x = 0.0f;
@@ -615,7 +615,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     }
     float rootHeight = 0.0f;
     float y = 0.0f;
-    if (g_Animation->GetNamedRootHeight(animScript, animName, &rootHeight) != 0)
+    if (g_Animation->GetNamedRootHeight(animScript, animName, &rootHeight))
         y = rootHeight + m_BaseHeight;
     else
         y = m_RootHeightOffset + m_BaseHeight;
@@ -634,7 +634,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     xform.translation = pos;
     const long applied = (long)(g_Animation->EvalPlayback(
         (unsigned long)handle, eventFlags, startTime, speed, blendDuration, weight,
-        AsOpaqueDword(1.0f), &xform));
+        1.0f, &xform));
     if (applied < 0)
     {
         g_Animation->DestroyScript(handle);
@@ -680,8 +680,8 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
     startPos[2] = jointPos->z;
 
     const int playHandle =
-        PlayAnim(animScript, animName, FloatFromOpaqueDword(startTime), blendDuration,
-                 FloatFromOpaqueDword(speed), weight, (unsigned long)(ptrdiff_t)eventFlags,
+        PlayAnim(animScript, animName, FloatFromOpaqueDword(startTime), FloatFromOpaqueDword(blendDuration),
+                 FloatFromOpaqueDword(speed), FloatFromOpaqueDword(weight), (unsigned long)(ptrdiff_t)eventFlags,
                  FloatFromOpaqueDword(heading), nullptr);
     const unsigned long play = (unsigned long)playHandle;
     const float time = FloatFromOpaqueDword(startTime);
@@ -837,7 +837,7 @@ void CDeformInstance::SweepExpiredList()
             if (node->Event->HasLeftMixer())
                 drop = true;
         }
-        else if (g_Animation->FilterObjects(node->PlaybackID) != 0)
+        else if (g_Animation->FilterObjects(node->PlaybackID))
             drop = true;
         if (drop)
             DeleteListNode(node);
@@ -863,7 +863,7 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
         if (node->Kind == IK_NODE_ANIMATION)
         {
             const unsigned long handle = node->PlaybackID;
-            if (g_Animation->HasObject(handle, AsOpaqueDword(channelKey)) != 0)
+            if (g_Animation->HasObject(handle, AsOpaqueDword(channelKey)))
             {
                 g_Animation->GetFirstInstanceField(handle, &cookie);
                 break;
@@ -894,7 +894,7 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
         if (node->Kind == IK_NODE_ANIMATION)
         {
             const unsigned long stored = node->PlaybackID;
-            if (g_Animation->HasObject(stored, AsOpaqueDword(channelKey)) != 0)
+            if (g_Animation->HasObject(stored, AsOpaqueDword(channelKey)))
             {
                 handle = (int)stored;
                 break;
@@ -907,7 +907,7 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
 
     float rootHeight = 0.0f;
     float height = 0.0f;
-    if (g_Animation->GetPlaybackRootHeight((unsigned long)handle, &rootHeight) != 0)
+    if (g_Animation->GetPlaybackRootHeight((unsigned long)handle, &rootHeight))
         height = rootHeight + m_BaseHeight;
     else
         height = m_RootHeightOffset + m_BaseHeight;
@@ -954,9 +954,9 @@ bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<in
         {
             if (g_Animation != nullptr)
             {
-                unsigned char blocked = 0;
+                bool blocked = false;
                 g_Animation->HasHandle((unsigned long)cursor, &blocked);
-                if (blocked != 0)
+                if (blocked)
                 {
                     int walkBack = aim.EndPart;
                     while (walkBack != cursor)
@@ -1137,7 +1137,7 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
             sampledPos = {0.0f, 0.0f, 0.0f};
             mappedPos = {0.0f, 0.0f, 0.0f};
             double sum = 0.0;
-            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight) != 0)
+            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight))
             {
                 g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
                 sum = (double)rootHeight + (double)sampledPos.y;
@@ -1188,7 +1188,7 @@ void CDeformInstance::SetHeight(float height)
             float base = 0.0f;
             float sampledY = 0.0f;
             float currentY = 0.0f;
-            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight) != 0)
+            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight))
             {
                 Vector mappedPos;
                 Vector sampledPos;

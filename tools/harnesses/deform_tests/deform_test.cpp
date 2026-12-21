@@ -155,10 +155,10 @@ namespace
             m_Registered.insert(key);
             return 0;
         }
-        unsigned long __stdcall HasHandle(unsigned long key, unsigned char* out) override
+        unsigned long __stdcall HasHandle(unsigned long key, bool* out) override
         {
             CountCall("IAnimation2::HasHandle");
-            *out = m_Registered.count(key) != 0 ? 1 : 0;
+            *out = m_Registered.count(key) != 0;
             return 0;
         }
         unsigned long __stdcall UnregisterHandle(unsigned long key) override
@@ -220,16 +220,16 @@ namespace
             found->second.Alive = false;
             return 0;
         }
-        unsigned char __stdcall Play(unsigned long key, const abi::ChannelPlayHeader* header) override
+        bool __stdcall Play(unsigned long key, const abi::ChannelPlayHeader* header) override
         {
             CountCall("IChannel::Play");
             m_Channels[key].Header = *header;
-            return 1;
+            return true;
         }
-        unsigned char __stdcall InMixer(unsigned long) override
+        bool __stdcall InMixer(unsigned long) override
         {
             CountCall("IChannel::InMixer");
-            return 0;
+            return false;
         }
 
         FakeChannelRecord& Channel(unsigned long key) { return m_Channels[key]; }

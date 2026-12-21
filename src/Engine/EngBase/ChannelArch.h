@@ -36,10 +36,10 @@ public:
     Genresult DACOM_API SamplePair(float time, const unsigned char** outLo,
                                     const unsigned char** outHi, float* timeLo, float* timeHi,
                                     float* alpha) override;
-    Genresult DACOM_API GetFrame(unsigned char last, const unsigned char** out) override;
-    Genresult DACOM_API CollectRange(float time0, float time1, float* outKeys,
+    Genresult DACOM_API GetFrame(bool last, const unsigned char** out) override;
+    Genresult DACOM_API CollectRange(float time0, float time1, ChannelEventKey* outKeys,
                                         unsigned long capacity, unsigned long* count) override;
-    Genresult DACOM_API CollectAt(float time, float* outKeys, unsigned long capacity,
+    Genresult DACOM_API CollectAt(float time, ChannelEventKey* outKeys, unsigned long capacity,
                                      unsigned long* count) override;
 
     // Defined in ChannelArch.cpp.
@@ -55,5 +55,5 @@ public:
     unsigned char* DecompressFrames(const unsigned char* src);
 
     // Defined in ChannelArch.cpp.
-    unsigned long RelocatedKey(unsigned long index) const;
+    const unsigned char* RelocatedKey(unsigned long index) const;
 };

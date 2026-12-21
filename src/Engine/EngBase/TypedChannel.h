@@ -45,9 +45,6 @@ struct CTypedChannel
     unsigned long PlayFlags;                   // CHANNEL_STATE_* bits
     unsigned char PlayState;                   // PLAY_STATE_PLAYING controls standalone playback
 
-    // Scale holds any dword a caller stores, bit for bit.
-    unsigned long GetScaleBits() const { return BitCast<unsigned long>(Scale); }
-    void SetScaleBits(unsigned long bits) { BitCopy(Scale, bits); }
     // A failed bind clears the playing bit without disturbing the rest of the state.
     void StorePlayingBit(unsigned long bound)
     {
@@ -176,7 +173,7 @@ private:
     Quaternion m_AppliedQuat;
 
 private:
-    void ScaledFrame(unsigned char last, Vector* out);
+    void ScaledFrame(bool last, Vector* out);
 };
 
 // Live typed channels keyed by pointer, also shared by playback records.

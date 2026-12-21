@@ -153,8 +153,8 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
 
     DALib::g_Anim->EvalPlayback(playbackID, (unsigned long)desc->EventFlags,
                               desc->StartTime, desc->TimeScale,
-                              AsOpaqueDword(desc->TransTime), AsOpaqueDword(desc->Weight),
-                              AsOpaqueDword(desc->TransScale), nullptr);
+                              desc->TransTime, desc->Weight,
+                              desc->TransScale, nullptr);
     return GR_OK;
 }
 

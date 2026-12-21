@@ -360,8 +360,8 @@ Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* animScript
     if (deformInstance == nullptr)
         return GR_GENERIC;
     const int handle = deformInstance->PlayAnim(
-        animScript, animName, FloatFromOpaqueDword(startTime), blendDuration,
-        FloatFromOpaqueDword(speed), weight, (unsigned long)(ptrdiff_t)eventFlags,
+        animScript, animName, FloatFromOpaqueDword(startTime), FloatFromOpaqueDword(blendDuration),
+        FloatFromOpaqueDword(speed), FloatFromOpaqueDword(weight), (unsigned long)(ptrdiff_t)eventFlags,
         FloatFromOpaqueDword(heading), sinkContext);
     *out = handle;
     if (handle == -1)

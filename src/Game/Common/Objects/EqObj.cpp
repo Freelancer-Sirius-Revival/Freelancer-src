@@ -1357,8 +1357,7 @@ namespace
 {
     void PlayDockDoor(int channel, unsigned long flags, float startTime)
     {
-        DALib::g_Anim->EvalPlayback(channel, flags, startTime, 1.0f, nullptr,
-                                   AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+        DALib::g_Anim->EvalPlayback(channel, flags, startTime, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
     }
 }
 

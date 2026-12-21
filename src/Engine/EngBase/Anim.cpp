@@ -5,7 +5,6 @@
 
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/TextOrEmpty.h"
 #include "ReadFile/ReadFile.h"
 
@@ -377,7 +376,7 @@ bool AnimPlayback::HasTyped(void* object)
 
 // Use the first vector or position-quaternion channel in track order.
 // Retail: 0x066122d0
-unsigned long AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledPos)
+bool AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledPos)
 {
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     while (cursor != this->Typed.end())
@@ -387,11 +386,11 @@ unsigned long AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledP
         if ((type & TYPED_TYPE_VECTOR) != 0)
         {
             typed->TouchMapped(outPos, outSampledPos);
-            return 1;
+            return true;
         }
         ++cursor;
     }
-    return 0;
+    return false;
 }
 
 // Variables local to this file.
@@ -577,12 +576,11 @@ namespace
     }
 } // namespace
 
-// Build the play header and bind every channel with it. The three float fields
-// after Rate arrive as raw dwords and are stored bit for bit.
+// Build the play header and bind every channel with it.
 // Retail: 0x066126e0
 unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float speed,
-                                       unsigned long blendDurationBits, unsigned long scaleBits,
-                                       unsigned long translationScaleBits, const ::Transform* transform)
+                                       float blendDuration, float scale,
+                                       float translationScale, const ::Transform* transform)
 {
     const long sign = (flags & PLAY_FLAG_REVERSE) == 0 ? 1 : -1;
     const float rate = (float)(std::fabs((double)speed) * (double)sign);
@@ -590,9 +588,9 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
     header.StartTime = start;
     header.LoopFlags = flags & CHANNEL_LOOP_FLAGS_MASK;
     header.Rate = rate;
-    BitCopy(header.BlendDuration, blendDurationBits);
-    BitCopy(header.Scale, scaleBits);
-    BitCopy(header.TranslationScale, translationScaleBits);
+    header.BlendDuration = blendDuration;
+    header.Scale = scale;
+    header.TranslationScale = translationScale;
     header.PlayTransform = transform;
     unsigned long result = 0;
     if ((flags & PLAY_FLAG_REVERSE) != 0 && Typed.size() != 0)
@@ -615,7 +613,7 @@ unsigned long AnimPlayback::EvalStoredTyped()
     header.LoopFlags = longest->LoopFlags & CHANNEL_LOOP_FLAGS_MASK;
     header.Rate = longest->Rate;
     header.BlendDuration = 0.0f;
-    BitCopy(header.Scale, longest->GetScaleBits()); // may hold a SetUser dword
+    header.Scale = longest->Scale;
     header.TranslationScale = longest->TranslationScale;
     header.PlayTransform = nullptr;
     return PlaybackBindAll(this, &header, 0);

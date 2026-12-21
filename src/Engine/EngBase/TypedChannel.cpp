@@ -234,8 +234,7 @@ void CQuatTypedChannel::InterpolatePose(float* out, const float* left, const flo
     out[1] = result.x;
     out[2] = result.y;
     out[3] = result.z;
-    const unsigned long scaleBits = GetScaleBits();
-    if (scaleBits == BitCast<unsigned long>(1.0f))
+    if (BitCast<unsigned long>(Scale) == BitCast<unsigned long>(1.0f))
         return;
     result = {1.0f, 0.0f, 0.0f, 0.0f};
     math->QuatSlerp(leftCopy, result, *reinterpret_cast<const Quaternion*>(out), Scale);
@@ -394,9 +393,9 @@ namespace
         const unsigned long room = capacity - batch.Count;
         unsigned long found = 0;
         if (start == end)
-            archetype->CollectAt(start, batch.Keys[batch.Count], room, &found);
+            archetype->CollectAt(start, &batch.Keys[batch.Count], room, &found);
         else
-            archetype->CollectRange(start, end, batch.Keys[batch.Count], room, &found);
+            archetype->CollectRange(start, end, &batch.Keys[batch.Count], room, &found);
         batch.Count += found < room ? found : room;
     }
 } // namespace
@@ -489,7 +488,7 @@ void CTypedChannel::WrapLoop(float dt, float duration, float frac, unsigned long
     Matrix rebuilt;
     if (BindOut.Kind == BIND_KIND_OBJECT)
     {
-        const unsigned char last = Rate < 0.0f ? 0 : 1;
+        const bool last = !(Rate < 0.0f);
         const unsigned char* frameData = nullptr;
         Archetype->GetFrame(last, &frameData);
         Apply(
@@ -520,7 +519,7 @@ void CTypedChannel::WrapLoop(float dt, float duration, float frac, unsigned long
     header.LoopFlags = loop;
     header.Rate = Rate;
     header.BlendDuration = 0.0f;
-    BitCopy(header.Scale, Scale); // may hold a SetUser dword
+    header.Scale = Scale;
     header.TranslationScale = TranslationScale;
     header.PlayTransform = BindOut.Kind == BIND_KIND_OBJECT ? &frame : nullptr;
     BindHeader(&header);
@@ -550,7 +549,7 @@ void CTypedChannel::WrapPingPong(float duration, float frac, unsigned long wraps
     header.LoopFlags = loop;
     header.Rate = newRate;
     header.BlendDuration = 0.0f;
-    BitCopy(header.Scale, Scale); // may hold a SetUser dword
+    header.Scale = Scale;
     header.TranslationScale = TranslationScale;
     header.PlayTransform = nullptr;
     BindHeader(&header);
@@ -681,8 +680,7 @@ void CPosQuatTypedChannel::InterpolatePose(float* out, const float* left, const 
 void CPosQuatTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
 {
     InterpolatePose(out, left, right, alpha);
-    const unsigned long scaleBits = GetScaleBits();
-    if (scaleBits == BitCast<unsigned long>(1.0f))
+    if (BitCast<unsigned long>(Scale) == BitCast<unsigned long>(1.0f))
         return;
     PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
     CI3DMathEngine* math = Acquire3DMathEngine();
@@ -822,7 +820,7 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
     float alpha = 0.0f;
     if ((PlayFlags & CHANNEL_STATE_AT_END) != 0)
     {
-        const unsigned char last = (double)Rate < 0.0 ? 0 : 1;
+        const bool last = !((double)Rate < 0.0);
         Archetype->GetFrame(last, &keyA);
         keyB = keyA;
     }
@@ -841,7 +839,7 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
 }
 
 // The scaled end frame Step takes twice; each scaling step is rounded to float.
-void CPosQuatTypedChannel::ScaledFrame(unsigned char last, Vector* out)
+void CPosQuatTypedChannel::ScaledFrame(bool last, Vector* out)
 {
     const float* frame = nullptr;
     Archetype->GetFrame(last, (const unsigned char**)(&frame));
@@ -892,7 +890,7 @@ void CPosQuatTypedChannel::Step(Vector* out, float dt)
     if (crossed != 0 && (LoopFlags & LOOP_FLAG_LOOP) != 0)
     {
         Vector endA;
-        ScaledFrame(reverse != 0 ? 0 : 1, &endA);
+        ScaledFrame(!reverse, &endA);
         step.x = endA.x - now.x;
         step.y = endA.y - now.y;
         step.z = endA.z - now.z;

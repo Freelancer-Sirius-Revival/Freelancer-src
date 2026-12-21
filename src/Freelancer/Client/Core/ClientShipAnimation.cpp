@@ -150,7 +150,7 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
     bool const forward = PlaysForward(direction, playback.Forward);
     playback.Forward = forward;
     DALib::g_Anim->EvalPlayback(playback.ID, forward ? 0 : PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
-                                nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+                                0.0f, 1.0f, 1.0f, nullptr);
     if (!playback.Running)
         AnimDB::Add(playback.ID);
     playback.Running = true;

@@ -503,7 +503,7 @@ void __cdecl Update(float dt)
     PlayMap::iterator playIt = s_PlayMap.begin();
     while (playIt != s_PlayMap.end())
     {
-        if (DALib::g_Anim->FilterObjects(playIt->first) != 0)
+        if (DALib::g_Anim->FilterObjects(playIt->first))
             playIt = s_PlayMap.erase(playIt);
         else
             ++playIt;

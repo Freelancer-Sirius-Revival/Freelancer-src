@@ -260,8 +260,7 @@ inline void* AsOpaqueDword(unsigned long value)
     return (void*)value;
 }
 
-// The other direction: a dword a caller is carrying as void* going into one of the slots
-// EngBase.h types as float (EvalPlayback's Time / Scale).
+// Decode a float passed through a pointer-sized argument.
 inline float FloatFromOpaqueDword(void* value)
 {
     return BitCast<float>(value);
@@ -305,42 +304,40 @@ struct IAnimation2 : IDAComponent
                                                void* sink, void* sinkContext) = 0;
     // Unbind the channels of one playback and remove them from the channel table.
     virtual Genresult DACOM_API DestroyScript(unsigned long playbackID) = 0;
-    // Speed is |Speed|, negated for PLAY_FLAG_REVERSE. The last four are play
-    // header [3]..[6] as raw dwords: blend duration, scale and translation scale (floats) and
-    // the transform block of a position + orientation channel.
+    // PLAY_FLAG_REVERSE negates the speed. The transform supplies the reference frame for a pose.
     virtual unsigned long DACOM_API EvalPlayback(unsigned long playbackID, unsigned long flags,
-                                                 float time, float speed, void* blendDuration,
-                                                 void* scale, void* translationScale,
+                                                 float time, float speed, float blendDuration,
+                                                 float scale, float translationScale,
                                                  const Transform* xform) = 0;
     // Rebind all channels from the longest bound channel's state.
     virtual unsigned long DACOM_API EvalStored(unsigned long playbackID) = 0;
     virtual unsigned long DACOM_API ApplyChannels(unsigned long playbackID) = 0;
     // Stop and pose the channels, then remove them from their mixers.
     virtual unsigned long DACOM_API StopPlayback(unsigned long playbackID) = 0;
-    // Set channel times from the raw bits of a float.
-    virtual unsigned long DACOM_API StopChannels(unsigned long playbackID, void* time) = 0;
+    // Set every channel to the given time.
+    virtual unsigned long DACOM_API StopChannels(unsigned long playbackID, float time) = 0;
     // Read the current time of the longest bound channel.
     virtual float DACOM_API GetStoredDuration(unsigned long playbackID) = 0;
-    // Return one for a valid playback with no sampled channels in a mixer.
-    virtual unsigned long DACOM_API FilterObjects(unsigned long playbackID) = 0;
+    // Return true for a valid playback with no sampled channels in a mixer.
+    virtual bool DACOM_API FilterObjects(unsigned long playbackID) = 0;
     virtual unsigned long DACOM_API SetOverlayPos(unsigned long playbackID, const Vector* pos) = 0;
     virtual unsigned long DACOM_API SetOverlayExtra(unsigned long playbackID,
                                                     const Matrix* extra) = 0;
-    virtual unsigned long DACOM_API HasObject(unsigned long playbackID, void* object) = 0;
+    virtual bool DACOM_API HasObject(unsigned long playbackID, void* object) = 0;
     // Use the first vector or position-quaternion channel in track order.
-    virtual unsigned long DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
-                                               Vector* outSampledPos) = 0;
+    virtual bool DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
+                                       Vector* outSampledPos) = 0;
     virtual unsigned long DACOM_API AddOverlayPos(unsigned long playbackID,
                                                   const Vector* delta) = 0;
     // Write the borrowed name pointer as a dword while the script still owns the entry.
-    virtual unsigned long DACOM_API GetFirstInstanceField(unsigned long playbackID,
-                                                      unsigned long* out) = 0;
+    virtual bool DACOM_API GetFirstInstanceField(unsigned long playbackID,
+                                                 unsigned long* out) = 0;
     // Read the playback's optional root height. Failure leaves the output untouched.
-    virtual unsigned long DACOM_API GetPlaybackRootHeight(unsigned long playbackID,
-                                                     float* out) = 0;
+    virtual bool DACOM_API GetPlaybackRootHeight(unsigned long playbackID,
+                                                 float* out) = 0;
     // Read the same root height by script and name.
-    virtual unsigned long DACOM_API GetNamedRootHeight(void* script, const char* name,
-                                                         float* out) = 0;
+    virtual bool DACOM_API GetNamedRootHeight(void* script, const char* name,
+                                              float* out) = 0;
     // Look up a typed channel by its binding and return its pointer as a dword.
     virtual unsigned long DACOM_API FindObject(unsigned long playbackID, const ChannelBinding* binding) = 0;
     // Advance mixers for a binding key, either the playback root or a channel cookie.
@@ -360,7 +357,7 @@ struct IAnimation2 : IDAComponent
     virtual unsigned long DACOM_API EnumObjects(AnimObjectProc callback, unsigned long playbackID,
                                                  void* context) = 0;
     virtual unsigned long DACOM_API RegisterHandle(unsigned long key) = 0;
-    virtual unsigned long DACOM_API HasHandle(unsigned long key, unsigned char* out) = 0;
+    virtual unsigned long DACOM_API HasHandle(unsigned long key, bool* out) = 0;
     // Remove a registered handle. Return zero on success or 0xffffffff on a miss.
     virtual unsigned long DACOM_API UnregisterHandle(unsigned long key) = 0;
 };
@@ -417,11 +414,17 @@ struct IChannelOwner
     virtual int Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                                 float time) = 0;
 };
-// The first 64 event keys crossed in a tick, in playback order. Each pair holds the
-// time and the key value.
+// The channel owns the payload following its frame data.
+struct ChannelEventKey
+{
+    float Time;
+    const unsigned char* Payload;
+};
+
+// The first 64 event keys crossed in a tick, in playback order.
 struct ChannelKeyBatch
 {
-    float Keys[0x40][2];
+    ChannelEventKey Keys[64];
     unsigned long Count;
 };
 // Key batches and loop transforms borrow context from the bind descriptor.
@@ -446,23 +449,23 @@ struct IChannel : IDAComponent
     // Return a reference to the channel archetype. A miss leaves out untouched.
     virtual unsigned long DACOM_API GetObject(unsigned long key, void** out) = 0;
     // A successful bind attaches the channel to its mixer.
-    virtual unsigned char DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) = 0;
+    virtual bool DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) = 0;
     // Apply the current pose before clearing the play bit.
-    virtual unsigned char DACOM_API StopGraph(unsigned long key) = 0;
+    virtual bool DACOM_API StopGraph(unsigned long key) = 0;
     // Current playback time in seconds, or -1 for an unknown channel.
     virtual float DACOM_API GetTime(unsigned long key) = 0;
-    virtual unsigned char DACOM_API SetTime(unsigned long key, float time) = 0;
-    // Store the channel scale as raw float bits. GetUser returns its float value.
-    virtual Genresult DACOM_API SetUser(unsigned long key, unsigned long user) = 0;
+    virtual bool DACOM_API SetTime(unsigned long key, float time) = 0;
+    // Set or read the channel scale.
+    virtual Genresult DACOM_API SetUser(unsigned long key, float scale) = 0;
     virtual float DACOM_API GetUser(unsigned long key) = 0;
     virtual Genresult DACOM_API SetOverlayPos(unsigned long key, const Vector* pos) = 0;
     virtual Genresult DACOM_API SetOverlayExtra(unsigned long key, const Matrix* extra) = 0;
-    virtual unsigned char DACOM_API InMixer(unsigned long key) = 0;
+    virtual bool DACOM_API InMixer(unsigned long key) = 0;
     // An unknown channel returns an unbound root descriptor.
     virtual ChannelBinding* DACOM_API GetBinding(ChannelBinding* out, unsigned long key) = 0;
     virtual Genresult DACOM_API AddOverlayPos(unsigned long key, const Vector* delta) = 0;
-    // Write zero for a negative playback rate and one otherwise.
-    virtual Genresult DACOM_API GetMapped(unsigned long key, unsigned char* out) = 0;
+    // Write false for a negative playback rate and true otherwise.
+    virtual Genresult DACOM_API GetMapped(unsigned long key, bool* out) = 0;
 };
 
 // IRootData: a facet of the Animation component.
@@ -470,11 +473,11 @@ struct IRootData : IDAComponent
 {
     // As IAnimation2::EvalPlayback without a transform block; then the first vector or
     // position + orientation channel is touched (the latter writes its sampled local position
-    // to OutSampledPos) and the playback stops. Nonzero when such a channel exists.
-    virtual unsigned char DACOM_API Eval(unsigned long playbackID, Vector* outSampledPos,
-                                         unsigned long flags, float time, float speed,
-                                         void* blendDuration, void* scale,
-                                         float translationScale) = 0;
+    // to OutSampledPos) and the playback stops. Returns true when such a channel exists.
+    virtual bool DACOM_API Eval(unsigned long playbackID, Vector* outSampledPos,
+                                unsigned long flags, float time, float speed,
+                                float blendDuration, float scale,
+                                float translationScale) = 0;
 };
 
 // Enumerates borrowed lowercase names in insertion order; callback result is discarded.
@@ -523,13 +526,13 @@ struct IChannelArchetype : IDAComponent
     virtual Genresult DACOM_API SamplePair(float time, const unsigned char** outLo,
                                             const unsigned char** outHi, float* timeLo,
                                             float* timeHi, float* alpha) = 0;
-    // Borrow the first frame's payload, or the final frame's if last is nonzero.
-    virtual Genresult DACOM_API GetFrame(unsigned char last, const unsigned char** out) = 0;
-    // Collect scalar keys strictly between the endpoints in playback order. Capacity counts
-    // (time, value) pairs. The count includes keys that did not fit.
-    virtual Genresult DACOM_API CollectRange(float time0, float time1, float* outKeys,
+    // Borrow the first frame's payload, or the final frame's when last is true.
+    virtual Genresult DACOM_API GetFrame(bool last, const unsigned char** out) = 0;
+    // Collect scalar keys strictly between the endpoints in playback order.
+    // The count includes keys that did not fit.
+    virtual Genresult DACOM_API CollectRange(float time0, float time1, ChannelEventKey* outKeys,
                                                 unsigned long capacity, unsigned long* count) = 0;
     // Collect exact time matches with the same capacity and count rules as CollectRange.
-    virtual Genresult DACOM_API CollectAt(float time, float* outKeys, unsigned long capacity,
+    virtual Genresult DACOM_API CollectAt(float time, ChannelEventKey* outKeys, unsigned long capacity,
                                              unsigned long* count) = 0;
 };

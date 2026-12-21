@@ -1569,7 +1569,7 @@ void CRoomRuntime::StartAnimations()
         m_AnimationPlaybacks[index] = playback;
         unsigned long const flags = room->AnimationLoop[index] ? LOOP_FLAG_LOOP : 0u;
         DALib::g_Anim->EvalPlayback(playback, flags, CHANNEL_TIME_RESUME, 1.0f,
-                                   nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+                                   0.0f, 1.0f, 1.0f, nullptr);
     }
 }
 

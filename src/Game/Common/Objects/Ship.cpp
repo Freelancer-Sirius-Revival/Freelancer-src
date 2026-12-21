@@ -1030,7 +1030,7 @@ float CShip::CloseBay()
 
     m_BayState = BAY_CLOSING;
     DALib::g_Anim->EvalPlayback(m_BayAnim.Index, PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
-                               nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+                               0.0f, 1.0f, 1.0f, nullptr);
     AnimDB::Add(m_BayAnim.Index);
     float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
 
@@ -1855,7 +1855,7 @@ double CShip::OpenBay()
 
     m_BayState = BAY_OPENING;
     DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 0, CHANNEL_TIME_RESUME, 1.0f,
-                               nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+                               0.0f, 1.0f, 1.0f, nullptr);
     AnimDB::Add(m_BayAnim.Index);
     float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
     float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);

@@ -303,7 +303,7 @@ struct AnimPlayback
     bool HasTyped(void* object);
 
     // Defined in Anim.cpp.
-    unsigned long TouchMappedTyped(Vector* outPos, Vector* outSampledPos);
+    bool TouchMappedTyped(Vector* outPos, Vector* outSampledPos);
 
     // Defined in Anim.cpp.
     void StopTyped();
@@ -313,8 +313,8 @@ struct AnimPlayback
 
     // Defined in Anim.cpp.
     unsigned long EvalTyped(unsigned long flags, float start, float speed,
-                            unsigned long blendDurationBits, unsigned long scaleBits,
-                            unsigned long translationScaleBits, const ::Transform* transform);
+                            float blendDuration, float scale,
+                            float translationScale, const ::Transform* transform);
 
     // Defined in Anim.cpp.
     unsigned long EvalStoredTyped();
@@ -353,18 +353,18 @@ struct CAnimationChannelFacet : IChannel
     unsigned long DACOM_API CreateFromObject(void* object, const ChannelBinding* binding, long mixerKey) override;
     unsigned long DACOM_API Destroy(unsigned long key) override;
     unsigned long DACOM_API GetObject(unsigned long key, void** out) override;
-    unsigned char DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) override;
-    unsigned char DACOM_API StopGraph(unsigned long key) override;
+    bool DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) override;
+    bool DACOM_API StopGraph(unsigned long key) override;
     float DACOM_API GetTime(unsigned long key) override;
-    unsigned char DACOM_API SetTime(unsigned long key, float time) override;
-    Genresult DACOM_API SetUser(unsigned long key, unsigned long user) override;
+    bool DACOM_API SetTime(unsigned long key, float time) override;
+    Genresult DACOM_API SetUser(unsigned long key, float scale) override;
     float DACOM_API GetUser(unsigned long key) override;
     Genresult DACOM_API SetOverlayPos(unsigned long key, const Vector* pos) override;
     Genresult DACOM_API SetOverlayExtra(unsigned long key, const Matrix* extra) override;
-    unsigned char DACOM_API InMixer(unsigned long key) override;
+    bool DACOM_API InMixer(unsigned long key) override;
     ChannelBinding* DACOM_API GetBinding(ChannelBinding* out, unsigned long key) override;
     Genresult DACOM_API AddOverlayPos(unsigned long key, const Vector* delta) override;
-    Genresult DACOM_API GetMapped(unsigned long key, unsigned char* out) override;
+    Genresult DACOM_API GetMapped(unsigned long key, bool* out) override;
 };
 
 struct CAnimationObject : CAnimation2Facet, IAggregateComponent, CAnimationChannelFacet, IRootData
@@ -403,20 +403,20 @@ public:
                                          void* sinkContext) override;
     Genresult DACOM_API DestroyScript(unsigned long playbackID) override;
     unsigned long DACOM_API EvalPlayback(unsigned long playbackID, unsigned long flags, float time,
-                                         float speed, void* blendDuration, void* scale,
-                                         void* translationScale, const Transform* xform) override;
+                                         float speed, float blendDuration, float scale,
+                                         float translationScale, const Transform* xform) override;
     unsigned long DACOM_API EvalStored(unsigned long playbackID) override;
     unsigned long DACOM_API ApplyChannels(unsigned long playbackID) override;
     unsigned long DACOM_API StopPlayback(unsigned long playbackID) override;
-    unsigned long DACOM_API StopChannels(unsigned long playbackID, void* time) override;
+    unsigned long DACOM_API StopChannels(unsigned long playbackID, float time) override;
     float DACOM_API GetStoredDuration(unsigned long playbackID) override;
-    unsigned long DACOM_API FilterObjects(unsigned long playbackID) override;
-    unsigned long DACOM_API HasObject(unsigned long playbackID, void* object) override;
-    unsigned long DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
-                                        Vector* outSampledPos) override;
-    unsigned long DACOM_API GetFirstInstanceField(unsigned long playbackID, unsigned long* out) override;
-    unsigned long DACOM_API GetPlaybackRootHeight(unsigned long playbackID, float* out) override;
-    unsigned long DACOM_API GetNamedRootHeight(void* script, const char* name, float* out) override;
+    bool DACOM_API FilterObjects(unsigned long playbackID) override;
+    bool DACOM_API HasObject(unsigned long playbackID, void* object) override;
+    bool DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
+                               Vector* outSampledPos) override;
+    bool DACOM_API GetFirstInstanceField(unsigned long playbackID, unsigned long* out) override;
+    bool DACOM_API GetPlaybackRootHeight(unsigned long playbackID, float* out) override;
+    bool DACOM_API GetNamedRootHeight(void* script, const char* name, float* out) override;
     unsigned long DACOM_API FindObject(unsigned long playbackID, const ChannelBinding* binding) override;
     void DACOM_API MixerWalk(unsigned long key, float dt) override;  // Mixer.cpp
     unsigned long DACOM_API MixerWalkAll(float dt) override;                  // Mixer.cpp
@@ -430,15 +430,15 @@ public:
     unsigned long DACOM_API EnumObjects(AnimObjectProc callback, unsigned long playbackID,
                                          void* context) override;
     unsigned long DACOM_API RegisterHandle(unsigned long key) override;
-    unsigned long DACOM_API HasHandle(unsigned long key, unsigned char* out) override;
+    unsigned long DACOM_API HasHandle(unsigned long key, bool* out) override;
     unsigned long DACOM_API UnregisterHandle(unsigned long key) override;
 
     // IAggregateComponent.
     Genresult DACOM_API Initialize() override;
     // IRootData.
-    unsigned char DACOM_API Eval(unsigned long playbackID, Vector* outSampledPos, unsigned long flags,
-                                 float time, float speed, void* blendDuration, void* scale,
-                                 float translationScale) override;
+    bool DACOM_API Eval(unsigned long playbackID, Vector* outSampledPos, unsigned long flags,
+                        float time, float speed, float blendDuration, float scale,
+                        float translationScale) override;
 
     // Mixer maps on the Animation object (Mixer.cpp).
     MixerDescMap* MixerFindKey(long key);

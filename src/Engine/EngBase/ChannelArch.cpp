@@ -21,7 +21,6 @@
 namespace
 {
     constexpr Genresult CHANNEL_READ_FAILED = (Genresult)0xFFFFFFFA;
-    constexpr int EVENT_KEY_FLOATS = 2;  // time and relocated key
 } // namespace
 
 // Variables local to this file.
@@ -515,10 +514,10 @@ Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned c
 
 // The first or the last frame.
 // Retail: 0x0661e2e0
-Genresult DACOM_API CChannelArchetypeObject::GetFrame(unsigned char last, const unsigned char** out)
+Genresult DACOM_API CChannelArchetypeObject::GetFrame(bool last, const unsigned char** out)
 {
     long index = 0;
-    if (last != 0)
+    if (last)
     {
         index = (long)(m_FrameCount - 1);
         if (index < 0)
@@ -530,7 +529,7 @@ Genresult DACOM_API CChannelArchetypeObject::GetFrame(unsigned char last, const 
 
 // Count all exact matches. Report overflow if the time and key pairs exceed capacity.
 // Retail: 0x0661e310
-Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKeys,
+Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, ChannelEventKey* outKeys,
                                                         unsigned long capacity, unsigned long* count)
 {
     *count = 0;
@@ -544,9 +543,8 @@ Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKey
 
         if (*count < capacity)
         {
-            outKeys[*count * EVENT_KEY_FLOATS] = time;
-            const unsigned long key = RelocatedKey(index);
-            std::memcpy(outKeys + *count * EVENT_KEY_FLOATS + 1, &key, sizeof(key));
+            outKeys[*count].Time = time;
+            outKeys[*count].Payload = RelocatedKey(index);
         }
         else
             result = GR_GENERIC;
@@ -555,14 +553,14 @@ Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKey
     return result;
 }
 
-// The payload dword is an offset past the end of the frame block. No checks.
+// Each scalar frame holds a byte offset from the end of the frame block.
 // Retail: 0x0661e3d0
-unsigned long CChannelArchetypeObject::RelocatedKey(unsigned long index) const
+const unsigned char* CChannelArchetypeObject::RelocatedKey(unsigned long index) const
 {
     const unsigned char* payload = FramePayload(index);
     unsigned long reloc = 0;
     std::memcpy(&reloc, payload, sizeof(reloc));
-    return m_Stride * m_FrameCount + (unsigned long)m_Frames + reloc;
+    return m_Frames + m_Stride * m_FrameCount + reloc;
 }
 
 // Constants local to this file.
@@ -576,7 +574,7 @@ namespace
 // Collect keys strictly between the endpoints in playback order. Count every key
 // even when only the first capacity pairs fit.
 // Retail: 0x0661e400
-Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float time1, float* outKeys,
+Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float time1, ChannelEventKey* outKeys,
                                                           unsigned long capacity, unsigned long* count)
 {
     *count = 0;
@@ -631,10 +629,8 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     {
         if (*count < capacity)
         {
-            outKeys[*count * EVENT_KEY_FLOATS] =
-                (float)(this->FrameTime((unsigned long)start));
-            const unsigned long key = RelocatedKey((unsigned long)start);
-            std::memcpy(outKeys + *count * EVENT_KEY_FLOATS + 1, &key, sizeof(key));
+            outKeys[*count].Time = (float)FrameTime((unsigned long)start);
+            outKeys[*count].Payload = RelocatedKey((unsigned long)start);
         }
         start += step;
         *count += 1;
