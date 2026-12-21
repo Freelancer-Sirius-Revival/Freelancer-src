@@ -268,8 +268,7 @@ void PlayerData::Teardown()
     Voice[0] = '\0';
     std::memset(&BaseCostume, CLEARED_SLOT_BYTE, sizeof(BaseCostume));
     InitialPos = {0.0f, 0.0f, 0.0f};
-    for (int cell = 0; cell < 9; ++cell)
-        (&InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
+    MatrixSetIdentity(InitialOrnt);
     // 0x29a (666), the fill value.
     Cash = TEARDOWN_CASH;
     NumKills = 0;
@@ -344,8 +343,7 @@ PlayerData::PlayerData()
         AccountName[index] = L'\0';
     // Zero Vector, identity 3x3.
     InitialPos = {0.0f, 0.0f, 0.0f};
-    for (int cell = 0; cell < 9; ++cell)
-        (&InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
+    MatrixSetIdentity(InitialOrnt);
 }
 
 // PlayerData::CheckPositionBound -- outside single player, a live ship whose squared

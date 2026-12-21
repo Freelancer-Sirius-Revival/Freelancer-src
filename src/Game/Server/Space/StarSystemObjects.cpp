@@ -554,9 +554,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CSolar* const cs = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
     CSolar::CreateParms parms;
-    reinterpret_cast<IDString&>(parms.ParentNicknameID).Clear();
+    parms.ParentNicknameID = 0;
     parms.DestSystem = 0;
-    reinterpret_cast<IDString&>(parms.DestGateID).Clear();
+    parms.DestGateID = 0;
     parms.PrevRing = 0;
     parms.NextRing = 0;
     parms.TradelaneSpaceNameID = 0;
