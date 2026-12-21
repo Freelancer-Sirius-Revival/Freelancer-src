@@ -304,8 +304,7 @@ int ShipViewHPTypeTableType(int index)
 // Retail: 0x005836a0
 CShipViewControl::CShipViewControl()
 {
-    // In store order. m_ObjectYpr, m_ScreenRect, m_SelRadius / m_SelExtent and m_Lights[3..7]
-    // are not written.
+    // m_ObjectYpr, m_ScreenRect and m_Lights[3..7] are not written.
     m_ShipID.Clear();
     m_ShipHolder.Construct();
     m_Camera.Construct();
@@ -389,9 +388,6 @@ CShipViewControl::~CShipViewControl()
 // Retail: 0x00583b90
 void CShipViewControl::Reset()
 {
-    m_SelHPClass = 0;
-    m_SelWeapon = nullptr;
-    m_SelShield = nullptr;
     m_ViewFlags = 0;
     m_Instance = -1;
     m_SelInstance = -1;
@@ -1092,8 +1088,7 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
     return true;
 }
 
-// Save the selected extent and limit the selection radius to the horizontal span when bounds are
-// available.
+// The extent query fills the engine cache and GetBounds calls the render plugin.
 // Retail: 0x00585bd0
 void CShipViewControl::SelectInstance(long newSelection, bool flag, int param3)
 {
@@ -1107,8 +1102,6 @@ void CShipViewControl::SelectInstance(long newSelection, bool flag, int param3)
     float radius;
     Vector centre;
     DALib::g_Engine->GetInstanceExtent(newSelection, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
-    m_SelRadius = radius;
-    m_SelExtent = radius;
     const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(newSelection);
     if (arch == -1)
         return;
@@ -1120,56 +1113,45 @@ void CShipViewControl::SelectInstance(long newSelection, bool flag, int param3)
     box[4] = 0.0f;
     box[5] = 0.0f;
     DALib::g_Renderer->GetBounds(arch, 1.0f, box);
-    // Unordered gives the x span.
-    float const spanX = box[0] - box[1];
-    m_SelRadius = (radius < spanX) ? radius : spanX;
     DALib::g_Engine->ReleaseHandle(arch);
 }
 
 // Selecting a hardpoint class clears the instance selection.
 // Retail: 0x00585cd0
-void CShipViewControl::SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
-                                    Archetype::CEquipmentArchetype const* shield, bool flag)
+void CShipViewControl::SelectHPClass(int /*hpClass*/, Archetype::CEquipmentArchetype const* /*weapon*/,
+                                    Archetype::CEquipmentArchetype const* /*shield*/, bool flag)
 {
-    m_SelHPClass = hpClass;
-    m_SelWeapon = weapon;
-    m_SelShield = shield;
     m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
                                   (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;
 }
 
-// Select the equipment archetype for mount matching and clear the instance selection.
+// The archetype lookup reports unknown equipment.
 // Retail: 0x00585d20
 void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
 {
     Archetype::CEquipmentArchetype const* weapon = nullptr;
     Archetype::CEquipmentArchetype const* shield = nullptr;
-    int const hpClass = ShipViewEquipmentHPClass(desc->ArchID, &weapon, &shield);
-    m_SelHPClass = hpClass;
-    m_SelWeapon = weapon;
-    m_SelShield = shield;
+    ShipViewEquipmentHPClass(desc->ArchID, &weapon, &shield);
     m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
                                   (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;
 }
 
-// Resolve the good to a mount class, clearing the selection for a missing good.
+// A missing good also clears the selected instance.
 // Retail: 0x00585d90
 void CShipViewControl::SelectGood(unsigned goodID, bool flag)
 {
-    Archetype::CEquipmentArchetype const* weapon = nullptr;
-    Archetype::CEquipmentArchetype const* shield = nullptr;
-    int hpClass = 0;
     if (goodID != 0)
     {
         CGoodInfo const* const good = GoodList::FindByID(goodID);
         if (good != nullptr)
-            hpClass = ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield);
+        {
+            Archetype::CEquipmentArchetype const* weapon = nullptr;
+            Archetype::CEquipmentArchetype const* shield = nullptr;
+            ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield);
+        }
     }
-    m_SelShield = shield;
-    m_SelHPClass = hpClass;
-    m_SelWeapon = weapon;
     m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
                                   (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;

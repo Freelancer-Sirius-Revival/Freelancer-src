@@ -144,7 +144,7 @@ A hardpoint is a position and orientation in a model part, either fixed or revol
 | `DpPortwing`, `DpStarboardwing`, `DpSpoiler`, `DpEngine01`, `02` | Root | at the joints of the parts | damage caps |
 | `HpCloak01`, `HpRadar01` | Root | inside the hull | nothing in the stock data; no `hp_type` line |
 
-Two checks use `hp_type`: in the equipment dealer's preview, [[CShipViewControl]] highlights the free mounts that accept the selected gun or shield generator, and on the server [[PlayerData::EquipmentExceedsShipSpecs]] compares the player's highest gun and shield classes with the hull's. [[CEqObj::AddEquippedItem]] does not compare a loadout item with `hp_type`, so the Navy loadout mounts class 4 `li_gun01_mark04` guns on `HpWeapon03` and `HpWeapon04`, which take classes 1 to 3, and `npc_shield01_mark03` (`hp_fighter_shield_special_3`) on `HpShield01`, which takes only `hp_elite_shield_special_1..4`.
+The equipment dealer uses [[CShipViewControl]] to find a free mount whose `hp_type` accepts the selected gun or shield generator. On the server [[PlayerData::EquipmentExceedsShipSpecs]] compares the player's highest gun and shield classes with the hull's. [[CEqObj::AddEquippedItem]] does not compare a loadout item with `hp_type`, so the Navy loadout mounts class 4 `li_gun01_mark04` guns on `HpWeapon03` and `HpWeapon04`, which take classes 1 to 3, and `npc_shield01_mark03` (`hp_fighter_shield_special_3`) on `HpShield01`, which takes only `hp_elite_shield_special_1..4`.
 
 :::media media/ship-anatomy/hardpoints_equipment_annotated.png
 caption: Equipment mounts of the model seen from below, occupied or not. HpWeapon05 is empty in the Navy loadout.

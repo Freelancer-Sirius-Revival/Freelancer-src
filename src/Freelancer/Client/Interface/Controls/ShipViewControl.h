@@ -116,12 +116,12 @@ public:
     bool LoadShip(IDString const* shipID, bool fixedDistance, bool dpConnect);
     // Select newSelection (-1: no change); param3 is never read.
     void SelectInstance(long newSelection, bool flag, int param3);
-    // Select a hp class / weapon / shield directly.
+    // Selecting a hardpoint class clears the selected instance.
     void SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
                        Archetype::CEquipmentArchetype const* shield, bool flag);
-    // Select by an EquipDesc's archetype.
+    // Look up the equipment archetype and clear the selected instance.
     void SelectEquipDesc(EquipDesc const* desc, bool flag);
-    // Select by a good id.
+    // Look up the good and clear the selected instance.
     void SelectGood(unsigned goodID, bool flag);
     // The hardpoint name of the attached item instance, or null.
     char const* GetHardpointOfInstance(long itemInstance) const;
@@ -193,12 +193,12 @@ private:
     // The original has an int here that Reset() sets to -1; nothing reads it.
     // The original has an int here that Reset() zeroes; nothing reads it.
     // The original has an int here that Reset() zeroes; nothing reads it.
-    int m_SelHPClass;
-    Archetype::CEquipmentArchetype const* m_SelWeapon;
-    Archetype::CEquipmentArchetype const* m_SelShield;
+    // The original stores the selected hardpoint class here.
+    // The original stores the selected weapon archetype here.
+    // The original stores the selected shield archetype here.
     long m_SelInstance;
-    float m_SelRadius;
-    float m_SelExtent;
+    // The original stores the selection radius here.
+    // The original stores the extent of the selected instance here.
     // The original has an int here that nothing writes or reads.
     // ShipViewFlags bits.
     unsigned char m_ViewFlags;
