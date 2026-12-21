@@ -582,16 +582,30 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
     return ReportNotImplemented("VMPartArch set_facegroup_data: not implemented");
 }
 
-// Return the selected group's index count. The index pointer advances three indices per
-// facegroup from the start of the index array, regardless of preceding groups' index counts.
+// The part starts at IndexStart. Its facegroups occupy consecutive runs of indices.
 // Retail: 0x06c30d90
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIndices,
                                                    void** outCount)
 {
     if (!m_Owner->HasSelection())
         return -1;
-    *outCount = (void*)((uintptr_t)m_Owner->SelectedFacegroup().IndexCount);
-    *outIndices = m_Owner->GetHeader()->IndexArray() + 3 * m_Owner->SelectedGroupIndex();
+
+    const VmeshRef* ref = m_Owner->Ref();
+    VmeshDataHeader* header = m_Owner->GetHeader();
+    const unsigned int selected = m_Owner->SelectedGroupIndex();
+    if (selected >= header->FaceGroups || ref->IndexStart + ref->IndexCount > header->Indices)
+        return -1;
+
+    const VmeshFacegroup* groups = header->Facegroups();
+    unsigned int offset = 0;
+    for (unsigned int group = ref->FacegroupStart; group < selected; ++group)
+        offset += groups[group].IndexCount;
+    const unsigned int count = groups[selected].IndexCount;
+    if (offset + count > ref->IndexCount)
+        return -1;
+
+    *outCount = (void*)((uintptr_t)count);
+    *outIndices = header->IndexArray() + ref->IndexStart + offset;
     return 0;
 }
 
@@ -707,8 +721,6 @@ int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
     return 0;
 }
 
-// As in GetFaceGroupIndices, the first index is located by advancing three indices per
-// facegroup. Draw uses the part's IndexStart instead.
 // Retail: 0x06c30f10
 int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int count)
 {
@@ -721,8 +733,10 @@ int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int coun
         ReportMissingMeshData(ref);
         return -1;
     }
-    const unsigned short* source =
-        m_Owner->GetHeader()->IndexArray() + 3 * (unsigned int)ref->FacegroupStart;
+    const VmeshDataHeader* header = m_Owner->GetHeader();
+    if (ref->IndexStart + expected > header->Indices)
+        return -1;
+    const unsigned short* source = header->IndexArray() + ref->IndexStart;
     std::memcpy(*dest, source, (size_t)expected * sizeof(*source));
     return 0;
 }
