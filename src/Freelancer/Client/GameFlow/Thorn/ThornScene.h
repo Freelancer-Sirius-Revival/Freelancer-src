@@ -83,10 +83,9 @@ struct CThornScene : CThornComponent
     // CThornComponent
     InstanceIndex GetEngineInstance() override;
 
-    // The scene's own virtual functions. Nothing calls either; the room draw reads the ambient
-    // through GetAmbientRGB. Both copy the three values bit for bit.
-    virtual Genresult DACOM_API SetAmbient(float const* rgb3);
-    virtual Genresult DACOM_API GetAmbient(float* outRGB3);
+    // The scene's own virtual functions. The room draw reads the colour through GetAmbientRGB.
+    virtual Genresult DACOM_API SetAmbient(int const* rgb3);
+    virtual Genresult DACOM_API GetAmbient(int* outRGB3);
 
     // The ambient colour, three integers 0..255 (CRoomObject::GetAmbientOverride).
     int const* GetAmbientRGB() const { return m_Ambient; }

@@ -19,7 +19,7 @@
 #include "SoundManager/SoundManager.h"
 
 #include <math.h>
-#include <string.h>
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 
@@ -290,17 +290,16 @@ InstanceIndex CThornScene::GetEngineInstance()
     return INVALID_INSTANCE_INDEX;
 }
 
-// The float interface carries raw integer colour bits in both directions.
 // Retail: 0x00453ec0
-Genresult DACOM_API CThornScene::SetAmbient(float const* rgb3)
+Genresult DACOM_API CThornScene::SetAmbient(int const* rgb3)
 {
-    memcpy(m_Ambient, rgb3, sizeof(m_Ambient));
+    std::copy_n(rgb3, 3, m_Ambient);
     return GR_OK;
 }
 
 // Retail: 0x00454770
-Genresult DACOM_API CThornScene::GetAmbient(float* outRGB3)
+Genresult DACOM_API CThornScene::GetAmbient(int* outRGB3)
 {
-    memcpy(outRGB3, m_Ambient, sizeof(m_Ambient));
+    std::copy_n(m_Ambient, 3, outRGB3);
     return GR_OK;
 }
