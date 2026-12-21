@@ -82,17 +82,13 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 // The buffer is set to identity before the read.
                 Transform buffer;
                 TransformSetIdentity(buffer);
-                bool read = false;
-                if (ReadUtfNode(child, "Bone to root", &buffer, sizeof(buffer)))
-                {
+                const bool read = ReadUtfNode(child, "Bone to root", &buffer, sizeof(buffer));
+                if (read)
                     BitCopy(bone->BoneToRoot, buffer);   // file data, copied bit for bit
-                    read = true;
-                }
-                const Genresult result = read ? 0 : (Genresult)0x80004005;
                 // The ".." goes to the parent file system, not to the child.
                 if (skeletonNode != 0)
                     fs->OpenNode(PARENT_NODE);
-                if (result >= 0)
+                if (read)
                 {
                     NameKey boneName;
                     boneName.Name = findData.cFileName;

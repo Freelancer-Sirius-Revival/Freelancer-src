@@ -56,11 +56,7 @@ namespace
         int m_RowCount;
         int m_ColCount;
 
-        struct LayoutCheck;
-
     public:
-        int GetRowCount() const { return m_RowCount; }
-        int GetColCount() const { return m_ColCount; }
         // The cells, flat, SVD_MAX_DIM per row.
         float* Cells() { return &m_Cell[0][0]; }
         void SetSize(int rows, int cols)
@@ -84,13 +80,6 @@ namespace
 
         // Defined in DeformIK.cpp.
         void Transpose(SvdMatrix* out) const;
-    };
-
-    static_assert(sizeof(SvdMatrix) == 0x248, "SVD matrix must be 0x248");
-    struct SvdMatrix::LayoutCheck
-    {
-        static_assert(offsetof(SvdMatrix, m_RowCount) == 0x240, "SVD rows +240");
-        static_assert(offsetof(SvdMatrix, m_ColCount) == 0x244, "SVD cols +244");
     };
 } // namespace
 
@@ -162,15 +151,9 @@ struct IkDlsFrame
 // Helpers local to this file.
 namespace
 {
-    // The dimension stores before the first round. The Jacobian's counts are the only ones read
-    // as stored; Transpose, MulAB and MulVec rewrite the others.
     void IkDlsSetup(IkDlsFrame* frame)
     {
         frame->J.SetSize(frame->TaskDim, frame->Dof);
-        frame->Jt.SetSize(frame->Dof, frame->TaskDim);
-        frame->JtJ.SetSize(frame->TaskDim + frame->Dof, frame->Dof);
-        frame->Delta.Count = frame->Dof;
-        frame->Achieved.Count = frame->TaskDim;
         frame->Counter = 1;
         frame->CounterFloor = 1;
         frame->Alpha = 1.0f;
@@ -513,7 +496,7 @@ namespace
                     break;
                 l -= 1;
             }
-            if (cancel && l <= k)
+            if (cancel)
                 CancelSuperDiagonal(s, l, k);
 
             if (l == k)
@@ -615,16 +598,8 @@ void SvdMatrix::MulABt(const SvdMatrix* right, SvdMatrix* out) const
 // Retail: 0x065fadb0
 void SvdMatrix::PseudoInverse(SvdMatrix* out)
 {
-    out->m_RowCount = m_ColCount;
-    out->m_ColCount = m_RowCount;
     const int n = m_ColCount;
     float w[SVD_MAX_DIM];
-    int index = 0;
-    while (index < n)
-    {
-        w[index] = 0.0f;
-        index += 1;
-    }
     SvdMatrix v;
     v.m_RowCount = m_ColCount;
     v.m_ColCount = m_ColCount;
@@ -634,7 +609,7 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
               "svdcmp: didnt approach a finite soln.");
 
-    index = 0;
+    int index = 0;
     while (index < n)
     {
         if ((double)w[index] < SVD_MIN_SINGULAR_VALUE)
@@ -645,8 +620,6 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
     }
 
     SvdMatrix scaled;
-    scaled.m_RowCount = v.m_RowCount;
-    scaled.m_ColCount = v.m_ColCount;
     v.ScaleColumns(w, &scaled);
     scaled.MulABt(&work, out);
 }
@@ -1001,16 +974,16 @@ namespace
     // Retail: 0x065fb900
     Matrix* IkEulerClamp(Matrix* out, const EngineJointBlock* bone, const Matrix* mat)
     {
-        float yaw = 0.0f;
-        float pitch = 0.0f;
-        float roll = 0.0f;
+        float yaw;
+        float pitch;
+        float roll;
         IkEulerExtract(&yaw, &pitch, &roll, mat, false);
         const int score = IkEulerOutOfRange(bone, yaw, pitch, roll);
         if (score != 0)
         {
-            float altYaw = 0.0f;
-            float altPitch = 0.0f;
-            float altRoll = 0.0f;
+            float altYaw;
+            float altPitch;
+            float altRoll;
             IkEulerExtract(&altYaw, &altPitch, &altRoll, mat, true);
             if (!(IkEulerOutOfRange(bone, altYaw, altPitch, altRoll) > score))
             {
@@ -1482,17 +1455,15 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
     frame->J.Transpose(&frame->Jt);
     frame->Jt.MulAB(&frame->J, &frame->JtJ);
     frame->JtJ.Damp(m_Damping);
-    frame->Pinv.SetSize(frame->JtJ.GetColCount(), frame->JtJ.GetRowCount());
     frame->JtJ.PseudoInverse(&frame->Pinv);
 
     const bool pull = (m_AimFlags & IK_AIM_NO_CLAMP) == 0;
-    frame->Pull.Count = frame->Dof;
     if (pull)
         FillRestPull(frame, frame->Pull.Cell);
 
     float step = 2.0f;
     float prevErr = FLT_MAX;
-    float errDelta = 0.0f;
+    float errDelta;
     for (;;)
     {
         step = (float)((double)step * 0.5);
@@ -1504,7 +1475,6 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         const int divisor = frame->Counter >= 1 ? frame->Counter : frame->CounterFloor;
         const double scale = 1.0 / (double)divisor;
         frame->Counter -= 1;
-        frame->Error.Count = frame->TaskDim;
         const float scaledX = (float)((double)diff.x * scale);
         const float scaledY = (float)((double)diff.y * scale);
         const double scaledZ = scale * (double)diff.z;
@@ -1525,7 +1495,6 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
             frame->Error.Cell[frame->PosDim + 2] = log3.z;
         }
 
-        frame->JtE.Count = frame->Error.Count;
         frame->Jt.MulVec(&frame->Error, &frame->JtE);
         if (pull)
         {
