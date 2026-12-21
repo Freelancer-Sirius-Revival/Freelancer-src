@@ -155,6 +155,13 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
 // freed, the part keeps no holder and the result is false.
 bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
 {
+    // With no explicit path the first LOD supplies the file. Loaded fractions go back to the table.
+    if ((entry->Path == nullptr && entry->LODCount <= 0) ||
+        (entry->LODCount > 0 && entry->LODs == nullptr))
+    {
+        LogPartFailure(entry->Path != nullptr ? entry->Path : "(unnamed)", "missing LOD table");
+        return false;
+    }
     const char* path = entry->Path;
     IComponentFactory* factory = nullptr;
     if (path == nullptr)
@@ -192,7 +199,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     else
         created = DACOM_Acquire()->CreateInstance(&rootDesc,
                                                   (void**)(&rootFs));
-    if (created < 0)
+    if (created < 0 || rootFs == nullptr)
     {
         if (rootFs != nullptr)
         {
@@ -234,13 +241,12 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                 if (handle != NO_FILE_HANDLE)
                 {
                     const unsigned int available =
-                        rootFs->GetSize(handle, 0) >> 2;
+                        rootFs->GetSize(handle, 0) / sizeof(float);
                     if (available < wanted)
                         wanted = available;
                     unsigned long got = 0;
-                    rootFs->Read(handle, fractions, wanted * sizeof(float), &got,
-                                 0);
-                    lodCap = (int)wanted;
+                    if (rootFs->Read(handle, fractions, wanted * sizeof(float), &got, 0) != 0)
+                        lodCap = (int)(got / sizeof(float));
                     rootFs->CloseFile(handle);
                 }
             }
@@ -249,6 +255,8 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                 lodCap = 1;
                 fractions[0] = 1.0f;
             }
+            // A skipped or failed mesh advances the source index without filling a slot.
+            const unsigned int fractionCount = (unsigned int)lodCap;
             if (lodCap > entry->LODCount)
                 lodCap = entry->LODCount;
 
@@ -281,7 +289,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                             IFileSystem* meshFs = nullptr;
                             bool full = false;
                             if (rootFs->CreateInstance(&meshDesc,
-                                                       (void**)(&meshFs)) >= 0)
+                                                       (void**)(&meshFs)) >= 0 && meshFs != nullptr)
                             {
                                 baseName[stemLength] = (char)('0' + lodIndex);
                                 const unsigned char skinned =
@@ -301,7 +309,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                                 break;
                         }
                         lodIndex += 1;
-                        if (lodIndex == 0)
+                        if (lodIndex >= fractionCount)
                             break;
                         if (rootFs->FindNext(finder, &findData) == 0)
                             break;
