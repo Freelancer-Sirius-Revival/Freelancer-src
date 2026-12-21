@@ -159,7 +159,7 @@ protected:
     unsigned long m_TextureRowCount;
     D3DMATERIAL8 m_Material;
     unsigned char m_Translucent;           // GetRenderFlags: 0xA : 8
-    unsigned char m_OneBitAlpha;           // texture format has 1 alpha bit
+    // The original also stored the one-bit alpha test here. Only UpdateTranslucency uses it.
 
     // Setup and opacity changes return the result of this alpha test.
     Genresult UpdateTranslucency();
@@ -216,11 +216,9 @@ public:
     // without one the inner unknown controls it.
     void AttachController(IDAComponent* outer, IDAComponent** innerOut)
     {
-        m_Controlling = outer;
+        m_Controlling = outer != nullptr ? outer : &m_Inner;
         if (outer != nullptr)
             *innerOut = &m_Inner;
-        else
-            m_Controlling = &m_Inner;
     }
 };
 

@@ -178,12 +178,9 @@ MaterialParamValue::MaterialParamValue()
 }
 
 MaterialParamValue::MaterialParamValue(int type)
-    : Type(MATERIAL_PARAM_NONE)
+    : Type(type)
 {
     Value[0] = 0;
-    if (type != MATERIAL_PARAM_NONE)
-        Clear();
-    Type = type;
 }
 
 MaterialParamValue::~MaterialParamValue()
@@ -198,10 +195,7 @@ void MaterialParamValue::Clear()
     if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
     {
         if (Value[0] != 0)
-        {
             HeapFree(GetProcessHeap(), 0, DwordToPointer(Value[0]));
-            Value[0] = 0;
-        }
         Value[0] = 0;
         return;
     }
@@ -345,7 +339,6 @@ MaterialTextureRow::MaterialTextureRow()
 MaterialTextureRow::~MaterialTextureRow()
 {
     delete[] Name;
-    Name = nullptr;
 }
 
 // =============================================================================================
@@ -361,7 +354,6 @@ CEyeMaterialImpl::CEyeMaterialImpl()
     , m_TextureRows(nullptr)
     , m_TextureRowCount(0)
     , m_Translucent(0)
-    , m_OneBitAlpha(0)
 {
     const D3DCOLORVALUE white = {1.0f, 1.0f, 1.0f, 1.0f};
     m_Material = {};
@@ -384,12 +376,7 @@ CEyeMaterialImpl::~CEyeMaterialImpl()
         index += 1;
     }
     delete[] m_TextureRows; // rows destroyed last to first, then the counted block
-    m_TextureRows = nullptr;
-    m_TextureLib = nullptr;
-    m_Pipeline = nullptr;
-    m_VertexBufferMgr = nullptr;
     delete[] m_Name;
-    m_Name = nullptr;
 }
 
 // Borrow the outer component's render interfaces and apply the parameter defaults.
@@ -547,8 +534,7 @@ namespace
             const unsigned long mode = cell.Value[0];
             if (which == ADDRESS_U)
                 raw ^= (raw ^ mode) & ADDRESS_MASK;
-            if (which == ADDRESS_U || which == ADDRESS_V)
-                raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
+            raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
             return WriteMaterialNode(fs, entry->Key, &raw, sizeof(raw));
         }
         default:
@@ -850,7 +836,6 @@ Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*param1*/
 Genresult CEyeMaterialImpl::UpdateTranslucency()
 {
     m_Translucent = m_Material.Diffuse.a < 1.0f ? 1 : 0;
-    m_OneBitAlpha = 0;
     if (m_Translucent != 0)
         return 1;
     // PixelFormatFromD3D(D3DFMT_UNKNOWN) is the result when the frame is 0.
@@ -861,14 +846,14 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
     result = m_Pipeline->GetTextureFormat(DwordToPointer(m_TextureRows[0].Frame), &format);
     if (result < 0)
         return result;
-    m_OneBitAlpha = PixelFormatGetDesc(format)->Alpha.Bits == 1 ? 1 : 0;
+    const bool oneBitAlpha = PixelFormatGetDesc(format)->Alpha.Bits == 1;
     if ((format < TEXTURE_FORMAT_DXT1 || format > TEXTURE_FORMAT_DXT5) &&
         (unsigned char)(PixelFormatGetDesc(format)->HasAlpha) == 0)
     {
         m_Translucent = 0;
         return 0;
     }
-    if (m_OneBitAlpha != 0)
+    if (oneBitAlpha)
     {
         m_Translucent = 0;
         return 0;
@@ -934,7 +919,7 @@ bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index
     const MaterialParamValue* const cell = static_cast<const MaterialParamValue*>(value);
     if (cell->Type != desc->Value.Type)
         return false;
-    int components = 0;
+    int components;
     if (desc->Value.Type == MATERIAL_PARAM_FLOAT)
         components = 1;
     else if (desc->Value.Type == MATERIAL_PARAM_VECTOR3)
