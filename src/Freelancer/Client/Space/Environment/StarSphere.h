@@ -151,29 +151,18 @@ public:
     void DrawCorona(CStarSphere* sphere, float intensityMul);
 };
 
-// One element of the spines vector (stride 0x2c; PushSpine appends it). SpinesLoadFromINI
-// reads the nine values of a "spine" line into +0x08..+0x28 and then sets the direction from
-// the element's index; SpinesDraw reads them in this order.
+// SpinesLoadFromINI reads the size, colours and alpha of a "spine" line. The index
+// determines its direction at an angle of index * 2pi / count.
 struct StarSpine
 {
-    float Cos;               // +0x00 direction, cos(index * 2pi / count)
-    float Sin;               // +0x04 direction, sin(...)
-    float Length;            // +0x08 times radius_scale at load
-    float Width;             // +0x0c times radius_scale at load
-    ColorRGB InnerColor;     // +0x10 the colour at the base
-    ColorRGB OuterColor;     // +0x1c the colour at the tip
-    float Alpha;             // +0x28
+    float Cos;
+    float Sin;
+    float Length;            // times radius_scale at load
+    float Width;             // times radius_scale at load
+    ColorRGB InnerColor;     // the colour at the base
+    ColorRGB OuterColor;     // the colour at the tip
+    float Alpha;
 };
-static_assert(offsetof(StarSpine, Length) == 0x08, "spine length +0x08");
-static_assert(offsetof(StarSpine, InnerColor) == 0x10, "spine inner colour +0x10");
-static_assert(offsetof(StarSpine, OuterColor) == 0x1c, "spine outer colour +0x1c");
-static_assert(offsetof(StarSpine, Alpha) == 0x28, "spine alpha +0x28");
-static_assert(sizeof(StarSpine) == 0x2c, "spine element 0x2c");
-
-// A StarSpine as floats, and the values of a "spine" line, which fill it from Length on.
-constexpr int SPINE_FLOAT_COUNT = (int)(sizeof(StarSpine) / sizeof(float));
-constexpr int SPINE_FIRST_INI_FLOAT = (int)(offsetof(StarSpine, Length) / sizeof(float));
-constexpr int SPINE_INI_VALUE_COUNT = SPINE_FLOAT_COUNT - SPINE_FIRST_INI_FLOAT;
 
 // Lens-flare / spines child. The load parsers fill the element ranges; the draws walk
 // [begin, end). The lens flare keeps a vector of float[BEAD_VALUE_COUNT] bead pointers, the
@@ -231,8 +220,7 @@ public:
 private:
     // Push a float[BEAD_VALUE_COUNT] bead into the bead pointer vector.
     void PushBead(float const values[BEAD_VALUE_COUNT]);
-    // Append one StarSpine record, given as its floats.
-    void PushSpine(float const elem[SPINE_FLOAT_COUNT]);
+    void PushSpine(StarSpine const& spine);
 };
 
 

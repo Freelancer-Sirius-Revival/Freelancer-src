@@ -359,8 +359,6 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
                sum * (1.0f / (2 * CORONA_SAMPLES_PER_RING)) * CORONA_RINGS_WEIGHT_INTERIOR;
     }
 
-    float const* OwnerGetWorldPos(IObjInspect* owner);
-
 // Zone occlusion factor for the Draw, 0 or 1. The player's tradelane state first, then the
 // segment camera -> sun against every nebula zone and every asteroid field zone; the first hit
 // gives 1.
@@ -431,12 +429,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         out->x = a->x - b->x;
         out->y = a->y - b->y;
         out->z = a->z - b->z;
-    }
-
-    float const* OwnerGetWorldPos(IObjInspect* owner)
-    {
-        // The owner's GetPosition.
-        return (float const*)&owner->GetPosition();
     }
 
     // The CObject an owner record exposes (inlined twice in SunRayIsOccluded).
@@ -625,10 +617,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         const Vector* const camPosPtr = camera->GetPosition();
         Vector camPos{};
         camPos = *camPosPtr;
-        float const* const sunPtr = OwnerGetWorldPos(sphere->GetOwner());
-        double const dx = (double)sunPtr[0] - camPos.x;
-        double const dy = (double)sunPtr[1] - camPos.y;
-        double const dz = (double)sunPtr[2] - camPos.z;
+        Vector const& sun = sphere->GetOwner()->GetPosition();
+        double const dx = (double)sun.x - camPos.x;
+        double const dy = (double)sun.y - camPos.y;
+        double const dz = (double)sun.z - camPos.z;
         float const dist = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
 
         // The main sample at (pixelScale * slot x + screenX, pixelScale * slot y + screenY).
@@ -1745,9 +1737,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             return;
 
         // The ray query counter is reset.
-        float const* const ownerPos = OwnerGetWorldPos(m_Owner);
-        Vector localPos;
-        localPos = {ownerPos[0], ownerPos[1], ownerPos[2]};
+        Vector const localPos = m_Owner->GetPosition();
         float const radius = this->m_Radius;
 
         // m_ViewPos = the position in view space through the lazily acquired math engine
@@ -2207,9 +2197,7 @@ void StarFXChild40::SpinesFree()
     m_Shape = nullptr;
     m_ShapeLen = 0;
     m_ShapeName[0] = 0;
-    void* const begin = m_SpineBegin;
-    if (begin != nullptr)
-        operator delete(begin);
+    delete[] m_SpineBegin;
     m_SpineBegin = nullptr;
     m_SpineEnd = nullptr;
     m_SpineCapacity = nullptr;
@@ -2251,9 +2239,8 @@ void StarFXChild40::SpinesFree()
     }
 
     // Retail: 0x005126f0
-    void StarFXChild40::PushSpine(float const elem[SPINE_FLOAT_COUNT])
+    void StarFXChild40::PushSpine(StarSpine const& spine)
     {
-        // Append one StarSpine record.
         StarSpine* begin = m_SpineBegin;
         StarSpine* end = m_SpineEnd;
         StarSpine* cap = m_SpineCapacity;
@@ -2261,21 +2248,19 @@ void StarFXChild40::SpinesFree()
         {
             int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
             int const newCap = oldCount > 0 ? oldCount * 2 : 4;
-            StarSpine* newBegin =
-                static_cast<StarSpine*>(operator new((size_t)newCap * sizeof(StarSpine)));
+            StarSpine* newBegin = new StarSpine[newCap];
             if (newBegin == nullptr)
                 return;
-            if (begin != nullptr && oldCount > 0)
-                memcpy(newBegin, begin, (size_t)oldCount * sizeof(StarSpine));
-            if (begin != nullptr)
-                operator delete(begin);
+            if (oldCount > 0)
+                std::copy(begin, end, newBegin);
+            delete[] begin;
             begin = newBegin;
             end = begin + oldCount;
             cap = begin + newCap;
             m_SpineBegin = begin;
             m_SpineCapacity = cap;
         }
-        memcpy(end, elem, sizeof(StarSpine));
+        *end = spine;
         ++end;
         m_SpineEnd = end;
     }
@@ -2430,12 +2415,17 @@ int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
             }
             else if (reader.IsValue("spine"))
             {
-                // The line's values fill the record from Length on; Cos and Sin are set below.
-                float elem[SPINE_FLOAT_COUNT];
-                memset(elem, 0, sizeof(elem));
-                for (int i = 0; i < SPINE_INI_VALUE_COUNT; ++i)
-                    elem[SPINE_FIRST_INI_FLOAT + i] = reader.GetValueFloat(i);
-                PushSpine(elem);
+                StarSpine spine{};
+                spine.Length = (float)reader.GetValueFloat(0);
+                spine.Width = (float)reader.GetValueFloat(1);
+                spine.InnerColor.r = (float)reader.GetValueFloat(2);
+                spine.InnerColor.g = (float)reader.GetValueFloat(3);
+                spine.InnerColor.b = (float)reader.GetValueFloat(4);
+                spine.OuterColor.r = (float)reader.GetValueFloat(5);
+                spine.OuterColor.g = (float)reader.GetValueFloat(6);
+                spine.OuterColor.b = (float)reader.GetValueFloat(7);
+                spine.Alpha = (float)reader.GetValueFloat(8);
+                PushSpine(spine);
             }
         }
         break;
