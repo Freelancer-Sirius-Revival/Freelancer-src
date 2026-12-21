@@ -211,7 +211,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
         if (fabs((double)rel->Minimum - rel->Maximum) >= (double)TWO_PI_FLOAT)
             m_Limited = 0;
     }
-    if (DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &m_Current) != 0)
+    if (DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &m_Current))
         return;
 
     g_Fdump(FDUMP_ERROR,

@@ -450,7 +450,7 @@ namespace
             }
             return record->HasJoint ? &record->Joint : nullptr;
         }
-        unsigned long __stdcall GetJointParams(abi::InstanceIndex instance, unsigned long, float* out) override
+        bool __stdcall GetJointParams(abi::InstanceIndex instance, unsigned long, float* out) override
         {
             CountCall("IEngine::GetJointParams");
             FakeInstance* record = Find(instance);
@@ -460,7 +460,7 @@ namespace
             out[1] = quat.x;
             out[2] = quat.y;
             out[3] = quat.z;
-            return 1;
+            return true;
         }
         abi::InstanceIndex __stdcall GetInstanceParent(abi::InstanceIndex instance) override
         {

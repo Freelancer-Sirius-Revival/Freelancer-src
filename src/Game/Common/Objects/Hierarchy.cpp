@@ -454,7 +454,7 @@ COMMON_API bool __cdecl JointEnumCallback(long parent, long child, struct JointI
 bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
     bool found = false;
-    if (DALib::g_Engine->IsCompoundArchetype(instance) != 0)
+    if (DALib::g_Engine->IsCompoundArchetype(instance))
     {
         JointEnumContext children;
         children.Head = new JointEnumNode;
@@ -491,8 +491,7 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
     key.Name = hpName;
     key.CRC = DACOM_CRC::GetCRC32(hpName);
     HardpointInfo info;
-    // Only the low byte of the result is tested.
-    if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(instance, &key, &info) == 0)
+    if (!DALib::g_Hardpoint->GetHardpoint(instance, &key, &info))
         return false;
     if (outPos != nullptr)
         *outPos = info.Position;
@@ -520,7 +519,7 @@ namespace
         query.Name = name;
         query.CRC = DACOM_CRC::GetCRC32(name);
 
-        bool const found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo) != 0;
+        bool const found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo);
 
         // The part is released whether or not the name matched.
         engine->ReleaseHandle(part);
@@ -812,8 +811,7 @@ void CHardpointSummary::FillHardpointNameCallback(char const* name, void* contex
     query.Name = name;
     query.CRC = DACOM_CRC::GetCRC32(name);
     HardpointInfo found;
-    unsigned long const hit = DALib::g_Hardpoint->GetHardpoint(self->m_FillPart, &query, &found);
-    if ((unsigned char)hit != 0)
+    if (DALib::g_Hardpoint->GetHardpoint(self->m_FillPart, &query, &found))
         self->m_Infos[self->m_FillCursor] = found;
 
     self->m_Instances[self->m_FillCursor] = self->m_FillInstance;

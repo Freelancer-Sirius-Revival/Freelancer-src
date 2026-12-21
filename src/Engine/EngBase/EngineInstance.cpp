@@ -452,14 +452,14 @@ namespace
 
 // Attach a previously unparented subtree, update the root map and recompute its transforms.
 // Retail: 0x06621f90
-unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
-                                                   InstanceIndex childIndex,
-                                                     const unsigned long* payload)
+bool DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
+                                          InstanceIndex childIndex,
+                                          const EngineJointBlock* joint)
 {
     EngineInstance* parent = InstanceFromIndex(parentIndex);
     EngineInstance* child = InstanceFromIndex(childIndex);
     if (parent == nullptr)
-        return 0;
+        return false;
     if (child == nullptr)
     {
         char message[0x2000];
@@ -468,7 +468,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
                                         "Engine: create_joint: Failing to connect %d <- %d, "
                                         "invalid instances.",
                                         parent, child));
-        return 0;
+        return false;
     }
     if (child->Parent != nullptr)
     {
@@ -478,22 +478,21 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
                                         "Engine: create_joint: Failing to connect %d <- %d, "
                                         "child already has a parent.\n",
                                         parent, child));
-        return 0;
+        return false;
     }
     if ((long)child->ChildCount > 0)
         EraseRootInstance(child);
-    // IEngine::CreateJoint still takes the block as dwords.
-    parent->ConnectChild(child, reinterpret_cast<const EngineJointBlock*>(payload));
+    parent->ConnectChild(child, joint);
     if (parent->ChildCount == 1 && parent->Parent == nullptr)
         InsertRootInstance(parent);
     UpdateInstance(ToIndex(child), 0, nullptr);
-    return 1;
+    return true;
 }
 
 // The instance acted on is Child; Parent only feeds the messages.
 // Retail: 0x06622140
-unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
-                                                    InstanceIndex childIndex)
+bool DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
+                                           InstanceIndex childIndex)
 {
     EngineInstance* parent = InstanceFromIndex(parentIndex);
     EngineInstance* child = InstanceFromIndex(childIndex);
@@ -505,7 +504,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
                                         "Engine: destroy_joint: Failing to disconnect %d <- %d, "
                                         "child not found.",
                                         parent, child));
-        return 0;
+        return false;
     }
     if (child->Parent == nullptr)
     {
@@ -515,7 +514,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
                                         "Engine: destroy_joint: Failing to disconnect %d <- %d, "
                                         "not connected.",
                                         parent, child));
-        return 0;
+        return false;
     }
     EngineInstance* oldParent = child->Parent;
     oldParent->UnlinkChild(child);
@@ -523,7 +522,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
         EraseRootInstance(oldParent);
     if ((long)child->ChildCount > 0)
         InsertRootInstance(child);
-    return 1;
+    return true;
 }
 
 // Helpers local to this file.
@@ -587,39 +586,39 @@ void EngineInstance::StoreJointState(unsigned long first, const float* values, u
 
 // Index zero selects the joint-specific values. Other indices return all seven floats.
 // Retail: 0x066225b0
-unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
-                                                      unsigned long index, float* out)
+bool DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
+                                             unsigned long index, float* out)
 {
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr || instance->Parent == nullptr || out == nullptr)
-        return 0;
+        return false;
     if (index != 0)
     {
         CopyJointFloats(out, instance->JointState, JOINT_STATE_FLOATS);
-        return 1;
+        return true;
     }
 
     // A fixed joint copies nothing.
     const JointStateRange range = JointStateOf(instance->Relative.Type);
     CopyJointFloats(out, instance->JointState + range.First, range.Count);
-    return 1;
+    return true;
 }
 
 // Index zero updates the joint's active parameters and marks the transform dirty.
 // Other indices replace all seven values without clamping or marking the transform.
 // Retail: 0x066226e0
-unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
-                                                      unsigned long index,
-                                                      const float* values)
+bool DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
+                                             unsigned long index,
+                                             const float* values)
 {
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr || instance->Parent == nullptr || values == nullptr)
-        return 0;
+        return false;
     if (index != 0)
     {
         // All 7 floats (the Loose case); only the Index == 0 path sets WorldDirty.
         instance->StoreJointState(0, values, JOINT_STATE_FLOATS);
-        return 1;
+        return true;
     }
 
     instance->WorldDirty = true;
@@ -635,12 +634,12 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceInde
             instance->SetFirstJointState(maxLimit);
         else
             instance->SetFirstJointState(input);
-        return 1;
+        return true;
     }
     // A fixed joint stores nothing.
     const JointStateRange range = JointStateOf(type);
     instance->StoreJointState(range.First, values, range.Count);
-    return 1;
+    return true;
 }
 
 void CEngineObject::ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line)

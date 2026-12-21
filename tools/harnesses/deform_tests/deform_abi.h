@@ -239,8 +239,8 @@ namespace abi
         virtual NameKey* __stdcall GetArchetypeName(NameKey*, ArchetypeIndex) ABI_UNEXPECTED("IEngine::GetArchetypeName")
         virtual ArchetypeIndex __stdcall FindArchetype(NameKey*) ABI_UNEXPECTED("IEngine::FindArchetype")
         virtual Genresult __stdcall QueryEngineComponent(ArchetypeIndex, const char*, void**) ABI_UNEXPECTED("IEngine::QueryEngineComponent")
-        virtual unsigned long __stdcall IsCompoundArchetype(ArchetypeIndex) ABI_UNEXPECTED("IEngine::IsCompoundArchetype")
-        virtual Genresult __stdcall EnumerateArchetypeConstraints(ArchetypeIndex, void*, void*) ABI_UNEXPECTED("IEngine::EnumerateArchetypeConstraints")
+        virtual bool __stdcall IsCompoundArchetype(ArchetypeIndex) ABI_UNEXPECTED("IEngine::IsCompoundArchetype")
+        virtual Genresult __stdcall EnumerateArchetypeConstraints(ArchetypeIndex, bool(__cdecl*)(ArchetypeIndex, ArchetypeIndex, const EngineJointBlock*, void*), void*) ABI_UNEXPECTED("IEngine::EnumerateArchetypeConstraints")
         virtual Genresult __stdcall EnumerateArchetypeChildren(ArchetypeIndex, void*, void*) ABI_UNEXPECTED("IEngine::EnumerateArchetypeChildren")
         virtual InstanceIndex __stdcall CreateInstanceFromName(NameKey*, IFileSystem*, IEngineInstance*) ABI_UNEXPECTED("IEngine::CreateInstanceFromName")
         virtual InstanceIndex __stdcall CreateInstance(ArchetypeIndex, IEngineInstance*) ABI_UNEXPECTED("IEngine::CreateInstance")
@@ -265,16 +265,16 @@ namespace abi
         virtual float* __stdcall GetIdentityMatrix2(void*) ABI_UNEXPECTED("IEngine::GetIdentityMatrix2")
         virtual void __stdcall SetTransformUser(InstanceIndex, unsigned long) ABI_UNEXPECTED_VOID("IEngine::SetTransformUser")
         virtual unsigned long __stdcall GetTransformUser(InstanceIndex) ABI_UNEXPECTED("IEngine::GetTransformUser")
-        virtual unsigned long __stdcall CreateJoint(InstanceIndex, InstanceIndex, const unsigned long*) ABI_UNEXPECTED("IEngine::CreateJoint")
-        virtual unsigned long __stdcall DestroyJoint(InstanceIndex, InstanceIndex) ABI_UNEXPECTED("IEngine::DestroyJoint")
+        virtual bool __stdcall CreateJoint(InstanceIndex, InstanceIndex, const EngineJointBlock*) ABI_UNEXPECTED("IEngine::CreateJoint")
+        virtual bool __stdcall DestroyJoint(InstanceIndex, InstanceIndex) ABI_UNEXPECTED("IEngine::DestroyJoint")
         virtual EngineJointBlock* __stdcall GetInstanceRelative(InstanceIndex) ABI_UNEXPECTED("IEngine::GetInstanceRelative")
-        virtual unsigned long __stdcall SetJointParams(InstanceIndex, unsigned long, const float*) ABI_UNEXPECTED("IEngine::SetJointParams")
-        virtual unsigned long __stdcall GetJointParams(InstanceIndex, unsigned long, float*) ABI_UNEXPECTED("IEngine::GetJointParams")
+        virtual bool __stdcall SetJointParams(InstanceIndex, unsigned long, const float*) ABI_UNEXPECTED("IEngine::SetJointParams")
+        virtual bool __stdcall GetJointParams(InstanceIndex, unsigned long, float*) ABI_UNEXPECTED("IEngine::GetJointParams")
         virtual InstanceIndex __stdcall FindMappedInstance(InstanceIndex) ABI_UNEXPECTED("IEngine::FindMappedInstance")
         virtual InstanceIndex __stdcall GetInstanceParent(InstanceIndex) ABI_UNEXPECTED("IEngine::GetInstanceParent")
         virtual InstanceIndex __stdcall GetRelatedInstance(InstanceIndex, unsigned long, InstanceIndex) ABI_UNEXPECTED("IEngine::GetRelatedInstance")
         virtual InstanceIndex __stdcall GetInstanceRoot(InstanceIndex) ABI_UNEXPECTED("IEngine::GetInstanceRoot")
-        virtual void* __stdcall FindArchetypeChild(ArchetypeIndex, ArchetypeIndex) ABI_UNEXPECTED("IEngine::FindArchetypeChild")
+        virtual const char* __stdcall FindArchetypeChild(ArchetypeIndex, ArchetypeIndex) ABI_UNEXPECTED("IEngine::FindArchetypeChild")
     };
 
     // Implemented by the module (CDeformable).
@@ -691,6 +691,8 @@ namespace abi
     };
 
     // Implemented by the module (CDeformable).
+    typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
+
     struct IDeformable : IDAComponent
     {
         virtual Genresult __stdcall Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
@@ -718,7 +720,7 @@ namespace abi
         virtual Genresult __stdcall GetListCount(void* instance, int* out) = 0;
         virtual Genresult __stdcall CopyList(void* instance, int* out) = 0;
         virtual Genresult __stdcall GetOffset(void* instance, float* out) = 0;
-        virtual Genresult __stdcall WalkHardpoints(void* instance, void* userFn, void* userData) = 0;
+        virtual Genresult __stdcall WalkHardpoints(void* instance, HardpointUserFn userFn, void* userData) = 0;
         virtual Genresult __stdcall GetMeshStats(void* instance, unsigned int* out) = 0;
         virtual Genresult __stdcall GetBoundSphere(void* instance, float* outRadius,
                                                    Vector* outCenter) = 0;

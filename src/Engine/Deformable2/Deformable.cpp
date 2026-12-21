@@ -546,12 +546,12 @@ Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
     return GR_OK;
 }
 
-Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, void* userFn, void* userData)
+Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, HardpointUserFn userFn, void* userData)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    deformInstance->WalkHardpoints(reinterpret_cast<HardpointUserFn>(userFn), userData);
+    deformInstance->WalkHardpoints(userFn, userData);
     return GR_OK;
 }
 

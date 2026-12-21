@@ -56,7 +56,7 @@ CriticalWarningFnType g_CriticalWarningFn = nullptr;
 
 ICOManager* DALib::g_Dacom = nullptr;
 IEngine* DALib::g_Engine = nullptr;
-IEngine2* DALib::g_Engine2 = nullptr;
+IEngine* DALib::g_Engine2 = nullptr;
 IRenderer2* DALib::g_Renderer = nullptr;
 IAnimation2* DALib::g_Anim = nullptr;
 IHardpoint* DALib::g_Hardpoint = nullptr;

@@ -21,11 +21,6 @@ struct IChannelArchetype;
 #include <cstddef>
 #include <cstring>
 
-
-
-// Joint payload contains 23 DWORDs; mixed values are copied without numeric conversion.
-static const unsigned long ENGINE_JOINT_PAYLOAD_DWORDS = 0x17;
-
 // The joint kinds: EngineJointBlock::Type, the first dword of a Hardpoints record
 // (HardpointInfo::Type) and what EngBase maps the hardpoint type names "Fix", "Pris", "Rev",
 // "Cyl", "Sphere", "Trans" and "Loose" to.
@@ -79,8 +74,6 @@ struct EngineJointBlock
         };
     };
 };
-static_assert(sizeof(EngineJointBlock) == ENGINE_JOINT_PAYLOAD_DWORDS * sizeof(unsigned long),
-              "FEngineJointBlock is the whole IEngine joint block");
 
 // IEngine::GetRelatedInstance walks the descendants of an instance in depth-first order
 // or just its immediate children.
@@ -104,6 +97,8 @@ enum InstanceUpdateFlags : unsigned long
     INSTANCE_UPDATE_COMPONENTS = 0x2,     // call each component before visiting children
     INSTANCE_UPDATE_SKIP_ANCESTORS = 0x8,
 };
+
+using ConstraintEnumProc = bool(__cdecl*)(ArchetypeIndex, ArchetypeIndex, const EngineJointBlock*, void*);
 
 struct IEngine : IDAComponent
 {
@@ -139,13 +134,10 @@ struct IEngine : IDAComponent
     // answers >= 0.
     virtual Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
                                                      void** out) = 0;
-    virtual unsigned long DACOM_API IsCompoundArchetype(ArchetypeIndex handle) = 0;
-    // Walks the archetype handle's constraint records. Callback gets (parent part handle, child
-    // part handle, record + 8, ctx); a zero result stops.
+    virtual bool DACOM_API IsCompoundArchetype(ArchetypeIndex handle) = 0;
+    // Visit each pair of parts and its joint. Return false to stop.
     virtual Genresult DACOM_API EnumerateArchetypeConstraints(
-        ArchetypeIndex handle,
-        int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, void*, void*),
-        void* context) = 0;
+        ArchetypeIndex handle, ConstraintEnumProc callback, void* context) = 0;
     // Callback gets (parent, childHandle, 0, ctx).
     virtual Genresult DACOM_API EnumerateArchetypeChildren(
         ArchetypeIndex handle,
@@ -201,16 +193,16 @@ struct IEngine : IDAComponent
     virtual float* DACOM_API GetIdentityMatrix2(void* param1) = 0;
     virtual void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) = 0;
     virtual unsigned long DACOM_API GetTransformUser(InstanceIndex instance) = 0;
-    virtual unsigned long DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
-                                                 const unsigned long* payload) = 0;
+    virtual bool DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
+                                       const EngineJointBlock* joint) = 0;
     // Detach Child from its current parent; Parent is diagnostic context.
-    virtual unsigned long DACOM_API DestroyJoint(InstanceIndex parent,
-                                                 InstanceIndex child) = 0;
+    virtual bool DACOM_API DestroyJoint(InstanceIndex parent,
+                                        InstanceIndex child) = 0;
     virtual EngineJointBlock* DACOM_API GetInstanceRelative(InstanceIndex instance) = 0;
-    virtual unsigned long DACOM_API SetJointParams(InstanceIndex instance, unsigned long index,
-                                                    const float* values) = 0;
-    virtual unsigned long DACOM_API GetJointParams(InstanceIndex instance, unsigned long index,
-                                                    float* out) = 0;
+    virtual bool DACOM_API SetJointParams(InstanceIndex instance, unsigned long index,
+                                          const float* values) = 0;
+    virtual bool DACOM_API GetJointParams(InstanceIndex instance, unsigned long index,
+                                          float* out) = 0;
     // An iterator over the engine's hierarchy-root map. -1 -> the first root (or -1 when there
     // is none); a mapped root -> the next root in key order (or -1 at the end); anything not in
     // the map -> -1.
@@ -221,17 +213,10 @@ struct IEngine : IDAComponent
     virtual InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags,
                                                        InstanceIndex cursor) = 0;
     virtual InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) = 0;
-    // The archetype's child record (ArchetypeChild in EngBase) whose handle is ChildHandle, or
-    // null.
-    virtual void* DACOM_API FindArchetypeChild(ArchetypeIndex handle,
-                                               ArchetypeIndex childHandle) = 0;
+    // The part name belongs to the parent archetype. A missing child returns null.
+    virtual const char* DACOM_API FindArchetypeChild(ArchetypeIndex handle,
+                                                     ArchetypeIndex childHandle) = 0;
 };
-
-#ifndef FREELANCER_IENGINE2_DEFINED
-#define FREELANCER_IENGINE2_DEFINED
-// Same vtable as IEngine. DALib.h keeps a distinct incomplete IEngine2 for export mangling.
-using CIEngine2 = IEngine;  // retail: IEngine2
-#endif
 
 #ifndef FREELANCER_IENGINECOMPONENT
 #define FREELANCER_IENGINECOMPONENT
@@ -498,12 +483,11 @@ typedef void(__cdecl* HardpointEnumProc)(char const* name, void* context);
 // The hardpoints of each archetype, looked up by name or CRC.
 struct IHardpoint : IDAComponent
 {
-    // Look one hardpoint up by name on an archetype handle and copy its 0x48-byte blob into
-    // Out. Non-zero on a hit.
-    virtual unsigned long DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
-                                                 void* out) = 0;
-    virtual unsigned long DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
-                                                  const void* data) = 0;
+    // Copy the first hardpoint with the requested CRC. A miss leaves the output unchanged.
+    virtual bool DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
+                                        HardpointInfo* out) = 0;
+    virtual bool DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
+                                        const HardpointInfo* data) = 0;
     virtual Genresult DACOM_API EnumerateHardpoints(HardpointEnumProc callback,
                                                     ArchetypeIndex handle,
                                                     void* context) = 0;

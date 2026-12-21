@@ -76,12 +76,12 @@ struct ConstraintContext {
 };
 
 std::string PartName(IEngine* engine, ArchetypeIndex archetype, ArchetypeIndex part) {
-    const char* child = static_cast<const char*>(engine->FindArchetypeChild(archetype, part));
+    const char* child = engine->FindArchetypeChild(archetype, part);
     return JsonName(child);
 }
 
-int __cdecl DumpConstraint(ArchetypeIndex parent, ArchetypeIndex child, void* block,
-                           void* context) {
+bool __cdecl DumpConstraint(ArchetypeIndex parent, ArchetypeIndex child, const EngineJointBlock* block,
+                            void* context) {
     ConstraintContext* dump = static_cast<ConstraintContext*>(context);
     const std::string line = "\"event\":\"joint_cons\",\"file\":\"" + *dump->file +
                              "\",\"i\":" + std::to_string(dump->index) + ",\"parent\":\"" +
@@ -90,7 +90,7 @@ int __cdecl DumpConstraint(ArchetypeIndex parent, ArchetypeIndex child, void* bl
                              Hex(block, sizeof(EngineJointBlock)) + "\"";
     dump->emit(line.c_str());
     ++dump->index;
-    return 1;
+    return true;
 }
 
 // The instance's parts in depth-first order: name, joint block, transform after the update.

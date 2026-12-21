@@ -531,11 +531,11 @@ bool CExternalEquip::GetHardPointInfo(HardpointInfo& info) const
     NameKey key;
     key.Name = m_HardpointName.Value;
     key.CRC = DACOM_CRC::GetCRC32(m_HardpointName.Value);
-    unsigned long hit = DALib::g_Hardpoint->GetHardpoint(handle, &key, &info);
+    const bool hit = DALib::g_Hardpoint->GetHardpoint(handle, &key, &info);
 
     DALib::g_Engine->ReleaseHandle(handle);
 
-    return hit != 0;
+    return hit;
 }
 
 // Retail: 0x0629ee00

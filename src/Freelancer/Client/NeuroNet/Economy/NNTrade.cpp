@@ -335,7 +335,7 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
         key.Name = name;
         key.CRC = DACOM_CRC::GetCRC32(name);
         HardpointInfo hardpoint;
-        if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint) != 0)
+        if (DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint))
         {
             // This window's Offset is added, then the z translation is overwritten with 0.
             Transform local;

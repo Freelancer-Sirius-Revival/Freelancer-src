@@ -66,6 +66,9 @@ struct DeformPartTable
     DeformPartDesc* Entries;  // Count entries
 };
 
+// The bone instance, hardpoint name and caller context passed to WalkHardpoints.
+typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
+
 // IDeformable, the interface of Deformable2.dll's deformable meshes (docs/re/deformable2.md).
 struct IDeformable : IDAComponent
 {
@@ -116,7 +119,7 @@ struct IDeformable : IDAComponent
     // The original has seven methods here that return GR_GENERIC.
     // Read the instance's base height.
     virtual Genresult DACOM_API GetOffset(void* instance, float* out) = 0;
-    virtual Genresult DACOM_API WalkHardpoints(void* instance, void* userFn,
+    virtual Genresult DACOM_API WalkHardpoints(void* instance, HardpointUserFn userFn,
                                                void* userData) = 0;
     // Fill nine words of mesh statistics, starting with the part count.
     virtual Genresult DACOM_API GetMeshStats(void* instance, unsigned int* out) = 0;

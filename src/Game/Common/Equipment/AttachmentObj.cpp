@@ -90,7 +90,7 @@ namespace
             parentKey.CRC = DACOM_CRC::GetCRC32(parentHP);
             HardpointInfo parentData;
             // Only the low byte of the result is tested.
-            if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData) != 0)
+            if (DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData))
             {
                 ArchetypeIndex childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
                 if (childHandle != INVALID_ARCHETYPE_INDEX)
@@ -99,7 +99,7 @@ namespace
                     childKey.Name = childHP;
                     childKey.CRC = DACOM_CRC::GetCRC32(childHP);
                     HardpointInfo childData;
-                    if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(childHandle, &childKey, &childData) != 0)
+                    if (DALib::g_Hardpoint->GetHardpoint(childHandle, &childKey, &childData))
                     {
                         if (childData.Type == JOINT_TYPE_REV && parentData.Type == JOINT_TYPE_REV)
                         {
@@ -150,8 +150,7 @@ namespace
                                 joint.Minimum = childData.Minimum;
                                 joint.Maximum = childData.Maximum;
                             }
-                            DALib::g_Engine->CreateJoint(parentInst, childInst,
-                                                       reinterpret_cast<unsigned long const*>(&joint));
+                            DALib::g_Engine->CreateJoint(parentInst, childInst, &joint);
                         }
                         else
                         {

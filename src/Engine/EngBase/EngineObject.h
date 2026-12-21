@@ -135,7 +135,7 @@ struct EngineInstance
     void* UserData;
     Transform LocalTransform;
     // ApplyJointToLocal applies it to LocalTransform.
-    EngineJointBlock Relative;  // 0x17 dwords, EngBase/EngBase.h
+    EngineJointBlock Relative;
     float JointState[JOINT_STATE_FLOATS];
     bool WorldDirty;
     float Extent;       // Cached subtree radius, -1 when invalidated.
@@ -275,10 +275,9 @@ public:
     ArchetypeIndex DACOM_API FindArchetype(NameKey* name) override;
     Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
                                              void** out) override;
-    unsigned long DACOM_API IsCompoundArchetype(ArchetypeIndex handle) override;
+    bool DACOM_API IsCompoundArchetype(ArchetypeIndex handle) override;
     Genresult DACOM_API EnumerateArchetypeConstraints(
-        ArchetypeIndex handle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, void*, void*),
-        void* context) override;
+        ArchetypeIndex handle, ConstraintEnumProc callback, void* context) override;
     Genresult DACOM_API EnumerateArchetypeChildren(
         ArchetypeIndex handle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, int, void*),
         void* context) override;
@@ -309,19 +308,19 @@ public:
     float* DACOM_API GetIdentityMatrix2(void* param1) override;
     void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) override;
     unsigned long DACOM_API GetTransformUser(InstanceIndex instance) override;
-    unsigned long DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
-                                         const unsigned long* payload) override;
-    unsigned long DACOM_API DestroyJoint(InstanceIndex parent, InstanceIndex child) override;
+    bool DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
+                               const EngineJointBlock* joint) override;
+    bool DACOM_API DestroyJoint(InstanceIndex parent, InstanceIndex child) override;
     EngineJointBlock* DACOM_API GetInstanceRelative(InstanceIndex instance) override;
-    unsigned long DACOM_API SetJointParams(InstanceIndex instance, unsigned long index,
-                                            const float* values) override;
-    unsigned long DACOM_API GetJointParams(InstanceIndex instance, unsigned long index,
-                                            float* out) override;
+    bool DACOM_API SetJointParams(InstanceIndex instance, unsigned long index,
+                                  const float* values) override;
+    bool DACOM_API GetJointParams(InstanceIndex instance, unsigned long index,
+                                  float* out) override;
     InstanceIndex DACOM_API FindMappedInstance(InstanceIndex instance) override;
     InstanceIndex DACOM_API GetInstanceParent(InstanceIndex instance) override;
     InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags, InstanceIndex cursor) override;
     InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) override;
-    void* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
+    const char* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
     ArchetypeHandle* LookupArchetype(ArchetypeName* name);
     void DestroyInstanceBody(EngineInstance* instance);
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,

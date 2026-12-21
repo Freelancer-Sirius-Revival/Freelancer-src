@@ -454,7 +454,7 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
         key.Name = name;
         key.CRC = DACOM_CRC::GetCRC32(name);
         HardpointInfo hardpoint;
-        if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint) != 0)
+        if (DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint))
         {
             Transform local;
             local.rotation = hardpoint.Orient;

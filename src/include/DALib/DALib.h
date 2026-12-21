@@ -11,11 +11,6 @@
 
 #include "DACOM/DACOM.h"
 
-// Keep IEngine2 a distinct incomplete type so DALib::g_Engine2 mangles as PAUIEngine2
-// (EngBase.h, included after this header, would otherwise alias it to IEngine).
-struct IEngine2;
-#define FREELANCER_IENGINE2_DEFINED
-
 // The interfaces of the pointers below; EngBase/EngBase.h, Deformable2/IDeformable.h and
 // Render/IRenderPipeline.h define them.
 struct IEngine;
@@ -54,7 +49,7 @@ namespace DALib
 
     DALIB_API extern ICOManager* g_Dacom;  // retail: Dacom
     DALIB_API extern IEngine* g_Engine;  // retail: Engine
-    DALIB_API extern IEngine2* g_Engine2;  // retail: g_Engine2
+    DALIB_API extern IEngine* g_Engine2;  // Separate reference for IID_IEngine2.
     DALIB_API extern IRenderer2* g_Renderer;  // retail: Renderer
     DALIB_API extern IAnimation2* g_Anim;  // retail: Anim
     DALIB_API extern IHardpoint* g_Hardpoint;  // retail: Hardpoint

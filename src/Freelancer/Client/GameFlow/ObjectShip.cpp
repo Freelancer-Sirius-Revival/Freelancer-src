@@ -904,7 +904,7 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
     key.Name = "HpMount";
     key.CRC = DACOM_CRC::GetCRC32("HpMount");
     HardpointInfo mount;
-    if ((DALib::g_Hardpoint->GetHardpoint(archHandle, &key, &mount) & 0xff) == 0)
+    if (!DALib::g_Hardpoint->GetHardpoint(archHandle, &key, &mount))
     {
         mount.Position = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(mount.Orient);

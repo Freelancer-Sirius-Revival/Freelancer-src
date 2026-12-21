@@ -90,10 +90,7 @@ namespace Archetype
             if (lodCount == 0)
                 return 1;
 
-            // The part name is the child record's first member; none -> "Root".
-            IEngine* const engine2 = reinterpret_cast<IEngine*>(DALib::g_Engine2);
-            char const* partName =
-                static_cast<char const*>(engine2->FindArchetypeChild(parentOrNeg1, meshHandle));
+            const char* partName = DALib::g_Engine2->FindArchetypeChild(parentOrNeg1, meshHandle);
             if (partName == nullptr)
                 partName = "Root";
 
@@ -241,7 +238,7 @@ namespace Archetype
             // A compound archetype runs ApplyArchLODRanges over its children; otherwise on itself. The
             // answer is the context's maximum.
             const ArchetypeIndex handle = engineIndex;
-            if (DALib::g_Engine->IsCompoundArchetype(handle) != 0)
+            if (DALib::g_Engine->IsCompoundArchetype(handle))
             {
                 DALib::g_Engine->EnumerateArchetypeChildren(handle, ApplyArchLODRanges, &ctx);
                 return ctx.MaxDistance;

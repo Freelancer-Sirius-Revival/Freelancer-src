@@ -112,7 +112,7 @@ namespace Archetype
         void HookUpEngineMaterials(long engineIndex)
         {
             const ArchetypeIndex handle = engineIndex;
-            if (DALib::g_Engine->IsCompoundArchetype(handle) != 0)
+            if (DALib::g_Engine->IsCompoundArchetype(handle))
             {
                 DALib::g_Engine->EnumerateArchetypeChildren(
                     handle,

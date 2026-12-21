@@ -607,16 +607,15 @@ NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex 
 // The argument is an archetype handle; only INVALID_ARCHETYPE is tested.
 // Retail: 0x06622360
 Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
-    ArchetypeIndex archetypeIndex, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, void*,
-                                                          void*), void* context)
+    ArchetypeIndex archetypeIndex, ConstraintEnumProc callback, void* context)
 {
     if (archetypeIndex == INVALID_ARCHETYPE_INDEX)
         return GR_GENERIC;
     ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
     for (ConstraintRecord& constraint : handle->Constraints)
     {
-        if ((unsigned char)callback(ToIndex(constraint.ParentPart->Handle),
-                                    ToIndex(constraint.ChildPart->Handle), &constraint.Joint, context) == 0)
+        if (!callback(ToIndex(constraint.ParentPart->Handle),
+                      ToIndex(constraint.ChildPart->Handle), &constraint.Joint, context))
             break;
     }
     return GR_OK;
@@ -640,18 +639,16 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
 }
 
 // Retail: 0x06622400
-unsigned long DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex archetypeIndex)
+bool DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex archetypeIndex)
 {
     ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
-    if (handle == nullptr)
-        return 0;
-    return handle->Children.size() != 0 ? 1 : 0;
+    return handle != nullptr && !handle->Children.empty();
 }
 
-// Find the archetype child record by nested handle.
+// Find the part name by nested handle.
 // Retail: 0x06622450
-void* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetypeIndex,
-                                                  ArchetypeIndex childArchetypeIndex)
+const char* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetypeIndex,
+                                                        ArchetypeIndex childArchetypeIndex)
 {
     ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
     if (handle == nullptr)
@@ -659,7 +656,7 @@ void* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetypeIndex,
     for (ArchetypeChild& child : handle->Children)
     {
         if (ToIndex(child.Handle) == childArchetypeIndex)
-            return &child;
+            return child.Name;
     }
     return nullptr;
 }

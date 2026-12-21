@@ -29,10 +29,10 @@ public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    unsigned long DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
-                                         void* out) override;
-    unsigned long DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
-                                         const void* data) override;
+    bool DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
+                                HardpointInfo* out) override;
+    bool DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
+                                const HardpointInfo* data) override;
     Genresult DACOM_API EnumerateHardpoints(HardpointEnumProc callback, ArchetypeIndex handle,
                                           void* context) override;
     unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, NameKey const* keyA, InstanceIndex instB,

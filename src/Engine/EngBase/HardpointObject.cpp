@@ -197,30 +197,30 @@ HardpointRecord::HardpointRecord(unsigned long crc, char const* name)
 
 // Copy the first record with a matching CRC. A miss leaves the output unchanged.
 // Retail: 0x06626350
-unsigned long DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetype,
-                                                       NameKey const* key,
-                                                       void* out)
+bool DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetype,
+                                              NameKey const* key,
+                                              HardpointInfo* out)
 {
     HardpointMap::iterator entry = m_Archetypes.find(archetype);
     if (entry == m_Archetypes.end())
-        return 0;
+        return false;
     HardpointList& list = entry->second;
     for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
     {
         if (it->CRC == key->CRC)
         {
-            std::memcpy(out, &it->Data, sizeof(it->Data));
-            return 1;
+            *out = it->Data;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // Replace the first matching payload without changing its name or position in the list.
 // Retail: 0x066263e0
-unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetype,
-                                                       NameKey const* key,
-                                                       const void* data)
+bool DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetype,
+                                              NameKey const* key,
+                                              const HardpointInfo* data)
 {
     HardpointMap::iterator entry = m_Archetypes.find(archetype);
     if (entry == m_Archetypes.end())
@@ -230,14 +230,14 @@ unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetype,
     {
         if (it->CRC == key->CRC)
         {
-            std::memcpy(&it->Data, data, sizeof(it->Data));
-            return 1;
+            it->Data = *data;
+            return true;
         }
     }
     HardpointRecord temp(key->CRC, key->Name);
-    std::memcpy(&temp.Data, data, sizeof(temp.Data));
+    temp.Data = *data;
     list.push_back(temp);
-    return 1;
+    return true;
 }
 
 // Visit the lowercase names in insertion order.
@@ -269,11 +269,11 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
     HardpointInfo hardpointB;
 
     ArchetypeIndex handleA = engine->GetInstanceArchetype(instAIndex);
-    if (handleA != INVALID_ARCHETYPE_INDEX && GetHardpoint(handleA, nameA, &hardpointA) != 0)
+    if (handleA != INVALID_ARCHETYPE_INDEX && GetHardpoint(handleA, nameA, &hardpointA))
     {
         status = HARDPOINT_CONNECT_MISSING_B;
         handleB = engine->GetInstanceArchetype(instBIndex);
-        if (handleB != INVALID_ARCHETYPE_INDEX && GetHardpoint(handleB, nameB, &hardpointB) != 0)
+        if (handleB != INVALID_ARCHETYPE_INDEX && GetHardpoint(handleB, nameB, &hardpointB))
         {
             EngineJointBlock block = {};
             status = HARDPOINT_CONNECT_JOINT_FAILED;
@@ -314,9 +314,7 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
                 BitCopy(block.Maximum, hardpointB.Maximum);
             }
 
-            // IEngine::CreateJoint takes the joint block as its payload words.
-            if (engine->CreateJoint(instAIndex, instBIndex,
-                                    reinterpret_cast<const unsigned long*>(&block)) != 0)
+            if (engine->CreateJoint(instAIndex, instBIndex, &block))
                 status = HARDPOINT_CONNECT_OK;
         }
     }

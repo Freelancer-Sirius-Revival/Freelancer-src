@@ -290,7 +290,7 @@ struct CDeformable : IDeformable, IEngineComponent
     Genresult DACOM_API GetListCount(void* instance, int* out) override;
     Genresult DACOM_API CopyList(void* instance, int* out) override;
     Genresult DACOM_API GetOffset(void* instance, float* out) override;
-    Genresult DACOM_API WalkHardpoints(void* instance, void* userFn, void* userData) override;
+    Genresult DACOM_API WalkHardpoints(void* instance, HardpointUserFn userFn, void* userData) override;
     Genresult DACOM_API GetMeshStats(void* instance, unsigned int* out) override;
     Genresult DACOM_API GetBoundSphere(void* instance, float* outRadius, Vector* outCenter) override;
     int DACOM_API Initialize() override;
@@ -604,9 +604,6 @@ struct DeformPart
 
     bool DrawLive(ICamera* camera, void* /*renderArg*/);
 };
-
-// Callback of CDeformInstance::WalkHardpoints: bone instance, hardpoint name, user data.
-typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
 
 // A character built from parts: their LOD holders and meshes, and the list of its running
 // animations and aims. Playback notifications forward to the caller-provided channel sink.

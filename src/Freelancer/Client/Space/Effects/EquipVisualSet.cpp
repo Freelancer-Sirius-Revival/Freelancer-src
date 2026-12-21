@@ -158,7 +158,7 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     joint.Orient = info.Orient;
     const InstanceIndex child = m_Instances[hpIndex];
     const InstanceIndex parent = m_Summary->GetInstance(hpIndex);
-    DALib::g_Engine->CreateJoint(parent, child, reinterpret_cast<const unsigned long*>(&joint));
+    DALib::g_Engine->CreateJoint(parent, child, &joint);
     return true;
 }
 
