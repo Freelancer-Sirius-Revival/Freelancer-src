@@ -763,18 +763,6 @@ namespace
             Call("GetInfinite", IntText(*out));
             return GR_OK;
         }
-        Genresult __stdcall Slot15() override { return Unused("Slot15"); }
-        Genresult __stdcall Slot16(void*) override { return Unused("Slot16"); }
-        Genresult __stdcall Slot17(void*) override { return Unused("Slot17"); }
-        Genresult __stdcall Slot18(void*) override { return Unused("Slot18"); }
-        Genresult __stdcall Slot19(void*) override { return Unused("Slot19"); }
-
-    private:
-        Genresult Unused(const char* name)
-        {
-            Call(name);
-            return GR_GENERIC;
-        }
     };
 
     std::string D3dLightText(const D3DLight8& d3d)

@@ -121,10 +121,7 @@ struct IIKControl : IDAComponent
 // No module implements ILightControl, ISubtitleControl or IUserEventControl: the IID strings
 // exist only in thorn.dll, freelancer.exe's Thorn objects answer E_NOINTERFACE for them, and
 // thorn's own script engine answers only IScriptEngine / IGeoTransformControl / IScriptControl.
-// These queries always fail and the controls stay null. thorn.dll calls ILightControl's methods up
-// to GetInfinite and the other two interfaces' first two methods only, so the methods after
-// those have neither a body nor a call site: their widths are not known and they keep
-// placeholders.
+// These queries always fail and the controls stay null.
 struct ILightControl : IDAComponent
 {
     virtual Genresult DACOM_API SetColor(int* rgb) = 0;
@@ -142,12 +139,6 @@ struct ILightControl : IDAComponent
     // to SetOn / SetInfinite.
     virtual Genresult DACOM_API GetOn(int* outOn) = 0;
     virtual Genresult DACOM_API GetInfinite(int* outIsInfinite) = 0;
-    // Never called, never implemented (see above); widths not known.
-    virtual Genresult DACOM_API Slot15() = 0;
-    virtual Genresult DACOM_API Slot16(void* param1) = 0;
-    virtual Genresult DACOM_API Slot17(void* param1) = 0;
-    virtual Genresult DACOM_API Slot18(void* arg) = 0;
-    virtual Genresult DACOM_API Slot19(void* arg) = 0;
 };
 
 // "1.11_ID3DLightControl" -- the Direct3D-facing half of a light entity.

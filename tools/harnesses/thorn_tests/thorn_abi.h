@@ -611,11 +611,6 @@ namespace abi
         virtual Genresult __stdcall GetCutoff(float* outRadians) = 0;
         virtual Genresult __stdcall GetOn(int* outOn) = 0;
         virtual Genresult __stdcall GetInfinite(int* outIsInfinite) = 0;
-        virtual Genresult __stdcall Slot15() = 0;
-        virtual Genresult __stdcall Slot16(void*) = 0;
-        virtual Genresult __stdcall Slot17(void*) = 0;
-        virtual Genresult __stdcall Slot18(void*) = 0;
-        virtual Genresult __stdcall Slot19(void*) = 0;
     };
 
     struct ID3DLightControl : IDAComponent
