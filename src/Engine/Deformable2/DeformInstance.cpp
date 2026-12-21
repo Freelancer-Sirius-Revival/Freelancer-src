@@ -162,6 +162,26 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
         factory = entry->LODs[0].FileSystem;
         path = entry->LODs[0].Name;
     }
+    if (path == nullptr || *path == '\0')
+    {
+        LogPartFailure("(unnamed)", "missing file name");
+        return false;
+    }
+
+    // The stem is followed by the LOD digit in the mesh name and prefixed by skel_ in the skeleton name.
+    const char* const lastSlash = std::strrchr(path, '\\');
+    const char* const fileName = lastSlash != nullptr ? lastSlash + 1 : path;
+    const size_t stemLength = std::strcspn(fileName, ".");
+    if (stemLength >= MAX_PATH)
+    {
+        LogPartFailure(path, "file name too long");
+        return false;
+    }
+    char baseName[MAX_PATH + 1] = {};
+    std::memcpy(baseName, fileName, stemLength);
+    char skelName[MAX_PATH + sizeof("skel_") - 1];
+    _snprintf(skelName, sizeof(skelName), "skel_%s", baseName);
+
     FileSystemDesc rootDesc;
     rootDesc.Init(path, FILE_SYSTEM_NAME);
     IFileSystem* rootFs = nullptr;
@@ -182,20 +202,6 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
         LogPartFailure(path, "cannot open the file");
         return false;
     }
-
-    // A model path without a backslash (modded data) is the file name as a whole; a file
-    // name without an extension stays intact here, but the mesh loop still writes through dot.
-    char baseName[MAX_PATH];
-    const char* const lastSlash = std::strrchr(path, '\\');
-    std::strncpy(baseName, lastSlash != nullptr ? lastSlash + 1 : path, MAX_PATH);
-    char* dot = std::strchr(baseName, '.');
-    if (dot != nullptr)
-    {
-        dot[0] = '\0';
-        dot[1] = '\0';
-    }
-    char skelName[0x100];
-    _snprintf(skelName, 0x100, "skel_%s", baseName);
 
     Skeleton* skel = new Skeleton;
     FLODHolder* holder = nullptr;
@@ -277,7 +283,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                             if (rootFs->CreateInstance(&meshDesc,
                                                        (void**)(&meshFs)) >= 0)
                             {
-                                dot[0] = (char)('0' + lodIndex);
+                                baseName[stemLength] = (char)('0' + lodIndex);
                                 const unsigned char skinned =
                                     (lodIndex < entry->LODLimit) ? 1 : 0;
                                 CDeformMesh* mesh = LoadDeformMesh(holder, meshFs, baseName, skinned);
