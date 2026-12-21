@@ -1,16 +1,15 @@
 LIBRARY dacom
 EXPORTS
-    DACOM_Acquire
-    DACOM_GetDllVersion
-    DACOM_GetVersion
-    g_Fdump DATA
-    ?GetCRC32@DACOM_CRC@@YAKPBD@Z
-    ?GetCRC32@DACOM_CRC@@YAKPBD0@Z
-    ?GetContinuedCRC32@DACOM_CRC@@YAKKPBD@Z
-    ?GetContinuedCRC32@DACOM_CRC@@YAKKD@Z
-    ?CompareStringsI@DACOM_CRC@@YAHPBD0@Z
-    ?LogEvent@LogStream@@YAXPBDMK@Z
-    stricmp = DacomStricmp
+    DACOM_Acquire @7
+    DACOM_GetDllVersion @9
+    DACOM_GetVersion @10
+    g_Fdump @12 DATA
+    ?GetCRC32@DACOM_CRC@@YAKPBD@Z @3
+    ?GetCRC32@DACOM_CRC@@YAKPBD0@Z @2
+    ?GetContinuedCRC32@DACOM_CRC@@YAKKPBD@Z @5
+    ?GetContinuedCRC32@DACOM_CRC@@YAKKD@Z @4
+    ?CompareStringsI@DACOM_CRC@@YAHPBD0@Z @1
+    stricmp = DacomStricmp @13
 ; Decomp additions (DACOM.h).
-    DACOM_FatalError
-    DACOM_SetFatalErrorDisplay
+    DACOM_FatalError @8
+    DACOM_SetFatalErrorDisplay @11

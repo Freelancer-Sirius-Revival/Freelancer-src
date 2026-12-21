@@ -23,8 +23,8 @@
 //                   (over the 0x17 bytes including the terminator),
 //                   then *out = this and AddRef.
 //   AddRef          ++RefCount, returned.
-//   Release         RefCount saturates at zero; on zero it is reset to 1 and the block freed
-//                   with operator delete (a factory has no destructor). Returns the new count.
+//   Release         RefCount saturates at zero. At zero, free the block with operator delete.
+//                   Return the remaining count.
 // Derived factories add only CreateInstance (and, in some modules, further members).
 class CDacomComponentFactory : public IComponentFactory
 {
@@ -49,10 +49,7 @@ public:
             --RefCount;
         const unsigned long remaining = RefCount;
         if (remaining == 0)
-        {
-            RefCount = 1;
             ::operator delete(this);
-        }
         return remaining;
     }
 

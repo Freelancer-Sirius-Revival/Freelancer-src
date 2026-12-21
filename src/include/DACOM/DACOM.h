@@ -191,13 +191,6 @@ struct NameKey
     unsigned long CRC;
 };
 
-namespace LogStream
-{
-    // A dacom.dll export. freelancer.exe calls it in one place, for
-    // "Timing_cu.collide.num_bullets"; the shipping build's body is empty.
-    void __cdecl LogEvent(const char* name, float value, unsigned long flags);
-}
-
 #define DACOM_LINK __declspec(dllimport)
 
 // Shows the text of a fatal error to the user; installed by the exe with

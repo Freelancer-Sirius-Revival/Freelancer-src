@@ -870,14 +870,6 @@ extern "C" int __cdecl DacomStricmp(const char* a, const char* b)
     }
 }
 
-namespace LogStream
-{
-    // Empty in the shipping build.
-    void __cdecl LogEvent(const char* /*Name*/, float /*Value*/, unsigned long /*Flags*/)
-    {
-    }
-}
-
 // The once-flag is set before the constructor runs; TearDownManager is registered to run at
 // exit.
 // Retail: 0x065b31d0
