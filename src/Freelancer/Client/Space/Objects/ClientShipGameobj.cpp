@@ -139,7 +139,7 @@ CClientShipGameobj::CClientShipGameobj()
     TradeLaneTunnelCompanion.Sound = nullptr;
     TradeLaneTunnelCompanion.Effect = nullptr;
     TradeLaneTunnelCompanion.Light = nullptr;
-    m_TradeLaneFlags = 0;
+    ResetTradeLaneFlags();
     // Bits 0..1 are cleared and then 0 is stored.
     m_ShipFlags = (unsigned char)(m_ShipFlags & ~(SHIP_FLAG_HULL_HIT | SHIP_FLAG_SHIELD_HIT));
     m_JumpEffect = nullptr;

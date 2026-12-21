@@ -9,7 +9,7 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Csys.h"
 
-// Bits of CClientShipGameobj::m_TradeLaneShipFlags, kept by TradeLaneRingRuntime.cpp.
+// Bits of CClientShipGameobj::m_TradeLaneFlags.Ship, kept by TradeLaneRingRuntime.cpp.
 enum TradeLaneShipFlag
 {
     TRADE_LANE_FLAG_FORWARD = 0x1,  // next_ring and HpRightLane
@@ -151,15 +151,14 @@ public:
     void PlayCargoJettisonSound();
 
     int GetJumpState() const { return m_JumpState; }
-    // Clears the whole trade lane flag dword (both flag bytes and the two unused ones).
-    void ResetTradeLaneFlags() { m_TradeLaneFlags = 0; }
-    unsigned char GetTradeLaneShipFlags() const { return m_TradeLaneShipFlags; }
-    void SetTradeLaneShipFlags(unsigned char flags) { m_TradeLaneShipFlags = flags; }
-    void AddTradeLaneShipFlags(unsigned char flags) { m_TradeLaneShipFlags |= flags; }
-    void ClearTradeLaneShipFlags(unsigned char flags) { m_TradeLaneShipFlags &= ~flags; }
-    unsigned char GetTradeLaneOneshotFlags() const { return m_TradeLaneOneshotFlags; }
-    void AddTradeLaneOneshotFlags(unsigned char flags) { m_TradeLaneOneshotFlags |= flags; }
-    void ClearTradeLaneOneshotFlags(unsigned char flags) { m_TradeLaneOneshotFlags &= ~flags; }
+    void ResetTradeLaneFlags() { m_TradeLaneFlags = {}; }
+    unsigned char GetTradeLaneShipFlags() const { return m_TradeLaneFlags.Ship; }
+    void SetTradeLaneShipFlags(unsigned char flags) { m_TradeLaneFlags.Ship = flags; }
+    void AddTradeLaneShipFlags(unsigned char flags) { m_TradeLaneFlags.Ship |= flags; }
+    void ClearTradeLaneShipFlags(unsigned char flags) { m_TradeLaneFlags.Ship &= ~flags; }
+    unsigned char GetTradeLaneOneshotFlags() const { return m_TradeLaneFlags.Oneshot; }
+    void AddTradeLaneOneshotFlags(unsigned char flags) { m_TradeLaneFlags.Oneshot |= flags; }
+    void ClearTradeLaneOneshotFlags(unsigned char flags) { m_TradeLaneFlags.Oneshot &= ~flags; }
     JumpShipEffect* GetJumpEffect() const { return m_JumpEffect; }
     unsigned char GetShipFlags() const { return m_ShipFlags; }
     void AddShipFlags(unsigned char flags) { m_ShipFlags = (unsigned char)(m_ShipFlags | flags); }
@@ -194,18 +193,13 @@ public:
     EffectCompanion TradeLaneShipCompanion;   // companion (arch, sound, particle, light)
     EffectCompanion TradeLaneTunnelCompanion; // companion
 private:
-    union
+    struct TradeLaneFlags
     {
-        unsigned m_TradeLaneFlags;              // the constructor and the trade lane code clear the dword
-        struct
-        {
-            unsigned char m_TradeLaneShipFlags;    // TradeLaneShipFlag
-            // The one-shot effects already started: bit 0 splash, bit 1 enter, bit 2 exit /
-            // disrupt.
-            unsigned char m_TradeLaneOneshotFlags;
-            // The two bytes after it are never accessed on their own (only by the dword clears).
-        };
+        unsigned char Ship;       // TradeLaneShipFlag
+        unsigned char Oneshot;    // bit 0 splash, bit 1 enter, bit 2 exit or disrupt
     };
+    TradeLaneFlags m_TradeLaneFlags;
+    // The original cleared two unused bytes with these flags.
     // Built by BeginJumpOut or BeginJumpIn, deleted by SetJumpState(JUMP_STATE_NONE),
     // BeginJumpOut, BeginJumpIn and the destructor. SetJumpState's tail clears its clock.
     JumpShipEffect* m_JumpEffect;
