@@ -435,8 +435,7 @@ struct ServerRepairObjectInfo
 // IClient::SendServerCfgInterfaceNotification, FLPACKET_SERVER_CFGINTERFACENOTIFICATION
 // (channel 2, opcode 0x47). The receiver normalises Enable to 0 or 1 before storing it. The
 // argument is the wire payload. Server.dll's builder pub::Player::CfgInterfaceNotification
-// writes an int into Param; freelancer.exe reads Param as float bits. Which type is meant is
-// not known.
+// writes an int into Param. The client ignores the notification values.
 // ---------------------------------------------------------------------------
 struct PayloadServerCfgInterfaceNotification
 {

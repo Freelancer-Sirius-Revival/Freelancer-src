@@ -458,15 +458,3 @@ bool IsMouseFlightHoldThresholdReached()
 {
     return s_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
-
-// The client does not use the server's "target_window" / "status_window" values
-// (IClientImpl::SendServerCfgInterfaceNotification).
-// Retail: 0x004c83a0
-void SetTargetWindowNotification(float /*value*/)
-{
-}
-
-// Retail: 0x004c83b0
-void SetStatusWindowNotification(float /*value*/)
-{
-}

@@ -31,12 +31,10 @@
 #include "NeuroNet/NNModal.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "NeuroNet/Economy/NNTrade.h"
-#include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "RPC/IClientArgs.h"
 #include "ServerConnect.h"
 #include "Interface/WinFactory.h"
-#include "Decomp/BitCast.h"
 
 #include <list>
 #include <stdint.h>
@@ -454,24 +452,14 @@ void IClientImpl::SendServerMarkObj(const unsigned int& /*clientID*/, unsigned i
         (int)GetPlayerConnectionID(), markType == MARK_OBJ_MARK);
 }
 
-// FLPACKET_SERVER_CFGINTERFACENOTIFICATION: "target_window" sets the target window
-// notification, "status_window" the status window one. Param is read as float bits; Enable is
-// unread.
+// FLPACKET_SERVER_CFGINTERFACENOTIFICATION. The client ignores the notification values.
+// MakeID initializes its lookup table on first use.
 // Retail: 0x005a5f20
 void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*clientID*/,
-                                                     const PayloadServerCfgInterfaceNotification& info)
+                                                     const PayloadServerCfgInterfaceNotification& /*info*/)
 {
-    unsigned int const targetWindow = MakeID("target_window");
-    unsigned int const statusWindow = MakeID("status_window");
-    if (info.NotifType == targetWindow)
-    {
-        SetTargetWindowNotification(BitCast<float>(info.Param));
-        return;
-    }
-    if (info.NotifType == statusWindow)
-    {
-        SetStatusWindowNotification(BitCast<float>(info.Param));
-    }
+    (void)MakeID("target_window");
+    (void)MakeID("status_window");
 }
 
 // FLPACKET_SERVER_SETCASH.
