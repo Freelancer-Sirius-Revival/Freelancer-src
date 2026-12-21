@@ -273,10 +273,10 @@ inline unsigned int FmtStrFlatSizeAt(unsigned char const* data, unsigned int siz
     unsigned int used = sizeof(FmtStrFlat);
     for (unsigned int index = 0; index < nodeCount; ++index)
     {
-        if (size - used < 3)
+        if (size - used < FMT_VAL_HEADER_BYTES)
             return 0;
         unsigned short const tag = reinterpret_cast<FmtValFlat const*>(data + used)->TypeTag;
-        unsigned int nodeSize = 7;
+        unsigned int nodeSize = FMT_VAL_SIMPLE_BYTES;
         if (tag == FmtStr::TAG_NAV_MARKER)
         {
             nodeSize = sizeof(FmtValFlat);
@@ -286,10 +286,11 @@ inline unsigned int FmtStrFlatSizeAt(unsigned char const* data, unsigned int siz
             if (depth == 0)
                 return 0;
             unsigned int const nested =
-                FmtStrFlatSizeAt(data + used + 3, size - used - 3, depth - 1);
+                FmtStrFlatSizeAt(data + used + FMT_VAL_HEADER_BYTES,
+                                 size - used - FMT_VAL_HEADER_BYTES, depth - 1);
             if (nested == 0)
                 return 0;
-            nodeSize = nested + 3;
+            nodeSize = nested + FMT_VAL_HEADER_BYTES;
         }
         if (nodeSize > size - used)
             return 0;

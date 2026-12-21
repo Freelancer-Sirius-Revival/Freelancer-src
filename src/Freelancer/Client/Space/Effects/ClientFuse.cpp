@@ -887,7 +887,7 @@ void ClientFuseDB::LoadFile(char const* path)
     {
         if (reader.IsHeader("fuse"))
         {
-            CClientFuse* newFuse = new CClientFuse(IDString{CreateID("")}, -1.0f);
+            CClientFuse* newFuse = new CClientFuse(IDString{CreateID("")}, FUSE_NO_LIFETIME);
             // The first fuse of a nickname stays; a second one is freed.
             if (!newFuse->Read(reader))
             {

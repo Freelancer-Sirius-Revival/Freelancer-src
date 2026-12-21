@@ -223,7 +223,7 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisR
 
 // Retail: 0x062a6150
 AsteroidCube::AsteroidCube(AsteroidField* ownerField)
-    : CubeID(0)
+    : CubeID(NO_CUBE_ID)
     , Owner(ownerField)
     , Size(0)
     , State(CUBE_STATE_UNKNOWN)

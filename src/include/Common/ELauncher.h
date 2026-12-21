@@ -37,6 +37,8 @@ struct ProjLaunchInfo
 };
 
 int const LAUNCHER_BARREL_COUNT = 8;
+// Distance ahead of the barrels to aim on the client and server.
+constexpr double BARREL_AIM_DISTANCE = 1.0e10;
 
 // The launcher base: up to eight barrels found on the HPFire hardpoints, the projectile
 // archetype and the refire timer.

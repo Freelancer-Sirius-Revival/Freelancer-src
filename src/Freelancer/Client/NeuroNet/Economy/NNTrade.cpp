@@ -61,8 +61,6 @@ namespace
 {
     // m_TargetObjectID before SetTarget: no object has this id.
     constexpr unsigned NO_TARGET_OBJECT_ID = 0xffffffff;
-    // A ship archetype's nanobot_limit / shield_battery_limit with no limit.
-    constexpr int NO_LIMIT = -1;
     // The seconds between two changes of the quantity caret.
     constexpr double CARET_BLINK_SECONDS = 0.5;
     // Cargo volumes up to this count as an empty hold on the cargo bars.
@@ -112,7 +110,7 @@ namespace
     wchar_t const QUANTITY_FORMAT[] = L"%d";
     wchar_t const TARGET_NAME_PLACEHOLDER[] = L"Target Name";
 
-    // What an unlimited (NO_LIMIT) nanobot / battery limit becomes.
+    // What an unlimited (Archetype::CARGO_LIMIT_UNLIMITED) nanobot / battery limit becomes.
     int const UNLIMITED_CONSUMABLES = 50000000;
 
     uintptr_t PointerArg(void const* pointer)
@@ -368,9 +366,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         Archetype::CShipArchetype const* const shipArch = ship->Shiparch();
         m_PlayerNanobotLimit = shipArch->NanobotLimit;
         m_PlayerBatteryLimit = shipArch->ShieldBatteryLimit;
-        if (m_PlayerBatteryLimit == NO_LIMIT)
+        if (m_PlayerBatteryLimit == Archetype::CARGO_LIMIT_UNLIMITED)
             m_PlayerBatteryLimit = UNLIMITED_CONSUMABLES;
-        if (m_PlayerNanobotLimit == NO_LIMIT)
+        if (m_PlayerNanobotLimit == Archetype::CARGO_LIMIT_UNLIMITED)
             m_PlayerNanobotLimit = UNLIMITED_CONSUMABLES;
     }
     m_PlayerShip = ship;
@@ -1105,11 +1103,11 @@ void CNNTrade::SetTarget(unsigned objectID)
     m_TargetCargoUsed = m_TargetHoldSize - ship->GetCargoHoldRemaining();
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(ship->GetPilotName()), 0);
     m_TargetNanobotLimit = shipArch->NanobotLimit;
-    if (m_TargetNanobotLimit == NO_LIMIT)
+    if (m_TargetNanobotLimit == Archetype::CARGO_LIMIT_UNLIMITED)
         m_TargetNanobotLimit = UNLIMITED_CONSUMABLES;
     m_TargetNanobots = shipArch->NanobotLimit - ship->GetRepairKitCapacityRemaining();
     m_TargetBatteryLimit = shipArch->ShieldBatteryLimit;
-    if (m_TargetBatteryLimit == NO_LIMIT)
+    if (m_TargetBatteryLimit == Archetype::CARGO_LIMIT_UNLIMITED)
         m_TargetBatteryLimit = UNLIMITED_CONSUMABLES;
     m_TargetBatteries = shipArch->ShieldBatteryLimit - ship->GetShieldBatteryCapacityRemaining();
 }

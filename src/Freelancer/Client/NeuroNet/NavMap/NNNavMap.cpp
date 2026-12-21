@@ -1553,7 +1553,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
 
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
-    if (_access(fullPath, 0) == -1)
+    if (_access(fullPath, ACCESS_EXISTS) == -1)
     {
         delete item;
         return nullptr;

@@ -258,7 +258,7 @@ bool CObjListAvoidance::Execute(CContentShipBase* ship)
 // Retail: 0x06f25fe0
 void CObjListAvoidance::Parse(INIReader* reader)
 {
-    m_Op.FlagID = 0;
+    m_Op.FlagID = pub::AI::SET_FLAG_OBSTACLE_AVOIDANCE;
     m_Op.Enabled = _stricmp(reader->GetValueString(0), "true") == 0 ? 1 : 0;
 }
 
@@ -271,7 +271,7 @@ ObjListDirectiveType CObjListAvoidance::GetType()
 // Retail: 0x06f26020
 void CObjListAvoidance::SetAvoidance(bool avoid)
 {
-    m_Op.FlagID = 0;
+    m_Op.FlagID = pub::AI::SET_FLAG_OBSTACLE_AVOIDANCE;
     m_Op.Enabled = avoid ? 1 : 0;
 }
 
@@ -1330,7 +1330,7 @@ void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float of
 // Retail: 0x06f27970
 bool CObjListLaunch::Execute(CContentShipBase* ship)
 {
-    if (m_Op.DockPortIndex == -1 || m_Op.LaunchObjectID == 0)
+    if (m_Op.DockPortIndex == pub::AI::NO_DOCK_PORT || m_Op.LaunchObjectID == 0)
     {
         unsigned int shipID = ship->SpaceObjID;
         if (!GetShipDockingTarget(&shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &m_Op.TerminalType))

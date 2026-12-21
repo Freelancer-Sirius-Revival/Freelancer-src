@@ -62,6 +62,9 @@ constexpr float NO_MAX_SPEED = -1.0f;
 // The DockPortIndex of the dock and launch ops when no dock port is given.
 constexpr int NO_DOCK_PORT = -1;
 
+// CSetPersonalityParams leaves each callback unchanged at this value. Null clears it.
+constexpr int KEEP_CALLBACK = -1;
+
 // CSetFlagParams::FlagID: the flag the op sets. Server.dll's SubmitState sets
 // PathfindManager's obstacle avoidance or the gun groups' fire control; SET_FLAG_NONE, the
 // constructor's value, fails Validate.
@@ -419,14 +422,14 @@ struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
 
 // Embeds a Personality by value. The one consumer, Server.dll pub::AI::SubmitState, passes
 // StateGraphID to IBehaviorManager::SetStateGraph(id, false), DirectiveCallbackObject /
-// ContentCallbackObject to SetDirectiveCallback / SetContentCallback unless -1, and Value to
+// ContentCallbackObject to SetDirectiveCallback / SetContentCallback unless KEEP_CALLBACK, and Value to
 // SetPersonality when the SetPersonality byte is set. Content fills the callbacks with its NPC
 // objects' callback subobjects or 0.
 struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonalityParams
 {
     int32_t            StateGraphID;             // NO_STATE_GRAPH_ID (Validate: !=)
-    CContentCallback*   ContentCallbackObject;    // (CContentCallback*)-1 = keep
-    CDirectiveCallback* DirectiveCallbackObject;  // (CDirectiveCallback*)-1 = keep
+    CContentCallback*   ContentCallbackObject;    // KEEP_CALLBACK
+    CDirectiveCallback* DirectiveCallbackObject;  // KEEP_CALLBACK
     uint8_t            SetPersonality;          // 0
     Personality Value;
 

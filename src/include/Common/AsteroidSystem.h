@@ -153,7 +153,7 @@ namespace CmnAsteroid
     {
         // Every field zeroed.
         AsteroidMarker()
-            : CubeID(0)
+            : CubeID(NO_CUBE_ID)
             , AsteroidID(0)
             , ObjID(0)
             , CubeActive(false)

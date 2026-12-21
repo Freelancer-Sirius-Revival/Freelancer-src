@@ -35,9 +35,6 @@
 // Constants local to this file.
 namespace
 {
-    // EquipDescList::RemoveEquipmentItem's count that removes the whole item.
-    constexpr int REMOVE_WHOLE_ITEM = -1;
-
     // The rank level while a RequestRankLevel answer is pending.
     constexpr int RANK_LEVEL_PENDING = -1;
 } // namespace
@@ -175,7 +172,7 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
 
     // Another hardpoint: the item is removed whole and its copy added back.
     EquipDesc moved(*item);
-    int const removed = s_PlayerEquipDescList.RemoveEquipmentItem(id, REMOVE_WHOLE_ITEM);
+    int const removed = s_PlayerEquipDescList.RemoveEquipmentItem(id, REMOVE_WHOLE_STACK);
     moved.SetHardpoint(*hardpoint);
     moved.SetCount(count);
     moved.SetStatus(health);

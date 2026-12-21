@@ -128,7 +128,7 @@ namespace
         strcat(path, ".3db");
         char fullPath[MAX_PATH];
         GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
-        if (_access(fullPath, 0) == -1)
+        if (_access(fullPath, ACCESS_EXISTS) == -1)
             return;
         item->Mesh.LoadFromPath(path, NAV_MAP_SPACE_OBJECTS_MAT, true);
     }

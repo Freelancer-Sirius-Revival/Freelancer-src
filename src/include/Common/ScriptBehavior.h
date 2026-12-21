@@ -52,13 +52,13 @@ struct CharacterBehaviorDescription
     // StringArray are not written.
     CharacterBehaviorDescription()
         : LocationID(0), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(0), StartRoomLocationID(0), BindSingleCharacter(1),
-          IDArrayCount(0), ScriptCount(0), DialogType(0), OfferID(0), OfferKind(0),
+          IDArrayCount(0), ScriptCount(0), DialogType(DIALOG_BLOWOFF), OfferID(0), OfferKind(0),
           RtcID(0), Filter(0)
     {
         for (int index = 0; index < BEHAVIOR_SCRIPT_SLOTS; ++index)
         {
             ScriptFiles[index] = nullptr;
-            ScriptKinds[index] = 0;
+            ScriptKinds[index] = SCRIPT_ENTRY_PLAIN;
         }
     }
     // FmtStr::Destroy on NameFmtStr then DescFmtStr, then the members' own ~FmtStr.

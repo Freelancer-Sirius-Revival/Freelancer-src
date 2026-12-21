@@ -28,9 +28,6 @@ class CClientGameobj;
 class INIReader;
 struct EffectArch; // VisEffectArch.h
 
-// The lifetime argument of CClientEquippedObj::LightFuse that keeps the fuse's own lifetime.
-constexpr float FUSE_KEEP_LIFETIME = -1.0f;
-
 // ---------------------------------------------------------------------------
 // CClientFuse: a fuse prototype or a burning copy of one, with the host game object it burns
 // on.
@@ -38,7 +35,7 @@ constexpr float FUSE_KEEP_LIFETIME = -1.0f;
 class CClientFuse : public CFuse  // retail: ClientFuse
 {
 public:
-    CClientFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = -1.0f);
+    CClientFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
     // The Common copy constructor (which clones every action through CFuseAction::Clone), then
     // m_Host copied.
     CClientFuse(CClientFuse const& other);

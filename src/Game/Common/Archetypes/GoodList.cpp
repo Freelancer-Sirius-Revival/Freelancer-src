@@ -39,9 +39,6 @@ namespace
     // The longest nickname an error line quotes.
     constexpr size_t NICKNAME_CHARS = 0x80;
 
-    // The count RemoveGoodItem takes to remove the whole stack.
-    constexpr int REMOVE_WHOLE_STACK = -1;
-
     // The factors of the price a "price" line gives the still-unset buy and sell prices: the
     // good buy and bad sell price get the low one, the bad buy and good sell price the high one.
     constexpr float LOW_PRICE_FACTOR = 0.95f;

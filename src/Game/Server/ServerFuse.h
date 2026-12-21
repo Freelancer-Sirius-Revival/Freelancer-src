@@ -26,10 +26,6 @@
 
 class CSrvEqObj;
 
-// Before reading a lifetime from the fuse file, and when lighting without an override.
-constexpr float FUSE_NO_LIFETIME = -1.0f;
-constexpr float FUSE_KEEP_LIFETIME = -1.0f;
-
 // ---------------------------------------------------------------------------
 // CServerFuse: a fuse prototype read from the fuse ini files, or a burning copy of one on
 // its owning object.

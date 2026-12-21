@@ -109,7 +109,7 @@ struct AnimScriptRef
     int Index;
 
     AnimScriptRef()
-        : Index(-1)
+        : Index(NO_ANIM_SCRIPT)
     {
     }
     AnimScriptRef(AnimScriptRef const& other) = default;

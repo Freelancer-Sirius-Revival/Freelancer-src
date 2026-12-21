@@ -42,12 +42,6 @@
 #include <list>
 #include <cwchar>
 
-// Constants local to this file.
-namespace
-{
-    constexpr int KEEP_CALLBACK = -1;
-} // namespace
-
 namespace pub
 {
 

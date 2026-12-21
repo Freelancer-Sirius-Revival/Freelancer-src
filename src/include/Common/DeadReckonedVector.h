@@ -14,6 +14,8 @@
 #include <cmath>
 #include <cstddef>
 
+constexpr float DEAD_RECKONED_MIN_LENGTH = 1e-05f;
+
 // CDeadReckonedVector: network dead reckoning for position interpolation.
 //
 // It fits a quadratic P(t) = Base + Velocity*t + 0.5*Accel*t^2 through its last 3 position
@@ -70,7 +72,7 @@ public:
         double const y = m_ProjectedPosition.y;
         double const z = m_ProjectedPosition.z;
         double const len = sqrt((x * x + y * y) + z * z);
-        if (!(len > 1e-05f))
+        if (!(len > DEAD_RECKONED_MIN_LENGTH))
             return;
 
         double const invLen = 1.0 / len;
@@ -85,7 +87,7 @@ public:
         double const y = m_TrackedPosition.y;
         double const z = m_TrackedPosition.z;
         double const len = sqrt((x * x + y * y) + z * z);
-        if (!(len > 1e-05f))
+        if (!(len > DEAD_RECKONED_MIN_LENGTH))
             return;
 
         double const invLen = 1.0 / len;

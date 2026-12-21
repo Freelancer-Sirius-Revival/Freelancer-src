@@ -26,9 +26,6 @@
 // Constants local to this file.
 namespace
 {
-    // The countToRemove of EquipDescList::RemoveEquipmentItem that removes the whole stack.
-    constexpr int REMOVE_WHOLE_STACK = -1;
-
     // FindMatchingCargo's best difference before a match: above any difference of two healths.
     constexpr float NO_MATCH_HEALTH_DIFF = 2.0f;
 } // namespace

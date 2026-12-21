@@ -53,8 +53,6 @@ namespace
 {
     constexpr float LAUNCH_SPEED = 80.0f;
     constexpr float RING_EXIT_DISTANCE = 150.0f;  // metres ahead of the launch point
-    // The dock port a docking ring launches from, the second one.
-    constexpr int DOCKING_RING_LAUNCH_PORT = 1;
 
     // Scatter multiplayer departures by up to 22.5 degrees on each axis.
     double RandomLaunchAngle()
@@ -121,7 +119,7 @@ CLaunchAction::CLaunchAction(IObjRW* ship, CEqObj* baseObj, int dockPortIndex)
     m_BaseType = m_BaseObj->GetType();
     if ((m_BaseType & OBJ_DOCKING_RING) != 0)
     {
-        m_DockPortIndex = DOCKING_RING_LAUNCH_PORT;
+        m_DockPortIndex = Archetype::DOCKING_RING_LAUNCH_PORT;
     }
 }
 

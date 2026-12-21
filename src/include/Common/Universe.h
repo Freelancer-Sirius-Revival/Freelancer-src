@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Exports.h"
+#include "EngBase/IEngineInstance.h"
 
 #include "FLIDMaker.h"
 #include "INIReader.h"
@@ -280,6 +281,9 @@ namespace Universe
         virtual double GetImmersion(Vector const& point) const = 0;
     };
 
+    constexpr int ZONE_PHYSICAL_EFFECT_NOT_CACHED = -1;
+    constexpr float ZONE_RADIUS_NOT_CACHED = -1.0f;
+
     struct IZone : IZoneImmersion
     {
         virtual unsigned GetID() const = 0;
@@ -355,13 +359,13 @@ namespace Universe
         unsigned m_Shape;                    // ZoneShape
         unsigned m_PropertyFlags;
         Vector m_Size;
-        long m_MeshHandle = -1;              // Archetype::LoadMesh("mesh"); -1 when none
+        long m_MeshHandle = INVALID_ARCHETYPE_INDEX;  // Archetype::LoadMesh("mesh")
         float m_EdgeFraction;                // clamped to [0, 1]
-        mutable int m_PhysicalEffect = -1;   // HasPhysicalEffect's cache, -1 until computed
+        mutable int m_PhysicalEffect = ZONE_PHYSICAL_EFFECT_NOT_CACHED;  // HasPhysicalEffect
         float m_DragModifier;
         float m_Damage;
         float m_Interference;
-        mutable float m_CachedRadius = -1.0f;// GetRadius's cache, -1 until computed
+        mutable float m_CachedRadius = ZONE_RADIUS_NOT_CACHED;  // GetRadius
         unsigned m_MusicID;
         CacheString m_Spacedust;
         int m_SpacedustMaxParticles;

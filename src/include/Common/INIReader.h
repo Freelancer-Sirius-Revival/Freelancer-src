@@ -180,6 +180,8 @@ struct COMMON_API TextFile32 : public FileMap
 // values and their parameters.
 class INIReader  // retail: INI_Reader
 {
+    static unsigned int const NAME_CHARS = 0x400;
+
 public:
     // A saved read position (GetState / SetState). The text reader saves the cursor, the line
     // number and its three name buffers. The BINI reader writes only Cursor and BiniReader;
@@ -189,9 +191,9 @@ public:
         struct Text
         {
             int LineNum;
-            char Header[0x400];
-            char ValueName[0x400];
-            char ValueParams[0x400];
+            char Header[NAME_CHARS];
+            char ValueName[NAME_CHARS];
+            char ValueParams[NAME_CHARS];
         };
         // Offsets from the BINI view; a null pointer is saved as a negative offset.
         struct Bini
@@ -262,7 +264,6 @@ public:
     COMMON_API void LogLink(char const* link) const;  // retail: log_link
 
 private:
-    static unsigned int const NAME_CHARS = 0x400;
     // The original's join buffer is char[0x100] and is filled with unbounded strcat: a value
     // whose joined parameters reach 0x100 chars overruns into m_BiniFlag and past the object
     // (undefined behaviour). Here the buffer is larger and truncates only beyond it, which

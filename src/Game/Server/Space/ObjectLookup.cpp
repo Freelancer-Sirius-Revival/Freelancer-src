@@ -32,7 +32,6 @@
 namespace
 {
     constexpr int FIRST_LAUNCH_PORT = 0;
-    constexpr int DOCKING_RING_LAUNCH_PORT = 1;
     constexpr float LAUNCH_OFFSET_RADII = 2.2f;
 } // namespace
 
@@ -453,7 +452,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             *outObjID = ring->GetID();
             if ((ring->GetTypeBits() & OBJ_DOCKING_RING) != 0)
             {
-                *outKind = DOCKING_RING_LAUNCH_PORT;
+                *outKind = Archetype::DOCKING_RING_LAUNCH_PORT;
             }
             else
             {
@@ -493,7 +492,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         {
             *outObjID = solar->GetID();
             int const kind = (solar->GetType() & OBJ_DOCKING_RING) != 0
-                ? DOCKING_RING_LAUNCH_PORT : FIRST_LAUNCH_PORT;
+                ? Archetype::DOCKING_RING_LAUNCH_PORT : FIRST_LAUNCH_PORT;
             *outKind = kind;
             Matrix launchOrient;
             solar->LaunchPos(*outPos, launchOrient, kind);

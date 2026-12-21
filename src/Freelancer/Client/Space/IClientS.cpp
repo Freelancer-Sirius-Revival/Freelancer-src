@@ -70,13 +70,6 @@
 #include <string.h>
 #include <vector>
 
-// Constants local to this file.
-namespace
-{
-    // RemovePlayerEquip's count that removes the whole item (EquipDescList::RemoveEquipmentItem).
-    constexpr int REMOVE_WHOLE_ITEM = -1;
-} // namespace
-
 // Helpers local to this file.
 namespace
 {
@@ -1335,13 +1328,13 @@ void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int
         {
             if (it->Fate != DamageEntry::SubObjFate::NONE)
             {
-                RemovePlayerEquip(0, id, REMOVE_WHOLE_ITEM);
+                RemovePlayerEquip(0, id, REMOVE_WHOLE_STACK);
                 continue;
             }
             CEquip* const equip = eq->GetEquipManager().FindByID(id);
             if (equip == nullptr)
             {
-                RemovePlayerEquip(0, id, REMOVE_WHOLE_ITEM);
+                RemovePlayerEquip(0, id, REMOVE_WHOLE_STACK);
                 continue;
             }
             EquipDesc desc;
@@ -1575,7 +1568,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, 
         ModifyPlayerEquip(desc->ID, &desc->GetHardpoint(), desc->Count, desc->Health, false);
         return;
     }
-    RemovePlayerEquip(0, desc->ID, REMOVE_WHOLE_ITEM);
+    RemovePlayerEquip(0, desc->ID, REMOVE_WHOLE_STACK);
 }
 
 // ch2 BURNFUSE: the fuse is ignored for a gameobj that is not a CClientEquippedObj. Lit:

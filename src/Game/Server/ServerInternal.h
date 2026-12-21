@@ -62,9 +62,6 @@ unsigned short AccountNameFileXorKey();
 // '?'. A null name gives the empty text.
 std::wstring Server_LogName(wchar_t const* name);
 
-// PlayerData.cpp and StarSystemObjects.cpp
-constexpr int REMOVE_WHOLE_STACK = -1;
-
 // SrvMisc.cpp
 namespace pub
 {

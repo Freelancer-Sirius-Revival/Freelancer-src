@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Common/Equip.h"
+#include "Common/Reputation.h"
 #include "Common/Simple.h"
 
 #include "ArchGroupManager.h"
@@ -72,15 +73,13 @@ struct COMMON_API CEqObj : public CSimple
         // whose std containers already start empty.
         void SetDefaults();
 
-        // The stores of Server.dll's default constructor of this record (CreateSolar and
-        // CreateShip; LoadObject has its own with VibeID 0): the marking player, docking base
-        // and voice 0, VibeID -1, the costume's four part ids and accessory count 0 (the
-        // accessory ids are not written).
+        // The Server defaults for the marking player, docking base, voice, vibe and costume.
+        // Leaves the accessory ids and the other creation parameters alone.
         void SetEqObjDefaults()
         {
             MarkedByPlayerID = 0;
             DockingBaseID = 0;
-            VibeID = 0xffffffff;
+            VibeID = (unsigned)NO_VIBE_ID;
             SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
             SpaceCostume.PartIDs[COSTUME_BODY] = 0;
             SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;

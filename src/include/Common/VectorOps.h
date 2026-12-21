@@ -7,6 +7,8 @@
 
 #include "Math/X87Trig.h"
 
+constexpr float VECTOR_NORMALIZE_MIN_LENGTH = 0.01f;
+
 // The three-float Vector initialisation; not exported. A function because Vector stays an
 // aggregate (Math3D.h).
 inline void Vec3Assign(Vector* dst, float x, float y, float z)
@@ -40,7 +42,7 @@ inline Vector* VecNormalize3(Vector const* src, Vector* out)
     float y = src->y;
     float z = src->z;
     double const len = std::sqrt(((double)z * z + (double)y * y) + (double)x * x);
-    if (len > 0.01f)
+    if (len > VECTOR_NORMALIZE_MIN_LENGTH)
     {
         double const inv = 1.0 / len;
         x = (float)(x * inv);
@@ -101,7 +103,7 @@ inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
     double dirBx = 0.0;
     double dirBy = 0.0;
     float dirBz = 0.0f;
-    if (lenB > 0.01f)
+    if (lenB > VECTOR_NORMALIZE_MIN_LENGTH)
     {
         float const invB = (float)(1.0 / lenB);
         dirBx = (double)invB * bx;
@@ -141,7 +143,7 @@ inline double AngleToBasisZColumn3(Matrix const* basis, Vector const* a, Vector 
     double nx = 0.0;
     double ny = 0.0;
     double nz = 0.0;
-    if (len > (double)0.01f)
+    if (len > (double)VECTOR_NORMALIZE_MIN_LENGTH)
     {
         float const inv = (float)(1.0 / len);
         nx = (double)inv * dx;

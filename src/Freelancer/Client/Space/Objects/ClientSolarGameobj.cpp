@@ -426,10 +426,9 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     }
     else if (kind == INotify::SOLAR_GATE_STATE_CHANGED)
     {
-        // A sub-code in the first dword of param -- 0, 2 and 3 (1 does nothing). The "has a
-        // jump gate effect" test calls GetTypeBits twice.
-        int const sub = *static_cast<int const*>(param);
-        if (sub == 0)
+        // GATE_STATE_OPEN needs no action. The jump gate effect test calls GetTypeBits twice.
+        int const state = *static_cast<int const*>(param);
+        if (state == INotify::GATE_STATE_OPENING)
         {
             // A failed allocation stores null.
             SolarDoorSound(this, true);
@@ -439,7 +438,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
                     GateEffect = new (std::nothrow) JumpGateEffect(this);
             }
         }
-        else if (sub == 2)
+        else if (state == INotify::GATE_STATE_CLOSING)
         {
             // Fire sets the effect's fire flag.
             SolarDoorSound(this, false);
@@ -449,7 +448,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
                     GateEffect->Fire();
             }
         }
-        else if (sub == 3)
+        else if (state == INotify::GATE_STATE_CLOSED)
         {
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {

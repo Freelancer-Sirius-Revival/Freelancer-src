@@ -24,7 +24,6 @@
 namespace
 {
     constexpr float REPAIR_INTERVAL_SECONDS = 2.0f;
-    constexpr double BARREL_AIM_DISTANCE = 1.0e10;
 } // namespace
 
 // Keys local to this file.

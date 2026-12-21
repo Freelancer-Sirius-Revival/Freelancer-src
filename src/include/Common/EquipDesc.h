@@ -20,6 +20,9 @@
 class INIReader;
 class EquipDescList;
 
+// Removal count for an entire equipment or goods stack.
+constexpr int REMOVE_WHOLE_STACK = -1;
+
 // ---------------------------------------------------------------------------
 // EquipDesc: one equipment or cargo item. The hardpoint "BAY" means internal cargo.
 // ---------------------------------------------------------------------------

@@ -1823,7 +1823,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 }
 
                 unsigned long const cubeID = CmnAsteroid::ComputeCubeID(cubePos);
-                if (cubeID == 0)
+                if (cubeID == CmnAsteroid::NO_CUBE_ID)
                     continue;
                 if (notExcluded == 0)
                     continue;

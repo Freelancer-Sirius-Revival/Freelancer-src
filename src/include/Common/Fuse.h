@@ -101,12 +101,16 @@ protected:
     std::vector<unsigned short> m_TriggeredSubObjs;
 };
 
+// Before reading a lifetime from the fuse file, and when lighting without an override.
+constexpr float FUSE_NO_LIFETIME = -1.0f;
+constexpr float FUSE_KEEP_LIFETIME = -1.0f;
+
 // A fuse: nickname, lifetime, the timed actions and the live burns.
 class COMMON_API CFuse  // retail: Fuse
 {
 public:
     // No separate default constructor: the defaults are IDString{CreateID("")} and -1.0f.
-    CFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = -1.0f);
+    CFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
     CFuse(CFuse const& other);
     virtual ~CFuse();
 

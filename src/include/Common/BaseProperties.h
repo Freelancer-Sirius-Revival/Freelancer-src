@@ -191,7 +191,7 @@ class COMMON_API NewsBroadcastProperties
 {
 public:
     NewsBroadcastProperties();
-    // Copies share LogoTexture even though each copy frees it in Destroy.
+    // Each copy owns its own LogoTexture string.
     NewsBroadcastProperties(NewsBroadcastProperties const& other);
     ~NewsBroadcastProperties();
     NewsBroadcastProperties& operator=(NewsBroadcastProperties const& other);

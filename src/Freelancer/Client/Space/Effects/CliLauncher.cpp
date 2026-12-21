@@ -72,9 +72,6 @@ namespace
     };
 
     DecompExtended::Registration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
-
-    // How far ahead of the barrels FireBarrelAim puts the aim point.
-    constexpr double BARREL_AIM_DISTANCE = 1.0e10;
 } // namespace
 
 // Retail: 0x0052dde0

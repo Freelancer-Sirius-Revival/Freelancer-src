@@ -160,7 +160,7 @@ void CVoiceProfile::ResolveScriptFile()
 
     char fullPath[MAX_PATH];
     _makepath(fullPath, nullptr, audioDir, m_Name, "utf");
-    if (_access(fullPath, 0) == -1)
+    if (_access(fullPath, ACCESS_EXISTS) == -1)
         return;
 
     m_UTFPath = fullPath;

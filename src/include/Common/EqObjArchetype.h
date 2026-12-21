@@ -10,6 +10,9 @@
 
 namespace Archetype
 {
+    // A docking ring launches from its second docking sphere.
+    constexpr int DOCKING_RING_LAUNCH_PORT = 1;
+
     // Archetype of an object that carries equipment: the root archetype plus the collision
     // groups, shield links, fuses and docking spheres.
     struct COMMON_API CEqObjArchetype : public CRootArchetype  // retail: EqObj

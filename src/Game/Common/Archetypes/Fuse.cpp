@@ -27,8 +27,6 @@ namespace
     // CFuseAction's m_AtTEnd when "at_t" has no second value (no random range); compared
     // exactly.
     float const NO_RANDOM_RANGE = -1.0f;
-    // CFuse's m_LifetimeSec before a "lifetime" line.
-    float const NO_LIFETIME = -1.0f;
     // 2^-15, the rand() scale in CFuseAction::Randomize.
     float const RAND_SCALE = 3.0517578125e-05f;
 } // namespace
@@ -266,7 +264,7 @@ bool CFuse::ReadFuseValues(INIReader& reader)
     // touched.
     FreeActions();
     m_Nickname.Clear();
-    m_LifetimeSec = NO_LIFETIME;
+    m_LifetimeSec = FUSE_NO_LIFETIME;
     m_DeathFuse = false;
     while (reader.ReadValue())
     {
