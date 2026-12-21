@@ -21,9 +21,7 @@
 // Thorn*.cpp and Script{Light,Psys,Sound}.cpp. A second, much smaller implementation of
 // IGeoTransformControl alone lives in ScriptCamera.cpp.
 //
-// The signatures follow thorn.dll's call sites, which are ported; where an implementation's
-// shape disagreed, the caller wins. The placeholder methods (SlotN) have assumed argument
-// widths; nothing calls them.
+// Signatures follow Thorn's callers where original implementations differed.
 //
 // Every Thorn object in freelancer.exe (CThornComponent and its thirteen derived classes) is
 // nine facets in one fixed order: ICompoundControl, ISoundControl, IIKControl,
@@ -235,21 +233,10 @@ struct ISubtitleControl : IDAComponent
 };
 
 // "1.11_IUserEventControl", queried into every entity's m_UserEventControl. No
-// implementation (see ILightControl); Slot5..Slot15 are never called and keep placeholders.
+// implementation (see ILightControl).
 struct IUserEventControl : IDAComponent
 {
     virtual Genresult DACOM_API StartUserEvent(void* desc) = 0;
     // ThornScene passes a descriptor.
     virtual Genresult DACOM_API StopUserEvent(void* desc) = 0;
-    virtual Genresult DACOM_API Slot5() = 0;
-    virtual Genresult DACOM_API Slot6() = 0;
-    virtual Genresult DACOM_API Slot7(void* arg) = 0;
-    virtual Genresult DACOM_API Slot8(void* arg) = 0;
-    virtual Genresult DACOM_API Slot9(void* arg) = 0;
-    virtual Genresult DACOM_API Slot10(void* arg) = 0;
-    virtual Genresult DACOM_API Slot11(void* arg) = 0;
-    virtual Genresult DACOM_API Slot12(void* arg) = 0;
-    virtual Genresult DACOM_API Slot13(void* param1) = 0;
-    virtual Genresult DACOM_API Slot14(void* param1) = 0;
-    virtual Genresult DACOM_API Slot15(void* param1) = 0;
 };

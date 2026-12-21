@@ -678,17 +678,6 @@ namespace abi
     {
         virtual Genresult __stdcall StartUserEvent(void* desc) = 0;
         virtual Genresult __stdcall StopUserEvent(void* desc) = 0;
-        virtual Genresult __stdcall Slot5() = 0;
-        virtual Genresult __stdcall Slot6() = 0;
-        virtual Genresult __stdcall Slot7(void*) = 0;
-        virtual Genresult __stdcall Slot8(void*) = 0;
-        virtual Genresult __stdcall Slot9(void*) = 0;
-        virtual Genresult __stdcall Slot10(void*) = 0;
-        virtual Genresult __stdcall Slot11(void*) = 0;
-        virtual Genresult __stdcall Slot12(void*) = 0;
-        virtual Genresult __stdcall Slot13(void*) = 0;
-        virtual Genresult __stdcall Slot14(void*) = 0;
-        virtual Genresult __stdcall Slot15(void*) = 0;
     };
 
     // Interface names (DACOM/IIDs.h).
