@@ -114,7 +114,7 @@ public:
                                             const ServerMissionObjectiveStateInfo& info) override;
     // Answer the save request with MissionSaveB on the local server interface.
     void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override;
-    void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, int markType) override;
+    void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType) override;
     void SendServerCfgInterfaceNotification(const unsigned int& clientID,
                                             const PayloadServerCfgInterfaceNotification& info) override;
     void SendServerSetCash(const unsigned int& clientID, int cash) override;

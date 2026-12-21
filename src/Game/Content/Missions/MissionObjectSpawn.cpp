@@ -408,7 +408,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
             break;
     }
     if (markIt != MarkObjNames.end())
-        pub::Player::MarkObj(PlayerID, solar->SpaceObjID, 1);
+        pub::Player::MarkObj(PlayerID, solar->SpaceObjID, MARK_OBJ_MARK);
 
     system->AddMissionObject(solar->SpaceObjID);
     return true;

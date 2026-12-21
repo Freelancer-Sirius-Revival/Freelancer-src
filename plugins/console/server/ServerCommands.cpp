@@ -249,14 +249,14 @@ namespace ConsoleServer
         {
             unsigned int const target = ShipTarget();
             if (target != 0)
-                pub::Player::MarkObj(Player(), target, 1);
+                pub::Player::MarkObj(Player(), target, MARK_OBJ_MARK);
         }
 
         void CommandUnmark(wchar_t const* /*args*/)
         {
             unsigned int const target = ShipTarget();
             if (target != 0)
-                pub::Player::MarkObj(Player(), target, 0);
+                pub::Player::MarkObj(Player(), target, MARK_OBJ_UNMARK);
         }
 
         // ---- Player ----

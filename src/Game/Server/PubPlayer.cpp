@@ -74,7 +74,7 @@ namespace Player
 // (FLPACKET_SERVER_MARKOBJ). The plain lookup: an object destroyed earlier in the same update
 // is still found, so its unmark still reaches the client.
 // Retail: 0x06d54970
-SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objID, int markType)
+SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objID, MarkObjMode markType)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     CSrvGameObject* obj = Server_LookupGameObject(objID);

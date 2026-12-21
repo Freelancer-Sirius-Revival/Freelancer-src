@@ -1068,13 +1068,12 @@ unsigned CClientSimpleGameobj::GetTypeBits() const
 }
 
 // Retail: 0x00547550
-void CClientSimpleGameobj::SetWatchListed(int connectionID, int watch)
+void CClientSimpleGameobj::SetWatchListed(int connectionID, bool watch)
 {
     // The first argument is never read.
     (void)connectionID;
-    bool const on = (watch == 1);
-    m_WatchListed = on ? 1 : 0;
-    if (on)
+    m_WatchListed = watch ? 1 : 0;
+    if (watch)
         GameobjWatchListAdd(this);
     else
         GameobjWatchListRemove(this);

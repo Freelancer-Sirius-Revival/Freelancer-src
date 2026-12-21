@@ -847,7 +847,7 @@ public:
 
 private:
     FixedString<0x30> m_Label;     // s0: a LabelObjects key or a label
-    int m_Mode;                // (ctor 0) i1: pub::Player::MarkObj mode (0 unmark, 1 mark)
+    MarkObjMode m_Mode;           // i1, passed through even for an unknown mode
 };
 
 // Act_Jumper: sets whether the mission NPCs with a label are jumpers.

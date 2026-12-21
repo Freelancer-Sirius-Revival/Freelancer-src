@@ -316,7 +316,7 @@ void CRmVignetteMachine::ClearShipTargets()
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), record->ObjectID, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
     }
 }
 
@@ -335,7 +335,7 @@ void CRmVignetteMachine::ClearSolarTargets()
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), record->ObjectID, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
     }
 }
 

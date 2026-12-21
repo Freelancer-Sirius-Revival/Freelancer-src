@@ -473,7 +473,7 @@ public:
     // pub::Player::MarkObj(player, objID, mode); mode 0 drops name from MarkObjNames, mode 1
     // adds it when absent, any other mode returns false. Returns false when MarkObj failed, true
     // otherwise (and without a player).
-    bool MarkMissionObject(unsigned int objID, int mode, FixedString<0x30> name);
+    bool MarkMissionObject(unsigned int objID, MarkObjMode mode, FixedString<0x30> name);
     // The Jumpers entry whose NPC nickname equals nickname (strcmp), or null.
     MissionJumper* FindJumperNpc(FixedString<0x30> const* nickname);
     // HandleMissionMessage's OBJECT_DESTROYED case: the NPC's ship slot gets its jumper flag

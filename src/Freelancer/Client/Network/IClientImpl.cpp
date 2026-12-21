@@ -435,7 +435,7 @@ void IClientImpl::SendServerSetMissionObjectiveState(const unsigned int& /*clien
 // FLPACKET_SERVER_MARKOBJ. Search ships, solars and loot in order. Set the watch-list flag for
 // the player's connection on the first match.
 // Retail: 0x005a5ed0
-void IClientImpl::SendServerMarkObj(const unsigned int& /*clientID*/, unsigned int objectID, int markType)
+void IClientImpl::SendServerMarkObj(const unsigned int& /*clientID*/, unsigned int objectID, MarkObjMode markType)
 {
     CClientGameobj* found = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::SHIP);
     if (found == nullptr)
@@ -451,7 +451,7 @@ void IClientImpl::SendServerMarkObj(const unsigned int& /*clientID*/, unsigned i
         }
     }
     static_cast<CClientSimpleGameobj*>(found)->SetWatchListed(
-        (int)GetPlayerConnectionID(), markType);
+        (int)GetPlayerConnectionID(), markType == MARK_OBJ_MARK);
 }
 
 // FLPACKET_SERVER_CFGINTERFACENOTIFICATION: "target_window" sets the target window

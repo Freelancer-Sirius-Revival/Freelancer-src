@@ -948,7 +948,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             case FLPacketOpcode(FLPACKET_SERVER_MARKOBJ):
             {
                 const CServerMarkObjPacket* typed = static_cast<CServerMarkObjPacket*>(packet);
-                client->SendServerMarkObj(LOCAL_CLIENT_ID, typed->ObjectID, (int)typed->MarkType);
+                client->SendServerMarkObj(LOCAL_CLIENT_ID, typed->ObjectID, (MarkObjMode)typed->MarkType);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CFGINTERFACENOTIFICATION):

@@ -923,7 +923,7 @@ void CMissionObject::OnNpcShipCreated(void const* messageParms)
         }
     }
     if (markObjHit)
-        pub::Player::MarkObj(PlayerID, npc->SpaceObjID, 1);
+        pub::Player::MarkObj(PlayerID, npc->SpaceObjID, MARK_OBJ_MARK);
     CMissionShip* ship = FindMissionShip(&npc->Nickname);
     if (ship != nullptr && ship->Jumper)
     {
@@ -1265,14 +1265,14 @@ FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID
 
 // Update the saved names even if marking the live object fails.
 // Retail: 0x06f199f0
-bool CMissionObject::MarkMissionObject(unsigned int objID, int mode, FixedString<0x30> name)
+bool CMissionObject::MarkMissionObject(unsigned int objID, MarkObjMode mode, FixedString<0x30> name)
 {
     bool result = true;
     if (FindContentPlayerState(PlayerID) == nullptr)
         return result;
     if (pub::Player::MarkObj(PlayerState->GetPlayerID(), objID, mode) != 0)
         result = false;
-    if (mode == 0)
+    if (mode == MARK_OBJ_UNMARK)
     {
         std::list<FixedString<0x30>>::iterator it = MarkObjNames.begin();
         for (; it != MarkObjNames.end(); ++it)
@@ -1284,7 +1284,7 @@ bool CMissionObject::MarkMissionObject(unsigned int objID, int mode, FixedString
             MarkObjNames.erase(it);
         return result;
     }
-    if (mode != 1)
+    if (mode != MARK_OBJ_MARK)
         return false;
 
     std::list<FixedString<0x30>>::iterator it = MarkObjNames.begin();

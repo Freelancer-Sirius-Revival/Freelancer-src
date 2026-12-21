@@ -118,7 +118,7 @@ public:
     virtual void SendServerSetMissionObjectiveState(const unsigned int& clientID,
                                                     const ServerMissionObjectiveStateInfo& info) override;
     virtual void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override;
-    virtual void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, int markType) override;
+    virtual void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType) override;
     virtual void SendServerCfgInterfaceNotification(const unsigned int& clientID,
                                                     const PayloadServerCfgInterfaceNotification& info) override;
     virtual void SendServerSetCash(const unsigned int& clientID, int cash) override;

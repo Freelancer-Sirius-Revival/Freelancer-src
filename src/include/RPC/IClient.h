@@ -57,6 +57,7 @@
 #include <vector>
 
 class CDAPacket;
+enum MarkObjMode : int;  // Server/Pub.h
 
 // Argument types. Every one is complete elsewhere; this header only names them, so the
 // class-key of each declaration matches its definition.
@@ -383,8 +384,9 @@ virtual void SendServerSetMissionObjectiveState(const unsigned int& clientID,
     // IServer::MissionSaveB, whose missionID is an unsigned long.
     virtual void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) = 0;
     // FLPACKET_SERVER_MARKOBJ (channel 2, opcode 0x46)
-    // markType is pub::Player::MarkObj's int; the sender keeps its low byte.
-    virtual void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, int markType) = 0;
+    // The sender keeps the low byte of markType.
+    virtual void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID,
+                                   MarkObjMode markType) = 0;
     // FLPACKET_SERVER_CFGINTERFACENOTIFICATION (channel 2, opcode 0x47)
 virtual void SendServerCfgInterfaceNotification(const unsigned int& clientID,
                                                     const PayloadServerCfgInterfaceNotification& info) = 0;

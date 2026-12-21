@@ -684,7 +684,7 @@ public:
     }
 
     // Retail: 0x06d8ace0
-    void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, int markType) override
+    void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType) override
     {
         SendToClient<CServerMarkObjPacket>(clientID, FLPACKET_SERVER_MARKOBJ, objectID, markType);
     }

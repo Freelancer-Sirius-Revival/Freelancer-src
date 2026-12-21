@@ -608,7 +608,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCre
         }
         if (info.MarkedBy)
         {
-            go->SetWatchListed((int)GetPlayerConnectionID(), 1);
+            go->SetWatchListed((int)GetPlayerConnectionID(), true);
         }
     }
     else

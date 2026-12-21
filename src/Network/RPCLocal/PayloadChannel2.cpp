@@ -569,7 +569,7 @@ namespace
 // ===========================================================================
 // ch2 0x46 FLPACKET_SERVER_MARKOBJ
 // ===========================================================================
-void Fill(CServerMarkObjPacket& packet, unsigned int objectID, int markType)
+void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType)
 {
     packet.Wire.ObjectID = objectID;
     packet.Wire.MarkType = (unsigned char)markType;
@@ -582,7 +582,7 @@ namespace
                         IChatClient*)
     {
         const PayloadServerMarkObj& wire = packet.Wire;
-        client->SendServerMarkObj(LOCAL_CLIENT_ID, wire.ObjectID, (int)wire.MarkType);
+        client->SendServerMarkObj(LOCAL_CLIENT_ID, wire.ObjectID, (MarkObjMode)wire.MarkType);
         return true;
     }
 } // namespace

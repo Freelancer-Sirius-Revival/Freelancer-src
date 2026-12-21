@@ -639,7 +639,7 @@ public:
     //   CSolar::CreateParms: the CEqObj defaults, then the solar fields from req (id, hit
     //     points, position, orientation, visit value, docking base, vibe, costume, voice,
     //     loadout plus req.Equipment, collision groups, nickname, dynamic); CSolar::Init.
-    //   req.MarkPlayerID with a value bit set -> MarkForPlayer(req.MarkPlayerID, 1).
+    //   req.MarkPlayerID with a value bit set -> MarkForPlayer(req.MarkPlayerID, MARK_OBJ_MARK).
     //   EnterSystem(this, null), CheckFuses, appended to m_Solars.
     //   The spatial bucket's single Add with {wrapper, GetPosition(), the CSolar radius}.
     //   CObject::EnableCollisionsR(true).
@@ -660,7 +660,7 @@ public:
     //     copy.Equipment, collision groups, group name, docking base); CShip::Init; for an
     //     owner in a player group, CShip::GroupID = the group's id.
     //   The CSrvShip::EquipState from req; req.MarkPlayerID with a value bit set ->
-    //     MarkForPlayer(it, 1).
+    //     MarkForPlayer(it, MARK_OBJ_MARK).
     //   EnterSystem(this, null), SetEquipState, appended to m_Ships.
     //   Not single player, or unowned -> CObject::EnableCollisionsR(true) on the CShip.
     //   Every player view but the owner: copy.MarkedBy = IsMarkedBy(player), then

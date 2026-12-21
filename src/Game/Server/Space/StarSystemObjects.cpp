@@ -126,7 +126,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLoo
             lootObject->Init(parms);
 
             if ((record->MarkForPlayer & FLIDMaker::ID_VALUE_MASK) != 0)
-                obj->MarkForPlayer(record->MarkForPlayer, 1);
+                obj->MarkForPlayer(record->MarkForPlayer, MARK_OBJ_MARK);
 
             obj->EnterSystem(this, nullptr);
 
@@ -598,7 +598,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     cs->Init(parms);
 
     if ((req.MarkPlayerID & FLIDMaker::ID_VALUE_MASK) != 0)
-        wrapper->MarkForPlayer(req.MarkPlayerID, 1);
+        wrapper->MarkForPlayer(req.MarkPlayerID, MARK_OBJ_MARK);
 
     wrapper->EnterSystem(this, nullptr);
     wrapper->CheckFuses();
@@ -723,7 +723,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     state.Data = req.EquipStateData;
 
     if ((req.MarkPlayerID & FLIDMaker::ID_VALUE_MASK) != 0)
-        wrapper->MarkForPlayer(req.MarkPlayerID, 1);
+        wrapper->MarkForPlayer(req.MarkPlayerID, MARK_OBJ_MARK);
 
     wrapper->EnterSystem(this, nullptr);
     wrapper->SetEquipState(state);

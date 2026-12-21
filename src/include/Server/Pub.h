@@ -85,6 +85,14 @@ enum MissionMessageType
     MISSION_MSG_PRUNE_HISTORY = 0xa,
 };
 
+// Act_MarkObj reads a signed integer. The server ignores unknown modes in its
+// mark list but still sends the low byte to the client.
+enum MarkObjMode : int
+{
+    MARK_OBJ_UNMARK = 0,
+    MARK_OBJ_MARK = 1
+};
+
 // CRmOffer::Type, the mission type shown to the player (text 0x32fa + type) and counted in
 // the rm_* statistics; named after the filter and node flags that pick it.
 enum RmMissionType : unsigned char
@@ -749,7 +757,7 @@ namespace Player
     SERVER_API int __cdecl PopUpDialog(unsigned int playerID, FmtStr const& title,
                                       FmtStr const& text, unsigned int buttons);
     SERVER_API int __cdecl LoadHint(unsigned int playerID, CBaseHint* hint);
-    SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objectID, int markType);
+    SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objectID, MarkObjMode markType);
     SERVER_API int __cdecl GetGender(const unsigned int& playerID, CostumeGender& outGender);
     SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money);
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney);

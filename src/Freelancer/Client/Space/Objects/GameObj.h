@@ -447,9 +447,9 @@ public:
     // The CSimple's m_TypeBits.
     virtual unsigned GetTypeBits() const;
 
-    // m_WatchListed = (watch == 1), then join or leave the watch list.
+    // Join or leave the watch list.
     // The first argument is not read.
-    void SetWatchListed(int connectionID, int watch);
+    void SetWatchListed(int connectionID, bool watch);
 };
 
 // Before the docking camera takes the view, close the HUD's rear view (command 0x39 when it is

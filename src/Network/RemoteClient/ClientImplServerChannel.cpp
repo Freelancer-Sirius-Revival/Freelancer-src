@@ -1025,7 +1025,7 @@ void CClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long mi
 }
 
 // Retail: 0x06b367a0
-void CClientImpl::SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, int markType)
+void CClientImpl::SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType)
 {
     CServerMarkObjPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_MARKOBJ, &packet) != 0)

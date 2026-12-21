@@ -192,7 +192,7 @@ CRmObjectiveTargets::~CRmObjectiveTargets()
     {
         for (std::vector<CContentPlayerState*>::iterator player = m_Players->begin();
              player != m_Players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), *id, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), *id, MARK_OBJ_UNMARK);
     }
 }
 
@@ -224,7 +224,7 @@ void CRmObjectiveTargets::SetTargets(std::vector<unsigned int> const* ids,
     {
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), *id, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), *id, MARK_OBJ_UNMARK);
     }
     if (&m_IDs != ids)
         m_IDs = *ids;
@@ -232,7 +232,7 @@ void CRmObjectiveTargets::SetTargets(std::vector<unsigned int> const* ids,
     {
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), *id, 1);
+            pub::Player::MarkObj((*player)->GetPlayerID(), *id, MARK_OBJ_MARK);
     }
 }
 
@@ -2224,7 +2224,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
         CContentNpcShip* const ship = (*it)->NpcShip;
         for (std::vector<CContentPlayerState*>::const_iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), ship->SpaceObjID, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), ship->SpaceObjID, MARK_OBJ_UNMARK);
     }
     CRmRecordList solarList = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = solarList.Records.begin();
@@ -2232,7 +2232,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
     {
         for (std::vector<CContentPlayerState*>::const_iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), (*it)->ObjectID, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), (*it)->ObjectID, MARK_OBJ_UNMARK);
     }
     CRmRecordList lootList =
         m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, 0);
@@ -2241,7 +2241,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
     {
         for (std::vector<CContentPlayerState*>::const_iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), (*it)->ObjectID, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), (*it)->ObjectID, MARK_OBJ_UNMARK);
     }
     // The held critical loot (RM_RECORD_TRACTORED) leaves its holder's cargo; the query is
     // assigned into the loot list above.

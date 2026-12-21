@@ -2114,7 +2114,7 @@ bool CActInvulnerable::Execute()
 // Retail: 0x06ec5fc0
 CActMarkObj::CActMarkObj(CMissionScript* mission)
     : CAct(mission)
-    , m_Mode(0)
+    , m_Mode(MARK_OBJ_UNMARK)
 {
     m_Label.Clear();
 }
@@ -2123,7 +2123,7 @@ CActMarkObj::CActMarkObj(CMissionScript* mission)
 void CActMarkObj::Parse(INIReader& reader)
 {
     m_Label = reader.GetValueString(0);
-    m_Mode = reader.GetValueInt(1);
+    m_Mode = (MarkObjMode)reader.GetValueInt(1);
 }
 
 // Lower bound == end: the name goes on the [MarkObj] list, so a later-spawned NPC is marked on

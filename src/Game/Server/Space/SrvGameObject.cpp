@@ -685,22 +685,20 @@ int CSrvGameObject::JumpInComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; 
 
 // See the declaration for why the element is a player id.
 // Retail: 0x06cef3b0
-void CSrvGameObject::MarkForPlayer(unsigned int playerID, int markType)
+void CSrvGameObject::MarkForPlayer(unsigned int playerID, MarkObjMode markType)
 {
     // The search runs before markType is looked at and stops on the first match.
     std::list<unsigned int>::iterator it = m_MarkedByPlayers.begin();
     while (it != m_MarkedByPlayers.end() && *it != playerID)
         ++it;
 
-    // Compares against the literals 1 and 0; any other markType does nothing. Do not turn
-    // this into a bool.
-    if (markType == 1)
+    if (markType == MARK_OBJ_MARK)
     {
         if (it == m_MarkedByPlayers.end())
             m_MarkedByPlayers.push_back(playerID);
         return;
     }
-    if (markType == 0)
+    if (markType == MARK_OBJ_UNMARK)
     {
         if (it != m_MarkedByPlayers.end())
             m_MarkedByPlayers.erase(it);

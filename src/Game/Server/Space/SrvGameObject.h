@@ -26,6 +26,7 @@
 
 class CStarSystem;   // StarSystem.h
 class CSrvGameObject;
+enum MarkObjMode : int;  // Server/Pub.h
 struct PlayerData;  // PlayerData.h (CSrvEqObj::PlayerOfShip)
 class CServerEquip;  // Server.dll's per-equipment listener; defined below CSrvEqObj
 class CEShield;     // EShield.h
@@ -196,9 +197,8 @@ protected:
     std::list<unsigned int> m_MarkedByPlayers;
 
 public:
-    // Tests markType against the literals 1 (add when absent) and 0 (erase when present);
-    // any other value does nothing -- keep the int, not a bool.
-    void MarkForPlayer(unsigned int playerID, int markType);
+    // Adds or removes the player once. Unknown modes leave the list alone.
+    void MarkForPlayer(unsigned int playerID, MarkObjMode markType);
 
     bool IsMarkedBy(unsigned int playerID) const;
 

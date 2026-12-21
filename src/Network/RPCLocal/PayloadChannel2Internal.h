@@ -101,7 +101,7 @@ void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info);
 void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int requestType, int response,
           int extra);
 void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& message);
-void Fill(CServerMarkObjPacket& packet, unsigned int objectID, int markType);
+void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType);
 void Fill(CServerCfgInterfaceNotificationPacket& packet,
           const PayloadServerCfgInterfaceNotification& info);
 void Fill(CServerSetCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups);
