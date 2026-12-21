@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 
 // UTF readers.
 
@@ -454,9 +455,14 @@ int DACOM_API CTriMeshArch::AddFaceGroup(void* primitiveType)
 {
     if (!CursorAtEnd())
         return -1;
-    TriMeshGroup* group = TriMeshGroupNew();
+    std::unique_ptr<TriMeshGroup> group(TriMeshGroupNew());
+    std::unique_ptr<RpVertexSrcDesc> vertices(TriMeshDescNew());
     group->Type = (unsigned long)((uintptr_t)primitiveType);
-    m_Groups.insert(m_Groups.end(), 1, group);
+    group->SharedVertices = &Vertices;
+    vertices->Flags = RP_VERTEX_SRC_INDEXED;
+    m_Groups.insert(m_Groups.end(), 1, group.get());
+    group->Vertices = vertices.release();
+    group.release();
     m_Cursor = m_Groups.size();
     return 0;
 }

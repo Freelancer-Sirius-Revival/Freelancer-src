@@ -103,6 +103,8 @@ The material is found by the CRC of its name in `IMaterialLibrary` (`FindMateria
 
 Both meshes answer the `IMesh` reads of a face group (count, primitive type, material, data and indices of a channel, locking). Only TriMesh implements the methods that change a face group: `AddFaceGroup`, `RemoveFaceGroup`, the material setters, `SetFaceGroupData`, `SetFaceGroupIndices`, `SetFaceGroupIndexCount`, `AddFaceGroupChannels` and `RemoveFaceGroupChannels`, with up to four extra channels (`0x4000` to `0x20000`). A group opened in edit mode gets its own copy of the vertex streams, and `CloseFaceGroup` compacts the streams of all groups again. No code in the game calls these methods, and `tools/harnesses/trimesh_tests` tests them. The VMesh part logs a notice and returns `GR_NOT_IMPLEMENTED` for them. The original TriMesh could also split a mesh by a plane; the decomp does not have that split, and `IRenderComponent` has no `SplitByPlane` slot.
 
+`ResetMesh` clears the TriMesh selection so a tool can add the first group again. `AddFaceGroup` gives the new group an empty vertex descriptor. A tool can write a position channel before assigning any triangle corners. `python -I tools/harnesses/trimesh_tests editor` checks both operations, reopens the new group and compares the first group's positions after removing the new one.
+
 ### Vertex layout
 
 The HUD wireframe, asteroid billboard and nebula paths use [FvfSize.h](../../src/include/Render/FvfSize.h) to find the start of each vertex and its colour and texture coordinates. The original client calculates position size at `0x00552440`, colour size at `0x00552480` and texture coordinate size at `0x004061a0`.
