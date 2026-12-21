@@ -612,10 +612,8 @@ CMissionScript::CMissionScript(unsigned int const* controllerID,
     , m_MissionState(MISSION_STATE_NO_STATE)
     // freelancer.ini [Developer] missions_cannot_fail (0 when absent).
     , m_IgnoreFail(ContentMissionsCannotFail())
-    , m_StartChapter(0)
-    , m_JoinedChapter(0)
+    , m_JoinedChapter(STORY_CHAPTER_BASE_RANK)
     , m_StoryCue(0)
-    , m_TitleStringID(0)
     , m_JoinSaveStringID(0)
     , m_RepPopUpShown(false)
     , m_RepPopUpArmed(false)
@@ -730,12 +728,9 @@ void CMissionScript::RevertStaticCam()
     SpacePopSetGcsClampEnabled(false);
 }
 
-void CMissionScript::SetChapter(int startChapter, int joinedChapter, unsigned int titleStringID,
-                                unsigned int joinSaveStringID)
+void CMissionScript::SetChapter(StoryChapter joinedChapter, unsigned int joinSaveStringID)
 {
-    m_StartChapter = startChapter;
     m_JoinedChapter = joinedChapter;
-    m_TitleStringID = titleStringID;
     m_JoinSaveStringID = joinSaveStringID;
 }
 
@@ -778,7 +773,7 @@ void CMissionScript::ApplyDesiredMissionState()
         return;
     OnMissionSucceed();
     if (m_StoryEvents != nullptr)
-        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)m_JoinedChapter, ControllerID);
+        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, m_JoinedChapter, ControllerID);
 }
 
 // DEFAULT_STATE_MESSAGE_ID becomes MISSION_SUCCESS_STRID.
@@ -1361,7 +1356,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     }
     DispatchTriggerEvent(Message::MISSION_RESPONSE, response);
     if (m_StoryEvents != nullptr)
-        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter, ControllerID);
+        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter, ControllerID);
     // Another live mission of the player is destroyed and left.
     unsigned int const liveMission = PlayerState->GetLiveMission();
     if ((liveMission & ID_VALUE_MASK) != 0 && liveMission != ControllerID)
@@ -1680,7 +1675,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                     objectiveIDs.Clear();
                     PlayerState->JoinMissionAsGroup(ControllerID, 0, &objectiveIDs, false, 0);
                     if (m_StoryEvents != nullptr)
-                        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter,
+                        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter,
                                                     ControllerID);
                     continue;
                 }

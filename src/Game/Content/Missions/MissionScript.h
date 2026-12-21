@@ -139,10 +139,7 @@ struct CMissionScript : CMissionObject
     // Applies m_MissionState when it differs from m_PreviousMissionState.
     virtual void ApplyDesiredMissionState();
 
-    // The per-mission ctor stores (m_StartChapter, m_JoinedChapter, m_TitleStringID,
-    // m_JoinSaveStringID).
-    void SetChapter(int startChapter, int joinedChapter, unsigned int titleStringID,
-                    unsigned int joinSaveStringID);
+    void SetChapter(StoryChapter joinedChapter, unsigned int joinSaveStringID);
     // The tail of every mission ctor: OpenContentDataINI, then LoadMission.
     void LoadMissionINI(char const* iniPath);
 
@@ -212,7 +209,7 @@ struct CMissionScript : CMissionObject
     MissionNNPath const& GetNNPath() const { return m_NNPath; }
     MissionNNPath& GetNNPath() { return m_NNPath; }
     IStoryMissionEvents* GetStoryEvents() const { return m_StoryEvents; }
-    int GetJoinedChapter() const { return m_JoinedChapter; }
+    StoryChapter GetJoinedChapter() const { return m_JoinedChapter; }
     // The four reputation pop-up members, stored in this order.
     void SetRepPopUp(bool shown, bool armed, unsigned int systemID,
                      std::vector<unsigned int> const& groups)
@@ -252,17 +249,12 @@ protected:
     // When 1, SetDesiredMissionState drops FAIL requests. Only the ctor writes it, from
     // freelancer.ini [Developer] missions_cannot_fail (ContentMissionsCannotFail).
     bool m_IgnoreFail;
-    // (mission ctor): the story chapter that starts this mission (CStory::StartMission's
-    // STORY_CHAPTER_MISSIONxx). Nothing reads it.
-    int m_StartChapter;
+    // The original also stores the start chapter and title string ID. Nothing reads either.
     // (mission ctor): the chapter reported to the story (OnMissionEvent) when the group
     // joins the mission and when it succeeds. On the join CStory sets it as the mission number;
     // on the success CStory picks the next mission by it.
-    int m_JoinedChapter;
+    StoryChapter m_JoinedChapter;
     int m_StoryCue;                                             // "story_cue" (ctor 0)
-    // The story mission's title string id (21800 + 200 per mission), set by each mission ctor
-    // through SetChapter; nothing reads it.
-    unsigned int m_TitleStringID;
     // (mission ctor): string id of the description of the save made when the group joins
     // the mission (JoinMissionAsGroup -> pub::Player::SetMsnID notify -> MISSIONSAVEA ->
     // PlayerData::MissionSave's descripStrID); 32000 + 100 per story mission.

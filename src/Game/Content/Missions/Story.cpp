@@ -82,7 +82,7 @@ namespace
         ~CStory() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
-        void OnMissionEvent(unsigned int eventKind, unsigned int chapter,
+        void OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
                             unsigned int controllerToDestroy) override;
 
     private:
@@ -90,11 +90,11 @@ namespace
         void AdvanceMission();
         void OnSave(FILE* file);
         void OnLoad(INIReader* reader);
-        void StartMission(unsigned int chapter, char const* newMissionName);
-        void FinishMission(unsigned int controllerToDestroy, unsigned int nextChapter);
-        void SetMissionChapter(unsigned int chapter);
+        void StartMission(StoryChapter chapter, char const* newMissionName);
+        void FinishMission(unsigned int controllerToDestroy, StoryChapter nextChapter);
+        void SetMissionChapter(StoryChapter chapter);
         double GetPlayerWorth() const;
-        void SetNextRankWorth(unsigned int chapter);
+        void SetNextRankWorth(StoryChapter chapter);
         void StartMissionController();
         void SetShipBoughtReputation();
 
@@ -131,9 +131,9 @@ namespace
     CStory::~CStory() = default;
 
     // Retail: 0x06ea6d00
-    void CStory::SetMissionChapter(unsigned int chapter)
+    void CStory::SetMissionChapter(StoryChapter chapter)
     {
-        m_Chapter = (int)chapter;
+        m_Chapter = chapter;
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState != nullptr)
             playerState->SetMissionNumber(chapter, true);
@@ -175,7 +175,7 @@ namespace
         return (double)cash + assetValue;
     }
 
-    void CStory::SetNextRankWorth(unsigned int chapter)
+    void CStory::SetNextRankWorth(StoryChapter chapter)
     {
         if (TrySkipFreeTime())
             return;
@@ -199,7 +199,7 @@ namespace
 
     // Clear the worth requirement and advance the chapter before starting the new controller.
     // Retail: 0x06ea6ba0
-    void CStory::StartMission(unsigned int chapter, char const* newMissionName)
+    void CStory::StartMission(StoryChapter chapter, char const* newMissionName)
     {
         strncpy(m_MissionName, newMissionName, sizeof(m_MissionName));
         m_RequiredWorth = NO_WORTH_TARGET;
@@ -220,7 +220,7 @@ namespace
 
     // Destroy the outgoing controller before updating rank or setting the next worth target.
     // Retail: 0x06ea6c70
-    void CStory::FinishMission(unsigned int controllerToDestroy, unsigned int nextChapter)
+    void CStory::FinishMission(unsigned int controllerToDestroy, StoryChapter nextChapter)
     {
         strcpy(m_MissionName, "No_Mission");
         pub::Controller::Destroy(controllerToDestroy);
@@ -296,7 +296,7 @@ namespace
 
     // Some chapters start the next mission immediately, without waiting for a worth change.
     // Retail: 0x06ea6280
-    void CStory::OnMissionEvent(unsigned int eventKind, unsigned int chapter,
+    void CStory::OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
                                 unsigned int controllerToDestroy)
     {
         if (eventKind == STORY_MISSION_EVENT_JOINED)

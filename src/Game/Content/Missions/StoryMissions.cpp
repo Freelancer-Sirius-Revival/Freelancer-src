@@ -82,7 +82,7 @@ namespace
         : CMissionScript(controllerID, parms)
         , m_BaseEnterHandled(false)
     {
-        SetChapter(STORY_CHAPTER_MISSION01A, STORY_CHAPTER_MISSION01A_ACCEPTED, 0x5528, 0x7d00);
+        SetChapter(STORY_CHAPTER_MISSION01A_ACCEPTED, 0x7d00);
         HeartbeatInterval = MISSION_HEARTBEAT_INTERVAL;
         pub::Controller::SetHeartbeatInterval(ControllerID, HeartbeatInterval);
         m_MissionState = MISSION01A_START_STATE;
@@ -181,7 +181,7 @@ namespace
         , m_BaseEnterHandled(false)
     {
         // The story controller accepts 01b as soon as 01a ends.
-        SetChapter(STORY_CHAPTER_MISSION01B_ACCEPTED, STORY_CHAPTER_MISSION01B_ACCEPTED, 0x55f0, 0x7d64);
+        SetChapter(STORY_CHAPTER_MISSION01B_ACCEPTED, 0x7d64);
         m_PreviousMissionState = MISSION01B_START_STATE;
         m_MissionState = MISSION01B_START_STATE;
         LoadMissionINI("Missions\\M01b\\m01b.ini");
@@ -207,7 +207,7 @@ namespace
             IDString vnpc;
             vnpc.Clear();
             PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
-            GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
+            GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, GetJoinedChapter(),
                                         ControllerID);
             SpacePopSetAttackClamp(true);
             m_BaseEnterHandled = true;
@@ -256,7 +256,7 @@ namespace
         IDString vnpc;
         vnpc.Clear();
         PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
-        GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
+        GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, GetJoinedChapter(),
                                     ControllerID);
         SpacePopSetAttackClamp(true);
         FixedString<0x80> rtcPath;
@@ -274,30 +274,28 @@ namespace
         }
     }
 
-    // One of the chapters Mission_02 .. Mission_12: the four SetChapter values and the mission ini.
+    // One of the chapters Mission_02 .. Mission_12: the joined chapter, save description and mission INI.
     struct StoryChapterRow
     {
-        int StartChapter;
-        int JoinedChapter;
-        unsigned int TitleStringID;
+        // The original also lists the unused start chapter and title string ID.
+        StoryChapter JoinedChapter;
         unsigned int JoinSaveStringID;
         char const* INIPath;
     };
 
-    // Mission_02 .. Mission_12 in this order. The chapters differ only in the four stores and
-    // the ini.
+    // Mission_02 .. Mission_12 in this order.
     StoryChapterRow const STORY_CHAPTER_ROWS[11] = {
-        {STORY_CHAPTER_MISSION02, STORY_CHAPTER_MISSION02_ACCEPTED, 0x56b8, 0x7dc8, "Missions\\M02\\m02.ini"},
-        {STORY_CHAPTER_MISSION03, STORY_CHAPTER_MISSION03_ACCEPTED, 0x5780, 0x7e2c, "Missions\\M03\\m03.ini"},
-        {STORY_CHAPTER_MISSION04, STORY_CHAPTER_MISSION04_ACCEPTED, 0x5848, 0x7e90, "Missions\\M04\\m04.ini"},
-        {STORY_CHAPTER_MISSION05, STORY_CHAPTER_MISSION05_ACCEPTED, 0x5910, 0x7ef4, "Missions\\M05\\m05.ini"},
-        {STORY_CHAPTER_MISSION06, STORY_CHAPTER_MISSION06_ACCEPTED, 0x59d8, 0x7f58, "Missions\\M06\\m06.ini"},
-        {STORY_CHAPTER_MISSION07, STORY_CHAPTER_MISSION07_ACCEPTED, 0x5aa0, 0x7fbc, "Missions\\M07\\m07.ini"},
-        {STORY_CHAPTER_MISSION08, STORY_CHAPTER_MISSION08_ACCEPTED, 0x5b68, 0x8020, "Missions\\M08\\m08.ini"},
-        {STORY_CHAPTER_MISSION09, STORY_CHAPTER_MISSION09_ACCEPTED, 0x5c30, 0x8084, "Missions\\M09\\m09.ini"},
-        {STORY_CHAPTER_MISSION10, STORY_CHAPTER_MISSION10_ACCEPTED, 0x5cf8, 0x80e8, "Missions\\M10\\m10.ini"},
-        {STORY_CHAPTER_MISSION11, STORY_CHAPTER_MISSION11_ACCEPTED, 0x5dc0, 0x814c, "Missions\\M11\\m11.ini"},
-        {STORY_CHAPTER_MISSION12, STORY_CHAPTER_MISSION12_ACCEPTED, 0x5e88, 0x81b0, "Missions\\M12\\m12.ini"},
+        {STORY_CHAPTER_MISSION02_ACCEPTED, 0x7dc8, "Missions\\M02\\m02.ini"},
+        {STORY_CHAPTER_MISSION03_ACCEPTED, 0x7e2c, "Missions\\M03\\m03.ini"},
+        {STORY_CHAPTER_MISSION04_ACCEPTED, 0x7e90, "Missions\\M04\\m04.ini"},
+        {STORY_CHAPTER_MISSION05_ACCEPTED, 0x7ef4, "Missions\\M05\\m05.ini"},
+        {STORY_CHAPTER_MISSION06_ACCEPTED, 0x7f58, "Missions\\M06\\m06.ini"},
+        {STORY_CHAPTER_MISSION07_ACCEPTED, 0x7fbc, "Missions\\M07\\m07.ini"},
+        {STORY_CHAPTER_MISSION08_ACCEPTED, 0x8020, "Missions\\M08\\m08.ini"},
+        {STORY_CHAPTER_MISSION09_ACCEPTED, 0x8084, "Missions\\M09\\m09.ini"},
+        {STORY_CHAPTER_MISSION10_ACCEPTED, 0x80e8, "Missions\\M10\\m10.ini"},
+        {STORY_CHAPTER_MISSION11_ACCEPTED, 0x814c, "Missions\\M11\\m11.ini"},
+        {STORY_CHAPTER_MISSION12_ACCEPTED, 0x81b0, "Missions\\M12\\m12.ini"},
     };
 
     // Mission_02 .. Mission_12.
@@ -308,7 +306,7 @@ namespace
                         StoryChapterRow const& row)
             : CMissionScript(id, parms)
         {
-            SetChapter(row.StartChapter, row.JoinedChapter, row.TitleStringID, row.JoinSaveStringID);
+            SetChapter(row.JoinedChapter, row.JoinSaveStringID);
             LoadMissionINI(row.INIPath);
         }
     };
@@ -321,7 +319,7 @@ namespace
         CMission13(unsigned int const* id, CStoryMissionCreateParms const* parms)
             : CMissionScript(id, parms)
         {
-            SetChapter(STORY_CHAPTER_MISSION13, STORY_CHAPTER_MISSION13_ACCEPTED, 0x5f50, 0x8214);
+            SetChapter(STORY_CHAPTER_MISSION13_ACCEPTED, 0x8214);
             LoadMissionINI("Missions\\M13\\m13.ini");
         }
 

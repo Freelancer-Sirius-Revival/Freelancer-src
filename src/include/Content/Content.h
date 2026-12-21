@@ -21,14 +21,6 @@ struct IDLL
     virtual ~IDLL();
 };
 
-// The story's callback for mission events, passed to mission controllers by their create
-// parms. CStory implements it.
-struct IStoryMissionEvents
-{
-    virtual void OnMissionEvent(unsigned int eventKind, unsigned int chapter,
-                                unsigned int controllerID) = 0;
-};
-
 // IStoryMissionEvents::OnMissionEvent's eventKind. The story acts on these two and ignores any
 // other kind. The names come from the senders: STORY_MISSION_EVENT_JOINED right after the
 // player joined the mission (CContentPlayerState::JoinMissionAsGroup: CMissionScript's
@@ -87,6 +79,14 @@ enum StoryChapter
     STORY_CHAPTER_MISSION13 = 40,
     STORY_CHAPTER_MISSION13_ACCEPTED = 41,
     STORY_CHAPTER_COMPLETE = 42,
+};
+
+// The story's callback for mission events, passed to mission controllers by their create
+// parms. CStory implements it.
+struct IStoryMissionEvents
+{
+    virtual void OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
+                                unsigned int controllerID) = 0;
 };
 
 // The parms the story hands to a story mission controller it creates: the player and the
