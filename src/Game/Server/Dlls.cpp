@@ -29,11 +29,9 @@
 #include "Content/Content.h"   // IDLL, CreateInstance / DestroyInstance (controller DLL entry points)
 #include <cstddef>
 
-// Constants and variables local to this file.
+// Variables local to this file.
 namespace
 {
-    constexpr float HEARTBEAT_DISABLED = -1.0f;
-
     IClient* s_LoadedClientInterface = nullptr;
 
     IChatClient* s_LoadedChatClientInterface = nullptr;
@@ -283,7 +281,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     node->InterfacePtr = nullptr;
     node->ModuleHandle = mod;
     node->HeartbeatAccum = 0.0f;
-    node->HeartbeatPeriod = HEARTBEAT_DISABLED;
+    node->HeartbeatPeriod = pub::Controller::HEARTBEAT_OFF;
     node->Flid = flid;
     node->Priority = priority;
 

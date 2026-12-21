@@ -1022,13 +1022,9 @@ extern bool g_AllowPvp;
 //   g_LookupCacheObject   watcher on the last object found (its CWatchable).
 //   g_LookupCacheSystem   the CStarSystem that object was found in; zeroed by
 //                         Server_CleanupPhysics at server shutdown.
-//   g_LookupCacheHits / g_LookupCacheMisses   hit and miss counters, never read by
-//                         anything else.
 struct BaseWatcher;
 extern BaseWatcher g_LookupCacheObject;
 extern CStarSystem* g_LookupCacheSystem;
-extern unsigned int g_LookupCacheHits;
-extern unsigned int g_LookupCacheMisses;
 
 // Forgets the cached object when it is the one with this id: g_LookupCacheObject is
 // released and g_LookupCacheSystem = 0.

@@ -5,7 +5,6 @@
 //
 // Shared by Server.dll, rpclocal.dll and freelancer.exe; Content.dll builds the best-path reply
 // and the player-stats block.
-// RetailVector is the VC6 vector layout that some records use.
 //
 // Retail: Server.dll, the IServer interface.
 
@@ -20,28 +19,6 @@
 #include <list>
 #include <vector>
 
-// The VC6 std::vector layout, used by some records and by rpclocal's internal packet
-// storage: allocator padding followed by three pointers. The owning payloads
-// FireWeaponInfo and TractorObjectsInfo use std::vector.
-template<typename T>
-struct RetailVector
-{
-    // The VC6 vector's allocator<T> member, an empty class: one byte, then three
-    // alignment bytes. The original's FIREWEAPON / TRACTOROBJECTS packet constructors
-    // (rpclocal) store this one byte; nothing reads it.
-    unsigned char AllocPad;
-    unsigned char Pad_0x01[3];
-    T* Begin;                // _First
-    T* End;                  // _Last
-    T* Cap;                  // _End
-
-    unsigned int Count() const
-    {
-        return Begin != nullptr ? (unsigned int)(End - Begin) : 0;
-    }
-};
-
-// Reasons sent by IServer::TerminateTrade and the corresponding client notification.
 // The Buttons bits of pub::Player::PopUpDialog (and the Pressed button of the message 0x30):
 // Content's Act_PopUpDialog YES_NO is 3, YES_NO_LATER 7, CLOSE 8; the Cnd_PopUpDialog keywords
 // YES, NO, LATER, CLOSE name the bits.
@@ -53,6 +30,7 @@ enum PopUpButton : unsigned int
     POP_UP_BUTTON_CLOSE = 8    // OK in the client's dialog
 };
 
+// Reasons sent by IServer::TerminateTrade and the corresponding client notification.
 enum TradeEndReason : int
 {
     TRADE_END_CANCELLED = 0,

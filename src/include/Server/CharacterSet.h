@@ -77,18 +77,15 @@ struct CharacterSet::CharacterInfo
     Costume ComCostume;
     Costume BaseCostume;
 
-    // The constructor that Server and freelancer.exe inline: the key's first
-    // byte, both flags and every dword are zeroed, the two Costumes go through
-    // their constructor (the four parts and the count, not the accessory
-    // slots). Each costume copy reads accessory ids only up to AccessoryCount;
-    // the remaining slots stay unwritten.
+    // CharacterID clears its own buffer. Only the four parts and accessory
+    // count of each costume need initialization. Each copy reads accessory ids
+    // only up to AccessoryCount, so the remaining slots stay unwritten.
     CharacterInfo()
         : IsRestart(false), IsAutoSave(false), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
           ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
           NumMissionFailures(0), HullStatus(0.0f), SystemID(0), BaseID(0), LocationID(0),
           VoiceID(0), Rank(0)
     {
-        ID.Buffer[0] = '\0';
         // The Costume constructor: ComCostume, then BaseCostume.
         ComCostume.PartIDs[COSTUME_HEAD] = 0;
         ComCostume.PartIDs[COSTUME_BODY] = 0;

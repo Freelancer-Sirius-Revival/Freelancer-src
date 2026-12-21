@@ -31,6 +31,7 @@
 #include "Common/EquipDesc.h"
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
+#include "Common/Reputation.h"
 
 // The objects the fill functions below read, by pointer.
 struct CLoot;        // Loot.h
@@ -61,6 +62,8 @@ CI3DMathEngine* Server_MathEngine();
 // share: identity, costume, position and orientation, hit points, equipment,
 // collision groups, damage and the marked-by flag.
 // ===========================================================================
+constexpr int CREATE_HIT_PTS_USE_MAX = -1;
+
 struct CEqObjCreateInfo
 {
     // The accessory array, position and orientation start at zero so that no
@@ -69,14 +72,14 @@ struct CEqObjCreateInfo
         : ObjID(0)
         , ArchetypeNickname(0)
         , DockingBaseID(0)
-        , VibeGroupID(-1)
+        , VibeGroupID(NO_VIBE_ID)
         , CostumeHead(0)
         , CostumeBody(0)
         , CostumeLeftHand(0)
         , CostumeRightHand(0)
         , CostumeAccessoryCount(0)
         , VoiceID(0)
-        , HitPts(-1)
+        , HitPts(CREATE_HIT_PTS_USE_MAX)
         , LoadoutID(0)
         , MarkedBy(false)
     {
@@ -152,7 +155,7 @@ struct CEqObjCreateInfo
         VoiceID = 0;
         LoadoutID = 0;
         MarkedBy = false;
-        VibeGroupID = -1;
+        VibeGroupID = NO_VIBE_ID;
         Equipment.End = Equipment.begin();
         CollisionGroups.clear();
         // DamageList keeps the list's size a second time in Count, so both go to
@@ -208,7 +211,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         , GroupNameID(0)
         , ReputationRank(0)
         , Throttle(0.0f)
-        , VibeOtherGroupID(-1)
+        , VibeOtherGroupID(NO_VIBE_ID)
         , GroupID(0)
         , UsingTradelane(false)
     {
@@ -227,7 +230,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         ReputationRank = 0;
         Throttle = 0.0f;
         GroupID = 0;
-        VibeOtherGroupID = -1;
+        VibeOtherGroupID = NO_VIBE_ID;
         UsingTradelane = false;
     }
 
@@ -277,7 +280,7 @@ struct CSolarCreateInfo : CEqObjCreateInfo
     CSolarCreateInfo()
         : Dynamic(false)
         , Destructible(false)
-        , VibeOtherGroupID(-1)
+        , VibeOtherGroupID(NO_VIBE_ID)
     {
     }
 

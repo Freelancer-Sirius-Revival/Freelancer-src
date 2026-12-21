@@ -263,10 +263,6 @@ void Server_LookupCacheForget(unsigned int const& objID)
     g_LookupCacheSystem = nullptr;
 }
 
-unsigned int g_LookupCacheHits = 0;
-
-unsigned int g_LookupCacheMisses = 0;
-
 // The cache first, then the cached system, then the in-transit list (no break: the LAST
 // match stays, with outSys 0), then every other system in g_SysMap order. On a miss outSys
 // keeps what the cached-system step wrote. A hit refreshes the cache.
@@ -283,13 +279,11 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
             static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(watched)));
         if (cached->Csimple()->GetID() == id)
         {
-            ++g_LookupCacheHits;
             outObj = cached;
             outSys = g_LookupCacheSystem;
             return true;
         }
     }
-    ++g_LookupCacheMisses;
 
     if (g_LookupCacheSystem != nullptr)
     {
