@@ -576,16 +576,16 @@ void CNNNavMap::Draw()
         int const whole = (int)((double)m_TransitionEase *
                                            (double)NAV_MAP_COLOR_BYTE_SCALE);
         unsigned char const alpha = (unsigned char)whole;
-        m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(4, (float)((double)alpha *
-                                                         (double)NAV_MAP_INV255));
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.r = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.g = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.b = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().DiffuseAlpha = (float)((double)alpha *
+                                                         (double)NAV_MAP_INV255);
         DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
-        m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(4, 1.0f);
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.r = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.g = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.b = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().DiffuseAlpha = 1.0f;
     }
 
     // The old viewport and the Win3D camera back.
@@ -1212,10 +1212,10 @@ void CNNNavMap::DrawGroupMarkers()
     {
         m_GroupMarkerMesh.LoadFromPath(NAV_MAP_GROUP_MARKER_MESH, 0, false);
         ColorRGBA8 const tint = g_NNPaletteGreen;
-        m_GroupMarkerMesh.SetUserFloat(0, (float)((double)tint.r * (double)NAV_MAP_INV255));
-        m_GroupMarkerMesh.SetUserFloat(1, (float)((double)tint.g * (double)NAV_MAP_INV255));
-        m_GroupMarkerMesh.SetUserFloat(2, (float)((double)tint.b * (double)NAV_MAP_INV255));
-        m_GroupMarkerMesh.SetUserFloat(4, (float)((double)tint.a * (double)NAV_MAP_INV255));
+        m_GroupMarkerMesh.GetInstanceColor().Ambient.r = (float)((double)tint.r * (double)NAV_MAP_INV255);
+        m_GroupMarkerMesh.GetInstanceColor().Ambient.g = (float)((double)tint.g * (double)NAV_MAP_INV255);
+        m_GroupMarkerMesh.GetInstanceColor().Ambient.b = (float)((double)tint.b * (double)NAV_MAP_INV255);
+        m_GroupMarkerMesh.GetInstanceColor().DiffuseAlpha = (float)((double)tint.a * (double)NAV_MAP_INV255);
     }
 
     // The map's origin -- every Zoom - 1 term with the rounded value,

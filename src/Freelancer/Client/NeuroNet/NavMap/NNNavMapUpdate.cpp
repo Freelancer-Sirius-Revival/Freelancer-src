@@ -108,13 +108,13 @@ namespace
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
     // The universe / system / waypoint markers' tint (RefreshWaypointItems):
-    // the palette colour's four bytes scaled by 1/255 into the holder's user floats.
+    // the palette colour's four bytes scaled by 1/255 into the instance colour.
     void NavMapTintFromPalette(NavMapItem* item, ColorRGBA8 colour)
     {
-        item->Mesh.SetUserFloat(0, NavMapByteToUnit(colour.r));
-        item->Mesh.SetUserFloat(1, NavMapByteToUnit(colour.g));
-        item->Mesh.SetUserFloat(2, NavMapByteToUnit(colour.b));
-        item->Mesh.SetUserFloat(4, NavMapByteToUnit(colour.a));
+        item->Mesh.GetInstanceColor().Ambient.r = NavMapByteToUnit(colour.r);
+        item->Mesh.GetInstanceColor().Ambient.g = NavMapByteToUnit(colour.g);
+        item->Mesh.GetInstanceColor().Ambient.b = NavMapByteToUnit(colour.b);
+        item->Mesh.GetInstanceColor().DiffuseAlpha = NavMapByteToUnit(colour.a);
     }
 
     // PlaceItems: a NAV_MAP_ITEM_PLAYER item's mesh swapped for Name (the holder released, then
@@ -427,56 +427,56 @@ void CNNNavMap::AnimateItems()
         unsigned char const tintByte = (unsigned char)tint;
         unsigned char const alphaByte = (unsigned char)alpha;
 
-        float* const colour = item->Mesh.GetMutableUserFloats();
+        MaterialInstanceColor& colour = item->Mesh.GetInstanceColor();
         switch (item->Variant)
         {
         case NAV_MAP_STAR_TINT_RED:
             // Red full, green / blue the tint.
-            colour[0] = 1.0f;
-            colour[1] = NavMapByteToUnit(tintByte);
-            colour[2] = colour[1];
-            colour[4] = NavMapByteToUnit(alphaByte);
+            colour.Ambient.r = 1.0f;
+            colour.Ambient.g = NavMapByteToUnit(tintByte);
+            colour.Ambient.b = colour.Ambient.g;
+            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
             break;
         case NAV_MAP_STAR_TINT_GREEN:
             // Green full.
-            colour[1] = 1.0f;
-            colour[0] = NavMapByteToUnit(tintByte);
-            colour[2] = colour[0];
-            colour[4] = NavMapByteToUnit(alphaByte);
+            colour.Ambient.g = 1.0f;
+            colour.Ambient.r = NavMapByteToUnit(tintByte);
+            colour.Ambient.b = colour.Ambient.r;
+            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
             break;
         case NAV_MAP_STAR_TINT_BLUE:
             // Blue full.
-            colour[2] = 1.0f;
-            colour[0] = NavMapByteToUnit(tintByte);
-            colour[1] = colour[0];
-            colour[4] = NavMapByteToUnit(alphaByte);
+            colour.Ambient.b = 1.0f;
+            colour.Ambient.r = NavMapByteToUnit(tintByte);
+            colour.Ambient.g = colour.Ambient.r;
+            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
             break;
         case NAV_MAP_STAR_TINT_CYAN:
             // Green and blue full.
-            colour[1] = 1.0f;
-            colour[2] = 1.0f;
-            colour[0] = NavMapByteToUnit(tintByte);
-            colour[4] = NavMapByteToUnit(alphaByte);
+            colour.Ambient.g = 1.0f;
+            colour.Ambient.b = 1.0f;
+            colour.Ambient.r = NavMapByteToUnit(tintByte);
+            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
             break;
         case NAV_MAP_STAR_TINT_MAGENTA:
         {
             // {0xff, tint, 0xff, alpha} packed, then every byte
             // scaled back (so red / blue are 255 * (1/255), not a literal 1.0).
             unsigned char const rgba[4] = {0xff, tintByte, 0xff, alphaByte};
-            colour[0] = NavMapByteToUnit(rgba[0]);
-            colour[1] = NavMapByteToUnit(rgba[1]);
-            colour[2] = NavMapByteToUnit(rgba[2]);
-            colour[4] = NavMapByteToUnit(rgba[3]);
+            colour.Ambient.r = NavMapByteToUnit(rgba[0]);
+            colour.Ambient.g = NavMapByteToUnit(rgba[1]);
+            colour.Ambient.b = NavMapByteToUnit(rgba[2]);
+            colour.DiffuseAlpha = NavMapByteToUnit(rgba[3]);
             break;
         }
         case NAV_MAP_STAR_TINT_YELLOW:
         {
             // {0xff, 0xff, tint, alpha}.
             unsigned char const rgba[4] = {0xff, 0xff, tintByte, alphaByte};
-            colour[0] = NavMapByteToUnit(rgba[0]);
-            colour[1] = NavMapByteToUnit(rgba[1]);
-            colour[2] = NavMapByteToUnit(rgba[2]);
-            colour[4] = NavMapByteToUnit(rgba[3]);
+            colour.Ambient.r = NavMapByteToUnit(rgba[0]);
+            colour.Ambient.g = NavMapByteToUnit(rgba[1]);
+            colour.Ambient.b = NavMapByteToUnit(rgba[2]);
+            colour.DiffuseAlpha = NavMapByteToUnit(rgba[3]);
             break;
         }
         case NAV_MAP_STAR_TINT_GREY:
@@ -1697,14 +1697,14 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
         // A zoom ended -- the view is the target one; both zoomed map
         // meshes opaque.
         m_ViewMode = view;
-        m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
-        m_ZoomedMapMesh.SetUserFloat(4, 1.0f);
-        m_ZoomedViewMapMesh.SetUserFloat(0, 1.0f);
-        m_ZoomedViewMapMesh.SetUserFloat(1, 1.0f);
-        m_ZoomedViewMapMesh.SetUserFloat(2, 1.0f);
-        m_ZoomedViewMapMesh.SetUserFloat(4, 1.0f);
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.r = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.g = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().Ambient.b = 1.0f;
+        m_ZoomedMapMesh.GetInstanceColor().DiffuseAlpha = 1.0f;
+        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.r = 1.0f;
+        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.g = 1.0f;
+        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.b = 1.0f;
+        m_ZoomedViewMapMesh.GetInstanceColor().DiffuseAlpha = 1.0f;
     }
 
     // Ease = 1 - (cos(pi t / T) + 1) / 2.

@@ -24,8 +24,6 @@
 // Helpers local to this file.
 namespace
 {
-    float const INV255 = 1.0f / 255.0f;
-
     // SetInstancePosition then UpdateInstance(instance, 0, null), the pair every CWinControl
     // method below issues after moving its instance.
     void SetInstancePositionAndUpdate(InstanceIndex instance, Vector* position)
@@ -40,11 +38,11 @@ CWinControl::CWinControl()
 {
     // The holder's colour floats start at 1.0 and it has no animation.
     m_MeshHolder.Construct();
-    m_MeshHolder.SetUserFloat(3, 1.0f);
-    m_MeshHolder.SetUserFloat(2, 1.0f);
-    m_MeshHolder.SetUserFloat(1, 1.0f);
-    m_MeshHolder.SetUserFloat(0, 1.0f);
-    m_MeshHolder.SetUserFloat(4, 1.0f);
+    m_MeshHolder.GetInstanceColor().Ambient.a = 1.0f;
+    m_MeshHolder.GetInstanceColor().Ambient.b = 1.0f;
+    m_MeshHolder.GetInstanceColor().Ambient.g = 1.0f;
+    m_MeshHolder.GetInstanceColor().Ambient.r = 1.0f;
+    m_MeshHolder.GetInstanceColor().DiffuseAlpha = 1.0f;
     m_MeshHolder.SetAnimOrArchIndex(-1);
 
     MatrixSetIdentity(m_AttachXform.rotation);
@@ -221,14 +219,7 @@ void CWinControl::DrawStaticMesh()
         return;
 
     Win3DDisable(WIN3D_DEPTH_TEST);
-    m_MeshHolder.SetUserFloat(0,
-        (float)((double)g_HUDChromeColorRGBA.r * INV255));
-    m_MeshHolder.SetUserFloat(1,
-        (float)((double)g_HUDChromeColorRGBA.g * INV255));
-    m_MeshHolder.SetUserFloat(2,
-        (float)((double)g_HUDChromeColorRGBA.b * INV255));
-    m_MeshHolder.SetUserFloat(4,
-        (float)((double)g_HUDChromeColorRGBA.a * INV255));
+    m_MeshHolder.SetColor(g_HUDChromeColorRGBA);
     m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
     Win3DDisable(WIN3D_DEPTH_TEST);
 }

@@ -2,7 +2,7 @@
 // CClientMeshHolder, which derives from it.
 //
 // HUD panels (steer, targetable, alerts, WinControl icons) embed a CClientMeshHolder and load a
-// mesh by path with an optional material path. Its user floats are the context of the
+// mesh by path with an optional material path. Its instance colour is the context of the
 // compound-instance analysis callback, which stores user data on the engine instance.
 //
 // Retail: freelancer.exe, class ObjectHandle and its load functions.
@@ -10,6 +10,7 @@
 #pragma once
 
 #include "EngBase/IEngineInstance.h"
+#include "Render/IMaterial.h"
 #include <cstddef>
 #include "Common/CliArch.h"
 #include "Common/ColorRGBA8.h"
@@ -82,7 +83,7 @@ public:
     void Update();
 };
 
-// A mesh holder with an animation script and five user floats (the original's Object3D). The
+// A mesh holder with an animation script and an instance colour (the original's Object3D). The
 // constructor is always inlined; the destructor closes the animation script and releases a
 // bound instance, then runs ~CMeshHolder. Copying is deleted: two holders would release one
 // instance twice.
@@ -95,33 +96,18 @@ struct CClientMeshHolder : CMeshHolder
     CClientMeshHolder(CClientMeshHolder const&) = delete;
     CClientMeshHolder& operator=(CClientMeshHolder const&) = delete;
 
-    // The indices of the user floats: the colour the engine reads as instance user data.
-    // SetColor does not write index 3; what reads it is not known.
-    enum UserFloatIndex
-    {
-        USER_FLOAT_RED = 0,
-        USER_FLOAT_GREEN = 1,
-        USER_FLOAT_BLUE = 2,
-        USER_FLOAT_ALPHA = 4,
-        USER_FLOAT_COUNT = 5
-    };
-
     // The animation-script index when no script is open.
     static const int NO_ANIM_SCRIPT = -1;
 
     void SetAnimOrArchIndex(int value) { m_AnimOrArchIndex = value; }
-    void SetUserFloat(int index, float value) { m_UserFloats[index] = value; }
-    // The engine keeps the address as the instance's user data; the nav map writes the colour
-    // through it.
-    float* GetMutableUserFloats() { return m_UserFloats; }
+    // The engine keeps the address of this colour as the instance's user data.
+    MaterialInstanceColor& GetInstanceColor() { return m_InstanceColor; }
 
 private:
-    // m_UserFloats is the context.
     void AnalyzeBoundInstance();
 
-
     int m_AnimOrArchIndex = NO_ANIM_SCRIPT;
-    float m_UserFloats[USER_FLOAT_COUNT] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    MaterialInstanceColor m_InstanceColor = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
 
 public:
     // CMeshHolder::Construct plus the derived part: construct an empty holder.
@@ -130,8 +116,7 @@ public:
     // Close the animation script, then release a bound mesh holder.
     void ReleaseWithAnim();
 
-    // Red, green, blue and alpha of colour scaled by 1/255 into their user floats; index 3 is
-    // left alone.
+    // Scale RGB and diffuse alpha by 1/255. Ambient alpha stays unchanged.
     void SetColor(ColorRGBA8 const& colour);
 
     // Bind relPath's archetype to the holder. FindArchetype hit: BindInstance +

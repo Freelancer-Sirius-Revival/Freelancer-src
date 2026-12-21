@@ -15,11 +15,11 @@
 CWinObject::CWinObject()
 {
     m_MeshHolder.Construct();
-    m_MeshHolder.SetUserFloat(4, 1.0f);
-    m_MeshHolder.SetUserFloat(3, 1.0f);
-    m_MeshHolder.SetUserFloat(2, 1.0f);
-    m_MeshHolder.SetUserFloat(1, 1.0f);
-    m_MeshHolder.SetUserFloat(0, 1.0f);
+    m_MeshHolder.GetInstanceColor().DiffuseAlpha = 1.0f;
+    m_MeshHolder.GetInstanceColor().Ambient.a = 1.0f;
+    m_MeshHolder.GetInstanceColor().Ambient.b = 1.0f;
+    m_MeshHolder.GetInstanceColor().Ambient.g = 1.0f;
+    m_MeshHolder.GetInstanceColor().Ambient.r = 1.0f;
     m_MeshHolder.SetAnimOrArchIndex(-1);
     m_TintRGBA = {0, 0, 0, 0};
     m_DrawFlags = (unsigned char)(m_DrawFlags & 0xf8);

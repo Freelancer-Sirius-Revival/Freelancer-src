@@ -642,10 +642,10 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
 
     // The HUD chrome colour into the holder's user floats.
     double const inv255 = 0.003921568859368563;
-    m_MeshHolder.SetUserFloat(0, (float)(g_HUDChromeColorRGBA.r * inv255));
-    m_MeshHolder.SetUserFloat(1, (float)(g_HUDChromeColorRGBA.g * inv255));
-    m_MeshHolder.SetUserFloat(2, (float)(g_HUDChromeColorRGBA.b * inv255));
-    m_MeshHolder.SetUserFloat(4, (float)(g_HUDChromeColorRGBA.a * inv255));
+    m_MeshHolder.GetInstanceColor().Ambient.r = (float)(g_HUDChromeColorRGBA.r * inv255);
+    m_MeshHolder.GetInstanceColor().Ambient.g = (float)(g_HUDChromeColorRGBA.g * inv255);
+    m_MeshHolder.GetInstanceColor().Ambient.b = (float)(g_HUDChromeColorRGBA.b * inv255);
+    m_MeshHolder.GetInstanceColor().DiffuseAlpha = (float)(g_HUDChromeColorRGBA.a * inv255);
 
     // The roll is multiplied by -0.99999994f instead of negated.
     Matrix rotation;

@@ -72,7 +72,7 @@ CMeshHolder::~CMeshHolder()
 void CClientMeshHolder::AnalyzeBoundInstance()
 {
     long const inst = EngineInstance;
-    CompoundInstanceAnalyze(inst, MeshAnalyzeSetUserData, m_UserFloats);
+    CompoundInstanceAnalyze(inst, MeshAnalyzeSetUserData, &m_InstanceColor);
 }
 
 void CClientMeshHolder::Construct()
@@ -81,11 +81,11 @@ void CClientMeshHolder::Construct()
     m_MaterialEntry = nullptr;
     m_AuxMaterialEntry = nullptr;
     m_AnimOrArchIndex = NO_ANIM_SCRIPT;
-    m_UserFloats[USER_FLOAT_RED] = 1.0f;
-    m_UserFloats[USER_FLOAT_GREEN] = 1.0f;
-    m_UserFloats[USER_FLOAT_BLUE] = 1.0f;
-    m_UserFloats[3] = 1.0f;
-    m_UserFloats[USER_FLOAT_ALPHA] = 1.0f;
+    m_InstanceColor.Ambient.r = 1.0f;
+    m_InstanceColor.Ambient.g = 1.0f;
+    m_InstanceColor.Ambient.b = 1.0f;
+    m_InstanceColor.Ambient.a = 1.0f;
+    m_InstanceColor.DiffuseAlpha = 1.0f;
 }
 
 // Retail: 0x00420d40
@@ -276,12 +276,12 @@ void CMeshHolder::Update()
 // Retail: 0x004a1af0
 void CClientMeshHolder::SetColor(ColorRGBA8 const& colour)
 {
-    // The float 1/255, widened to double. m_UserFloats[3] is not written.
+    // The float 1/255, widened to double. m_InstanceColor.Ambient.a is not written.
     double const INV255 = (double)0.003921568859368563f;
-    m_UserFloats[USER_FLOAT_RED] = (float)((double)colour.r * INV255);
-    m_UserFloats[USER_FLOAT_GREEN] = (float)((double)colour.g * INV255);
-    m_UserFloats[USER_FLOAT_BLUE] = (float)((double)colour.b * INV255);
-    m_UserFloats[USER_FLOAT_ALPHA] = (float)((double)colour.a * INV255);
+    m_InstanceColor.Ambient.r = (float)((double)colour.r * INV255);
+    m_InstanceColor.Ambient.g = (float)((double)colour.g * INV255);
+    m_InstanceColor.Ambient.b = (float)((double)colour.b * INV255);
+    m_InstanceColor.DiffuseAlpha = (float)((double)colour.a * INV255);
 }
 
 // Reuse an existing archetype if possible. Only a fresh load can enter the model cache here.

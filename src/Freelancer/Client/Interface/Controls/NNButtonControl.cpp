@@ -85,7 +85,6 @@ namespace
     int const BUTTON_ACTION_BIT = 3;
     int const BUTTON_NO_COLOR_CHANGE_BIT = 5;
     int const BUTTON_SELECTED_BIT = 6;
-    float const INV255 = 1.0f / 255.0f;
     // The body draw's icon size without a montage tile
     float const DEFAULT_ICON_SIZE = 0.022f;
     float const SQRT2 = 1.41421354f;
@@ -123,16 +122,6 @@ namespace
                 return &g_ButtonMontageTiles[index];
         }
         return nullptr;
-    }
-
-    // The holder tint the body draw and Draw write before submitting the instance: bytes 0..2
-    // into user floats 0..2, byte 3 into user float 4, each times 1/255.
-    void SetHolderTint(CClientMeshHolder* holder, ColorRGBA8 const& colour)
-    {
-        holder->SetUserFloat(0, (float)((double)colour.r * INV255));
-        holder->SetUserFloat(1, (float)((double)colour.g * INV255));
-        holder->SetUserFloat(2, (float)((double)colour.b * INV255));
-        holder->SetUserFloat(4, (float)((double)colour.a * INV255));
     }
 
     // The button body: the ButtonMontage icon at the instance's position (or
@@ -174,7 +163,7 @@ namespace
             return;
         if (!HasInstance(button))
             return;
-        SetHolderTint(&button->GetMeshHolder(), colour);
+        button->GetMeshHolder().SetColor(colour);
         button->GetMeshHolder().SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
     }
 } // namespace
@@ -606,7 +595,7 @@ void CNNButtonControl::Draw()
         {
             if (HasInstance(this))
             {
-                SetHolderTint(&m_MeshHolder, body);
+                m_MeshHolder.SetColor(body);
                 m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
             }
         }
@@ -996,7 +985,7 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
     if (m_Mesh2.c_str()[0] != '\0')
     {
         m_ToggleMesh.LoadFromPath(m_Mesh2.c_str(), 0, false);
-        DALib::g_Engine->SetInstanceUserData(m_ToggleMesh.EngineInstance, m_MeshHolder.GetMutableUserFloats());
+        DALib::g_Engine->SetInstanceUserData(m_ToggleMesh.EngineInstance, &m_MeshHolder.GetInstanceColor());
         PlaceToggleMesh();
     }
 
@@ -1029,7 +1018,7 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     if (newMesh2 != nullptr)
     {
         m_ToggleMesh.LoadFromPath(newMesh2, 0, false);
-        DALib::g_Engine->SetInstanceUserData(m_ToggleMesh.EngineInstance, m_MeshHolder.GetMutableUserFloats());
+        DALib::g_Engine->SetInstanceUserData(m_ToggleMesh.EngineInstance, &m_MeshHolder.GetInstanceColor());
         PlaceToggleMesh();
     }
 

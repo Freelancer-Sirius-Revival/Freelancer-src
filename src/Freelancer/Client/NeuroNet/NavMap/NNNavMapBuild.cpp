@@ -136,7 +136,7 @@ void CNNNavMap::BuildSystemItems()
         if (item == nullptr)
             continue;
         if ((type & OBJ_SUN) != 0)
-            item->Mesh.SetUserFloat(4, NAV_MAP_SUN_ALPHA);
+            item->Mesh.GetInstanceColor().DiffuseAlpha = NAV_MAP_SUN_ALPHA;
         if (object.GotoValue != 0)
             item->System = Universe::GetSystem(object.GotoValue);
     }

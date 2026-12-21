@@ -37,7 +37,6 @@ namespace
 {
     // Update's "already at the start angle" threshold.
     float const ANGLE_EPSILON_SQUARED = 0.0001f;
-    float const INV255 = 1.0f / 255.0f;
     // The render-to-window camera's vertical field of view.
     float const WINDOW_FOV_Y = 35.0f;
     // Where a render-to-window instance sits while it is drawn.
@@ -88,15 +87,6 @@ namespace
             m->e[row][colA] = (float)(c * a + s * b);
             m->e[row][colB] = (float)(c * b - s * a);
         }
-    }
-
-    // The holder tint Draw writes before submitting the instance.
-    void SetHolderTint(CClientMeshHolder* holder, ColorRGBA8 const& colour)
-    {
-        holder->SetUserFloat(0, (float)((double)colour.r * INV255));
-        holder->SetUserFloat(1, (float)((double)colour.g * INV255));
-        holder->SetUserFloat(2, (float)((double)colour.b * INV255));
-        holder->SetUserFloat(4, (float)((double)colour.a * INV255));
     }
 
     // STATIC_PROP_SET_ROLL / STATIC_PROP_SET_PITCH / STATIC_PROP_SET_YAW: the instance turned
@@ -492,7 +482,7 @@ void CNNStaticControl::Draw()
     // The mesh pass.
     if (m_NoMeshRender == 0)
     {
-        SetHolderTint(&m_MeshHolder, mesh);
+        m_MeshHolder.SetColor(mesh);
         if (m_NoZEnable != 0)
         {
             Win3DEnable(WIN3D_DEPTH_TEST);

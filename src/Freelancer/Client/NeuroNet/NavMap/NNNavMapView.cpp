@@ -102,10 +102,10 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
         engine->SetInstanceMatrix(m_ZoomedViewMapMesh.EngineInstance, &xform);
 
         // White, the alpha through a byte.
-        m_ZoomedViewMapMesh.SetUserFloat(0, 1.0f);
-        m_ZoomedViewMapMesh.SetUserFloat(1, 1.0f);
-        m_ZoomedViewMapMesh.SetUserFloat(2, 1.0f);
-        m_ZoomedViewMapMesh.SetUserFloat(4, NavMapAlphaByte(alpha));
+        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.r = 1.0f;
+        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.g = 1.0f;
+        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.b = 1.0f;
+        m_ZoomedViewMapMesh.GetInstanceColor().DiffuseAlpha = NavMapAlphaByte(alpha);
         return;
     }
 
@@ -120,10 +120,10 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
     xform.translation.z = m_MeshPosition.z;
     engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &xform);
 
-    m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
-    m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
-    m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
-    m_ZoomedMapMesh.SetUserFloat(4, NavMapAlphaByte(alpha));
+    m_ZoomedMapMesh.GetInstanceColor().Ambient.r = 1.0f;
+    m_ZoomedMapMesh.GetInstanceColor().Ambient.g = 1.0f;
+    m_ZoomedMapMesh.GetInstanceColor().Ambient.b = 1.0f;
+    m_ZoomedMapMesh.GetInstanceColor().DiffuseAlpha = NavMapAlphaByte(alpha);
 }
 
 // Interpolate the label positions between views and hide labels outside the frame.

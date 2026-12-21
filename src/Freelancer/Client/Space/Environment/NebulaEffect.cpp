@@ -22,6 +22,7 @@
 #include "Common/Graphics/GameLight.h"
 #include "Common/ClientMath.h"
 #include "Render/PixelFormat.h"
+#include "Render/IMaterial.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SpaceApp.h"
 #include "StarSys.h"
@@ -54,17 +55,6 @@
 // Constants local to this file.
 namespace
 {
-    // NebulaZoneShell::UserData: the tint the exclusion-shell draw copies in and its faded alpha.
-    enum ZoneShellUserData
-    {
-        SHELL_USER_DATA_RED,
-        SHELL_USER_DATA_GREEN,
-        SHELL_USER_DATA_BLUE,
-        SHELL_USER_DATA_UNUSED,
-        SHELL_USER_DATA_ALPHA,
-        SHELL_USER_DATA_COUNT
-    };
-
     // The background and dynamic lightning re-arm the countdown at
     // (rand fraction * FLASH_REARM_SPAN - FLASH_REARM_BASE) * gap: 0.8 to 1.5 gaps before the
     // next flash.
@@ -141,16 +131,12 @@ namespace
     constexpr double EXTERIOR_MIN_ALPHA = 0.01;
 } // namespace
 
-// The zone_shell mesh an [Exclusion Zones] section loads. The five user-data floats, the
-// shell scalar and the max alpha start at 1.0f, the tint at black. UserData is handed to the engine as the
-// instance's user data, and the exclusion-shell draw copies the tint into its first three
-// floats and the faded alpha into the fifth. ShellScalar (shell_scalar) is raised to 1,
-// MaxAlpha (max_alpha) is capped at 1, and each Tint channel (exclusion_tint) is capped at
-// 1.
+// The zone_shell mesh an [Exclusion Zones] section loads. The ExclusionZone material
+// reads the tint and faded alpha from the instance data each time the shell is drawn.
 struct NebulaZoneShell
 {
     CMeshHolder Handle;
-    float UserData[SHELL_USER_DATA_COUNT]; // colour r, g, b; one unused float; alpha
+    MaterialInstanceColor UserData;
     float ShellScalar;
     float MaxAlpha;
     ColorRGB Tint;
@@ -633,8 +619,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             }
 
             NebulaZoneShell* const newShell = new NebulaZoneShell;
-            for (int i = 0; i < SHELL_USER_DATA_COUNT; ++i)
-                newShell->UserData[i] = 1.0f;
+            newShell->UserData = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
             newShell->ShellScalar = 1.0f;
             newShell->MaxAlpha = 1.0f;
             // The tint of a section with no exclusion_tint line: black, which draws no
@@ -651,12 +636,10 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
                 continue;
             }
 
-            // The first three floats are set to 1.0f again after the user-data hand-off.
-            DALib::g_Engine->SetInstanceUserData(newShell->Handle.EngineInstance,
-                                               &newShell->UserData[0]);
-            newShell->UserData[SHELL_USER_DATA_RED] = 1.0f;
-            newShell->UserData[SHELL_USER_DATA_GREEN] = 1.0f;
-            newShell->UserData[SHELL_USER_DATA_BLUE] = 1.0f;
+            DALib::g_Engine->SetInstanceUserData(newShell->Handle.EngineInstance, &newShell->UserData);
+            newShell->UserData.Ambient.r = 1.0f;
+            newShell->UserData.Ambient.g = 1.0f;
+            newShell->UserData.Ambient.b = 1.0f;
 
             // Unique insert keyed by the zone's shell id (the same CreateID), result
             // discarded.
@@ -997,10 +980,10 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
         alpha = 1.0f;
 
     NebulaZoneShell* const shell = m_ActiveExclusionShell;
-    shell->UserData[SHELL_USER_DATA_RED] = shell->Tint.r;
-    shell->UserData[SHELL_USER_DATA_GREEN] = shell->Tint.g;
-    shell->UserData[SHELL_USER_DATA_BLUE] = shell->Tint.b;
-    shell->UserData[SHELL_USER_DATA_ALPHA] = (float)(alpha * shell->MaxAlpha);
+    shell->UserData.Ambient.r = shell->Tint.r;
+    shell->UserData.Ambient.g = shell->Tint.g;
+    shell->UserData.Ambient.b = shell->Tint.b;
+    shell->UserData.DiffuseAlpha = (float)(alpha * shell->MaxAlpha);
 
     Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
     Universe::IZone const& zone = *excl->ZonePtr;
