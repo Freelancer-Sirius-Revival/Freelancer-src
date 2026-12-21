@@ -39,7 +39,6 @@ class CRandEncParams;           // RandomEncounters.h (random encounter paramete
 class CRandEncPopulator;        // RandomEncounters.h (random encounter populator)
 struct CContentPlayerState;
 struct CSystemInfo;
-enum RmMissionType : unsigned char;
 
 enum MissionState : int
 {

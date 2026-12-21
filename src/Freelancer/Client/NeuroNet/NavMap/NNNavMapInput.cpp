@@ -1072,7 +1072,8 @@ void CNNNavMap::ConfirmAbortMission()
     // Abort the first route's mission (not kinds 7 / 8), then leave
     // the briefing (continue + close) or the NeuroNet screen.
     BestPath const* const first = BestPathGetFirst();
-    if (first == nullptr || first->MissionType == 7 || first->MissionType == 8)
+    if (first == nullptr || first->MissionType == RM_MISSION_TYPE_SCRIPTED ||
+        first->MissionType == RM_MISSION_TYPE_UNKNOWN_8)
         return;
     g_Server->AbortMission(GetPlayerConnectionID(), first->MissionType);
     StoryStarReset();

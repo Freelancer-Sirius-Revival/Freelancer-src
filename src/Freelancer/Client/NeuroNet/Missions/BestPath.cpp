@@ -271,7 +271,8 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
     // once, without BestPathObjectivesChanged.
     unsigned const titleMadLib = info->Title.GetMadLibID();
     if ((titleMadLib == 0 || titleMadLib == 1) && GetPlayerWaypointCount() > 0 &&
-        (info->MissionType == 7 || info->MissionType == 8))
+        (info->MissionType == RM_MISSION_TYPE_SCRIPTED ||
+         info->MissionType == RM_MISSION_TYPE_UNKNOWN_8))
         return;
 
     // No records: straight to BestPathObjectivesChanged with the map left empty.
@@ -292,7 +293,7 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
         }
 
         path.Title = info->Title;
-        path.MissionType = info->MissionType;
+        path.MissionType = (RmMissionType)info->MissionType;
         path.Text = info->Description;
     }
 

@@ -18,6 +18,7 @@
 #include "NPCs/NpcNames.h"
 #include "NPCs/NpcArchetypes.h"
 #include "RandomMissionRuntime.h"
+#include "Server/Pub.h"
 #include "Common/FLIDMaker.h"
 #include "X86Math/X86Math.h"
 
@@ -67,22 +68,6 @@ enum RmMachineType
     RM_MACHINE_DESTROY_SOLARS = 1,       // CRmDestroySolarsFilter
     RM_MACHINE_ASSASSINATE_SHIP = 2,     // CRmAssassinateFilter with assassinate_ship
     RM_MACHINE_ASSASSINATE_SOLAR = 3,    // CRmAssassinateFilter without it
-};
-
-// CRmOffer::Type, the mission type shown to the player (text 0x32fa + type) and counted in
-// the rm_* statistics; named after the filter and node flags that pick it.
-enum RmMissionType : unsigned char
-{
-    RM_MISSION_TYPE_ASSASSINATE_SOLAR = 0,
-    RM_MISSION_TYPE_DESTROY_SOLARS = 1,
-    RM_MISSION_TYPE_ASSASSINATE_SHIP = 2,
-    RM_MISSION_TYPE_ASSASSINATE_SHIP_DESTROY_LOOT = 3,
-    RM_MISSION_TYPE_ASSASSINATE_SHIP_BRING_BACK_LOOT = 4,
-    RM_MISSION_TYPE_ASSASSINATE_SHIP_TRACTOR_IN_LOOT = 5,
-    RM_MISSION_TYPE_COUNT = 6,
-    // The type of a script (story or generic) mission in the player statistics; it counts
-    // as a completed random mission.
-    RM_MISSION_TYPE_SCRIPTED = 7,
 };
 
 // ---------------------------------------------------------------------------------------

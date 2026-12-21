@@ -800,7 +800,11 @@ SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsign
 // Touches no server-side mission log: one ServerSetMissionObjectivesInfo to the client.
 // The entry array is an array-new block (count cookie + entries).
 // Retail: 0x06d55960
-SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const unsigned int& missionID, const MissionObjective* objs, unsigned int count, const FmtStr& title, unsigned char type, const FmtStr& desc)
+SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID,
+                                            const unsigned int& missionID,
+                                            const MissionObjective* objs, unsigned int count,
+                                            const FmtStr& title, RmMissionType type,
+                                            const FmtStr& desc)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
 

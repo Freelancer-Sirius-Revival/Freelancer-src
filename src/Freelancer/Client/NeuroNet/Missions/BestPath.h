@@ -16,7 +16,7 @@
 // and the connect-list resets, which clear the map.
 
 #include "Common/FmtStr.h"
-#include "Server/Pub.h" // MissionObjectiveState
+#include "Server/Pub.h" // MissionObjectiveState, RmMissionType
 
 #include <map>
 #include <vector>
@@ -57,7 +57,7 @@ struct BestPath
     FmtStr Text;
     // 7 and 8 hide the nav map's abort-mission button; any other value is the mission id
     // CNNNavMap's abort sends (IServer::AbortMission).
-    unsigned char MissionType;
+    RmMissionType MissionType;
 };
 
 extern std::map<unsigned, BestPath> g_BestPaths;

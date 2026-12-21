@@ -295,7 +295,8 @@ void CNNNavMap::RefreshMissionInfo()
     // The abort button is hidden for routes of kind 7 and 8.
     unsigned char hideAbort = 1;
     BestPath const* const first = BestPathGetFirst();
-    if (first != nullptr && first->MissionType != 7 && first->MissionType != 8)
+    if (first != nullptr && first->MissionType != RM_MISSION_TYPE_SCRIPTED &&
+        first->MissionType != RM_MISSION_TYPE_UNKNOWN_8)
         hideAbort = 0;
     m_AbortMissionButton->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
     m_AbortMissionText->SetProperty(WIN_PROP_HIDE, hideAbort, 0);

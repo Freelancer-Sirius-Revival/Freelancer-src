@@ -1,8 +1,7 @@
 // The shared Server.dll interface: the declarations behind its pub:: exports (GF, System, Zone,
 // Market, Audio, Phantom, AI, Player, SpaceObj) and CPlayerGroup.
 //
-// The types must match the original's mangled names exactly. Content.dll and FLServer.exe call
-// these exports.
+// Content.dll, FLServer.exe and server plugins call these exports.
 //
 // Retail: Server.dll, pub:: exports.
 
@@ -84,6 +83,25 @@ enum MissionMessageType
     MISSION_MSG_HISTORY = 8,
     MISSION_MSG_OBJECTIVE_HISTORY = 9,
     MISSION_MSG_PRUNE_HISTORY = 0xa,
+};
+
+// CRmOffer::Type, the mission type shown to the player (text 0x32fa + type) and counted in
+// the rm_* statistics; named after the filter and node flags that pick it.
+enum RmMissionType : unsigned char
+{
+    RM_MISSION_TYPE_ASSASSINATE_SOLAR = 0,
+    RM_MISSION_TYPE_DESTROY_SOLARS = 1,
+    RM_MISSION_TYPE_ASSASSINATE_SHIP = 2,
+    RM_MISSION_TYPE_ASSASSINATE_SHIP_DESTROY_LOOT = 3,
+    RM_MISSION_TYPE_ASSASSINATE_SHIP_BRING_BACK_LOOT = 4,
+    RM_MISSION_TYPE_ASSASSINATE_SHIP_TRACTOR_IN_LOOT = 5,
+    RM_MISSION_TYPE_COUNT = 6,
+    // The type of a script (story or generic) mission in the player statistics; it counts
+    // as a completed random mission.
+    RM_MISSION_TYPE_SCRIPTED = 7,
+    // The client handles 8 like a scripted mission for waypoints and the abort button.
+    // No mission in the decomp sends it.
+    RM_MISSION_TYPE_UNKNOWN_8 = 8,
 };
 
 // The State of pub::Player::SetMissionObjectiveState: the script keywords of Content's
@@ -752,7 +770,11 @@ namespace Player
     SERVER_API int __cdecl SetMonkey(unsigned int playerID);
     SERVER_API int __cdecl SetRobot(unsigned int playerID);
     SERVER_API int __cdecl SetTrent(unsigned int playerID);
-    SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const unsigned int& missionID, const MissionObjective* objs, unsigned int count, const FmtStr& title, unsigned char type, const FmtStr& desc);
+    SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID,
+                                                const unsigned int& missionID,
+                                                const MissionObjective* objs, unsigned int count,
+                                                const FmtStr& title, RmMissionType type,
+                                                const FmtStr& desc);
     SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, const unsigned int& missionID, unsigned int index, const MissionObjective& obj);
     SERVER_API int __cdecl SetMissionObjectiveState(const unsigned int& playerID, const unsigned int& missionID, int index, unsigned int state);
 }
