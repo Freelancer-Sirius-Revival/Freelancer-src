@@ -255,6 +255,9 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
     }
 
     skel = m_Skeleton;
+    // Teardown and skinning both use the first bone as the root.
+    if (skel->BoneCount == 0)
+        return false;
     m_BoneSlots = new CBoneRuntime[(size_t)skel->BoneCount];
     InstanceIndex rootInst;
     {
