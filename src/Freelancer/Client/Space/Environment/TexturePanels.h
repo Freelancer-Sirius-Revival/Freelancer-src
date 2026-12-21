@@ -71,7 +71,7 @@ struct CTexturePanels : IPlanetRing
 
 private:
     ShapeDB m_Shapes;                     // destroyed automatically on constructor failure
-    unsigned char m_ShapePadding[0x18 - sizeof(ShapeDB)];
+    // The original reserved unused bytes after the shape database.
     Universe::IZone const* m_Zone;          // Load: Universe::GetZone(system id, nickname)
     int m_NumSegments;                      // default 32
     float m_ThicknessEdge;                  // Exterior thickness_edge= (ctor 0.1)
@@ -105,8 +105,6 @@ private:
     // freed, m_ListCount stepped down per node.
     void UnlinkAndDeleteList(TexturePanelsListNode* sentinel);
 };
-
-static_assert(sizeof(ShapeDB) < 0x18, "ShapeDB leaves room for reserved owner bytes");
 
 CTexturePanels* TexturePanelsCreate();
 

@@ -1,4 +1,4 @@
-// The client asteroid field's cube map (CliAsteroid::m_CubeMapStorage) and the game object
+// The client asteroid field's cube map (CliAsteroid::m_Cubes) and the game object
 // (CCliMedAsteroidGameobj) each live CmnAsteroid asteroid of a field cube gets on the client.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
@@ -71,7 +71,6 @@ struct CliAsteroidCube
     std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;
 };
 
-// CliAsteroid::m_CubeMapStorage: the cubes by cube id. A std::map constructed in place in
-// the 0x14 bytes of m_CubeMapStorage.
+// The field's cubes by cube id.
 typedef std::map<unsigned long, CliAsteroidCube> CliAsteroidCubeMap;
 

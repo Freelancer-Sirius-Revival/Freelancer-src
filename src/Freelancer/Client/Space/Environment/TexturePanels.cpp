@@ -375,10 +375,6 @@ namespace
 // Retail: 0x0050a040
 CTexturePanels::CTexturePanels()
 {
-    // The shape padding and the allocator byte are zeroed here. Every other field is stored
-    // below. The padding after the allocator byte and after m_Loaded is left as operator new
-    // returns it.
-    memset(m_ShapePadding, 0, sizeof(m_ShapePadding));
     m_TreeFlag = 0;
     // List sentinel (Next/Prev self).
     TexturePanelsListNode* const sentinel =

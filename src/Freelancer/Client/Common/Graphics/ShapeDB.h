@@ -130,13 +130,6 @@ private:
     ShapeMap::value_type* m_LastFound;
 };
 
-// The asteroid field (CliAsteroid), whose layout is still a raw byte image with an explicit
-// Destruct, keeps the DB in 0x18 bytes and constructs / destroys it in place.
-int const SHAPE_DB_STORAGE_BYTES = 0x18;
-ShapeDB* ShapeDBConstructAt(void* storage);
-void ShapeDBDestructAt(void* storage);
-ShapeDB* ShapeDBAt(void* storage);
-
 // The global ShapeDB instances (see the table at the top).
 extern ShapeDB g_MouseShapeDB;
 extern ShapeDB g_HUDShapeDB;

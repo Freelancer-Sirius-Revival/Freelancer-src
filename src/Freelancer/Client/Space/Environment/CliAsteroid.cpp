@@ -331,17 +331,12 @@ void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
 // Retail: 0x005201e0
 CliAsteroid::CliAsteroid()
 {
-    CubeMapConstruct();
-
     m_DiffuseColor0 = 1.0f;
     m_DiffuseColor1 = 1.0f;
     m_DiffuseColor2 = 1.0f;
     m_AmbientColor0 = 1.0f;
     m_AmbientColor1 = 1.0f;
     m_AmbientColor2 = 1.0f;
-
-    // The field's ShapeDB, in place.
-    ShapeDBConstructAt(m_ShapeDBStorage);
 
     m_Band.Init();
 
@@ -554,7 +549,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                         continue;
                     char const* rel = reader.GetValueString();
                     char const* full = GetFullFilename(rel);
-                    ShapeDBAt(m_ShapeDBStorage)->Load(full, nullptr);
+                    m_Shapes.Load(full, nullptr);
                 }
             }
             else if (reader.IsHeader("Field"))
@@ -565,7 +560,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             {
                 // The field's own band.
                 m_HasBand = 1;
-                this->m_Band.ParseINI(reader, ShapeDBAt(m_ShapeDBStorage));
+                this->m_Band.ParseINI(reader, &m_Shapes);
                 ColorRGB diffuse = {m_DiffuseColor0, m_DiffuseColor1, m_DiffuseColor2};
                 ColorRGB ambient = {m_AmbientColor0, m_AmbientColor1, m_AmbientColor2};
                 this->m_Band.ApplyTints(&diffuse, &ambient);
@@ -588,7 +583,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
 
                 // The vector's last element.
                 AsteroidBand* const last = m_ExclusionBands.End[-1];
-                last->ParseINI(reader, ShapeDBAt(m_ShapeDBStorage));
+                last->ParseINI(reader, &m_Shapes);
 
                 // The section again: every "zone" into the band's m_Zone.
                 reader.SetState(exState);
@@ -617,7 +612,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             {
                 m_HasBillboards = 1;
                 m_Billboard.SetQuality(AsteroidDetailScalar());
-                m_Billboard.ParseINI(reader, ShapeDBAt(m_ShapeDBStorage));
+                m_Billboard.ParseINI(reader, &m_Shapes);
                 ColorRGB diffuse = {m_DiffuseColor0, m_DiffuseColor1, m_DiffuseColor2};
                 ColorRGB ambient = {m_AmbientColor0, m_AmbientColor1, m_AmbientColor2};
                 m_Billboard.ApplyTints(&diffuse, &ambient);
@@ -777,9 +772,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
 // Retail: 0x0051ff50
 bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
 {
-    CliAsteroid* obj = static_cast<CliAsteroid*>(operator new(sizeof(CliAsteroid)));
-    if (obj != nullptr)
-        new (obj) CliAsteroid;
+    CliAsteroid* const obj = new CliAsteroid;
     Registry().push_back(obj);
 
     // A field lives in its zone; one whose zone the system does not have is taken off the
@@ -793,8 +786,7 @@ bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
                 __FILE__, __LINE__, fieldINIRel,
                 zoneNickname);
         Registry().pop_back();
-        obj->Destruct();
-        operator delete(obj);
+        delete obj;
         return false;
     }
 
@@ -841,19 +833,14 @@ void CliAsteroidDestroyAll()
     for (std::list<CliAsteroid*>::iterator it = list.begin(); it != list.end(); ++it)
     {
         CliAsteroid* const field = *it;
-        if (field != nullptr)
-        {
-            field->Destruct();
-            operator delete(field);
-        }
+        delete field;
     }
     list.clear();
 }
 
 // Retail: 0x005205d0
-void CliAsteroid::Destruct()
+CliAsteroid::~CliAsteroid()
 {
-    // Explicit releases, then what the member destructors do.
     if (m_CmnField != nullptr)
     {
         m_CmnField->Release();
@@ -868,7 +855,7 @@ void CliAsteroid::Destruct()
     m_MeshVerts = nullptr;
     operator delete(m_MeshIndices);
     m_MeshIndices = nullptr;
-    ShapeDBAt(m_ShapeDBStorage)->Clear();
+    m_Shapes.Clear();
     for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
     {
         AsteroidBand* const band = *it;
@@ -901,8 +888,6 @@ void CliAsteroid::Destruct()
     m_ExclusionBands.End = nullptr;
     m_ExclusionBands.Capacity = nullptr;
     this->m_Band.FreeRingMesh();
-    ShapeDBDestructAt(m_ShapeDBStorage);
-    CubeMapDestruct();
 }
 
 // Retail: 0x00521fa0
@@ -980,7 +965,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
 
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && m_CmnField != nullptr)
     {
-        CliAsteroidCubeMap& cubes = CubeMap();
+        CliAsteroidCubeMap& cubes = m_Cubes;
 
         // Every change event of the common field, in list order.
         for (CmnAsteroid::AsteroidMarker* event = m_CmnField->GetChanges();

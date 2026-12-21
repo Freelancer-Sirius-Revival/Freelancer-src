@@ -22,14 +22,6 @@
 #include <new>
 #include <utility>
 
-// Helpers local to this file.
-namespace
-{
-    static_assert(sizeof(CliAsteroidCubeMap) <= sizeof(CliAsteroid::m_CubeMapStorage),
-                  "the cube map must fit the retail 0x14 bytes at FCliAsteroid+0x08");
-    static_assert(alignof(CliAsteroidCubeMap) <= 8, "FCliAsteroid+0x08 is 8-aligned");
-} // namespace
-
 // ===========================================================================
 // CCliMedAsteroidGameobj
 // ===========================================================================
@@ -205,26 +197,4 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
     }
     it->second->MarkForRemoval(true);
     Asteroids.erase(it);
-}
-
-// ===========================================================================
-// The field's cube map (CliAsteroid::m_CubeMapStorage)
-// ===========================================================================
-
-CliAsteroidCubeMap& CliAsteroid::CubeMap()
-{
-    return *reinterpret_cast<CliAsteroidCubeMap*>(m_CubeMapStorage);
-}
-
-// Retail: 0x005274a0
-void CliAsteroid::CubeMapConstruct()
-{
-    new (m_CubeMapStorage) CliAsteroidCubeMap();
-}
-
-// The map's range erase over all pairs, then the head node freed.
-void CliAsteroid::CubeMapDestruct()
-{
-    // Each pair's destructor runs ~CliAsteroidCube.
-    CubeMap().~CliAsteroidCubeMap();
 }

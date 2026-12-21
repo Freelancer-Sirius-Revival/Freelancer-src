@@ -694,27 +694,6 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
     }
 }
 
-// ---------------------------------------------------------------- in-place storage
-
-static_assert(sizeof(ShapeDB) <= SHAPE_DB_STORAGE_BYTES,
-              "FShapeDB must fit the 0x18 bytes retail's owners reserve for it");
-
-ShapeDB* ShapeDBConstructAt(void* storage)
-{
-    return new (storage) ShapeDB();
-}
-
-void ShapeDBDestructAt(void* storage)
-{
-    static_cast<ShapeDB*>(storage)->~ShapeDB();
-}
-
-ShapeDB* ShapeDBAt(void* storage)
-{
-    return static_cast<ShapeDB*>(storage);
-}
-
-
 // Retail: 0x004f7230
 void AddEffectShapesFile(char const* path)
 {

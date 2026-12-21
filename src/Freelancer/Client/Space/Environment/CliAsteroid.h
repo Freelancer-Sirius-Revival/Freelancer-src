@@ -13,16 +13,15 @@
 #include "Common/Universe.h"
 #include "Render/IRenderPipeline.h"
 #include "Common/Graphics/ShapeDB.h"
+#include "CliAsteroidMed.h"
 #include "Common/CliVc6Vector.h"
 #include "Common/ColorRGB.h"
 
 #include <cstddef>
-#include <map>
 
 struct IMaterial;
 struct CSpaceCamera;
 struct CNebulaEffect;
-struct CliAsteroidCube;    // CliAsteroidMed.h
 struct CliDynamicAsteroid; // below
 
 // One billboard rock: an element of the array EnsureRocks allocates and Draw / EmitRock walk.
@@ -232,7 +231,7 @@ struct CliAsteroid
 private:
     unsigned char m_TestPlacement;                     // test_asteroid_placement: no near draw
     CmnAsteroid::AsteroidField* m_CmnField;
-    unsigned char m_CubeMapStorage[0x14];                // CliAsteroidCubeMap in place
+    CliAsteroidCubeMap m_Cubes;
 public:
     Universe::IZone* Zone;
 private:
@@ -260,7 +259,7 @@ private:
     CNebulaEffect* m_FogNebula;                          // the nebula the lighting pass fogs with
     float m_ExclusionSortTimer;
     Exclusion::CAsteroidExclusionZoneMgr* m_ExclusionMgr;
-    unsigned char m_ShapeDBStorage[0x18];                // the field's ShapeDB (ShapeDB in place)
+    ShapeDB m_Shapes;
     unsigned char m_HasBand;                            // [Band]
     AsteroidBand m_Band;                                // [Band]
     unsigned char m_HasExclusionBands;
@@ -299,7 +298,7 @@ public:
     void Tick(CSpaceCamera* cam);
 
     // Release field resources on system unload or when the zone lookup fails.
-    void Destruct();
+    ~CliAsteroid();
 
     // Resolves zones against the active system itself.
     void LoadFieldINI(char const* fieldINIRel);
@@ -325,15 +324,6 @@ public:
 
     // The far band draw for one piece index from the deferred node.
     void DrawFarPiece(CSpaceCamera* cam, int pieceIndex);
-
-    // Placement construction into m_CubeMapStorage.
-    void CubeMapConstruct();
-
-    // The map in m_CubeMapStorage (CliAsteroidMed.h: CliAsteroidCubeMap).
-    std::map<unsigned long, CliAsteroidCube>& CubeMap();
-
-    // Erase every cube (each value's destructor runs), then the map's own destructor.
-    void CubeMapDestruct();
 
 private:
     // Fragments of LoadFieldINI.
