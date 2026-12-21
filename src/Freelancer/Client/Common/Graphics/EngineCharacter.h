@@ -33,10 +33,9 @@
 struct IFileSystem;
 
 // ------------------------------------------------------------------------------------------
-// The part description handed to IDeformable::CreateAlias. {m_Count, m_Entries} is the Parts
-// table Deformable2 reads: each entry a DeformPartDesc with one DeformLODDesc (the part path's
-// Source) -- LODCount 1, Path null, so the part is opened as Source.Name through
-// Source.FileSystem, and Flags 1 stops after LOD 0. Source.Fraction comes back written.
+// IDeformable::CreateAlias receives one DeformPartTable. Each part uses one DeformLODDesc
+// with a null Path, so Deformable2 opens Source.Name through Source.FileSystem. Flags 1
+// stops after LOD 0. Deformable2 fills in Source.Fraction.
 // ------------------------------------------------------------------------------------------
 
 // One part path and the LOD source that points at it.
@@ -67,26 +66,15 @@ struct EngineCharacterBodyDesc
     // IDeformable::CreateAlias with this desc, an FDUMP on failure, and the references released.
     void* CreateDeformable();
 
-    struct LayoutCheck;
-
 private:
-    int m_Count;
-    DeformPartDesc* m_Entries;                    // = &m_Entry[0]
-    // A 0x60-byte block after m_Entries is removed: nothing wrote or read it.
+    DeformPartTable m_Table;
+    // The original had an unused 0x60-byte block after the table.
     static const int PART_CAPACITY = 8;
     DeformPartDesc m_Entry[PART_CAPACITY];
     EngineCharacterPartPath m_Part[PART_CAPACITY];
 
     EngineCharacterBodyDesc(EngineCharacterBodyDesc const&) = delete;
     EngineCharacterBodyDesc& operator=(EngineCharacterBodyDesc const&) = delete;
-};
-
-// The head of the body desc is the DeformPartTable IDeformable::CreateAlias reads.
-struct EngineCharacterBodyDesc::LayoutCheck
-{
-    static_assert(offsetof(EngineCharacterBodyDesc, m_Count) == 0 &&
-                      offsetof(EngineCharacterBodyDesc, m_Entries) == offsetof(DeformPartTable, Entries),
-                  "FEngineCharacterBodyDesc starts with an FDeformPartTable");
 };
 
 // ------------------------------------------------------------------------------------------

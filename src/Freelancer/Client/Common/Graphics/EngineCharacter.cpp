@@ -68,8 +68,8 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         m_Part[index].Path.Length = 0;
         m_Part[index].Path.Data[0] = '\0';
     }
-    m_Count = 0;
-    m_Entries = &m_Entry[0];
+    m_Table.Count = 0;
+    m_Table.Entries = &m_Entry[0];
 
     unsigned long const bodyID = source.PartIDs[COSTUME_BODY];
     CostumeDescriptions const* descs = GetCostumeDescriptions();
@@ -79,10 +79,10 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         Bodypart const* const found = descs->FindBodypart(BODYPART_BODY, bodyID);
         if (found != nullptr)
             path = CStrOrEmpty(found->Mesh);
-        int const old = m_Count;
+        int const old = m_Table.Count;
         if (old < PART_CAPACITY)
         {
-            m_Count = old + 1;
+            m_Table.Count = old + 1;
             int slot = old;
             if (old != 0)
             {
@@ -101,10 +101,10 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         Bodypart const* const found = descs->FindBodypart(BODYPART_HEAD, headID);
         if (found != nullptr)
             path = CStrOrEmpty(found->Mesh);
-        int const old = m_Count;
+        int const old = m_Table.Count;
         if (old < PART_CAPACITY)
         {
-            m_Count = old + 1;
+            m_Table.Count = old + 1;
             SetPart(old, BODYPART_HEAD, path);
         }
     }
@@ -129,10 +129,10 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     Bodypart const* const found = descs->FindBodypart(BODYPART_RIGHT_HAND, rightHandID);
     if (found != nullptr)
         path = CStrOrEmpty(found->Mesh);
-    int const old = m_Count;
+    int const old = m_Table.Count;
     if (old < PART_CAPACITY)
     {
-        m_Count = old + 1;
+        m_Table.Count = old + 1;
         SetPart(old, BODYPART_RIGHT_HAND, path);
     }
 }
@@ -140,10 +140,10 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
 // Retail: 0x004ca070
 void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
 {
-    int slot = m_Count;
+    int slot = m_Table.Count;
     if (slot >= PART_CAPACITY)
         return;
-    m_Count = slot + 1;
+    m_Table.Count = slot + 1;
     if (typeID == BODYPART_BODY && slot != 0)
     {
         ShiftPartsUp();
@@ -191,27 +191,26 @@ void EngineCharacterBodyDesc::ShiftPartsUp()
 void* EngineCharacterBodyDesc::CreateDeformable()
 {
     void* instance = nullptr;
-    if (m_Count == 0)
+    if (m_Table.Count == 0)
         return nullptr;
 
     Archetype::CliMaterialEntry* materials[PART_CAPACITY];
-    for (int index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Table.Count; ++index)
     {
-        char const* const pathText = m_Entries[index].LODs->Name;
+        char const* const pathText = m_Table.Entries[index].LODs->Name;
         materials[index] =
             Archetype::ResolveMaterialEntry(pathText, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
 
-    if (DALib::g_Deform->CreateAlias(&instance, reinterpret_cast<DeformPartTable*>(this), nullptr,
-                                   nullptr, nullptr) != GR_OK)
+    if (DALib::g_Deform->CreateAlias(&instance, &m_Table, nullptr, nullptr, nullptr) != GR_OK)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: BodyDesc - failed to create deformable with %d parts\n",
-              __FILE__, __LINE__, m_Count);
+              __FILE__, __LINE__, m_Table.Count);
         instance = nullptr;
     }
 
-    for (int index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Table.Count; ++index)
         Archetype::ReleaseMaterialEntrySlot(&materials[index]);
     return instance;
 }
