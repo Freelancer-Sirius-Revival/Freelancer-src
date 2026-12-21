@@ -1,7 +1,7 @@
-// The Personality use structs of the pub::AI interface with their default values, and GSplinePath.
+// The Personality use structs of the pub::AI interface with their default values.
 //
 // These are the records that scripts and the server hand to the AI. The declarations are in
-// Personality.h and PubTypes.h.
+// Personality.h.
 //
 // Retail: Common.dll, class pub::AI::Personality.
 
@@ -20,20 +20,6 @@ namespace
 } // namespace
 
 namespace pub { namespace AI {
-
-// ============================================================================
-// GSplinePath
-// ============================================================================
-
-// Retail: 0x06261260
-GSplinePath::GSplinePath()
-{
-    // Nothing is initialised.
-}
-
-// Copies all twelve dwords.
-// Retail: 0x06274100
-GSplinePath& GSplinePath::operator=(GSplinePath const& other) = default;
 
 // ============================================================================
 // Personality nested structs

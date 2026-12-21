@@ -12,8 +12,7 @@
 // interpolated curve, P0/P3 are the neighboring control points that only shape the
 // incoming/outgoing tangent.
 //
-// Three unrelated objects embed it; its methods touch only its own fields. The copy
-// assignment also copies the 8 bytes after SampleCount (Reserved38), which no method touches.
+// Its methods touch only its own fields.
 struct COMMON_API ICRSplineSegment
 {
     // User-declared so that no implicit move members are generated and exported.
@@ -25,11 +24,9 @@ struct COMMON_API ICRSplineSegment
     Vector P3;              // neighbor control point after the segment
     float ArcLength;        // running accumulated length; written by CalculateArclength()
     unsigned SampleCount;    // numerical-integration sample count; the constructor sets 20
+    // The original has 8 unused bytes here that operator= copies; no method touches them.
 
-    // Copied by operator=, never touched by the methods.
-    unsigned char Reserved38[0x08];
-
-    // Only SampleCount is set; P0..P3, ArcLength and Reserved38 stay uninitialised, so
+    // Only SampleCount is set; P0..P3 and ArcLength stay uninitialised, so
     // callers must fill in P0..P3 before evaluating the curve.
     ICRSplineSegment() : SampleCount(20) {}
 

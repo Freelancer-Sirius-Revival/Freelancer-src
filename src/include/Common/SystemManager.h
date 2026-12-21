@@ -189,14 +189,12 @@ struct ThrustManager
 };
 
 // ---------------------------------------------------------------------------
-// AITargetVector -- a `std::vector<AITarget>` layout, held by the timer table as
+// AITargetVector -- a growable array of AITarget held by the timer table as
 // m_Targets. Defined here so the timer table can hold it by value; AITargetList.h's
 // AITargetList aliases the table.
 // ---------------------------------------------------------------------------
 struct AITargetVector
 {
-    // The (empty, padded) allocator member.
-    unsigned char AllocatorPad[4];
     AITarget* Begin;   // _First
     AITarget* End;     // _Last  (one past the live range)
     AITarget* Cap;     // _End   (one past the allocated range)

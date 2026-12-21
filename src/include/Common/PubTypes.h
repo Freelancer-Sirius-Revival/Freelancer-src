@@ -1,5 +1,5 @@
 // The base types of the pub::AI contract layer: the global enums (FormationRtype, GotoKind,
-// TerminalType, FormationExitMode), the pub::AI op, result, scan and priority enums, and GSplinePath.
+// TerminalType, FormationExitMode) and the pub::AI op, result, scan and priority enums.
 //
 // Used by Personality.h, DirectiveOps.h and PubAI.h.
 //
@@ -157,19 +157,5 @@ enum DirectivePriority
 class CBaseOp;
 struct CContentCallback;
 struct CDirectiveCallback;
-
-// ============================================================================
-// GSplinePath — spline path for AI navigation
-// ============================================================================
-
-// Only two members are exported: a constructor that initialises nothing and a flat 12-dword
-// copy assignment. No module uses either, so the fields are not known.
-struct COMMON_API GSplinePath
-{
-    uint32_t Opaque[12];   // meaning not known
-
-    GSplinePath();
-    GSplinePath& operator=(GSplinePath const& other);
-};
 
 }} // namespace pub::AI
