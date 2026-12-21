@@ -31,9 +31,10 @@ static const char* const IID_ENGINE_COMPONENT_SHORT = "IEngineComponent";
 static const char* const DEFORMABLE_COMPONENT_NAME = "Deformable";
 static const char* const DEFORMABLE_SECTION = "Deformable";
 static const char* const DEFORM_RATE_KEY = "DeformRate";
-static const char* const EYE_MATERIAL_NAME = "EyeMaterial";
+static const char EYE_MATERIAL_NAME[] = "EyeMaterial";
 static const char* const EYE_MATERIAL_PATTERN = "^eye*";
 
+static const unsigned long DEFORM_REGISTER_PRIORITY = 0x80000000;
 static const int MAX_BONE_COUNT = 150;
 
 // FileSystemDesc and IFileSystem come from ReadFile.h.

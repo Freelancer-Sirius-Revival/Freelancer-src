@@ -25,6 +25,7 @@ namespace
     // The magic number of the fast inverse square root: the bits of the first estimate are this
     // minus half the bits of the input.
     constexpr unsigned int INV_SQRT_MAGIC = 0x5F3759DF;
+    constexpr unsigned long NO_UV_BONE = 0xFFFFFFFF;
 } // namespace
 
 // Helpers local to this file.
@@ -173,7 +174,7 @@ FaceGroup::FaceGroup()
       IndexMax(0),
       Indices(nullptr),
       IndexCount(0),
-      UVBoneIndex(0xFFFFFFFF)
+      UVBoneIndex(NO_UV_BONE)
 {
 }
 
@@ -1030,7 +1031,7 @@ void CMeshArchetype::BindUVBoneIDsToFaceGroups()
         const char* name = group->Material->ClassName();
         // The 12th byte of "EyeMaterial" is its terminator, so comparing 12 bytes compares the
         // whole name.
-        if (std::strncmp(name, EYE_MATERIAL_NAME, 12) == 0)
+        if (std::strncmp(name, EYE_MATERIAL_NAME, sizeof(EYE_MATERIAL_NAME)) == 0)
             group->UVBoneIndex = 0;
     }
 }

@@ -22,6 +22,18 @@
 #include <new>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    constexpr double SVD_MIN_SINGULAR_VALUE = 1.0e-6;
+    constexpr double IK_ORIENTATION_TOLERANCE = 0.01;
+    constexpr double IK_POSITION_TOLERANCE = 0.001;
+    constexpr double IK_RESIDUAL_SQUARED_TOLERANCE = 0.01;
+    constexpr double IK_MIN_ERROR_REDUCTION = 1.0e-5;
+    constexpr double IK_PROGRESS_TOLERANCE = 0.01;
+    constexpr double IK_REST_PULL_GAIN_FACTOR = 0.25;
+} // namespace
+
 // Types local to this file.
 namespace
 {
@@ -625,7 +637,7 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
     index = 0;
     while (index < n)
     {
-        if ((double)w[index] < 1.0e-6)
+        if ((double)w[index] < SVD_MIN_SINGULAR_VALUE)
             w[index] = 0.0f;
         else
             w[index] = (float)(1.0 / (double)w[index]);
@@ -1200,12 +1212,12 @@ namespace
         cells[col] = 0.0f;
         cells[col + 1] = axisZ;
         cells[col + 2] = -axisY;
-        cells[col + 12] = -axisZ;
-        cells[col + 13] = 0.0f;
-        cells[col + 14] = axisX;
-        cells[col + 24] = axisY;
-        cells[col + 25] = -axisX;
-        cells[col + 26] = 0.0f;
+        cells[col + SVD_MAX_DIM] = -axisZ;
+        cells[col + SVD_MAX_DIM + 1] = 0.0f;
+        cells[col + SVD_MAX_DIM + 2] = axisX;
+        cells[col + 2 * SVD_MAX_DIM] = axisY;
+        cells[col + 2 * SVD_MAX_DIM + 1] = -axisX;
+        cells[col + 2 * SVD_MAX_DIM + 2] = 0.0f;
     }
 
     // A locked joint's position rows: its skew terms are ADDED into the previous three columns (the
@@ -1217,25 +1229,25 @@ namespace
             return;
         cells[col - 2] = axisZ + cells[col - 2];
         cells[col - 1] = cells[col - 1] - axisY;
-        cells[col + 9] = cells[col + 9] - axisZ;
-        cells[col + 11] = axisX + cells[col + 11];
-        cells[col + 21] = axisY + cells[col + 21];
-        cells[col + 22] = cells[col + 22] - axisX;
+        cells[col + SVD_MAX_DIM - 3] = cells[col + SVD_MAX_DIM - 3] - axisZ;
+        cells[col + SVD_MAX_DIM - 1] = axisX + cells[col + SVD_MAX_DIM - 1];
+        cells[col + 2 * SVD_MAX_DIM - 3] = axisY + cells[col + 2 * SVD_MAX_DIM - 3];
+        cells[col + 2 * SVD_MAX_DIM - 2] = cells[col + 2 * SVD_MAX_DIM - 2] - axisX;
     }
 
     // An unlocked joint's orientation rows: identity in the 3x3
-    // block at row PosDim, column col (first = col + 12 * PosDim).
+    // block at row PosDim, column col (first = col + SVD_MAX_DIM * PosDim).
     void IkDlsWriteIdentity(float* cells, int first)
     {
         cells[first] = 1.0f;
         cells[first + 1] = 0.0f;
         cells[first + 2] = 0.0f;
-        cells[first + 12] = 0.0f;
-        cells[first + 13] = 1.0f;
-        cells[first + 14] = 0.0f;
-        cells[first + 24] = 0.0f;
-        cells[first + 25] = 0.0f;
-        cells[first + 26] = 1.0f;
+        cells[first + SVD_MAX_DIM] = 0.0f;
+        cells[first + SVD_MAX_DIM + 1] = 1.0f;
+        cells[first + SVD_MAX_DIM + 2] = 0.0f;
+        cells[first + 2 * SVD_MAX_DIM] = 0.0f;
+        cells[first + 2 * SVD_MAX_DIM + 1] = 0.0f;
+        cells[first + 2 * SVD_MAX_DIM + 2] = 1.0f;
     }
 
     void IkMathMatrixToQuat(Quaternion* out, const Matrix* mat)
@@ -1291,7 +1303,7 @@ namespace
         const double x = (double)log3.x;
         const double y = (double)log3.y;
         const double z = (double)log3.z;
-        return std::sqrt((y * y + z * z) + x * x) > 0.01;
+        return std::sqrt((y * y + z * z) + x * x) > IK_ORIENTATION_TOLERANCE;
     }
 } // namespace
 
@@ -1517,7 +1529,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         frame->Jt.MulVec(&frame->Error, &frame->JtE);
         if (pull)
         {
-            const float gain = (float)((double)m_Damping * 0.25);
+            const float gain = (float)((double)m_Damping * IK_REST_PULL_GAIN_FACTOR);
             int index = 0;
             while (index < frame->JtE.Count)
             {
@@ -1553,9 +1565,9 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         const double sum = IkDlsResidual(&frame->Error, &frame->Achieved, frame->TaskDim);
         errDelta = (float)(sum - (double)prevErr);
         prevErr = (float)sum;
-        if (!(sum > 0.01))
+        if (!(sum > IK_RESIDUAL_SQUARED_TOLERANCE))
             break;
-        if (!((double)errDelta < -1.0e-5))
+        if (!((double)errDelta < -IK_MIN_ERROR_REDUCTION))
             break;
     }
 
@@ -1565,7 +1577,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
     const float remainF = (float)remain;
     if (remain < (double)frame->Alpha)
         frame->Alpha = remainF;
-    if (std::fabs((double)frame->Accum - 1.0) <= 0.01)
+    if (std::fabs((double)frame->Accum - 1.0) <= IK_PROGRESS_TOLERANCE)
         return false;
     return !(errDelta >= 0.0f);
 }
@@ -1611,7 +1623,7 @@ void CIkEvent::SolveChain()
         const double dx = (double)frame.TargetPos.x - (double)end->x;
         const double dy = (double)frame.TargetPos.y - (double)end->y;
         const double dz = (double)frame.TargetPos.z - (double)end->z;
-        positionOffTarget = std::sqrt((dz * dz + dy * dy) + dx * dx) > 0.001;
+        positionOffTarget = std::sqrt((dz * dz + dy * dy) + dx * dx) > IK_POSITION_TOLERANCE;
     }
     IkMathMatrixToQuat(&frame.TargetQ, &frame.TargetMat);
     if (!positionOffTarget)

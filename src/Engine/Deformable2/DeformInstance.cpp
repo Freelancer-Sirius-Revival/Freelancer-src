@@ -23,6 +23,28 @@
 #include <new>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    constexpr unsigned long DEFORM_PART_LOD0_ONLY = 1;
+    constexpr unsigned long DEFORM_PART_SKIP_LOD0 = 2;
+    constexpr double MIN_SPHERE_AXIS_LENGTH = 1.0e-5;
+    constexpr unsigned int NO_LOD_INDEX = 0xFFFFFFFF;
+
+    enum MeshStat
+    {
+        MESH_STAT_PART_COUNT = 0,
+        MESH_STAT_LOWEST_LOD = 1,
+        MESH_STAT_VERTEX_CAPACITY = 2,
+        MESH_STAT_INDEX_COUNT = 3,
+        MESH_STAT_VERTICES = 4,
+        MESH_STAT_SKINNED_VERTICES = 5,
+        MESH_STAT_BOUND_BONES = 6,
+        MESH_STAT_SKINNED_BONES = 7,
+        MESH_STAT_EYE_UV_TRANSFORMS = 8,
+    };
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -278,8 +300,8 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                     {
                         bool skip = false;
                         if (lodIndex == 0)
-                            skip = (entry->Flags & 2) == 2;
-                        else if ((entry->Flags & 1) == 1)
+                            skip = (entry->Flags & DEFORM_PART_SKIP_LOD0) != 0;
+                        else if ((entry->Flags & DEFORM_PART_LOD0_ONLY) != 0)
                             break;
                         if (!skip)
                         {
@@ -961,7 +983,7 @@ bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<in
                 const double y = (double)axis->y;
                 const double z = (double)axis->z;
                 const double length = std::sqrt(x * x + y * y + z * z);
-                if (!(length > 1.0e-5))
+                if (!(length > MIN_SPHERE_AXIS_LENGTH))
                     *sphereAxis = false;
             }
             cursor = parent;
@@ -1219,36 +1241,36 @@ bool CDeformInstance::GetMeshStats(unsigned int* out) const
 {
     if (m_PartCount <= 0)
         return false;
-    out[0] = (unsigned int)m_PartCount;
-    out[1] = 0xFFFFFFFF;
-    out[2] = 0;
-    out[3] = 0;
-    out[4] = 0;
-    out[5] = 0;
-    out[6] = 0;
-    out[7] = 0;
-    out[8] = 0;
+    out[MESH_STAT_PART_COUNT] = (unsigned int)m_PartCount;
+    out[MESH_STAT_LOWEST_LOD] = NO_LOD_INDEX;
+    out[MESH_STAT_VERTEX_CAPACITY] = 0;
+    out[MESH_STAT_INDEX_COUNT] = 0;
+    out[MESH_STAT_VERTICES] = 0;
+    out[MESH_STAT_SKINNED_VERTICES] = 0;
+    out[MESH_STAT_BOUND_BONES] = 0;
+    out[MESH_STAT_SKINNED_BONES] = 0;
+    out[MESH_STAT_EYE_UV_TRANSFORMS] = 0;
     int index = 0;
     while (index < m_PartCount)
     {
         DeformPart* part = &m_Parts[index];
         const unsigned int lod = (unsigned int)part->LODIndex;
-        if (lod < out[1])
-            out[1] = lod;
-        out[6] += (unsigned int)part->LOD->GetBindCursor();
+        if (lod < out[MESH_STAT_LOWEST_LOD])
+            out[MESH_STAT_LOWEST_LOD] = lod;
+        out[MESH_STAT_BOUND_BONES] += (unsigned int)part->LOD->GetBindCursor();
         CDeformMesh* mesh = part->Current;
         if (mesh != nullptr)
         {
-            out[2] += (unsigned int)(mesh->GetVertexCapacity());
-            out[3] += (unsigned int)(mesh->GetIndexCount());
+            out[MESH_STAT_VERTEX_CAPACITY] += (unsigned int)(mesh->GetVertexCapacity());
+            out[MESH_STAT_INDEX_COUNT] += (unsigned int)(mesh->GetIndexCount());
             // The original reads these counters past the end of a CVmeshWrapper.
             const CMeshArchetype* archetype = dynamic_cast<const CMeshArchetype*>(mesh);
             if (archetype != nullptr)
             {
-                out[4] += (unsigned int)archetype->m_VertexCount;
-                out[5] += archetype->m_SkinnedVertexCount;
-                out[7] += archetype->m_SkinnedBoneCount;
-                out[8] += (unsigned int)archetype->m_EyeUVTransformCount;
+                out[MESH_STAT_VERTICES] += (unsigned int)archetype->m_VertexCount;
+                out[MESH_STAT_SKINNED_VERTICES] += archetype->m_SkinnedVertexCount;
+                out[MESH_STAT_SKINNED_BONES] += archetype->m_SkinnedBoneCount;
+                out[MESH_STAT_EYE_UV_TRANSFORMS] += (unsigned int)archetype->m_EyeUVTransformCount;
             }
         }
         index += 1;

@@ -231,7 +231,8 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
             void* const section = parser->OpenSection(DEFORMABLE_SECTION, IProfileParser::OPEN_SECTION_FLAGS);
             if (section != nullptr)
             {
-                if (parser->GetString(section, DEFORM_RATE_KEY, s_DeformRateValue, 0x400) != 0)
+                if (parser->GetString(section, DEFORM_RATE_KEY, s_DeformRateValue,
+                                      sizeof(s_DeformRateValue)) != 0)
                     rate = ParseDeformRateValue(s_DeformRateValue);
                 parser->CloseSection(section);
             }
@@ -595,7 +596,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 
     CDeformableComponentFactory* factory = new CDeformableComponentFactory(DEFORMABLE_COMPONENT_NAME);
     dacom->RegisterComponent(factory, DEFORMABLE_COMPONENT_NAME,
-                             (void*)0x80000000);
+                             reinterpret_cast<void*>(DEFORM_REGISTER_PRIORITY));
     factory->Release();
     dacom->Release();
     return TRUE;

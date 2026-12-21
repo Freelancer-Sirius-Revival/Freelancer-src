@@ -37,7 +37,7 @@ Skeleton::Skeleton()
       RefCount(1)
 {
     for (int index = 0; index < MAX_BONE_COUNT; ++index)
-        Bones[index].Archetype = -1;
+        Bones[index].Archetype = INVALID_ARCHETYPE_INDEX;
 }
 
 // Releases the engine handle of each loaded bone, then the skeleton's own handle,

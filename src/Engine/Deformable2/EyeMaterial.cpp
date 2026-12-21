@@ -27,6 +27,28 @@ namespace
     // The dead zone of the eye UV offset (a double).
     const double EYE_UV_DEAD_ZONE = 1.0e-4;
 
+    constexpr int NO_PLAYBACK_GROUP = -1;
+    constexpr size_t MATERIAL_NAME_CAPACITY = 64;
+    constexpr unsigned int EYE_BASE_RENDER_FLAGS = 0x8u;
+    constexpr unsigned long TEXTURE_WRAP_FIRST_COORD_SET = 4;
+
+    // Dt_flags stores U and V in two bits each, then four bits for the wrap mode.
+    enum AddressAxis
+    {
+        ADDRESS_U = 0,
+        ADDRESS_V = 1,
+    };
+    constexpr unsigned long ADDRESS_MASK = 0x3;
+    constexpr unsigned int ADDRESS_V_SHIFT = 2;
+    constexpr unsigned int WRAP_SHIFT = 4;
+    constexpr unsigned long WRAP_MASK = 0xF;
+
+    // Each texture coordinate format uses two bits in the high word of the FVF.
+    constexpr unsigned long FVF_FIRST_TEX_FORMAT_SHIFT = 16;
+    constexpr unsigned long FVF_TEX_FORMAT_BITS = 2;
+    constexpr unsigned long FVF_TEX_FORMAT_MASK = 0x3;
+    constexpr unsigned long X86_SHIFT_MASK = 31;
+
     void* DwordToPointer(unsigned long value)
     {
         return (void*)((uintptr_t)value);
@@ -85,7 +107,7 @@ namespace
         desc.Init(key, FILE_SYSTEM_NAME);
         bool ok = false;
         const int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != (int)NO_FILE_HANDLE)
         {
             const unsigned long size = fs->GetSize((unsigned long)handle, 0);
             char* const block = new (std::nothrow) char[size];
@@ -113,7 +135,7 @@ namespace
         desc.Creation = CREATE_ALWAYS;
         bool ok = false;
         const int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != (int)NO_FILE_HANDLE)
         {
             unsigned long done;
             ok = fs->Write((unsigned long)handle, source, size, &done, nullptr) != 0 &&
@@ -127,10 +149,10 @@ namespace
     // Retail: 0x065fe590
     unsigned long MaterialAddressModeBits(unsigned long flags, int which)
     {
-        if (which == 0)
-            return flags & 3;
-        if (which == 1)
-            return (flags >> 2) & 3;
+        if (which == ADDRESS_U)
+            return flags & ADDRESS_MASK;
+        if (which == ADDRESS_V)
+            return (flags >> ADDRESS_V_SHIFT) & ADDRESS_MASK;
         return 0;
     }
 
@@ -138,10 +160,10 @@ namespace
     int MaterialAddressModeWhich(unsigned long flags)
     {
         if ((flags & MATERIAL_PARAM_FLAG_ADDRESS_U) != 0)
-            return 0;
+            return ADDRESS_U;
         if ((flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0)
-            return 1;
-        return 0;
+            return ADDRESS_V;
+        return ADDRESS_U;
     }
 } // namespace
 
@@ -311,9 +333,9 @@ void MaterialParamDesc::Init(int type, unsigned long flags, const char* key,
 
 MaterialTextureRow::MaterialTextureRow()
     : Name(nullptr)
-    , Handle(-1)
+    , Handle(NO_PLAYBACK_GROUP)
     , Frame(0)
-    , WrapMode(4)
+    , WrapMode(TEXTURE_WRAP_FIRST_COORD_SET)
     , AddressU(0)
     , AddressV(0)
     , SingleFrame(0)
@@ -354,10 +376,10 @@ CEyeMaterialImpl::~CEyeMaterialImpl()
     while (index < m_TextureRowCount)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
-        if (row->Handle != -1)
+        if (row->Handle != NO_PLAYBACK_GROUP)
         {
             m_TextureLib->DecRefByID(row->Handle);
-            row->Handle = -1;
+            row->Handle = NO_PLAYBACK_GROUP;
         }
         index += 1;
     }
@@ -455,7 +477,7 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
                 unsigned long raw;
                 store = ReadUtfNode(fs, entry->Key, &raw, sizeof(raw));
                 if (store)
-                    cell.Value[0] = (raw >> 4) & 0xF;
+                    cell.Value[0] = (raw >> WRAP_SHIFT) & WRAP_MASK;
                 break;
             }
             case MATERIAL_PARAM_ADDRESS_MODE:
@@ -514,7 +536,7 @@ namespace
         case MATERIAL_PARAM_WRAP_MODE:
         {
             unsigned long raw = ReadMaterialDword(fs, entry->Key);
-            raw ^= ((cell.Value[0] << 4) ^ raw) & 0xF0;
+            raw ^= ((cell.Value[0] << WRAP_SHIFT) ^ raw) & (WRAP_MASK << WRAP_SHIFT);
             return WriteMaterialNode(fs, entry->Key, &raw, sizeof(raw));
         }
         case MATERIAL_PARAM_ADDRESS_MODE:
@@ -523,10 +545,10 @@ namespace
             unsigned long raw = ReadMaterialDword(fs, entry->Key);
             const int which = MaterialAddressModeWhich(entry->Flags);
             const unsigned long mode = cell.Value[0];
-            if (which == 0)
-                raw ^= (raw ^ mode) & 3;
-            if (which == 0 || which == 1)
-                raw ^= ((mode << 2) ^ raw) & 0xC;
+            if (which == ADDRESS_U)
+                raw ^= (raw ^ mode) & ADDRESS_MASK;
+            if (which == ADDRESS_U || which == ADDRESS_V)
+                raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
             return WriteMaterialNode(fs, entry->Key, &raw, sizeof(raw));
         }
         default:
@@ -586,7 +608,7 @@ Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
     while (index < m_TextureRowCount)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
-        if (row->Handle == -1)
+        if (row->Handle == NO_PLAYBACK_GROUP)
             row->Frame = 0;
         else if (row->SingleFrame == 0)
             m_TextureLib->GetFrame(row->Handle, TEXTURE_FRAME_CURRENT, &row->Frame);
@@ -667,37 +689,37 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
     const unsigned long fvf = lock.Listing.Fvf;
     unsigned long positionBytes = 0;
     if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        positionBytes = 0x1C;
+        positionBytes = 7 * sizeof(float);
     else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        positionBytes = 0x10;
+        positionBytes = 4 * sizeof(float);
     else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-        positionBytes = 0xC;
-    const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 0xCu : 0u;
-    unsigned long colorBytes = (fvf & D3DFVF_DIFFUSE) != 0 ? 4u : 0u;
+        positionBytes = 3 * sizeof(float);
+    const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 3 * sizeof(float) : 0u;
+    unsigned long colorBytes = (fvf & D3DFVF_DIFFUSE) != 0 ? sizeof(D3DCOLOR) : 0u;
     if ((fvf & D3DFVF_SPECULAR) != 0)
-        colorBytes += 4;
+        colorBytes += sizeof(D3DCOLOR);
     unsigned long texBytes = 0;
-    unsigned long texCount = (fvf >> 8) & 0xF;
-    unsigned long shift = 0x10;
+    unsigned long texCount = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+    unsigned long shift = FVF_FIRST_TEX_FORMAT_SHIFT;
     while (texCount > 0)
     {
         // The shift count is masked to five bits, as on x86.
-        switch ((fvf >> (shift & 31)) & 3)
+        switch ((fvf >> (shift & X86_SHIFT_MASK)) & FVF_TEX_FORMAT_MASK)
         {
         case D3DFVF_TEXTUREFORMAT2:
-            texBytes += 8;
+            texBytes += 2 * sizeof(float);
             break;
         case D3DFVF_TEXTUREFORMAT3:
-            texBytes += 0xC;
+            texBytes += 3 * sizeof(float);
             break;
         case D3DFVF_TEXTUREFORMAT4:
-            texBytes += 0x10;
+            texBytes += 4 * sizeof(float);
             break;
         case D3DFVF_TEXTUREFORMAT1:
-            texBytes += 4;
+            texBytes += sizeof(float);
             break;
         }
-        shift += 2;
+        shift += FVF_TEX_FORMAT_BITS;
         texCount -= 1;
     }
     const unsigned long stride = texBytes + colorBytes + normalBytes + positionBytes;
@@ -717,8 +739,8 @@ Genresult DACOM_API CEyeMaterialImpl::SetName(const char* name)
     if (name == nullptr)
         return GR_OK;
     size_t size = std::strlen(name) + 1;
-    if (size > 0x40)
-        size = 0x40;
+    if (size > MATERIAL_NAME_CAPACITY)
+        size = MATERIAL_NAME_CAPACITY;
     m_Name = new char[size];
     std::strncpy(m_Name, name, size);
     m_Name[size - 1] = '\0';
@@ -831,8 +853,8 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
     m_OneBitAlpha = 0;
     if (m_Translucent != 0)
         return 1;
-    // PixelFormatFromD3D(0) is the result when the frame is 0.
-    Genresult result = PixelFormatFromD3D(0);
+    // PixelFormatFromD3D(D3DFMT_UNKNOWN) is the result when the frame is 0.
+    Genresult result = PixelFormatFromD3D(D3DFMT_UNKNOWN);
     if (m_TextureRows[0].Frame == 0)
         return result;
     int format;
@@ -868,7 +890,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         const int oldHandle = row->Handle;
         row->Frame = 0;
         bool verified = true;
-        row->Handle = -1;
+        row->Handle = NO_PLAYBACK_GROUP;
         row->SingleFrame = 1;
         if (row->Name != nullptr)
         {
@@ -891,7 +913,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
                 library->ReleaseTextureRecord(texture);
             }
         }
-        if (oldHandle != -1)
+        if (oldHandle != NO_PLAYBACK_GROUP)
             library->DecRefByID(oldHandle);
         if (!verified)
         {
@@ -1160,7 +1182,8 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     IRenderPipeline* const stagePipeline = m_Pipeline;
     const MaterialTextureRow* const row = m_TextureRows;
     stagePipeline->SetTextureStageTexture(0, DwordToPointer(row->Frame));
-    stagePipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, (int)(row->WrapMode >= 4 ? row->WrapMode - 4 : 0));
+    stagePipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX,
+        (int)(row->WrapMode >= TEXTURE_WRAP_FIRST_COORD_SET ? row->WrapMode - TEXTURE_WRAP_FIRST_COORD_SET : 0));
     stagePipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, (int)(row->AddressU + 1));
     stagePipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, (int)(row->AddressV + 1));
 
@@ -1222,7 +1245,7 @@ Genresult DACOM_API CEyeMaterial::Teardown(MaterialSubmitContext* context)
 // Retail: 0x065ffef0
 Genresult DACOM_API CEyeMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Translucent != 0 ? (0x8u | MATERIAL_RENDER_TRANSLUCENT) : 0x8u;
+    *out = m_Translucent != 0 ? (EYE_BASE_RENDER_FLAGS | MATERIAL_RENDER_TRANSLUCENT) : EYE_BASE_RENDER_FLAGS;
     return GR_OK;
 }
 
@@ -1264,7 +1287,7 @@ unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
             PARAM_NO_DESCRIPTION, PointerToDword(TEXTURE_NAME_NONE), 0, 0);
         s_Table[EYE_MATERIAL_TEXTURE_WRAP].Init(
             MATERIAL_PARAM_WRAP_MODE, 0, "Dt_flags", "Texture Wrap Mode",
-            PARAM_NO_DESCRIPTION, 4, 0, 0);
+            PARAM_NO_DESCRIPTION, TEXTURE_WRAP_FIRST_COORD_SET, 0, 0);
         s_Table[EYE_MATERIAL_TEXTURE_ADDRESS_U].Init(
             MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
             PARAM_NO_DESCRIPTION, 2, 0, 0);
@@ -1386,7 +1409,7 @@ bool RegisterEyeMaterialFactory()
         return false;
     ICOManager* const dacom = DACOM_Acquire();
     dacom->RegisterComponent(factory, EYE_MATERIAL_NAME,
-                             (void*)(0x80000000));
+                             reinterpret_cast<void*>(DEFORM_REGISTER_PRIORITY));
     factory->Release();
     return true;
 }
