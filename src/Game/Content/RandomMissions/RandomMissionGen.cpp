@@ -1090,11 +1090,11 @@ void CRmTreePath::Save(FILE* file)
 {
     char text[0x400];
     unsigned int length = 0;
-    for (std::vector<char>::const_iterator it = Bits.begin(); it != Bits.end(); ++it)
+    for (std::vector<bool>::const_iterator it = Bits.begin(); it != Bits.end(); ++it)
     {
         if (length == sizeof(text) - 1)
             break;
-        text[length] = (*it == 0) ? 'F' : 'T';
+        text[length] = *it ? 'T' : 'F';
         ++length;
     }
     text[length] = '\0';
@@ -1123,7 +1123,7 @@ void CRmTreePath::Load(INIReader* reader)
         }
     }
     for (unsigned int index = 0; index < length; ++index)
-        Bits.insert(Bits.end(), (char)(text[index] == 'T' ? 1 : 0));
+        Bits.push_back(text[index] == 'T');
 }
 
 CRmPathFilter::CRmPathFilter()
@@ -1148,11 +1148,11 @@ bool CRmPathFilter::HasMissionType() const
     return m_DestroySolars || m_Assassinate || m_DestroyShips || m_LootItem;
 }
 
-// Only a taken branch (bit != 0) is looked at.
+// Only a taken branch is inspected.
 // Retail: 0x06f9a1a0
-bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, char bit)
+bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
 {
-    if (bit == 0)
+    if (!bit)
         return false;
     IDString const& nickname = node->Nickname;
     if (nickname.ID == CreateID("random_mission"))
@@ -1253,7 +1253,7 @@ bool CRmDestroySolarsFilter::HasMissionType() const
 
 // The names are in field order.
 // Retail: 0x06f9a470
-bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, char bit)
+bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
 {
     constexpr int NODE_COUNT = 14;
     static char const* const names[NODE_COUNT] = {
@@ -1269,7 +1269,7 @@ bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, char bit)
         &m_FriendlyShipsAtInstallation, &m_FriendlyShipsAfter30S, &m_FriendlyWaves,
     };
 
-    if (bit == 0)
+    if (!bit)
         return false;
     IDString const& nickname = node->Nickname;
     for (int index = 0; index < NODE_COUNT; ++index)
@@ -1329,7 +1329,7 @@ bool CRmCavalryFilter::HasMissionType() const
 }
 
 // Retail: 0x06f9a6f0
-bool CRmCavalryFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
+bool CRmCavalryFilter::ApplyNode(CRmVignetteNode const* /*Node*/, bool /*Bit*/)
 {
     return false;
 }
@@ -1341,7 +1341,7 @@ bool CRmDestroyShipsFilter::HasMissionType() const
 }
 
 // Retail: 0x06f9a6f0
-bool CRmDestroyShipsFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
+bool CRmDestroyShipsFilter::ApplyNode(CRmVignetteNode const* /*Node*/, bool /*Bit*/)
 {
     return false;
 }
@@ -1353,7 +1353,7 @@ bool CRmLootItemFilter::HasMissionType() const
 }
 
 // Retail: 0x06f9a6f0
-bool CRmLootItemFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
+bool CRmLootItemFilter::ApplyNode(CRmVignetteNode const* /*Node*/, bool /*Bit*/)
 {
     return false;
 }
@@ -1392,9 +1392,9 @@ bool CRmAssassinateFilter::HasMissionType() const
 
 // Same shape as CRmDestroySolarsFilter::ApplyNode.
 // Retail: 0x06f9b3f0
-bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, char bit)
+bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
 {
-    if (bit == 0)
+    if (!bit)
         return false;
     IDString const& nickname = node->Nickname;
     for (int index = 0; index < RM_ASN_NODE_COUNT; ++index)
@@ -1505,15 +1505,15 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
                                                unsigned int nodeID, CRmDifficultyWindow window,
                                                int offerGroup)
 {
-    static std::list<char> choices;
+    static std::list<bool> choices;
 
     CRmVignetteNode const& node = m_Nodes.find(nodeID)->second;
     if (node.Parents.empty())
     {
         outPaths->insert(outPaths->end(), CRmTreePath());
-        std::vector<char>& bits = outPaths->back().Bits;
-        for (std::list<char>::const_iterator it = choices.begin(); it != choices.end(); ++it)
-            bits.insert(bits.end(), *it);
+        std::vector<bool>& bits = outPaths->back().Bits;
+        for (std::list<bool>::const_iterator it = choices.begin(); it != choices.end(); ++it)
+            bits.push_back(*it);
         return;
     }
 
@@ -1521,7 +1521,7 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
          parentIt != node.Parents.end(); ++parentIt)
     {
         CRmVignetteNode const& parent = m_Nodes.find(*parentIt)->second;
-        char const bit = (parent.Children.front() == nodeID) ? 1 : 0;
+        bool const bit = parent.Children.front() == nodeID;
 
         std::list<CRmDifficultyWindow>::const_iterator parentWindow =
             parent.Windows.Windows.begin();
@@ -1560,7 +1560,7 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
         float& weight = weighted.back().Weight;
 
         unsigned int currentID = m_RootNodeID;
-        for (std::vector<char>::const_iterator bitIt = pathIt->Bits.begin();
+        for (std::vector<bool>::const_iterator bitIt = pathIt->Bits.begin();
              bitIt != pathIt->Bits.end(); ++bitIt)
         {
             CRmVignetteNode const& node = m_Nodes.find(currentID)->second;
@@ -1568,7 +1568,7 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
             double const chance =
                 uniform ? 1.0 / (double)node.Children.size()
                          : (double)node.FirstChildChance;
-            if (*bitIt == 1)
+            if (*bitIt)
             {
                 weight = (float)(chance * weight);
                 currentID = node.Children[0];
@@ -2928,19 +2928,19 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
 
     bool builtFlag = false;
     CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
-    std::vector<char>::const_iterator bitIt = path->Bits.begin();
+    std::vector<bool>::const_iterator bitIt = path->Bits.begin();
     for (; bitIt != path->Bits.end(); ++bitIt)
     {
         if ((node->Params.AllowableZoneTypes & zoneType) == 0)
             break;
-        char const bit = *bitIt;
+        bool const bit = *bitIt;
         if (filter->ApplyNode(node, bit) && filter->HasMissionType())
         {
             CRmPathFilter* specialized = filter->Specialize();
             ::operator delete(static_cast<void*>(filter));
             filter = specialized;
         }
-        unsigned int const nextID = (bit == 1) ? node->Children[0] : node->Children[1];
+        unsigned int const nextID = bit ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
     }
 
@@ -2994,7 +2994,7 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
     CRmObjectiveText objectives;
     text->BeginMadLib(0x50001);
 
-    std::vector<char>::const_iterator bitIt = path->Bits.begin();
+    std::vector<bool>::const_iterator bitIt = path->Bits.begin();
     for (;;)
     {
         std::map<int, CRmParamText> const& nodeTexts = node->Params.ObjectiveText.Texts;
@@ -3029,7 +3029,7 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
 
         if (node->Children.empty())
             break;
-        unsigned int const nextID = (*bitIt == 1) ? node->Children[0] : node->Children[1];
+        unsigned int const nextID = *bitIt ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
         ++bitIt;
     }
@@ -3138,7 +3138,7 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<
 {
     CRmVignetteOffer* const vignette = static_cast<CRmVignetteOffer*>(offer.Get());
     CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
-    std::vector<char>::const_iterator bitIt = path->Bits.begin();
+    std::vector<bool>::const_iterator bitIt = path->Bits.begin();
     for (;;)
     {
         std::vector<RmCommSequence> const& sequences = node->Params.CommSequences;
@@ -3172,7 +3172,7 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<
         }
         if (node->Children.empty())
             break;
-        unsigned int const nextID = (*bitIt == 1) ? node->Children[0] : node->Children[1];
+        unsigned int const nextID = *bitIt ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
         ++bitIt;
     }

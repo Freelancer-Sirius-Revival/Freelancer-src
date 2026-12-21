@@ -62,7 +62,7 @@ Named groups of solar objects (stations, defensive turrets, ...) placed around a
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `nickname` | 0 | id | 0 | Formation id; a duplicate keeps the first formation. | [RandomMissionDB.cpp:476](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L476) |
-| `type` | 0 | str | -1 | One of `big_solar_formation` (0), `battle_background_formation` (1), `defensive_outpost_formation` (2), `loot_group_formation` (3); other words keep -1. | [L480](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L480) |
+| `type` | 0 | str | - | The original recognised `big_solar_formation`, `battle_background_formation`, `defensive_outpost_formation` and `loot_group_formation`. The loader reads the string. Formation selection ignores it. | [L480](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L480) |
 | `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 silently reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. | [L486](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L486) |
 
 ## `KillableSolars.ini`

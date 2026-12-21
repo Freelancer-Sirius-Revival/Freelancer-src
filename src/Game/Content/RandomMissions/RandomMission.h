@@ -50,13 +50,13 @@ enum RmFailReason : int
 };
 
 // ---------------------------------------------------------------------------------------
-// One decision path from the root of the vignette tree. One byte per decision: 1 = first
-// child, 0 = second child. The random mission keeps one and saves it as
+// One decision path from the root of the vignette tree. True selects the first
+// child and false the second. The random mission keeps one and saves it as
 // "tree_path = TFFT...".
 // ---------------------------------------------------------------------------------------
 struct CRmTreePath
 {
-    std::vector<char> Bits;
+    std::vector<bool> Bits;
 
     virtual void Save(FILE* file);
     virtual void Load(INIReader* reader);

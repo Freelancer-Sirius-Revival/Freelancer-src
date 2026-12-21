@@ -341,7 +341,7 @@ public:
     // Returns 0. Nothing calls it; its purpose is not known.
     virtual int Slot00() const;
     virtual bool HasMissionType() const;
-    virtual bool ApplyNode(CRmVignetteNode const* node, char bit);
+    virtual bool ApplyNode(CRmVignetteNode const* node, bool bit);
     virtual CRmPathFilter* Specialize() const;
     virtual bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer);
     virtual bool SupportsTextParam(int param) const;
@@ -370,7 +370,7 @@ private:
 public:
     CRmDestroySolarsFilter();
     bool HasMissionType() const override;       // m_Cavalry
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
+    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
     CRmPathFilter* Specialize() const override;
     bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
     bool SupportsTextParam(int param) const override;
@@ -395,7 +395,7 @@ public:
 struct CRmCavalryFilter : CRmDestroySolarsFilter
 {
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
+    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
 };
 
 // Indices of CRmAssassinateFilter::m_Flags, named after the path node that sets each one
@@ -444,7 +444,7 @@ public:
     CRmAssassinateFilter();
     int Slot00() const override;                // assassinate_ship ? 2 : 3
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
+    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
     CRmPathFilter* Specialize() const override; // Null
     bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
     bool SupportsTextParam(int param) const override;
@@ -477,13 +477,13 @@ extern char const* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT];
 struct CRmDestroyShipsFilter : CRmPathFilter
 {
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
+    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
 };
 
 struct CRmLootItemFilter : CRmPathFilter
 {
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
+    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
 };
 
 // ---------------------------------------------------------------------------------------

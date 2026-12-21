@@ -27,7 +27,7 @@ A real-time cutscene (RTC) script sets a bar character's position, Thorn scripts
 | `greet`, `walkup`, `action`, `offer`, `decision`, `accept`, `decline`, `reject` | 0: Thorn script name | str (63) | none | Script played at that stage of the encounter. Internal type codes: `greet` 0, `walkup` 1, `action` 2, `offer` 3, `decision` 4, `accept` 5, `decline`/`reject` 6 (both words give 6). The first matching entry of a type is used. | [L79](../../src/Game/Content/Bases/RTCScripts.cpp#L79) |
 | `autoplay` | none | - | false | Presence of the key (any value) turns autoplay on. | [L92](../../src/Game/Content/Bases/RTCScripts.cpp#L92) |
 | `mission_text_id` | 0: string id | int | 0 | Text of the mission the character offers. | [L96](../../src/Game/Content/Bases/RTCScripts.cpp#L96) |
-| `nooffer_text_id` | 0: string id | int | 0 | Text shown when there is no offer. | [L102](../../src/Game/Content/Bases/RTCScripts.cpp#L102) |
+| `nooffer_text_id` | 0: string id | int | - | The loader reads the ID. No dialogue uses it. | [L102](../../src/Game/Content/Bases/RTCScripts.cpp#L102) |
 | `relocate_player` | 0: room name or `Spaceflight`<br>1: base nickname (optional) | str (63)<br>str | 0 | Where the player is moved when the script runs; `Spaceflight` (case-insensitive) = launch to space. | [L106](../../src/Game/Content/Bases/RTCScripts.cpp#L106) |
 | `start_room` | 0: room name<br>1: base nickname (optional) | str (63)<br>str | 0 | Room the script starts in. | [L122](../../src/Game/Content/Bases/RTCScripts.cpp#L122) |
 
