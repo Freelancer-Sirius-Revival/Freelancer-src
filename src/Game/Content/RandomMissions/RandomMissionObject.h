@@ -53,9 +53,9 @@ public:
     virtual int IncrementPlayerCount();
     virtual int GetPlayerCount();
     // Leaving the group counts as an abort (RM_FAIL_LEFT_GROUP).
-    virtual void FailMission(int reason);
+    virtual void FailMission(RmFailReason reason);
     // playerID leaves the mission.
-    virtual void RemoveMissionPlayer(unsigned int playerID, int reason);
+    virtual void RemoveMissionPlayer(unsigned int playerID, RmFailReason reason);
     // RefreshObjectives for every player.
     virtual void RefreshAllObjectives();
     // UpdatePathObjectives, UpdateDockedObjective and (multiplayer) UpdatePlayerCountObjective,
@@ -111,7 +111,7 @@ protected:
     // FlagTime. The -1 sentinel stops the timer but still passes the system entry test.
     float m_ElapsedTime = 0.0f;
     // RmFailReason stored by the DestroyMission state machine.
-    int m_FailReason = RM_FAIL_UNKNOWN_0;
+    RmFailReason m_FailReason = RM_FAIL_UNKNOWN_0;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -144,11 +144,11 @@ public:
     // The mission reward set, then the CRandomMissionObject body.
     void OnMissionSucceed() override;
     // The reason text to the first player, then the CRandomMissionObject body.
-    void FailMission(int reason) override;
+    void FailMission(RmFailReason reason) override;
     // The reason text to the player, then the CRandomMissionObject body.
-    void RemoveMissionPlayer(unsigned int playerID, int reason) override;
+    void RemoveMissionPlayer(unsigned int playerID, RmFailReason reason) override;
     // The resource id of a fail reason (0..14), else 1.
-    virtual unsigned int GetReasonIDs(int reason);
+    virtual unsigned int GetReasonIDs(RmFailReason reason);
 
 protected:
     // The DestroyMissionState states and the "any state" messages.

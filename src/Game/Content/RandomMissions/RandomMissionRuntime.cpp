@@ -48,7 +48,7 @@ unsigned int const RM_MSG_PLAYER_LEFT = CStateMachineMessage::GenerateUniqueMess
 unsigned int const RM_MSG_DROP_LOOT = CStateMachineMessage::GenerateUniqueMessageType();
 
 // Retail: 0x06f86d90
-CRmMachineFailedMessage::CRmMachineFailedMessage(int reason)
+CRmMachineFailedMessage::CRmMachineFailedMessage(RmFailReason reason)
     : CStateMachineMessage(RM_MSG_MACHINE_FAILED)
     , Reason(reason)
 {
@@ -153,7 +153,7 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
 {
     StrID = reader->GetValueInt(index);
     unsigned int valueIndex = index + 1;
-    int param = RM_TEXT_PARAM_NONE;
+    RmTextParam param = RM_TEXT_PARAM_NONE;
     while (!reader->IsValueEmpty(valueIndex))
     {
         char const* name = reader->GetValueString(valueIndex);
@@ -163,7 +163,7 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
             if (RM_TEXT_PARAM_NAMES[row].Name != nullptr &&
                 _stricmp(name, RM_TEXT_PARAM_NAMES[row].Name) == 0)
             {
-                param = RM_TEXT_PARAM_NAMES[row].Value;
+                param = (RmTextParam)RM_TEXT_PARAM_NAMES[row].Value;
                 break;
             }
         }
@@ -179,7 +179,7 @@ FmtStr* CRmParamText::Build(IRmTextParamSource* source)
         return &m_Text;
 
     m_Text.BeginMadLib((unsigned int)StrID);
-    for (std::vector<int>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
+    for (std::vector<RmTextParam>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
         source->GetTextParam(*param, &m_Text);
     m_Text.EndMadLib();
     return &m_Text;
@@ -211,7 +211,7 @@ CRmOffer::~CRmOffer()
 
 // Append one offer value. Reputation changes are shown as truncated percentages.
 // Retail: 0x06f89550
-bool CRmOffer::GetTextParam(int param, FmtStr* out)
+bool CRmOffer::GetTextParam(RmTextParam param, FmtStr* out)
 {
     switch (param)
     {
@@ -265,7 +265,7 @@ CRmLine::CRmLine()
     : CGcsPlayerListLine(nullptr)
     , SpeakerKind(RM_TARGET_NONE)
     , TargetKind(RM_TARGET_NONE)
-    , Prepared(0)
+    , Prepared(false)
 {
     Text.Clear();
 }
@@ -274,7 +274,7 @@ CRmLine::CRmLine()
 // Retail: 0x06f849c0
 bool CRmLine::CanPlay()
 {
-    if (CGcsPlayerListLine::CanPlay() && Prepared != 0)
+    if (CGcsPlayerListLine::CanPlay() && Prepared)
         return true;
     return false;
 }
@@ -323,13 +323,13 @@ CRmConversationBase* CRmConversation::Clone()
 }
 
 // Retail: 0x06f71080
-void CRmConversation::SetTrigger(int trigger)
+void CRmConversation::SetTrigger(RmCommTrigger trigger)
 {
     m_Trigger = trigger;
 }
 
 // Retail: 0x06f84d30
-int CRmConversation::GetTrigger()
+RmCommTrigger CRmConversation::GetTrigger()
 {
     return m_Trigger;
 }
@@ -442,7 +442,7 @@ void CRmVignetteOffer::ReleaseTargetName()
         return;
 
     bool found = false;
-    unsigned char keep = 0;
+    bool keep = false;
     std::vector<RmShipGroup> const* const groupLists[2] = {&TargetShips.Groups, &Ships.Groups};
     for (int listIndex = 0; listIndex < 2 && !found; ++listIndex)
     {
@@ -462,7 +462,7 @@ void CRmVignetteOffer::ReleaseTargetName()
             }
         }
     }
-    if (found && keep != 0)
+    if (found && keep)
         return;
 
     FactionNames* const names = GetFactionNames(&TargetName.Affiliation);
@@ -518,7 +518,7 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
 // plural text). RM_TEXT_PARAM_TARGET_FULL_NAME for a large ship appends the second value the
 // first reader left.
 // Retail: 0x06f896f0
-bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
+bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
 {
     if (CRmOffer::GetTextParam(param, out))
         return true;

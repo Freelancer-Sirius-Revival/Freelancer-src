@@ -62,7 +62,7 @@ CRmObjective* CRmObjective::Clone() const
 }
 
 // Retail: 0x06ee9e10
-int CRmObjective::GetType() const
+RmObjectiveKind CRmObjective::GetType() const
 {
     return RM_OBJECTIVE_KIND_TEXT;
 }
@@ -119,7 +119,7 @@ FmtStr* CRmObjectiveNavMarker::Build(IRmTextParamSource* source)
     if (m_Text.GetMadLibID() == 0)
     {
         m_Text.BeginMadLib((unsigned int)StrID);
-        for (std::vector<int>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
+        for (std::vector<RmTextParam>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
             source->GetTextParam(*param, &m_Text);
         m_Text.EndMadLib();
         FmtStr::NavMarker marker;
@@ -139,7 +139,7 @@ CRmObjective* CRmObjectiveNavMarker::Clone() const
 }
 
 // Retail: 0x06ee9660
-int CRmObjectiveNavMarker::GetType() const
+RmObjectiveKind CRmObjectiveNavMarker::GetType() const
 {
     return RM_OBJECTIVE_KIND_NAV_MARKER;
 }
@@ -203,7 +203,7 @@ CRmObjective* CRmObjectiveTargets::Clone() const
 }
 
 // Retail: 0x06f5e540
-int CRmObjectiveTargets::GetType() const
+RmObjectiveKind CRmObjectiveTargets::GetType() const
 {
     return RM_OBJECTIVE_KIND_TARGETS;
 }
@@ -281,7 +281,7 @@ FmtStr* CRmObjectiveCountdown::Build(IRmTextParamSource* source)
         return &m_Text;
 
     m_Text.BeginMadLib((unsigned int)StrID);
-    for (std::vector<int>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
+    for (std::vector<RmTextParam>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
         source->GetTextParam(*param, &m_Text);
     m_Text.EndMadLib();
     if (RmIsAwayFromOrigin(m_MarkerPosition))
@@ -297,7 +297,7 @@ FmtStr* CRmObjectiveCountdown::Build(IRmTextParamSource* source)
 }
 
 // Retail: 0x06f25080
-int CRmObjectiveCountdown::GetType() const
+RmObjectiveKind CRmObjectiveCountdown::GetType() const
 {
     return RM_OBJECTIVE_KIND_COUNTDOWN;
 }
@@ -373,7 +373,7 @@ CStateMachineMessage* CRmConversationMessage::Clone() const
 
 // The message carries a clone of the conversation; its dtor deletes it.
 // Retail: 0x06f84f10
-void CRmOfferComponent::SendConversations(int trigger, CRmRuntimeMachine* machine,
+void CRmOfferComponent::SendConversations(RmCommTrigger trigger, CRmRuntimeMachine* machine,
                                           CContentPlayerState* player)
 {
     for (std::list<CRmConversation>::iterator it = Conversations.begin();
@@ -410,7 +410,7 @@ void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
         unsigned int const textID = pub::GetNicknameID(name.Data);
         line->TextIDs.push_back(textID);
         line->PermutationIDs = IDS_COMM_ORDER_1;
-        line->Prepared = 1;
+        line->Prepared = true;
     }
 }
 
@@ -432,7 +432,7 @@ namespace
     {
         if (speaker)
             return machine->ResolveLine(true, line, player);
-        int const kind = line->TargetKind;
+        RmCommTarget const kind = line->TargetKind;
         if (kind != RM_TARGET_PLAYERS_IN_RANGE && kind != RM_TARGET_PLAYERS_OUT_OF_RANGE)
             return machine->ResolveLine(false, line, player);
         if (player == nullptr)
@@ -665,16 +665,16 @@ bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
 
 // A local list, returned as a copy.
 // Retail: 0x06f86ae0
-CRmRecordList CRmSolarMachine::Query(int kind, int state, unsigned int mask)
+CRmRecordList CRmSolarMachine::Query(RmSolarType kind, RmRecordState state, unsigned int mask)
 {
     CRmRecordList result;
     for (std::list<CRmSpawnRecord*>::iterator it = Records.Records.begin();
          it != Records.Records.end(); ++it)
     {
         CRmSolarRecord* const record = static_cast<CRmSolarRecord*>(*it);
-        if (kind != -1 && record->SolarType != kind)
+        if (kind != RM_SOLAR_NONE && record->SolarType != kind)
             continue;
-        if (state != 0 && record->State != state)
+        if (state != RM_RECORD_ANY && record->State != state)
             continue;
         if (mask != 0 && (record->Flags & mask) == 0)
             continue;
@@ -727,7 +727,7 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
     for (std::list<CRmSpawnRecord*>::iterator it = members.Records.begin();
          it != members.Records.end(); ++it)
     {
-        int const memberState = (*it)->State;
+        RmRecordState const memberState = (*it)->State;
         if (memberState == RM_RECORD_DESTROYED)
             ++deadCount;
         if (memberState == RM_RECORD_ALIVE && ((*it)->Flags & RM_RECORD_FLAG_TARGET) != 0)
@@ -748,16 +748,16 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
 
 // Return borrowed ship records. Zero disables the corresponding filter.
 // Retail: 0x06f87a50
-CRmRecordList CRmShipMachine::Query(int kind, int state, unsigned int mask)
+CRmRecordList CRmShipMachine::Query(RmShipKind kind, RmRecordState state, unsigned int mask)
 {
     CRmRecordList result;
     for (std::list<CRmSpawnRecord*>::iterator it = Records.Records.begin();
          it != Records.Records.end(); ++it)
     {
         CRmShipRecord* const record = static_cast<CRmShipRecord*>(*it);
-        if (kind != 0 && record->Kind != kind)
+        if (kind != RM_SHIP_KIND_NONE && record->Kind != kind)
             continue;
-        if (state != 0 && record->State != state)
+        if (state != RM_RECORD_ANY && record->State != state)
             continue;
         if (mask != 0 && (record->Flags & mask) == 0)
             continue;
@@ -888,7 +888,8 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 
         bool noneLeft = false;
         {
-            CRmRecordList alive = Query(0, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
+            CRmRecordList alive =
+                Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
             noneLeft = alive.Records.empty();
         }
         if (noneLeft)
@@ -924,7 +925,8 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         {
             bool noneLeft = false;
             {
-                CRmRecordList alive = Query(0, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
+                CRmRecordList alive =
+                    Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
                 noneLeft = alive.Records.empty();
             }
             if (noneLeft)
@@ -944,7 +946,8 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         CContentPlayerState* player = FindContentPlayerStateByShip(&dock->ShipID);
         if (player == nullptr)
             return true;
-        CRmRecordList held = Query(0, RM_LOOT_CRITICAL, 0, RM_RECORD_TRACTORED, player->GetPlayerID());
+        CRmRecordList held =
+            Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_TRACTORED, player->GetPlayerID());
         if (held.Records.empty())
             return true;
 
@@ -963,7 +966,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         return false;
 
     unsigned int const* parms = static_cast<unsigned int const*>(controller->DataPtr);
-    CRmRecordList alive = Query(0, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
+    CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
     if (alive.Records.empty())
         return true;
 
@@ -1527,7 +1530,7 @@ void CRmRuntimeMachine::OnPlayerJoined(unsigned int playerID)
 // Retail: 0x06f8b930
 void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
 {
-    CRmRecordList shipList = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
+    CRmRecordList shipList = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = shipList.Records.begin();
          it != shipList.Records.end(); ++it)
     {
@@ -1538,7 +1541,7 @@ void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
         int const shipRep = record->NpcShip->GetReputation();
         pub::Reputation::SetAttitude(shipRep, playerRep, record->Attitude);
     }
-    CRmRecordList solarList = m_Solars->Query(-1, RM_RECORD_ALIVE, 0);
+    CRmRecordList solarList = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = solarList.Records.begin();
          it != solarList.Records.end(); ++it)
     {
@@ -1629,7 +1632,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
         pub::AI::SubmitState(record.ObjectID, &op);
         if ((solar->ModeFlag & RM_RECORD_FLAG_INVINCIBLE) != 0)
         {
-            pub::SpaceObj::SetInvincible(record.ObjectID, true, solar->PlayerCanDamage != 0,
+            pub::SpaceObj::SetInvincible(record.ObjectID, true, solar->PlayerCanDamage,
                                          solar->MaxHPLoss);
         }
         if (!(record.Attitude == NO_ATTITUDE))
@@ -1728,7 +1731,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     bool spawnedFlag = false;
     std::list<CContentNpcShipParams> blocks;
     std::vector<CRmShipRecord> records;
-    group->Spawned = 1;
+    group->Spawned = true;
     if (!group->Ships.empty())
         records.reserve(group->Ships.size());
 
@@ -2112,7 +2115,7 @@ CRmVignetteMachine::~CRmVignetteMachine()
 }
 
 // Retail: 0x06f8b140
-bool CRmVignetteMachine::GetTextParam(int param, FmtStr* out)
+bool CRmVignetteMachine::GetTextParam(RmTextParam param, FmtStr* out)
 {
     return m_VignetteOffer->GetTextParam(param, out);
 }
@@ -2138,7 +2141,7 @@ void CRmVignetteMachine::Shutdown()
     // A ship that is not a formation wingman also gets a GUIDE_TYPE_WANDER guide.
     // The life, in seconds, the released ships keep while no player is near.
     constexpr float RELEASED_SHIP_LONGEVITY = 24.0f;
-    CRmRecordList shipList = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
+    CRmRecordList shipList = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
     pub::AI::CSetZoneBehaviorParams zoneParams;
     zoneParams.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE;
     for (std::list<CRmSpawnRecord*>::iterator it = shipList.Records.begin();
@@ -2154,12 +2157,13 @@ void CRmVignetteMachine::Shutdown()
         }
     }
 
-    CRmRecordList solarList = m_Solars->Query(-1, RM_RECORD_ALIVE, 0);
+    CRmRecordList solarList = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = solarList.Records.begin();
          it != solarList.Records.end(); ++it)
         m_VignetteOffer->MissionSystem->SetObjectFlag((*it)->ObjectID, true);
 
-    CRmRecordList lootList = m_Loot->Query(0, 0, 0, RM_RECORD_ALIVE, 0);
+    CRmRecordList lootList =
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = lootList.Records.begin();
          it != lootList.Records.end(); ++it)
     {
@@ -2213,7 +2217,7 @@ void CRmVignetteMachine::OnSucceeded()
 // Retail: 0x06f8ab10
 void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* players)
 {
-    CRmRecordList shipList = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
+    CRmRecordList shipList = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = shipList.Records.begin();
          it != shipList.Records.end(); ++it)
     {
@@ -2222,7 +2226,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
              player != players->end(); ++player)
             pub::Player::MarkObj((*player)->GetPlayerID(), ship->SpaceObjID, 0);
     }
-    CRmRecordList solarList = m_Solars->Query(-1, RM_RECORD_ALIVE, 0);
+    CRmRecordList solarList = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = solarList.Records.begin();
          it != solarList.Records.end(); ++it)
     {
@@ -2230,7 +2234,8 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
              player != players->end(); ++player)
             pub::Player::MarkObj((*player)->GetPlayerID(), (*it)->ObjectID, 0);
     }
-    CRmRecordList lootList = m_Loot->Query(0, 0, 0, RM_RECORD_ALIVE, 0);
+    CRmRecordList lootList =
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = lootList.Records.begin();
          it != lootList.Records.end(); ++it)
     {
@@ -2240,7 +2245,8 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
     }
     // The held critical loot (RM_RECORD_TRACTORED) leaves its holder's cargo; the query is
     // assigned into the loot list above.
-    lootList.Records = m_Loot->Query(0, 0, 0, RM_RECORD_TRACTORED, 0).Records;
+    lootList.Records =
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_TRACTORED, 0).Records;
     for (std::list<CRmSpawnRecord*>::iterator it = lootList.Records.begin();
          it != lootList.Records.end(); ++it)
     {
@@ -2264,8 +2270,8 @@ bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
 
 // Return borrowed loot records. Each zero argument leaves that field unrestricted.
 // Retail: 0x06f877c0
-CRmRecordList CRmLootMachine::Query(int criticalLootMode, int kind, unsigned int parentID,
-                                    int state, unsigned int holderID)
+CRmRecordList CRmLootMachine::Query(RmCriticalLootMode criticalLootMode, RmLootKind kind,
+                                   unsigned int parentID, RmRecordState state, unsigned int holderID)
 {
     CRmRecordList result;
     for (std::list<CRmSpawnRecord*>::iterator it = Records.Records.begin();
@@ -2276,11 +2282,11 @@ CRmRecordList CRmLootMachine::Query(int criticalLootMode, int kind, unsigned int
             continue;
         if (holderID != 0 && record->HolderID != holderID)
             continue;
-        if (criticalLootMode != 0 && record->CriticalLootMode != criticalLootMode)
+        if (criticalLootMode != RM_CRITICAL_LOOT_NONE && record->CriticalLootMode != criticalLootMode)
             continue;
-        if (kind != 0 && record->Kind != kind)
+        if (kind != RM_LOOT_NONE && record->Kind != kind)
             continue;
-        if (state != 0 && record->State != state)
+        if (state != RM_RECORD_ANY && record->State != state)
             continue;
         result.Records.push_back(record);
     }

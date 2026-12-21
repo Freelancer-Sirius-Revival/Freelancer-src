@@ -243,9 +243,9 @@ void __cdecl LoadKillableSolars(INIReader* reader)
 
         RmKillableSolar entry;
         entry.Nickname.Clear();
-        entry.SolarType = -1;
+        entry.SolarType = RM_SOLAR_NONE;
         entry.StringID = 0;
-        entry.AnyFaction = 0;
+        entry.AnyFaction = false;
         entry.ArchetypeID = 0;
         entry.LoadoutID = 0;
         entry.HitpointsMin = 0.0f;
@@ -271,7 +271,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
                     if (RM_SOLAR_TYPES[index].Name != nullptr &&
                         _stricmp(value, RM_SOLAR_TYPES[index].Name) == 0)
                     {
-                        entry.SolarType = RM_SOLAR_TYPES[index].Value;
+                        entry.SolarType = (RmSolarType)RM_SOLAR_TYPES[index].Value;
                         break;
                     }
                 }
@@ -284,11 +284,11 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             {
                 if (_stricmp(reader->GetValueString(), "all") == 0)
                 {
-                    entry.AnyFaction = 1;
+                    entry.AnyFaction = true;
                 }
                 else
                 {
-                    entry.AnyFaction = 0;
+                    entry.AnyFaction = false;
                     for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                     {
                         unsigned int groupID;
@@ -347,7 +347,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
         // values.
         if (entry.Nickname.IsEmpty())
             continue;
-        if (entry.SolarType == -1)
+        if (entry.SolarType == RM_SOLAR_NONE)
             continue;
         if (!entry.AnyFaction && entry.Factions.empty())
             continue;
@@ -379,7 +379,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
 
 // Require every zone bit specified by a solar. A sole match needs no random draw.
 // Retail: 0x06f956c0
-RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
+RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType solarType,
                                             unsigned int zoneTypeMask, float difficulty)
 {
     struct Candidate
@@ -436,7 +436,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
             fresh.WhyDesired[1] = 0;
             fresh.Name = 0;
             fresh.ArchetypeID = 0;
-            fresh.AnyFaction = 0;
+            fresh.AnyFaction = false;
             g_RmCriticalLoot.insert(g_RmCriticalLoot.end(), fresh);
         }
         RmCriticalLoot* record = &g_RmCriticalLoot.back();
@@ -447,11 +447,11 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
             {
                 if (_stricmp(reader->GetValueString(), "all") == 0)
                 {
-                    record->AnyFaction = 1;
+                    record->AnyFaction = true;
                 }
                 else
                 {
-                    record->AnyFaction = 0;
+                    record->AnyFaction = false;
                     for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                     {
                         unsigned int groupID;
@@ -492,7 +492,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
 
 // Choose uniformly among matching records. A sole match needs no random draw.
 // Retail: 0x06f95cd0
-RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type)
+RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, RmCriticalLootMode type)
 {
     std::vector<RmCriticalLoot*> candidates;
     for (std::vector<RmCriticalLoot>::iterator it = g_RmCriticalLoot.begin();

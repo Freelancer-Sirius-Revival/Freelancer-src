@@ -254,7 +254,7 @@ void __cdecl ReleaseRmDestSystems()
 // Ship classes, ship mission properties, solar formations
 // =======================================================================================
 
-// Read by LoadSolarFormations (through LookupNamedValue) and directly by LoadKillableSolars.
+// Read by LoadSolarFormations (through LookupSolarType) and directly by LoadKillableSolars.
 RmNamedValue const RM_SOLAR_TYPES[4] = {
     { "big_solar", RM_SOLAR_BIG },
     { "defensive_solar", RM_SOLAR_DEFENSIVE },
@@ -265,29 +265,18 @@ RmNamedValue const RM_SOLAR_TYPES[4] = {
 // Helpers local to this file.
 namespace
 {
-    // stricmp over count entries of a {name, value} table, null names skipped; on a hit
-    // writes the value and returns true, else leaves *outValue.
-    bool LookupNamedValue(RmNamedValue const* table, char const* name, int* outValue,
-                          unsigned int count)
+    // A name not in the table leaves the previous slot type in effect.
+    void LookupSolarType(char const* name, RmSolarType* outType)
     {
-        for (unsigned int index = 0; index < count; ++index)
+        for (RmNamedValue const& entry : RM_SOLAR_TYPES)
         {
-            if (table[index].Name != nullptr && _stricmp(name, table[index].Name) == 0)
+            if (entry.Name != nullptr && _stricmp(name, entry.Name) == 0)
             {
-                *outValue = table[index].Value;
-                return true;
+                *outType = (RmSolarType)entry.Value;
+                return;
             }
         }
-        return false;
     }
-
-    // The "type" keys of a [SolarFormation] section.
-    RmNamedValue const RM_SOLAR_FORMATION_TYPES[4] = {
-        { "big_solar_formation", 0 },
-        { "battle_background_formation", 1 },
-        { "defensive_outpost_formation", 2 },
-        { "loot_group_formation", 3 },
-    };
 
     // ships\shiparch.ini is read once.
     bool s_RmShipMissionPropertiesLoaded = false;
@@ -456,8 +445,8 @@ void __cdecl LoadSolarFormations(INIReader* reader)
     // These live for the whole call: a "pos" line whose first value is neither "mandatory"
     // nor "optional", or whose solar type is unknown, reuses the value of the previous "pos"
     // line. Both start at 0.
-    unsigned char mandatory = 0;
-    int solarType = 0;
+    bool mandatory = false;
+    RmSolarType solarType = RM_SOLAR_BIG;
 
     while (reader->ReadHeader())
     {
@@ -470,7 +459,6 @@ void __cdecl LoadSolarFormations(INIReader* reader)
         nickname.Clear();
         RmSolarFormation formation;
         formation.Nickname = 0;
-        formation.Type = -1;
         std::vector<RmSolarFormationSlot>& slots = formation.Slots;
 
         while (reader->ReadValue())
@@ -481,10 +469,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
             }
             else if (reader->IsValue("type"))
             {
-                int type = 0;
-                if (LookupNamedValue(RM_SOLAR_FORMATION_TYPES, reader->GetValueString(), &type,
-                                     (unsigned int)_countof(RM_SOLAR_FORMATION_TYPES)))
-                    formation.Type = type;
+                (void)reader->GetValueString();
             }
             else if (reader->IsValue("pos"))
             {
@@ -493,12 +478,11 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                 slot.Position = {0.0f, 0.0f, 0.0f};
 
                 if (_stricmp(reader->GetValueString(0), "mandatory") == 0)
-                    mandatory = 1;
+                    mandatory = true;
                 else if (_stricmp(reader->GetValueString(0), "optional") == 0)
-                    mandatory = 0;
+                    mandatory = false;
 
-                LookupNamedValue(RM_SOLAR_TYPES, reader->GetValueString(1), &solarType,
-                                 (unsigned int)_countof(RM_SOLAR_TYPES));
+                LookupSolarType(reader->GetValueString(1), &solarType);
 
                 float const x = reader->GetValueFloat(2);
                 float const y = reader->GetValueFloat(3);
@@ -544,23 +528,23 @@ void __cdecl LoadSolarFormations(INIReader* reader)
 }
 
 // Retail: 0x06f592f0
-void RmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* outTypes) const
+void RmSolarFormation::CollectOptionalSlotTypes(std::vector<RmSolarType>* outTypes) const
 {
     int count = (int)Slots.size();
     for (int index = 0; index < count; ++index)
     {
-        if (Slots[index].Mandatory == 0)
+        if (!Slots[index].Mandatory)
             AppendUnique(outTypes, Slots[index].SolarType);
     }
 }
 
 // Retail: 0x06f593a0
-void RmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* outTypes) const
+void RmSolarFormation::CollectMandatorySlotTypes(std::vector<RmSolarType>* outTypes) const
 {
     int count = (int)Slots.size();
     for (int index = 0; index < count; ++index)
     {
-        if (Slots[index].Mandatory != 0)
+        if (Slots[index].Mandatory)
             AppendUnique(outTypes, Slots[index].SolarType);
     }
 }

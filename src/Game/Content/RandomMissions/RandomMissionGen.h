@@ -21,6 +21,9 @@
 #include <map>
 #include <vector>
 
+enum RmShipKind : int;
+enum RmSpawnTriggerMode : int;
+
 class INIReader;
 struct FmtStr;
 struct RmSolarFormation;
@@ -28,7 +31,7 @@ struct CSystemInfo;
 
 // Random pick among the solar formations whose mandatory slot types are all in spawnTypes
 // and whose mandatory + optional types cover spawnTypes.
-RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes);
+RmSolarFormation* __cdecl PickSolarFormation(std::vector<RmSolarType> const* spawnTypes);
 
 // The zone shown as TARGET_ZONE for position in system -- of the named zones within 1.0 of it
 // (pub::System::InZones, at most 0x14) the one with the smallest radius; with none, the
@@ -123,8 +126,8 @@ enum RmOfferTextForm
 struct RmOfferTextEntry
 {
     int StrID;
-    int Form;                                   // RmOfferTextForm
-    std::vector<int> Params;                    // RM_TEXT_PARAM_NAMES values
+    RmOfferTextForm Form;
+    std::vector<RmTextParam> Params;
 
     RmOfferTextEntry();
 };
@@ -155,13 +158,13 @@ struct CRmObjectiveText
 {
     std::map<int, CRmParamText> Texts;
 
-    virtual char Parse(INIReader* reader, unsigned int index);
+    virtual void Parse(INIReader* reader, unsigned int index);
 };
 
 // One line of a comm sequence.
 struct RmCommLine
 {
-    int Speaker;                                // RM_COMM_TARGET_NAMES value, default 1
+    RmCommTarget Speaker;
     unsigned int Length;
     char Text[0x40];                            // at most 0x3f characters
 
@@ -171,8 +174,8 @@ struct RmCommLine
 // "comm_sequence" value.
 struct RmCommSequence
 {
-    int Trigger;                                // RM_COMM_TRIGGER_NAMES value
-    int Target;                                 // RM_COMM_TARGET_NAMES value, default 1
+    RmCommTrigger Trigger;
+    RmCommTarget Target;
     // The original has a float here that Parse sets to comm_sequence value 2 (1.0 on every
     // VignetteParams.ini line); nothing reads it.
     // Values 3 / 4: the conversation's delay is minDelay + (maxDelay - minDelay)
@@ -202,7 +205,7 @@ struct CRmVignetteParams
 
     CRmVignetteParams();
     virtual ~CRmVignetteParams();
-    virtual char ParseKey(INIReader* reader);
+    virtual bool ParseKey(INIReader* reader);
 
 };
 
@@ -273,20 +276,20 @@ struct RmShipSize
 // names say what writes and reads each field.
 struct RmShipBlock
 {
-    unsigned char Required;                   // -> RmShipGroup::Required (pk flag)
+    bool Required;                             // -> RmShipGroup::Required (pk flag)
     // BuildRmShipGroup: non-zero -> the first ship's TargetFlags = RM_RECORD_FLAG_TARGET, the
     // others' 0, and the first ship's ShipKind = RM_SHIP_KIND_BIG (its random name off,
     // TargetName = BuildRmShipGroup's last argument).
-    unsigned char HasTargetShip;
+    bool HasTargetShip;
     // BuildRmShipGroup: TargetFlags = RM_RECORD_FLAG_TARGET for every ship; pk flag.
-    unsigned char KillAllShips;
-    unsigned char ClearPriorTargets;           // -> RmShipGroup::ClearPriorTargets
+    bool KillAllShips;
+    bool ClearPriorTargets;                    // -> RmShipGroup::ClearPriorTargets
     // BuildRmShipGroup: non-zero -> the first ship carries a critical loot (PickCriticalLoot
     // of CriticalLootMode); 0 -> a bonus loot when the drop chance roll succeeds.
-    unsigned char DropsCriticalLoot;
+    bool DropsCriticalLoot;
     RmShipSize Size;
-    int CriticalLootMode;                       // BuildRmShipGroup critical loot (PickCriticalLoot)
-    int SpawnTriggerMode;                       // -> RmShipGroup::SpawnTriggerMode
+    RmCriticalLootMode CriticalLootMode;
+    RmSpawnTriggerMode SpawnTriggerMode;
     int SpawnTriggerParam;                      // -> RmShipGroup::SpawnTriggerParam
 };
 
@@ -306,8 +309,8 @@ struct NpcNameParams;
 // the other* values (CRmShipSpawn::TargetFlags / ShipKind). matchLevel rejects a level 0 or an
 // arch more than one level off.
 bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize size,
-                          int firstTargetFlags, int otherTargetFlags, int firstShipKind,
-                          int otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
+                          int firstTargetFlags, int otherTargetFlags, RmShipKind firstShipKind,
+                          RmShipKind otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
                           bool matchLevel);
 
 // A new ship group of the block's size in component (the offer group's when friendly, else

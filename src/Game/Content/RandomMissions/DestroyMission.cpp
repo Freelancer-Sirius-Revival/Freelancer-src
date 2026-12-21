@@ -148,7 +148,7 @@ void CDestroyMission::OnMissionSucceed()
 // The reason text (BeginMadLib only) goes to the first player, broadcast; then the
 // CRandomMissionObject body runs.
 // Retail: 0x06ef02a0
-void CDestroyMission::FailMission(int reason)
+void CDestroyMission::FailMission(RmFailReason reason)
 {
     FmtStr text;
     text.BeginMadLib(GetReasonIDs(reason));
@@ -162,7 +162,7 @@ void CDestroyMission::FailMission(int reason)
 
 // Show the failure reason only to the departing player before removing them.
 // Retail: 0x06ef0390
-void CDestroyMission::RemoveMissionPlayer(unsigned int playerID, int reason)
+void CDestroyMission::RemoveMissionPlayer(unsigned int playerID, RmFailReason reason)
 {
     FmtStr text;
     text.BeginMadLib(GetReasonIDs(reason));
@@ -172,7 +172,7 @@ void CDestroyMission::RemoveMissionPlayer(unsigned int playerID, int reason)
 
 // RM_FAIL_LEFT_COMBAT_SP and RM_FAIL_DOCKED share one text.
 // Retail: 0x06ef01d0
-unsigned int CDestroyMission::GetReasonIDs(int reason)
+unsigned int CDestroyMission::GetReasonIDs(RmFailReason reason)
 {
     switch (reason)
     {

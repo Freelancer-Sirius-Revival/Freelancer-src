@@ -58,12 +58,23 @@ enum RmZoneTypeBits : unsigned int
     RM_ZONE_CRYSTAL = 0x800,
 };
 
+// The solar types of RM_SOLAR_TYPES (the names of the "solar" keys): RmSolarSpawn /
+// CRmSolarRecord / RmKillableSolar SolarType.
+enum RmSolarType
+{
+    RM_SOLAR_NONE = -1,
+    RM_SOLAR_BIG = 0,              // "big_solar"
+    RM_SOLAR_DEFENSIVE = 1,        // "defensive_solar"
+    RM_SOLAR_KILLABLE_NEUTRAL = 2,  // "killable_neutral"
+    RM_SOLAR_BACKGROUND = 3        // "background_solar"
+};
+
 struct RmKillableSolar
 {
     IDString Nickname;             // CreateID("nickname")
-    int SolarType;                  // RM_SOLAR_TYPES value, -1 when absent/unknown
+    RmSolarType SolarType;         // RM_SOLAR_NONE when absent or unknown
     int StringID;                   // "string_id"
-    unsigned char AnyFaction;      // "faction = all"
+    bool AnyFaction;               // "faction = all"
     std::vector<unsigned int> Factions; // reputation groups
     unsigned int ArchetypeID;       // pub::GetNicknameID("archetype")
     unsigned int LoadoutID;         // pub::GetLoadoutID("loadout")
@@ -78,7 +89,7 @@ struct RmKillableSolar
 extern std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
 
 void __cdecl LoadKillableSolars(INIReader* reader);
-RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
+RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType solarType,
                                             unsigned int zoneTypeMask, float difficulty);
 
 // ---------------------------------------------------------------------------------------
@@ -99,12 +110,12 @@ struct RmCriticalLoot
     int WhyDesired[2];              // "why_desired" (two ints)
     int Name;                       // "name" (int)
     unsigned int ArchetypeID;       // pub::GetEquipmentID("archetype")
-    std::vector<unsigned int> Types; // "type" (RmCriticalLootMode)
-    unsigned char AnyFaction;      // "faction = all"
+    std::vector<RmCriticalLootMode> Types;
+    bool AnyFaction;               // "faction = all"
     std::vector<unsigned int> Factions;
 };
 
 extern std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
 void __cdecl LoadVignetteCriticalLoot(INIReader* reader);
-RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type);
+RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, RmCriticalLootMode type);

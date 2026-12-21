@@ -130,7 +130,7 @@ namespace
         for (std::vector<RmShipGroup>::const_iterator it = groups->begin(); it != groups->end();
              ++it)
         {
-            if (it->Required != 0 && it->Spawned == 0)
+            if (it->Required && !it->Spawned)
                 return true;
         }
         return false;
@@ -208,7 +208,7 @@ int CRmShipCountTrigger::CountAlive()
 }
 
 CRmShipHealthTrigger::CRmShipHealthTrigger(unsigned int cookie, unsigned int ownerID,
-                                           CRmRecordList* records, int threshold, int kind)
+                                           CRmRecordList* records, int threshold, RmShipKind kind)
     : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Records(records)
     , m_Threshold(threshold)
@@ -307,7 +307,7 @@ void CRmVignetteMachine::ClearShipTargets()
 {
     RemoveObjective(RM_OBJ_KILL_SHIPS);
     RemoveObjective(RM_OBJ_KILL_BIG_SHIPS);
-    CRmRecordList flagged = m_Ships->Query(0, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
+    CRmRecordList flagged = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
     for (std::list<CRmSpawnRecord*>::iterator it = flagged.Records.begin();
          it != flagged.Records.end(); ++it)
     {
@@ -326,7 +326,7 @@ void CRmVignetteMachine::ClearSolarTargets()
 {
     RemoveObjective(RM_OBJ_KILL_BIG_SOLAR);
     RemoveObjective(RM_OBJ_KILL_OTHER_SOLARS);
-    CRmRecordList flagged = m_Solars->Query(-1, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
+    CRmRecordList flagged = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
     for (std::list<CRmSpawnRecord*>::iterator it = flagged.Records.begin();
          it != flagged.Records.end(); ++it)
     {
@@ -347,9 +347,9 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
     std::vector<RmShipGroup>::iterator group = component->Groups.begin();
     while (group != component->Groups.end() && group->Serial != serial)
         ++group;
-    if (group->Spawned != 0)
+    if (group->Spawned)
         return;
-    if (group->ClearPriorTargets != 0)
+    if (group->ClearPriorTargets)
         ClearShipTargets();
 
     SpawnShipGroup(&*group, group != component->Groups.begin());
@@ -363,7 +363,7 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
         if (!m_FriendlySpawnSent)
         {
             m_VignetteOffer->General.SendConversations(RM_COMM_FIRST_FRIENDLY_SPAWN, this, nullptr);
-            m_FriendlySpawnSent = 1;
+            m_FriendlySpawnSent = true;
         }
     }
     else if (!m_BigShipSpawnSent || !m_DefensiveShipSpawnSent)
@@ -373,7 +373,7 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
         for (std::list<CRmSpawnRecord*>::iterator it = members.Records.begin();
              it != members.Records.end(); ++it)
         {
-            int const kind = static_cast<CRmShipRecord*>(*it)->Kind;
+            RmShipKind const kind = static_cast<CRmShipRecord*>(*it)->Kind;
             if (kind == RM_SHIP_KIND_DEFENSIVE)
                 defensive = true;
             else if (kind == RM_SHIP_KIND_BIG)
@@ -382,13 +382,13 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
         if (!m_BigShipSpawnSent && big)
         {
             m_VignetteOffer->General.SendConversations(RM_COMM_FIRST_BIG_SHIP_SPAWN, this, nullptr);
-            m_BigShipSpawnSent = 1;
+            m_BigShipSpawnSent = true;
         }
         else if (!m_DefensiveShipSpawnSent && defensive)
         {
             m_VignetteOffer->General.SendConversations(RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN, this,
                                                      nullptr);
-            m_DefensiveShipSpawnSent = 1;
+            m_DefensiveShipSpawnSent = true;
         }
     }
 
@@ -396,7 +396,7 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
     // SpawnTriggerMode, a delayed cookie (RM_SPAWN_WAVE_DELAY) or a "SpawnTriggerParam ships
     // left" trigger (RM_SPAWN_SHIPS_LEFT).
     std::vector<RmShipGroup>::iterator next = group + 1;
-    while (next != component->Groups.end() && next->Spawned != 0)
+    while (next != component->Groups.end() && next->Spawned)
         ++next;
     if (next == component->Groups.end())
         return;
@@ -424,7 +424,7 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
 void CRmVignetteMachine::OnFlaggedShipsLost(unsigned int objectID)
 {
     CRmShipRecord* record = static_cast<CRmShipRecord*>(m_Ships->Records.FindByID(objectID));
-    int const kind = record->Kind;
+    RmShipKind const kind = record->Kind;
     if (kind == RM_SHIP_KIND_BIG)
     {
         CRmRecordList left = m_Ships->Query(RM_SHIP_KIND_BIG, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
@@ -990,7 +990,7 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
         Vector const& target = m_VignetteOffer->TargetShips.Position;
         SpacePopAddExclusionSphere(m_VignetteOffer->MissionSystem->GetSystemID(), target.x,
                                    target.y, target.z, RM_AREA_RANGE);
-        m_AreaReached = 1;
+        m_AreaReached = true;
         return true;
     }
 
@@ -1134,7 +1134,7 @@ void CRmVignetteMachine::OnTargetBattleOver(CRmTriggerFiredMessage const* fired)
         return;
     bool noneAlive = false;
     {
-        CRmRecordList alive = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
+        CRmRecordList alive = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
         noneAlive = alive.Records.size() == 0;
     }
     if (noneAlive)
@@ -1179,7 +1179,7 @@ void CRmVignetteMachine::SendShipsToMainBattle()
     static_cast<CObjListGotoVec*>(gotoCenter.Pointer)
         ->SetDestination(RmMainBattleCenter(m_VignetteOffer.Get()), GOTO_MAIN_BATTLE_RANGE, -1.0f, 0,
                          false, true);
-    CRmRecordList alive = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
+    CRmRecordList alive = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = alive.Records.begin();
          it != alive.Records.end(); ++it)
     {
@@ -1288,7 +1288,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         Vector const* center = RmMainBattleCenter(m_VignetteOffer.Get());
         SpacePopAddExclusionSphere(m_VignetteOffer->MissionSystem->GetSystemID(), center->x,
                                    center->y, center->z, RM_AREA_RANGE);
-        m_AreaReached = 1;
+        m_AreaReached = true;
         return true;
     }
 
@@ -1332,7 +1332,7 @@ void CRmVignetteMachine::OnSolarDestroyedOnApproach(unsigned int solarID)
         RemoveObjective(RM_OBJ_KILL_OTHER_SOLARS);
     size_t anyLeft = 0;
     {
-        CRmRecordList left = m_Solars->Query(-1, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
+        CRmRecordList left = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
         anyLeft = left.Records.size();
     }
     if (anyLeft != 0)
@@ -1498,7 +1498,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
             return false;
         if (!it->second->HasShip())
             return false;
-        CRmRecordList held = m_Loot->Query(0, RM_LOOT_CRITICAL, 0, RM_RECORD_TRACTORED, playerID);
+        CRmRecordList held =
+            m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_TRACTORED, playerID);
         if (held.Records.empty())
             return false;
 
@@ -1526,7 +1527,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         CRmLootMessage const* destroyed = static_cast<CRmLootMessage const*>(message);
         CRmLootRecord* record =
             static_cast<CRmLootRecord*>(m_Loot->Records.FindByID(destroyed->ObjectID));
-        int const mode = record->CriticalLootMode;
+        RmCriticalLootMode const mode = record->CriticalLootMode;
         if (mode == RM_CRITICAL_LOOT_DESTROY)
         {
             RemoveObjective(RM_OBJ_DESTROY_LOOT);
@@ -1549,7 +1550,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     {
         unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->ObjectID;
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->Records.FindByID(lootID));
-        int const mode = record->CriticalLootMode;
+        RmCriticalLootMode const mode = record->CriticalLootMode;
         if (mode == RM_CRITICAL_LOOT_DESTROY)
             m_FailReason = RM_FAIL_DESTROY_LOOT_LOST;
         else if (mode == RM_CRITICAL_LOOT_TRACTOR)
@@ -1569,7 +1570,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
             static_cast<ObjectDestroyedMessage const*>(controller->DataPtr);
         if (!IsMissionPlayer(destroyed->OwnerPlayer))
             return false;
-        CRmRecordList critical = m_Loot->Query(0, RM_LOOT_CRITICAL, 0, 0, 0);
+        CRmRecordList critical =
+            m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ANY, 0);
         CRmLootRecord* const first = static_cast<CRmLootRecord*>(critical.Records.front());
         if (first->State == RM_RECORD_TRACTORED && first->HolderID == destroyed->OwnerPlayer)
         {
@@ -1609,7 +1611,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
 void CRmVignetteMachine::OnCriticalLootPickedUp(CRmLootMessage const* picked)
 {
     CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->Records.FindByID(picked->ObjectID));
-    int const mode = record->CriticalLootMode;
+    RmCriticalLootMode const mode = record->CriticalLootMode;
     if (mode == RM_CRITICAL_LOOT_DESTROY)
     {
         SendDropLoot(record);
@@ -1654,7 +1656,7 @@ void CRmVignetteMachine::OnCriticalLootPickedUp(CRmLootMessage const* picked)
 void CRmVignetteMachine::OnCriticalLootDropped(unsigned int lootID)
 {
     CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->Records.FindByID(lootID));
-    int const mode = record->CriticalLootMode;
+    RmCriticalLootMode const mode = record->CriticalLootMode;
     if (mode == RM_CRITICAL_LOOT_RETURN)
     {
         RemoveObjective(RM_OBJ_RETURN_LOOT);

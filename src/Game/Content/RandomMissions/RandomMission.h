@@ -30,7 +30,7 @@ constexpr int RM_REFUSAL_ROUTE_BLOCKED = 2;
 
 // Why a random mission failed or dropped a player: CDestroyMission::GetReasonIDs turns it into
 // the text, CRmVignetteMachine::m_FailReason and CRandomMissionObject::m_FailReason carry it.
-enum RmFailReason
+enum RmFailReason : int
 {
     RM_FAIL_UNKNOWN_0 = 0,
     RM_FAIL_LEFT_GROUP = 1,                 // the player left the mission's group

@@ -17,6 +17,8 @@
 
 #include <vector>
 
+enum RmFailReason : int;
+
 class INIReader;
 
 // ---------------------------------------------------------------------------------------
@@ -278,10 +280,10 @@ protected:
 class CRmMachineFailedMessage : public CStateMachineMessage
 {
 public:
-    explicit CRmMachineFailedMessage(int reason);
+    explicit CRmMachineFailedMessage(RmFailReason reason);
     CStateMachineMessage* Clone() const override;
 
-    int Reason;
+    RmFailReason Reason;
 };
 
 // DestroyMission sends it to every running machine when a player leaves.
@@ -307,7 +309,7 @@ protected:
 public:
     int StrID;
 protected:
-    std::vector<int> m_Params;        // RM_TEXT_PARAM_NAMES values
+    std::vector<RmTextParam> m_Params;
 
 public:
     CRmParamText();
@@ -318,7 +320,7 @@ public:
     virtual FmtStr* Build(IRmTextParamSource* source);
     virtual bool IsEmpty() const;
 
-    std::vector<int> const& GetParams() const { return m_Params; }
+    std::vector<RmTextParam> const& GetParams() const { return m_Params; }
 };
 
 // ---------------------------------------------------------------------------------------
@@ -377,7 +379,7 @@ public:
     // A new member copy; null when new fails.
     virtual CRmObjective* Clone() const;
     // An RmObjectiveKind.
-    virtual int GetType() const;
+    virtual RmObjectiveKind GetType() const;
     // An NNOBJ_TEXT mission objective whose Type is m_ObjectiveType and whose text is Build
     // with machine as the text-parameter source (null without a machine).
     virtual CMissionObjective* CreateMissionObjective(CMissionObject* mission,
@@ -420,7 +422,7 @@ public:
     FmtStr* Build(IRmTextParamSource* source) override;
     // A new member copy.
     CRmObjective* Clone() const override;
-    int GetType() const override;
+    RmObjectiveKind GetType() const override;
     bool GetPosition(Vector* out) override;
     void SetPosition(Vector position) override;
     bool GetSystemID(unsigned int* out) override;
@@ -454,7 +456,7 @@ public:
     }
     // A new member copy.
     CRmObjective* Clone() const override;
-    int GetType() const override;
+    RmObjectiveKind GetType() const override;
     // The marker (value 0), players kept, the text reset; the old ids unmarked for
     // players, the new ids marked.
     virtual void SetTargets(std::vector<unsigned int> const* ids,
@@ -490,7 +492,7 @@ public:
     // Built once; the marker only when the position is away from the origin, then
     // AppendInt(m_Seconds).
     FmtStr* Build(IRmTextParamSource* source) override;
-    int GetType() const override;
+    RmObjectiveKind GetType() const override;
     // The marker position, only when it is away from the origin.
     bool GetPosition(Vector* out) override;
     // The text reset; the marker only for a position away from the origin; m_Seconds always.

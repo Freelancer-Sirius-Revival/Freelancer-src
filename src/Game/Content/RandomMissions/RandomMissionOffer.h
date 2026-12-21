@@ -39,7 +39,7 @@ class IRmTextParamSource
 {
 public:
     // Appends the value of param to out; false when this source has no such value.
-    virtual bool GetTextParam(int param, FmtStr* out) = 0;
+    virtual bool GetTextParam(RmTextParam param, FmtStr* out) = 0;
 
 protected:
     ~IRmTextParamSource() = default;
@@ -96,7 +96,7 @@ public:
     CRmOffer& operator=(CRmOffer const&) = delete;
     ~CRmOffer() override;
 
-    bool GetTextParam(int param, FmtStr* out) override;
+    bool GetTextParam(RmTextParam param, FmtStr* out) override;
 
     // The mission running the offer; CDestroyMission::CreateRuntimeMachines writes it right
     // before the factory, the runtime machine copies it to its m_Mission.
@@ -173,11 +173,11 @@ public:
 
     void SetText(char const* value) { Text = value; }
 
-    int SpeakerKind;                           // RmCommLine::Speaker
-    int TargetKind;                             // RmCommSequence::Target
+    RmCommTarget SpeakerKind;                  // RmCommLine::Speaker
+    RmCommTarget TargetKind;                   // RmCommSequence::Target
     FixedString<0x40> Text;                         // RmCommLine::Text
     // Set to 1 by CRmOfferComponent::PrepareConversation; checked by CanPlay.
-    unsigned char Prepared;
+    bool Prepared;
 };
 
 // A conversation that can copy itself: CGcsConversation with Clone and CloneLines. The GCS
@@ -202,8 +202,8 @@ public:
     bool IsValid() override;
     // A new member copy, then its CloneLines.
     CRmConversationBase* Clone() override;
-    virtual void SetTrigger(int trigger);
-    virtual int GetTrigger();
+    virtual void SetTrigger(RmCommTrigger trigger);
+    virtual RmCommTrigger GetTrigger();
     virtual void MarkReady();
     virtual float GetDelay();
     virtual void SetDelay(float delay);
@@ -211,7 +211,7 @@ public:
 private:
     bool m_Ready = false;
     float m_Delay = 0.0f;                         // seconds (SendConversations sends after it)
-    int m_Trigger = 0;                            // RmCommSequence::Trigger
+    RmCommTrigger m_Trigger = RM_COMM_NONE;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -233,11 +233,11 @@ public:
 
     // Every conversation of trigger is prepared (PrepareConversation) and a clone of it sent
     // to machine in a CRmConversationMessage after its delay.
-    virtual void SendConversations(int trigger, CRmRuntimeMachine* machine,
+    virtual void SendConversations(RmCommTrigger trigger, CRmRuntimeMachine* machine,
                                    CContentPlayerState* player);
     // MarkReady; per line the texts and players cleared, the listeners and the speaker
     // resolved (ResolveLine), the voice line name, PermutationIDs = IDS_COMM_ORDER_1 and
-    // Prepared = 1.
+    // Prepared = true.
     virtual void PrepareConversation(CRmConversation* conversation, CRmRuntimeMachine* machine,
                                      CContentPlayerState* player);
     // The machine's ResolveLine.
@@ -253,7 +253,7 @@ public:
 };
 
 // A ship group's SpawnTriggerMode (read by the vignette machine).
-enum RmSpawnTriggerMode
+enum RmSpawnTriggerMode : int
 {
     // the first group at once, a later one once the ships before it are dead
     RM_SPAWN_DEFAULT = 0,
@@ -274,14 +274,16 @@ enum RmEndTriggerMode
 // RmLootSpawn::Kind / CRmLootRecord::Kind (the generator sets them).
 enum RmLootKind
 {
+    RM_LOOT_NONE = 0,
     RM_LOOT_BONUS = 1,        // a bonus loot of the group (PickRmBonusLoot)
     RM_LOOT_CRITICAL = 2,     // the block's critical loot (PickCriticalLoot)
 };
 
 // CRmShipSpawn::ShipKind / CRmShipRecord::Kind: the first ship of a block with a target ship is
 // the big ship (objective RM_OBJ_KILL_BIG_SHIPS), every other ship a defensive one (RM_OBJ_KILL_SHIPS).
-enum RmShipKind
+enum RmShipKind : int
 {
+    RM_SHIP_KIND_NONE = 0,
     RM_SHIP_KIND_DEFENSIVE = 1,
     RM_SHIP_KIND_BIG = 2,
 };
@@ -291,8 +293,8 @@ struct RmLootSpawn : public MissionLoot
 {
     // RmLootKind, 0 until the generator sets it. CountCriticalLoot and the vignette offer's
     // GetTextParam count the critical loot's units and take its CriticalLoot.
-    int Kind = 0;
-    int CriticalLootMode = RM_CRITICAL_LOOT_NONE;    // RmCriticalLootMode
+    RmLootKind Kind = RM_LOOT_NONE;
+    RmCriticalLootMode CriticalLootMode = RM_CRITICAL_LOOT_NONE;
     // The critical loot record (GetTextParam appends its Name as a loot).
     RmCriticalLoot const* CriticalLoot = nullptr;
 };
@@ -310,7 +312,7 @@ public:
     // name). ReleaseTargetName keeps the name reserved while one ship carries it.
     NpcNameParams* TargetName = nullptr;
     int TargetFlags = RM_RECORD_FLAG_TARGET;       // 0 for an optional target
-    int ShipKind = RM_SHIP_KIND_DEFENSIVE;         // RmShipKind
+    RmShipKind ShipKind = RM_SHIP_KIND_DEFENSIVE;
     std::vector<RmLootSpawn> Loot;
 };
 
@@ -319,10 +321,10 @@ struct RmShipGroup
 {
     RmShipGroup();
 
-    unsigned char Required = 1;                // from the ship block
-    unsigned char Spawned = 0;                 // set to 1 by SpawnShipGroup (read by ReleaseTargetName)
-    unsigned char ClearPriorTargets = 0;       // from the ship block
-    int SpawnTriggerMode = RM_SPAWN_DEFAULT;      // RmSpawnTriggerMode, from the ship block
+    bool Required = true;                       // from the ship block
+    bool Spawned = false;                       // set by SpawnShipGroup (read by ReleaseTargetName)
+    bool ClearPriorTargets = false;             // from the ship block
+    RmSpawnTriggerMode SpawnTriggerMode = RM_SPAWN_DEFAULT;
     int SpawnTriggerParam = -1;                 // seconds or remaining ship count, from the ship block
     CSystemInfo* System = nullptr;              // FindSystemInfo(query DestSys)
     Matrix Orientation;                        // identity
@@ -350,7 +352,7 @@ struct RmSolarSpawn : public MissionSolar
     // Attitude.
     float Attitude = NO_ATTITUDE;
     RmKillableSolar const* Arch = nullptr;     // KillableSolars entry
-    int SolarType = -1;                         // RM_SOLAR_TYPES value
+    RmSolarType SolarType = RM_SOLAR_NONE;
     unsigned int DestSys = 0;                   // the mission system
     // RmRecordFlags, the record's Flags. The generator sets RM_RECORD_FLAG_TARGET for a solar
     // the player must kill ("pk_" flags), 0 otherwise.
@@ -358,7 +360,7 @@ struct RmSolarSpawn : public MissionSolar
     // SetInvincible's max HP loss when ModeFlag has RM_RECORD_FLAG_INVINCIBLE (SpawnSolar).
     float MaxHPLoss = 0.0f;
     // SetInvincible's third argument (SpawnSolar).
-    unsigned char PlayerCanDamage = 0;
+    bool PlayerCanDamage = false;
     int Hitpoints = -1;
     std::vector<RmLootSpawn> Loot;
 };
@@ -423,7 +425,7 @@ public:
     // The base offer's parameters first, then RM_TEXT_PARAM_BIG_SOLAR,
     // RM_TEXT_PARAM_OTHER_SOLAR, RM_TEXT_PARAM_CRITICAL_LOOT, RM_TEXT_PARAM_TARGET_FULL_NAME and
     // RM_TEXT_PARAM_TARGET_ZONE.
-    bool GetTextParam(int param, FmtStr* out) override;
+    bool GetTextParam(RmTextParam param, FmtStr* out) override;
 
     // The mission-wide part: the comm sequences of the path (the generator fills
     // Conversations; the destroy solars filter activates it) and the objectives that belong

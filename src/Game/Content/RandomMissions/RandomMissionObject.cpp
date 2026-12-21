@@ -274,7 +274,7 @@ int CRandomMissionObject::GetPlayerCount()
 
 // Leaving the group counts as an abort for statistics and reputation.
 // Retail: 0x06f4c6f0
-void CRandomMissionObject::FailMission(int reason)
+void CRandomMissionObject::FailMission(RmFailReason reason)
 {
     pub::Audio::Tryptich const music = RmMissionMusic("music_failure");
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
@@ -300,7 +300,7 @@ void CRandomMissionObject::FailMission(int reason)
 }
 
 // Retail: 0x06f4c830
-void CRandomMissionObject::RemoveMissionPlayer(unsigned int playerID, int reason)
+void CRandomMissionObject::RemoveMissionPlayer(unsigned int playerID, RmFailReason reason)
 {
     unsigned int const group = (unsigned int)m_Data->OfferGroup;
     float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP

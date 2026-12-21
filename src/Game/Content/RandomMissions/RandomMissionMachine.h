@@ -111,6 +111,7 @@ public:
 // CRmSpawnRecord::State values.
 enum RmRecordState
 {
+    RM_RECORD_ANY = 0,
     RM_RECORD_ALIVE = 2,
     // OBJECT_DESTROYED (a loot record: DESTROY_FUSE or DESTROY_VANISH)
     RM_RECORD_DESTROYED = 3,
@@ -130,7 +131,7 @@ public:
     bool Hostile = true;                           // hostile to players
     FixedString<0x30> Name;
     // RmRecordState (RM_RECORD_TRACTORED only for loot).
-    int State = RM_RECORD_ALIVE;
+    RmRecordState State = RM_RECORD_ALIVE;
     unsigned int Flags = 0;                         // RmRecordFlags
     // The attitude towards the players (SetPlayerAttitudes).
     float Attitude = NO_ATTITUDE;
@@ -144,7 +145,7 @@ public:
 class CRmSolarRecord : public CRmSpawnRecord
 {
 public:
-    int SolarType = -1;                             // RmSolarSpawn::SolarType
+    RmSolarType SolarType = RM_SOLAR_NONE;
     int Reputation = -1;                            // the pub::Reputation::Alloc handle
 };
 
@@ -155,7 +156,7 @@ public:
     // CRmShipSpawn::ShipKind: RM_SHIP_KIND_BIG or RM_SHIP_KIND_DEFENSIVE, the ResolveLine
     // speakers RM_TARGET_BIG_SHIP / RM_TARGET_DEFENSIVE_SHIP. BuildRmShips gives the big kind
     // only to the first ship of a block with a target ship.
-    int Kind = 0;
+    RmShipKind Kind = RM_SHIP_KIND_NONE;
     unsigned int Group = 0;                         // the ship group's serial
 };
 
@@ -167,8 +168,8 @@ public:
     // CRmLootMachine::Query filters on it.
     unsigned int ParentID = 0;
     int Units = 0;                                  // the loot's units left (LOOT_ACQUIRED)
-    int Kind = 0;                                   // RmLootSpawn::Kind (RmLootKind)
-    int CriticalLootMode = RM_CRITICAL_LOOT_NONE;    // RmLootSpawn::CriticalLootMode
+    RmLootKind Kind = RM_LOOT_NONE;
+    RmCriticalLootMode CriticalLootMode = RM_CRITICAL_LOOT_NONE;
     unsigned int HolderID = 0;                      // the player holding it, 0 = none
     unsigned short CargoSlot = 0;                   // SUBOBJ_ID_NONE or the LOOT_ACQUIRED slot
     // The good (LOOT_ACQUIRED); GetArchetypeID turns it back into loot.
@@ -225,7 +226,7 @@ public:
 
     // The records with kind (-1 = any) == SolarType, state (0 = any) == State and
     // mask (0 = any) & Flags.
-    CRmRecordList Query(int kind, int state, unsigned int mask);
+    CRmRecordList Query(RmSolarType kind, RmRecordState state, unsigned int mask);
 
     CRmRecordList Records;
 };
@@ -241,7 +242,7 @@ public:
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
     // kind (0 = any), state (0 = any), mask (0 = any).
-    CRmRecordList Query(int kind, int state, unsigned int mask);
+    CRmRecordList Query(RmShipKind kind, RmRecordState state, unsigned int mask);
     // The records of group (-1 gives an empty list).
     CRmRecordList QueryGroup(unsigned int group);
 
@@ -261,8 +262,8 @@ public:
 
     // Every argument 0 = any; compared in the order parentID, holderID,
     // criticalLootMode, kind, state.
-    CRmRecordList Query(int criticalLootMode, int kind, unsigned int parentID, int state,
-                        unsigned int holderID);
+    CRmRecordList Query(RmCriticalLootMode criticalLootMode, RmLootKind kind,
+                        unsigned int parentID, RmRecordState state, unsigned int holderID);
 
     CRmRecordList Records;
 };
@@ -297,7 +298,7 @@ class CRmShipHealthTrigger : public CRmTrigger
 public:
     // The base with m_OneShot true and m_RearmDelay RM_ONE_SHOT_REARM_DELAY.
     CRmShipHealthTrigger(unsigned int cookie, unsigned int ownerID, CRmRecordList* records,
-                         int threshold, int kind);
+                         int threshold, RmShipKind kind);
 
     // In RM_TRIGGER_ARMED: an enter event -> RM_TRIGGER_FIRED when GetLowestHealth() is not -1
     // and <= m_Threshold (true); OBJECT_DAMAGED of a record of m_Kind -> RM_TRIGGER_FIRED with
@@ -310,7 +311,7 @@ public:
 private:
     CRmRecordList* m_Records;                         // the ship machine's list
     int m_Threshold;
-    int m_Kind;                                       // CRmShipRecord::Kind
+    RmShipKind m_Kind;
 };
 
 // The range around the target and the main battle within which a player has reached the
@@ -432,12 +433,12 @@ protected:
     float m_AreaRadius = g_RmCombatAreaRadius;
     // The comm sequences RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN, RM_COMM_FIRST_BIG_SHIP_SPAWN and
     // RM_COMM_FIRST_FRIENDLY_SPAWN were sent (SpawnGroupWithTriggers).
-    unsigned char m_DefensiveShipSpawnSent = 0;
-    unsigned char m_BigShipSpawnSent = 0;
-    unsigned char m_FriendlySpawnSent = 0;
+    bool m_DefensiveShipSpawnSent = false;
+    bool m_BigShipSpawnSent = false;
+    bool m_FriendlySpawnSent = false;
     // A player reached RM_AREA_RANGE of the target or the main battle (an exclusion sphere
     // was added); a DOCK_EVENT fails the mission only after it.
-    unsigned char m_AreaReached = 0;
+    bool m_AreaReached = false;
     // The fail reason the failed state sends.
     RmFailReason m_FailReason = RM_FAIL_UNKNOWN_0;
 };
@@ -475,7 +476,7 @@ public:
     ~CRmVignetteMachine() override;
 
     // The vignette offer's text parameters.
-    bool GetTextParam(int param, FmtStr* out) override;
+    bool GetTextParam(RmTextParam param, FmtStr* out) override;
 
     // Frees the zones, wakes the ships, releases the solars, destroys the critical loot.
     void Shutdown() override;

@@ -84,22 +84,11 @@ private:
     T* m_Object = nullptr;
 };
 
-// {name, value} row of the 4-entry name tables (RM_SOLAR_TYPES and the solar formation
-// types).
+// A name and value from a solar, text parameter or comm lookup table.
 struct RmNamedValue
 {
     char const* Name;
     int Value;
-};
-
-// The solar types of RM_SOLAR_TYPES (the names of the "solar" keys): RmSolarSpawn /
-// CRmSolarRecord / RmKillableSolar SolarType.
-enum RmSolarType
-{
-    RM_SOLAR_BIG = 0,              // "big_solar"
-    RM_SOLAR_DEFENSIVE = 1,        // "defensive_solar"
-    RM_SOLAR_KILLABLE_NEUTRAL = 2,  // "killable_neutral"
-    RM_SOLAR_BACKGROUND = 3        // "background_solar"
 };
 
 // The RmSolarType names, shared by the solar formation and killable solar loaders.
@@ -160,23 +149,20 @@ bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
 // ---------------------------------------------------------------------------------------
 struct RmSolarFormationSlot
 {
-    unsigned char Mandatory;   // "mandatory" = 1, "optional" = 0
+    bool Mandatory;            // "mandatory" or "optional"
     Matrix Orientation;        // identity unless a quaternion follows the position
     Vector Position;
-    // RmSolarType
-    int SolarType;
+    RmSolarType SolarType;
 };
 
 struct RmSolarFormation
 {
     unsigned int Nickname;
-    // Index in {big_solar_formation, battle_background_formation,
-    // defensive_outpost_formation, loot_group_formation}, -1 when "type" is absent or unknown.
-    int Type;
+    // The original also stores the formation type. Nothing reads it.
     std::vector<RmSolarFormationSlot> Slots;
 
-    void CollectOptionalSlotTypes(std::vector<int>* outTypes) const;
-    void CollectMandatorySlotTypes(std::vector<int>* outTypes) const;
+    void CollectOptionalSlotTypes(std::vector<RmSolarType>* outTypes) const;
+    void CollectMandatorySlotTypes(std::vector<RmSolarType>* outTypes) const;
     int GetSlotCount() const;
     RmSolarFormationSlot* GetSlot(unsigned int index);
 };
