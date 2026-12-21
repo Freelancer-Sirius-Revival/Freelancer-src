@@ -648,7 +648,7 @@ void CMissionObject::SaveMission(FILE* file)
             std::fprintf(file, "\n[MsnShipSave]\n");
             std::fprintf(file, "nickname = %s\n", shipIt->Nickname.Data);
             std::fprintf(file, "npc = %u\n", shipIt->NpcID.ID);
-            std::fprintf(file, "random_name = %d\n", shipIt->RandomName != 0 ? 1 : 0);
+            std::fprintf(file, "random_name = %d\n", shipIt->RandomName ? 1 : 0);
             std::fprintf(file, "ol_priority = %d\n", shipIt->Priority);
             std::fprintf(file, "jumper = %d\n", (int)shipIt->Jumper);
             std::fprintf(file, "original_jump_flag = %d\n", (int)shipIt->OriginalJumpFlag);
@@ -725,7 +725,7 @@ void CMissionObject::SaveMission(FILE* file)
     std::list<MissionInvulnerable>::iterator invIt = Invulnerables.begin();
     for (; invIt != Invulnerables.end(); ++invIt)
         std::fprintf(file, "invulnerable = %s, %f, %d\n", invIt->Nickname.Data,
-                     (double)invIt->MaxHPLoss, invIt->PlayerCanDamage != 0 ? 1 : 0);
+                     (double)invIt->MaxHPLoss, invIt->PlayerCanDamage ? 1 : 0);
 
     if (!DecloakedNames.empty())
         std::fprintf(file, "\n[Decloaked]\n");
@@ -762,7 +762,7 @@ void CMissionObject::SaveRandEncs(FILE* file)
     {
         std::fprintf(file, "[RandomEncounter]\n");
         std::fprintf(file, "nickname = %s\n", it->Nickname.Data);
-        std::fprintf(file, "enabled = %d, %d\n", it->Enabled != 0 ? 1 : 0, it->NpcCount);
+        std::fprintf(file, "enabled = %d, %d\n", it->Enabled ? 1 : 0, it->NpcCount);
         it->Params->Dump(file);
         std::fprintf(file, "\n");
     }
@@ -822,11 +822,11 @@ void CMissionObject::LoadSavedShip(INIReader* reader, std::vector<CMissionShip>&
         else if (reader->IsValue("npc"))
             ship.NpcID.ID = (unsigned int)reader->GetValueInt(0);
         else if (reader->IsValue("random_name"))
-            ship.RandomName = reader->GetValueBool(0) ? 1 : 0;
+            ship.RandomName = reader->GetValueBool(0);
         else if (reader->IsValue("jumper"))
-            ship.Jumper = reader->GetValueBool(0) ? 1 : 0;
+            ship.Jumper = reader->GetValueBool(0);
         else if (reader->IsValue("original_jump_flag"))
-            ship.OriginalJumpFlag = reader->GetValueBool(0) ? 1 : 0;
+            ship.OriginalJumpFlag = reader->GetValueBool(0);
         else if (reader->IsValue("label"))
             ship.LabelIDs.push_back((unsigned int)reader->GetValueInt(0));
         else if (reader->IsValue("ol_priority"))
@@ -988,7 +988,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                 MissionInvulnerable row;
                 row.Nickname = reader->GetIndexedValue(0);
                 row.MaxHPLoss = maxHPLoss;
-                row.PlayerCanDamage = playerCanDamage ? 1 : 0;
+                row.PlayerCanDamage = playerCanDamage;
                 Invulnerables.push_back(row);
             }
         }
@@ -1024,8 +1024,8 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
             {
                 if (_stricmp(it->Nickname.Data, nickname) != 0)
                     continue;
-                it->Enabled = reader->GetValueBool(0) ? 1 : 0;
-                if (it->Enabled != 0)
+                it->Enabled = reader->GetValueBool(0);
+                if (it->Enabled)
                     it->NpcCount = 0;
                 else if (!reader->IsValueEmpty(1))
                     it->NpcCount = (unsigned int)reader->GetValueInt(1);

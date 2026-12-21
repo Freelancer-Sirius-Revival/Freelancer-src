@@ -401,8 +401,9 @@ namespace
         block->RandomMissionsFailed = 0;
         block->RandomMissionsCompleted +=
             state->GetRandomMissionsCompleted(RM_MISSION_TYPE_SCRIPTED);
-        for (unsigned char missionType = 0; missionType < RM_MISSION_TYPE_COUNT; ++missionType)
+        for (unsigned char index = 0; index < RM_MISSION_TYPE_COUNT; ++index)
         {
+            RmMissionType const missionType = (RmMissionType)index;
             block->RandomMissionsCompleted += state->GetRandomMissionsCompleted(missionType);
             block->RandomMissionsAborted += state->GetRandomMissionsAborted(missionType);
             block->RandomMissionsFailed += state->GetRandomMissionsFailed(missionType);

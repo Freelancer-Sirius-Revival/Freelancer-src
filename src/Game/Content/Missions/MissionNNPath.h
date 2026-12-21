@@ -32,7 +32,7 @@ enum NNPathLegKind
 // with the path target's reputation.
 struct NNPathLeg
 {
-    int Kind;
+    NNPathLegKind Kind;
     Vector PointA;
     Vector PointB;
     unsigned int ObjectA;
@@ -59,7 +59,7 @@ enum NNPathState
 struct MissionNNPath
 {
     // Returns m_State.
-    int HandleMessage(pub::Controller::Message messageID, void const* messageParms);
+    NNPathState HandleMessage(pub::Controller::Message messageID, void const* messageParms);
     // "nnpath = ..." line of the trigger save.
     void Save(FILE* file);
     // The "nnpath" key of the trigger load; starts the path.
@@ -72,7 +72,7 @@ struct MissionNNPath
     void SendObjectives(bool skipFirst, bool launched);
     void Reset();
 
-    bool IsActive() const { return m_Active != 0; }
+    bool IsActive() const { return m_Active; }
 
 private:
     // CActNNPath::Execute starts the path: it fills the destination, the ids, the mission and
@@ -91,9 +91,9 @@ private:
     int m_TravelIDs = IDS_BLANK;                            // Act_NNPath i0: ids of the path objectives
     int m_TargetIDs = IDS_BLANK;                            // Act_NNPath i1: ids once the target is one leg away
     unsigned int m_SystemID = 0;                            // Act_NNPath s3/s5 (else the player's system)
-    unsigned char m_Active = 0;                            // Act_NNPath / Load 1, Reset 0
-    int m_State = 0;                                        // NNPathState
+    bool m_Active = false;                                     // set by Act_NNPath and Load, cleared by Reset
+    NNPathState m_State = NN_PATH_IDLE;
     unsigned int m_TimerID = 0;                             // pub::SetTimer id
     CMissionObject* m_Mission = nullptr;                    // Act_NNPath writes the mission
-    unsigned char m_Arrived = 0;                           // set once with NN_PATH_ARRIVED
+    bool m_Arrived = false;                                    // set once with NN_PATH_ARRIVED
 };

@@ -55,10 +55,10 @@ void MissionNNPath::StartTimer()
 
 // The cases that fall through rebuild, resend and restart the timer.
 // Retail: 0x06f1be20
-int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
+NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     using pub::Controller::Message;
-    if (m_Active == 0)
+    if (!m_Active)
         return m_State;
 
     CMissionObject* owner = m_Mission;
@@ -201,7 +201,7 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* mission)
         m_Label = reader->GetValueString(5);
     m_SystemID = (unsigned int)reader->GetValueInt(6);
     m_State = NN_PATH_STARTED;
-    m_Active = 1;
+    m_Active = true;
     m_Mission = mission;
 }
 
@@ -265,9 +265,9 @@ void MissionNNPath::Rebuild()
     if (m_Legs.size() <= 1 && system->GetSystemID() == m_SystemID)
     {
         ids = m_TargetIDs;
-        if (m_Arrived == 0)
+        if (!m_Arrived)
         {
-            m_Arrived = 1;
+            m_Arrived = true;
             m_State = NN_PATH_ARRIVED;
         }
     }
@@ -324,7 +324,7 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 // Retail: 0x06f1c990
 void MissionNNPath::Reset()
 {
-    m_Active = 0;
+    m_Active = false;
     m_Objectives.Clear();
     m_Legs.clear();
     m_TargetObjectID = 0;
@@ -335,7 +335,7 @@ void MissionNNPath::Reset()
     m_Position = {0.0f, 0.0f, 0.0f};
     m_SystemID = 0;
     m_State = NN_PATH_IDLE;
-    m_Arrived = 0;
+    m_Arrived = false;
     m_TimerID = 0;
     m_Mission = nullptr;
 }

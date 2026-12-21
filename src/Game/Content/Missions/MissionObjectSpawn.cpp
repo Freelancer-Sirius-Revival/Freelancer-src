@@ -33,7 +33,7 @@ namespace
     void SetMissionNpcName(CMissionShip const& ship, MsnNpc const& npc, NpcNameParams& name,
                            CContentNpcShipParams& params)
     {
-        bool randomName = ship.RandomName != 0;
+        bool randomName = ship.RandomName;
         if (randomName && GetFactionProps(&npc.Affiliation) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -94,7 +94,7 @@ namespace
 void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement)
 {
     TransformSetIdentity(placement);
-    if (group.RelPos == 0)
+    if (!group.RelPos)
     {
         placement.rotation = group.Orientation;
         placement.translation = group.Position;
@@ -118,7 +118,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
             anchorObject->GetOrientation(&anchor.rotation);
         }
 
-        if (group.OrientationFlag == 0)
+        if (!group.OrientationFlag)
             PlaceFacingAnchor(&anchor, &group.RelPosHeading, &group.RelPosRange, &placement);
         else
         {
@@ -367,7 +367,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     op.StateGraphID = pub::StateGraph::GetStateGraph("NOTHING", pub::StateGraph::LEADER);
     op.DirectiveCallbackObject = nullptr;
     op.ContentCallbackObject = nullptr;
-    if (solar->Pilot != 0)
+    if (solar->Pilot)
     {
         op.SetPersonality = 1;
         op.Value = solar->PilotPersonality;
@@ -385,7 +385,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     {
         if (std::strcmp(solar->Nickname.Data, invIt->Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(solar->SpaceObjID, true, invIt->PlayerCanDamage != 0, invIt->MaxHPLoss);
+        pub::SpaceObj::SetInvincible(solar->SpaceObjID, true, invIt->PlayerCanDamage, invIt->MaxHPLoss);
     }
 
     // [Decloaked] rows of this nickname.
@@ -425,10 +425,10 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 
     loot->Info.SystemID = PlayerState->GetSystemRecord()->GetSystemID();
     loot->Info.CanAITractor = false;
-    loot->Info.Mission = loot->CannotJettison != 0;
+    loot->Info.Mission = loot->CannotJettison;
 
     int result;
-    if (loot->RelPos != 0)
+    if (loot->RelPos)
     {
         // The anchor; none: nothing is created.
         unsigned int const anchor = GetLabelObjectID(&loot->RelPosObj);
@@ -450,7 +450,6 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     if (result != 0)
         return;
 
-    loot->SpawnState = MISSION_OBJECT_SPAWNED;
     std::list<unsigned int>::iterator label = loot->LabelIDs.begin();
     for (; label != loot->LabelIDs.end(); ++label)
         LabelObjects.insert(std::make_pair(*label, loot->SpaceObjID));
@@ -460,7 +459,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     {
         if (std::strcmp(loot->Nickname.Data, invIt->Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(loot->SpaceObjID, true, invIt->PlayerCanDamage != 0, invIt->MaxHPLoss);
+        pub::SpaceObj::SetInvincible(loot->SpaceObjID, true, invIt->PlayerCanDamage, invIt->MaxHPLoss);
     }
 }
 
@@ -514,7 +513,7 @@ void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
     {
         if (std::strcmp(npc->Nickname.Data, invIt->Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(npcID, true, invIt->PlayerCanDamage != 0, invIt->MaxHPLoss);
+        pub::SpaceObj::SetInvincible(npcID, true, invIt->PlayerCanDamage, invIt->MaxHPLoss);
     }
 
     std::list<FixedString<0x30>>::iterator decIt = DecloakedNames.begin();

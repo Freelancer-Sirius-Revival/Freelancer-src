@@ -47,7 +47,7 @@
 
 // Retail: 0x06f19f90
 CMissionObjective::CMissionObjective(CMissionObject* mission)
-    : Hidden(0)
+    : Hidden(false)
     , IDs(0)
     , Index(-1)
     , Mission(mission)
@@ -81,7 +81,7 @@ CMissionObjective::~CMissionObjective()
 // Retail: 0x06f1a980
 bool CMissionObjective::IsSame(CMissionObjective* other)
 {
-    int otherType = other->GetType();
+    MissionObjectiveType const otherType = other->GetType();
     if (GetType() != otherType)
         return false;
     return Objective.Description == other->Objective.Description;
@@ -231,7 +231,7 @@ bool CNNObjectiveBase::BuildDescription()
 }
 
 // Retail: 0x06ee9e10
-int CNNObjectiveBase::GetType() { return NNOBJ_BASE; }
+MissionObjectiveType CNNObjectiveBase::GetType() { return NNOBJ_BASE; }
 
 // Retail: 0x06f1a010
 CMissionObjective* CNNObjectiveBase::Clone() { return new CNNObjectiveBase(*this); }
@@ -275,7 +275,7 @@ bool CNNObjectiveNavMarker::BuildDescription()
 }
 
 // Retail: 0x06ee9660
-int CNNObjectiveNavMarker::GetType() { return NNOBJ_NAVMARKER; }
+MissionObjectiveType CNNObjectiveNavMarker::GetType() { return NNOBJ_NAVMARKER; }
 
 // Retail: 0x06f1a0a0
 CMissionObjective* CNNObjectiveNavMarker::Clone() { return new CNNObjectiveNavMarker(*this); }
@@ -314,7 +314,7 @@ bool CNNObjectiveIDs::BuildDescription()
 }
 
 // Retail: 0x06f5e540
-int CNNObjectiveIDs::GetType() { return NNOBJ_IDS; }
+MissionObjectiveType CNNObjectiveIDs::GetType() { return NNOBJ_IDS; }
 
 // Retail: 0x06f1a140
 CMissionObjective* CNNObjectiveIDs::Clone() { return new CNNObjectiveIDs(*this); }
@@ -367,7 +367,7 @@ bool CNNObjectiveRepInst::BuildDescription()
 }
 
 // Retail: 0x06f25080
-int CNNObjectiveRepInst::GetType() { return NNOBJ_REP_INST; }
+MissionObjectiveType CNNObjectiveRepInst::GetType() { return NNOBJ_REP_INST; }
 
 // Retail: 0x06f1a1d0
 CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst(*this); }
@@ -390,7 +390,7 @@ void CNNObjectivePath::Save(FILE* file) { SaveType56(file, m_RepInstance, m_Syst
 // Retail: 0x06f1b150
 bool CNNObjectivePath::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // Retail: 0x06ee99a0
-int CNNObjectivePath::GetType() { return NNOBJ_PATH; }
+MissionObjectiveType CNNObjectivePath::GetType() { return NNOBJ_PATH; }
 // Retail: 0x06f1a280
 CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this); }
 
@@ -408,7 +408,7 @@ void CNNObjectiveType6::Save(FILE* file) { SaveType56(file, m_RepInstance, m_Sys
 // Retail: 0x06f1b150
 bool CNNObjectiveType6::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // Retail: 0x06f250c0
-int CNNObjectiveType6::GetType() { return NNOBJ_TYPE6; }
+MissionObjectiveType CNNObjectiveType6::GetType() { return NNOBJ_TYPE6; }
 // Retail: 0x06f1a330
 CMissionObjective* CNNObjectiveType6::Clone() { return new CNNObjectiveType6(*this); }
 
@@ -440,7 +440,7 @@ bool CNNObjectiveText::BuildDescription()
 }
 
 // Retail: 0x06f250d0
-int CNNObjectiveText::GetType() { return NNOBJ_TEXT; }
+MissionObjectiveType CNNObjectiveText::GetType() { return NNOBJ_TEXT; }
 
 // Retail: 0x06f1a3e0
 CMissionObjective* CNNObjectiveText::Clone() { return new CNNObjectiveText(*this); }
@@ -471,7 +471,7 @@ bool CNNObjectiveCount::BuildDescription()
 }
 
 // Retail: 0x06f1a480
-int CNNObjectiveCount::GetType() { return NNOBJ_COUNT; }
+MissionObjectiveType CNNObjectiveCount::GetType() { return NNOBJ_COUNT; }
 
 // Retail: 0x06f1a490
 CMissionObjective* CNNObjectiveCount::Clone() { return new CNNObjectiveCount(*this); }
@@ -534,7 +534,7 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
 {
     IDString nicknameID;
     nicknameID.Clear();
-    unsigned char hiddenValue = 0;
+    bool hiddenValue = false;
     CMissionObjective* objective = nullptr;
     // Every [NNObjective] in the shipped data has a state key, so the 0 here is never observed.
     int state = 0;
@@ -586,14 +586,14 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
             {
                 state = OBJECTIVE_STATE_NUMBERED;
                 if (_stricmp("ACTIVE", reader->GetValueString(0)) == 0)
-                    hiddenValue = 0;
+                    hiddenValue = false;
                 else if (_stricmp("HIDDEN", reader->GetValueString(0)) == 0)
-                    hiddenValue = 1;
+                    hiddenValue = true;
             }
         }
         else if (reader->IsValue("hidden"))
         {
-            hiddenValue = reader->GetValueBool(0) ? 1 : 0;
+            hiddenValue = reader->GetValueBool(0);
         }
     }
 
@@ -618,7 +618,7 @@ void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
         objective->Save(file);
         fprintf(file, "\n");
         fprintf(file, "state = %d\n", (int)objective->Objective.Type);
-        fprintf(file, "hidden = %d\n", objective->Hidden != 0 ? 1 : 0);
+        fprintf(file, "hidden = %d\n", objective->Hidden ? 1 : 0);
         fprintf(file, "\n");
     }
 }
@@ -693,7 +693,7 @@ void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator 
 }
 
 // Retail: 0x06f1cc40
-CMissionObjective* MissionObjectiveList::Add(int type, CMissionObject* mission)
+CMissionObjective* MissionObjectiveList::Add(MissionObjectiveType type, CMissionObject* mission)
 {
     CMissionObjective* created = nullptr;
     CreateMissionObjective(type, mission, &created);
@@ -716,10 +716,10 @@ void MissionObjectiveList::PopFront()
 }
 
 // Retail: 0x06f1cd00
-int MissionObjectiveList::GetFrontType()
+MissionObjectiveType MissionObjectiveList::GetFrontType()
 {
     if (m_Objectives.empty())
-        return 0;
+        return NNOBJ_NONE;
     return m_Objectives.front()->GetType();
 }
 

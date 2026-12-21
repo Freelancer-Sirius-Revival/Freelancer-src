@@ -39,6 +39,7 @@ class CRandEncParams;           // RandomEncounters.h (random encounter paramete
 class CRandEncPopulator;        // RandomEncounters.h (random encounter populator)
 struct CContentPlayerState;
 struct CSystemInfo;
+enum RmMissionType : unsigned char;
 
 enum MissionState : int
 {
@@ -93,15 +94,15 @@ public:
     FixedString<0x30> Nickname;                           // the record's "nickname"
     IDString NpcID;                                  // "npc" (its [NPC] block in CMissionObject::MissionNpcs)
     std::list<unsigned int> LabelIDs;                 // CreateID of the nickname and labels
-    unsigned char Jumper;                            // "jumper" (read on NPC_SHIP_CREATED)
+    bool Jumper;                                     // "jumper" (read on NPC_SHIP_CREATED)
     // "jumper" as well; the save writes it as "original_jump_flag" and OBJECT_DESTROYED copies
     // it back into Jumper.
-    unsigned char OriginalJumpFlag;
+    bool OriginalJumpFlag;
     // The ship's [ObjList] priority (template 0): SnapshotMissionObjects stores the NPC's
     // priority, the save writes "ol_priority", SpawnMissionShipGroup hands it to the NPC ship
     // parameters.
     int Priority;
-    unsigned char RandomName;                        // "random_name"
+    bool RandomName;                                 // "random_name"
     IDString InitObjectives;                         // "init_objectives" (when InitMetaBehavior is empty)
     MissionDirectiveList Directives;                 // set by the snapshot and the save load; LoadMission leaves it empty
     IDString InitMetaBehavior;                       // "init_metabehavior" (when InitObjectives is empty)
@@ -128,8 +129,8 @@ struct MissionShipGroup
     float RelPosHeading;                              // "rel_pos" value 0 in radians
     FixedString<0x30> RelPosObj;                          // "rel_pos" value 1
     float RelPosRange;                                // "rel_pos" value 2 (2500.0f)
-    unsigned char RelPos;                            // set by "rel_pos"
-    unsigned char OrientationFlag;                       // set by "orientation"
+    bool RelPos;                                     // set by "rel_pos"
+    bool OrientationFlag;                                // set by "orientation"
     FixedString<0x30> ArrivalObj;                         // "arrival_obj" value 0
     // The SpaceObj the ships launch from (0 at first): SpawnMissionShipGroup hands it to
     // CreateNpcShips as the dock target; SnapshotMissionObjects stores the jump gate of a
@@ -160,19 +161,19 @@ struct MissionLoot
 
     FixedString<0x30> Nickname;                           // "nickname"
     unsigned int SpaceObjID;                          // the spawned loot, 0 until then
-    unsigned int SpawnState;                         // MissionObjectSpawnState
+    // The original also tracks loot spawn state. Nothing reads it.
     // archetype -> EquipArchID, string_id -> NameID, velocity, position, orientation,
     // angular_velocity, equip_amount -> Units, health -> HitPtsScale.
     pub::SpaceObj::LootInfo Info;
     FixedString<0x30> RelPosObj;                          // "rel_pos_obj"
     Vector RelPosOffset;                              // "rel_pos_offset"
-    unsigned char RelPos;                            // set by "rel_pos_obj"
+    bool RelPos;                                     // set by "rel_pos_obj"
     // The original has a dword here that the LoadMission template zeroes; nothing reads it.
     std::list<unsigned int> LabelIDs;                 // CreateID of the nickname and labels
     // SUBOBJ_ID_NONE at first; CMissionScript stores the sub-object id of a LOOT_ACQUIRED here.
     unsigned short SubObjID;
     // "can_jettison" stored inverted.
-    unsigned char CannotJettison;
+    bool CannotJettison;
 };
 
 // One [MsnSolar] section: an element of CMissionObject::MissionSolars. LoadMission appends a
@@ -186,9 +187,9 @@ struct MissionSolar
 
     unsigned int SpaceObjID;                          // the spawned solar, 0 until then
     // DestroyMissionObjects resets every solar to MISSION_OBJECT_UNSPAWNED.
-    unsigned int SpawnState;                         // MissionObjectSpawnState
+    MissionObjectSpawnState SpawnState;
     pub::AI::Personality PilotPersonality;                 // "pilot" (GetPilotPersonality)
-    unsigned char Pilot;                             // 1 when the pilot was found
+    bool Pilot;                                      // true if the pilot was found
     float Radius;                                     // "radius" (default 150.0f)
     FixedString<0x30> Nickname;                           // "nickname"
     Matrix Orientation;                              // "orientation"
@@ -231,7 +232,7 @@ struct MissionRandEnc
     ~MissionRandEnc() = default;
 
     FixedString<0x20> Nickname;                           // "nickname" (at most 0x20 chars)
-    unsigned char Enabled;                           // 0 at first; Act_EnableEnc / Act_DisableEnc
+    bool Enabled;                                    // Act_EnableEnc / Act_DisableEnc
     IDString NicknameID;                             // CreateID of "nickname"
     unsigned int FormationIndex;                      // "%s_frm%d" counter (AttachRandEncNpc)
     std::list<MissionRandEncArm> Arms;
@@ -260,7 +261,7 @@ enum MissionJumperState
 struct MissionJumper
 {
     CContentNpcShip* Npc;
-    int State;                                        // MissionJumperState
+    MissionJumperState State;
 };
 
 // One formation of a random encounter to create again after a load / player respawn: an
@@ -315,9 +316,9 @@ public:
     unsigned int GetPlayerID() const { return m_PlayerID; }
     MissionOwnedObjectiveList const& GetObjectives() const { return m_Objectives; }
     MissionOwnedObjectiveList& GetObjectives() { return m_Objectives; }
-    bool IsTradelanePathChecked() const { return m_TradelanePathChecked != 0; }
-    void MarkTradelanePathChecked() { m_TradelanePathChecked = 1; }
-    void ClearTradelanePathChecked() { m_TradelanePathChecked = 0; }
+    bool IsTradelanePathChecked() const { return m_TradelanePathChecked; }
+    void MarkTradelanePathChecked() { m_TradelanePathChecked = true; }
+    void ClearTradelanePathChecked() { m_TradelanePathChecked = false; }
 
 private:
     unsigned int m_PlayerID;
@@ -326,8 +327,8 @@ private:
 public:
     CContentPlayerState* PlayerState;
 private:
-    unsigned char m_TradelanePathChecked;                  // checked once per tradelane ride (0 at first)
-    unsigned char m_ForceResendObjectives;                 // bypasses the m_SentObjectives dedup
+    bool m_TradelanePathChecked;                           // checked once per tradelane ride
+    bool m_ForceResendObjectives;                          // bypasses the m_SentObjectives dedup
     MissionOwnedObjectiveList m_SentObjectives;            // clones kept by SendObjectives; Owner null
 };
 
@@ -337,7 +338,7 @@ struct MissionInvulnerable
 {
     FixedString<0x30> Nickname;
     float MaxHPLoss;
-    unsigned char PlayerCanDamage;
+    bool PlayerCanDamage;
 };
 
 // One attitude between two mission parties: an element of CMissionObject::VibeInfos.
@@ -620,8 +621,8 @@ public:
     // "Trigger save pending". Act_Save sets it (CMissionScript keeps the trigger id) and
     // CMissionScript clears it after its PLAYER_SAVE. While set the CMissionScript save writes
     // [TriggerSave] instead of the scripts and HandleMissionMessage skips the object save.
-    unsigned char TriggerSavePending;
-    unsigned char PendingDestroy;
+    bool TriggerSavePending;
+    bool PendingDestroy;
 
     std::list<MissionJumper> Jumpers;                // appended on NPC_SHIP_CREATED
     // pub::SpaceObj::GetJumpTarget of the gate the player's ship jumped through (OnShipJump):
@@ -631,7 +632,7 @@ public:
     // JumpPending: a JUMPER_WAITING_FOR_TIMER jumper waits (set by PlaceJumpersAtLaunch on
     // SYSTEM_ENTER); JumpTimer: the seconds since JUMP_IN_COMPLETE started the wait, -1.0f when
     // idle (UpdateJumpers brings the jumpers in once it passes JumpDelay).
-    unsigned char JumpPending;                       // 0 at first
+    bool JumpPending;                                // initially false
     float JumpTimer;                                  // -1.0f at first
     // The original has an IDString here that the constructor clears; nothing reads it.
     std::map<unsigned int, CMissionPlayer*> Players;
@@ -641,9 +642,9 @@ public:
     // (7 at first) The mission type byte - the Type argument of
     // pub::Player::SetMissionObjectives, the random mission's offer type (DestroyMission ctor,
     // RandomMissionDB completion counters).
-    unsigned char MissionType;
+    RmMissionType MissionType;
 
-    unsigned char Destroyed;
+    bool Destroyed;
     float ObjectiveResendTimer;                       // UpdateObjectiveTimer adds the frame time
     // The original has a dword here that the constructor zeroes; nothing reads it.
     // Random-encounter formations to create again, consumed by RespawnMissionObjects

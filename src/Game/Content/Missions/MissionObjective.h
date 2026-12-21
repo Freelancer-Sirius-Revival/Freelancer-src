@@ -30,6 +30,7 @@ class CMissionObject;
 // 1-4 are named after the [NNObjective] "type" keywords, 5-8 after their classes.
 enum MissionObjectiveType
 {
+    NNOBJ_NONE = 0,
     NNOBJ_BASE = 1,          // "base", CNNObjectiveBase
     NNOBJ_NAVMARKER = 2,     // "navmarker", CNNObjectiveNavMarker
     NNOBJ_IDS = 3,           // "ids", CNNObjectiveIDs
@@ -55,7 +56,7 @@ public:
     // Rebuild Objective.Description from the fields; every override returns true.
     virtual bool BuildDescription() = 0;
     // The type id 1..8.
-    virtual int GetType() = 0;
+    virtual MissionObjectiveType GetType() = 0;
     // New copy (CMissionPlayer::SendObjectives keeps it in the player's sent list).
     virtual CMissionObjective* Clone() = 0;
     // other->GetType() == GetType() and the descriptions equal.
@@ -74,7 +75,7 @@ protected:
                      FmtStr::NavMarker const& marker);
 
 public:
-    unsigned char Hidden;                                // "hidden" / "state = HIDDEN"; skipped by SendObjectives
+    bool Hidden;                                         // "hidden" / "state = HIDDEN"; skipped by SendObjectives
     IDString Nickname;                                   // "nickname", CreateID or number
 
     int IDs;                                              // mad-lib string id (1 -> Type = (Type & 0x80) | 9)
@@ -95,7 +96,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    int GetType() override;
+    MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
 private:
@@ -111,7 +112,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    int GetType() override;
+    MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
     // Stores the marker's system, its TextIDs int and its position, in that order.
@@ -134,7 +135,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    int GetType() override;
+    MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 };
 
@@ -146,7 +147,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    int GetType() override;
+    MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
     FixedString<0x30> const& GetLabel() const { return m_Label; }
@@ -165,7 +166,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    int GetType() override;
+    MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
     // The fields BuildPathObjectives writes: the reputation instance, the connection's
@@ -188,7 +189,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    int GetType() override;
+    MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
 private:
@@ -206,7 +207,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    int GetType() override;
+    MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
     void SetText(FmtStr const& value) { m_Text = value; }
@@ -223,7 +224,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    int GetType() override;
+    MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
 
@@ -265,11 +266,11 @@ public:
     void InsertClones(std::list<CMissionObjective*>::iterator where,
                       MissionObjectiveList const* source, CMissionObject* mission);
     // CreateMissionObjective, push_back when created; returns the object.
-    CMissionObjective* Add(int type, CMissionObject* mission);
+    CMissionObjective* Add(MissionObjectiveType type, CMissionObject* mission);
     // Delete and unlink the first element, if any.
     void PopFront();
     // The first element's GetType, 0 when empty.
-    int GetFrontType();
+    MissionObjectiveType GetFrontType();
     // The first element, null when empty.
     CMissionObjective* GetFront();
 

@@ -79,7 +79,7 @@ CMissionObjective* CRmObjective::CreateMissionObjective(CMissionObject* mission,
     if (machine != nullptr)
         source = machine;
     static_cast<CNNObjectiveText*>(created)->SetText(*Build(source));
-    created->Hidden = 0;
+    created->Hidden = false;
     return created;
 }
 
@@ -1621,7 +1621,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
         op.StateGraphID = pub::StateGraph::GetStateGraph("NOTHING", pub::StateGraph::LEADER);
         op.DirectiveCallbackObject = nullptr;
         op.ContentCallbackObject = nullptr;
-        if (solar->Pilot != 0)
+        if (solar->Pilot)
         {
             op.SetPersonality = 1;
             op.Value = solar->PilotPersonality;
@@ -1769,7 +1769,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
             name.Affiliation = ship->TargetName->Affiliation;
             name.Gender = ship->TargetName->Gender;
         }
-        if (ship->TargetName != nullptr || ship->RandomName != 0)
+        if (ship->TargetName != nullptr || ship->RandomName)
         {
             if (ship->TargetName == nullptr)
             {
@@ -1938,7 +1938,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
         info->Mission = true;
     if (loot->CriticalLoot != nullptr)
         info->NameID = (unsigned int)(loot->CriticalLoot->Name + 0x50bb8);
-    if (loot->RelPos != 0)
+    if (loot->RelPos)
     {
         unsigned int const parent = info->OwnerObjID;
         if ((parent & ID_VALUE_MASK) != 0)

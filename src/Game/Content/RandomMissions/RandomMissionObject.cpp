@@ -244,7 +244,7 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
     CNNObjectiveCount* created = static_cast<CNNObjectiveCount*>(
         player->GetObjectives().Add(NNOBJ_COUNT, this));
     created->Objective.Type = 0x58;
-    created->Hidden = 0;
+    created->Hidden = false;
     created->IDs = 0x331a;
     created->Count = (unsigned int)(m_PlayerCount - 1);
     created->BuildDescription();
@@ -377,7 +377,7 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
             return false;
         CMissionObjective* created = nullptr;
         CreateMissionObjective(NNOBJ_NAVMARKER, this, &created);
-        created->Hidden = 0;
+        created->Hidden = false;
         created->IDs = 0x3319;
         created->Objective.Type = OBJECTIVE_REQUEST_PENDING;
         CNNObjectiveNavMarker* marker = static_cast<CNNObjectiveNavMarker*>(created);

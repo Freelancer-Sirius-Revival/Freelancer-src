@@ -332,7 +332,7 @@ void CActSave::Parse(INIReader& reader)
 // Retail: 0x06ec4820
 bool CActSave::Execute()
 {
-    m_Mission->TriggerSavePending = 1;
+    m_Mission->TriggerSavePending = true;
     m_Mission->SetSaveTriggerID(m_SaveTriggerID);
     FmtStr text;
     text.BeginMadLib(SAVE_MESSAGE_STRID);
@@ -669,7 +669,7 @@ bool CActDisableEnc::Execute()
     for (; it != m_Mission->RandEncs.end(); ++it)
     {
         if (strcmp(it->Nickname.Data, m_Encounter.Data) == 0)
-            it->Enabled = 0;
+            it->Enabled = false;
     }
     return true;
 }
@@ -697,7 +697,7 @@ bool CActEnableEnc::Execute()
         if (strcmp(it->Nickname.Data, m_Encounter.Data) == 0)
         {
             it->Populator->Reset(it->Params);
-            it->Enabled = 1;
+            it->Enabled = true;
         }
     }
     return true;
@@ -3377,7 +3377,7 @@ bool CActSpawnShip::Execute()
             group.Ships.front().InitObjectives.ID = m_ObjList;
         if (m_Position)
         {
-            group.RelPos = 0;
+            group.RelPos = false;
             group.Position = m_Placement.translation;
         }
         if (m_Orientation)

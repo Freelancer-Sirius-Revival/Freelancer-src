@@ -21,6 +21,7 @@
 
 struct IDString;   // FLIDMaker.h
 class INIReader;
+enum RmMissionType : unsigned char;
 struct PlayerStatsShipKills;   // Server/IServerTypes.h
 
 // VnpcRecord::MissionState: the outcome of the mission a bar character gave
@@ -248,9 +249,9 @@ public:
 
     // Statistics readers used by GameSupport Message::REQUEST_PLAYER_STATS.
     // Count for one random-mission type, 0 if absent.
-    int GetRandomMissionsCompleted(unsigned char missionType) const;
-    int GetRandomMissionsAborted(unsigned char missionType) const;
-    int GetRandomMissionsFailed(unsigned char missionType) const;
+    int GetRandomMissionsCompleted(RmMissionType missionType) const;
+    int GetRandomMissionsAborted(RmMissionType missionType) const;
+    int GetRandomMissionsFailed(RmMissionType missionType) const;
     // Visited-list sizes.
     int GetBasesVisitedCount() const;
     int GetHolesVisitedCount() const;
@@ -315,9 +316,9 @@ public:
                      unsigned int notifyArg);
     // ++ the per-type count of Stats.RandomMissionsCompleted / RandomMissionsAborted /
     // RandomMissionsFailed; absent -> 1.
-    void CountRandomMissionCompleted(unsigned char missionType);
-    void CountRandomMissionAborted(unsigned char missionType);
-    void CountRandomMissionFailed(unsigned char missionType);
+    void CountRandomMissionCompleted(RmMissionType missionType);
+    void CountRandomMissionAborted(RmMissionType missionType);
+    void CountRandomMissionFailed(RmMissionType missionType);
 
     // SpaceSupport support.
     // m_ManeuverBehaviorID = value (SpaceSupport FORMATION_LEAVE with 0, PLAYER_MANEUVER with

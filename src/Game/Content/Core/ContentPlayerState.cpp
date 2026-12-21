@@ -319,7 +319,7 @@ void CContentPlayerState::Save(FILE* file)
 namespace
 {
     // The count of one random-mission type, or 0.
-    int FindMissionCount(std::map<unsigned char, int> const& counts, unsigned char missionType)
+    int FindMissionCount(std::map<unsigned char, int> const& counts, RmMissionType missionType)
     {
         std::map<unsigned char, int>::const_iterator entry = counts.find(missionType);
         if (entry == counts.end())
@@ -329,19 +329,19 @@ namespace
 } // namespace
 
 // Retail: 0x06f49210
-int CContentPlayerState::GetRandomMissionsCompleted(unsigned char missionType) const
+int CContentPlayerState::GetRandomMissionsCompleted(RmMissionType missionType) const
 {
     return FindMissionCount(Stats.RandomMissionsCompleted, missionType);
 }
 
 // Retail: 0x06f49270
-int CContentPlayerState::GetRandomMissionsAborted(unsigned char missionType) const
+int CContentPlayerState::GetRandomMissionsAborted(RmMissionType missionType) const
 {
     return FindMissionCount(Stats.RandomMissionsAborted, missionType);
 }
 
 // Retail: 0x06f492d0
-int CContentPlayerState::GetRandomMissionsFailed(unsigned char missionType) const
+int CContentPlayerState::GetRandomMissionsFailed(RmMissionType missionType) const
 {
     return FindMissionCount(Stats.RandomMissionsFailed, missionType);
 }
@@ -812,7 +812,7 @@ void CContentPlayerState::JoinMission(unsigned int const* controllerID, unsigned
 }
 
 // Retail: 0x06f49090
-void CContentPlayerState::CountRandomMissionCompleted(unsigned char missionType)
+void CContentPlayerState::CountRandomMissionCompleted(RmMissionType missionType)
 {
     std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsCompleted.find(missionType);
     if (entry == Stats.RandomMissionsCompleted.end())
@@ -822,7 +822,7 @@ void CContentPlayerState::CountRandomMissionCompleted(unsigned char missionType)
 }
 
 // Retail: 0x06f49110
-void CContentPlayerState::CountRandomMissionAborted(unsigned char missionType)
+void CContentPlayerState::CountRandomMissionAborted(RmMissionType missionType)
 {
     std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsAborted.find(missionType);
     if (entry == Stats.RandomMissionsAborted.end())
@@ -832,7 +832,7 @@ void CContentPlayerState::CountRandomMissionAborted(unsigned char missionType)
 }
 
 // Retail: 0x06f49190
-void CContentPlayerState::CountRandomMissionFailed(unsigned char missionType)
+void CContentPlayerState::CountRandomMissionFailed(RmMissionType missionType)
 {
     std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsFailed.find(missionType);
     if (entry == Stats.RandomMissionsFailed.end())

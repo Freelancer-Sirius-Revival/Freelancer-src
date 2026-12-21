@@ -1903,7 +1903,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
 
     CRmShipSpawn ship;
     bool const hasLoot = (loot != nullptr);
-    ship.RandomName = 1;
+    ship.RandomName = true;
     ship.Npc.Affiliation = groupID;
     ship.Npc.NpcShipArch.ID = arch->Nickname.ID;
     bool first = true;
@@ -1923,7 +1923,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
             ship.ShipKind = firstShipKind;
             if (firstShipKind == RM_SHIP_KIND_BIG)
             {
-                ship.RandomName = 0;
+                ship.RandomName = false;
                 ship.TargetName = targetName;
             }
         }
@@ -1932,7 +1932,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
             ship.Loot.clear();
             ship.TargetFlags = otherTargetFlags;
             ship.ShipKind = otherShipKind;
-            ship.RandomName = 1;
+            ship.RandomName = true;
             ship.TargetName = nullptr;
         }
 
@@ -2079,7 +2079,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
         // The loot's hit points scale is drawn between the minimum and 1.
         constexpr float MIN_LOOT_HIT_POINTS_SCALE = 0.3f;
         constexpr float LOOT_HIT_POINTS_SCALE_SPREAD = 0.7f;
-        loot.RelPos = 1;
+        loot.RelPos = true;
         loot.Info.SystemID = query->DestSys;
         loot.RelPosOffset = {0.0f, 0.0f, 0.0f};
         loot.Info.HitPtsScale = (float)(
@@ -2379,7 +2379,7 @@ namespace
                     GetPilotPersonality(&pilotID, &solar.PilotPersonality);
 
                     solar.Attitude = RM_ATTITUDE_HOSTILE;
-                    solar.Pilot = 1;
+                    solar.Pilot = true;
                     solar.DestSys = query->DestSys;
                     solar.ModeFlag = mode;
                     solar.Hitpoints = (int)(

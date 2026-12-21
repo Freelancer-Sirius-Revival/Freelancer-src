@@ -17,8 +17,8 @@ CMissionPlayer::CMissionPlayer(unsigned int playerID, CMissionObject* mission)
     : m_PlayerID(playerID)
     , m_Mission(mission)
     , PlayerState(FindContentPlayerState(playerID))
-    , m_TradelanePathChecked(0)
-    , m_ForceResendObjectives(0)
+    , m_TradelanePathChecked(false)
+    , m_ForceResendObjectives(false)
 {
     m_Objectives.Owner = this;
 }
@@ -33,7 +33,7 @@ CMissionPlayer::~CMissionPlayer()
 // Retail: 0x06f1d3d0
 void CMissionPlayer::SetForceResendObjectives(bool value)
 {
-    m_ForceResendObjectives = value ? 1 : 0;
+    m_ForceResendObjectives = value;
     if (value)
         return;
     m_SentObjectives.Clear();
@@ -42,7 +42,7 @@ void CMissionPlayer::SetForceResendObjectives(bool value)
 // Retail: 0x06f1d420
 bool CMissionPlayer::GetForceResendObjectives()
 {
-    return m_ForceResendObjectives != 0;
+    return m_ForceResendObjectives;
 }
 
 // Send the visible objectives in list order. Unless forced, compare pending objectives
@@ -66,7 +66,7 @@ void CMissionPlayer::SendObjectives()
     std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();
     for (; it != m_Objectives.GetObjectives().end(); ++it)
     {
-        if ((*it)->Hidden != 0)
+        if ((*it)->Hidden)
             continue;
         if ((*it)->BuildDescription())
             ++count;
@@ -91,12 +91,12 @@ void CMissionPlayer::SendObjectives()
     for (; it != m_Objectives.GetObjectives().end(); ++it)
     {
         CMissionObjective* objective = *it;
-        if (objective->Hidden != 0)
+        if (objective->Hidden)
         {
             objective->Index = -1;
             continue;
         }
-        if (m_ForceResendObjectives == 0 && (objective->Objective.Type & OBJECTIVE_REQUEST_PENDING) != 0)
+        if (!m_ForceResendObjectives && (objective->Objective.Type & OBJECTIVE_REQUEST_PENDING) != 0)
         {
             // Already sent (IsSame on a kept clone)?
             bool known = false;

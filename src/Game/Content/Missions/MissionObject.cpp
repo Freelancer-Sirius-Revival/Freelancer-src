@@ -82,12 +82,12 @@ CMissionObject::CMissionObject(unsigned int const* controllerID, void const* par
     , PlayerID(0)
     , Reward(0)
     , HeartbeatInterval(MISSION_HEARTBEAT_INTERVAL)
-    , TriggerSavePending(0)
-    , PendingDestroy(0)
-    , JumpPending(0)
+    , TriggerSavePending(false)
+    , PendingDestroy(false)
+    , JumpPending(false)
     , JumpTimer(-1.0f)
     , MissionType(RM_MISSION_TYPE_SCRIPTED)
-    , Destroyed(0)
+    , Destroyed(false)
     , ObjectiveResendTimer(0.0f)
     , JumpDelay(JUMPER_ARRIVAL_DELAY)
 {
@@ -119,16 +119,16 @@ CMissionObject::~CMissionObject()
 // Retail: 0x06f0f100
 void CMissionObject::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
-    if (Destroyed != 0)
+    if (Destroyed)
         return;
-    if (PendingDestroy == 0)
+    if (!PendingDestroy)
     {
         HandleMissionMessage(messageID, messageParms);
-        if (PendingDestroy == 0)
+        if (!PendingDestroy)
             return;
     }
     pub::Controller::Destroy(ControllerID);
-    Destroyed = 1;
+    Destroyed = true;
 }
 
 // Retail: 0x06ea1450
@@ -355,7 +355,7 @@ void CMissionObject::EndMission()
     MetaBehaviors.clear();
     MissionSolars.clear();
     RandEncs.clear();
-    PendingDestroy = 1;
+    PendingDestroy = true;
 }
 
 // Retail: 0x06f1ca50
@@ -433,7 +433,7 @@ bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool vi
         {
             if (*nicknameID != (*objIt)->Nickname.ID)
                 continue;
-            (*objIt)->Hidden = visible ? 0 : 1;
+            (*objIt)->Hidden = !visible;
             found = true;
             break;
         }
@@ -490,7 +490,7 @@ void CMissionObject::HideAllObjectives()
             continue;
         std::list<CMissionObjective*>::const_iterator objIt = player->GetObjectives().GetObjectives().begin();
         for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
-            (*objIt)->Hidden = 1;
+            (*objIt)->Hidden = true;
     }
 }
 
@@ -512,7 +512,7 @@ void CMissionObject::RenumberObjectives(unsigned int playerID)
     for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
     {
         CMissionObjective* objective = *objIt;
-        if (objective->Hidden != 0)
+        if (objective->Hidden)
         {
             objective->Index = -1;
             continue;
@@ -556,7 +556,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
             break;
         if (!pub::SinglePlayer())
             break;
-        if (TriggerSavePending != 0)
+        if (TriggerSavePending)
             break;
         if (PlayerState->GetShipObject() != nullptr)
             SnapshotMissionObjects();
@@ -636,7 +636,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
             SetPlayer(0);
         }
         if (PlayerState == nullptr)
-            PendingDestroy = 1;
+            PendingDestroy = true;
         break;
     }
 
@@ -671,7 +671,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 
     case Message::JUMP_IN_COMPLETE:
         // A pending jump starts its timer.
-        if (JumpPending != 0)
+        if (JumpPending)
             JumpTimer = 0.0f;
         break;
 
@@ -821,7 +821,6 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
             {
                 if (lootIt->SpaceObjID == destroyed->ObjID)
                 {
-                    lootIt->SpawnState = MISSION_OBJECT_DESTROYED;
                     lootIt->SpaceObjID = 0;
                     break;
                 }
@@ -884,7 +883,7 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
         for (; objIt != record->GetObjectives().GetObjectives().end(); ++objIt)
         {
             CMissionObjective* objective = *objIt;
-            if (objective->Hidden != 0)
+            if (objective->Hidden)
                 continue;
             if (objective->GetType() != NNOBJ_REP_INST)
                 continue;
@@ -926,7 +925,7 @@ void CMissionObject::OnNpcShipCreated(void const* messageParms)
     if (markObjHit)
         pub::Player::MarkObj(PlayerID, npc->SpaceObjID, 1);
     CMissionShip* ship = FindMissionShip(&npc->Nickname);
-    if (ship != nullptr && ship->Jumper != 0)
+    if (ship != nullptr && ship->Jumper)
     {
         // An entry {null, JUMPER_IN_SYSTEM} is appended, then its NPC is set.
         MissionJumper jumper;
@@ -1368,7 +1367,7 @@ void CMissionObject::OnShipJump(unsigned int const* shipID)
 // Retail: 0x06f14b40
 void CMissionObject::UpdateJumpers(float deltaTime)
 {
-    if (JumpPending == 0)
+    if (!JumpPending)
         return;
     if (JumpTimer == -1.0f)
         return;
@@ -1396,7 +1395,7 @@ void CMissionObject::UpdateJumpers(float deltaTime)
         OnNpcSystemEnter(&arrival);
         it->State = JUMPER_IN_SYSTEM;
     }
-    JumpPending = 0;
+    JumpPending = false;
     JumpTimer = -1.0f;
 }
 
@@ -1410,7 +1409,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         if (it->State != JUMPER_JUMPED_ALONE)
         {
             if (it->State == JUMPER_WAITING_FOR_TIMER)
-                JumpPending = 1;
+                JumpPending = true;
             continue;
         }
         // The anchor by the arrival object's type (OBJ_JUMP_GATE: 700 above it; OBJ_JUMP_HOLE:
@@ -1532,13 +1531,13 @@ void CMissionObject::NotifyRandEncs(pub::Controller::Message messageID, void con
     std::list<MissionRandEnc>::iterator it = RandEncs.begin();
     for (; it != RandEncs.end(); ++it)
     {
-        if (it->Enabled == 0)
+        if (!it->Enabled)
             continue;
         if (!it->Populator->Accept(it->Params, messageID, messageParms))
             continue;
         it->NpcCount = 0;
         it->Params->Spawn(true);
-        it->Enabled = 0;
+        it->Enabled = false;
     }
 }
 
@@ -1568,7 +1567,7 @@ void CMissionObject::RemoveRandEncMember(unsigned int const* objID)
 
 // The template record of LoadMission. The handles start null.
 MissionRandEnc::MissionRandEnc()
-    : Enabled(0)
+    : Enabled(false)
     , FormationIndex(0)
     , NpcCount(0)
 {

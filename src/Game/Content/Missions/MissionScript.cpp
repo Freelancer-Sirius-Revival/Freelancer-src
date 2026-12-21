@@ -923,7 +923,7 @@ void CMissionScript::OnPlayerSave(pub::Controller::PlayerSaveMessage const* save
     SaveMissionState(file);
     CMissionObject::HandleMissionMessage(Message::PLAYER_SAVE, save);
     fprintf(file, "\n[BStoryMissionDone]\n");
-    TriggerSavePending = 0;
+    TriggerSavePending = false;
 }
 
 // Restore the reader position so the base handler can consume the same save.
@@ -932,7 +932,7 @@ void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load
     PlayerState = FindContentPlayerState(PlayerID);
     if (PlayerState == nullptr)
     {
-        PendingDestroy = 1;
+        PendingDestroy = true;
         SetPlayer(0);
         return;
     }
@@ -1041,7 +1041,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         PlayerState = FindContentPlayerState(PlayerID);
         if (PlayerState == nullptr)
         {
-            PendingDestroy = 1;
+            PendingDestroy = true;
             SetPlayer(0);
             dispatchToBase = false;
         }
@@ -1189,7 +1189,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     if (dispatchToBase)
         CMissionObject::HandleMissionMessage(messageID, messageParms);
 
-    if (PendingDestroy == 0)
+    if (!PendingDestroy)
     {
         if (!m_NeedsObjectiveRenumber && m_NNPath.IsActive()
             && (PlayerState->GetLiveMission() == ControllerID
@@ -1425,7 +1425,7 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
     }
     if (!IsPlayerDocked(PlayerID) && FindContentPlayerState(PlayerID) != nullptr
         && PlayerState->GetShipObject() == nullptr)
-        PendingDestroy = 1;
+        PendingDestroy = true;
 }
 
 // The player's ship also generates an NPC_SYSTEM_ENTER event for script conditions.
@@ -1475,7 +1475,7 @@ void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* 
     missionMsg.BeginMadLib(m_StateMessageID);
     missionMsg.EndMadLib();
     pub::Player::DisplayMissionMessage(PlayerID, missionMsg, MISSION_MSG_FAILURE, true);
-    PendingDestroy = 1;
+    PendingDestroy = true;
 }
 
 // Use the victim's attitude towards the attacker to select the failure message.
@@ -1592,7 +1592,7 @@ void CMissionScript::SaveMissionState(FILE* file)
     fprintf(file, "msn_title = %d\n", MissionTitle.GetMadLibID());
     if (m_NNPath.IsActive())
         m_NNPath.Save(file);
-    if (TriggerSavePending != 0)
+    if (TriggerSavePending)
     {
         fprintf(file, "\n[TriggerSave]\n");
         fprintf(file, "trigger = %u\n", m_SaveTriggerID);

@@ -94,7 +94,7 @@ namespace
             else if (reader->IsValue("rel_pos_obj"))
             {
                 loot->RelPosObj = reader->GetValueString(0);
-                loot->RelPos = 1;
+                loot->RelPos = true;
             }
             else if (reader->IsValue("rel_pos_offset"))
             {
@@ -134,7 +134,7 @@ namespace
             }
             else if (reader->IsValue("can_jettison"))
             {
-                loot->CannotJettison = reader->GetValueBool(0) ? 0 : 1;
+                loot->CannotJettison = !reader->GetValueBool(0);
             }
         }
     }
@@ -196,7 +196,7 @@ namespace
                 // Only when GetPilotPersonality succeeds.
                 unsigned int pilotID = CreateID(reader->GetValueString(0));
                 if (GetPilotPersonality(&pilotID, &solar->PilotPersonality))
-                    solar->Pilot = 1;
+                    solar->Pilot = true;
             }
             else if (reader->IsValue("archetype"))
             {
@@ -296,7 +296,7 @@ namespace
             }
             else if (reader->IsValue("random_name"))
             {
-                current->RandomName = reader->GetValueBool(0) ? 1 : 0;
+                current->RandomName = reader->GetValueBool(0);
             }
             else if (reader->IsValue("label"))
             {
@@ -316,7 +316,7 @@ namespace
             }
             else if (reader->IsValue("jumper"))
             {
-                unsigned char const jumper = reader->GetValueBool(0) ? 1 : 0;
+                bool const jumper = reader->GetValueBool(0);
                 current->Jumper = jumper;
                 current->OriginalJumpFlag = jumper;
             }
@@ -364,7 +364,7 @@ namespace
             else if (reader->IsValue("rel_pos"))
             {
                 // The heading is in degrees.
-                group->RelPos = 1;
+                group->RelPos = true;
                 group->RelPosHeading = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
                 group->RelPosObj = reader->GetValueString(1);
                 if (!reader->IsValueEmpty(2))
@@ -373,7 +373,7 @@ namespace
             else if (reader->IsValue("orientation"))
             {
                 // The [MsnSolar] normalisation, not the [MsnLoot] one.
-                group->OrientationFlag = 1;
+                group->OrientationFlag = true;
                 Matrix rotation;
                 ReadMissionSolarOrientation(reader, &rotation);
                 group->Orientation = rotation;
@@ -429,10 +429,9 @@ namespace
 // The template LoadMission appends.
 MissionLoot::MissionLoot()
     : SpaceObjID(0)
-    , SpawnState(MISSION_OBJECT_UNSPAWNED)
-    , RelPos(0)
+    , RelPos(false)
     , SubObjID(SUBOBJ_ID_NONE)
-    , CannotJettison(0)
+    , CannotJettison(false)
 {
     Nickname.Clear();
     std::memset(&Info, 0, sizeof(Info));
@@ -447,7 +446,7 @@ MissionLoot::MissionLoot()
 MissionSolar::MissionSolar()
     : SpaceObjID(0)
     , SpawnState(MISSION_OBJECT_UNSPAWNED)
-    , Pilot(0)
+    , Pilot(false)
     , Radius(DEFAULT_SOLAR_RADIUS)
     , ArchetypeID(0)
     , SystemID(0)
@@ -491,10 +490,10 @@ MissionMetaBehaviorList::~MissionMetaBehaviorList()
 
 // The template LoadMissionShipValues appends.
 CMissionShip::CMissionShip()
-    : Jumper(0)
-    , OriginalJumpFlag(0)
+    : Jumper(false)
+    , OriginalJumpFlag(false)
     , Priority(0)
-    , RandomName(0)
+    , RandomName(false)
     , HitPoints(-1)
     , OriginalHitPoints(-1)
     , Radius(DEFAULT_SHIP_RADIUS)
@@ -570,8 +569,8 @@ MissionShipGroup::MissionShipGroup()
     : System(nullptr)
     , RelPosHeading(0.0f)
     , RelPosRange(DEFAULT_GROUP_REL_POS_RANGE)
-    , RelPos(0)
-    , OrientationFlag(0)
+    , RelPos(false)
+    , OrientationFlag(false)
     , ArrivalObjID(0)
     , ArrivalDockIndex(-1)
 {
