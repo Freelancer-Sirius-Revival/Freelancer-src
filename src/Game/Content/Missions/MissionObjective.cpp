@@ -28,6 +28,7 @@
 #include "Common/NewCharDB.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
+#include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Server/SpaceObjInfo.h"
 
@@ -36,7 +37,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <utility>
 #include <string.h>
 
@@ -129,9 +129,9 @@ namespace
         float const value5 = reader->GetValueFloat(5);
         float const value4 = reader->GetValueFloat(4);
         float const value6 = reader->GetValueFloat(6);
-        std::memcpy(&out->x, &value4, sizeof(float));
-        std::memcpy(&out->y, &value5, sizeof(float));
-        std::memcpy(&out->z, &value6, sizeof(float));
+        BitCopy(out->x, value4);
+        BitCopy(out->y, value5);
+        BitCopy(out->z, value6);
     }
 
     void SavePosition(FILE* file, Vector const* in, char const* format)
@@ -154,9 +154,9 @@ void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigne
     float const value7 = reader->GetValueFloat(7);
     float const value8 = reader->GetValueFloat(8);
     float const value6 = reader->GetValueFloat(6);
-    std::memcpy(&marker.Position.x, &value8, sizeof(float));
-    std::memcpy(&marker.Position.y, &value7, sizeof(float));
-    std::memcpy(&marker.Position.z, &value6, sizeof(float));
+    BitCopy(marker.Position.x, value8);
+    BitCopy(marker.Position.y, value7);
+    BitCopy(marker.Position.z, value6);
 }
 
 // Save of types 5 and 6.
