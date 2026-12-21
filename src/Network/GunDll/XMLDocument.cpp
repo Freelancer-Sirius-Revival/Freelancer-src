@@ -195,7 +195,7 @@ HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GU
 }
 
 // Retail: 0x1001d3c0
-HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, int* value)
+HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, unsigned long* value)
 {
     wchar_t* text;
     HRESULT result = GetAttrStr(node, name, &text);
@@ -204,13 +204,13 @@ HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, int
     int number;
     result = GunParseHexW(text, &number);
     if (result >= 0)
-        *value = number;
+        *value = (unsigned long)number;
     return result;
 }
 
 // Reads the hexadecimal HR field the same way GetAttrHex reads Cx.
 // Retail: 0x1001d400
-HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, int* value)
+HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, HRESULT* value)
 {
     wchar_t* text;
     HRESULT result = GetAttrStr(node, name, &text);

@@ -58,9 +58,9 @@ public:
     // GetAttr, then CLSIDFromString into a local GUID; the result is not written to guid.
     virtual HRESULT __stdcall GetAttrGUID(FXMLNode* node, const char* name, GUID* guid);
     // GetAttrStr, then the hexadecimal number (GunParseHexW).
-    virtual HRESULT __stdcall GetAttrHex(FXMLNode* node, const char* name, int* value);
-    // The same code as GetAttrHex.
-    virtual HRESULT __stdcall GetAttrHex2(FXMLNode* node, const char* name, int* value);
+    virtual HRESULT __stdcall GetAttrHex(FXMLNode* node, const char* name, unsigned long* value);
+    // Read the hexadecimal HR field as an HRESULT.
+    virtual HRESULT __stdcall GetAttrHex2(FXMLNode* node, const char* name, HRESULT* value);
     virtual HRESULT __stdcall GetText(FXMLNode* node, wchar_t** text);
     virtual HRESULT __stdcall GetChildCount(FXMLNode* node, unsigned long* count);
     // GUN_E_XML_BADINDEX when there is no child index. With no child at all and index above 0

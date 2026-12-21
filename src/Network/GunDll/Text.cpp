@@ -79,17 +79,17 @@ HRESULT GunWideToAnsi(const wchar_t* text, char* buffer, int size, int* length)
 // Retail: 0x10001f90
 HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* narrowLength)
 {
-    unsigned long written = 0;
+    int written = 0;
     char narrow[NARROW_NAME_BYTES];
     if (text == nullptr)
         return S_OK;
     if (length + 1 >= sizeof(narrow))
         return GUN_E_STRINGTOOLONG;
-    const HRESULT result = GunWideToAnsi(text, narrow, sizeof(narrow), reinterpret_cast<int*>(&written));
+    const HRESULT result = GunWideToAnsi(text, narrow, sizeof(narrow), &written);
     if (result >= 0)
     {
         memcpy(text, narrow, written);
-        *narrowLength = written;
+        *narrowLength = (unsigned long)written;
     }
     return result;
 }

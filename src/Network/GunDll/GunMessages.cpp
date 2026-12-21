@@ -234,7 +234,7 @@ HRESULT __stdcall CGunMessageCx::Parse()
     const HRESULT result = CGunMessage::Parse();
     if (result < 0)
         return result;
-    return GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX, reinterpret_cast<int*>(&m_Cx));
+    return GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX, &m_Cx);
 }
 
 // Retail: 0x1001c760
@@ -285,10 +285,10 @@ HRESULT __stdcall CGunMessageCxHr::Parse()
     HRESULT result = CGunMessage::Parse();
     if (result < 0)
         return result;
-    result = GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX, reinterpret_cast<int*>(&m_Cx));
+    result = GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX, &m_Cx);
     if (result < 0)
         return result;
-    return GetDocument()->GetAttrHex2(ROOT_NODE, GUN_ATTR_HR, reinterpret_cast<int*>(&m_HR));
+    return GetDocument()->GetAttrHex2(ROOT_NODE, GUN_ATTR_HR, &m_HR);
 }
 
 // Retail: 0x1001c8b0
