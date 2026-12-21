@@ -58,16 +58,15 @@ namespace
     unsigned int s_VibeBitmapHint = 0;
 } // namespace
 
-// Scan from the slot after the hint. Wrapping to zero skips the hint test.
-// Reaching the hint without wrapping returns NO_VIBE_ID even if that slot is free.
+// Start after the last allocated ID. A nonzero hint is excluded from the scan.
+// Slot zero is always a candidate on wraparound.
 // Retail: 0x06d45b60
 unsigned int Server_VibeID_Alloc()
 {
-    unsigned int index = s_VibeBitmapHint + 1;
-    if (index >= VIBE_ID_COUNT)
-        index = 0;
-    for (;;)
+    unsigned int const count = s_VibeBitmapHint == 0 ? VIBE_ID_COUNT : VIBE_ID_COUNT - 1;
+    for (unsigned int step = 1; step <= count; ++step)
     {
+        unsigned int const index = (s_VibeBitmapHint + step) % VIBE_ID_COUNT;
         unsigned int const mask = 1u << (index % VIBE_IDS_PER_WORD);
         bool const taken = (s_VibeBitmap[index / VIBE_IDS_PER_WORD] & mask) != 0;
         if (!taken)
@@ -76,11 +75,6 @@ unsigned int Server_VibeID_Alloc()
             s_VibeBitmapHint = index;
             return index;
         }
-        ++index;
-        if (index >= VIBE_ID_COUNT)
-            index = 0;
-        else if (index == s_VibeBitmapHint)
-            break;
     }
     return (unsigned int)NO_VIBE_ID;
 }

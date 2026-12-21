@@ -23,6 +23,7 @@
 #include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
 #include "Common/INIReader.h"
+#include "Common/Reputation.h"
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
@@ -463,7 +464,7 @@ void CSystemInfo::RemoveMissionObject(unsigned int spaceObjID)
             continue;
         m_MissionObjects.erase(it);
         int reputation;
-        if (pub::SpaceObj::GetRep(spaceObjID, reputation) == 0)
+        if (pub::SpaceObj::GetRep(spaceObjID, reputation) == 0 && reputation != NO_VIBE_ID)
             pub::Reputation::Free(reputation);
         break;
     }

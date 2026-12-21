@@ -151,8 +151,8 @@ public:
     void DestroyObjectsIfUnoccupied();
 
     void AddMissionObject(unsigned int spaceObjID);
-    // Erase spaceObjID from m_MissionObjects -- when it was there, its reputation
-    // (pub::SpaceObj::GetRep) is freed on success -- then from m_DeferredDestroyObjects.
+    // Remove the object from both lists. Free its reputation if it was a mission
+    // object and has a reputation ID.
     void RemoveMissionObject(unsigned int spaceObjID);
     // flag adds spaceObjID to m_DeferredDestroyObjects unless present, !flag
     // erases it.
