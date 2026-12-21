@@ -44,6 +44,19 @@ CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart
         part->AddRef();
 }
 
+// Copy the VMesh part's local bounding sphere when its reference record exists.
+bool CVmeshWrapper::GetBoundSphere(float* outRadius, Vector* outCenter)
+{
+    if (m_VMeshPart == nullptr)
+        return false;
+    const VmeshRef* const ref = m_VMeshPart->GetRef();
+    if (ref == nullptr)
+        return false;
+    *outCenter = ref->Center;
+    *outRadius = ref->Radius;
+    return true;
+}
+
 // Types local to this file.
 namespace
 {

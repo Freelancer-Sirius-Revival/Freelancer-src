@@ -5,7 +5,6 @@
 
 #include "Deformable2Internal.h"
 #include "DeformMath.h"
-#include "Decomp/BitCast.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
@@ -491,22 +490,24 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
     *outLOD = 0;
     if (m_PartCount <= 0)
         return;
-    static_assert(sizeof(ICamera*) == sizeof(float), "the radius shares the camera's slot");
-    float radius;
-    BitCopy(radius, camera);
-    Vector center = {0.0f, 0.0f, 0.0f};
     int index = 0;
     do
     {
         DeformPart* const part = &m_Parts[index];
-        part->BoundSphere(&radius, &center);
-        const Transform* const view = camera->GetViewTransform();
-        Vector viewCenter;
-        AcquireMathEngine()->TransformXform(viewCenter,
-                                            *view,
-                                            center);
-        Vector probe = viewCenter;
-        const int rank = camera->ClassifySphere(&probe, radius);
+        // A part without a bounding sphere cannot be frustum-culled.
+        float radius = 0.0f;
+        Vector center = {0.0f, 0.0f, 0.0f};
+        int rank = SPHERE_STRADDLING;
+        if (part->BoundSphere(&radius, &center))
+        {
+            const Transform* const view = camera->GetViewTransform();
+            Vector viewCenter;
+            AcquireMathEngine()->TransformXform(viewCenter,
+                                                *view,
+                                                center);
+            Vector probe = viewCenter;
+            rank = camera->ClassifySphere(&probe, radius);
+        }
         if (rank > SPHERE_TOO_SMALL)
             part->DrawLive(camera, renderArg);
         if (index == 0)

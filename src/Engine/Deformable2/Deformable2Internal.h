@@ -245,6 +245,7 @@ struct CVmeshWrapper : CDeformMesh
 {
     CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart* part);
     ~CVmeshWrapper() override;
+    bool GetBoundSphere(float* outRadius, Vector* outCenter) override;
     bool Draw(ICamera* camera, DeformPart* part) override;
 
 private:
