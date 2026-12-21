@@ -772,7 +772,84 @@ namespace
     {
         desc->Plan = *plan;
     }
+
+    // A trade guide -- the leader's cargo pick, one unit fitted to each freighter /
+    // transport of the formation BEHIND the leader. GenerateCargo has already appended
+    // the leader's own fitted load to leader.Cargo, so the loop starts at the SECOND
+    // block. Starting at begin() would give the leader a second CargoDesc, which the
+    // server's transport loadout turns into a second pod + stack per cargo hardpoint,
+    // and later an FLServer crash in CECargo::GetEquipDesc (stacks pointing at freed
+    // pods).
+    void GenerateFormationCargo(CSystemInfo* system, std::list<CContentNpcShipParams>* blocks)
+    {
+        std::vector<CargoPick> cargo;
+        GenerateCargo(system, &blocks->front(), &cargo);
+        if (cargo.empty())
+            return;
+        std::list<CContentNpcShipParams>::iterator block = blocks->begin();
+        for (++block; block != blocks->end(); ++block)
+        {
+            if (!Contains(block->ClassIDs, CreateID("class_freighter")) &&
+                !Contains(block->ClassIDs, CreateID("class_transport")))
+                continue;
+            cargo.front().Count = 1;
+            FitCargoToHold(block->ShipArchID, &cargo);
+            for (std::vector<CargoPick>::const_iterator pick = cargo.begin();
+                 pick != cargo.end(); ++pick)
+            {
+                pub::SpaceObj::CargoDesc const entry = {pick->GoodID, pick->Count};
+                block->Cargo.insert(block->Cargo.end(), 1, entry);
+            }
+        }
+    }
 } // namespace
+
+int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
+                                              EncounterFormation* formation)
+{
+    // The blocks, the ships created from them and the plan.
+    std::list<CContentNpcShipParams> blocks;
+    std::list<CContentNpcShip*> ships;
+    SpawnPlan plan;
+    SpawnFormation(request, &plan, formation, &blocks);
+    if (!blocks.empty())
+    {
+        CSystemInfo* system = FindSystemInfo(&m_SystemID);
+        if (plan.Kind == SPAWN_PLAN_DOCK)
+        {
+            system->CreateNpcShips(&blocks, plan.DockTarget, &ships);
+        }
+        else
+        {
+            system->CreateNpcShips(&blocks, 0, &ships);
+            if (request->Arrival)
+            {
+                // The dock hail handler keeps quiet about each new ship for 30 s.
+                void* const anyPhantom = nullptr;
+                CGcsDockHailHandler* handler =
+                    static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL));
+                for (std::list<CContentNpcShip*>::iterator it = ships.begin();
+                     it != ships.end(); ++it)
+                {
+                    unsigned int const newShipID = (*it)->SpaceObjID;
+                    handler->SuppressHail(
+                        &newShipID, &anyPhantom,
+                        CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
+                }
+            }
+        }
+        // Each ship remembers the encounter.
+        for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
+            (*it)->SetEncounterParamsID(m_Nickname.ID);
+        for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
+        {
+            unsigned int const newShipID = (*it)->SpaceObjID;
+            formation->CreatedObjects.insert(formation->CreatedObjects.end(), 1, newShipID);
+        }
+    }
+    // The result is the number of blocks (not of created ships).
+    return (int)blocks.size();
+}
 
 // Unstarred entries stop at the first nonempty spawn. Starred entries bypass density checks
 // and return the block count from the last call to SpawnFormation.
@@ -871,49 +948,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         }
 
         if (spawned)
-        {
-            // The blocks, the ships created from them and the plan.
-            std::list<CContentNpcShipParams> blocks;
-            std::list<CContentNpcShip*> ships;
-            SpawnPlan plan;
-            SpawnFormation(request, &plan, formation, &blocks);
-            if (!blocks.empty())
-            {
-                CSystemInfo* system = FindSystemInfo(&m_SystemID);
-                if (plan.Kind == SPAWN_PLAN_DOCK)
-                {
-                    system->CreateNpcShips(&blocks, plan.DockTarget, &ships);
-                }
-                else
-                {
-                    system->CreateNpcShips(&blocks, 0, &ships);
-                    if (request->Arrival)
-                    {
-                        // The dock hail handler keeps quiet about each new ship for 30 s.
-                        void* const anyPhantom = nullptr;
-                        CGcsDockHailHandler* handler =
-                            static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL));
-                        for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
-                        {
-                            unsigned int const newShipID = (*it)->SpaceObjID;
-                            handler->SuppressHail(
-                                &newShipID, &anyPhantom,
-                                CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
-                        }
-                    }
-                }
-                // Each ship remembers the encounter.
-                for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
-                    (*it)->SetEncounterParamsID(m_Nickname.ID);
-                for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
-                {
-                    unsigned int const newShipID = (*it)->SpaceObjID;
-                    formation->CreatedObjects.insert(formation->CreatedObjects.end(), 1, newShipID);
-                }
-            }
-            // The result is the number of blocks (not of created ships).
-            result = (int)blocks.size();
-        }
+            result = CreateFormationShips(request, formation);
 
         // An unstarred pass stops at the first spawn.
         if (result != 0 && !*starred)
@@ -1017,34 +1052,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     {
         CopyPlanToGuideDesc(plan, desc);
         if (desc->Type == GUIDE_TYPE_TRADE)
-        {
-            // A trade guide -- the leader's cargo pick, one unit fitted to each freighter /
-            // transport of the formation BEHIND the leader. GenerateCargo has already appended
-            // the leader's own fitted load to leader.Cargo, so the loop starts at the SECOND
-            // block. Starting at begin() would give the leader a second CargoDesc, which the
-            // server's transport loadout turns into a second pod + stack per cargo hardpoint,
-            // and later an FLServer crash in CECargo::GetEquipDesc (stacks pointing at freed
-            // pods).
-            std::vector<CargoPick> cargo;
-            GenerateCargo(system, &leader, &cargo);
-            if (!cargo.empty())
-            {
-                std::list<CContentNpcShipParams>::iterator block = blocks->begin();
-                for (++block; block != blocks->end(); ++block)
-                {
-                    if (!Contains(block->ClassIDs, CreateID("class_freighter")) &&
-                        !Contains(block->ClassIDs, CreateID("class_transport")))
-                        continue;
-                    cargo.front().Count = 1;
-                    FitCargoToHold(block->ShipArchID, &cargo);
-                    for (std::vector<CargoPick>::const_iterator pick = cargo.begin(); pick != cargo.end(); ++pick)
-                    {
-                        pub::SpaceObj::CargoDesc const entry = {pick->GoodID, pick->Count};
-                        block->Cargo.insert(block->Cargo.end(), 1, entry);
-                    }
-                }
-            }
-        }
+            GenerateFormationCargo(system, blocks);
     }
 
     // The leader's placement.

@@ -608,6 +608,84 @@ void CGcsDockHailHandler::OnSystemUnloaded(unsigned int const* systemID)
 // Handlers 1 and 2
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
+namespace
+{
+    // Kill events record the comm AFTER playback, unlike other combat events.
+    void QueueKillReport(CSystemInfo* system, unsigned int allowA, unsigned int allowB,
+                         unsigned int eventA, unsigned int eventB, float* outDuration)
+    {
+        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, allowA, allowB))
+            return;
+        CGcsCombatEvent event;
+        event.System = system;
+        event.ObjectA = eventA;
+        event.ObjectB = eventB;
+        event.Type = GCS_EVENT_KILLED;
+        float const duration = g_GcsConversations.QueueConversation(&event);
+        if (outDuration != nullptr)
+            *outDuration = duration;
+        RecordGcsComm(GCS_EVENT_KILLED, system, allowA, allowB);
+    }
+
+    // Each combat state queues its own event type; any other state does nothing.
+    void QueueCombatStateReport(pub::Controller::CombatStateMessage const* msg)
+    {
+        CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
+        switch (msg->Type)
+        {
+        case pub::AI::CContentCallback::CSN_ENGAGE:
+        {
+            if (!IsGcsCommAllowed(GCS_EVENT_ENGAGE, system, msg->ObjectID, msg->TargetID))
+                return;
+            RecordGcsComm(GCS_EVENT_ENGAGE, system, msg->ObjectID, msg->TargetID);
+            CGcsCombatEvent event;
+            event.System = system;
+            event.ObjectA = msg->ObjectID;
+            event.ObjectB = msg->TargetID;
+            event.Type = GCS_EVENT_ENGAGE;
+            g_GcsConversations.QueueConversation(&event);
+            return;
+        }
+        case pub::AI::CContentCallback::CSN_NO_ENGAGE:
+        {
+            // Only a ship (a failed GetType gives 0).
+            if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, msg->ObjectID, msg->TargetID))
+                return;
+            unsigned int type = 0;
+            pub::SpaceObj::GetType(msg->ObjectID, type);
+            if ((type & OBJ_SHIP_MASK) == 0)
+                return;
+            RecordGcsComm(GCS_EVENT_NO_ENGAGE, system, msg->ObjectID, msg->TargetID);
+            CGcsCombatNoEngageEvent event;
+            event.System = system;
+            event.ObjectA = msg->ObjectID;
+            event.ObjectB = msg->TargetID;
+            event.Type = GCS_EVENT_NO_ENGAGE;
+            event.Reason = msg->Type;
+            g_GcsConversations.QueueConversation(&event);
+            return;
+        }
+        case pub::AI::CContentCallback::CSN_COMBAT_OVER:
+        {
+            if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, msg->ObjectID, msg->TargetID))
+                return;
+            RecordGcsComm(GCS_EVENT_COMBAT_OVER, system, msg->ObjectID, msg->TargetID);
+            CGcsCombatOverEvent event;
+            event.System = system;
+            event.ObjectA = msg->ObjectID;
+            event.ObjectB = msg->TargetID;
+            event.Type = GCS_EVENT_COMBAT_OVER;
+            event.Reason = msg->Type;
+            g_GcsConversations.QueueConversation(&event);
+            return;
+        }
+        default:
+            return;
+        }
+    }
+} // namespace
+
 // Check the category before queuing combat chatter. Kill events record the comm after
 // queuing it, whereas the other events record it before playback.
 // Retail: 0x06eea160
@@ -626,16 +704,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         CSystemInfo* const system = FindSystemInfo(&fuse->SystemID);
         if (system->FindShip(fuse->ObjID) == nullptr)
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, 0, fuse->ObjID))
-            return;
-        CGcsCombatEvent event;
-        event.System = system;
-        event.ObjectA = 0;
-        event.ObjectB = fuse->ObjID;
-        event.Type = GCS_EVENT_KILLED;
-        float const duration = g_GcsConversations.QueueConversation(&event);
-        fuse->Lifetime = duration;
-        RecordGcsComm(GCS_EVENT_KILLED, system, 0, fuse->ObjID);
+        QueueKillReport(system, 0, fuse->ObjID, 0, fuse->ObjID, &fuse->Lifetime);
         return;
     }
     case Message::OBJECT_DAMAGED:
@@ -699,75 +768,13 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
                     return;
             }
         }
-        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, destroyed->KillerID, destroyed->ObjID))
-            return;
-        CGcsCombatEvent event;
-        event.System = system;
-        event.ObjectA = destroyed->KillerID;
-        event.ObjectB = 0;
-        event.Type = GCS_EVENT_KILLED;
-        g_GcsConversations.QueueConversation(&event);
-        RecordGcsComm(GCS_EVENT_KILLED, system, destroyed->KillerID, destroyed->ObjID);
+        QueueKillReport(system, destroyed->KillerID, destroyed->ObjID,
+                        destroyed->KillerID, 0, nullptr);
         return;
     }
     case Message::COMBAT_STATE:
-    {
-        // Each state below queues its own event type; any other state does nothing.
-        pub::Controller::CombatStateMessage const* const msg =
-            static_cast<pub::Controller::CombatStateMessage const*>(parms);
-        CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
-        switch (msg->Type)
-        {
-        case pub::AI::CContentCallback::CSN_ENGAGE:
-        {
-            if (!IsGcsCommAllowed(GCS_EVENT_ENGAGE, system, msg->ObjectID, msg->TargetID))
-                return;
-            RecordGcsComm(GCS_EVENT_ENGAGE, system, msg->ObjectID, msg->TargetID);
-            CGcsCombatEvent event;
-            event.System = system;
-            event.ObjectA = msg->ObjectID;
-            event.ObjectB = msg->TargetID;
-            event.Type = GCS_EVENT_ENGAGE;
-            g_GcsConversations.QueueConversation(&event);
-            return;
-        }
-        case pub::AI::CContentCallback::CSN_NO_ENGAGE:
-        {
-            // Only a ship (a failed GetType gives 0).
-            if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, msg->ObjectID, msg->TargetID))
-                return;
-            unsigned int type = 0;
-            pub::SpaceObj::GetType(msg->ObjectID, type);
-            if ((type & OBJ_SHIP_MASK) == 0)
-                return;
-            RecordGcsComm(GCS_EVENT_NO_ENGAGE, system, msg->ObjectID, msg->TargetID);
-            CGcsCombatNoEngageEvent event;
-            event.System = system;
-            event.ObjectA = msg->ObjectID;
-            event.ObjectB = msg->TargetID;
-            event.Type = GCS_EVENT_NO_ENGAGE;
-            event.Reason = msg->Type;
-            g_GcsConversations.QueueConversation(&event);
-            return;
-        }
-        case pub::AI::CContentCallback::CSN_COMBAT_OVER:
-        {
-            if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, msg->ObjectID, msg->TargetID))
-                return;
-            RecordGcsComm(GCS_EVENT_COMBAT_OVER, system, msg->ObjectID, msg->TargetID);
-            CGcsCombatOverEvent event;
-            event.System = system;
-            event.ObjectA = msg->ObjectID;
-            event.ObjectB = msg->TargetID;
-            event.Type = GCS_EVENT_COMBAT_OVER;
-            event.Reason = msg->Type;
-            g_GcsConversations.QueueConversation(&event);
-            return;
-        }
-        default:
-            return;
-        }
-    }
+        QueueCombatStateReport(static_cast<pub::Controller::CombatStateMessage const*>(parms));
+        return;
     case Message::COMBAT_DRIFT:
     {
         pub::Controller::NpcShipSystemMessage const* const msg =
@@ -873,6 +880,8 @@ GcsHandlerType CGcsCombatHandler::GetType() const
     return GCS_HANDLER_COMBAT;
 }
 
+float g_GcsFidgetRangeSquared = 6250000.0f;
+
 // Helpers local to this file.
 namespace
 {
@@ -892,6 +901,48 @@ namespace
         return roll < (double)chance;
     }
 
+    // True when any member of formationID is in combat. The member vector is freed before
+    // returning.
+    bool IsFormationInCombat(unsigned int formationID)
+    {
+        std::vector<CContentShipBase*> members;
+        CollectFormationMembers(&members, formationID);
+        for (std::vector<CContentShipBase*>::iterator member = members.begin();
+             member != members.end(); ++member)
+        {
+            if ((*member)->IsInCombat())
+                return true;
+        }
+        return false;
+    }
+
+    // Record every player whose ship is within g_GcsFidgetRangeSquared of speakerPosition.
+    void MarkPlayersNearSpeaker(
+        std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players,
+        Vector const& speakerPosition, std::vector<CContentPlayerState*>* handled)
+    {
+        for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator
+                 otherIt = players.begin();
+             otherIt != players.end(); ++otherIt)
+        {
+            CContentPlayerState* const other = otherIt->second.get();
+            if (std::find(handled->begin(), handled->end(), other) != handled->end())
+                continue;
+            if (other->GetShipObject() == nullptr)
+                continue;
+            Vector otherPosition;
+            other->GetShipObject()->GetPosition(&otherPosition);
+            // Here the difference is taken per component, each rounded to float.
+            Vector difference;
+            difference.x = otherPosition.x - speakerPosition.x;
+            difference.y = otherPosition.y - speakerPosition.y;
+            difference.z = otherPosition.z - speakerPosition.z;
+            if (!(FidgetLengthSquared(difference) < (double)g_GcsFidgetRangeSquared))
+                continue;
+            handled->insert(handled->end(), 1, other);
+        }
+    }
+
     // Chance per heartbeat that a player gets a fidget conversation (1/120).
     constexpr float FIDGET_CHANCE = 0.0083333338f;
     // Chance that a fidget is a rumour (1/30).
@@ -899,8 +950,6 @@ namespace
     // Chance that a fidget that is no rumour is the formation status query.
     constexpr float FIDGET_FORMATION_STATUS_CHANCE = 0.2f;
 } // namespace
-
-float g_GcsFidgetRangeSquared = 6250000.0f;
 
 // Choose an idle SpacePop speaker near a player. Count all players within range of that
 // speaker as handled for this heartbeat, even if playback fails.
@@ -964,55 +1013,15 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             std::vector<CContentShipBase*>::iterator pick = candidates.begin() + index;
             Vector pickPosition;
             (*pick)->GetPosition(&pickPosition);
-            // Within 2500 m of the player.
+            // Within 2500 m of the player, with no member of its formation in combat.
             if (FidgetLengthSquared(SubtractVectors(playerPosition, pickPosition)) <
-                (double)g_GcsFidgetRangeSquared)
+                    (double)g_GcsFidgetRangeSquared &&
+                !IsFormationInCombat((*pick)->GetFormationID()))
             {
-                // No member of its formation is busy. The members are freed before the flag
-                // is tested and before the players walk below.
-                bool busy = false;
-                {
-                    std::vector<CContentShipBase*> members;
-                    CollectFormationMembers(&members, (*pick)->GetFormationID());
-                    for (std::vector<CContentShipBase*>::iterator member = members.begin();
-                         member != members.end(); ++member)
-                    {
-                        if ((*member)->IsInCombat())
-                        {
-                            busy = true;
-                            break;
-                        }
-                    }
-                }
-                if (!busy)
-                {
-                    // It speaks; every player whose ship is within 2500 m of it counts as
-                    // handled.
-                    speaker = *pick;
-                    for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator
-                             otherIt = players.begin();
-                         otherIt != players.end(); ++otherIt)
-                    {
-                        CContentPlayerState* const other = otherIt->second.get();
-                        if (std::find(handled.begin(), handled.end(), other) != handled.end())
-                            continue;
-                        if (other->GetShipObject() == nullptr)
-                            continue;
-                        Vector otherPosition;
-                        other->GetShipObject()->GetPosition(&otherPosition);
-                        // Here the difference is taken per component, each rounded to
-                        // float.
-                        Vector difference;
-                        difference.x = otherPosition.x - pickPosition.x;
-                        difference.y = otherPosition.y - pickPosition.y;
-                        difference.z = otherPosition.z - pickPosition.z;
-                        if (!(FidgetLengthSquared(difference) <
-                              (double)g_GcsFidgetRangeSquared))
-                            continue;
-                        handled.insert(handled.end(), 1, other);
-                    }
-                    break;
-                }
+                // It speaks; every player whose ship is within 2500 m of it counts as handled.
+                speaker = *pick;
+                MarkPlayersNearSpeaker(players, pickPosition, &handled);
+                break;
             }
             // Too far or busy: the pick is erased.
             candidates.erase(pick);

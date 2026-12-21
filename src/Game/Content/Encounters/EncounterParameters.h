@@ -166,6 +166,8 @@ private:
     // CSystemInfo::GetEncounterParameters copies a loaded record into another field by field.
     friend class CSystemInfo;
 
+    int CreateFormationShips(SpawnRequest const* request, EncounterFormation* formation);
+
 public:
     void SetZoneID(unsigned int value) { m_ZoneID = value; }
     std::vector<EncounterFormation> const& GetFormations() const { return m_Formations; }
