@@ -536,9 +536,6 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
 {
     (void)equipID;
 
-    // Keep the empty list's allocation and release around the repair.
-    DamageList unused;
-
     // Only a hull below full health is mended.
     if (!(Ceqobj()->GetRelativeHealth() < 1.0f))
         return 0;
