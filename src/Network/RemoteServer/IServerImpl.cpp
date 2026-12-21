@@ -559,7 +559,7 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
     packet->Position = info.Position;
     packet->Orientation = info.Orientation;
     BitCopy(packet->UpdateTime, narrowedTime);
-    BitCopy(packet->Throttle, info.ThrottleBits);
+    BitCopy(packet->Throttle, info.Throttle);
     PushToServer(packet);
 }
 

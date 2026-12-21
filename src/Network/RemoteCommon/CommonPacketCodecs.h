@@ -78,8 +78,7 @@ public:
     Vector Position;
     Quaternion Orientation;
     float UpdateTime;
-    // The ship's throttle: SPObjUpdateInfo's ThrottleBits on the way to the server; on the way
-    // to a client freelancer.exe passes it to CShip::SetThrottle.
+    // The client passes the ship's throttle to CShip::SetThrottle.
     float Throttle;
 };
 

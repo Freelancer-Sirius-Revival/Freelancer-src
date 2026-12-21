@@ -16,6 +16,7 @@
 #include "ContainersInternal.h"
 #include "Common/EquipDesc.h"
 #include "Server/IServer.h"
+#include "Decomp/BitCast.h"
 
 #include <cstring>
 #include <new>
@@ -44,7 +45,7 @@ void Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
 }
 
 // The IServer sender's record (IServerImpl::SPObjUpdate): the fields copy across by name, the
-// double Timestamp narrowed to float. SPObjUpdateInfo holds the throttle as float bits.
+// double Timestamp narrowed to float.
 void Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
 {
     CommonUpdateObjectInfo& wire = packet.Wire;
@@ -53,7 +54,7 @@ void Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
     wire.Position = info.Position;
     wire.Orientation = info.Orientation;
     wire.Timestamp = (float)info.Timestamp;
-    std::memcpy(&wire.Throttle, &info.ThrottleBits, sizeof(wire.Throttle));
+    BitCopy(wire.Throttle, info.Throttle);
 }
 
 // Helpers local to this file.
@@ -66,8 +67,7 @@ namespace
         return true;
     }
 
-    // SPObjUpdate: the float Timestamp is widened into the record's double, and Throttle is
-    // stored as float bits in ThrottleBits.
+    // SPObjUpdate widens the float timestamp back to double.
     bool DeliverUpdateObjectToServer(const CCommonUpdateObjectPacket& packet, IServer* server,
                                      unsigned int sessionID)
     {
@@ -77,7 +77,7 @@ namespace
         info.Orientation = wire.Orientation;
         info.Position = wire.Position;
         info.Timestamp = (double)wire.Timestamp;
-        std::memcpy(&info.ThrottleBits, &wire.Throttle, sizeof(info.ThrottleBits));
+        BitCopy(info.Throttle, wire.Throttle);
         info.State = wire.State;
         server->SPObjUpdate(info, sessionID);
         return true;

@@ -427,7 +427,7 @@ struct PayloadServerRequestSpaceScript
 {
     unsigned int ObjectID;
     unsigned int NameSize;          // strlen(name) + 1
-    Vector Position;                // the argument record's three position bit fields
+    Vector Position;
     unsigned char CameraModeWire;       // SpaceScriptCameraWire
     char* Name;                     // owned by the packet
 };

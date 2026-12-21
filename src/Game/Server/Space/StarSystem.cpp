@@ -27,6 +27,7 @@
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
+#include "Decomp/BitCast.h"
 #include "../ServerInternal.h"
 #include <windows.h>
 #include <cstdlib>
@@ -591,14 +592,13 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
 
     PhySys::RCSet(ship, info.Position, info.Orientation, info.Timestamp);
 
-    // The timestamp narrowed to a float, the throttle a raw dword copy; the pad bytes are
-    // never written.
+    // The update narrows the timestamp to float and leaves the pad bytes untouched.
     CommonUpdateObjectInfo rec;
     rec.ObjectID = info.ObjectID;
     rec.Orientation = info.Orientation;
     rec.Position = info.Position;
     rec.Timestamp = (float)info.Timestamp;
-    std::memcpy(&rec.Throttle, &info.ThrottleBits, sizeof(rec.Throttle));
+    BitCopy(rec.Throttle, info.Throttle);
     rec.State = info.State;
 
     // Every player but the sender.

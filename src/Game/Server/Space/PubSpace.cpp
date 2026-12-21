@@ -998,9 +998,7 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     ServerRequestSpaceScriptInfo payload;
     payload.ObjectID = objIDRef;
-    BitCopy(payload.PosXBits, pos.x);
-    BitCopy(payload.PosYBits, pos.y);
-    BitCopy(payload.PosZBits, pos.z);
+    BitCopy(payload.Position, pos);
     payload.CameraMode = cameraMode;
     SafeStrcpy(payload.Name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, scriptName);
     g_ClientInterface->SendServerRequestSpaceScript(clientID, payload);

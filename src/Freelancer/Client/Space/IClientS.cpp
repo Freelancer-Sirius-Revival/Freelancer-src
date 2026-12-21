@@ -1299,9 +1299,7 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*clientID*/, const 
     }
     Transform transform;
     MatrixSetIdentity(transform.rotation);
-    BitCopy(transform.translation.x, info.PosXBits);
-    BitCopy(transform.translation.y, info.PosYBits);
-    BitCopy(transform.translation.z, info.PosZBits);
+    BitCopy(transform.translation, info.Position);
     CSpaceApp::SetupScriptCamera(object, &transform, info.Name);
 }
 

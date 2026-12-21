@@ -43,9 +43,8 @@ namespace
                 info.Orientation = wire->Orientation;
                 info.Position = wire->Position;
                 info.State = wire->State;
-                // The time is widened to double (exact); the throttle is stored as float bits.
                 info.Timestamp = wire->UpdateTime;
-                *reinterpret_cast<float*>(&info.ThrottleBits) = wire->Throttle;
+                BitCopy(info.Throttle, wire->Throttle);
                 server->SPObjUpdate(info, clientID);
                 break;
             }

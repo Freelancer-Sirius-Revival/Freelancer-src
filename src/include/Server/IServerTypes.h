@@ -244,7 +244,7 @@ struct SPObjUpdateInfo // retail: SSPObjUpdateInfo
     Quaternion Orientation;
     Vector Position;
     double Timestamp;            // read as an 8-byte double, narrowed to float on the wire
-    unsigned int ThrottleBits;   // throttle float bits
+    float Throttle;
     unsigned char State;         // ship state/behavior byte
     unsigned char Pad_0x2d[3];
 };

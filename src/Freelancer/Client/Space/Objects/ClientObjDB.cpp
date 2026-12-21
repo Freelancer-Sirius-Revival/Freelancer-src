@@ -897,7 +897,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         info.Orientation = orientation;
         info.Position = ship->GetPosition();
         info.Timestamp = block->ElapsedTime;
-        BitCopy(info.ThrottleBits, throttle);
+        BitCopy(info.Throttle, throttle);
         info.State = (unsigned char)ship->BehaviorIndex;
         info.Pad_0x2d[0] = 0;
         info.Pad_0x2d[1] = 0;

@@ -1343,10 +1343,7 @@ void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScrip
 {
     PayloadServerRequestSpaceScript& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
-    // The argument record holds the position as float bits.
-    wire.Position.x = BitCast<float>(info.PosXBits);
-    wire.Position.y = BitCast<float>(info.PosYBits);
-    wire.Position.z = BitCast<float>(info.PosZBits);
+    BitCopy(wire.Position, info.Position);
     // Unknown modes also keep the current transform.
     wire.CameraModeWire = (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
         ? SPACE_SCRIPT_CAMERA_WIRE_IDENTITY : SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
@@ -1376,9 +1373,7 @@ namespace
         const PayloadServerRequestSpaceScript& wire = packet.Wire;
         ServerRequestSpaceScriptInfo info = {};
         info.ObjectID = wire.ObjectID;
-        info.PosXBits = BitCast<unsigned int>(wire.Position.x);
-        info.PosYBits = BitCast<unsigned int>(wire.Position.y);
-        info.PosZBits = BitCast<unsigned int>(wire.Position.z);
+        BitCopy(info.Position, wire.Position);
         info.CameraMode = (wire.CameraModeWire == SPACE_SCRIPT_CAMERA_WIRE_IDENTITY)
             ? REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY : REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
         // Copied up to and including the NUL with no bound, skipped on null. The rest of the

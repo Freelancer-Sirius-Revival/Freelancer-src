@@ -686,9 +686,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                     static_cast<const CServerRequestSpaceScriptPacket*>(packet);
                 ServerRequestSpaceScriptInfo info;
                 info.ObjectID = typed->ObjectID;
-                info.PosXBits = 0;
-                info.PosYBits = 0;
-                info.PosZBits = 0;
+                info.Position = {0.0f, 0.0f, 0.0f};
                 info.CameraMode = REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
                 info.Name[0] = '\0';
                 if (typed->Name != nullptr)

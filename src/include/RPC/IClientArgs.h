@@ -343,12 +343,10 @@ const unsigned int REQUEST_SPACE_SCRIPT_NAME_SIZE = 0x104;
 
 struct ServerRequestSpaceScriptInfo
 {
-    unsigned int ObjectID;                       // object id
-    char Name[REQUEST_SPACE_SCRIPT_NAME_SIZE];         // script name
-    unsigned int PosXBits;                       // position x (float bits)
-    unsigned int PosYBits;                       // position y (float bits)
-    unsigned int PosZBits;                       // position z (float bits)
-    unsigned int CameraMode;                       // 1 or 2; see PayloadChannel2RecordsInternal.h remap
+    unsigned int ObjectID;
+    char Name[REQUEST_SPACE_SCRIPT_NAME_SIZE];
+    Vector Position;
+    unsigned int CameraMode; // 1 or 2; see PayloadChannel2RecordsInternal.h remap
 };
 
 // ---------------------------------------------------------------------------
