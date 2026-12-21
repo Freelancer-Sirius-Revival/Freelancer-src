@@ -491,7 +491,7 @@ unsigned int CDPServer::GetSendQSize(CDPClientProxy* proxy)
     if (m_Server == nullptr || proxy == nullptr)
         return 0;
     DWORD numMsgs = 0, numBytes = 0;
-    m_Server->GetSendQueueInfo(proxy->m_PlayerID, &numMsgs, &numBytes, 1);
+    m_Server->GetSendQueueInfo(proxy->m_PlayerID, &numMsgs, &numBytes, DPNGETSENDQUEUEINFO_PRIORITY_NORMAL);
     return numMsgs;
 }
 
@@ -502,7 +502,7 @@ unsigned int CDPServer::GetSendQBytes(CDPClientProxy* proxy)
     if (m_Server == nullptr || proxy == nullptr)
         return 0;
     DWORD numMsgs = 0, numBytes = 0;
-    m_Server->GetSendQueueInfo(proxy->m_PlayerID, &numMsgs, &numBytes, 1);
+    m_Server->GetSendQueueInfo(proxy->m_PlayerID, &numMsgs, &numBytes, DPNGETSENDQUEUEINFO_PRIORITY_NORMAL);
     return numBytes;
 }
 

@@ -45,11 +45,6 @@ namespace
         PVOID pvUserContext;
     };
 
-    // DirectPlay 8 flags of GetSendQueueInfo (dplay8.h values).
-    constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_NORMAL = 0x0001;
-    constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_HIGH = 0x0002;
-    constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_LOW = 0x0004;
-
     // The dotted form of an IPv4 host.
     const wchar_t GUN_DOTTED_FORMAT[] = L"%d.%d.%d.%d";
     // The characters of the host name, its NUL included.

@@ -390,7 +390,7 @@ unsigned long CDPClient::GetSendQueueSize()
     if (s_ActiveClient == nullptr || s_ActiveClient->m_Client == nullptr)
         return 0;
     DWORD numMsgs = 0;
-    s_ActiveClient->m_Client->GetSendQueueInfo(&numMsgs, nullptr, 1);
+    s_ActiveClient->m_Client->GetSendQueueInfo(&numMsgs, nullptr, DPNGETSENDQUEUEINFO_PRIORITY_NORMAL);
     return numMsgs;
 }
 
