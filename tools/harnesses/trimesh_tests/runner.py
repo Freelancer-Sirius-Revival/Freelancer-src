@@ -57,16 +57,17 @@ def build(force: bool = False) -> Path:
     headers = [REPO_ROOT / "src/include/RendComp/RendComp.h", REPO_ROOT / "src/include/Render/IMesh.h",
                REPO_ROOT / "src/include/ReadFile/ReadFile.h", REPO_ROOT / "src/include/DACOM/DACOM.h"]
     rendcomp = REPO_ROOT / "src/Engine/RendComp"
-    headers.extend([rendcomp / "TriMeshArch.h", rendcomp / "RendCompInternal.h"])
+    headers.extend([rendcomp / "TriMeshArch.h", rendcomp / "RendCompInternal.h",
+                    REPO_ROOT / "src/include/Decomp/PluginBuild.h"])
     exe = BUILD_DIR / "trimesh_test.exe"
-    newest = max(p.stat().st_mtime for p in [source, *headers])
+    newest = max(p.stat().st_mtime for p in [source, Path(__file__), *headers])
     if force or not exe.is_file() or exe.stat().st_mtime < newest:
         script = BUILD_DIR / "_build.cmd"
         script.write_text(
             "@echo off\r\n"
             f'call "{find_vcvars32()}" >nul || exit /b 1\r\n'
             "cl /nologo /std:c++17 /arch:IA32 /fp:precise /MT /O2 /W4 /EHsc /Zi "
-            "/D_CRT_SECURE_NO_WARNINGS /DWIN32 "
+            "/D_CRT_SECURE_NO_WARNINGS /DWIN32 /D_ITERATOR_DEBUG_LEVEL=1 "
             f'/I"{REPO_ROOT / "src/include"}" /I"{rendcomp}" '
             f'/Fo"{BUILD_DIR / "trimesh_test.obj"}" /Fd"{BUILD_DIR / "trimesh_test.vc.pdb"}" '
             f'"{source}" /Fe"{exe}" /link /DEBUG || exit /b 1\r\n',

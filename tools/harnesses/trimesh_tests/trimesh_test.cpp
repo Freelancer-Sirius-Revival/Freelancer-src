@@ -12,6 +12,7 @@
 // renderer: the plugin's Claim loads the geometry without a pipeline or material library.
 
 #include "DACOM/DACOM.h"
+#include "Decomp/PluginBuild.h"
 #include "ReadFile/ReadFile.h"
 #include "Render/IMesh.h"
 #include "RendComp/RendComp.h"
@@ -617,19 +618,36 @@ namespace
     bool CheckNewGroup(IMesh* mesh, const CTriMeshArch* arch)
     {
         const auto original = FirstPositions(mesh);
+        const auto& groups = arch->GetGroups();
         int group = 0;
         if (original.empty() || mesh->GetFaceGroupCount(&group) != 0 || group == 0 ||
-            mesh->AddFaceGroup((void*)(uintptr_t)PRIMITIVE_TRIANGLE_LIST) != 0)
+            groups.size() != (size_t)group || groups.front() == nullptr)
+        {
+            Log("missing original group or positions\n");
+            return false;
+        }
+        const auto* first = groups.front();
+        const auto* vertices = first->Vertices;
+        if (mesh->AddFaceGroup((void*)(uintptr_t)PRIMITIVE_TRIANGLE_LIST) != 0)
         {
             Log("cannot append a group to the loaded mesh\n");
             return false;
         }
         // Check the storage before invoking any method that needs the vertex descriptor.
-        const auto& groups = arch->GetGroups();
-        if (groups.size() != (size_t)group + 1 || groups.back() == nullptr ||
-            groups.back()->Vertices == nullptr)
+        if (groups.size() != (size_t)group + 1 || groups.back() == nullptr)
+        {
+            Log("group %d missing from the archetype after append\n", group);
+            return false;
+        }
+        if (groups.back()->Vertices == nullptr)
         {
             Log("new group %d has no vertex descriptor, skipped channel edit\n", group);
+            return false;
+        }
+
+        if (groups.back()->Vertices == vertices)
+        {
+            Log("new group %d shares the first group's vertices before editing\n", group);
             return false;
         }
 
@@ -654,7 +672,8 @@ namespace
             Log("new group %d did not keep its positions\n", group);
             return false;
         }
-        if (mesh->RemoveFaceGroup(group) != 0 || FirstPositions(mesh) != original)
+        if (mesh->RemoveFaceGroup(group) != 0 || groups.size() != (size_t)group ||
+            groups.front() != first || first->Vertices != vertices || FirstPositions(mesh) != original)
         {
             Log("removing the edited group failed or changed the first group's positions\n");
             return false;
