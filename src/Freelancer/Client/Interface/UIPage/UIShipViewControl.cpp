@@ -11,14 +11,6 @@
 
 #include "X86Math/X86Math.h"
 
-// Constants local to this file.
-namespace
-{
-    // The RGBA Create sets for both the rect and the wireframe.
-    float const UI_SHIP_VIEW_COLOR[4] =
-        {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
-} // namespace
-
 CUIShipViewControl::CUIShipViewControl()
 {
     // m_HalfExtent stays 0 until Create.
@@ -30,7 +22,7 @@ CUIShipViewControl::~CUIShipViewControl()
 {
 }
 
-// Use the page dimensions for a rotating wireframe preview with the rectangle hidden.
+// Use the page dimensions for the rotating ship preview.
 // Retail: 0x0059c010
 bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
 {
@@ -53,10 +45,6 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
     SetObjectYpr(&vector);
     vector = {0.0f, 0.0f, 0.0f};
     SetAttachPosition(&vector);
-    SetShowRect(false);
-    SetShowWireframe(true);
-    SetRectColor(UI_SHIP_VIEW_COLOR);
-    SetWireColor(UI_SHIP_VIEW_COLOR);
     return created;
 }
 

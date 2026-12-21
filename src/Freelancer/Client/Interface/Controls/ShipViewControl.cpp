@@ -316,7 +316,6 @@ CShipViewControl::CShipViewControl()
     m_FramingRadius = 0.0f;
     m_FramedReach = 0.0f;
     m_ZoomOffset = 0.0f;
-    m_Mode = 2;
     Reset();
 
     m_ViewOffset = {0.0f, 0.0f, 0.0f};
@@ -388,14 +387,13 @@ CShipViewControl::~CShipViewControl()
 // Retail: 0x00583b90
 void CShipViewControl::Reset()
 {
-    m_ViewFlags = 0;
     m_Instance = -1;
     m_SelInstance = -1;
     m_DragLast = {0.0f, 0.0f, 0.0f};
     m_DragYpr = {0.0f, 0.0f, 0.0f};
 }
 
-// Read preview angles in degrees and convert normalized INI colours to bytes.
+// Preview angles are in degrees. The reader still checks the unused display keys.
 // Retail: 0x00583e30
 bool CShipViewControl::Create(CWin3D* newParent, void* data)
 {
@@ -457,15 +455,9 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
             }
         }
         if (ini->IsValue("show_rect"))
-        {
-            unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? SHIP_VIEW_SHOW_RECT : 0;
-            m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | bit);
-        }
+            ini->GetValueFloat(0);
         if (ini->IsValue("show_wireframe"))
-        {
-            unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? SHIP_VIEW_SHOW_WIREFRAME : 0;
-            m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | bit);
-        }
+            ini->GetValueFloat(0);
         // Nothing uses the two colours; their components are read, 2, 1, 0, 3 in that order,
         // for the reader's missing-value reports.
         if (ini->IsValue("rect_color"))
@@ -486,11 +478,11 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
-// Resolve the view position on the parent hardpoint. Nothing uses the two colours.
+// Resolve the view position on the parent hardpoint.
 // Retail: 0x005842a0
 void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
-                           Vector const* newViewSize, char const* hardpoint, bool showRect,
-                           bool showWire, ColorRGBA8 const& /*newRectColor*/,
+                           Vector const* newViewSize, char const* hardpoint, bool /*showRect*/,
+                           bool /*showWire*/, ColorRGBA8 const& /*newRectColor*/,
                            ColorRGBA8 const& /*newWireColor*/)
 {
     m_RotSpeed = *newRotSpeed;
@@ -514,9 +506,6 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
             }
         }
     }
-    unsigned char bits = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | (showRect ? SHIP_VIEW_SHOW_RECT : 0));
-    bits = (unsigned char)((bits & ~SHIP_VIEW_SHOW_WIREFRAME) | (showWire ? SHIP_VIEW_SHOW_WIREFRAME : 0));
-    m_ViewFlags = bits;
 }
 
 // Draw with the preview lights and viewport. Restore the interface camera and white ambient
@@ -1090,14 +1079,10 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
 
 // The extent query fills the engine cache and GetBounds calls the render plugin.
 // Retail: 0x00585bd0
-void CShipViewControl::SelectInstance(long newSelection, bool flag, int param3)
+void CShipViewControl::SelectInstance(long newSelection, bool /*flag*/, int /*param3*/)
 {
-    // The third argument is not read.
-    (void)param3;
     if (newSelection == -1)
         return;
-    m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_INSTANCE_FLAG) |
-                                  (flag ? SHIP_VIEW_INSTANCE_FLAG : 0));
     m_SelInstance = newSelection;
     float radius;
     Vector centre;
@@ -1119,28 +1104,24 @@ void CShipViewControl::SelectInstance(long newSelection, bool flag, int param3)
 // Selecting a hardpoint class clears the instance selection.
 // Retail: 0x00585cd0
 void CShipViewControl::SelectHPClass(int /*hpClass*/, Archetype::CEquipmentArchetype const* /*weapon*/,
-                                    Archetype::CEquipmentArchetype const* /*shield*/, bool flag)
+                                    Archetype::CEquipmentArchetype const* /*shield*/, bool /*flag*/)
 {
-    m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
-                                  (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;
 }
 
 // The archetype lookup reports unknown equipment.
 // Retail: 0x00585d20
-void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
+void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool /*flag*/)
 {
     Archetype::CEquipmentArchetype const* weapon = nullptr;
     Archetype::CEquipmentArchetype const* shield = nullptr;
     ShipViewEquipmentHPClass(desc->ArchID, &weapon, &shield);
-    m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
-                                  (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;
 }
 
 // A missing good also clears the selected instance.
 // Retail: 0x00585d90
-void CShipViewControl::SelectGood(unsigned goodID, bool flag)
+void CShipViewControl::SelectGood(unsigned goodID, bool /*flag*/)
 {
     if (goodID != 0)
     {
@@ -1152,8 +1133,6 @@ void CShipViewControl::SelectGood(unsigned goodID, bool flag)
             ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield);
         }
     }
-    m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
-                                  (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;
 }
 
@@ -1363,18 +1342,8 @@ void CShipViewControl::ComputeScreenRect(Vector const* position, bool setCamera)
 // Retail: 0x005864c0
 intptr_t CShipViewControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    if (msg == WIN_PROP_RENDER_FLAGS)
-    {
-        // Only the low word of param2 is tested.
-        unsigned char const bit = ((unsigned short)param2 != 0) ? SHIP_VIEW_SHOW_WIREFRAME : 0;
-        m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | bit);
+    if (msg == WIN_PROP_RENDER_FLAGS || msg == SHIP_VIEW_PROP_MODE)
         return 0;
-    }
-    if (msg == SHIP_VIEW_PROP_MODE)
-    {
-        m_Mode = (int)param2;
-        return 0;
-    }
     return CWinControl::SetProperty(msg, param2, param3);
 }
 
@@ -1443,30 +1412,6 @@ void CShipViewControl::SetObjectYpr(Vector const* newYpr)
 void CShipViewControl::SetAttachPosition(Vector const* newPosition)
 {
     m_AttachPos = *newPosition;
-}
-
-// Retail: 0x00586a30
-void CShipViewControl::SetShowRect(bool show)
-{
-    m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | (show ? SHIP_VIEW_SHOW_RECT : 0));
-}
-
-// Retail: 0x00586a50
-void CShipViewControl::SetShowWireframe(bool show)
-{
-    m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | (show ? SHIP_VIEW_SHOW_WIREFRAME : 0));
-}
-
-// Nothing uses the colour.
-// Retail: 0x00586a70
-void CShipViewControl::SetRectColor(float const* /*rgba*/)
-{
-}
-
-// Nothing uses the colour.
-// Retail: 0x00586af0
-void CShipViewControl::SetWireColor(float const* /*rgba*/)
-{
 }
 
 // Choose captions by the highest legal type in the table, then order the list by caption row and

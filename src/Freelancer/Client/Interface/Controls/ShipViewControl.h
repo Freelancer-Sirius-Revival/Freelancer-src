@@ -59,18 +59,6 @@ int ShipViewHPTypeTableCount();
 // The hp type of caption table row index, 0 outside 0..0x3b.
 int ShipViewHPTypeTableType(int index);
 
-// The bits of CShipViewControl::m_ViewFlags.
-enum ShipViewFlags
-{
-    SHIP_VIEW_SHOW_RECT = 0x04,       // ini key show_rect
-    SHIP_VIEW_SHOW_WIREFRAME = 0x08,  // ini key show_wireframe; also WIN_PROP_RENDER_FLAGS
-    // The flag argument of SelectInstance; nothing in the control reads it.
-    SHIP_VIEW_INSTANCE_FLAG = 0x10,
-    // The flag argument of SelectHPClass / SelectEquipDesc / SelectGood, which also clear
-    // SHIP_VIEW_INSTANCE_FLAG; nothing in the control reads it.
-    SHIP_VIEW_HP_CLASS_FLAG = 0x20,
-};
-
 class CShipViewControl : public CWinControl  // retail: ShipViewControl
 {
 public:
@@ -114,7 +102,7 @@ public:
                   bool dpConnect);
     // LoadEquipment(null), then the ship archetype's mesh.
     bool LoadShip(IDString const* shipID, bool fixedDistance, bool dpConnect);
-    // Select newSelection (-1: no change); param3 is never read.
+    // Select newSelection (-1 leaves the selection unchanged).
     void SelectInstance(long newSelection, bool flag, int param3);
     // Selecting a hardpoint class clears the selected instance.
     void SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
@@ -144,12 +132,6 @@ public:
     void SetRotSpeed(Vector const* newRotSpeed);
     void SetObjectYpr(Vector const* newYpr);
     void SetAttachPosition(Vector const* newPosition);
-    // SHIP_VIEW_SHOW_RECT / SHIP_VIEW_SHOW_WIREFRAME.
-    void SetShowRect(bool show);
-    void SetShowWireframe(bool show);
-    // Nothing uses the colours: these do nothing.
-    void SetRectColor(float const* rgba);
-    void SetWireColor(float const* rgba);
     // Rebuild m_HPList from the hardpoints of the shown equipment.
     void BuildHardpointList();
     int GetHardpointListCount() const;
@@ -158,8 +140,6 @@ public:
 
     long GetInstance() const { return m_Instance; }
     long GetSelInstance() const { return m_SelInstance; }
-    // Clears the given m_ViewFlags bits.
-    void ClearViewFlags(unsigned char flags) { m_ViewFlags = (unsigned char)(m_ViewFlags & ~flags); }
 
 private:
     IDString m_ShipID;
@@ -182,8 +162,7 @@ private:
     Vector m_Center;                           // bounds centre
     float m_FovY;
     long m_Instance;                             // the framed engine instance (-1)
-    // The original has two colours here, the wire and the rect colour, that the constructor,
-    // Create, Init, SetWireColor and SetRectColor write; nothing reads them.
+    // The original stores the wireframe and rectangle colours here.
     // The original has four colour bytes here that the constructor sets to
     // {0xc3, 0xb8, 0x20, 0xff}; nothing reads them.
     EquipDescList m_Equipment;
@@ -200,9 +179,8 @@ private:
     // The original stores the selection radius here.
     // The original stores the extent of the selected instance here.
     // The original has an int here that nothing writes or reads.
-    // ShipViewFlags bits.
-    unsigned char m_ViewFlags;
-    int m_Mode;                                  // SHIP_VIEW_PROP_MODE; ctor 2
+    // The original stores the preview and selection flags here.
+    // The original stores the inventory filter's preview mode here.
     Vector m_DragYpr;
     Vector m_DragLast;                         // the last drag angles
     std::vector<CClientMeshHolder*> m_MountHolders; // a marker per hardpoint

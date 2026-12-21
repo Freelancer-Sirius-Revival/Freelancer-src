@@ -110,7 +110,7 @@ enum WinCargoBarProperty
 // CShipViewControl's own id.
 enum WinShipViewProperty
 {
-    SHIP_VIEW_PROP_MODE = 0x4c,         // param2 = the view mode
+    SHIP_VIEW_PROP_MODE = 0x4c,         // param2 = the filter's preview mode
 };
 
 // The scroll bar property ids (CScrollControl and CUIScroll, the only handlers).
@@ -145,8 +145,7 @@ enum WinSharedProperty
     WIN_PROP_LIT = 0x0c,
     // Two flags per word, low word first: param2 = (no_mesh_render, no_wire_render), param3 =
     // (no_z_enable, no_coloring). CNNStaticControl takes all four; CCargoBarControl draws its
-    // border unless param2's high word is set; CShipViewControl keeps param2's low word as
-    // m_ViewFlags 8.
+    // border unless param2's high word is set. CShipViewControl ignores these flags.
     WIN_PROP_RENDER_FLAGS = 0x19,
     // param2 -> the colour dword; param3 == 1 turns the colour override on.
     WIN_PROP_COLOUR = 0x33,

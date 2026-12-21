@@ -169,12 +169,12 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `object_ypr` | vector | identity orientation | Initial yaw, pitch, roll of the ship. Units as consumed by the orientation builder; not validated. | [ShipViewControl.cpp:433](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L433) |
 | `viewSize` | vector | `0, 0, 0` | Size of the preview area. | [ShipViewControl.cpp:441](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L441) |
 | `hardpoint` | string | none | See above. | [ShipViewControl.cpp:448](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L448) |
-| `show_rect` | flag | off | Draw the frame rectangle. | [ShipViewControl.cpp:466](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L466) |
-| `show_wireframe` | flag | off | Draw the wireframe overlay. | [ShipViewControl.cpp:471](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L471) |
-| `rect_color` | number ×4 | HUD chrome colour | R, G, B, A, each **`0 ... 1`** (multiplied by 255 and truncated). | [ShipViewControl.cpp:476](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L476) |
-| `wire_color` | number ×4 | HUD chrome colour | R, G, B, A, each `0 ... 1`. | [ShipViewControl.cpp:488](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L488) |
+| `show_rect` | flag | - | Read and ignored. | [ShipViewControl.cpp:466](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L466) |
+| `show_wireframe` | flag | - | Read and ignored. | [ShipViewControl.cpp:471](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L471) |
+| `rect_color` | number ×4 | - | R, G, B, A, each `0 ... 1`. Read and ignored. | [ShipViewControl.cpp:476](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L476) |
+| `wire_color` | number ×4 | - | R, G, B, A, each `0 ... 1`. Read and ignored. | [ShipViewControl.cpp:488](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L488) |
 
-Use `0 ... 255` for `CargoBarControl` colours and `0 ... 1` for `ShipViewControl` colours.
+Use `0 ... 255` for `CargoBarControl` colours.
 
 ---
 
