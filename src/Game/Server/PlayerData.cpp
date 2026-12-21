@@ -178,11 +178,8 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         else
         {
             result = LOGIN_ACCEPTED;
-            if (!SinglePlayer()) // re-tested
-            {
-                g_Fdump(FDUMP_NOTICE, "LOG: Login on account %S (\"%s\")\n",
-                      Server_LogName(info.AccountName).c_str(), accountDir);
-            }
+            g_Fdump(FDUMP_NOTICE, "LOG: Login on account %S (\"%s\")\n",
+                  Server_LogName(info.AccountName).c_str(), accountDir);
             Account->SetDirectoryPath(accountDir);
         }
     }
@@ -393,8 +390,6 @@ namespace
         existingTime.dwLowDateTime = existing.TimestampLow;
         existingTime.dwHighDateTime = existing.TimestampHigh;
         LONG const order = CompareFileTime(&newTime, &existingTime);
-        if (order == -1)
-            return false;
         return order == 1;
     }
 } // namespace
@@ -403,9 +398,7 @@ namespace
 // Retail: 0x06d499c0
 void PlayerData::BuildCharacterSet(CharacterSet& out)
 {
-    // IsMPServer() twice: an MP server with a selected character
-    // leaves the world first.
-    if (IsMPServer() && (!IsMPServer() || SelectedCharacter.Buffer[0] != '\0'))
+    if (IsMPServer() && SelectedCharacter.Buffer[0] != '\0')
     {
         AutoSave();
 
@@ -573,8 +566,7 @@ const wchar_t* PlayerData::GetCharacterName() const
     const wchar_t* displayName = CHAT_BAD_NAME;
     FmtStr name1;
     FmtStr name2;
-    if (::Reputation::Vibe::GetName(RepVibe, name1, name2, displayName) == -2)
-        displayName = CHAT_BAD_NAME;
+    ::Reputation::Vibe::GetName(RepVibe, name1, name2, displayName);
     return displayName;
 }
 
@@ -695,9 +687,6 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
         return false;
     PlayerData::SavedCharacter const& record = found->second;
 
-    // SinglePlayer() twice (the first result is discarded); single player skips the whole
-    // front.
-    SinglePlayer();
     if (!SinglePlayer())
     {
         PlayerData& owner = g_Players[sessionID];
@@ -764,26 +753,17 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
                 continue;
 
             int otherVibe = otherSlot.RepVibe;
-            unsigned int otherRank = 0;
+            unsigned int otherRank;
             ::Reputation::Vibe::GetRank(otherVibe, otherRank);
 
             unsigned int otherGroupID = 0;
-            if (g_Players.IsValid(other) && otherSlot.Group != nullptr)
+            if (otherSlot.Group != nullptr)
                 otherGroupID = otherSlot.Group->GetID();
 
             // Tell the selecting session about everyone else.
             if (other != sessionID)
             {
-                static wchar_t const badName[] = L">>>BAD   NAME<<<";
-                wchar_t const* otherName = badName;
-                {
-                    FmtStr nameA;
-                    FmtStr nameB;
-                    int const nameResult = ::Reputation::Vibe::GetName(
-                        otherSlot.RepVibe, nameA, nameB, otherName);
-                    if (nameResult == -2)
-                        otherName = badName;
-                }
+                wchar_t const* otherName = otherSlot.GetCharacterName();
                 g_ClientInterface->SendServerPlayerListAdd(sessionID, otherName, other, true);
                 g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(sessionID, other, otherGroupID);
                 g_ClientInterface->SendServerMiscObjUpdateRank(sessionID, other,
@@ -1026,7 +1006,7 @@ int PlayerData::TotalEquipmentValue() const
         float price = 0.0f;
         pub::Market::GetPrice(CurrentBase, goodID, price);
 
-        int value = 0;
+        int value;
         if (ValuedAtFullPrice(item.ArchID))
         {
             value = item.Count * (int)price;
@@ -1086,9 +1066,9 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
     if (hull == nullptr)
         return false;
 
-    unsigned int shieldCount = 0;
+    unsigned int shieldCount;
     HPAttachmentType const* shieldChain = ShieldSpecialChain(shieldCount);
-    unsigned int gunCount = 0;
+    unsigned int gunCount;
     HPAttachmentType const* gunChain = GunSpecialChain(gunCount);
 
     unsigned int const hullShieldRank =
@@ -1245,8 +1225,8 @@ bool PlayerData::CheckForCheats()
     if (CurrentBase == 0)
         return false;
 
-    CheatReason reason = CHEAT_REASON_NONE;
-    char const* reasonName = "";
+    CheatReason reason;
+    char const* reasonName;
     if (EquipmentExceedsShipSpecs())
     {
         reason = CHEAT_REASON_EXCEEDS_SHIP_SPECS;
@@ -1420,7 +1400,7 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
     if (!EquipGateOpen())
         return SUBOBJ_ID_NONE;
 
-    unsigned short equipID = 0;
+    unsigned short equipID;
     bool combine = false;
 
     if (ArchIsCombinable(archID) && !mission)

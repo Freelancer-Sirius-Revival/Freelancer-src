@@ -278,8 +278,6 @@ namespace
     constexpr wchar_t LINE_SEPARATOR = L'\x2028';
     constexpr wchar_t PARAGRAPH_SEPARATOR = L'\x2029';
 
-    const wchar_t CHEAT_BAD_NAME[] = L">>>BAD   NAME<<<";
-
 } // namespace
 
 // Keeps names on one log line even when each wide character is narrowed to its low byte.
@@ -311,18 +309,7 @@ std::wstring Server_LogName(wchar_t const* name)
 void PlayerData::ReportCheat(CheatReason reason)
 {
     // (1) resolve the character name off the reputation vibe.
-    const wchar_t* characterNameWide = CHEAT_BAD_NAME;
-    {
-        FmtStr nameA;
-        FmtStr nameB;
-        const wchar_t* resolved = CHEAT_BAD_NAME;
-        int result = ::Reputation::Vibe::GetName(RepVibe, nameA, nameB, resolved);
-        // Only -2 re-forces the fallback; any other failure code leaves whatever GetName
-        // wrote into the out-parameter in place.
-        characterNameWide = (result == -2) ? CHEAT_BAD_NAME : resolved;
-    }
-
-    const std::string characterName = NarrowCopy(characterNameWide);
+    const std::string characterName = NarrowCopy(GetCharacterName());
     const std::string accountName = NarrowCopy(this->AccountName);
 
     // The reason table is indexed with no range clamp.
@@ -330,8 +317,8 @@ void PlayerData::ReportCheat(CheatReason reason)
 
     g_Fdump(FDUMP_ERROR, "LOG: Possible cheating detected (%s) by %s (%s)!",
           reasonText,
-          characterName.empty() ? "" : characterName.c_str(),
-          accountName.empty() ? "" : accountName.c_str());
+          characterName.c_str(),
+          accountName.c_str());
 
     // (2) build the rich-text message.
     RenderDisplayList rdl;
@@ -344,16 +331,7 @@ void PlayerData::ReportCheat(CheatReason reason)
         Server_RdlAppend(rdl, prefix);
     }
     {
-        // The name from (1) is NOT reused: GetName is called again.
-        wchar_t const* nodeName = CHEAT_BAD_NAME;
-        {
-            FmtStr nameC;
-            FmtStr nameD;
-            int const result = ::Reputation::Vibe::GetName(RepVibe, nameC, nameD, nodeName);
-            if (result == -2)
-                nodeName = CHEAT_BAD_NAME;
-        }
-        CTextNode name(nodeName, TEXT_TO_TERMINATOR);
+        CTextNode name(GetCharacterName(), TEXT_TO_TERMINATOR);
         Server_RdlAppend(rdl, name);
     }
 
@@ -391,8 +369,8 @@ void PlayerData::ReportCheat(CheatReason reason)
             (unsigned int)now.wMonth, (unsigned int)now.wDay, (unsigned int)now.wYear,
             (unsigned int)now.wHour, (unsigned int)now.wMinute, (unsigned int)now.wSecond);
     fprintf(log, "%s) by %s(%s)\n", reasonText,
-            characterName.empty() ? "" : characterName.c_str(),
-            accountName.empty() ? "" : accountName.c_str());
+            characterName.c_str(),
+            accountName.c_str());
     fclose(log);
 }
 
@@ -428,7 +406,6 @@ PlayerDB::~PlayerDB()
     for (; it != m_AccountNameMap.end(); ++it)
     {
         delete it->second;
-        it->second = nullptr;
     }
     m_AccountNameMap.clear();
     // The character-id map only borrows the same pointers.
@@ -439,12 +416,8 @@ PlayerDB::~PlayerDB()
 // Retail: 0x06d50e40
 void PlayerDB::Free()
 {
-    if (m_PlayerArray)
-    {
-        // delete[]: ~PlayerData from the last slot to the first, then the array is freed.
-        delete[] m_PlayerArray;
-        m_PlayerArray = nullptr;
-    }
+    delete[] m_PlayerArray;
+    m_PlayerArray = nullptr;
     m_PlayerArrayEnd = nullptr;
     m_MaxPlayers = 0;
 }
@@ -593,13 +566,12 @@ namespace
     {
         char userDataPath[MAX_PATH];
         GetUserDataPath(userDataPath);
-        const char* subDir = IsMPServer() ? "Accts\\MultiPlayer" : "Accts";
+        bool const multiplayer = IsMPServer();
+        const char* subDir = multiplayer ? "Accts\\MultiPlayer" : "Accts";
         _makepath_s(s_AccountRootDir, sizeof(s_AccountRootDir), nullptr, userDataPath, subDir, nullptr);
 
-        if (!IsMPServer())
-        {
+        if (!multiplayer)
             return;
-        }
 
         BuildDirectory(s_AccountRootDir);
 
@@ -635,8 +607,8 @@ namespace
                 continue;
             }
 
-            unsigned int saltIn = 0;
-            unsigned int idIn = 0;
+            unsigned int saltIn;
+            unsigned int idIn;
             char nameHash[ACCOUNT_HASH_BYTES + 1];
             char sigHash[ACCOUNT_HASH_BYTES + 1];
             memset(nameHash, 0, sizeof(nameHash));
@@ -1255,7 +1227,6 @@ CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString& charNam
     std::string charID = ComputeHashedCharacterID(charName);
     char fileName[MAX_PATH];
     _makepath_s(fileName, sizeof(fileName), nullptr, nullptr, charID.c_str(), "fl");
-    _strlwr(fileName);
     std::map<CaseInsensitiveString, CAccount*>::iterator it =
         m_CharacterIDMap.find(CaseInsensitiveString(fileName));
     if (it != m_CharacterIDMap.end())
@@ -1309,7 +1280,6 @@ bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString& charName)
 
     char fileName[MAX_PATH];
     _makepath_s(fileName, sizeof(fileName), nullptr, nullptr, charID.c_str(), "fl");
-    _strlwr(fileName);
 
     CaseInsensitiveString charKey(fileName);
     DeleteCharacterFromID(charKey);
@@ -1376,7 +1346,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
         }
     }
 
-    outName.assign(L"", wcslen(L""));
+    outName.clear();
 }
 
 // PlayerDB::Login -- LOGIN_ALREADY_LOGGED_IN when the account is already logged in
@@ -1617,11 +1587,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     char fileName[MAX_PATH];
     _makepath(fileName, nullptr, nullptr, hashedID.c_str(), "fl");
 
-    char lowerFileName[MAX_PATH];
-    strcpy_s(lowerFileName, sizeof(lowerFileName), fileName);
-    _strlwr(lowerFileName);
-
-    CaseInsensitiveString charKey(lowerFileName);
+    CaseInsensitiveString charKey(fileName);
     std::map<CaseInsensitiveString, CAccount*>::iterator existingIt =
         m_CharacterIDMap.find(charKey);
 
@@ -1734,8 +1700,7 @@ void PlayerDB::Logout(unsigned int sessionID)
 
     // (8) Every OTHER occupied session drops this player from its player list
     //     (FLPACKET_SERVER_PLAYERLIST), when this session actually picked a character.
-    if ((!IsMPServer() || slot.SelectedCharacter.IsValid())
-        && m_MaxPlayers != 0)
+    if (!IsMPServer() || slot.SelectedCharacter.IsValid())
     {
         for (unsigned int other = 1; other <= m_MaxPlayers; ++other)
         {
@@ -1762,20 +1727,13 @@ void PlayerDB::Logout(unsigned int sessionID)
 // Retail: 0x06d54600
 void PlayerDB::LogoutAll()
 {
-    if (!m_PlayerArray) return;
-
     PlayerData* current = nullptr;
     while (true)
     {
         current = TraverseActive(current);
         if (current == nullptr) break;
 
-        // The session id is the slot's ClientID.
-        unsigned int sessionID = current->ClientID;
-        if (sessionID != 0)
-        {
-            Logout(sessionID);
-        }
+        Logout(current->ClientID);
     }
 }
 
@@ -1832,8 +1790,7 @@ unsigned int PlayerDB::GetGroupID(unsigned int playerID)
     CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].Group;
     if (groupPtr != nullptr)
     {
-        CPlayerGroup* group = groupPtr;
-        return group->GetID();
+        return groupPtr->GetID();
     }
     return 0;
 }
@@ -1846,8 +1803,6 @@ void PlayerDB::SendGroupID(unsigned int playerID, unsigned int groupID)
     extern IClient* g_ClientInterface;
 
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (maxPlayers == 0) return;
-
     for (unsigned int i = 1; i <= maxPlayers; i++)
     {
         if (!IsValid(i)) continue;
@@ -1863,8 +1818,6 @@ void PlayerDB::SendSystemID(unsigned int playerID, unsigned int systemID)
     extern IClient* g_ClientInterface;
 
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (maxPlayers == 0) return;
-
     for (unsigned int i = 1; i <= maxPlayers; i++)
     {
         if (!IsValid(i)) continue;

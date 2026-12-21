@@ -102,7 +102,6 @@ SERVER_API int __cdecl CfgInterfaceNotification(unsigned int playerID, unsigned 
 // Retail: 0x06d54a80
 SERVER_API int __cdecl GetSystem(const unsigned int& playerID, unsigned int& outSystemID)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outSystemID = player->SystemID;
@@ -113,7 +112,6 @@ SERVER_API int __cdecl GetSystem(const unsigned int& playerID, unsigned int& out
 // Retail: 0x06d54ad0
 SERVER_API int __cdecl GetShip(const unsigned int& playerID, unsigned int& outShipID)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outShipID = player->ShipObjectID;
@@ -124,7 +122,6 @@ SERVER_API int __cdecl GetShip(const unsigned int& playerID, unsigned int& outSh
 // Retail: 0x06d54b20
 SERVER_API int __cdecl GetShipID(const unsigned int& playerID, unsigned int& outShipArch)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outShipArch = player->GetShipArchetype();
@@ -136,7 +133,6 @@ SERVER_API int __cdecl GetShipID(const unsigned int& playerID, unsigned int& out
 SERVER_API int __cdecl GetRep(const unsigned int& playerID, int& outRep)
 {
     outRep = NO_VIBE_ID;
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outRep = player->RepVibe;
@@ -146,7 +142,6 @@ SERVER_API int __cdecl GetRep(const unsigned int& playerID, int& outRep)
 // Retail: 0x06d54bd0
 SERVER_API int __cdecl GetBase(const unsigned int& playerID, unsigned int& outBaseID)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outBaseID = player->CurrentBase;
@@ -156,7 +151,6 @@ SERVER_API int __cdecl GetBase(const unsigned int& playerID, unsigned int& outBa
 // Retail: 0x06d54c20
 SERVER_API int __cdecl GetLocation(const unsigned int& playerID, unsigned int& outLocationID)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outLocationID = player->CurrentLocation;
@@ -176,7 +170,6 @@ SERVER_API int __cdecl GetCharacter(const unsigned int& playerID, unsigned int& 
 SERVER_API int __cdecl GetRelativeHealth(const unsigned int& playerID, float& outHealth)
 {
     outHealth = HEALTH_UNAVAILABLE;
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outHealth = player->GetRelativeHealth();
@@ -188,7 +181,6 @@ SERVER_API int __cdecl GetRelativeHealth(const unsigned int& playerID, float& ou
 // Retail: 0x06d54d20
 SERVER_API int __cdecl EnumerateCargo(const unsigned int& playerID, CCargoEnumerator& enumerator)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
@@ -209,7 +201,6 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& playerID, CCargoEnumer
 // Retail: 0x06d54db0
 SERVER_API int __cdecl GetRemainingHoldSize(const unsigned int& playerID, float& outRemaining)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
@@ -298,7 +289,6 @@ SERVER_API int __cdecl RemoveCargo(const unsigned int& playerID, unsigned short 
 SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned int shipArch,
                                           const EquipDescVector& equipDescVector)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
@@ -319,7 +309,6 @@ SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned 
 SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank)
 {
     outRank = 0;
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outRank = (int)player->GetRankLevel();
@@ -329,7 +318,6 @@ SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank)
 // Retail: 0x06d55280
 SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outMoney = player->MoneyNeededToNextRank;
@@ -343,7 +331,6 @@ SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, in
 SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue)
 {
     outValue = 0.0f;
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
@@ -384,11 +371,8 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
 // Retail: 0x06d553c0
 SERVER_API int __cdecl AdjustCash(const unsigned int& playerID, int amount)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
-    // The client id doubles as the "slot occupied" flag.
-    if (player->ClientID == 0) return PUB_RESULT_NOT_FOUND;
 
     // An MP server only adjusts the cash of a session that has picked a character; the
     // member skips the clamp, the store and both notifications then, and this still returns 0.
@@ -402,10 +386,8 @@ SERVER_API int __cdecl AdjustCash(const unsigned int& playerID, int amount)
 SERVER_API int __cdecl InspectCash(const unsigned int& playerID, int& outCash)
 {
     outCash = 0;
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
-    if (player->ClientID == 0) return PUB_RESULT_NOT_FOUND;
     outCash = player->GetCash();
     return 0;
 }
@@ -413,7 +395,6 @@ SERVER_API int __cdecl InspectCash(const unsigned int& playerID, int& outCash)
 // Retail: 0x06d55500
 SERVER_API int __cdecl SetInitialPos(const unsigned int& playerID, const Vector& pos)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->InitialPos = pos;
@@ -423,7 +404,6 @@ SERVER_API int __cdecl SetInitialPos(const unsigned int& playerID, const Vector&
 // Retail: 0x06d55560
 SERVER_API int __cdecl SetInitialOrnt(const unsigned int& playerID, const Matrix& orient)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->InitialOrnt = orient;
@@ -434,7 +414,6 @@ SERVER_API int __cdecl SetInitialOrnt(const unsigned int& playerID, const Matrix
 // Retail: 0x06d555c0
 SERVER_API int __cdecl GetNumKills(const unsigned int& playerID, int& outKills)
 {
-    if (!g_Players.IsValid(playerID)) { outKills = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) { outKills = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outKills = player->NumKills;
@@ -445,7 +424,6 @@ SERVER_API int __cdecl GetNumKills(const unsigned int& playerID, int& outKills)
 // Retail: 0x06d55620
 SERVER_API int __cdecl SetNumKills(const unsigned int& playerID, int kills)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->NumKills = kills;
@@ -457,7 +435,6 @@ SERVER_API int __cdecl SetNumKills(const unsigned int& playerID, int kills)
 // Retail: 0x06d55690
 SERVER_API int __cdecl GetNumMissionSuccesses(const unsigned int& playerID, int& outCount)
 {
-    if (!g_Players.IsValid(playerID)) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outCount = player->NumMissionSuccesses;
@@ -468,7 +445,6 @@ SERVER_API int __cdecl GetNumMissionSuccesses(const unsigned int& playerID, int&
 // Retail: 0x06d556f0
 SERVER_API int __cdecl SetNumMissionSuccesses(const unsigned int& playerID, int count)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->NumMissionSuccesses = count;
@@ -480,7 +456,6 @@ SERVER_API int __cdecl SetNumMissionSuccesses(const unsigned int& playerID, int 
 // Retail: 0x06d55760
 SERVER_API int __cdecl GetNumMissionFailures(const unsigned int& playerID, int& outCount)
 {
-    if (!g_Players.IsValid(playerID)) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outCount = player->NumMissionFailures;
@@ -491,7 +466,6 @@ SERVER_API int __cdecl GetNumMissionFailures(const unsigned int& playerID, int& 
 // Retail: 0x06d557c0
 SERVER_API int __cdecl SetNumMissionFailures(const unsigned int& playerID, int count)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->NumMissionFailures = count;
@@ -707,7 +681,6 @@ SERVER_API int __cdecl GetMsnID(unsigned int playerID, unsigned int& outMsnID)
 // Retail: 0x06d56550
 SERVER_API int __cdecl SetRank(unsigned int playerID, int rank)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->RankLevel = (unsigned int)rank;
@@ -717,7 +690,6 @@ SERVER_API int __cdecl SetRank(unsigned int playerID, int rank)
 
 SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->MoneyNeededToNextRank = money;
@@ -730,7 +702,6 @@ SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money
 // Retail: 0x06d56600
 SERVER_API int __cdecl SetMonkey(unsigned int playerID)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->BaseCostume.PartIDs[COSTUME_HEAD] = MONKEY_HEAD_ID;
@@ -740,7 +711,6 @@ SERVER_API int __cdecl SetMonkey(unsigned int playerID)
 // Retail: 0x06d56650
 SERVER_API int __cdecl SetRobot(unsigned int playerID)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->BaseCostume.PartIDs[COSTUME_HEAD] = 0;
@@ -753,7 +723,6 @@ SERVER_API int __cdecl SetRobot(unsigned int playerID)
 // Retail: 0x06d566c0
 SERVER_API int __cdecl SetTrent(unsigned int playerID)
 {
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     CostumeDescriptions const* costumes = GetCostumeDescriptions();
@@ -815,12 +784,11 @@ SERVER_API int __cdecl GetBody(const unsigned int& playerID, unsigned int& outBo
 SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsigned int>& outMembers)
 {
     outMembers.clear();
-    if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
-    if (player && player->Group)
+    if (!player) return PUB_RESULT_NOT_FOUND;
+    if (player->Group)
     {
-        CPlayerGroup* group = player->Group;
-        group->StoreMemberList(outMembers);
+        player->Group->StoreMemberList(outMembers);
     }
     else
     {

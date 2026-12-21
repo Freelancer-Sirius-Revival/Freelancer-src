@@ -433,7 +433,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
         record.Money = DEFAULT_MONEY;
         record.InterfaceValue = DEFAULT_INTERFACE;
         comCostume.Descriptions = GetCostumeDescriptions();
-        baseCostume.Descriptions = GetCostumeDescriptions();
+        baseCostume.Descriptions = comCostume.Descriptions;
         record.WeaponGroups.clear();
         record.Visits.clear();
 
@@ -601,12 +601,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                 if (strstr(keyName, "com_") == keyName)
                     handled = LoadCostumeKey(reader, comCostume, keyName + strlen("com_"), file);
                 if (!handled)
-                {
-                    // Name and file are fetched again.
-                    char const* const bareName = reader.GetNamePtr();
-                    handled = LoadCostumeKey(reader, baseCostume, bareName,
-                                              reader.GetFileName());
-                }
+                    handled = LoadCostumeKey(reader, baseCostume, keyName, file);
                 if (handled)
                     continue;
             }
@@ -698,11 +693,6 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
             {
                 unsigned int logIndex = 0;
                 record.MissionLog.push_back(ReadMissionLogEntry(reader, logIndex));
-            }
-            else
-            {
-                // `logid` is tested and the result dropped.
-                reader.IsValue("logid");
             }
         }
     }
@@ -855,14 +845,9 @@ bool PlayerData::AutoSave()
 {
     if (IsMPServer())
     {
-        if (IsMPServer() && !SelectedCharacter.IsValid())
+        if (!SelectedCharacter.IsValid() || SystemID == 0)
             return false;
-        if (SystemID == 0)
-            return false;
-    }
 
-    if (IsMPServer())
-    {
         // No end() test: CharacterSelect stores SelectedCharacter only after its own find
         // succeeded, so a record always exists.
         std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
@@ -889,9 +874,7 @@ bool PlayerData::AutoSave()
     }
     if (!AutosaveSkipPending && allowed)
     {
-        char name[0x200];
-        SafeStrcpy(name, sizeof(name), "AutoSave");
-        return SaveGame(name, nullptr, IDS_AUTO_SAVE);
+        return SaveGame("AutoSave", nullptr, IDS_AUTO_SAVE);
     }
     AutosaveSkipPending = false;
     return false;
@@ -1067,9 +1050,9 @@ namespace
         double const hypotExact = sqrt((double)m.e[0][0] * m.e[0][0] +
                                        (double)m.e[1][0] * m.e[1][0]);
         float const hypot = (float)hypotExact;
-        double angleX = 0.0;
-        double angleY = 0.0;
-        float angleZ = 0.0f;
+        double angleX;
+        double angleY;
+        float angleZ;
         if (hypotExact > singularityThreshold)
         {
             angleX = atan2((double)m.e[2][1], (double)m.e[2][2]);
@@ -1436,8 +1419,6 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
                                        unsigned int sessionID)
 {
     CurrentBase = record.BaseID;
-    LastBaseID = record.LastBaseID;
-    CurrentLocation = record.LocationID;
     if ((record.BaseID & FLIDMaker::ID_VALUE_MASK) != 0)
     {
         LastBaseID = record.BaseID;
@@ -1445,15 +1426,13 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     }
     else
     {
+        LastBaseID = record.LastBaseID;
         SystemID = record.SystemID;
     }
 
     // The rep vibe is rebuilt.
     if (RepVibe != NO_VIBE_ID)
-    {
         ::Reputation::Vibe::Free(RepVibe);
-        RepVibe = NO_VIBE_ID;
-    }
     Server_VibeID_Alloc(reinterpret_cast<unsigned int*>(&RepVibe));
     ::Reputation::Vibe::Alloc(RepVibe);
     ::Reputation::Vibe::SetClientID(RepVibe, sessionID);
@@ -1486,7 +1465,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     NumMissionSuccesses = record.NumMissionSuccesses;
     NumMissionFailures = record.NumMissionFailures;
     SaveFailureCount = 0;
-    CurrentLocation = 0;                                          // after the copy above
+    CurrentLocation = 0;
     CharID = 0;
     ShipObjectID = 0;
     CreatedShipID = 0;
@@ -1710,7 +1689,6 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
 
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, hashName, "fl");
-    _strlwr(hashName);
 
     // NewChar::g_TheDB's finders (Common.dll's Load fills [Faction], [Package], [Pilot]
     // and every faction `base`).
