@@ -198,6 +198,9 @@ static const char IID_IMA_INSTANCE[] = "IMAInstance";
 
 // TextureFormatIndex is declared in Render/PixelFormat.h.
 
+// A texture record without a playback group.
+constexpr int NO_PLAYBACK_GROUP = -1;
+
 // Wrap mode of a texture playback (ITextureLibrary2::SetWrapMode / GetWrapMode): what happens
 // when the elapsed time leaves [0, duration].
 enum TexturePlaybackWrap

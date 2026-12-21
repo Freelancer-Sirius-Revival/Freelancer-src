@@ -4,6 +4,7 @@
 // Retail: Deformable2.dll, EyeMaterial.
 
 #include "EyeMaterial.h"
+#include "Render/FvfSize.h"
 #include "DeformMath.h"
 #include "Render/PixelFormat.h"
 
@@ -23,10 +24,8 @@ namespace
     // The dead zone of the eye UV offset (a double).
     const double EYE_UV_DEAD_ZONE = 1.0e-4;
 
-    constexpr int NO_PLAYBACK_GROUP = -1;
     constexpr size_t MATERIAL_NAME_CAPACITY = 64;
     constexpr unsigned int EYE_BASE_RENDER_FLAGS = 0x8u;
-    constexpr unsigned long TEXTURE_WRAP_FIRST_COORD_SET = 4;
     constexpr unsigned long ADDRESS_MODE_CLAMP = D3DTADDRESS_CLAMP - D3DTADDRESS_WRAP;
 
     // Dt_flags stores U and V in two bits each, then four bits for the wrap mode.
@@ -39,12 +38,6 @@ namespace
     constexpr unsigned int ADDRESS_V_SHIFT = 2;
     constexpr unsigned int WRAP_SHIFT = 4;
     constexpr unsigned long WRAP_MASK = 0xF;
-
-    // Each texture coordinate format uses two bits in the high word of the FVF.
-    constexpr unsigned long FVF_FIRST_TEX_FORMAT_SHIFT = 16;
-    constexpr unsigned long FVF_TEX_FORMAT_BITS = 2;
-    constexpr unsigned long FVF_TEX_FORMAT_MASK = 0x3;
-    constexpr unsigned long X86_SHIFT_MASK = 31;
 
     void* DwordToPointer(unsigned long value)
     {
@@ -497,11 +490,11 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
         colorBytes += sizeof(D3DCOLOR);
     unsigned long texBytes = 0;
     unsigned long texCount = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-    unsigned long shift = FVF_FIRST_TEX_FORMAT_SHIFT;
+    unsigned long shift = TEXCOORD_SIZE_FIRST_BIT;
     while (texCount > 0)
     {
         // The shift count is masked to five bits, as on x86.
-        switch ((fvf >> (shift & X86_SHIFT_MASK)) & FVF_TEX_FORMAT_MASK)
+        switch ((fvf >> (shift & FVF_SHIFT_COUNT_MASK)) & TEXCOORD_SIZE_MASK)
         {
         case D3DFVF_TEXTUREFORMAT2:
             texBytes += 2 * sizeof(float);
@@ -516,7 +509,7 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
             texBytes += sizeof(float);
             break;
         }
-        shift += FVF_TEX_FORMAT_BITS;
+        shift += TEXCOORD_SIZE_BITS;
         texCount -= 1;
     }
     const unsigned long stride = texBytes + colorBytes + normalBytes + positionBytes;

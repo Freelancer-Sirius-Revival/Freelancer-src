@@ -184,6 +184,9 @@ enum MaterialParamType
     MATERIAL_PARAM_UNKNOWN_10 = 10,  // copied like the other single-dword tags; no table declares it
 };
 
+// Wrap mode 4 selects coordinate set 0, mode 5 selects set 1, and so on.
+constexpr unsigned long TEXTURE_WRAP_FIRST_COORD_SET = 4;
+
 // The number of floats a value of the type holds: 1 for MATERIAL_PARAM_FLOAT, 3 or 4 for the
 // vectors, 0 for the other types.
 inline unsigned long MaterialParamFloatCount(unsigned long type)

@@ -63,12 +63,6 @@ extern IEngine* g_FlmEngineOuter;
 // Look up the root instance's fade value or environment texture name; leave out untouched on a miss.
 bool FlmLookupInstanceValue(int id, void** out);
 
-// FlmTextureRecord::Wrap values from this one up select texture coordinate set
-// Wrap - TEXTURE_WRAP_FIRST_COORD_SET.
-const unsigned long TEXTURE_WRAP_FIRST_COORD_SET = 4;
-// FlmTextureRecord::PlaybackGroupID of a record without a playback group.
-const int NO_PLAYBACK_GROUP = -1;
-
 // One texture of a material: CMaterialImpl::Initialize allocates one per texture-name
 // parameter, GetParameterAddress hands out its parameter fields, Setup resolves the name
 // through the texture library.

@@ -5,6 +5,7 @@
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp and shadows_inl.h.
 
 #include "FLMaterialsInternal.h"
+#include "Render/FvfSize.h"
 #include "Render/Slots.h"
 #include "Render/ICamera.h"
 #include "EngBase/EngBase.h"
@@ -88,10 +89,6 @@ namespace
     // triangle.
     const unsigned long SHADOW_QUAD_CORNERS = 4;
     const unsigned long SHADOW_QUAD_REPEATED_CORNERS = 2;
-    // The FVF's two-bit texture coordinate size codes, one per set, from bit 16 up.
-    const unsigned long TEXCOORD_SIZE_FIRST_BIT = 16;
-    const unsigned long TEXCOORD_SIZE_BITS = 2;
-    const unsigned long TEXCOORD_SIZE_MASK = 0x3;
     // ICamera::GetViewport: left, top, right, bottom.
     const int VIEWPORT_LEFT = 0;
     const int VIEWPORT_RIGHT = 2;
@@ -922,8 +919,8 @@ namespace
         unsigned long textureBytes = 0;
         for (unsigned long index = 0; index < (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT; ++index)
         {
-            const unsigned long lane = (fvf >> ((TEXCOORD_SIZE_FIRST_BIT + index * TEXCOORD_SIZE_BITS) & 31)) &
-                                       TEXCOORD_SIZE_MASK;
+            const unsigned long shift = TEXCOORD_SIZE_FIRST_BIT + index * TEXCOORD_SIZE_BITS;
+            const unsigned long lane = (fvf >> (shift & FVF_SHIFT_COUNT_MASK)) & TEXCOORD_SIZE_MASK;
             textureBytes += lane == D3DFVF_TEXTUREFORMAT2 ? 2 * sizeof(float)
                           : (lane == D3DFVF_TEXTUREFORMAT3 ? 3 * sizeof(float)
                           : (lane == D3DFVF_TEXTUREFORMAT4 ? 4 * sizeof(float) : sizeof(float)));

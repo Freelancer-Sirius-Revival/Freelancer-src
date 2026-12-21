@@ -9,6 +9,12 @@
 
 #include <d3d9types.h>
 
+// The two-bit texture coordinate sizes start at bit 16. Shift counts wrap at 32.
+constexpr unsigned long TEXCOORD_SIZE_FIRST_BIT = 16;
+constexpr unsigned long TEXCOORD_SIZE_BITS = 2;
+constexpr unsigned long TEXCOORD_SIZE_MASK = 0x3;
+constexpr int FVF_SHIFT_COUNT_MASK = 0x1F;
+
 // Seven floats for XYZB4 (and XYZB5), four for XYZRHW, three for XYZ, else 0. The XYZB1..XYZB3
 // position types are not told apart.
 inline unsigned long FvfPositionSize(unsigned long fvf)
@@ -44,10 +50,10 @@ inline unsigned long FvfTexSize(unsigned long fvf)
 {
     unsigned long size = 0;
     unsigned long remaining = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-    unsigned long shift = 0x10;
+    unsigned long shift = TEXCOORD_SIZE_FIRST_BIT;
     while (remaining != 0)
     {
-        switch ((fvf >> (shift & 0x1F)) & 3)
+        switch ((fvf >> (shift & FVF_SHIFT_COUNT_MASK)) & TEXCOORD_SIZE_MASK)
         {
         case D3DFVF_TEXTUREFORMAT2:
             size += 2 * sizeof(float);
@@ -62,7 +68,7 @@ inline unsigned long FvfTexSize(unsigned long fvf)
             size += sizeof(float);
             break;
         }
-        shift += 2;
+        shift += TEXCOORD_SIZE_BITS;
         remaining -= 1;
     }
     return size;

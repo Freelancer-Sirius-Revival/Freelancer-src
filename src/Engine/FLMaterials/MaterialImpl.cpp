@@ -27,11 +27,6 @@ namespace
     constexpr unsigned long WRAP_MODE_FIELD_SHIFT = 4;
     constexpr unsigned long WRAP_MODE_FIELD_MASK = 0xf;
 
-    // The FVF's two-bit texture coordinate size codes, one per set, from bit 16 up.
-    constexpr unsigned long TEXCOORD_SIZE_FIRST_BIT = 16;
-    constexpr unsigned long TEXCOORD_SIZE_BITS = 2;
-    constexpr unsigned long TEXCOORD_SIZE_MASK = 0x3;
-
     // SetName keeps at most this many bytes, terminator included.
     constexpr size_t INSTANCE_NAME_CAPACITY = 64;
 
@@ -225,7 +220,7 @@ namespace
         while (textureCount != 0)
         {
             // x86 masks the shift count to five bits.
-            const unsigned long lane = (grantedFvf >> (shift & 31)) & TEXCOORD_SIZE_MASK;
+            const unsigned long lane = (grantedFvf >> (shift & FVF_SHIFT_COUNT_MASK)) & TEXCOORD_SIZE_MASK;
             if (lane == D3DFVF_TEXTUREFORMAT2)
                 textureBytes += 2 * sizeof(float);
             else if (lane == D3DFVF_TEXTUREFORMAT3)
