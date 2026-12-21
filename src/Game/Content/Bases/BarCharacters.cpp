@@ -781,9 +781,8 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     }
     case BAR_OFFER_KNOW:
     {
-        // The same repeat-until-offered pick over a copy of Knows, then the first element of
-        // Knows bitwise equal to it. As with the bribes, some know is offered, so the loop
-        // ends before the copy is empty.
+        // Pick from a copy until an offer qualifies. For duplicates, keep the first
+        // matching entry in Knows. At least one offer qualifies.
         std::vector<BaseNpcKnow> candidates(Knows);
         std::vector<BaseNpcKnow>::const_iterator pick = PickRandom(candidates);
         while (!pick->IsOffered(player, feeling))
@@ -794,7 +793,8 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         std::vector<BaseNpcKnow>::const_iterator match = Knows.begin();
         for (; match != Knows.end(); ++match)
         {
-            if (memcmp(&*match, &*pick, sizeof(BaseNpcKnow)) == 0)
+            if (match->Price == pick->Price && match->InfoIDs == pick->InfoIDs &&
+                match->OfferIDs == pick->OfferIDs && match->RepLevel == pick->RepLevel)
                 break;
         }
         // The scan's pointer as is (end() when nothing matched; the pick is a copy of a
