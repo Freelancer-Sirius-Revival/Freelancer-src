@@ -5,6 +5,7 @@
 
 #include "UITextMsgButton.h"
 
+#include "Common/ColorRGBA8.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Interface/UISounds.h"
@@ -27,14 +28,6 @@ namespace
 {
     // The caption's font bits of TextRenderAttributes::Packed: font style index 1.
     constexpr unsigned long CAPTION_FONT_BITS = 1ul << 3;
-
-    // The bytes of TextRenderAttributes::Packed that hold the caption colour.
-    enum CaptionColorByte
-    {
-        CAPTION_COLOR_BYTE_RED = 1,
-        CAPTION_COLOR_BYTE_GREEN = 2,
-        CAPTION_COLOR_BYTE_BLUE = 3,
-    };
 
     // The idle caption attributes (the hover colour is computed per frame): the caption font
     // and the colour above it ([Interface] menu_button_text_colour).
@@ -194,20 +187,16 @@ void CUITextMsgButton::Draw()
     bool const hovered = Win3DGetHover() == this;
     ColorRGBA8 pulse = {0, 0, 0, 0};
     NNUIPulseBlendFrom(&pulse, g_NNPaletteAmber);
-    unsigned char* const attrs = reinterpret_cast<unsigned char*>(&m_CaptionAttrs.Packed);
 
     bool relayout = false;
     if (m_Interactive != 0)
     {
         if (hovered)
         {
-            if (attrs[CAPTION_COLOR_BYTE_RED] != pulse.r ||
-                attrs[CAPTION_COLOR_BYTE_GREEN] != pulse.g ||
-                attrs[CAPTION_COLOR_BYTE_BLUE] != pulse.b)
+            unsigned long const color = PackRGBA(pulse) << 8;
+            if ((m_CaptionAttrs.Packed & TEXT_ATTR_COLOR_MASK) != color)
             {
-                attrs[CAPTION_COLOR_BYTE_RED] = pulse.r;
-                attrs[CAPTION_COLOR_BYTE_GREEN] = pulse.g;
-                attrs[CAPTION_COLOR_BYTE_BLUE] = pulse.b;
+                m_CaptionAttrs.Packed = (m_CaptionAttrs.Packed & ~TEXT_ATTR_COLOR_MASK) | color;
                 relayout = true;
             }
         }

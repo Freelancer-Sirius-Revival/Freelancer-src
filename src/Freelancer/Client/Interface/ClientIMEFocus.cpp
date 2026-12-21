@@ -6,6 +6,7 @@
 #include "ClientIMEFocus.h"
 #include "FLIMEInputBox.h"
 
+#include "Common/ColorRGBA8.h"
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Fonts/FontImp.h"
 #include "Common/Fonts/FontString.h"
@@ -38,20 +39,11 @@ namespace
         *outPrev = prev;
     }
 
-    // DrawTextW's AARRGGBB -> the byte order FontAtlasSetDrawColor takes.
-    unsigned PackDrawColorBytes(unsigned color)
+    // DrawTextW receives the toolbar and text colours as 0xAARRGGBB.
+    ColorRGBA8 ToolbarColor(unsigned color)
     {
-        unsigned char bytes[4];
-        bytes[0] = (unsigned char)((color >> 16) & 0xff);
-        bytes[1] = (unsigned char)((color >> 8) & 0xff);
-        bytes[2] = (unsigned char)(color & 0xff);
-        bytes[3] = (unsigned char)((color >> 24) & 0xff);
-        unsigned packed = 0;
-        packed |= (unsigned)bytes[0];
-        packed |= (unsigned)bytes[1] << 8;
-        packed |= (unsigned)bytes[2] << 16;
-        packed |= (unsigned)bytes[3] << 24;
-        return packed;
+        return {(unsigned char)(color >> 16), (unsigned char)(color >> 8),
+                (unsigned char)color, (unsigned char)(color >> 24)};
     }
 } // namespace
 
@@ -199,9 +191,8 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     for (unsigned index = 1; index < count; ++index)
     {
         const IMEToolbarVertex* const entry = &layout[index];
-        // The entry's AARRGGBB color, read byte by byte: R (byte 2), G (byte 1), B (byte 0).
-        const unsigned char* const colorBytes = reinterpret_cast<const unsigned char*>(&entry->Color);
-        Win3DColor3Ub(colorBytes[2], colorBytes[1], colorBytes[0]);
+        ColorRGBA8 const tint = ToolbarColor(entry->Color);
+        Win3DColor3Ub(tint.r, tint.g, tint.b);
 
         Win3DVertex3f(entry->x, entry->y, 0.0f);
 
@@ -217,7 +208,7 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
 
     int posX = (int)layout[0].x;
     int posY = (int)layout[0].y;
-    FontAtlasSetDrawColor(PackDrawColorBytes(color));
+    FontAtlasSetDrawColor(PackRGBA(ToolbarColor(color)));
 
     m_ConfirmText->SetText(text);
     int sizeWH[2];
