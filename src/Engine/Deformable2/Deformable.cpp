@@ -704,25 +704,29 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* d
 
 // --- CDeformableInner, the inner IDAComponent ---
 
-// Constants local to this file.
-namespace
-{
-    // Interface offsets from the owner; none is indirect.
-    const InterfaceEntry INNER_IID_TABLE[] = {
-        {IID_DEFORMABLE_SHORT, 0},
-        {IID_ENGINE_COMPONENT_SHORT, 4},
-        {IID_IDeformable, 0},
-        {IID_IEngineComponent, 4},
-        {IID_IAggregateComponent, 4},
-        {nullptr, 0},
-    };
-} // namespace
-
-// Walks the interface table.
+// IEngineComponent also supplies the aggregate's Initialize method.
 // Retail: 0x065f2400
 Genresult DACOM_API CDeformableInner::QueryInterface(const char* iid, void** out)
 {
-    return QueryInterfaceTable(m_Owner, INNER_IID_TABLE, iid, out);
+    IDAComponent* face;
+    if (std::strcmp(iid, IID_DEFORMABLE_SHORT) == 0)
+        face = static_cast<IDeformable*>(m_Owner);
+    else if (std::strcmp(iid, IID_ENGINE_COMPONENT_SHORT) == 0)
+        face = static_cast<IEngineComponent*>(m_Owner);
+    else if (std::strcmp(iid, IID_IDeformable) == 0)
+        face = static_cast<IDeformable*>(m_Owner);
+    else if (std::strcmp(iid, IID_IEngineComponent) == 0 ||
+             std::strcmp(iid, IID_IAggregateComponent) == 0)
+        face = static_cast<IEngineComponent*>(m_Owner);
+    else
+    {
+        *out = nullptr;
+        return GR_INTERFACE_UNSUPPORTED;
+    }
+
+    face->AddRef();
+    *out = face;
+    return GR_OK;
 }
 
 // Retail: 0x065fe060

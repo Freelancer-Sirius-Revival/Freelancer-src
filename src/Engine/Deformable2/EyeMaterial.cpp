@@ -826,19 +826,19 @@ MaterialParamTarget __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned lo
 // CEyeMaterialInner
 // =============================================================================================
 
-// Constants local to this file.
-namespace
-{
-    // No entry is indirect.
-    const InterfaceEntry EYE_MATERIAL_INTERFACES[] = {
-        {IID_IMaterial, 0},
-        {nullptr, 0}};
-} // namespace
-
 // Retail: 0x06600910
 Genresult DACOM_API CEyeMaterialInner::QueryInterface(const char* iid, void** out)
 {
-    return QueryInterfaceTable(m_Owner, EYE_MATERIAL_INTERFACES, iid, out);
+    if (std::strcmp(iid, IID_IMaterial) != 0)
+    {
+        *out = nullptr;
+        return GR_INTERFACE_UNSUPPORTED;
+    }
+
+    IMaterial* material = m_Owner;
+    material->AddRef();
+    *out = material;
+    return GR_OK;
 }
 
 // Retail: 0x065fe060

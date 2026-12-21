@@ -44,41 +44,6 @@ struct IAggregateComponent : IDAComponent
     virtual Genresult DACOM_API Initialize() = 0;
 };
 
-// One entry of an aggregate's interface table: an interface id and the byte offset of its face
-// in the object, or, with INTERFACE_ENTRY_INDIRECT set, the offset of a pointer to the face. A
-// null iid ends the table.
-struct InterfaceEntry
-{
-    const char* InterfaceID;
-    unsigned long Offset;
-};
-
-const unsigned long INTERFACE_ENTRY_INDIRECT = 0x80000000;
-
-// The QueryInterface walk over such a table: the first entry whose iid matches gives the face,
-// which is AddRef'd and stored in *out. A miss stores null and returns GR_INTERFACE_UNSUPPORTED.
-inline Genresult QueryInterfaceTable(void* object, const InterfaceEntry* table, const char* iid,
-                                     void** out)
-{
-    for (int index = 0; table[index].InterfaceID != nullptr; ++index)
-    {
-        if (std::strcmp(table[index].InterfaceID, iid) != 0)
-            continue;
-        unsigned char* const base = static_cast<unsigned char*>(object);
-        const unsigned long offset = table[index].Offset;
-        IDAComponent* face;
-        if ((offset & INTERFACE_ENTRY_INDIRECT) != 0)
-            face = *reinterpret_cast<IDAComponent**>(base + (offset & ~INTERFACE_ENTRY_INDIRECT));
-        else
-            face = reinterpret_cast<IDAComponent*>(base + offset);
-        face->AddRef();
-        *out = face;
-        return GR_OK;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
-}
-
 // Decrement a nonzero count. At zero, restore the count of one for teardown
 // and tell the caller to destroy the object and return zero.
 inline bool DacomReleaseReachesZero(unsigned long& refCount)

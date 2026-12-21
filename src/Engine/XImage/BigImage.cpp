@@ -203,13 +203,15 @@ namespace
         // Retail: 0x06f82760
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            static const InterfaceEntry table[] = {
-                {IID_IBigImage2, 0},
-                {IID_IBigImage, 0},
-                {nullptr, 0},
-            };
+            if (std::strcmp(iid, IID_IBigImage2) != 0 && std::strcmp(iid, IID_IBigImage) != 0)
+            {
+                *out = nullptr;
+                return GR_INTERFACE_UNSUPPORTED;
+            }
 
-            return QueryInterfaceTable(this, table, iid, out);
+            AddRef();
+            *out = static_cast<IBigImage2*>(this);
+            return GR_OK;
         }
 
         // Retail: 0x06f82810

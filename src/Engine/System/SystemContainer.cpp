@@ -138,17 +138,15 @@ void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
 // Check the container first, then ask children in insertion order.
 Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
 {
-    static const InterfaceEntry table[] = {
-        {IID_ISystemContainer, 0},
-        {IID_IAggregateComponent, 0},
-        {IID_ISystemComponent, 0},
-        {nullptr, 0},
-    };
-
-    // A miss stores null in *out; the components of the container are asked next.
-    if (QueryInterfaceTable(this, table, iid, out) == GR_OK)
+    if (strcmp(iid, IID_ISystemContainer) == 0 || strcmp(iid, IID_IAggregateComponent) == 0 ||
+        strcmp(iid, IID_ISystemComponent) == 0)
+    {
+        AddRef();
+        *out = static_cast<ISystemContainer*>(this);
         return GR_OK;
+    }
 
+    *out = nullptr;
     ComponentNode* node = m_Head;
     while (node != nullptr)
     {
