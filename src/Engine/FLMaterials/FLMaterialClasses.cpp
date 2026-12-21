@@ -1025,7 +1025,7 @@ Genresult DACOM_API CCloakMaterial::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CCloakMaterial::ClassName() { return NAME_CLOAK_MATERIAL; }
 
-unsigned long __thiscall CCloakMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CCloakMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     // The first ten Colorize descriptors, without Colorize Options; Ambient keeps its fourth
     // component.
@@ -1103,28 +1103,29 @@ const char* __thiscall CColorizeMaterial::ClassName() { return NAME_COLORIZE_MAT
 
 // Ambient and the options word have their own storage.
 // Retail: 0x066f4ad0
-Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
+                                                            const ShadingPropertyRecord* entry,
+                                                            const ShadingPropertyValue* value)
 {
-    const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
     if (index == COLORIZE_AMBIENT)
     {
-        m_Material.Ambient.r = typed->Floats[0];
-        m_Material.Ambient.g = typed->Floats[1];
-        m_Material.Ambient.b = typed->Floats[2];
+        m_Material.Ambient.r = value->Floats[0];
+        m_Material.Ambient.g = value->Floats[1];
+        m_Material.Ambient.b = value->Floats[2];
         m_Material.Ambient.a = 1.0f;
-        if (typed->Type == MATERIAL_PARAM_VECTOR4)
-            m_ColorizeAmbientAlpha = typed->Floats[3];
+        if (value->Type == MATERIAL_PARAM_VECTOR4)
+            m_ColorizeAmbientAlpha = value->Floats[3];
         return GR_OK;
     }
     if (index == COLORIZE_OPTIONS)
     {
-        m_ColorizeOptionsFlags = typed->Integer;
+        m_ColorizeOptionsFlags = value->Integer;
         return GR_OK;
     }
 
-    StoreIntoParameter(index, typed);
+    StoreIntoParameter(index, value);
 
-    const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
+    const char* shortTag = entry->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -1136,7 +1137,7 @@ Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
 }
 
 // Retail: 0x066f4680
-unsigned long __thiscall CColorizeMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CColorizeMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     // The eleven-property schema.
     ShadingPropertyRecord* table = FlmColorizeParamsBase(false);
@@ -1254,7 +1255,7 @@ Genresult DACOM_API CEngineGlowMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CEngineGlowMaterial::ClassName() { return NAME_ENGINE_GLOW_MATERIAL; }
 
 // Retail: 0x066f5370
-unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmGenericParamsBase<CEngineGlowMaterial>();
     if (outBase != nullptr)
@@ -1431,7 +1432,7 @@ Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CExclusionZoneMaterial::ClassName() { return NAME_EXCLUSION_ZONE_MATERIAL; }
 
 // Retail: 0x066f66e0
-unsigned long __thiscall CExclusionZoneMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CExclusionZoneMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmGenericParamsBase<CExclusionZoneMaterial>();
     if (outBase != nullptr)
@@ -1461,7 +1462,7 @@ Genresult DACOM_API CGlassMaterial::Submit(MaterialSubmitContext* context, unsig
 const char* __thiscall CGlassMaterial::ClassName() { return NAME_GLASS_MATERIAL; }
 
 // Retail: 0x066f7190
-unsigned long __thiscall CGlassMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CGlassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmGenericParamsBase<CGlassMaterial>();
     if (outBase != nullptr)
@@ -1499,7 +1500,7 @@ Genresult DACOM_API CHUDIconMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CHUDIconMaterial::ClassName() { return NAME_HUD_ICON_MATERIAL; }
 
 // Retail: 0x066f7c10
-unsigned long __thiscall CHUDIconMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CHUDIconMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmGenericParamsBase<CHUDIconMaterial>();
     if (outBase != nullptr)
@@ -1608,7 +1609,7 @@ Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* /*desc*/)
 }
 
 // Retail: 0x066f84a0
-unsigned long __thiscall CNomadMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CNomadMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmNomadParamsBase();
     if (outBase != nullptr)
@@ -1726,7 +1727,7 @@ Genresult DACOM_API CPlanetWaterMaterial::Submit(MaterialSubmitContext* context,
 const char* __thiscall CPlanetWaterMaterial::ClassName() { return NAME_PLANET_WATER_MATERIAL; }
 
 // Retail: 0x066f9890
-unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmGenericParamsBase<CPlanetWaterMaterial>();
     if (outBase != nullptr)
@@ -1978,12 +1979,13 @@ Genresult __thiscall CWireMaterial::InitializeFromDescriptor(void* /*desc*/)
 
 // The packed colour is updated after the RGBA store.
 // Retail: 0x066fb1f0
-Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index,
+                                                        const ShadingPropertyRecord* entry,
+                                                        const ShadingPropertyValue* value)
 {
-    const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
-    StoreIntoParameter(index, typed);
+    StoreIntoParameter(index, value);
 
-    const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
+    const char* shortTag = entry->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -1994,7 +1996,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
     if (index != WIRE_COLOR)
         return GR_OK;
 
-    const float* components = typed->Floats;
+    const float* components = value->Floats;
     unsigned long red;
     unsigned long green;
     unsigned long blue;
@@ -2018,7 +2020,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
 }
 
 // Retail: 0x066fb090
-unsigned long __thiscall CWireMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CWireMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmWireColorDescBase(false);
     if (outBase != nullptr)
@@ -2153,7 +2155,7 @@ Genresult DACOM_API CHUDAnimMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CHUDAnimMaterial::ClassName() { return NAME_HUD_ANIM_MATERIAL; }
 
 // Retail: 0x066ffb70
-unsigned long __thiscall CHUDAnimMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CHUDAnimMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmGenericParamsBase<CHUDAnimMaterial>();
     if (outBase != nullptr)

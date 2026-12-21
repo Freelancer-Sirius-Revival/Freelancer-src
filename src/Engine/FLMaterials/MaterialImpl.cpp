@@ -397,7 +397,7 @@ void FlmResetParameter(ShadingPropertyRecord* record)
 // The loaded value is stored through StoreParameterValue only after a successful read. Types
 // that are not read from the file still store their zero value.
 // Retail: 0x066f1fc0
-bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry,
+bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                           unsigned long index)
 {
     FlmScopedValue value;
@@ -649,9 +649,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     }
     m_VertexBufferManager->Release();
 
-    void* paramBase = nullptr;
-    const unsigned long paramCount = GetParameterTable(&paramBase);
-    ShadingPropertyRecord* descriptors = static_cast<ShadingPropertyRecord*>(paramBase);
+    const ShadingPropertyRecord* descriptors = nullptr;
+    const unsigned long paramCount = GetParameterTable(&descriptors);
     m_TextureVerifyCount = 0;
     for (unsigned long index = 0; index < paramCount; ++index)
     {
@@ -675,7 +674,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     }
     for (unsigned long index = 0; index < paramCount; ++index)
     {
-        ShadingPropertyRecord* entry = &descriptors[index];
+        const ShadingPropertyRecord* entry = &descriptors[index];
         StoreParameterValue(index, entry, &entry->Current);
     }
 
@@ -688,11 +687,11 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
 // Retail: 0x066f13e0
 Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 {
-    void* base = nullptr;
+    const ShadingPropertyRecord* base = nullptr;
     const unsigned long count = GetParameterTable(&base);
     for (unsigned long index = 0; index < count; ++index)
     {
-        ShadingPropertyRecord* entry = static_cast<ShadingPropertyRecord*>(base) + index;
+        const ShadingPropertyRecord* entry = &base[index];
         if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         if (LoadDeclaredParameter(fileSystem, entry, index) ||
@@ -715,13 +714,13 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 // Retail: 0x066f14f0
 Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 {
-    void* base = nullptr;
+    const ShadingPropertyRecord* base = nullptr;
     const unsigned long count = GetParameterTable(&base);
 
     Genresult result = GR_OK;
     for (unsigned long index = 0; index < count; ++index)
     {
-        const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
+        const ShadingPropertyRecord* entry = &base[index];
         if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         if (SaveParameterToFileSystem(fileSystem, entry, index))
@@ -847,61 +846,62 @@ Genresult DACOM_API CMaterialImpl::GetParameterCount(unsigned long* outCount)
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialImpl::GetParameterDescriptor(unsigned long index, void* outDesc)
+Genresult DACOM_API CMaterialImpl::GetParameterDescriptor(unsigned long index,
+                                                          ShadingPropertyRecord* outDesc)
 {
     // Copy the indexed declared-property descriptor including its owned typed values.
-    void* base;
+    const ShadingPropertyRecord* base;
     const unsigned long count = GetParameterTable(&base);
     if (count <= index)
         return GR_GENERIC;
 
-    const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
-    ShadingPropertyRecord* out = static_cast<ShadingPropertyRecord*>(outDesc);
+    const ShadingPropertyRecord* entry = &base[index];
     // Preserve the four ordered stores even when the output aliases the source.
-    out->Flags = entry->Flags;
-    out->Name = entry->Name;
-    out->Description = entry->Description;
-    out->Metadata = entry->Metadata;
+    outDesc->Flags = entry->Flags;
+    outDesc->Name = entry->Name;
+    outDesc->Description = entry->Description;
+    outDesc->Metadata = entry->Metadata;
 
-    FlmCopyValue(&out->Current, &entry->Current);
-    FlmCopyValue(&out->Minimum, &entry->Minimum);
-    FlmCopyValue(&out->Maximum, &entry->Maximum);
+    FlmCopyValue(&outDesc->Current, &entry->Current);
+    FlmCopyValue(&outDesc->Minimum, &entry->Minimum);
+    FlmCopyValue(&outDesc->Maximum, &entry->Maximum);
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* outDesc)
+Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index,
+                                                     ShadingPropertyValue* outValue)
 {
     // Read the live property into the caller's typed value with ownership preserved.
-    void* base;
+    const ShadingPropertyRecord* base;
     const unsigned long count = GetParameterTable(&base);
     if (count <= index)
         return GR_GENERIC;
 
-    const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
+    const ShadingPropertyRecord* entry = &base[index];
     const unsigned long realType = entry->Current.Type;
 
-    ShadingPropertyValue* result = static_cast<ShadingPropertyValue*>(outDesc);
-    if (result->Type != realType)
-        result->ReleaseOwnedPayload();
-    result->Type = realType;
+    if (outValue->Type != realType)
+        outValue->ReleaseOwnedPayload();
+    outValue->Type = realType;
 
     const MaterialParamTarget target = GetParameterAddress(index);
     if (target.IsEmpty())
         return GR_GENERIC;
     // The output type is read again after GetParameterAddress returns.
-    result->ReadFrom(target);
+    outValue->ReadFrom(target);
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialImpl::SetParameterValue(unsigned long index, void* value)
+Genresult DACOM_API CMaterialImpl::SetParameterValue(unsigned long index,
+                                                     const ShadingPropertyValue* value)
 {
     // Validate before storing the indexed property.
-    void* base;
+    const ShadingPropertyRecord* base;
     const unsigned long count = GetParameterTable(&base);
     if (count <= index)
         return GR_GENERIC;
 
-    ShadingPropertyRecord* entry = static_cast<ShadingPropertyRecord*>(base) + index;
+    const ShadingPropertyRecord* entry = &base[index];
     if (!ValueWithinDeclaredRange(index, entry, value))
         return GR_GENERIC;
     StoreParameterValue(index, entry, value);
@@ -966,20 +966,20 @@ Genresult __thiscall CMaterialImpl::Setup()
     return GR_OK;
 }
 
-bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, void* entry, void* value)
+bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index,
+                                                        const ShadingPropertyRecord* entry,
+                                                        const ShadingPropertyValue* value)
 {
     // Require the declared type, then check the type-specific range.
-    const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
-    const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
-    const unsigned long entryType = record->Current.Type;
-    if (entryType != typed->Type)
+    const unsigned long entryType = entry->Current.Type;
+    if (entryType != value->Type)
         return false;
 
     // Only the float types have a range; the others are always accepted.
     const unsigned long componentCount = MaterialParamFloatCount(entryType);
-    const float* lo = record->Minimum.Floats;
-    const float* hi = record->Maximum.Floats;
-    const float* val = typed->Floats;
+    const float* lo = entry->Minimum.Floats;
+    const float* hi = entry->Maximum.Floats;
+    const float* val = value->Floats;
 
     for (unsigned long component = 0; component < componentCount; ++component)
     {
@@ -996,11 +996,13 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
 
 // Diffuse also sets ambient. An opacity change refreshes the blend flags.
 // Retail: 0x066f2ad0
-Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index,
+                                                        const ShadingPropertyRecord* entry,
+                                                        const ShadingPropertyValue* value)
 {
-    StoreIntoParameter(index, static_cast<const ShadingPropertyValue*>(value));
+    StoreIntoParameter(index, value);
 
-    const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
+    const char* shortTag = entry->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -1036,7 +1038,7 @@ void CMaterialImpl::RecomputeOpacityFlags()
 
 // The base has no properties.
 // Retail: 0x066f2cd0
-unsigned long __thiscall CMaterialImpl::GetParameterTable(void** outBase)
+unsigned long __thiscall CMaterialImpl::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     if (outBase != nullptr)
         *outBase = nullptr;

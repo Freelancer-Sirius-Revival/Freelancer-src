@@ -520,6 +520,8 @@ namespace abi
     };
 
     struct IMaterial;
+    struct ShadingPropertyRecord;
+    struct ShadingPropertyValue;
 
     struct MaterialSubmitContext
     {
@@ -559,17 +561,27 @@ namespace abi
         virtual Genresult __stdcall GetPassCount(int*) ABI_UNEXPECTED("IMaterial::GetPassCount")
         virtual Genresult __stdcall GetRenderFlags(unsigned long*) ABI_UNEXPECTED("IMaterial::GetRenderFlags")
         virtual Genresult __stdcall GetParameterCount(unsigned long*) ABI_UNEXPECTED("IMaterial::GetParameterCount")
-        virtual Genresult __stdcall GetParameterDescriptor(unsigned long, void*) ABI_UNEXPECTED("IMaterial::GetParameterDescriptor")
-        virtual Genresult __stdcall GetParameterValue(unsigned long, void*) ABI_UNEXPECTED("IMaterial::GetParameterValue")
-        virtual Genresult __stdcall SetParameterValue(unsigned long, void*) ABI_UNEXPECTED("IMaterial::SetParameterValue")
+        virtual Genresult __stdcall GetParameterDescriptor(unsigned long, ShadingPropertyRecord*)
+            ABI_UNEXPECTED("IMaterial::GetParameterDescriptor")
+        virtual Genresult __stdcall GetParameterValue(unsigned long, ShadingPropertyValue*)
+            ABI_UNEXPECTED("IMaterial::GetParameterValue")
+        virtual Genresult __stdcall SetParameterValue(unsigned long, const ShadingPropertyValue*)
+            ABI_UNEXPECTED("IMaterial::SetParameterValue")
         virtual const char* __thiscall ClassName() ABI_UNEXPECTED("IMaterial::ClassName")
         virtual ~IMaterial() {}
         virtual Genresult __thiscall InitializeFromDescriptor(void*) ABI_UNEXPECTED("IMaterial::InitializeFromDescriptor")
         virtual Genresult __thiscall ApplyInitialRenderStates(void*) ABI_UNEXPECTED("IMaterial::ApplyInitialRenderStates")
         virtual Genresult __thiscall Setup() ABI_UNEXPECTED("IMaterial::Setup")
-        virtual bool __thiscall ValueWithinDeclaredRange(unsigned long, void*, void*) ABI_UNEXPECTED("IMaterial::ValueWithinDeclaredRange")
-        virtual Genresult __thiscall StoreParameterValue(unsigned long, void*, void*) ABI_UNEXPECTED("IMaterial::StoreParameterValue")
-        virtual unsigned long __thiscall GetParameterTable(void**) ABI_UNEXPECTED("IMaterial::GetParameterTable")
+        virtual bool __thiscall ValueWithinDeclaredRange(unsigned long,
+                                                         const ShadingPropertyRecord*,
+                                                         const ShadingPropertyValue*)
+            ABI_UNEXPECTED("IMaterial::ValueWithinDeclaredRange")
+        virtual Genresult __thiscall StoreParameterValue(unsigned long,
+                                                         const ShadingPropertyRecord*,
+                                                         const ShadingPropertyValue*)
+            ABI_UNEXPECTED("IMaterial::StoreParameterValue")
+        virtual unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord**)
+            ABI_UNEXPECTED("IMaterial::GetParameterTable")
         virtual MaterialParamTarget __thiscall GetParameterAddress(unsigned long) { abi::UnexpectedCall("IMaterial::GetParameterAddress"); return {}; }
         virtual Genresult __stdcall InnerQueryInterface(const char*, void**) ABI_UNEXPECTED("IMaterial::InnerQueryInterface")
         virtual unsigned long __stdcall InnerAddRef() ABI_UNEXPECTED("IMaterial::InnerAddRef")

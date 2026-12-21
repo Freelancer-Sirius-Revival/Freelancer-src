@@ -125,19 +125,27 @@ public:
     Genresult DACOM_API GetPassCount(int* out) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;
-    Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
-    Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
-    Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
+    Genresult DACOM_API GetParameterDescriptor(unsigned long index,
+                                               ShadingPropertyRecord* outDesc) override;
+    Genresult DACOM_API GetParameterValue(unsigned long index,
+                                          ShadingPropertyValue* outValue) override;
+    Genresult DACOM_API SetParameterValue(unsigned long index,
+                                          const ShadingPropertyValue* value) override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
     Genresult __thiscall Setup() override;
-    bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
+    bool __thiscall ValueWithinDeclaredRange(unsigned long index,
+                                             const ShadingPropertyRecord* entry,
+                                             const ShadingPropertyValue* value) override;
+    Genresult __thiscall StoreParameterValue(unsigned long index,
+                                             const ShadingPropertyRecord* entry,
+                                             const ShadingPropertyValue* value) override;
     // One declared parameter loaded from / saved to the file system.
-    bool LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry, unsigned long index);
+    bool LoadDeclaredParameter(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
+                               unsigned long index);
     bool SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                    unsigned long index);
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
@@ -229,7 +237,7 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 };
 
 // CColorizeMaterial parameter ids: the generic rows, then the "flcopt" options dword.
@@ -258,8 +266,10 @@ public:
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    Genresult __thiscall StoreParameterValue(unsigned long index,
+                                             const ShadingPropertyRecord* entry,
+                                             const ShadingPropertyValue* value) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
@@ -277,7 +287,7 @@ public:
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 
 protected:
     CEngineGlowMaterial();
@@ -322,7 +332,7 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 
 protected:
     CExclusionZoneMaterial();
@@ -340,7 +350,7 @@ public:
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 };
 
 // "HUDIconMaterial".
@@ -350,7 +360,7 @@ public:
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 };
 
 // CNomadMaterial parameter ids: diffuse colour, diffuse texture, then the "nt" texture.
@@ -382,7 +392,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
@@ -413,7 +423,7 @@ public:
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 
 protected:
     CPlanetWaterMaterial();
@@ -477,8 +487,10 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    Genresult __thiscall StoreParameterValue(unsigned long index,
+                                             const ShadingPropertyRecord* entry,
+                                             const ShadingPropertyValue* value) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
@@ -502,8 +514,10 @@ public:
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    Genresult __thiscall StoreParameterValue(unsigned long index,
+                                             const ShadingPropertyRecord* entry,
+                                             const ShadingPropertyValue* value) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
@@ -528,7 +542,7 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 
 protected:
     CHUDAnimMaterial();

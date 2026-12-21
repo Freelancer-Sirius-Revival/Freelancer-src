@@ -14,6 +14,8 @@
 
 struct RpVertexSrcDesc;
 struct MaterialSubmitContext;
+struct ShadingPropertyRecord;
+struct ShadingPropertyValue;
 
 // Flags argument of IMaterial::Submit and IMaterialBatcher2::Submit.
 enum MaterialSubmitFlag
@@ -94,10 +96,6 @@ public:
         }
     }
 
-    // The storage as an address, for code that still copies it as words (Deformable2's
-    // EyeMaterial).
-    void* Address() const { return m_Address; }
-
 private:
     enum Kind
     {
@@ -141,22 +139,27 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API GetPassCount(int* out) = 0;
     virtual Genresult DACOM_API GetRenderFlags(unsigned long* out) = 0;
     virtual Genresult DACOM_API GetParameterCount(unsigned long* outCount) = 0;
-    // outDesc receives one 0x4C-byte property descriptor.
-    virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) = 0;
+    // Copy the descriptor and its default value and limits into the caller's record.
+    virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index,
+                                                       ShadingPropertyRecord* outDesc) = 0;
     // Copy the live property into the caller's typed value.
-    virtual Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) = 0;
-    virtual Genresult DACOM_API SetParameterValue(unsigned long index, void* value) = 0;
+    virtual Genresult DACOM_API GetParameterValue(unsigned long index,
+                                                  ShadingPropertyValue* outValue) = 0;
+    virtual Genresult DACOM_API SetParameterValue(unsigned long index,
+                                                  const ShadingPropertyValue* value) = 0;
     virtual const char* __thiscall ClassName() = 0;
     virtual ~IMaterial() noexcept(false) {}
     virtual Genresult __thiscall InitializeFromDescriptor(void* desc) = 0;
     virtual Genresult __thiscall ApplyInitialRenderStates(void* param1) = 0;
     virtual Genresult __thiscall Setup() = 0;
-    virtual bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry,
-                                                     void* value) = 0;
-    virtual Genresult __thiscall StoreParameterValue(unsigned long index, void* entry,
-                                                     void* value) = 0;
-    // Return the count; outBase is optional and receives the shared contiguous table.
-    virtual unsigned long __thiscall GetParameterTable(void** outBase) = 0;
+    virtual bool __thiscall ValueWithinDeclaredRange(unsigned long index,
+                                                     const ShadingPropertyRecord* entry,
+                                                     const ShadingPropertyValue* value) = 0;
+    virtual Genresult __thiscall StoreParameterValue(unsigned long index,
+                                                     const ShadingPropertyRecord* entry,
+                                                     const ShadingPropertyValue* value) = 0;
+    // Return the count. If supplied, outBase receives the material's shared table.
+    virtual unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) = 0;
     // The storage of the indexed property in this material; empty when it has none. The return
     // type is not the original's (a plain address); every implementation is in the decomp.
     virtual MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) = 0;

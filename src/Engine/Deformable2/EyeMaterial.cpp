@@ -214,8 +214,8 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 
     // One texture row per MATERIAL_PARAM_TEXTURE_NAME parameter, then every parameter's default
     // stored through StoreParameterValue.
-    ShadingPropertyRecord* table = nullptr;
-    const unsigned long count = GetParameterTable((void**)(&table));
+    const ShadingPropertyRecord* table = nullptr;
+    const unsigned long count = GetParameterTable(&table);
     m_TextureRowCount = 0;
     unsigned long index = 0;
     while (index < count)
@@ -240,12 +240,12 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 {
     IFileSystem* const fs = fileSystem;
-    ShadingPropertyRecord* table = nullptr;
-    const unsigned long count = GetParameterTable((void**)(&table));
+    const ShadingPropertyRecord* table = nullptr;
+    const unsigned long count = GetParameterTable(&table);
     unsigned long index = 0;
     while (index < count)
     {
-        ShadingPropertyRecord* const entry = &table[index];
+        const ShadingPropertyRecord* const entry = &table[index];
         if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) == 0)
         {
             ScopedPropertyValue property;
@@ -359,8 +359,8 @@ namespace
 Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 {
     IFileSystem* const fs = fileSystem;
-    ShadingPropertyRecord* table = nullptr;
-    const unsigned long count = GetParameterTable((void**)(&table));
+    const ShadingPropertyRecord* table = nullptr;
+    const unsigned long count = GetParameterTable(&table);
     Genresult result = GR_OK;
     unsigned long index = 0;
     while (index < count)
@@ -581,49 +581,48 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterCount(unsigned long* outCount)
 }
 
 // Retail: 0x065fed30
-Genresult DACOM_API CEyeMaterialImpl::GetParameterDescriptor(unsigned long index, void* outDesc)
+Genresult DACOM_API CEyeMaterialImpl::GetParameterDescriptor(unsigned long index,
+                                                             ShadingPropertyRecord* outDesc)
 {
-    ShadingPropertyRecord* table = nullptr;
-    if (GetParameterTable((void**)(&table)) <= index)
+    const ShadingPropertyRecord* table = nullptr;
+    if (GetParameterTable(&table) <= index)
         return GR_GENERIC;
     const ShadingPropertyRecord* const entry = &table[index];
-    ShadingPropertyRecord* const out = static_cast<ShadingPropertyRecord*>(outDesc);
-    if (out == entry)
+    if (outDesc == entry)
         return GR_OK;
 
-    out->Flags = entry->Flags;
-    out->Name = entry->Name;
-    out->Description = entry->Description;
-    out->Metadata = entry->Metadata;
-    out->Current.CopyFrom(&entry->Current);
-    out->Minimum.CopyFrom(&entry->Minimum);
-    out->Maximum.CopyFrom(&entry->Maximum);
+    outDesc->Flags = entry->Flags;
+    outDesc->Name = entry->Name;
+    outDesc->Description = entry->Description;
+    outDesc->Metadata = entry->Metadata;
+    outDesc->Current.CopyFrom(&entry->Current);
+    outDesc->Minimum.CopyFrom(&entry->Minimum);
+    outDesc->Maximum.CopyFrom(&entry->Maximum);
     return GR_OK;
 }
 
 // Retail: 0x065ff060
-Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, void* outDesc)
+Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index,
+                                                        ShadingPropertyValue* outValue)
 {
-    // outDesc is one value cell: retyped to the parameter's type (old value cleared by its old
-    // type), then filled from GetParameterAddress.
-    ShadingPropertyRecord* table = nullptr;
-    if (GetParameterTable((void**)(&table)) <= index)
+    const ShadingPropertyRecord* table = nullptr;
+    if (GetParameterTable(&table) <= index)
         return GR_GENERIC;
-    ShadingPropertyValue* const out = static_cast<ShadingPropertyValue*>(outDesc);
-    out->SetType(table[index].Current.Type);
+    outValue->SetType(table[index].Current.Type);
     const MaterialParamTarget target = GetParameterAddress(index);
     if (target.IsEmpty())
         return GR_GENERIC;
-    out->ReadFrom(target);
+    outValue->ReadFrom(target);
     return GR_OK;
 }
 
 // Report validation failures only. The return value of StoreParameterValue is ignored.
 // Retail: 0x065ff1f0
-Genresult DACOM_API CEyeMaterialImpl::SetParameterValue(unsigned long index, void* value)
+Genresult DACOM_API CEyeMaterialImpl::SetParameterValue(unsigned long index,
+                                                        const ShadingPropertyValue* value)
 {
-    ShadingPropertyRecord* table = nullptr;
-    if (GetParameterTable((void**)(&table)) <= index)
+    const ShadingPropertyRecord* table = nullptr;
+    if (GetParameterTable(&table) <= index)
         return GR_GENERIC;
     if (!ValueWithinDeclaredRange(index, &table[index], value))
         return GR_GENERIC;
@@ -723,17 +722,16 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
 
 // Only float and vector components have range checks. NaNs pass both comparisons.
 // Retail: 0x065ff470
-bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index*/, void* entry,
-                                                        void* value)
+bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index*/,
+                                                           const ShadingPropertyRecord* entry,
+                                                           const ShadingPropertyValue* value)
 {
-    const ShadingPropertyRecord* const desc = static_cast<const ShadingPropertyRecord*>(entry);
-    const ShadingPropertyValue* const cell = static_cast<const ShadingPropertyValue*>(value);
-    if (cell->Type != desc->Current.Type)
+    if (value->Type != entry->Current.Type)
         return false;
-    const unsigned long components = MaterialParamFloatCount(cell->Type);
-    const float* const minimum = desc->Minimum.Floats;
-    const float* const maximum = desc->Maximum.Floats;
-    const float* const candidate = cell->Floats;
+    const unsigned long components = MaterialParamFloatCount(value->Type);
+    const float* const minimum = entry->Minimum.Floats;
+    const float* const maximum = entry->Maximum.Floats;
+    const float* const candidate = value->Floats;
     unsigned long component = 0;
     while (component < components)
     {
@@ -749,24 +747,24 @@ bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index
 
 // A diffuse colour change also replaces ambient. An opacity change updates blending.
 // Retail: 0x065ff550
-Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, void* entry,
-                                                        void* value)
+Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index,
+                                                           const ShadingPropertyRecord* entry,
+                                                           const ShadingPropertyValue* value)
 {
-    const ShadingPropertyValue* const cell = static_cast<const ShadingPropertyValue*>(value);
     const MaterialParamTarget target = GetParameterAddress(index);
-    switch (cell->Type)
+    switch (value->Type)
     {
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
         if (unsigned long* integer = target.Integer())
-            *integer = cell->Integer;
+            *integer = value->Integer;
         break;
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_VECTOR3:
     case MATERIAL_PARAM_VECTOR4:
-        target.StoreFloats(cell->Floats, MaterialParamFloatCount(cell->Type));
+        target.StoreFloats(value->Floats, MaterialParamFloatCount(value->Type));
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
@@ -774,11 +772,11 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
         {
             delete[] *text;
             *text = nullptr;
-            if (cell->Text != nullptr)
+            if (value->Text != nullptr)
             {
-                const size_t length = std::strlen(cell->Text) + 1;
+                const size_t length = std::strlen(value->Text) + 1;
                 *text = new char[length];
-                std::memcpy(*text, cell->Text, length);
+                std::memcpy(*text, value->Text, length);
             }
         }
         break;
@@ -786,7 +784,7 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
         if (IDAComponent** slot = target.Component())
         {
             IDAComponent* const old = *slot;
-            IDAComponent* const component = cell->Component;
+            IDAComponent* const component = value->Component;
             *slot = component;
             if (component != nullptr)
                 component->AddRef();
@@ -798,7 +796,7 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
         break;
     }
 
-    const char* const key = (static_cast<const ShadingPropertyRecord*>(entry))->Name;
+    const char* const key = entry->Name;
     if (key[0] == 'D' && key[1] == 'c' && key[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -810,7 +808,7 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
 }
 
 // Retail: 0x06600b80
-unsigned long __thiscall CEyeMaterialImpl::GetParameterTable(void** outBase)
+unsigned long __thiscall CEyeMaterialImpl::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     // No table.
     if (outBase != nullptr)
@@ -1119,7 +1117,7 @@ namespace
 } // namespace
 
 // Retail: 0x065ff750
-unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CEyeMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     static EyeParameterTable s_Table;
     if (outBase != nullptr)

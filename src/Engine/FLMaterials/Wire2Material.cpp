@@ -103,12 +103,13 @@ Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*param1*/)
 
 // The packed colours are updated after the RGBA store.
 // Retail: 0x066fbe90
-Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
+                                                         const ShadingPropertyRecord* entry,
+                                                         const ShadingPropertyValue* value)
 {
-    const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
-    StoreIntoParameter(index, typed);
+    StoreIntoParameter(index, value);
 
-    const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
+    const char* shortTag = entry->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -119,7 +120,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
     if (index != WIRE_COLOR)
         return GR_OK;
 
-    const float* components = typed->Floats;
+    const float* components = value->Floats;
     unsigned long red;
     unsigned long green;
     unsigned long blue;
@@ -137,7 +138,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
 }
 
 // Retail: 0x066fbd20
-unsigned long __thiscall CWire2Material::GetParameterTable(void** outBase)
+unsigned long __thiscall CWire2Material::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* table = FlmWireColorDescBase(true);
     if (outBase != nullptr)

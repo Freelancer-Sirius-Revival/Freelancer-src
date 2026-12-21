@@ -369,21 +369,24 @@ Genresult DACOM_API CBatchedMaterial::GetParameterCount(unsigned long* outCount)
     return m_Inner->GetParameterCount(outCount);
 }
 
-Genresult DACOM_API CBatchedMaterial::GetParameterDescriptor(unsigned long index, void* outDesc)
+Genresult DACOM_API CBatchedMaterial::GetParameterDescriptor(unsigned long index,
+                                                             ShadingPropertyRecord* outDesc)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
     return m_Inner->GetParameterDescriptor(index, outDesc);
 }
 
-Genresult DACOM_API CBatchedMaterial::GetParameterValue(unsigned long index, void* outDesc)
+Genresult DACOM_API CBatchedMaterial::GetParameterValue(unsigned long index,
+                                                        ShadingPropertyValue* outValue)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
-    return m_Inner->GetParameterValue(index, outDesc);
+    return m_Inner->GetParameterValue(index, outValue);
 }
 
-Genresult DACOM_API CBatchedMaterial::SetParameterValue(unsigned long index, void* value)
+Genresult DACOM_API CBatchedMaterial::SetParameterValue(unsigned long index,
+                                                        const ShadingPropertyValue* value)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
@@ -414,21 +417,25 @@ Genresult __thiscall CBatchedMaterial::Setup()
     return m_Inner->Setup();
 }
 
-bool __thiscall CBatchedMaterial::ValueWithinDeclaredRange(unsigned long index, void* entry, void* value)
+bool __thiscall CBatchedMaterial::ValueWithinDeclaredRange(unsigned long index,
+                                                           const ShadingPropertyRecord* entry,
+                                                           const ShadingPropertyValue* value)
 {
     if (m_Inner == nullptr)
         return false;
     return m_Inner->ValueWithinDeclaredRange(index, entry, value);
 }
 
-Genresult __thiscall CBatchedMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CBatchedMaterial::StoreParameterValue(unsigned long index,
+                                                           const ShadingPropertyRecord* entry,
+                                                           const ShadingPropertyValue* value)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
     return m_Inner->StoreParameterValue(index, entry, value);
 }
 
-unsigned long __thiscall CBatchedMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CBatchedMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     if (outBase != nullptr)
         *outBase = nullptr;

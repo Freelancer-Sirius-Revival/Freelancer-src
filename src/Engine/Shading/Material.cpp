@@ -1154,9 +1154,8 @@ Genresult DACOM_API CMaterial::Initialize(IDAComponent* component)
 // Allocate one texture block per name before storing the schema defaults.
 Genresult CMaterial::InitializeOwnedSchema()
 {
-    void* table;
-    const unsigned long count = GetParameterTable(&table);
-    ShadingPropertyRecord* records = static_cast<ShadingPropertyRecord*>(table);
+    const ShadingPropertyRecord* records;
+    const unsigned long count = GetParameterTable(&records);
     m_TexCount = 0;
     for (unsigned long index = 0; index < count; ++index)
     {
@@ -1297,12 +1296,11 @@ namespace
 // Retail: 0x06eb1370
 Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
 {
-    void* table;
-    const unsigned long count = GetParameterTable(&table);
-    ShadingPropertyRecord* records = static_cast<ShadingPropertyRecord*>(table);
+    const ShadingPropertyRecord* records;
+    const unsigned long count = GetParameterTable(&records);
     for (unsigned long index = 0; index < count; ++index)
     {
-        ShadingPropertyRecord& record = records[index];
+        const ShadingPropertyRecord& record = records[index];
         if ((record.Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         ShadingPropertyValue value = {};
@@ -1404,14 +1402,13 @@ namespace
 // Retail: 0x06eb1720
 Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
 {
-    void* table;
-    const unsigned long count = GetParameterTable(&table);
-    ShadingPropertyRecord* records = static_cast<ShadingPropertyRecord*>(table);
+    const ShadingPropertyRecord* records;
+    const unsigned long count = GetParameterTable(&records);
     IFileSystem* files = fileSystem;
     Genresult result = GR_OK;
     for (unsigned long index = 0; index < count; ++index)
     {
-        ShadingPropertyRecord& record = records[index];
+        const ShadingPropertyRecord& record = records[index];
         if ((record.Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         ShadingPropertyValue value = {};
@@ -2702,60 +2699,60 @@ Genresult DACOM_API CMaterial::GetParameterCount(unsigned long* outCount)
 
 // Copy the schema defaults and limits. GetParameterValue reads the live value.
 // Retail: 0x06eb1b70
-Genresult DACOM_API CMaterial::GetParameterDescriptor(unsigned long index, void* outDesc)
+Genresult DACOM_API CMaterial::GetParameterDescriptor(unsigned long index,
+                                                      ShadingPropertyRecord* outDesc)
 {
-    ShadingPropertyRecord* destination = static_cast<ShadingPropertyRecord*>(outDesc);
-    void* base;
+    const ShadingPropertyRecord* base;
     const unsigned long count = GetParameterTable(&base);
     if (index >= count)
         return GR_GENERIC;
 
-    const ShadingPropertyRecord* source = static_cast<const ShadingPropertyRecord*>(base) + index;
-    destination->Flags = source->Flags;
-    destination->Name = source->Name;
-    destination->Description = source->Description;
-    destination->Metadata = source->Metadata;
-    destination->Current.CopyFrom(&source->Current);
-    destination->Minimum.CopyFrom(&source->Minimum);
-    destination->Maximum.CopyFrom(&source->Maximum);
+    const ShadingPropertyRecord* source = &base[index];
+    outDesc->Flags = source->Flags;
+    outDesc->Name = source->Name;
+    outDesc->Description = source->Description;
+    outDesc->Metadata = source->Metadata;
+    outDesc->Current.CopyFrom(&source->Current);
+    outDesc->Minimum.CopyFrom(&source->Minimum);
+    outDesc->Maximum.CopyFrom(&source->Maximum);
     return GR_OK;
 }
 
 // The caller owns any copied string or retained component in the returned value.
-Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* outDesc)
+Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, ShadingPropertyValue* outValue)
 {
-    ShadingPropertyValue* result = static_cast<ShadingPropertyValue*>(outDesc);
-    void* base;
+    const ShadingPropertyRecord* base;
     const unsigned long count = GetParameterTable(&base);
     if (index >= count)
         return GR_GENERIC;
 
-    ShadingPropertyRecord* entryRecord = static_cast<ShadingPropertyRecord*>(base) + index;
+    const ShadingPropertyRecord* entryRecord = &base[index];
     const unsigned long type = entryRecord->Current.Type;
-    if (result->Type != type)
-        result->ReleaseOwnedPayload();
-    result->Type = type;
+    if (outValue->Type != type)
+        outValue->ReleaseOwnedPayload();
+    outValue->Type = type;
 
     const MaterialParamTarget target = GetParameterAddress(index);
     if (target.IsEmpty())
         return GR_GENERIC;
-    LoadPropertyValue(target, result);
+    LoadPropertyValue(target, outValue);
     return GR_OK;
 }
 
 // Once validation succeeds, ignore the result of the virtual store.
-Genresult DACOM_API CMaterial::SetParameterValue(unsigned long index, void* value)
+Genresult DACOM_API CMaterial::SetParameterValue(unsigned long index,
+                                                 const ShadingPropertyValue* value)
 {
-    void* base;
+    const ShadingPropertyRecord* base;
     const unsigned long count = GetParameterTable(&base);
     if (index >= count)
         return GR_GENERIC;
 
-    ShadingPropertyRecord* entryRecord = static_cast<ShadingPropertyRecord*>(base) + index;
+    const ShadingPropertyRecord* entryRecord = &base[index];
     if (!ValueWithinDeclaredRange(index, entryRecord, value))
         return GR_GENERIC;
 
-    StoreParameterValue(index, static_cast<ShadingPropertyRecord*>(base) + index, value);
+    StoreParameterValue(index, entryRecord, value);
     return GR_OK;
 }
 
@@ -2872,21 +2869,21 @@ namespace
     }
 } // namespace
 
-bool __thiscall CMaterial::ValueWithinDeclaredRange(unsigned long index, void* entry, void* value)
+bool __thiscall CMaterial::ValueWithinDeclaredRange(unsigned long index,
+                                                    const ShadingPropertyRecord* entry,
+                                                    const ShadingPropertyValue* value)
 {
     // Require matching value types before checking the declared range; only the float types
     // have one.
-    const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
-    const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
-    if (typed->Type != record->Current.Type)
+    if (value->Type != entry->Current.Type)
         return false;
 
-    const unsigned long componentCount = MaterialParamFloatCount(typed->Type);
+    const unsigned long componentCount = MaterialParamFloatCount(value->Type);
     for (unsigned long componentIndex = 0; componentIndex < componentCount; ++componentIndex)
     {
-        if (!IsShadingPropertyValueWithinRange(typed->Floats[componentIndex],
-                                               record->Minimum.Floats[componentIndex],
-                                               record->Maximum.Floats[componentIndex]))
+        if (!IsShadingPropertyValueWithinRange(value->Floats[componentIndex],
+                                               entry->Minimum.Floats[componentIndex],
+                                               entry->Maximum.Floats[componentIndex]))
         {
             return false;
         }
@@ -2896,24 +2893,24 @@ bool __thiscall CMaterial::ValueWithinDeclaredRange(unsigned long index, void* e
 
 // The diffuse and opacity side effects also run when the parameter has no storage.
 // Retail: 0x06eb23c0
-Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index,
+                                                    const ShadingPropertyRecord* entry,
+                                                    const ShadingPropertyValue* value)
 {
-    const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
-    const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
     const MaterialParamTarget target = GetParameterAddress(index);
-    switch (typed->Type)
+    switch (value->Type)
     {
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_VECTOR3:
     case MATERIAL_PARAM_VECTOR4:
-        target.StoreFloats(typed->Floats, MaterialParamFloatCount(typed->Type));
+        target.StoreFloats(value->Floats, MaterialParamFloatCount(value->Type));
         break;
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
         if (unsigned long* integer = target.Integer())
-            *integer = typed->Integer;
+            *integer = value->Integer;
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
@@ -2921,13 +2918,13 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
         {
             delete[] *textTarget;
             *textTarget = nullptr;
-            if (typed->Text != nullptr)
+            if (value->Text != nullptr)
             {
-                const size_t size = std::strlen(typed->Text) + 1;
+                const size_t size = std::strlen(value->Text) + 1;
                 char* copy = new char[size];
                 *textTarget = copy;
                 // The source is read again after the allocation is stored.
-                std::strcpy(copy, typed->Text);
+                std::strcpy(copy, value->Text);
             }
         }
         break;
@@ -2935,7 +2932,7 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
         if (IDAComponent** componentTarget = target.Component())
         {
             IDAComponent* previous = *componentTarget;
-            IDAComponent* component = typed->Component;
+            IDAComponent* component = value->Component;
             *componentTarget = component;
             if (component != nullptr)
                 component->AddRef();
@@ -2946,19 +2943,21 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
     default:
         break;
     }
-    if (std::strcmp(record->Name, "Dc") == 0)
+    if (std::strcmp(entry->Name, "Dc") == 0)
     {
         // Copied as stored: the colour may come straight from a material file.
         m_Material.Ambient = m_Material.Diffuse;
     }
-    else if (std::strcmp(record->Name, "Oc") == 0)
+    else if (std::strcmp(entry->Name, "Oc") == 0)
         ApplyOcFlag();
     return GR_OK;
 }
 
 // The shared store, then the flip flags are normalised to 0 / 1.
 // Retail: 0x06eb6c40
-Genresult __thiscall CDetailMap2PassMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CDetailMap2PassMaterial::StoreParameterValue(unsigned long index,
+                                                                  const ShadingPropertyRecord* entry,
+                                                                  const ShadingPropertyValue* value)
 {
     CMaterial::StoreParameterValue(index, entry, value);
     if (index == DETAIL_MAP_FLIP_U)
@@ -2970,7 +2969,9 @@ Genresult __thiscall CDetailMap2PassMaterial::StoreParameterValue(unsigned long 
 
 // The shared store, then the flip flags are normalised to 0 / 1.
 // Retail: 0x06eb6c40
-Genresult __thiscall CDetailMapMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CDetailMapMaterial::StoreParameterValue(unsigned long index,
+                                                             const ShadingPropertyRecord* entry,
+                                                             const ShadingPropertyValue* value)
 {
     CMaterial::StoreParameterValue(index, entry, value);
     if (index == DETAIL_MAP_FLIP_U)
@@ -2982,7 +2983,9 @@ Genresult __thiscall CDetailMapMaterial::StoreParameterValue(unsigned long index
 
 // The shared store, then the flip flags are normalised to 0 / 1.
 // Retail: 0x06ebb3f0
-Genresult __thiscall CTwoDetailMapMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
+Genresult __thiscall CTwoDetailMapMaterial::StoreParameterValue(unsigned long index,
+                                                                const ShadingPropertyRecord* entry,
+                                                                const ShadingPropertyValue* value)
 {
     CMaterial::StoreParameterValue(index, entry, value);
     if (index == TWO_DETAIL_MAP_FLIP_U)
@@ -2993,7 +2996,7 @@ Genresult __thiscall CTwoDetailMapMaterial::StoreParameterValue(unsigned long in
 }
 
 // Retail: 0x06ebc3f0
-unsigned long __thiscall CNebulaMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CNebulaMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     InitializeNebulaPropertySchema();
     if (outBase != nullptr)
@@ -3002,7 +3005,7 @@ unsigned long __thiscall CNebulaMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eba540
-unsigned long __thiscall CFLightMapMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CFLightMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     InitializeLightMapPropertySchema();
     if (outBase != nullptr)
@@ -3011,7 +3014,7 @@ unsigned long __thiscall CFLightMapMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eb25c0
-unsigned long __thiscall CAtmosphereMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CAtmosphereMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     // The schema is built on first use.
     ShadingPropertyRecord* schema = GetAtmospherePropertySchema();
@@ -3021,7 +3024,7 @@ unsigned long __thiscall CAtmosphereMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06ebd410
-unsigned long __thiscall CSinglePassMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CSinglePassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* schema = GetSinglePassPropertySchema();
     if (outBase != nullptr)
@@ -3030,7 +3033,7 @@ unsigned long __thiscall CSinglePassMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eb8770
-unsigned long __thiscall CEcEtMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CEcEtMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* schema = GetEcEtPropertySchema();
     if (outBase != nullptr)
@@ -3039,7 +3042,7 @@ unsigned long __thiscall CEcEtMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eb5db0
-unsigned long __thiscall CDcDtEtMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CDcDtEtMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     ShadingPropertyRecord* schema = GetDcDtEtPropertySchema();
     if (outBase != nullptr)
@@ -3048,7 +3051,7 @@ unsigned long __thiscall CDcDtEtMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eb4990
-unsigned long __thiscall CBtDetailMapMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CBtDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     InitializeBtDetailPropertySchema();
     if (outBase != nullptr)
@@ -3057,7 +3060,7 @@ unsigned long __thiscall CBtDetailMapMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eb7ce0
-unsigned long __thiscall CDetailMapMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     InitializeDetailMapPropertySchema();
     if (outBase != nullptr)
@@ -3066,7 +3069,7 @@ unsigned long __thiscall CDetailMapMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eb67c0
-unsigned long __thiscall CDetailMap2PassMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CDetailMap2PassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     InitializeDetail2PassPropertySchema();
     if (outBase != nullptr)
@@ -3075,7 +3078,7 @@ unsigned long __thiscall CDetailMap2PassMaterial::GetParameterTable(void** outBa
 }
 
 // Retail: 0x06eb93c0
-unsigned long __thiscall CIllumDetailMapMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CIllumDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     InitializeIllumDetailPropertySchema();
     if (outBase != nullptr)
@@ -3084,7 +3087,7 @@ unsigned long __thiscall CIllumDetailMapMaterial::GetParameterTable(void** outBa
 }
 
 // Retail: 0x06ebae00
-unsigned long __thiscall CMasked2DetailMapMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CMasked2DetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     InitializeMaskedDetailPropertySchema();
     if (outBase != nullptr)
@@ -3093,7 +3096,7 @@ unsigned long __thiscall CMasked2DetailMapMaterial::GetParameterTable(void** out
 }
 
 // Retail: 0x06eb3da0
-unsigned long __thiscall CNullMaterial::GetParameterTable(void** outBase)
+unsigned long __thiscall CNullMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
     // The null material has no properties.
     if (outBase != nullptr)
