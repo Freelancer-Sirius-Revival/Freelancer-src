@@ -4,6 +4,7 @@
 // Retail: EngBase.dll, Src\EngBase\Anim\AnimComponent.cpp.
 
 #include "X86Math/X86Math.h"
+#include "Decomp/BitCast.h"
 #include "EngBaseInternal.h"
 
 #include <cmath>
@@ -49,26 +50,6 @@ float MixerEase(long index)
     }
     s_MixerEaseReady = 1;
     return s_MixerEaseTable[index];
-}
-
-// Lerp of the positions, then QuatSlerp of the quaternions into a local, copied to the
-// output's Quat.
-// Retail: 0x0661d460
-void MixerBlendPosQuat(float* out, const float* a, const float* b, float t)
-{
-    PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
-    const PosQuatSample* const poseA = reinterpret_cast<const PosQuatSample*>(a);
-    const PosQuatSample* const poseB = reinterpret_cast<const PosQuatSample*>(b);
-    float local[4];
-    local[0] = (float)(((double)poseB->Pos.x - poseA->Pos.x) * t + poseA->Pos.x);
-    local[1] = (float)(((double)poseB->Pos.y - poseA->Pos.y) * t + poseA->Pos.y);
-    local[2] = (float)(((double)poseB->Pos.z - poseA->Pos.z) * t + poseA->Pos.z);
-    outPose->Pos = {local[0], local[1], local[2]};
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    math->QuatSlerp(*reinterpret_cast<Quaternion*>(local),
-                    poseA->Quat,
-                    poseB->Quat, t);
-    outPose->Quat = {local[0], local[1], local[2], local[3]};
 }
 
 // Both quaternions go through locals before the slerp.
@@ -621,12 +602,11 @@ namespace
             g_AnimEngine->SetJointParams(desc->Instance, 0, out);
         else if (desc->Kind == BIND_KIND_OBJECT)
         {
-            const PosQuatSample* const pose = reinterpret_cast<const PosQuatSample*>(out);
-            g_AnimEngine->SetInstancePosition(desc->Instance, &pose->Pos);
+            const PosQuatSample pose = BitCast<PosQuatSample>(out);
+            g_AnimEngine->SetInstancePosition(desc->Instance, &pose.Pos);
             Matrix mat;
             CI3DMathEngine* math = Acquire3DMathEngine();
-            math->QuaternionToMatrix(mat,
-                                     pose->Quat);
+            math->QuaternionToMatrix(mat, pose.Quat);
             g_AnimEngine->SetInstanceOrientation(desc->Instance, &mat);
         }
     }

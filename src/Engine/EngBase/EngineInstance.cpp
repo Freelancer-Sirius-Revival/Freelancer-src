@@ -28,11 +28,11 @@ namespace
 {
     void EngineComposeAncestors(EngineInstance* instance);
 
-    void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
-    void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
-    void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
-    void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
-    void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
+    void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState);
+    void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState);
+    void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState);
+    void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState);
+    void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState);
 
     // A pool block, then Init. A null allocation yields null, which the callers dereference
     // with no failure branch.
@@ -57,7 +57,7 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
     Archetype = handle;
     Extent = INVALID_EXTENT;
     WorldDirty = true;
-    JointState[JOINT_QUAT_OFFSET] = 1.0f;
+    JointState.Quat.w = 1.0f;
     Relative.Type = JOINT_TYPE_NONE;
     InitInstanceMatrix();
     return this;
@@ -143,25 +143,33 @@ namespace
 {
     // Distance in double for ComputeInstanceExtent: the three differences stay unrounded and
     // the squares are summed z, y, x.
-    double ExtentDistance(const float* a, const float* b)
+    double ExtentDistance(const Vector& a, const Vector& b)
     {
-        const double dx = (double)(a[0]) - (double)(b[0]);
-        const double dy = (double)(a[1]) - (double)(b[1]);
-        const double dz = (double)(a[2]) - (double)(b[2]);
+        const double dx = (double)a.x - (double)b.x;
+        const double dy = (double)a.y - (double)b.y;
+        const double dz = (double)a.z - (double)b.z;
         return std::sqrt(dz * dz + dy * dy + dx * dx);
+    }
+
+    void IncludeSphereAxis(float& low, float& high, float center, float radius)
+    {
+        const float lo = center - radius;
+        if (lo < low)
+            low = lo;
+        const float hi = center + radius;
+        if (high < hi)
+            high = hi;
     }
 } // namespace
 
 // The bounding sphere of the instance and its children: its radius, and its centre in world
 // space.
-void EngineInstance::WorldSphere(float* radius, float* world)
+void EngineInstance::WorldSphere(float* radius, Vector& world)
 {
     const Transform& xf = Callbacks->GetTransform(ToIndex(this));
     Vector local;
     ComputeInstanceExtent(true, radius, &local);
-    Acquire3DMathEngine()->TransformXform(*reinterpret_cast<Vector*>(world),
-                                                  xf,
-                                                  local);
+    Acquire3DMathEngine()->TransformXform(world, xf, local);
 }
 
 // The bounding sphere of the instance and its children, cached in Extent.
@@ -185,44 +193,29 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
     float ownR = 0.0f;
     Vector ownLocal;
     GetOwnExtent(&ownR, &ownLocal);
-    float ownWorld[3];
-    Acquire3DMathEngine()->TransformXform(*reinterpret_cast<Vector*>(ownWorld),
-                                                  *worldXf,
-                                                  ownLocal);
+    Vector ownWorld;
+    Acquire3DMathEngine()->TransformXform(ownWorld, *worldXf, ownLocal);
 
-    float minV[3];
-    float maxV[3];
-    for (unsigned long axis = 0; axis < 3; ++axis)
-    {
-        minV[axis] = ownWorld[axis] - ownR;
-        maxV[axis] = ownWorld[axis] + ownR;
-    }
+    Vector minV = {ownWorld.x - ownR, ownWorld.y - ownR, ownWorld.z - ownR};
+    Vector maxV = {ownWorld.x + ownR, ownWorld.y + ownR, ownWorld.z + ownR};
 
     EngineInstance* child = FirstChild;
     while (child != nullptr)
     {
         float childR = 0.0f;
-        float childWorld[3];
+        Vector childWorld;
         child->WorldSphere(&childR, childWorld);
-        for (unsigned long axis = 0; axis < 3; ++axis)
-        {
-            const float lo = childWorld[axis] - childR;
-            if (lo < minV[axis])
-                minV[axis] = lo;
-            const float hi = childWorld[axis] + childR;
-            if (maxV[axis] < hi)
-                maxV[axis] = hi;
-        }
+        IncludeSphereAxis(minV.x, maxV.x, childWorld.x, childR);
+        IncludeSphereAxis(minV.y, maxV.y, childWorld.y, childR);
+        IncludeSphereAxis(minV.z, maxV.z, childWorld.z, childR);
         child = child->NextSibling;
     }
 
-    float centerW[3];
-    centerW[0] = (maxV[0] + minV[0]) * 0.5f;
-    centerW[1] = (maxV[1] + minV[1]) * 0.5f;
-    centerW[2] = (maxV[2] + minV[2]) * 0.5f;
-    const float spanZ = maxV[2] - minV[2];
-    const float spanY = maxV[1] - minV[1];
-    const float spanX = maxV[0] - minV[0];
+    Vector centerW = {(maxV.x + minV.x) * 0.5f, (maxV.y + minV.y) * 0.5f,
+                      (maxV.z + minV.z) * 0.5f};
+    const float spanZ = maxV.z - minV.z;
+    const float spanY = maxV.y - minV.y;
+    const float spanX = maxV.x - minV.x;
     float widest = spanX < spanY ? spanY : spanX;
     if (widest < spanZ)
         widest = spanZ;
@@ -235,7 +228,7 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
     while (child != nullptr)
     {
         float childR = 0.0f;
-        float childWorld[3];
+        Vector childWorld;
         child->WorldSphere(&childR, childWorld);
         const float childSphere =
             (float)(ExtentDistance(childWorld, centerW) + (double)childR);
@@ -245,9 +238,7 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
     }
 
     Vector localCenter;
-    Acquire3DMathEngine()->InverseTransform(localCenter,
-                                                    *worldXf,
-                                                    *reinterpret_cast<const Vector*>(centerW));
+    Acquire3DMathEngine()->InverseTransform(localCenter, *worldXf, centerW);
     Extent = radius;
     ExtentVec = localCenter;
     *outExtent = radius;
@@ -563,27 +554,6 @@ EngineInstance* EngineInstance::Root()
     return root;
 }
 
-// Helpers local to this file.
-namespace
-{
-    void CopyJointFloats(float* dest, const float* source, unsigned long count)
-    {
-        if (dest == nullptr || source == nullptr)
-            return;
-        unsigned long index = 0;
-        while (index < count)
-        {
-            dest[index] = source[index];
-            index += 1;
-        }
-    }
-} // namespace
-
-void EngineInstance::StoreJointState(unsigned long first, const float* values, unsigned long count)
-{
-    CopyJointFloats(JointState + first, values, count);
-}
-
 // Index zero selects the joint-specific values. Other indices return all seven floats.
 // Retail: 0x066225b0
 bool DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
@@ -594,13 +564,16 @@ bool DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
         return false;
     if (index != 0)
     {
-        CopyJointFloats(out, instance->JointState, JOINT_STATE_FLOATS);
+        std::memmove(out, &instance->JointState, sizeof(instance->JointState));
         return true;
     }
 
     // A fixed joint copies nothing.
     const JointStateRange range = JointStateOf(instance->Relative.Type);
-    CopyJointFloats(out, instance->JointState + range.First, range.Count);
+    if (range.First == JOINT_QUAT_OFFSET)
+        std::memmove(out, &instance->JointState.Quat, sizeof(Quaternion));
+    else if (range.Count != 0)
+        std::memmove(out, &instance->JointState, range.Count * sizeof(float));
     return true;
 }
 
@@ -617,7 +590,7 @@ bool DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
     if (index != 0)
     {
         // All 7 floats (the Loose case); only the Index == 0 path sets WorldDirty.
-        instance->StoreJointState(0, values, JOINT_STATE_FLOATS);
+        std::memmove(&instance->JointState, values, sizeof(instance->JointState));
         return true;
     }
 
@@ -629,16 +602,19 @@ bool DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
         const float minLimit = instance->Relative.Minimum;
         const float maxLimit = instance->Relative.Maximum;
         if (minLimit > input)
-            instance->SetFirstJointState(minLimit);
+            instance->JointState.Pos.x = minLimit;
         else if (maxLimit < input)
-            instance->SetFirstJointState(maxLimit);
+            instance->JointState.Pos.x = maxLimit;
         else
-            instance->SetFirstJointState(input);
+            instance->JointState.Pos.x = input;
         return true;
     }
     // A fixed joint stores nothing.
     const JointStateRange range = JointStateOf(type);
-    instance->StoreJointState(range.First, values, range.Count);
+    if (range.First == JOINT_QUAT_OFFSET)
+        std::memmove(&instance->JointState.Quat, values, sizeof(Quaternion));
+    else if (range.Count != 0)
+        std::memmove(&instance->JointState, values, range.Count * sizeof(float));
     return true;
 }
 
@@ -736,17 +712,17 @@ namespace
         CopyRelativeTranslation(dest, rel);
     }
 
-    void AddVec3(Vector* dest, const float* a, const Vector* b)
+    void AddVec3(Vector* dest, const Vector& a, const Vector& b)
     {
-        dest->x = a[0] + b->x;
-        dest->y = a[1] + b->y;
-        dest->z = a[2] + b->z;
+        dest->x = a.x + b.x;
+        dest->y = a.y + b.y;
+        dest->z = a.z + b.z;
     }
 
-    void ApplyTransJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    void ApplyTransJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         CopyRelative3X3(dest, rel);
-        AddVec3(&dest->translation, jointState, &rel->ChildPos);
+        AddVec3(&dest->translation, jointState.Pos, rel->ChildPos);
     }
 
 
@@ -786,11 +762,11 @@ namespace
     }
 
     // Rev: the joint rotation multiplies on the LEFT of the rest 3x3.
-    void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         Quaternion quat;
         Matrix rot;
-        AxisAngleToQuat(&quat, &rel->Axis, jointState[0]);
+        AxisAngleToQuat(&quat, &rel->Axis, jointState.Pos.x);
         Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
         Matrix product;
         Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
@@ -812,54 +788,49 @@ namespace
     }
 
     // Slide along the axis while keeping the rest orientation.
-    void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         CopyRelative3X3(dest, rel);
         Vector rotated;
         Acquire3DMathEngine()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
-        SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
+        SlideTranslation(&dest->translation, rel, jointState.Pos.x, &rotated);
     }
 
-    // Multiply the rest orientation on the right by the rotation from jointState[1].
-    // The slide comes from jointState[0].
-    void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    // A cylindrical joint stores the slide in x and the rotation angle in y.
+    void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         Quaternion quat;
         Matrix rot;
-        AxisAngleToQuat(&quat, &rel->Axis, jointState[1]);
+        AxisAngleToQuat(&quat, &rel->Axis, jointState.Pos.y);
         Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
         Matrix product;
         Acquire3DMathEngine()->MulMatrix(product, rel->Orient, rot);
         dest->rotation = product;
         Vector rotated;
         Acquire3DMathEngine()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
-        SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
+        SlideTranslation(&dest->translation, rel, jointState.Pos.x, &rotated);
     }
 
-    // Rotate around the joint using the quaternion in jointState[3..6].
-    void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    // Rotate around the joint.
+    void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
-        Quaternion quat;
-        std::memcpy(&quat, jointState + JOINT_QUAT_OFFSET, sizeof(quat));
         Matrix rot;
-        Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
+        Acquire3DMathEngine()->QuaternionToMatrix(rot, jointState.Quat);
         Matrix product;
         Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
         dest->rotation = product;
         ApplyRestTranslation(dest, rel);
     }
 
-    // Use jointState[3..6] for rotation and add jointState[0..2] to the child position.
-    void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    // Apply the rotation and add the translation to the child position.
+    void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
-        Quaternion quat;
-        std::memcpy(&quat, jointState + JOINT_QUAT_OFFSET, sizeof(quat));
         Matrix rot;
-        Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
+        Acquire3DMathEngine()->QuaternionToMatrix(rot, jointState.Quat);
         Matrix product;
         Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
         dest->rotation = product;
-        AddVec3(&dest->translation, jointState, &rel->ChildPos);
+        AddVec3(&dest->translation, jointState.Pos, rel->ChildPos);
     }
 } // namespace
 
@@ -876,7 +847,7 @@ bool EngineInstance::ApplyJointToLocal()
 
     Transform* dest = &LocalTransform;
     const EngineJointBlock* rel = &Relative;
-    const float* state = JointState;
+    const PosQuatSample& state = JointState;
     if (type == JOINT_TYPE_FIX)
         ApplyFixJoint(dest, rel);
     else if (type == JOINT_TYPE_PRIS)

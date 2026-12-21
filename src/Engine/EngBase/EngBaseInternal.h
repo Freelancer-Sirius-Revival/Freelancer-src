@@ -287,6 +287,7 @@ const unsigned long JOINT_TYPE_NONE = 0xFFFFFFFF;
 
 // TypedChannel.cpp
 bool IsTypedChannelType(unsigned long type);
+void MixerBlendPosQuat(float* out, const float* left, const float* right, double alpha);
 CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner);
 CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetypeObject* archetype);
 

@@ -136,7 +136,7 @@ struct EngineInstance
     Transform LocalTransform;
     // ApplyJointToLocal applies it to LocalTransform.
     EngineJointBlock Relative;
-    float JointState[JOINT_STATE_FLOATS];
+    PosQuatSample JointState;
     bool WorldDirty;
     float Extent;       // Cached subtree radius, -1 when invalidated.
     Vector ExtentVec;   // Sphere center in local coordinates.
@@ -148,10 +148,6 @@ private:
 
 public:
 
-    // Copy count values into JointState starting at first.
-    void StoreJointState(unsigned long first, const float* values, unsigned long count);
-    void SetFirstJointState(float value) { JointState[0] = value; }
-
     // Read the instance's own bounding sphere through its callbacks.
     void GetOwnExtent(float* outExtent, Vector* outVec);
     void ConnectChild(EngineInstance* child, const EngineJointBlock* joint);
@@ -162,7 +158,7 @@ public:
     unsigned char ComposeWorld();
     void ComputeInstanceExtent(bool recursive, float* outExtent, Vector* outVec);
     // The subtree sphere's radius and its centre in world space (EngineInstance.cpp).
-    void WorldSphere(float* radius, float* world);
+    void WorldSphere(float* radius, Vector& world);
     EngineInstance* Init(ArchetypeHandle* handle);
 };
 

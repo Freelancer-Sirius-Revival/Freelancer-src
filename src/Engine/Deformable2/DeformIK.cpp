@@ -692,10 +692,12 @@ void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
 
         // A loose joint gets seven floats from EngBase's GetJointParams, so the buffer holds
         // seven.
-        float jointQuat[7];
-        g_Engine->GetJointParams(jointInstance, 0, jointQuat);
+        float values[7];
+        g_Engine->GetJointParams(jointInstance, 0, values);
+        Quaternion rotation;
+        std::memcpy(&rotation, values, sizeof(rotation));
         Matrix liveMat;
-        IkMathQuatToMatrix(&liveMat, reinterpret_cast<const Quaternion*>(jointQuat));
+        IkMathQuatToMatrix(&liveMat, &rotation);
         m_BindMats[index] = liveMat;
     }
 }
@@ -959,7 +961,7 @@ int CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBindi
     {
         if (m_ChannelKeys[index] == channelKey)
         {
-            IkCopy4(reinterpret_cast<Quaternion*>(outQuat), &m_Quats[index]);
+            std::memcpy(outQuat, &m_Quats[index], sizeof(Quaternion));
             return 0;
         }
     }

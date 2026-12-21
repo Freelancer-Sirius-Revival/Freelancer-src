@@ -673,11 +673,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
                                    void* blendDuration, void* speed, void* weight, void* eventFlags, void* heading,
                                    InstanceIndex joint)
 {
-    const Vector* jointPos = g_Engine->GetInstancePosition(joint);
-    float startPos[3];
-    startPos[0] = jointPos->x;
-    startPos[1] = jointPos->y;
-    startPos[2] = jointPos->z;
+    const Vector startPos = *g_Engine->GetInstancePosition(joint);
 
     const int playHandle =
         PlayAnim(animScript, animName, FloatFromOpaqueDword(startTime), FloatFromOpaqueDword(blendDuration),
@@ -706,10 +702,13 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
         const unsigned char* keyB = nullptr;
         float alpha = 0.0f;
         archetype->Sample(time, &keyA, &keyB, &alpha);
+        Quaternion a;
+        Quaternion b;
+        std::memcpy(&a, keyA, sizeof(a));
+        std::memcpy(&b, keyB, sizeof(b));
         archetype->Release();
         Quaternion quat;
-        AcquireMathEngine()->QuatSlerp(quat, *reinterpret_cast<const Quaternion*>(keyA),
-                                       *reinterpret_cast<const Quaternion*>(keyB), alpha);
+        AcquireMathEngine()->QuatSlerp(quat, a, b, alpha);
         chainQuats.push_back(quat);
         cursor = parent;
     }
@@ -726,8 +725,12 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
     const unsigned char* rootB = nullptr;
     float rootAlpha = 0.0f;
     rootArchetype->Sample(time, &rootA, &rootB, &rootAlpha);
-    const Vector& posA = *reinterpret_cast<const Vector*>(rootA);
-    const Vector& posB = *reinterpret_cast<const Vector*>(rootB);
+    PosQuatSample a;
+    PosQuatSample b;
+    std::memcpy(&a, rootA, sizeof(a));
+    std::memcpy(&b, rootB, sizeof(b));
+    const Vector& posA = a.Pos;
+    const Vector& posB = b.Pos;
 
     // posA + (posB - posA) * rootAlpha, each step rounded to float. The joint loop below
     // continues the sum in accum and leaves the last one in tail.
@@ -736,8 +739,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
     Vector accum = {tail.x + posA.x, tail.y + posA.y, tail.z + posA.z};
 
     Quaternion rootQuat;
-    AcquireMathEngine()->QuatSlerp(rootQuat, reinterpret_cast<const PosQuatSample*>(rootA)->Quat,
-                                   reinterpret_cast<const PosQuatSample*>(rootB)->Quat, rootAlpha);
+    AcquireMathEngine()->QuatSlerp(rootQuat, a.Quat, b.Quat, rootAlpha);
     rootArchetype->Release();
 
     Matrix rot;
@@ -773,10 +775,10 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
     }
 
     const Vector& bonePos = RootBone().LocalTransform.translation;
-    const float diffZ = (float)((double)startPos[2] - bonePos.z);
+    const float diffZ = (float)((double)startPos.z - bonePos.z);
     Vector delta;
-    delta.x = (float)((double)startPos[0] - bonePos.x - (double)tail.x);
-    delta.y = (float)((double)startPos[1] - bonePos.y - (double)tail.y);
+    delta.x = (float)((double)startPos.x - bonePos.x - (double)tail.x);
+    delta.y = (float)((double)startPos.y - bonePos.y - (double)tail.y);
     delta.z = (float)((double)diffZ - (double)tail.z);
     g_Animation->AddOverlayPos(play, &delta);
     return playHandle;

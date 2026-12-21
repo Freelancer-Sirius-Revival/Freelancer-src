@@ -44,11 +44,11 @@ void CTypedChannel::BindHeader(const ChannelPlayHeader* header)
 // Helpers local to this file.
 namespace
 {
-    void TypedCopyVec3(float* dest, const float* source)
+    void TypedCopyVec3(float* dest, const Vector& source)
     {
-        dest[0] = source[0];
-        dest[1] = source[1];
-        dest[2] = source[2];
+        dest[0] = source.x;
+        dest[1] = source.y;
+        dest[2] = source.z;
     }
 } // namespace
 
@@ -84,15 +84,13 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     float alpha = 0.0f;
     Archetype->Sample(Time, &keyA, &keyB, &alpha);
     float pose[MIX_KIND_POS_QUAT];
-    Interpolate(pose, (const float*)keyA,
-                                           (const float*)keyB,
-                                           (double)alpha);
-    const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(pose);
+    Interpolate(pose, (const float*)keyA, (const float*)keyB, (double)alpha);
+    const PosQuatSample sample = BitCast<PosQuatSample>(pose);
     const double factor = (double)TranslationScale * (double)Scale;
     Vector pos;
-    pos.x = (float)((double)sample->Pos.x * factor);
-    pos.y = (float)((double)sample->Pos.y * factor);
-    pos.z = (float)((double)sample->Pos.z * factor);
+    pos.x = (float)((double)sample.Pos.x * factor);
+    pos.y = (float)((double)sample.Pos.y * factor);
+    pos.z = (float)((double)sample.Pos.z * factor);
     CI3DMathEngine* math = Acquire3DMathEngine();
     Vector xformed;
     if (block != nullptr)
@@ -106,7 +104,7 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     else
     {
         Matrix quatMatrix;
-        math->QuaternionToMatrix(quatMatrix, sample->Quat);
+        math->QuaternionToMatrix(quatMatrix, sample.Quat);
         Matrix transposed;
         transposed.e[0][0] = quatMatrix.e[0][0];
         transposed.e[0][1] = quatMatrix.e[1][0];
@@ -236,8 +234,8 @@ void CQuatTypedChannel::InterpolatePose(float* out, const float* left, const flo
     out[3] = result.z;
     if (BitCast<unsigned long>(Scale) == BitCast<unsigned long>(1.0f))
         return;
-    result = {1.0f, 0.0f, 0.0f, 0.0f};
-    math->QuatSlerp(leftCopy, result, *reinterpret_cast<const Quaternion*>(out), Scale);
+    const Quaternion identity = {1.0f, 0.0f, 0.0f, 0.0f};
+    math->QuatSlerp(leftCopy, identity, result, Scale);
     out[0] = leftCopy.w;
     out[1] = leftCopy.x;
     out[2] = leftCopy.y;
@@ -658,21 +656,26 @@ void CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     m_AppliedPos = *target;
 }
 
-// Lerp position, slerp quaternion. Not IK.
-// Retail: 0x0661bc80
+// Both mixer overlays and channels interpolate position in double and blend rotation
+// with a float weight. Read both poses first because the output can alias an input.
+// Retail: 0x0661d460, 0x0661bc80
+void MixerBlendPosQuat(float* out, const float* left, const float* right, double alpha)
+{
+    PosQuatSample a;
+    PosQuatSample b;
+    std::memcpy(&a, left, sizeof(a));
+    std::memcpy(&b, right, sizeof(b));
+    PosQuatSample pose;
+    pose.Pos.x = (float)(((double)b.Pos.x - a.Pos.x) * alpha + a.Pos.x);
+    pose.Pos.y = (float)(((double)b.Pos.y - a.Pos.y) * alpha + a.Pos.y);
+    pose.Pos.z = (float)(((double)b.Pos.z - a.Pos.z) * alpha + a.Pos.z);
+    Acquire3DMathEngine()->QuatSlerp(pose.Quat, a.Quat, b.Quat, (float)alpha);
+    std::memcpy(out, &pose, sizeof(pose));
+}
+
 void CPosQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
-    PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
-    const PosQuatSample* const leftPose = reinterpret_cast<const PosQuatSample*>(left);
-    const PosQuatSample* const rightPose = reinterpret_cast<const PosQuatSample*>(right);
-    outPose->Pos.x = (float)(((double)rightPose->Pos.x - leftPose->Pos.x) * alpha + leftPose->Pos.x);
-    outPose->Pos.y = (float)(((double)rightPose->Pos.y - leftPose->Pos.y) * alpha + leftPose->Pos.y);
-    outPose->Pos.z = (float)(((double)rightPose->Pos.z - leftPose->Pos.z) * alpha + leftPose->Pos.z);
-    const float blend = (float)alpha;
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    Quaternion quat;
-    math->QuatSlerp(quat, leftPose->Quat, rightPose->Quat, blend);
-    outPose->Quat = quat;
+    MixerBlendPosQuat(out, left, right, alpha);
 }
 
 // Scale only the rotation here. Object translation is scaled when the pose is applied.
@@ -682,12 +685,12 @@ void CPosQuatTypedChannel::Interpolate(float* out, const float* left, const floa
     InterpolatePose(out, left, right, alpha);
     if (BitCast<unsigned long>(Scale) == BitCast<unsigned long>(1.0f))
         return;
-    PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    const Quaternion identity = { 1.0f, 0.0f, 0.0f, 0.0f };
+    Quaternion rotation;
+    std::memcpy(&rotation, out + MIX_KIND_VEC3, sizeof(rotation));
+    const Quaternion identity = {1.0f, 0.0f, 0.0f, 0.0f};
     Quaternion slerped;
-    math->QuatSlerp(slerped, identity, outPose->Quat, Scale);
-    outPose->Quat = slerped;
+    Acquire3DMathEngine()->QuatSlerp(slerped, identity, rotation, Scale);
+    std::memcpy(out + MIX_KIND_VEC3, &slerped, sizeof(slerped));
 }
 
 // Transform object samples into world space. Joint samples stay in local coordinates.
@@ -696,15 +699,15 @@ void CPosQuatTypedChannel::Apply(const float* left, const float* right, double a
 {
     float local[MIX_KIND_POS_QUAT];
     Interpolate(local, left, right, alpha);
-    const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(local);
+    const PosQuatSample sample = BitCast<PosQuatSample>(local);
     const unsigned long kind = this->BindOut.Kind;
     if (kind == BIND_KIND_OBJECT)
     {
         const double factor = (double)TranslationScale * (double)Scale;
         Vector pos;
-        pos.x = (float)((double)sample->Pos.x * factor);
-        pos.y = (float)((double)sample->Pos.y * factor);
-        pos.z = (float)((double)sample->Pos.z * factor);
+        pos.x = (float)((double)sample.Pos.x * factor);
+        pos.y = (float)((double)sample.Pos.y * factor);
+        pos.z = (float)((double)sample.Pos.z * factor);
         CI3DMathEngine* math = Acquire3DMathEngine();
         Vector xformed;
         math->TransformMatrix(xformed, m_Orientation, pos);
@@ -714,17 +717,15 @@ void CPosQuatTypedChannel::Apply(const float* left, const float* right, double a
         Quaternion matrixQuat;
         math->MatrixToQuaternion(matrixQuat, m_Orientation);
         Quaternion composed;
-        math->MulQuat(composed,
-                              matrixQuat,
-                              sample->Quat);
+        math->MulQuat(composed, matrixQuat, sample.Quat);
         m_AppliedQuat = composed;
         return;
     }
     if (kind != BIND_KIND_JOINT)
         return;
 
-    m_AppliedPos = sample->Pos;
-    m_AppliedQuat = sample->Quat;
+    m_AppliedPos = sample.Pos;
+    m_AppliedQuat = sample.Quat;
 }
 
 // A time of -1 selects the end and -2 keeps the current time.
@@ -778,7 +779,7 @@ void CQuatTypedChannel::CopySampled(float* out)
 // Retail: 0x066121d0
 void CVectorTypedChannel::CopySampled(float* out)
 {
-    TypedCopyVec3(out, &m_Sampled.x);
+    TypedCopyVec3(out, m_Sampled);
 }
 
 // m_AppliedPos, then m_AppliedQuat. No null
@@ -786,7 +787,7 @@ void CVectorTypedChannel::CopySampled(float* out)
 // Retail: 0x066121f0
 void CPosQuatTypedChannel::CopySampled(float* out)
 {
-    TypedCopyVec3(out, &m_AppliedPos.x);
+    TypedCopyVec3(out, m_AppliedPos);
     out[3] = m_AppliedQuat.w;
     out[4] = m_AppliedQuat.x;
     out[5] = m_AppliedQuat.y;
@@ -827,9 +828,7 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
     else
         Archetype->Sample(Time, &keyA, &keyB, &alpha);
     float pose[MIX_KIND_POS_QUAT];
-    Interpolate(pose, (const float*)keyA,
-                                           (const float*)keyB,
-                                           (double)alpha);
+    Interpolate(pose, (const float*)keyA, (const float*)keyB, (double)alpha);
     *outSampledPos = {pose[0], pose[1], pose[2]};
     Vector xformed;
     Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, *outSampledPos);
@@ -946,11 +945,9 @@ void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     float alpha = 0.0f;
     Archetype->Sample(Time, &keyA, &keyB, &alpha);
     float pose[MIX_KIND_POS_QUAT];
-    Interpolate(pose, (const float*)keyA,
-                                           (const float*)keyB,
-                                           (double)alpha);
-    Vector pos = {pose[0], pose[1], pose[2]};
-    Quaternion quat = {pose[3], pose[4], pose[5], pose[6]};
+    Interpolate(pose, (const float*)keyA, (const float*)keyB, (double)alpha);
+    const PosQuatSample sample = BitCast<PosQuatSample>(pose);
+    const Vector& pos = sample.Pos;
     const InstanceIndex instance = BindOut.Instance;
     const Matrix* instanceOrient = g_AnimEngine->GetInstanceOrientation(instance);
     Matrix transposed;
@@ -983,7 +980,7 @@ void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     m_AppliedPos.y = xformed.y + m_Delta.y;
     m_AppliedPos.z = xformed.z + m_Delta.z;
     Matrix quatMatrix;
-    Acquire3DMathEngine()->QuaternionToMatrix(quatMatrix, quat);
+    Acquire3DMathEngine()->QuaternionToMatrix(quatMatrix, sample.Quat);
     Matrix r3;
     Acquire3DMathEngine()->MulMatrix(r3, r2, quatMatrix);
     Acquire3DMathEngine()->MatrixToQuaternion(m_AppliedQuat, r3);
@@ -994,19 +991,30 @@ void CTypedChannel::SetOverlayPos(const Vector* pos) { (void)pos; }
 void CTypedChannel::SetOverlayExtra(const Matrix* extra) { (void)extra; }
 void CTypedChannel::AddOverlayPos(const Vector* delta) { (void)delta; }
 float* CTypedChannel::GetSampled() { return nullptr; }
-// The three Apply bodies below are the same code and share one address.
+
+// Retail shared one Apply function across scalar, vector and quaternion channels.
 // Retail: 0x0661b880
 void CScalarTypedChannel::Apply(const float* left, const float* right, double alpha) { InterpolatePose(m_Sampled, left, right, alpha); }
 // Retail: 0x066121a0
 float* CScalarTypedChannel::GetSampled() { return m_Sampled; }
 
 // Retail: 0x0661b880
-void CVectorTypedChannel::Apply(const float* left, const float* right, double alpha) { InterpolatePose(&m_Sampled.x, left, right, alpha); }
+void CVectorTypedChannel::Apply(const float* left, const float* right, double alpha)
+{
+    float values[MIX_KIND_VEC3];
+    InterpolatePose(values, left, right, alpha);
+    BitCopy(m_Sampled, values);
+}
 // Retail: 0x066121a0
 float* CVectorTypedChannel::GetSampled() { return &m_Sampled.x; }
 
 // Retail: 0x0661b880
-void CQuatTypedChannel::Apply(const float* left, const float* right, double alpha) { InterpolatePose(&m_Sampled.w, left, right, alpha); }
+void CQuatTypedChannel::Apply(const float* left, const float* right, double alpha)
+{
+    float values[MIX_KIND_QUAT];
+    InterpolatePose(values, left, right, alpha);
+    BitCopy(m_Sampled, values);
+}
 // Retail: 0x066121a0
 float* CQuatTypedChannel::GetSampled() { return &m_Sampled.w; }
 
