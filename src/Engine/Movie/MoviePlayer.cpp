@@ -6,6 +6,7 @@
 
 #include "MoviePlayer.h"
 
+#include <cstdio>
 #include <stdlib.h>
 
 using Microsoft::WRL::ComPtr;
@@ -34,10 +35,19 @@ namespace
         if (code >= 0)
             return false;
 
-        char* const end = buffer + wsprintfA(buffer, "Error code = %08X, file=%s, line=%d", code,
-                                             file, line);
-        end[0] = '\n';
-        end[1] = '\0';
+        // Leave room for the trailing newline and terminator.
+        const int written = std::snprintf(buffer, sizeof(buffer) - 1,
+                                          "Error code = %08lX, file=%s, line=%d",
+                                          (unsigned long)code, file, line);
+        size_t length = 0;
+        if (written > 0)
+        {
+            length = (size_t)written;
+            if (length > sizeof(buffer) - 2)
+                length = sizeof(buffer) - 2;
+        }
+        buffer[length] = '\n';
+        buffer[length + 1] = '\0';
         OutputDebugStringA(buffer);
         return true;
     }

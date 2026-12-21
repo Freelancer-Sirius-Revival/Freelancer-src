@@ -549,6 +549,7 @@ Guards of this kind, one row per fix:
 | gundll.dll, `CGunClientEndpoint` | The first send reads an uninitialised completion value if the caller omits `SetHeaderWord`. | The value starts at zero. It stays in the local completion record. |
 | SoundStreamer.dll, `CSoundStreamer::OpenOwnDirectSound` | The call to `Initialize` dereferences a null interface after `CoCreateInstance` fails. | Logs the error and returns failure before using the device. |
 | Shading.dll, `CMaterialLibrary::RemoveMaterial` | Group zero can leave a null material in a slot that another group still holds. Removing the last group membership can leak the library reference. | Keeps the slot and the library reference while groups hold it. Releases both on final removal. |
+| movie.dll, `Movie_LogNegativeCode` | Appending the trailing newline and terminator after a 1023-byte `wsprintfA` result writes the terminator one byte past the 1024-byte stack buffer. | Formats into 1023 bytes with `snprintf` so the newline and terminator stay within the buffer. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
