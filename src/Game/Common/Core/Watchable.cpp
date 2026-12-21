@@ -19,6 +19,11 @@ CWatchable::CWatchable()
 {
 }
 
+CWatchable::CWatchable(const CWatchable&)
+    : Head(nullptr)
+{
+}
+
 // Retail: 0x06280b30
 CWatchable::~CWatchable()
 {
@@ -26,10 +31,9 @@ CWatchable::~CWatchable()
     Unwatch();
 }
 
-CWatchable& CWatchable::operator=(const CWatchable& other)
+CWatchable& CWatchable::operator=(const CWatchable&)
 {
-    // Copies only the head pointer.
-    Head = other.Head;
+    // Each CWatchable keeps its own watcher chain.
     return *this;
 }
 
@@ -110,6 +114,13 @@ BaseWatcher::BaseWatcher()
 {
 }
 
+BaseWatcher::BaseWatcher(BaseWatcher const& other)
+    : m_Watched(nullptr)
+    , m_Next(nullptr)
+{
+    Set(other.m_Watched);
+}
+
 // Retail: 0x062c2920
 BaseWatcher::BaseWatcher(IObjRW* target)
     : m_Watched(nullptr)
@@ -140,13 +151,11 @@ BaseWatcher::~BaseWatcher()
     Set(nullptr);
 }
 
-// A raw copy of both fields (m_Watched, m_Next). It does not unlink from the old chain or link
-// into the new one.
+// Links into other's watched chain through Set so both chains stay valid.
 // Retail: 0x06280ee0
 BaseWatcher& BaseWatcher::operator=(BaseWatcher const& other)
 {
-    m_Watched = other.m_Watched;
-    m_Next = other.m_Next;
+    Set(other.m_Watched);
     return *this;
 }
 

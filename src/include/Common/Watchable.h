@@ -26,6 +26,7 @@ struct COMMON_API CWatchable  // retail: Watchable
     BaseWatcher* Head;
 
     CWatchable();
+    CWatchable(const CWatchable& other);
     ~CWatchable();
     CWatchable& operator=(const CWatchable& other);
     // Detaches every watcher and returns how many there were.
@@ -65,13 +66,12 @@ struct IObjRW;
 // ---------------------------------------------------------------------------
 // BaseWatcher — intrusive watcher node for CWatchable objects
 // ---------------------------------------------------------------------------
-// Common.dll exports exactly five BaseWatcher members: the default ctor, the dtor, operator=,
-// Set and SetPointer. Its other members below (the IObjRW* / CWatchable* const* ctors,
-// Target(), GetWatchedID()) are unexported or inline, so the export is function-level, not
-// class-level.
+// Exported at function level so the unexported overloads and inline accessors stay out of
+// Common.dll's export table.
 struct BaseWatcher
 {
     COMMON_API BaseWatcher();
+    COMMON_API BaseWatcher(BaseWatcher const& other);
     // Watches target's CWatchable at once. ScanList's BaseWatcher[256] array uses it with a
     // null target.
     explicit BaseWatcher(IObjRW* target);
@@ -103,9 +103,8 @@ struct CSimple;  // SimpleWatcher's owner
 // CSimple for SimpleWatcher). Its copy constructor re-derives the owner
 // from the source and watches it again, which keeps the intrusive chain right when a
 // std::vector of them reallocates (copy the element, destroy the old one). Its destructor is
-// BaseWatcher's. The vectors of these are only ever appended to, never erased from or
-// assigned an element, so assignment is deleted rather than inherited from BaseWatcher's raw
-// two-dword operator=.
+// BaseWatcher's. Assignment is deleted so mismatched typed watchers cannot assign through
+// BaseWatcher::operator=.
 template <class T, unsigned watchableOffset>
 struct Watcher : public BaseWatcher
 {

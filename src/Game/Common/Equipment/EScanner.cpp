@@ -102,7 +102,7 @@ ScanList::ScanList(ScanList const& other)
     }
 }
 
-// Not BaseWatcher::operator=, which is a raw copy with no chain maintenance.
+// Re-links every entry through its watched object so live targets stay linked and empty slots clear.
 // Retail: 0x06294960
 ScanList& ScanList::operator=(ScanList const& other)
 {

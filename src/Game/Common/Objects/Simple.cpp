@@ -81,8 +81,7 @@ CSimple::CSimple(CSimple const& other)
     , m_CachedRadius(other.m_CachedRadius)
     , m_TypeBits(other.m_TypeBits)
 {
-    // m_SelfWatchable copies only the raw Head, sharing the source's watcher chain.
-    m_SelfWatchable.Head = other.m_SelfWatchable.Head;
+    // m_SelfWatchable starts empty so the copy does not share other's watcher chain.
 }
 
 // Retail: 0x062b5980

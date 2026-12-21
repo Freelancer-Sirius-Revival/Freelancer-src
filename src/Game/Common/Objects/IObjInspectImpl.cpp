@@ -47,10 +47,10 @@ IObjInspectImpl::IObjInspectImpl()
 
 // Retail: 0x062befd0
 IObjInspectImpl::IObjInspectImpl(IObjInspectImpl const& other)
+    : IObjRW()
+    , CBase(other)
 {
-    // Copies the watcher-list head and the object pointer as they are.
-    Head = other.Head;
-    m_Object = other.m_Object;
+    // The copy starts with an empty watcher chain.
 }
 
 // Retail: 0x062bf070
@@ -63,9 +63,8 @@ IObjInspectImpl::~IObjInspectImpl()
 // Retail: 0x062bf030
 IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
 {
-    // As the copy constructor; no self-assignment test.
-    Head = other.Head;
-    m_Object = other.m_Object;
+    // Keeps this instance's own watcher chain intact.
+    CBase::operator=(other);
     return *this;
 }
 
