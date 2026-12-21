@@ -76,7 +76,7 @@ int CPacketFactory::RegisterType(unsigned int packetID, const char* name, Packet
 
 // A null outPacket returns PACKET_ALLOCATE_NULL_OUT; the id is (channel word << 16) | opcode
 // word; an unknown id returns PACKET_ALLOCATE_UNKNOWN_TYPE; otherwise the factory's own answer
-// is returned. *outPacket is not pre-cleared here: every factory does that.
+// is returned.
 // Retail: 0x06d96300 (rpclocal), 0x06be1750 (RemoteServer)
 int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket)
 {

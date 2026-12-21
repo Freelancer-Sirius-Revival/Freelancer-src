@@ -21,9 +21,7 @@
 //     destructor only resets the vtable pointer and goes on to it;
 //   * the 162 concrete classes, C<Channel><Name>Packet.
 //
-// FACTORIES. All 162 have the same body: clear *outPacket, operator new, return 5 on
-// failure, construct, store, return 0.
-// RPCPacketFactory<T> (RPC/Packet.h) is that body.
+// FACTORIES. All 162 use RPCPacketFactory<T> (RPC/Packet.h).
 //
 // CONSTRUCTORS store the fields listed per class and nothing else; operator new does not
 // zero. The base stores (a 1, the packet id and three zeroes) are CRPCRefObject's and

@@ -58,9 +58,8 @@ namespace
     // ============================================================================
     // IServerImpl -- the IServer methods, IServerImpl's own PushToServer, plus IChatServer.
     //
-    // Every serializing method allocates a CDAPacket through m_PacketFactory (a refused
-    // allocation is dropped silently), writes the payload and pushes it through the
-    // virtual PushToServer, e.g. IServerImpl::BaseEnter.
+    // Every serializing method allocates a CDAPacket through m_PacketFactory,
+    // writes the payload and pushes it through the virtual PushToServer.
     //
     // Nothing is sent back: every serializing export returns void; only the non-RPC exports
     // Startup, Update, SwapConnections, GetServerID and GetServerSig return a value.
@@ -72,7 +71,7 @@ namespace
     // -----------------------------------------------------------------------
     // Allocates the packet class PacketType registered for id, fills it with the sender's
     // arguments through the Fill overload of that class and pushes it.
-    // A refused allocation drops the call.
+    // An unregistered packet id drops the call.
     // -----------------------------------------------------------------------
     template<typename PacketType, typename... ArgType>
     void SendToServer(IServerImpl* self, FLPacket id, const ArgType&... args)

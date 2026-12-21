@@ -78,8 +78,7 @@ public:
     // -----------------------------------------------------------------------
     // Allocates the packet class PacketType registered for id, fills it with the sender's
     // arguments through the Fill overload of that class (PayloadChannel1.h, PayloadChannel2.h)
-    // and pushes it. Without a packet factory (Startup has not got it; Server.dll goes on
-    // after a failed client start-up) or with a refused allocation nothing is sent.
+    // and pushes it. A missing factory or an unregistered packet id drops the call.
     template<typename PacketType, typename... ArgType>
     void SendToClient(unsigned int clientID, FLPacket id, const ArgType&... args)
     {

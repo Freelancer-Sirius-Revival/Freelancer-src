@@ -13,7 +13,6 @@
 
 #include <iosfwd>
 #include <map>
-#include <new>
 #include <string>
 
 class CDAPacket;
@@ -395,26 +394,17 @@ public:
 };
 
 // ===========================================================================
-// The packet factory function -- one per registered class.
-//
-// All 162 follow one model (one CDAPacket** argument): *out = 0; operator new(size) -- the
-// size lives here, not in the registry; null -> 5; ctor; *out = packet; return 0. The
-// generated body is RPCPacketFactory<T> below.
+// Each registered packet class supplies a factory. A failed allocation throws.
 typedef int (*PacketFactoryFn)(CDAPacket** outPacket);
 
-// The two factory return codes.
 const int PACKET_FACTORY_OK = 0;
-const int PACKET_FACTORY_NO_MEMORY = 5;
 
 // The factory every packet class registers, one instantiation per class: rpclocal's
 // registrators (src/Network/RPCLocal/PacketRegistry.cpp) and RemoteCommon's take its address.
 template<typename T>
 inline int RPCPacketFactory(CDAPacket** outPacket)
 {
-    *outPacket = nullptr;
-    T* packet = new (std::nothrow) T;
-    if (packet == nullptr) return PACKET_FACTORY_NO_MEMORY;
-    *outPacket = packet;
+    *outPacket = new T;
     return PACKET_FACTORY_OK;
 }
 // CPacketFactory::RegisterType's duplicate-id answer.
@@ -427,8 +417,7 @@ const int PACKET_ALLOCATE_UNKNOWN_TYPE = 0x19;
 // on a sticky error: the first overflowing / overrunning field decides).
 const unsigned int PACKET_ENCODE_OVERFLOW = 0x16;
 const unsigned int PACKET_DECODE_OVERRUN = 0x17;
-// What Decode returns when the operator new for a field it owns fails (the factory's
-// PACKET_FACTORY_NO_MEMORY answer).
+// Decode could not allocate a field the packet owns.
 const unsigned int PACKET_NO_MEMORY = 5;
 
 // ===========================================================================

@@ -517,6 +517,7 @@ Guards of this kind, one row per fix:
 | rpclocal.dll, `DeliverSetGroupFeelings` | A group name of more than 15 characters is written past the 16-byte name of the group feelings record. | The name is cut to 15 characters. |
 | rpclocal.dll, `CClientSaveGamePacket` | When the description copy of a SAVEGAME packet cannot be allocated (memory exhausted), the released packet frees its uninitialised description pointer. | The packet constructor sets the description to null. |
 | rpclocal.dll, the packet senders and receivers | When memory runs out, a list element or a copied block is left out, or the whole packet is dropped, and the client or Server.dll goes on with a shorter list or without the call. | A failed allocation throws, and the program ends with the crash report. |
+| rpclocal.dll, RemoteClient.dll and RemoteServer.dll, packet creation | The packet factory returns error 5 when it cannot allocate a packet. | The allocation throws and the affected game or server stops. A failed allocation while decoding a field still returns error 5. |
 | IMEUI.dll, `LoadAppearanceString` | `LoadStringW` gets a capacity of 2048 for a buffer of 1024 wide characters. A long appearance string overruns it. | The call gets the capacity in wide characters. |
 | IMEUI.dll, `Caret::UpdateCaret` | A visible caret updated before `SetBlink` reads an uninitialised flag. | Blinking starts off. |
 | XImage.dll, `RegisterBigImage` | A failed allocation passes a null factory to the component manager and calls `Release` on it. | The factory stays unregistered. |
