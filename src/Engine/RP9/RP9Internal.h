@@ -175,7 +175,7 @@ struct Rp9TextureStageState
 
 struct Rp9TextureBinding
 {
-    void* Handle;
+    RpTextureHandle* Handle;
     unsigned char Valid;
 };
 
@@ -380,19 +380,19 @@ public:
     Genresult DACOM_API GetMaterial(D3DMATERIAL8* material) override;
     Genresult DACOM_API CreateTexture(int width, int height, unsigned int* format,
                                       unsigned int levels, unsigned int flags,
-                                      void** outHandle) override;
-    Genresult DACOM_API DestroyTexture(void* handle) override;
-    Genresult DACOM_API IsTexture(void* handle) override;
-    Genresult DACOM_API LockTexture(void* handle, int level, RpLockedSurface* out) override;
-    Genresult DACOM_API UnlockTexture(void* handle, int level) override;
-    Genresult DACOM_API GetTextureFormat(void* handle, int* outFormat) override;
-    Genresult DACOM_API GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
+                                      RpTextureHandle** outHandle) override;
+    Genresult DACOM_API DestroyTexture(RpTextureHandle* handle) override;
+    Genresult DACOM_API IsTexture(RpTextureHandle* handle) override;
+    Genresult DACOM_API LockTexture(RpTextureHandle* handle, int level, RpLockedSurface* out) override;
+    Genresult DACOM_API UnlockTexture(RpTextureHandle* handle, int level) override;
+    Genresult DACOM_API GetTextureFormat(RpTextureHandle* handle, int* outFormat) override;
+    Genresult DACOM_API GetTextureDim(RpTextureHandle* handle, unsigned int* outW, unsigned int* outH,
                                       int* outLevels) override;
-    Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
+    Genresult DACOM_API SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
                                             unsigned int pitch, unsigned int* srcFormat,
                                             const void* pixels, void* param8,
                                             void* palette) override;
-    Genresult DACOM_API BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel) override;
+    Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle* srcHandle, int srcLevel) override;
     Genresult DACOM_API BeginScene() override;
     Genresult DACOM_API EndScene() override;
     Genresult DACOM_API ResetRenderStatesToDefaults() override;
@@ -402,8 +402,8 @@ public:
     Genresult DACOM_API GetTextureStageState(int stage, int type, int* out) override;
     Genresult DACOM_API SetTextureStageTransform(int stage, const float* matrix16) override;
     Genresult DACOM_API GetTextureStageTransform(int stage, float* outMatrix16) override;
-    Genresult DACOM_API SetTextureStageTexture(int stage, void* handle) override;
-    Genresult DACOM_API GetTextureStageTexture(int stage, void** outHandle) override;
+    Genresult DACOM_API SetTextureStageTexture(int stage, RpTextureHandle* handle) override;
+    Genresult DACOM_API GetTextureStageTexture(int stage, RpTextureHandle** outHandle) override;
     Genresult DACOM_API VerifyState() override;
     Genresult DACOM_API DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
                                       unsigned int count, void* param5) override;
@@ -467,13 +467,13 @@ public:
 
     Genresult DACOM_API PrintScreen(void* parentFileSystem, const char* fileName) override;
     Genresult DACOM_API LoadTexture(IFileSystem* fileSystem, const char* fileName,
-                                    void** outHandle) override;
-    Genresult DACOM_API LoadSurfaceData(void* handle, int level, unsigned int srcSize,
+                                    RpTextureHandle** outHandle) override;
+    Genresult DACOM_API LoadSurfaceData(RpTextureHandle* handle, int level, unsigned int srcSize,
                                         const void* srcData) override;
     Genresult DACOM_API GetImageInfo(_D3DXIMAGE_INFO* info, unsigned int srcSize,
                                      const void* srcData) override;
     Genresult DACOM_API LoadCubemap(IFileSystem* fileSystem, const char* fileName,
-                                    void** outHandle) override;
+                                    RpTextureHandle** outHandle) override;
 
     Genresult DACOM_API Initialize() override;
 
@@ -513,7 +513,7 @@ public:
     void ApplyDefaultRenderStates();
     void ApplyDefaultTextureStages();
     void ApplyPostDeviceHelpers();
-    void UnbindTextureHandle(void* handle);
+    void UnbindTextureHandle(RpTextureHandle* handle);
     unsigned int PfIndex(unsigned int format);
     unsigned int PfToD3d(unsigned int format);
     static unsigned int FvfStride(unsigned int fvf);

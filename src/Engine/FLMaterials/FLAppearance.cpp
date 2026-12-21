@@ -994,7 +994,7 @@ namespace
             return GR_OK;
 
         ShadowTextureScope texture(m_TextureLibrary);
-        unsigned long handle = 0;
+        RpTextureHandle* handle = nullptr;
         NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
         const Genresult found = texture.Library->FindTextureByCRC(&query, &texture.Record);
         if (found < 0)
@@ -1009,7 +1009,7 @@ namespace
             if (texture.Library->GetTextureFrame(texture.Record, 0, &frame) >= 0)
                 handle = frame.Handle;
         }
-        if (handle == 0)
+        if (handle == nullptr)
             return GR_GENERIC;
 
         PipelineApplyRsTable(m_Pipeline, SHADOW_DRAW_RS);

@@ -121,21 +121,19 @@ namespace
     }
 
     Genresult CreateTexture(IRenderPipeline* pipeline, long width, long height, unsigned long* format,
-                            void** outHandle)
+                            RpTextureHandle** outHandle)
     {
-        // outHandle receives a pointer to the render pipeline's 8-byte texture wrapper, not an
-        // IDirect3DTexture8. Every call passes one level and no flags. The pipeline only reads
-        // the format.
+        // The pipeline only reads the format.
         unsigned int pipelineFormat = (unsigned int)*format;
         return pipeline->CreateTexture((int)width, (int)height, &pipelineFormat, 1, 0, outHandle);
     }
 
-    Genresult DestroyTexture(IRenderPipeline* pipeline, void* handle)
+    Genresult DestroyTexture(IRenderPipeline* pipeline, RpTextureHandle* handle)
     {
         return pipeline->DestroyTexture(handle);
     }
 
-    Genresult SetTextureLevelData(IRenderPipeline* pipeline, void* handle, unsigned long srcW,
+    Genresult SetTextureLevelData(IRenderPipeline* pipeline, RpTextureHandle* handle, unsigned long srcW,
                                   unsigned long srcH, unsigned long pitch, unsigned long* format,
                                   const void* pixels)
     {
@@ -371,7 +369,7 @@ namespace
         // Signed range check against m_TileCount, then the handle and
         // SetRect(0, 0, m_Width, m_Height).
         // Retail: 0x06f82700
-        Genresult DACOM_API GetTile(int index, void** outHandle, RECT* outRect) override
+        Genresult DACOM_API GetTile(int index, RpTextureHandle** outHandle, RECT* outRect) override
         {
             if (index < 0 || index >= (long)m_TileCount)
                 return GR_GENERIC;
@@ -562,7 +560,7 @@ namespace
 
             // Only the handles are zeroed.
             m_Uvs = new float[m_TileCount * UV_FLOATS_PER_TILE];
-            m_Handles = new void*[m_TileCount]();
+            m_Handles = new RpTextureHandle*[m_TileCount]();
 
             const unsigned char* base = static_cast<const unsigned char*>(pixels);
             long index = 0;
@@ -794,7 +792,7 @@ namespace
 
         IRenderPipeline* m_Pipeline;
         ITextureLibrary2* m_TextureLibrary;
-        void** m_Handles;
+        RpTextureHandle** m_Handles;
         float* m_Uvs;                      // UV_FLOATS_PER_TILE floats per tile
         unsigned long m_TileCount;
         unsigned long m_TilesX;

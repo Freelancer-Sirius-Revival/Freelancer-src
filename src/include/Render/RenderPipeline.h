@@ -76,10 +76,9 @@ inline Genresult PipelineGetTextureStageState(IRenderPipeline* pipeline, unsigne
 }
 
 inline Genresult PipelineSetTextureStageTexture(IRenderPipeline* pipeline, unsigned long stage,
-                                                 unsigned long handle)
+                                                 RpTextureHandle* handle)
 {
-    return pipeline->SetTextureStageTexture((int)stage,
-                                           reinterpret_cast<void*>(handle));
+    return pipeline->SetTextureStageTexture((int)stage, handle);
 }
 
 // The second argument is the 4x4 UV matrix.

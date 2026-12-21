@@ -107,6 +107,9 @@ struct ICOManager : IDAComponent {
 
 using DacomAcquireFn = ICOManager*(__cdecl*)();
 
+// Opaque pipeline texture handle (Render/IRenderPipeline.h).
+struct RpTextureHandle;
+
 // Matches RpLockedSurface, the out record of RP9::LockBuffer (Width, Height, Pitch, Bits, PixelFormatID).
 struct RpLockData {
     uint32_t width;
@@ -286,11 +289,11 @@ using FnSetOrtho = Genresult(__stdcall*)(void* self, float left, float right, fl
 using FnSetPerspective = Genresult(__stdcall*)(void* self, float fovDeg, float aspect,
                                                float nearPlane, float farPlane);
 
-using FnDestroyTexture = Genresult(__stdcall*)(void* self, void* handle);
+using FnDestroyTexture = Genresult(__stdcall*)(void* self, RpTextureHandle* handle);
 
-using FnGetTextureFormat = Genresult(__stdcall*)(void* self, void* handle, int* outFormat);
+using FnGetTextureFormat = Genresult(__stdcall*)(void* self, RpTextureHandle* handle, int* outFormat);
 
-using FnGetTextureDim = Genresult(__stdcall*)(void* self, void* handle, unsigned int* outW,
+using FnGetTextureDim = Genresult(__stdcall*)(void* self, RpTextureHandle* handle, unsigned int* outW,
                                              unsigned int* outH, int* outLevels);
 
 using FnBeginScene = Genresult(__stdcall*)(void* self);
@@ -307,9 +310,9 @@ using FnSetTextureStageState = Genresult(__stdcall*)(void* self, int stage, int 
 
 using FnGetTextureStageState = Genresult(__stdcall*)(void* self, int stage, int type, int* out);
 
-using FnSetTextureStageTexture = Genresult(__stdcall*)(void* self, int stage, void* handle);
+using FnSetTextureStageTexture = Genresult(__stdcall*)(void* self, int stage, RpTextureHandle* handle);
 
-using FnGetTextureStageTexture = Genresult(__stdcall*)(void* self, int stage, void** outHandle);
+using FnGetTextureStageTexture = Genresult(__stdcall*)(void* self, int stage, RpTextureHandle** outHandle);
 
 using FnDrawPrimitive = Genresult(__stdcall*)(void* self, unsigned long prim, unsigned int fvf,
                                               const void* verts, unsigned int count, void* unused);
@@ -1649,7 +1652,7 @@ void MaybeCaptureVideoFrame(void* pipeline);
 
 struct DissectTextureEntry {
     int stage = 0;
-    void* handle = nullptr;
+    RpTextureHandle* handle = nullptr;
     unsigned int width = 0;
     unsigned int height = 0;
     std::string format;
@@ -1749,7 +1752,7 @@ struct DissectStateShadow {
     std::map<unsigned int, int> renderStates;
     bool tssValid[8][32] = {};
     int tssValues[8][32] = {};
-    void* boundTextures[8] = {};
+    RpTextureHandle* boundTextures[8] = {};
 };
 extern bool g_DissectArmed;
 extern bool g_DissectActive;
@@ -1777,7 +1780,7 @@ extern DissectStateShadow g_DissectCurState;
 extern DissectViewport g_DissectCurViewport;
 extern std::vector<DissectDrawRecord> g_DissectDraws;
 extern std::vector<DissectEventRecord> g_DissectEvents;
-extern std::unordered_map<void*, DissectTexMeta> g_DissectTexCache;
+extern std::unordered_map<RpTextureHandle*, DissectTexMeta> g_DissectTexCache;
 extern IWICImagingFactory* g_DissectWicFactory;
 void CaptureFilteredStack(std::vector<uintptr_t>& outFrames);
 std::string NormalizeScenarioRelPath(const std::string& raw);
@@ -1841,13 +1844,13 @@ Genresult __stdcall HookSetOrtho(void* self, float left, float right, float bott
 
 Genresult __stdcall HookSetPerspective(void* self, float fovDeg, float aspect, float nearPlane,
                                        float farPlane);
-Genresult __stdcall HookDestroyTexture(void* self, void* handle);
+Genresult __stdcall HookDestroyTexture(void* self, RpTextureHandle* handle);
 Genresult __stdcall HookBeginScene(void* self);
 Genresult __stdcall HookEndScene(void* self);
 Genresult __stdcall HookResetRenderStates(void* self);
 Genresult __stdcall HookSetRenderState(void* self, unsigned int state, int value);
 Genresult __stdcall HookSetTextureStageState(void* self, int stage, int type, int value);
-Genresult __stdcall HookSetTextureStageTexture(void* self, int stage, void* handle);
+Genresult __stdcall HookSetTextureStageTexture(void* self, int stage, RpTextureHandle* handle);
 
 // Light count: the light handles that SetLightEnable turned on (DestroyLight drops one), sampled
 // at every draw call: the most at one draw since the last `light_count` line and since the last

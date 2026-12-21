@@ -128,7 +128,7 @@ namespace AlchemyImpl
     };
     __declspec(noinline) void MergePerpRectBoundsSphere(BoundingSphere* sphere,
         const Vector& center, const float& radius, PerpRectBoundsDistance distanceKind);
-    void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, int handle);
+    void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, RpTextureHandle* handle);
     void CallRenderPipelineSetTransform(IRenderPipeline* pipeline, const Transform* xform);
     void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
                           unsigned short i2, unsigned short i3);

@@ -105,8 +105,8 @@ namespace
     float         s_CurrentV = 0.0f;
 
     // Whether a texture is bound, and which.
-    unsigned char s_TextureBound = 0;
-    void*         s_BoundTexture = nullptr;
+    unsigned char    s_TextureBound = 0;
+    RpTextureHandle* s_BoundTexture = nullptr;
 
     // The lighting flag Win3DEnd installs while it draws.
     unsigned char s_Lighting = 0;
@@ -427,7 +427,7 @@ void Win3DTexCoord2f(float u, float v)
 }
 
 // Retail: 0x004220a0
-void Win3DBindTexture(void* textureHandle)
+void Win3DBindTexture(RpTextureHandle* textureHandle)
 {
     s_BoundTexture = textureHandle;
     s_TextureBound = 1;
@@ -1194,11 +1194,11 @@ namespace
 
     // One camera-facing quad: (0,0) Mid + Along, (1,0) Mid + Side, (1,1) Mid - Along,
     // (0,1) Mid - Side.
-    void FuzzyEmitQuad(unsigned long handle, Vector const* mid, Vector const* along,
+    void FuzzyEmitQuad(RpTextureHandle* handle, Vector const* mid, Vector const* along,
                        Vector const* side)
     {
         Vector corner;
-        Win3DBindTexture(reinterpret_cast<void*>(handle));
+        Win3DBindTexture(handle);
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.0f);
         Win3DVec3Add(&corner, mid, along);

@@ -42,24 +42,26 @@ namespace
     constexpr HRESULT FILE_MAPPING_FAILED = (HRESULT)-6;
 } // namespace
 
-// Types and helpers local to this file.
-namespace
+// The pipeline exposes only a pointer to this record.
+struct RpTextureHandle
 {
     enum TextureKind : unsigned long { TEXTURE_KIND_2D, TEXTURE_KIND_CUBE };
-    struct Rp9TextureHandle
-    {
-        union
-        {
-            IDirect3DTexture9* Texture;         // Kind == TEXTURE_KIND_2D
-            IDirect3DCubeTexture9* CubeTexture; // Kind == TEXTURE_KIND_CUBE
-        };
-        TextureKind Kind;
-    };
 
-    // level selects a mip for both texture kinds. An empty slot leaves the descriptor untouched.
-    bool TextureGetDesc(Rp9TextureHandle* handle, UINT level, D3DSURFACE_DESC* desc)
+    union
     {
-        IDirect3DTexture9* texture = handle->Kind != TEXTURE_KIND_2D ? nullptr : handle->Texture;
+        IDirect3DTexture9* Texture;         // Kind == TEXTURE_KIND_2D
+        IDirect3DCubeTexture9* CubeTexture; // Kind == TEXTURE_KIND_CUBE
+    };
+    TextureKind Kind;
+};
+
+// Helpers local to this file.
+namespace
+{
+    // level selects a mip for both texture kinds. An empty slot leaves the descriptor untouched.
+    bool TextureGetDesc(RpTextureHandle* handle, UINT level, D3DSURFACE_DESC* desc)
+    {
+        IDirect3DTexture9* texture = handle->Kind != RpTextureHandle::TEXTURE_KIND_2D ? nullptr : handle->Texture;
         if (texture != nullptr)
         {
             const HRESULT hr = texture->GetLevelDesc(level, desc);
@@ -70,7 +72,7 @@ namespace
             }
             return true;
         }
-        IDirect3DCubeTexture9* cube = handle->Kind == TEXTURE_KIND_CUBE ? handle->CubeTexture : nullptr;
+        IDirect3DCubeTexture9* cube = handle->Kind == RpTextureHandle::TEXTURE_KIND_CUBE ? handle->CubeTexture : nullptr;
         if (cube == nullptr)
             return true;
 
@@ -84,15 +86,15 @@ namespace
     }
 
     // For a cube texture, level selects the face at mip zero.
-    HRESULT TextureGetSubSurface(Rp9TextureHandle* handle, UINT level, IDirect3DSurface9** out)
+    HRESULT TextureGetSubSurface(RpTextureHandle* handle, UINT level, IDirect3DSurface9** out)
     {
         HRESULT hr = E_FAIL;
-        IDirect3DTexture9* texture = handle->Kind != TEXTURE_KIND_2D ? nullptr : handle->Texture;
+        IDirect3DTexture9* texture = handle->Kind != RpTextureHandle::TEXTURE_KIND_2D ? nullptr : handle->Texture;
         if (texture != nullptr)
             hr = texture->GetSurfaceLevel(level, out);
         else
         {
-            IDirect3DCubeTexture9* cube = handle->Kind == TEXTURE_KIND_CUBE ? handle->CubeTexture : nullptr;
+            IDirect3DCubeTexture9* cube = handle->Kind == RpTextureHandle::TEXTURE_KIND_CUBE ? handle->CubeTexture : nullptr;
             if (cube != nullptr)
                 hr = cube->GetCubeMapSurface((D3DCUBEMAP_FACES)(level), 0, out);
         }
@@ -106,7 +108,7 @@ namespace
 // Retail: 0x06d0d628
 Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int* format,
                                              unsigned int levels, unsigned int flags,
-                                             void** outHandle)
+                                             RpTextureHandle** outHandle)
 {
     // The device is tested first; nothing is written to outHandle.
     if (m_Device == nullptr)
@@ -158,7 +160,7 @@ Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int
                  "DX8RP: create_texture: cannot find suitable texture format.\n", __FILE__);
         return GR_GENERIC;
     }
-    // *outHandle is written either way; the handle is a new Rp9TextureHandle {texture, 0}.
+    // *outHandle is written either way; the handle is a new RpTextureHandle {texture, 0}.
     IDirect3DTexture9* texture = nullptr;
     const HRESULT hr = m_Device->CreateTexture((UINT)width, (UINT)height,
                                               levels, 0,
@@ -166,61 +168,58 @@ Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int
                                               D3DPOOL_MANAGED, &texture, nullptr);
     if (hr < 0)
         FdumpHr("create_texture: %s", hr, __LINE__, __FILE__);
-    Rp9TextureHandle* handle = nullptr;
+    RpTextureHandle* handle = nullptr;
     if (texture != nullptr)
     {
-        handle = new Rp9TextureHandle;
+        handle = new RpTextureHandle;
         handle->Texture = texture;
-        handle->Kind = TEXTURE_KIND_2D;
+        handle->Kind = RpTextureHandle::TEXTURE_KIND_2D;
     }
     *outHandle = handle;
     return (Genresult)(hr);
 }
 
 // Retail: 0x06d0d997
-Genresult DACOM_API CDirectX9::DestroyTexture(void* handle)
+Genresult DACOM_API CDirectX9::DestroyTexture(RpTextureHandle* handle)
 {
     if (m_Device == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "destroy_texture() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
     // An invalid handle/texture is reported and teardown carries on; the stage-unbind loop runs
     // only for a live texture.
-    if (wrapper == nullptr || wrapper->Texture == nullptr)
+    if (handle == nullptr || handle->Texture == nullptr)
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "destroy_texture: invalid texture\n", __FILE__);
-    if (wrapper != nullptr && wrapper->Texture != nullptr)
-        UnbindTextureHandle(wrapper);
-    if (wrapper == nullptr)
+    if (handle != nullptr && handle->Texture != nullptr)
+        UnbindTextureHandle(handle);
+    if (handle == nullptr)
         return GR_OK;
 
     // Release the texture, then free the handle.
-    if (wrapper->Texture != nullptr)
+    if (handle->Texture != nullptr)
     {
-        wrapper->Texture->Release();
-        wrapper->Texture = nullptr;
+        handle->Texture->Release();
+        handle->Texture = nullptr;
     }
-    delete wrapper;
+    delete handle;
     return GR_OK;
 }
 
-Genresult DACOM_API CDirectX9::IsTexture(void* handle)
+Genresult DACOM_API CDirectX9::IsTexture(RpTextureHandle* handle)
 {
     const Genresult ready = NeedDeviceLifetime(
         "is_texture() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr || wrapper->Texture == nullptr)
+    if (handle == nullptr || handle->Texture == nullptr)
         return GR_GENERIC;
     return GR_OK;
 }
 
 // For cubes, level selects a mip for the dimensions but a face at mip zero for the lock.
-Genresult DACOM_API CDirectX9::LockTexture(void* textureHandle, int level, RpLockedSurface* outInfo)
+Genresult DACOM_API CDirectX9::LockTexture(RpTextureHandle* handle, int level, RpLockedSurface* outInfo)
 {
-    void* handle = textureHandle;
     RpLockedSurface* out = outInfo;
     if (m_Device == nullptr)
     {
@@ -229,12 +228,11 @@ Genresult DACOM_API CDirectX9::LockTexture(void* textureHandle, int level, RpLoc
     }
     if (handle == nullptr)
         return GR_INVALID_PARMS;
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
     D3DSURFACE_DESC desc;
-    if (!TextureGetDesc(wrapper, (UINT)level, &desc))
+    if (!TextureGetDesc(handle, (UINT)level, &desc))
         return GR_GENERIC;
     IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)level, &surface);
+    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, &surface);
     if (hr < 0)
     {
         if (surface != nullptr)
@@ -262,7 +260,7 @@ Genresult DACOM_API CDirectX9::LockTexture(void* textureHandle, int level, RpLoc
 }
 
 // Retail: 0x06d0e1af
-Genresult DACOM_API CDirectX9::UnlockTexture(void* handle, int level)
+Genresult DACOM_API CDirectX9::UnlockTexture(RpTextureHandle* handle, int level)
 {
     if (m_Device == nullptr)
     {
@@ -272,9 +270,8 @@ Genresult DACOM_API CDirectX9::UnlockTexture(void* handle, int level)
     }
     if (handle == nullptr)
         return GR_INVALID_PARMS;
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
     IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)level, &surface);
+    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, &surface);
     if (hr < 0)
     {
         if (surface != nullptr)
@@ -291,7 +288,7 @@ Genresult DACOM_API CDirectX9::UnlockTexture(void* handle, int level)
 }
 
 // Retail: 0x06d0e3d9
-Genresult DACOM_API CDirectX9::GetTextureFormat(void* handle, int* outFormat)
+Genresult DACOM_API CDirectX9::GetTextureFormat(RpTextureHandle* handle, int* outFormat)
 {
     // A null handle returns GR_INVALID_PARMS without a dump.
     if (m_Device == nullptr)
@@ -300,10 +297,9 @@ Genresult DACOM_API CDirectX9::GetTextureFormat(void* handle, int* outFormat)
                  "get_texture_format() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr)
+    if (handle == nullptr)
         return GR_INVALID_PARMS;
-    if (wrapper->Texture == nullptr)
+    if (handle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "get_texture_format: invalid texture\n", __FILE__);
         return GR_GENERIC;
@@ -312,14 +308,14 @@ Genresult DACOM_API CDirectX9::GetTextureFormat(void* handle, int* outFormat)
     // starts zeroed.
     D3DSURFACE_DESC desc;
     memset(&desc, 0, sizeof(desc));
-    if (!TextureGetDesc(wrapper, 0, &desc))
+    if (!TextureGetDesc(handle, 0, &desc))
         return GR_GENERIC;
     *outFormat = (int)(PfIndex((unsigned int)desc.Format));
     return GR_OK;
 }
 
 // Cube textures report six faces in outLevels, regardless of mip count.
-Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
+Genresult DACOM_API CDirectX9::GetTextureDim(RpTextureHandle* handle, unsigned int* outW, unsigned int* outH,
                                              int* outLevels)
 {
     if (m_Device == nullptr)
@@ -327,8 +323,7 @@ Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, u
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "get_texture_dim() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr || wrapper->Texture == nullptr)
+    if (handle == nullptr || handle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "set_texture_dim: invalid texture\n", __FILE__);
         return GR_GENERIC;
@@ -336,19 +331,19 @@ Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, u
     // The descriptor starts zeroed, for when TextureGetDesc fails or the tag is neither 0 nor 1.
     D3DSURFACE_DESC desc;
     memset(&desc, 0, sizeof(desc));
-    TextureGetDesc(wrapper, 0, &desc);
+    TextureGetDesc(handle, 0, &desc);
     *outW = desc.Width;
     *outH = desc.Height;
-    if (wrapper->Kind == TEXTURE_KIND_2D)
-        *outLevels = (int)(wrapper->Texture->GetLevelCount());
-    else if (wrapper->Kind == TEXTURE_KIND_CUBE)
+    if (handle->Kind == RpTextureHandle::TEXTURE_KIND_2D)
+        *outLevels = (int)(handle->Texture->GetLevelCount());
+    else if (handle->Kind == RpTextureHandle::TEXTURE_KIND_CUBE)
         *outLevels = CUBE_FACE_COUNT;
     return GR_OK;
 }
 
 // Unbind the texture even when the LOD setting skips this level. pitch counts source bytes per row.
 // Retail: 0x06d0ea78
-Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int srcW, int srcH,
+Genresult DACOM_API CDirectX9::SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
                                                    unsigned int pitch, unsigned int* srcFormat,
                                                    const void* pixels, void* /*param8*/,
                                                    void* palette)
@@ -361,8 +356,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
     }
     // The eighth argument is never read. The texts have a leading space and the 'passsed'
     // spelling.
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr || wrapper->Texture == nullptr)
+    if (handle == nullptr || handle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
                  " set_texture_level_data: invalid texture handle passsed", __FILE__);
@@ -374,16 +368,16 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
                  " set_texture_level_data: invalid src format passed", __FILE__);
         return GR_INVALID_PARMS;
     }
-    UnbindTextureHandle(wrapper);
+    UnbindTextureHandle(handle);
     // A non-zero level with PIPELINE_STATE_TEXTURE_LOD off -> GR_OK.
     if (level != 0 && PipelineStateValue(Render::PIPELINE_STATE_TEXTURE_LOD) == 0)
         return GR_OK;
     // The descriptor of level 0 (its format result is never used).
     D3DSURFACE_DESC level0Desc;
-    if (!TextureGetDesc(wrapper, 0, &level0Desc))
+    if (!TextureGetDesc(handle, 0, &level0Desc))
         return GR_GENERIC;
     IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)level, &surface);
+    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, &surface);
     if (hr < 0)
     {
         if (surface != nullptr)
@@ -438,7 +432,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
 
 // Blit through temporary surfaces; preserve release order on every failure.
 // Rp9LoadSurfaceFromSurface (Image.cpp) replaces the D3DX 8.1 blit.
-Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel)
+Genresult DACOM_API CDirectX9::BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle* srcHandle, int srcLevel)
 {
     if (m_Device == nullptr)
     {
@@ -446,22 +440,20 @@ Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* 
         return GR_GENERIC;
     }
     // A null handle (or texture) reports SetTextureLevelData's text.
-    Rp9TextureHandle* dstWrapper = static_cast<Rp9TextureHandle*>(dstHandle);
-    if (dstWrapper == nullptr || dstWrapper->Texture == nullptr)
+    if (dstHandle == nullptr || dstHandle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
                  " set_texture_level_data: invalid texture handle passsed", __FILE__);
         return GR_INVALID_PARMS;
     }
-    Rp9TextureHandle* srcWrapper = static_cast<Rp9TextureHandle*>(srcHandle);
-    if (srcWrapper == nullptr || srcWrapper->Texture == nullptr)
+    if (srcHandle == nullptr || srcHandle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
                  " set_texture_level_data: invalid texture handle passsed", __FILE__);
         return GR_INVALID_PARMS;
     }
     IDirect3DSurface9* dstSurf = nullptr;
-    HRESULT hr = TextureGetSubSurface(dstWrapper, (UINT)dstLevel, &dstSurf);
+    HRESULT hr = TextureGetSubSurface(dstHandle, (UINT)dstLevel, &dstSurf);
     if (hr < 0)
     {
         if (dstSurf != nullptr)
@@ -473,7 +465,7 @@ Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* 
     }
     // A source failure releases both.
     IDirect3DSurface9* srcSurf = nullptr;
-    hr = TextureGetSubSurface(srcWrapper, (UINT)srcLevel, &srcSurf);
+    hr = TextureGetSubSurface(srcHandle, (UINT)srcLevel, &srcSurf);
     if (hr < 0)
     {
         if (srcSurf != nullptr)
@@ -552,7 +544,7 @@ Genresult DACOM_API CDirectX9::GetTextureStageTransform(int stage, float* out16)
 }
 
 // Retail: 0x06d100d3
-Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, void* handle)
+Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, RpTextureHandle* handle)
 {
     const Genresult ready = NeedBuffers(
         "set_texture_stage_texture() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
@@ -568,10 +560,9 @@ Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, void* handle)
     IDirect3DTexture9* texture = nullptr;
     if (handle != nullptr)
     {
-        Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-        if (wrapper->Texture == nullptr)
+        if (handle->Texture == nullptr)
             Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "set_texture_stage_texture: invalid texture\n", __FILE__);
-        texture = wrapper->Texture;
+        texture = handle->Texture;
     }
     const HRESULT hr = m_Device->SetTexture((unsigned long)stage, texture);
     if (hr >= 0)
@@ -584,13 +575,13 @@ Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, void* handle)
 
 // Return the cached handle without taking a reference. Disabled texturing hides the binding.
 // Retail: 0x06d10247
-Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, void** out)
+Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, RpTextureHandle** out)
 {
     const Genresult ready = NeedBuffers(
         "get_texture_stage_texture() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    void* result = nullptr;
+    RpTextureHandle* result = nullptr;
     if (PipelineStateValue(Render::PIPELINE_STATE_TEXTURE) != 0)
     {
         Rp9TextureBinding& cache = m_DeviceStates.TextureBindings[(unsigned int)stage];
@@ -812,7 +803,7 @@ namespace
 // RP9-GAP: Image.cpp, not D3DX 8.1, decides the created format and mip chain for a file.
 // Retail: 0x06d148d4
 Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* fileName,
-                                           void** outHandle)
+                                           RpTextureHandle** outHandle)
 {
     if (m_Device == nullptr)
     {
@@ -843,12 +834,12 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
         if (hr >= 0)
         {
             // *outHandle is written either way.
-            Rp9TextureHandle* handle = nullptr;
+            RpTextureHandle* handle = nullptr;
             if (texture != nullptr)
             {
-                handle = new Rp9TextureHandle;
+                handle = new RpTextureHandle;
                 handle->Texture = texture;
-                handle->Kind = TEXTURE_KIND_2D;
+                handle->Kind = RpTextureHandle::TEXTURE_KIND_2D;
             }
             *outHandle = handle;
         }
@@ -862,7 +853,7 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
 // Rp9LoadSurfaceFromFileInMemory (Image.cpp) replaces the D3DX 8.1 loader, with the same
 // arguments.
 // Retail: 0x06d1455e
-Genresult DACOM_API CDirectX9::LoadSurfaceData(void* handle, int level, unsigned int srcSize,
+Genresult DACOM_API CDirectX9::LoadSurfaceData(RpTextureHandle* handle, int level, unsigned int srcSize,
                                                const void* srcData)
 {
     if (m_Device == nullptr)
@@ -871,14 +862,13 @@ Genresult DACOM_API CDirectX9::LoadSurfaceData(void* handle, int level, unsigned
                  "load_surface_from_file() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr || wrapper->Texture == nullptr)
+    if (handle == nullptr || handle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "load_tga_surface_data: invalid texture\n", __FILE__);
         return GR_INVALID_PARMS;
     }
     IDirect3DSurface9* surface = nullptr;
-    const HRESULT subHr = TextureGetSubSurface(wrapper, (UINT)level, &surface);
+    const HRESULT subHr = TextureGetSubSurface(handle, (UINT)level, &surface);
     if (subHr < 0)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
@@ -921,7 +911,7 @@ Genresult DACOM_API CDirectX9::GetImageInfo(_D3DXIMAGE_INFO* info, unsigned int 
 // Rp9CreateCubeTextureFromFileInMemory (Image.cpp) replaces the D3DX 8.1 loader.
 // Retail: 0x06d14dd7
 Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* fileName,
-                                           void** outHandle)
+                                           RpTextureHandle** outHandle)
 {
     // LoadTexture's body with the cube-map ability gate, its own texts/lines, the cube loader
     // and handle tag 1.
@@ -956,12 +946,12 @@ Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* 
         if (hr >= 0)
         {
             // Handle tag 1 marks a cube texture.
-            Rp9TextureHandle* handle = nullptr;
+            RpTextureHandle* handle = nullptr;
             if (cubeTexture != nullptr)
             {
-                handle = new Rp9TextureHandle;
+                handle = new RpTextureHandle;
                 handle->CubeTexture = cubeTexture;
-                handle->Kind = TEXTURE_KIND_CUBE;
+                handle->Kind = RpTextureHandle::TEXTURE_KIND_CUBE;
             }
             *outHandle = handle;
         }

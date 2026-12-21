@@ -1587,7 +1587,7 @@ DissectViewport g_DissectCurViewport;
 
 std::vector<DissectDrawRecord> g_DissectDraws;
 std::vector<DissectEventRecord> g_DissectEvents;
-std::unordered_map<void*, DissectTexMeta> g_DissectTexCache;
+std::unordered_map<RpTextureHandle*, DissectTexMeta> g_DissectTexCache;
 IWICImagingFactory* g_DissectWicFactory = nullptr;
 
 void CaptureFilteredStack(std::vector<uintptr_t>& outFrames) {
@@ -1678,7 +1678,7 @@ void ReadShadowFromPipeline(void* pipeline, DissectStateShadow& out) {
     std::memset(out.boundTextures, 0, sizeof(out.boundTextures));
     if (g_OrigGetTextureStageTexture) {
         for (int s = 0; s < 8; ++s) {
-            void* h = nullptr;
+            RpTextureHandle* h = nullptr;
             if (g_OrigGetTextureStageTexture(pipeline, s, &h) >= 0) {
                 out.boundTextures[s] = h;
             }
@@ -1906,7 +1906,7 @@ void RecordDissectDraw(void* pipeline, const char* apiName, unsigned long prim, 
     g_DissectHasPrevDrawState = true;
 
     for (int s = 0; s < 8; ++s) {
-        void* tex = g_DissectCurState.boundTextures[s];
+        RpTextureHandle* tex = g_DissectCurState.boundTextures[s];
         if (!tex) continue;
         auto it = g_DissectTexCache.find(tex);
         if (it == g_DissectTexCache.end()) {

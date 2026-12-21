@@ -21,6 +21,7 @@
 // Buffer sizes: 0x3000 vertices and 0x3000 indices.
 
 struct CSpaceCamera;
+struct RpTextureHandle;
 
 // The primitive modes glBegin takes. These are Win3D's own numbering, NOT OpenGL's -- glEnd
 // maps them onto D3D primitive types, and two of them are emulated rather than mapped:
@@ -122,7 +123,7 @@ void Win3DDisable(int capability);
 // Binds a texture handle for the next glEnd's texture-stage apply and marks a
 // texture as bound -- the counterpart of Win3DEnable(WIN3D_TEXTURE2D), which only raises the
 // flag. The emulator's glBindTexture.
-void Win3DBindTexture(void* textureHandle);
+void Win3DBindTexture(RpTextureHandle* textureHandle);
 
 // Set U and V addressing on stage 0. The clamp call returns its argument unchanged.
 void* Win3DClampTextureCoordinates(void* passThrough);

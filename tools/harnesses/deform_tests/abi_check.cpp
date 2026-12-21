@@ -15,6 +15,7 @@ SAME_SIZE(abi::FileSystemDesc, FileSystemDesc);
 SAME_SIZE(abi::EngineJointBlock, EngineJointBlock);
 SAME_SIZE(abi::ChannelBinding, ChannelBinding);
 SAME_SIZE(abi::ChannelPlayHeader, ChannelPlayHeader);
+SAME_SIZE(abi::RpLockedSurface, RpLockedSurface);
 SAME_SIZE(abi::RpVertexStream, RpVertexStream);
 SAME_SIZE(abi::RpVertexSrcDesc, RpVertexSrcDesc);
 SAME_SIZE(abi::VBListing, VBListing);

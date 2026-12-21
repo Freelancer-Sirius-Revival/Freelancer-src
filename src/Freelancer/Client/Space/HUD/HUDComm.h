@@ -38,6 +38,7 @@ struct CVoiceMsg;
 struct CVoiceProfile;
 struct ICamera;
 struct ISoundSource;
+struct RpTextureHandle;
 
 // ============================================================================================
 // Radio inbox (radio.h)
@@ -272,7 +273,7 @@ public:
     // The chrome rectangle around WinPos (line list).
     void DrawFrame();
     // The backdrop quad and the head through Cam with Light.
-    void DrawPortrait(CGameCamera* cam, CEngineLight* light, void* backdropTexture);
+    void DrawPortrait(CGameCamera* cam, CEngineLight* light, RpTextureHandle* backdropTexture);
 
     CommWindow const& GetWindow() const { return m_Window; }
 

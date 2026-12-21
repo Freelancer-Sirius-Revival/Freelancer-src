@@ -1374,7 +1374,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             Win3DSetBlendFunc(WIN3D_BLEND_ONE, D3DBLEND_INVSRCCOLOR);
         else
             Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-        void* const tex = glowShape->GetGPUHandle(0);
+        RpTextureHandle* const tex = glowShape->GetGPUHandle(0);
         Win3DBindTexture(tex);
 
         Vector rightHalf;

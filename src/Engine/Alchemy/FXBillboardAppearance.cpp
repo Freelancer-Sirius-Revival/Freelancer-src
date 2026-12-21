@@ -103,12 +103,11 @@ namespace AlchemyImpl
 
     // Pipeline calls CFXPerpAppearance::DrawOrEnqueue makes: SetTextureStageTexture and
     // SetModelview.
-    void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, int handle)
+    void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, RpTextureHandle* handle)
     {
         if (pipeline == nullptr)
             return;
-        pipeline->SetTextureStageTexture(
-            stage, reinterpret_cast<void*>((ptrdiff_t)handle));
+        pipeline->SetTextureStageTexture(stage, handle);
     }
 
     void CallRenderPipelineSetTransform(IRenderPipeline* pipeline, const Transform* xform)

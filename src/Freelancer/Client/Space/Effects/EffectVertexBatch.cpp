@@ -128,8 +128,8 @@ namespace
         }
     }
 
-    // The shape's GPU texture handle for a frame, or 0 without a texture.
-    void* ResolveBeamTextureHandle(TexShape const* shape, int frame)
+    // The shape's GPU texture handle for a frame, or null without a texture.
+    RpTextureHandle* ResolveBeamTextureHandle(TexShape const* shape, int frame)
     {
         return shape->GetGPUHandle(frame);
     }

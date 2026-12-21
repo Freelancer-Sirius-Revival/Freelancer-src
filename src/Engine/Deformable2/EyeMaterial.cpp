@@ -39,11 +39,6 @@ namespace
     constexpr unsigned int WRAP_SHIFT = 4;
     constexpr unsigned long WRAP_MASK = 0xF;
 
-    void* DwordToPointer(unsigned long value)
-    {
-        return (void*)((uintptr_t)value);
-    }
-
     struct ScopedPropertyValue
     {
         ShadingPropertyValue Value = {};
@@ -399,7 +394,7 @@ Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
         if (row->Handle == NO_PLAYBACK_GROUP)
-            row->Frame.Handle = 0;
+            row->Frame.Handle = nullptr;
         else if (row->SingleFrame == 0)
             m_TextureLib->GetFrame(row->Handle, TEXTURE_FRAME_CURRENT, &row->Frame);
         index += 1;
@@ -641,12 +636,12 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
     m_Translucent = m_Material.Diffuse.a < 1.0f ? 1 : 0;
     if (m_Translucent != 0)
         return 1;
-    // PixelFormatFromD3D(D3DFMT_UNKNOWN) is the result when the frame is 0.
+    // PixelFormatFromD3D(D3DFMT_UNKNOWN) is the result when the frame is null.
     Genresult result = PixelFormatFromD3D(D3DFMT_UNKNOWN);
-    if (m_TextureRows[0].Frame.Handle == 0)
+    if (m_TextureRows[0].Frame.Handle == nullptr)
         return result;
     int format;
-    result = m_Pipeline->GetTextureFormat(DwordToPointer(m_TextureRows[0].Frame.Handle), &format);
+    result = m_Pipeline->GetTextureFormat(m_TextureRows[0].Frame.Handle, &format);
     if (result < 0)
         return result;
     const bool oneBitAlpha = PixelFormatGetDesc(format)->Alpha.Bits == 1;
@@ -676,7 +671,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         MaterialTextureRow* const row = &m_TextureRows[index];
         ITextureLibrary2* const library = m_TextureLib;
         const int oldHandle = row->Handle;
-        row->Frame.Handle = 0;
+        row->Frame.Handle = nullptr;
         bool verified = true;
         row->Handle = NO_PLAYBACK_GROUP;
         row->SingleFrame = 1;
@@ -965,7 +960,7 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     // plus 1.
     IRenderPipeline* const stagePipeline = m_Pipeline;
     const MaterialTextureRow* const row = m_TextureRows;
-    stagePipeline->SetTextureStageTexture(0, DwordToPointer(row->Frame.Handle));
+    stagePipeline->SetTextureStageTexture(0, row->Frame.Handle);
     stagePipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX,
         (int)(row->WrapMode >= TEXTURE_WRAP_FIRST_COORD_SET ? row->WrapMode - TEXTURE_WRAP_FIRST_COORD_SET : 0));
     stagePipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, (int)(row->AddressU + 1));

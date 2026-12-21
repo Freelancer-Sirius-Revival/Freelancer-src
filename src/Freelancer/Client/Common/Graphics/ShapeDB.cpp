@@ -115,14 +115,14 @@ bool TextureRef::Load(char const* name)
 
 
 // Retail: 0x00425640
-void* TextureRef::GetGPUHandle(int frame) const
+RpTextureHandle* TextureRef::GetGPUHandle(int frame) const
 {
     if (Texture == nullptr)
         return nullptr;
 
     TextureFrame frameInfo;
     DALib::g_TextureLib->GetTextureFrame(Texture, frame, &frameInfo);
-    return reinterpret_cast<void*>(frameInfo.Handle);
+    return frameInfo.Handle;
 }
 
 
@@ -154,7 +154,7 @@ void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, flo
     unsigned int texH = 0;
     int levels = 0;
     DALib::g_Pipeline
-        ->GetTextureDim(reinterpret_cast<void*>(frame.Handle), &texW, &texH, &levels);
+        ->GetTextureDim(frame.Handle, &texW, &texH, &levels);
 
     // The sizes are read unsigned.
     float const textureWidth = (float)texW;

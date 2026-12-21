@@ -569,8 +569,7 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
                                           (double)(int)col->PageH);
             // A batch frame for every page, before any clipping. Only the texture is set: the
             // records carry their own UVs, so the frame's rectangle is zero.
-            TextureFrame const frame = {(unsigned long)reinterpret_cast<uintptr_t>(col->Texture),
-                                        0.0f, 0.0f, 0.0f, 0.0f};
+            TextureFrame const frame = {col->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
             ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
             // The shadow quad is offset from the unclipped corners.
             float clipX0 = x0;
@@ -1661,8 +1660,7 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
     float const x0 = (float)(std::floor((double)org->x) - HALF_PIXEL_OFFSET);
     float const y0 = (float)(std::floor((double)org->y) - HALF_PIXEL_OFFSET);
     // The records below carry their own UVs, so the frame's rectangle is zero.
-    TextureFrame const frame = {(unsigned long)reinterpret_cast<uintptr_t>(page->Texture), 0.0f,
-                                0.0f, 0.0f, 0.0f};
+    TextureFrame const frame = {page->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
     ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     if (face->LayoutGen != g_FontLayoutGeneration)
     {

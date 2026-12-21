@@ -22,6 +22,9 @@ struct _D3DXIMAGE_INFO;
 // GetDeviceInfo's adapter record, declared by the implementation (RP9Internal.h).
 struct Rp9Adapter;
 
+// A texture or cube map owned by the pipeline. Null unbinds a stage.
+struct RpTextureHandle;
+
 // The result of IRenderPipeline::LockBuffer and LockTexture: the locked surface's size, its row
 // pitch in bytes, its pixels and its pixel-format id (PixelFormat.h).
 struct RpLockedSurface
@@ -97,24 +100,24 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API GetMaterial(D3DMATERIAL8* material) = 0;
     virtual Genresult DACOM_API CreateTexture(int width, int height, unsigned int* format,
                                               unsigned int levels, unsigned int flags,
-                                              void** outHandle) = 0;
-    virtual Genresult DACOM_API DestroyTexture(void* handle) = 0;
-    virtual Genresult DACOM_API IsTexture(void* handle) = 0;
+                                              RpTextureHandle** outHandle) = 0;
+    virtual Genresult DACOM_API DestroyTexture(RpTextureHandle* handle) = 0;
+    virtual Genresult DACOM_API IsTexture(RpTextureHandle* handle) = 0;
     // For cubes, level selects a mip for dimensions and a face at mip zero for the lock.
-    virtual Genresult DACOM_API LockTexture(void* handle, int level, RpLockedSurface* out) = 0;
-    virtual Genresult DACOM_API UnlockTexture(void* handle, int level) = 0;
-    virtual Genresult DACOM_API GetTextureFormat(void* handle, int* outFormat) = 0;
+    virtual Genresult DACOM_API LockTexture(RpTextureHandle* handle, int level, RpLockedSurface* out) = 0;
+    virtual Genresult DACOM_API UnlockTexture(RpTextureHandle* handle, int level) = 0;
+    virtual Genresult DACOM_API GetTextureFormat(RpTextureHandle* handle, int* outFormat) = 0;
     // Writes the width, the height and the level count (6 for a cube texture).
-    virtual Genresult DACOM_API GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
+    virtual Genresult DACOM_API GetTextureDim(RpTextureHandle* handle, unsigned int* outW, unsigned int* outH,
                                               int* outLevels) = 0;
     // Pitch counts source bytes per row. Even a level skipped by the LOD setting unbinds the texture.
-    virtual Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
+    virtual Genresult DACOM_API SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
                                                     unsigned int pitch, unsigned int* srcFormat,
                                                     const void* pixels, void* param8,
                                                     void* palette) = 0;
     // The surface copy (D3DXLoadSurfaceFromSurface with D3DX_FILTER_POINT) runs with null rects.
     // The first pair is the destination.
-    virtual Genresult DACOM_API BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel) = 0;
+    virtual Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle* srcHandle, int srcLevel) = 0;
     virtual Genresult DACOM_API BeginScene() = 0;
     virtual Genresult DACOM_API EndScene() = 0;
     virtual Genresult DACOM_API ResetRenderStatesToDefaults() = 0;
@@ -124,8 +127,8 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API GetTextureStageState(int stage, int type, int* out) = 0;
     virtual Genresult DACOM_API SetTextureStageTransform(int stage, const float* matrix16) = 0;
     virtual Genresult DACOM_API GetTextureStageTransform(int stage, float* outMatrix16) = 0;
-    virtual Genresult DACOM_API SetTextureStageTexture(int stage, void* handle) = 0;
-    virtual Genresult DACOM_API GetTextureStageTexture(int stage, void** outHandle) = 0;
+    virtual Genresult DACOM_API SetTextureStageTexture(int stage, RpTextureHandle* handle) = 0;
+    virtual Genresult DACOM_API GetTextureStageTexture(int stage, RpTextureHandle** outHandle) = 0;
     // Test the current stage settings with a trial vertex format.
     virtual Genresult DACOM_API VerifyState() = 0;
     virtual Genresult DACOM_API DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
@@ -315,11 +318,11 @@ struct IRPTexture : IDAComponent
     // Opens fileName through fileSystem, maps it and decodes the view with
     // D3DXCreateTextureFromFileInMemory; *outHandle receives the texture handle.
     virtual Genresult DACOM_API LoadTexture(IFileSystem* fileSystem, const char* fileName,
-                                            void** outHandle) = 0;
+                                            RpTextureHandle** outHandle) = 0;
     // level is the mip level of a 2D handle or the cube face of a cube handle; srcSize/srcData
     // are an encoded image in memory, loaded into that subsurface with
     // D3DXLoadSurfaceFromFileInMemory.
-    virtual Genresult DACOM_API LoadSurfaceData(void* handle, int level, unsigned int srcSize,
+    virtual Genresult DACOM_API LoadSurfaceData(RpTextureHandle* handle, int level, unsigned int srcSize,
                                                 const void* srcData) = 0;
     // D3DXGetImageInfoFromFileInMemory(srcData, srcSize, info). Shading's DDS mip loader calls
     // it and then compares info.ImageFileFormat with D3DXIFF_DDS.
@@ -329,5 +332,5 @@ struct IRPTexture : IDAComponent
     // D3DXCreateCubeTextureFromFileInMemory). Shading calls it as
     // (fileSystem, "CUBE", outHandle).
     virtual Genresult DACOM_API LoadCubemap(IFileSystem* fileSystem, const char* fileName,
-                                            void** outHandle) = 0;
+                                            RpTextureHandle** outHandle) = 0;
 };

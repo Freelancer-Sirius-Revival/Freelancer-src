@@ -389,6 +389,17 @@ namespace abi
     // Render
     // ------------------------------------------------------------------------------------
 
+    struct RpTextureHandle;
+
+    struct RpLockedSurface
+    {
+        unsigned int Width;
+        unsigned int Height;
+        int Pitch;
+        void* Bits;
+        int Format;
+    };
+
     struct IRenderPipeline : IDAComponent
     {
         virtual Genresult __stdcall Startup(const char*) ABI_UNEXPECTED("IRenderPipeline::Startup")
@@ -405,7 +416,7 @@ namespace abi
         virtual Genresult __stdcall DestroyGPUResources() ABI_UNEXPECTED("IRenderPipeline::DestroyGPUResources")
         virtual Genresult __stdcall ClearBuffers(unsigned long, const void*) ABI_UNEXPECTED("IRenderPipeline::ClearBuffers")
         virtual Genresult __stdcall SwapBuffers() ABI_UNEXPECTED("IRenderPipeline::SwapBuffers")
-        virtual Genresult __stdcall LockBuffer(void*) ABI_UNEXPECTED("IRenderPipeline::LockBuffer")
+        virtual Genresult __stdcall LockBuffer(RpLockedSurface*) ABI_UNEXPECTED("IRenderPipeline::LockBuffer")
         virtual Genresult __stdcall UnlockBuffer() ABI_UNEXPECTED("IRenderPipeline::UnlockBuffer")
         virtual Genresult __stdcall SetViewportRect(int, int, int, int) ABI_UNEXPECTED("IRenderPipeline::SetViewportRect")
         virtual Genresult __stdcall GetViewportRect(int*, int*, int*, int*) ABI_UNEXPECTED("IRenderPipeline::GetViewportRect")
@@ -431,15 +442,15 @@ namespace abi
         virtual Genresult __stdcall GetLightEnable(void*, int*) ABI_UNEXPECTED("IRenderPipeline::GetLightEnable")
         virtual Genresult __stdcall SetMaterial(const void*) ABI_UNEXPECTED("IRenderPipeline::SetMaterial")
         virtual Genresult __stdcall GetMaterial(void*) ABI_UNEXPECTED("IRenderPipeline::GetMaterial")
-        virtual Genresult __stdcall CreateTexture(int, int, unsigned int*, unsigned int, unsigned int, void**) ABI_UNEXPECTED("IRenderPipeline::CreateTexture")
-        virtual Genresult __stdcall DestroyTexture(void*) ABI_UNEXPECTED("IRenderPipeline::DestroyTexture")
-        virtual Genresult __stdcall IsTexture(void*) ABI_UNEXPECTED("IRenderPipeline::IsTexture")
-        virtual Genresult __stdcall LockTexture(void*, int, unsigned long*) ABI_UNEXPECTED("IRenderPipeline::LockTexture")
-        virtual Genresult __stdcall UnlockTexture(void*, int) ABI_UNEXPECTED("IRenderPipeline::UnlockTexture")
-        virtual Genresult __stdcall GetTextureFormat(void*, int*) ABI_UNEXPECTED("IRenderPipeline::GetTextureFormat")
-        virtual Genresult __stdcall GetTextureDim(void*, unsigned int*, unsigned int*, int*) ABI_UNEXPECTED("IRenderPipeline::GetTextureDim")
-        virtual Genresult __stdcall SetTextureLevelData(void*, int, int, int, unsigned int, unsigned int*, const void*, void*, void*) ABI_UNEXPECTED("IRenderPipeline::SetTextureLevelData")
-        virtual Genresult __stdcall BlitTexture(void*, int, void*, int) ABI_UNEXPECTED("IRenderPipeline::BlitTexture")
+        virtual Genresult __stdcall CreateTexture(int, int, unsigned int*, unsigned int, unsigned int, RpTextureHandle**) ABI_UNEXPECTED("IRenderPipeline::CreateTexture")
+        virtual Genresult __stdcall DestroyTexture(RpTextureHandle*) ABI_UNEXPECTED("IRenderPipeline::DestroyTexture")
+        virtual Genresult __stdcall IsTexture(RpTextureHandle*) ABI_UNEXPECTED("IRenderPipeline::IsTexture")
+        virtual Genresult __stdcall LockTexture(RpTextureHandle*, int, RpLockedSurface*) ABI_UNEXPECTED("IRenderPipeline::LockTexture")
+        virtual Genresult __stdcall UnlockTexture(RpTextureHandle*, int) ABI_UNEXPECTED("IRenderPipeline::UnlockTexture")
+        virtual Genresult __stdcall GetTextureFormat(RpTextureHandle*, int*) ABI_UNEXPECTED("IRenderPipeline::GetTextureFormat")
+        virtual Genresult __stdcall GetTextureDim(RpTextureHandle*, unsigned int*, unsigned int*, int*) ABI_UNEXPECTED("IRenderPipeline::GetTextureDim")
+        virtual Genresult __stdcall SetTextureLevelData(RpTextureHandle*, int, int, int, unsigned int, unsigned int*, const void*, void*, void*) ABI_UNEXPECTED("IRenderPipeline::SetTextureLevelData")
+        virtual Genresult __stdcall BlitTexture(RpTextureHandle*, int, RpTextureHandle*, int) ABI_UNEXPECTED("IRenderPipeline::BlitTexture")
         virtual Genresult __stdcall BeginScene() ABI_UNEXPECTED("IRenderPipeline::BeginScene")
         virtual Genresult __stdcall EndScene() ABI_UNEXPECTED("IRenderPipeline::EndScene")
         virtual Genresult __stdcall ResetRenderStatesToDefaults() ABI_UNEXPECTED("IRenderPipeline::ResetRenderStatesToDefaults")
@@ -449,8 +460,8 @@ namespace abi
         virtual Genresult __stdcall GetTextureStageState(int, int, int*) ABI_UNEXPECTED("IRenderPipeline::GetTextureStageState")
         virtual Genresult __stdcall SetTextureStageTransform(int, const float*) ABI_UNEXPECTED("IRenderPipeline::SetTextureStageTransform")
         virtual Genresult __stdcall GetTextureStageTransform(int, float*) ABI_UNEXPECTED("IRenderPipeline::GetTextureStageTransform")
-        virtual Genresult __stdcall SetTextureStageTexture(int, void*) ABI_UNEXPECTED("IRenderPipeline::SetTextureStageTexture")
-        virtual Genresult __stdcall GetTextureStageTexture(int, void**) ABI_UNEXPECTED("IRenderPipeline::GetTextureStageTexture")
+        virtual Genresult __stdcall SetTextureStageTexture(int, RpTextureHandle*) ABI_UNEXPECTED("IRenderPipeline::SetTextureStageTexture")
+        virtual Genresult __stdcall GetTextureStageTexture(int, RpTextureHandle**) ABI_UNEXPECTED("IRenderPipeline::GetTextureStageTexture")
         virtual Genresult __stdcall VerifyState() ABI_UNEXPECTED("IRenderPipeline::VerifyState")
         virtual Genresult __stdcall DrawPrimitive(unsigned long, unsigned int, const void*, unsigned int, void*) ABI_UNEXPECTED("IRenderPipeline::DrawPrimitive")
         virtual Genresult __stdcall DrawIndexedPrimitiveUp(unsigned long, unsigned int, const void*, unsigned int, const void*, unsigned int, unsigned long) ABI_UNEXPECTED("IRenderPipeline::DrawIndexedPrimitiveUp")

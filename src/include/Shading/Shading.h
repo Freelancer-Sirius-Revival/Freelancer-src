@@ -210,11 +210,13 @@ enum TexturePlaybackWrap
     TEXTURE_WRAP_PING_PONG = 2, // the playback direction reverses at the ends
 };
 
+struct RpTextureHandle;
+
 // One frame of a texture record as GetFrame and GetTextureFrame write it: the GPU handle of
-// the frame's texture (0 when none) and its UV rectangle.
+// the frame's texture (null when none) and its UV rectangle.
 struct TextureFrame
 {
-    unsigned long Handle;
+    RpTextureHandle* Handle;
     float U0;
     float V0;
     float U1;
@@ -276,15 +278,14 @@ struct ITextureLibrary2 : IDAComponent
     // Replace a record's name and re-index it in the by-name map. The name lookup here is a
     // linear scan over merged entries.
     virtual Genresult DACOM_API SetRecordName(void* record, const char* name) = 0;
-    // Place a texture id into a record's child slot, creating an anonymous texture record
-    // when the id is not registered.
-    virtual Genresult DACOM_API SetSubTexture(void* record, int index, int textureID) = 0;
-    // Write one frame's handle / UV rect.
-    virtual Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long handle) = 0;
+    // Select a child by its pipeline handle. An unknown handle creates an anonymous record.
+    virtual Genresult DACOM_API SetSubTexture(void* record, int index, RpTextureHandle* handle) = 0;
+    // A frame stores a child index and a UV rectangle.
+    virtual Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long childIndex) = 0;
     virtual Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                              float v1) = 0;
     // tex is a record from FindTextureByCRC. TEXTURE_FRAME_LAST selects the last frame. On a
-    // miss or a null record out is {0, 0.0, 0.0, 1.0, 1.0} and the result is -1.
+    // miss or a null record out is {nullptr, 0.0, 0.0, 1.0, 1.0} and the result is -1.
     virtual Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) = 0;
     // The GPU pixel format of a multi-frame record's first child; param2 is not read.
     virtual Genresult DACOM_API GetGroupPixelFormat(void* record, void* param2, int* outFormat) = 0;

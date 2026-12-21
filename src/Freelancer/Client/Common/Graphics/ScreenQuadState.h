@@ -140,5 +140,5 @@ extern unsigned char g_BigImageTilePointFilter;
 // (SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA) with the frame {textureHandle, uvQuad[0], uvQuad[7],
 // uvQuad[6], uvQuad[1]}, clipped to the surface, and when anything is left flushed at once
 // through ScreenQuadFlush. Nothing is null-checked.
-void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packedColor,
+void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned long packedColor,
                                         float* destXy, float* uvQuad);

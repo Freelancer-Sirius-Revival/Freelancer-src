@@ -263,7 +263,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
         // The texture of m_Texture's current frame.
-        void* const frameTexture = reinterpret_cast<void*>(m_Texture.GetFrame().Handle);
+        RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
         const Transform identityXform = {

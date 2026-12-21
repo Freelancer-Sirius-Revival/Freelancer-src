@@ -1214,7 +1214,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     // A shape whose frame-0 handle IsTexture rejects (non-zero) is dropped.
     if (m_Shape != nullptr)
     {
-        void* const handle = m_Shape->GetGPUHandle(0);
+        RpTextureHandle* const handle = m_Shape->GetGPUHandle(0);
         if (DALib::g_Pipeline->IsTexture(handle) != 0)
             m_Shape = nullptr;
     }

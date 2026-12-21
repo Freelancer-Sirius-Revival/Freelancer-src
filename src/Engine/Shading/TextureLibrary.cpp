@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <cstdarg>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -478,7 +479,7 @@ namespace
         return pixelStart + height * pitch <= (long long)size;
     }
 
-    Genresult PipeDestroyTexture(IRenderPipeline* pipeline, void* handle)
+    Genresult PipeDestroyTexture(IRenderPipeline* pipeline, RpTextureHandle* handle)
     {
         if (pipeline == nullptr)
             return GR_GENERIC;
@@ -757,8 +758,8 @@ void CTextureLibrary::DestroyEntry(TextureEntry* entry)
     if (entry == nullptr)
         return;
     // Frames select borrowed children. Only the canonical record owns its handle.
-    if (entry->GPUHandle != 0)
-        PipeDestroyTexture(m_Pipeline, (void*)entry->GPUHandle);
+    if (entry->GPUHandle != nullptr)
+        PipeDestroyTexture(m_Pipeline, entry->GPUHandle);
     delete entry;
 }
 
@@ -794,7 +795,7 @@ void CTextureLibrary::StoreByNameCRC(TextureEntry* entry)
 
 // *out is written before the two owned vectors are filled.
 // Retail: 0x06ec0f10
-bool CTextureLibrary::CreateTextureRecord(unsigned long gpuHandle, const char* name,
+bool CTextureLibrary::CreateTextureRecord(RpTextureHandle* gpuHandle, const char* name,
                                           TextureEntry** out, bool retain)
 {
     TextureEntry* entry = new TextureEntry();
@@ -1090,7 +1091,7 @@ Genresult CTextureLibrary::SelectTextureDimensions(unsigned long width, unsigned
 
 // Uploads in the DDS source format, walking the mapped file's mip levels.
 // Retail: 0x06ebfd20
-Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* name, void** outHandle)
+Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle)
 {
     TextureFileMap map(fileSystem, "MIPS");
     if (map.File == NO_FILE_HANDLE || map.Mapping == NO_FILE_HANDLE || map.View == nullptr)
@@ -1147,7 +1148,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     unsigned long targetFormat = (unsigned long)PixelFormatFromD3D(0);
     PickGPUFormat(&sourceFormat, &targetFormat);
     unsigned int gpuFormat = targetFormat;
-    void* handle = nullptr;
+    RpTextureHandle* handle = nullptr;
     if (m_Pipeline->CreateTexture(destinationWidth, destinationHeight, &gpuFormat, levels, 0, &handle) < 0)
     {
         TextureDDSWarning(__LINE__, "load_dds_mips: %s: failed to create texture!", name);
@@ -1279,7 +1280,7 @@ namespace
 // Enumerates the MIP files by wildcard and uploads in the source format; the levels are
 // not read in sequence from MIP0.
 // Retail: 0x06ebf670
-Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* name, void** outHandle)
+Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle)
 {
     WIN32_FIND_DATAA findData;
     const int findHandle = fileSystem->FindFirst("MIP*",
@@ -1323,7 +1324,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
             "load_tga_mips: %s: detected missing mips; expected %d mips; largest found %d",
             name, count, largestIndex);
 
-    void* handle = nullptr;
+    RpTextureHandle* handle = nullptr;
     unsigned long sourceFormat = 0;
     unsigned long skip = 0;
     int levels = 0;
@@ -1402,7 +1403,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
 }
 
 // Retail: 0x06ec0360
-Genresult CTextureLibrary::ProbeTextureCubemap(IFileSystem* fileSystem, void** outHandle)
+Genresult CTextureLibrary::ProbeTextureCubemap(IFileSystem* fileSystem, RpTextureHandle** outHandle)
 {
     // Only the unsupported-format result GR_NOT_IMPLEMENTED of LoadCubemap becomes the loaders' GR_NOT_FOUND.
     IRPTexture* texture = nullptr;
@@ -1440,7 +1441,7 @@ Genresult CTextureLibrary::LoadTextureRecord(IFileSystem* rootFileSystem, FileSy
             textureFileSystem->Release();
         return GR_GENERIC;
     }
-    void* handle = nullptr;
+    RpTextureHandle* handle = nullptr;
     Genresult result = LoadDDSTexture(textureFileSystem, childName, &handle);
     if (result == GR_NOT_FOUND)
         result = LoadTGATexture(textureFileSystem, childName, &handle);
@@ -1457,7 +1458,7 @@ Genresult CTextureLibrary::LoadTextureRecord(IFileSystem* rootFileSystem, FileSy
     }
     if (handle != nullptr && result >= 0)
     {
-        if (!CreateTextureRecord((unsigned long)handle, childName, out, retain))
+        if (!CreateTextureRecord(handle, childName, out, retain))
         {
             m_Pipeline->DestroyTexture(handle);
             result = GR_GENERIC;
@@ -1581,7 +1582,7 @@ namespace
 {
     void WriteEmptyFrame(TextureFrame* out)
     {
-        out->Handle = 0;
+        out->Handle = nullptr;
         out->U0 = 0.0f;
         out->V0 = 0.0f;
         out->U1 = 1.0f;
@@ -1763,8 +1764,8 @@ Genresult DACOM_API CTextureLibrary::GetGroupPixelFormat(void* record, void* par
     TextureEntry* entry = static_cast<TextureEntry*>(record);
     if (entry != nullptr && !entry->Frames.empty())
     {
-        const unsigned long handle = entry->Children[0]->GPUHandle;
-        if (handle != 0)
+        RpTextureHandle* const handle = entry->Children[0]->GPUHandle;
+        if (handle != nullptr)
             return PipeGetTextureFormat(m_Pipeline, handle, outFormat);
     }
     *outFormat = 0;
@@ -1809,7 +1810,7 @@ Genresult DACOM_API CTextureLibrary::FindOrCreateByName(const char* name, void**
     if (FindEntryByCRC(nameCRC) != nullptr)
         return GR_GENERIC;
     TextureEntry* entry;
-    CreateTextureRecord(0, name, &entry, false);
+    CreateTextureRecord(nullptr, name, &entry, false);
     const NameKey query = { nullptr, DACOM_CRC::GetCRC32(name) };
     return FindTextureByCRC(&query, outTex);
 }
@@ -2201,15 +2202,14 @@ Genresult DACOM_API CTextureLibrary::SetRecordName(void* record, const char* nam
     return GR_OK;
 }
 
-// Look up textureID as a GPU handle. An unknown handle creates a self-referencing entry.
+// An unknown pipeline handle creates a self-referencing entry.
 // Retail: 0x06ec29d0
-Genresult DACOM_API CTextureLibrary::SetSubTexture(void* record, int index, int textureID)
+Genresult DACOM_API CTextureLibrary::SetSubTexture(void* record, int index, RpTextureHandle* handle)
 {
     TextureEntry* parent = static_cast<TextureEntry*>(record);
     if (parent == nullptr)
         return GR_GENERIC;
     TextureEntry* child = nullptr;
-    const unsigned long handle = (unsigned long)textureID;
     for (std::map<unsigned long, TextureEntry*>::const_iterator it = m_CanonicalRecords.begin();
          it != m_CanonicalRecords.end(); ++it)
     {
@@ -2235,7 +2235,8 @@ Genresult DACOM_API CTextureLibrary::SetSubTexture(void* record, int index, int 
     else
     {
         char anonymousName[64];
-        std::sprintf(anonymousName, "anon%i", textureID);
+        // Anonymous names use the signed decimal value of the handle.
+        std::sprintf(anonymousName, "anon%i", (int)reinterpret_cast<intptr_t>(handle));
         if (!CreateTextureRecord(handle, anonymousName, &child, false))
             return GR_GENERIC;
         // The new record is stored in its own child list; record is left alone.

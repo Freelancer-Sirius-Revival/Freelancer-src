@@ -28,7 +28,7 @@
 
 // The default texture frame {no texture, u0 0, v0 0, u1 1, v1 1}, never written; see the
 // header.
-TextureFrame const SCREEN_QUAD_DEFAULT_FRAME = {0, 0.0f, 0.0f, 1.0f, 1.0f};
+TextureFrame const SCREEN_QUAD_DEFAULT_FRAME = {nullptr, 0.0f, 0.0f, 1.0f, 1.0f};
 
 // Types and helpers local to this file.
 namespace
@@ -90,7 +90,7 @@ namespace
         ScreenQuadGPUVert* RotatedVerts;
         int RotVertCount;
         int RotVertCapacity;
-        void* TextureHandle;
+        RpTextureHandle* TextureHandle;
         ScreenQuadBlend BlendMode;
 
         // Every field zeroed, then RecordCount and RotVertCount zeroed again.
@@ -332,7 +332,7 @@ namespace
                                                               ScreenQuadBlend blendMode, bool find)
     {
         MatKey = *frame;
-        void* const texture = reinterpret_cast<void*>((uintptr_t)MatKey.Handle);
+        RpTextureHandle* const texture = MatKey.Handle;
         if (Current != nullptr && Current->TextureHandle != texture)
         {
             if (!find)
@@ -376,7 +376,7 @@ namespace
 
         // A new entry takes the default frame as its key.
         c->MatKey = SCREEN_QUAD_DEFAULT_FRAME;
-        void* const texture = reinterpret_cast<void*>((uintptr_t)c->MatKey.Handle);
+        RpTextureHandle* const texture = c->MatKey.Handle;
 
         // A new entry has no current node: a new one is made current.
         ScreenQuadBatchNode* const node = AllocBatchNode(c);
@@ -947,7 +947,7 @@ unsigned char g_BigImageTilePointFilter = 1;
 
 // Flush each visible tile immediately and restore the saved filters even after clipping.
 // Retail: 0x00404720
-void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packedColor,
+void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned long packedColor,
                                         float* destXy, float* uvQuad)
 {
     Win3DPushProjection();
@@ -999,7 +999,7 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
 
     // The UV quad's corners 0, 7, 6, 1 give (u0, v0, u1, v1), copied bit for bit.
     TextureFrame frame;
-    frame.Handle = (unsigned long)reinterpret_cast<uintptr_t>(textureHandle);
+    frame.Handle = textureHandle;
     BitCopy(frame.U0, uvQuad[0]);
     BitCopy(frame.V0, uvQuad[7]);
     BitCopy(frame.U1, uvQuad[6]);

@@ -203,7 +203,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
-        void* const frameTexture = reinterpret_cast<void*>(m_Texture.GetFrame().Handle);
+        RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
         ICamera* const camera = g_DrawCookie;

@@ -255,7 +255,7 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
 
     TextureFrame frame;
     if (DALib::g_TextureLib->GetTextureFrame(TextureID, 0, &frame) == GR_OK)
-        DALib::g_Pipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(frame.Handle));
+        DALib::g_Pipeline->SetTextureStageTexture(0, frame.Handle);
 
     DALib::g_Pipeline->SetModelview(placement);
 

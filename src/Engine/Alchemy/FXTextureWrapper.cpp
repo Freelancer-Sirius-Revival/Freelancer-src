@@ -27,7 +27,7 @@ namespace AlchemyImpl
     FXTextureWrapper::FXTextureWrapper()
         : m_TexCRC(0), m_Handle(NO_HANDLE), m_FrameCount(0)
     {
-        m_Frame.Handle = 0;
+        m_Frame.Handle = nullptr;
         m_Frame.U0 = 0.0f;
         m_Frame.V0 = 0.0f;
         m_Frame.U1 = 0.0f;
@@ -83,7 +83,7 @@ namespace AlchemyImpl
         TexInfoLibrary()->GetFrameCount(record, &m_FrameCount);
         TexInfoLibrary()->ReleaseTextureRecord(record);
         m_Handle = id;
-        m_Frame.Handle = 0;
+        m_Frame.Handle = nullptr;
         TexInfoLibrary()->SetWrapMode(id, TEXTURE_WRAP_CLAMP);
         TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, &m_Frame);
     }

@@ -70,7 +70,7 @@ struct FlmTextureRecord
 {
     char* Name;                  // the texture-name parameter, malloc'ed; freed on release
     int PlaybackGroupID;         // the texture library playback group, or NO_PLAYBACK_GROUP
-    // The current frame from ITextureLibrary2::GetFrame; Handle is 0 when there is none.
+    // The current frame from ITextureLibrary2::GetFrame; Handle is null when there is none.
     // Nothing reads the UV rectangle. new[] leaves it uninitialised.
     TextureFrame Frame;
     // The wrap parameter (see TEXTURE_WRAP_FIRST_COORD_SET); initially coordinate set 0.
@@ -153,7 +153,7 @@ protected:
     // Copies a value into the storage GetParameterAddress gives for index, by the value's type.
     void StoreIntoParameter(unsigned long index, const ShadingPropertyValue* value);
     void ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record);
-    unsigned long TextureHandleAt(const FlmTextureRecord* record) const;
+    RpTextureHandle* TextureHandleAt(const FlmTextureRecord* record) const;
     bool ContextWantsColorVertex(MaterialSubmitContext* context) const;
     float GetDiffuseAlpha() const;
 
@@ -309,7 +309,7 @@ private:
 
     void* m_EnvMapTextureRecord;  // Retained until the texture name changes or the material is destroyed.
     unsigned long m_EnvMapGlass;
-    unsigned long m_EnvMapResolvedHandle;  // Frame zero of the retained record for this draw.
+    RpTextureHandle* m_EnvMapResolvedHandle;  // Frame zero of the retained record for this draw.
     unsigned long m_EnvMapTexNameCRC;
 };
 
@@ -442,7 +442,7 @@ protected:
 
     unsigned long m_ShadowLayerCount;         // candidate layer count
     ITextureLibrary2* m_ShadowTextureLibrary; // borrowed
-    unsigned long m_ShadowResolvedHandle;     // pipeline texture
+    RpTextureHandle* m_ShadowResolvedHandle;     // pipeline texture
     void* m_ShadowTextureRecord;              // retained
     bool m_ShadowTextureInitialized;         // one-shot lookup
 };

@@ -10,12 +10,13 @@
 #include <windows.h>
 
 class IFont;
+struct RpTextureHandle;
 
 // One texture page of a string's glyph grid; the pages of a row link through NextX, the rows
 // through NextY.
 struct FontAtlasPage
 {
-    void* Texture;          // Pipeline texture handle
+    RpTextureHandle* Texture; // Pipeline texture handle
     unsigned PageW;         // power-of-two
     unsigned PageH;         // power-of-two
     unsigned ContentH;      // measured string height (cache key)

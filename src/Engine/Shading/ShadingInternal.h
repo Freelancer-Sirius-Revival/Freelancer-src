@@ -64,12 +64,12 @@ inline void PipeSetRs(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsig
         pipeline->SetRenderState(state, (int)value);
 }
 
-inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, unsigned long handle,
+inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, RpTextureHandle* handle,
                                       int* outFormat)
 {
     if (pipeline == nullptr || outFormat == nullptr)
         return GR_GENERIC;
-    return pipeline->GetTextureFormat((void*)handle, outFormat);
+    return pipeline->GetTextureFormat(handle, outFormat);
 }
 
 // The alpha width and the has-alpha byte of a format id's descriptor (Render/PixelFormat.h). Unlike
@@ -96,11 +96,10 @@ inline void PipeSetTss(IRenderPipeline* pipeline, unsigned long stage, unsigned 
                                        (int)value);
 }
 
-inline void PipeSetTexture(IRenderPipeline* pipeline, unsigned long stage, unsigned long handle)
+inline void PipeSetTexture(IRenderPipeline* pipeline, unsigned long stage, RpTextureHandle* handle)
 {
     if (pipeline != nullptr)
-        pipeline->SetTextureStageTexture((int)stage,
-                                         (void*)handle);
+        pipeline->SetTextureStageTexture((int)stage, handle);
 }
 
 
@@ -200,7 +199,7 @@ static_assert(sizeof(StoredTextureFrame) == 0x14, "Texture frame file payload");
 struct TextureEntry
 {
     int RefCount;
-    unsigned long GPUHandle;
+    RpTextureHandle* GPUHandle;
     unsigned long CRC;
     bool HasName; // tells a null name from an empty one
     std::string FullName;
@@ -209,7 +208,7 @@ struct TextureEntry
     std::vector<TextureEntry*> Children;
     float TileRate;
 
-    TextureEntry() : RefCount(0), GPUHandle(0), CRC(0), HasName(false), TileRate(0.0f)
+    TextureEntry() : RefCount(0), GPUHandle(nullptr), CRC(0), HasName(false), TileRate(0.0f)
     {
         Name[0] = '\0';
     }

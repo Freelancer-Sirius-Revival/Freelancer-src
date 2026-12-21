@@ -34,6 +34,7 @@
 
 class INIReader;
 struct IFileSystem;
+struct RpTextureHandle;
 
 // A texture reference: the ITextureLibrary2 record FindTextureByCRC hands out plus an
 // alpha-probe cache. The copy constructor takes a reference; there is no assignment.
@@ -60,7 +61,7 @@ struct TextureRef
 
     // DALib::g_TextureLib->GetTextureFrame(Texture, frame, &out); returns out.Handle, the GPU
     // handle, or null when no record is held.
-    void* GetGPUHandle(int frame = 0) const;
+    RpTextureHandle* GetGPUHandle(int frame = 0) const;
 };
 
 // The shape record: the texture reference, then what SetRect stores. Its copy is TextureRef's

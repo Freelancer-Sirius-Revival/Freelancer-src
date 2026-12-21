@@ -660,7 +660,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
             FlmTextureRecord* record = &m_TextureBlock[index];
             record->Name = nullptr;
             record->PlaybackGroupID = NO_PLAYBACK_GROUP;
-            record->Frame.Handle = 0;
+            record->Frame.Handle = nullptr;
             record->Wrap = TEXTURE_WRAP_FIRST_COORD_SET;
             record->AddressU = 0;
             record->AddressV = 0;
@@ -752,7 +752,7 @@ Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
         if (record->PlaybackGroupID == NO_PLAYBACK_GROUP)
-            record->Frame.Handle = 0;
+            record->Frame.Handle = nullptr;
         else if (record->SingleFrame == 0)
             m_TextureLibrary->GetFrame(record->PlaybackGroupID, TEXTURE_FRAME_CURRENT, &record->Frame);
     }
@@ -926,7 +926,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         ITextureLibrary2* library = m_TextureLibrary;
         const int oldPlaybackGroupID = record->PlaybackGroupID;
         const char* name = record->Name;
-        record->Frame.Handle = 0;
+        record->Frame.Handle = nullptr;
         record->PlaybackGroupID = NO_PLAYBACK_GROUP;
         record->SingleFrame = 1;
         bool verified = true;
@@ -1017,10 +1017,10 @@ void CMaterialImpl::RecomputeOpacityFlags()
     if (m_AlphaBlend != 0)
         return;
     int actualFormat = PixelFormatFromD3D(D3DFMT_UNKNOWN);
-    const unsigned long handle = m_TextureBlock->Frame.Handle;
-    if (handle == 0)
+    RpTextureHandle* const handle = m_TextureBlock->Frame.Handle;
+    if (handle == nullptr)
         return;
-    if (m_Pipeline->GetTextureFormat((void*)(handle), &actualFormat) < 0)
+    if (m_Pipeline->GetTextureFormat(handle, &actualFormat) < 0)
         return;
     const PixelFormatDesc* actualDescriptor = PixelFormatGetDesc(actualFormat);
     m_OneBitAlpha = actualDescriptor->Alpha.Bits == 1 ? 1 : 0;
@@ -1058,7 +1058,7 @@ void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const FlmTextu
 }
 
 // The texture handle of a texture entry.
-unsigned long CMaterialImpl::TextureHandleAt(const FlmTextureRecord* record) const
+RpTextureHandle* CMaterialImpl::TextureHandleAt(const FlmTextureRecord* record) const
 {
     return record->Frame.Handle;
 }

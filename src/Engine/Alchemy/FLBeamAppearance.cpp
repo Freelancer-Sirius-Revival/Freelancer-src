@@ -349,7 +349,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
         int fillMode = 0;
-        unsigned long texture = 0;
+        RpTextureHandle* texture = nullptr;
         if ((GetAppearanceRampDescriptor()->Flags & APP_FLAG_BEAM_LINE_APPEARANCE) == APP_FLAG_BEAM_LINE_APPEARANCE)
         {
             fillMode = D3DFILL_WIREFRAME;
@@ -359,7 +359,7 @@ namespace AlchemyImpl
             texture = m_Texture.GetFrame().Handle;
             fillMode = D3DFILL_SOLID;
         }
-        g_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(texture));
+        g_RenderPipeline->SetTextureStageTexture(0, texture);
 
         // Saves the fill mode and sets the new one; the destructor restores the saved one on
         // the normal exit and on unwind.

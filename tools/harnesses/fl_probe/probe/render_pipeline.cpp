@@ -207,7 +207,7 @@ Genresult __stdcall HookSetPerspective(void* self, float fovDeg, float aspect, f
     return g_OrigSetPerspective(self, fovDeg, aspect, nearPlane, farPlane);
 }
 
-Genresult __stdcall HookDestroyTexture(void* self, void* handle) {
+Genresult __stdcall HookDestroyTexture(void* self, RpTextureHandle* handle) {
     if (handle) {
         g_DissectTexCache.erase(handle);
         if (g_DissectActive) {
@@ -304,7 +304,7 @@ Genresult __stdcall HookSetTextureStageState(void* self, int stage, int type, in
     return gr;
 }
 
-Genresult __stdcall HookSetTextureStageTexture(void* self, int stage, void* handle) {
+Genresult __stdcall HookSetTextureStageTexture(void* self, int stage, RpTextureHandle* handle) {
     const Genresult gr = g_OrigSetTextureStageTexture(self, stage, handle);
     if (g_DissectActive && gr >= 0 && stage >= 0 && stage < 8) {
         int texEnabled = 1;

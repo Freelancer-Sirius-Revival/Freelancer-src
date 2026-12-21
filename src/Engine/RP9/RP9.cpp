@@ -1940,7 +1940,7 @@ void CDirectX9::ApplyPostDeviceHelpers()
 }
 
 // Remove the handle from all stage bindings before releasing or updating its texture.
-void CDirectX9::UnbindTextureHandle(void* handle)
+void CDirectX9::UnbindTextureHandle(RpTextureHandle* handle)
 {
     for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
     {

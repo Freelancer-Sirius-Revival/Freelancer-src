@@ -13,6 +13,7 @@
 // Tiled image interface and creation descriptor.
 
 struct IRenderPipeline;
+struct RpTextureHandle;
 
 // The three operations BigImage uses.
 struct IBigImageSource : IDAComponent
@@ -26,7 +27,7 @@ struct IBigImageSource : IDAComponent
 
 // destXy gives left, bottom, right and top with a half-pixel offset. uvQuad holds four UV pairs.
 // The image owns the texture handle. destXy is valid only during the call.
-typedef void(__cdecl* BigImageDrawTileFn)(void* textureHandle, unsigned long packedColor,
+typedef void(__cdecl* BigImageDrawTileFn)(RpTextureHandle* textureHandle, unsigned long packedColor,
                                          float* destXy, float* uvQuad);
 
 // Creation descriptor size 0x2C — not the generic 0x14 DACOM descriptor.
@@ -59,7 +60,7 @@ struct IBigImage2 : IDAComponent
     virtual Genresult DACOM_API SetColor(const float* rgb) = 0;              // three floats
     virtual unsigned long DACOM_API GetTileCount() = 0;
     // Return a borrowed texture handle and the bounds of the whole image.
-    virtual Genresult DACOM_API GetTile(int index, void** outHandle, RECT* outRect) = 0;
+    virtual Genresult DACOM_API GetTile(int index, RpTextureHandle** outHandle, RECT* outRect) = 0;
     // Replace pixels in the existing tiles. Dimensions must match and pitch counts bytes per row.
     virtual Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                               unsigned long width, unsigned long height,

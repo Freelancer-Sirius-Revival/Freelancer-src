@@ -499,8 +499,8 @@ namespace AlchemyImpl
                 ++g_DrawCounters[DRAW_COUNTER_BATCHES];
                 CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
                 CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-                const unsigned long frameTexture = m_Texture.GetFrame().Handle;
-                CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
+                RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
+                CallRenderPipelineSetTexture(g_RenderPipeline, 0, frameTexture);
                 Transform identity;
                 FillIdentity3X3(&identity.rotation);
                 identity.translation = {0.0f, 0.0f, 0.0f};

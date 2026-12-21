@@ -1375,7 +1375,7 @@ void CommChannel::DrawFrame()
 }
 
 // Retail: 0x004cc660
-void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, void* backdropTexture)
+void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, RpTextureHandle* backdropTexture)
 {
     ICamera* const camIface = AsCamera(cam);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -1698,7 +1698,7 @@ void CHUD_Receiver::Draw()
     {
         return;
     }
-    void* const backdropTexture = m_Backdrop.GetGPUHandle(0);
+    RpTextureHandle* const backdropTexture = m_Backdrop.GetGPUHandle(0);
     CEngineLight* const portraitLight = m_Light;
     if (m_PlayerChannel.m_Window.Open != 0)
     {

@@ -669,7 +669,7 @@ namespace
     // Forwards to the replaced material, or draws in two passes. The resolved handle is passed
     // by reference so that it is read after the first pass.
     Genresult SubmitEnvMapGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr,
-                              unsigned long envMapGlass, const unsigned long& envMapResolvedHandle,
+                              unsigned long envMapGlass, RpTextureHandle* const& envMapResolvedHandle,
                               MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                               unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
     {
@@ -687,7 +687,7 @@ namespace
         if (pass1 < 0)
             return (Genresult)(count);
 
-        if (envMapResolvedHandle != 0)
+        if (envMapResolvedHandle != nullptr)
         {
             unsigned long stage = 0;
             int colorOp = D3DTOP_DISABLE;
@@ -702,7 +702,7 @@ namespace
             {
                 PipelineApplyTssTable(pipeline, stage, ENV_MAP_TSS0);
                 PipelineApplyTssTable(pipeline, stage + 1, ENV_MAP_TSS1);
-                pipeline->SetTextureStageTexture((int)stage, (void*)(envMapResolvedHandle));
+                pipeline->SetTextureStageTexture((int)stage, envMapResolvedHandle);
                 pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
                 pipeline->SetRenderState(D3DRS_LOCALVIEWER, TRUE);
                 pipeline->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
@@ -1276,7 +1276,7 @@ Genresult DACOM_API CEngineGlowMaterial::Bind(MaterialSubmitContext* context)
 }
 
 CEnvMapMaterial::CEnvMapMaterial()
-    : m_EnvMapTextureRecord(nullptr), m_EnvMapGlass(0), m_EnvMapResolvedHandle(0), m_EnvMapTexNameCRC(0)
+    : m_EnvMapTextureRecord(nullptr), m_EnvMapGlass(0), m_EnvMapResolvedHandle(nullptr), m_EnvMapTexNameCRC(0)
 {
 }
 
@@ -1298,7 +1298,7 @@ void CEnvMapMaterial::ReleaseEnvMapTexture()
 // Keep the record across draws, but ask the library for the current handle on each bind.
 void CEnvMapMaterial::ResolveEnvMapTexture(const char* name)
 {
-    m_EnvMapResolvedHandle = 0;
+    m_EnvMapResolvedHandle = nullptr;
     if (name == nullptr)
     {
         ReleaseEnvMapTexture();
@@ -1389,7 +1389,7 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
     }
 
     ResolveEnvMapTexture(name);
-    if (m_EnvMapGlass != 0 || m_EnvMapResolvedHandle == 0)
+    if (m_EnvMapGlass != 0 || m_EnvMapResolvedHandle == nullptr)
         return GR_OK;
 
     unsigned long stage = 0;
@@ -1766,7 +1766,7 @@ Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext* context)
 CShadowMaterial::CShadowMaterial()
     : m_ShadowLayerCount(0),
       m_ShadowTextureLibrary(nullptr),
-      m_ShadowResolvedHandle(0),
+      m_ShadowResolvedHandle(nullptr),
       m_ShadowTextureRecord(nullptr),
       m_ShadowTextureInitialized(false)
 {
@@ -1842,7 +1842,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     int savedZFunc;
     m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
     const unsigned long stage = m_ShadowLayerCount < 2 ? 1 : 0;
-    m_Pipeline->SetTextureStageTexture((int)stage, (void*)(m_ShadowResolvedHandle));
+    m_Pipeline->SetTextureStageTexture((int)stage, m_ShadowResolvedHandle);
     if (stage == 1)
     {
         IRenderPipeline* tablePipeline = m_Pipeline;
@@ -2045,7 +2045,7 @@ Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext* /*Context*/)
         PipelineApplyRsTable(m_Pipeline, WIRE_RS_BLEND);
     else
         PipelineApplyRsTable(m_Pipeline, WIRE_RS_PLAIN);
-    PipelineSetTextureStageTexture(m_Pipeline, 0, 0);
+    PipelineSetTextureStageTexture(m_Pipeline, 0, nullptr);
     PipelineApplyTssTable(m_Pipeline, 0, WIRE_TSS0);
     return GR_OK;
 }
@@ -2083,7 +2083,7 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
         if (record->PlaybackGroupID == NO_PLAYBACK_GROUP)
-            record->Frame.Handle = 0;
+            record->Frame.Handle = nullptr;
         else if (record->SingleFrame == 0)
             m_TextureLibrary->GetFrame(record->PlaybackGroupID, TEXTURE_FRAME_CURRENT, &record->Frame);
     }

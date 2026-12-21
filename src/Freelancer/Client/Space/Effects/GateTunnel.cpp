@@ -896,7 +896,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         colour1.g = (float)(colour1.g * brightness1);
         colour1.b = (float)(brightness1 * colour1.b);
 
-        Win3DBindTexture(reinterpret_cast<void*>(textureFrame.Handle));
+        Win3DBindTexture(textureFrame.Handle);
         Win3DBegin(WIN3D_TRIANGLE_STRIP);
 
         // One strip around the ring, while the (unrounded) angle stays <= 1 (NaN stops).

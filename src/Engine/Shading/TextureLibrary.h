@@ -119,7 +119,7 @@ public:
     Genresult DACOM_API DecRefByID(int id) override;
     Genresult DACOM_API CopyName(void* node, char* buf, unsigned long size) override;
     Genresult DACOM_API SetRecordName(void* record, const char* name) override;
-    Genresult DACOM_API SetSubTexture(void* record, int index, int textureID) override;
+    Genresult DACOM_API SetSubTexture(void* record, int index, RpTextureHandle* handle) override;
     Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long childIndex) override;
     Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                      float v1) override;
@@ -184,15 +184,15 @@ public:
     unsigned long SelectTextureMipLevels(unsigned long* width, unsigned long* height);
     Genresult SelectTextureDimensions(unsigned long width, unsigned long height,
                                       unsigned long* outWidth, unsigned long* outHeight);
-    Genresult LoadDDSTexture(IFileSystem* fileSystem, const char* name, void** outHandle);
-    Genresult LoadTGATexture(IFileSystem* fileSystem, const char* name, void** outHandle);
-    Genresult ProbeTextureCubemap(IFileSystem* fileSystem, void** outHandle);
+    Genresult LoadDDSTexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle);
+    Genresult LoadTGATexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle);
+    Genresult ProbeTextureCubemap(IFileSystem* fileSystem, RpTextureHandle** outHandle);
     Genresult LoadTextureRecord(IFileSystem* rootFileSystem, FileSystemDesc* desc,
                                 TextureEntry** out, bool retain);
     Genresult LoadLegacyTextureRecord(IFileSystem* rootFileSystem, IFileSystem* textureFileSystem,
                                       const char* name, TextureEntry** out, bool retain);
     void DestroyEntry(TextureEntry* entry);
     void StoreByNameCRC(TextureEntry* entry);
-    bool CreateTextureRecord(unsigned long gpuHandle, const char* name, TextureEntry** out, bool retain);
+    bool CreateTextureRecord(RpTextureHandle* gpuHandle, const char* name, TextureEntry** out, bool retain);
     int ReleaseEntryReference(TextureEntry* entry, bool cleanup = true);
 };

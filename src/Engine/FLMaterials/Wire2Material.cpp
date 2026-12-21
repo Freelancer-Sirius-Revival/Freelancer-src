@@ -96,7 +96,7 @@ Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*desc*/)
 Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*param1*/)
 {
     PipelineApplyRsTable(m_Pipeline, WIRE2_RS);
-    PipelineSetTextureStageTexture(m_Pipeline, 0, 0);
+    PipelineSetTextureStageTexture(m_Pipeline, 0, nullptr);
     PipelineApplyTssTable(m_Pipeline, 0, WIRE2_TSS0);
     return GR_OK;
 }
