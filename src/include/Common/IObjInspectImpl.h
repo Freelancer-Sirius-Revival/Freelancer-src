@@ -95,8 +95,7 @@ enum ShipVoiceNotice
     SHIP_VOICE_FORMATION_LOST = 5,
 };
 
-// The sourceClient of an IObjAffect call that no client asked for (the AI's own calls): CSrvShip
-// normalises it to 0, so the system notifier skips no player.
+// An IObjAffect request with no originating client, such as a call from the AI.
 constexpr int NO_SOURCE_CLIENT = -1;
 
 // IObjAffect abstract interface — mutation methods.
@@ -129,11 +128,10 @@ struct IObjAffect
     // The comments below describe CSrvShip's override ("Ship:") or the body the wrappers
     // share.
     //
-    // sourceClient: the methods from FireWeapons to UseItem end in a client id that CSrvShip
-    // first normalises (-1 -> 0) and then hands to the system notifier, which skips the
-    // player whose id equals it. In single player a non-zero value also skips the local
-    // simulation step. SOURCE_CLIENT_LOCAL (-1) is a request of the local client.
-    static constexpr int SOURCE_CLIENT_LOCAL = -1;
+    // From FireWeapons through UseItem, CSrvShip maps NO_SOURCE_CLIENT to 0 so the
+    // system notifier skips no player. Otherwise it skips the player named by sourceClient.
+    // In single player a nonzero ID also skips the local simulation step. The client
+    // treats NO_SOURCE_CLIENT and its own connection ID as local requests.
 
     virtual int SetThrottle(float throttle) = 0;
     // Ship: CShip::SetThrottle(throttle); returns 0.

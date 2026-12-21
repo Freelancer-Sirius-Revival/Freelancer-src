@@ -140,6 +140,9 @@ struct ServerRepairObjectInfo;
 #define RPCLOCAL_API __declspec(dllimport)
 #endif
 
+// RPCLocal and RemoteServer use this ID when delivering packets to the local player.
+constexpr unsigned int LOCAL_CLIENT_ID = 1;
+
 // ============================================================================
 // IClient - 126 methods
 // ============================================================================

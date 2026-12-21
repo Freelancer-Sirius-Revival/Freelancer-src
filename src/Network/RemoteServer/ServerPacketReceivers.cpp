@@ -30,13 +30,6 @@
 #include <cwchar>
 #include "Decomp/BitCast.h"
 
-// Constants local to this file.
-namespace
-{
-    // The client id of every call into the game's IClient: the local player.
-    constexpr unsigned int LOCAL_CLIENT_ID = 1;
-} // namespace
-
 // Variables local to this file.
 namespace
 {

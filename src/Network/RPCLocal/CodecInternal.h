@@ -26,9 +26,6 @@
 // CONNECTRESPONSE carries the client id in its payload.
 
 class IClient;
-
-// The client id of every client-bound call: the one local player.
-const unsigned int LOCAL_CLIENT_ID = 1;
 class IChatClient;
 
 // ===========================================================================
