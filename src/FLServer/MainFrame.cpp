@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
+#include <algorithm>
 
 // Constants local to this file.
 namespace
@@ -480,7 +481,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 			seconds = UINT_MAX;
 		}
 		m_ThroughputBits = ((m_TotalBytes - m_PrevTotalBytes) * 8) / seconds;
-		memcpy(s_PrevClientStats, s_ClientStats, sizeof(s_ClientStats));
+		std::copy_n(s_ClientStats, CLIENT_STATS_CAPACITY, s_PrevClientStats);
 	}
 	Default();
 }
