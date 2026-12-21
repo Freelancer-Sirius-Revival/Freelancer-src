@@ -95,7 +95,7 @@ namespace
 
 
 ThornMonitorLinks::ThornMonitorLinks()
-    : Sentinel(&m_InactiveSentinel), Count(0)
+    : Sentinel(&m_InactiveSentinel)
 {
     Sentinel->Next = Sentinel;
     Sentinel->Previous = Sentinel;
@@ -115,7 +115,6 @@ void ThornMonitorLinks::Initialize()
     Sentinel->Next = Sentinel;
     Sentinel->Previous = Sentinel;
     Sentinel->Entity = nullptr;
-    Count = 0;
 }
 
 void ThornMonitorLinks::Reset()
@@ -126,7 +125,6 @@ void ThornMonitorLinks::Reset()
     Sentinel->Next = Sentinel;
     Sentinel->Previous = Sentinel;
     Sentinel->Entity = nullptr;
-    Count = 0;
 }
 
 void ThornMonitorLinks::Erase(ThornMonitorLinkNode* node)
@@ -134,7 +132,6 @@ void ThornMonitorLinks::Erase(ThornMonitorLinkNode* node)
     node->Previous->Next = node->Next;
     node->Next->Previous = node->Previous;
     delete node;
-    --Count;
 }
 
 void ThornMonitorLinks::Clear()
@@ -199,7 +196,6 @@ CThornEntity::CThornEntity(const ThornEntitySnap* desc)
       m_SubtitleControl(), m_NameStorage(std::in_place), m_TemplateStorage(std::in_place),
       m_UserProps(std::in_place), m_ParentCsys()
 {
-    MatrixSetIdentity(m_Snap.Orient);
     // Every kind's descriptor tail starts with the camera defaults; the kinds with a tail of
     // their own overwrite it.
     m_Snap.Camera.Fovh = 60.0f;
@@ -208,8 +204,6 @@ CThornEntity::CThornEntity(const ThornEntitySnap* desc)
     m_Snap.Camera.Aspect = 4.0f / 3.0f;
     AssignEntityName(desc->Name);
     AssignEntityTemplate(desc->TemplateName);
-    m_LoadPos = desc->Pos;
-    m_LoadOrient = desc->Orient;
 }
 
 // The subclass destructors release every control first; the common teardown then finds the geo
@@ -258,15 +252,12 @@ char* CThornEntity::AssignEntityTemplate(const char* source)
 
 void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
 {
-    // A 17-word snapshot of the common part is passed on; Name/Template are
-    // read from the input again afterwards.
+    // Copy the common fields before clearing the names. The input may alias m_Snap.
     ThornEntitySnap commonSnapshot;
     commonSnapshot.Type = snap->Type;
     commonSnapshot.Flags = snap->Flags;
     commonSnapshot.Pos = snap->Pos;
     commonSnapshot.Orient = snap->Orient;
-    commonSnapshot.Name = snap->Name;
-    commonSnapshot.TemplateName = snap->TemplateName;
     commonSnapshot.LtGrp = snap->LtGrp;
     commonSnapshot.SrtGrp = snap->SrtGrp;
     commonSnapshot.UsrFlg = snap->UsrFlg;
@@ -289,9 +280,7 @@ void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
         m_Snap.Orient = localOrient;
     }
 
-    // A plain copy of the pose, with no control publish (InnerSetPos / InnerSetOrient are called
-    // by the constructors only). m_LoadPos and m_LoadOrient are what GetEntityPos and
-    // GetEntityOrient report.
+    // GetEntityPos and GetEntityOrient report this pose even after playback moves the entity.
     m_LoadPos = m_Snap.Pos;
     m_LoadOrient = m_Snap.Orient;
 
@@ -438,10 +427,7 @@ CThornCompoundEntity::CThornCompoundEntity(const ThornEntitySnap* desc)
 {
     m_Snap.FloorHeight = 0.0f;
     ApplyDesc(desc);
-    // The runtime floor height and the pose are set after ApplyDesc.
     m_FloorHeight = m_Snap.FloorHeight;
-    InnerSetPos(&m_LoadPos);
-    InnerSetOrient(&m_LoadOrient);
 }
 
 CThornCompoundEntity::~CThornCompoundEntity()
@@ -491,8 +477,6 @@ CThornCameraEntity::CThornCameraEntity(const ThornEntitySnap* desc)
     m_MonitorLinks.Initialize();
     ApplyDesc(desc);
     ApplyCameraProps(&m_Snap.Camera.Fovh);
-    InnerSetPos(&m_LoadPos);
-    InnerSetOrient(&m_LoadOrient);
 }
 
 // Unlike Detach, the linked entities keep their links to this one; m_MonitorLinks frees its own
@@ -623,14 +607,10 @@ bool CThornCameraEntity::AddMonitorLink(CThornCameraEntity* other)
     ThornMonitorLinkNode* previous = sentinel->Previous;
     node = new ThornMonitorLinkNode;
     node->Next = sentinel;
-    // A null tail falls back to node itself.
-    if (previous == nullptr)
-        previous = node;
     node->Previous = previous;
     sentinel->Previous = node;
     previous->Next = node;
     node->Entity = other;
-    ++m_MonitorLinks.Count;
     return true;
 }
 
@@ -674,12 +654,9 @@ void CThornCameraEntity::UnbindMonitorChildren()
 CThornLightEntity::CThornLightEntity(const ThornEntitySnap* desc)
     : CThornEntity(desc), m_LightControl(), m_D3DLightControl(), m_LightEntityDescriptor()
 {
-    ThornInitLightEntityDefaults(&m_LightEntityDescriptor);
     ThornInitLightEntityDefaults(&m_Snap.Light);
     ApplyDesc(desc);
     ApplyLightProps(&m_Snap.Light);
-    InnerSetPos(&m_LoadPos);
-    InnerSetOrient(&m_LoadOrient);
 }
 
 // Retail: 0x06f41a20
@@ -809,8 +786,6 @@ CThornSoundEntity::CThornSoundEntity(const ThornEntitySnap* desc)
     InitializeSoundDefaults();
     ApplyDesc(desc);
     ApplyAudioProps(&m_Snap.Audio);
-    InnerSetPos(&m_LoadPos);
-    InnerSetOrient(&m_LoadOrient);
 }
 
 CThornSoundEntity::~CThornSoundEntity()
@@ -854,7 +829,6 @@ void CThornSoundEntity::InitializeSoundDefaults()
     // The sound descriptor defaults: dmin=1, dmax=1e9, cones=360 degrees.
     // The constructor applies them to the sound control after ApplyDesc.
     const int DEFAULT_CONE_ANGLE = 360;
-    m_Audio = {};
     m_Audio.Dmin = 1.0f;
     m_Audio.Dmax = 1000000000.0f;
     m_Audio.Ain = DEFAULT_CONE_ANGLE;
@@ -895,8 +869,6 @@ CThornSceneEntity::CThornSceneEntity(const ThornEntitySnap* desc, bool subScene)
     m_Snap.Scene.FrontAxis = THORN_AXIS_UNSET;
     ApplyDesc(desc);
     ApplySceneProps(&m_Snap.Scene, THORN_SCENE_ALL_PROPS);
-    InnerSetPos(&m_LoadPos);
-    InnerSetOrient(&m_LoadOrient);
 }
 
 CThornSceneEntity::~CThornSceneEntity()
@@ -1027,8 +999,6 @@ CThornMotionPathEntity::CThornMotionPathEntity(const ThornEntitySnap* desc)
     ApplyDesc(desc);
     // The binding belongs to construction alone; UpdateEntity only applies the descriptor.
     BindMotionPathFromDescObject();
-    InnerSetPos(&m_LoadPos);
-    InnerSetOrient(&m_LoadOrient);
 }
 
 // The bound path object and the descriptor's path object, then the path type string and the
@@ -1132,17 +1102,10 @@ void CThornMotionPathEntity::BindMotionPathFromDescObject()
     const char* source = m_Snap.MotionPath.PathType;
     if (source != nullptr)
         AssignMotionPathType(source, true);
-    // Releases the old m_MotionPathBoundObject, takes the descriptor's path object (AddRef),
-    // releases m_MotionPath, then queries IMotionPath from the bound object straight into
-    // m_MotionPath.
-    if (m_MotionPathBoundObject != nullptr)
-        m_MotionPathBoundObject->Release();
-    // The descriptor's path object is read after the Release.
     m_MotionPathBoundObject = m_Snap.MotionPath.MotionPath;
     if (m_MotionPathBoundObject == nullptr)
         return;
     m_MotionPathBoundObject->AddRef();
-    ReleaseControl(m_MotionPath);
     m_MotionPathBoundObject->QueryInterface(IID_IMotionPath,
                                           reinterpret_cast<void**>(&m_MotionPath));
 }
@@ -1154,8 +1117,6 @@ CThornPsysEntity::CThornPsysEntity(const ThornEntitySnap* desc)
 {
     m_Snap.PsysSparam = 0.0f;
     ApplyDesc(desc);
-    InnerSetPos(&m_LoadPos);
-    InnerSetOrient(&m_LoadOrient);
 }
 
 CThornPsysEntity::~CThornPsysEntity()
@@ -1219,8 +1180,6 @@ CThornMarkerEntity::CThornMarkerEntity(const ThornEntitySnap* desc)
     : CThornEntity(desc)
 {
     ApplyDesc(desc);
-    InnerSetPos(&m_LoadPos);
-    InnerSetOrient(&m_LoadOrient);
 }
 
 CThornMarkerEntity::~CThornMarkerEntity()

@@ -60,7 +60,7 @@ CThornEvent::CThornEvent(int type)
 
 CThornEvent* CreateThornEvent(int type, const ThornEventDesc* desc)
 {
-    CThornEvent* event = nullptr;
+    CThornEvent* event;
     switch (type)
     {
     case THORN_TYPE_USER_EVENT: event = new CThornUserEvent(); break;
@@ -499,7 +499,6 @@ void CThornPsysPropEvent::ApplyDesc(const ThornEventDesc* desc)
 CThornAudioPropEvent::CThornAudioPropEvent()
     : CThornPropertyAnimEvent(THORN_TYPE_AUDIO_PROP_ANIM), m_Desc{}, m_Capture{}
 {
-    SetPayloadDefaults(m_Desc);
 }
 
 void CThornAudioPropEvent::SetPayloadDefaults(ThornAudioPropEventDesc& desc)

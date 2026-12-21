@@ -58,18 +58,15 @@ CI3DMathEngine* AcquireThornMathEngine();
 void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
     const Quaternion& a, const Quaternion& b, const float* t);
 void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, const float* t);
-// Catmull-Rom quaternion between q1 and q2 at u. No inner math result is tested and
-// the function always succeeds.
-bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
-                       const Quaternion& q3, float u, Quaternion& out);
+// Catmull-Rom quaternion between q1 and q2 at u.
+void EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
+                        const Quaternion& q3, float u, Quaternion& out);
 
 // The Lua 3.2 state, opened when the DLL loads and closed when it unloads. See
 // ThornLuaLoadParser.cpp.
-class ThornScene;
-
 bool ThornLuaOpen();
 void ThornLuaClose();
-IThornLoadParser* ThornCreateLuaLoadParser(ThornScene* scene);
+IThornLoadParser* ThornCreateLuaLoadParser();
 
 // The Catmull-Rom spline interface of the spline paths.
 struct ICRSpline : IDAComponent

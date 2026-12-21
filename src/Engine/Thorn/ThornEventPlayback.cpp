@@ -488,7 +488,6 @@ bool CThornPathEvent::StillRunning(int timeMs, ThornScene& scene)
         MotionPathOf(secondary)->GetPositionAt(percent, &pathVector) == GR_OK)
     {
         Transform pathXform;
-        TransformSetIdentity(pathXform);
         pathXform.rotation = *secondary->InnerGetOrient();
         pathXform.translation = *secondary->InnerGetPos();
         Vector offsetPosition;
@@ -654,7 +653,6 @@ bool CThornAttachEvent::Start(ThornScene& scene, int timeMs)
         return true;
 
     Transform child;
-    TransformSetIdentity(child);
     CThornEntity* secondary = *secondaryEntry;
     child.translation = *secondary->InnerGetPos();
     secondary = *secondaryEntry;
@@ -662,7 +660,6 @@ bool CThornAttachEvent::Start(ThornScene& scene, int timeMs)
     ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &child);
 
     Transform primaryXform;
-    TransformSetIdentity(primaryXform);
     CThornEntity* primary = *primaryEntry;
     primaryXform.translation = *primary->InnerGetPos();
     primary = *primaryEntry;
@@ -689,7 +686,6 @@ bool CThornAttachEvent::StillRunning(int timeMs, ThornScene& scene)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
     Transform child;
-    TransformSetIdentity(child);
     CThornEntity* secondary = *secondaryEntry;
     child.translation = *secondary->InnerGetPos();
     secondary = *secondaryEntry;
@@ -804,7 +800,6 @@ void CThornIKEvent::BuildIkPose(CThornCompoundEntity* primary, CThornEntity** se
     // Only the local frame is initialized: InnerGetPos supplies the position and
     // neither IK path reads the secondary's orientation.
     InitializeEventFrameWords(orient);
-    std::memset(pos, 0, sizeof(*pos));
     const Vector* secondaryPosition = (*secondaryEntry)->InnerGetPos();
     *pos = *secondaryPosition;
 

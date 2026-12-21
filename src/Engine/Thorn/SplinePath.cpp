@@ -92,11 +92,8 @@ namespace
             }
             strspn(number, PERSIST_DIGITS);
             const unsigned int span = (unsigned int)strspn(number, PERSIST_NUMBER_CHARS);
-            if (span == 0)
-                return false;
             local[index] = (float)atof(number);
             const char* after = number + span;
-            *cursor = after;
             if (*after == '}' && index != needed - 1)
             {
                 *cursor = nullptr;
@@ -107,8 +104,6 @@ namespace
             *cursor = after;
         } while (index < needed);
 
-        if (index != needed)
-            return false;
         for (int component = 0; component < needed; ++component)
         {
             out[component] = local[component];
@@ -165,9 +160,6 @@ namespace
               m_LiveCount(0), m_LastLive(0), m_TotalLength(0.0f), m_Orientation(orientation),
               m_OrientationReady(false), m_Closed(false), m_InnerAllocated(false)
         {
-            // The controlling unknown is the inner unknown until Aggregate() installs the
-            // caller's outer.
-            m_Outer = &m_Inner;
         }
 
         // Aggregation step: the controlling unknown is the caller's outer when aggregated, else
@@ -223,7 +215,8 @@ namespace
         {
             if (!m_InnerAllocated || index >= (unsigned int)m_LastLive)
                 return GR_GENERIC;
-            return SetPointInternal((int)index, point);
+            SetPointInternal((int)index, point);
+            return GR_OK;
         }
 
         Genresult DACOM_API LoadPoints(const Vector* points, unsigned long count) override
@@ -235,11 +228,8 @@ namespace
         // rebuild the arc-length samples. The public wrapper validates the
         // live-point index before reaching this mutator.
         // Retail: 0x06f22880
-        Genresult SetPointInternal(int index, const Vector* point)
+        void SetPointInternal(int index, const Vector* point)
         {
-            // SetPoint already restricts index < m_LastLive, so index+1 is valid.
-            if ((unsigned int)index >= (unsigned int)PointCount())
-                return GR_INVALID_PARMS;
             int storageIndex = index + 1;
             // The closing duplicate itself is redirected to FIRST_LIVE; the final real point at
             // m_LastLive-1 remains a separate record.
@@ -249,7 +239,6 @@ namespace
             m_Core.Points[storageIndex] = *point;
             ApplyEndGhosts(m_Core.Points, m_LastLive, m_Closed);
             RebuildSampleTables();
-            return GR_OK;
         }
 
         // Returns m_LastLive, which ApplyPersistGhosts sets to N+1 for a closed path and N for
@@ -297,9 +286,7 @@ namespace
             return m_Closed;
         }
 
-        // A missing inner spline or an index at or beyond m_LastLive gives -1; otherwise the
-        // result of the orientation setter is returned. The position variant returns -7 without
-        // reading its inputs.
+        // The position variant returns -7 before reading either input.
         // Retail: 0x06f351e0
         Genresult DACOM_API SetOrientation(unsigned int index, const Quaternion* orientation) override
         {
@@ -307,12 +294,11 @@ namespace
                 return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated || index >= (unsigned int)m_LastLive)
                 return GR_GENERIC;
-            return SetOrientationInternal(index, orientation);
+            SetOrientationInternal(index, orientation);
+            return GR_OK;
         }
 
-        // Requires an inner spline and count equal to m_LastLive. Each orientation is forwarded;
-        // the setter results are ignored. The position variant returns -7 without reading its
-        // inputs.
+        // Requires an inner spline and count equal to m_LastLive.
         // Retail: 0x06f35220
         Genresult DACOM_API SetOrientations(unsigned int count,
                                             const Quaternion* orientations) override
@@ -606,10 +592,8 @@ namespace
             if (!m_Orientation)
                 return positionCount * PERSIST_VEC3_BYTES + PERSIST_PREFIX_BYTES;
 
-            const unsigned long orientationCount = m_InnerAllocated
-                ? (unsigned long)m_LastLive : 0ul;
             return positionCount * PERSIST_ORIENT_VEC3_BYTES
-                + orientationCount * PERSIST_QUAT_BYTES + PERSIST_PREFIX_BYTES;
+                + positionCount * PERSIST_QUAT_BYTES + PERSIST_PREFIX_BYTES;
         }
 
     private:
@@ -707,19 +691,13 @@ namespace
 
         // Indexed orientation write followed by endpoint ghosts.
         // Retail: 0x06f22a20
-        Genresult SetOrientationInternal(unsigned int index, const Quaternion* orientation)
+        void SetOrientationInternal(unsigned int index, const Quaternion* orientation)
         {
-            if (!m_OrientationReady)
-                return SPLINE_ORIENTATION_NOT_READY;
-            if (index >= (unsigned int)PointCount())
-                return GR_GENERIC;
-
             unsigned int storageIndex = index + 1;
             if (m_Closed && storageIndex == (unsigned int)m_LastLive)
                 storageIndex = FIRST_LIVE;
             m_Core.Quats[storageIndex] = *orientation;
             ApplyEndGhosts(m_Core.Quats, m_LastLive, m_Closed);
-            return GR_OK;
         }
 
         // Subtracts X, Y, Z in that order.
@@ -734,7 +712,6 @@ namespace
         void ApplyCtorGhosts()
         {
             std::vector<Vector>& points = m_Core.Points;
-            m_LastLive = m_LiveCount;
             points[0] =
                 ThornMath::CatmullRomPoint(points[1], points[1], points[2], points[2], START_GHOST_T);
             Vector difference;
@@ -830,7 +807,7 @@ namespace
         }
 
         bool FindPathSegment(const float* t, int& seg) const;
-        bool FindSample(int seg, const float* t, int& sampleIndex, float& fraction) const;
+        void FindSample(int seg, const float* t, int& sampleIndex, float& fraction) const;
 
         // Interpolate adjacent samples by arc length. Tangent samples are unit
         // vectors, but the interpolated result is passed on without normalisation.
@@ -866,8 +843,7 @@ namespace
                 return false;
             int sampleIndex = 0;
             float fraction = 0.0f;
-            if (!FindSample(seg, t, sampleIndex, fraction))
-                return false;
+            FindSample(seg, t, sampleIndex, fraction);
 
             Vector p0;
             Vector p1;
@@ -921,8 +897,7 @@ namespace
                 return false;
             int sampleIndex = 0;
             float fraction = 0.0f;
-            if (!FindSample(seg, t, sampleIndex, fraction))
-                return false;
+            FindSample(seg, t, sampleIndex, fraction);
 
             Quaternion q0;
             Quaternion q1;
@@ -977,12 +952,10 @@ namespace
 
     // Locate sample i and lerp fraction inside the 17-entry table.
     // Retail: 0x06f22f80
-    inline bool CSplinePath::FindSample(int seg, const float* t,
+    inline void CSplinePath::FindSample(int seg, const float* t,
         int& sampleIndex, float& fraction) const
     {
         // The rows of segments FIRST_LIVE to m_LastLive - 1 hold samples.
-        if (seg < 0 || seg >= m_LastLive)
-            return false;
         const std::vector<float>& row = m_Core.SampleRows[seg];
         const float* table = row.data();
         // An exact table hit selects the preceding interval.
@@ -1008,7 +981,6 @@ namespace
         const float* interval = table + index;
         fraction = (float)(((double)*t - interval[0]) / ((double)interval[1] - interval[0]));
         sampleIndex = index;
-        return true;
     }
 
     // Retail: 0x06f37400

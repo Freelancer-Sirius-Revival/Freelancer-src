@@ -27,7 +27,6 @@ void ThornInitLightEntityDefaults(ThornLightProps* props)
     props->ScriptRange = 1000.0f;
     props->ScriptCutoff = 180.0f;
     props->On = 1;
-    props->Infinite = 0;
     props->D3d.Type = THORN_LIGHT_SPOT;
     props->D3d.Diffuse[0] = 1.0f;
     props->D3d.Diffuse[1] = 1.0f;
@@ -35,8 +34,6 @@ void ThornInitLightEntityDefaults(ThornLightProps* props)
     props->D3d.Diffuse[3] = 1.0f;
     props->D3d.Range = 1000.0f;
     props->D3d.Falloff = 1.0f;
-    props->D3d.Attenuation[0] = 0.0f;
-    props->D3d.Attenuation[1] = 0.0f;
     props->D3d.Attenuation[2] = 0.0001f;
     props->D3d.Theta = 2.5132742f; // 0.8 pi
     props->D3d.Phi = PI_FLOAT;

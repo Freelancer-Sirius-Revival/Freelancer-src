@@ -117,8 +117,8 @@ namespace
 
 // Interpolate from q1 to q2 using q0 and q3 to set the two squad controls.
 // Retail: 0x06f21770
-bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
-                       const Quaternion& q3, float u, Quaternion& out)
+void EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
+                        const Quaternion& q3, float u, Quaternion& out)
 {
     // Both center inverses precede the first callback-capable math call.
     float scaleA;
@@ -136,5 +136,4 @@ bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quatern
     QuatSquadControl(controlA, q0, q1, q2, inverseA);
     QuatSquadControl(controlB, q1, q2, q3, inverseB);
     QuatSquad(out, q1, controlA, controlB, q2, &u);
-    return true;
 }

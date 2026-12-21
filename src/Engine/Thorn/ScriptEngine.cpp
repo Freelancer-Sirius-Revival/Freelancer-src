@@ -22,14 +22,14 @@ namespace
     {
     public:
         explicit CThornDefaultSaveParser(ThornScene& scene)
-            : m_Scene(scene), m_EntityCount(0), m_EventCount(0), m_DurationMs(0)
+            : m_Scene(scene), m_EntityCount(0), m_DurationMs(0)
         {
         }
 
         // Retail: 0x06f2a9e0
         void DACOM_API SetEntityCount(unsigned int count) override { m_EntityCount = count; }
         // Retail: 0x06f2a9f0
-        void DACOM_API SetEventCount(unsigned int count) override { m_EventCount = count; }
+        void DACOM_API SetEventCount(unsigned int) override {}
         // Retail: 0x06f2aa00
         void DACOM_API SetDuration(unsigned int ms) override { m_DurationMs = ms; }
 
@@ -46,7 +46,7 @@ namespace
     private:
         ThornScene& m_Scene;
         unsigned int m_EntityCount;
-        unsigned int m_EventCount;
+        // The original also stored the event count. Save walks the scene events.
         unsigned int m_DurationMs;
     };
 
@@ -76,17 +76,12 @@ namespace
                                 public IScriptControl
     {
     public:
-        // The controlling unknown is the inner unknown until Aggregate() runs.
         // Retail: 0x06f37b50
         CScriptEngine()
             : m_Outer(nullptr),
               m_Inner(this),
               m_ComContext(nullptr), m_ContextTailRelease(m_ComContext), m_LoadParser(nullptr), m_SaveParser(nullptr)
         {
-            m_Outer = &m_Inner;
-            m_Scene.ForwardCsys().translation = {0.0f, 0.0f, 0.0f};
-            MatrixSetIdentity(m_Scene.ForwardCsys().rotation);
-            // The inverse starts as identity directly.
             TransformSetIdentity(m_SceneCsys);
         }
 
@@ -162,7 +157,7 @@ namespace
                 return GR_OK;
             const bool defaultParser = m_LoadParser == nullptr;
             if (defaultParser)
-                m_LoadParser = ThornCreateLuaLoadParser(&m_Scene);
+                m_LoadParser = ThornCreateLuaLoadParser();
             Genresult result = GR_GENERIC;
             const Genresult loadResult = m_LoadParser->Load(fileSystem);
             if (loadResult >= 0)
@@ -351,16 +346,10 @@ namespace
                     m_ComContext = nullptr;
                 }
             }
-            if (m_ComContext != com)
+            if (com != nullptr)
             {
-                if (m_ComContext != nullptr)
-                {
-                    m_ComContext->Release();
-                    m_ComContext = nullptr;
-                }
                 m_ComContext = com;
-                if (com != nullptr)
-                    com->AddRef();
+                com->AddRef();
             }
             if (m_ComContext != nullptr)
             {

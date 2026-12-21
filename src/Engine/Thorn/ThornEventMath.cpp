@@ -194,8 +194,6 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
 
     bool col0 = false;
     bool col1 = false;
-    bool col2 = false;
-    bool upColumn0 = false;
     switch (frontAxis)
     {
     case THORN_AXIS_X:
@@ -211,7 +209,6 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     case THORN_AXIS_Z:
     case THORN_AXIS_NEG_Z:
         WriteColumn(out9, 2, &dir);
-        col2 = true;
         break;
     }
     switch (upAxis)
@@ -219,7 +216,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     case THORN_AXIS_X:
     case THORN_AXIS_NEG_X:
         WriteColumn(out9, 0, &orthoUp);
-        upColumn0 = true;
+        col0 = true;
         break;
     case THORN_AXIS_Y:
     case THORN_AXIS_NEG_Y:
@@ -229,12 +226,10 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     case THORN_AXIS_Z:
     case THORN_AXIS_NEG_Z:
         WriteColumn(out9, 2, &orthoUp);
-        col2 = true;
         break;
     }
 
-    // Up in column 0 skips the missing-X handling.
-    if (!upColumn0 && !col0)
+    if (!col0)
     {
         Vector colY;
         Vector colZ;
@@ -249,9 +244,6 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     }
     if (col1)
     {
-        if (col2)
-            return;
-
         Vector colX;
         Vector colY;
         Vector colZ;

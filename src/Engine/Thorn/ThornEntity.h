@@ -57,7 +57,7 @@ public:
     ThornMonitorLinks& operator=(const ThornMonitorLinks&) = delete;
 
     ThornMonitorLinkNode* Sentinel;
-    unsigned int Count;
+    // The original also stored the number of links. Traversal stops at Sentinel.
 };
 
 // A scene entity: name, template, user properties, pose, parent csys and the geometry,

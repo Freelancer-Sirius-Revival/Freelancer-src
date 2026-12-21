@@ -194,7 +194,7 @@ namespace
 
     // The component is temporary; QueryInterface writes the curve to `output`.
     // Retail: 0x06f2a1e0
-    int CreateCurveFromLua(IParamCurve** output, lua_Object curveTable)
+    void CreateCurveFromLua(IParamCurve** output, lua_Object curveTable)
     {
         struct CurveComponentOwner
         {
@@ -202,10 +202,7 @@ namespace
             ~CurveComponentOwner() noexcept(false)
             {
                 if (Object != nullptr)
-                {
                     Object->Release();
-                    Object = nullptr;
-                }
             }
         };
 
@@ -214,7 +211,7 @@ namespace
         const lua_Object clsidObj = GetFieldOrNil(curveTable, "CLSID");
         const lua_Object points = GetFieldOrNil(curveTable, "points");
         if (lua_isnil(clsidObj) != 0 || lua_isnil(points) != 0)
-            return -1;
+            return;
 
         char message[8192];
         AggregatedComponentDesc desc;
@@ -250,7 +247,7 @@ namespace
                     ++point;
                     row = GetIndexOrNil(points, point);
                 }
-                return 0;
+                return;
             }
 
             std::sprintf(message, "THORN: Unable to query IParamCurve interface for %s.\n",
@@ -260,7 +257,6 @@ namespace
         // A failed QI also falls through to the create-failure warning.
         std::sprintf(message, "THORN: Unable to create param curve %s.\n", lua_getstring(clsidObj));
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
-        return -1;
     }
 
     void FdumpLuaError(int line, const char* message)
@@ -414,10 +410,7 @@ namespace
         ~ParsedEntityPersistOwner() noexcept(false)
         {
             if (Object != nullptr)
-            {
                 Object->Release();
-                Object = nullptr;
-            }
         }
     };
 
@@ -435,10 +428,7 @@ namespace
             ~ComponentOwner() noexcept(false)
             {
                 if (Object != nullptr)
-                {
                     Object->Release();
-                    Object = nullptr;
-                }
             }
         } component;
 
@@ -488,10 +478,7 @@ namespace
             ~SplineOwner() noexcept(false)
             {
                 if (Spline != nullptr)
-                {
                     Spline->Release();
-                    Spline = nullptr;
-                }
             }
         } spline;
         std::vector<Vector> controlPoints(count);
@@ -769,7 +756,7 @@ namespace
 
     // Mutate the live packet in the order of the Lua callbacks.
     // Retail: 0x06f2a5b0
-    int LoadIkProps(lua_Object props, ThornStartIkDesc* destination)
+    void LoadIkProps(lua_Object props, ThornStartIkDesc* destination)
     {
         lua_Object value = GetFieldOrNil(props, "end_effector");
         if (lua_isnil(value) == 0)
@@ -800,7 +787,6 @@ namespace
         if (lua_isnil(value) == 0)
             destination->MoveTo = IsIkLuaNumberNonzero(value);
         ReadFloatField(props, "transition_duration", &destination->TransitionDuration);
-        return 0;
     }
 
     // ForeachEntity AUDIO case. This object is parse-owned;
@@ -1505,8 +1491,8 @@ namespace
     {
     public:
         // Retail: 0x06f25070
-        explicit CThornLuaLoadParser(ThornScene& scene)
-            : m_Scene(scene), m_EntityCount(0), m_EventCount(0), m_DurationMs(0),
+        CThornLuaLoadParser()
+            : m_EntityCount(0), m_EventCount(0), m_DurationMs(0),
               m_OldState(lua_setstate(s_ThornLuaState))
         {
             // The parser VM is selected before any filesystem work.
@@ -1538,7 +1524,7 @@ namespace
                                   IThornComContext* comContext) override;
 
     private:
-        ThornScene& m_Scene;
+        // The original also held a scene reference. Build adds entities and events through the engine.
         unsigned int m_EntityCount;
         unsigned int m_EventCount;
         unsigned int m_DurationMs;
@@ -1639,7 +1625,7 @@ namespace
     }
 } // namespace
 
-IThornLoadParser* ThornCreateLuaLoadParser(ThornScene* scene)
+IThornLoadParser* ThornCreateLuaLoadParser()
 {
-    return new (std::nothrow) CThornLuaLoadParser(*scene);
+    return new (std::nothrow) CThornLuaLoadParser();
 }
