@@ -30,8 +30,6 @@
 
 namespace AlchemyImpl
 {
-    static const void* const REGISTER_PRIORITY = reinterpret_cast<void*>(0x80000000);
-
     // Constants local to this file.
     namespace
     {
@@ -363,7 +361,7 @@ namespace AlchemyImpl
         CComponentFactory* factory = new (std::nothrow) CComponentFactory(spec);
         if (factory == nullptr)
             return;
-        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(REGISTER_PRIORITY));
+        manager->RegisterComponent(factory, factory->Name(), DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
     }
 
@@ -374,7 +372,7 @@ namespace AlchemyImpl
             return;
         // The 31 standalone registration functions allocate before acquiring.
         ICOManager* manager = DACOM_Acquire();
-        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(REGISTER_PRIORITY));
+        manager->RegisterComponent(factory, factory->Name(), DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
     }
 

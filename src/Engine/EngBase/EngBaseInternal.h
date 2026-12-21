@@ -163,11 +163,6 @@ constexpr int FREE_BLOCK_LIMIT = 64;
 constexpr float INVALID_EXTENT = -1.0f;
 constexpr float NO_ANIMATION_TIME = -1.0f;
 
-static const unsigned long PRIORITY_ENGINE = 0x40000000;
-static const unsigned long PRIORITY_ANIMATION = 0x40000000;
-static const unsigned long PRIORITY_HARDPOINT = 0x80000000;
-static const unsigned long PRIORITY_CHANNEL_ARCHETYPE = 0x80000000;
-
 static const unsigned long AGG_DESC_SIZE_ENGINE = sizeof(ComponentDesc);
 static const unsigned long AGG_DESC_SIZE_SEARCH_PATH = sizeof(ComponentDesc);
 static const unsigned long AGG_DESC_SIZE_CHANNEL_ARCHETYPE = sizeof(ComponentDesc);

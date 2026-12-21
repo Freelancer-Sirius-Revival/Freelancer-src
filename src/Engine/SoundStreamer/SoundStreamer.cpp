@@ -797,7 +797,7 @@ BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD reason, LPVOID /*Reserved*/)
         if (factory == nullptr)
             return TRUE;
         ICOManager* dacom = DACOM_Acquire();
-        dacom->RegisterComponent(factory, COMPONENT_NAME, reinterpret_cast<void*>(REGISTER_PRIORITY));
+        dacom->RegisterComponent(factory, COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER);
         factory->Release();
     }
     else if (reason == DLL_PROCESS_DETACH)

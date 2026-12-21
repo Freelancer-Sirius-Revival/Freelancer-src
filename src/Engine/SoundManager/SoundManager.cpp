@@ -3606,7 +3606,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
     }
     const Genresult result =
         DACOM_Acquire()->RegisterComponent(factory, COMPONENT_NAME,
-                                           reinterpret_cast<void*>(REGISTER_PRIORITY));
+                                           DACOM_REGISTER_PRIORITY_LOWER);
     if (result != GR_OK)
         Fdump(FDUMP_WARNING, __LINE__, "SoundManager: DllMain: unable to register component!\n");
     factory->Release();

@@ -17,9 +17,6 @@
 
 struct IEngine;
 
-// Registration uses this opaque token; callers remove const explicitly.
-static const void* REGISTER_PRIORITY = (void*)0x80000000;
-
 static const char* const NAME_GLASS_MATERIAL = "GlassMaterial";
 static const char* const NAME_HIGH_GLASS_MATERIAL = "HighGlassMaterial";
 static const char* const NAME_GF_GLASS_MATERIAL = "GFGlassMaterial";

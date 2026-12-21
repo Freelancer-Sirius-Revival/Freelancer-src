@@ -596,7 +596,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 
     CDeformableComponentFactory* factory = new CDeformableComponentFactory(DEFORMABLE_COMPONENT_NAME);
     dacom->RegisterComponent(factory, DEFORMABLE_COMPONENT_NAME,
-                             reinterpret_cast<void*>(DEFORM_REGISTER_PRIORITY));
+                             DACOM_REGISTER_PRIORITY_HIGHER);
     factory->Release();
     dacom->Release();
     return TRUE;

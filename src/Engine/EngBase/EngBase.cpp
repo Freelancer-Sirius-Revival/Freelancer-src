@@ -39,7 +39,7 @@ namespace
             return;
         ICOManager* dacom = DACOM_Acquire();
         if (dacom != nullptr)
-            dacom->RegisterComponent(factory, name, (void*)priority);
+            dacom->RegisterComponent(factory, name, priority);
         factory->Release();
     }
 } // namespace
@@ -47,12 +47,13 @@ namespace
 void RegisterEngBaseComponents()
 {
     RegisterFactory(new (std::nothrow) CAnimationFactory(NAME_ANIMATION), NAME_ANIMATION,
-                    PRIORITY_ANIMATION);
+                    DACOM_REGISTER_PRIORITY_LOWER);
     RegisterFactory(new (std::nothrow) CChannelArchetypeFactory(NAME_CHANNEL_ARCHETYPE),
-                    NAME_CHANNEL_ARCHETYPE, PRIORITY_CHANNEL_ARCHETYPE);
+                    NAME_CHANNEL_ARCHETYPE, DACOM_REGISTER_PRIORITY_HIGHER);
     RegisterFactory(new (std::nothrow) CHardpointFactory(NAME_HARDPOINT), NAME_HARDPOINT,
-                    PRIORITY_HARDPOINT);
-    RegisterFactory(new (std::nothrow) CEngineFactory(NAME_ENGINE), NAME_ENGINE, PRIORITY_ENGINE);
+                    DACOM_REGISTER_PRIORITY_HIGHER);
+    RegisterFactory(new (std::nothrow) CEngineFactory(NAME_ENGINE), NAME_ENGINE,
+                    DACOM_REGISTER_PRIORITY_LOWER);
 }
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID Reserved)

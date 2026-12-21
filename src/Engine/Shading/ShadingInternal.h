@@ -24,8 +24,6 @@
 #include <string>
 #include <vector>
 
-static const void* REGISTER_PRIORITY = (const void*)0x80000000;
-
 // A texture playback id (ITextureLibrary2::CreatePlaybackGroup) that names no playback: the
 // output of a failed CreatePlaybackGroup and the id of a texture block without a texture.
 static const int NO_TEXTURE_PLAYBACK = -1;

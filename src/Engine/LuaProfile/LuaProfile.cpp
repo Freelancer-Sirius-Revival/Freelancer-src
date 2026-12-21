@@ -623,7 +623,7 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
 
     ICOManager* dacom = DACOM_Acquire();
     dacom->RegisterComponent(factory, COMPONENT_NAME,
-                             reinterpret_cast<void*>(REGISTER_PRIORITY));
+                             DACOM_REGISTER_PRIORITY_LOWER);
     factory->Release();
     return TRUE;
 }

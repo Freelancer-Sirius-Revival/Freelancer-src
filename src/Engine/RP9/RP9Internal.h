@@ -21,7 +21,6 @@
 #include <map>
 #include <vector>
 
-static const unsigned long RP9_REGISTER_PRIORITY = 0x40000000;
 // QueryDeviceAbility accepts 0..0x14. Indices 0..0x13 live here; 0x14 reads render-state entry
 // 0 (see CDirectX9::QueryDeviceAbility).
 static const unsigned int RP9_ABILITY_COUNT = 20;

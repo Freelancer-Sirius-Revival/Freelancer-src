@@ -19,7 +19,6 @@
 #include <stddef.h>
 
 static const unsigned long AGG_DESC_SIZE = sizeof(AggregatedComponentDesc);
-static const unsigned long REGISTER_PRIORITY = 0x40000000;
 
 static const char COMPONENT_NAME[] = "SoundManager";
 

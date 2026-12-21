@@ -123,8 +123,7 @@ namespace
         if (factory == nullptr)
             return false;
         ICOManager* manager = DACOM_Acquire();
-        // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(REGISTER_PRIORITY));
+        manager->RegisterComponent(factory, factory->Name, DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
         return true;
     }
@@ -160,9 +159,8 @@ namespace
         CAppearanceFactory* appearance = new (std::nothrow) CAppearanceFactory(NAME_FL_APPEARANCE);
         if (appearance != nullptr)
         {
-            // Opaque priority token: keep const removal explicit.
             appearanceManager->RegisterComponent(appearance, NAME_FL_APPEARANCE,
-                                                 const_cast<void*>(REGISTER_PRIORITY));
+                                                 DACOM_REGISTER_PRIORITY_HIGHER);
             appearance->Release();
         }
     }

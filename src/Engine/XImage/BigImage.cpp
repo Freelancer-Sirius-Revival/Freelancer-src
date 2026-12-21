@@ -22,7 +22,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    void* const REGISTER_PRIORITY = (void*)0x40000000;
     const unsigned long BIG_IMAGE_DESC_SIZE = sizeof(BigImageDesc);
     const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
     const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
@@ -857,7 +856,7 @@ namespace
         CBigImageFactory* factory = new (std::nothrow) CBigImageFactory();
         if (factory == nullptr)
             return;
-        manager->RegisterComponent(factory, Render::Factory::BIG_IMAGE, REGISTER_PRIORITY);
+        manager->RegisterComponent(factory, Render::Factory::BIG_IMAGE, DACOM_REGISTER_PRIORITY_LOWER);
         factory->Release();
     }
 } // namespace

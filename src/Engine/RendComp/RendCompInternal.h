@@ -31,8 +31,6 @@ enum MeshBoxIndex : int
     MESH_BOX_COUNT = 6,
 };
 
-static const unsigned long REGISTER_PRIORITY = 0x80000000;
-
 // A plugin's LOD handle is valid unless it is null.
 inline bool IsValidHandle(const void* handle)
 {

@@ -22,7 +22,6 @@ namespace
     const char COMPONENT_NAME[] = "3DMathEngine";
     const char* s_ImplementationID = "x86";
     const float MIN_DET = 1e-8f;
-    const unsigned int REGISTER_PRIORITY = 0x40000000;
     // The factory compares exactly 13 bytes (12 chars + NUL) of the interface name.
     const unsigned int COMPONENT_NAME_BYTES = 13;
     static_assert(sizeof(COMPONENT_NAME) == COMPONENT_NAME_BYTES, "CMPSB ECX=0xD");
@@ -1484,7 +1483,7 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
     if (dacom != nullptr)
     {
         dacom->RegisterComponent(static_cast<IComponentFactory*>(g_Engine), COMPONENT_NAME,
-                                 reinterpret_cast<void*>(REGISTER_PRIORITY));
+                                 DACOM_REGISTER_PRIORITY_LOWER);
     }
     return TRUE;
 }

@@ -185,9 +185,6 @@ namespace
     // ---------------------------------------------------------------------------------------
     // COManager
 
-    // The registration priority of the built-in profile parser factories.
-    constexpr unsigned long PARSER_REGISTER_PRIORITY = 0x80000000;
-
     // One registration: the factory, its name, its priority and the name of the library that
     // was loading when it registered.
     struct FactoryLink
@@ -249,7 +246,8 @@ namespace
         unsigned long DACOM_API Release() override { return 1; }
 
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
-        Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name, void* priority) override;
+        Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
+                                              unsigned long priority) override;
         Genresult DACOM_API UnregisterComponent(IDAComponent* factory, const char* name) override;
         Genresult DACOM_API EnumerateComponents(const char* name, ComponentEnumCallback callback,
                                                 void* context) override;
@@ -285,11 +283,11 @@ namespace
         m_CurrentLibrary[0] = '\0';
 
         IComponentFactory* factory = new (std::nothrow) CProfileParserFactory("ProfileParser");
-        RegisterComponent(factory, "ProfileParser", reinterpret_cast<void*>((uintptr_t)PARSER_REGISTER_PRIORITY));
+        RegisterComponent(factory, "ProfileParser", DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
 
         factory = new (std::nothrow) CProfileParserFactory("ProfileParser2");
-        RegisterComponent(factory, "ProfileParser2", reinterpret_cast<void*>((uintptr_t)PARSER_REGISTER_PRIORITY));
+        RegisterComponent(factory, "ProfileParser2", DACOM_REGISTER_PRIORITY_HIGHER);
 
         // The parser is aggregated into the manager: its IProfileParser goes to m_Parser and its
         // inner unknown to m_ParserInner.
@@ -336,21 +334,21 @@ namespace
     // new one (unsigned compare), so among equal priorities the most recent
     // registration wins.
     // Retail: 0x065b21e0
-    Genresult DACOM_API CFCOManager::RegisterComponent(IDAComponent* factory, const char* name, void* priority)
+    Genresult DACOM_API CFCOManager::RegisterComponent(IDAComponent* factory, const char* name,
+                                                       unsigned long priority)
     {
         if (factory == nullptr || name == nullptr)
             return GR_INVALID_PARMS;
 
         FactoryLinkList& links = m_Registry[DACOM_CRC::GetCRC32(name)];
-        const unsigned long newPriority = (unsigned long)((uintptr_t)priority);
         FactoryLinkList::iterator position = links.begin();
-        while (position != links.end() && newPriority < position->Priority)
+        while (position != links.end() && priority < position->Priority)
             ++position;
 
         FactoryLink link;
         link.Factory = static_cast<IComponentFactory*>(factory);
         link.Name = DuplicateString(name);
-        link.Priority = newPriority;
+        link.Priority = priority;
         link.LibraryName = DuplicateString(m_CurrentLibrary);
         factory->AddRef();
         links.insert(position, link);
@@ -416,8 +414,7 @@ namespace
             FactoryLinkList& links = bucket->second;
             for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
             {
-                if (callback(reinterpret_cast<IDAComponent*>(it->Factory), it->Name,
-                             reinterpret_cast<void*>((uintptr_t)it->Priority), context) == 0)
+                if (callback(it->Factory, it->Name, it->Priority, context) == 0)
                     return GR_OK;
             }
         }

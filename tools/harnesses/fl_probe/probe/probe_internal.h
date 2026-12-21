@@ -89,13 +89,13 @@ struct IComponentFactory : IDAComponent {
     virtual Genresult __stdcall CreateInstance(Aggdesc* desc, void** instance) = 0;
 };
 
-using ComponentEnumCallback = int(__cdecl*)(IDAComponent* factory, const char* name, void* priority,
-                                          void* context);
+using ComponentEnumCallback = int(__cdecl*)(IDAComponent* factory, const char* name,
+                                             unsigned long priority, void* context);
 
 struct ICOManager : IDAComponent {
     virtual Genresult __stdcall CreateInstance(Aggdesc* desc, void** instance) = 0;
     virtual Genresult __stdcall RegisterComponent(IDAComponent* factory, const char* name,
-                                                  void* priority) = 0;
+                                                  unsigned long priority) = 0;
     virtual Genresult __stdcall UnregisterComponent(IDAComponent* factory, const char* name) = 0;
     virtual Genresult __stdcall EnumerateComponents(const char* name, ComponentEnumCallback callback,
                                                     void* context) = 0;
@@ -2541,8 +2541,8 @@ private:
 };
 extern ProbeDirectX9Factory g_ProbeFactory;
 
-int __cdecl FindOriginalDirectX9Cb(IDAComponent* factory, const char* /*name*/, void* /*priority*/,
-                                   void* /*context*/);
+int __cdecl FindOriginalDirectX9Cb(IDAComponent* factory, const char* /*name*/,
+                                   unsigned long /*priority*/, void* /*context*/);
 
 // fl_probe.cpp
 bool ValidateProcessHeaps(const char* where);

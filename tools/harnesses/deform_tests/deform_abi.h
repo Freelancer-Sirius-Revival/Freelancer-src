@@ -100,13 +100,16 @@ namespace abi
         unsigned long CRC;
     };
 
+    using ComponentEnumCallback = int(__cdecl*)(IDAComponent* factory, const char* name,
+                                                 unsigned long priority, void* context);
+
     struct ICOManager : IDAComponent
     {
         virtual Genresult __stdcall CreateInstance(ComponentDesc* desc, void** instance) = 0;
         virtual Genresult __stdcall RegisterComponent(IDAComponent* factory, const char* name,
-                                                      void* priority) = 0;
+                                                      unsigned long priority) = 0;
         virtual Genresult __stdcall UnregisterComponent(IDAComponent* factory, const char* name) = 0;
-        virtual Genresult __stdcall EnumerateComponents(const char* name, void* callback,
+        virtual Genresult __stdcall EnumerateComponents(const char* name, ComponentEnumCallback callback,
                                                         void* context) = 0;
         virtual Genresult __stdcall AddLibrary(const char* dllName) = 0;
         virtual Genresult __stdcall RemoveLibrary(const char* dllName) = 0;

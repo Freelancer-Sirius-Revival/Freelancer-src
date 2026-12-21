@@ -212,7 +212,7 @@ namespace
 
         ICOManager* manager = DACOM_Acquire();
         const Genresult result =
-            manager->RegisterComponent(factory, name, reinterpret_cast<void*>(THORN_REGISTER_PRIORITY));
+            manager->RegisterComponent(factory, name, DACOM_REGISTER_PRIORITY_LOWER);
         if (result != GR_OK && warnings != nullptr)
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                   __FILE__, warnings->RegisterFailure.Line,
@@ -276,7 +276,7 @@ namespace
         {
             manager = DACOM_Acquire();
             manager->RegisterComponent(scriptFactory, NAME_SCRIPT_ENGINE,
-                                       reinterpret_cast<void*>(THORN_REGISTER_PRIORITY));
+                                       DACOM_REGISTER_PRIORITY_LOWER);
             scriptFactory->Release();
             ThornLuaOpen();
         }

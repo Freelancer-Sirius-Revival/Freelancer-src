@@ -829,8 +829,8 @@ void SelectRenderDevice() {
 
 ProbeDirectX9Factory g_ProbeFactory;
 
-int __cdecl FindOriginalDirectX9Cb(IDAComponent* factory, const char* /*name*/, void* /*priority*/,
-                                   void* /*context*/) {
+int __cdecl FindOriginalDirectX9Cb(IDAComponent* factory, const char* /*name*/,
+                                   unsigned long /*priority*/, void* /*context*/) {
     if (factory && factory != static_cast<IDAComponent*>(&g_ProbeFactory)) {
         factory->QueryInterface("1.11_IComponentFactory",
                                 reinterpret_cast<void**>(&g_OrigDirectX9Factory));

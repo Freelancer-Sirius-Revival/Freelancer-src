@@ -239,8 +239,7 @@ namespace
         CTextureLibraryFactory* factory = new (std::nothrow) CTextureLibraryFactory("TextureLibrary");
         if (factory == nullptr)
             return;
-        // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(REGISTER_PRIORITY));
+        manager->RegisterComponent(factory, factory->Name, DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
     }
 
@@ -253,8 +252,7 @@ namespace
         if (factory == nullptr)
             return;
         ICOManager* manager = DACOM_Acquire();
-        // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(REGISTER_PRIORITY));
+        manager->RegisterComponent(factory, factory->Name, DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
     }
 

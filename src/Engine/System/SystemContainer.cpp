@@ -23,8 +23,6 @@
 // Constants local to this file.
 namespace
 {
-    const unsigned long REGISTER_PRIORITY = 0x40000000;
-
     const char COMPONENT_NAME[] = "SystemContainer";
     const char SYSTEM_SECTION[] = "System";
     const char STATUS_OK_TEXT[] = "[OK]";
@@ -450,7 +448,7 @@ namespace
         CSystemContainerFactory* factory = new (std::nothrow) CSystemContainerFactory();
         if (factory == nullptr)
             return;
-        dacom->RegisterComponent(factory, COMPONENT_NAME, reinterpret_cast<void*>(REGISTER_PRIORITY));
+        dacom->RegisterComponent(factory, COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER);
         factory->Release();
     }
 } // namespace

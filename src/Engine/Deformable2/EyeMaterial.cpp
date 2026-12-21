@@ -1234,7 +1234,7 @@ bool RegisterEyeMaterialFactory()
         return false;
     ICOManager* const dacom = DACOM_Acquire();
     dacom->RegisterComponent(factory, EYE_MATERIAL_NAME,
-                             reinterpret_cast<void*>(DEFORM_REGISTER_PRIORITY));
+                             DACOM_REGISTER_PRIORITY_HIGHER);
     factory->Release();
     return true;
 }

@@ -84,10 +84,13 @@ struct EngineComponentDesc : AggregatedComponentDesc
 };
 static_assert(sizeof(EngineComponentDesc) == 0x18, "engine aggregate descriptor is 0x18 bytes");
 
-// ICOManager::EnumerateComponents callback, called as (factory, registration name, priority,
-// context); a zero return stops the walk.
-typedef int(__cdecl* ComponentEnumCallback)(IDAComponent* factory, const char* name, void* priority,
-                                             void* context);
+// Shared registration priorities. DACOM tries higher priorities first.
+constexpr unsigned long DACOM_REGISTER_PRIORITY_LOWER = 0x40000000;
+constexpr unsigned long DACOM_REGISTER_PRIORITY_HIGHER = 0x80000000;
+
+// Returning zero stops ICOManager::EnumerateComponents.
+using ComponentEnumCallback = int(__cdecl*)(IDAComponent* factory, const char* name,
+                                             unsigned long priority, void* context);
 
 // The component manager singleton that DACOM_Acquire returns.
 struct ICOManager : IDAComponent
@@ -97,7 +100,7 @@ struct ICOManager : IDAComponent
     virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;
     // Higher unsigned priorities come first. The newest factory wins a tie.
     virtual Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
-                                                  void* priority) = 0;
+                                                  unsigned long priority) = 0;
     // A null name searches every registration.
     virtual Genresult DACOM_API UnregisterComponent(IDAComponent* factory, const char* name) = 0;
     // A null name walks every registration.

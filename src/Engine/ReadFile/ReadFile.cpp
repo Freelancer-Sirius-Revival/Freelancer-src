@@ -21,15 +21,6 @@ CDosFileSystem* g_DosFactory = nullptr;
 CRITICAL_SECTION* g_DosRootLock = nullptr;
 ICOManager* g_Dacom = nullptr;
 
-// Constants local to this file.
-namespace
-{
-    // The registration priorities of the factories: the DOS file system comes after the
-    // others (ICOManager::RegisterComponent).
-    constexpr unsigned long DOS_REGISTER_PRIORITY = 0x40000000;
-    constexpr unsigned long REGISTER_PRIORITY = 0x80000000;
-} // namespace
-
 Genresult DACOM_API CNamedFactory::QueryInterface(const char* iid, void** out)
 {
     *out = nullptr;
@@ -120,7 +111,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
         if (g_Dacom == nullptr)
             return TRUE;
         g_Dacom->RegisterComponent(g_DosFactory, "FileSystem",
-                                   reinterpret_cast<void*>((uintptr_t)DOS_REGISTER_PRIORITY));
+                                   DACOM_REGISTER_PRIORITY_LOWER);
         g_DosFactory->Release();
 
         // A null UTF or MEM factory (allocation failure) is skipped, a null SearchPath factory
@@ -129,7 +120,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
         if (utfFactory != nullptr)
         {
             g_Dacom->RegisterComponent(utfFactory, "FileSystem",
-                                       reinterpret_cast<void*>((uintptr_t)REGISTER_PRIORITY));
+                                       DACOM_REGISTER_PRIORITY_HIGHER);
             utfFactory->Release();
         }
 
@@ -137,7 +128,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
         if (memFactory != nullptr)
         {
             g_Dacom->RegisterComponent(memFactory, "FileSystem",
-                                       reinterpret_cast<void*>((uintptr_t)REGISTER_PRIORITY));
+                                       DACOM_REGISTER_PRIORITY_HIGHER);
             memFactory->Release();
         }
 
@@ -145,7 +136,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
         if (searchFactory == nullptr)
             return TRUE;
         g_Dacom->RegisterComponent(searchFactory, "SearchPath",
-                                   reinterpret_cast<void*>((uintptr_t)REGISTER_PRIORITY));
+                                   DACOM_REGISTER_PRIORITY_HIGHER);
         searchFactory->Release();
     }
     // The original releases g_Dacom on DLL_PROCESS_DETACH; the manager's Release does nothing.

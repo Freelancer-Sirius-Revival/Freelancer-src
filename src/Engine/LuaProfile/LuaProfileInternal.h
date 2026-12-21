@@ -10,7 +10,6 @@
 #include "LuaProfile/LuaProfile.h"
 
 static const unsigned long AGG_DESC_SIZE = sizeof(AggregatedComponentDesc);
-static const unsigned int REGISTER_PRIORITY = 0x40000000;
 
 static const char COMPONENT_NAME[] = "ILua";
 static const unsigned int IID_COMPONENT_FACTORY_BYTES = 23;

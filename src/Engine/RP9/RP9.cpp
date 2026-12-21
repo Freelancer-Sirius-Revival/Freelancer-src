@@ -3929,7 +3929,7 @@ Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short
     return GR_OK;
 }
 
-// Registers "DirectX9" with priority RP9_REGISTER_PRIORITY.
+// Registers the DirectX9 factory.
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)
@@ -3941,7 +3941,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
     s_Factory = new (std::nothrow) CRp9Factory();
     if (s_Factory == nullptr)
         return TRUE;
-    dacom->RegisterComponent(s_Factory, RP9_COMPONENT_NAME, (void*)(RP9_REGISTER_PRIORITY));
+    dacom->RegisterComponent(s_Factory, RP9_COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER);
     s_Factory->Release();
     return TRUE;
 }

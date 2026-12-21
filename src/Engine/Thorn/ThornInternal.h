@@ -16,7 +16,6 @@
 
 static const char* const NAME_SCRIPT_ENGINE = "IScriptEngine";
 
-static const unsigned long THORN_REGISTER_PRIORITY = 0x40000000;
 static const unsigned long AGG_DESC_SIZE_THORN = 0x14;
 
 // The COM aggregation shared by the spline path object and the script engine object, set up by

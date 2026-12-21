@@ -119,7 +119,7 @@ namespace
             return;
         ICOManager* manager = DACOM_Acquire();
         manager->RegisterComponent(factory, name,
-                                   (void*)REGISTER_PRIORITY);
+                                   DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
     }
 
@@ -131,7 +131,7 @@ namespace
         ICOManager* manager = DACOM_Acquire();
         if (manager != nullptr)
             manager->RegisterComponent(factory, name,
-                                       (void*)REGISTER_PRIORITY);
+                                       DACOM_REGISTER_PRIORITY_HIGHER);
         return factory;
     }
 

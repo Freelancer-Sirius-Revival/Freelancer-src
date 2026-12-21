@@ -613,9 +613,9 @@ void InitializeProbe() {
         return;
     }
 
-    // Priority 0x50000000 sorts ahead of RP9.dll's 0x40000000.
-    const Genresult regGr = dacom->RegisterComponent(
-        &g_ProbeFactory, "DirectX9", reinterpret_cast<void*>(static_cast<uintptr_t>(0x50000000)));
+    // Sort ahead of RP9.dll's 0x40000000 priority.
+    constexpr unsigned long PROBE_PRIORITY = 0x50000000;
+    const Genresult regGr = dacom->RegisterComponent(&g_ProbeFactory, "DirectX9", PROBE_PRIORITY);
     char regMsg[128];
     std::snprintf(regMsg, sizeof(regMsg), "\"event\":\"factory_registered\",\"gr\":%ld", regGr);
     WriteLogLine(regMsg);
