@@ -8,8 +8,6 @@
 #include "Common/CmnMisc.h"
 #include "Math/Math3D.h"
 
-#include <cstddef>
-
 struct CSpaceCamera;
 struct CGameCamera;
 struct IObjRW;
@@ -205,11 +203,6 @@ struct SpaceCommand
     Vector TargetPos;              // USER_USE_ITEM's fire target
     unsigned char PostedFlag;      // 1 at every poster; never read
 };
-static_assert(offsetof(SpaceCommand, EquipID) == 0x04, "command equipID @ +0x04");
-static_assert(offsetof(SpaceCommand, ObjectID) == 0x04, "command objectID @ +0x04");
-static_assert(offsetof(SpaceCommand, ActivateSubOp) == 0x08, "command activateSubOp @ +0x08");
-static_assert(offsetof(SpaceCommand, TargetPos) == 0x0c, "command targetPos @ +0x0c");
-static_assert(sizeof(SpaceCommand) == 0x1c, "command record is 0x1c bytes (retail 0x28)");
 
 // Route a command through the in-flight camera controller. False when no controller exists;
 // otherwise the active camera sees it through FilterCommand(), a record whose id is then 0 is

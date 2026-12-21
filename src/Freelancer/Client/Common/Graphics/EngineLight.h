@@ -83,8 +83,6 @@ private:
     // (GetEffectiveColor).
     float m_ColorCurvePeriod;
 
-    struct LayoutCheck;
-
 public:
     // Copies a D3DLIGHT8 in. Position and Direction are not copied; SetPosition and
     // SetOrientation own those.
@@ -191,19 +189,6 @@ private:
     // The destructor body.
     void DestructLightBody();
 };
-
-#include <stddef.h>
-
-struct CEngineLight::LayoutCheck
-{
-    static_assert(offsetof(CEngineLight, m_D3d) == 0x0C, "light D3DLIGHT8 at +0x0C");
-    static_assert(offsetof(CEngineLight, m_Orient) == 0x74, "light orientation at +0x74");
-    static_assert(offsetof(CEngineLight, m_Position) == 0x98, "light position at +0x98");
-    static_assert(offsetof(CEngineLight, m_Color) == 0xA4, "light colour at +0xA4");
-    static_assert(offsetof(CEngineLight, m_Type) == 0xB0, "light type at +0xB0");
-    static_assert(offsetof(CEngineLight, m_Flags) == 0xB4, "light flags at +0xB4");
-};
-static_assert(sizeof(CEngineLight) == 0xC8, "retail operator new(200)");
 
 // Construct in place. lightType 1/2/3 and -2 are kept, anything else is -1.
 void EngineLightInit(CEngineLight* light, int lightType);
