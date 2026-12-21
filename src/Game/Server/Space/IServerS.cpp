@@ -952,11 +952,6 @@ namespace
 // and the line it writes into (the save writer's 0x1000-byte buffer).
 const unsigned int LOG_ENTRY_HEADER_TEXT = 10 + 2 + 5;
 const unsigned int LOG_NODE_TEXT = 2 + 10 + 2 + 5 + 2 + 3;
-const unsigned int LOG_LINE_SIZE = 0x1000;
-// The nesting Common's ExtractMissionLogData admits (FMT_STR_FLAT_MAX_DEPTH).
-const unsigned int LOG_ENTRY_MAX_DEPTH = 16;
-// A flattened node's tag and flags, ahead of its value.
-const unsigned int LOG_NODE_HEADER_SIZE = offsetof(FmtValFlat, Value);
 
 // Walks one flattened FmtStr (FmtStr::Flatten: an FmtStrFlat header, then per node the
 // FmtValFlat tag and flags and a 4-byte value, the nav-marker block for TAG_NAV_MARKER, or for
@@ -974,10 +969,10 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int 
     unsigned int used = sizeof(FmtStrFlat);
     for (unsigned int index = 0; index < nodeCount; ++index)
     {
-        if (size - used < LOG_NODE_HEADER_SIZE)
+        if (size - used < FMT_VAL_HEADER_BYTES)
             return 0;
         unsigned short const tag = reinterpret_cast<const FmtValFlat*>(data + used)->TypeTag;
-        used += LOG_NODE_HEADER_SIZE;
+        used += FMT_VAL_HEADER_BYTES;
         text += LOG_NODE_TEXT;
         if (text >= LOG_LINE_SIZE)
             return 0;
@@ -1033,7 +1028,7 @@ void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int
         {
             unsigned int text = 0;
             unsigned int const used =
-                Server_MissionLogEntrySize(walk, left, text, LOG_ENTRY_MAX_DEPTH);
+                Server_MissionLogEntrySize(walk, left, text, FMT_STR_FLAT_MAX_DEPTH);
             if (used == 0) return;
             walk += used;
             left -= used;

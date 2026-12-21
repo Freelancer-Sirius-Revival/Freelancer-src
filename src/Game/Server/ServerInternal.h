@@ -53,11 +53,16 @@ void Server_VibeID_Alloc(unsigned int* outID);
 
 // PlayerDB.cpp
 constexpr int ACCOUNT_NAME_FILE_CHARS = 1024;
+constexpr int ACCESS_READ_WRITE = 6;
+constexpr int INVALID_FIND_HANDLE = -1;
 unsigned short AccountNameFileXorKey();
 // A name a client chose, for a log line: every character that is a control character or a
 // line or paragraph separator, or that a (char) cast turns into a control character, becomes
 // '?'. A null name gives the empty text.
 std::wstring Server_LogName(wchar_t const* name);
+
+// PlayerData.cpp and StarSystemObjects.cpp
+constexpr int REMOVE_WHOLE_STACK = -1;
 
 // SrvMisc.cpp
 namespace pub
@@ -70,6 +75,9 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                     EquipDescVector* out);
 } // namespace SpaceObj
 } // namespace pub
+
+// Mission log checks in IServerS.cpp and serialization in CharacterFile.cpp
+constexpr unsigned int LOG_LINE_SIZE = 0x1000;
 
 // IServerImpl.cpp
 void Server_SaveSinglePlayerState(ISave* writer);

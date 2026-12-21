@@ -35,13 +35,6 @@ class IClient;
 // Controller events go out through Server_ControllerDispatch (Dlls.cpp, Controller.h), the
 // broadcast to every controller.
 
-// Constants local to this file.
-namespace
-{
-    // The channel CPlayerGroup::DeliverChat stamps on every copy, the group chat channel.
-    const unsigned int DELIVER_CHAT_SOURCE_ID = 0x00010003;
-} // namespace
-
 // ===========================================================================
 // CPlayerGroup class implementation
 // ===========================================================================
@@ -295,7 +288,7 @@ unsigned int CPlayerGroup::GetInviteCount() { return (unsigned int)m_Invites.siz
 unsigned int CPlayerGroup::GetID() { return m_GroupID; }
 // This exported query keeps the original limit of eight. Chat checks the configured limit.
 // Retail: 0x06ce10e0
-bool CPlayerGroup::IsFull() { return m_Members.size() >= 8; }
+bool CPlayerGroup::IsFull() { return m_Members.size() >= DEFAULT_GROUP_MEMBERS; }
 
 // An empty group deletes itself.
 // Retail: 0x06d5bd60
@@ -333,10 +326,10 @@ void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param)
 // Retail: 0x06d5be60
 void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...)
 {
-    wchar_t formattedMsg[0x400];
+    wchar_t formattedMsg[CHAT_TEXT_CAPACITY];
     va_list args;
     va_start(args, msg);
-    _vsnwprintf_s(formattedMsg, 0x400, _TRUNCATE, msg, args);
+    _vsnwprintf_s(formattedMsg, CHAT_TEXT_CAPACITY, _TRUNCATE, msg, args);
     va_end(args);
 
     std::set<unsigned int>::const_iterator it = m_Members.begin();
@@ -354,7 +347,7 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData)
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
-        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(DELIVER_CHAT_SOURCE_ID),
+        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(CHAT_ID_GROUP),
                                                   msgType, msgData);
     }
 }

@@ -20,6 +20,7 @@
 #include "AntiCheat.h"
 #include <windows.h>
 #include <cstdlib>
+#include <climits>
 #include <cstring>
 #include <cstdio>
 #include <vector>
@@ -33,18 +34,30 @@
 #include "Common/ResaleFractions.h"
 #include <cstddef>
 
-char g_RestartFileName[0x40] = "Restart";
+char g_RestartFileName[RESTART_FILENAME_SIZE] = "Restart";
+
+// Constants local to this file.
+namespace
+{
+    constexpr int CLEARED_SLOT_BYTE = 0xcd;
+    constexpr int TEARDOWN_CASH = 666;
+    constexpr int STACK_COUNT_LIMIT = 1000000;
+    constexpr float USED_PRICE_ROUNDING = 0.4999989867f;
+} // namespace
 
 // The keys of decomp_extended.ini this file reads.
 namespace
 {
+    constexpr double DEFAULT_MAX_DISTANCE_FROM_ORIGIN = 750000.0;
+    constexpr int DEFAULT_MAX_CASH = 999999999;
+
     // The squared distance from the system origin a player ship may reach in multiplayer
     // ([Server] max_distance_from_origin).
-    double s_MaxDistanceFromOriginSq = 750000.0 * 750000.0;
+    double s_MaxDistanceFromOriginSq = DEFAULT_MAX_DISTANCE_FROM_ORIGIN * DEFAULT_MAX_DISTANCE_FROM_ORIGIN;
 
     // The cash ceiling ([Economy] max_cash): GetCash, SetCash and AdjustCash clamp to it,
     // and every arithmetic path in TotalEquipmentValue saturates at it.
-    int s_MaxCash = 999999999;
+    int s_MaxCash = DEFAULT_MAX_CASH;
 
     // In single player, LoginAccount loads an existing Restart.fl ([Saves]
     // reuse_restart_file); off, it skips the file and writes it anew.
@@ -56,17 +69,17 @@ namespace
 
     const DecompExtended::Key PLAYER_DATA_KEYS[] = {
         DecompExtended::Double("Server", "max_distance_from_origin", &s_MaxDistanceFromOriginSq,
-                             750000.0, DecompExtended::SIDE_SERVER, "m",
+                             DEFAULT_MAX_DISTANCE_FROM_ORIGIN, DecompExtended::SIDE_SERVER, "m",
                              "Distance from the system origin beyond which the server destroys a "
                              "player ship in multiplayer.")
             .AtLeast(0.0)
             .Squared(),
-        DecompExtended::Int("Economy", "max_cash", &s_MaxCash, 999999999,
+        DecompExtended::Int("Economy", "max_cash", &s_MaxCash, DEFAULT_MAX_CASH,
                           DecompExtended::SIDE_SERVER, "credits",
                           "Maximum player balance and net worth used by the multiplayer "
                           "cheat detector. The upper limit of 1073741823 keeps the "
                           "sum of two capped amounts within a signed 32-bit integer.")
-            .Range(0.0, 1073741823.0),
+            .Range(0.0, (double)(INT_MAX / 2)),
         DecompExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, false,
                            DecompExtended::SIDE_SERVER,
                            "Single player loads the existing Restart.fl at login. Off: the old "
@@ -125,7 +138,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
     wcscpy(AccountName, info.AccountName);
 
     LoginStatus result = LOGIN_NO_CHARACTER;
-    if (_access(accountDir, 6) == 0)
+    if (_access(accountDir, ACCESS_READ_WRITE) == 0)
     {
         char searchPattern[MAX_PATH];
         _makepath(searchPattern, nullptr, accountDir, "*", "fl");
@@ -134,7 +147,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         char restartName[MAX_PATH];
         sprintf(restartName, "%s.fl", g_RestartFileName);
         bool foundRestart = false;
-        if (findHandle != -1)
+        if (findHandle != INVALID_FIND_HANDLE)
         {
             int findResult = 0;
             while (findResult == 0)
@@ -240,28 +253,28 @@ void PlayerData::Teardown()
     InboundTradeRequests.clear();
 
     // (c)
-    if (RepVibe != -1)
+    if (RepVibe != NO_VIBE_ID)
     {
         Reputation::Vibe::Free(RepVibe);
-        RepVibe = -1;
+        RepVibe = NO_VIBE_ID;
     }
 
     // The field wipe. AccountName and both costumes get the 0xcd fill.
-    std::memset(AccountName, 0xcd, sizeof(AccountName));
+    std::memset(AccountName, CLEARED_SLOT_BYTE, sizeof(AccountName));
     SavedCharacters.clear();
     ShipArchetype = 0;
     RelativeHealth = 0.0f;
     Equipment.Clear();
     CollisionGroups.clear();
-    std::memset(&ComCostume, 0xcd, sizeof(ComCostume));
+    std::memset(&ComCostume, CLEARED_SLOT_BYTE, sizeof(ComCostume));
     VoiceLength = 0;
     Voice[0] = '\0';
-    std::memset(&BaseCostume, 0xcd, sizeof(BaseCostume));
+    std::memset(&BaseCostume, CLEARED_SLOT_BYTE, sizeof(BaseCostume));
     InitialPos = {0.0f, 0.0f, 0.0f};
     for (int cell = 0; cell < 9; ++cell)
         (&InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
     // 0x29a (666), the fill value.
-    Cash = 0x29a;
+    Cash = TEARDOWN_CASH;
     NumKills = 0;
     NumMissionSuccesses = 0;
     NumMissionFailures = 0;
@@ -306,7 +319,7 @@ PlayerData::PlayerData()
       EnteredBaseID(0), Equipment(), CollisionGroups(), EquipSnapshotArch(0),
       EquipSnapshot(), VoiceLength(0), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
-      NumMissionFailures(0), RepVibe(-1), RelativeHealth(0.0f), Group(nullptr),
+      NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
       GroupMissionID(0), GroupMissionSetBy(0), TotalEarned(0), ClientID(0),
       CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
@@ -499,7 +512,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
     PlayerData::SavedCharacter& record = it->second;
 
     // Restart.fl is never deleted.
-    char restartName[0x200];
+    char restartName[sizeof(record.FileName)];
     sprintf(restartName, "%s.fl", g_RestartFileName);
     if (_stricmp(record.FileName, restartName) == 0)
         return false;
@@ -859,7 +872,7 @@ namespace
     HPAttachmentType const* GunSpecialChain(unsigned int& outCount)
     {
         // In store order.
-        static HPAttachmentType const CHAIN[20] = {
+        static HPAttachmentType const CHAIN[] = {
             HP_TYPE_GUN_SPECIAL10, HP_TYPE_TURRET_SPECIAL10,
             HP_TYPE_GUN_SPECIAL9,  HP_TYPE_TURRET_SPECIAL9,
             HP_TYPE_GUN_SPECIAL8,  HP_TYPE_TURRET_SPECIAL8,
@@ -870,7 +883,7 @@ namespace
             HP_TYPE_GUN_SPECIAL3,  HP_TYPE_TURRET_SPECIAL3,
             HP_TYPE_GUN_SPECIAL2,  HP_TYPE_TURRET_SPECIAL2,
             HP_TYPE_GUN_SPECIAL1,  HP_TYPE_TURRET_SPECIAL1};
-        outCount = 20;
+        outCount = sizeof(CHAIN) / sizeof(CHAIN[0]);
         return CHAIN;
     }
 
@@ -901,7 +914,7 @@ namespace
     HPAttachmentType const* ShieldSpecialChain(unsigned int& outCount)
     {
         // In store order.
-        static HPAttachmentType const CHAIN[30] = {
+        static HPAttachmentType const CHAIN[] = {
             HP_TYPE_FIGHTER_SHIELD_SPECIAL10, HP_TYPE_ELITE_SHIELD_SPECIAL10, HP_TYPE_FREIGHTER_SHIELD_SPECIAL10,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL9,  HP_TYPE_ELITE_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL8,  HP_TYPE_ELITE_SHIELD_SPECIAL8,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL8,
@@ -912,7 +925,7 @@ namespace
             HP_TYPE_FIGHTER_SHIELD_SPECIAL3,  HP_TYPE_ELITE_SHIELD_SPECIAL3,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL3,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL2,  HP_TYPE_ELITE_SHIELD_SPECIAL2,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL2,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL1,  HP_TYPE_ELITE_SHIELD_SPECIAL1,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL1};
-        outCount = 30;
+        outCount = sizeof(CHAIN) / sizeof(CHAIN[0]);
         return CHAIN;
     }
 
@@ -926,7 +939,7 @@ namespace
             if (it->ArchID != archID)
                 continue;
             int const count = it->Count;
-            if (count > 0 && count < 0xf4240)
+            if (count > 0 && count < STACK_COUNT_LIMIT)
                 total += count;
         }
         return total;
@@ -1020,7 +1033,7 @@ int PlayerData::TotalEquipmentValue() const
         }
         else
         {
-            value = (int)(Resale::g_UsedEquipmentFraction * price + 0.4999989867f) * item.Count;
+            value = (int)(Resale::g_UsedEquipmentFraction * price + USED_PRICE_ROUNDING) * item.Count;
         }
 
         // Either side over the ceiling pins the running total AT the ceiling.
@@ -1175,7 +1188,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const
         {
             unsigned short const id = it->ID;
             if (EquipSnapshot.FindEquipmentItem(id) != nullptr)
-                work.RemoveEquipmentItem(id, -1);
+                work.RemoveEquipmentItem(id, REMOVE_WHOLE_STACK);
         }
     }
 

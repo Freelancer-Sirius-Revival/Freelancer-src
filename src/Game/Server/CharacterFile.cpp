@@ -65,6 +65,12 @@ namespace
 // The fields of one value of a `log` line: data, type tag, flags.
 unsigned int const MISSION_LOG_VALUE_FIELDS = 3;
 
+constexpr float FULL_FEELING_REPLACEMENT = 0.95f;
+constexpr int DEFAULT_MONEY = 1968;
+constexpr unsigned int DEFAULT_INTERFACE = 3;
+constexpr int MAX_SAVE_NAME_ATTEMPTS = 200;
+constexpr int AUTOSAVE_DESCRIPTION_CHARS = 512;
+
 // ---------------------------------------------------------------------------
 // Returns the number of characters copied, excluding the terminator.
 // ---------------------------------------------------------------------------
@@ -210,7 +216,7 @@ public:
         float feeling = 0.0f;
         ::Reputation::GetFeelingsTowards(*otherGroupID, m_GroupID, feeling);
         if (!(feeling < 1.0))
-            feeling = 0.95f;
+            feeling = FULL_FEELING_REPLACEMENT;
         ::Reputation::Relation entry;
         entry.GroupID = *otherGroupID;
         entry.Feeling = feeling;
@@ -225,7 +231,7 @@ FixedString<16> MakeGroupName(char const* text)
     FixedString<16> name;
     name.Clear();
     if (text != nullptr)
-        name.Length = CopyBoundedString(name.Data, 0x10, text);
+        name.Length = CopyBoundedString(name.Data, sizeof(name.Data), text);
     return name;
 }
 
@@ -377,19 +383,19 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
     buffer.File = fopen(path, "rt");
     if (buffer.File == nullptr)
         return false;
-    char magic[4] = { 0, 0, 0, 0 };
-    fread(magic, 1, 4, buffer.File);
-    if (memcmp(magic, SERVER_FLS1_MAGIC, 4) == 0)
+    char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
+    fread(magic, 1, sizeof(magic), buffer.File);
+    if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
     {
         // Encrypted: reopen binary, read from offset 4, decode in place.
         fclose(buffer.File);
         buffer.File = fopen(path, "rb");
         if (buffer.File == nullptr)
             return false;
-        buffer.ReadTail(4);
+        buffer.ReadTail(SAVE_MAGIC_SIZE);
         buffer.Encode();
     }
-    else if (memcmp(magic, "FLSG", 4) == 0)
+    else if (memcmp(magic, "FLSG", sizeof(magic)) == 0)
     {
         // Refused; ~CSaveFileBuffer closes the file.
         return false;
@@ -424,8 +430,8 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
         record.LocationID = 0;             // LastBaseID is NOT reset
         record.Description = L"";
         record.DescripStrID = 0;
-        record.Money = 0x7b0;
-        record.InterfaceValue = 3;
+        record.Money = DEFAULT_MONEY;
+        record.InterfaceValue = DEFAULT_INTERFACE;
         comCostume.Descriptions = GetCostumeDescriptions();
         baseCostume.Descriptions = GetCostumeDescriptions();
         record.WeaponGroups.clear();
@@ -582,7 +588,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                 }
                 else
                 {
-                    record.Voice.Length = CopyBoundedString(record.Voice.Data, 0x20, voice);
+                    record.Voice.Length = CopyBoundedString(record.Voice.Data, sizeof(record.Voice.Data), voice);
                 }
                 continue;
             }
@@ -716,7 +722,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
 bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName)
 {
     CharacterID key;
-    SafeStrcpy(key.Buffer, 0x200, fileName);
+    SafeStrcpy(key.Buffer, sizeof(key.Buffer), fileName);
     PlayerData::SavedCharacter& record = SavedCharacters[key];
 
     char path[MAX_PATH];
@@ -724,7 +730,7 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName)
 
     if (LoadSaveRecord(path, record))
     {
-        SafeStrcpy(record.FileName, 0x200, fileName);
+        SafeStrcpy(record.FileName, sizeof(record.FileName), fileName);
         return true;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load saved game %s",
@@ -753,11 +759,11 @@ void PlayerData::ReloadSavedCharacter(char const* fileName)
     _makepath(path, nullptr, accountDir, keyName, nullptr);
 
     CharacterID key;
-    SafeStrcpy(key.Buffer, 0x200, keyName);
+    SafeStrcpy(key.Buffer, sizeof(key.Buffer), keyName);
     PlayerData::SavedCharacter& record = SavedCharacters[key];
     if (LoadSaveRecord(path, record))
     {
-        SafeStrcpy(record.FileName, 0x200, keyName);
+        SafeStrcpy(record.FileName, sizeof(record.FileName), keyName);
         return;
     }
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
@@ -805,7 +811,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
                 break;
             }
             ++seed;
-            if (!(attempt < 0xc8))
+            if (!(attempt < MAX_SAVE_NAME_ATTEMPTS))
                 break;                                                   // name stays ""
         }
     }
@@ -865,11 +871,11 @@ bool PlayerData::AutoSave()
         // "<date> <time>".
         char time[0x10];
         char date[0x10];
-        wchar_t description[0x200];
+        wchar_t description[AUTOSAVE_DESCRIPTION_CHARS];
         _tzset();
         _strtime(time);
         _strdate(date);
-        swprintf(description, 0x200, L"%S %S", date, time);
+        swprintf(description, AUTOSAVE_DESCRIPTION_CHARS, L"%S %S", date, time);
         return SerializeToFile(it->second.FileName, description, 0);
     }
 
@@ -884,7 +890,7 @@ bool PlayerData::AutoSave()
     if (!AutosaveSkipPending && allowed)
     {
         char name[0x200];
-        SafeStrcpy(name, 0x200, "AutoSave");
+        SafeStrcpy(name, sizeof(name), "AutoSave");
         return SaveGame(name, nullptr, IDS_AUTO_SAVE);
     }
     AutosaveSkipPending = false;
@@ -1205,8 +1211,8 @@ void PlayerData::UpdateSavedCharacter(Vector const& savedPos, Matrix const& save
 
     record.ComCostume.CopyFrom(&ComCostume);
     size_t voiceLen = strlen(Voice);
-    if (voiceLen >= 0x20)
-        voiceLen = 0x1f;
+    if (voiceLen >= sizeof(record.Voice.Data))
+        voiceLen = sizeof(record.Voice.Data) - 1;
     memcpy(record.Voice.Data, Voice, voiceLen);
     record.Voice.Data[voiceLen] = '\0';
     record.Voice.Length = (unsigned)voiceLen;
@@ -1377,7 +1383,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     for (std::list<FmtStr>::const_iterator li = MissionLog.begin();
          li != MissionLog.end(); ++li)
     {
-        char logText[0x1000];
+        char logText[LOG_LINE_SIZE];
         Server_FormatMissionLogEntry(logText, *li);
         fprintf(out, "%s = %s\n", "log", logText);
     }
@@ -1443,10 +1449,10 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     }
 
     // The rep vibe is rebuilt.
-    if (RepVibe != -1)
+    if (RepVibe != NO_VIBE_ID)
     {
         ::Reputation::Vibe::Free(RepVibe);
-        RepVibe = -1;
+        RepVibe = NO_VIBE_ID;
     }
     Server_VibeID_Alloc(reinterpret_cast<unsigned int*>(&RepVibe));
     ::Reputation::Vibe::Alloc(RepVibe);
@@ -1461,7 +1467,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     // accessory ids.
     ComCostume.CopyFrom(&record.ComCostume);
 
-    VoiceLength = CopyBoundedString(Voice, 0x20, record.Voice.Data);
+    VoiceLength = CopyBoundedString(Voice, sizeof(Voice), record.Voice.Data);
 
     // The base costume, same shape.
     BaseCostume.CopyFrom(&record.BaseCostume);
@@ -1522,14 +1528,15 @@ void PlayerData::SendVisitedState(unsigned int sessionID)
 // Retail: 0x06d50850
 int FmtStr::MissionLogEntrySize() const
 {
-    int size = 6;
+    int size = sizeof(FmtStrFlat);
     for (FmtStr::Val const* node = m_Head; node != nullptr; node = node->Next)
     {
         int const tag = node->TypeTag;
         if (tag == FmtStr::TAG_FMT_STR)
-            size += node->Subtree->MissionLogEntrySize() + 3;
+            size += node->Subtree->MissionLogEntrySize() + FMT_VAL_HEADER_BYTES;
         else
-            size += (tag == FmtStr::TAG_NAV_MARKER) ? 0x17 : 7;
+            size += (tag == FmtStr::TAG_NAV_MARKER)
+                ? sizeof(FmtValFlat) : FMT_VAL_SIMPLE_BYTES;
     }
     return size;
 }
@@ -1541,11 +1548,11 @@ int FmtStr::MissionLogEntrySize() const
 void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen)
 {
     MissionLogDataHeader const* const header = reinterpret_cast<MissionLogDataHeader const*>(data);
-    if (header->Type == 0)
+    if (header->Type == MISSION_LOG_DATA_EMPTY)
     {
         MissionLog.clear();
     }
-    else if (header->Type == 1)
+    else if (header->Type == MISSION_LOG_DATA_ONE_FMTSTR)
     {
         dataLen -= (int)sizeof(MissionLogDataHeader);
         int count = header->Count;
@@ -1574,7 +1581,7 @@ void PlayerData::SendMissionLog(unsigned int sessionID)
 
     unsigned char* const block = static_cast<unsigned char*>(::operator new((size_t)size));
     MissionLogDataHeader* const header = reinterpret_cast<MissionLogDataHeader*>(block);
-    header->Type = 1;
+    header->Type = MISSION_LOG_DATA_ONE_FMTSTR;
     header->Count = (int)MissionLog.size();
     unsigned char* cursor = block + sizeof(MissionLogDataHeader);
     int offset = (int)sizeof(MissionLogDataHeader);
@@ -1605,19 +1612,19 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     buffer.File = fopen(path, "rt");
     if (buffer.File != nullptr)
     {
-        char magic[4] = { 0, 0, 0, 0 };
-        fread(magic, 1, 4, buffer.File);
-        if (memcmp(magic, SERVER_FLS1_MAGIC, 4) == 0)
+        char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
+        fread(magic, 1, sizeof(magic), buffer.File);
+        if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
         {
             fclose(buffer.File);
             buffer.File = fopen(path, "rb");
             if (buffer.File != nullptr)
             {
-                buffer.ReadTail(4);
+                buffer.ReadTail(SAVE_MAGIC_SIZE);
                 buffer.Encode();
             }
         }
-        else if (memcmp(magic, "FLSG", 4) != 0)
+        else if (memcmp(magic, "FLSG", sizeof(magic)) != 0)
         {
             buffer.ReadTail(0);
         }
@@ -1646,7 +1653,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     unsigned int* const interfaceBlock = static_cast<unsigned int*>(::operator new(sizeof(unsigned int)));
     *interfaceBlock = InterfaceState;
     g_ClientInterface->SendCommonSetInterfaceState(sessionID,
-                                                    reinterpret_cast<unsigned char*>(interfaceBlock), 4);
+                                                    reinterpret_cast<unsigned char*>(interfaceBlock), sizeof(*interfaceBlock));
 
     // The PLAYER_LOAD broadcast hands the controllers the open reader.
     pub::Controller::PlayerLoadMessage event;
@@ -1740,20 +1747,20 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
             templateObject.File = fopen(templatePath, "rt");
             if (templateObject.File != nullptr)
             {
-                char magic[4] = { 0, 0, 0, 0 };
-                fread(magic, 1, 4, templateObject.File);
-                if (memcmp(magic, SERVER_FLS1_MAGIC, 4) == 0)
+                char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
+                fread(magic, 1, sizeof(magic), templateObject.File);
+                if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
                 {
                     fclose(templateObject.File);
                     templateObject.File = fopen(templatePath, "rb");
                     if (templateObject.File != nullptr)
                     {
-                        templateObject.ReadTail(4);
+                        templateObject.ReadTail(SAVE_MAGIC_SIZE);
                         templateObject.Encode();
                         opened = true;
                     }
                 }
-                else if (memcmp(magic, "FLSG", 4) != 0)
+                else if (memcmp(magic, "FLSG", sizeof(magic)) != 0)
                 {
                     // Plain text. "FLSG" skips to the finalize, the file left open
                     // until teardown.

@@ -36,7 +36,6 @@
 // Constants local to this file.
 namespace
 {
-    constexpr int REMOVE_WHOLE_STACK = -1;
     constexpr float MINED_LOOT_MAX_SPEED = 20.0f;
     constexpr float MINED_LOOT_MAX_ANGULAR_SPEED = 3.0f;
 } // namespace

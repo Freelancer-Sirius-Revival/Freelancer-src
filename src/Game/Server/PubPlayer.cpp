@@ -45,6 +45,19 @@
 #include <list>
 #include <cwchar>
 
+// Constants local to this file.
+namespace
+{
+    constexpr int STAT_UNAVAILABLE = -1;
+    constexpr float HEALTH_UNAVAILABLE = -1.0f;
+
+    constexpr unsigned int MONKEY_HEAD_ID = 0x88db0044;
+    constexpr unsigned int ROBOT_BODY_ID = 0x8dffc147;
+    constexpr unsigned int ROBOT_LEFT_HAND_ID = 0x9dc4c883;
+    constexpr unsigned int ROBOT_RIGHT_HAND_ID = 0x93582d4f;
+    constexpr unsigned int TRENT_COSTUME_ID = 0xb8249f07;
+} // namespace
+
 // The usual pub::Player guard: id != 0, id-1 < the player capacity, and a
 // non-zero client id. There is no "active" flag; occupancy is the client id.
 namespace pub
@@ -122,7 +135,7 @@ SERVER_API int __cdecl GetShipID(const unsigned int& playerID, unsigned int& out
 // Retail: 0x06d54b70
 SERVER_API int __cdecl GetRep(const unsigned int& playerID, int& outRep)
 {
-    outRep = -1;
+    outRep = NO_VIBE_ID;
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
@@ -162,7 +175,7 @@ SERVER_API int __cdecl GetCharacter(const unsigned int& playerID, unsigned int& 
 // Retail: 0x06d54cc0
 SERVER_API int __cdecl GetRelativeHealth(const unsigned int& playerID, float& outHealth)
 {
-    outHealth = -1.0f;
+    outHealth = HEALTH_UNAVAILABLE;
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
@@ -421,9 +434,9 @@ SERVER_API int __cdecl SetInitialOrnt(const unsigned int& playerID, const Matrix
 // Retail: 0x06d555c0
 SERVER_API int __cdecl GetNumKills(const unsigned int& playerID, int& outKills)
 {
-    if (!g_Players.IsValid(playerID)) { outKills = -1; return PUB_RESULT_NOT_FOUND; }
+    if (!g_Players.IsValid(playerID)) { outKills = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
-    if (!player) { outKills = -1; return PUB_RESULT_NOT_FOUND; }
+    if (!player) { outKills = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outKills = player->NumKills;
     return 0;
 }
@@ -444,9 +457,9 @@ SERVER_API int __cdecl SetNumKills(const unsigned int& playerID, int kills)
 // Retail: 0x06d55690
 SERVER_API int __cdecl GetNumMissionSuccesses(const unsigned int& playerID, int& outCount)
 {
-    if (!g_Players.IsValid(playerID)) { outCount = -1; return PUB_RESULT_NOT_FOUND; }
+    if (!g_Players.IsValid(playerID)) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
-    if (!player) { outCount = -1; return PUB_RESULT_NOT_FOUND; }
+    if (!player) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outCount = player->NumMissionSuccesses;
     return 0;
 }
@@ -467,9 +480,9 @@ SERVER_API int __cdecl SetNumMissionSuccesses(const unsigned int& playerID, int 
 // Retail: 0x06d55760
 SERVER_API int __cdecl GetNumMissionFailures(const unsigned int& playerID, int& outCount)
 {
-    if (!g_Players.IsValid(playerID)) { outCount = -1; return PUB_RESULT_NOT_FOUND; }
+    if (!g_Players.IsValid(playerID)) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
-    if (!player) { outCount = -1; return PUB_RESULT_NOT_FOUND; }
+    if (!player) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outCount = player->NumMissionFailures;
     return 0;
 }
@@ -720,7 +733,7 @@ SERVER_API int __cdecl SetMonkey(unsigned int playerID)
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
-    player->BaseCostume.PartIDs[COSTUME_HEAD] = 0x88db0044;
+    player->BaseCostume.PartIDs[COSTUME_HEAD] = MONKEY_HEAD_ID;
     return 0;
 }
 
@@ -731,9 +744,9 @@ SERVER_API int __cdecl SetRobot(unsigned int playerID)
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     player->BaseCostume.PartIDs[COSTUME_HEAD] = 0;
-    player->BaseCostume.PartIDs[COSTUME_BODY] = 0x8dffc147;
-    player->BaseCostume.PartIDs[COSTUME_LEFT_HAND] = 0x9dc4c883;
-    player->BaseCostume.PartIDs[COSTUME_RIGHT_HAND] = 0x93582d4f;
+    player->BaseCostume.PartIDs[COSTUME_BODY] = ROBOT_BODY_ID;
+    player->BaseCostume.PartIDs[COSTUME_LEFT_HAND] = ROBOT_LEFT_HAND_ID;
+    player->BaseCostume.PartIDs[COSTUME_RIGHT_HAND] = ROBOT_RIGHT_HAND_ID;
     return 0;
 }
 
@@ -746,7 +759,7 @@ SERVER_API int __cdecl SetTrent(unsigned int playerID)
     CostumeDescriptions const* costumes = GetCostumeDescriptions();
     if (costumes != nullptr)
     {
-        costumes->GetCostume((int)0xb8249f07, player->BaseCostume);
+        costumes->GetCostume((int)TRENT_COSTUME_ID, player->BaseCostume);
     }
     return 0;
 }
@@ -834,11 +847,11 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
     if (count != 0)
     {
         unsigned char* const block = static_cast<unsigned char*>(
-            operator new(count * sizeof(ServerMissionObjectiveEntry) + 4));
+            operator new(count * sizeof(ServerMissionObjectiveEntry) + sizeof(count)));
         if (block != nullptr)
         {
             *reinterpret_cast<unsigned int*>(block) = count;
-            entries = reinterpret_cast<ServerMissionObjectiveEntry*>(block + 4);
+            entries = reinterpret_cast<ServerMissionObjectiveEntry*>(block + sizeof(count));
             for (unsigned int i = 0; i < count; ++i)
                 new (&entries[i]) ServerMissionObjectiveEntry;
         }
@@ -854,7 +867,7 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
 
     if (entries == nullptr)
         return 0;
-    unsigned char* const block = reinterpret_cast<unsigned char*>(entries) - 4;
+    unsigned char* const block = reinterpret_cast<unsigned char*>(entries) - sizeof(count);
     unsigned int const cookie = *reinterpret_cast<unsigned int*>(block);
     for (unsigned int i = cookie; i != 0; --i)
         entries[i - 1].~ServerMissionObjectiveEntry();

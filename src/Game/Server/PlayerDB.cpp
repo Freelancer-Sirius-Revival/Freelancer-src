@@ -29,6 +29,7 @@
 #include <windows.h>
 #include <mmsystem.h>
 #include <cstdlib>
+#include <climits>
 #include <cstring>
 #include <cstdio>
 #include <cmath>
@@ -55,6 +56,16 @@
 // Variables local to this file.
 namespace
 {
+    constexpr int CHEAT_MESSAGE_CHARS = 80;
+    constexpr int DRIVE_BUFFER_SIZE = 4;
+    constexpr int MAX_ACCOUNT_ATTEMPTS = 4;
+    constexpr int ACCOUNT_HASH_BYTES = 36;
+    constexpr int RANDOM_HALF_BITS = sizeof(unsigned short) * CHAR_BIT;
+
+    // NewPlayer.fl magic as one little-endian word.
+    constexpr unsigned int FLS1_MAGIC_WORD = 0x31534c46;
+    constexpr unsigned int FLSG_MAGIC_WORD = 0x47534c46;
+
     // Server_GetAccountsRoot's result buffer: one static buffer, so a caller can pass the
     // result as _makepath's `dir` and reuse its own locals.
     char s_AccountsRoot[MAX_PATH];
@@ -62,7 +73,7 @@ namespace
     // s_CheatMessage / LoadCheatMessage -- the last thing PlayerDB::Init does. MP only:
     // <exe dir>\CheatMessage.txt is read as raw UTF-16 (at most 0x50 wchar) over the default
     // L"Possible cheating detected: ". The consumer is PlayerData::ReportCheat below.
-    wchar_t s_CheatMessage[0x50] = L"Possible cheating detected: ";
+    wchar_t s_CheatMessage[CHEAT_MESSAGE_CHARS] = L"Possible cheating detected: ";
 } // namespace
 
 // See SaveGame.h.
@@ -96,7 +107,7 @@ namespace
 
     const unsigned int ACCOUNT_CRC_WIDTH = 31;
 
-    unsigned int s_AccountCRCTable[256];
+    unsigned int s_AccountCRCTable[UCHAR_MAX + 1];
 
     // The bit-overlay reflect FLIDMaker uses; Server.dll has its own copy.
     unsigned int AccountCRCReflect(unsigned int value, unsigned int bitCount)
@@ -125,12 +136,12 @@ namespace
             return;
         unsigned int const topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
         unsigned int const mask = ((topBit - 1) * 2u + 1u) | 1u;
-        for (unsigned int index = 0; index < 256; ++index)
+        for (unsigned int index = 0; index < UCHAR_MAX + 1; ++index)
         {
             // Reflect-in reflects the table index byte first.
-            unsigned int work = AccountCRCReflect(index, 8) & 0xff;
-            work <<= (ACCOUNT_CRC_WIDTH - 8);
-            for (int bit = 0; bit < 8; ++bit)
+            unsigned int work = AccountCRCReflect(index, CHAR_BIT) & UCHAR_MAX;
+            work <<= (ACCOUNT_CRC_WIDTH - CHAR_BIT);
+            for (int bit = 0; bit < CHAR_BIT; ++bit)
             {
                 if ((work & topBit) != 0)
                     work = (work << 1) ^ ACCOUNT_CRC_POLY;
@@ -156,17 +167,17 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 
     unsigned int crc = 0; // XorIn
     for (unsigned int i = 0; i < byteCount; ++i)
-        crc = s_AccountCRCTable[(crc & 0xff) ^ bytes[i]] ^ (crc >> 8);
+        crc = s_AccountCRCTable[(crc & UCHAR_MAX) ^ bytes[i]] ^ (crc >> CHAR_BIT);
 
     // Finalize, reflect path: mask with XorOut (0), then the byte-gather loop.
     unsigned int const topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
     unsigned int const mask = ((topBit - 1) * 2u + 1u) | 1u;
     unsigned int remain = crc & mask;
     unsigned int folded = 0;
-    for (unsigned int shift = 8; shift <= ACCOUNT_CRC_REGISTER_WIDTH; shift += 8)
+    for (unsigned int shift = CHAR_BIT; shift <= ACCOUNT_CRC_REGISTER_WIDTH; shift += CHAR_BIT)
     {
-        folded |= (remain & 0xff) << (ACCOUNT_CRC_REGISTER_WIDTH - shift);
-        remain >>= 8;
+        folded |= (remain & UCHAR_MAX) << (ACCOUNT_CRC_REGISTER_WIDTH - shift);
+        remain >>= CHAR_BIT;
     }
     return folded;
 }
@@ -210,7 +221,7 @@ namespace
         char modulePath[MAX_PATH];
         GetModuleFileNameA(nullptr, modulePath, sizeof(modulePath));
 
-        char drive[4], dir[MAX_PATH];
+        char drive[DRIVE_BUFFER_SIZE], dir[MAX_PATH];
         _splitpath(modulePath, drive, dir, nullptr, nullptr);
 
         char messagePath[MAX_PATH];
@@ -222,25 +233,25 @@ namespace
             return;
         }
 
-        wchar_t buffer[0x50];
-        size_t count = fread(buffer, 2, 0x50, file);
+        wchar_t buffer[CHEAT_MESSAGE_CHARS];
+        size_t count = fread(buffer, sizeof(buffer[0]), CHEAT_MESSAGE_CHARS, file);
         if (count != 0)
         {
             memcpy(s_CheatMessage, buffer, count * sizeof(wchar_t));
-            if (count < 0x4f)
+            if (count < CHEAT_MESSAGE_CHARS - 1)
             {
                 s_CheatMessage[count] = 0;
                 fclose(file);
                 return;
             }
-            s_CheatMessage[0x4f] = 0;
+            s_CheatMessage[CHEAT_MESSAGE_CHARS - 1] = 0;
         }
         fclose(file);
     }
 
 
     // Five entries, indexed by CheatReason.
-    const char* const CHEAT_REASON[5] = {
+    const char* const CHEAT_REASON[] = {
         "None",
         "Ship Related",
         "Ship or Equipment not sold on base",
@@ -250,9 +261,6 @@ namespace
 
     // The 0x200-byte scratch the writer fills and SubmitChat sends.
     unsigned char s_CheatChatBuffer[0x200];
-
-    // The chat target of the cheat message.
-    const unsigned int CHEAT_CHAT_TARGET_ID = 0x00010000;
 
     // The narrow-copy loop: `append(1, (char)wideChar)` per character of the name as
     // Server_LogName passes it, so the copy holds no control character.
@@ -265,6 +273,11 @@ namespace
         return out;
     }
 
+    constexpr unsigned int ASCII_DELETE = 0x7f;
+    constexpr unsigned int LAST_C1_CONTROL = 0x9f;
+    constexpr wchar_t LINE_SEPARATOR = L'\x2028';
+    constexpr wchar_t PARAGRAPH_SEPARATOR = L'\x2029';
+
     const wchar_t CHEAT_BAD_NAME[] = L">>>BAD   NAME<<<";
 
 } // namespace
@@ -276,9 +289,10 @@ std::wstring Server_LogName(wchar_t const* name)
     for (; name != nullptr && *name != L'\0'; ++name)
     {
         wchar_t const ch = *name;
-        unsigned int const narrowed = (unsigned int)ch & 0xffu;
-        bool const control = narrowed < 0x20u || (narrowed >= 0x7fu && narrowed <= 0x9fu) ||
-                             ch == L'\x2028' || ch == L'\x2029';
+        unsigned int const narrowed = (unsigned int)ch & UCHAR_MAX;
+        bool const control = narrowed < ' ' ||
+                             (narrowed >= ASCII_DELETE && narrowed <= LAST_C1_CONTROL) ||
+                             ch == LINE_SEPARATOR || ch == PARAGRAPH_SEPARATOR;
         out.append(1, control ? L'?' : ch);
     }
     return out;
@@ -289,9 +303,9 @@ std::wstring Server_LogName(wchar_t const* name)
 //      character name (from the vibe, fallback L">>>BAD   NAME<<<", three spaces) and the
 //      slot's AccountName, both as NARROW copies built with a truncating (char) cast, with
 //      control characters written as '?' (Server_LogName).
-//  (2) CStyleNode(0xd681) + CTextNode(s_CheatMessage) + CTextNode(characterName).
-//  (3) On a successful encode, IServerImpl::SubmitChat(ChatID(0), size, buffer,
-//      CHEAT_CHAT_TARGET_ID, -1); the `unsigned long` is the BYTE COUNT.
+//  (2) CStyleNode(TEXT_STYLE_CHAT_UNIVERSE) + CTextNode(s_CheatMessage) + CTextNode(characterName).
+//  (3) On a successful encode, IServerImpl::SubmitChat(ChatID(CHAT_ID_CONSOLE), size, buffer,
+//      CHAT_ID_UNIVERSE, NO_CHAT_SYSTEM_ID); the `unsigned long` is the BYTE COUNT.
 //  (4) A line appended to <UserDataPath>\Accts[\MultiPlayer]\cheaters.log.
 // Retail: 0x06d4f570
 void PlayerData::ReportCheat(CheatReason reason)
@@ -322,11 +336,11 @@ void PlayerData::ReportCheat(CheatReason reason)
     // (2) build the rich-text message.
     RenderDisplayList rdl;
     {
-        CStyleNode style(0xd681);
+        CStyleNode style(TEXT_STYLE_CHAT_UNIVERSE);
         Server_RdlAppend(rdl, style);
     }
     {
-        CTextNode prefix(s_CheatMessage, -1);
+        CTextNode prefix(s_CheatMessage, TEXT_TO_TERMINATOR);
         Server_RdlAppend(rdl, prefix);
     }
     {
@@ -339,7 +353,7 @@ void PlayerData::ReportCheat(CheatReason reason)
             if (result == -2)
                 nodeName = CHEAT_BAD_NAME;
         }
-        CTextNode name(nodeName, -1);
+        CTextNode name(nodeName, TEXT_TO_TERMINATOR);
         Server_RdlAppend(rdl, name);
     }
 
@@ -352,7 +366,8 @@ void PlayerData::ReportCheat(CheatReason reason)
         {
             // g_Server's IChatServer subobject, a static object.
             IChatServer* chat = static_cast<IChatServer*>(GetChatServerInterface());
-            chat->SubmitChat(ChatID(0), size, s_CheatChatBuffer, ChatID(CHEAT_CHAT_TARGET_ID), -1);
+            chat->SubmitChat(ChatID(CHAT_ID_CONSOLE), size, s_CheatChatBuffer,
+                             ChatID(CHAT_ID_UNIVERSE), NO_CHAT_SYSTEM_ID);
         }
     }
 
@@ -592,7 +607,7 @@ namespace
         _makepath_s(cfgPath, sizeof(cfgPath), nullptr, s_AccountRootDir, "accounts", "cfg");
 
         // The retry count is bounded. The original loops forever here.
-        for (int attempt = 0; attempt < 4; ++attempt)
+        for (int attempt = 0; attempt < MAX_ACCOUNT_ATTEMPTS; ++attempt)
         {
             FILE* file = nullptr;
             if (fopen_s(&file, cfgPath, "rb") != 0 || file == nullptr)
@@ -602,31 +617,34 @@ namespace
                     return;
                 }
                 srand(timeGetTime());
-                unsigned int salt = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
-                unsigned int idA = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
-                unsigned int idB = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
+                unsigned int salt = ((unsigned int)rand() << RANDOM_HALF_BITS) |
+                                      ((unsigned int)rand() & USHRT_MAX);
+                unsigned int idA = ((unsigned int)rand() << RANDOM_HALF_BITS) |
+                                      ((unsigned int)rand() & USHRT_MAX);
+                unsigned int idB = ((unsigned int)rand() << RANDOM_HALF_BITS) |
+                                      ((unsigned int)rand() & USHRT_MAX);
                 outServerID = idB ^ idA;
-                fwrite(&salt, 4, 1, file);
-                fwrite(&outServerID, 4, 1, file);
+                fwrite(&salt, sizeof(salt), 1, file);
+                fwrite(&outServerID, sizeof(outServerID), 1, file);
                 serverAccount.GenerateAccount("SERVER");
                 const char* nameHash = serverAccount.GetAccountNameChar();
                 const char* sigHash = serverAccount.GetAccountNameSigChar();
-                fwrite(nameHash, 0x24, 1, file);
-                fwrite(sigHash, 0x24, 1, file);
+                fwrite(nameHash, ACCOUNT_HASH_BYTES, 1, file);
+                fwrite(sigHash, ACCOUNT_HASH_BYTES, 1, file);
                 fclose(file);
                 continue;
             }
 
             unsigned int saltIn = 0;
             unsigned int idIn = 0;
-            char nameHash[0x25];
-            char sigHash[0x25];
+            char nameHash[ACCOUNT_HASH_BYTES + 1];
+            char sigHash[ACCOUNT_HASH_BYTES + 1];
             memset(nameHash, 0, sizeof(nameHash));
             memset(sigHash, 0, sizeof(sigHash));
-            fread(&saltIn, 4, 1, file);
-            fread(&idIn, 4, 1, file);
-            fread(nameHash, 0x24, 1, file);
-            fread(sigHash, 0x24, 1, file);
+            fread(&saltIn, sizeof(saltIn), 1, file);
+            fread(&idIn, sizeof(idIn), 1, file);
+            fread(nameHash, ACCOUNT_HASH_BYTES, 1, file);
+            fread(sigHash, ACCOUNT_HASH_BYTES, 1, file);
             fclose(file);
 
             // The server id is the leading hex run of the signature hash, not the dword
@@ -665,7 +683,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
         std::list<std::string> accountDirs;
         struct _finddata_t dirFind;
         intptr_t dirHandle = _findfirst(searchPath, &dirFind);
-        if (dirHandle != -1)
+        if (dirHandle != INVALID_FIND_HANDLE)
         {
             do
             {
@@ -699,7 +717,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
 
             struct _finddata_t fileFind;
             intptr_t fileHandle = _findfirst(fileSearch, &fileFind);
-            if (fileHandle == -1)
+            if (fileHandle == INVALID_FIND_HANDLE)
             {
                 continue;
             }
@@ -821,7 +839,7 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
     BuildAccountDir(accountDir, namePtr);
 
     // Read AND write permission, not mere existence.
-    if (_access(accountDir, 6) != 0)
+    if (_access(accountDir, ACCESS_READ_WRITE) != 0)
     {
         return false;
     }
@@ -843,7 +861,7 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
 
     unsigned short encoded[1024];
     XorEncodeWString(encoded, passPtr, xorKey);
-    fwrite(encoded, 2, passLen, file);
+    fwrite(encoded, sizeof(encoded[0]), passLen, file);
     fclose(file);
     return true;
 }
@@ -929,7 +947,7 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName)
 
     struct _finddata_t findData;
     intptr_t findHandle = _findfirst(searchPath, &findData);
-    if (findHandle != -1)
+    if (findHandle != INVALID_FIND_HANDLE)
     {
         do
         {
@@ -1001,14 +1019,14 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName)
     char accountDir[MAX_PATH];
     BuildAccountDir(accountDir, namePtr);
 
-    if (_access(accountDir, 6) == 0)
+    if (_access(accountDir, ACCESS_READ_WRITE) == 0)
     {
         return false;
     }
 
     BuildDirectory(accountDir);
 
-    if (_access(accountDir, 6) != 0)
+    if (_access(accountDir, ACCESS_READ_WRITE) != 0)
     {
         return false;
     }
@@ -1026,9 +1044,9 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName)
     // The constant marker-string key.
     size_t nameLen = wcslen(namePtr);
     unsigned short xorKey = AccountNameFileXorKey();
-    unsigned short encoded[1024];
+    unsigned short encoded[ACCOUNT_NAME_FILE_CHARS];
     XorEncodeWString(encoded, namePtr, xorKey);
-    fwrite(encoded, 2, nameLen, nameFile);
+    fwrite(encoded, sizeof(encoded[0]), nameLen, nameFile);
     fclose(nameFile);
 
     if (!SinglePlayer())
@@ -1313,20 +1331,20 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
     buffer.File = fopen(filePath, "rt");
     if (buffer.File != nullptr)
     {
-        char magic[4] = { 0, 0, 0, 0 };
-        fread(magic, 1, 4, buffer.File);
-        if (memcmp(magic, SERVER_FLS1_MAGIC, 4) == 0)
+        char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
+        fread(magic, 1, sizeof(magic), buffer.File);
+        if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
         {
             fclose(buffer.File);
             buffer.File = fopen(filePath, "rb");
             if (buffer.File != nullptr)
             {
-                buffer.ReadTail(4);
+                buffer.ReadTail(SAVE_MAGIC_SIZE);
                 buffer.Encode();
                 loaded = true;
             }
         }
-        else if (memcmp(magic, "FLSG", 4) != 0)
+        else if (memcmp(magic, "FLSG", sizeof(magic)) != 0)
         {
             buffer.ReadTail(0);
             loaded = true;
@@ -1418,7 +1436,7 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     }
 
-    if (_access(accountDir, 6) != 0)
+    if (_access(accountDir, ACCESS_READ_WRITE) != 0)
     {
         // Only the low BYTE is tested.
         if (!info.CreateFlag)
@@ -1434,11 +1452,11 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID
         FILE* nameFile = fopen(namePath, "rb");
         if (nameFile == nullptr)
             return LOGIN_NO_ACCOUNT;
-        unsigned short encoded[0x400];
-        size_t const charsRead = fread(encoded, 2, 0x400, nameFile);
+        unsigned short encoded[ACCOUNT_NAME_FILE_CHARS];
+        size_t const charsRead = fread(encoded, sizeof(encoded[0]), ACCOUNT_NAME_FILE_CHARS, nameFile);
         fclose(nameFile);
         unsigned short const xorKey = AccountNameFileXorKey();
-        unsigned short decoded[0x400];
+        unsigned short decoded[ACCOUNT_NAME_FILE_CHARS];
         for (size_t i = 0; i < charsRead; ++i)
             decoded[i] = (unsigned short)(encoded[i] ^ xorKey);
         if (charsRead != wcslen(info.AccountName))
@@ -1474,8 +1492,8 @@ bool PlayerDB::CreateRestartFile(const char* accountDir)
 
     char templatePath[MAX_PATH];
     GetModuleFileNameA(nullptr, templatePath, MAX_PATH);
-    char drive[4];
-    char dir[0x100];
+    char drive[DRIVE_BUFFER_SIZE];
+    char dir[_MAX_DIR];
     _splitpath(templatePath, drive, dir, nullptr, nullptr);
     _makepath(templatePath, drive, dir, "NewPlayer.fl", nullptr);
 
@@ -1485,18 +1503,18 @@ bool PlayerDB::CreateRestartFile(const char* accountDir)
     {
         // Zero, so that a file shorter than four bytes compares as neither magic.
         unsigned int magic = 0;
-        fread(&magic, 1, 4, templateObject.File);
-        if (magic == 0x31534c46) // "FLS1"
+        fread(&magic, 1, sizeof(magic), templateObject.File);
+        if (magic == FLS1_MAGIC_WORD)
         {
             templateObject.CloseFile();
             templateObject.File = fopen(templatePath, "rb");
             if (templateObject.File != nullptr)
             {
-                templateObject.ReadTail(4);
+                templateObject.ReadTail(SAVE_MAGIC_SIZE);
                 templateObject.Encode();
             }
         }
-        else if (magic == 0x47534c46) // "FLSG"
+        else if (magic == FLSG_MAGIC_WORD)
         {
             goto TemplateFailed;
         }
@@ -1530,10 +1548,10 @@ bool PlayerDB::CreateRestartFile(const char* accountDir)
             size_t got;
             do
             {
-                got = fread(block, 1, 0x200, world);
+                got = fread(block, 1, sizeof(block), world);
                 if (got != 0)
                     fwrite(block, 1, got, save.File);
-            } while (got >= 0x200);
+            } while (got >= sizeof(block));
             fclose(world);
             result = save.Close();
             if (!result)
@@ -1578,7 +1596,7 @@ bool PlayerDB::CreateAccount(const LoginInfo& info)
 
     if (SinglePlayer())
     {
-        if (_access(accountDir, 6) != 0)
+        if (_access(accountDir, ACCESS_READ_WRITE) != 0)
             BuildDirectory(accountDir);
         return CreateRestartFile(accountDir);
     }
