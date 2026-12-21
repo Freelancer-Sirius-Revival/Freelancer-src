@@ -54,7 +54,7 @@ namespace
 
     struct GenericScriptSegment
     {
-        int Value;
+        GenericScriptSegmentType Value;
         char const* Name;
     };
 
@@ -123,7 +123,7 @@ void __cdecl LoadGenericScripts(char const* path)
         // Fresh defaults per section.
         int gender = GENERIC_SCRIPT_GENDER_COUNT;
         int posture = GENERIC_SCRIPT_POSTURE_COUNT;
-        int segment = GSEG_COUNT;
+        GenericScriptSegmentType segment = GSEG_COUNT;
         while (reader.ReadValue())
         {
             if (reader.IsValue("set_gender"))
@@ -180,7 +180,8 @@ void __cdecl UnloadGenericScripts()
 }
 
 // Retail: 0x06f020c0
-char const* __cdecl PickGenericScript(int segment, int gender, int posture, unsigned int voiceID)
+char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
+                                       SetpointPosture posture, unsigned int voiceID)
 {
     int const slot = (posture != 0 ? 1 : 0) +
                      GENERIC_SCRIPT_POSTURE_COUNT *
@@ -236,7 +237,7 @@ char const* __cdecl PickGenericScript(int segment, int gender, int posture, unsi
 }
 
 // Retail: 0x06f020a0
-char const* __cdecl PickFidgetScript(int gender, int posture)
+char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture)
 {
     return PickGenericScript(GSEG_FIDGET, gender, posture, 0);
 }
@@ -259,19 +260,26 @@ void CharacterBehaviorDescription::AppendText(char const* text, unsigned int val
 // Helpers local to this file.
 namespace
 {
+    enum RmOfferDifficulty
+    {
+        RM_OFFER_EASY = -1,
+        RM_OFFER_SUITABLE = 0,
+        RM_OFFER_HARD = 1
+    };
+
     // A vendor describes a job as easy, suitable or hard relative to the
     // player's stage. The tolerance is halfway between difficulty steps.
     constexpr float RM_OFFER_DIFFICULTY_TOLERANCE = (RM_DIFFICULTY_STEP - 1.0f) * 0.5f + 1.0f;
 
     // Retail: 0x06f4b050
-    int CompareRmOfferDifficulty(CContentPlayerState const* player, float difficulty)
+    RmOfferDifficulty CompareRmOfferDifficulty(CContentPlayerState const* player, float difficulty)
     {
         double const stageDifficulty = GetRmStageDifficulty((int)player->GetMissionNumber());
         if (difficulty < stageDifficulty / RM_OFFER_DIFFICULTY_TOLERANCE)
-            return -1;
+            return RM_OFFER_EASY;
         if (difficulty > stageDifficulty * RM_OFFER_DIFFICULTY_TOLERANCE)
-            return 1;
-        return 0;
+            return RM_OFFER_HARD;
+        return RM_OFFER_SUITABLE;
     }
 
     // The "trader" / "shipdealer" / "equipment" stricmp chain: the roles that sell
@@ -291,8 +299,8 @@ namespace
     // A generic script of segment for the character's gender and voice, appended with
     // value.
     // Retail: 0x06f00b10
-    void AppendGenericScript(CharacterBehaviorDescription* behavior, int segment,
-                             BarCharacter const* character, int posture, unsigned int value)
+    void AppendGenericScript(CharacterBehaviorDescription* behavior, GenericScriptSegmentType segment,
+                             BarCharacter const* character, SetpointPosture posture, ScriptEntryKind value)
     {
         behavior->AppendText(PickGenericScript(segment, character->Gender, posture,
                                                character->Voice),
@@ -337,7 +345,7 @@ namespace
     // Check eligibility before adding offer lines. Only single player rates the difficulty.
     // Retail: 0x06f00870
     void BuildMissionOfferScripts(BarCharacter const* character,
-                                  CharacterBehaviorDescription* behavior, int posture,
+                                  CharacterBehaviorDescription* behavior, SetpointPosture posture,
                                   CContentPlayerState* state)
     {
         behavior->DialogType = DIALOG_MISSION;
@@ -369,8 +377,9 @@ namespace
         else
         {
             AppendGenericScript(behavior, GSEG_F04GP, character, posture, SCRIPT_ENTRY_PLAIN);
-            int const fit = CompareRmOfferDifficulty(state, offer->GetData().Mission->Difficulty);
-            int const segment = (fit < 0) ? GSEG_F05AG : ((fit == 0) ? GSEG_F05BG : GSEG_F05CG);
+            RmOfferDifficulty const fit = CompareRmOfferDifficulty(state, offer->GetData().Mission->Difficulty);
+            GenericScriptSegmentType const segment = fit == RM_OFFER_EASY ? GSEG_F05AG :
+                                                     fit == RM_OFFER_SUITABLE ? GSEG_F05BG : GSEG_F05CG;
             AppendGenericScript(behavior, segment, character, posture, SCRIPT_ENTRY_PLAIN);
         }
         AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
@@ -386,7 +395,7 @@ namespace
     // The bartender's scripts. vnpcTalkCount is compared unsigned.
     // Retail: 0x06f01420
     void BuildBartenderScripts(CharacterBehaviorDescription* behavior,
-                               BarCharacter const* character, int posture,
+                               BarCharacter const* character, SetpointPosture posture,
                                unsigned int vnpcTalkCount)
     {
         if (character->TalkCount != 0)
@@ -418,7 +427,7 @@ namespace
     // active, which ends the builder without offer scripts.
     // Retail: 0x06f011f0
     bool BuildVnpcScripts(CharacterBehaviorDescription* behavior, BarCharacter const* character,
-                          int posture, unsigned int vnpcTalkCount)
+                          SetpointPosture posture, unsigned int vnpcTalkCount)
     {
         bool const result = true;
         if (IsShopRole(character))
@@ -463,7 +472,7 @@ namespace
     // The scripts of the character's offer. The price tests are unsigned.
     // Retail: 0x06f01600
     void BuildOfferScripts(BarCharacter const* character, CharacterBehaviorDescription* behavior,
-                           int posture, CContentPlayerState* state, bool vnpc, int offerKind)
+                           SetpointPosture posture, CContentPlayerState* state, bool vnpc, BarOfferKind offerKind)
     {
         switch (offerKind)
         {
@@ -624,7 +633,7 @@ namespace
         float attitude = 0.0f;
         pub::Reputation::GetReputation(reputation, affiliation, attitude);
         bool const friendly = attitude >= s_BarOfferMinReputation;
-        int const offerKind = character->Offer.Kind;
+        BarOfferKind const offerKind = character->Offer.Kind;
 
         if (vnpcTalkCount == 0)
         {

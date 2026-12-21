@@ -20,7 +20,6 @@
 CharacterEncounter::CharacterEncounter()
     : Autoplay(false)
     , MissionTextID(0)
-    , NoOfferTextID(0)
     , LoadedMissionTextID(0)
     , RelocateLocationID(0)
     , StartRoomLocationID(0)
@@ -29,7 +28,7 @@ CharacterEncounter::CharacterEncounter()
 }
 
 // Retail: 0x06ed4470
-char const* CharacterEncounter::FindActionText(int type) const
+char const* CharacterEncounter::FindActionText(CharacterEncounterActionType type) const
 {
     for (std::vector<CharacterEncounterAction>::const_iterator it = Actions.begin();
          it != Actions.end(); ++it)
@@ -98,7 +97,7 @@ bool CharacterEncounter::Load(char const* path)
                     }
                     else if (reader.IsValue("nooffer_text_id"))
                     {
-                        NoOfferTextID = reader.GetValueInt(0);
+                        (void)reader.GetValueInt(0);
                     }
                     else if (reader.IsValue("relocate_player"))
                     {

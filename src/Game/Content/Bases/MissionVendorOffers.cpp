@@ -109,13 +109,13 @@ namespace
     // objective zone, MV_EMPTY_REASON_CREATE_FAILED for any other CreateMission failure;
     // MV_EMPTY_REASON_NONE also when nothing was tried.
     // Retail: 0x06f04450
-    int __cdecl GenerateVendorMissions(std::vector<BarMissionOfferData>* out,
+    MVEmptyReason __cdecl GenerateVendorMissions(std::vector<BarMissionOfferData>* out,
                                        CContentPlayerState* state, CContentBase* base,
                                        WeightedVector<unsigned int> const* factionList,
                                        int count)
     {
         std::vector<VendorFaction> const* factions = &factionList->Items;
-        int result = MV_EMPTY_REASON_NONE;
+        MVEmptyReason result = MV_EMPTY_REASON_NONE;
 
         // A negative count reserves 0.
         out->reserve((size_t)(count >= 0 ? count : 0));
@@ -218,7 +218,7 @@ namespace
                             int const code = offer.Loader->CreateMission(&request, &offer.Mission);
                             bool const created = code == RM_CREATE_OK;
                             if (code == RM_CREATE_NO_OBJECTIVE)
-                                result = code;
+                                result = MV_EMPTY_REASON_TOO_MANY_PLAYERS;
                             else if (code != RM_CREATE_OK)
                                 result = MV_EMPTY_REASON_CREATE_FAILED;
                             if (created)
@@ -284,10 +284,10 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     std::vector<BarMissionOfferData> offers;
     int const range = base->VendorOffersMax - base->VendorOffersMin + 1;
     int const count = RandomIndex(range) + base->VendorOffersMin;
-    int const reason = GenerateVendorMissions(&offers, state, base, &factions, count);
+    MVEmptyReason const reason = GenerateVendorMissions(&offers, state, base, &factions, count);
 
     // The reason is reported whatever it is.
-    pub::GF::ReportWhyMissionVendorEmpty(state->GetPlayerID(), (MVEmptyReason)reason);
+    pub::GF::ReportWhyMissionVendorEmpty(state->GetPlayerID(), reason);
 
     for (std::vector<BarMissionOfferData>::iterator offer = offers.begin();
          offer != offers.end(); ++offer)

@@ -43,7 +43,7 @@ namespace
     {
         // One stage value shared by both "rank" lookups and kept across values. It starts at 0,
         // which an unknown first rank name keeps (every rank in news.ini is a table name).
-        int stageValue = 0;
+        StoryChapter stageValue = STORY_CHAPTER_BASE_RANK;
 
         while (reader->ReadValue())
         {
@@ -56,9 +56,9 @@ namespace
             }
             else if (reader->IsValue("rank"))
             {
-                stageValue = FindContentStageValue(reader->GetValueString(0), stageValue);
+                stageValue = (StoryChapter)FindContentStageValue(reader->GetValueString(0), stageValue);
                 item->FromStage = stageValue;
-                stageValue = FindContentStageValue(reader->GetValueString(1), stageValue);
+                stageValue = (StoryChapter)FindContentStageValue(reader->GetValueString(1), stageValue);
                 item->ToStage = stageValue;
             }
             else if (reader->IsValue("breaking"))
@@ -136,7 +136,7 @@ void NewsBroadcastDescription::Init()
 }
 
 NewsItem::NewsItem()
-    : FromStage(0), ToStage(STORY_CHAPTER_COMPLETE)
+    : FromStage(STORY_CHAPTER_BASE_RANK), ToStage(STORY_CHAPTER_COMPLETE)
 {
     Audio.Clear();
     Logo.Clear();

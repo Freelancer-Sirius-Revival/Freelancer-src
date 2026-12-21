@@ -31,6 +31,7 @@ namespace
 {
     // The next bar scene id, post-incremented by CContentBase::CreateBarScene only.
     int s_BarSceneNextID = 1;
+    constexpr CostumeGender BAR_GENDER_UNSET = (CostumeGender)-1;
 
     // The weights of BaseNpc::ChooseOffer's offer kinds; a rumor weighs its GetWeight.
     constexpr float MISSION_OFFER_WEIGHT = 30.0f;
@@ -43,7 +44,7 @@ namespace
     // {kind, weight} of BaseNpc::ChooseOffer's choice vector.
     struct BarOfferChoice
     {
-        int Kind;
+        BarOfferKind Kind;
         float Weight;
     };
 
@@ -176,7 +177,7 @@ BarCharacterDesc::BarCharacterDesc()
 
 BarCharacter::BarCharacter()
     : UseCount(1), Behavior(NO_BASE_DB_HANDLE), CharacterID(0), RoomID(0),
-      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(0), Gender(-1), Voice(0), TalkCount(0)
+      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(0), Gender(BAR_GENDER_UNSET), Voice(0), TalkCount(0)
 {
     Role.Clear();
     Nickname.Clear();

@@ -67,7 +67,7 @@ namespace
         int const count = pub::GF::GetNumCharacterPlacements(roomID);
         for (int index = 0; index < count; ++index)
         {
-            int state = MATCHED_NONE;
+            PlacementNameState state = MATCHED_NONE;
             char* name = _strdup(pub::GF::GetCharacterPlacementName(roomID, index));
             for (char* token = std::strtok(name, "\\/"); token != nullptr;
                  token = std::strtok(nullptr, "\\/"))

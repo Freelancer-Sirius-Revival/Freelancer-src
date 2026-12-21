@@ -9,6 +9,8 @@
 #pragma once
 
 #include "BaseDB.h"
+#include "Common/Costume.h"
+#include "Common/RoomData.h"
 
 #include <map>
 #include <string>
@@ -112,9 +114,10 @@ void __cdecl LoadGcsExclusions(char const* path);
 // A random script of the (segment, gender, posture) list that voiceID is not excluded
 // from; null when there is none. GENDER_MALE selects the "male" lists, posture 0 the
 // "stand" lists.
-char const* __cdecl PickGenericScript(int segment, int gender, int posture, unsigned int voiceID);
+char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
+                                       SetpointPosture posture, unsigned int voiceID);
 // PickGenericScript(GSEG_FIDGET, gender, posture, 0).
-char const* __cdecl PickFidgetScript(int gender, int posture);
+char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture);
 
 // A character on a placement gets the behavior built for it from its role and offer.
 void __cdecl StartBarCharacterScript(BarCharacterList::iterator character);

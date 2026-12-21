@@ -8,6 +8,7 @@
 #pragma once
 
 #include "BaseDB.h"
+#include "Content/Content.h"
 #include "Common/Archetype.h"
 #include "Common/BaseProperties.h"
 
@@ -27,8 +28,8 @@ struct NewsItem
     ~NewsItem();
 
     std::vector<unsigned int> Bases;                       // "base", unique ids
-    int FromStage;                                         // "rank"[0], default 0
-    int ToStage;                                           // "rank"[1], default 0x2a
+    StoryChapter FromStage;                                         // "rank"[0], default 0
+    StoryChapter ToStage;                                           // "rank"[1], default 0x2a
     CacheString Audio;                                     // "audio" (StringAlloc)
     CacheString Logo;                                      // "logo" (StringAlloc)
     // "category" goes to Desc.CategoryName, "headline" to Desc.Headline, "text" to

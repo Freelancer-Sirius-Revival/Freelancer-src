@@ -28,8 +28,7 @@ enum CharacterEncounterActionType
 // CharacterEncounter::Actions element.
 struct CharacterEncounterAction
 {
-    // The key of the [CharacterEncounter] line, a CharacterEncounterActionType.
-    int Type;
+    CharacterEncounterActionType Type;
     FixedString<0x40> Text;     // its value (max 0x40)
 };
 
@@ -49,7 +48,7 @@ struct CharacterEncounter
     // mission_text_id (the second GetValueInt(0)); CMissionScript::StartRTCScript re-copies
     // LoadedMissionTextID into it when the player has no live mission.
     int MissionTextID;
-    int NoOfferTextID;                              // nooffer_text_id
+    // The original also stores nooffer_text_id. Nothing reads it.
     int LoadedMissionTextID;                        // mission_text_id (the first read)
     // relocate_player: pub::GF::GetSpaceflightLocation() for "Spaceflight", otherwise
     // FindLocation(base, room).
@@ -68,5 +67,5 @@ struct CharacterEncounter
     bool Load(char const* path);
 
     // The Text.Data of the first action of type, or null.
-    char const* FindActionText(int type) const;
+    char const* FindActionText(CharacterEncounterActionType type) const;
 };

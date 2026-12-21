@@ -7,6 +7,7 @@
 
 #include "NPCs/NpcArchetypes.h"
 
+#include "Common/Costume.h"
 #include "Common/Reputation.h"
 #include "Common/FixedString.h"
 #include "Common/FLIDMaker.h"
@@ -87,7 +88,7 @@ enum BarOfferKind
 
 struct BarOffer
 {
-    int Kind = BAR_OFFER_NONE;
+    BarOfferKind Kind = BAR_OFFER_NONE;
     union
     {
         CContentRefObject* Object;              // BAR_OFFER_BRIBE, BAR_OFFER_MISSION
@@ -160,7 +161,7 @@ struct BarCharacter
     int Placement;
     FixedString<32> Role;               // empty
     unsigned int PlayerID;
-    int Gender;                     // -1, pub::GF::GetCostumeSkeletonGender
+    CostumeGender Gender;           // pub::GF::GetCostumeSkeletonGender
     unsigned int Voice;
     IDString Nickname;             // cleared
     // 0; ++ by CountTalk (BaseSupport GF_OBJ_SELECT); non-zero picks the bartender scripts
