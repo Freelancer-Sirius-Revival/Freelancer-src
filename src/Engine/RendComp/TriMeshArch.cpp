@@ -196,6 +196,7 @@ int CTriMeshArch::Reset()
         }
     }
     m_Groups.clear();
+    m_Cursor = m_Groups.size();
     TriMeshDescFree(&Vertices);
     delete[] m_UVAnim.Lookup;
     delete[] m_UVAnim.Frames;
