@@ -99,8 +99,7 @@ namespace
         return data;
     }
 
-    // The whole node as a new[] block through outText. False when the node is missing, the block
-    // cannot be allocated or the read is short; a short read still hands the block over.
+    // Hand the caller a complete, null-terminated text node. A failed read leaves outText alone.
     bool ReadMaterialText(IFileSystem* fs, const char* key, char** outText)
     {
         FileSystemDesc desc;
@@ -113,9 +112,13 @@ namespace
             char* const block = new (std::nothrow) char[size];
             if (block != nullptr)
             {
-                *outText = block;
-                unsigned long got;
-                ok = fs->Read((unsigned long)handle, block, size, &got, 0) != 0 && got == size;
+                unsigned long got = 0;
+                ok = fs->Read((unsigned long)handle, block, size, &got, nullptr) != 0 &&
+                     got == size && std::memchr(block, '\0', size) != nullptr;
+                if (ok)
+                    *outText = block;
+                else
+                    delete[] block;
             }
             fs->CloseFile((unsigned long)handle);
         }
@@ -517,7 +520,9 @@ namespace
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {
-            const char* const text = (const char*)(DwordToPointer(cell.Value[0]));
+            const char* text = (const char*)(DwordToPointer(cell.Value[0]));
+            if (text == nullptr)
+                text = cell.Type == MATERIAL_PARAM_TEXTURE_NAME ? TEXTURE_NAME_NONE : "";
             return WriteMaterialNode(fs, entry->Key, text, (unsigned long)(std::strlen(text) + 1));
         }
         case MATERIAL_PARAM_WRAP_MODE:

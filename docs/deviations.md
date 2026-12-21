@@ -474,6 +474,8 @@ Guards of this kind, one row per fix:
 | EngBase.dll, `IChannel::CreateTyped` | After the report of an unknown channel type, the caller's channel owner is used and freed as a channel. | The call fails with -1 after the report. |
 | EngBase.dll, `AnimPlayback::CloneTypedChannels` | An animation track whose map is neither a joint nor an object map, whose `Channel` node fails to load, or whose channel type is unknown crashes `IAnimation2::PlayScript`. | The track gets no playback channel and is reported as not mapped. |
 | EngBase.dll, `IAnimation2::GetNamedDuration`, `GetScriptDuration` | The duration of an animation that has no loaded channel is read through a null pointer. | The duration is -1. |
+| Deformable2.dll, `CEyeMaterialImpl::LoadFromFileSystem` | A short read leaks the text buffer. Text without a terminator can be read past the node. | The material frees the buffer and keeps the previous value. |
+| Deformable2.dll, `CEyeMaterialImpl::SaveProperties` | Saving a cleared texture name reads a null string. | The material writes its default `(None)` marker. |
 | Deformable2.dll, `CMeshArchetype::LoadFaceGroups`, `LoadGeometry` | A `.dfm` index or UV node whose size is not a whole number of entries is read past the end of its buffer. | Only whole entries are read. |
 | Deformable2.dll, `CMeshArchetype::LoadFaceGroups` | A `.dfm` face group without index nodes, or with a strip of fewer than three indices, crashes the load. | The group has no triangles. |
 | Deformable2.dll, `CMeshArchetype::LoadTables` | A `.dfm` bone id at or above the number of bones bound for the part writes past the per-bone vertex lists. | The vertex is not listed under that bone. |
