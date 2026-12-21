@@ -260,17 +260,11 @@ int FmtStr::Val::InitFromVoid(const void* src)
     }
     if (tag == FmtStr::TAG_NAV_MARKER)
     {
-        // Data block: 5 dwords. With the address space exhausted the node keeps a null
-        // block, as in AppendNavMarker.
+        // Data block: 20 bytes. With the address space exhausted the node keeps a null block,
+        // as in AppendNavMarker.
         NavMarker* block = new (std::nothrow) NavMarker;
         if (block != nullptr)
-        {
-            const unsigned int* srcBlock = rec->Marker.Data;
-            for (int i = 0; i < 5; i++)
-            {
-                block->Data[i] = srcBlock[i];
-            }
-        }
+            std::memcpy(block, &rec->Marker, sizeof(NavMarker));
         Marker = block;
         return sizeof(FmtValFlat);
     }
@@ -312,13 +306,7 @@ unsigned int FmtStr::Val::Flatten(void* dest, unsigned int maxSize) const
     }
     if (TypeTag == FmtStr::TAG_NAV_MARKER)
     {
-        // Copy 5 dwords from Data block
-        unsigned int const* srcBlock = Marker->Data;
-        unsigned int* destBlock = rec->Marker.Data;
-        for (int i = 0; i < 5; i++)
-        {
-            destBlock[i] = srcBlock[i];
-        }
+        std::memcpy(&rec->Marker, Marker, sizeof(NavMarker));
         return sizeof(FmtValFlat);
     }
     rec->Value = Value;
@@ -670,7 +658,7 @@ int FmtStr::Flatten(void* dest, unsigned int maxSize) const
         }
         else if (v->TypeTag == FmtStr::TAG_NAV_MARKER)
         {
-            rec->Marker = *v->Marker;
+            std::memcpy(&rec->Marker, v->Marker, sizeof(NavMarker));
             written = sizeof(FmtValFlat);
         }
         else

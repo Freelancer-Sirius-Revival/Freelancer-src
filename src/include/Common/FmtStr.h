@@ -76,16 +76,9 @@ struct FmtStr
     // a signed int.
     struct NavMarker
     {
-        union
-        {
-            unsigned int Data[5];
-            struct
-            {
-                unsigned int SystemID;
-                int TextIDs;
-                Vector Position;
-            };
-        };
+        unsigned int SystemID;
+        int TextIDs;
+        Vector Position;
     };
 
     // Val::TypeTag: the kind of value a node holds. The letters are the ASCII codes of the
