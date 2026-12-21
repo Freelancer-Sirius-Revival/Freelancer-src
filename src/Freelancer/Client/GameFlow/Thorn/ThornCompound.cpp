@@ -122,9 +122,8 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
 
 // Reserve the event slot before starting playback. A failed start still occupies the slot.
 // Retail: 0x004513b0
-Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
+Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc)
 {
-    ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
     if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
 
@@ -161,9 +160,8 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
 
 // Stop the first active playback matching the script event ID.
 // Retail: 0x00451450
-Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
+Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
 {
-    ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
     if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
 
@@ -192,9 +190,8 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
 
 // Mark the primary prop detached from independent drawing even if connection fails.
 // Retail: 0x00451e50
-Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
+Genresult DACOM_API CThornCompound::ConnectHardpoints(ThornConnectEventDesc const* desc)
 {
-    ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
     ConnectEntityHardpoints(desc->PrimaryIndex, desc->Hardpoint,
                             desc->SecondaryIndex, desc->ParentHardpoint);
     GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 1);
@@ -202,9 +199,8 @@ Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
 }
 
 // Retail: 0x00451e90
-Genresult DACOM_API CThornCompound::DisconnectHardpoints(void* descArg)
+Genresult DACOM_API CThornCompound::DisconnectHardpoints(ThornConnectEventDesc const* desc)
 {
-    ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
     DisconnectEntityHardpoints(desc->PrimaryIndex, desc->Hardpoint,
                                desc->SecondaryIndex, desc->ParentHardpoint);
     GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 0);

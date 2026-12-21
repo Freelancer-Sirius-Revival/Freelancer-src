@@ -12,6 +12,13 @@
 #include "DACOM/DACOM.h"
 #include "Math/Math3D.h"
 
+struct D3DLight8;
+struct ThornMotionEventDesc;
+struct ThornConnectEventDesc;
+struct ThornStartIkDesc;
+struct ThornSoundEventDesc;
+struct ThornUserEventDesc;
+
 // Thorn entity control interfaces.
 //
 // A Thorn scene drives the world through small DACOM facets queried off whatever object the
@@ -73,15 +80,8 @@ struct IScriptControl : IDAComponent
 // of this interface. CThornCompound and CThornDeformable implement it.
 struct ICompoundControl : IDAComponent
 {
-    // NAMES. A Thorn object inherits all nine facets, so two facets' methods with one name and
-    // one signature would be a single override in C++ -- CThornCompound's motion stop would
-    // answer ISoundControl's and IIKControl's stop too. Every method a sibling facet also
-    // declares therefore has a name of its own: from what its body does where that is known, the
-    // facet's prefix plus the method's position where it is not.
-    //
-    // START_MOTION and its stop, with the motion descriptor (Thorn.h ThornMotionEventDesc).
-    virtual Genresult DACOM_API StartMotion(void* desc) = 0;
-    virtual Genresult DACOM_API StopMotion(void* desc) = 0;
+    virtual Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) = 0;
+    virtual Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) = 0;
     // ThornScene sends a float -- the floor height (CThornDeformable stores it and hands the
     // character the height above the script frame).
     virtual Genresult DACOM_API SetFloorHeight(float height) = 0;
@@ -89,8 +89,8 @@ struct ICompoundControl : IDAComponent
     virtual Genresult DACOM_API AdvanceTime(int deltaMs) = 0;
     // CONNECT_HARDPOINTS and its disconnect, with the event descriptor (the two entity
     // indices and the two hardpoint names).
-    virtual Genresult DACOM_API ConnectHardpoints(void* desc) = 0;
-    virtual Genresult DACOM_API DisconnectHardpoints(void* desc) = 0;
+    virtual Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) = 0;
+    virtual Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) = 0;
     // THORN_TARGET_* selects the root, a named hardpoint or a named part.
     virtual Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                                   Transform* outXform) = 0;
@@ -105,12 +105,13 @@ struct ICompoundControl : IDAComponent
 // CThornDeformable.
 struct IIKControl : IDAComponent
 {
-    // ThornScene sends (void* desc, Vector* position, Matrix* orientation) to StartIk and
-    // UpdateIk. CThornDeformable: StartIk starts an aim on a free slot, StopIk stops the slot
-    // whose event id matches, UpdateIk moves a running aim's target.
-    virtual Genresult DACOM_API StartIk(void* desc, Vector* position, Matrix* orientation) = 0;
-    virtual Genresult DACOM_API StopIk(void* desc) = 0;
-    virtual Genresult DACOM_API UpdateIk(void* desc, Vector* position, Matrix* orientation) = 0;
+    // StartIk starts an aim on a free slot. StopIk stops the slot whose event id matches.
+    // UpdateIk moves a running aim's target.
+    virtual Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
+                                        Matrix* orientation) = 0;
+    virtual Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) = 0;
+    virtual Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
+                                         Matrix* orientation) = 0;
 };
 
 // "1.11_ILightControl" -- light and scene entities. ThornScene sends the cone cutoff to
@@ -143,14 +144,14 @@ struct ILightControl : IDAComponent
 //
 // CThornLight keeps the enable flag in the light registry and the direction on the
 // component. SetDirection also updates the light orientation. SetLight and GetLight
-// exchange D3DLight8 (Render/D3DLight8.h) with the engine light through void pointers.
+// exchange D3DLight8 (Render/D3DLight8.h) with the engine light.
 struct ID3DLightControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(int on) = 0;
-    virtual Genresult DACOM_API SetLight(void const* d3DLight8) = 0;
+    virtual Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) = 0;
     virtual Genresult DACOM_API SetDirection(Vector* dir) = 0;
     virtual Genresult DACOM_API GetOn(int* outOn) = 0;
-    virtual Genresult DACOM_API GetLight(void* outD3DLight8) = 0;
+    virtual Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) = 0;
     virtual Genresult DACOM_API GetDirection(Vector* outDir) = 0;
 };
 
@@ -164,15 +165,15 @@ struct ID3DLightControl : IDAComponent
 struct ThornFog8; // Thorn.h
 struct IFogControl : IDAComponent
 {
-    virtual Genresult DACOM_API SetOn(unsigned char on) = 0;
-    virtual Genresult DACOM_API GetOn(unsigned char* outOn) = 0;
+    virtual Genresult DACOM_API SetOn(bool on) = 0;
+    virtual Genresult DACOM_API GetOn(bool* outOn) = 0;
     virtual Genresult DACOM_API SetColor(int const* rgb3) = 0;
     virtual Genresult DACOM_API GetColor(int* outRGB3) = 0;
     virtual Genresult DACOM_API SetRange(float start, float end, float density) = 0;
     virtual Genresult DACOM_API GetRange(float* outStart, float* outEnd,
                                          float* outDensity) = 0;
-    virtual Genresult DACOM_API SetTableMode(unsigned char table, unsigned int mode) = 0;
-    virtual Genresult DACOM_API GetTableMode(unsigned char* outTable,
+    virtual Genresult DACOM_API SetTableMode(bool table, unsigned int mode) = 0;
+    virtual Genresult DACOM_API GetTableMode(bool* outTable,
                                              unsigned int* outMode) = 0;
     virtual Genresult DACOM_API SetPacked(ThornFog8 const* packed) = 0;
     virtual Genresult DACOM_API GetPacked(ThornFog8* out) = 0;
@@ -208,12 +209,12 @@ struct ThornAudio8; // Thorn.h
 // "1.11_ISoundControl" -- sound entities.
 struct ISoundControl : IDAComponent
 {
-    virtual Genresult DACOM_API StartSound(void* desc, int timeMs) = 0;
+    virtual Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) = 0;
     // From CThornSound: StopSound stops the playing handle, and ThornScene sends it when a
     // START_SOUND event ends; SetAttenuation / GetAttenuation keep m_Attenuation, which the
     // sound refresh adds to the fade before the handle's SetAttenuation; SetPan / GetPan keep
     // m_Pan, which goes, times 100, to the handle's SetPan.
-    virtual Genresult DACOM_API StopSound(void* desc) = 0;
+    virtual Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) = 0;
     virtual Genresult DACOM_API SetAttenuation(float attenuation) = 0;
     virtual Genresult DACOM_API SetPan(float pan) = 0;
     virtual Genresult DACOM_API GetAttenuation(float* outAttenuation) = 0;
@@ -236,7 +237,6 @@ struct ISubtitleControl : IDAComponent
 // implementation (see ILightControl).
 struct IUserEventControl : IDAComponent
 {
-    virtual Genresult DACOM_API StartUserEvent(void* desc) = 0;
-    // ThornScene passes a descriptor.
-    virtual Genresult DACOM_API StopUserEvent(void* desc) = 0;
+    virtual Genresult DACOM_API StartUserEvent(ThornUserEventDesc const* desc) = 0;
+    virtual Genresult DACOM_API StopUserEvent(ThornUserEventDesc const* desc) = 0;
 };

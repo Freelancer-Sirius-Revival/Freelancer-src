@@ -361,11 +361,11 @@ Genresult DACOM_API CThornLight::SetOn(int on)
 }
 
 // Retail: 0x004533d0
-Genresult DACOM_API CThornLight::SetLight(void const* d3DLight8)
+Genresult DACOM_API CThornLight::SetLight(D3DLight8 const* d3DLight8)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
-        light->SetLight(static_cast<D3DLight8 const*>(d3DLight8));
+        light->SetLight(d3DLight8);
     return GR_OK;
 }
 
@@ -388,11 +388,11 @@ Genresult DACOM_API CThornLight::GetOn(int* outOn)
 
 // A copy of the light's D3DLIGHT8.
 // Retail: 0x00453450
-Genresult DACOM_API CThornLight::GetLight(void* outD3DLight8)
+Genresult DACOM_API CThornLight::GetLight(D3DLight8* outD3DLight8)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
-        *static_cast<D3DLight8*>(outD3DLight8) = light->GetD3d();
+        *outD3DLight8 = light->GetD3d();
     return GR_OK;
 }
 
@@ -445,7 +445,7 @@ Genresult DACOM_API CThornLightReference::SetOn(int on)
 }
 
 // Retail: 0x004535e0
-Genresult DACOM_API CThornLightReference::SetLight(void const* d3DLight8)
+Genresult DACOM_API CThornLightReference::SetLight(D3DLight8 const* d3DLight8)
 {
     if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
@@ -469,7 +469,7 @@ Genresult DACOM_API CThornLightReference::GetOn(int* outOn)
 }
 
 // Retail: 0x00453640
-Genresult DACOM_API CThornLightReference::GetLight(void* outD3DLight8)
+Genresult DACOM_API CThornLightReference::GetLight(D3DLight8* outD3DLight8)
 {
     if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;

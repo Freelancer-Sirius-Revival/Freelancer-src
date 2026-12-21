@@ -615,14 +615,14 @@ namespace
     class CompoundFacet final : public FacetBase<ICompoundControl>
     {
     public:
-        Genresult __stdcall StartMotion(void* desc) override
+        Genresult __stdcall StartMotion(const MotionEventDesc* desc) override
         {
-            Call("StartMotion", EventDescText(static_cast<EventDesc*>(desc)));
+            Call("StartMotion", EventDescText(desc));
             return GR_OK;
         }
-        Genresult __stdcall StopMotion(void* desc) override
+        Genresult __stdcall StopMotion(const MotionEventDesc* desc) override
         {
-            Call("StopMotion", EventDescText(static_cast<EventDesc*>(desc)));
+            Call("StopMotion", EventDescText(desc));
             return GR_OK;
         }
         Genresult __stdcall SetFloorHeight(float height) override
@@ -636,14 +636,14 @@ namespace
             Call("AdvanceTime", IntText(delta));
             return GR_OK;
         }
-        Genresult __stdcall ConnectHardpoints(void* desc) override
+        Genresult __stdcall ConnectHardpoints(const ConnectEventDesc* desc) override
         {
-            Call("ConnectHardpoints", EventDescText(static_cast<EventDesc*>(desc)));
+            Call("ConnectHardpoints", EventDescText(desc));
             return GR_OK;
         }
-        Genresult __stdcall DisconnectHardpoints(void* desc) override
+        Genresult __stdcall DisconnectHardpoints(const ConnectEventDesc* desc) override
         {
-            Call("DisconnectHardpoints", EventDescText(static_cast<EventDesc*>(desc)));
+            Call("DisconnectHardpoints", EventDescText(desc));
             return GR_OK;
         }
         Genresult __stdcall GetHardpointXform(int targetType, const char* name,
@@ -673,20 +673,20 @@ namespace
     class IkFacet final : public FacetBase<IIKControl>
     {
     public:
-        Genresult __stdcall StartIk(void* desc, Vector* position, Matrix* orient) override
+        Genresult __stdcall StartIk(const IkEventDesc* desc, Vector* position, Matrix* orient) override
         {
-            Call("StartIk", EventDescText(static_cast<EventDesc*>(desc)) + " pos=" +
+            Call("StartIk", EventDescText(desc) + " pos=" +
                                 VectorText(position) + " orient=" + MatrixText(orient));
             return GR_OK;
         }
-        Genresult __stdcall StopIk(void* desc) override
+        Genresult __stdcall StopIk(const IkEventDesc* desc) override
         {
-            Call("StopIk", EventDescText(static_cast<EventDesc*>(desc)));
+            Call("StopIk", EventDescText(desc));
             return GR_OK;
         }
-        Genresult __stdcall UpdateIk(void* desc, Vector* position, Matrix* orient) override
+        Genresult __stdcall UpdateIk(const IkEventDesc* desc, Vector* position, Matrix* orient) override
         {
-            Call("UpdateIk", "key=" + g_Pointers.Name("key", static_cast<IkEventDesc*>(desc)->Key) +
+            Call("UpdateIk", "key=" + g_Pointers.Name("key", desc->Key) +
                                  " pos=" + VectorText(position) + " orient=" + MatrixText(orient));
             return GR_OK;
         }
@@ -788,11 +788,10 @@ namespace
             State().D3dOn = on;
             return GR_OK;
         }
-        Genresult __stdcall SetLight(const void* light) override
+        Genresult __stdcall SetLight(const D3DLight8* light) override
         {
-            const D3DLight8* d3d = static_cast<const D3DLight8*>(light);
-            Call("SetLight", D3dLightText(*d3d));
-            State().D3d = *d3d;
+            Call("SetLight", D3dLightText(*light));
+            State().D3d = *light;
             return GR_OK;
         }
         Genresult __stdcall SetDirection(Vector* dir) override
@@ -807,9 +806,9 @@ namespace
             Call("GetOn", IntText(*out));
             return GR_OK;
         }
-        Genresult __stdcall GetLight(void* out) override
+        Genresult __stdcall GetLight(D3DLight8* out) override
         {
-            std::memcpy(out, &State().D3d, sizeof(D3DLight8));
+            *out = State().D3d;
             Call("GetLight", D3dLightText(State().D3d));
             return GR_OK;
         }
@@ -824,13 +823,13 @@ namespace
     class FogFacet final : public FacetBase<IFogControl>
     {
     public:
-        Genresult __stdcall SetOn(unsigned char on) override
+        Genresult __stdcall SetOn(bool on) override
         {
             Call("SetOn", IntText(on));
             State().Fog.On = on;
             return GR_OK;
         }
-        Genresult __stdcall GetOn(unsigned char* out) override
+        Genresult __stdcall GetOn(bool* out) override
         {
             *out = State().Fog.On;
             Call("GetOn", IntText(*out));
@@ -866,14 +865,14 @@ namespace
             Call("GetRange", FloatsText(values, 3));
             return GR_OK;
         }
-        Genresult __stdcall SetTableMode(unsigned char table, unsigned int mode) override
+        Genresult __stdcall SetTableMode(bool table, unsigned int mode) override
         {
             Call("SetTableMode", IntText(table) + "," + IntText((int)mode));
             State().Fog.Table = table;
             State().Fog.Mode = mode;
             return GR_OK;
         }
-        Genresult __stdcall GetTableMode(unsigned char* table, unsigned int* mode) override
+        Genresult __stdcall GetTableMode(bool* table, unsigned int* mode) override
         {
             *table = State().Fog.Table;
             *mode = State().Fog.Mode;
@@ -963,14 +962,14 @@ namespace
     class SoundFacet final : public FacetBase<ISoundControl>
     {
     public:
-        Genresult __stdcall StartSound(void* desc, int timeMs) override
+        Genresult __stdcall StartSound(const SoundEventDesc* desc, int timeMs) override
         {
-            Call("StartSound", EventDescText(static_cast<EventDesc*>(desc)) + " time=" + IntText(timeMs));
+            Call("StartSound", EventDescText(desc) + " time=" + IntText(timeMs));
             return GR_OK;
         }
-        Genresult __stdcall StopSound(void* desc) override
+        Genresult __stdcall StopSound(const SoundEventDesc* desc) override
         {
-            Call("StopSound", EventDescText(static_cast<EventDesc*>(desc)));
+            Call("StopSound", EventDescText(desc));
             return GR_OK;
         }
         Genresult __stdcall SetAttenuation(float value) override
@@ -1030,14 +1029,14 @@ namespace
     class UserEventFacet final : public FacetBase<IUserEventControl>
     {
     public:
-        Genresult __stdcall StartUserEvent(void* desc) override
+        Genresult __stdcall StartUserEvent(const UserEventDesc* desc) override
         {
-            Call("StartUserEvent", EventDescText(static_cast<EventDesc*>(desc)));
+            Call("StartUserEvent", EventDescText(desc));
             return GR_OK;
         }
-        Genresult __stdcall StopUserEvent(void* desc) override
+        Genresult __stdcall StopUserEvent(const UserEventDesc* desc) override
         {
-            Call("StopUserEvent", EventDescText(static_cast<EventDesc*>(desc)));
+            Call("StopUserEvent", EventDescText(desc));
             return GR_OK;
         }
     };

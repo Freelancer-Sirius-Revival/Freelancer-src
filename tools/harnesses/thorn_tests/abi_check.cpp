@@ -38,6 +38,8 @@ SAME_SIZE(abi::SceneProps, ThornSceneProps);
 
 static_assert(offsetof(abi::EntitySnap, Name) == offsetof(ThornEntitySnap, Name), "EntitySnap.Name");
 static_assert(offsetof(abi::EntitySnap, Camera) == offsetof(ThornEntitySnap, Camera), "EntitySnap tail");
+static_assert(offsetof(abi::LightProps, D3d) == offsetof(ThornLightProps, D3d), "LightProps.D3d");
+static_assert(offsetof(abi::Fog8, Color) == offsetof(ThornFog8, Color), "Fog8.Color");
 static_assert(offsetof(abi::SceneProps, Fog) == offsetof(ThornSceneProps, Fog), "SceneProps.Fog");
 static_assert(offsetof(abi::MotionEventDesc, Animation) == offsetof(ThornMotionEventDesc, Animation),
               "MotionEventDesc.Animation");

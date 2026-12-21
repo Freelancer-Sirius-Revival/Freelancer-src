@@ -21,7 +21,6 @@
 #include <math.h>
 #include <algorithm>
 #include <cstdint>
-#include <cstring>
 
 // Retail: 0x00556f20
 void GFSetSceneAmbient(float r, float g, float b)
@@ -49,13 +48,13 @@ void GFSetSceneAmbient(float r, float g, float b)
 // The room fog state.
 // ---------------------------------------------------------------------------
 
-GFFogState g_GFFog = {0, 0, 0.0f, 0.0f, 0.0f, 0, 0};
+GFFogState g_GFFog = {};
 
 // Retail: 0x004546d0
 void GFFogReset()
 {
     // The static initializer stores the same seven values.
-    g_GFFog.On = 0;
+    g_GFFog.On = false;
     g_GFFog.Color = 0;
     g_GFFog.Start = 0.0f;
     g_GFFog.End = 0.0f;
@@ -64,11 +63,11 @@ void GFFogReset()
     g_GFFog.VertexMode = 0;
 }
 
-void GFFogSetOn(unsigned char on)
+void GFFogSetOn(bool on)
 {
     // RtcSlider::IsEnabled("fog") is always asked first; on only when both.
     bool const slider = RtcSlider::IsEnabled("fog");
-    g_GFFog.On = (on != 0 && slider) ? 1 : 0;
+    g_GFFog.On = on && slider;
 }
 
 // Table fog additionally requires device support for W fog.
@@ -76,7 +75,7 @@ void GFFogSetOn(unsigned char on)
 bool GFFogIsActive()
 {
     // CThornScene::GetOn hands out the same answer.
-    if (g_GFFog.On == 0)
+    if (!g_GFFog.On)
         return false;
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return false;
@@ -124,10 +123,10 @@ void GFFogGetRange(float* start, float* end, float* density)
     *density = g_GFFog.Density;
 }
 
-void GFFogSetMode(unsigned char table, unsigned mode)
+void GFFogSetMode(bool table, unsigned mode)
 {
     // The mode goes to the table mode or the vertex mode, the other is zeroed.
-    if (table != 0)
+    if (table)
     {
         g_GFFog.TableMode = mode;
         g_GFFog.VertexMode = 0;
@@ -137,16 +136,16 @@ void GFFogSetMode(unsigned char table, unsigned mode)
     g_GFFog.VertexMode = mode;
 }
 
-void GFFogGetMode(unsigned char* table, unsigned* mode)
+void GFFogGetMode(bool* table, unsigned* mode)
 {
     // A non-zero vertex mode wins.
     if (g_GFFog.VertexMode != 0)
     {
-        *table = 0;
+        *table = false;
         *mode = g_GFFog.VertexMode;
         return;
     }
-    *table = 1;
+    *table = true;
     *mode = g_GFFog.TableMode;
 }
 
@@ -180,17 +179,17 @@ CThornScene::CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
 }
 
 // Retail: 0x00454450
-Genresult DACOM_API CThornScene::SetOn(unsigned char on)
+Genresult DACOM_API CThornScene::SetOn(bool on)
 {
     GFFogSetOn(on);
     return GR_OK;
 }
 
-// The GFFogIsActive answer (the fog really in effect), not the stored byte.
+// The GFFogIsActive answer (the fog really in effect), not the stored flag.
 // Retail: 0x00454480
-Genresult DACOM_API CThornScene::GetOn(unsigned char* outOn)
+Genresult DACOM_API CThornScene::GetOn(bool* outOn)
 {
-    *outOn = GFFogIsActive() ? 1 : 0;
+    *outOn = GFFogIsActive();
     return GR_OK;
 }
 
@@ -228,14 +227,14 @@ Genresult DACOM_API CThornScene::GetRange(float* outStart, float* outEnd, float*
 }
 
 // Retail: 0x004545d0
-Genresult DACOM_API CThornScene::SetTableMode(unsigned char table, unsigned int mode)
+Genresult DACOM_API CThornScene::SetTableMode(bool table, unsigned int mode)
 {
     GFFogSetMode(table, mode);
     return GR_OK;
 }
 
 // Retail: 0x00454600
-Genresult DACOM_API CThornScene::GetTableMode(unsigned char* outTable, unsigned int* outMode)
+Genresult DACOM_API CThornScene::GetTableMode(bool* outTable, unsigned int* outMode)
 {
     GFFogGetMode(outTable, outMode);
     return GR_OK;

@@ -227,13 +227,12 @@ Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform12)
 
 // A skip stops the previous sound but keeps events in the skipped interval silent.
 // Retail: 0x004574d0
-Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
+Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, int timeMs)
 {
-    static_cast<ISoundControl*>(this)->StopSound(desc);
+    static_cast<ISoundControl*>(this)->StopSound(event);
     if (GetOwner()->IsSkippingToEnd())
         return GR_OK;
 
-    ThornSoundEventDesc const* const event = static_cast<ThornSoundEventDesc const*>(desc);
     int const offset = event->SoundStartTime - event->StartMs + timeMs;
     unsigned char const loop = (event->Flags & THORN_FLAG_SOUND_LOOP) != 0 ? 1 : 0;
 
@@ -261,7 +260,7 @@ Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
 
 // A background sound is left alone.
 // Retail: 0x004575e0
-Genresult DACOM_API CThornSound::StopSound(void*)
+Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
 {
     if (m_Music != 0 || m_Ambient != 0)
         return GR_OK;
@@ -459,7 +458,7 @@ CThornPlayerEngineSound::CThornPlayerEngineSound(Csys const& scriptFrame, GFScri
 }
 
 // Retail: 0x004579a0
-Genresult DACOM_API CThornPlayerEngineSound::StartSound(void*, int)
+Genresult DACOM_API CThornPlayerEngineSound::StartSound(ThornSoundEventDesc const*, int)
 {
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
@@ -468,7 +467,7 @@ Genresult DACOM_API CThornPlayerEngineSound::StartSound(void*, int)
 }
 
 // Retail: 0x004579c0
-Genresult DACOM_API CThornPlayerEngineSound::StopSound(void*)
+Genresult DACOM_API CThornPlayerEngineSound::StopSound(ThornSoundEventDesc const*)
 {
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
@@ -554,14 +553,14 @@ CThornSoundReference::~CThornSoundReference()
 
 // A reference never starts its target.
 // Retail: 0x00457c40
-Genresult DACOM_API CThornSoundReference::StartSound(void*, int)
+Genresult DACOM_API CThornSoundReference::StartSound(ThornSoundEventDesc const*, int)
 {
     return GR_OK;
 }
 
 // References leave playback under the control of the original sound entity.
 // Retail: 0x00451370
-Genresult DACOM_API CThornSoundReference::StopSound(void*)
+Genresult DACOM_API CThornSoundReference::StopSound(ThornSoundEventDesc const*)
 {
     return GR_OK;
 }

@@ -20,12 +20,12 @@ struct CThornDeformable : CThornComponent
     CThornDeformable(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // ICompoundControl
-    Genresult DACOM_API StartMotion(void* desc) override;
-    Genresult DACOM_API StopMotion(void* desc) override;
+    Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) override;
+    Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) override;
     Genresult DACOM_API SetFloorHeight(float height) override;
     Genresult DACOM_API AdvanceTime(int deltaMs) override;
-    Genresult DACOM_API ConnectHardpoints(void* desc) override;
-    Genresult DACOM_API DisconnectHardpoints(void* desc) override;
+    Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) override;
+    Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) override;
     Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                           Transform* outXform) override;
     Genresult DACOM_API GetFloorHeight(float* outHeight) override;
@@ -33,9 +33,11 @@ struct CThornDeformable : CThornComponent
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // IIKControl
-    Genresult DACOM_API StartIk(void* desc, Vector* position, Matrix* orientation) override;
-    Genresult DACOM_API StopIk(void* desc) override;
-    Genresult DACOM_API UpdateIk(void* desc, Vector* position, Matrix* orientation) override;
+    Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
+                                Matrix* orientation) override;
+    Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) override;
+    Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
+                                 Matrix* orientation) override;
 
     // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;

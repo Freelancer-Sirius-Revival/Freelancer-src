@@ -91,17 +91,29 @@ unsigned long DACOM_API CThornComponent::Release()
 // GetFloorHeight, which answer GR_OK.
 
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::StartMotion(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StartMotion(ThornMotionEventDesc const*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::StopMotion(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StopMotion(ThornMotionEventDesc const*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x00451370
 Genresult DACOM_API CThornComponent::SetFloorHeight(float) { return GR_OK; }
 // Retail: 0x00451370
 Genresult DACOM_API CThornComponent::AdvanceTime(int) { return GR_OK; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::ConnectHardpoints(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::ConnectHardpoints(ThornConnectEventDesc const*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::DisconnectHardpoints(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::DisconnectHardpoints(ThornConnectEventDesc const*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::GetHardpointXform(int, char const*, Transform*)
 {
@@ -121,9 +133,15 @@ Genresult DACOM_API CThornComponent::SetTransform(const Transform*) { return THO
 Genresult DACOM_API CThornComponent::GetTransform(Transform*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 // Retail: 0x0044fce0
-Genresult DACOM_API CThornComponent::StartSound(void*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StartSound(ThornSoundEventDesc const*, int)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::StopSound(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StopSound(ThornSoundEventDesc const*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 Genresult DACOM_API CThornComponent::SetAttenuation(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::SetPan(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetAttenuation(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -134,11 +152,20 @@ Genresult DACOM_API CThornComponent::SetAudioProps(ThornAudio8 const*, int) { re
 Genresult DACOM_API CThornComponent::GetAudioProps(ThornAudio8*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 // Retail: 0x0044fcd0
-Genresult DACOM_API CThornComponent::StartIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StartIk(ThornStartIkDesc const*, Vector*, Matrix*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::StopIk(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StopIk(ThornStartIkDesc const*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x0044fcd0
-Genresult DACOM_API CThornComponent::UpdateIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::UpdateIk(ThornStartIkDesc const*, Vector*, Matrix*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetPosition(const Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -169,13 +196,19 @@ Genresult DACOM_API CThornComponent::GetFar(float*) { return THORN_SLOT_NOT_IMPL
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetOn(int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::SetLight(void const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetLight(D3DLight8 const*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetDirection(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetOn(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::GetLight(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetLight(D3DLight8*)
+{
+    return THORN_SLOT_NOT_IMPLEMENTED;
+}
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetDirection(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
@@ -189,9 +222,9 @@ Genresult DACOM_API CThornComponent::SetSparam(float) { return THORN_SLOT_NOT_IM
 Genresult DACOM_API CThornComponent::GetSparam(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::SetOn(unsigned char) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetOn(bool) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::GetOn(unsigned char*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetOn(bool*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetColor(int const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
@@ -202,12 +235,12 @@ Genresult DACOM_API CThornComponent::SetRangeValue(const float*, const float*, c
 // Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::GetRange(float*, float*, float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fce0
-Genresult DACOM_API CThornComponent::SetTableMode(unsigned char, unsigned int)
+Genresult DACOM_API CThornComponent::SetTableMode(bool, unsigned int)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x0044fce0
-Genresult DACOM_API CThornComponent::GetTableMode(unsigned char*, unsigned int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetTableMode(bool*, unsigned int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetPacked(ThornFog8 const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetPacked(ThornFog8*) { return THORN_SLOT_NOT_IMPLEMENTED; }

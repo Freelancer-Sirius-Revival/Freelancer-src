@@ -69,9 +69,8 @@ CThornDeformable::CThornDeformable(Csys const& scriptFrame, GFScript* owner,
 // With a locked bone the answer of IAnimation2::RegisterHandle is returned, otherwise
 // IDeformable::Play's.
 // Retail: 0x00452240
-Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
+Genresult DACOM_API CThornDeformable::StartMotion(ThornMotionEventDesc const* desc)
 {
-    ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
     char const* const lockedBone = desc->LockedBone;
     unsigned const scriptID = CreateID(desc->Animation);
     int const eventID = desc->UniqueID;
@@ -130,9 +129,8 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
 
 // The character forgets the slot's handle (RemoveMotionHandle) either way. Always 0.
 // Retail: 0x004523a0
-Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
+Genresult DACOM_API CThornDeformable::StopMotion(ThornMotionEventDesc const* desc)
 {
-    ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
     int slot = NO_SLOT;
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
@@ -187,9 +185,8 @@ Genresult DACOM_API CThornDeformable::AdvanceTime(int deltaMs)
 
 // The entity order is CThornCompound's swapped.
 // Retail: 0x00452d70
-Genresult DACOM_API CThornDeformable::ConnectHardpoints(void* descArg)
+Genresult DACOM_API CThornDeformable::ConnectHardpoints(ThornConnectEventDesc const* desc)
 {
-    ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
     ConnectEntityHardpoints(desc->SecondaryIndex, desc->ParentHardpoint,
                             desc->PrimaryIndex, desc->Hardpoint);
     GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 1);
@@ -197,9 +194,8 @@ Genresult DACOM_API CThornDeformable::ConnectHardpoints(void* descArg)
 }
 
 // Retail: 0x00452db0
-Genresult DACOM_API CThornDeformable::DisconnectHardpoints(void* descArg)
+Genresult DACOM_API CThornDeformable::DisconnectHardpoints(ThornConnectEventDesc const* desc)
 {
-    ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
     DisconnectEntityHardpoints(desc->SecondaryIndex, desc->ParentHardpoint,
                                desc->PrimaryIndex, desc->Hardpoint);
     GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 0);
@@ -294,9 +290,9 @@ Genresult DACOM_API CThornDeformable::GetTransform(Transform* outTransform12)
 // The root ancestor (GFEngineInstanceAncestor) is computed before either part is tested.
 // Active stays set even when the start fails.
 // Retail: 0x00452460
-Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, Matrix* orientation)
+Genresult DACOM_API CThornDeformable::StartIk(ThornStartIkDesc const* desc, Vector* position,
+                                              Matrix* orientation)
 {
-    ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
     long const endPart = m_Character->FindPart(desc->EndEffector);
     const InstanceIndex root = GFEngineInstanceAncestor(endPart, desc->CountToRoot);
     if (endPart == INVALID_INSTANCE_INDEX || root == INVALID_INSTANCE_INDEX)
@@ -334,13 +330,13 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
     aimDesc.TargetOrient = &aim.Target.Orient;
     aimDesc.Damping = desc->Damping;
     aimDesc.LockCount = 0;
-    if (desc->PointAt != 0)
+    if (desc->PointAt)
     {
         aimDesc.Flags = eventFlags | IK_AIM_ORIENTATION_TARGET;
         if (desc->CountToRoot == 1)
             aimDesc.Flags = eventFlags | IK_AIM_ORIENTATION_TARGET | IK_AIM_NO_CLAMP;
     }
-    if (desc->MoveTo != 0)
+    if (desc->MoveTo)
         aimDesc.Flags |= IK_AIM_POSITION_TARGET;
     // PointAt can add IK_AIM_NO_CLAMP above. Only the original event bit also keeps
     // the outgoing animation in the mixer.
@@ -363,9 +359,8 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
 
 // Release the matching slot even if StartAim failed. Only a started aim needs StopAim.
 // Retail: 0x00452a30
-Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
+Genresult DACOM_API CThornDeformable::StopIk(ThornStartIkDesc const* desc)
 {
-    ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
     int slot = NO_SLOT;
     int index = 0;
     for (; index < AIM_SLOTS; ++index)
@@ -391,9 +386,9 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
 
 // Update the world-space target in place. StartAim received pointers into this slot.
 // Retail: 0x00452680
-Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, Matrix* orientation)
+Genresult DACOM_API CThornDeformable::UpdateIk(ThornStartIkDesc const* desc, Vector* position,
+                                               Matrix* orientation)
 {
-    ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
     int slot = NO_SLOT;
     int index = 0;
     for (; index < AIM_SLOTS; ++index)

@@ -220,9 +220,8 @@ namespace abi
 
     struct Fog8
     {
-        unsigned char On;
-        unsigned char Table;
-        unsigned char Pad[2];
+        bool On;
+        bool Table;
         int Color[3];
         unsigned int Mode;
         float Start;
@@ -273,7 +272,6 @@ namespace abi
             float PsysSparam;
             SceneProps Scene;
             MotionPathDesc MotionPath;
-            unsigned int Words[36];
         };
     };
     static_assert(offsetof(EntitySnap, Camera) == 68, "EntitySnap tail");
@@ -363,8 +361,8 @@ namespace abi
         int LookAtUpAxis;
         int LookAtFrontAxis;
         float Damping;
-        unsigned char PointAt;
-        unsigned char MoveTo;
+        bool PointAt;
+        bool MoveTo;
         float TransitionDuration;
         const char* EndEffector;
         const char* TargetPart;
@@ -577,12 +575,12 @@ namespace abi
 
     struct ICompoundControl : IDAComponent
     {
-        virtual Genresult __stdcall StartMotion(void* desc) = 0;
-        virtual Genresult __stdcall StopMotion(void* desc) = 0;
+        virtual Genresult __stdcall StartMotion(const MotionEventDesc* desc) = 0;
+        virtual Genresult __stdcall StopMotion(const MotionEventDesc* desc) = 0;
         virtual Genresult __stdcall SetFloorHeight(float height) = 0;
         virtual Genresult __stdcall AdvanceTime(int deltaMs) = 0;
-        virtual Genresult __stdcall ConnectHardpoints(void* desc) = 0;
-        virtual Genresult __stdcall DisconnectHardpoints(void* desc) = 0;
+        virtual Genresult __stdcall ConnectHardpoints(const ConnectEventDesc* desc) = 0;
+        virtual Genresult __stdcall DisconnectHardpoints(const ConnectEventDesc* desc) = 0;
         virtual Genresult __stdcall GetHardpointXform(int targetType, const char* name,
                                                       Transform* out) = 0;
         virtual Genresult __stdcall GetFloorHeight(float* out) = 0;
@@ -592,9 +590,9 @@ namespace abi
 
     struct IIKControl : IDAComponent
     {
-        virtual Genresult __stdcall StartIk(void* desc, Vector* position, Matrix* orient) = 0;
-        virtual Genresult __stdcall StopIk(void* desc) = 0;
-        virtual Genresult __stdcall UpdateIk(void* desc, Vector* position, Matrix* orient) = 0;
+        virtual Genresult __stdcall StartIk(const IkEventDesc* desc, Vector* position, Matrix* orient) = 0;
+        virtual Genresult __stdcall StopIk(const IkEventDesc* desc) = 0;
+        virtual Genresult __stdcall UpdateIk(const IkEventDesc* desc, Vector* position, Matrix* orient) = 0;
     };
 
     struct ILightControl : IDAComponent
@@ -616,23 +614,23 @@ namespace abi
     struct ID3DLightControl : IDAComponent
     {
         virtual Genresult __stdcall SetOn(int on) = 0;
-        virtual Genresult __stdcall SetLight(const void* light) = 0;
+        virtual Genresult __stdcall SetLight(const D3DLight8* light) = 0;
         virtual Genresult __stdcall SetDirection(Vector* dir) = 0;
         virtual Genresult __stdcall GetOn(int* outOn) = 0;
-        virtual Genresult __stdcall GetLight(void* outLight) = 0;
+        virtual Genresult __stdcall GetLight(D3DLight8* outLight) = 0;
         virtual Genresult __stdcall GetDirection(Vector* outDir) = 0;
     };
 
     struct IFogControl : IDAComponent
     {
-        virtual Genresult __stdcall SetOn(unsigned char on) = 0;
-        virtual Genresult __stdcall GetOn(unsigned char* outOn) = 0;
+        virtual Genresult __stdcall SetOn(bool on) = 0;
+        virtual Genresult __stdcall GetOn(bool* outOn) = 0;
         virtual Genresult __stdcall SetColor(const int* rgb) = 0;
         virtual Genresult __stdcall GetColor(int* outRGB) = 0;
         virtual Genresult __stdcall SetRange(float start, float end, float density) = 0;
         virtual Genresult __stdcall GetRange(float* start, float* end, float* density) = 0;
-        virtual Genresult __stdcall SetTableMode(unsigned char table, unsigned int mode) = 0;
-        virtual Genresult __stdcall GetTableMode(unsigned char* table, unsigned int* mode) = 0;
+        virtual Genresult __stdcall SetTableMode(bool table, unsigned int mode) = 0;
+        virtual Genresult __stdcall GetTableMode(bool* table, unsigned int* mode) = 0;
         virtual Genresult __stdcall SetPacked(const Fog8* packed) = 0;
         virtual Genresult __stdcall GetPacked(Fog8* out) = 0;
         virtual Genresult __stdcall SetRangeValue(const float* start, const float* end,
@@ -658,8 +656,8 @@ namespace abi
 
     struct ISoundControl : IDAComponent
     {
-        virtual Genresult __stdcall StartSound(void* desc, int timeMs) = 0;
-        virtual Genresult __stdcall StopSound(void* desc) = 0;
+        virtual Genresult __stdcall StartSound(const SoundEventDesc* desc, int timeMs) = 0;
+        virtual Genresult __stdcall StopSound(const SoundEventDesc* desc) = 0;
         virtual Genresult __stdcall SetAttenuation(float value) = 0;
         virtual Genresult __stdcall SetPan(float value) = 0;
         virtual Genresult __stdcall GetAttenuation(float* out) = 0;
@@ -676,8 +674,8 @@ namespace abi
 
     struct IUserEventControl : IDAComponent
     {
-        virtual Genresult __stdcall StartUserEvent(void* desc) = 0;
-        virtual Genresult __stdcall StopUserEvent(void* desc) = 0;
+        virtual Genresult __stdcall StartUserEvent(const UserEventDesc* desc) = 0;
+        virtual Genresult __stdcall StopUserEvent(const UserEventDesc* desc) = 0;
     };
 
     // Interface names (DACOM/IIDs.h).

@@ -102,7 +102,7 @@ enum ThornLightType
     THORN_LIGHT_DIRECT = 3,
 };
 
-// Light properties, 0x24 words. Color holds truncated integers. The loader keeps ScriptCutoff
+// Light properties. Color holds truncated integers. The loader keeps ScriptCutoff
 // in degrees and converts D3d.Phi and D3d.Theta to radians.
 // This is the LIGHT entity's descriptor tail and the light event's target.
 struct ThornLightProps
@@ -117,9 +117,6 @@ struct ThornLightProps
     // holds the cutoff angle.
     D3DLight8 D3d;
 };
-
-static_assert(sizeof(ThornLightProps) == 0x90, "FUN_06f27fe0 lightprops is 0x24 dwords");
-static_assert(offsetof(ThornLightProps, D3d) == 0x28, "ThornLightProps D3DLIGHT8 at +0x28");
 
 // The text persistence facet that MOTION_PATH descriptors hold.
 struct IPersistString : IDAComponent
@@ -210,9 +207,8 @@ enum ThornFogBit
 // The fog record of fog events, their captures and SCENE entities.
 struct ThornFog8
 {
-    unsigned char On;
-    unsigned char Table;
-    unsigned char Pad[2];
+    bool On;
+    bool Table;
     int Color[3];
     unsigned int Mode;
     float Start;
@@ -279,7 +275,6 @@ struct ThornEntitySnap
         float PsysSparam;
         ThornSceneProps Scene;
         ThornMotionPathDesc MotionPath;
-        float Extra[36]; // the raw tail
     };
 };
 
@@ -412,7 +407,7 @@ struct ThornMotionEventDesc : ThornEventDesc
 // IIKControl receives and what IScriptEngine::GetEventByIndex / GetEventByID hand out for an IK
 // event. The Lua loader places ik_id in Key temporarily. The event replaces it with
 // its own address, which CThornDeformable uses to match a stop or update.
-// Defaults when Type is not START_IK: count 0, up 1, front 5, damping 1.0, both bytes 0,
+// Defaults when Type is not START_IK: count 0, up 1, front 5, damping 1.0, both flags false,
 // transition 1.0, target type 0, both names null.
 struct ThornStartIkDesc : ThornEventDesc
 {
@@ -421,8 +416,8 @@ struct ThornStartIkDesc : ThornEventDesc
     int LookAtUpAxis;             // "up"
     int LookAtFrontAxis;          // "front"
     float Damping;                // "damping"
-    unsigned char PointAt;       // "point_at"
-    unsigned char MoveTo;        // "move_to"
+    bool PointAt;                // "point_at"
+    bool MoveTo;                 // "move_to"
     float TransitionDuration;     // "transition_duration"
     char const* EndEffector;      // "end_effector" (c_str of the event's copy)
     char const* TargetPart;       // "target_part"

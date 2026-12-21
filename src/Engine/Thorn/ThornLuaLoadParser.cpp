@@ -489,12 +489,12 @@ namespace
             spline.Spline->LoadPoints(controlPoints.data(), count);
     }
 
-    // Zero gives 0; any other value, NaN included, gives 1. The relational operators
+    // Zero gives false; any other value, NaN included, gives true. The relational operators
     // raise the invalid-operation flag for a NaN.
-    unsigned char ReadFogByte(lua_Object object)
+    bool IsLuaNumberNonzero(lua_Object object)
     {
         const double number = lua_getnumber(object);
-        return !(number >= 0.0 && number <= 0.0) ? 1 : 0;
+        return !(number >= 0.0 && number <= 0.0);
     }
 
     void LoadFogKeys(lua_Object fog, ThornFog8* target, int* mask)
@@ -503,13 +503,13 @@ namespace
         const lua_Object fogOn = GetFieldOrNil(fog, "fogon");
         if (lua_isnil(fogOn) == 0)
         {
-            target->On = ReadFogByte(fogOn);
+            target->On = IsLuaNumberNonzero(fogOn);
             loadedMask |= THORN_FOG_BIT_ON;
         }
         const lua_Object fogTable = GetFieldOrNil(fog, "fogtable");
         if (lua_isnil(fogTable) == 0)
         {
-            target->Table = ReadFogByte(fogTable);
+            target->Table = IsLuaNumberNonzero(fogTable);
             loadedMask |= THORN_FOG_BIT_TABLE;
         }
         const lua_Object fogColor = GetFieldOrNil(fog, "fogcolor");
@@ -746,14 +746,6 @@ namespace
             *mask = loadedMask;
     }
 
-    // Zero gives false; any other value, NaN included, gives true. The relational operators
-    // raise the invalid-operation flag for a NaN.
-    bool IsIkLuaNumberNonzero(lua_Object object)
-    {
-        const double number = lua_getnumber(object);
-        return !(number >= 0.0 && number <= 0.0);
-    }
-
     // Mutate the live packet in the order of the Lua callbacks.
     // Retail: 0x06f2a5b0
     void LoadIkProps(lua_Object props, ThornStartIkDesc* destination)
@@ -781,11 +773,11 @@ namespace
         if (lua_isnil(value) == 0)
         {
             // Zero gives false; less, greater and unordered give true.
-            destination->PointAt = IsIkLuaNumberNonzero(value);
+            destination->PointAt = IsLuaNumberNonzero(value);
         }
         value = GetFieldOrNil(props, "move_to");
         if (lua_isnil(value) == 0)
-            destination->MoveTo = IsIkLuaNumberNonzero(value);
+            destination->MoveTo = IsLuaNumberNonzero(value);
         ReadFloatField(props, "transition_duration", &destination->TransitionDuration);
     }
 

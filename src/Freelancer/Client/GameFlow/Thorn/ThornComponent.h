@@ -52,12 +52,12 @@ struct CThornComponent : ICompoundControl,
     unsigned long DACOM_API Release() override;
 
     // --- ICompoundControl defaults -------------------------------------------------------------
-    Genresult DACOM_API StartMotion(void* desc) override;
-    Genresult DACOM_API StopMotion(void* desc) override;
+    Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) override;
+    Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) override;
     Genresult DACOM_API SetFloorHeight(float height) override;
     Genresult DACOM_API AdvanceTime(int deltaMs) override;
-    Genresult DACOM_API ConnectHardpoints(void* desc) override;
-    Genresult DACOM_API DisconnectHardpoints(void* desc) override;
+    Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) override;
+    Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) override;
     Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                           Transform* outXform) override;
     Genresult DACOM_API GetFloorHeight(float* outHeight) override;
@@ -65,8 +65,8 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // --- ISoundControl defaults ---------------------------------------------------------------
-    Genresult DACOM_API StartSound(void* desc, int timeMs) override;
-    Genresult DACOM_API StopSound(void* desc) override;
+    Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
+    Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API SetPan(float pan) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;
@@ -75,9 +75,11 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
     // --- IIKControl defaults ------------------------------------------------------------------
-    Genresult DACOM_API StartIk(void* desc, Vector* position, Matrix* orientation) override;
-    Genresult DACOM_API StopIk(void* desc) override;
-    Genresult DACOM_API UpdateIk(void* desc, Vector* position, Matrix* orientation) override;
+    Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
+                                Matrix* orientation) override;
+    Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) override;
+    Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
+                                 Matrix* orientation) override;
 
     // --- IGeoTransformControl defaults --------------------------------------------------------
     Genresult DACOM_API SetPosition(const Vector* position) override;
@@ -97,10 +99,10 @@ struct CThornComponent : ICompoundControl,
 
     // --- ID3DLightControl defaults ------------------------------------------------------------
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(void const* d3DLight8) override;
+    Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
     Genresult DACOM_API SetDirection(Vector* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
-    Genresult DACOM_API GetLight(void* outD3DLight8) override;
+    Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
 
     // --- IPSysControl defaults -----------------------------------------------------------------
@@ -111,15 +113,15 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API GetSparam(float* outValue) override;
 
     // --- IFogControl defaults ------------------------------------------------------------------
-    Genresult DACOM_API SetOn(unsigned char on) override;
-    Genresult DACOM_API GetOn(unsigned char* outOn) override;
+    Genresult DACOM_API SetOn(bool on) override;
+    Genresult DACOM_API GetOn(bool* outOn) override;
     Genresult DACOM_API SetColor(int const* rgb3) override;
     Genresult DACOM_API GetColor(int* outRGB3) override;
     Genresult DACOM_API SetRange(float start, float end, float density) override;
     Genresult DACOM_API GetRange(float* outStart, float* outEnd,
                                  float* outDensity) override;
-    Genresult DACOM_API SetTableMode(unsigned char table, unsigned int mode) override;
-    Genresult DACOM_API GetTableMode(unsigned char* outTable,
+    Genresult DACOM_API SetTableMode(bool table, unsigned int mode) override;
+    Genresult DACOM_API GetTableMode(bool* outTable,
                                      unsigned int* outMode) override;
     Genresult DACOM_API SetPacked(ThornFog8 const* packed) override;
     Genresult DACOM_API GetPacked(ThornFog8* out) override;

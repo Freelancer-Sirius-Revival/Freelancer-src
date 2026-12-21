@@ -23,10 +23,10 @@ struct CThornCompound : CThornComponent
                    ThornEntitySnap const* desc);
 
     // ICompoundControl
-    Genresult DACOM_API StartMotion(void* desc) override;
-    Genresult DACOM_API StopMotion(void* desc) override;
-    Genresult DACOM_API ConnectHardpoints(void* desc) override;
-    Genresult DACOM_API DisconnectHardpoints(void* desc) override;
+    Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) override;
+    Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) override;
+    Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) override;
+    Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) override;
     Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                           Transform* outXform) override;
     Genresult DACOM_API SetTransform(const Transform* transform12) override;

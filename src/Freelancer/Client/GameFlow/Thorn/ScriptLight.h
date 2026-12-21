@@ -98,10 +98,10 @@ struct CThornLight : CThornComponent
 
     // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(void const* d3DLight8) override;
+    Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
     Genresult DACOM_API SetDirection(Vector* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
-    Genresult DACOM_API GetLight(void* outD3DLight8) override;
+    Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
 
     // CThornComponent
@@ -127,10 +127,10 @@ struct CThornLightReference : CThornReference
 
     // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(void const* d3DLight8) override;
+    Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
     Genresult DACOM_API SetDirection(Vector* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
-    Genresult DACOM_API GetLight(void* outD3DLight8) override;
+    Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
 
     // m_Target: the created light of that name, or null.

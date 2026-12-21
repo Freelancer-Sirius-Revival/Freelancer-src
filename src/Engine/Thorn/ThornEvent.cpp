@@ -426,8 +426,8 @@ void CThornIKEvent::SetPayloadDefaults(ThornStartIkDesc& desc)
     desc.LookAtUpAxis = THORN_AXIS_Y;
     desc.LookAtFrontAxis = THORN_AXIS_NEG_Z;
     desc.Damping = 1.0f;
-    desc.PointAt = 0;
-    desc.MoveTo = 0;
+    desc.PointAt = false;
+    desc.MoveTo = false;
     desc.TransitionDuration = 1.0f;
     desc.EndEffector = nullptr;
     desc.TargetPart = nullptr;

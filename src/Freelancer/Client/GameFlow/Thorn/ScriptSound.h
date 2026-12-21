@@ -46,8 +46,8 @@ struct CThornSound : CThornComponent
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // ISoundControl
-    Genresult DACOM_API StartSound(void* desc, int timeMs) override;
-    Genresult DACOM_API StopSound(void* desc) override;
+    Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
+    Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API SetPan(float pan) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;
@@ -109,8 +109,8 @@ struct CThornPlayerEngineSound : CThornComponent
                             ThornEntitySnap const* desc);
 
     // ISoundControl
-    Genresult DACOM_API StartSound(void* desc, int timeMs) override;
-    Genresult DACOM_API StopSound(void* desc) override;
+    Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
+    Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;
     Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
@@ -134,8 +134,8 @@ struct CThornSoundReference : CThornReference
     // The transform functions, Stop and GetEngineInstance: CThornReference's.
 
     // ISoundControl
-    Genresult DACOM_API StartSound(void* desc, int timeMs) override;
-    Genresult DACOM_API StopSound(void* desc) override;
+    Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
+    Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API SetPan(float pan) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;

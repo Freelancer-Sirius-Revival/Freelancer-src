@@ -32,7 +32,7 @@ void GFSetSceneAmbient(float r, float g, float b);
 // constructor clears it (GFFogReset).
 struct GFFogState
 {
-    unsigned char On;
+    bool On;
     unsigned Color;          // 0x00RRGGBB
     float Start;
     float End;
@@ -44,14 +44,14 @@ struct GFFogState
 extern GFFogState g_GFFog;
 
 void GFFogReset();
-void GFFogSetOn(unsigned char on);
+void GFFogSetOn(bool on);
 bool GFFogIsActive();
 void GFFogSetColor(int const* rgb3);
 void GFFogGetColor(int* rgb3);
 void GFFogSetRangeValue(const float* start, const float* end, const float* density);
 void GFFogGetRange(float* start, float* end, float* density);
-void GFFogSetMode(unsigned char table, unsigned mode);
-void GFFogGetMode(unsigned char* table, unsigned* mode);
+void GFFogSetMode(bool table, unsigned mode);
+void GFFogGetMode(bool* table, unsigned* mode);
 void GFFogApply();
 
 struct CThornScene : CThornComponent
@@ -59,15 +59,15 @@ struct CThornScene : CThornComponent
     CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // IFogControl (none of them reads the object)
-    Genresult DACOM_API SetOn(unsigned char on) override;
-    Genresult DACOM_API GetOn(unsigned char* outOn) override;
+    Genresult DACOM_API SetOn(bool on) override;
+    Genresult DACOM_API GetOn(bool* outOn) override;
     Genresult DACOM_API SetColor(int const* rgb3) override;
     Genresult DACOM_API GetColor(int* outRGB3) override;
     Genresult DACOM_API SetRange(float start, float end, float density) override;
     Genresult DACOM_API GetRange(float* outStart, float* outEnd,
                                  float* outDensity) override;
-    Genresult DACOM_API SetTableMode(unsigned char table, unsigned int mode) override;
-    Genresult DACOM_API GetTableMode(unsigned char* outTable,
+    Genresult DACOM_API SetTableMode(bool table, unsigned int mode) override;
+    Genresult DACOM_API GetTableMode(bool* outTable,
                                      unsigned int* outMode) override;
     Genresult DACOM_API SetPacked(ThornFog8 const* packed) override;
     Genresult DACOM_API GetPacked(ThornFog8* out) override;
