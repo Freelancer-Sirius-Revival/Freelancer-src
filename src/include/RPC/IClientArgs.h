@@ -252,7 +252,6 @@ struct ServerReplaceMissionObjectiveInfo
     FmtStr Text;                    // MissionObjective::Description
     unsigned int ObjectiveType;     // MissionObjective::Type (Server writes it, rpclocal never reads it)
     unsigned char ObjectiveIndex;            // ReplaceMissionObjective's third argument, as a byte
-    unsigned char Pad_0x21[3];
 };
 
 // ---------------------------------------------------------------------------
@@ -267,7 +266,6 @@ struct ServerMissionObjectiveStateInfo
 {
     unsigned int MissionID;    // mission id
     unsigned char ObjectiveIndex;   // objective index (third argument, as a byte)
-    unsigned char Pad_0x05[3];
     unsigned int State;    // the fourth argument; receiver zero-extends the word
 };
 
@@ -314,7 +312,6 @@ struct ServerSetMissionObjectivesInfo
     FmtStr Title;
     FmtStr Description;
     unsigned char MissionType;
-    unsigned char Pad_0x3d[3];
 };
 
 // CPlayerGroup::SetMissionObjectives's argument (Pub.h): the same record under the name the

@@ -702,22 +702,17 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE):
             {
-                // The pad bytes start at zero.
                 const CServerSetMissionObjectiveStatePacket* typed =
                     static_cast<const CServerSetMissionObjectiveStatePacket*>(packet);
                 ServerMissionObjectiveStateInfo info;
                 info.MissionID = typed->MissionID;
                 info.ObjectiveIndex = (unsigned char)typed->ObjectiveIndex;
-                info.Pad_0x05[0] = 0;
-                info.Pad_0x05[1] = 0;
-                info.Pad_0x05[2] = 0;
                 info.State = typed->State;
                 client->SendServerSetMissionObjectiveState(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE):
             {
-                // ObjectiveType and the pad bytes start at zero.
                 const CServerReplaceMissionObjectivePacket* typed =
                     static_cast<const CServerReplaceMissionObjectivePacket*>(packet);
                 // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
@@ -728,9 +723,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 info.MissionID = typed->MissionID;
                 info.ObjectiveType = 0;
                 info.ObjectiveIndex = (unsigned char)typed->ObjectiveIndex;
-                info.Pad_0x21[0] = 0;
-                info.Pad_0x21[1] = 0;
-                info.Pad_0x21[2] = 0;
                 info.Text.Unflatten(typed->TextData, typed->TextSize);
                 client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
                 break;
@@ -764,9 +756,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 info.Title.Unflatten(typed->Title.Data, typed->Title.Size);
                 info.Description.Unflatten(typed->Description.Data, typed->Description.Size);
                 info.MissionType = (unsigned char)typed->MissionType;
-                info.Pad_0x3d[0] = 0;
-                info.Pad_0x3d[1] = 0;
-                info.Pad_0x3d[2] = 0;
                 info.Count = typed->Count;
                 if (info.Count != 0)
                 {
