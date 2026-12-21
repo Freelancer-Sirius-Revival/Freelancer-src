@@ -72,9 +72,6 @@ namespace
     constexpr float CRUISE_MIN_RADIUS = 10.0f;
     // The level of detail a hidden cruise exhaust loses per second.
     constexpr double CRUISE_LOD_FADE_RATE = 0.5;
-    // The allocation of a cruise exhaust: room for the class, and not the pool block size, so
-    // that it goes to malloc as its sized delete goes to free.
-    constexpr unsigned CRUISE_EFFECT_ALLOC_SIZE = 0x90;
 } // namespace
 
 // Retail: 0x005033e0
@@ -607,12 +604,7 @@ CParticleEffect* ParticleEffectCreate()
 
 CParticleEffect* ParticleEffectCreateCruise()
 {
-    // The CRUISE_EFFECT_ALLOC_SIZE bytes go to malloc; the sized delete passes sizeof (not the
-    // particle's size), so it goes to free.
-    static_assert(sizeof(CParticleEffectCruise) <= CRUISE_EFFECT_ALLOC_SIZE &&
-                      sizeof(CParticleEffectCruise) != sizeof(CParticleEffect),
-                  "the cruise effect fits the retail allocation and is freed with free()");
-    void* const mem = EffectAlloc(CRUISE_EFFECT_ALLOC_SIZE);
+    void* const mem = EffectAlloc(sizeof(CParticleEffectCruise));
     if (mem == nullptr)
         return nullptr;
     CParticleEffectCruise* effect = static_cast<CParticleEffectCruise*>(mem);

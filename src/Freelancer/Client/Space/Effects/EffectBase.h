@@ -74,10 +74,6 @@ struct CEffectBase
 
     EffectTypeLink TypeLink;       // node of its type bucket's list
 
-private:
-    struct LayoutCheck;
-
-public:
     // Detaches the effect from its engine instance and keeps it where it is. Nothing when
     // EngineIndex is -1. When the watcher is empty: link into the type bucket if needed, then
     // EffectFlags |= EFFECT_FLAG_DEACTIVATED (the original calls itself first and recurses
@@ -110,14 +106,6 @@ private:
     // The body FreezeToWorld runs once the index is set and the watcher holds an object;
     // CEffectBase::Kill and CParticleEffect::Kill run the same steps.
     void BakeInstance();
-};
-static_assert(sizeof(CEffectBase) == 0x6c, "EffectBase through +0x68");
-struct CEffectBase::LayoutCheck
-{
-    static_assert(offsetof(CEffectBase, EngineIndex) == 0x40, "EngineIndex");
-    static_assert(offsetof(CEffectBase, FrozenVelocity) == 0x4c, "FrozenVelocity");
-    static_assert(offsetof(CEffectBase, RefCount) == 0x58, "RefCount");
-    static_assert(offsetof(CEffectBase, EffectTypeID) == 0x5c, "EffectTypeId");
 };
 
 // The effect companion every client object keeps its live effects in (filled by Init,

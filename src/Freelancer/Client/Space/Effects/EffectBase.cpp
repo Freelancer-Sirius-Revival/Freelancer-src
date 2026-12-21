@@ -98,18 +98,10 @@ void CEffectBase::operator delete(void* memory, size_t size)
 
 // Retail: 0x004f79f0
 CEffectBase::CEffectBase(unsigned typeID)
+    : Vis(nullptr), EffectFlags(0), Priority(1.0f), EngineIndex(INVALID_INSTANCE_INDEX),
+      FrozenVelocity{}, RefCount(1), EffectTypeID(typeID), TypeLink{}
 {
-    // Every field after the vtable pointer cleared.
-    std::memset((unsigned char*)this + sizeof(void*), 0, sizeof(CEffectBase) - sizeof(void*));
-    Priority = 1.0f;
-    // Identity rotation.
-    MatrixSetIdentity(LocalXform.rotation);
-    EngineIndex = INVALID_INSTANCE_INDEX;
-    RefCount = 1;
-    EffectTypeID = typeID;
-    TypeLink.Prev = nullptr;
-    TypeLink.Next = nullptr;
-    TypeLink.Owner = nullptr;
+    TransformSetIdentity(LocalXform);
 }
 
 // Retail: 0x004f7a80
