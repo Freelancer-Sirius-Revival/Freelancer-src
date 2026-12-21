@@ -253,8 +253,8 @@ class IChatServer
 {
 public:
     // size is the byte size of data, a BinaryRDL buffer (SubmitChat hands both to
-    // CBinaryRDLReader::ExtractTextFromBuffer). systemID is -1 when the caller has none
-    // (rpclocal's CHATMSG).
+    // CBinaryRDLReader::ExtractTextFromBuffer). Pass NO_CHAT_SYSTEM_ID for messages
+    // without a star system, such as RPCLocal's CHATMSG.
     virtual void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) = 0;
 };
 

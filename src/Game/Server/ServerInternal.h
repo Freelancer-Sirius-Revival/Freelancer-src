@@ -27,7 +27,6 @@ constexpr unsigned int CHAT_PLAYER_MASK = 0xffff;
 constexpr unsigned int CHAT_ID_CONSOLE = 0;
 constexpr unsigned int CHAT_ID_UNIVERSE = 0x00010000;
 constexpr unsigned int CHAT_ID_GROUP = 0x00010003;
-constexpr int NO_CHAT_SYSTEM_ID = -1;
 constexpr unsigned short TEXT_STYLE_CHAT_UNIVERSE = 0xd681;
 unsigned int MakeChatID(unsigned int id);
 // Server.dll's own display-list append (shared with the cheat report).

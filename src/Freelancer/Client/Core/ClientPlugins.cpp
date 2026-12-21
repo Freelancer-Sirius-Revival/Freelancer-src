@@ -39,9 +39,6 @@ namespace
     // The bits of a client id that make its chat id.
     constexpr unsigned int CHAT_ID_PLAYER_MASK = 0xffff;
 
-    // IChatServer::SubmitChat's system id when the sender names none.
-    constexpr int NO_CHAT_SYSTEM = -1;
-
     // CTextNode's length that takes the whole text.
     constexpr int WHOLE_TEXT = -1;
 } // namespace
@@ -75,7 +72,7 @@ namespace
         if (!writer.WriteBuffer(rdl, buffer, sizeof(buffer), size))
             return 0;
         chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & CHAT_ID_PLAYER_MASK), size, buffer,
-                               ChatID(target), NO_CHAT_SYSTEM);
+                               ChatID(target), NO_CHAT_SYSTEM_ID);
         return 1;
     }
 

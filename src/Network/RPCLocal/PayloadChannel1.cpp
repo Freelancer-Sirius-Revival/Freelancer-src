@@ -180,8 +180,6 @@ void Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const vo
 // Helpers local to this file.
 namespace
 {
-    constexpr int NO_CHAT_SYSTEM = -1;
-
     // The client receives the message under its local ID regardless of the target.
     bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
                         IChatClient* chatClient)
@@ -204,7 +202,7 @@ namespace
         const PayloadCommonChatMsg& wire = packet.Wire;
         const ChatID sender((unsigned short)sessionID);
         const ChatID target(wire.TargetID);
-        chatServer->SubmitChat(sender, wire.Size, wire.Buffer, target, NO_CHAT_SYSTEM);
+        chatServer->SubmitChat(sender, wire.Size, wire.Buffer, target, NO_CHAT_SYSTEM_ID);
         return true;
     }
 } // namespace

@@ -7,9 +7,6 @@
 
 #include "Common/RenderDisplayList.h"
 
-// The star system id that IServer::SubmitChat gets for chat that belongs to no star system.
-const int NO_CHAT_SYSTEM_ID = -1;
-
 // The RenderDisplayList header expands one std::list<holder> insert that all three chat send
 // handlers call: it links a new cell whose value is a clone of the holder's node.
 

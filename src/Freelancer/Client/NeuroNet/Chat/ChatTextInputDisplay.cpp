@@ -634,7 +634,7 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
                     if (chatServer != nullptr)
                     {
                         chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff), outSize,
-                                               s_ChatSendBuffer, target, -1);
+                                               s_ChatSendBuffer, target, NO_CHAT_SYSTEM_ID);
                     }
                 }
             }

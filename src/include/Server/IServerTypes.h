@@ -514,6 +514,9 @@ struct ServerStats
     unsigned int Field_0x28;            // always 0
 };
 
+// SubmitChat uses this ID when the sender specifies no star system.
+constexpr int NO_CHAT_SYSTEM_ID = -1;
+
 // ChatID: a chat identifier, passed by value.
 // Low 16 bits = player/session ID, upper bits = flags/channel info.
 struct ChatID // retail: CHAT_ID

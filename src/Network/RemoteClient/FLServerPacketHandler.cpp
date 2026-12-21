@@ -70,7 +70,7 @@ namespace
                 const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
                 RemoteClientGetChatServer()->SubmitChat(
                     ChatID((unsigned short)clientID), wire->DataSize,
-                    wire->Data, ChatID(wire->TargetID), -1);
+                    wire->Data, ChatID(wire->TargetID), NO_CHAT_SYSTEM_ID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):

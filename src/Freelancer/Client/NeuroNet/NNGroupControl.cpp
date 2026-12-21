@@ -109,7 +109,7 @@ void NNGroupSendWireMessage(unsigned opcode, ChatID player)
     message.Opcode = opcode;
     message.Payload = player.ID & PLAYER_ID_WORD_MASK;
     chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & PLAYER_ID_WORD_MASK), sizeof(message),
-                           &message, CHAT_ID_GROUP_INVITE, -1);
+                           &message, CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -369,7 +369,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
                 message.Opcode = BaseGroupMessage::JOIN;
                 message.Payload = m_ShownFrom.ID & PLAYER_ID_WORD_MASK;
                 chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & PLAYER_ID_WORD_MASK),
-                                       sizeof(message), &message, CHAT_ID_GROUP_INVITE, -1);
+                                       sizeof(message), &message, CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
             }
         }
         else
@@ -420,7 +420,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
         message.Opcode = BaseGroupMessage::LEAVE;
         message.Payload = connWord;
         chatServer->SubmitChat(ChatID(connWord), sizeof(message), &message,
-                               CHAT_ID_GROUP_INVITE, -1);
+                               CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
         return 0;
     }
 
