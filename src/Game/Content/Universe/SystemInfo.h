@@ -118,6 +118,9 @@ private:
     // with every value after the zones are read).
     std::map<unsigned int, EncounterParameters*>* m_EncounterParameters = nullptr;
 
+    void LoadEncounterParameters(INIReader* reader);
+    void LoadLaneRingOrJump(INIReader* reader, std::map<unsigned int, TradeLaneRingInfo>* rings);
+
 public:
     explicit CSystemInfo(unsigned int const* systemID);
 

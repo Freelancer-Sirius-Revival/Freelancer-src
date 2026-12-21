@@ -133,66 +133,27 @@ namespace
 
             while (count != 0 && attempt <= lastAttempt)
             {
-                // A faction by weight. The sum and the running total are x87 doubles; the
-                // roll is (float)(rand() * 1/32768 * (float)sum); a zero sum skips the roll.
-                VendorFaction const* picked = factions->data() + factions->size();
-                double factionSum = 0.0;
-                for (std::vector<VendorFaction>::const_iterator it = factions->begin();
-                     it != factions->end(); ++it)
-                    factionSum += it->second;
-                if (factionSum != 0.0)
-                {
-                    float const sumValue = (float)factionSum;
-                    float const roll = (float)(
-                        (double)rand() * (1.0f / 32768.0f) * sumValue);
-                    double running = 0.0;
-                    for (size_t index = 0; index < factions->size(); ++index)
-                    {
-                        running += (*factions)[index].second;
-                        if (roll <= running)
-                        {
-                            picked = factions->data() + index;
-                            break;
-                        }
-                    }
-                }
-                // No roll, or none taken (faction weights of 0 or below), picks no faction;
-                // the attempt is spent.
-                if (picked == factions->data() + factions->size())
+                // A faction by weight; none -> the attempt is spent.
+                VendorFaction const* const factionsEnd = factions->data() + factions->size();
+                VendorFaction const* const picked = PickByWeight(
+                    factions->data(), factionsEnd,
+                    [](VendorFaction const& entry) { return entry.second; });
+                if (picked == factionsEnd)
                 {
                     ++attempt;
                     continue;
                 }
 
-                // Then a mission_type by its weight the same way; none -> the attempt is
-                // spent. The picked faction is one of the base's, so FindFaction finds it.
+                // Then a mission_type by its weight; none -> the attempt is spent. The picked
+                // faction is one of the base's, so FindFaction finds it.
                 BaseFaction* faction = base->FindFaction(picked->first);
-                std::vector<BaseMissionType>::iterator pickedType =
-                    faction->MissionTypes.end();
-                double typeSum = 0.0;
-                for (std::vector<BaseMissionType>::iterator it = faction->MissionTypes.begin();
-                     it != faction->MissionTypes.end(); ++it)
-                    typeSum += it->Weight;
-                if (typeSum != 0.0)
-                {
-                    float const sumValue = (float)typeSum;
-                    float const roll = (float)(
-                        (double)rand() * (1.0f / 32768.0f) * sumValue);
-                    double running = 0.0;
-                    for (std::vector<BaseMissionType>::iterator it =
-                             faction->MissionTypes.begin();
-                         it != faction->MissionTypes.end(); ++it)
-                    {
-                        running += it->Weight;
-                        if (roll <= running)
-                        {
-                            pickedType = it;
-                            break;
-                        }
-                    }
-                }
+                BaseMissionType* const typesEnd =
+                    faction->MissionTypes.data() + faction->MissionTypes.size();
+                BaseMissionType* const pickedType = PickByWeight(
+                    faction->MissionTypes.data(), typesEnd,
+                    [](BaseMissionType const& entry) { return entry.Weight; });
 
-                if (pickedType != faction->MissionTypes.end())
+                if (pickedType != typesEnd)
                 {
                     BarMissionOfferData offer;
                     offer.Type = pickedType->Type.Data;

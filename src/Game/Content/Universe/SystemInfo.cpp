@@ -51,6 +51,182 @@ void CSystemInfo::Load(bool loadEncounters)
     LoadFromReader(nullptr, loadEncounters);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Degrees -> radians, then the rotation matrix in x87 precision; the float casts are
+    // float stores.
+    void ReadObjectRotation(INIReader* reader, Matrix* outRotation)
+    {
+        float rotZ = reader->GetValueFloat(2);
+        float rotY = reader->GetValueFloat(1);
+        float rotX = reader->GetValueFloat(0);
+        float angleX = static_cast<float>((double)rotX * DEGREES_TO_RADIANS_FLOAT);
+        float angleY = static_cast<float>((double)rotY * DEGREES_TO_RADIANS_FLOAT);
+        float angleZ = static_cast<float>((double)rotZ * DEGREES_TO_RADIANS_FLOAT);
+
+        double sinX = std::sin((double)angleX);
+        double cosX = std::cos((double)angleX);
+        double sinY = std::sin((double)angleY);
+        double cosY = std::cos((double)angleY);  // stored as double
+        double sinZ = std::sin((double)angleZ);
+        double cosZ = std::cos((double)angleZ);
+
+        double sinYSinX = sinY * sinX;                        // not rounded to float
+        float sinZCosX = static_cast<float>(sinZ * cosX);
+        float cosZCosX = static_cast<float>(cosZ * cosX);
+
+        Matrix rotated;
+        rotated.e[0][0] = static_cast<float>(cosZ * cosY);
+        rotated.e[0][1] = static_cast<float>(sinYSinX * cosZ - sinZCosX);
+        rotated.e[0][2] = static_cast<float>(cosZCosX * sinY + sinZ * sinX);
+        rotated.e[1][0] = static_cast<float>(sinZ * cosY);
+        rotated.e[1][1] = static_cast<float>(sinYSinX * sinZ + cosZCosX);
+        rotated.e[1][2] = static_cast<float>(sinZCosX * sinY - cosZ * sinX);
+        rotated.e[2][0] = static_cast<float>(-sinY);
+        rotated.e[2][1] = static_cast<float>(cosY * sinX);
+        rotated.e[2][2] = static_cast<float>(cosY * cosX);
+        *outRotation = rotated;
+    }
+} // namespace
+
+void CSystemInfo::LoadEncounterParameters(INIReader* reader)
+{
+    // "nickname = ...", "filename = ...", by position.
+    reader->ReadValue();
+    unsigned int encounterID = CreateID(reader->GetValueString());
+    // Kept for the error line below; the next read reuses the reader's value buffer.
+    char const* const nicknameValue = reader->GetValueString();
+    std::string const nickname(nicknameValue != nullptr ? nicknameValue : "");
+    reader->ReadValue();
+    char fileName[MAX_PATH];
+    char const* fileNameValue = reader->GetValueString();
+    if (fileNameValue == nullptr)
+    {
+        fileName[0] = '\0';
+    }
+    else
+    {
+        // Bounded copy into the buffer.
+        strncpy_s(fileName, sizeof(fileName), fileNameValue, _TRUNCATE);
+    }
+
+    INIReader encounterReader;
+    if (!OpenContentDataINI(fileName, &encounterReader))
+    {
+        // The zones that name this encounter leave it out (ZonePopulation::ParseValue).
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [EncounterParameters] %s names file %s, which "
+                "cannot be opened; the encounter is left out\n",
+                __FILE__, __LINE__, reader->GetFileName(), nickname.c_str(),
+                fileName);
+    }
+    else
+    {
+        // A repeated id keeps its node; the old object leaks.
+        EncounterParameters* parameters =
+            new EncounterParameters(&encounterReader, &encounterID, &m_SystemID);
+        std::pair<std::map<unsigned int, EncounterParameters*>::iterator, bool> const
+            inserted = m_EncounterParameters->insert(
+                std::pair<unsigned int const, EncounterParameters*>(encounterID, nullptr));
+        inserted.first->second = parameters;
+    }
+}
+
+void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
+                                     std::map<unsigned int, TradeLaneRingInfo>* rings)
+{
+    unsigned int objectID = 0;
+    Vector position = {0.0f, 0.0f, 0.0f};
+    // The 0x30 block is copied whole below.
+    Transform placement;
+    SetMatrixIdentity(&placement.rotation);
+    placement.translation = {0.0f, 0.0f, 0.0f};
+    unsigned int prevRing = 0;
+    unsigned int nextRing = 0;
+    unsigned int reputation = 0;
+    bool tradeLaneRing = false;
+    bool jumpGate = false;
+    bool jumpHole = false;
+    unsigned int gotoSystem = 0;
+    unsigned int gotoObject = 0;
+
+    if (!reader->ReadValue())
+        return;
+
+    do
+    {
+        if (reader->IsValue("nickname"))
+        {
+            objectID = pub::GetNicknameID(reader->GetValueString(0));
+        }
+        else if (reader->IsValue("pos"))
+        {
+            // Read z, y, x.
+            float z = reader->GetValueFloat(2);
+            float y = reader->GetValueFloat(1);
+            float x = reader->GetValueFloat(0);
+            position = {x, y, z};
+        }
+        else if (reader->IsValue("rotate"))
+        {
+            ReadObjectRotation(reader, &placement.rotation);
+        }
+        else if (reader->IsValue("archetype"))
+        {
+            // Any other archetype ends the section's value loop.
+            if (_stricmp("Trade_Lane_Ring", reader->GetValueString(0)) == 0)
+                tradeLaneRing = true;
+            else if (_stricmp("jumpgate", reader->GetValueString(0)) == 0)
+                jumpGate = true;
+            else if (_stricmp("jumphole", reader->GetValueString(0)) == 0)
+                jumpHole = true;
+            else
+                break;
+        }
+        else if (reader->IsValue("prev_ring"))
+        {
+            prevRing = pub::GetNicknameID(reader->GetValueString(0));
+        }
+        else if (reader->IsValue("next_ring"))
+        {
+            nextRing = pub::GetNicknameID(reader->GetValueString(0));
+        }
+        else if (reader->IsValue("goto"))
+        {
+            pub::GetSystemID(gotoSystem, reader->GetValueString(0));
+            gotoObject = pub::GetNicknameID(reader->GetValueString(1));
+        }
+        else if (reader->IsValue("reputation"))
+        {
+            pub::Reputation::GetReputationGroup(reputation, reader->GetValueString(0));
+        }
+    } while (reader->ReadValue());
+
+    if (tradeLaneRing)
+    {
+        TradeLaneRingInfo ring;
+        ring.ObjectID = objectID;
+        ring.Position = position;
+        ring.Placement = placement;
+        ring.PrevRing = prevRing;
+        ring.NextRing = nextRing;
+        ring.Reputation = reputation;
+        rings->insert(std::pair<unsigned int const, TradeLaneRingInfo>(objectID, ring));
+    }
+
+    if (jumpGate || jumpHole)
+    {
+        SystemJump jump;
+        jump.ObjectID = objectID;
+        jump.Type = jumpGate ? SystemJump::JUMP_GATE : SystemJump::JUMP_HOLE;
+        jump.Position = position;
+        jump.GotoSystem = gotoSystem;
+        jump.GotoObject = gotoObject;
+        m_Jumps.insert(m_Jumps.end(), 1, jump);
+    }
+}
+
 // Only the first load reads the system and decides whether to include encounters.
 // Retail: 0x06f74ae0
 void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
@@ -88,167 +264,11 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
         }
         else if (loadEncounters && reader->IsHeader("EncounterParameters"))
         {
-            // "nickname = ...", "filename = ...", by position.
-            reader->ReadValue();
-            unsigned int encounterID = CreateID(reader->GetValueString());
-            // Kept for the error line below; the next read reuses the reader's value buffer.
-            char const* const nicknameValue = reader->GetValueString();
-            std::string const nickname(nicknameValue != nullptr ? nicknameValue : "");
-            reader->ReadValue();
-            char fileName[MAX_PATH];
-            char const* fileNameValue = reader->GetValueString();
-            if (fileNameValue == nullptr)
-            {
-                fileName[0] = '\0';
-            }
-            else
-            {
-                // Bounded copy into the buffer.
-                strncpy_s(fileName, sizeof(fileName), fileNameValue, _TRUNCATE);
-            }
-
-            INIReader encounterReader;
-            if (!OpenContentDataINI(fileName, &encounterReader))
-            {
-                // The zones that name this encounter leave it out (ZonePopulation::ParseValue).
-                g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: %s: [EncounterParameters] %s names file %s, which "
-                        "cannot be opened; the encounter is left out\n",
-                        __FILE__, __LINE__, reader->GetFileName(), nickname.c_str(),
-                        fileName);
-            }
-            else
-            {
-                // A repeated id keeps its node; the old object leaks.
-                EncounterParameters* parameters =
-                    new EncounterParameters(&encounterReader, &encounterID, &m_SystemID);
-                std::pair<std::map<unsigned int, EncounterParameters*>::iterator, bool> const
-                    inserted = m_EncounterParameters->insert(
-                        std::pair<unsigned int const, EncounterParameters*>(encounterID, nullptr));
-                inserted.first->second = parameters;
-            }
+            LoadEncounterParameters(reader);
         }
         else if (reader->IsHeader("Object"))
         {
-            unsigned int objectID = 0;
-            Vector position = {0.0f, 0.0f, 0.0f};
-            // The 0x30 block is copied whole below.
-            Transform placement;
-            SetMatrixIdentity(&placement.rotation);
-            placement.translation = {0.0f, 0.0f, 0.0f};
-            unsigned int prevRing = 0;
-            unsigned int nextRing = 0;
-            unsigned int reputation = 0;
-            bool tradeLaneRing = false;
-            bool jumpGate = false;
-            bool jumpHole = false;
-            unsigned int gotoSystem = 0;
-            unsigned int gotoObject = 0;
-
-            if (!reader->ReadValue())
-                continue;
-
-            do
-            {
-                if (reader->IsValue("nickname"))
-                {
-                    objectID = pub::GetNicknameID(reader->GetValueString(0));
-                }
-                else if (reader->IsValue("pos"))
-                {
-                    // Read z, y, x.
-                    float z = reader->GetValueFloat(2);
-                    float y = reader->GetValueFloat(1);
-                    float x = reader->GetValueFloat(0);
-                    position = {x, y, z};
-                }
-                else if (reader->IsValue("rotate"))
-                {
-                    // Degrees -> radians, then the rotation matrix in x87 precision; the float
-                    // casts are float stores.
-                    float rotZ = reader->GetValueFloat(2);
-                    float rotY = reader->GetValueFloat(1);
-                    float rotX = reader->GetValueFloat(0);
-                    float angleX = static_cast<float>((double)rotX * DEGREES_TO_RADIANS_FLOAT);
-                    float angleY = static_cast<float>((double)rotY * DEGREES_TO_RADIANS_FLOAT);
-                    float angleZ = static_cast<float>((double)rotZ * DEGREES_TO_RADIANS_FLOAT);
-
-                    double sinX = std::sin((double)angleX);
-                    double cosX = std::cos((double)angleX);
-                    double sinY = std::sin((double)angleY);
-                    double cosY = std::cos((double)angleY);  // stored as double
-                    double sinZ = std::sin((double)angleZ);
-                    double cosZ = std::cos((double)angleZ);
-
-                    double sinYSinX = sinY * sinX;                        // not rounded to float
-                    float sinZCosX = static_cast<float>(sinZ * cosX);
-                    float cosZCosX = static_cast<float>(cosZ * cosX);
-
-                    Matrix rotated;
-                    rotated.e[0][0] = static_cast<float>(cosZ * cosY);
-                    rotated.e[0][1] = static_cast<float>(sinYSinX * cosZ - sinZCosX);
-                    rotated.e[0][2] = static_cast<float>(cosZCosX * sinY + sinZ * sinX);
-                    rotated.e[1][0] = static_cast<float>(sinZ * cosY);
-                    rotated.e[1][1] = static_cast<float>(sinYSinX * sinZ + cosZCosX);
-                    rotated.e[1][2] = static_cast<float>(sinZCosX * sinY - cosZ * sinX);
-                    rotated.e[2][0] = static_cast<float>(-sinY);
-                    rotated.e[2][1] = static_cast<float>(cosY * sinX);
-                    rotated.e[2][2] = static_cast<float>(cosY * cosX);
-                    placement.rotation = rotated;
-                }
-                else if (reader->IsValue("archetype"))
-                {
-                    // Any other archetype ends the section's value loop.
-                    if (_stricmp("Trade_Lane_Ring", reader->GetValueString(0)) == 0)
-                        tradeLaneRing = true;
-                    else if (_stricmp("jumpgate", reader->GetValueString(0)) == 0)
-                        jumpGate = true;
-                    else if (_stricmp("jumphole", reader->GetValueString(0)) == 0)
-                        jumpHole = true;
-                    else
-                        break;
-                }
-                else if (reader->IsValue("prev_ring"))
-                {
-                    prevRing = pub::GetNicknameID(reader->GetValueString(0));
-                }
-                else if (reader->IsValue("next_ring"))
-                {
-                    nextRing = pub::GetNicknameID(reader->GetValueString(0));
-                }
-                else if (reader->IsValue("goto"))
-                {
-                    pub::GetSystemID(gotoSystem, reader->GetValueString(0));
-                    gotoObject = pub::GetNicknameID(reader->GetValueString(1));
-                }
-                else if (reader->IsValue("reputation"))
-                {
-                    pub::Reputation::GetReputationGroup(reputation, reader->GetValueString(0));
-                }
-            } while (reader->ReadValue());
-
-            if (tradeLaneRing)
-            {
-                TradeLaneRingInfo ring;
-                ring.ObjectID = objectID;
-                ring.Position = position;
-                ring.Placement = placement;
-                ring.PrevRing = prevRing;
-                ring.NextRing = nextRing;
-                ring.Reputation = reputation;
-                rings.insert(std::pair<unsigned int const, TradeLaneRingInfo>(objectID, ring));
-            }
-
-            if (jumpGate || jumpHole)
-            {
-                SystemJump jump;
-                jump.ObjectID = objectID;
-                jump.Type = jumpGate ? SystemJump::JUMP_GATE : SystemJump::JUMP_HOLE;
-                jump.Position = position;
-                jump.GotoSystem = gotoSystem;
-                jump.GotoObject = gotoObject;
-                m_Jumps.insert(m_Jumps.end(), 1, jump);
-            }
+            LoadLaneRingOrJump(reader, &rings);
         }
     }
 

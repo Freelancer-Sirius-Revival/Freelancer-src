@@ -235,6 +235,95 @@ void CContentBase::LoadFactions(INIReader* reader)
     } while (reader->ReadHeader());
 }
 
+// Find this base's [MBase] in missions\mBases.ini; the next ReadHeader then starts
+// on the section after its nickname line.
+void CContentBase::FindBaseSection(INIReader* reader) const
+{
+    if (!OpenContentDataINI("missions\\mBases.ini", reader))
+        return;
+
+    char nickname[0x40];
+    unsigned int const id = BaseID;
+    pub::GetBaseNickname(nickname, sizeof(nickname), id);
+    while (reader->ReadHeader())
+    {
+        if (!reader->IsHeader("MBase") || !reader->ReadValue())
+            continue;
+        do
+        {
+            if (reader->IsValue("nickname") &&
+                _stricmp(nickname, reader->GetValueString()) == 0)
+                return;
+        } while (reader->ReadValue());
+    }
+}
+
+void CContentBase::LoadRoom(INIReader* reader)
+{
+    BaseRoom room;
+    while (reader->ReadValue())
+    {
+        if (reader->IsValue("nickname"))
+        {
+            room.RoomID = pub::GF::FindLocation(BaseID, reader->GetValueString());
+        }
+        else if (reader->IsValue("character_density"))
+        {
+            room.CharacterDensity = reader->GetValueInt(0);
+        }
+        else if (reader->IsValue("fixture"))
+        {
+            CBaseFixture* fixture = new CBaseFixture;
+            unsigned int npcID = CreateID(reader->GetValueString(0));
+            std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(npcID);
+            if (npcIt != Npcs.end())
+            {
+                fixture->Npc = &npcIt->second;
+                if (pub::GF::GetCharacterPlacementByName(room.RoomID,
+                        reader->GetValueString(1), fixture->Placement) == 0)
+                {
+                    fixture->Fidget = reader->GetValueString(2);
+                    fixture->Role = reader->GetValueString(3);
+                    room.Fixtures.Add(fixture);
+                }
+            }
+            fixture->Release();
+        }
+    }
+    if ((room.RoomID & ID_VALUE_MASK) != 0)
+        Rooms.push_back(room);
+}
+
+// Every [BaseFaction] npc takes the faction as its affiliation. An npc with no [GF_NPC]
+// is left out of the faction, so that the bar population (BasePop) only draws NPCs that
+// exist.
+void CContentBase::AssignNpcFactions()
+{
+    for (std::vector<BaseFaction>::iterator factionIt = Factions.begin();
+         factionIt != Factions.end(); ++factionIt)
+    {
+        std::vector<unsigned int>::iterator npcID = factionIt->Npcs.begin();
+        while (npcID != factionIt->Npcs.end())
+        {
+            std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(*npcID);
+            if (npcIt == Npcs.end())
+            {
+                char baseNickname[0x40] = "";
+                unsigned int const baseID = BaseID;
+                pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseID);
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [BaseFaction] 0x%08x names "
+                        "npc 0x%08x, which has no [GF_NPC]; the npc is left out\n",
+                        __FILE__, __LINE__, baseNickname, factionIt->Group, *npcID);
+                npcID = factionIt->Npcs.erase(npcID);
+                continue;
+            }
+            npcIt->second.Desc.Affiliation = factionIt->Group;
+            ++npcID;
+        }
+    }
+}
+
 // Retail: 0x06eaa820
 void CContentBase::Load(INIReader* reader)
 {
@@ -247,30 +336,8 @@ void CContentBase::Load(INIReader* reader)
     INIReader* current = reader;
     if (current == nullptr)
     {
-        // Find this base's [MBase] in missions\mBases.ini; the next ReadHeader then starts
-        // on the section after its nickname line.
-        unsigned int id = BaseID;
         current = &ownReader;
-        if (OpenContentDataINI("missions\\mBases.ini", &ownReader))
-        {
-            char nickname[0x40];
-            pub::GetBaseNickname(nickname, sizeof(nickname), id);
-            bool found = false;
-            while (!found && ownReader.ReadHeader())
-            {
-                if (!ownReader.IsHeader("MBase") || !ownReader.ReadValue())
-                    continue;
-                do
-                {
-                    if (ownReader.IsValue("nickname") &&
-                        _stricmp(nickname, ownReader.GetValueString()) == 0)
-                    {
-                        found = true;
-                        break;
-                    }
-                } while (ownReader.ReadValue());
-            }
-        }
+        FindBaseSection(current);
     }
 
     while (current->ReadHeader())
@@ -308,38 +375,7 @@ void CContentBase::Load(INIReader* reader)
         }
         else if (current->IsHeader("mRoom"))
         {
-            BaseRoom room;
-            while (current->ReadValue())
-            {
-                if (current->IsValue("nickname"))
-                {
-                    room.RoomID = pub::GF::FindLocation(BaseID, current->GetValueString());
-                }
-                else if (current->IsValue("character_density"))
-                {
-                    room.CharacterDensity = current->GetValueInt(0);
-                }
-                else if (current->IsValue("fixture"))
-                {
-                    CBaseFixture* fixture = new CBaseFixture;
-                    unsigned int npcID = CreateID(current->GetValueString(0));
-                    std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(npcID);
-                    if (npcIt != Npcs.end())
-                    {
-                        fixture->Npc = &npcIt->second;
-                        if (pub::GF::GetCharacterPlacementByName(room.RoomID,
-                                current->GetValueString(1), fixture->Placement) == 0)
-                        {
-                            fixture->Fidget = current->GetValueString(2);
-                            fixture->Role = current->GetValueString(3);
-                            room.Fixtures.Add(fixture);
-                        }
-                    }
-                    fixture->Release();
-                }
-            }
-            if ((room.RoomID & ID_VALUE_MASK) != 0)
-                Rooms.push_back(room);
+            LoadRoom(current);
         }
         else if (current->IsHeader("mBase"))
         {
@@ -347,32 +383,7 @@ void CContentBase::Load(INIReader* reader)
         }
     }
 
-    // Every [BaseFaction] npc takes the faction as its affiliation. An npc with no [GF_NPC]
-    // is left out of the faction, so that the bar population (BasePop) only draws NPCs that
-    // exist.
-    for (std::vector<BaseFaction>::iterator factionIt = Factions.begin();
-         factionIt != Factions.end(); ++factionIt)
-    {
-        std::vector<unsigned int>::iterator npcID = factionIt->Npcs.begin();
-        while (npcID != factionIt->Npcs.end())
-        {
-            std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(*npcID);
-            if (npcIt == Npcs.end())
-            {
-                char baseNickname[0x40] = "";
-                unsigned int const baseID = BaseID;
-                pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseID);
-                g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [BaseFaction] 0x%08x names "
-                        "npc 0x%08x, which has no [GF_NPC]; the npc is left out\n",
-                        __FILE__, __LINE__, baseNickname, factionIt->Group, *npcID);
-                npcID = factionIt->Npcs.erase(npcID);
-                continue;
-            }
-            npcIt->second.Desc.Affiliation = factionIt->Group;
-            ++npcID;
-        }
-    }
+    AssignNpcFactions();
 }
 
 // Retail: 0x06eab1c0

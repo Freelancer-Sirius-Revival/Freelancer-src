@@ -279,6 +279,11 @@ struct CContentBase : public CCommReferrable
     void GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const;
     // The first [BaseFaction] of group, or null.
     BaseFaction* FindFaction(unsigned int group);
+
+private:
+    void FindBaseSection(INIReader* reader) const;
+    void LoadRoom(INIReader* reader);
+    void AssignNpcFactions();
 };
 
 // The base table's record of *baseID, or null.
