@@ -134,7 +134,7 @@ public:
 
     CETractor* Owner;
     unsigned State;               // Mode
-    BaseWatcher TargetWatch;      // watches the target's CSimple::m_SelfWatchable
+    BaseWatcher TargetWatch;      // watches the target's CSimple self-watchable
     Vector PullOffset;            // accumulated pull toward beam tip (State == MODE_REACHING)
     float Timer;                  // countdown after reaching the tip (State == MODE_HOLDING)
     TractorFailureCode ErrorCode;

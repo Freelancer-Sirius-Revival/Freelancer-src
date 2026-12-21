@@ -98,22 +98,17 @@ private:
 
 struct CSimple;  // SimpleWatcher's owner
 
-// The typed watcher: a BaseWatcher with no data and no vtable of its own whose m_Watched
-// points at the CWatchable that sits watchableOffset bytes into a T (IObjRW for ObjRWWatcher,
-// CSimple for SimpleWatcher). Its copy constructor re-derives the owner
-// from the source and watches it again, which keeps the intrusive chain right when a
-// std::vector of them reallocates (copy the element, destroy the old one). Its destructor is
-// BaseWatcher's. Assignment is deleted so mismatched typed watchers cannot assign through
-// BaseWatcher::operator=.
-template <class T, unsigned watchableOffset>
+// Typed intrusive watcher for an owner T derived from CWatchable (IObjRW publicly, CSimple
+// protectedly via friendship). Adds no fields or vtable over BaseWatcher; its copy constructor
+// links independently through BaseWatcher(other), and assignment is deleted so mismatched
+// typed watchers cannot assign through BaseWatcher::operator=.
+template <class T>
 struct Watcher : public BaseWatcher
 {
     Watcher()
     {
     }
 
-    // `object != 0 -> SetPointer(object + watchableOffset)`: the temporary built before an
-    // append.
     explicit Watcher(T* object)
     {
         if (object != nullptr)
@@ -121,34 +116,29 @@ struct Watcher : public BaseWatcher
     }
 
     Watcher(Watcher const& other)
-        : Watcher(other.Get())
+        : BaseWatcher(other)
     {
     }
 
     Watcher& operator=(Watcher const&) = delete;
 
-    // `w = m_Watched; w != 0 -> w - watchableOffset`, the owner every reader tests for null.
     T* Get() const
     {
-        CWatchable const* const watched = Target();
-        if (watched == nullptr)
-            return nullptr;
-        return reinterpret_cast<T*>(
-            reinterpret_cast<char*>(const_cast<CWatchable*>(watched)) - watchableOffset);
+        return static_cast<T*>(const_cast<CWatchable*>(Target()));
     }
 
     // Watches object's CWatchable (null for a null object); Set skips the relink when that is
     // already the watched one.
     void Watch(T* object)
     {
-        Set(object != nullptr ? WatchableOf(object) : nullptr);
+        Set(WatchableOf(object));
     }
 
     static CWatchable const* WatchableOf(T* object)
     {
-        return reinterpret_cast<CWatchable const*>(reinterpret_cast<char*>(object) + watchableOffset);
+        return static_cast<CWatchable const*>(object);
     }
 };
 
-using ObjRWWatcher = Watcher<IObjRW, 0x08>;
-using SimpleWatcher = Watcher<CSimple, 0x9c>;
+using ObjRWWatcher = Watcher<IObjRW>;
+using SimpleWatcher = Watcher<CSimple>;

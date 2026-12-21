@@ -228,7 +228,7 @@ private:
     // The turret basis in connector-local space; identity from the ctor, filled by
     // ComputeTurretFrame().
     Matrix m_TurretFrame;
-    // A BaseWatcher on the target CSimple's m_SelfWatchable. SetTarget, the copy ctor and the
+    // A BaseWatcher on the target CSimple's self-watchable. SetTarget, the copy ctor and the
     // dtor all go through BaseWatcher::SetPointer, so ~CWatchable clears it when the target
     // dies.
     BaseWatcher m_LockWatcher;

@@ -84,13 +84,9 @@ namespace
 
     DecompExtended::Registration s_GunKeysRegistration(GUN_KEYS);
 
-    // CEGun's lock watcher watches CSimple::m_SelfWatchable; the CSimple is recovered from it
-    // (null stays null) and the result is then tested for null as well.
+    // CEGun's lock watcher watches CSimple's CWatchable base; null stays null.
     CSimple* DecodeLockWatchable(CWatchable const* watch)
     {
-        if (watch == nullptr)
-            return nullptr;
-        // The owning CSimple of its m_SelfWatchable member (container-of; no base class to cast to).
         return CSimple::FromSelfWatchable(watch);
     }
 

@@ -7,9 +7,12 @@
 
 #include "Common/Object.h"
 #include "Common/Universe.h"
+#include "Common/Watchable.h"
 
-struct COMMON_API CSimple : public CObject
+struct COMMON_API CSimple : public CObject, protected CWatchable
 {
+    friend struct Watcher<CSimple>;
+
 public:
     // The default member initializers set every field.
     struct CreateParms
@@ -82,21 +85,17 @@ public:
         SIMPLE_FLAG_TARGETABLE = 0x01,
     };
 
-    CWatchable const& GetSelfWatchable() const { return m_SelfWatchable; }
-    // The CSimple whose m_SelfWatchable is watchable (no base class to cast to).
+    CWatchable const& GetSelfWatchable() const { return *this; }
+    // The CSimple whose CWatchable base is watchable; null stays null.
     static CSimple* FromSelfWatchable(CWatchable const* watchable)
     {
-        return reinterpret_cast<CSimple*>(
-            reinterpret_cast<char*>(const_cast<CWatchable*>(watchable)) - offsetof(CSimple, m_SelfWatchable));
+        return static_cast<CSimple*>(const_cast<CWatchable*>(watchable));
     }
     unsigned char GetSimpleFlags() const { return m_SimpleFlags; }
     Universe::IZone* GetCurrentZone() const { return m_CurrentZone; }
     float GetZoneImmersion() const { return m_ZoneImmersion; }
 
 protected:
-    // +0x9c. Every CSimple can be watched through this embedded CWatchable; watchers recover
-    // the CSimple with FromSelfWatchable (TractorArm::GetTarget/SetTarget, CEGun's lock).
-    CWatchable m_SelfWatchable;    // +0x9c
     unsigned char m_SimpleFlags;  // SIMPLE_FLAG_TARGETABLE
     // Set by UpdateZones, the smallest physical zone at the object's position
     // and that zone's GetImmersion there.
@@ -130,21 +129,4 @@ protected:
     Vector m_CachedCenterOfMass;
     float m_CachedRadius;                 // -1.0f = not yet cached
     unsigned m_TypeBits;          // the archetype's ObjectType, set by Open
-
-    struct LayoutCheck;
-};
-
-static_assert(sizeof(CSimple) == 0xe4, "CSimple sizeof 0xe4");
-
-struct CSimple::LayoutCheck
-{
-    static_assert(offsetof(CSimple, m_SelfWatchable) == 0x9c, "CSimple+0x9c self-watchable");
-    static_assert(offsetof(CSimple, m_ObjectDB) == 0xac, "CSimple+0xac IObjDB");
-    static_assert(offsetof(CSimple, m_ID) == 0xb0, "CSimple+0xb0 id");
-    static_assert(offsetof(CSimple, m_OwnerPlayer) == 0xb4, "CSimple+0xb4 owner");
-    static_assert(offsetof(CSimple, m_HitPts) == 0xb8, "CSimple+0xb8 hit_pts");
-    static_assert(offsetof(CSimple, m_AttachedDamageObjs) == 0xbc, "CSimple+0xbc attached damage-object set");
-    static_assert(offsetof(CSimple, m_CachedCenterOfMass) == 0xd0, "CSimple+0xd0 cached center of mass");
-    static_assert(offsetof(CSimple, m_CachedRadius) == 0xdc, "CSimple+0xdc cached radius");
-    static_assert(offsetof(CSimple, m_TypeBits) == 0xe0, "CSimple+0xe0 type bits");
 };

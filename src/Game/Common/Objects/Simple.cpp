@@ -51,7 +51,7 @@ CEquipmentObj::~CEquipmentObj()
 CSimple::CSimple(Class objectClass)
     : CObject(objectClass)
 {
-    // m_AttachedDamageObjs and m_SelfWatchable default-construct.
+    // m_AttachedDamageObjs and the CWatchable base default-construct.
     m_SimpleFlags = SIMPLE_FLAG_TARGETABLE;
     m_CurrentZone = nullptr;
     m_ZoneImmersion = 0.0f;
@@ -68,6 +68,7 @@ CSimple::CSimple(Class objectClass)
 // Retail: 0x062811b0
 CSimple::CSimple(CSimple const& other)
     : CObject(other)
+    , CWatchable()
     // Only bit 0 (targetable) is copied.
     , m_SimpleFlags((unsigned char)(other.m_SimpleFlags & SIMPLE_FLAG_TARGETABLE))
     , m_CurrentZone(other.m_CurrentZone)
@@ -81,13 +82,13 @@ CSimple::CSimple(CSimple const& other)
     , m_CachedRadius(other.m_CachedRadius)
     , m_TypeBits(other.m_TypeBits)
 {
-    // m_SelfWatchable starts empty so the copy does not share other's watcher chain.
+    // The CWatchable base starts empty so the copy does not share other's watcher chain.
 }
 
 // Retail: 0x062b5980
 CSimple::~CSimple()
 {
-    // m_AttachedDamageObjs and m_SelfWatchable are torn down by their member destructors.
+    // m_AttachedDamageObjs and the CWatchable base are torn down after this body.
     PhySys::SetCollisionState(this, false);
 }
 
