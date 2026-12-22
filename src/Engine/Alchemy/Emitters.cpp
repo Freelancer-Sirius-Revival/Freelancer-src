@@ -47,34 +47,39 @@ namespace AlchemyImpl
 
         // The property tables the sets enumerate ({name, hash, kind, min, max}).
         const NodePropertyRow EMITTER_PROPERTY_ROWS[] = {
-            {"Emitter_LODCurve", 0xFE077E05, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"Emitter_InitialParticles", 0x0F9A9D52U, FX_PROP_INT, 0.0f, 1000.0f},
-            {"Emitter_Frequency", 0x023C350CU, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"Emitter_MaxParticles", 0xF5042852, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"Emitter_EmitCount", 0xE7221F95, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 5000.0f},
-            {"Emitter_InitLifeSpan", 0x0A635880U, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"Emitter_Pressure", 0x0AB180C5U, FX_PROP_ANIMATED_SINGLE_RAMP, -NODE_PROPERTY_ROW_MAX, NODE_PROPERTY_ROW_MAX},
-            {"Emitter_VelocityApproach", 0x0681233EU, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"Emitter_LODCurve", EMITTER_LOD_CURVE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"Emitter_InitialParticles", EMITTER_INITIAL_PARTICLES_HASH, FX_PROP_INT, 0.0f, 1000.0f},
+            {"Emitter_Frequency", EMITTER_FREQUENCY_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"Emitter_MaxParticles", EMITTER_MAX_PARTICLES_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f,
+             NODE_PROPERTY_ROW_MAX},
+            {"Emitter_EmitCount", EMITTER_EMIT_COUNT_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 5000.0f},
+            {"Emitter_InitLifeSpan", EMITTER_INIT_LIFE_SPAN_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f,
+             NODE_PROPERTY_ROW_MAX},
+            {"Emitter_Pressure", EMITTER_PRESSURE_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, -NODE_PROPERTY_ROW_MAX,
+             NODE_PROPERTY_ROW_MAX},
+            {"Emitter_VelocityApproach", EMITTER_VELOCITY_APPROACH_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
         const NodePropertyRow CONE_PROPERTY_ROWS[] = {
-            {"ConeEmitter_MinRadius", 0x1C73D16BU, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"ConeEmitter_MaxRadius", 0xF636F07F, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"ConeEmitter_MinSpread", 0x100E7F55U, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
-            {"ConeEmitter_MaxSpread", 0xFA4B5E41, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
+            {"ConeEmitter_MinRadius", CONE_MIN_RADIUS_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"ConeEmitter_MaxRadius", CONE_MAX_RADIUS_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"ConeEmitter_MinSpread", CONE_MIN_SPREAD_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
+            {"ConeEmitter_MaxSpread", CONE_MAX_SPREAD_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
         const NodePropertyRow CUBE_PROPERTY_ROWS[] = {
-            {"CubeEmitter_Width", 0xFD22A11C, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"CubeEmitter_Height", 0xEFB0F8CF, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"CubeEmitter_Depth", 0x14B74EB2U, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"CubeEmitter_MinSpread", 0xE282006B, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
-            {"CubeEmitter_MaxSpread", 0x08C7217FU, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
+            {"CubeEmitter_Width", CUBE_WIDTH_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"CubeEmitter_Height", CUBE_HEIGHT_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"CubeEmitter_Depth", CUBE_DEPTH_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"CubeEmitter_MinSpread", CUBE_MIN_SPREAD_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
+            {"CubeEmitter_MaxSpread", CUBE_MAX_SPREAD_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
         const NodePropertyRow SPHERE_PROPERTY_ROWS[] = {
-            {"SphereEmitter_MinRadius", 0xF231FF60, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"SphereEmitter_MaxRadius", 0x1874DE74U, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"SphereEmitter_MinRadius", SPHERE_MIN_RADIUS_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f,
+             NODE_PROPERTY_ROW_MAX},
+            {"SphereEmitter_MaxRadius", SPHERE_MAX_RADIUS_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f,
+             NODE_PROPERTY_ROW_MAX},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
 
