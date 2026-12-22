@@ -51,9 +51,7 @@ namespace
     // Each completed period reverses the direction.
     float s_PulsePhase = 0.0f;
     bool s_PulseDir = false;
-    // Zero until the first NNUIPulseBlend() call stores B9,B9,B9,FF.
-    bool s_PulseMidInited = false;
-    ColorRGBA8 s_PulseMid = {0, 0, 0, 0};
+    ColorRGBA8 const PULSE_MID = {0xB9, 0xB9, 0xB9, 0xFF};
 
     // At t = 0 the second colour wins. Truncate the signed delta before adding it.
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
@@ -68,6 +66,18 @@ namespace
     {
         return {BlendByte(from.r, to.r, t), BlendByte(from.g, to.g, t), BlendByte(from.b, to.b, t),
                 BlendByte(from.a, to.a, t)};
+    }
+
+    // The pulse at the current phase: base, mid, highlight colour, and back the same way when the
+    // direction is reversed.
+    ColorRGBA8 PulseColor(ColorRGBA8 base, ColorRGBA8 mid)
+    {
+        float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
+        ColorRGBA8 const start = s_PulseDir ? g_NNPaletteAmber : base;
+        ColorRGBA8 const end = s_PulseDir ? base : g_NNPaletteAmber;
+        if (norm < 0.5f)
+            return BlendColor(mid, start, norm + norm);
+        return BlendColor(end, mid, (norm - 0.5f) + (norm - 0.5f));
     }
 
     // The grey's level of one channel: the channel moved half way towards the amber's.
@@ -126,50 +136,7 @@ bool NNUIPulseDirection()
 // Retail: 0x00561da0
 void NNUIPulseBlend(ColorRGBA8* outColour)
 {
-    if (!s_PulseMidInited)
-    {
-        // The local static's atexit registration is not ported.
-        s_PulseMidInited = true;
-        s_PulseMid = {0xB9, 0xB9, 0xB9, 0xFF};
-    }
-
-    float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
-    ColorRGBA8 from = {0, 0, 0, 0};
-    ColorRGBA8 to = {0, 0, 0, 0};
-    float t = 0.0f;
-
-    if (!s_PulseDir)
-    {
-        if (norm < 0.5f)
-        {
-            from = s_PulseMid;
-            to = g_NNPaletteCyan;
-            t = norm + norm;
-        }
-        else
-        {
-            from = g_NNPaletteAmber;
-            to = s_PulseMid;
-            t = (norm - 0.5f) + (norm - 0.5f);
-        }
-    }
-    else
-    {
-        if (norm < 0.5f)
-        {
-            from = s_PulseMid;
-            to = g_NNPaletteAmber;
-            t = norm + norm;
-        }
-        else
-        {
-            from = g_NNPaletteCyan;
-            to = s_PulseMid;
-            t = (norm - 0.5f) + (norm - 0.5f);
-        }
-    }
-
-    *outColour = BlendColor(from, to, t);
+    *outColour = PulseColor(g_NNPaletteCyan, PULSE_MID);
 }
 
 // Derive the grey midpoint from the caller colour and the highlight colour, forcing its alpha to
@@ -177,9 +144,6 @@ void NNUIPulseBlend(ColorRGBA8* outColour)
 // Retail: 0x00561f20
 void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
 {
-    float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
-    bool const dir = s_PulseDir;
-
     // Per channel, byte arithmetic with a double -0.5; dim is the grey of their mean at full
     // alpha.
     int const midSum = MidpointByte(baseColour.r, g_NNPaletteAmber.r) +
@@ -187,42 +151,7 @@ void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
                        MidpointByte(baseColour.b, g_NNPaletteAmber.b);
     unsigned char const grey = (unsigned char)(midSum / 3);
     ColorRGBA8 const dim = {grey, grey, grey, 0xFF};
-
-    ColorRGBA8 from = {0, 0, 0, 0};
-    ColorRGBA8 to = {0, 0, 0, 0};
-    float t = 0.0f;
-    if (!dir)
-    {
-        if (norm < 0.5f)
-        {
-            from = dim;
-            to = baseColour;
-            t = norm + norm;
-        }
-        else
-        {
-            from = g_NNPaletteAmber;
-            to = dim;
-            t = (norm - 0.5f) + (norm - 0.5f);
-        }
-    }
-    else
-    {
-        if (norm < 0.5f)
-        {
-            from = dim;
-            to = g_NNPaletteAmber;
-            t = norm + norm;
-        }
-        else
-        {
-            from = baseColour;
-            to = dim;
-            t = (norm - 0.5f) + (norm - 0.5f);
-        }
-    }
-
-    *outColour = BlendColor(from, to, t);
+    *outColour = PulseColor(baseColour, dim);
 }
 
 // Use red and green at the hostile and friendly thresholds. Both neutral ranges use white.
