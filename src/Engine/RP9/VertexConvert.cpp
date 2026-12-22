@@ -75,7 +75,7 @@ namespace
 
     unsigned int Rp9TexelByteSize(unsigned int code)
     {
-        switch (code & FVF_TEXCOORD_SIZE_MASK)
+        switch (code & TEXCOORD_SIZE_MASK)
         {
         case D3DFVF_TEXTUREFORMAT2: return 2 * sizeof(float);
         case D3DFVF_TEXTUREFORMAT3: return 3 * sizeof(float);
@@ -456,9 +456,9 @@ namespace
         unsigned int dstTexByteSize[D3DDP_MAXTEXCOORD] = {};
         for (unsigned int index = 0; index < dstTexCount && index < D3DDP_MAXTEXCOORD; ++index)
             dstTexByteSize[index] = Rp9TexelByteSize(
-                dstFvf >> (index * FVF_TEXCOORD_SIZE_BITS + FVF_TEXCOORD_SIZE_SHIFT));
+                dstFvf >> (index * TEXCOORD_SIZE_BITS + TEXCOORD_SIZE_FIRST_BIT));
 
-        const unsigned int dstStride = CDirectX9::FvfStride(dstFvf);
+        const unsigned int dstStride = FvfStride(dstFvf);
 
         for (unsigned int vertexIndex = 0; vertexIndex < count; ++vertexIndex)
         {
@@ -536,9 +536,9 @@ namespace
         unsigned int dstTexByteSize[D3DDP_MAXTEXCOORD] = {};
         for (unsigned int index = 0; index < dstTexCount && index < D3DDP_MAXTEXCOORD; ++index)
             dstTexByteSize[index] = Rp9TexelByteSize(
-                dstFvf >> (index * FVF_TEXCOORD_SIZE_BITS + FVF_TEXCOORD_SIZE_SHIFT));
+                dstFvf >> (index * TEXCOORD_SIZE_BITS + TEXCOORD_SIZE_FIRST_BIT));
 
-        const unsigned int dstStride = CDirectX9::FvfStride(dstFvf);
+        const unsigned int dstStride = FvfStride(dstFvf);
 
         for (unsigned int vertexIndex = 0; vertexIndex < count; ++vertexIndex)
         {

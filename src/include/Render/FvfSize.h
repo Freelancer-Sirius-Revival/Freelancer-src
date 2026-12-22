@@ -1,8 +1,6 @@
 // The byte sizes of the parts of a Direct3D flexible vertex format (FVF) and the vertex stride
 // they add up to.
 //
-// RP9 keeps its own as CDirectX9::FvfStride.
-//
 // Retail: one copy per module.
 
 #pragma once

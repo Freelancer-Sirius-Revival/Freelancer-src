@@ -2002,40 +2002,6 @@ unsigned int CDirectX9::PfToD3d(unsigned int format)
     return (unsigned int)PixelFormatGetD3DFormats()[0];
 }
 
-unsigned int CDirectX9::FvfStride(unsigned int fvf)
-{
-    // Position and blend weights, the normal and the colours.
-    unsigned int base = 0;
-    if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        base = 7 * sizeof(float);
-    else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        base = 4 * sizeof(float);
-    else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-        base = 3 * sizeof(float);
-    if ((fvf & D3DFVF_NORMAL) != 0)
-        base += 3 * sizeof(float);
-    if ((fvf & D3DFVF_DIFFUSE) != 0)
-        base += sizeof(D3DCOLOR);
-    if ((fvf & D3DFVF_SPECULAR) != 0)
-        base += sizeof(D3DCOLOR);
-    const unsigned int texCount = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-    for (unsigned int index = 0; index < texCount; ++index)
-    {
-        const unsigned int size =
-            (fvf >> (index * FVF_TEXCOORD_SIZE_BITS + FVF_TEXCOORD_SIZE_SHIFT)) &
-            FVF_TEXCOORD_SIZE_MASK;
-        if (size == D3DFVF_TEXTUREFORMAT2)
-            base += 2 * sizeof(float);
-        else if (size == D3DFVF_TEXTUREFORMAT3)
-            base += 3 * sizeof(float);
-        else if (size == D3DFVF_TEXTUREFORMAT4)
-            base += 4 * sizeof(float);
-        else
-            base += sizeof(float);  // D3DFVF_TEXTUREFORMAT1
-    }
-    return base;
-}
-
 // Returns GR_OK on every path.
 // Retail: 0x06d01c68
 Genresult DACOM_API CDirectX9::Initialize()

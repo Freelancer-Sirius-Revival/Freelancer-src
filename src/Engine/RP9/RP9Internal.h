@@ -12,6 +12,7 @@
 #include "SDK/D3D8Min.h"
 #include "DACOM/DACOM.h"
 #include "LuaProfile/LuaProfile.h"
+#include "Render/FvfSize.h"
 #include "Render/IRenderPipeline.h"
 #include "Rp9D3d8Types.h"
 #include "WindowGamma.h"
@@ -525,7 +526,6 @@ public:
     void UnbindTextureHandle(RpTextureHandle* handle);
     unsigned int PfIndex(unsigned int format);
     unsigned int PfToD3d(unsigned int format);
-    static unsigned int FvfStride(unsigned int fvf);
     Rp9VB* FindOrInsertPoolVB(unsigned int fvf);
     void GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count);
     void ReleasePoolVbs();
@@ -643,12 +643,6 @@ const unsigned int D3D8_RS_EDGE_ANTIALIAS = 40;             // D3DRS_EDGEANTIALI
 const unsigned int D3D8_RS_Z_BIAS = 47;                     // D3DRS_ZBIAS
 const unsigned int D3D8_RS_SOFTWARE_VERTEX_PROCESSING = 153; // D3DRS_SOFTWAREVERTEXPROCESSING
 const unsigned int D3D8_RS_PATCH_SEGMENTS = 164;            // D3DRS_PATCHSEGMENTS
-
-// The two-bit size code of texture coordinate set n of an FVF (D3DFVF_TEXTUREFORMAT1..4) is at
-// bit FVF_TEXCOORD_SIZE_SHIFT + n * FVF_TEXCOORD_SIZE_BITS (the D3DFVF_TEXCOORDSIZEn macros).
-const unsigned int FVF_TEXCOORD_SIZE_SHIFT = 16;
-const unsigned int FVF_TEXCOORD_SIZE_BITS = 2;
-const unsigned int FVF_TEXCOORD_SIZE_MASK = 3;
 
 // D3D8 TSS number -> D3D9 sampler state; false when the state stays a texture-stage state.
 bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out);
