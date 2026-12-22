@@ -1,4 +1,5 @@
-// Writes and reads the text of save files, and encodes them as FLS1.
+// Writes and reads save files. By default they are plain text; [Saves] encrypt_saves of
+// decomp_extended.ini encodes them as FLS1. Both forms load.
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
