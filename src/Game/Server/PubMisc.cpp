@@ -33,6 +33,7 @@
 #include <new>
 #include <cstring>
 #include <cstdlib>
+#include <list>
 #include "Server/IServerImpl.h"
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
@@ -42,103 +43,55 @@ namespace
 {
     constexpr unsigned int SAVE_AUTOMATIC = 1;
     constexpr int LOADOUT_NAME_BUFFER_MISSING = -2;
-    unsigned int s_TimerCount = 0;
-} // namespace
 
-// A node of the controller timer list.
-struct TimerNode
-{
-    TimerNode* Prev;
-    TimerNode* Next;
-    unsigned int TargetController; // target controller flid
-    // TimerID and UserData are pub::Controller::TimerExpired's two dwords, copied by
-    // pub::SetTimer and handed back to the controller as the message payload when the timer
-    // fires.
-    unsigned int TimerID;
-    unsigned int UserData;
-    float RemainingTime;          // countdown
-};
-
-// Variables local to this file.
-namespace
-{
-    // The timer list Server_ExpireTimers walks.
-    TimerNode s_TimerListSentinel = { &s_TimerListSentinel, &s_TimerListSentinel, 0, 0, 0, 0.0f };
-} // namespace
-
-// The timer list's destructor at exit. The head is the static sentinel, relinked to itself.
-// Retail: 0x06d5df00
-struct TimerListTeardown
-{
-    ~TimerListTeardown()
+    // A timer set with pub::SetTimer.
+    struct Timer
     {
-        TimerNode* cur = s_TimerListSentinel.Next;
-        while (cur != &s_TimerListSentinel)
-        {
-            TimerNode* node = cur;
-            cur = cur->Next;
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            free(node);
-        }
-        s_TimerCount = 0;
-    }
-};
+        unsigned int TargetController;        // flid
+        pub::Controller::TimerExpired Expired; // the message sent when the timer fires
+        float RemainingTime;                   // seconds
+    };
 
-// Helpers local to this file.
-namespace
-{
-    TimerListTeardown s_TimerListTeardown;
-
-    void TimerListRemove(TimerNode* node)
-    {
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-    }
+    // In the order the timers were set.
+    std::list<Timer> s_Timers;
 } // namespace
 
 // Collects expired timers before dispatch. Timers added by callbacks wait for the next tick.
 // Retail: 0x06d5df60
 void Server_ExpireTimers(float dt)
 {
-    int const MAX_EXPIRED_PER_TICK = 128;
-    TimerNode* expired[MAX_EXPIRED_PER_TICK];
-    unsigned int expiredCount = 0;
+    unsigned int const MAX_EXPIRED_PER_TICK = 128;
+    std::list<Timer> expired;
 
     // Advance every timer even when the delivery batch is full. A timer at exactly
     // zero waits until its remaining time becomes negative.
-    TimerNode* cur = s_TimerListSentinel.Next;
-    while (cur != &s_TimerListSentinel)
+    std::list<Timer>::iterator next = s_Timers.begin();
+    while (next != s_Timers.end())
     {
-        cur->RemainingTime -= dt;
-        if (expiredCount < MAX_EXPIRED_PER_TICK && cur->RemainingTime < 0.0f)
+        std::list<Timer>::iterator const timer = next++;
+        timer->RemainingTime -= dt;
+        if (expired.size() < MAX_EXPIRED_PER_TICK && timer->RemainingTime < 0.0f)
         {
-            expired[expiredCount] = cur;
-            expiredCount++;
+            expired.splice(expired.end(), s_Timers, timer);
             // Filling the 128th entry warns once (the message text says 64).
-            if (expiredCount == MAX_EXPIRED_PER_TICK)
+            if (expired.size() == MAX_EXPIRED_PER_TICK)
             {
                 FixedString<256> text;
                 Server_FormatTString256(&text,
                     "%x timers are trying to fire on the same frame.  Only 64 will fire now.  "
                     "The next ones will fire on the next frame.",
-                    s_TimerCount);
+                    (unsigned int)(s_Timers.size() + expired.size()));
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                       __FILE__, __LINE__, text.Data);
             }
         }
-        cur = cur->Next;
     }
 
-    for (unsigned int i = 0; i < expiredCount; i++)
+    for (Timer const& timer : expired)
     {
-        TimerNode* timer = expired[i];
         // Delivered to the timer's own controller, not broadcast.
-        Server_ControllerDispatch(timer->TargetController, pub::Controller::Message::TIMER_EXPIRED,
-                                  &timer->TimerID);
-        TimerListRemove(timer);
-        s_TimerCount--;
-        free(timer);
+        Server_ControllerDispatch(timer.TargetController, pub::Controller::Message::TIMER_EXPIRED,
+                                  &timer.Expired);
     }
 }
 
@@ -717,40 +670,22 @@ SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& 
 
 } // namespace pub
 
-// Helpers local to this file.
-namespace
-{
-    void TimerListInsertBefore(TimerNode* sentinel, TimerNode* node)
-    {
-        node->Next = sentinel;
-        node->Prev = sentinel->Prev;
-        sentinel->Prev->Next = node;
-        sentinel->Prev = node;
-    }
-} // namespace
-
-// pub::SetTimer's body: a node pushed at the END of the timer list. Only timeout < 0 is
-// checked (PUB_RESULT_INVALID_ARGUMENT); neither the flid nor the allocation is.
+// pub::SetTimer's body: appends a timer. Only timeout < 0 is checked
+// (PUB_RESULT_INVALID_ARGUMENT); the flid is not.
 extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
                                                  unsigned int userData, float timeout)
 {
     if (timeout < 0.0f) return PUB_RESULT_INVALID_ARGUMENT;
-    TimerNode* node = static_cast<TimerNode*>(malloc(sizeof(TimerNode)));
-    node->TargetController = flid;
-    node->TimerID = timerID;
-    node->UserData = userData;
-    node->RemainingTime = timeout;
-    TimerListInsertBefore(&s_TimerListSentinel, node);
-    s_TimerCount++;
+    s_Timers.push_back({ flid, { timerID, userData }, timeout });
     return 0;
 }
 
 namespace pub
 {
 
-// Only timeout < 0 is rejected (PUB_RESULT_INVALID_ARGUMENT); the flid is not validated. A node
-// goes on the timer list. Nothing is sent at insert time; TIMER_EXPIRED goes to that one controller
-// when Server_ExpireTimers expires the timer.
+// Only timeout < 0 is rejected (PUB_RESULT_INVALID_ARGUMENT); the flid is not validated.
+// Nothing is sent now; TIMER_EXPIRED goes to that one controller when Server_ExpireTimers expires
+// the timer.
 // Retail: 0x06d5ee00
 SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout)
 {
