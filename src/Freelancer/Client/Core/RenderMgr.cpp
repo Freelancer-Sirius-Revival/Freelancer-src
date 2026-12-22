@@ -397,6 +397,36 @@ namespace
         // g_RenderPostCreate = (result == 0), not (result >= 0).
         g_RenderPostCreate = FramePipeline()->SwapBuffers() == 0;
     }
+
+    // A mode larger than the desktop becomes the desktop's width at 4:3.
+    void ShrinkToDesktop(RenderMode& mode)
+    {
+        RECT desktop;
+        GetWindowRect(GetDesktopWindow(), &desktop);
+        const unsigned desktopRight = (unsigned)desktop.right;
+        if (desktopRight < (unsigned)mode.Width ||
+            (unsigned)desktop.bottom < (unsigned)mode.Height)
+        {
+            mode.Width = (int)desktopRight;
+            mode.Height = (int)((desktopRight * 3) >> 2);
+        }
+    }
+
+    // Restore the FPU precision the renderer wants if the device changed it.
+    void RestoreFpuPrecision()
+    {
+        const unsigned int control = _control87(0, 0);
+        g_FpuPrecisionFound = ((control & _MCW_PC) == _PC_24) ? 24 : 53;
+        if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
+        {
+            if (g_FpuPrecisionWanted == 24)
+                _control87(_PC_24, _MCW_PC);
+            else if (g_FpuPrecisionWanted == 53)
+                _control87(_PC_53, _MCW_PC);
+            else
+                _control87(0, 0);
+        }
+    }
 } // namespace
 
 // Retail: 0x00424510
@@ -486,15 +516,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         }
         else
         {
-            RECT desktop;
-            GetWindowRect(GetDesktopWindow(), &desktop);
-            const unsigned desktopRight = (unsigned)desktop.right;
-            if (desktopRight < (unsigned)local.Width ||
-                (unsigned)desktop.bottom < (unsigned)local.Height)
-            {
-                local.Width = (int)desktopRight;
-                local.Height = (int)((desktopRight * 3) >> 2);
-            }
+            ShrinkToDesktop(local);
         }
     }
 
@@ -529,18 +551,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         s_ResolutionHeight = out->Height;
     }
 
-    // Restore the FPU precision the renderer wants if the device changed it.
-    const unsigned int control = _control87(0, 0);
-    g_FpuPrecisionFound = ((control & _MCW_PC) == _PC_24) ? 24 : 53;
-    if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
-    {
-        if (g_FpuPrecisionWanted == 24)
-            _control87(_PC_24, _MCW_PC);
-        else if (g_FpuPrecisionWanted == 53)
-            _control87(_PC_53, _MCW_PC);
-        else
-            _control87(0, 0);
-    }
+    RestoreFpuPrecision();
 
     // The full-surface viewport.
     Win3DSetViewportRect(0, 0, (int)g_RenderSurfaceWidth,

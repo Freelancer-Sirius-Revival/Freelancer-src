@@ -332,6 +332,115 @@ namespace
         WinFactoryCreate("ToolTip", "ToolTip", nullptr, nullptr);
         WinFactoryCreate("Rollover", "Rollover", nullptr, nullptr);
     }
+
+    void ReportMissingComponent(char const* name)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
+              name);
+    }
+
+    // Report the missing engine components; false when one is missing that the game cannot run
+    // without.
+    bool HasEngineComponents()
+    {
+        if (DALib::g_DataFileSystem == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", __FILE__, __LINE__, g_Display.DataPath.Text);
+            return false;
+        }
+        if (DALib::g_Hardpoint == nullptr)
+        {
+            ReportMissingComponent("IHardpoint");
+            return false;
+        }
+        if (DALib::g_Renderer == nullptr)
+        {
+            ReportMissingComponent("IRenderer");
+            return false;
+        }
+        if (DALib::g_TextureLib == nullptr)
+        {
+            ReportMissingComponent("ITextureLibrary");
+            return false;
+        }
+        if (DALib::g_MaterialLib == nullptr)
+        {
+            ReportMissingComponent("IMaterialLibrary");
+            return false;
+        }
+        if (DALib::g_VertexBuffer == nullptr)
+        {
+            ReportMissingComponent("IVertexBufferManager");
+            return false;
+        }
+        if (DALib::g_Alchemy == nullptr)
+        {
+            // Reported, not fatal.
+            ReportMissingComponent("IAlchemy");
+        }
+        if (DALib::g_MaterialBatcher == nullptr)
+        {
+            ReportMissingComponent(IID_IMaterialBatcher2);
+            return false;
+        }
+        return true;
+    }
+
+    // Show the low-machine warning when there is one; false when the player declines to go on.
+    bool ConfirmLowMachineWarning()
+    {
+        HUDWideText warningText;
+        warningText.Text = nullptr;
+        warningText.Capacity = 0;
+        if (!BuildLowMachineWarning(&warningText))
+        {
+            warningText.Free();
+            return true;
+        }
+
+        // Show the cursor until it is visible, and undo every one of these calls afterwards.
+        int shows = 1;
+        while (ShowCursor(TRUE) < 0)
+        {
+            ++shows;
+        }
+        INT_PTR const result =
+            DialogBoxParamA(g_ClientGlobals.Resources, MAKEINTRESOURCEA(LOW_MACHINE_WARNING_DIALOG),
+                            g_ClientGlobals.Window, LowMachineWarningDialogProc,
+                            reinterpret_cast<LPARAM>(&warningText));
+        for (; shows > 0; --shows)
+        {
+            ShowCursor(FALSE);
+        }
+        if (warningText.Text != nullptr)
+            free(warningText.Text);
+        return result == LOW_MACHINE_WARNING_ACCEPTED;
+    }
+
+    // The startup picture for the surface: width (unsigned compare) and colour bits pick one of
+    // four.
+    char const* StartupPicturePath()
+    {
+        bool const trueColor = g_Display.ColorBpp == 32;
+        if ((unsigned)g_Display.Width >= 1280)
+        {
+            return trueColor ? "../Data/Interface/Intro/images/startupscreen_1280.tga"
+                             : "../Data/Interface/Intro/images/startupscreen_1280_16.bmp";
+        }
+        return trueColor ? "../Data/Interface/Intro/images/startupscreen.tga"
+                         : "../Data/Interface/Intro/images/startupscreen_16.bmp";
+    }
+
+    // Draw the startup picture as one whole frame.
+    void PresentSplashFrame(CUIImage& splash)
+    {
+        if (!BeginClientRenderFrame())
+            return;
+        ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
+        splash.Draw();
+        EndClientRenderScene();
+        PresentClientRenderFrame();
+    }
 } // namespace
 
 // Pump messages between startup stages so a quit request can abort loading.
@@ -346,53 +455,8 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!PumpInitMessages())
         return false;
 
-    if (DALib::g_DataFileSystem == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", __FILE__, __LINE__, g_Display.DataPath.Text);
+    if (!HasEngineComponents())
         return false;
-    }
-    if (DALib::g_Hardpoint == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
-              "IHardpoint");
-        return false;
-    }
-    if (DALib::g_Renderer == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
-              "IRenderer");
-        return false;
-    }
-    if (DALib::g_TextureLib == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
-              "ITextureLibrary");
-        return false;
-    }
-    if (DALib::g_MaterialLib == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
-              "IMaterialLibrary");
-        return false;
-    }
-    if (DALib::g_VertexBuffer == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
-              "IVertexBufferManager");
-        return false;
-    }
-    if (DALib::g_Alchemy == nullptr)
-    {
-        // Reported, not fatal.
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
-              "IAlchemy");
-    }
-    if (DALib::g_MaterialBatcher == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
-              IID_IMaterialBatcher2);
-        return false;
-    }
     if (!PumpInitMessages())
         return false;
 
@@ -415,45 +479,8 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     mode.Fullscreen = 1;
     const bool perfOptionsCurrent = LoadPerfOptions("PerfOptions.ini", &mode);
 
-    // The low-machine warning. With text: show the cursor until visible (counting the extra
-    // calls), run dialog LOW_MACHINE_WARNING_DIALOG, hide it extra + 1 times, free the text (not
-    // zeroed); anything but LOW_MACHINE_WARNING_ACCEPTED from the dialog fails InitializeEngine.
-    {
-        HUDWideText warningText;
-        warningText.Text = nullptr;
-        warningText.Capacity = 0;
-        if (!BuildLowMachineWarning(&warningText))
-        {
-            warningText.Free();
-        }
-        else
-        {
-            int extraShows = 0;
-            while (ShowCursor(TRUE) < 0)
-            {
-                ++extraShows;
-            }
-            INT_PTR const result =
-                DialogBoxParamA(g_ClientGlobals.Resources, MAKEINTRESOURCEA(LOW_MACHINE_WARNING_DIALOG),
-                                g_ClientGlobals.Window,
-                                LowMachineWarningDialogProc,
-                                reinterpret_cast<LPARAM>(&warningText));
-            if (extraShows >= 0)
-            {
-                ++extraShows;
-                do
-                {
-                    ShowCursor(FALSE);
-                    --extraShows;
-                } while (extraShows != 0);
-            }
-            bool const accepted = result == LOW_MACHINE_WARNING_ACCEPTED;
-            if (warningText.Text != nullptr)
-                free(warningText.Text);
-            if (!accepted)
-                return false;
-        }
-    }
+    if (!ConfirmLowMachineWarning())
+        return false;
 
     // A window or full-screen letter on the command line sets Fullscreen; without one,
     // [Display] mode decides.
@@ -474,23 +501,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!PlayStartupMovies())
         return false;
 
-    // The startup picture: width (unsigned compare) and colour bits pick one of four.
-    char const* splashPath = nullptr;
-    if ((unsigned)g_Display.Width >= 1280)
-    {
-        if (g_Display.ColorBpp == 32)
-            splashPath = "../Data/Interface/Intro/images/startupscreen_1280.tga";
-        else
-            splashPath = "../Data/Interface/Intro/images/startupscreen_1280_16.bmp";
-    }
-    else if (g_Display.ColorBpp == 32)
-    {
-        splashPath = "../Data/Interface/Intro/images/startupscreen.tga";
-    }
-    else
-    {
-        splashPath = "../Data/Interface/Intro/images/startupscreen_16.bmp";
-    }
+    char const* const splashPath = StartupPicturePath();
 
     // The loading screen is registered with Common.dll, gets the same picture as its Image,
     // and runs once.
@@ -505,20 +516,8 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     if (splash.Load(splashPath))
     {
-        if (BeginClientRenderFrame())
-        {
-            ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
-            splash.Draw();
-            EndClientRenderScene();
-            PresentClientRenderFrame();
-        }
-        if (BeginClientRenderFrame())
-        {
-            ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
-            splash.Draw();
-            EndClientRenderScene();
-            PresentClientRenderFrame();
-        }
+        PresentSplashFrame(splash);
+        PresentSplashFrame(splash);
     }
     splash.Release();
 

@@ -71,21 +71,18 @@ namespace
         return frame.right - frame.left <= workArea.right - workArea.left &&
                frame.bottom - frame.top <= workArea.bottom - workArea.top;
     }
-} // namespace
 
-// Reserve space for the running resolution and keep the 16-bit and 32-bit lists aligned.
-void BuildWidescreenModeTable(PrefVideoMode* modes)
-{
-    bool const windowed = g_Display.Fullscreen == 0;
-    // The borderless window runs at its monitor's size: the list holds that size alone.
-    bool const borderless = RenderMgrIsBorderless();
-
-    std::vector<PrefVideoMode> desktopShape;
-    int desktopWidth = 0;
-    int desktopHeight = 0;
-    if (!borderless && WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) &&
-        desktopWidth * 3 >= desktopHeight * 4)
+    // The display modes of the desktop's shape, smallest first; none for a desktop narrower than
+    // 4:3. In a window only those that fit the work area.
+    std::vector<PrefVideoMode> FindDesktopShapedModes(bool windowed)
     {
+        std::vector<PrefVideoMode> modes;
+        int desktopWidth = 0;
+        int desktopHeight = 0;
+        if (!WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) ||
+            desktopWidth * 3 < desktopHeight * 4)
+            return modes;
+
         double const desktopAspect =
             (double)desktopWidth / (double)desktopHeight;
         unsigned int count = 0;
@@ -103,13 +100,49 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
                 continue;
             if (windowed && !FitsWorkArea(mode.Width, mode.Height))
                 continue;
-            if (!HasResolution(desktopShape, mode.Width, mode.Height))
-                AddResolution(desktopShape, mode.Width, mode.Height);
+            if (!HasResolution(modes, mode.Width, mode.Height))
+                AddResolution(modes, mode.Width, mode.Height);
         }
-        std::sort(desktopShape.begin(), desktopShape.end(),
+        std::sort(modes.begin(), modes.end(),
                   [](PrefVideoMode const& a, PrefVideoMode const& b)
                   { return a.Width != b.Width ? a.Width < b.Width : a.Height < b.Height; });
+        return modes;
     }
+
+    // The desktop-shaped modes followed by the extra ones they do not hold. The smallest
+    // desktop-shaped modes are dropped until the list fits PREF_VIDEO_RESOLUTION_COUNT.
+    std::vector<PrefVideoMode> MergeModes(std::vector<PrefVideoMode> const& desktopShape,
+                                          std::vector<PrefVideoMode> const& extra)
+    {
+        size_t const cap = (size_t)PREF_VIDEO_RESOLUTION_COUNT;
+        size_t keep = desktopShape.size() < cap ? desktopShape.size() : cap;
+        std::vector<PrefVideoMode> list;
+        for (;;)
+        {
+            list.assign(desktopShape.end() - (ptrdiff_t)keep, desktopShape.end());
+            for (size_t index = 0; index < extra.size(); ++index)
+            {
+                if (!HasResolution(list, extra[index].Width, extra[index].Height))
+                    list.push_back(extra[index]);
+            }
+            if (list.size() <= cap || keep == 0)
+                break;
+            --keep;
+        }
+        return list;
+    }
+} // namespace
+
+// Reserve space for the running resolution and keep the 16-bit and 32-bit lists aligned.
+void BuildWidescreenModeTable(PrefVideoMode* modes)
+{
+    bool const windowed = g_Display.Fullscreen == 0;
+    // The borderless window runs at its monitor's size: the list holds that size alone.
+    bool const borderless = RenderMgrIsBorderless();
+
+    std::vector<PrefVideoMode> desktopShape;
+    if (!borderless)
+        desktopShape = FindDesktopShapedModes(windowed);
 
     // The candidates of groups 2 and 3: the five classic ones (those that fit), then the running
     // mode when it is not one of them.
@@ -126,22 +159,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         !HasResolution(extra, g_Display.Width, g_Display.Height))
         AddResolution(extra, g_Display.Width, g_Display.Height);
 
-    // Drop the smallest desktop-shaped modes until the classic and current modes also fit.
-    size_t const cap = (size_t)PREF_VIDEO_RESOLUTION_COUNT;
-    size_t keep = desktopShape.size() < cap ? desktopShape.size() : cap;
-    std::vector<PrefVideoMode> list;
-    for (;;)
-    {
-        list.assign(desktopShape.end() - (ptrdiff_t)keep, desktopShape.end());
-        for (size_t index = 0; index < extra.size(); ++index)
-        {
-            if (!HasResolution(list, extra[index].Width, extra[index].Height))
-                list.push_back(extra[index]);
-        }
-        if (list.size() <= cap || keep == 0)
-            break;
-        --keep;
-    }
+    std::vector<PrefVideoMode> const list = MergeModes(desktopShape, extra);
 
     // The test ProbeModes uses for m_BigVram: 32-bit modes need MIN_32_BIT_VIDEO_MEMORY_MB.
     unsigned long videoMemory = 0;

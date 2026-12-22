@@ -78,6 +78,9 @@ namespace
     // How long the crash filter waits for one ping of dw15 and for its mutex.
     constexpr DWORD CRASH_REPORTER_WAIT_MILLISECONDS = 20000;
 
+    // PROCESS_ALL_ACCESS as the SDKs before Windows Vista define it.
+    constexpr DWORD PROCESS_ALL_ACCESS_XP = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xfff;
+
     // The registry's LangID is a primary language; the crash report takes the language with its
     // default sublanguage (MAKELANGID).
     constexpr DWORD LANG_ID_DEFAULT_SUBLANGUAGE = SUBLANG_DEFAULT << 10;
@@ -166,6 +169,140 @@ namespace
             g_LoginMgr.AddDirectServer(hostPort);
     }
 
+    // The language of the crash report: the one the game was installed in.
+    void SetCrashReportLanguage(DwSharedMem* block)
+    {
+        HKEY key;
+        if (RegOpenKeyExA(HKEY_LOCAL_MACHINE,
+                          "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
+                          0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
+        {
+            DWORD langID;
+            DWORD size = sizeof(langID);
+            if (RegQueryValueExA(key, "LangID", nullptr, nullptr,
+                                 reinterpret_cast<BYTE*>(&langID),
+                                 &size) == ERROR_SUCCESS)
+                block->LcidUI = langID + LANG_ID_DEFAULT_SUBLANGUAGE;
+            RegCloseKey(key);
+        }
+    }
+
+    // Fill the part of the shared block that describes the game and the crash. dxdiag.exe is
+    // not run here, so a crash exits without hanging on dxdiag (up to 60 s).
+    void FillCrashReport(DwSharedMem* block, EXCEPTION_POINTERS* info)
+    {
+        block->ProcessID = GetCurrentProcessId();
+        block->ThreadID = GetCurrentThreadId();
+        block->Size = sizeof(DwSharedMem);
+        block->ExceptionPointers = info;
+        block->ExceptionAddress = info->ExceptionRecord->ExceptionAddress;
+        block->OfferFlags = 1;
+        block->LetRunFlags = 0x10;
+        wcscpy(block->FormalAppName, s_CrashAppName);
+        strcpy(block->RegSubPath, "Microsoft\\PCHealth\\ErrorReporting\\DW");
+        strcpy(block->PidRegKey,
+               "HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
+               "DigitalProductID");
+        SetCrashReportLanguage(block);
+
+        block->BehaviorFlags = 0x100;
+        memcpy(block->DotDataDlls, L"common.dll", sizeof(L"common.dll"));
+
+        char modulePath[MAX_PATH];
+        GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
+        MultiByteToWideChar(CP_UTF8, 0, modulePath, -1,
+                            block->ModuleFileName, MAX_PATH);
+
+        memcpy(block->AdditionalFiles, s_CrashReportFiles,
+               wcslen(s_CrashReportFiles) * sizeof(wchar_t) + sizeof(wchar_t));
+    }
+
+    // Start Dr. Watson on the shared block, whose handle it inherits.
+    bool StartCrashReporter(HANDLE mapping)
+    {
+        STARTUPINFOA startupInfo;
+        memset(&startupInfo, 0, sizeof(startupInfo));
+        startupInfo.cb = sizeof(startupInfo);
+        PROCESS_INFORMATION processInfo;
+        processInfo.hProcess = nullptr;
+        processInfo.hThread = nullptr;
+        processInfo.dwProcessId = 0;
+        processInfo.dwThreadId = 0;
+
+        char arguments[0x104];
+        wsprintfA(arguments, " -x -s %u", reinterpret_cast<UINT_PTR>(mapping));
+        return CreateProcessA("dw15.exe", arguments, nullptr, nullptr, TRUE,
+                              CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, nullptr, nullptr,
+                              &startupInfo, &processInfo) != 0;
+    }
+
+    // Wait until Dr. Watson signals eventDone or no longer answers; returns the filter result.
+    LONG WaitForCrashReporter(DwSharedMem const* block, HANDLE eventAlive, HANDLE eventDone,
+                              HANDLE mutex)
+    {
+        for (;;)
+        {
+            if (WaitForSingleObject(eventAlive, CRASH_REPORTER_WAIT_MILLISECONDS) == WAIT_OBJECT_0)
+            {
+                if (WaitForSingleObject(eventDone, 1) != WAIT_OBJECT_0)
+                    continue;
+                return block->Result == 0x10 ? EXCEPTION_CONTINUE_SEARCH
+                                             : EXCEPTION_EXECUTE_HANDLER;
+            }
+
+            const DWORD mutexWait = WaitForSingleObject(mutex, CRASH_REPORTER_WAIT_MILLISECONDS);
+            if (mutexWait == WAIT_TIMEOUT)
+                return EXCEPTION_EXECUTE_HANDLER;
+
+            // Under the mutex: a report without a new sign of life is given up.
+            bool finished = true;
+            if (mutexWait != WAIT_ABANDONED)
+            {
+                if (WaitForSingleObject(eventAlive, 1) != WAIT_OBJECT_0)
+                    SetEvent(eventDone);
+                else
+                    finished = WaitForSingleObject(eventDone, 1) == WAIT_OBJECT_0;
+            }
+            ReleaseMutex(mutex);
+            if (finished)
+                return EXCEPTION_EXECUTE_HANDLER;
+        }
+    }
+
+    // Hand the crash to Dr. Watson through the zeroed shared block; returns the filter result.
+    LONG ReportCrash(SECURITY_ATTRIBUTES& security, HANDLE mapping, DwSharedMem* block,
+                     EXCEPTION_POINTERS* info)
+    {
+        LONG result = EXCEPTION_EXECUTE_HANDLER;
+        HANDLE const eventAlive = CreateEventA(&security, FALSE, FALSE, nullptr);
+        if (eventAlive == nullptr)
+            return result;
+        HANDLE const eventDone = CreateEventA(&security, FALSE, FALSE, nullptr);
+        if (eventDone != nullptr)
+        {
+            HANDLE const mutex = CreateMutexA(&security, FALSE, nullptr);
+            if (mutex != nullptr)
+            {
+                if (DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(),
+                                    &block->Process, PROCESS_ALL_ACCESS_XP, TRUE, 0) != 0)
+                {
+                    block->EventAlive = eventAlive;
+                    block->EventDone = eventDone;
+                    block->Mutex = mutex;
+                    FillCrashReport(block, info);
+                    ErrorHandler::Deactivate();
+                    result = StartCrashReporter(mapping)
+                                 ? WaitForCrashReporter(block, eventAlive, eventDone, mutex)
+                                 : EXCEPTION_CONTINUE_SEARCH;
+                }
+                CloseHandle(mutex);
+            }
+            CloseHandle(eventDone);
+        }
+        CloseHandle(eventAlive);
+        return result;
+    }
+
     // The unhandled-exception filter InstallClientCrashFilter installs. Breakpoint and
     // single-step are left to the next handler. Everything else: close a hosted DirectPlay
     // session, then hand the crash to Dr. Watson (dw15.exe, shipped next to freelancer.exe)
@@ -192,8 +329,6 @@ namespace
         security.lpSecurityDescriptor = nullptr;
         security.nLength = sizeof(security);
         security.bInheritHandle = TRUE;
-        // PROCESS_ALL_ACCESS as the SDKs before Windows Vista define it.
-        DWORD const PROCESS_ALL_ACCESS_XP = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xfff;
         HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &security, PAGE_READWRITE, 0,
                                             sizeof(DwSharedMem), nullptr);
         if (mapping == nullptr)
@@ -205,137 +340,7 @@ namespace
         if (block != nullptr)
         {
             memset(block, 0, sizeof(*block));
-            HANDLE const eventAlive = CreateEventA(&security, FALSE, FALSE, nullptr);
-            if (eventAlive != nullptr)
-            {
-                HANDLE const eventDone = CreateEventA(&security, FALSE, FALSE, nullptr);
-                if (eventDone != nullptr)
-                {
-                    HANDLE const mutex = CreateMutexA(&security, FALSE, nullptr);
-                    if (mutex != nullptr)
-                    {
-                        if (DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(),
-                                            GetCurrentProcess(),
-                                            &block->Process, PROCESS_ALL_ACCESS_XP, TRUE, 0) != 0)
-                        {
-                            block->ProcessID = GetCurrentProcessId();
-                            block->ThreadID = GetCurrentThreadId();
-                            block->EventAlive = eventAlive;
-                            block->EventDone = eventDone;
-                            block->Mutex = mutex;
-                            block->Size = sizeof(DwSharedMem);
-                            block->ExceptionPointers = info;
-                            block->ExceptionAddress =
-                                info->ExceptionRecord->ExceptionAddress;
-                            block->OfferFlags = 1;
-                            block->LetRunFlags = 0x10;
-                            wcscpy(block->FormalAppName, s_CrashAppName);
-                            strcpy(block->RegSubPath,
-                                   "Microsoft\\PCHealth\\ErrorReporting\\DW");
-                            strcpy(block->PidRegKey,
-                                   "HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
-                                   "DigitalProductID");
-
-                            HKEY key;
-                            if (RegOpenKeyExA(HKEY_LOCAL_MACHINE,
-                                              "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
-                                              0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
-                            {
-                                DWORD langID;
-                                DWORD size = sizeof(langID);
-                                if (RegQueryValueExA(key, "LangID", nullptr, nullptr,
-                                                     reinterpret_cast<BYTE*>(&langID),
-                                                     &size) == ERROR_SUCCESS)
-                                    block->LcidUI = langID + LANG_ID_DEFAULT_SUBLANGUAGE;
-                                RegCloseKey(key);
-                            }
-
-                            block->BehaviorFlags = 0x100;
-                            memcpy(block->DotDataDlls, L"common.dll", sizeof(L"common.dll"));
-
-                            char modulePath[MAX_PATH];
-                            GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
-                            MultiByteToWideChar(CP_UTF8, 0, modulePath, -1,
-                                                block->ModuleFileName, MAX_PATH);
-
-                            // dxdiag.exe is not run here, so a crash exits without hanging on
-                            // dxdiag (up to 60 s).
-                            memcpy(block->AdditionalFiles, s_CrashReportFiles,
-                                   wcslen(s_CrashReportFiles) * sizeof(wchar_t) + sizeof(wchar_t));
-
-                            ErrorHandler::Deactivate();
-
-                            STARTUPINFOA startupInfo;
-                            memset(&startupInfo, 0, sizeof(startupInfo));
-                            startupInfo.cb = sizeof(startupInfo);
-                            PROCESS_INFORMATION processInfo;
-                            processInfo.hProcess = nullptr;
-                            processInfo.hThread = nullptr;
-                            processInfo.dwProcessId = 0;
-                            processInfo.dwThreadId = 0;
-
-                            char arguments[0x104];
-                            wsprintfA(arguments, " -x -s %u", reinterpret_cast<UINT_PTR>(mapping));
-                            if (CreateProcessA("dw15.exe", arguments, nullptr, nullptr, TRUE,
-                                               CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
-                                               nullptr, nullptr, &startupInfo,
-                                               &processInfo) == 0)
-                            {
-                                result = EXCEPTION_CONTINUE_SEARCH;
-                            }
-                            else
-                            {
-                                bool waiting = true;
-                                do
-                                {
-                                    if (WaitForSingleObject(eventAlive,
-                                                            CRASH_REPORTER_WAIT_MILLISECONDS) ==
-                                        WAIT_OBJECT_0)
-                                    {
-                                        if (WaitForSingleObject(eventDone, 1) == WAIT_OBJECT_0)
-                                        {
-                                            waiting = false;
-                                            if (block->Result == 0x10)
-                                                result = EXCEPTION_CONTINUE_SEARCH;
-                                        }
-                                    }
-                                    else
-                                    {
-                                        const DWORD mutexWait =
-                                            WaitForSingleObject(mutex, CRASH_REPORTER_WAIT_MILLISECONDS);
-                                        if (mutexWait == WAIT_TIMEOUT)
-                                        {
-                                            waiting = false;
-                                        }
-                                        else if (mutexWait == WAIT_ABANDONED)
-                                        {
-                                            waiting = false;
-                                            ReleaseMutex(mutex);
-                                        }
-                                        else
-                                        {
-                                            if (WaitForSingleObject(eventAlive, 1) != WAIT_OBJECT_0)
-                                            {
-                                                SetEvent(eventDone);
-                                                waiting = false;
-                                            }
-                                            else if (WaitForSingleObject(eventDone, 1) ==
-                                                     WAIT_OBJECT_0)
-                                            {
-                                                waiting = false;
-                                            }
-                                            ReleaseMutex(mutex);
-                                        }
-                                    }
-                                } while (waiting);
-                            }
-                        }
-                        CloseHandle(mutex);
-                    }
-                    CloseHandle(eventDone);
-                }
-                CloseHandle(eventAlive);
-            }
+            result = ReportCrash(security, mapping, block, info);
             UnmapViewOfFile(block);
         }
         CloseHandle(mapping);
@@ -635,6 +640,44 @@ namespace
     }
 } // namespace
 
+// Helpers local to this file.
+namespace
+{
+    // The characters that separate the words of the command line.
+    const char DELIMITERS[] = " \t";
+
+    // Cut the next word out of the command line in place and step cursor past it. Quoted parts
+    // are copied without their quotes; one without a closing quote runs to the end of the command
+    // line. There the word is empty.
+    char* CutToken(char*& cursor)
+    {
+        cursor += strspn(cursor, DELIMITERS);
+        char* const token = cursor;
+        unsigned length = 0;
+        bool quoted = false;
+        while (*cursor != '\0')
+        {
+            const char ch = *cursor;
+            ++cursor;
+            if (ch == '"')
+            {
+                quoted = !quoted;
+            }
+            else if (!quoted && strchr(DELIMITERS, ch) != nullptr)
+            {
+                break;
+            }
+            else
+            {
+                token[length] = ch;
+                ++length;
+            }
+        }
+        token[length] = '\0';
+        return token;
+    }
+} // namespace
+
 // Retail: 0x005b33f0
 ClientCommandLine::ClientCommandLine()
 {
@@ -645,8 +688,6 @@ ClientCommandLine::ClientCommandLine()
 // Retail: 0x005b3400
 void ClientCommandLine::Parse(const char* commandLine)
 {
-    static const char DELIMITERS[] = " \t";
-
     Count = 0;
     // A command line longer than the buffer is cut at its end.
     strncpy(Buffer, commandLine, sizeof(Buffer) - 1);
@@ -655,46 +696,7 @@ void ClientCommandLine::Parse(const char* commandLine)
     char* cursor = Buffer;
     for (;;)
     {
-        cursor += strspn(cursor, DELIMITERS);
-        char* const token = cursor;
-        unsigned length = 0;
-        char ch = *cursor;
-        while (ch != '\0')
-        {
-            ++cursor;
-            if (strchr(DELIMITERS, ch) != nullptr)
-                break;
-            if (ch == '"')
-            {
-                // Copy up to the closing quote; a missing one ends the token (and the scan).
-                char inner = *cursor;
-                if (inner == '\0')
-                    break;
-                bool closed = false;
-                do
-                {
-                    ++cursor;
-                    if (inner == '"')
-                    {
-                        closed = true;
-                        break;
-                    }
-                    token[length] = inner;
-                    ++length;
-                    inner = *cursor;
-                } while (inner != '\0');
-                if (!closed)
-                    break;
-            }
-            else
-            {
-                token[length] = ch;
-                ++length;
-            }
-            ch = *cursor;
-        }
-
-        token[length] = '\0';
+        char* const token = CutToken(cursor);
         if (token[0] == '\0')
             return;
         // Words past the sixteenth are ignored.
@@ -748,6 +750,47 @@ namespace
         } while (reader.ReadHeader());
         return allowed;
     }
+
+    void SetCurrentDirectoryToFolderOf(const char* filePath)
+    {
+        char drive[_MAX_DRIVE];
+        char dir[_MAX_DIR];
+        _splitpath(filePath, drive, dir, nullptr, nullptr);
+        char folder[MAX_PATH];
+        _makepath(folder, drive, dir, nullptr, nullptr);
+        SetCurrentDirectoryA(folder);
+    }
+
+    void StartFLServer()
+    {
+        STARTUPINFOA startupInfo;
+        memset(&startupInfo, 0, sizeof(startupInfo));
+        startupInfo.cb = sizeof(startupInfo);
+        PROCESS_INFORMATION processInfo;
+        memset(&processInfo, 0, sizeof(processInfo));
+        if (CreateProcessA("FLServer.exe", nullptr, nullptr, nullptr, FALSE,
+                           NORMAL_PRIORITY_CLASS, nullptr, nullptr, &startupInfo, &processInfo))
+        {
+            CloseHandle(processInfo.hProcess);
+            CloseHandle(processInfo.hThread);
+        }
+    }
+
+    void RegisterGameWindowClass(HINSTANCE instance, const char* className)
+    {
+        WNDCLASSA windowClass;
+        windowClass.style = CS_DBLCLKS;
+        windowClass.lpfnWndProc = ClientWndProc;
+        windowClass.cbClsExtra = 0;
+        windowClass.cbWndExtra = 0;
+        windowClass.hInstance = instance;
+        windowClass.hIcon = LoadIconA(instance, MAKEINTRESOURCEA(GAME_WINDOW_ICON));
+        windowClass.hCursor = LoadCursorA(nullptr, IDC_ARROW);
+        windowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+        windowClass.lpszMenuName = nullptr;
+        windowClass.lpszClassName = className;
+        RegisterClassA(&windowClass);
+    }
 } // namespace
 
 // The console can run independently. Only a log file opened successfully joins the crash report.
@@ -791,12 +834,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
 
         char modulePath[MAX_PATH];
         GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
-        char drive[_MAX_DRIVE];
-        char dir[_MAX_DIR];
-        _splitpath(modulePath, drive, dir, nullptr, nullptr);
-        char folder[MAX_PATH];
-        _makepath(folder, drive, dir, nullptr, nullptr);
-        SetCurrentDirectoryA(folder);
+        SetCurrentDirectoryToFolderOf(modulePath);
 
         // Decomp-only: the guard's verdict. "Freelancer.ini" in the exe folder is the file
         // LoadStartupConfig names below (INIPath); nothing in between can change
@@ -813,17 +851,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // bin\).
         if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", ACCESS_EXISTS) != 0)
         {
-            STARTUPINFOA startupInfo;
-            memset(&startupInfo, 0, sizeof(startupInfo));
-            startupInfo.cb = sizeof(startupInfo);
-            PROCESS_INFORMATION processInfo;
-            memset(&processInfo, 0, sizeof(processInfo));
-            if (CreateProcessA("FLServer.exe", nullptr, nullptr, nullptr, FALSE,
-                               NORMAL_PRIORITY_CLASS, nullptr, nullptr, &startupInfo, &processInfo))
-            {
-                CloseHandle(processInfo.hProcess);
-                CloseHandle(processInfo.hThread);
-            }
+            StartFLServer();
             return 1;
         }
 
@@ -888,19 +916,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         if (g_FpExceptionTrap)
             SetFpuExceptionTrap(true);
 
-        WNDCLASSA windowClass;
-        char className[] = "Freelancer";
-        windowClass.style = CS_DBLCLKS;
-        windowClass.lpfnWndProc = ClientWndProc;
-        windowClass.cbClsExtra = 0;
-        windowClass.cbWndExtra = 0;
-        windowClass.hInstance = instance;
-        windowClass.hIcon = LoadIconA(instance, MAKEINTRESOURCEA(GAME_WINDOW_ICON));
-        windowClass.hCursor = LoadCursorA(nullptr, IDC_ARROW);
-        windowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-        windowClass.lpszMenuName = nullptr;
-        windowClass.lpszClassName = className;
-        RegisterClassA(&windowClass);
+        const char className[] = "Freelancer";
+        RegisterGameWindowClass(instance, className);
 
         g_ClientGlobals.Window = CreateGameWindow(className, &g_Display, "Freelancer");
         ShowCursor(FALSE);

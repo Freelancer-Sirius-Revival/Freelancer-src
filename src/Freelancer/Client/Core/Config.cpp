@@ -36,6 +36,57 @@ unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src)
     return length;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // A null value empties the path.
+    void SetPathString(ClientPathString& path, const char* value)
+    {
+        if (value == nullptr)
+        {
+            path.Length = 0;
+            path.Text[0] = '\0';
+        }
+        else
+        {
+            path.Length = CopyBoundedString(path.Text, MAX_PATH, value);
+        }
+    }
+
+    // A "+<letter><value>" or "-<letter><value>" word of the command line, the letter in upper
+    // case. A word without a sign has the letter 0.
+    struct CommandLineSwitch
+    {
+        char Letter;
+        bool Plus;
+        const char* Value;
+    };
+
+    CommandLineSwitch ParseSwitch(const char* token)
+    {
+        if (token[0] != '+' && token[0] != '-')
+            return {0, false, token};
+        return {(char)toupper(token[1]), token[0] == '+', token + 2};
+    }
+
+    // Set one of the 4:3 sizes by its width; any other width gives 640 x 480.
+    void SetSizeByWidth(DisplaySettings& settings, int width)
+    {
+        static const int SIZES[][2] = {{320, 240}, {512, 384}, {800, 600}, {1024, 768}};
+
+        settings.Width = 640;
+        settings.Height = 480;
+        for (const int(&size)[2] : SIZES)
+        {
+            if (size[0] == width)
+            {
+                settings.Width = size[0];
+                settings.Height = size[1];
+            }
+        }
+    }
+} // namespace
+
 // Called once from WinMain, on g_Display.
 // Retail: 0x005621a0
 void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
@@ -73,42 +124,20 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
             {
                 while (reader.ReadValue())
                 {
-                    if (!reader.IsValue("data path"))
-                        continue;
-
-                    const char* value = reader.GetValueString();
-                    if (value == nullptr)
-                    {
-                        DataPath.Length = 0;
-                        DataPath.Text[0] = '\0';
-                    }
-                    else
-                    {
-                        DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, value);
-                    }
+                    if (reader.IsValue("data path"))
+                        SetPathString(DataPath, reader.GetValueString());
                 }
             }
             else if (reader.IsHeader("Startup"))
             {
                 while (reader.ReadValue())
                 {
-                    // The count is tested after the name, and bumped before the
-                    // null check, so a null value still uses up a slot.
+                    // A null value uses up a slot too.
                     if (!reader.IsValue("movie_file") || movieCount >= (int)_countof(MovieFiles))
                         continue;
 
-                    const char* value = reader.GetValueString();
-                    ClientPathString& movie = MovieFiles[movieCount];
+                    SetPathString(MovieFiles[movieCount], reader.GetValueString());
                     ++movieCount;
-                    if (value == nullptr)
-                    {
-                        movie.Length = 0;
-                        movie.Text[0] = '\0';
-                    }
-                    else
-                    {
-                        movie.Length = CopyBoundedString(movie.Text, MAX_PATH, value);
-                    }
                 }
             }
             else if (reader.IsHeader("Data"))
@@ -116,33 +145,9 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("gate_tunnels"))
-                    {
-                        const char* value = reader.GetValueString();
-                        if (value == nullptr)
-                        {
-                            GateTunnels.Length = 0;
-                            GateTunnels.Text[0] = '\0';
-                        }
-                        else
-                        {
-                            GateTunnels.Length =
-                                CopyBoundedString(GateTunnels.Text, MAX_PATH, value);
-                        }
-                    }
+                        SetPathString(GateTunnels, reader.GetValueString());
                     else if (reader.IsValue("jump_effect"))
-                    {
-                        const char* value = reader.GetValueString();
-                        if (value == nullptr)
-                        {
-                            JumpEffect.Length = 0;
-                            JumpEffect.Text[0] = '\0';
-                        }
-                        else
-                        {
-                            JumpEffect.Length =
-                                CopyBoundedString(JumpEffect.Text, MAX_PATH, value);
-                        }
-                    }
+                        SetPathString(JumpEffect, reader.GetValueString());
                 }
             }
         }
@@ -153,22 +158,12 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
               __FILE__, __LINE__, INIPath.Text);
     }
 
-    // "+Q"/"-Q" and "+X"/"-X". A token that does not start with '+' or
-    // '-' clears both the sign and the letter, so it matches nothing. The sign is '+'
-    // (anything but '-'); "Q" ignores it.
+    // "+X" enables the floating-point exception trap, "-X" switches it off.
     for (unsigned index = 0; index < commandLine->Count; ++index)
     {
-        const char* token = commandLine->Argv[index];
-        bool plus = false;
-        char letter = 0;
-        if (token[0] == '+' || token[0] == '-')
-        {
-            plus = token[0] != '-';
-            letter = (char)toupper(token[1]);
-        }
-
-        if (letter == 'X')
-            g_FpExceptionTrap = plus;
+        const CommandLineSwitch option = ParseSwitch(commandLine->Argv[index]);
+        if (option.Letter == 'X')
+            g_FpExceptionTrap = option.Plus;
     }
 }
 
@@ -180,66 +175,21 @@ bool DisplaySettings::ApplyCmdlineOverrides(const ClientCommandLine* commandLine
 
     for (unsigned index = 0; index < commandLine->Count; ++index)
     {
-        const char* token = commandLine->Argv[index];
-        bool plus = false;
-        char letter = 0;    // zero for a token without a sign
-        const char* tail = token;
-        if (token[0] == '+' || token[0] == '-')
-        {
-            plus = token[0] != '-';
-            letter = (char)toupper(token[1]);
-            tail = token + 2;
-        }
-
-        switch (letter)
+        const CommandLineSwitch option = ParseSwitch(commandLine->Argv[index]);
+        switch (option.Letter)
         {
         case 'B':
             found = true;
-            SwapFlip = !plus;
+            SwapFlip = !option.Plus;
             break;
         case 'F':
             found = true;
-            Fullscreen = plus ? 0 : 1;
+            Fullscreen = option.Plus ? 0 : 1;
             break;
         case 'M':
-        {
             found = true;
-            const int size = MsvcrtAtoi(tail);
-            if (size > 800)
-            {
-                if (size == 1024)
-                {
-                    Width = 1024;
-                    Height = 768;
-                }
-                else
-                {
-                    Width = 640;
-                    Height = 480;
-                }
-            }
-            else if (size == 800)
-            {
-                Width = 800;
-                Height = 600;
-            }
-            else if (size == 320)
-            {
-                Width = 320;
-                Height = 240;
-            }
-            else if (size == 512)
-            {
-                Width = 512;
-                Height = 384;
-            }
-            else
-            {
-                Width = 640;
-                Height = 480;
-            }
+            SetSizeByWidth(*this, MsvcrtAtoi(option.Value));
             break;
-        }
         case 'W':
             found = true;
             Fullscreen = 0;
