@@ -888,7 +888,7 @@ int MenuNavState::Update(float deltaSeconds)
     for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
     {
         CRoomObject* const object = *it;
-        if (object->NoUpdate == 0)
+        if (!object->NoUpdate)
             object->Update(dt);
     }
 

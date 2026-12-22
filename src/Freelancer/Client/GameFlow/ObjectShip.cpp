@@ -115,7 +115,7 @@ void ShipTransposeRotate(Vector& out, Matrix const& m, Vector const& v)
 
 // Retail: 0x00446bf0
 ObjectShipDesc::ObjectShipDesc()
-    : Ship(nullptr), LaunchScript(nullptr), Shadow(0), FloorHeight(0.0f), Equipment(nullptr)
+    : Ship(nullptr), LaunchScript(nullptr), Shadow(false), FloorHeight(0.0f), Equipment(nullptr)
 {
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
@@ -133,7 +133,7 @@ ObjectShipDesc::~ObjectShipDesc()
 
 // Retail: 0x00446c60
 ObjectShipEngineFX::ObjectShipEngineFX()
-    : Instance(ROOM_OBJECT_NO_INSTANCE), Stopping(0), Lifetime(0.0f)
+    : Instance(ROOM_OBJECT_NO_INSTANCE), Stopping(false), Lifetime(0.0f)
 {
     // The frame (Pos, Orient) is not written.
     Particles.Clear();
@@ -153,7 +153,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float lifetime, InstanceIndex in
     Orient = orient;
     Instance = instance;
     Pos = pos;
-    Stopping = 0;
+    Stopping = false;
     Lifetime = 0.0f;
 
     Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
@@ -168,7 +168,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float lifetime, InstanceIndex in
             {
                 if (Particles.Create(arch->VisEffect))
                 {
-                    Stopping = 0;
+                    Stopping = false;
                     Lifetime = lifetime;
                     Update(0.0f);
                     return;
@@ -207,7 +207,7 @@ void ObjectShipEngineFX::Update(float delta)
     Particles.GetEffect()->ComposeTransforms(BitCast<void*>(delta));
     Particles.GetEffect()->Update(BitCast<void*>(delta));
 
-    if (Stopping == 0)
+    if (!Stopping)
     {
         // x87 compare: a negative or NaN Lifetime is endless.
         if (!((double)Lifetime >= 0.0))
@@ -219,7 +219,7 @@ void ObjectShipEngineFX::Update(float delta)
             return;
         if (Particles.GetEffect() != nullptr)
             Particles.GetEffect()->DestroyNodes(FX_NODE_CLASS_EMITTER);
-        Stopping = 1;
+        Stopping = true;
         Lifetime = 0.0f;
         return;
     }
@@ -266,7 +266,7 @@ CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
     : CRoomObject(owner),
       m_Ship(nullptr),
       m_LaunchScript(nullptr),
-      m_Shadow(0),
+      m_Shadow(false),
       m_Equipment(nullptr),
       m_Instance(ROOM_OBJECT_NO_INSTANCE),
       m_EngineFX(nullptr),
@@ -318,7 +318,7 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
     RenderMode = ROOM_RENDER_MESH;
     LightGroup = SHIP_LIGHT_GROUP;
     Layer = 0;
-    RunningLights = 0;
+    RunningLights = false;
 }
 
 // Replace the model and its hardpoint resources, then apply the player's damage and loadout.
@@ -359,7 +359,7 @@ void CObjectShip::RebuildModel()
         frame.Pos = m_Pos;
         frame.Orient = m_Orient;
         GFShipPlaceOnMount(m_Instance, &frame);
-        EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
+        EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0';
         m_Visuals.Populate(m_Instance);
         if (RtcSlider::IsEnabled("ship_loadouts"))
         {
@@ -421,7 +421,7 @@ void CObjectShip::Update(double deltaSeconds)
 
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
     DALib::g_Engine->UpdateInstance(m_Instance, 0, delta);
-    if (RunningLights != 0)
+    if (RunningLights)
         m_Visuals.UpdateFlashLights(delta);
 }
 
@@ -444,10 +444,10 @@ void CObjectShip::DrawOpaque(ICamera* camera)
         return;
     if (camera == nullptr)
         return;
-    if (m_Shadow != 0)
+    if (m_Shadow)
     {
         float const height = GetFloorHeight();
-        Owner->DrawShadow((unsigned long)m_Instance, height, 0);
+        Owner->DrawShadow((unsigned long)m_Instance, height, false);
     }
     Owner->DrawObject(this);
 }
@@ -459,7 +459,7 @@ void CObjectShip::DrawTranslucent(ICamera* camera)
         return;
     if (GetGameOption(GAME_OPT_SHIPS) == 0)
         return;
-    if (RunningLights == 0)
+    if (!RunningLights)
         return;
     m_Visuals.DrawFlashLights(camera);
 }
@@ -519,7 +519,7 @@ void CObjectShip::StopEngineEffects()
         ObjectShipEngineFX& fx = m_EngineFX[index];
         if (fx.Particles.GetEffect() != nullptr)
             fx.Particles.GetEffect()->DestroyNodes(FX_NODE_CLASS_EMITTER);
-        fx.Stopping = 1;
+        fx.Stopping = true;
         fx.Lifetime = 0.0f;
     }
 }
@@ -736,7 +736,7 @@ void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*param2*/, bool 
 
 // Retail: 0x00443770
 DealerShipDesc::DealerShipDesc()
-    : Ship(nullptr), Shadow(0), Height(0.0f), Loadout(nullptr)
+    : Ship(nullptr), Shadow(false), Height(0.0f), Loadout(nullptr)
 {
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
@@ -744,7 +744,7 @@ DealerShipDesc::DealerShipDesc()
 
 // Retail: 0x004437d0
 CDealerShipObject::CDealerShipObject(CRoomRuntime* owner, DealerShipDesc const& desc)
-    : CRoomObject(owner), m_Instance(ROOM_OBJECT_NO_INSTANCE), m_Shadow(0)
+    : CRoomObject(owner), m_Instance(ROOM_OBJECT_NO_INSTANCE), m_Shadow(false)
 {
     m_Visuals.ResetFields();
     Load(desc);
@@ -782,7 +782,7 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
         frame.Pos = desc.Pos;
         frame.Orient = desc.Orient;
         GFShipPlaceOnMount(m_Instance, &frame);
-        EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
+        EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0';
         // No "ship_loadouts" test and no flashlights here, unlike the player's ship.
         m_Visuals.Populate(m_Instance);
         m_Visuals.AttachAll(desc.Loadout);
@@ -811,10 +811,10 @@ InstanceIndex CDealerShipObject::GetEngineInstance()
 void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
 {
     // No option, model or camera test.
-    if (m_Shadow != 0)
+    if (m_Shadow)
     {
         float const height = GetFloorHeight();
-        Owner->DrawShadow((unsigned long)m_Instance, height, 0);
+        Owner->DrawShadow((unsigned long)m_Instance, height, false);
     }
     Owner->DrawObject(this);
 }

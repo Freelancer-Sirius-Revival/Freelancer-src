@@ -15,21 +15,22 @@
 
 struct RoomButtonInfo;
 struct CCharacterObject;
+enum CharacterRole : int;
 
 // One button of the bar: a room button or a service tab.
 struct NavBarButton
 {
-    // Everything 0 except RoomSwitch = 1; Position is left unwritten.
+    // Everything 0 except RoomSwitch, which is set; Position is left unwritten.
     NavBarButton();
 
-    unsigned char Disabled;
+    bool Disabled;
     // A room button ("ButtonControlN"), else a service tab ("RoomControlN").
-    unsigned char RoomSwitch;
+    bool RoomSwitch;
     std::string Name;                // hotspot name, the m_INIValues key
     char const* IDsName;             // the IDS_HOTSPOT_* name looked up in HOTSPOT_IDS
     CWinControl* Control;             // the RoomControlN / ButtonControlN child
     RoomButtonInfo const* Hotspot;   // the RoomData hotspot, null for the launch tab
-    unsigned char Open;             // its service window is open (slid out)
+    bool Open;                      // its service window is open (slid out)
     Vector Position;               // the laid-out offset (LayoutTabs)
     unsigned Type;                   // a location id (room buttons) or hotspot behaviour
 };
@@ -77,7 +78,7 @@ public:
     void Rebuild();
     // Push a button onto the list, bound to the next free
     // RoomControl / ButtonControl child; null when no such child exists.
-    NavBarButton* AddButton(unsigned type, int param2, unsigned char roomSwitch,
+    NavBarButton* AddButton(unsigned type, bool param2, bool roomSwitch,
                              char const* name, char const* idsName);
     // Fade out to button's room, or (second call) enter it.
     void SelectRoomButton(NavBarButton* button);
@@ -98,11 +99,11 @@ public:
     // Swap which of the desk / dealer tabs is shown.
     void ToggleDealerTabs(bool showDesk);
     // Play name as a Gf script sequence (ScriptDone at its stop).
-    void StartScript(char const* name, unsigned char fade, unsigned char letterbox);
+    void StartScript(char const* name, bool fade, bool letterbox);
     // The stop callback of StartScript and of the camera tracks.
     static void __cdecl ScriptDone(void* bar, void* param2, bool param3);
     // A room character was clicked; true when the bar took the click.
-    bool CharacterClicked(CCharacterObject* character, int role);
+    bool CharacterClicked(CCharacterObject* character, CharacterRole role);
     // Replace the "ScaledBackground" child and scale its instance.
     void MakeScaledBackground(float scale, char const* mesh, Vector const* position);
 
@@ -128,7 +129,7 @@ public:
     // RefreshRepairTab(force) on the bar.
     static void RefreshBarRepairTab(bool force);
     // CharacterClicked on the bar; false without one.
-    static bool BarCharacterClicked(CCharacterObject* character, int role);
+    static bool BarCharacterClicked(CCharacterObject* character, CharacterRole role);
     // ToggleDealerTabs(false) on the bar.
     static void ShowDealerTab();
     // Decomp-only: the bar's launch button pressed (a plugin's Launch). False without a bar, a
@@ -137,11 +138,11 @@ public:
 
     bool IsAnimating() const { return CButtonMover::IsActive() || CButtonScaler::IsActive(); }
 
-    unsigned char GetRepairRedirect() const { return m_RepairRedirect; }
-    void SetReturnToDesk(unsigned char value) { m_ReturnToDesk = value; }
+    bool GetRepairRedirect() const { return m_RepairRedirect; }
+    void SetReturnToDesk(bool value) { m_ReturnToDesk = value; }
 
 private:
-    bool IsFading() const { return m_FadingOut != 0 || m_FadingIn != 0; }
+    bool IsFading() const { return m_FadingOut || m_FadingIn; }
     bool CanUseBar() const;
     void UpdateButtonVisibility(bool barUp);
     void UpdateRoomTransition();
@@ -166,19 +167,19 @@ private:
 public:
     NavBarButton* Current;
 private:
-    unsigned char m_FadingOut;
+    bool m_FadingOut;
     float m_FadeTimer;
-    unsigned char m_FadingIn;
-    unsigned char m_VirtualRoomPending;
+    bool m_FadingIn;
+    bool m_VirtualRoomPending;
     unsigned m_VirtualRoomLocation;
-    unsigned char m_ScriptRunning;
+    bool m_ScriptRunning;
     float m_LayoutDelay;
-    unsigned char m_RepairRedirect;
-    unsigned char m_ReturnToDesk;
+    bool m_RepairRedirect;
+    bool m_ReturnToDesk;
     CWinControl* m_ManeuverFrame;
     CWinControl* m_ManeuverTab;
     CCharacterObject* m_PendingCharacter;
-    unsigned char m_CharacterPending;
+    bool m_CharacterPending;
     CWinControl* m_ScaledBackground;
     NavBarButton* m_ClosingButton;
     NavBarButton* m_QueuedClose;

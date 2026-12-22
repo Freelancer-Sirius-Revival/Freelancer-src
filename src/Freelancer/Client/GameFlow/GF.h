@@ -64,13 +64,13 @@ void SetGameflowLocationBase(unsigned baseID);
 // The MissionBriefing state's read of the stored base (MissionBriefing.cpp).
 unsigned GetGameflowLocationBase();
 
-// The MissionBriefing state keeps two bytes the nav map reads and writes through the accessors
-// below: g_MissionBriefingNavMapUp is 1 while the state's Update builds the CNNNavMap,
+// The MissionBriefing state keeps two flags the nav map reads and writes through the accessors
+// below: g_MissionBriefingNavMapUp is set while the state's Update builds the CNNNavMap,
 // g_MissionBriefingContinue is the "continue" request. The state itself is MissionBriefing.cpp;
 // these members of it are globals here, next to their accessors.
-extern unsigned char g_MissionBriefingNavMapUp;
-extern unsigned char g_MissionBriefingContinue;
-unsigned char IsMissionBriefingNavMapUp();
+extern bool g_MissionBriefingNavMapUp;
+extern bool g_MissionBriefingContinue;
+bool IsMissionBriefingNavMapUp();
 // Sets g_MissionBriefingContinue.
 void RequestMissionBriefingContinue();
 

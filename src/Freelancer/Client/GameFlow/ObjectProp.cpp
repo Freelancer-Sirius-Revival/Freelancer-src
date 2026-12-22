@@ -40,7 +40,7 @@ namespace
     };
 
     // Which options show a prop of type (inline in DrawOpaque and DrawTranslucent).
-    bool IsPropTypeShown(int type)
+    bool IsPropTypeShown(PetalCategory type)
     {
         if (type == PETAL_CATEGORY_ROOM)
             return GetGameOption(GAME_OPT_BACKGROUND_GROUP) >= 1;
@@ -52,7 +52,7 @@ namespace
 
 // Retail: 0x00445e20
 PropData::PropData()
-    : Type(-1)
+    : Type(PETAL_CATEGORY_NONE)
 {
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
@@ -62,9 +62,9 @@ PropData::PropData()
 CObjectProp::CObjectProp(CRoomRuntime* owner, PropData const& data)
     : CRoomObject(owner)
     , m_Instance(ROOM_OBJECT_NO_INSTANCE)
-    , m_Type(0)
-    , m_Detached(0)
-    , RoomMain(0)
+    , m_Type(PETAL_CATEGORY_ROOM)
+    , m_Detached(false)
+    , RoomMain(false)
     , m_Hardpoints(nullptr)
 {
     m_Scripts.Init();
@@ -75,7 +75,7 @@ CObjectProp::CObjectProp(CRoomRuntime* owner, PropData const& data)
 CObjectProp::~CObjectProp()
 {
     // A detached prop leaves its instances alone.
-    if (m_Detached == 0 && m_Instance != ROOM_OBJECT_NO_INSTANCE)
+    if (!m_Detached && m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         std::list<InstanceIndex>::iterator it = m_Attached.begin();
         for (; it != m_Attached.end(); ++it)
@@ -90,7 +90,7 @@ CObjectProp::~CObjectProp()
 void CObjectProp::Update(double deltaSeconds)
 {
     float const delta = (float)deltaSeconds;
-    if (RunningLights != 0)
+    if (RunningLights)
         m_Flashlights.Update(m_Hardpoints, delta);
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
     DALib::g_Engine->UpdateInstance(m_Instance, INSTANCE_UPDATE_COMPONENTS, delta);
@@ -107,13 +107,12 @@ void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
 {
     if (!IsPropTypeShown(m_Type))
         return;
-    if (m_Detached != 0)
+    if (m_Detached)
         return;
     // An equipment cart prop first casts its shadow.
     if (m_Type == PETAL_CATEGORY_EQUIPMENT_CART)
     {
-        Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
-                          0);
+        Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f, false);
     }
     Owner->DrawObject(this);
 }
@@ -123,9 +122,9 @@ void CObjectProp::DrawTranslucent(ICamera* camera)
 {
     if (!IsPropTypeShown(m_Type))
         return;
-    if (m_Detached != 0)
+    if (m_Detached)
         return;
-    if (RunningLights == 0)
+    if (!RunningLights)
         return;
     m_Flashlights.Draw(camera);
 }
@@ -179,7 +178,7 @@ void CObjectProp::Load(PropData const& data)
         {
             // EnvMap = the companion's envmap material is not empty.
             Archetype::ICliObj* companion = arch->Companion;
-            EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
+            EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0';
             long handle = -1;
             m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_DataFileSystem, &m_Scripts,
                                                   nullptr, Archetype::CliObjMaterialPaths(companion),

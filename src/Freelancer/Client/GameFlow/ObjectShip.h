@@ -35,7 +35,7 @@ struct ObjectShipDesc
     Matrix Orient;
     // MallocStrcpy'd; the pad's ShipPlaceInfo::LaunchingScript.
     char* LaunchScript;
-    unsigned char Shadow;
+    bool Shadow;
     float FloorHeight;                 // the room object's floor height: the pad's y
     EquipDescList const* Equipment;    // copied into the ship's own list
 
@@ -47,7 +47,7 @@ private:
 // One engine flame effect, one per hardpoint of the ship model.
 struct ObjectShipEngineFX
 {
-    // Particles cleared, Instance -1, Stopping 0, Lifetime 0.
+    // Particles cleared, Instance -1, Stopping clear, Lifetime 0.
     ObjectShipEngineFX();
     // Particles.Destroy.
     ~ObjectShipEngineFX();
@@ -65,7 +65,7 @@ struct ObjectShipEngineFX
     InstanceIndex Instance;            // the hardpoint's engine instance
     Vector Pos;                        // the hardpoint's local position
     Matrix Orient;                     // the hardpoint's local orientation
-    unsigned char Stopping;
+    bool Stopping;
     float Lifetime;                    // seconds left, negative = endless
 
 private:
@@ -160,14 +160,14 @@ private:
     Vector m_Pos;
     Matrix m_Orient;
     char* m_LaunchScript;                 // MallocStrcpy'd
-    unsigned char m_Shadow;
+    bool m_Shadow;
     EquipDescList* m_Equipment;           // owned
     InstanceIndex m_Instance;             // -1 when no model
     EquipVisualSet m_Visuals;
     ObjectShipEngineFX* m_EngineFX;      // new[count]
     ObjectShipEngineSound* m_LoopSounds; // new[count] character_loop_sound
     ObjectShipEngineSound* m_RumbleSounds; // new[count] rumble_sound
-    int m_ScriptState;                    // ShipScriptState
+    ShipScriptState m_ScriptState;
 
     void Load(ObjectShipDesc const& desc);
     // The three per-hardpoint arrays, the sounds bound to the hardpoints'
@@ -193,7 +193,7 @@ struct DealerShipDesc
     Archetype::CShipArchetype* Ship;
     Vector Pos;
     Matrix Orient;
-    unsigned char Shadow;
+    bool Shadow;
     float Height;                      // the pad's y
     EquipDescList const* Loadout;      // the package's addon list (CGoodInfo)
 
@@ -217,7 +217,7 @@ public:
 
 private:
     InstanceIndex m_Instance;            // -1 when no model
-    unsigned char m_Shadow;
+    bool m_Shadow;
     EquipVisualSet m_Visuals;
 
     void Load(DealerShipDesc const& desc);

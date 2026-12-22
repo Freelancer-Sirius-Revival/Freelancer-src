@@ -22,14 +22,14 @@ class CHardpointSummary;
 // The prop description the room's prop loaders fill and CObjectProp::Load reads.
 struct PropData
 {
-    // Empty strings, Type -1, Pos 0, Orient identity.
+    // Empty strings, Type PETAL_CATEGORY_NONE, Pos 0, Orient identity.
     PropData();
 
     std::string TemplateObject;   // the archetype / PetalDB nickname (or a "$..." indirection)
     std::string Name;       // the entity name (the room finds props by it)
-    // PetalCategory (PetalInterfaceDatabase.h): PETAL_CATEGORY_ROOM, PETAL_CATEGORY_EQUIPMENT_CART and
-    // PETAL_CATEGORY_PROP from PetalDB, the others archetypes.
-    int Type;
+    // PETAL_CATEGORY_ROOM, PETAL_CATEGORY_EQUIPMENT_CART and PETAL_CATEGORY_PROP come from
+    // PetalDB, the others are archetypes.
+    PetalCategory Type;
     Vector Pos;
     Matrix Orient;
     std::string Loadout;    // only read for PETAL_CATEGORY_SPACESHIP
@@ -49,15 +49,15 @@ public:
     // Read by the room's prop loaders.
     unsigned long GetMainScript() const { return m_Scripts.Script; }
     char const* GetName() const { return m_Name.c_str(); }
-    void SetDetached(unsigned char value) { m_Detached = value; }
+    void SetDetached(bool value) { m_Detached = value; }
 
 private:
     InstanceIndex m_Instance;                        // -1 until a mesh loaded
-    int m_Type;                                      // PropData::Type
+    PetalCategory m_Type;                            // PropData::Type
     std::string m_Name;                              // PropData::Name
-    unsigned char m_Detached;                       // gates the draws and the release
+    bool m_Detached;                                // gates the draws and the release
 public:
-    unsigned char RoomMain;                       // RoomPropInfo::RoomMain
+    bool RoomMain;                                // RoomPropInfo::RoomMain
 private:
     AnimScriptSet m_Scripts;
     CHardpointSummary* m_Hardpoints;                  // LoadLoadout's, when a loadout loaded

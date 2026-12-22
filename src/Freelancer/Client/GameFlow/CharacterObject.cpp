@@ -123,7 +123,7 @@ namespace
 
     // The dealer screen a role opens (CNavBar::OpenButton); the bartender and no role open
     // nothing.
-    void OpenRoleDealer(int role)
+    void OpenRoleDealer(CharacterRole role)
     {
         if (role == CHARACTER_ROLE_BARTENDER)
             return;
@@ -281,7 +281,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 CharacterDesc::CharacterDesc()
     : Placement(nullptr)
     , PlacementIndex(-1)
-    , ScriptSpatial(0)
+    , ScriptSpatial(false)
 {
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
@@ -299,7 +299,7 @@ CharacterDesc::~CharacterDesc()
 
 CCharacterHotspot::CCharacterHotspot()
     : m_Character(nullptr)
-    , m_Offscreen(0)
+    , m_Offscreen(false)
 {
 }
 
@@ -321,7 +321,7 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
     if (GetProjectedBoundingSphere(camera, center, HOTSPOT_SPHERE_RADIUS, screenX, screenY,
                                    radius, depth) == 0)
     {
-        m_Offscreen = 1;
+        m_Offscreen = true;
         ScreenRect.Left = 0;
         ScreenRect.Top = 0;
         ScreenRect.RectWidth = 0;
@@ -330,7 +330,7 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
     }
 
     // The float shares are widened to double.
-    m_Offscreen = 0;
+    m_Offscreen = false;
     int const left = (int)floor((double)screenX -
                                             (double)radius *
                                                 (double)HOTSPOT_HALF_WIDTH_SHARE +
@@ -355,7 +355,7 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
 CCharacterObject::PartCacheEntry::PartCacheEntry()
     : Name(nullptr)
     , Part(-1)
-    , Used(0)
+    , Used(false)
 {
 }
 
@@ -388,17 +388,17 @@ CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& des
         m_AccessoryHardpoints[index].Clear();
     }
     m_AccessoryCount = 0;
-    m_Hovered = 0;
+    m_Hovered = false;
     m_DisplayName = nullptr;
     m_Hardpoints.Clear();
     m_OwnScript = nullptr;
     m_OwnScriptName = nullptr;
-    m_OwnScriptPlaying = 0;
+    m_OwnScriptPlaying = false;
     m_ScriptState = CHARACTER_SCRIPT_OWN;
     m_ActiveMotions = 0;
     m_ActiveAims = 0;
-    m_PoseDirty = 0;
-    m_HasLastPose = 0;
+    m_PoseDirty = false;
+    m_HasLastPose = false;
     Load(desc);
 }
 
@@ -423,7 +423,7 @@ CCharacterObject::~CCharacterObject()
     m_Hardpoints.Destroy();
     m_Props.Destroy();
     // An own body is destroyed; the shared one is left alone.
-    if (m_SharedDeform == 0 && m_LOD.Instance != nullptr)
+    if (!m_SharedDeform && m_LOD.Instance != nullptr)
         DALib::g_Deform->Destroy(m_LOD.Instance);
     delete m_Hotspot;
     // The members' destructors and ~CRoomObject follow.
@@ -438,7 +438,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_Props = desc.Props;
     m_Placement = desc.Placement;
     m_PlacementIndex = desc.PlacementIndex;
-    m_SharedDeform = (m_Props.CharType == SETPOINT_CHAR_PC) ? 1 : 0;
+    m_SharedDeform = m_Props.CharType == SETPOINT_CHAR_PC;
     m_Role = CHARACTER_ROLE_NONE;
 
     // The role from the placement's setpoint segment.
@@ -473,7 +473,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         accessories[index] = descs->FindAccessory(m_Props.Cost.AccessoryIDs[index]);
 
     // The body -- built for this character, or the shared one (built the first time) copied in.
-    if (m_SharedDeform == 0)
+    if (!m_SharedDeform)
     {
         m_LOD.BuildDeformable(bodyParts);
     }
@@ -561,7 +561,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     // The hotspot is enabled only with a behaviour or a role (UpdateHotspotEnabled).
     m_Hotspot = new CCharacterHotspot();
     m_Hotspot->SetCharacter(this);
-    m_Hotspot->Enabled = 1;
+    m_Hotspot->Enabled = true;
     m_Hotspot->Owner = this;
     m_Hotspot->Cookie = 0;
     UpdateHotspotEnabled();
@@ -574,14 +574,14 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 
     // No self-update until the room starts it; the idle script (m_Props.Script) becomes the own
     // script.
-    NoUpdate = 1;
+    NoUpdate = true;
     char const* const idleScript = m_Props.Script;
     MallocStrcpy(&m_OwnScriptName, idleScript);
     m_OwnScript = CreateOwnScript(idleScript, desc.ScriptSpatial);
     if (m_ScriptState == CHARACTER_SCRIPT_OWN && m_OwnScript != nullptr)
     {
         m_OwnScript->Play();
-        m_OwnScriptPlaying = 1;
+        m_OwnScriptPlaying = true;
     }
 
     // One full step, then a random fraction when it is above 0.
@@ -610,7 +610,7 @@ void CCharacterObject::SetFloorHeight(float value)
 {
     DALib::g_Deform->SetHeight(m_LOD.Instance, value);
     FloorHeight = value;
-    m_PoseDirty = 1;
+    m_PoseDirty = true;
 }
 
 // Resume the idle sequence after a takeover and update the pose and hover text.
@@ -628,22 +628,22 @@ void CCharacterObject::Update(double deltaSeconds)
     {
         m_ScriptState = CHARACTER_SCRIPT_OWN;
         RestartOwnScript();
-        NoUpdate = 1;
+        NoUpdate = true;
     }
 
     // A pose other than last frame's (compared bitwise, dword by dword) marks the pose dirty.
     Vector pos = *DALib::g_Engine->GetInstancePosition(GetEngineInstance());
     Matrix orient = *DALib::g_Engine->GetInstanceOrientation(GetEngineInstance());
-    if (m_HasLastPose == 0 || !SamePose(m_LastPos, pos, m_LastOrient, orient))
+    if (!m_HasLastPose || !SamePose(m_LastPos, pos, m_LastOrient, orient))
     {
-        m_PoseDirty = 1;
+        m_PoseDirty = true;
     }
     m_LastPos = pos;
     m_LastOrient = orient;
-    m_HasLastPose = 1;
+    m_HasLastPose = true;
 
     // While anything moves, the mixer walk and the instance update.
-    if (m_ActiveMotions != 0 || m_ActiveAims != 0 || m_PoseDirty != 0)
+    if (m_ActiveMotions != 0 || m_ActiveAims != 0 || m_PoseDirty)
     {
         float const time = (float)deltaSeconds;
         DALib::g_Anim->MixerWalk((unsigned long)(
@@ -656,13 +656,13 @@ void CCharacterObject::Update(double deltaSeconds)
     if (Win3DGetHover() != nullptr)
     {
         MouseSetCursor("arrow", false);
-        m_Hovered = 0;
+        m_Hovered = false;
     }
 
     // Hovered with a name -- the name as a tooltip keyed on this
     // object, pointing along the view ray through the hotspot's top-left corner
     // TOOLTIP_RAISE_PIXELS up.
-    if (m_Hovered == 0)
+    if (!m_Hovered)
         return;
     if (m_DisplayName == nullptr)
         return;
@@ -797,7 +797,7 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
     DALib::g_Deform->SetLOD(m_LOD.Instance, frameTime, m_LODIDs);
 
     float const height = GetFloorHeight();
-    Owner->DrawShadow((unsigned long)instance, height, 1);
+    Owner->DrawShadow((unsigned long)instance, height, true);
     Owner->LightObject(this);
     int drawnLOD = 0;
     DALib::g_Deform->Draw(m_LOD.Instance, camera, m_LODIDs, nullptr, &drawnLOD, 0);
@@ -808,13 +808,13 @@ void CCharacterObject::RestartOwnScript()
 {
     if (m_OwnScript != nullptr)
     {
-        if (m_OwnScriptPlaying != 0)
+        if (m_OwnScriptPlaying)
         {
             m_OwnScript->RestartCurrent();
             return;
         }
         m_OwnScript->Play();
-        m_OwnScriptPlaying = 1;
+        m_OwnScriptPlaying = true;
         return;
     }
     // The idle script, unless it already is the own one.
@@ -831,12 +831,12 @@ void CCharacterObject::RestartOwnScript()
     if (m_OwnScript == nullptr)
         return;
     m_OwnScript->Play();
-    m_OwnScriptPlaying = 1;
+    m_OwnScriptPlaying = true;
 }
 
 // Bind a looping idle sequence to this character in the placement frame.
 // Retail: 0x00445340
-GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsigned char spatial)
+GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool spatial)
 {
     if (scriptName == nullptr || scriptName[0] == '\0')
         return nullptr;
@@ -895,7 +895,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
 }
 
 // Retail: 0x00445580
-void CCharacterObject::SetOwnScript(char const* scriptName, unsigned char spatial)
+void CCharacterObject::SetOwnScript(char const* scriptName, bool spatial)
 {
     if (scriptName != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(scriptName, m_OwnScriptName) == 0) // DACOM stricmp
@@ -906,7 +906,7 @@ void CCharacterObject::SetOwnScript(char const* scriptName, unsigned char spatia
     {
         g_GFScriptManager.DestroySequence(m_OwnScript);
         m_OwnScript = nullptr;
-        m_OwnScriptPlaying = 0;
+        m_OwnScriptPlaying = false;
         MallocStrfree(&m_OwnScriptName);
     }
     MallocStrcpy(&m_OwnScriptName, scriptName);
@@ -916,7 +916,7 @@ void CCharacterObject::SetOwnScript(char const* scriptName, unsigned char spatia
     if (m_OwnScript == nullptr)
         return;
     m_OwnScript->Play();
-    m_OwnScriptPlaying = 1;
+    m_OwnScriptPlaying = true;
 }
 
 // Retail: 0x00445a60
@@ -925,10 +925,10 @@ void CCharacterObject::UpdateHotspotEnabled()
     // No behaviour (BehaviorID -1) and no role -> disabled.
     if (m_Props.BehaviorID == NO_BASE_DB_HANDLE && m_Role == CHARACTER_ROLE_NONE)
     {
-        m_Hotspot->Enabled = 0;
+        m_Hotspot->Enabled = false;
         return;
     }
-    m_Hotspot->Enabled = 1;
+    m_Hotspot->Enabled = true;
 }
 
 // Retail: 0x00445a90
@@ -937,7 +937,7 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*poi
     // Not while a window holds the mouse.
     if (Win3DAnyCaptured())
         return;
-    m_Hovered = 1;
+    m_Hovered = true;
     char const* cursor = "talk_blowoff";
     if (m_Role == CHARACTER_ROLE_TRADER)
         cursor = "talk_commodity_dealer";
@@ -988,7 +988,7 @@ void CCharacterObject::OnHotspotLeave(unsigned long /*cookie*/, int const* /*poi
     if (Win3DAnyCaptured())
         return;
     MouseSetCursor("arrow", false);
-    m_Hovered = 0;
+    m_Hovered = false;
     NNToolTipHideGlobal();
 }
 
@@ -1025,35 +1025,35 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 }
 
 // Retail: 0x004454e0
-void CCharacterObject::TakeOverForScript(unsigned char keepOwnScript)
+void CCharacterObject::TakeOverForScript(bool keepOwnScript)
 {
-    if (keepOwnScript == 0)
+    if (!keepOwnScript)
     {
         if (m_OwnScript != nullptr)
         {
             g_GFScriptManager.DestroySequence(m_OwnScript);
             m_OwnScript = nullptr;
-            m_OwnScriptPlaying = 0;
+            m_OwnScriptPlaying = false;
             MallocStrfree(&m_OwnScriptName);
         }
         m_ScriptState = CHARACTER_SCRIPT_TAKEN_OVER;
     }
-    NoUpdate = 1;
+    NoUpdate = true;
 }
 
 // A temporary takeover ends here. Update restarts the idle sequence on the next active frame.
 // Retail: 0x00445540
-void CCharacterObject::ResetScriptState(unsigned char release)
+void CCharacterObject::ResetScriptState(bool release)
 {
     // NoUpdate is written before the branch.
-    NoUpdate = 0;
-    if (release == 0)
+    NoUpdate = false;
+    if (!release)
     {
         m_ScriptState = CHARACTER_SCRIPT_RELEASED;
         return;
     }
     m_OwnScript = nullptr;
-    m_OwnScriptPlaying = 0;
+    m_OwnScriptPlaying = false;
     MallocStrfree(&m_OwnScriptName);
 }
 
@@ -1067,10 +1067,10 @@ long CCharacterObject::FindPart(char const* partName)
     for (; index < PART_CACHE_ENTRIES; ++index)
     {
         PartCacheEntry const& entry = m_Parts[index];
-        if (entry.Used != 0 && entry.Name != nullptr && _stricmp(entry.Name, partName) == 0 &&
+        if (entry.Used && entry.Name != nullptr && _stricmp(entry.Name, partName) == 0 &&
             entry.Part != -1)
             return entry.Part;
-        if (unused < 0 && entry.Used == 0)
+        if (unused < 0 && !entry.Used)
             unused = index;
     }
     if (unused < 0)
@@ -1088,7 +1088,7 @@ long CCharacterObject::FindPart(char const* partName)
             entry.Name = nullptr;
         }
         entry.Name = _strdup(partName);
-        entry.Used = 1;
+        entry.Used = true;
     }
     return part;
 }
@@ -1222,7 +1222,7 @@ void ReleaseSharedCharacterLOD()
 // Retail: 0x00435b80
 CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPlaceInfo* placement,
                                         int placementIndex, CRoomRuntime* owner,
-                                        unsigned char scriptSpatial, Csys const& frame)
+                                        bool scriptSpatial, Csys const& frame)
 {
     CharacterDesc desc;
     desc.Props = props;
@@ -1314,7 +1314,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     sequence->SetLocation(behavior->RelocateLocationID);
     sequence->SetSkippable(behavior->GenericScript != 0);
     sequence->SetRTCID(behavior->RTCID);
-    int const role = character->GetRole();
+    CharacterRole const role = character->GetRole();
     sequence->SetTransition((role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
                              role == CHARACTER_ROLE_EQUIPMENT_DEALER));
     sequence->Play();

@@ -275,8 +275,8 @@ namespace
     // A change in the repair tab's availability also changes the layout of its neighbours.
     bool UpdateRepairButton(NavBarButton& button, bool forceDisabled)
     {
-        unsigned char const disabled = CNNRepair::PlayerNeedsRepair() && !forceDisabled ? 0 : 1;
-        button.Control->SetProperty(WIN_PROP_DISABLE, disabled, 0);
+        bool const disabled = !CNNRepair::PlayerNeedsRepair() || forceDisabled;
+        button.Control->SetProperty(WIN_PROP_DISABLE, disabled ? 1 : 0, 0);
         bool const changed = button.Disabled != disabled;
         button.Disabled = disabled;
         return changed;
@@ -313,13 +313,13 @@ namespace
 
 // Retail: 0x0043fd00
 NavBarButton::NavBarButton()
-    : Disabled(0)
-    , RoomSwitch(1)
+    : Disabled(false)
+    , RoomSwitch(true)
     , Name()
     , IDsName(nullptr)
     , Control(nullptr)
     , Hotspot(nullptr)
-    , Open(0)
+    , Open(false)
     , Type(0)
 {
     // Position is not written.
@@ -336,19 +336,19 @@ CNavBar::CNavBar()
     , m_RoomControlNames()
     , m_ButtonControlNames()
     , Current(nullptr)
-    , m_FadingOut(0)
+    , m_FadingOut(false)
     , m_FadeTimer(0.0f)
-    , m_FadingIn(0)
-    , m_VirtualRoomPending(0)
+    , m_FadingIn(false)
+    , m_VirtualRoomPending(false)
     , m_VirtualRoomLocation(0)
-    , m_ScriptRunning(0)
+    , m_ScriptRunning(false)
     , m_LayoutDelay(0.0f)
-    , m_RepairRedirect(0)
-    , m_ReturnToDesk(0)
+    , m_RepairRedirect(false)
+    , m_ReturnToDesk(false)
     , m_ManeuverFrame(nullptr)
     , m_ManeuverTab(nullptr)
     , m_PendingCharacter(nullptr)
-    , m_CharacterPending(0)
+    , m_CharacterPending(false)
     , m_ScaledBackground(nullptr)
     , m_ClosingButton(nullptr)
     , m_QueuedClose(nullptr)
@@ -420,7 +420,7 @@ bool CNavBar::Create(CWin3D* newParent, void* data)
 // Retail: 0x0043dfe0
 void CNavBar::OnLocationEntered()
 {
-    m_ReturnToDesk = 0;
+    m_ReturnToDesk = false;
     if (CurrentRoomRuntime() == nullptr)
         return;
     if (GetClientCurrentLocationBaseData() == nullptr)
@@ -453,7 +453,7 @@ void CNavBar::Refresh()
     unsigned const location = virtualRoom ? 0 : GetClientLocationCurrentRoom();
     for (NavBarButton& button : Buttons)
     {
-        if (button.RoomSwitch != 0)
+        if (button.RoomSwitch)
         {
             bool here = button.Type == location;
             if (virtualRoom)
@@ -465,7 +465,7 @@ void CNavBar::Refresh()
         }
         else if (button.Type == HOTSPOT_FRONT_DESK)
         {
-            button.Disabled = 1;
+            button.Disabled = true;
             button.Control->Disable();
         }
         else if (button.Type == HOTSPOT_REPAIR)
@@ -490,7 +490,7 @@ void CNavBar::LayoutTabs(bool animate)
     float shift = 0.0f;
     for (NavBarButton& button : Buttons)
     {
-        if (button.RoomSwitch == 0)
+        if (!button.RoomSwitch)
             continue;
         if ((static_cast<CNNButtonControl*>(button.Control)->GetButtonBits() & BUTTON_SELECTED) != 0)
         {
@@ -531,9 +531,9 @@ void CNavBar::LayoutTabs(bool animate)
     NavBarButton* dealerTab = nullptr;
     for (NavBarButton& button : Buttons)
     {
-        if (button.RoomSwitch != 0)
+        if (button.RoomSwitch)
             continue;
-        if (button.Disabled == 0)
+        if (!button.Disabled)
         {
             if (animate)
                 button.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&base), 0);
@@ -566,7 +566,7 @@ void CNavBar::LayoutRoomButtons()
     std::list<NavBarButton>::iterator it;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
-        if (it->RoomSwitch != 0)
+        if (it->RoomSwitch)
             ++count;
     }
     if (count > ROOM_BUTTON_LAYOUT_LIMIT)
@@ -576,7 +576,7 @@ void CNavBar::LayoutRoomButtons()
     float const* offset = ROW_OFFSETS[count];
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
-        if (it->RoomSwitch == 0)
+        if (!it->RoomSwitch)
             continue;
         Vector const position = {*offset, 0.007f, 0.0f};
         it->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
@@ -612,7 +612,7 @@ void CNavBar::Draw()
     // picking.
     if (GetClientMouseCursorDrawFlag() == 0)
         return;
-    if (m_FadingOut != 0 || m_FadingIn != 0)
+    if (m_FadingOut || m_FadingIn)
         return;
     if (HUDIsMousePickBlocked())
         return;
@@ -628,7 +628,7 @@ void CNavBar::Update()
     UpdateButtonVisibility(barUp);
     if (barUp)
     {
-        if (m_ReturnToDesk != 0)
+        if (m_ReturnToDesk)
             TryReturnToDesk();
         if (m_LayoutDelay > 0.0f)
             m_LayoutDelay = (float)((double)m_LayoutDelay - GetClientFrameTimeCapped());
@@ -640,11 +640,11 @@ void CNavBar::Update()
     }
 
     UpdateRoomTransition();
-    if (m_RepairRedirect != 0 && !IsFading() && m_LayoutDelay <= 0.0f && !IsAnimating() && CanUseBar())
+    if (m_RepairRedirect && !IsFading() && m_LayoutDelay <= 0.0f && !IsAnimating() && CanUseBar())
         TryOpenRepair();
 
     // A walk to a character can finish while the room is still fading in.
-    if (m_CharacterPending != 0 && !IsFading() && CanUseBar())
+    if (m_CharacterPending && !IsFading() && CanUseBar())
     {
         CButtonMover::Finish();
         if (m_PendingCharacter != nullptr)
@@ -652,7 +652,7 @@ void CNavBar::Update()
             int const point[2] = {0, 0};
             m_PendingCharacter->OnHotspotClick(0, point);
             m_PendingCharacter = nullptr;
-            m_CharacterPending = 0;
+            m_CharacterPending = false;
         }
     }
 
@@ -689,7 +689,7 @@ void CNavBar::UpdateButtonVisibility(bool barUp)
     {
         button.Control->SetProperty(WIN_PROP_HIDE, 0, 0);
         SetPickableWithChildren(button.Control, barUp);
-        if (button.Disabled != 0)
+        if (button.Disabled)
             button.Control->Disable();
     }
 }
@@ -699,7 +699,7 @@ int CNavBar::CountEnabledTabs() const
     int count = 0;
     for (NavBarButton const& button : Buttons)
     {
-        if (button.RoomSwitch == 0 && button.Disabled == 0)
+        if (!button.RoomSwitch && !button.Disabled)
             ++count;
     }
     return count;
@@ -709,7 +709,7 @@ NavBarButton* CNavBar::FindTab(unsigned type)
 {
     for (NavBarButton& button : Buttons)
     {
-        if (button.RoomSwitch == 0 && button.Type == type)
+        if (!button.RoomSwitch && button.Type == type)
             return &button;
     }
     return nullptr;
@@ -719,7 +719,7 @@ NavBarButton* CNavBar::FindOpenTab()
 {
     for (NavBarButton& button : Buttons)
     {
-        if (button.RoomSwitch == 0 && button.Open != 0)
+        if (!button.RoomSwitch && button.Open)
             return &button;
     }
     return nullptr;
@@ -731,7 +731,7 @@ void CNavBar::TryReturnToDesk()
     bool repairOpen = false;
     for (NavBarButton const& button : Buttons)
     {
-        if (button.RoomSwitch == 0 && button.Open != 0 && button.Type == HOTSPOT_REPAIR)
+        if (!button.RoomSwitch && button.Open && button.Type == HOTSPOT_REPAIR)
         {
             repairOpen = true;
             break;
@@ -742,7 +742,7 @@ void CNavBar::TryReturnToDesk()
     if (Win3DFindByName("NN_Dealer") != nullptr || Win3DFindByName("NN_ShipTrader") != nullptr)
         return;
 
-    m_ReturnToDesk = 0;
+    m_ReturnToDesk = false;
     NavBarButton* const desk = FindTab(HOTSPOT_FRONT_DESK);
     if (desk != nullptr)
         ActivateButton(Current, desk);
@@ -762,7 +762,7 @@ void CNavBar::TryOpenRepair()
             return;
     }
 
-    m_RepairRedirect = 0;
+    m_RepairRedirect = false;
     NavBarButton* const repair = FindTab(HOTSPOT_REPAIR);
     if (repair != nullptr)
         OpenService(repair);
@@ -777,14 +777,14 @@ void CNavBar::UpdateRoomTransition()
         m_FadeTimer = (float)elapsed;
         if (elapsed >= (double)GetFadeDuration())
         {
-            if (m_FadingOut != 0)
+            if (m_FadingOut)
             {
-                m_FadingOut = 0;
+                m_FadingOut = false;
                 CameraToDesk();
             }
-            else if (m_FadingIn != 0)
+            else if (m_FadingIn)
             {
-                m_FadingIn = 0;
+                m_FadingIn = false;
                 SetClientMouseCursorDrawFlag(1);
                 SelectRoomButton(Current);
             }
@@ -792,9 +792,9 @@ void CNavBar::UpdateRoomTransition()
     }
 
     // Virtual rooms share a scene. Wait for the location change before moving the camera.
-    if (m_VirtualRoomPending == 0 || m_VirtualRoomLocation == GetClientLocationCurrentRoom())
+    if (!m_VirtualRoomPending || m_VirtualRoomLocation == GetClientLocationCurrentRoom())
         return;
-    m_VirtualRoomPending = 0;
+    m_VirtualRoomPending = false;
     if (m_VirtualRoom.empty())
         return;
 
@@ -829,7 +829,7 @@ intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*param3*/)
     if (IsAnimating())
         return 1;
     CRoomRuntime* const room = CurrentRoomRuntime();
-    if (room != nullptr && room->IsCameraMoving() != 0)
+    if (room != nullptr && room->IsCameraMoving())
         return 1;
 
     // The button whose control was clicked; none -> 0.
@@ -847,9 +847,9 @@ intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*param3*/)
         return 0;
 
     // A dealer tab clicks its dealer character when the room has one.
-    if (button->RoomSwitch == 0)
+    if (!button->RoomSwitch)
     {
-        int role = CHARACTER_ROLE_NONE;
+        CharacterRole role = CHARACTER_ROLE_NONE;
         if (button->Type == HOTSPOT_START_DEALER)
             role = CHARACTER_ROLE_TRADER;
         else if (button->Type == HOTSPOT_START_SHIP_DEALER)
@@ -967,17 +967,17 @@ void CNavBar::Rebuild()
         if (hotspot->SetVirtualRoom != nullptr && hotspot->RoomSwitch != nullptr)
         {
             unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch);
-            button = AddButton(location, 0, 1, hotspot->SetVirtualRoom, hotspot->Name);
+            button = AddButton(location, false, true, hotspot->SetVirtualRoom, hotspot->Name);
         }
         else if (hotspot->RoomSwitch != nullptr)
         {
-            int const thisRoom = strcmp(hotspot->RoomSwitch, data->Nickname) == 0 ? 1 : 0;
+            bool const thisRoom = strcmp(hotspot->RoomSwitch, data->Nickname) == 0;
             unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch);
-            button = AddButton(location, thisRoom, 1, hotspot->RoomSwitch, hotspot->Name);
+            button = AddButton(location, thisRoom, true, hotspot->RoomSwitch, hotspot->Name);
         }
         else
         {
-            button = AddButton((unsigned)hotspot->Behavior, 0, 0, hotspot->Name,
+            button = AddButton((unsigned)hotspot->Behavior, false, false, hotspot->Name,
                                hotspot->Name);
         }
         if (button == nullptr)
@@ -998,7 +998,7 @@ void CNavBar::Rebuild()
             strcmp(m_VirtualRoom.c_str(), "Planetscape") == 0)
         {
             if (GetPlayerShipArchetypeID() != 0)
-                AddButton(HOTSPOT_LAUNCH, 0, 0, "IDS_HOTSPOT_LAUNCH", "IDS_HOTSPOT_LAUNCH");
+                AddButton(HOTSPOT_LAUNCH, false, false, "IDS_HOTSPOT_LAUNCH", "IDS_HOTSPOT_LAUNCH");
         }
     }
 
@@ -1030,20 +1030,20 @@ void CNavBar::Rebuild()
 }
 
 // Retail: 0x0043f8e0
-NavBarButton* CNavBar::AddButton(unsigned type, int /*param2*/, unsigned char roomSwitch,
+NavBarButton* CNavBar::AddButton(unsigned type, bool /*param2*/, bool roomSwitch,
                                  char const* name, char const* idsName)
 {
     // These names are always room buttons.
     if (strcmp(name, "Cityscape") == 0 || strcmp(name, "Deck") == 0 ||
         strcmp(name, "Planetscape") == 0 || strcmp(name, "IDS_HOTSPOT_DECK") == 0 ||
         strcmp(name, "IDS_HOTSPOT_PLANETSCAPE") == 0)
-        roomSwitch = 1;
+        roomSwitch = true;
 
     // Room buttons take the next "ButtonControlN", tabs the next
     // "RoomControlN" (the queue's front, popped). A room with more than nine of either (modded
     // room data) gets no button for the rest, as for a missing child.
     std::string controlName;
-    if (roomSwitch != 0)
+    if (roomSwitch)
     {
         if (m_ButtonControlNames.empty())
             return nullptr;
@@ -1090,7 +1090,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*param2*/, unsigned char ro
     if (ids == IDS_HOTSPOT_SHIPDEALER && type == HOTSPOT_START_EQUIP_DEALER)
         button->Control->SetProperty(WIN_PROP_TOOL_TIP, IDS_HOTSPOT_EQUIPMENTDEALER, 0);
     button->Control->SetUserData(ids);
-    if (roomSwitch == 0)
+    if (!roomSwitch)
         button->Control->SetProperty(BUTTON_PROP_SPIN, 1, 0);
 
     // Its mesh from m_INIValues; without an entry the default mesh, and
@@ -1132,7 +1132,7 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
         control->SetUserData(control->GetUserData() | ROOM_FADE_PENDING);
         Current = button;
         SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)GetFadeDuration()));
-        m_FadingOut = 1;
+        m_FadingOut = true;
         m_FadeTimer = 0.0f;
         CurrentRoomRuntime()->ClearCameraMoving();
         SetClientMouseCursorDrawFlag(0);
@@ -1193,7 +1193,7 @@ void CNavBar::CameraToDesk()
 
     // Fade back in.
     SetFadeTarget(FADE_LEVEL_CLEAR, (float)(1.0 / (double)GetFadeDuration()));
-    m_FadingIn = 1;
+    m_FadingIn = true;
     m_FadeTimer = 0.0f;
 }
 
@@ -1212,7 +1212,7 @@ void CNavBar::OpenService(NavBarButton* button)
     Vector const* const target = ServiceTarget(button->Type);
     if (target == nullptr)
         return;
-    button->Open = 1;
+    button->Open = true;
     button->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&button->Position), 0);
     CButtonMover::Start(s_AnimSeconds);
     CButtonMover::AddButton(button->Control, &button->Position, target);
@@ -1304,12 +1304,12 @@ void CNavBar::OnScaleFinished()
         bool const repair = m_ClosingButton->Type == HOTSPOT_REPAIR;
         CButtonMover::Start(s_AnimSeconds);
         if (!repair)
-            m_ClosingButton->Open = 0;
+            m_ClosingButton->Open = false;
         CButtonMover::AddButton(m_ClosingButton->Control, target, &m_ClosingButton->Position);
-        m_ClosingButton->Disabled = 0;
+        m_ClosingButton->Disabled = false;
         m_ClosingButton->Control->Enable();
         if (repair)
-            m_ClosingButton->Open = 0;
+            m_ClosingButton->Open = false;
         return;
     }
 
@@ -1371,7 +1371,7 @@ void CNavBar::OnMoveFinished()
     MakeServiceBackground(button->Type, scale);
     CButtonScaler::Start(s_AnimSeconds);
     CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
-    button->Disabled = 1;
+    button->Disabled = true;
     button->Control->Disable();
 }
 
@@ -1392,7 +1392,7 @@ void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
 
     for (NavBarButton& button : Buttons)
     {
-        if (button.RoomSwitch == 0)
+        if (!button.RoomSwitch)
             continue;
 
         if (physicalRoom)
@@ -1409,14 +1409,14 @@ void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
                 continue;
             SelectRoomButton(&button);
         }
-        m_RepairRedirect = 1;
+        m_RepairRedirect = true;
         return;
     }
 
     // Some bases enter Equipment through set_virtual_room on another room's button.
     for (NavBarButton& button : Buttons)
     {
-        if (button.RoomSwitch == 0)
+        if (!button.RoomSwitch)
             continue;
         char const* const target = button.Hotspot->SetVirtualRoom;
         if (target == nullptr || strcmp(target, "Equipment") != 0)
@@ -1424,7 +1424,7 @@ void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
 
         m_LayoutDelay = LAYOUT_DELAY;
         OnButtonClicked(&button);
-        m_RepairRedirect = 1;
+        m_RepairRedirect = true;
         return;
     }
 }
@@ -1433,7 +1433,7 @@ void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
 // Retail: 0x00440ac0
 void CNavBar::OnButtonClicked(NavBarButton* button)
 {
-    m_RepairRedirect = 0;
+    m_RepairRedirect = false;
     CRoomRuntime* const room = CurrentRoomRuntime();
     RoomButtonInfo const* const hotspot = button->Hotspot;
 
@@ -1455,13 +1455,13 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     }
 
     // Apply set_virtual_room only after the new location loads.
-    if (button->RoomSwitch != 0 && type != 0 && hotspot != nullptr)
+    if (button->RoomSwitch && type != 0 && hotspot != nullptr)
     {
         m_VirtualRoom.erase();
         if (hotspot->SetVirtualRoom != nullptr)
         {
             m_VirtualRoom.assign(hotspot->SetVirtualRoom);
-            m_VirtualRoomPending = 1;
+            m_VirtualRoomPending = true;
             m_VirtualRoomLocation = GetClientLocationCurrentRoom();
         }
         room->NotifyControllers(-1, 3, (int)button->Type);
@@ -1474,7 +1474,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     case HOTSPOT_NEWS_VENDOR:
     case HOTSPOT_MISSION_VENDOR:
     {
-        if (button->Open == 0)
+        if (!button->Open)
         {
             NotifyServiceWindows();
             CloseOpenService();
@@ -1511,7 +1511,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
         return;
     case HOTSPOT_START_SHIP_DEALER:
     {
-        if (button->Open == 0)
+        if (!button->Open)
         {
             OpenService(button);
             return;
@@ -1522,7 +1522,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     }
     case HOTSPOT_REPAIR:
     {
-        if (button->Open != 0)
+        if (button->Open)
         {
             NotifyServiceWindow("NN_Repair");
             CloseService(button);
@@ -1564,7 +1564,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         char const* const transition = from->Hotspot->StateTransition[index];
         if (transition != nullptr && strstr(transition, stateKey) != nullptr)
         {
-            StartScript(transition + strlen(stateKey), 0, 0);
+            StartScript(transition + strlen(stateKey), false, false);
             return;
         }
     }
@@ -1580,19 +1580,19 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         // The bar camera.
         NNMainButtonOnModalOpen();
         NotifyServiceWindows();
-        room->SetCameraMoveSkippable(1);
+        room->SetCameraMoveSkippable(true);
         // A camera move that still runs from an earlier click counts as started: its end opens
         // the dealer (the same below for the other dealers).
-        if (room->IsCameraMoving() != 0 ||
+        if (room->IsCameraMoving() ||
             room->TrackCamera("Camera_Track_1", &CNavBar::ScriptDone, this, nullptr))
         {
             SetClientMouseCursorDrawFlag(0);
             ToggleDealerTabs(true);
-            m_ReturnToDesk = 1;
+            m_ReturnToDesk = true;
             return;
         }
         ToggleDealerTabs(true);
-        m_ReturnToDesk = 1;
+        m_ReturnToDesk = true;
         OnButtonClicked(Current);
         return;
     }
@@ -1605,15 +1605,15 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         char const* camera = "Camera_Wide";
         if (m_VirtualRoom.size() != 0 && to->Hotspot->Behavior == HOTSPOT_START_DEALER)
             camera = "Camera_Trader_Wide";
-        room->SetCameraMoveSkippable(1);
-        if (room->IsCameraMoving() == 0 &&
+        room->SetCameraMoveSkippable(true);
+        if (!room->IsCameraMoving() &&
             !room->TrackCamera(camera, &CNavBar::ScriptDone, this, nullptr))
         {
             OnButtonClicked(Current);
             return;
         }
         SetClientMouseCursorDrawFlag(0);
-        m_ReturnToDesk = 1;
+        m_ReturnToDesk = true;
         if (to->Hotspot->Behavior != HOTSPOT_START_SHIP_DEALER)
             ToggleDealerTabs(true);
         return;
@@ -1636,7 +1636,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
             IsShownAndParented(Win3DFindByName("NN_Inventory")))
             HUDPostCommand(USER_INVENTORY_CLOSE, 0);
         NotifyServiceWindow("NN_ShipTrader");
-        room->SetCameraMoveSkippable(1);
+        room->SetCameraMoveSkippable(true);
         room->ClearCameraMoving();
         if (!room->TrackCamera(camera, &CNavBar::ScriptDone, this, nullptr))
         {
@@ -1645,15 +1645,15 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         }
         SetClientMouseCursorDrawFlag(0);
         ToggleDealerTabs(false);
-        m_ReturnToDesk = 0;
+        m_ReturnToDesk = false;
         return;
     }
     case HOTSPOT_MOVE_RIGHT:
     case HOTSPOT_MOVE_LEFT:
     {
         // The scripted camera track.
-        room->SetCameraMoveSkippable(0);
-        if (room->TrackScriptCamera(0, &CNavBar::ScriptDone, this, nullptr, 1))
+        room->SetCameraMoveSkippable(false);
+        if (room->TrackScriptCamera(false, &CNavBar::ScriptDone, this, nullptr, true))
             return;
         OnButtonClicked(Current);
         return;
@@ -1673,7 +1673,7 @@ void CNavBar::ToggleDealerTabs(bool showDesk)
     std::list<NavBarButton>::iterator it;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
-        if (it->RoomSwitch != 0)
+        if (it->RoomSwitch)
             continue;
         if (it->Type == HOTSPOT_FRONT_DESK)
             deskTab = &*it;
@@ -1689,35 +1689,35 @@ void CNavBar::ToggleDealerTabs(bool showDesk)
     {
         // An open dealer tab put back; the desk tab enabled and moved
         // to the dealer tab's place; the dealer tab disabled.
-        if (dealerTab->Open != 0)
+        if (dealerTab->Open)
         {
-            dealerTab->Open = 0;
+            dealerTab->Open = false;
             dealerTab->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&dealerTab->Position), 0);
         }
-        deskTab->Disabled = 0;
+        deskTab->Disabled = false;
         deskTab->Control->Enable();
         dealerTab->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
         deskTab->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-        dealerTab->Disabled = 1;
+        dealerTab->Disabled = true;
         dealerTab->Control->Disable();
         return;
     }
     // The mirror image.
-    dealerTab->Disabled = 0;
+    dealerTab->Disabled = false;
     dealerTab->Control->Enable();
     deskTab->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
     dealerTab->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-    deskTab->Disabled = 1;
+    deskTab->Disabled = true;
     deskTab->Control->Disable();
 }
 
 // Retail: 0x00441b90
-void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char letterbox)
+void CNavBar::StartScript(char const* name, bool fade, bool letterbox)
 {
     // One script at a time.
-    if (m_ScriptRunning != 0)
+    if (m_ScriptRunning)
         return;
-    m_ScriptRunning = 1;
+    m_ScriptRunning = true;
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(CurrentRoomRuntime(), false);
     Csys frame;
     frame.SetIdentity();
@@ -1741,7 +1741,7 @@ void __cdecl CNavBar::ScriptDone(void* bar, void* /*param2*/, bool /*param3*/)
 {
     // Only the first argument is read.
     CNavBar* const self = static_cast<CNavBar*>(bar);
-    self->m_ScriptRunning = 0;
+    self->m_ScriptRunning = false;
     SetClientMouseCursorDrawFlag(1);
     if (self->Current != nullptr)
         self->OnButtonClicked(self->Current);
@@ -1749,11 +1749,11 @@ void __cdecl CNavBar::ScriptDone(void* bar, void* /*param2*/, bool /*param3*/)
 
 // When a dealer needs a room change, hold the click for Update to replay on arrival.
 // Retail: 0x00441c70
-bool CNavBar::CharacterClicked(CCharacterObject* character, int role)
+bool CNavBar::CharacterClicked(CCharacterObject* character, CharacterRole role)
 {
     // Not while a click is pending; a shown
     // NN_Dealer takes it.
-    if (m_CharacterPending != 0)
+    if (m_CharacterPending)
         return false;
     if (IsShownAndParented(Win3DFindByName("NN_Dealer")))
         return true;
@@ -1774,7 +1774,7 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, int role)
     std::list<NavBarButton>::iterator it;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
-        if (it->RoomSwitch == 0 || it->Hotspot == nullptr)
+        if (!it->RoomSwitch || it->Hotspot == nullptr)
             continue;
         char const* const targetRoom = it->Hotspot->RoomSwitch;
         if (targetRoom != nullptr && strcmp(targetRoom, roomName) == 0)
@@ -1788,7 +1788,7 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, int role)
 
     // The click held until the walk ends (Update), the room entered. A click while a room
     // transition still runs (the cursor hidden) is not held.
-    m_CharacterPending = GetClientMouseCursorDrawFlag() != 0 ? 1 : 0;
+    m_CharacterPending = GetClientMouseCursorDrawFlag() != 0;
     m_PendingCharacter = character;
     if (found->Hotspot != nullptr && found->Hotspot->StateRead != 0)
     {
@@ -1896,7 +1896,7 @@ void CNavBar::OpenDealer(int index)
         return;
     bar->Finish();
     bar->ToggleDealerTabs(true);
-    bar->SetReturnToDesk(1);
+    bar->SetReturnToDesk(true);
     NNInventoryOpenShipDealer(index, nullptr, nullptr);
 }
 
@@ -1908,7 +1908,7 @@ void CNavBar::OpenButton(unsigned type)
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;
-    if (bar->GetRepairRedirect() != 0)
+    if (bar->GetRepairRedirect())
         return;
     if (bar->CButtonMover::IsActive())
         bar->Finish();
@@ -1999,7 +1999,7 @@ void CNavBar::RefreshBarRepairTab(bool force)
 }
 
 // Retail: 0x00442810
-bool CNavBar::BarCharacterClicked(CCharacterObject* character, int role)
+bool CNavBar::BarCharacterClicked(CCharacterObject* character, CharacterRole role)
 {
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)

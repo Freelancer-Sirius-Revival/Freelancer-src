@@ -37,7 +37,7 @@ namespace Archetype
 static const InstanceIndex ROOM_OBJECT_NO_INSTANCE = INVALID_INSTANCE_INDEX;
 
 // CRoomObject::RenderMode: how the object is drawn.
-enum RoomRenderMode
+enum RoomRenderMode : int
 {
     ROOM_RENDER_MESH = 0,        // the renderer ("envmapbasic" override when EnvMap is set)
     ROOM_RENDER_STARSPHERE = 1,  // IFLAppearance::DrawStarsphere
@@ -75,18 +75,18 @@ struct CRoomObject
     int const* GetAmbientOverride() const;
 
 
-    unsigned char NoUpdate;      // the gameflow tick skips Update while it is set
+    bool NoUpdate;               // the gameflow tick skips Update while it is set
     CRoomRuntime* Owner;          // the room whose Draw draws this object
     // The scene whose ambient colour GetAmbientOverride hands back, or null.
     CThornScene* AmbientSource;
-    unsigned char LitAmbient;    // 1 -- accept the room or script ambient colour
-    unsigned char LitDynamic;    // 1 -- apply lights from LightGroup
-    unsigned char Fog;           // 1 -- D3DRS_FOGENABLE when room fog is active
-    unsigned char EnvMap;        // 0 -- ROOM_RENDER_MESH with "envmapbasic"
-    unsigned char RunningLights; // 0 -- flashlights updated and drawn (RoomPropInfo)
+    bool LitAmbient;             // set -- accept the room or script ambient colour
+    bool LitDynamic;             // set -- apply lights from LightGroup
+    bool Fog;                    // set -- D3DRS_FOGENABLE when room fog is active
+    bool EnvMap;                 // clear -- ROOM_RENDER_MESH with "envmapbasic"
+    bool RunningLights;          // clear -- flashlights updated and drawn (RoomPropInfo)
     unsigned char LightGroup;     // 0 -- the light group filter
     unsigned char Layer;          // 0 -- the CRoomRuntime::Draw sort key
-    int RenderMode;               // 0 -- a RoomRenderMode
+    RoomRenderMode RenderMode;    // ROOM_RENDER_MESH
 
     float FloorHeight;            // 0 -- Set/GetFloorHeight; the shadow plane (DrawShadow)
     // The MaterialLib entries of the object's mesh, filled when the object loads its mesh;
@@ -114,6 +114,7 @@ CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime* runtime);
 class CharacterProperties;
 struct CharPlaceInfo;
 struct CCharacterObject;
+enum CharacterRole : int;
 struct RoomCharPlacement
 {
     CharPlaceInfo* Info;
@@ -128,10 +129,9 @@ class CObjectProp;
 //   TrackCamera -- with no move running and a camera of that name, a 2-second cosine-eased
 //                  move to it (m_CameraMoving and g_NNKeepPanelOpen set), dropped at once
 //                  when the camera is already there; answers m_CameraMoving. Done(context, param4,
-// 0)
-//                  when the move ends.
+//                  false) when the move ends.
 //   UpdateCameraMove -- the per-frame step, from the room update.
-//   TrackScriptCamera -- a step (the low byte of stepForward: forward / backward) along the
+//   TrackScriptCamera -- a step (stepForward: forward, else backward) along the
 //                  room's "Camera_Track_%d" cameras, m_TrackCameraIndex the current number;
 //                  with repeatIfThere a camera already standing there repeats the step
 //                  (IsCameraAt). Answers TrackCamera's result.
@@ -139,7 +139,7 @@ typedef void(__cdecl* RoomCameraDoneCallback)(void* context, void* param2, bool 
 
 // The player's ship lands in the next room that starts its scenes (read by
 // RoomShipPadTable::PlayLanding only). CRoomRuntime::StartScenes clears it.
-void RoomControlSetLandingPending(unsigned char value);
+void RoomControlSetLandingPending(bool value);
 
 // Free every node of the room-object list and zero its size; the objects themselves are left
 // alone.
@@ -245,12 +245,12 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     // FindSetpoint lookups.
     RoomData* GetRoom() const { return m_Room; }
     CRoomCamera* GetCamera() const { return m_Camera; }
-    // The skip latch may end the camera move. CNavBar::ActivateButton sets it to 1 or 0 right
+    // The skip latch may end the camera move. CNavBar::ActivateButton sets or clears it right
     // before a camera track starts.
-    void SetCameraMoveSkippable(unsigned char value) { m_CameraMoveSkippable = value; }
+    void SetCameraMoveSkippable(bool value) { m_CameraMoveSkippable = value; }
     // Set when a room character's start script ran. EnterGameflowBase reads it and skips the
     // arrival text while it is set.
-    unsigned char HasStartScriptRan() const { return m_SceneFlags[ROOM_START_SCRIPT_RAN]; }
+    bool HasStartScriptRan() const { return m_SceneFlags[ROOM_START_SCRIPT_RAN]; }
 
 private:
     static const int CHARACTER_SLOTS = 64;
@@ -279,11 +279,11 @@ private:
     int m_FrameLightCount;
     ColorRGB m_FrameAmbient;              // the RoomData ambient colour, or 0 in single-light mode
     int m_SingleLightIndex;               // index into m_RoomLights for single-light mode
-    unsigned char m_SingleLight;
+    bool m_SingleLight;
     CRoomCamera* m_Camera;
     std::vector<RoomCharPlacement> m_Placements;
     // Indexed by RoomSceneFlag.
-    unsigned char m_SceneFlags[4];
+    bool m_SceneFlags[4];
     CCharacterObject* m_Characters[CHARACTER_SLOTS];    // the room's characters (UpdateCharacter)
     // The room's props: LoadProps appends one CObjectProp per enabled RoomData prop record,
     // AddProp appends one more, FindProp finds one by name.
@@ -295,15 +295,15 @@ private:
     int m_FlashlightCount;
     RoomShipPadTable m_ShipPads;
     // The room's "scene =" scripts StartScenes collects by type (ambient, traffic, once),
-    // malloc'd paths, each with a flag byte (1 for the room's own records) and a count.
+    // malloc'd paths, each with a flag (set for the room's own records) and a count.
     char* m_SceneAmbient[ROOM_SCENE_SLOTS];
-    unsigned char m_SceneAmbientSoundsUseFade[ROOM_SCENE_SLOTS];
+    bool m_SceneAmbientSoundsUseFade[ROOM_SCENE_SLOTS];
     int m_SceneAmbientCount;
     char* m_SceneTraffic[ROOM_SCENE_SLOTS];
-    unsigned char m_SceneTrafficSoundsUseFade[ROOM_SCENE_SLOTS];
+    bool m_SceneTrafficSoundsUseFade[ROOM_SCENE_SLOTS];
     int m_SceneTrafficCount;
     char* m_SceneOnce[ROOM_SCENE_SLOTS];
-    unsigned char m_SceneOnceSoundsUseFade[ROOM_SCENE_SLOTS];
+    bool m_SceneOnceSoundsUseFade[ROOM_SCENE_SLOTS];
     int m_SceneOnceCount;
     // The room buttons BuildButtons builds from the RoomData hotspots (one per hotspot whose
     // behavior is HOTSPOT_EXIT_DOOR .. HOTSPOT_FRONT_DESK) and their count
@@ -313,11 +313,11 @@ private:
     // The room camera move (TrackCamera starts it, UpdateCameraMove runs it, SnapCamera /
     // ClearCameraMoving stop it). To* is where the camera goes (from a RoomData camera), From*
     // where it was when the move started.
-    unsigned char m_CameraMoving;
+    bool m_CameraMoving;
     float m_CameraMoveDuration{};
-    // CNavBar stores it before a move (1, or 0 for the scripted track); UpdateCameraMove ends a
+    // CNavBar stores it before a move (set, or clear for the scripted track); UpdateCameraMove ends a
     // move at once when it and the skip latch are set.
-    unsigned char m_CameraMoveSkippable;
+    bool m_CameraMoveSkippable;
     float m_CameraMoveElapsed{};
     Quaternion m_CameraToQuat{};
     Vector m_CameraToPos{};
@@ -345,7 +345,7 @@ public:
     // With the SHADOWS option, "shadow_glare" and the room's shadow light on:
     // IFLAppearance::DrawFixedShadows (fixedShadow set) or DrawFadingShadows with the camera and the
     // dword pair {instance, the bits of height (the floor height)}.
-    void DrawShadow(unsigned long instance, float height, unsigned char fixedShadow);
+    void DrawShadow(unsigned long instance, float height, bool fixedShadow);
 
     // Fog enable, scene ambient and the lights for object. CCharacterObject's draw calls it
     // directly.
@@ -358,7 +358,7 @@ public:
     CCharacterObject* PlayerCharacter();
 
     // The first character of role, or null.
-    CCharacterObject* FindCharacterByRole(int role);
+    CCharacterObject* FindCharacterByRole(CharacterRole role);
 
     // The first character whose placement's setpoint segment is name (DACOM stricmp), or
     // null.
@@ -375,7 +375,7 @@ public:
     void AddProp(CObjectProp* prop);
 
     // m_CameraMoving: a room camera move is running.
-    unsigned char IsCameraMoving();
+    bool IsCameraMoving();
 
     // m_CameraMoving and g_NNKeepPanelOpen (NNMainButton.h) cleared.
     void ClearCameraMoving();
@@ -387,8 +387,8 @@ public:
     bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* doneContext,
                      void* param4);
     void UpdateCameraMove(float delta);
-    bool TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* doneContext,
-                           void* param4, unsigned char repeatIfThere);
+    bool TrackScriptCamera(bool stepForward, RoomCameraDoneCallback done, void* doneContext,
+                           void* param4, bool repeatIfThere);
 
     // Ask Update to check for a character start script if the room has yet to do so.
     void RequestCharacterScripts();

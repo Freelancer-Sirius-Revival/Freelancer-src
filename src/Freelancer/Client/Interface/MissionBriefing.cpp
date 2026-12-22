@@ -85,7 +85,7 @@ namespace
     {
         m_Idle = 1;
         m_FirstFramePending = 1;
-        g_MissionBriefingContinue = 0;
+        g_MissionBriefingContinue = false;
         m_ParentWindow->HideAndDeactivate();
         SetPlayerBaseID(0);
         NNSystemShutdown();
@@ -173,8 +173,8 @@ namespace
     {
         CMissionBriefing* const state = this;
         state->m_FirstFramePending = 1;
-        g_MissionBriefingNavMapUp = 0;
-        g_MissionBriefingContinue = 0;
+        g_MissionBriefingNavMapUp = false;
+        g_MissionBriefingContinue = false;
         SetGameflowLocationBase(0);
         state->m_Idle = 1;
         state->m_ParentWindow = WinFactoryCreate("BriefingParentWindow", "StaticControl", nullptr,
@@ -242,11 +242,11 @@ namespace
         CMissionBriefing* const state = this;
 
         // A NaN deltaSeconds does not count as 0.
-        if (deltaSeconds == 0.0f || g_MissionBriefingContinue != 0)
+        if (deltaSeconds == 0.0f || g_MissionBriefingContinue)
         {
             DrawBriefingFrame(deltaSeconds);
             // With the continue request up, wait while a UI sound plays.
-            if (g_MissionBriefingContinue != 0 && IsAnyUISoundPlaying())
+            if (g_MissionBriefingContinue && IsAnyUISoundPlaying())
                 return CLIENT_STATE_STAY;
         }
 
@@ -280,12 +280,12 @@ namespace
             state->m_ParentWindow->ShowAndActivate();
             SetPlayerBaseID(GetGameflowLocationBase());
             // The nav map's Create reads the "being built" flag.
-            g_MissionBriefingNavMapUp = 1;
+            g_MissionBriefingNavMapUp = true;
             CWin3D* const navMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
                                                    state->m_ParentWindow, nullptr);
             navMap->ProcessMessage(WIN_MSG_SHOW, 0, 0);
             navMap->ShowAndActivate();
-            g_MissionBriefingNavMapUp = 0;
+            g_MissionBriefingNavMapUp = false;
             MouseSetCursor("arrow", false);
             SetClientMouseCursorDrawFlag(1);
             // The player's system's space music; no system, no music change.
@@ -297,7 +297,7 @@ namespace
 
         DrawBriefingFrame(deltaSeconds);
 
-        if (g_MissionBriefingContinue == 0)
+        if (!g_MissionBriefingContinue)
         {
             CLoadingScreen::Reset();
             SetClientMouseCursorDrawFlag(1);

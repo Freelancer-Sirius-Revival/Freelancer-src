@@ -41,7 +41,7 @@ struct CharacterLODSet
 // The description CreateCharacterObject builds and CCharacterObject's ctor reads.
 struct CharacterDesc
 {
-    // Props constructed, Placement null, PlacementIndex -1, ScriptSpatial 0, Pos 0, Orient
+    // Props constructed, Placement null, PlacementIndex -1, ScriptSpatial false, Pos 0, Orient
     // identity.
     CharacterDesc();
     // Props.Destroy(), then its destructor.
@@ -50,7 +50,7 @@ struct CharacterDesc
     CharacterProperties Props;
     CharPlaceInfo* Placement;      // the room placement the character stands on, or null
     int PlacementIndex;            // its index in the room's placement vector, -1 = none
-    unsigned char ScriptSpatial;  // handed to the own script's sequence (SetApplySpatial)
+    bool ScriptSpatial;           // handed to the own script's sequence (SetApplySpatial)
     Vector Pos;
     Matrix Orient;
 
@@ -72,14 +72,14 @@ public:
 
     // The rectangle around the owner's engine instance
     // projected with radius 1.0: x - 0.6r, y - r, 1.2r wide, 2r high, each
-    // floor(v + 0.5); m_Offscreen = 0. Not projected: m_Offscreen = 1 and the rectangle zero.
+    // floor(v + 0.5); m_Offscreen cleared. Not projected: m_Offscreen set and the rectangle zero.
     void UpdateScreenRect(ICamera* camera);
 
     void SetCharacter(CCharacterObject* character) { m_Character = character; }
 
 private:
     CCharacterObject* m_Character;
-    unsigned char m_Offscreen;
+    bool m_Offscreen;
 };
 
 // CCharacterObject::m_ScriptState.
@@ -119,22 +119,22 @@ struct CCharacterObject : CRoomObject
     void RestartOwnScript();
     // A new GameFlow sequence playing scriptName for this character, framed by the placement;
     // null for no name, a warning to the debug log when none can be allocated.
-    GFScriptSequence* CreateOwnScript(char const* scriptName, unsigned char spatial);
+    GFScriptSequence* CreateOwnScript(char const* scriptName, bool spatial);
     // The own script becomes scriptName (unless it already
     // is): the old one destroyed, the new one created and, while not taken over, played.
-    void SetOwnScript(char const* scriptName, unsigned char spatial);
+    void SetOwnScript(char const* scriptName, bool spatial);
     // The hotspot answers the mouse only with a behaviour or a
     // role.
     void UpdateHotspotEnabled();
 
     // NoUpdate cleared; with release m_OwnScript and m_OwnScriptPlaying are cleared and
     // m_OwnScriptName freed, otherwise m_ScriptState = CHARACTER_SCRIPT_RELEASED.
-    void ResetScriptState(unsigned char release);
+    void ResetScriptState(bool release);
     // A GameFlow script takes the character over: NoUpdate set (no more self-update); with
     // keepOwnScript clear the character's own sequence is destroyed through the script manager,
     // m_OwnScript / m_OwnScriptPlaying cleared, m_OwnScriptName freed, and m_ScriptState =
     // CHARACTER_SCRIPT_TAKEN_OVER.
-    void TakeOverForScript(unsigned char keepOwnScript);
+    void TakeOverForScript(bool keepOwnScript);
     // The part named partName: a cached hit from m_Parts, else
     // CompoundInstanceFindFirstName on the engine instance, cached in the first unused entry
     // (entry 0 when all five are used). -1 when there is none.
@@ -158,7 +158,7 @@ struct CCharacterObject : CRoomObject
 
         char* Name;          // _strdup'd, freed with free()
         long Part;           // -1 = not resolved
-        unsigned char Used;
+        bool Used;
     };
 
     static const int PART_CACHE_ENTRIES = 5;
@@ -170,7 +170,7 @@ struct CCharacterObject : CRoomObject
     void ReplaceProps(CharacterProperties const& props);
     CharPlaceInfo* GetPlacement() const { return m_Placement; }
     int GetPlacementIndex() const { return m_PlacementIndex; }
-    int GetRole() const { return m_Role; }
+    CharacterRole GetRole() const { return m_Role; }
     CHardpointSummary const& GetHardpoints() const { return m_Hardpoints; }
     CHardpointSummary& GetHardpoints() { return m_Hardpoints; }
 
@@ -184,22 +184,22 @@ private:
     CHardpointSummary m_AccessoryHardpoints[MAX_ACCESSORIES];
     int m_AccessoryCount;
     CCharacterHotspot* m_Hotspot;
-    unsigned char m_Hovered;            // the mouse is over the hotspot (name tooltip)
+    bool m_Hovered;                     // the mouse is over the hotspot (name tooltip)
     wchar_t* m_DisplayName;              // m_Props.NameIDs as ids, or m_Props.NameWide
-    int m_Role;                          // CharacterRole
+    CharacterRole m_Role;
     CHardpointSummary m_Hardpoints;       // the body's hardpoints
     PartCacheEntry m_Parts[PART_CACHE_ENTRIES];
     GFScriptSequence* m_OwnScript;      // the idle script (CreateOwnScript)
     char* m_OwnScriptName;               // malloc'd
-    unsigned char m_OwnScriptPlaying;   // Play ran on m_OwnScript
-    int m_ScriptState;                   // CharacterScriptState
+    bool m_OwnScriptPlaying;            // Play ran on m_OwnScript
+    CharacterScriptState m_ScriptState;
     int m_ActiveMotions;                 // motion handles Thorn_Deformable holds
     int m_ActiveAims;                    // aim handles Thorn_Deformable holds
-    unsigned char m_PoseDirty;          // the pose moved: the next Update walks the mixer
+    bool m_PoseDirty;                   // the pose moved: the next Update walks the mixer
     Vector m_LastPos;                  // the engine instance's position last Update
     Matrix m_LastOrient;                 // and its orientation
-    unsigned char m_HasLastPose;
-    unsigned char m_SharedDeform;       // a "pc" record: the body is the shared one
+    bool m_HasLastPose;
+    bool m_SharedDeform;                // a "pc" record: the body is the shared one
 
     // The record, role, body, accessories, hotspot, name and
     // own script.
@@ -220,7 +220,7 @@ void ReleaseSharedCharacterLOD();
 constexpr int NO_CHARACTER_PLACEMENT = -1;
 CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPlaceInfo* placement,
                                         int placementIndex, CRoomRuntime* owner,
-                                        unsigned char scriptSpatial, Csys const& frame);
+                                        bool scriptSpatial, Csys const& frame);
 
 // Plays the behaviour behaviorKey of room's script behaviours for character as a letterboxed
 // GameFlow sequence (the behaviour's scripts, dialog texts and characters), named after

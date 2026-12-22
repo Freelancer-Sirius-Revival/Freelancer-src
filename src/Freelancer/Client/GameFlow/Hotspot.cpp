@@ -23,8 +23,8 @@ namespace
 CHotspot::CHotspot()
     : Owner(nullptr)
     , Cookie(0xffffffff)
-    , Enabled(0)
-    , Hovered(0)
+    , Enabled(false)
+    , Hovered(false)
 {
     ScreenRect.Left = 0;
     ScreenRect.Top = 0;
@@ -51,7 +51,7 @@ CHotspot::~CHotspot()
 }
 
 // Retail: 0x00555f00
-void CHotspot::SendEvent(int event, int const* point)
+void CHotspot::SendEvent(HotspotEvent event, int const* point)
 {
     if (Owner == nullptr)
         return;

@@ -401,8 +401,8 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
 // Retail: 0x0044dd80
 CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
 {
-    int const petalCategory =
-        PetalInterfaceDatabase::GetCategory(ThornGetUserString(m_Engine, index, "category"));
+    PetalCategory const petalCategory = (PetalCategory)PetalInterfaceDatabase::GetCategory(
+        ThornGetUserString(m_Engine, index, "category"));
     if (petalCategory == PETAL_CATEGORY_SPACESHIP && _stricmp(snap->TemplateName, "PlayerShip") == 0 &&
         GFObjectShip() == nullptr)
     {
@@ -426,8 +426,8 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
 
     object->LightGroup = snap->LtGrp;
     object->Layer = snap->SrtGrp;
-    object->RenderMode = (int)(
-        ThornGetRenderType(static_cast<ThornEntity const*>(snap), m_ScriptFile));
+    object->RenderMode = (RoomRenderMode)ThornGetRenderType(
+        static_cast<ThornEntity const*>(snap), m_ScriptFile);
     return compound;
 }
 
@@ -582,8 +582,8 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         return;
     }
 
-    int const meshCategory =
-        PetalInterfaceDatabase::GetCategory(ThornGetUserString(m_Engine, index, "category"));
+    PetalCategory const meshCategory = (PetalCategory)PetalInterfaceDatabase::GetCategory(
+        ThornGetUserString(m_Engine, index, "category"));
     if (meshCategory == PETAL_CATEGORY_SPACESHIP && _stricmp(snap->TemplateName, "PlayerShip") == 0)
     {
         CObjectShip* const ship = GFObjectShip();

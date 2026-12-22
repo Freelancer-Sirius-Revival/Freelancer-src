@@ -40,12 +40,12 @@ public:
     // With an owner: HOTSPOT_EVENT_ENTER calls OnHotspotEnter, HOTSPOT_EVENT_LEAVE
     // OnHotspotLeave and HOTSPOT_EVENT_CLICK OnHotspotClick, each with (Cookie, point); any
     // other event does nothing.
-    void SendEvent(int event, int const* point);
+    void SendEvent(HotspotEvent event, int const* point);
 
     CRoomObject* Owner;
     unsigned long Cookie;   // -1 from the ctor
-    unsigned char Enabled; // FindHotspotAt skips a hotspot while it is clear
-    unsigned char Hovered; // set / cleared by the mouse tracking
+    bool Enabled;          // FindHotspotAt skips a hotspot while it is clear
+    bool Hovered;          // set / cleared by the mouse tracking
     Rect ScreenRect;        // left, top, width, height in pixels
 };
 
