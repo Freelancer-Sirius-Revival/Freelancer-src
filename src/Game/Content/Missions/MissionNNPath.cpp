@@ -187,16 +187,12 @@ void MissionNNPath::Save(FILE* file)
             (double)m_Position.z, m_Label.Data, m_SystemID);
 }
 
-// The position is read in the order 4, 3, 2.
 // Retail: 0x06f1c430
 void MissionNNPath::Load(INIReader* reader, CMissionObject* mission)
 {
     m_TravelIDs = reader->GetValueInt(0);
     m_TargetIDs = reader->GetValueInt(1);
-    float const z = reader->GetValueFloat(4);
-    float const y = reader->GetValueFloat(3);
-    float const x = reader->GetValueFloat(2);
-    m_Position = {x, y, z};
+    m_Position = reader->GetVector(2);
     if (!reader->IsValueEmpty(5))
         m_Label = reader->GetValueString(5);
     m_SystemID = (unsigned int)reader->GetValueInt(6);

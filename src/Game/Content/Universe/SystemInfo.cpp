@@ -58,12 +58,10 @@ namespace
     // float stores.
     void ReadObjectRotation(INIReader* reader, Matrix* outRotation)
     {
-        float rotZ = reader->GetValueFloat(2);
-        float rotY = reader->GetValueFloat(1);
-        float rotX = reader->GetValueFloat(0);
-        float angleX = static_cast<float>((double)rotX * DEGREES_TO_RADIANS_FLOAT);
-        float angleY = static_cast<float>((double)rotY * DEGREES_TO_RADIANS_FLOAT);
-        float angleZ = static_cast<float>((double)rotZ * DEGREES_TO_RADIANS_FLOAT);
+        Vector const degrees = reader->GetVector();
+        float angleX = static_cast<float>((double)degrees.x * DEGREES_TO_RADIANS_FLOAT);
+        float angleY = static_cast<float>((double)degrees.y * DEGREES_TO_RADIANS_FLOAT);
+        float angleZ = static_cast<float>((double)degrees.z * DEGREES_TO_RADIANS_FLOAT);
 
         double sinX = std::sin((double)angleX);
         double cosX = std::cos((double)angleX);
@@ -162,11 +160,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
         }
         else if (reader->IsValue("pos"))
         {
-            // Read z, y, x.
-            float z = reader->GetValueFloat(2);
-            float y = reader->GetValueFloat(1);
-            float x = reader->GetValueFloat(0);
-            position = {x, y, z};
+            position = reader->GetVector();
         }
         else if (reader->IsValue("rotate"))
         {

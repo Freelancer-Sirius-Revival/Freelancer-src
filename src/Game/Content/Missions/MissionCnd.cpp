@@ -850,9 +850,7 @@ void CCndDistVec::Parse(INIReader& reader)
     else if (_stricmp(sideName, "outside") == 0)
         m_Inside = false;
     m_ObjectLabel = reader.GetValueString(1);
-    m_Position.x = reader.GetValueFloat(2);
-    m_Position.y = reader.GetValueFloat(3);
-    m_Position.z = reader.GetValueFloat(4);
+    m_Position = reader.GetVector(2);
     m_DistanceSq = SquareUnlessLessOrEqual(reader.GetValueFloat(5));
     if (!reader.IsValueEmpty(6) && reader.GetValueFloat(6) >= 0.0f)
         m_TickInterval = reader.GetValueFloat(6);
@@ -944,9 +942,7 @@ void CCndDistVecLbl::Parse(INIReader& reader)
         m_Inside = false;
     m_Any = (_stricmp(reader.GetValueString(1), "any") == 0);
     m_Label = CreateID(reader.GetValueString(2));
-    m_Position.x = reader.GetValueFloat(3);
-    m_Position.y = reader.GetValueFloat(4);
-    m_Position.z = reader.GetValueFloat(5);
+    m_Position = reader.GetVector(3);
     m_DistanceSq = SquareUnlessLessOrEqual(reader.GetValueFloat(6));
     if (!reader.IsValueEmpty(7) && reader.GetValueFloat(7) >= 0.0f)
         m_TickInterval = reader.GetValueFloat(7);

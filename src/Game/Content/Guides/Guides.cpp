@@ -161,18 +161,12 @@ CMbGotoGuide::CMbGotoGuide()
 // Retail: 0x06f06840
 CMbGotoGuide::~CMbGotoGuide() = default;
 
-// The float values are read 3, 2, 1 and 6, 5, 4 (the order
-// does not matter: GetValueFloat has no side effect on the reader's position).
 // Retail: 0x06f07c30
 void CMbGotoGuide::Parse(INIReader* reader)
 {
     TargetName = reader->GetValueString(0);
-    FirstPosition.z = reader->GetValueFloat(3);
-    FirstPosition.y = reader->GetValueFloat(2);
-    FirstPosition.x = reader->GetValueFloat(1);
-    Destination.z = reader->GetValueFloat(6);
-    Destination.y = reader->GetValueFloat(5);
-    Destination.x = reader->GetValueFloat(4);
+    FirstPosition = reader->GetVector(1);
+    Destination = reader->GetVector(4);
     Range = (float)reader->GetValueInt(7);             // read as an int
     if (!reader->IsValueEmpty(8))
         StartFollowing = reader->GetValueBool(8);
@@ -187,16 +181,12 @@ void CMbGotoGuide::Parse(INIReader* reader)
         Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
 }
 
-// Values 2, 1, 3 are read in that order (no side effect).
 // Destination is left as the constructor left it (not written).
 // Retail: 0x06f0a030
 void CMbDockGuide::Parse(INIReader* reader)
 {
     TargetName = reader->GetValueString(0);                         // clamped to TargetName's size
-    float const y = reader->GetValueFloat(2);
-    float const x = reader->GetValueFloat(1);
-    float const z = reader->GetValueFloat(3);
-    FirstPosition = {x, y, z};
+    FirstPosition = reader->GetVector(1);
     DockTargetID = pub::GetNicknameID(reader->GetValueString(4));
     Range = reader->GetValueFloat(5);
 }

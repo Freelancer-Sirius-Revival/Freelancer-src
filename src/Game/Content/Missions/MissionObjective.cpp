@@ -123,17 +123,6 @@ namespace
             pub::GetSystemID(systemID, text.Data);
     }
 
-    // Values 4, 5, 6 are read in the order 5, 4, 6.
-    void ParsePosition(Vector* out, INIReader* reader)
-    {
-        float const value5 = reader->GetValueFloat(5);
-        float const value4 = reader->GetValueFloat(4);
-        float const value6 = reader->GetValueFloat(6);
-        BitCopy(out->x, value4);
-        BitCopy(out->y, value5);
-        BitCopy(out->z, value6);
-    }
-
     void SavePosition(FILE* file, Vector const* in, char const* format)
     {
         fprintf(file, format, (double)in->x, (double)in->y,
@@ -249,7 +238,7 @@ void CNNObjectiveNavMarker::Parse(INIReader* reader)
     ParseSystemValue(m_Marker.SystemID, reader);
     IDs = reader->GetValueInt(2);
     m_Marker.TextIDs = reader->GetValueInt(3);
-    ParsePosition(&m_Marker.Position, reader);
+    m_Marker.Position = reader->GetVector(4);
 }
 
 // Retail: 0x06f1abf0
@@ -331,7 +320,7 @@ void CNNObjectiveRepInst::Parse(INIReader* reader)
     ParseSystemValue(m_Marker.SystemID, reader);
     IDs = reader->GetValueInt(2);
     m_Marker.TextIDs = reader->GetValueInt(3);
-    ParsePosition(&m_Marker.Position, reader);
+    m_Marker.Position = reader->GetVector(4);
     m_Label = reader->GetValueString(7);
 }
 

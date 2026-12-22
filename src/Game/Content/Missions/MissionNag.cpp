@@ -577,11 +577,7 @@ void CActNagDistLeaving::Parse(INIReader& reader)
     m_Target = reader.GetValueString(2);
     if (_stricmp(m_Target.Data, "position") == 0)
     {
-        // Read in the order 5, 4, 3.
-        float const z = reader.GetValueFloat(5);
-        float const y = reader.GetValueFloat(4);
-        float const x = reader.GetValueFloat(3);
-        m_Position = {x, y, z};
+        m_Position = reader.GetVector(3);
         m_HasPosition = true;
         if (!reader.IsValueEmpty(6))
             m_FailMadLibID = (unsigned int)reader.GetValueInt(6);
@@ -675,10 +671,7 @@ void CActNagDistTowards::Parse(INIReader& reader)
             ParseNagCombatMode(reader, 6, &m_NagInCombat, &m_NagOutOfCombat);
         return;
     }
-    float const z = reader.GetValueFloat(5);
-    float const y = reader.GetValueFloat(4);
-    float const x = reader.GetValueFloat(3);
-    m_Position = {x, y, z};
+    m_Position = reader.GetVector(3);
     if (!reader.IsValueEmpty(6))
         m_FailMadLibID = (unsigned int)reader.GetValueInt(6);
     if (!reader.IsValueEmpty(7))

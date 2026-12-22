@@ -87,9 +87,7 @@ namespace
             }
             else if (reader->IsValue("position"))
             {
-                loot->Info.Position.x = reader->GetValueFloat(0);
-                loot->Info.Position.y = reader->GetValueFloat(1);
-                loot->Info.Position.z = reader->GetValueFloat(2);
+                loot->Info.Position = reader->GetVector();
             }
             else if (reader->IsValue("rel_pos_obj"))
             {
@@ -98,9 +96,7 @@ namespace
             }
             else if (reader->IsValue("rel_pos_offset"))
             {
-                loot->RelPosOffset.x = reader->GetValueFloat(0);
-                loot->RelPosOffset.y = reader->GetValueFloat(1);
-                loot->RelPosOffset.z = reader->GetValueFloat(2);
+                loot->RelPosOffset = reader->GetVector();
             }
             else if (reader->IsValue("orientation"))
             {
@@ -110,15 +106,11 @@ namespace
             }
             else if (reader->IsValue("velocity"))
             {
-                loot->Info.Velocity.x = reader->GetValueFloat(0);
-                loot->Info.Velocity.y = reader->GetValueFloat(1);
-                loot->Info.Velocity.z = reader->GetValueFloat(2);
+                loot->Info.Velocity = reader->GetVector();
             }
             else if (reader->IsValue("angular_velocity"))
             {
-                loot->Info.AngularVelocity.x = reader->GetValueFloat(0);
-                loot->Info.AngularVelocity.y = reader->GetValueFloat(1);
-                loot->Info.AngularVelocity.z = reader->GetValueFloat(2);
+                loot->Info.AngularVelocity = reader->GetVector();
             }
             else if (reader->IsValue("equip_amount"))
             {
@@ -172,11 +164,7 @@ namespace
             }
             else if (reader->IsValue("position"))
             {
-                // Read in the order 1, 0, 2.
-                float const y = reader->GetValueFloat(1);
-                float const x = reader->GetValueFloat(0);
-                float const z = reader->GetValueFloat(2);
-                solar->Position = {x, y, z};
+                solar->Position = reader->GetVector();
             }
             else if (reader->IsValue("orientation"))
             {
@@ -352,11 +340,7 @@ namespace
             }
             else if (reader->IsValue("position"))
             {
-                // Read in the order 1, 0, 2.
-                float const y = reader->GetValueFloat(1);
-                float const x = reader->GetValueFloat(0);
-                float const z = reader->GetValueFloat(2);
-                group->Position = {x, y, z};
+                group->Position = reader->GetVector();
             }
             else if (reader->IsValue("rel_pos"))
             {

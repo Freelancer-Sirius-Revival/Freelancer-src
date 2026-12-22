@@ -135,9 +135,7 @@ void __cdecl LoadFormation(INIReader* reader)
         else if (reader->IsValue("pos"))
         {
             FormationSlot slot;
-            slot.Position.x = reader->GetValueFloat(0);
-            slot.Position.y = reader->GetValueFloat(1);
-            slot.Position.z = reader->GetValueFloat(2);
+            slot.Position = reader->GetVector();
             slot.Orientation = slotOrientation;
             slot.PlayerSlot = false;
             formation.Slots.insert(formation.Slots.end(), slot);
@@ -145,9 +143,7 @@ void __cdecl LoadFormation(INIReader* reader)
         else if (reader->IsValue("pl_pos"))
         {
             FormationSlot slot;
-            slot.Position.x = reader->GetValueFloat(0);
-            slot.Position.y = reader->GetValueFloat(1);
-            slot.Position.z = reader->GetValueFloat(2);
+            slot.Position = reader->GetVector();
             slot.Orientation = slotOrientation;
             slot.PlayerSlot = true;
             formation.Slots.insert(formation.Slots.end(), 1, slot);

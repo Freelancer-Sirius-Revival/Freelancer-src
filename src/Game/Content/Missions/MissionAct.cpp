@@ -232,9 +232,7 @@ CActRandomPopSphere::CActRandomPopSphere(CMissionScript* mission)
 // Retail: 0x06ecdb90
 void CActRandomPopSphere::Parse(INIReader& reader)
 {
-    m_Center.x = reader.GetValueFloat(0);
-    m_Center.y = reader.GetValueFloat(1);
-    m_Center.z = reader.GetValueFloat(2);
+    m_Center = reader.GetVector();
     m_Radius = reader.GetValueFloat(3);
     FixedString<0x40> modeName;
     modeName = reader.GetValueString(4);
@@ -896,9 +894,7 @@ CActMovePlayer::CActMovePlayer(CMissionScript* mission)
 // Retail: 0x06ecb370
 void CActMovePlayer::Parse(INIReader& reader)
 {
-    m_Position.x = reader.GetValueFloat(0);
-    m_Position.y = reader.GetValueFloat(1);
-    m_Position.z = reader.GetValueFloat(2);
+    m_Position = reader.GetVector();
     float const radius = reader.GetValueFloat(3);
     m_RadiusSq = reader.GetValueFloat(3) * radius;
 }
@@ -1244,9 +1240,7 @@ CActSetInitialPlayerPos::CActSetInitialPlayerPos(CMissionScript* mission)
 // Retail: 0x06ecd9e0
 void CActSetInitialPlayerPos::Parse(INIReader& reader)
 {
-    m_Position.z = reader.GetValueFloat(2);
-    m_Position.y = reader.GetValueFloat(1);
-    m_Position.x = reader.GetValueFloat(0);
+    m_Position = reader.GetVector();
     Quaternion rotation;
     rotation.z = reader.GetValueFloat(6);
     rotation.y = reader.GetValueFloat(5);
@@ -1828,7 +1822,6 @@ CActSetFlee::CActSetFlee(CMissionScript* mission)
     m_Target.Clear();
 }
 
-// SET_POS reads the position in the order 4, 3, 2.
 // Retail: 0x06ec8b90
 void CActSetFlee::Parse(INIReader& reader)
 {
@@ -1841,10 +1834,7 @@ void CActSetFlee::Parse(INIReader& reader)
     m_Npc = reader.GetValueString(1);
     if (m_Mode == SET_FLEE_POSITION)
     {
-        float const z = reader.GetValueFloat(4);
-        float const y = reader.GetValueFloat(3);
-        float const x = reader.GetValueFloat(2);
-        m_Position = {x, y, z};
+        m_Position = reader.GetVector(2);
         m_Distance = reader.GetValueFloat(5);
         m_Dock = reader.GetValueBool(6);
         return;
@@ -2474,16 +2464,11 @@ namespace
         return result;
     }
 
-    // The Parse shared by Act_RelocateForm / Act_RelocateShip. Values are read from the
-    // highest slot down.
+    // The Parse shared by Act_RelocateForm / Act_RelocateShip.
     void ParseRelocation(INIReader& reader, FixedString<0x30>* label, Transform* placement)
     {
         *label = reader.GetValueString(0);
-        float const z = reader.GetValueFloat(3);
-        float const y = reader.GetValueFloat(2);
-        placement->translation.x = reader.GetValueFloat(1);
-        placement->translation.z = z;
-        placement->translation.y = y;
+        placement->translation = reader.GetVector(1);
         if (reader.IsValueEmpty(4))
             return;
         float const quatZ = reader.GetValueFloat(7);
@@ -2701,9 +2686,7 @@ CActStaticCam::CActStaticCam(CMissionScript* mission)
 // Retail: 0x06ece9b0
 void CActStaticCam::Parse(INIReader& reader)
 {
-    m_Camera.translation.x = reader.GetValueFloat(0);
-    m_Camera.translation.y = reader.GetValueFloat(1);
-    m_Camera.translation.z = reader.GetValueFloat(2);
+    m_Camera.translation = reader.GetVector();
     float const quatZ = reader.GetValueFloat(6);
     float const quatY = reader.GetValueFloat(5);
     float const quatX = reader.GetValueFloat(4);
@@ -2789,9 +2772,7 @@ void CActNNPath::Parse(INIReader& reader)
     m_TargetIDs = reader.GetValueInt(1);
     if (!reader.IsValueEmpty(4))
     {
-        m_Position.x = reader.GetValueFloat(2);
-        m_Position.y = reader.GetValueFloat(3);
-        m_Position.z = reader.GetValueFloat(4);
+        m_Position = reader.GetVector(2);
         if (!reader.IsValueEmpty(5))
             pub::GetSystemID(m_SystemID, reader.GetValueString(5));
         return;
@@ -3330,7 +3311,6 @@ CActSpawnShip::CActSpawnShip(CMissionScript* mission)
     TransformSetIdentity(m_Placement);
 }
 
-// The position is read from slot 4 down.
 // Retail: 0x06ec63f0
 void CActSpawnShip::Parse(INIReader& reader)
 {
@@ -3341,11 +3321,7 @@ void CActSpawnShip::Parse(INIReader& reader)
     if (reader.IsValueEmpty(2))
         return;
     m_Position = true;
-    float const z = reader.GetValueFloat(4);
-    float const y = reader.GetValueFloat(3);
-    m_Placement.translation.x = reader.GetValueFloat(2);
-    m_Placement.translation.y = y;
-    m_Placement.translation.z = z;
+    m_Placement.translation = reader.GetVector(2);
     if (reader.IsValueEmpty(5))
         return;
     m_Orientation = true;
@@ -3395,7 +3371,6 @@ CActSpawnShipRel::CActSpawnShipRel(CMissionScript* mission)
     TransformSetIdentity(m_Offset);
 }
 
-// The offset is read from slot 6 down.
 // Retail: 0x06ec6aa0
 void CActSpawnShipRel::Parse(INIReader& reader)
 {
@@ -3408,11 +3383,7 @@ void CActSpawnShipRel::Parse(INIReader& reader)
         m_Mode = SPAWN_REL_POINT;
     else if (_stricmp(reader.GetValueString(3), "RELATIVE") == 0)
         m_Mode = SPAWN_REL_RELATIVE;
-    float const z = reader.GetValueFloat(6);
-    float const y = reader.GetValueFloat(5);
-    m_Offset.translation.x = reader.GetValueFloat(4);
-    m_Offset.translation.y = y;
-    m_Offset.translation.z = z;
+    m_Offset.translation = reader.GetVector(4);
     if (reader.IsValueEmpty(7))
         return;
     m_Heading = reader.GetValueFloat(7);
@@ -3461,8 +3432,7 @@ bool CActSpawnShipRel::Execute()
 // Helpers local to this file.
 namespace
 {
-    // The Parse shared by Act_SpawnSolar / SpawnFormation / SpawnLoot. The position is read
-    // from slot 3 down.
+    // The Parse shared by Act_SpawnSolar / SpawnFormation / SpawnLoot.
     void ParseSpawnRecord(INIReader& reader, FixedString<0x30>* name, Transform* placement,
                           bool* position, bool* orientation)
     {
@@ -3470,11 +3440,7 @@ namespace
         if (reader.IsValueEmpty(1))
             return;
         *position = true;
-        float const z = reader.GetValueFloat(3);
-        float const y = reader.GetValueFloat(2);
-        placement->translation.x = reader.GetValueFloat(1);
-        placement->translation.z = z;
-        placement->translation.y = y;
+        placement->translation = reader.GetVector(1);
         if (reader.IsValueEmpty(4))
             return;
         *orientation = true;

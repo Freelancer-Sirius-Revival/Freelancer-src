@@ -439,18 +439,10 @@ void CObjListGotoSpline::Parse(INIReader* reader)
     ParseGotoKind(reader->GetValueString(0), &m_Op.GotoNoCruise, &m_Op.GotoCruise);
     m_Op.GotoKind = GOTO_KIND_SPLINE;
 
-    m_Op.SplineP0.x = (float)reader->GetValueFloat(1);
-    m_Op.SplineP0.y = (float)reader->GetValueFloat(2);
-    m_Op.SplineP0.z = (float)reader->GetValueFloat(3);
-    m_Op.SplineP1.x = (float)reader->GetValueFloat(4);
-    m_Op.SplineP1.y = (float)reader->GetValueFloat(5);
-    m_Op.SplineP1.z = (float)reader->GetValueFloat(6);
-    m_Op.SplineP2.x = (float)reader->GetValueFloat(7);
-    m_Op.SplineP2.y = (float)reader->GetValueFloat(8);
-    m_Op.SplineP2.z = (float)reader->GetValueFloat(9);
-    m_Op.SplineP3.x = (float)reader->GetValueFloat(10);
-    m_Op.SplineP3.y = (float)reader->GetValueFloat(11);
-    m_Op.SplineP3.z = (float)reader->GetValueFloat(12);
+    m_Op.SplineP0 = reader->GetVector(1);
+    m_Op.SplineP1 = reader->GetVector(4);
+    m_Op.SplineP2 = reader->GetVector(7);
+    m_Op.SplineP3 = reader->GetVector(10);
 
     m_Op.ArrivalRange = reader->GetValueFloat(13);
     m_Op.FlyThrough = reader->GetValueBool(14) ? 1 : 0;
@@ -846,9 +838,7 @@ void CObjListFace::Parse(INIReader* reader)
     }
     if (m_Op.Mode != FACE_KIND_POINT)
         return;
-    m_Op.FacePoint.x = reader->GetValueFloat(1);
-    m_Op.FacePoint.y = reader->GetValueFloat(2);
-    m_Op.FacePoint.z = reader->GetValueFloat(3);
+    m_Op.FacePoint = reader->GetVector(1);
     if (!reader->IsValueEmpty(4))
         m_Op.KillEngine = reader->GetValueBool(4) ? 1 : 0;
 }
@@ -973,12 +963,8 @@ namespace
         if (!reader->IsValueEmpty(5))
         {
             op->Mode = pub::AI::CSetZoneBehaviorParams::ZONE_BOX;
-            op->BoxMin.x = reader->GetValueFloat(0);
-            op->BoxMin.y = reader->GetValueFloat(1);
-            op->BoxMin.z = reader->GetValueFloat(2);
-            op->BoxMax.x = reader->GetValueFloat(3);
-            op->BoxMax.y = reader->GetValueFloat(4);
-            op->BoxMax.z = reader->GetValueFloat(5);
+            op->BoxMin = reader->GetVector();
+            op->BoxMax = reader->GetVector(3);
             index = 6;
         }
         // The box is followed by the IsValueEmpty(3) test, not an else branch, so value 3

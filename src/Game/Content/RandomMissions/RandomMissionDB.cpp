@@ -484,10 +484,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
 
                 LookupSolarType(reader->GetValueString(1), &solarType);
 
-                float const x = reader->GetValueFloat(2);
-                float const y = reader->GetValueFloat(3);
-                float const z = reader->GetValueFloat(4);
-                slot.Position = {x, y, z};
+                slot.Position = reader->GetVector(2);
 
                 if (!reader->IsValueEmpty(5))
                 {

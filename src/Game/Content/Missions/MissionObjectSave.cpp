@@ -869,9 +869,7 @@ void CMissionObject::LoadSavedEncounter(INIReader* reader, MissionDirectiveList&
             record.EncounterID.ID = (unsigned int)reader->GetValueInt(0);
         else if (reader->IsValue("position"))
         {
-            record.Placement.translation.x = reader->GetValueFloat(0);
-            record.Placement.translation.y = reader->GetValueFloat(1);
-            record.Placement.translation.z = reader->GetValueFloat(2);
+            record.Placement.translation = reader->GetVector();
         }
         else if (reader->IsValue("ol_priority"))
             record.Priority = reader->GetValueInt(0);
@@ -922,9 +920,7 @@ void CMissionObject::LoadSavedWing(INIReader* reader, std::vector<CMissionShip>&
             group.Nickname = reader->GetValueString(0);
         else if (reader->IsValue("position"))
         {
-            group.Position.x = reader->GetValueFloat(0);
-            group.Position.y = reader->GetValueFloat(1);
-            group.Position.z = reader->GetValueFloat(2);
+            group.Position = reader->GetVector();
         }
         else if (reader->IsValue("orientation"))
             ReadOrientation(reader, &group.Orientation);

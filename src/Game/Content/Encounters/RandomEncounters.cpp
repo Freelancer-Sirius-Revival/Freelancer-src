@@ -1468,9 +1468,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
                 {
                     if (space->ActivationType == RAND_ENC_ACTIVATION_TIME_CUMULATIVE)
                     {
-                        space->ActivationLocation.x = reader->GetValueFloat(1);
-                        space->ActivationLocation.y = reader->GetValueFloat(2);
-                        space->ActivationLocation.z = reader->GetValueFloat(3);
+                        space->ActivationLocation = reader->GetVector(1);
                         double const range = reader->GetValueFloat(4);
                         space->ActivationRange =
                             (int)(reader->GetValueFloat(4) * range);   // truncated
@@ -1508,9 +1506,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             else if (reader->IsValue("formation_position"))
             {
                 RandEncPosition position;
-                position.Position.x = reader->GetValueFloat(0);
-                position.Position.y = reader->GetValueFloat(1);
-                position.Position.z = reader->GetValueFloat(2);
+                position.Position = reader->GetVector();
                 position.Weight = 1.0f;
                 space->Positions.push_back(position);
             }
