@@ -230,6 +230,13 @@ CThornLight::CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
     m_Orient = desc->Orient;
     m_Direction = desc->Light.Direction;
     m_RegistryIndex = GFLightRegistryAdd(m_Wrapper, desc->Light.On != 0);
+    if (m_RegistryIndex == NO_LIGHT_REGISTRY_SLOT)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: the running scripts have more than %d lights; light %s of script "
+                "%s stays dark\n",
+                __FILE__, __LINE__, GF_LIGHT_REGISTRY_SIZE, desc->Name, owner->GetScriptFile());
+    }
 }
 
 // The script frame is not used for lights.
@@ -344,7 +351,8 @@ Genresult DACOM_API CThornLight::GetDirection(Vector* outDir)
 // Retail: 0x00453100
 void CThornLight::Stop()
 {
-    GFLightRegistryRemove(m_RegistryIndex);
+    if (m_RegistryIndex != NO_LIGHT_REGISTRY_SLOT)
+        GFLightRegistryRemove(m_RegistryIndex);
     m_RegistryIndex = NO_LIGHT_REGISTRY_SLOT;
     GFLightWrapperDestroy(&m_Wrapper);
 }

@@ -475,7 +475,17 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
     if (_strnicmp(templateObject, "VoiceProfile", prefixLength) == 0)
     {
         voice = true;
-        templateObject += prefixLength + 1;
+        templateObject += prefixLength;
+        if (*templateObject != '\0')
+        {
+            ++templateObject;
+        }
+        else
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: template %s of sound %s in script %s has no voice line\n",
+                    __FILE__, __LINE__, snap->TemplateName, snap->Name, m_ScriptFile);
+        }
     }
     sound->BindTemplate(templateObject, voice);
     if (voice)

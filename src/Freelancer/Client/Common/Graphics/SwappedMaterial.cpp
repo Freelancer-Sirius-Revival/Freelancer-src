@@ -203,7 +203,8 @@ bool SwappedMaterial::Init(char const* newMaterialName)
     return result;
 }
 
-// The new name is applied even when the texture was not found.
+// The new name is applied even when the texture was not found. Without the file the original
+// texture stays.
 // Retail: 0x0042d4f0
 void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
 {
@@ -226,7 +227,9 @@ void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
     // utfFile has no entry with that name: load the whole library, keep the texture and release the
     // rest.
     IFileSystem* fileSystem = nullptr;
-    DAEngineCreateFilesystem(utfFile, &fileSystem, "UTF");
+    DAEngineCreateFilesystem(utfFile, &fileSystem, "UTF"); // logs a missing file
+    if (fileSystem == nullptr)
+        return;
     if (DALib::g_TextureLib->LoadTextureLibrary(fileSystem, textureName) != GR_OK)
     {
         int group;

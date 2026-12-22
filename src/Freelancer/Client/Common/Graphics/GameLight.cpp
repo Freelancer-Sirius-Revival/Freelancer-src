@@ -238,8 +238,19 @@ void LightAnimationLoad(char const* path)
             }
         }
 
-        if (lastFrame != nullptr)
-            lastFrame->EndMarker = Light::AnimFrame::END_MARKER_ONE_SHOT;
+        // The light changes from one frame to the next. A single frame at time 0 ends the animation
+        // at once.
+        if (lastFrame == nullptr || (anim->Count() == 1 && lastFrame->Time > 0.0f))
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [LightAnim] %s has fewer than two lines \"frame\"; "
+                    "the animation is left out\n",
+                    __FILE__, __LINE__, path, anim->Name);
+            delete anim;
+            continue;
+        }
+
+        lastFrame->EndMarker = Light::AnimFrame::END_MARKER_ONE_SHOT;
         s_LightAnimations.Append(anim);
     } while (reader.ReadHeader());
 }
@@ -308,10 +319,13 @@ void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRange
     }
 }
 
+// False without an animation, for example when fx\lightanim.ini does not have the name.
 // Retail: 0x00537960
 bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, float timeScale,
                             float startTime)
 {
+    if (anim == nullptr)
+        return false;
     this->m_Anim.BindAnimKeys(anim, GetD3d().Range, intensityScale, timeScale,
                             startTime);
     bool const bound = this->m_Anim.Keys != nullptr;

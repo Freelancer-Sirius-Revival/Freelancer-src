@@ -953,7 +953,15 @@ namespace
                 char const* const text = reader.GetValueString(0);
                 if (text != nullptr)
                     format.Length = CopyBoundedString(format.Data, sizeof(format.Data), text);
-                m_FrameCount = (unsigned)(int)reader.GetValueFloat(1);
+                int frameCount = (int)reader.GetValueFloat(1);
+                if (frameCount < 1)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [Cursor] %s: anim has %d frames; 1 is used\n",
+                            __FILE__, __LINE__, reader.GetFileName(), m_Name.Data, frameCount);
+                    frameCount = 1;
+                }
+                m_FrameCount = (unsigned)frameCount;
                 m_Fps = reader.GetValueFloat(2);
                 m_AnimName = format.Data;
             }

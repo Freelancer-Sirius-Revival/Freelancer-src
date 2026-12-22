@@ -559,6 +559,11 @@ Guards of this kind, one row per fix:
 | Shading.dll, `CMaterialLibrary::RemoveMaterial` | Group zero can leave a null material in a slot that another group still holds. Removing the last group membership can leak the library reference. | Keeps the slot and the library reference while groups hold it. Releases both on final removal. |
 | movie.dll, `Movie_LogNegativeCode` | Appending the trailing newline and terminator after a 1023-byte `wsprintfA` result writes the terminator one byte past the 1024-byte stack buffer. | Formats into 1023 bytes with `snprintf` so the newline and terminator stay within the buffer. |
 | Common.dll, `CWatchable`, `BaseWatcher`, `CSimple` and `IObjInspectImpl` copy and assignment | Copying or assigning a watchable shares the source's watcher chain head, so destroying the copy detaches the source's watchers and leaves dangling links; copying or assigning a `BaseWatcher` copies the raw link pointers without updating either chain. | Copied watchables start with an empty chain and assignment preserves each watchable's own chain; copied or assigned watchers link independently through `BaseWatcher::Set`. |
+| freelancer.exe, `MouseCursor::Animate` | A `mouse.ini` cursor whose `anim` has a rate but no frames, and that has no `shape`, divides by zero. | One frame is used, with an error in the log. |
+| freelancer.exe, `SwappedMaterial::Swap` | A missing texture library of the mission or news vendor crashes the client when the vendor opens. | The screen keeps its own picture. |
+| freelancer.exe, `LightAnimationLoad` | A `[LightAnim]` section with no `frame`, or with a single one at a later time than 0, makes the light read outside its frames. | The animation is left out, with an error. |
+| freelancer.exe, `CThornLight::Stop` | When the running scripts have more than 64 lights, the end of a light without a place in the list writes in front of the list. | Such a light stays dark, with an error, and its end changes nothing. |
+| freelancer.exe, `GFScript::SpawnSound` | A sound of a .thn file whose template is only "VoiceProfile" reads past the end of the name. | The sound has no voice line, with an error. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
