@@ -65,9 +65,6 @@ namespace
         return s_CloakCountsInTotalHitPoints ? ATTACHED_NO_SHIELD_MASK
                                              : ATTACHED_NO_SHIELD_MASK & ~EQUIP_TYPE_CLOAK;
     }
-
-    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
-    constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 } // namespace
 
 // Retail: 0x062a9010
@@ -1196,7 +1193,7 @@ int CEqObj::EnumerateSubObjs() const
 unsigned CEqObj::GetBaseName() const
 {
     // The base's name string id.
-    if ((m_DockingBaseID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(m_DockingBaseID))
         return 0;
     return (unsigned)Universe::GetBase(m_DockingBaseID)->GetStridName();
 }

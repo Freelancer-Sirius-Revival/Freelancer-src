@@ -56,8 +56,6 @@ namespace
 namespace
 {
     const unsigned long PATH_CHARS = MAX_PATH;
-    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
-    const unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
     int s_UniverseRefCount = 0;
     IFileSystem* s_UniverseDirFs = nullptr;
@@ -162,11 +160,6 @@ namespace
         s_UniverseDirFs = (result == GR_OK) ? static_cast<IFileSystem*>(object) : nullptr;
     }
 
-    bool IDIsValid(unsigned nicknameID)
-    {
-        return (nicknameID & ID_VALUE_MASK) != 0;
-    }
-
     // The first seconds_per_day value sets the rate of the game clock.
     void ReadTimeBlock(INIReader& reader)
     {
@@ -253,7 +246,7 @@ namespace
     // way.
     void InsertSystem(CSystem& record)
     {
-        if (!IDIsValid(record.NicknameID))
+        if (!IsSetID(record.NicknameID))
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert system \"%s\" into system DB due to invalid ID.\n",
@@ -778,7 +771,7 @@ namespace
         }
 
         // An object that names a base updates that base.
-        if (baseID == 0 || !IDIsValid(baseID))
+        if (!IsSetID(baseID))
             return;
         std::map<unsigned, CBase>::iterator found = s_Bases.find(baseID);
         if (found == s_Bases.end())
@@ -943,7 +936,7 @@ namespace
     // LoadUniverseINI after the [Base] value loop: a unique insert (no overwrite).
     void InsertBase(CBase const& record)
     {
-        if (!IDIsValid(record.NicknameID))
+        if (!IsSetID(record.NicknameID))
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert base \"%s\" into system DB due to invalid ID.\n",
@@ -1115,7 +1108,7 @@ namespace Universe
 
     ISystem const* __cdecl GetSystem(unsigned nicknameID)
     {
-        if (!IDIsValid(nicknameID))
+        if (!IsSetID(nicknameID))
             return nullptr;
 
         std::map<unsigned, CSystem>::iterator found = s_Systems.find(nicknameID);
@@ -1185,7 +1178,7 @@ namespace Universe
 
     IBase* __cdecl GetBase(unsigned nicknameID)
     {
-        if (!IDIsValid(nicknameID))
+        if (!IsSetID(nicknameID))
             return nullptr;
 
         std::map<unsigned, CBase>::iterator found = s_Bases.find(nicknameID);
@@ -1223,7 +1216,7 @@ namespace Universe
     // Retail: 0x0633c310
     IZone const* __cdecl GetZone(unsigned nicknameID)
     {
-        // No ID_VALUE_MASK test.
+        // The id is not tested with IsSetID.
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
         if (found == s_Zones.end())
         {

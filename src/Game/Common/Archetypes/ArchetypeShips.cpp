@@ -156,7 +156,7 @@ namespace Archetype
         {
             if (info.Hardpoint.Value[0] == '\0')
                 return true;
-            if ((info.Arch.ID & FLIDMaker::ID_VALUE_MASK) == 0)
+            if (!IsSetID(info.Arch.ID))
                 return true;
             return false;
         }

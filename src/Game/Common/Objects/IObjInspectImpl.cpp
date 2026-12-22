@@ -77,9 +77,6 @@ IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
 // Helpers local to this file.
 namespace
 {
-    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
-    constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
-
     // What the CShip forwarders below return for an object that is no ship.
     constexpr float NO_SHIP_RESULT = -1.0f;
 
@@ -1555,7 +1552,7 @@ int IObjInspectImpl::TraverseRings(Uint& outRing, bool forward) const
         return -4;
 
     outRing = forward ? solar->GetNextTradeRing() : solar->GetPrevTradeRing();
-    return (outRing & ID_VALUE_MASK) != 0 ? 0 : OBJ_RESULT_NOT_FOUND;
+    return IsSetID(outRing) ? 0 : OBJ_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x0629ba00

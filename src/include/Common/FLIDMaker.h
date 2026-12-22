@@ -17,8 +17,7 @@ class COMMON_API FLIDMaker  // retail: CFLIDMaker
 {
 public:
     // The value bits of an id (nickname, system, base, archetype, object, player and IDString
-    // ids). The top two bits tag the kind of id (CreateID sets the top one), so an id counts as
-    // set when any of the value bits is set.
+    // ids). The top two bits tag the kind of id (CreateID sets the top one).
     enum IDBits : unsigned int
     {
         ID_VALUE_MASK = 0x3fffffff,
@@ -47,6 +46,12 @@ private:
     FlidCRCState* m_CRCState;
     unsigned int m_NextDynamicID;
 };
+
+// Whether an id is set: any of its lower 30 bits is not zero.
+inline bool IsSetID(unsigned int id)
+{
+    return (id & FLIDMaker::ID_VALUE_MASK) != 0;
+}
 
 COMMON_API unsigned int __cdecl CreateID(char const* name);
 

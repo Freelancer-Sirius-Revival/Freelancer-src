@@ -149,7 +149,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         if (status != 0)
             continue;
         unsigned targetID = (unsigned)val.IntValue;
-        if ((targetID & FLIDMaker::ID_VALUE_MASK) == 0)
+        if (!IsSetID(targetID))
             continue;
 
         IObjRW* const target = sys->ObjectDB->FindByID(&targetID);
