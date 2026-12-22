@@ -132,6 +132,8 @@ public:
         void SetDesired(float value) { m_Desired = value; }
         float GetCurrent() const { return m_Current; }
         bool IsSettled() const { return m_Settled != 0; }
+        // For a frame without a Tick.
+        void SetSettled() { m_Settled = 1; }
 
     private:
         CEGun* m_Owner;
@@ -140,7 +142,7 @@ public:
         unsigned char m_Limited;
         float m_Desired;                    // radians
         float m_Current;                    // radians
-        // 1 if the joint did not move in the last tick.
+        // 1 if the joint did not move in the last frame.
         unsigned char m_Settled;
     };
 
@@ -163,6 +165,7 @@ public:
     bool CanSeeTargetObject(float angle) const;
     bool CanPointAt(Vector const& point, float angle) const;
     Vector GetTurretOrigin() const;
+    // True while the yaw or the pitch joint turns.
     bool IsJointInMotion() const;
     float GetMunitionRange() const;
     float GetSecondsTillLock() const;

@@ -731,9 +731,15 @@ bool CCliGunFX::Update(float dt)
         ISoundSource* const voice = TurretVoice;
         if (gun->IsJointInMotion())
         {
-            IDString const* const motionSound =
-                &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
-            voice->Start(LookupClientSoundArch(motionSound), 0);
+            // The voice starts the companion's turret sound at the gun.
+            if (!voice->IsActive())
+            {
+                IDString const* const motionSound =
+                    &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
+                Transform const identity = IdentityTransform();
+                voice->SetPose((int)gun->GetRootIndex(), &identity);
+                voice->Start(LookupClientSoundArch(motionSound), 0);
+            }
         }
         else
         {

@@ -154,7 +154,7 @@ CEGun::CJointChannel::CJointChannel()
     , m_Limited(1)
     , m_Desired(0.0f)
     , m_Current(0.0f)
-    , m_Settled(0)
+    , m_Settled(1)
 {
 }
 
@@ -165,7 +165,7 @@ void CEGun::CJointChannel::Reset()
     m_Limited = 1;
     m_Desired = 0.0f;
     m_Current = 0.0f;
-    m_Settled = 0;
+    m_Settled = 1;
 }
 
 // Retail: 0x06299080
@@ -481,10 +481,14 @@ bool CEGun::Update(float dt, unsigned flags)
         if (m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX &&
             (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)yawRad - m_Yaw.GetCurrent()))
             AnimDB::Add(&m_Yaw);
+        else
+            m_Yaw.SetSettled();
         m_Yaw.SetDesired(yawRad);
         if (m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX &&
             (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)pitchRad - m_Pitch.GetCurrent()))
             AnimDB::Add(&m_Pitch);
+        else
+            m_Pitch.SetSettled();
         m_Pitch.SetDesired(pitchRad);
     }
 
@@ -662,8 +666,7 @@ Vector CEGun::GetTurretOrigin() const
 // Retail: 0x06297b00
 bool CEGun::IsJointInMotion() const
 {
-    // True if both joints have stopped, although the name says the opposite.
-    return m_Yaw.IsSettled() && m_Pitch.IsSettled();
+    return !m_Yaw.IsSettled() || !m_Pitch.IsSettled();
 }
 
 // Retail: 0x06297c50
