@@ -1,8 +1,4 @@
-// Declarations of the fuse database of Common.dll: CFuse, CFuseAction and FuseDB, and the
-// umbrella over PetalInterfaceDatabase.h and WeaponModDB.h.
-//
-// Linked into freelancer.exe; not MSVCP60 STL. Server.dll keeps its own subclasses of the CFuse
-// and CFuseAction bases (ServerFuse.h). See docs/re/common.md (Fuse, Petal, WeaponMod).
+// The fuses: CFuse, CFuseAction and FuseDB. See docs/re/common.md (Fuse).
 //
 // Retail: Common.dll.
 
@@ -18,58 +14,38 @@
 #include <string>
 #include <vector>
 
-// Common.dll exports this STL instantiation (std::vector): the definition is in Fuse.cpp;
-// other modules import it through this declaration. It must precede the first use that would
-// implicitly instantiate the class, which is why it sits right after the includes. Its user is
-// CFuseAction::m_TriggeredSubObjs (sub-object ids), so the element stays unsigned short: it is
-// not a wide string.
+// Exported by Common.dll (Fuse.cpp). This must come before the first use of the class. The elements
+// are sub-object ids.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<unsigned short>;
 #endif
 
 class INIReader;
 
-// ---------------------------------------------------------------------------
-// CFuseAction / CFuse / FuseDB.
-//
-// Common.dll owns only the shared base classes and the list of fuse INI paths. No fuse file is
-// parsed here: FuseDB::AddFuseINIFile just remembers the path, and each consumer module
-// (freelancer.exe, Server.dll) builds its own fuse database from FuseDB::s_FuseINIFiles with its
-// own CFuseAction subclasses. Those subclasses read their INI sections through the protected
-// helpers CFuse::ReadFuseValues and CFuseAction::ReadFuseActionValue, and clone themselves
-// through CFuseAction::Clone, which copies the shared fields with CopyArchProperties.
-//
-// CFuseAction::m_AtTEnd is -1 when the trigger time is not a range; CFuse::m_Actions is keyed
-// by each action's trigger time.
-// ---------------------------------------------------------------------------
+// Common.dll has only the base classes and the list of the fuse files. The client and the server
+// each read the files, with their own subclasses of CFuseAction.
 
-// One live ignition of a CFuse (an element of m_Burns). CFuse::IgniteAt writes {sourceID,
-// subObjID, atT, atT, atT}; Burn widens the [Lower, Upper] window by dt / lifetime each tick
-// (Lower clamped at 0, Upper at 1).
+// One burn of a fuse. Lower to Upper is the burned part of the lifetime, 0 to 1. It grows in both
+// directions.
 struct FuseBurn
 {
     unsigned SourceID;
     unsigned short SubObjID;
-    float IgniteT;           // the trigger time the burn was lit at
+    float IgniteT;           // the trigger time it was lit at
     float Lower;
     float Upper;
 };
 
-// Base of the fuse actions: a trigger time (or a random range for it), a load reference count
-// and the sub-objects it has been triggered for.
+// An action of a fuse at a trigger time or at a random time in a range.
 class COMMON_API CFuseAction  // retail: FuseAction
 {
 public:
     CFuseAction();
     virtual ~CFuseAction();
 
-    // Called by the CFuse copy constructor; the result becomes the clone's action. Every
-    // freelancer.exe override is `new <same class>` plus CopyArchProperties from *this. The name
-    // is the decomp's.
+    // A new action of the same class with the same trigger times. The caller owns it.
     virtual CFuseAction* Clone() const = 0;
-    // Called by the freelancer.exe fuse loader right after the action object is created for its
-    // section header; every override loops ReadValue and calls ReadFuseActionValue first. The
-    // name is the decomp's.
+    // Reads the section. Each override calls ReadFuseActionValue first for every key.
     virtual bool Read(INIReader& reader) = 0;
 
     virtual int Load();
@@ -78,11 +54,11 @@ public:
     virtual bool IsTriggered() const;
     virtual bool IsTriggered(unsigned short subObjID) const;
     virtual void Trigger(unsigned sourceID, unsigned short subObjID);
-    // Removes one sub-object without clearing the overall IsTriggered() flag.
+    // IsTriggered() stays true.
     virtual void UnTrigger(unsigned short subObjID);
 
     virtual bool ShouldRandomize() const;
-    // Replaces the range with a single trigger time.
+    // Replaces the range by a time in it.
     virtual float Randomize();
 
     float GetTriggerTime() const;
@@ -98,15 +74,15 @@ protected:
     std::vector<unsigned short> m_TriggeredSubObjs;
 };
 
-// Before reading a lifetime from the fuse file, and when lighting without an override.
+// The lifetime of a fuse without a "lifetime" key, and the value that keeps the lifetime when the
+// fuse is lit.
 constexpr float FUSE_NO_LIFETIME = -1.0f;
 constexpr float FUSE_KEEP_LIFETIME = -1.0f;
 
-// A fuse: nickname, lifetime, the timed actions and the live burns.
+// A fuse with its actions, which it owns, and its burns.
 class COMMON_API CFuse  // retail: Fuse
 {
 public:
-    // No separate default constructor: the defaults are IDString{CreateID("")} and -1.0f.
     CFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
     CFuse(CFuse const& other);
     virtual ~CFuse();
@@ -118,25 +94,23 @@ public:
     void Load() const;
     void UnLoad() const;
 
-    // Rejects a second ignition at the same time on the same sub-object, even from another source.
+    // False if subObjID already has a burn from this time.
     bool IgniteAt(unsigned sourceID, unsigned short subObjID, float atT);
     void Burn(float dt);
-    // Removes the burn before undoing its actions so a recursive call cannot undo it again.
+    // Removes the burn and undoes its actions.
     bool UnBurn(unsigned short subObjID, float atT);
 
     void RandomizeActions();
     bool OverrideLifetime(float newLifetime);
 
     bool IsBurning() const;
-    // True as soon as any one burn covers the entire lifetime.
+    // True if one burn covers the whole lifetime.
     bool IsSpent() const;
-    // Tests whether any burn covers t, a fraction of the lifetime in [0, 1].
+    // t is a part of the lifetime, 0 to 1.
     bool IsSpentAt(float t) const;
 
-    // Inline getters, exported.
     bool IsDeathFuse() const { return m_DeathFuse; }
     float Lifetime() const { return m_LifetimeSec; }
-    // The size of the action map.
     int ActionCount() const { return (int)m_Actions.size(); }
     IDString const& Name() const { return m_Nickname; }
 
@@ -151,8 +125,7 @@ protected:
     std::list<FuseBurn> m_Burns;
 };
 
-// The list of fuse INI paths, a protected static member; consumer modules read the list from a
-// class derived from FuseDB.
+// The paths of the fuse files.
 class COMMON_API FuseDB
 {
 public:

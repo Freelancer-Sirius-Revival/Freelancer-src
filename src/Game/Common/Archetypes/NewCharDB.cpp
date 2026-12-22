@@ -1,9 +1,4 @@
-// NewChar::CDatabase: the new-character data (factions, packages, pilots and extras) read from
-// the new-character INI.
-//
-// Load parses the sections inline (faction nickname, rep group, bases, packages, pilots, costume
-// parts) and hands each record to the database's inserts; Shutdown frees them. The class is
-// declared in NewCharDB.h.
+// The choices for a new multiplayer character.
 //
 // Retail: Common.dll, Common\NewCharDB.cpp.
 
@@ -23,7 +18,7 @@ namespace
 {
     NewChar::CDatabase s_NewCharDatabase;
 
-    // Empties outAnims, then appends every parameter up to the first empty one.
+    // Reads the values up to the first empty one.
     void ReadAnimNames(INIReader& reader, std::vector<std::string>& outAnims)
     {
         outAnims.clear();
@@ -50,12 +45,9 @@ NewChar::CDatabase::~CDatabase()
     Shutdown();
 }
 
-// Keep the first entry for each ID. Only a failure to open the file returns false.
 // Retail: 0x063149d0
 bool NewChar::CDatabase::Load(char const* path)
 {
-    // Every section is parsed inline into a stack record that is handed to its insert through
-    // the interface (InsertExtra also for each faction base); the insert results are not read.
     INIReader reader;
     if (!reader.Open(path, false))
     {
@@ -64,8 +56,7 @@ bool NewChar::CDatabase::Load(char const* path)
         return false;
     }
 
-    // StridName / StridDesc / Money are not reset between [Package] sections, so a [Package]
-    // missing those keys keeps the previous [Package]'s values. The first one starts from 0.
+    // A [Package] without one of these keys has the value of the package before it.
     int packageStridName = 0;
     int packageStridDesc = 0;
     int packageMoney = 0;
@@ -88,9 +79,7 @@ bool NewChar::CDatabase::Load(char const* path)
                 }
                 else if (reader.IsValue("base"))
                 {
-                    // A {CreateID(base), base} record through InsertExtra; Server.dll's
-                    // CreateNewCharacter handler finds it by the base id the client sends and
-                    // writes its string as %%Home_Base%%.
+                    // The server looks up the home base of a new character by its id.
                     NewCharExtra extra;
                     extra.ID = CreateID(reader.GetValueString());
                     extra.Value.assign(reader.GetValueString());
@@ -123,7 +112,6 @@ bool NewChar::CDatabase::Load(char const* path)
                 }
                 else if (reader.IsValue("strid_name"))
                 {
-                    // The float value truncated.
                     package.StridName = (int)reader.GetValueFloat(0);
                 }
                 else if (reader.IsValue("strid_desc"))
@@ -193,7 +181,6 @@ bool NewChar::CDatabase::Load(char const* path)
 // Retail: 0x06313fd0
 void NewChar::CDatabase::Shutdown()
 {
-    // Factions, packages, pilots, then extras.
     m_Factions.clear();
     m_Packages.clear();
     m_Pilots.clear();
@@ -230,7 +217,6 @@ NewCharFaction const* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
 // Retail: 0x06313f50
 bool NewChar::CDatabase::ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const
 {
-    // In ascending key order.
     for (auto const& [factionID, faction] : m_Factions)
     {
         if (!callback(factionID, &faction, context))
@@ -260,7 +246,6 @@ bool NewChar::CDatabase::RemoveFaction(unsigned nicknameID)
 // Retail: 0x063146c0
 bool NewChar::CDatabase::InsertExtra(NewCharExtra const& extra)
 {
-    // False when the key exists.
     if (m_Extras.find(extra.ID) != m_Extras.end())
         return false;
     NewCharExtra& record = m_Extras[extra.ID];
@@ -272,7 +257,6 @@ bool NewChar::CDatabase::InsertExtra(NewCharExtra const& extra)
 // Retail: 0x06314100
 bool NewChar::CDatabase::InsertFaction(NewCharFaction const& faction)
 {
-    // False when the key exists.
     if (m_Factions.find(faction.NicknameID) != m_Factions.end())
         return false;
     m_Factions[faction.NicknameID] = faction;
@@ -282,7 +266,6 @@ bool NewChar::CDatabase::InsertFaction(NewCharFaction const& faction)
 // Retail: 0x06314280
 bool NewChar::CDatabase::InsertPackage(NewCharPackage const& package)
 {
-    // False when the key exists.
     if (m_Packages.find(package.NicknameID) != m_Packages.end())
         return false;
     m_Packages[package.NicknameID] = package;
@@ -292,7 +275,6 @@ bool NewChar::CDatabase::InsertPackage(NewCharPackage const& package)
 // Retail: 0x063144c0
 bool NewChar::CDatabase::InsertPilot(NewCharPilot const& pilot)
 {
-    // False when the key exists.
     if (m_Pilots.find(pilot.NicknameID) != m_Pilots.end())
         return false;
     m_Pilots[pilot.NicknameID] = pilot;

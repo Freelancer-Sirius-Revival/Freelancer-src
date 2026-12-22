@@ -1,5 +1,4 @@
-// The remaining archetype classes: Asteroid, DynamicAsteroid, MotorData, Explosion and the
-// explosion map.
+// The asteroid, motor and explosion archetypes.
 //
 // Retail: Common.dll, Common\Archetype.cpp.
 
@@ -32,8 +31,7 @@ namespace Archetype
     // Constants local to this file.
     namespace
     {
-        // An effect or innards debris delay that runs the effect or debris when the explosion's
-        // lifetime ends (CAction_Explode::DelayReachedThisTick takes any delay below 0 so).
+        // The effect or the debris comes at the end of the explosion's lifetime.
         constexpr float DELAY_AT_LIFETIME_END = -1.0f;
     } // namespace
 
@@ -50,7 +48,6 @@ namespace Archetype
 
     bool CAsteroidArchetype::Read(INIReader& reader)
     {
-        // No "inherit" case: LoadAsteroids handles that key before calling Read().
         if (CRootArchetype::Read(reader))
             return true;
 
@@ -110,7 +107,6 @@ namespace Archetype
     // Retail: 0x062f7ba0
     void MotorData::Redefine(MotorData const& other)
     {
-        // The nickname is not touched.
         Accel = other.Accel;
         Lifetime = other.Lifetime;
         Delay = other.Delay;
@@ -119,7 +115,6 @@ namespace Archetype
     // Retail: 0x062f7b00
     bool MotorData::Read(INIReader& reader)
     {
-        // "nickname" uses the no-argument GetValueString (the whole value).
         if (reader.IsValue("nickname"))
         {
             Nickname.ID = CreateNicknameID(reader.GetValueString());
@@ -147,7 +142,6 @@ namespace Archetype
         return false;
     }
 
-    // The field values are exactly Reset()'s.
     // Retail: 0x0630b730
     Explosion::Explosion(IDString const& nickname)
         : Nickname(nickname)
@@ -175,7 +169,7 @@ namespace Archetype
         DebrisTypes.clear();
     }
 
-    // Append repeated effect and debris entries. Even an unknown key returns true.
+    // True also for an unknown key.
     // Retail: 0x0630b7c0
     bool Explosion::Read(INIReader& reader)
     {
@@ -221,7 +215,7 @@ namespace Archetype
         }
         if (reader.IsValue("process"))
         {
-            // Names matched with DACOM.DLL stricmp; no match leaves the value.
+            // An unknown name leaves the value as it is.
             char const* text = reader.GetValueString();
             if (CallDacomStricmp(text, "none") == 0)
                 Process = PROCESS_NONE;
@@ -243,7 +237,6 @@ namespace Archetype
         }
         if (reader.IsValue("num_child_pieces"))
         {
-            // The unrounded value, truncated.
             NumChildPieces = (int)reader.ValueNum(0);
             return true;
         }

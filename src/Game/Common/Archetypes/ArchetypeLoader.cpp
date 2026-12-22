@@ -1,11 +1,5 @@
-﻿// Loaders for the archetype tables: the INI sections for simples, solars, ships, equipment,
-// asteroids, explosions and the rest, and the teardown of each map.
-//
-// Each Load* creates the archetype records through the client companion factory and inserts them
-// into the maps declared in Archetype.h (namespace Archetype); Free releases them.
-//
-// Retail: Common.dll, Common\Archetype.cpp (LoadSimples through Free and the map teardowns;
-// LoadExplosion and FreeExplosions).
+﻿// The loaders of the archetype INI files and Archetype::Free.
+// Retail: Common.dll, Common\Archetype.cpp.
 
 #include "Common/Archetype.h"
 #include "Common/AsteroidArchetype.h"
@@ -24,8 +18,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // LoadEquipment's equipment sections, in IsHeader order. FactoryTypeID is the
-    // ICliObjFactory kind of each branch and also the record's GetClassType() value.
+    // The equipment sections. FactoryTypeID is the class type of the archetype.
     struct EquipmentKind
     {
         char const* Name;
@@ -71,8 +64,6 @@ namespace
         return nullptr;
     }
 
-    // operator new + the inlined constructor of each LoadEquipment branch, keyed by the factory
-    // kind (unique per section).
     Archetype::CEquipmentArchetype* MakeEquipmentRecord(int factoryTypeID, Archetype::ICliObj* companion)
     {
         switch (factoryTypeID)
@@ -102,14 +93,10 @@ namespace
         case Archetype::A_CLASS_MUNITION: return new Archetype::CMunitionArchetype(companion);
         case Archetype::A_CLASS_MINE: return new Archetype::CMineArchetype(companion);
         case Archetype::A_CLASS_COUNTER_MEASURE:
-        default:   return new Archetype::CCounterMeasureArchetype(companion); // the table holds no other id
+        default:   return new Archetype::CCounterMeasureArchetype(companion);
         }
     }
 
-    // The plain value loop of LoadEquipment and LoadSimpleSection: Read() for every key, and on
-    // false SinglePlayer() with its result discarded. CEquipmentArchetype::Read handles "inherit"
-    // itself and [Simple] has none. Ships, solars and asteroids use their own loops below; the
-    // dynamic asteroid loop ignores Read()'s result.
     void ReadRootValues(INIReader& reader, Archetype::CRootArchetype* record)
     {
         while (reader.ReadValue())
@@ -119,23 +106,19 @@ namespace
         }
     }
 
-    // Insert success tail shared by the loaders: the companion is bound to the record.
     void BindInsertedRecord(Archetype::CRootArchetype* record)
     {
         if (record->Companion != nullptr)
             record->Companion->Bind(record);
     }
 
-    // Logs a section the insert refused for its missing nickname: it has no live record to
-    // redefine and is left out.
     void LogSectionWithoutNickname(INIReader& reader, char const* sectionName)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] has no nickname; the section is left out\n",
               __FILE__, __LINE__, reader.GetFileName(), sectionName);
     }
 
-    // Duplicate tail: the live record with the same nickname is redefined from the new one. A
-    // section without a nickname, which the insert refused, has no live record.
+    // The existing archetype takes the values of the new one.
     template <typename T>
     void RedefineLiveRecord(INIReader& reader, Archetype::ArchDB<T>& db, T* record,
                             char const* sectionName)
@@ -149,8 +132,7 @@ namespace
         live->Redefine(*record);
     }
 
-    // [Motor] in LoadEquipment: Read() results ignored, then the insert into g_MotorDB. Not
-    // inserted: there is no reload test -- the live motor is redefined and the new one freed.
+    // A known nickname always changes the existing motor.
     void LoadMotorSection(INIReader& reader)
     {
         Archetype::MotorData* record = new Archetype::MotorData();
@@ -164,9 +146,8 @@ namespace
         delete record;
     }
 
-    // The [Simple] section shared by LoadSimples and LoadShips: companion kind A_CLASS_ROOT, insert into
-    // g_SimpleDB. Not inserted: reload redefines the live record and answers true, otherwise a
-    // warning and false; the new record is deleted either way.
+    // With reload a known nickname changes the existing archetype. Without it the section is
+    // ignored with a warning.
     // Retail: 0x062f0dc0
     bool LoadSimpleSection(INIReader& reader, bool reload, Archetype::ICliObjFactory* factory)
     {
@@ -199,9 +180,8 @@ namespace
         return result;
     }
 
-    // Archetype::Free's per-record teardown for every map of CRootArchetype records: release
-    // while still loaded, counting the turns; a non-zero count is dumped with the nickname; then
-    // delete.
+    // Releases the archetype until it is unloaded, logs the number of open references and deletes
+    // it.
     void FreeRootRecord(Archetype::CRootArchetype* record, char const* format, int line)
     {
         if (record == nullptr)
@@ -264,30 +244,16 @@ namespace
                        __LINE__);
     }
 
-    // Every non-null MotorData is released with plain operator delete (MotorData
-    // has a trivial destructor), then the map is emptied.
     // Retail: 0x062facf0
     void FreeMotorRecord(Archetype::MotorData* entry)
     {
         delete entry;
     }
 
-    // The "inherit =" donor copy is inline in the [Ship], [Solar] and [Asteroid] value loops.
-    // Each loop tests "inherit" before handing the line to Read(), so Read() (and the
-    // companion's Read) never sees that key.
-    //
-    // Shape of the copy, the same in all three loops (companion is the factory-filled local,
-    // also the record's Companion):
-    //   - Companion, when non-null: AddRef, then Inherit with the donor's companion (the Solar
-    //     loop skips Inherit when the donor's companion is null).
-    //   - Save the nickname.
-    //   - Run the base operator= from the donor into the record, then copy the leaf fields.
-    //   - Release the record's (donor) companion, then restore Companion and the nickname.
-    // The donor's companion nets to +0 references.
+    // The "inherit" key of ships, solars and asteroids: the record takes the values of the donor
+    // and keeps its nickname and its companion. The companion needs a second reference, because
+    // operator= releases it.
 
-    // LoadShips' value loop. The donor lookup is ArchDB::Get(unsigned); no donor -> the
-    // 'inherit' warning. Any other key goes to CShipArchetype::Read, and on false to
-    // SinglePlayer() with the result discarded.
     void ReadShipValues(INIReader& reader, Archetype::CShipArchetype* record, Archetype::ICliObj* companion)
     {
         while (reader.ReadValue())
@@ -350,8 +316,6 @@ namespace
         }
     }
 
-    // LoadSolar's value loop. The lookup is ArchDB::Get(IDString const&); no warning
-    // follows its miss dump.
     void ReadSolarValues(INIReader& reader, Archetype::CSolarArchetype* record, Archetype::ICliObj* companion)
     {
         while (reader.ReadValue())
@@ -392,8 +356,6 @@ namespace
         }
     }
 
-    // LoadAsteroids' [Asteroid] / [AsteroidMine] value loop. Lookup and miss as LoadShips. Any
-    // other key goes to CAsteroidArchetype::Read with the result ignored (no SinglePlayer).
     void ReadAsteroidValues(INIReader& reader, Archetype::CAsteroidArchetype* record, Archetype::ICliObj* companion)
     {
         while (reader.ReadValue())
@@ -433,7 +395,7 @@ namespace
         }
     }
 
-    // [LOD] in every loader: the last inserted record's companion gets ReadLODSection(reader).
+    // A [LOD] section belongs to the archetype before it.
     void ApplyLODHeader(INIReader& reader, Archetype::CRootArchetype* current)
     {
         if (current == nullptr || current->Companion == nullptr)
@@ -441,9 +403,7 @@ namespace
         current->Companion->ReadLODSection(&reader);
     }
 
-    // One section of LoadEquipment with an equipment kind. Returns the inserted record, null when
-    // its nickname is taken; only a reload redefines the live record then, and a duplicate gives
-    // no warning.
+    // Null for a known nickname. With reload the existing archetype then takes the new values.
     Archetype::CEquipmentArchetype* LoadEquipmentSection(INIReader& reader, EquipmentKind const& kind,
                                                          bool reload, Archetype::ICliObjFactory* factory)
     {
@@ -454,7 +414,6 @@ namespace
         Archetype::CEquipmentArchetype* record = MakeEquipmentRecord(kind.FactoryTypeID, companion);
         ReadRootValues(reader, record);
 
-        // The kind name "Equipment" for every section.
         if (!Archetype::g_EquipmentDB.Insert(record, record->Nickname, "Equipment"))
         {
             if (reload)
@@ -471,8 +430,6 @@ namespace
 // Retail: 0x062f7c50
 int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFactory* factory)
 {
-    // Returns the (motors + equipment) growth; the BEAM_ARCH handle is created at
-    // the end even when the file did not open.
     unsigned saved = g_EquipmentDB.Size() + g_MotorDB.Size();
 
     INIReader reader;
@@ -513,8 +470,6 @@ int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFacto
 // Retail: 0x062f35b0
 int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* factory)
 {
-    // Returns the Solar map growth (0 when the file does not open). Header order:
-    // Solar, CollisionGroup, Explosion, LOD.
     unsigned saved = g_SolarDB.Size();
 
     INIReader reader;
@@ -541,7 +496,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
             }
             else
             {
-                // No reload test and no warning: a duplicate always redefines.
+                // A known nickname changes the existing solar, also without reload.
                 RedefineLiveRecord(reader, g_SolarDB, record, "Solar");
                 delete record;
                 current = nullptr;
@@ -549,7 +504,6 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
         }
         else if (reader.IsHeader("CollisionGroup"))
         {
-            // No SUBOBJ_ID_NONE test on the group id here, unlike Ships.
             if (current == nullptr)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
@@ -577,8 +531,6 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
 // Retail: 0x062f29d0
 int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* factory)
 {
-    // Returns the Ship map growth (0 when the file does not open). Header order:
-    // Ship, CollisionGroup, LOD, Simple, Explosion.
     unsigned saved = g_ShipDB.Size();
 
     INIReader reader;
@@ -617,8 +569,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
         }
         else if (reader.IsHeader("CollisionGroup"))
         {
-            // Skipped without a current ship; SUBOBJ_ID_NONE (the 16-bit counter wrapped) warns
-            // instead of making a group.
+            // SUBOBJ_ID_NONE: all ids are used.
             if (current != nullptr)
             {
                 unsigned short const groupID = groupIDs.CreateGroupID();
@@ -649,7 +600,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
     return (int)(g_ShipDB.Size() - saved);
 }
 
-// Count new records across both asteroid tables. Duplicates leave the first record intact.
+// A section with a known nickname is ignored.
 // Retail: 0x062fa0d0
 int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
 {
@@ -660,7 +611,6 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
     if (!reader.Open(path, false))
         return 0;
 
-    // Any other header is skipped. A record not inserted is deleted, nothing else.
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("Asteroid") || reader.IsHeader("AsteroidMine"))
@@ -671,7 +621,6 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
 
             CAsteroidArchetype* record = new CAsteroidArchetype(companion);
             ReadAsteroidValues(reader, record, companion);
-            // "Asteroid" for both headers.
             if (g_AsteroidDB.Insert(record, record->Nickname, "Asteroid"))
                 BindInsertedRecord(record);
             else
@@ -684,7 +633,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
                 factory->Create(Archetype::A_CLASS_DYNAMIC_ASTEROID, &companion);
 
             CDynamicAsteroidArchetype* record = new CDynamicAsteroidArchetype(companion);
-            while (reader.ReadValue())                        // result ignored
+            while (reader.ReadValue())
                 record->Read(reader);
             if (g_DynamicAsteroidDB.Insert(record, record->Nickname, "DynamicAsteroid"))
                 BindInsertedRecord(record);
@@ -700,8 +649,6 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
 // Retail: 0x062f1000
 int __cdecl Archetype::LoadSimples(char const* path, bool reload, ICliObjFactory* factory)
 {
-    // Returns the Simple map growth; anything but [Simple] / [Explosion] is
-    // skipped.
     unsigned saved = g_SimpleDB.Size();
 
     INIReader reader;
@@ -722,9 +669,8 @@ int __cdecl Archetype::LoadSimples(char const* path, bool reload, ICliObjFactory
 // Retail: 0x0630bd60
 bool __cdecl Archetype::LoadExplosion(INIReader& reader, bool reload)
 {
-    // Only the first "nickname" counts (no zero test on the id); the record is the map's value
-    // whether or not the key was new. An existing key under reload is reset. Every other key,
-    // once a record is held, goes to Explosion::Read (result ignored).
+    // Keys before the nickname are ignored. With reload a known explosion starts from the default
+    // values.
     Explosion* live = nullptr;
     while (reader.ReadValue())
     {
@@ -758,7 +704,6 @@ bool __cdecl Archetype::LoadExplosion(INIReader& reader, bool reload)
 // Retail: 0x062fa980
 void __cdecl Archetype::Free()
 {
-    // The explosion map is left to FreeExplosions.
     g_SolarDB.ForEach(FreeSolarRecord);
     g_SolarDB.Clear();
     g_ShipDB.ForEach(FreeShipRecord);

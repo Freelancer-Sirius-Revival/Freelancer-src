@@ -1,10 +1,4 @@
-// The archetype base: Archetype::CRootArchetype, the ArchDB id-to-archetype lookup and the typed Get / Enum
-// wrappers.
-//
-// CRootArchetype is the common part of every archetype record (INI read, copy, mesh and surface load and
-// release, companion object). The per-class leaves are in ArchetypeShips.cpp, ArchetypeEquipment.cpp,
-// ArchetypeWeapons.cpp and ArchetypeMisc.cpp; the table loaders are in ArchetypeLoader.cpp.
-// Also holds DecodeType and Archetype::GetID / GetIDCount, which dispatch on the class type.
+// CRootArchetype, the archetype maps and their Get and Enum functions.
 //
 // Retail: Common.dll, Common\Archetype.cpp.
 
@@ -37,13 +31,10 @@ namespace Archetype
     // Constants local to this file.
     namespace
     {
-        // AnimIndex of an archetype with no animation script open.
         constexpr int NO_ANIM_SCRIPT = -1;
 
-        // GetID's answer for a class without an id map.
         constexpr unsigned NO_ARCHETYPE_ID = 0xFFFFFFFF;
 
-        // GetArchMaxHitPts's answer for an id no ship, solar or equipment archetype has.
         constexpr int UNKNOWN_ARCH_MAX_HIT_PTS = 1;
     } // namespace
 
@@ -51,9 +42,7 @@ namespace Archetype
     namespace
     {
 
-        // The 63 name/value pairs for HPAttachmentType HP_TYPE_GUN ..
-        // HP_TYPE_FREIGHTER_SHIELD_SPECIAL10. A miss in the munition reader gives HP_TYPE_GUN; a
-        // miss in the gun's hp_gun_type key skips the push.
+        // The names of the hardpoint types in the INI files.
         struct HPTypeEntry
         {
             char const* Text;
@@ -133,8 +122,6 @@ namespace Archetype
         }
     } // namespace
 
-    // Helpers shared with the other Archetype TUs (ArchetypeShips.cpp, ArchetypeEquipment.cpp,
-    // ArchetypeWeapons.cpp, ArchetypeMisc.cpp); declared in ArchetypeInternal.h.
     namespace CmnArchetype
     {
         CEquipmentArchetype* LookupLootAppearance(char const* name)
@@ -144,9 +131,6 @@ namespace Archetype
             return GetEquipmentByName(key);
         }
 
-        // The linear walk every hp-type key inlines (CShipArchetype::Read, CGunArchetype::Read,
-        // CMunitionArchetype::Read):
-        // DACOM.DLL stricmp against each name, first match wins.
         bool TryLookupHPType(char const* name, unsigned* outValue)
         {
             unsigned count = 0;
@@ -171,8 +155,6 @@ namespace Archetype
             return true;
         }
 
-        // ICliObj AddRef / Release, for the companion AddRef / Inherit / Release sequence of the
-        // equipment "inherit=" donor copy (CEquipmentArchetype::Read).
         void CliObjAddRef(ICliObj* companion)
         {
             if (companion == nullptr)
@@ -193,7 +175,7 @@ namespace Archetype
     std::map<unsigned, unsigned short> g_LargeToSmall;
     std::vector<unsigned> g_SmallToLarge;
 
-    // Small IDs start at one and follow the first registration of each large ID.
+    // Small ids start at 1.
     void RegisterLargeID(unsigned largeID)
     {
         std::map<unsigned, unsigned short>::iterator existing = g_LargeToSmall.find(largeID);
@@ -205,7 +187,6 @@ namespace Archetype
         g_LargeToSmall.insert(std::pair<unsigned, unsigned short>(largeID, smallID));
     }
 
-    // ArchDB::Insert's zero-id arm.
     void ArchDBDumpNoNickname(char const* kindName)
     {
         g_Fdump(FDUMP_ERROR,
@@ -213,14 +194,12 @@ namespace Archetype
               __FILE__, __LINE__, kindName);
     }
 
-    // ArchDB::Get(unsigned)'s miss dump.
     void ArchDBDumpMiss(unsigned nicknameID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed",
               __FILE__, __LINE__, FormatLogID(nicknameID));
     }
 
-    // ArchDB::Get(IDString const&)'s miss dump.
     void ArchDBDumpMiss(IDString const& name)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed. ID=%d",
@@ -242,7 +221,7 @@ namespace Archetype
     ArchDB<CRootArchetype> g_SimpleDB(true);
     ArchDB<CShipArchetype> g_ShipDB(true);
     ArchDB<CSolarArchetype> g_SolarDB(true);
-    ArchDB<CEquipmentArchetype> g_EquipmentDB(true);  // the equipment insert registers small ids too
+    ArchDB<CEquipmentArchetype> g_EquipmentDB(true);
     ArchDB<CAsteroidArchetype> g_AsteroidDB(true);
     ArchDB<CDynamicAsteroidArchetype> g_DynamicAsteroidDB(true);
     ArchDB<MotorData> g_MotorDB(true);
@@ -278,7 +257,6 @@ namespace Archetype
             unsigned Bits;
         };
 
-        // The 29 OBJECT_TYPE names DecodeType knows.
         ObjectTypeEntry const OBJECT_TYPES[] = {
             { "NONE", OBJ_NONE },
             { "MOON", OBJ_MOON },
@@ -330,16 +308,12 @@ namespace Archetype
 
 }  // namespace Archetype
 
-// A global export. No match warns and answers 0. Keys Collision::Load's damage-by-object-type
-// map
-// (Collision.cpp) and the archetype `type =` handler.
 // Retail: 0x062ef3d0
 unsigned __cdecl DecodeType(char const* name)
 {
     unsigned count = sizeof(Archetype::OBJECT_TYPES) / sizeof(Archetype::OBJECT_TYPES[0]);
     for (unsigned index = 0; index < count; ++index)
     {
-        // DACOM.DLL stricmp, not the CRT one.
         if (CallDacomStricmp(name, Archetype::OBJECT_TYPES[index].Name) == 0)
             return Archetype::OBJECT_TYPES[index].Bits;
     }
@@ -398,8 +372,6 @@ namespace Archetype
         ExplosionArch.Clear();
     }
 
-    // An empty surfaces map, then operator=(other). Companion starts at null before operator=
-    // releases the old companion.
     // Retail: 0x062f01f0
     CRootArchetype::CRootArchetype(CRootArchetype const& other)
     {
@@ -413,7 +385,7 @@ namespace Archetype
             Companion->Release();
     }
 
-    // Offer unrecognised keys to the client companion. Accept mission_property without storing it.
+    // Unknown keys go to the client's companion. mission_property has no effect.
     bool CRootArchetype::Read(INIReader& reader)
     {
         if (reader.IsValue("nickname"))
@@ -491,7 +463,7 @@ namespace Archetype
         return CliObjRead(Companion, reader);
     }
 
-    // Update the companion and selected properties in place, keeping the nickname and loaded mesh.
+    // The nickname and the mesh stay.
     void CRootArchetype::Redefine(CRootArchetype const& other)
     {
         CliObjRedefineCompanion(Companion, other.Companion);
@@ -507,9 +479,7 @@ namespace Archetype
         RotationInertiaZ = other.RotationInertiaZ;
     }
 
-    // No self-assignment guard. Companion is released, assigned and AddRef'd. PhyParts is a map
-    // assignment; EngineIndex / AnimIndex are copied as plain ints (shared lookup indices, not
-    // owned handles); the rest is a plain copy.
+    // The engine and animation handles are copied without a new reference.
     CRootArchetype const& CRootArchetype::operator=(CRootArchetype const& other)
     {
         CliObjRelease(Companion);
@@ -539,12 +509,9 @@ namespace Archetype
         return *this;
     }
 
-    // Missing resources show only in the returned indices; this overload always returns true.
     // Retail: 0x062efd80
     bool __cdecl LoadMesh(IFileSystem* filesys, long* engineIndex, int* animIndex)
     {
-        // No test of filesys or of DALib::g_Engine; DALib::g_Anim and both out
-        // pointers are tested.
         IAnimation2* anim = DALib::g_Anim;
         if (anim != nullptr && animIndex != nullptr && *animIndex == NO_ANIM_SCRIPT)
         {
@@ -554,7 +521,6 @@ namespace Archetype
         if (engineIndex == nullptr)
             return true;
 
-        // The file system's own path, named with its CRC.
         char pathBuf[0x100];
         filesys->GetFileSysPath(pathBuf, sizeof(pathBuf));
         EngineArchetypeName name;
@@ -568,11 +534,10 @@ namespace Archetype
         return true;
     }
 
-    // An engine-only request can reuse a cached handle without opening the file.
+    // Without animIndex a mesh that is already loaded needs no file.
     // Retail: 0x062efe40
     bool __cdecl LoadMesh(char const* path, long* engineIndex, int* animIndex)
     {
-        // No test of path.
         if (engineIndex != nullptr && animIndex == nullptr)
         {
             EngineArchetypeName name;
@@ -583,7 +548,6 @@ namespace Archetype
                 return true;
         }
 
-        // A "FileSystem" descriptor with no implementation name.
         FileSystemDesc desc;
         desc.Init(path, "FileSystem");
 
@@ -602,7 +566,7 @@ namespace Archetype
         return true;
     }
 
-    // Count every request, including failures. An already loaded mesh returns false.
+    // False if the mesh was loaded before.
     bool CRootArchetype::Load()
     {
         bool loaded = false;
@@ -627,7 +591,6 @@ namespace Archetype
                     char ext[256];
                     char surPath[MAX_PATH];
                     _splitpath(path, drive, dir, name, ext);
-                    // DACOM.DLL stricmp, not the CRT one.
                     if (CallDacomStricmp(ext, ".sph") != 0)
                     {
                         _makepath(surPath, drive, dir, name, "sur");
@@ -641,8 +604,6 @@ namespace Archetype
         return loaded;
     }
 
-    // Unlike Load(), does not call the engine mesh loader; only (re)loads the .sur surfaces
-    // map for an already-loaded mesh.
     // Retail: 0x062f0be0
     bool CRootArchetype::InitPhysicalRepresentation()
     {
@@ -656,7 +617,6 @@ namespace Archetype
         char ext[256];
         char surPath[MAX_PATH];
         _splitpath(path, drive, dir, name, ext);
-        // DACOM.DLL stricmp, not the CRT one.
         if (CallDacomStricmp(ext, ".sph") == 0)
             return true;
 
@@ -664,8 +624,6 @@ namespace Archetype
         return PhyArch::LoadSurfaces(surPath, PhyParts);
     }
 
-    // Frees the surfaces map only; unlike FreeResources() it does not touch EngineIndex,
-    // AnimIndex or Companion.
     // Retail: 0x062f0c90
     void CRootArchetype::FreePhysicalRepresentation()
     {
@@ -693,14 +651,11 @@ namespace Archetype
     // Retail: 0x062f05d0
     long CRootArchetype::CreateInstance(IEngineInstance* engineInstance) const
     {
-        // No engine or handle test.
         if (EngineIndex != INVALID_ARCHETYPE_INDEX)
         {
             return DALib::g_Engine->CreateInstance(EngineIndex, engineInstance);
         }
 
-        // The CacheString always holds a pointer (Clear() hands out the pool's empty string),
-        // so its first byte is read directly.
         char const* path = DAArchetype.Value;
         if (path[0] == '\0')
         {
@@ -725,7 +680,7 @@ namespace Archetype
         return LoadCount;
     }
 
-    // The last release frees the resources but leaves the archetype in the database.
+    // The archetype stays in its map.
     // Retail: 0x062f0d50
     int CRootArchetype::Release()
     {
@@ -750,13 +705,11 @@ namespace Archetype
 
         PhyParts.clear();
 
-        // The mesh index is reset unconditionally.
         EngineIndex = INVALID_ARCHETYPE_INDEX;
 
         CliObjFreeResources(Companion);
     }
 
-    // Typed Get wrappers — FDUMP on miss via ArchDB::Get.
     CShipArchetype* __cdecl GetShip(unsigned nicknameID)
     {
         return g_ShipDB.Get(nicknameID);
@@ -825,14 +778,12 @@ namespace Archetype
     // Retail: 0x0630bd10
     Explosion* __cdecl GetExplosion(IDString const& name)
     {
-        // A miss returns null silently, a hit the address of the Explosion held in the map.
         std::map<unsigned, Explosion>::iterator found = g_ExplosionDB.find(name.ID);
         if (found == g_ExplosionDB.end())
             return nullptr;
         return &found->second;
     }
 
-    // The Enum* functions: one body each, differing only in the map.
     // Retail: 0x062f3310
     void __cdecl EnumShips(CArchEnumeratorArchetype* enumerator)
     {
@@ -869,8 +820,6 @@ namespace Archetype
         g_DynamicAsteroidDB.Enumerate(enumerator);
     }
 
-    // The index-th key in the map of classType (ArchDB::KeyAt). A_CLASS_EQ_OBJ and every class
-    // without a map answer 0xFFFFFFFF.
     // Retail: 0x062efba0
     unsigned __cdecl GetID(AClassType classType, unsigned index)
     {
@@ -886,7 +835,6 @@ namespace Archetype
         }
     }
 
-    // The size of the map of classType. A_CLASS_EQ_OBJ and every class without a map answer 0.
     // Retail: 0x062efb40
     unsigned __cdecl GetIDCount(AClassType classType)
     {
@@ -905,12 +853,7 @@ namespace Archetype
     // Retail: 0x062f9570
     int __cdecl GetArchMaxHitPts(unsigned largeID)
     {
-        // The float HitPts is truncated to int.
-        //
-        // Checks exactly three maps in this order: ship, solar, equipment. A miss falls through
-        // to the next map; the ship and solar maps are searched without an error line, and the
-        // equipment map through ArchDB::Get, which writes the error line when all three miss.
-        // The answer is then 1.
+        // Only the last lookup logs a miss.
         CRootArchetype* record = g_ShipDB.Find(largeID);
         if (record == nullptr)
             record = g_SolarDB.Find(largeID);
@@ -920,6 +863,3 @@ namespace Archetype
         return record != nullptr ? (int)record->HitPts : UNKNOWN_ARCH_MAX_HIT_PTS;
     }
 }
-
-// (ArchetypeLoadFromPath, a client-only helper, is in freelancer.exe:
-// src/Freelancer/Client/Common/Graphics/MeshHolder.cpp.)

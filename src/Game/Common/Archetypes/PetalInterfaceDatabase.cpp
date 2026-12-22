@@ -1,7 +1,4 @@
-// The petal interface database: records of mesh and extra names per nickname for the room,
-// ship, solar, asteroid, equipment, cart and prop categories, read from the petal INI.
-//
-// PetalInterfaceDatabase is declared in PetalInterfaceDatabase.h; the one database instance is here.
+// The petal database.
 //
 // Retail: Common.dll, Common\PetalDB.cpp.
 
@@ -29,13 +26,11 @@ namespace
 {
     const unsigned PETAL_NAME_CHARS = 0x400;
     const int MAX_PETAL_EXTRAS = 0x10;
-    // LoadFromINI's GetFileSysPath destination is 0x400 bytes, not MAX_PATH.
     const unsigned PETAL_PATH_CHARS = 0x400;
 
     PetalInterfaceDatabase s_PetalDB;
 
-    // The copy stays inside the buffer. The source is never null:
-    // GetValueString(int) returns "" for a missing parameter.
+    // Cuts the text to the buffer.
     void CopyZ(char* dest, unsigned destChars, char const* src)
     {
         unsigned index = 0;
@@ -44,7 +39,7 @@ namespace
         dest[index] = '\0';
     }
 
-    // DACOM stricmp.
+    // The keys of an [ObjectTable].
     PetalCategory ObjectTableCategory(char const* valueName)
     {
         if (CallDacomStricmp(valueName, "room") == 0)
@@ -75,7 +70,6 @@ void PetalInterfaceDatabase::Destroy()
         m_Categories[category].clear();
 }
 
-// Display names are case-sensitive. ObjectTableCategory handles the shorter INI keys.
 // Retail: 0x0631c750
 PetalCategory __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 {
@@ -101,9 +95,7 @@ PetalCategory __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
     return PETAL_CATEGORY_NONE;
 }
 
-// The nickname text is dropped (only its id kept); extras are StringAlloc'd with
-// the temporary flag. The first record under a nickname stays. Category is used as an index
-// with no range test.
+// The first record with a nickname stays.
 // Retail: 0x0631c870
 void PetalInterfaceDatabase::AddRecord(PetalCategory category, char const* nickname, char const* mesh,
                                        char** extraNames, int extraCount)
@@ -119,7 +111,7 @@ void PetalInterfaceDatabase::AddRecord(PetalCategory category, char const* nickn
         std::pair<unsigned const, PetalRecord>(record.NicknameID, record));
 }
 
-// No range test of Category.
+// category must not be PETAL_CATEGORY_NONE.
 // Retail: 0x0631cb40
 PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
     PetalCategory category, unsigned long nicknameID) const
@@ -131,11 +123,10 @@ PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
     return &it->second;
 }
 
-// A missing nickname or mesh logs an error but still adds the record for a recognised category.
+// A line without a nickname or a mesh is logged and added.
 // Retail: 0x0631c210
 void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
 {
-    // The 18 scratch buffers sit on the stack.
     char fullPath[PETAL_PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
 
@@ -175,8 +166,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             CopyZ(nicknameBuf, PETAL_NAME_CHARS, reader.GetValueString(0));
             CopyZ(meshBuf, PETAL_NAME_CHARS, reader.GetValueString(1));
 
-            // The loop stops at 16 extras, the number of buffers. The original had no bound and
-            // wrote through garbage pointers past 16.
+            // More than MAX_PETAL_EXTRAS names are ignored.
             int extraCount = 0;
             unsigned paramIndex = 2;
             while (!reader.IsValueEmpty(paramIndex) && extraCount < MAX_PETAL_EXTRAS)
@@ -187,14 +177,11 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
                 paramIndex += 1;
             }
 
-            // An unrecognised value name still parses its strings, it just never reaches
-            // AddRecord.
             if (category != PETAL_CATEGORY_NONE)
                 AddRecord(category, nicknameBuf, meshBuf, extraPtrs, extraCount);
         }
     }
 
-    // The reader is closed explicitly here; the failed-open path does not close it.
     reader.Close();
 }
 

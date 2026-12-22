@@ -1,6 +1,4 @@
-// The Loadout namespace: the loadout map and the INI readers for equipment and cargo lines.
-//
-// Implemented in Archetypes/Loadout.cpp.
+// The loadouts: the equipment and cargo of ships and solars.
 //
 // Retail: Common.dll.
 
@@ -12,20 +10,15 @@
 
 class INIReader;
 
-// ---------------------------------------------------------------------------
-// Loadout
-// ---------------------------------------------------------------------------
 namespace Loadout
 {
     struct COMMON_API Map
     {
         unsigned NicknameID;
-        // Decomp-only: the ship archetype the block's archetype line names, 0 without one. The
-        // game reads no such line; the single player console's setship takes it.
+        // The ship of the "archetype" line, 0 without one. Only the single player console uses it.
         unsigned ShipArchetypeID;
         EquipDescVector Items;
-        // Loadout::Load constructs it, resets it when a loadout is read again and draws every
-        // item's id from CreateEquipID.
+        // Gives the items their ids.
         SubObjectID::EquipIDMaker IDMaker;
     };
 
@@ -35,6 +28,6 @@ namespace Loadout
     COMMON_API unsigned int __cdecl GetID(char const* name);
 
     COMMON_API bool __cdecl ReadEquipLine(INIReader& reader, EquipDesc& desc);
-    // A nonzero numeric third field ends the line before the hardpoint is set.
+    // A number as the third value ends the line: hardpoint, health and mission stay unset.
     COMMON_API bool __cdecl ReadCargoLine(INIReader& reader, EquipDesc& desc);
 }

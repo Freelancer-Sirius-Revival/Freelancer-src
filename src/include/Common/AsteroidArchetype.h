@@ -8,8 +8,7 @@
 
 namespace Archetype
 {
-    // Archetype of an asteroid: the root archetype plus a detection radius, an explosion offset
-    // and a recharge time.
+    // An asteroid or an asteroid mine.
     struct COMMON_API CAsteroidArchetype : public CRootArchetype  // retail: Asteroid
     {
     public:
@@ -22,13 +21,12 @@ namespace Archetype
         float GetRechargeTime() const { return RechargeTime; }  // retail: get_recharge_time
         float GetOffsetDist() const { return ExplosionOffset; }  // retail: get_offset_dist
 
-        float DetectRadius;       // default 25
-        float ExplosionOffset;    // default 0
-        float RechargeTime;       // default 1000
+        float DetectRadius;
+        float ExplosionOffset;
+        float RechargeTime;
     };
 
-    // Archetype of a dynamic asteroid: the root archetype with ObjectType OBJ_DYNAMIC_ASTEROID
-    // and no fields of its own.
+    // A dynamic asteroid.
     struct COMMON_API CDynamicAsteroidArchetype : public CRootArchetype  // retail: DynamicAsteroid
     {
     public:

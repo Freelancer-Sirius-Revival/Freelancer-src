@@ -1,10 +1,7 @@
-// The goods list: GoodDesc and CGoodDescList, CGoodInfo and GoodInfoList, and the Good2Arch /
-// Arch2Good lookups.
+// The goods list, the goods of a trade and the lookups between goods and archetypes.
 //
-// Also the good-item helpers (add / remove / find), TradeResponseInfo, the GoodList_* entry
-// points, and the exported COwnerList<CargoDesc>, CMetaList<GoodDesc> and COwnerList<GoodDesc>
-// instantiations. s_GoodInfoList is dynamically initialised: this file follows EquipDesc.cpp,
-// Constants.cpp and Loadout.cpp in static-initialisation order.
+// s_GoodInfoList is a static object. This file is initialised after EquipDesc.cpp, Constants.cpp
+// and Loadout.cpp.
 //
 // Retail: Common.dll, Common\GoodList.cpp.
 
@@ -31,32 +28,27 @@ using CmnGoods::PATH_CHARS;
 // Helpers local to this file.
 namespace
 {
-    // ReadGoodBlock signals a duplicate nickname, missing hull or missing equipment here.
-    // Load discards the rejected record before updating either index.
-    // A missing addon alone leaves the rest of the package intact.
+    // Set by ReadGoodBlock for a good that must not enter the list: a duplicate, or one without its
+    // hull or its equipment.
     bool s_GoodBlockRejected = false;
 
-    // The longest nickname an error line quotes.
+    // The longest nickname in a log line.
     constexpr size_t NICKNAME_CHARS = 0x80;
 
-    // The factors of the price a "price" line gives the still-unset buy and sell prices: the
-    // good buy and bad sell price get the low one, the bad buy and good sell price the high one.
+    // For the prices that a [Good] does not give. The good buy and the bad sell price are low, the
+    // other two high.
     constexpr float LOW_PRICE_FACTOR = 0.95f;
     constexpr float HIGH_PRICE_FACTOR = 1.05f;
 
-    // Copies an ini value for a later error line, cut to NICKNAME_CHARS - 1 characters.
     void CopyNickname(char* dest, char const* source)
     {
         strncpy(dest, source, NICKNAME_CHARS - 1);
         dest[NICKNAME_CHARS - 1] = '\0';
     }
 
-    // One "addon" line of a [Good] block. A line that names no equipment is an error and adds
-    // nothing.
+    // An addon that is no equipment is left out.
     void ReadAddonLine(INIReader* reader, CGoodInfo* info, char const* goodNickname)
     {
-        // Check the equipment first. Even the special "internal" hardpoint name goes
-        // through StringAlloc for a valid addon.
         unsigned const addonArch = CreateID(reader->GetValueString(0));
         if (Archetype::g_EquipmentDB.Find(addonArch) == nullptr)
         {
@@ -73,7 +65,6 @@ namespace
         if (count <= 0)
             count = 1;
 
-        // value(3) into a 0x40-byte buffer, at most 0x3f chars.
         char slot[0x40];
         slot[0] = '\0';
         if (!reader->IsValueEmpty(3))
@@ -89,8 +80,6 @@ namespace
             }
         }
 
-        // A default EquipDesc is appended to the chosen list (AddonMid for "mid", AddonHigh
-        // for "high", AddonLow otherwise) and then filled in place.
         std::vector<EquipDesc>* target = &info->AddonLow;
         if (CallDacomStricmp(slot, "mid") == 0)
             target = &info->AddonMid;
@@ -108,8 +97,7 @@ namespace
             addon.SetHardpoint(hp);
     }
 
-    // Gives the good the ids and, for attached equipment, the visual strings its block left
-    // unset from its equipment archetype.
+    // The good takes the ids and strings that it lacks from its equipment.
     void InheritFromEquipment(CGoodInfo* info, Archetype::CEquipmentArchetype* equip)
     {
         if (info->IDsName == 0)
@@ -120,7 +108,7 @@ namespace
         {
             if (info->AttachmentArchetype.Value[0] == '\0' && equip->DAArchetype.Value[0] != '\0')
                 info->AttachmentArchetype = equip->DAArchetype;
-            // Armour that counts as attached ([Equipment] armor_is_attached) has no HP_child.
+            // Attached armor has no HPChild.
             if (equip->GetClassType() != Archetype::A_CLASS_ARMOR)
             {
                 Archetype::CAttachedEquipmentArchetype* const attached = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip);
@@ -130,11 +118,6 @@ namespace
         }
     }
 } // namespace
-
-// ---------------------------------------------------------------------------
-// GoodDesc / CGoodDescList. CGoodDescList is COwnerList<GoodDesc> plus its own copy members;
-// the list operations are the CMetaList<T> / COwnerList<T> templates (MetaList.h).
-// ---------------------------------------------------------------------------
 
 // Retail: 0x062fd560
 void* GoodDesc::operator new(size_t size)
@@ -154,8 +137,6 @@ CGoodDescList::CGoodDescList()
 {
 }
 
-// COwnerList<GoodDesc>() (m_UseHeap = 0), then m_UseHeap taken from other, then operator='s
-// append loop.
 // Retail: 0x0630e350
 CGoodDescList::CGoodDescList(CGoodDescList const& other)
     : COwnerList<GoodDesc>()
@@ -164,9 +145,6 @@ CGoodDescList::CGoodDescList(CGoodDescList const& other)
     *this = other;
 }
 
-// Walks other forward and appends a default-constructed GoodDesc
-// overwritten with each source element. This list is not cleared first, there is
-// no self-assignment check, and m_UseHeap is left alone.
 // Retail: 0x0630e450
 CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
 {
@@ -180,8 +158,6 @@ CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
     return *this;
 }
 
-// The walk keeps the last element whose GoodID matches; with combinable it is combined into and
-// 1 returned, otherwise a new GoodDesc is appended and 0 returned.
 // Retail: 0x0630a9d0
 COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float param4,
                                      bool combinable, CGoodDescList* list)
@@ -209,9 +185,6 @@ COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, 
     return 0;
 }
 
-// The walk keeps the last node whose GoodID matches; none -> -1. A count of REMOVE_WHOLE_STACK
-// zeroes the element. A non-zero result returns 1; at zero the element and its node are removed and 0
-// returned.
 // Retail: 0x0630aab0
 COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescList* list)
 {
@@ -243,7 +216,6 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
     return 0;
 }
 
-// Returns the last node / GoodDesc with a matching GoodID.
 // Retail: 0x0630a990
 COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode)
@@ -264,10 +236,6 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// TradeResponseInfo -- a network message.
-// ---------------------------------------------------------------------------
-
 // Retail: 0x0627c2b0
 void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
 {
@@ -287,9 +255,6 @@ void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
     OfferedGoods = buf->GetGoodDescList();
     RequestedGoods = buf->GetGoodDescList();
 }
-// ---------------------------------------------------------------------------
-// CGoodInfo / GoodList
-// ---------------------------------------------------------------------------
 
 // Variables local to this file.
 namespace
@@ -316,7 +281,6 @@ CGoodInfo::CGoodInfo()
     , FreeAmmoArchID(0)
     , FreeAmmoCount(0)
 {
-    // The five strings get the string pool's shared empty string, not a literal.
     ShopArchetype.Clear();
     ItemIcon.Clear();
     MaterialLibrary.Clear();
@@ -376,7 +340,7 @@ CGoodInfo const* GoodInfoList::FindByArchetype(unsigned archID) const
 // Retail: 0x06271300
 CGoodInfo const* GoodInfoList::FindByShipArch(unsigned archID) const
 {
-    // The first match in insertion order.
+    // The first good in the order of the files.
     for (CGoodInfo* good : m_Goods)
     {
         if (good->ShipArchID == archID)
@@ -391,13 +355,11 @@ std::list<CGoodInfo*> const* GoodInfoList::GetList() const
     return &m_Goods;
 }
 
-// A missing hull or required equipment rejects the good. A missing addon drops only that addon.
 // Retail: 0x06270620
 void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
     s_GoodBlockRejected = false;
 
-    // {name, category} pairs, walked with DACOM stricmp.
     struct CategoryName
     {
         char const* Name;
@@ -418,8 +380,6 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
     {
         if (reader->IsValue("nickname"))
         {
-            // A nickname already in this list's id map ends the whole function at once -- the
-            // rest of the block and the post-loop equipment fix-up are skipped.
             char const* const name = reader->GetValueString();
             unsigned const nicknameID = CreateNicknameID(name);
             std::map<unsigned, CGoodInfo*>::const_iterator found = m_ByID.find(nicknameID);
@@ -452,7 +412,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("category"))
         {
-            // No match: an error, and Category keeps its value.
+            // An unknown category leaves the value as it is.
             char const* const text = reader->GetValueString();
             bool found = false;
             for (unsigned index = 0; index < sizeof(CATEGORIES) / sizeof(CATEGORIES[0]); ++index)
@@ -476,9 +436,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("price"))
         {
-            // Each still-zero bound becomes the exact integer price times LOW_PRICE_FACTOR or
-            // HIGH_PRICE_FACTOR, rounded once. The double product is exact for any
-            // |price| < 2^29.
+            // Only for the prices that are still 0.
             int const whole = reader->GetValueInt(0);
             double const exact = whole;
             info->Price = (float)exact;
@@ -493,7 +451,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("good_buy_price"))
         {
-            // The unrounded value times Price, rounded once (also the three below).
+            // A factor of Price, so the "price" key must come first.
             info->GoodBuyPrice = (float)(reader->ValueNum(0) * info->Price);
         }
         else if (reader->IsValue("bad_buy_price"))
@@ -534,9 +492,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("hull"))
         {
-            // The lookup goes to the global good list's id map, so the hull good must come
-            // earlier in the goods files. A ship package whose hull good does not exist is left
-            // out of the list.
+            // The hull must be an earlier good.
             unsigned const hullID = CreateID(reader->GetValueString());
             std::map<unsigned, CGoodInfo*>::const_iterator found = s_GoodInfoList.m_ByID.find(hullID);
             if (found == s_GoodInfoList.m_ByID.end())
@@ -561,14 +517,12 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else
         {
-            // The last fallback takes "msg_id_prefix" and ignores every other key.
+            // Reads msg_id_prefix.
             info->ReadCommINIData(*reader);
         }
     }
 
-    // Commodity and Equipment goods take their arch from "equipment" and inherit ids and, for
-    // attached equipment, the visual strings from the archetype. A good whose equipment line is
-    // missing or names no equipment archetype is left out of the list.
+    // A commodity or equipment good needs its equipment.
     if (info->Category == GOOD_CATEGORY_COMMODITY || info->Category == GOOD_CATEGORY_EQUIPMENT)
     {
         info->ArchID = equipmentArch;
@@ -602,7 +556,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         info->ShopArchetype = info->AttachmentArchetype;
 }
 
-// Append accepted goods in file order. The archetype index keeps the last good for each key.
+// FindByArchetype gives the last good with an archetype.
 // Retail: 0x06270e50
 void GoodInfoList::Load(char const* relPath)
 {
@@ -622,15 +576,12 @@ void GoodInfoList::Load(char const* relPath)
         {
             CGoodInfo* info = new CGoodInfo();
             ReadGoodBlock(&reader, info);
-            // A good whose ReadGoodBlock stopped at a duplicate nickname is dropped; the first
-            // good with that nickname stays. The original kept it as a good with ID 0 in the list
-            // and in m_ByID[0] / m_ByArch[0]. A good without its equipment is dropped too.
+            // The first good with a nickname stays.
             if (s_GoodBlockRejected)
             {
                 delete info;
                 continue;
             }
-            // Unconditional.
             m_Goods.push_back(info);
             if (info->ID != 0 && info->ArchID != 0 && info->ID != info->ArchID)
             {
@@ -639,13 +590,11 @@ void GoodInfoList::Load(char const* relPath)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Good (%s) nickname different from equipment",
                       __FILE__, __LINE__, name.GetLogString());
             }
-            // No zero-key test: a later good with the same key overwrites the earlier one.
             m_ByID[info->ID] = info;
             m_ByArch[info->ArchID] = info;
         }
         else if (reader.IsHeader("GoodType"))
         {
-            // The argument is the relative path passed in, not the reader's name.
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodType] is obsolete in ini file %s\n",
                   __FILE__, __LINE__, relPath);
         }
@@ -710,15 +659,9 @@ bool __cdecl ArchIsCombinable(unsigned int archID)
     return info->Combinable;
 }
 
-// ===========================================================================
-// COwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/Pub.h. This explicit
-// instantiation makes Common.dll emit and export its members: the two constructors, the
-// destructor, operator= and Free. Server.dll and freelancer.exe carry the same instantiation.
-// ===========================================================================
-// Member-level export (Pub.h); the vtable is not exported.
+// COwnerList<CargoDesc> of Pub.h, exported for the other modules.
 OWNERLIST_CARGODESC_EXPORTS
 
-// CMetaList<GoodDesc> and COwnerList<GoodDesc>: Common.dll exports every member of both.
-// The importing declarations are in GoodList.h.
+// For the other modules, see GoodList.h.
 template class COMMON_API CMetaList<GoodDesc>;
 template class COMMON_API COwnerList<GoodDesc>;

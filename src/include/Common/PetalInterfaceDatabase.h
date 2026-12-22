@@ -1,7 +1,5 @@
-// PetalInterfaceDatabase and the PetalDB_* entry points: the petal records (mesh and extra names
-// per nickname) of the room, ship, solar, asteroid, equipment, cart and prop categories.
-//
-// Implemented in Archetypes/PetalInterfaceDatabase.cpp. See docs/re/common.md (Petal).
+// The petal database: the mesh and further names of the objects in rooms, by category and nickname.
+// See docs/re/common.md (Petal).
 //
 // Retail: Common.dll, Common\PetalDB.cpp.
 
@@ -13,12 +11,9 @@
 #include <string>
 #include <vector>
 
-// ---------------------------------------------------------------------------
-// PetalInterfaceDatabase: seven category maps of petal records.
-// ObjectTable value names (stricmp): room=0, cart=5, prop=6.
-// GetCategory names are case-sensitive: Room/Spaceship/Solar/Asteroid/
-// Equipment/Equipment Cart/Prop.
-// ---------------------------------------------------------------------------
+// The [ObjectTable] keys "room", "cart" and "prop" fill three of the categories. GetCategory takes
+// the names "Room", "Spaceship", "Solar", "Asteroid", "Equipment", "Equipment Cart" and "Prop", in
+// this case.
 
 enum PetalCategory : int
 {
@@ -30,7 +25,7 @@ enum PetalCategory : int
     PETAL_CATEGORY_EQUIPMENT_CART = 5,
     PETAL_CATEGORY_PROP = 6,
     PETAL_CATEGORY_COUNT = 7,
-    // GetCategory's answer for a name it does not know.
+    // An unknown name.
     PETAL_CATEGORY_NONE = -1,
 };
 
@@ -44,9 +39,7 @@ public:
     void Destroy();  // retail: destroy
 
     static PetalCategory __cdecl GetCategory(char const* name);  // retail: get_category
-    // A petal record, nested in the database. NicknameID is the map key copied in; AddRecord
-    // only feeds the nickname to CreateID and drops the text. Mesh is the record's own copy
-    // of the ini value; readers take c_str(). Extras are StringAlloc(name, true).
+    // The StringCache owns the strings of Extras.
     struct PetalRecord  // retail: petal_record
     {
         unsigned NicknameID;
@@ -58,7 +51,6 @@ public:
     PetalRecord const* FindRecord(PetalCategory category, unsigned long nicknameID) const;
 
 private:
-    // The fourth parameter is char**, not a pointer-to-const array.
     // retail: add_record
     void AddRecord(PetalCategory category, char const* nickname, char const* mesh,
                    char** extraNames, int extraCount);

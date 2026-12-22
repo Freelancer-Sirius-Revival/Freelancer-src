@@ -1,8 +1,4 @@
-// Helpers shared by the Archetype translation units; internal to Common.dll, none of it exported.
-//
-// Defined in Archetype.cpp and used by ArchetypeShips.cpp, ArchetypeEquipment.cpp,
-// ArchetypeWeapons.cpp and ArchetypeMisc.cpp. They are
-// the hp-type name table lookup, the loot appearance key reader and the hp-type array copies.
+// Shared by the archetype files, not exported.
 //
 // Retail: Common.dll, Common\Archetype.cpp (one translation unit there).
 
@@ -19,20 +15,18 @@ namespace Archetype
 {
     namespace CmnArchetype
     {
-        // The {name, CRC32} record IEngine's archetype lookups take.
+        // The key of the engine's archetype functions.
         typedef NameKey EngineArchetypeName;
 
-        // GetEquipmentByName(CreateID(Name)).
         CEquipmentArchetype* LookupLootAppearance(char const* name);
 
-        // DACOM stricmp walk over the 63-entry hp-type table; the first match stores its value
-        // and returns true, a miss returns false with outValue untouched.
+        // False for an unknown name, which leaves outValue as it is.
         bool TryLookupHPType(char const* name, unsigned* outValue);
 
-        // "loot_appearance" key: out = LookupLootAppearance(value), true; any other key false.
+        // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);
 
-        // ICliObj AddRef / Release on a companion; null skips.
+        // A null companion is skipped.
         void CliObjAddRef(ICliObj* companion);
         void CliObjRelease(ICliObj* companion);
     }

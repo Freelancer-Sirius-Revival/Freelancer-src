@@ -1,6 +1,6 @@
 // The weapon modifier database: the damage modifier of each weapon type against each shield type.
 //
-// Implemented in Archetypes/WeaponModDB.cpp. See docs/re/common.md (WeaponMod).
+// See docs/re/common.md (WeaponMod).
 //
 // Retail: Common.dll, Common\WeaponModDB.cpp.
 
@@ -10,18 +10,14 @@
 
 #include <map>
 
-// ---------------------------------------------------------------------------
-// WeaponModDB: one WeaponType per [WeaponType] section, a nickname plus
-// shield_mod = shield nickname, float.
-// ---------------------------------------------------------------------------
+// One [WeaponType] section: a nickname and shield_mod lines with a shield type and its modifier.
 struct WeaponType
 {
     unsigned NicknameID;
     std::map<unsigned, float> ShieldMods;
 };
 
-// Not exported: internal to Common.dll.
 void __cdecl WeaponModDBLoad(char const* path);
 void __cdecl WeaponModDBDestroy();
-// The weapon's shield map lookup; a miss at either level gives 1.0f.
+// 1 without an entry.
 float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldTypeID);

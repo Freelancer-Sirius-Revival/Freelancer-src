@@ -1,5 +1,4 @@
-// The weapon archetypes: Launcher, Gun, MineDropper, CounterMeasureDropper, Projectile, Munition,
-// Mine and CounterMeasure.
+// The launcher and projectile archetypes.
 //
 // Retail: Common.dll, Common\Archetype.cpp.
 
@@ -41,15 +40,14 @@ namespace Archetype
             return HP_TYPE_GUN;
         }
 
-        // The guns CGunArchetype::GetHPType has reported a missing projectile for.
+        // The guns whose missing projectile has been logged.
         std::set<unsigned> s_ReportedGunsWithoutProjectile;
     } // namespace
 
     // Constants local to this file.
     namespace
     {
-        // The span in degrees that "gun_azimuth" and "gun_elevation" must have to set
-        // AzimuthValid / ElevationValid.
+        // The range of a valid gun_azimuth or gun_elevation.
         constexpr double MIN_GUN_SPAN_DEGREES = 1.0;
         constexpr double MAX_GUN_SPAN_DEGREES = 360.0;
     } // namespace
@@ -117,7 +115,7 @@ namespace Archetype
         return false;
     }
 
-    // Reload leaves DamagePerFire and UseAnimation unchanged.
+    // DamagePerFire and UseAnimation stay.
     void CLauncherArchetype::Redefine(CRootArchetype const& other)
     {
         CAttachedEquipmentArchetype::Redefine(other);
@@ -136,7 +134,7 @@ namespace Archetype
     CGunArchetype::CGunArchetype(ICliObj* companion)
         : CLauncherArchetype(companion)
         , DispersionAngle(0.0f)
-        , TurnRate(0.2617994f)  // 15 degrees in radians
+        , TurnRate(0.2617994f)  // 15 degrees
         , AzimuthMin(0.0f)
         , AzimuthMax(0.0f)
         , ElevationMin(0.0f)
@@ -149,7 +147,8 @@ namespace Archetype
     {
     }
 
-    // Keep the movement limits in degrees and convert dispersion and turn rate to radians.
+    // The azimuth and elevation limits stay in degrees. Dispersion and turn rate become radians and
+    // are rounded to float once, at the end.
     // Retail: 0x062f63d0
     bool CGunArchetype::Read(INIReader& reader)
     {
@@ -158,7 +157,6 @@ namespace Archetype
 
         if (reader.IsValue("dispersion_angle"))
         {
-            // The float degree-to-radian factor times the unrounded value, rounded once.
             DispersionAngle = (float)(reader.ValueNum(0) * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
@@ -171,16 +169,12 @@ namespace Archetype
 
         if (reader.IsValue("turn_rate"))
         {
-            // Same as dispersion_angle.
             TurnRate = (float)(reader.ValueNum(0) * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
 
         if (reader.IsValue("gun_azimuth"))
         {
-            // The stored max is rounded, but the difference is taken on the unrounded value and
-            // stays unrounded; a span in [MIN_GUN_SPAN_DEGREES, MAX_GUN_SPAN_DEGREES] (unordered
-            // included) sets the flag.
             AzimuthMin = reader.GetValueFloat(0);
             double const maxRaw = reader.ValueNum(1);
             AzimuthMax = (float)maxRaw;
@@ -192,7 +186,6 @@ namespace Archetype
 
         if (reader.IsValue("gun_elevation"))
         {
-            // Same tests as gun_azimuth.
             ElevationMin = reader.GetValueFloat(0);
             double const maxRaw = reader.ValueNum(1);
             ElevationMax = (float)maxRaw;
@@ -216,7 +209,7 @@ namespace Archetype
         return true;
     }
 
-    // Changes to the launcher leave the cached munition range intact.
+    // CachedMunitionRange stays.
     void CGunArchetype::Redefine(CRootArchetype const& other)
     {
         CLauncherArchetype::Redefine(other);
@@ -225,8 +218,7 @@ namespace Archetype
         TurnRate = donor->TurnRate;
     }
 
-    // Turrets report HP_TYPE_TURRET. Other guns read the munition's HPType field directly.
-    // A missing projectile gives HP_TYPE_NONE and logs at most one error per gun.
+    // The type comes from the munition. A turret always has HP_TYPE_TURRET.
     // Retail: 0x062f67f0
     HPAttachmentType CGunArchetype::GetHPType() const
     {
@@ -252,13 +244,13 @@ namespace Archetype
     // Constants local to this file.
     namespace
     {
-        // The default table also stores a trailing HP_TYPE_NONE outside the reported count.
+        // Without the HP_TYPE_NONE at the end of the table.
         const int DEFAULT_GUN_HP_COUNT = 23;
     } // namespace
 
     HPAttachmentType CGunArchetype::GetHPTypeByIndex(int index) const
     {
-        // The default table, used only when the hp_gun_type list is empty.
+        // For a gun without hp_gun_type.
         static HPAttachmentType const EMPTY_GUN_HP_TYPES[DEFAULT_GUN_HP_COUNT + 1] = {
             HP_TYPE_GUN,            HP_TYPE_GUN_SPECIAL1,    HP_TYPE_GUN_SPECIAL2,    HP_TYPE_GUN_SPECIAL3,
             HP_TYPE_GUN_SPECIAL4,    HP_TYPE_GUN_SPECIAL5,    HP_TYPE_GUN_SPECIAL6,    HP_TYPE_GUN_SPECIAL7,
@@ -274,7 +266,6 @@ namespace Archetype
                 return EMPTY_GUN_HP_TYPES[index];
             return HP_TYPE_NONE;
         }
-        // index == count answers HP_TYPE_NONE, as every other out-of-range index does.
         if (index >= 0 && (unsigned)index < HPGunTypes.size())
             return (HPAttachmentType)HPGunTypes[index];
         return HP_TYPE_NONE;
@@ -316,7 +307,7 @@ namespace Archetype
         if (!reader.IsValue("ai_range"))
             return false;
 
-        // The unrounded value is squared, then rounded once.
+        // Rounded to float after the square.
         double range = reader.ValueNum(0);
         AIRangeSq = (float)(range * range);
         return true;
@@ -383,7 +374,7 @@ namespace Archetype
         return ReadLootAppearance(reader, LootAppearance);
     }
 
-    // The projectile keeps its original loot appearance on reload.
+    // LootAppearance stays.
     void CProjectileArchetype::Redefine(CRootArchetype const& other)
     {
         CEquipmentArchetype::Redefine(other);
@@ -417,7 +408,8 @@ namespace Archetype
         ObjectType = OBJ_BULLET;
     }
 
-    // The seeker key also sets the object type. Store the field of view as a cosine.
+    // A seeker makes the munition OBJ_GUIDED. The cosine and the square are rounded to float once,
+    // at the end.
     bool CMunitionArchetype::Read(INIReader& reader)
     {
         if (CProjectileArchetype::Read(reader))
@@ -449,7 +441,6 @@ namespace Archetype
 
         if (reader.IsValue("seeker"))
         {
-            // DACOM.DLL stricmp.
             char const* kind = reader.GetValueString();
             if (CallDacomStricmp("dumb", kind) == 0)
                 Seeker = SEEKER_DUMB;
@@ -479,8 +470,6 @@ namespace Archetype
 
         if (reader.IsValue("seeker_fov_deg"))
         {
-            // The unrounded value times the float degrees-to-radians constant, then the x87
-            // cosine, rounded once.
             double deg = reader.ValueNum(0);
             SeekerFovCos = X87CosF(deg * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
@@ -494,7 +483,6 @@ namespace Archetype
 
         if (reader.IsValue("detonation_dist"))
         {
-            // The unrounded value squared.
             double dist = reader.ValueNum(0);
             DetonationDistSq = (float)(dist * dist);
             return true;
@@ -517,10 +505,8 @@ namespace Archetype
 
     long CMunitionArchetype::s_BeamArchIndex = INVALID_ARCHETYPE_INDEX;
 
-    // Called from the LoadEquipment tail and Archetype::Free, which need the protected static.
     void CMunitionArchetype::LoadBeamArchIdx()
     {
-        // The result is stored as is. No engine test.
         if (s_BeamArchIndex != INVALID_ARCHETYPE_INDEX)
             return;
 
@@ -532,7 +518,6 @@ namespace Archetype
 
     void CMunitionArchetype::FreeBeamArchIdx()
     {
-        // No engine test.
         if (s_BeamArchIndex == INVALID_ARCHETYPE_INDEX)
             return;
         DALib::g_Engine->ReleaseHandle(s_BeamArchIndex);
@@ -542,8 +527,6 @@ namespace Archetype
     // Retail: 0x062f7450
     bool CMunitionArchetype::Load()
     {
-        // Without a DA_archetype it takes the shared BEAM_ARCH handle and AddRefs it
-        // unconditionally (even while it is still INVALID_ARCHETYPE_INDEX). Otherwise CRootArchetype::Load.
         if (DAArchetype.Value[0] == '\0')
         {
             EngineIndex = s_BeamArchIndex;
@@ -557,8 +540,6 @@ namespace Archetype
     // Retail: 0x062f7580
     void CMunitionArchetype::FreeResources()
     {
-        // Without a DA_archetype it releases the BEAM_ARCH reference when held. Otherwise
-        // CRootArchetype::FreeResources.
         if (DAArchetype.Value[0] == '\0')
         {
             if (EngineIndex != INVALID_ARCHETYPE_INDEX)
@@ -572,7 +553,7 @@ namespace Archetype
         CRootArchetype::FreeResources();
     }
 
-    // Update the seeker parameters while retaining the original seeker kind and detonation distance.
+    // Seeker and DetonationDistSq stay.
     void CMunitionArchetype::Redefine(CRootArchetype const& other)
     {
         CProjectileArchetype::Redefine(other);
@@ -592,8 +573,7 @@ namespace Archetype
         return A_CLASS_MUNITION;
     }
 
-    // Distinct from the HPType field, which CGunArchetype::GetHPType() reads directly off a
-    // linked munition.
+    // The type for the gun is the field HPType.
     // Retail: 0x0626c9a0
     HPAttachmentType CMunitionArchetype::GetHPType() const
     {
@@ -700,7 +680,6 @@ namespace Archetype
 
         if (reader.IsValue("diversion_pctg"))
         {
-            // The unrounded value, truncated.
             DiversionPctg = (int)reader.ValueNum(0);
             return true;
         }
@@ -728,9 +707,7 @@ namespace Archetype
         return HP_TYPE_MUNITION;
     }
 
-    // Memoized in RangeCached / CachedMunitionRange. No motor: range = munition Lifetime *
-    // MuzzleVelocity. With a motor: delay-phase coast + accelerated burn distance + post-burn
-    // coast at the burned-up-to velocity.
+    // The way before, during and after the burn of the motor.
     // Retail: 0x062f6910
     float CGunArchetype::GetMunitionRange() const
     {
@@ -766,8 +743,7 @@ namespace Archetype
             return CachedMunitionRange;
         }
 
-        // The whole sum stays in double, in a fixed order of operations; only the final value is
-        // rounded to float.
+        // The sum is rounded to float once, at the end.
         double const mv = MuzzleVelocity;
         double const burnTime = motor->Lifetime;
         double const accel = motor->Accel;
@@ -783,8 +759,6 @@ namespace Archetype
     // Retail: 0x062f68a0
     int CGunArchetype::GetNumberOfHPTypes() const
     {
-        // Falls back to 23 (the default table's real entries) when the hp_gun_type list is
-        // empty.
         return !HPGunTypes.empty() ? (int)HPGunTypes.size() : DEFAULT_GUN_HP_COUNT;
     }
 }

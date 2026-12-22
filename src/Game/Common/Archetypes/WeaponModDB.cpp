@@ -1,7 +1,4 @@
-// The weapon modifier database: the damage modifier of each weapon type against each shield
-// type, read from the weapon mod INI.
-//
-// The declarations are in WeaponModDB.h.
+// The weapon modifier database.
 //
 // Retail: Common.dll, Common\WeaponModDB.cpp.
 
@@ -31,10 +28,8 @@ namespace
     std::map<unsigned, WeaponType> s_WeaponTypes;
 } // namespace
 
-// Called from DataConfig's startup with the resolved path. The path is opened as given. Each
-// [WeaponType] starts with no current type; "nickname" inserts {id, empty map} (an existing
-// entry is kept) and makes it current; "shield_mod" with a current type inserts
-// CreateID(value 0) -> value 1 (first one stays).
+// A second [WeaponType] with the same nickname adds to the first. The first shield_mod of a shield
+// type stays.
 // Retail: 0x06341790
 void __cdecl WeaponModDBLoad(char const* path)
 {
@@ -83,7 +78,6 @@ void __cdecl WeaponModDBDestroy()
     s_WeaponTypes.clear();
 }
 
-// A missing weapon or shield entry leaves damage unchanged.
 // Retail: 0x06341c70
 float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldTypeID)
 {

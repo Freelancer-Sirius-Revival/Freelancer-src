@@ -1,7 +1,4 @@
-// Fuses: CFuse and CFuseAction (lifetime, timed actions with per sub-object triggers, burn and
-// unburn) and FuseDB, which remembers the fuse INI paths.
-//
-// The petal and weapon modifier databases are in PetalInterfaceDatabase.cpp and WeaponModDB.cpp.
+// The fuses: CFuse, CFuseAction and FuseDB.
 //
 // Retail: Common.dll, the Fuse classes.
 
@@ -22,12 +19,11 @@
 // Constants local to this file.
 namespace
 {
-    // CFuseAction's m_AtT before an "at_t" line: no burn window reaches it.
+    // Without an "at_t" key. No burn reaches this time.
     float const NO_TRIGGER_TIME = -1.0f;
-    // CFuseAction's m_AtTEnd when "at_t" has no second value (no random range); compared
-    // exactly.
+    // "at_t" without a second value.
     float const NO_RANDOM_RANGE = -1.0f;
-    // 2^-15, the rand() scale in CFuseAction::Randomize.
+    // 1 / 32768, for rand().
     float const RAND_SCALE = 3.0517578125e-05f;
 } // namespace
 
@@ -36,8 +32,6 @@ std::list<FixedString<260>> FuseDB::s_FuseINIFiles;
 // Retail: 0x062be260
 void __cdecl FuseDB::AddFuseINIFile(char const* path)
 {
-    // Nothing is opened or parsed here: the consumer modules (freelancer.exe, Server.dll) read
-    // these files themselves.
     FixedString<260> stored;
     stored = path;
     s_FuseINIFiles.push_back(stored);
@@ -48,10 +42,6 @@ void __cdecl FuseDB::Shutdown()
 {
     s_FuseINIFiles.clear();
 }
-
-// ---------------------------------------------------------------------------
-// CFuseAction
-// ---------------------------------------------------------------------------
 
 // Retail: 0x062bd3d0
 CFuseAction::CFuseAction()
@@ -100,7 +90,6 @@ bool CFuseAction::IsTriggered(unsigned short subObjID) const
 // Retail: 0x062bd730
 void CFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
-    // The source id is not used by the base class.
     (void)sourceID;
     m_Triggered = true;
     std::vector<unsigned short>::iterator it =
@@ -109,7 +98,6 @@ void CFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
         m_TriggeredSubObjs.push_back(subObjID);
 }
 
-// Remove one sub-object. IsTriggered() stays true even after the last removal.
 // Retail: 0x062bd790
 void CFuseAction::UnTrigger(unsigned short subObjID)
 {
@@ -122,15 +110,12 @@ void CFuseAction::UnTrigger(unsigned short subObjID)
 // Retail: 0x062bd430
 bool CFuseAction::ShouldRandomize() const
 {
-    // An exact compare.
     return m_AtTEnd != NO_RANDOM_RANGE;
 }
 
-// Replace the range with a single trigger time so the next pass skips this action.
 // Retail: 0x062bef20
 float CFuseAction::Randomize()
 {
-    // Kept in double until the final store.
     float const begin = m_AtT;
     float const end = m_AtTEnd;
     int const roll = rand();
@@ -150,7 +135,6 @@ float CFuseAction::GetTriggerTime() const
 // Retail: 0x062beeb0
 void CFuseAction::CopyArchProperties(CFuseAction const& other)
 {
-    // Copies the archetype part only: m_AtT and m_AtTEnd.
     m_AtT = other.m_AtT;
     m_AtTEnd = other.m_AtTEnd;
 }
@@ -158,8 +142,7 @@ void CFuseAction::CopyArchProperties(CFuseAction const& other)
 // Retail: 0x062beed0
 bool CFuseAction::ReadFuseActionValue(INIReader& reader)
 {
-    // Consumes only "at_t"; a non-empty value 1 makes it a random range.
-    // Anything else -> false so the subclass handles it.
+    // A second value of "at_t" makes a random range.
     if (!reader.IsValue("at_t"))
         return false;
     m_AtT = reader.GetValueFloat(0);
@@ -167,10 +150,6 @@ bool CFuseAction::ReadFuseActionValue(INIReader& reader)
         m_AtTEnd = reader.GetValueFloat(1);
     return true;
 }
-
-// ---------------------------------------------------------------------------
-// CFuse
-// ---------------------------------------------------------------------------
 
 // Retail: 0x062bd020
 CFuse::CFuse(IDString const& nicknameIn, float lifetimeIn)
@@ -188,8 +167,7 @@ CFuse::CFuse(CFuse const& other)
     , m_DeathFuse(other.m_DeathFuse)
     , m_NeedsRandomize(other.m_NeedsRandomize)
 {
-    // Burns are never copied. Every action is cloned and inserted under
-    // other's key rather than the clone's trigger time.
+    // The burns are not copied.
     for (auto const& [time, action] : other.m_Actions)
     {
         CFuseAction* clone = action->Clone();
@@ -209,7 +187,7 @@ CFuse::~CFuse()
 // Retail: 0x062bd100
 CFuse& CFuse::operator=(CFuse const& other)
 {
-    // Memberwise assignment: the CFuseAction pointers are shared, not cloned.
+    // The actions are shared with other, not copied.
     m_Nickname = other.m_Nickname;
     m_LifetimeSec = other.m_LifetimeSec;
     m_DeathFuse = other.m_DeathFuse;
@@ -234,8 +212,6 @@ void CFuse::FreeActions()
 // Retail: 0x062bdc50
 bool CFuse::ReadFuseValues(INIReader& reader)
 {
-    // FreeActions is a virtual call. Always true; m_NeedsRandomize and the burn list are not
-    // touched.
     FreeActions();
     m_Nickname.Clear();
     m_LifetimeSec = FUSE_NO_LIFETIME;
@@ -261,7 +237,6 @@ bool CFuse::IsBurning() const
 // Retail: 0x062bdcf0
 bool CFuse::IsSpent() const
 {
-    // True for the first burn whose window is fully open (NaN fails).
     for (FuseBurn const& burn : m_Burns)
     {
         if (burn.Lower <= 0.0f && burn.Upper >= 1.0f)
@@ -273,7 +248,6 @@ bool CFuse::IsSpent() const
 // Retail: 0x062bdd30
 bool CFuse::IsSpentAt(float t) const
 {
-    // False for t outside [0, 1] or NaN; then true for the first burn whose window holds t.
     if (!(t >= 0.0f))
         return false;
     if (!(t <= 1.0f))
@@ -286,11 +260,9 @@ bool CFuse::IsSpentAt(float t) const
     return false;
 }
 
-// The sub-object and ignition time identify a burn, regardless of its source.
 // Retail: 0x062bdd90
 bool CFuse::IgniteAt(unsigned sourceID, unsigned short subObjID, float atTIn)
 {
-    // An existing burn with the same sub-object and ignition time refuses.
     for (FuseBurn const& burn : m_Burns)
     {
         if (burn.SubObjID == subObjID && burn.IgniteT == atTIn)
@@ -306,13 +278,11 @@ bool CFuse::IgniteAt(unsigned sourceID, unsigned short subObjID, float atTIn)
     return true;
 }
 
-// Advance every burn in both directions before firing actions once per sub-object.
 // Retail: 0x062bde40
 void CFuse::Burn(float dt)
 {
-    // The step is rounded to float. The first pass widens every window, clamped to [0, 1]
-    // (compares on the unrounded values). The second triggers every action keyed in
-    // [Lower, Upper] not yet triggered for the burn's sub-object.
+    // First all burns grow, then each burn triggers the actions it has reached, once for its
+    // sub-object. The step is rounded to float.
     if (m_Burns.empty())
         return;
     float const step = (float)((double)dt / m_LifetimeSec);
@@ -340,14 +310,11 @@ void CFuse::Burn(float dt)
     }
 }
 
-// Remove the burn before undoing actions that may call back into this fuse.
 // Retail: 0x062bdf50
 bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
 {
-    // The burn is removed, then every action in its window that reports itself triggered at
-    // all (the no-argument IsTriggered) is untriggered for its sub-object. The removal comes
-    // first because an ignite_fuse action whose chain leads back to this fuse unlights it again
-    // from inside the loop; that inner call finds no burn and changes nothing.
+    // The burn is removed first, because an ignite_fuse action can lead back to this fuse. The
+    // inner call then finds no burn.
     for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
         if (it->SubObjID != subObjID || !(it->IgniteT == atTIn))
@@ -387,7 +354,7 @@ void CFuse::UnLoad() const
 // Retail: 0x062be0a0
 void CFuse::RandomizeActions()
 {
-    // A randomizable action is erased, randomized and re-inserted under its new trigger time.
+    // An action with a random range moves to its new time in the map.
     if (!m_NeedsRandomize)
         return;
 
@@ -412,16 +379,11 @@ void CFuse::RandomizeActions()
 // Retail: 0x062be240
 bool CFuse::OverrideLifetime(float newLifetime)
 {
-    // Only while no burn is live.
     if (!m_Burns.empty())
         return false;
     m_LifetimeSec = newLifetime;
     return true;
 }
 
-// ===========================================================================
-// Explicit STL instantiation, exported: std::vector<unsigned short>, the type of
-// CFuseAction's sub-object id list. The element is a real unsigned short, not a VC6 wide character.
-// Importing declaration: Fuse.h.
-// ===========================================================================
+// For the other modules, see Fuse.h.
 template class COMMON_API std::vector<unsigned short>;

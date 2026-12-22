@@ -1,6 +1,4 @@
-// Loadout: the loadout table read from the loadout INI files.
-//
-// Load / Free / Get / GetID, and the readers for the equip and cargo lines of a loadout.
+// The loadout table and the readers of its lines.
 //
 // Retail: Common.dll, Common\Loadout.cpp.
 
@@ -8,7 +6,7 @@
 #include "Common/Loadout.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, UCRT saturates
+#include "Decomp/MsvcrtCompat.h"
 #include "Core/MsvcrtAtof.h"
 #include "DACOM/DACOM.h"
 
@@ -17,8 +15,7 @@
 // Helpers local to this file.
 namespace
 {
-    // ReadEquipLine / ReadCargoLine: MSVCRT atoi of the token; when that is 0, CreateID of it
-    // (through the identity Archetype::GetAsteroidID). No null or empty test.
+    // A number is the archetype id, any other text a nickname.
     unsigned ParseArchToken(char const* text)
     {
         unsigned const asInt = MsvcrtAtoi(text);
@@ -28,18 +25,13 @@ namespace
     }
 } // namespace
 
-// ---------------------------------------------------------------------------
-// Loadout
-// ---------------------------------------------------------------------------
-
 // Variables local to this file.
 namespace
 {
-    // The loadout table, each Loadout::Map held by value.
     std::map<unsigned, Loadout::Map> s_Loadouts;
 } // namespace
 
-// Equipped, count 1, arch, hardpoint (internal when empty), health.
+// equip = archetype, hardpoint, health. Without a hardpoint the item is internal.
 // Retail: 0x06311b70
 bool __cdecl Loadout::ReadEquipLine(INIReader& reader, EquipDesc& desc)
 {
@@ -64,8 +56,8 @@ bool __cdecl Loadout::ReadEquipLine(INIReader& reader, EquipDesc& desc)
     return true;
 }
 
-// Not equipped; value 1 the count; value 2 the hardpoint -- except that a value 2 whose atof
-// is not 0.0 ends the line there, before health and mission.
+// cargo = archetype, count, hardpoint, health, mission. A number in place of the hardpoint ends the
+// line.
 // Retail: 0x06311c30
 bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
 {
@@ -97,11 +89,7 @@ bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
     return true;
 }
 
-// The path is opened as given (no GetFileSysPath); the bool argument is never read. Returns
-// the growth of the loadout map. A second "nickname" in a block is ignored; an existing entry
-// has its items erased and its id maker reset. "equip" and "cargo" lines before the nickname
-// are logged and left out. "archetype" is kept in ShipArchetypeID (Decomp-only; the original
-// tests the key and ignores it). The reader is not closed explicitly.
+// Returns the number of new loadouts. A known nickname replaces the existing loadout.
 // Retail: 0x063115e0
 int __cdecl Loadout::Load(char const* path, bool reload)
 {
@@ -140,14 +128,11 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                 {
                     current->Items.Clear();
                     current->IDMaker.Reset();
-                    // Decomp-only: a block read again drops its archetype too.
                     current->ShipArchetypeID = 0;
                 }
             }
             else if (current == nullptr)
             {
-                // A line ahead of the block's nickname has no loadout to go to; an equip
-                // or cargo line there is left out.
                 if (reader.IsValue("equip") || reader.IsValue("cargo"))
                 {
                     g_Fdump(FDUMP_ERROR,
@@ -164,7 +149,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
             }
             else if (reader.IsValue("cargo"))
             {
-                // A fresh id only when the item was appended.
+                // An item that joined an existing one needs no id.
                 EquipDesc desc;
                 ReadCargoLine(reader, desc);
                 bool const combinable = ArchIsCombinable(desc.ArchID) && desc.IsInternal();
@@ -173,7 +158,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
             }
             else if (reader.IsValue("archetype"))
             {
-                // Decomp-only: kept for the plugin interface (GetLoadoutArchetype).
+                // For the plugin interface (GetLoadoutArchetype).
                 current->ShipArchetypeID = CreateNicknameID(reader.GetValueString());
             }
         }
@@ -182,7 +167,6 @@ int __cdecl Loadout::Load(char const* path, bool reload)
     return (int)(s_Loadouts.size() - saved);
 }
 
-// Destroys every Map in place.
 // Retail: 0x06311ab0
 void __cdecl Loadout::Free()
 {
