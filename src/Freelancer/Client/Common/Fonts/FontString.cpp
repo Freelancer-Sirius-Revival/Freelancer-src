@@ -84,6 +84,70 @@ enum BreakKind
     WRAP_BREAK_OVERFLOW
 };
 
+// The next piece of a line: the characters up to and including a break, or those that still fit.
+struct WrapChunk
+{
+    int Length;
+    float Width;
+    BreakKind Break;
+};
+
+// A NUL is uncounted; CR/LF and space/tab are counted and break; any other character is counted
+// while the width so far + its advance (unrounded x87 sum) is not greater than the width left,
+// else overflow.
+WrapChunk MeasureWrapChunk(IFont* font, wchar_t const* text, float widthLeft)
+{
+    WrapChunk chunk = {0, 0.0f, WRAP_BREAK_NONE};
+    while (chunk.Break == WRAP_BREAK_NONE)
+    {
+        wchar_t const ch = text[chunk.Length];
+        float const adv = font->GetGlyphAdvance(ch);
+        if (ch == L'\0')
+        {
+            chunk.Break = WRAP_BREAK_END;
+            return chunk;
+        }
+        if (ch == L'\r' || ch == L'\n')
+        {
+            chunk.Break = WRAP_BREAK_NEWLINE;
+        }
+        else if (ch == L' ' || ch == L'\t')
+        {
+            chunk.Break = WRAP_BREAK_SPACE;
+        }
+        else if (!((double)chunk.Width + (double)adv <= (double)widthLeft))
+        {
+            chunk.Break = WRAP_BREAK_OVERFLOW;
+            return chunk;
+        }
+        ++chunk.Length;
+        chunk.Width = (float)((double)adv + (double)chunk.Width);
+    }
+    return chunk;
+}
+
+// Copy a line into its buffer, which is grown when the text does not fit.
+void StoreWrappedLine(wchar_t*& line, unsigned& capacity, wchar_t const* text)
+{
+    unsigned const len = (unsigned)wcslen(text);
+    unsigned const need = len + 1;
+    if (need > capacity)
+    {
+        if (line != nullptr)
+        {
+            line = ReallocWide(line, need * sizeof(wchar_t));
+        }
+        else
+        {
+            line = AllocWideBytes(need * sizeof(wchar_t));
+            line[0] = L'\0';
+        }
+        capacity = need;
+    }
+    wcsncpy(line, text, len);
+    line[len] = L'\0';
+}
+
 // Greedy word-wrap via IFont::GetGlyphAdvance. The lines come as two parallel arrays, text and
 // capacity. Nothing is null-tested.
 // Retail: 0x00418180
@@ -110,46 +174,12 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
         float widthLeft = maxWidth;
         do
         {
-            // One chunk up to a break. A NUL is uncounted; CR/LF and space/tab are counted and
-            // break; any other character is counted while chunk + advance (unrounded x87 sum)
-            // is not greater than the width left, else overflow.
-            int taken = 0;
-            float accum = 0.0f;
-            BreakKind breakKind = WRAP_BREAK_NONE;
-            bool hitBreak = false;
-            do
-            {
-                wchar_t const ch = cursor[taken];
-                float const adv = font->GetGlyphAdvance(ch);
-                if (ch == L'\0')
-                {
-                    breakKind = WRAP_BREAK_END;
-                    break;
-                }
-                if (ch == L'\r' || ch == L'\n')
-                {
-                    breakKind = WRAP_BREAK_NEWLINE;
-                    hitBreak = true;
-                }
-                else if (ch == L' ' || ch == L'\t')
-                {
-                    breakKind = WRAP_BREAK_SPACE;
-                    hitBreak = true;
-                }
-                else if (!((double)accum + (double)adv <=
-                           (double)widthLeft))
-                {
-                    breakKind = WRAP_BREAK_OVERFLOW;
-                    break;
-                }
-                ++taken;
-                accum = (float)((double)adv + (double)accum);
-            } while (!hitBreak);
+            WrapChunk const chunk = MeasureWrapChunk(font, cursor, widthLeft);
 
             // An overflow chunk after the first is left for the next line.
-            if (firstChunk || breakKind != WRAP_BREAK_OVERFLOW)
+            if (firstChunk || chunk.Break != WRAP_BREAK_OVERFLOW)
             {
-                for (int left = taken; left > 0; --left)
+                for (int left = chunk.Length; left > 0; --left)
                 {
                     wchar_t const ch = *cursor;
                     if (ch != L'\r' && ch != L'\n')
@@ -159,12 +189,11 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
                     }
                     ++cursor;
                 }
-                widthLeft = (float)((double)widthLeft -
-                                               (double)accum);
-                remain = remain - taken;
+                widthLeft = (float)((double)widthLeft - (double)chunk.Width);
+                remain = remain - chunk.Length;
                 *out = L'\0';
             }
-            if (breakKind != WRAP_BREAK_SPACE)
+            if (chunk.Break != WRAP_BREAK_SPACE)
             {
                 lineDone = true;
             }
@@ -175,23 +204,7 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
         if (lineCount >= maxLines)
             continue;
 
-        unsigned const len = (unsigned)wcslen(lineBuf);
-        unsigned const need = len + 1;
-        if (need > lineCaps[lineCount])
-        {
-            if (linePtrs[lineCount] != nullptr)
-            {
-                linePtrs[lineCount] = ReallocWide(linePtrs[lineCount], need * sizeof(wchar_t));
-            }
-            else
-            {
-                linePtrs[lineCount] = AllocWideBytes(need * sizeof(wchar_t));
-                linePtrs[lineCount][0] = L'\0';
-            }
-            lineCaps[lineCount] = need;
-        }
-        wcsncpy(linePtrs[lineCount], lineBuf, len);
-        linePtrs[lineCount][len] = L'\0';
+        StoreWrappedLine(linePtrs[lineCount], lineCaps[lineCount], lineBuf);
         ++lineCount;
     } while (remain > 0);
 
@@ -888,6 +901,98 @@ CFontStringElement* FontString::EnsureChild(unsigned index, FontChildKind kind)
     return result;
 }
 
+// Create one text child per wrapped line and return the line count.
+int FontString::CreateWrappedChildren()
+{
+    // The line limit and the wrap width are both read unsigned.
+    int const LINE_CAPACITY = 1024;
+    unsigned maxLines = (unsigned)m_MaxLines;
+    if (maxLines >= LINE_CAPACITY)
+    {
+        maxLines = LINE_CAPACITY;
+    }
+    wchar_t* linePtrs[LINE_CAPACITY];
+    unsigned lineCaps[LINE_CAPACITY];
+    for (int i = 0; i < LINE_CAPACITY; ++i)
+    {
+        linePtrs[i] = nullptr;
+        lineCaps[i] = 0;
+    }
+    float const wrapWidth = (float)(double)(unsigned)m_ScaleKey;
+    int lineCount = 0;
+    FontStringWordWrap(FontIface, m_Text, wrapWidth, linePtrs, lineCaps, &lineCount,
+                       (int)maxLines);
+
+    // Trailing spaces cut, never below one character.
+    for (int i = 0; i < lineCount; ++i)
+    {
+        CFontStringElement* const child =
+            EnsureChild((unsigned)i, FONT_CHILD_TEXT);
+        wchar_t* const line = linePtrs[i];
+        size_t len = wcslen(line);
+        while (len > 1 && line[len - 1] == L' ')
+        {
+            --len;
+            line[len] = L'\0';
+        }
+        child->SetText(line);
+    }
+
+    // Free every allocated line buffer.
+    for (int i = 0; i < LINE_CAPACITY; ++i)
+    {
+        if (linePtrs[i] != nullptr)
+        {
+            FreeWide(linePtrs[i]);
+            linePtrs[i] = nullptr;
+            lineCaps[i] = 0;
+        }
+    }
+    return lineCount;
+}
+
+// Release the surplus child slots or append empty ones.
+void FontString::ResizeChildren(unsigned count)
+{
+    // The {0, 0} value is a stack temporary.
+    FontStringChildTemp emptySlot(nullptr, FONT_CHILD_TEXT);
+    unsigned const used = (m_ChildBegin == nullptr)
+                              ? 0
+                              : (unsigned)(m_ChildEnd - m_ChildBegin);
+    if (used < count)
+    {
+        InsertChildrenAtEnd(count - used, emptySlot.Slot);
+    }
+    else if (m_ChildBegin != nullptr && count < used)
+    {
+        for (unsigned i = count; i < used; ++i)
+        {
+            ReleaseChildSlot(m_ChildBegin[i]);
+        }
+        m_ChildEnd = m_ChildBegin + count;
+    }
+}
+
+// Set the extents to the widest child (unsigned compare) and the summed heights. The children
+// are not null-checked.
+void FontString::MeasureChildren()
+{
+    m_ExtentW = 0;
+    m_ExtentH = 0;
+    for (unsigned i = 0; m_ChildBegin != nullptr &&
+                         i < (unsigned)(m_ChildEnd - m_ChildBegin);
+         ++i)
+    {
+        int size[2] = {0, 0};
+        m_ChildBegin[i].Child->GetSize(size);
+        if ((unsigned)m_ExtentW < (unsigned)size[0])
+        {
+            m_ExtentW = size[0];
+        }
+        m_ExtentH += size[1];
+    }
+}
+
 // Build one child per line and measure the widest line and total height. Missing text
 // or font leaves the previous children and extents intact.
 // Retail: 0x004155c0
@@ -905,50 +1010,7 @@ void FontString::Rebuild()
 
     if (m_MultiLine)
     {
-        // The line limit and the wrap width are both read unsigned.
-        int const LINE_CAPACITY = 1024;
-        unsigned maxLines = (unsigned)this->m_MaxLines;
-        if (maxLines >= LINE_CAPACITY)
-        {
-            maxLines = LINE_CAPACITY;
-        }
-        wchar_t* linePtrs[LINE_CAPACITY];
-        unsigned lineCaps[LINE_CAPACITY];
-        for (int i = 0; i < LINE_CAPACITY; ++i)
-        {
-            linePtrs[i] = nullptr;
-            lineCaps[i] = 0;
-        }
-        float const wrapWidth =
-            (float)(double)(unsigned)m_ScaleKey;
-        FontStringWordWrap(FontIface, text, wrapWidth, linePtrs, lineCaps, &lineCount,
-                           (int)maxLines);
-
-        // Trailing spaces cut, never below one character.
-        for (int i = 0; i < lineCount; ++i)
-        {
-            CFontStringElement* const child =
-                EnsureChild((unsigned)i, FONT_CHILD_TEXT);
-            wchar_t* const line = linePtrs[i];
-            size_t len = wcslen(line);
-            while (len > 1 && line[len - 1] == L' ')
-            {
-                --len;
-                line[len] = L'\0';
-            }
-            child->SetText(line);
-        }
-
-        // Free every allocated line buffer.
-        for (int i = 0; i < LINE_CAPACITY; ++i)
-        {
-            if (linePtrs[i] != nullptr)
-            {
-                FreeWide(linePtrs[i]);
-                linePtrs[i] = nullptr;
-                lineCaps[i] = 0;
-            }
-        }
+        lineCount = CreateWrappedChildren();
     }
     else
     {
@@ -960,43 +1022,8 @@ void FontString::Rebuild()
         }
     }
 
-    // The child vector resized to the line count. The {0, 0} value is a stack temporary.
-    {
-        FontStringChildTemp emptySlot(nullptr, FONT_CHILD_TEXT);
-        unsigned const wanted = (unsigned)lineCount;
-        unsigned const used = (m_ChildBegin == nullptr)
-                                  ? 0
-                                  : (unsigned)(m_ChildEnd - m_ChildBegin);
-        if (used < wanted)
-        {
-            InsertChildrenAtEnd(wanted - used, emptySlot.Slot);
-        }
-        else if (m_ChildBegin != nullptr && wanted < used)
-        {
-            // Each surplus slot released.
-            for (unsigned i = wanted; i < used; ++i)
-            {
-                ReleaseChildSlot(m_ChildBegin[i]);
-            }
-            m_ChildEnd = m_ChildBegin + wanted;
-        }
-    }
-
-    // Measure children by maximum width (unsigned compare), summed heights.
-    m_ExtentW = 0;
-    m_ExtentH = 0;
-    for (unsigned i = 0; m_ChildBegin != nullptr &&
-                         i < (unsigned)(m_ChildEnd - m_ChildBegin);
-         ++i)
-    {
-        int size[2] = {0, 0};
-        m_ChildBegin[i].Child->GetSize(size);
-        if ((unsigned)m_ExtentW < (unsigned)size[0])
-        {
-            m_ExtentW = size[0];
-        }
-        m_ExtentH += size[1];
-    }
+    ResizeChildren((unsigned)lineCount);
+    MeasureChildren();
 }
 
 // Retail: 0x00414570
@@ -1156,22 +1183,7 @@ void FontString::SetNumberText(char const* format)
     // empties non-empty text releases its children first.
     CNumberStringChild* const child = static_cast<CNumberStringChild*>(EnsureChild(0, FONT_CHILD_NUMBER));
     child->Printf(format);
-    // Widest width (unsigned) and summed height; the children are not null-checked.
-    m_ExtentW = 0;
-    m_ExtentH = 0;
-    for (unsigned index = 0;
-         m_ChildBegin != nullptr &&
-         index < (unsigned)(m_ChildEnd - m_ChildBegin);
-         ++index)
-    {
-        int size[2] = {0, 0};
-        m_ChildBegin[index].Child->GetSize(size);
-        if ((unsigned)size[0] > (unsigned)m_ExtentW)
-        {
-            m_ExtentW = size[0];
-        }
-        m_ExtentH += size[1];
-    }
+    MeasureChildren();
 }
 
 // ---------------------------------------------------------------------------
@@ -1470,6 +1482,25 @@ void CNumberStringChild::SetText(wchar_t const* text)
     (void)text;
 }
 
+// The glyph string of the font's number face, both created when missing; null when the face has
+// no glyphs.
+CFontStringChild* CNumberStringChild::EnsureFaceGlyph()
+{
+    if (m_FaceCache == nullptr)
+    {
+        m_FaceCache = NumberFaceGetOrCreate(m_Font);
+    }
+    if (m_FaceCache == nullptr)
+    {
+        return nullptr;
+    }
+    if (m_FaceCache->Glyph == nullptr)
+    {
+        NumberFaceCreateGlyph(m_FaceCache);
+    }
+    return m_FaceCache->Glyph;
+}
+
 // Use the shared number face for height and sum the advances of the selected glyphs.
 // Retail: 0x00415090
 int* CNumberStringChild::GetSize(int* outWH)
@@ -1479,47 +1510,18 @@ int* CNumberStringChild::GetSize(int* outWH)
         m_LayoutGen = g_FontLayoutGeneration;
         m_Width = 0;
         m_Height = 0;
-        if (m_FaceCache == nullptr)
+        CFontStringChild* const glyph = EnsureFaceGlyph();
+        if (glyph != nullptr)
         {
-            m_FaceCache = NumberFaceGetOrCreate(m_Font);
-        }
-        NumberFace* const face = m_FaceCache;
-        if (face != nullptr)
-        {
-            if (face->Glyph == nullptr)
+            int glyphSize[2] = {0, 0};
+            glyph->GetSize(glyphSize);
+            m_Height = glyphSize[1];
+            for (unsigned char* it = m_GlyphFirst; it != m_GlyphLast; ++it)
             {
-                NumberFaceCreateGlyph(face);
-            }
-            CFontStringChild* const glyph = face->Glyph;
-            if (glyph != nullptr)
-            {
-                int glyphSize[2] = {0, 0};
-                glyph->GetSize(glyphSize);
-                m_Height = glyphSize[1];
-                // A face gone stale meanwhile gets its table rebuilt first (the steps of
-                // NumberFace::Rebuild).
-                for (unsigned char* it = m_GlyphFirst; it != m_GlyphLast; ++it)
-                {
-                    unsigned const index = *it;
-                    if (face->LayoutGen != g_FontLayoutGeneration)
-                    {
-                        if (face->Glyph == nullptr)
-                        {
-                            NumberFaceCreateGlyph(face);
-                        }
-                        CFontStringChild* const current = face->Glyph;
-                        if (current != nullptr)
-                        {
-                            face->LayoutGen = g_FontLayoutGeneration;
-                            FontAtlasPage* const page = current->EnsurePages(false);
-                            if (page != nullptr)
-                            {
-                                NumberFaceBuildTable(face, current, page);
-                            }
-                        }
-                    }
-                    m_Width += face->Advance[index];
-                }
+                unsigned const index = *it;
+                // Measuring a glyph string can leave the face stale.
+                m_FaceCache->Rebuild();
+                m_Width += m_FaceCache->Advance[index];
             }
         }
     }
@@ -1626,24 +1628,12 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
     {
         return;
     }
-    if (m_FaceCache == nullptr)
-    {
-        m_FaceCache = NumberFaceGetOrCreate(m_Font);
-    }
-    NumberFace* const face = m_FaceCache;
-    if (face == nullptr)
-    {
-        return;
-    }
-    if (face->Glyph == nullptr)
-    {
-        NumberFaceCreateGlyph(face);
-    }
-    CFontStringChild* const glyph = face->Glyph;
+    CFontStringChild* const glyph = EnsureFaceGlyph();
     if (glyph == nullptr)
     {
         return;
     }
+    NumberFace* const face = m_FaceCache;
     // No release of the glyph on failure here.
     FontAtlasPage* const page = glyph->EnsurePages(false);
     if (page == nullptr)

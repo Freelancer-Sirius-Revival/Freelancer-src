@@ -238,6 +238,35 @@ namespace
     {
         return MathEngineCached(s_TransformMathEngine);
     }
+
+    // Draw the collected WIN3D_QUADS as triangles: each quad becomes (0,1,2) and (0,2,3); the run
+    // is capped.
+    void DrawQuads(IRenderPipeline* pipe, unsigned vertexCount)
+    {
+        unsigned usable = (unsigned)s_IndexCount;
+        if (usable > MAX_QUAD_INDICES)
+            usable = MAX_QUAD_INDICES;
+
+        static unsigned short quadIndices[(MAX_QUAD_INDICES / 4) * 6];
+        unsigned out = 0;
+        for (unsigned i = 3; i < usable; i += 4)
+        {
+            const unsigned short a = s_Indices[i - 3];
+            const unsigned short b = s_Indices[i - 2];
+            const unsigned short c = s_Indices[i - 1];
+            const unsigned short d = s_Indices[i];
+
+            quadIndices[out + 0] = a;
+            quadIndices[out + 1] = b;
+            quadIndices[out + 2] = c;
+            quadIndices[out + 3] = a;
+            quadIndices[out + 4] = c;
+            quadIndices[out + 5] = d;
+            out += 6;
+        }
+
+        pipe->DrawIndexedPrimitiveUp(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, quadIndices, out, 0);
+    }
 } // namespace
 
 Transform g_Win3DModelview = {Matrix(1.0f, 0.0f, 0.0f,
@@ -957,33 +986,8 @@ void Win3DEnd()
         }
 
         case WIN3D_QUADS:
-        {
-            // Each quad becomes (0,1,2) and (0,2,3); the run is capped.
-            unsigned usable = (unsigned)s_IndexCount;
-            if (usable > MAX_QUAD_INDICES)
-                usable = MAX_QUAD_INDICES;
-
-            static unsigned short quadIndices[(MAX_QUAD_INDICES / 4) * 6];
-            unsigned out = 0;
-            for (unsigned i = 3; i < usable; i += 4)
-            {
-                const unsigned short a = s_Indices[i - 3];
-                const unsigned short b = s_Indices[i - 2];
-                const unsigned short c = s_Indices[i - 1];
-                const unsigned short d = s_Indices[i];
-
-                quadIndices[out + 0] = a;
-                quadIndices[out + 1] = b;
-                quadIndices[out + 2] = c;
-                quadIndices[out + 3] = a;
-                quadIndices[out + 4] = c;
-                quadIndices[out + 5] = d;
-                out += 6;
-            }
-
-            pipe->DrawIndexedPrimitiveUp(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, quadIndices, out, 0);
+            DrawQuads(pipe, vertexCount);
             break;
-        }
 
         default:
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: glEnd invalid vertex mode (0x%X)\n",

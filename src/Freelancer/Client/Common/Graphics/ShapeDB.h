@@ -84,6 +84,7 @@ struct TexShape : TextureRef
     // upper-left / lower-right components mean "derive from the rect".
     void SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
                  float lowerRightU, float lowerRightV);
+    void SetFullRect();
 };
 
 // The map comparator: _stricmp on the key text.

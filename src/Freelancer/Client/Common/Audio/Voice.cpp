@@ -166,6 +166,120 @@ void CVoiceProfile::ResolveScriptFile()
     m_UTFPath = fullPath;
 }
 
+// One [Voice] section. Returns the profile it adds, or the existing one its "extend" line names;
+// null when the nickname is taken or the extended profile is unknown.
+CVoiceProfile* CVoiceProfile::ReadVoiceSection(INIReader& reader)
+{
+    CVoiceProfile local;
+    unsigned int extendLength = 0;
+    char extendName[0x80];
+    extendName[0] = '\0';
+
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("nickname"))
+        {
+            char const* nickname = reader.GetValueString();
+            local.m_ID.ID = CreateNicknameID(nickname);
+            local.m_Name = StringAlloc(nickname, false);
+        }
+        else if (reader.IsValue("extend"))
+        {
+            char const* extend = reader.GetValueString();
+            if (extend == nullptr)
+            {
+                extendLength = 0;
+                extendName[0] = '\0';
+            }
+            else
+            {
+                extendLength = CopyBoundedString(extendName, sizeof(extendName), extend);
+            }
+        }
+        else if (reader.IsValue("script"))
+        {
+            char const* script = reader.GetValueString();
+            local.m_Scripts.push_back(std::string(script));
+        }
+        else
+        {
+            g_Fdump(FDUMP_WARNING,
+                  "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
+                  __FILE__, __LINE__, local.m_ID.GetLogString(),
+                  reader.GetNamePtr());
+        }
+    }
+
+    if (extendLength != 0)
+    {
+        std::map<unsigned int, CVoiceProfile>::iterator found =
+            s_VoiceProfiles.find(CreateID(extendName));
+        return found != s_VoiceProfiles.end() ? &found->second : nullptr;
+    }
+
+    std::pair<std::map<unsigned int, CVoiceProfile>::iterator, bool> inserted =
+        s_VoiceProfiles.insert(
+            std::map<unsigned int, CVoiceProfile>::value_type(local.m_ID.ID, local));
+    if (!inserted.second)
+        return nullptr;
+
+    CVoiceProfile* const added = &inserted.first->second;
+    added->ResolveScriptFile();
+    return added;
+}
+
+// One [Sound] section: a message of this profile.
+void CVoiceProfile::ReadSoundSection(INIReader& reader)
+{
+    CVoiceMsg msg;
+    msg.m_Owner = this;
+
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("file"))
+        {
+            // The file uses the ID already read, so the order of msg and file matters.
+            SetSoundFile(msg.m_ID.ID, reader.GetValueString());
+        }
+        else if (reader.IsValue("priority"))
+        {
+            msg.m_Priority = (signed char)reader.GetValueInt(0);
+        }
+        else if (reader.IsValue("attenuation"))
+        {
+            msg.m_Attenuation = (signed char)reader.GetValueInt(0);
+        }
+        else if (reader.IsValue("duration"))
+        {
+            // The INI files carry it; nothing stores it.
+        }
+        else if (reader.IsValue("msg"))
+        {
+            msg.m_ID.ID = CreateNicknameID(reader.GetValueString(0));
+        }
+        else
+        {
+            g_Fdump(FDUMP_WARNING,
+                  "%s(%d) : *** WARNING: Voice (%s) has invalid [Sound] "
+                  "parameter %s",
+                  __FILE__, __LINE__, GetName(),
+                  reader.GetNamePtr());
+        }
+    }
+
+    if (msg.m_ID.IsEmpty())
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Voice (%s) missing [Sound] msg parameter",
+              __FILE__, __LINE__, GetName());
+    }
+    else if (m_Messages.find(msg.m_ID.ID) == m_Messages.end())
+    {
+        // First entry wins; duplicates are dropped.
+        m_Messages.insert(std::map<unsigned int, CVoiceMsg>::value_type(msg.m_ID.ID, msg));
+    }
+}
+
 // Each [Voice] selects the profile for subsequent messages. An extend entry
 // adds messages to an existing profile without increasing the profile count.
 // Retail: 0x00430b00
@@ -176,137 +290,27 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
     INIReader reader;
     CVoiceProfile* current = nullptr;
 
-    if (reader.Open(fullPath, false) && reader.ReadHeader())
+    if (reader.Open(fullPath, false))
     {
-        do
+        while (reader.ReadHeader())
         {
             if (reader.IsHeader("Voice"))
             {
-                CVoiceProfile local;
-                unsigned int extendLength = 0;
-                char extendName[0x80];
-                extendName[0] = '\0';
-
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("nickname"))
-                    {
-                        char const* nickname = reader.GetValueString();
-                        local.m_ID.ID = CreateNicknameID(nickname);
-                        local.m_Name = StringAlloc(nickname, false);
-                    }
-                    else if (reader.IsValue("extend"))
-                    {
-                        char const* extend = reader.GetValueString();
-                        if (extend == nullptr)
-                        {
-                            extendLength = 0;
-                            extendName[0] = '\0';
-                        }
-                        else
-                        {
-                            extendLength = CopyBoundedString(extendName, sizeof(extendName), extend);
-                        }
-                    }
-                    else if (reader.IsValue("script"))
-                    {
-                        char const* script = reader.GetValueString();
-                        local.m_Scripts.push_back(std::string(script));
-                    }
-                    else
-                    {
-                        g_Fdump(FDUMP_WARNING,
-                              "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
-                              __FILE__, __LINE__, local.m_ID.GetLogString(),
-                              reader.GetNamePtr());
-                    }
-                }
-
-                if (extendLength == 0)
-                {
-                    std::pair<std::map<unsigned int, CVoiceProfile>::iterator, bool> inserted =
-                        s_VoiceProfiles.insert(
-                            std::map<unsigned int, CVoiceProfile>::value_type(local.m_ID.ID, local));
-                    if (inserted.second)
-                    {
-                        current = &inserted.first->second;
-                        current->ResolveScriptFile();
-                    }
-                    else
-                    {
-                        current = nullptr;
-                    }
-                }
-                else
-                {
-                    // `extend = <nickname>`: the following [Sound] blocks land in that profile.
-                    std::map<unsigned int, CVoiceProfile>::iterator found =
-                        s_VoiceProfiles.find(CreateID(extendName));
-                    current = found != s_VoiceProfiles.end() ? &found->second : nullptr;
-                }
+                current = ReadVoiceSection(reader);
             }
             else if (reader.IsHeader("Sound") || reader.IsHeader("VoiceSound"))
             {
-                if (current == nullptr)
+                if (current != nullptr)
+                {
+                    current->ReadSoundSection(reader);
+                }
+                else
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "Voice [Sound] listed outside [Voice] block\n");
                 }
-                else
-                {
-                    CVoiceMsg msg;
-                    msg.m_Owner = current;
-
-                    while (reader.ReadValue())
-                    {
-                        if (reader.IsValue("file"))
-                        {
-                            // The file uses the ID already read, so the order of msg and file matters.
-                            current->SetSoundFile(msg.m_ID.ID, reader.GetValueString());
-                        }
-                        else if (reader.IsValue("priority"))
-                        {
-                            msg.m_Priority =
-                                (signed char)reader.GetValueInt(0);
-                        }
-                        else if (reader.IsValue("attenuation"))
-                        {
-                            msg.m_Attenuation =
-                                (signed char)reader.GetValueInt(0);
-                        }
-                        else if (reader.IsValue("duration"))
-                        {
-                            // The INI files carry it; nothing stores it.
-                        }
-                        else if (reader.IsValue("msg"))
-                        {
-                            msg.m_ID.ID = CreateNicknameID(reader.GetValueString(0));
-                        }
-                        else
-                        {
-                            g_Fdump(FDUMP_WARNING,
-                                  "%s(%d) : *** WARNING: Voice (%s) has invalid [Sound] "
-                                  "parameter %s",
-                                  __FILE__, __LINE__, current->GetName(),
-                                  reader.GetNamePtr());
-                        }
-                    }
-
-                    if (msg.m_ID.IsEmpty())
-                    {
-                        g_Fdump(FDUMP_ERROR,
-                              "%s(%d) : *** ERROR: Voice (%s) missing [Sound] msg parameter",
-                              __FILE__, __LINE__, current->GetName());
-                    }
-                    else if (current->m_Messages.find(msg.m_ID.ID) == current->m_Messages.end())
-                    {
-                        // First entry wins; duplicates are dropped.
-                        current->m_Messages.insert(
-                            std::map<unsigned int, CVoiceMsg>::value_type(msg.m_ID.ID, msg));
-                    }
-                }
             }
-        } while (reader.ReadHeader());
+        }
     }
 
     reader.Close();

@@ -55,6 +55,26 @@ namespace
 
     // The `[Data] effect_shapes =` queue of StringAlloc'd paths.
     std::vector<char const*> s_EffectShapeFiles;
+
+    // Find a texture by name; null with a warning when it is missing. The lookup's reference is
+    // dropped at once; shapes take their own.
+    void* FindLibraryTexture(ITextureLibrary2* library, char const* name)
+    {
+        void* texture = nullptr;
+        NameKey query;
+        query.Name = name;
+        query.CRC = DACOM_CRC::GetCRC32(name);
+        if (library->FindTextureByCRC(&query, &texture) != GR_OK)
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
+                  __FILE__, __LINE__, EMPTY, name);
+        }
+        else
+        {
+            library->ReleaseTextureRecord(texture);
+        }
+        return texture;
+    }
 } // namespace
 
 ShapeDB g_MouseShapeDB;
@@ -227,6 +247,14 @@ void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, flo
     OffsetV = (midV - centerY) * invHalfH;
 }
 
+// The rect over the whole texture; nothing without a texture.
+void TexShape::SetFullRect()
+{
+    if (Texture != nullptr)
+        SetRect(0.f, 0.f, 0.f, 0.f, CORNER_FROM_RECT, CORNER_FROM_RECT, CORNER_FROM_RECT,
+                CORNER_FROM_RECT);
+}
+
 // ------------------------------------------------------------------------ ShapeDB
 
 bool ShapeKeyLess::operator()(FixedString<24> const& a, FixedString<24> const& b) const
@@ -307,7 +335,43 @@ struct ShapeDB::LoadState
     // Set by `file`, `shape_name` and [Shape]; cleared by `name`/`texture_name`, which
     // complain when it is already clear.
     bool ExpectTexture;
+
+    // Load the texture group of a `file` value. A file named twice in a row is loaded once.
+    void LoadTextureFile(char const* fileName);
 };
+
+void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
+{
+    FixedString<MAX_PATH> value;
+    value.Length = 0;
+    value.Data[0] = '\0';
+    value = fileName;
+    if (value.Length == 0 || _stricmp(CurrentFile.Data, value.Data) == 0)
+        return;
+
+    CurrentFile.Length =
+        CopyBoundedString(CurrentFile.Data, MAX_PATH, value.Data);
+
+    // A "FileSystem" for the archive, created under DALib::g_DataFileSystem.
+    IFileSystem* archive = nullptr;
+    FileSystemDesc desc;
+    desc.Init(CurrentFile.Data, "FileSystem");
+    if (DALib::g_DataFileSystem->CreateInstance(&desc,
+                                    reinterpret_cast<void**>(&archive)) == GR_OK)
+    {
+        // The group is queued whatever the result.
+        int group = NO_TEXTURE_GROUP;
+        Library->LoadTextureGroup(archive, &group);
+        LoadedGroups->push_back(group);
+    }
+    else
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
+              __FILE__, __LINE__, EMPTY, CurrentFile.Data);
+    }
+    if (archive != nullptr)
+        archive->Release();
+}
 
 // Load at full resolution and release the temporary groups once shapes hold references.
 // Retail: 0x00425b30
@@ -379,38 +443,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             state.ExpectTexture = true;
             currentShape = nullptr;
 
-            FixedString<MAX_PATH> value;
-            value.Length = 0;
-            value.Data[0] = '\0';
-            value = reader.GetValueString(0);
-            if (value.Length == 0 || _stricmp(state.CurrentFile.Data, value.Data) == 0)
-                continue;
-
-            state.CurrentFile.Length =
-                CopyBoundedString(state.CurrentFile.Data, MAX_PATH, value.Data);
-
-            // A "FileSystem" for the archive, created under DALib::g_DataFileSystem.
-            IFileSystem* archive = nullptr;
-            FileSystemDesc desc;
-            desc.Init(state.CurrentFile.Data, "FileSystem");
-            if (DALib::g_DataFileSystem->CreateInstance(&desc,
-                                            reinterpret_cast<void**>(&archive)) == GR_OK)
-            {
-                // The group is queued whatever the result.
-                int group = NO_TEXTURE_GROUP;
-                state.Library->LoadTextureGroup(archive, &group);
-                state.LoadedGroups->push_back(group);
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
-                      __FILE__, __LINE__, EMPTY, state.CurrentFile.Data);
-            }
-            if (archive != nullptr)
-            {
-                archive->Release();
-                archive = nullptr;
-            }
+            state.LoadTextureFile(reader.GetValueString(0));
         }
         else if (reader.IsValue("name") || reader.IsValue("texture_name"))
         {
@@ -430,21 +463,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             if (value != nullptr)
                 name.Length = CopyBoundedString(name.Data, sizeof(name.Data), value);
 
-            void* texture = nullptr;
-            NameKey query;
-            query.Name = name.Data;
-            query.CRC = DACOM_CRC::GetCRC32(name.Data);
-            if (state.Library->FindTextureByCRC(&query, &texture) != GR_OK)
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
-                      __FILE__, __LINE__, EMPTY, name.Data);
-            }
-            else
-            {
-                // The lookup's reference is dropped at once; shapes take their own.
-                state.Library->ReleaseTextureRecord(texture);
-            }
-            state.CurrentTexture = texture;
+            state.CurrentTexture = FindLibraryTexture(state.Library, name.Data);
         }
         else if (reader.IsValue("shape_name"))
         {
@@ -476,9 +495,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             else
             {
                 shape->SetTexture(state.CurrentTexture);
-                if (shape->Texture != nullptr)
-                    shape->SetRect(0.f, 0.f, 0.f, 0.f, CORNER_FROM_RECT, CORNER_FROM_RECT,
-                                   CORNER_FROM_RECT, CORNER_FROM_RECT);
+                shape->SetFullRect();
                 currentShape = shape;
             }
         }
@@ -494,19 +511,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             }
 
             char const* const value = reader.GetValueString(0);
-            void* texture = nullptr;
-            NameKey query;
-            query.Name = value;
-            query.CRC = DACOM_CRC::GetCRC32(value);
-            if (state.Library->FindTextureByCRC(&query, &texture) != GR_OK)
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
-                      __FILE__, __LINE__, EMPTY, value);
-            }
-            else
-            {
-                state.Library->ReleaseTextureRecord(texture);
-            }
+            void* const texture = FindLibraryTexture(state.Library, value);
             if (texture == nullptr)
                 continue;
 
@@ -516,9 +521,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             if (shape->Texture == nullptr)
             {
                 shape->SetTexture(texture);
-                if (shape->Texture != nullptr)
-                    shape->SetRect(0.f, 0.f, 0.f, 0.f, CORNER_FROM_RECT, CORNER_FROM_RECT,
-                                   CORNER_FROM_RECT, CORNER_FROM_RECT);
+                shape->SetFullRect();
             }
             else
             {
@@ -669,9 +672,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
             // A full-texture rect first, then the section's own rect.
             shape->Texture = state.CurrentTexture;
             state.Library->CreatePlaybackGroup(state.CurrentTexture, nullptr);
-            if (shape->Texture != nullptr)
-                shape->SetRect(0.f, 0.f, 0.f, 0.f, CORNER_FROM_RECT, CORNER_FROM_RECT,
-                               CORNER_FROM_RECT, CORNER_FROM_RECT);
+            shape->SetFullRect();
             shape->SetRect(x, y, w, h, upperLeftU, upperLeftV, lowerRightU,
                            lowerRightV);
         }

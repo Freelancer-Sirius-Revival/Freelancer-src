@@ -16,6 +16,7 @@
 #include "ISound.h"
 
 struct CVoiceProfile;
+class INIReader;
 
 // One spoken line of a voice profile. It is a sound archetype itself: the comm HUD hands it to
 // the sound heap (PlayClientSoundArch) directly.
@@ -68,6 +69,10 @@ private:
     std::list<std::string> m_Scripts;                // `script =`
     std::string m_UTFPath;                           // DATA\AUDIO\<nickname>.utf
     std::map<unsigned int, std::string> m_SoundFiles; // `file =` per msg
+
+    // The section readers of LoadClientVoicesINI, each up to the next header.
+    static CVoiceProfile* ReadVoiceSection(INIReader& reader);
+    void ReadSoundSection(INIReader& reader);
 
 public:
     CVoiceProfile();

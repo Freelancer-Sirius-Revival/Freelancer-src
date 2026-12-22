@@ -652,12 +652,13 @@ namespace
         return 0.f;
     }
 
-    // The category terms of a source's dB, shared by GetAttenuation and ApplyVolume. Type picks
-    // the audio_* master volume; sfx / music / ambient / ducked voice add the ducking offset
-    // s_DuckCurrentDB at x87 precision (double here), interface and plain voice do not. The
-    // audio-mode term is 0, the cockpit attenuation or -1e10: HUD mode without SOURCE_COCKPIT /
-    // space mode with it for sfx and ambient; space mode alone for interface, where it also
-    // drops the master volume. Types past SOUND_SOURCE_VOICE_DUCKED contribute nothing.
+    // The category terms of a source's dB, shared by GetAttenuation, ApplyVolume and
+    // ComputeMixerScore. Type picks the audio_* master volume; sfx / music / ambient / ducked
+    // voice add the ducking offset s_DuckCurrentDB at x87 precision (double here), interface and
+    // plain voice do not. The audio-mode term is 0, the cockpit attenuation or -1e10: HUD mode
+    // without SOURCE_COCKPIT / space mode with it for sfx and ambient; space mode alone for
+    // interface, where it also drops the master volume. Types past SOUND_SOURCE_VOICE_DUCKED
+    // contribute nothing.
     void SourceCategoryDB(CSoundSource const* source, double* outBase, double* outMode)
     {
         int const mode = GetClientAudioMode();
@@ -1293,46 +1294,11 @@ namespace
             float sourceDB = m_AttenuationDB;
             // This sum is rounded to float; the following category sum stays in x87.
             const float combinedDB = (float)((double)archDB + sourceDB);
-            float base = 0.f;
-            float modeDB = 0.f;
-            bool duck = false;
-            switch (Type)
-            {
-            case SOUND_SOURCE_SFX:
-                modeDB = SourceModeDB(this, GetClientAudioMode());
-                base = s_AudioSfxDB;
-                duck = true;
-                break;
-            case SOUND_SOURCE_INTERFACE:
-                if (GetClientAudioMode() == CLIENT_AUDIO_MODE_SPACE)
-                    modeDB = AUDIO_MODE_MUTE_DB;
-                else
-                    base = s_AudioInterfaceDB;
-                break;
-            case SOUND_SOURCE_VOICE:
-                base = s_AudioVoiceDB;
-                break;
-            case SOUND_SOURCE_MUSIC:
-                base = s_AudioMusicDB;
-                duck = true;
-                break;
-            case SOUND_SOURCE_AMBIENT:
-                modeDB = SourceModeDB(this, GetClientAudioMode());
-                base = s_AudioAmbientDB;
-                duck = true;
-                break;
-            case SOUND_SOURCE_VOICE_DUCKED:
-                base = s_AudioVoiceDB;
-                duck = true;
-                break;
-            }
+            double base = 0.0;
+            double modeDB = 0.0;
+            SourceCategoryDB(this, &base, &modeDB);
             // The sum stays in the x87 register; "<=" is false for NaN.
-            bool silent;
-            if (duck)
-                silent = base + s_DuckCurrentDB + modeDB + combinedDB <= SILENCE_DB;
-            else
-                silent = base + modeDB + combinedDB <= SILENCE_DB;
-            if (silent)
+            if (base + modeDB + combinedDB <= SILENCE_DB)
             {
                 m_MixerScale = MIXER_NO_SCORE;
                 return;

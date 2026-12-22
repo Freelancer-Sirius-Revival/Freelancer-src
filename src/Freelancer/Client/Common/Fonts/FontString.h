@@ -187,6 +187,7 @@ public:
 private:
     // Defined in FontString.cpp.
     void AppendGlyph(unsigned char glyph);
+    CFontStringChild* EnsureFaceGlyph();
 
     // The original's glyph vector also holds an allocator byte that nothing reads; it is left
     // out.
@@ -271,6 +272,11 @@ private:
     // The append path of vector<child slot>::insert(where, count, value). The grown capacity is
     // size + max(count, size), clamped at 0 when negative.
     void InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& value);
+
+    // The steps of Rebuild.
+    int CreateWrappedChildren();
+    void ResizeChildren(unsigned count);
+    void MeasureChildren();
 
 public:
     wchar_t* GetText() const { return m_Text; }

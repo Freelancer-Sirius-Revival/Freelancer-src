@@ -663,6 +663,82 @@ namespace
         rec.ColorBits = packed;
         AppendRecordToNode(c->Current, rec);
     }
+
+    // Whether every corner lies in [left, right) x [top, bottom) of the viewport; unordered values
+    // pass.
+    bool CornersInsideViewport(float const (&cornerX)[4], float const (&cornerY)[4],
+                               int const* rect)
+    {
+        float const left = (float)rect[0];
+        for (int index = 0; index < 4; ++index)
+        {
+            if (cornerX[index] < left)
+                return false;
+            if ((double)rect[2] <= (double)cornerX[index])
+                return false;
+            if ((double)rect[1] > (double)cornerY[index])
+                return false;
+            if ((double)rect[3] <= (double)cornerY[index])
+                return false;
+        }
+        return true;
+    }
+
+    // Append four vertices to the rotated quads of a batch and return the first. The buffer
+    // grows by BATCH_GROWTH more when full.
+    ScreenQuadGPUVert* AppendRotatedQuad(ScreenQuadBatchNode* node)
+    {
+        int const count = node->RotVertCount;
+        node->RotVertCount = count + 4;
+        if (count + 4 > node->RotVertCapacity)
+        {
+            node->RotVertCapacity = count + 4 + BATCH_GROWTH;
+            ScreenQuadGPUVert* const grown = static_cast<ScreenQuadGPUVert*>(
+                operator new((size_t)node->RotVertCapacity * sizeof(ScreenQuadGPUVert)));
+            if (node->RotatedVerts != nullptr)
+                memcpy(grown, node->RotatedVerts, (size_t)count * sizeof(ScreenQuadGPUVert));
+            operator delete(node->RotatedVerts);
+            node->RotatedVerts = grown;
+        }
+        return node->RotatedVerts + count;
+    }
+
+    // The states every screen quad is drawn with: unlit vertex colour times the clamped texture
+    // of stage 0.
+    void SetScreenQuadStates(IRenderPipeline* pipe)
+    {
+        pipe->SetRenderState(D3DRS_LIGHTING, 0);
+        pipe->SetRenderState(D3DRS_SPECULARENABLE, 0);
+        pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+        pipe->SetRenderState(D3DRS_COLORVERTEX, 1);
+        pipe->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
+        pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+        // The stage 0 table.
+        pipe->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        pipe->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        pipe->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        pipe->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+        pipe->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+        pipe->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+        // The stage 1 table.
+        pipe->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        pipe->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        pipe->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
+        pipe->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        pipe->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+        pipe->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+        pipe->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+        pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+        pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    }
+
+    // The vertex colour source and the address modes back to their defaults.
+    void ResetScreenQuadStates(IRenderPipeline* pipe)
+    {
+        pipe->SetRenderState(D3DRS_COLORVERTEX, 0);
+        pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+        pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    }
 } // namespace
 
 // Success means the flare passed both culls, even if neither quad reaches the batch.
@@ -827,39 +903,15 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
     cornerX[3] = static_cast<float>(((double)cosHalfW + x) - sinHalfH);
     cornerY[3] = static_cast<float>(yMinusSin - cosHalfH);
 
-    // Every corner inside [left, right) x [top, bottom), unordered values passing.
-    float const left = (float)rect[0];
-    for (int index = 0; index < 4; ++index)
-    {
-        if (cornerX[index] < left)
-            return;
-        if ((double)rect[2] <= (double)cornerX[index])
-            return;
-        if ((double)rect[1] > (double)cornerY[index])
-            return;
-        if ((double)rect[3] <= (double)cornerY[index])
-            return;
-    }
+    if (!CornersInsideViewport(cornerX, cornerY, rect))
+        return;
 
-    // Four vertices appended (grown by BATCH_GROWTH more when full).
-    ScreenQuadBatchNode* const node = c->Current;
-    int const count = node->RotVertCount;
-    node->RotVertCount = count + 4;
-    if (count + 4 > node->RotVertCapacity)
-    {
-        node->RotVertCapacity = count + 4 + BATCH_GROWTH;
-        ScreenQuadGPUVert* const grown = static_cast<ScreenQuadGPUVert*>(
-            operator new((size_t)node->RotVertCapacity * sizeof(ScreenQuadGPUVert)));
-        if (node->RotatedVerts != nullptr)
-            memcpy(grown, node->RotatedVerts, (size_t)count * sizeof(ScreenQuadGPUVert));
-        operator delete(node->RotatedVerts);
-        node->RotatedVerts = grown;
-    }
+    ScreenQuadGPUVert* const verts = AppendRotatedQuad(c->Current);
     float const vertU[4] = {u0, u0, u1, u1};
     float const vertV[4] = {v0, v1, v1, v0};
     for (int index = 0; index < 4; ++index)
     {
-        ScreenQuadGPUVert& vert = node->RotatedVerts[count + index];
+        ScreenQuadGPUVert& vert = verts[index];
         vert.x = cornerX[index];
         vert.y = cornerY[index];
         vert.z = depthA;
@@ -883,29 +935,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     ScreenQuadRenderStateSaver const ambient(pipe, D3DRS_AMBIENT, AMBIENT_WHITE);
     ScreenQuadRenderStateSaver const culling(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
 
-    pipe->SetRenderState(D3DRS_LIGHTING, 0);
-    pipe->SetRenderState(D3DRS_SPECULARENABLE, 0);
-    pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
-    pipe->SetRenderState(D3DRS_COLORVERTEX, 1);
-    pipe->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
-    pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    // The stage 0 table.
-    pipe->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    pipe->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    pipe->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-    pipe->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-    pipe->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    pipe->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-    // The stage 1 table.
-    pipe->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-    pipe->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    pipe->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
-    pipe->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-    pipe->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    pipe->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-    pipe->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-    pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-    pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    SetScreenQuadStates(pipe);
 
     if (key == g_ScreenQuadCurrentListKey)
     {
@@ -929,9 +959,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
             FlushContainer(&found->second.Container);
     }
 
-    pipe->SetRenderState(D3DRS_COLORVERTEX, 0);
-    pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
-    pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    ResetScreenQuadStates(pipe);
 
     // s_ActiveContainer is nulled only on a change.
     if (s_MaterialListKey != s_MaterialListKeyDefault)
@@ -957,29 +985,7 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     ScreenQuadRenderStateSaver const ambient(DALib::g_Pipeline, D3DRS_AMBIENT, AMBIENT_WHITE);
     ScreenQuadRenderStateSaver const culling(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
-    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
-    DALib::g_Pipeline->SetRenderState(D3DRS_SPECULARENABLE, 0);
-    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
-    DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 1);
-    DALib::g_Pipeline->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    // The stage 0 table.
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-    // The stage 1 table.
-    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
-    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    SetScreenQuadStates(DALib::g_Pipeline);
 
     int savedMagFilter = 0;
     int savedMinFilter = 0;
@@ -1048,10 +1054,7 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
         }
     }
 
-    // The colour-vertex and address states back, then the filters.
-    DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 0);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    ResetScreenQuadStates(DALib::g_Pipeline);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedMagFilter);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedMinFilter);
 

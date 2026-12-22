@@ -75,6 +75,33 @@ namespace Archetype
         // Fewer LODranges than this reset the node's MinSpecLOD.
         const unsigned MIN_RANGES_FOR_MIN_SPEC_LOD = 3;
 
+        // The first node whose part CRC is 0 or partCRC; null without one.
+        FLODNode const* FindLODNode(FLODNode const* head, unsigned long partCRC)
+        {
+            FLODNode const* node = head;
+            while (node != nullptr && node->ObjCRC != 0 && node->ObjCRC != partCRC)
+                node = node->Next;
+            return node;
+        }
+
+        // Give the levels below the cap the ranges (0, 0) and return their count. An ordered
+        // negative next range warns and stops there.
+        int DisableTopLevels(ArchetypeIndex meshHandle, float const* ranges, int cap)
+        {
+            for (int index = 0; index < cap; ++index)
+            {
+                if ((double)ranges[index + 1] < 0.0)
+                {
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                          __FILE__, __LINE__,
+                          "top lod specified more than the number of lods in the file???");
+                    return index;
+                }
+                DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, 0.0f, 0.0f);
+            }
+            return cap > 0 ? cap : 0;
+        }
+
         // The LOD ranges of one mesh onto the renderer; returns 1 on every path.
         // EnumerateArchetypeChildren calls it with (parent, child, 0, context), and
         // ComputeLODPickThis directly with (INVALID_ARCHETYPE_INDEX, mesh, 0, context). Nothing is null-tested.
@@ -109,17 +136,10 @@ namespace Archetype
                 }
             }
 
-            // The first node whose part CRC is 0 or matches; no list, or no match -> done.
             unsigned long const partCRC = DACOM_CRC::GetCRC32(partName);
-            FLODNode* match = ctx->Head;
+            FLODNode const* const match = FindLODNode(ctx->Head, partCRC);
             if (match == nullptr)
                 return 1;
-            while (match->ObjCRC != 0 && match->ObjCRC != partCRC)
-            {
-                match = match->Next;
-                if (match == nullptr)
-                    return 1;
-            }
             float const* const raw = match->Ranges;
 
             // The first "previous" range is stored as a float; the cap is clamped (signed) to
@@ -140,25 +160,7 @@ namespace Archetype
                     (double)ARCH_LOD_FAR_CUTOFF)
                 farClamp = true;
 
-            // The levels below the cap get the ranges (0, 0); an ordered negative next range
-            // warns and stops there.
-            int applied = 0;
-            if (cap > 0)
-            {
-                int index = 0;
-                for (; index < cap; ++index)
-                {
-                    if ((double)raw[index + 1] < 0.0)
-                    {
-                        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              __FILE__, __LINE__,
-                              "top lod specified more than the number of lods in the file???");
-                        break;
-                    }
-                    DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, 0.0f, 0.0f);
-                }
-                applied = index;
-            }
+            int const applied = DisableTopLevels(meshHandle, raw, cap);
 
             if (applied >= lodCount)
                 return 1;

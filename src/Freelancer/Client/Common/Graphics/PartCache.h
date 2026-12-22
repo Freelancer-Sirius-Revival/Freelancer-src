@@ -46,6 +46,7 @@ private:
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
     void BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform);
     unsigned BuildFromMesh(IMeshRead* mesh, Transform const* xform);
+    void StoreVertex(unsigned slot, Vector const& source, Transform const& xform);
 
 public:
     PartCacheEntry();

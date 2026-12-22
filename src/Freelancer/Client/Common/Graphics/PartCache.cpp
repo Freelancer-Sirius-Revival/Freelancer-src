@@ -133,6 +133,18 @@ void PartCache::Clear()
     m_MergedIndices = nullptr;
 }
 
+// Store one vertex, transformed by xform, with the entry's tag.
+void PartCacheEntry::StoreVertex(unsigned slot, Vector const& source, Transform const& xform)
+{
+    Vector transformed;
+    PartCacheMath()->TransformXform(transformed, xform, source);
+    PartCacheVertex* outVert = m_Vertices + slot;
+    outVert->x = transformed.x;
+    outVert->y = transformed.y;
+    outVert->z = transformed.z;
+    outVert->Tag = m_Tag;
+}
+
 // A wire with no mesh or wire data is left empty; one whose indices do not fit its mesh is
 // logged and left empty.
 // Retail: 0x00405fb0
@@ -197,13 +209,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
                     vertexPool
                     + (unsigned)(unsigned short)(ibBias + rawIndex)
                           * stride);
-                Vector transformed;
-                PartCacheMath()->TransformXform(transformed, *xform, *source);
-                PartCacheVertex* outVert = m_Vertices + compacted;
-                outVert->x = transformed.x;
-                outVert->y = transformed.y;
-                outVert->z = transformed.z;
-                outVert->Tag = m_Tag;
+                StoreVertex(compacted, *source, *xform);
                 mapped = compacted;
                 compacted = (unsigned short)(compacted + 1);
             }
@@ -268,51 +274,38 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
         mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, &angleIndices);
         mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, &rawIndices);
 
-        // Fewer than two indices, no pairs.
-        if (rawIndices.Count >= 2)
+        // Two indices a pair. The first edge at or below the cutoff ends the group.
+        for (unsigned pair = 0; pair < (rawIndices.Count >> 1); ++pair)
         {
-            unsigned pair = 0;
-            do
+            float angle;
+            std::memcpy(&angle, angles.Element(angleIndices.Data[pair]), sizeof(angle));
+            if ((double)angle <= WIRE_EDGE_MIN_ANGLE)
+                break;
+
+            acceptedIndices += 2;
+
+            // The counting pass only moves the cursor.
+            if (m_Indices == nullptr)
+                continue;
+
+            for (unsigned end = 0; end < 2; ++end)
             {
-                // The first edge at or below the cutoff ends the group.
-                float angle;
-                std::memcpy(&angle, angles.Element(angleIndices.Data[pair]), sizeof(angle));
-                if ((double)angle <= WIRE_EDGE_MIN_ANGLE)
-                    break;
-
-                // The counting pass only moves the cursor.
-                if (m_Indices != nullptr)
+                unsigned const rawIndex = rawIndices.Data[pair * 2 + end];
+                unsigned short mapped = remap[rawIndex];
+                if (mapped == REMAP_UNUSED)
                 {
-                    for (unsigned end = 0; end < 2; ++end)
-                    {
-                        unsigned const rawIndex = rawIndices.Data[pair * 2 + end];
-                        unsigned short mapped = remap[rawIndex];
-                        if (mapped == REMAP_UNUSED)
-                        {
-                            mapped = (unsigned short)compacted;
-                            compacted += 1;
-                            remap[rawIndex] = mapped;
+                    mapped = (unsigned short)compacted;
+                    compacted += 1;
+                    remap[rawIndex] = mapped;
 
-                            Vector source;
-                            std::memcpy(&source, positions.Element(rawIndex), sizeof(source));
-                            Vector transformed;
-                            PartCacheMath()->TransformXform(transformed, *xform, source);
-
-                            PartCacheVertex* outVert = m_Vertices + mapped;
-                            outVert->x = transformed.x;
-                            outVert->y = transformed.y;
-                            outVert->z = transformed.z;
-                            outVert->Tag = m_Tag;
-                        }
-
-                        m_Indices[writeCursor] = mapped;
-                        writeCursor += 1;
-                    }
+                    Vector source;
+                    std::memcpy(&source, positions.Element(rawIndex), sizeof(source));
+                    StoreVertex(mapped, source, *xform);
                 }
 
-                acceptedIndices += 2;
-                pair += 1;
-            } while (pair < (rawIndices.Count >> 1));
+                m_Indices[writeCursor] = mapped;
+                writeCursor += 1;
+            }
         }
 
         // Closed after the pairs, including the weight break.

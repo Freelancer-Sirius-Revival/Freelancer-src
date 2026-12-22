@@ -251,6 +251,8 @@ namespace
         float m_Fps;              // "anim" [2]
         FixedString<32> m_AnimName;   // "anim" [0] -- a printf format taking the frame
 
+        void ReadValues(INIReader& reader);
+
     public:
         // The constructor LoadCursors runs on the new record.
         void Construct();
@@ -993,6 +995,89 @@ namespace
         RenderStateRestore(&zEnable);
     }
 
+    // Read the values after the nickname up to the end of the [Cursor] section.
+    void MouseCursor::ReadValues(INIReader& reader)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("shape"))
+            {
+                char const* const shape = reader.GetValueString(0);
+                if (shape == nullptr)
+                {
+                    m_ShapeName.Length = 0;
+                    m_ShapeName.Data[0] = '\0';
+                }
+                else
+                {
+                    m_ShapeName.Length =
+                        CopyBoundedString(m_ShapeName.Data, sizeof(m_ShapeName.Data), shape);
+                }
+            }
+            else if (reader.IsValue("hotspot"))
+            {
+                float const hotspotX = reader.GetValueFloat(0);
+                m_HotspotY = reader.GetValueFloat(1);
+                m_HotspotX = hotspotX;
+            }
+            else if (reader.IsValue("blend"))
+            {
+                m_Blend = (CursorBlend)(int)reader.GetValueFloat(0);
+            }
+            else if (reader.IsValue("color"))
+            {
+                int const red = (int)reader.GetValueFloat(0);
+                int const green = (int)reader.GetValueFloat(1);
+                int const blue = (int)reader.GetValueFloat(2);
+                int alpha = (int)reader.GetValueFloat(3);
+                if (alpha == 0)
+                    alpha = COLOR_BYTE_MAX;
+                m_Color.r = (unsigned char)ClampColorByte(red);
+                m_Color.g = (unsigned char)ClampColorByte(green);
+                m_Color.b = (unsigned char)ClampColorByte(blue);
+                m_Color.a = (unsigned char)ClampColorByte(alpha);
+            }
+            else if (reader.IsValue("anim"))
+            {
+                // A FixedString<0x80> on the stack, then the frame count and the rate.
+                FixedString<0x80> format;
+                format.Length = 0;
+                format.Data[0] = '\0';
+                char const* const text = reader.GetValueString(0);
+                if (text != nullptr)
+                    format.Length = CopyBoundedString(format.Data, sizeof(format.Data), text);
+                double const frames = (double)reader.GetValueFloat(1);
+                float const fps = reader.GetValueFloat(2);
+                m_AnimName = format.Data;
+                m_FrameCount = (unsigned)(int)frames;
+                m_Fps = fps;
+            }
+            else if (reader.IsValue("angle"))
+            {
+                m_Angle = reader.GetValueFloat(0);
+            }
+            else if (reader.IsValue("spin"))
+            {
+                m_Spin = reader.GetValueFloat(0);
+            }
+            else if (reader.IsValue("scale"))
+            {
+                m_Scale = reader.GetValueFloat(0);
+            }
+        }
+    }
+
+    // Step to the "nickname" value of the current section; false when it has none.
+    bool SkipToNickname(INIReader& reader)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("nickname"))
+                return true;
+        }
+        return false;
+    }
+
     // The first MAX_CURSORS sections with a nickname supply the cursors.
     // Retail: 0x0041df30
     void MouseCursor::LoadCursors(char const* path, IFileSystem* baseDir)
@@ -1016,20 +1101,8 @@ namespace
 
         do
         {
-            if (!reader.IsHeader("Cursor") || !reader.ReadValue())
-                continue;
-
-            // Skip to the nickname; a section without one is dropped.
-            bool hasNickname = false;
-            do
-            {
-                if (reader.IsValue("nickname"))
-                {
-                    hasNickname = true;
-                    break;
-                }
-            } while (reader.ReadValue());
-            if (!hasNickname)
+            // A section without a nickname is dropped.
+            if (!reader.IsHeader("Cursor") || !SkipToNickname(reader))
                 continue;
 
             if (s_CursorCount == MAX_CURSORS)
@@ -1046,73 +1119,7 @@ namespace
             s_Cursors[s_CursorCount] = cursor;
             ++s_CursorCount;
 
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("shape"))
-                {
-                    char const* const shape = reader.GetValueString(0);
-                    if (shape == nullptr)
-                    {
-                        cursor->m_ShapeName.Length = 0;
-                        cursor->m_ShapeName.Data[0] = '\0';
-                    }
-                    else
-                    {
-                        cursor->m_ShapeName.Length =
-                            CopyBoundedString(cursor->m_ShapeName.Data, sizeof(cursor->m_ShapeName.Data), shape);
-                    }
-                }
-                else if (reader.IsValue("hotspot"))
-                {
-                    float const hotspotX = reader.GetValueFloat(0);
-                    cursor->m_HotspotY = reader.GetValueFloat(1);
-                    cursor->m_HotspotX = hotspotX;
-                }
-                else if (reader.IsValue("blend"))
-                {
-                    cursor->m_Blend = (CursorBlend)(int)reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("color"))
-                {
-                    int const red = (int)reader.GetValueFloat(0);
-                    int const green = (int)reader.GetValueFloat(1);
-                    int const blue = (int)reader.GetValueFloat(2);
-                    int alpha = (int)reader.GetValueFloat(3);
-                    if (alpha == 0)
-                        alpha = COLOR_BYTE_MAX;
-                    cursor->m_Color.r = (unsigned char)ClampColorByte(red);
-                    cursor->m_Color.g = (unsigned char)ClampColorByte(green);
-                    cursor->m_Color.b = (unsigned char)ClampColorByte(blue);
-                    cursor->m_Color.a = (unsigned char)ClampColorByte(alpha);
-                }
-                else if (reader.IsValue("anim"))
-                {
-                    // A FixedString<0x80> on the stack, then the frame count and the rate.
-                    FixedString<0x80> format;
-                    format.Length = 0;
-                    format.Data[0] = '\0';
-                    char const* const text = reader.GetValueString(0);
-                    if (text != nullptr)
-                        format.Length = CopyBoundedString(format.Data, sizeof(format.Data), text);
-                    double const frames = (double)reader.GetValueFloat(1);
-                    float const fps = reader.GetValueFloat(2);
-                    cursor->m_AnimName = format.Data;
-                    cursor->m_FrameCount = (unsigned)(int)frames;
-                    cursor->m_Fps = fps;
-                }
-                else if (reader.IsValue("angle"))
-                {
-                    cursor->m_Angle = reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("spin"))
-                {
-                    cursor->m_Spin = reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("scale"))
-                {
-                    cursor->m_Scale = reader.GetValueFloat(0);
-                }
-            }
+            cursor->ReadValues(reader);
         } while (reader.ReadHeader());
     }
 } // namespace

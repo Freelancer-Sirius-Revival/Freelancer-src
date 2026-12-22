@@ -144,6 +144,116 @@ struct FontAtlasScratch
 static_assert(offsetof(FontAtlasScratch, Bits) == 0x28, "atlas pixels +0x28");
 static_assert(sizeof(FontAtlasScratch) == 0x20028, "atlas scratch 0x20028");
 
+// Whether the widths of the first row and the heights of the first column reach the extents.
+bool GridCovers(FontAtlasPage const* head, unsigned width, unsigned height)
+{
+    unsigned sumW = 0;
+    for (FontAtlasPage const* page = head; page != nullptr; page = page->NextX)
+    {
+        sumW += page->PageW;
+    }
+    if (sumW < width)
+    {
+        return false;
+    }
+    unsigned sumH = 0;
+    for (FontAtlasPage const* page = head; page != nullptr; page = page->NextY)
+    {
+        sumH += page->PageH;
+    }
+    return sumH >= height;
+}
+
+// A grid of linked pages over the extents, each page with its offset in the string. Null when
+// an extent is 0. Unsigned clamps, signed loop tests, both limits re-read every step.
+FontAtlasPage* CreateAtlasGrid(unsigned width, unsigned height)
+{
+    FontAtlasPage* head = nullptr;
+    FontAtlasPage* rowTail = nullptr;
+    for (int leftH = (int)height; leftH > 0;
+         leftH -= (int)s_AtlasMaxH)
+    {
+        unsigned tileH = (unsigned)leftH;
+        if (tileH >= s_AtlasMaxH)
+        {
+            tileH = s_AtlasMaxH;
+        }
+        int const srcY = (int)height - leftH;
+        FontAtlasPage* previous = nullptr;
+        for (int leftW = (int)width; leftW > 0;
+             leftW -= (int)s_AtlasMaxW)
+        {
+            unsigned tileW = s_AtlasMaxW;
+            if ((unsigned)leftW < tileW)
+            {
+                tileW = (unsigned)leftW;
+            }
+            FontAtlasPage* const page = CreateAtlasPage(tileW, tileH);
+            if (previous != nullptr)
+            {
+                previous->NextX = page;
+            }
+            else if (head == nullptr)
+            {
+                head = page;
+                rowTail = page;
+            }
+            else
+            {
+                rowTail->NextY = page;
+                rowTail = page;
+            }
+            page->SrcX = (int)width - leftW;
+            page->SrcY = srcY;
+            previous = page;
+        }
+    }
+    return head;
+}
+
+// Copy the top left of the shared bitmap, as large as the used size of the page, into the
+// page's texture. False when the texture cannot be locked.
+bool UploadAtlasPage(FontAtlasPage const* page)
+{
+    // GetDIBits over the full scratch height.
+    SelectObject(s_AtlasDc, s_AtlasPrevObj);
+    GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, s_AtlasMaxH, s_AtlasBits, s_AtlasBmi,
+              DIB_RGB_COLORS);
+    SelectObject(s_AtlasDc, s_AtlasBitmap);
+    unsigned short const* source = s_AtlasBits;
+
+    // Only the format is seeded, with PixelFormatFromD3D(D3DFMT_UNKNOWN).
+    RpLockedSurface lockOut;
+    lockOut.Format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
+    IRenderPipeline* const pipeline = DALib::g_Pipeline;
+    if (pipeline->LockTexture(page->Texture, 0, &lockOut) != GR_OK)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
+              __FILE__, __LINE__,
+              "FontString - Could not lock texture.");
+        return false;
+    }
+
+    // The alpha bit set on every non-zero pixel.
+    unsigned long const pitch = (unsigned long)lockOut.Pitch;
+    unsigned char* destRow = static_cast<unsigned char*>(lockOut.Bits);
+    for (unsigned rowsLeft = page->UsedH; rowsLeft != 0; --rowsLeft)
+    {
+        unsigned short* const dest = reinterpret_cast<unsigned short*>(destRow);
+        for (unsigned col = 0; col < page->UsedW; ++col)
+        {
+            unsigned short const pixel = source[col];
+            dest[col] = (unsigned short)(
+                ((pixel != 0) ? PIXEL_1555_ALPHA : 0u) | pixel);
+        }
+        source += s_AtlasMaxW;
+        destRow += pitch;
+    }
+    // DALib::g_Pipeline is re-read.
+    DALib::g_Pipeline->UnlockTexture(page->Texture, 0);
+    return true;
+}
+
 } // namespace
 
 // Retail: 0x00412670
@@ -302,79 +412,20 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
     // redraw. A grid that does not cover goes back to the pool.
     if (m_GlyphHead != nullptr)
     {
-        unsigned sumW = 0;
-        for (FontAtlasPage* page = m_GlyphHead; page != nullptr; page = page->NextX)
-        {
-            sumW += page->PageW;
-        }
-        bool covers = sumW >= checkW;
-        if (covers)
-        {
-            unsigned sumH = 0;
-            for (FontAtlasPage* page = m_GlyphHead; page != nullptr; page = page->NextY)
-            {
-                sumH += page->PageH;
-            }
-            covers = sumH >= checkH;
-        }
-        if (covers)
-        {
-            if (m_GlyphHead->ContentH == (unsigned)rawH)
-            {
-                return 1;
-            }
-        }
-        else
+        if (!GridCovers(m_GlyphHead, checkW, checkH))
         {
             FontAtlasFreePages(m_GlyphHead);
         }
+        else if (m_GlyphHead->ContentH == (unsigned)rawH)
+        {
+            return true;
+        }
     }
 
-    // Build the grid: unsigned clamps, signed loop tests, both limits re-read every step.
     if (m_GlyphHead == nullptr)
     {
-        FontAtlasPage* head = nullptr;
-        FontAtlasPage* rowTail = nullptr;
-        for (int leftH = (int)checkH; leftH > 0;
-             leftH -= (int)s_AtlasMaxH)
-        {
-            unsigned tileH = (unsigned)leftH;
-            if (tileH >= s_AtlasMaxH)
-            {
-                tileH = s_AtlasMaxH;
-            }
-            int const srcY = (int)checkH - leftH;
-            FontAtlasPage* previous = nullptr;
-            for (int leftW = (int)checkW; leftW > 0;
-                 leftW -= (int)s_AtlasMaxW)
-            {
-                unsigned tileW = s_AtlasMaxW;
-                if ((unsigned)leftW < tileW)
-                {
-                    tileW = (unsigned)leftW;
-                }
-                FontAtlasPage* const page = CreateAtlasPage(tileW, tileH);
-                if (previous != nullptr)
-                {
-                    previous->NextX = page;
-                }
-                else if (head == nullptr)
-                {
-                    head = page;
-                    rowTail = page;
-                }
-                else
-                {
-                    rowTail->NextY = page;
-                    rowTail = page;
-                }
-                page->SrcX = (int)checkW - leftW;
-                page->SrcY = srcY;
-                previous = page;
-            }
-        }
-        m_GlyphHead = head;
-        if (head == nullptr)
+        m_GlyphHead = CreateAtlasGrid(checkW, checkH);
+        if (m_GlyphHead == nullptr)
         {
             return false;
         }
@@ -424,46 +475,7 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
             }
             else if (ok)
             {
-                // GetDIBits over the full scratch height.
-                SelectObject(s_AtlasDc, s_AtlasPrevObj);
-                GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, s_AtlasMaxH, s_AtlasBits, s_AtlasBmi,
-                          DIB_RGB_COLORS);
-                SelectObject(s_AtlasDc, s_AtlasBitmap);
-                unsigned short const* source = s_AtlasBits;
-
-                // Only the format is seeded, with PixelFormatFromD3D(D3DFMT_UNKNOWN).
-                RpLockedSurface lockOut;
-                lockOut.Format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
-                IRenderPipeline* const pipeline =
-                    DALib::g_Pipeline;
-                if (pipeline->LockTexture(page->Texture, 0, &lockOut) != GR_OK)
-                {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                          __FILE__, __LINE__,
-                          "FontString - Could not lock texture.");
-                    ok = false;
-                }
-                else
-                {
-                    // The alpha bit set on every non-zero pixel.
-                    unsigned long const pitch = (unsigned long)lockOut.Pitch;
-                    unsigned char* destRow = static_cast<unsigned char*>(lockOut.Bits);
-                    for (unsigned rowsLeft = tileH; rowsLeft != 0; --rowsLeft)
-                    {
-                        unsigned short* const dest = reinterpret_cast<unsigned short*>(destRow);
-                        for (unsigned col = 0; col < tileW; ++col)
-                        {
-                            unsigned short const pixel = source[col];
-                            dest[col] = (unsigned short)(
-                                ((pixel != 0) ? PIXEL_1555_ALPHA : 0u) | pixel);
-                        }
-                        source += s_AtlasMaxW;
-                        destRow += pitch;
-                    }
-                    // DALib::g_Pipeline is re-read.
-                    DALib::g_Pipeline
-                        ->UnlockTexture(page->Texture, 0);
-                }
+                ok = UploadAtlasPage(page);
             }
             page = page->NextX;
         }

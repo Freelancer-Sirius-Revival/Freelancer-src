@@ -95,6 +95,70 @@ namespace
         MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
         MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
     }
+
+    // Append a zone's name, or the sector name of a grid cell id without a zone. A variant below
+    // 0 selects the plain name.
+    void AppendZoneName(wchar_t** cursor, wchar_t* end, unsigned zoneID, int variant)
+    {
+        Universe::IZone const* zone = Universe::GetZone(zoneID);
+        if (zone != nullptr)
+        {
+            if (variant < 0)
+            {
+                MiscUtilAppendIDs(cursor, end, (unsigned)zone->GetName());
+                return;
+            }
+            unsigned const offset = (unsigned)zone->GetName() - ZONE_NAME_IDS_FIRST;
+            if (offset >= ZONE_NAME_COUNT)
+                return;
+            MiscUtilAppendIDs(cursor, end,
+                              (unsigned)(variant * ZONE_VARIANT_STRIDE) + offset +
+                                  ZONE_VARIANT_IDS_FIRST);
+            return;
+        }
+
+        if (zoneID > GRID_CELL_MAX)
+            return;
+        unsigned const sectorIDs =
+            variant < 0 ? IDS_SECTOR_PREFIX
+                        : (unsigned)(variant * ZONE_VARIANT_STRIDE) + ZONE_VARIANT_IDS_SECTOR;
+        MiscUtilAppendIDs(cursor, end, sectorIDs);
+        MiscUtilAppendIDs(cursor, end, IDS_BLANK);
+        AppendSectorCell(cursor, end, zoneID);
+    }
+
+    // Read the index digits of a placeholder and step source past them. The 63rd digit is stored
+    // but not stepped past.
+    unsigned char ReadPlaceholderIndex(wchar_t const*& source)
+    {
+        wchar_t digits[64];
+        unsigned digitCount = 0;
+        wchar_t next = *source;
+        while (next >= L'0' && next <= L'9')
+        {
+            digits[digitCount] = next;
+            ++digitCount;
+            if (digitCount >= _countof(digits) - 1)
+                break;
+            next = source[1];
+            ++source;
+        }
+        digits[digitCount] = L'\0';
+        return (unsigned char)MsvcrtWtoi(digits);
+    }
+
+    // Read the optional "v<digit>" of a placeholder and step source past it; -1 without one.
+    int ReadPlaceholderVariant(wchar_t const*& source)
+    {
+        if (*source != L'v')
+            return -1;
+        // The low byte of the next character, compared signed.
+        signed char const variantChar = (signed char)source[1];
+        if (variantChar < '0' || variantChar > '9')
+            return -1;
+        source += 2;
+        return variantChar - '0';
+    }
 } // namespace
 
 bool g_SectorLetterFirst = true;
@@ -265,7 +329,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
     bool percent = false;
     wchar_t number[32];
-    wchar_t digits[64];
     wchar_t templateText[0x1000];
     GetIDsStringWWithRawFallback(m_MadLibID, templateText, (int)_countof(templateText)); // result unused
 
@@ -304,39 +367,8 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         // "%<code><index digits>[v<digit>]".
         percent = false;
-        unsigned digitCount = 0;
-        wchar_t next = *source;
-        if (next >= L'0')
-        {
-            for (;;)
-            {
-                if (next > L'9')
-                    break;
-                digits[digitCount] = next;
-                ++digitCount;
-                // The 63rd digit is stored but source is not stepped past it.
-                if (digitCount >= _countof(digits) - 1)
-                    break;
-                next = source[1];
-                ++source;
-                if (next < L'0')
-                    break;
-            }
-        }
-        digits[digitCount] = L'\0';
-        unsigned char const index = (unsigned char)MsvcrtWtoi(digits);
-
-        int variant = -1;
-        if (*source == L'v')
-        {
-            // The low byte of the next character, compared signed.
-            signed char const variantChar = (signed char)source[1];
-            if (variantChar >= '0' && variantChar <= '9')
-            {
-                source += 2;
-                variant = variantChar - '0';
-            }
-        }
+        unsigned char const index = ReadPlaceholderIndex(source);
+        int const variant = ReadPlaceholderVariant(source);
 
         switch (code)
         {
@@ -458,39 +490,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
-            unsigned const zoneID = val->Value;
-            Universe::IZone const* zone = Universe::GetZone(zoneID);
-            if (variant < 0)
-            {
-                if (zone != nullptr)
-                {
-                    MiscUtilAppendIDs(&cursor, end, (unsigned)zone->GetName());
-                    break;
-                }
-                // No zone -- a grid cell id: IDS_SECTOR_PREFIX, IDS_BLANK, digit and letter.
-                if (zoneID > GRID_CELL_MAX)
-                    break;
-                MiscUtilAppendIDs(&cursor, end, IDS_SECTOR_PREFIX);
-                MiscUtilAppendIDs(&cursor, end, IDS_BLANK);
-                AppendSectorCell(&cursor, end, zoneID);
-                break;
-            }
-            if (zone != nullptr)
-            {
-                unsigned const offset = (unsigned)zone->GetName() - ZONE_NAME_IDS_FIRST;
-                if (offset >= ZONE_NAME_COUNT)
-                    break;
-                MiscUtilAppendIDs(&cursor, end,
-                                  (unsigned)(variant * ZONE_VARIANT_STRIDE) + offset +
-                                      ZONE_VARIANT_IDS_FIRST);
-                break;
-            }
-            if (zoneID > GRID_CELL_MAX)
-                break;
-            MiscUtilAppendIDs(&cursor, end,
-                              (unsigned)(variant * ZONE_VARIANT_STRIDE) + ZONE_VARIANT_IDS_SECTOR);
-            MiscUtilAppendIDs(&cursor, end, IDS_BLANK);
-            AppendSectorCell(&cursor, end, zoneID);
+            AppendZoneName(&cursor, end, val->Value, variant);
             break;
         }
 
