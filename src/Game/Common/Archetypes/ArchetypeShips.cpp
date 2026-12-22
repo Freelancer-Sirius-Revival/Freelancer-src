@@ -342,10 +342,9 @@ namespace Archetype
             }
             else if (reader.IsValue("rotation_inertia"))
             {
-                group->RotationInertiaX = reader.GetValueFloat(0);
-                group->RotationInertiaY = reader.GetValueFloat(1);
-                group->RotationInertiaZ = reader.GetValueFloat(2);
-                group->HasRotationInertia = true;
+                if (ReadRotationInertia(reader, owner->Nickname.GetLogString(), group->RotationInertiaX,
+                                        group->RotationInertiaY, group->RotationInertiaZ))
+                    group->HasRotationInertia = true;
             }
             else if (reader.IsValue("separation_explosion"))
             {

@@ -26,6 +26,10 @@ namespace Archetype
         // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);
 
+        // Reads the "rotation_inertia" key. The physics divides by the three values: false, with an
+        // error line, if one of them is not above 0. owner is the name in the error line.
+        bool ReadRotationInertia(INIReader& reader, char const* owner, float& outX, float& outY, float& outZ);
+
         // A null companion is skipped.
         void CliObjAddRef(ICliObj* companion);
         void CliObjRelease(ICliObj* companion);

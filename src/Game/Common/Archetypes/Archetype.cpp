@@ -155,6 +155,25 @@ namespace Archetype
             return true;
         }
 
+        bool ReadRotationInertia(INIReader& reader, char const* owner, float& outX, float& outY, float& outZ)
+        {
+            float const x = reader.GetValueFloat(0);
+            float const y = reader.GetValueFloat(1);
+            float const z = reader.GetValueFloat(2);
+            if (!(x > 0.0f && y > 0.0f && z > 0.0f))
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [%s] rotation_inertia of %s needs three values above 0; "
+                        "the line is ignored\n",
+                        __FILE__, __LINE__, reader.GetFileName(), reader.GetHeaderPtr(), owner);
+                return false;
+            }
+            outX = x;
+            outY = y;
+            outZ = z;
+            return true;
+        }
+
         void CliObjAddRef(ICliObj* companion)
         {
             if (companion == nullptr)
@@ -444,10 +463,9 @@ namespace Archetype
 
         if (reader.IsValue("rotation_inertia"))
         {
-            RotationInertiaX = reader.GetValueFloat(0);
-            RotationInertiaY = reader.GetValueFloat(1);
-            RotationInertiaZ = reader.GetValueFloat(2);
-            HasRotationInertia = true;
+            if (ReadRotationInertia(reader, Nickname.GetLogString(), RotationInertiaX, RotationInertiaY,
+                                    RotationInertiaZ))
+                HasRotationInertia = true;
             return true;
         }
 
