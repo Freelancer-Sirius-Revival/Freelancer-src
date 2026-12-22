@@ -24,7 +24,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#include <new>
 #include <vector>
 
 // Helpers local to this file.
@@ -264,15 +263,6 @@ CCliTractorBeam::CCliTractorBeam() : CEffectBase(TRACTOR_BEAM_EFFECT_TYPE)
     m_Color.g = 0.0f;
     m_Color.b = 0.0f;
     m_LineShape = nullptr;
-}
-
-CCliTractorBeam* CliTractorBeamCreate()
-{
-    CCliTractorBeam* const beam = static_cast<CCliTractorBeam*>(EffectAlloc(sizeof(CCliTractorBeam)));
-    if (beam == nullptr)
-        return nullptr;
-    ::new (beam) CCliTractorBeam();
-    return beam;
 }
 
 // Retail: 0x00512be0

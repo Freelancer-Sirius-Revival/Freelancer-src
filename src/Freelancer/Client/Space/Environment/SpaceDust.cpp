@@ -89,7 +89,7 @@ namespace
     // Allocate the effect, then start it on the archetype named name, or log an error.
     void CreateDustEffect(CParticleEffect** slot, char const* name)
     {
-        *slot = ParticleEffectCreate();
+        *slot = new CParticleEffect(0);
         unsigned const nicknameID = CreateID(name);
         EffectArch* const arch = FindEffectArch(&nicknameID);
         if (arch != nullptr)

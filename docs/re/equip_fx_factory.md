@@ -13,7 +13,7 @@ Decomp files, under `src/Freelancer/Client/Space/`:
 ## Structure
 
 - The object stores a `CEqObj*` (`+0x10`) and accepts equipment only if `(ObjectClass & 0x103) == 0x103`. A list node is `{Next, Prev, Wrapper*}`.
-- A wrapper is a descendant of `CClientEquip`. Slot 0 is the notification (`INotify`), slot 1 is the deleting destructor, and slot 2 is `bool Update(float)`. On each update, the object calls slot 2 on every wrapper. If a wrapper returns `false`, the object destroys it and unlinks the node. In the decomp the base is `CClientEquip : INotify`, the node is `EquipFXListNode`, and the per-type tables are ordinary virtual overrides.
+- A wrapper is a descendant of `CClientEquip`. Slot 0 is the notification (`INotify`), slot 1 is the deleting destructor, and slot 2 is `bool Update(float)`. On each update, the object calls slot 2 on every wrapper. If a wrapper returns `false`, the object destroys it and unlinks the node. In the decomp the base is `CClientEquip : INotify`, the list is a `std::list<CClientEquip*>`, and the per-type tables are ordinary virtual overrides.
 - **Rebuild** (`CClientGameobj::RebuildEquipFX`) does these steps:
   1. Clear the list.
   2. Walk all equipment of the ship and call `CClientGameobj::CreateEquipFX(id)` for each piece.

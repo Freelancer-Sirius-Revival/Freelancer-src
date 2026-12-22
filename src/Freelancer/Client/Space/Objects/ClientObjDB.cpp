@@ -39,7 +39,6 @@
 #include <cstdio>
 #include <cstring>
 #include <list>
-#include <new>
 #include <vector>
 #include <windows.h>
 #include "Decomp/BitCast.h"

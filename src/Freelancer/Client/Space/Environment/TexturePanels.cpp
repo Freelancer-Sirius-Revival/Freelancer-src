@@ -34,7 +34,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
-#include <new>
 
 // Types and helpers local to this file.
 namespace

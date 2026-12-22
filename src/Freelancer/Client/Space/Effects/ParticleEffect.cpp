@@ -36,7 +36,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <new>
 
 // Helpers local to this file.
 namespace
@@ -566,47 +565,6 @@ CParticleEffect::~CParticleEffect()
         Vis->Release();
 }
 
-// Retail: 0x004f6e70
-CParticleEffect* ParticleEffectCreate()
-{
-    void* const mem = EffectAlloc(sizeof(CParticleEffect));
-    if (mem == nullptr)
-        return nullptr;
-    return ::new (mem) CParticleEffect(0);
-}
-
-CParticleEffect* ParticleEffectCreateCruise()
-{
-    void* const mem = EffectAlloc(sizeof(CParticleEffectCruise));
-    if (mem == nullptr)
-        return nullptr;
-    CParticleEffectCruise* effect = static_cast<CParticleEffectCruise*>(mem);
-    ::new (effect) CParticleEffectCruise();
-    return effect;
-}
-
-// Retail: 0x005033a0
-CParticleEffect* ParticleEffectCreateJump()
-{
-    void* const mem = EffectAlloc(sizeof(CJumpParticleEffect));
-    if (mem == nullptr)
-        return nullptr;
-    CParticleEffect* const effect = static_cast<CParticleEffect*>(mem);
-    ::new (effect) CJumpParticleEffect();
-    return effect;
-}
-
-// Retail: 0x00513440
-CParticleEffect* ParticleTunnelCreate()
-{
-    void* const mem = EffectAlloc(sizeof(CParticleTunnel));
-    if (mem == nullptr)
-        return nullptr;
-    CParticleEffect* const effect = static_cast<CParticleEffect*>(mem);
-    ::new (effect) CParticleTunnel();
-    return effect;
-}
-
 // Constants local to this file.
 namespace
 {
@@ -704,16 +662,6 @@ CCameraParticles::CCameraParticles() : CEffectBase(EFT_CODE_PROJ_EFFECT)
     m_Timer = CAMERA_PARTICLES_FADE_TIME + CAMERA_PARTICLES_FADE_TIME;
 }
 
-
-// Retail: 0x004f6e40
-CEffectBase* CameraParticlesCreate()
-{
-    void* const mem = EffectAlloc(sizeof(CCameraParticles));
-    if (mem == nullptr)
-        return nullptr;
-    return ::new (mem) CCameraParticles();
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -728,13 +676,13 @@ namespace
     }
 } // namespace
 
-CEffectBase* CStandardCliEffectFactory::CreateParticle() const { return ParticleEffectCreate(); }
+CEffectBase* CStandardCliEffectFactory::CreateParticle() const { return new CParticleEffect(0); }
 ISoundSource* CStandardCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }
 CGameLight* CStandardCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
-CEffectBase* CJumpCliEffectFactory::CreateParticle() const { return ParticleEffectCreateJump(); }
-CEffectBase* CCameraCliEffectFactory::CreateParticle() const { return CameraParticlesCreate(); }
+CEffectBase* CJumpCliEffectFactory::CreateParticle() const { return new CJumpParticleEffect(); }
+CEffectBase* CCameraCliEffectFactory::CreateParticle() const { return new CCameraParticles(); }
 ISoundSource* CCameraCliEffectFactory::CreateSound() const { return CreateClientSoundSource(); }
-CEffectBase* CTunnelCliEffectFactory::CreateParticle() const { return ParticleTunnelCreate(); }
+CEffectBase* CTunnelCliEffectFactory::CreateParticle() const { return new CParticleTunnel(); }
 
 ISoundSource* CJumpCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }
 CGameLight* CJumpCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }

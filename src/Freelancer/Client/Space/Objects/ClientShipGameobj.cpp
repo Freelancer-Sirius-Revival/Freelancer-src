@@ -350,7 +350,7 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
     EffectCompanion* const companion = &scoped.Slots;
     if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->VisEffect != nullptr &&
         arch->VisEffect->Nickname[0] != '\0')
-        companion->Effect = ParticleEffectCreate();
+        companion->Effect = new CParticleEffect(0);
     if (arch->SndEffect != nullptr)
         companion->Sound = CreateClientSoundSource3D();
     if (arch->LgtRadius > 0.0f)

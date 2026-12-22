@@ -46,7 +46,7 @@ namespace
 namespace
 {
     // The Common.dll Heap pool for particle-sized effects, without a free-count limit.
-    // EffectAlloc and EffectFree allocate and free through it, EffectSystemShutdown shrinks it.
+    // CEffectBase allocates and frees through it, EffectSystemShutdown shrinks it.
     Heap s_EffectHeap(EFFECT_POOL_BLOCK_SIZE, HEAP_NO_FREE_LIMIT);
 } // namespace
 
@@ -70,28 +70,22 @@ void EffectSystemShutdown()
 }
 
 // Retail: 0x004f79a0
-void* EffectAlloc(unsigned size)
+void* CEffectBase::operator new(size_t size) noexcept
 {
-    // A block of the pool's size from the pool, anything else malloc.
     if (size != EFFECT_POOL_BLOCK_SIZE)
         return malloc(size);
     return s_EffectHeap.Malloc();
 }
 
 // Retail: 0x004f79c0
-void EffectFree(void* ptr, unsigned size)
+void CEffectBase::operator delete(void* memory, size_t size)
 {
     if (size != EFFECT_POOL_BLOCK_SIZE)
     {
-        free(ptr);
+        free(memory);
         return;
     }
-    s_EffectHeap.Free(ptr);
-}
-
-void CEffectBase::operator delete(void* memory, size_t size)
-{
-    EffectFree(memory, (unsigned)size);
+    s_EffectHeap.Free(memory);
 }
 
 // Retail: 0x004f79f0

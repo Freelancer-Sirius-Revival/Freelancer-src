@@ -42,7 +42,6 @@
 #include <list>
 #include <map>
 #include <math.h>
-#include <new>
 #include <stdint.h>
 #include <stdarg.h>
 #include <stdio.h>

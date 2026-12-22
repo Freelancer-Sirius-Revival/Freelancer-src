@@ -44,6 +44,9 @@ struct CEffectBase
     virtual bool TickDraw(float dt, CSpaceCamera* cam) = 0;
     virtual bool BuildGeometry(CSpaceCamera* cam) = 0;
     virtual ~CEffectBase();
+    // Effects of the size of CParticleEffect come from a pool, others from malloc. Null when there
+    // is no memory.
+    static void* operator new(size_t size) noexcept;
     static void operator delete(void* memory, size_t size);
 
     // The translation moved by dt times the frozen velocity (the bucket walk
@@ -125,12 +128,6 @@ struct EffectCompanion
     // The stop sequence of CliEffectCompanionArmStop, then Clear's.
     void StopAndClear();
 };
-
-// Size 0x84 from the effect pool; any other size from malloc.
-void* EffectAlloc(unsigned size);
-
-// Matching free.
-void EffectFree(void* ptr, unsigned size);
 
 // Client teardown: kill and release every live effect (EffectTypeListKillAll), release the
 // FLFxMeshFactory, clear g_EffectShapeDB, shrink both effect heaps.

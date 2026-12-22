@@ -40,7 +40,6 @@
 
 #include <list>
 #include <math.h>
-#include <new>
 #include <stdio.h>
 #include <string.h>
 #include <vector>

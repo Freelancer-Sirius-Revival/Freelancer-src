@@ -43,7 +43,6 @@
 
 #include <cstddef>
 #include <math.h>
-#include <new>
 #include <memory>
 #include <string.h>
 #include <windows.h>

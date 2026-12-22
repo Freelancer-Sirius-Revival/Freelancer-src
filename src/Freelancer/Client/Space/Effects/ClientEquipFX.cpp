@@ -577,14 +577,9 @@ namespace
     {
         // The light becomes a light source on the player's ship (matched by id; CB-175), and
         // on every ship with s_LightSourcesOnEveryShip.
-        void* const mem = EffectAlloc(sizeof(CCliEquipLight));
-        CCliEquipLight* light = nullptr;
-        if (mem != nullptr)
-        {
-            bool const playerShip = IsPlayerShipHost(static_cast<IObjRW*>(m_Host));
-            bool const lightSource = s_LightSourcesOnEveryShip || playerShip;
-            light = ::new (mem) CCliEquipLight(lightSource);
-        }
+        bool const playerShip = IsPlayerShipHost(static_cast<IObjRW*>(m_Host));
+        bool const lightSource = s_LightSourcesOnEveryShip || playerShip;
+        CCliEquipLight* const light = new CCliEquipLight(lightSource);
 
         // Called on the CEquip without a cast check.
         CExternalEquip const* const external = static_cast<CExternalEquip const*>(m_Equip);
@@ -1427,24 +1422,24 @@ namespace
             // dropped either way.
             if (flameArch != nullptr)
             {
-                CParticleEffect* const effect = ParticleEffectCreate();
+                CParticleEffect* const effect = new CParticleEffect(0);
                 effect->Attach(m_Host, part, local);
                 if (effect->Start(flameArch))
                     CliEngineAssignParticleRef(slot->FlameFX, effect);
                 effect->Release();
             }
-            // Trail: the NPC arch makes a cruise particle effect (ParticleEffectCreateCruise),
+            // Trail: the NPC arch makes a cruise particle effect (CParticleEffectCruise),
             // the player's arch a plain one.
             EffectArch* trailArch = nullptr;
             CParticleEffect* trail = nullptr;
             if (npcTrailArch != nullptr)
             {
-                trail = ParticleEffectCreateCruise();
+                trail = new CParticleEffectCruise();
                 trailArch = npcTrailArch;
             }
             else if (playerTrailArch != nullptr)
             {
-                trail = ParticleEffectCreate();
+                trail = new CParticleEffect(0);
                 trailArch = playerTrailArch;
             }
             if (trailArch == nullptr)
@@ -1723,7 +1718,7 @@ namespace
     bool CCliTractorEquipFX::StartBeam()
     {
         // A failed allocation leaves null, used anyway.
-        CCliTractorBeam* const beam = CliTractorBeamCreate();
+        CCliTractorBeam* const beam = new CCliTractorBeam();
         bool const ok = beam->Init(this);
         if (ok)
         {

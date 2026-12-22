@@ -78,7 +78,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <new>
 #include <set>
 #include <string>
 #include <windows.h>
@@ -710,7 +709,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
     // No VisEffect -> straight to the sound.
     if (effectArch->VisEffect != nullptr)
     {
-        CParticleEffect* const effect = ParticleEffectCreate();
+        CParticleEffect* const effect = new CParticleEffect(0);
         if (effect->Start(effectArch) == 0)
         {
             effect->Release();

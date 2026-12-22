@@ -75,9 +75,8 @@ public:
     bool CreateAlchemyNodes();
 };
 
-// NPC cruise exhaust: a particle effect with a scale of its own. ParticleEffectCreateCruise
-// allocates 0x90 bytes, so the delete goes to free(). The radius,
-// intensity and visibility overrides use the scale.
+// NPC cruise exhaust: a particle effect with a scale of its own. The radius, intensity and
+// visibility overrides use the scale.
 struct CParticleEffectCruise : CParticleEffect
 {
     CParticleEffectCruise();
@@ -89,12 +88,15 @@ private:
     float m_CruiseScale;         // 1.0f at construction; SetIntensity stores it
 };
 
+// The particle of the jump-effect factory. It raises its visibility bit and is never culled.
 struct CJumpParticleEffect : CParticleEffect
 {
     CJumpParticleEffect() : CParticleEffect(EFT_JUMP_EFFECTS) {}
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
 };
 
+// The particle of the tunnel factory, visible only to a first-person, third-person or turret
+// camera. It follows the camera's position before the particle tick.
 struct CParticleTunnel : CParticleEffect
 {
     CParticleTunnel() : CParticleEffect(0) {}
@@ -103,21 +105,6 @@ struct CParticleTunnel : CParticleEffect
 };
 
 struct CSpaceCamera;
-
-// A particle effect from the effect pool, built with type 0.
-CParticleEffect* ParticleEffectCreate();
-
-// The NPC cruise exhaust: EffectAlloc(0x90) (malloc), built with type 0 and scale 1. Its delete
-// goes to free().
-CParticleEffect* ParticleEffectCreateCruise();
-
-// The particle of the jump-effect factory: a CJumpParticleEffect (EFT_JUMP_EFFECTS) from the effect
-// pool, which raises its visibility bit and is never culled.
-CParticleEffect* ParticleEffectCreateJump();
-
-// The particle of the tunnel factory: a CParticleTunnel from the effect pool, visible only to a
-// first-person, third-person or turret camera. It follows the camera's position before the particle tick.
-CParticleEffect* ParticleTunnelCreate();
 
 // The particle of the camera-particles factory. No Alchemy: it is a white screen flash. Start
 // fades the screen out to white when the listener camera is near the effect; the draw tick
@@ -137,11 +124,6 @@ private:
     bool m_StartOpaque;              // constructor true; Start: distance factor <= 0.0f
     CSpaceCamera* m_Camera;          // constructor null; Start: the listener camera
 };
-
-// EffectAlloc, which is malloc for any size but the particle's, then the constructor; null
-// memory returns null. The factory slot is the generic CEffectBase* slot the one-shot creators
-// use through the shared head only, so nothing reads a CParticleEffect-only field through it.
-CEffectBase* CameraParticlesCreate();
 
 // Whether the companion is alive: a particle not deactivated, an active sound, or a light
 // without animation keys.

@@ -29,7 +29,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <new>
 
 int g_BeamEffectLiveCount = 0;
 TexShape const* g_BeamEffectTexture = nullptr;

@@ -1,8 +1,7 @@
 // The tractor beam effect, an effect of type EFT_TRACTORBEAM that draws the beam between a
 // tractor equipment item and its target.
 //
-// Built only by the tractor equipment-FX wrapper's activation: allocated with EffectAlloc,
-// the CEffectBase constructed with EFT_TRACTORBEAM and its own fields cleared.
+// Built only by the tractor equipment-FX wrapper's activation.
 //
 // Retail: freelancer.exe, the tractor beam effect (Client\space; no source path survives).
 
@@ -35,6 +34,3 @@ public:
 
     CClientEquip* GetOwner() const { return m_Owner; }
 };
-
-// Allocation and construction. Null when the allocation failed.
-CCliTractorBeam* CliTractorBeamCreate();

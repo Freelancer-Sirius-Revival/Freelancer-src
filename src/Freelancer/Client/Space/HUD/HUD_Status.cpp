@@ -60,7 +60,6 @@
 #include <math.h>
 #include <cstdio>
 #include <cstring>
-#include <new>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>

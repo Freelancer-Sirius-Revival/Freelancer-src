@@ -70,7 +70,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <new>
 #include <set>
 #include <string>
 #include <windows.h>
@@ -401,10 +400,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
         {
             if (effectArch->VisBeam != nullptr && effectArch->VisBeam->Nickname[0] != '\0')
             {
-                void* const mem = EffectAlloc(sizeof(CBeamEffect));
-                CBeamEffect* beam = nullptr;
-                if (mem != nullptr)
-                    beam = ::new (mem) CBeamEffect(0);
+                CBeamEffect* const beam = new CBeamEffect(0);
                 m_BeamAlloc = beam;
                 // The beam's use-look-direction flag.
                 beam->SetUseLookDir(useLookDir);

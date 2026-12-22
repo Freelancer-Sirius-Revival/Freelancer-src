@@ -19,7 +19,6 @@
 #include "Network/ServerConnect.h"
 
 #include <cstdint>
-#include <new>
 #include <utility>
 
 // ===========================================================================

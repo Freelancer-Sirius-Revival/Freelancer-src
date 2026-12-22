@@ -52,7 +52,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <new>
 #include <vector>
 
 // Constants local to this file.
@@ -423,7 +422,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     // Start logs and refuses a null arch. The effect pool falls back to malloc when its free list
     // is empty.
     EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
-    CParticleEffect* const effect = ParticleEffectCreate();
+    CParticleEffect* const effect = new CParticleEffect(0);
     m_MuzzleEffect = effect;
 
     // The barrel's frame as the local transform, on the barrel's part.
@@ -603,7 +602,7 @@ void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype* compani
             continue;
 
         EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
-        CParticleEffect* const effect = ParticleEffectCreate();
+        CParticleEffect* const effect = new CParticleEffect(0);
         Transform barrelXform;
         barrelXform.rotation = barrel->Orient;
         barrelXform.translation = barrel->Position;

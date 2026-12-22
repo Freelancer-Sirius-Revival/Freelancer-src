@@ -38,7 +38,6 @@
 
 #include <cstddef>
 #include <list>
-#include <new>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>

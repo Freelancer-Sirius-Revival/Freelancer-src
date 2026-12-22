@@ -11,6 +11,7 @@
 
 #include "EffectBase.h"
 #include "EffectTypes.h"
+#include "ParticleEffect.h"
 #include "Space/Objects/GameObj.h"
 #include "CliLauncher.h"
 #include "Common/Graphics/GameLight.h"
@@ -47,27 +48,13 @@ bool GameobjEffectList::Remove(EffectCompanion* companion)
     return false;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // A particle that is not deactivated, a sound that plays or a light without animation keys.
-    bool IsCompanionAlive(EffectCompanion const& companion)
-    {
-        if (companion.Effect != nullptr && (companion.Effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
-            return true;
-        if (companion.Sound != nullptr && companion.Sound->IsActive())
-            return true;
-        return companion.Light != nullptr && companion.Light->GetAnim().Keys == nullptr;
-    }
-} // namespace
-
 // Retail: 0x004fd040
 void GameobjEffectList::Sweep()
 {
     std::list<Entry>::iterator it = m_Entries.begin();
     while (it != m_Entries.end())
     {
-        if (!IsCompanionAlive(it->Companion))
+        if (!CreateEffectCompanionAlive(&it->Companion))
         {
             it = m_Entries.erase(it);
             continue;
@@ -119,7 +106,7 @@ void GameobjEffectList::DetachPart(long partIndex, CClientGameobj* newOwner)
             continue;
         }
 
-        if (newOwner != nullptr && IsCompanionAlive(companion))
+        if (newOwner != nullptr && CreateEffectCompanionAlive(&companion))
         {
             newOwner->InsertEffect(&companion);
             if (companion.Effect != nullptr)
