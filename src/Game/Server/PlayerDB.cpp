@@ -549,6 +549,47 @@ namespace
     }
 } // namespace
 
+// Reads the name, the ban and the characters of an account folder. Returns the account that had the
+// same name before; the caller frees it.
+CAccount* PlayerDB::RegisterAccountFolder(const char* accountDir)
+{
+    CAccount* const account = new CAccount();
+    account->InitFromFolder(accountDir);
+
+    CAccount*& entry = m_AccountNameMap[account->Name];
+    CAccount* const replaced = entry;
+    entry = account;
+
+    char fileSearch[MAX_PATH];
+    _makepath_s(fileSearch, sizeof(fileSearch), nullptr, accountDir, "*", "fl");
+
+    struct _finddata_t fileFind;
+    intptr_t fileHandle = _findfirst(fileSearch, &fileFind);
+    if (fileHandle == INVALID_FIND_HANDLE)
+        return replaced;
+    do
+    {
+        char lowerName[MAX_PATH];
+        strcpy_s(lowerName, sizeof(lowerName), fileFind.name);
+        _strlwr(lowerName);
+
+        m_CharacterIDMap[CaseInsensitiveString(lowerName)] = account;
+
+        char savePath[MAX_PATH];
+        _makepath_s(savePath, sizeof(savePath), nullptr, accountDir,
+                    fileFind.name, nullptr);
+        CaseInsensitiveWString characterName;
+        ReadCharacterName(savePath, characterName);
+        if (!characterName.empty())
+        {
+            // the name, not the file name
+            account->Characters.push_back(characterName);
+        }
+    } while (_findnext(fileHandle, &fileFind) == 0);
+    _findclose(fileHandle);
+    return replaced;
+}
+
 // A multiplayer server reads all account folders and the names of the characters in their saves.
 // Retail: 0x06d510c0
 void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
@@ -583,45 +624,10 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             _makepath_s(accountDir, sizeof(accountDir), nullptr, s_AccountRootDir,
                         directory.c_str(), nullptr);
 
-            CAccount* account = new CAccount();
-            account->InitFromFolder(accountDir);
-
             // When two folders have the same account name, the later one is used and gets the
             // characters of the earlier one after the last folder.
-            CAccount*& entry = m_AccountNameMap[account->Name];
-            if (entry != nullptr)
-                replacedAccounts.push_back(entry);
-            entry = account;
-
-            char fileSearch[MAX_PATH];
-            _makepath_s(fileSearch, sizeof(fileSearch), nullptr, accountDir, "*", "fl");
-
-            struct _finddata_t fileFind;
-            intptr_t fileHandle = _findfirst(fileSearch, &fileFind);
-            if (fileHandle == INVALID_FIND_HANDLE)
-            {
-                continue;
-            }
-            do
-            {
-                char lowerName[MAX_PATH];
-                strcpy_s(lowerName, sizeof(lowerName), fileFind.name);
-                _strlwr(lowerName);
-
-                m_CharacterIDMap[CaseInsensitiveString(lowerName)] = account;
-
-                char savePath[MAX_PATH];
-                _makepath_s(savePath, sizeof(savePath), nullptr, accountDir,
-                            fileFind.name, nullptr);
-                CaseInsensitiveWString characterName;
-                ReadCharacterName(savePath, characterName);
-                if (!characterName.empty())
-                {
-                    // the name, not the file name
-                    account->Characters.push_back(characterName);
-                }
-            } while (_findnext(fileHandle, &fileFind) == 0);
-            _findclose(fileHandle);
+            if (CAccount* const replaced = RegisterAccountFolder(accountDir))
+                replacedAccounts.push_back(replaced);
         }
 
         for (CAccount* replaced : replacedAccounts)
@@ -1291,6 +1297,11 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID
             return LOGIN_NO_ACCOUNT;
         if (memcmp(info.AccountName, decoded, charsRead * sizeof(decoded[0])) != 0)
             return LOGIN_NO_ACCOUNT;
+
+        // The folder was added while the server runs.
+        CaseInsensitiveWString accountName(info.AccountName, charsRead);
+        if (FindAccountFromName(accountName) == nullptr)
+            RegisterAccountFolder(accountDir);
     }
 
     return m_PlayerSlots[sessionID - 1].LoginAccount(accountDir, info,

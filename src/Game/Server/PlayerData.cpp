@@ -108,7 +108,7 @@ void PlayerData::SendClientNullPacket()
 }
 
 // Loads all saved characters of the account. Single player creates a missing Restart.fl.
-// The account must exist in multiplayer: Account is not tested before its folder is stored.
+// In multiplayer PlayerDB::LoadUserData has registered the account.
 // Retail: 0x06d48e80
 LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& info,
                                         unsigned int sessionID)

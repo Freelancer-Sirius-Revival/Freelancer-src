@@ -132,6 +132,7 @@ public:
     std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
 
 private:
+    CAccount* RegisterAccountFolder(const char* accountDir);
     bool CreateAccount(const LoginInfo& info);  // retail: create_account
     // retail: load_user_data
     LoginStatus LoadUserData(const LoginInfo& info, unsigned int sessionID);
