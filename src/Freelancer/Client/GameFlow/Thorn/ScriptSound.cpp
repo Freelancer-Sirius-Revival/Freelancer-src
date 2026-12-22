@@ -29,7 +29,7 @@ namespace
 {
     // A script pan unit in the pan units of the sound source, which clamps its pan to
     // [-10000, 10000].
-    constexpr double SOURCE_PAN_PER_SCRIPT_PAN = 100.0;
+    constexpr float SOURCE_PAN_PER_SCRIPT_PAN = 100.0f;
 
     // The bits of a rand() value: RAND_MAX is 2^RAND_VALUE_BITS - 1.
     constexpr int RAND_VALUE_BITS = 15;
@@ -424,8 +424,7 @@ InstanceIndex CThornSound::GetEngineInstance()
     return INVALID_INSTANCE_INDEX;
 }
 
-// The script fade applies only to opted-in foreground sounds. Pan is scaled by
-// SOURCE_PAN_PER_SCRIPT_PAN in double.
+// The script fade applies only to opted-in foreground sounds.
 // Retail: 0x00457630
 void CThornSound::RefreshSound()
 {
@@ -435,7 +434,7 @@ void CThornSound::RefreshSound()
     if (m_Handle == nullptr)
         return;
     m_Handle->SetAttenuation(fade + m_Attenuation);
-    m_Handle->SetPan((float)((double)m_Pan * SOURCE_PAN_PER_SCRIPT_PAN));
+    m_Handle->SetPan(m_Pan * SOURCE_PAN_PER_SCRIPT_PAN);
     m_Handle->SetPosition(&m_Local.Pos);
 }
 

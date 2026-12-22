@@ -614,7 +614,7 @@ void CNavBar::Update()
         if (m_ReturnToDesk)
             TryReturnToDesk();
         if (m_LayoutDelay > 0.0f)
-            m_LayoutDelay = (float)((double)m_LayoutDelay - GetClientFrameTimeCapped());
+            m_LayoutDelay = (float)(m_LayoutDelay - GetClientFrameTimeCapped());
         else
         {
             CButtonMover::Update();
@@ -756,9 +756,9 @@ void CNavBar::UpdateRoomTransition()
     if (IsFading())
     {
         // Compare before rounding the elapsed time back to float.
-        double const elapsed = GetClientFrameTimeCapped() + (double)m_FadeTimer;
+        double const elapsed = GetClientFrameTimeCapped() + m_FadeTimer;
         m_FadeTimer = (float)elapsed;
-        if (elapsed >= (double)GetFadeDuration())
+        if (elapsed >= GetFadeDuration())
         {
             if (m_FadingOut)
             {
@@ -1094,7 +1094,7 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
     {
         control->SetUserData(control->GetUserData() | ROOM_FADE_PENDING);
         Current = button;
-        SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)GetFadeDuration()));
+        SetFadeTarget(FADE_LEVEL_COVERED, 1.0f / GetFadeDuration());
         m_FadingOut = true;
         m_FadeTimer = 0.0f;
         CurrentRoomRuntime()->ClearCameraMoving();
@@ -1155,7 +1155,7 @@ void CNavBar::CameraToDesk()
         room->SnapCamera("Camera_0");
 
     // Fade back in.
-    SetFadeTarget(FADE_LEVEL_CLEAR, (float)(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_CLEAR, 1.0f / GetFadeDuration());
     m_FadingIn = true;
     m_FadeTimer = 0.0f;
 }

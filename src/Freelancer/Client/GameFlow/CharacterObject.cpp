@@ -290,9 +290,8 @@ void CharacterLODSet::ReadLODs(Bodypart const* const* bodyParts, DeformPartDesc 
         for (int lod = 0; lod < lodCount; ++lod)
         {
             DetailSwitchTable* const detailSwitchTable = part->SwitchTable;
-            float const fraction = (float)(
-                (double)entries[entryIndex].LODs[lod].Fraction * 100.0);
-            SwitchDistances[index][lod] = detailSwitchTable->GetSwitchDistance(fraction);
+            float const percent = entries[entryIndex].LODs[lod].Fraction * 100.0f;
+            SwitchDistances[index][lod] = detailSwitchTable->GetSwitchDistance(percent);
             Tables[index] = detailSwitchTable;
         }
         if (Counts[index] > 0)
@@ -355,17 +354,10 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
         return;
     }
 
-    // The float shares are widened to double.
-    int const left = (int)floor((double)screenX -
-                                            (double)radius *
-                                                (double)HOTSPOT_HALF_WIDTH_SHARE +
-                                            0.5);
-    int const top = (int)(
-        floor((double)screenY - (double)radius + 0.5));
-    int const width = (int)(
-        floor((double)radius * (double)HOTSPOT_WIDTH_SHARE + 0.5));
-    int const height = (int)(
-        floor((double)radius + (double)radius + 0.5));
+    int const left = (int)floor(screenX - radius * HOTSPOT_HALF_WIDTH_SHARE + 0.5);
+    int const top = (int)floor(screenY - radius + 0.5);
+    int const width = (int)floor(radius * HOTSPOT_WIDTH_SHARE + 0.5);
+    int const height = (int)floor(radius + radius + 0.5);
     ScreenRect.Left = left;
     ScreenRect.Top = top;
     ScreenRect.RectWidth = width;
@@ -671,14 +663,10 @@ void CCharacterObject::Update(double deltaSeconds)
     Matrix camOrientation = cam->WorldXform.rotation;
     Vector const world = RotateVector(camOrientation, local);
 
-    // Normalised with the sum order (z^2 + x^2) + y^2.
-    double const x = world.x;
-    double const y = world.y;
-    double const z = world.z;
-    double const inv = 1.0 / sqrt(z * z + x * x + y * y);
-    info.WorldPos[0] = (float)(x * inv);
-    info.WorldPos[1] = (float)(y * inv);
-    info.WorldPos[2] = (float)(z * inv);
+    Vector const towards = Normalize(world);
+    info.WorldPos[0] = towards.x;
+    info.WorldPos[1] = towards.y;
+    info.WorldPos[2] = towards.z;
     info.HalfExtents[0] = 0.0f;
     info.HalfExtents[1] = 0.0f;
     info.HalfExtents[2] = 0.0f;
@@ -695,15 +683,8 @@ void CCharacterObject::PickLods(ICamera* camera)
     const InstanceIndex instance = GetEngineInstance();
     if (instance != INVALID_INSTANCE_INDEX)
     {
-        const Vector* const where = DALib::g_Engine->GetInstancePosition(instance);
-        float const x = where->x;
-        float const y = where->y;
-        float const z = where->z;
-        const Vector* const eye = camera->GetPosition();
-        double const dx = (double)x - eye->x;
-        double const dy = (double)y - eye->y;
-        double const dz = (double)z - eye->z;
-        distance = (float)sqrt(dx * dx + dy * dy + dz * dz);
+        Vector const where = *DALib::g_Engine->GetInstancePosition(instance);
+        distance = Length(where - *camera->GetPosition());
     }
     float const halfFov = camera->GetHalfFovXDeg();
     // Decomp-only Hor+: GetHalfFovXDeg is the angle on a 4:3 surface, so the LOD pairs it with

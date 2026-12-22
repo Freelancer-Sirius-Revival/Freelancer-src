@@ -183,13 +183,13 @@ void ObjectShipEngineFX::Update(float delta)
 
     if (!Stopping)
     {
-        // x87 compare: a negative or NaN Lifetime is endless.
-        if (!((double)Lifetime >= 0.0))
+        // A negative Lifetime is endless.
+        if (Lifetime < 0.0f)
             return;
-        // The float is stored, the unrounded difference compared; a NaN keeps counting.
-        double const remaining = (double)Lifetime - (double)delta;
+        // The difference is compared before it is rounded to float.
+        double const remaining = (double)Lifetime - delta;
         Lifetime = (float)remaining;
-        if (remaining > 0.0 || remaining != remaining)
+        if (remaining > 0.0)
             return;
         if (Particles.GetEffect() != nullptr)
             Particles.GetEffect()->DestroyNodes(FX_NODE_CLASS_EMITTER);
@@ -669,8 +669,7 @@ void CObjectShip::PlayLaunchScript()
 void CObjectShip::PlayLandingScript(char const* script)
 {
     SetFadeImmediate(FADE_LEVEL_COVERED);
-    // 1.0 / the fade duration divided in double, then rounded to float.
-    SetFadeTarget(FADE_LEVEL_CLEAR, static_cast<float>(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_CLEAR, 1.0f / GetFadeDuration());
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, false);
     Csys frame;
     frame.SetIdentity();
@@ -741,7 +740,7 @@ bool CDealerShipObject::UsesRoomAmbient()
 void CDealerShipObject::Load(DealerShipDesc const& desc)
 {
     m_Shadow = desc.Shadow;
-    SetFloorHeight((float)((double)desc.Height - (double)DEALER_SHIP_FLOOR_DROP));
+    SetFloorHeight(desc.Height - DEALER_SHIP_FLOOR_DROP);
 
     // The material entries go into the room object's MaterialEntries.
     Archetype::ICliObj* const companion = desc.Ship->Companion;

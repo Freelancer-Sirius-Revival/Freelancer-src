@@ -365,14 +365,13 @@ bool GFScript::Update(int ms)
             {
                 unsigned const remainingMs =
                     (unsigned)m_Duration - (unsigned)clock;
-                // The first compare uses the unrounded product in double; the float copy feeds
-                // the rest.
-                double const secondsExact = (double)remainingMs * 0.001;
+                // The fade starts by the seconds before they are rounded to float.
+                double const secondsExact = remainingMs * 0.001;
                 float const seconds = (float)secondsExact;
-                if (!(secondsExact > (double)GetFadeDuration()))
+                if (secondsExact <= GetFadeDuration())
                 {
                     if (seconds > 0.0f)
-                        SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)seconds));
+                        SetFadeTarget(FADE_LEVEL_COVERED, 1.0f / seconds);
                     else
                         SetFadeImmediate(FADE_LEVEL_COVERED);
                     m_FadeStarted = true;
@@ -445,10 +444,8 @@ void GFScript::Advance(float scale)
         (unsigned)m_Duration - (unsigned)m_Engine->GetClockMs();
     if (remainingMs == 0)
         return;
-    double const scaled =
-        (double)remainingMs * (double)scale + 0.5;
-    int ms = (int)floor(scaled);
-    if (!((double)scale < 1.0))
+    int ms = (int)floor((double)remainingMs * scale + 0.5);
+    if (scale >= 1.0f)
         ++ms;
     Update(ms);
 }

@@ -225,7 +225,6 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     cam->m_HalfWidth = (float)(cam->m_Viewport[2] - cam->m_Viewport[0]) * 0.5f;
     cam->m_HalfHeight = (float)(cam->m_Viewport[3] - cam->m_Viewport[1]) * 0.5f;
 
-    // The X side plane is normalised through RoomVec3Normalize.
     const double tanX =
         tan(((double)halfFovXDeg + (double)halfFovXDeg) * PI_OVER360);
     // Hor+ widescreen, as in RoomCamera.cpp: m_HalfFovXDeg keeps the 4:3 angle; the full-width
@@ -234,8 +233,7 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     const double tanXWide = tanX * WidescreenHorPlusScale(bounds.RectWidth);
     cam->m_TanHalfFovX = (float)tanXWide;
     cam->m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);
-    cam->m_PlaneX = {1.0f, 0.0f, (float)tanXWide};
-    RoomVec3Normalize(&cam->m_PlaneX);
+    cam->m_PlaneX = Normalize({1.0f, 0.0f, (float)tanXWide});
 
     cam->m_XScale = cam->m_HalfWidth / cam->m_TanHalfFovX;
 
@@ -247,8 +245,7 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     const double tanY = (double)cam->m_TanHalfFovX / aspect;
     cam->m_TanHalfFovY = (float)tanY;
     cam->m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
-    cam->m_PlaneY = {0.0f, 1.0f, (float)tanY};
-    RoomVec3Normalize(&cam->m_PlaneY);
+    cam->m_PlaneY = Normalize({0.0f, 1.0f, (float)tanY});
 
     cam->m_YScale = -(cam->m_HalfHeight / cam->m_TanHalfFovY);
 }

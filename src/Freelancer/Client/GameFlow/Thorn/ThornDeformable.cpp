@@ -175,11 +175,10 @@ Genresult DACOM_API CThornDeformable::SetFloorHeight(float height)
     return GR_OK;
 }
 
-// The step is computed and passed as a double.
 // Retail: 0x00452210
 Genresult DACOM_API CThornDeformable::AdvanceTime(int deltaMs)
 {
-    m_Character->Update((double)deltaMs * 0.001);
+    m_Character->Update(deltaMs * 0.001);
     return GR_OK;
 }
 

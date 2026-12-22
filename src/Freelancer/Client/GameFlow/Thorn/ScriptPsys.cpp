@@ -104,11 +104,10 @@ Genresult DACOM_API CThornPsys::StopEffect()
     return GR_OK;
 }
 
-// The step is computed in double and stored as a float.
 // Retail: 0x00453ff0
 Genresult DACOM_API CThornPsys::Tick(int deltaMs)
 {
-    float const dt = (float)((double)deltaMs * 0.001);
+    float const dt = deltaMs * 0.001f;
     if (m_Particles.GetEffect() == nullptr)
         return GR_OK;
 

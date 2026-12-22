@@ -34,13 +34,10 @@ void GFSetSceneAmbient(float r, float g, float b)
         EngineLightSetAmbientRGBBytes(rgb);
         return;
     }
-    // Per channel * 255 + 0.5 in double, floor, low byte kept.
-    rgb[0] = (unsigned char)(
-        (int)floor((double)r * 255.0 + 0.5));
-    rgb[1] = (unsigned char)(
-        (int)floor((double)g * 255.0 + 0.5));
-    rgb[2] = (unsigned char)(
-        (int)floor((double)b * 255.0 + 0.5));
+    // Rounded to the nearest byte value, low byte kept.
+    rgb[0] = (unsigned char)(int)floorf(r * 255.0f + 0.5f);
+    rgb[1] = (unsigned char)(int)floorf(g * 255.0f + 0.5f);
+    rgb[2] = (unsigned char)(int)floorf(b * 255.0f + 0.5f);
     EngineLightSetAmbientRGBBytes(rgb);
 }
 

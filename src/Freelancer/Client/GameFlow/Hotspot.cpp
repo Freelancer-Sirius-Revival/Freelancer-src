@@ -81,20 +81,17 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
         int centerY = 0;
         copy.GetCenter(&centerX, &centerY);
 
-        // The division by the integer width and height stays in double, unrounded.
+        // The score stays in double: the mouse decides by it.
         double score = 1.0;
         if (copy.RectWidth > 0 && copy.RectHeight > 0)
         {
-            double const dx = (double)(point[0] - centerX) /
-                              (double)copy.RectWidth;
-            double const dy = (double)(point[1] - centerY) /
-                              (double)copy.RectHeight;
+            double const dx = (point[0] - centerX) / (double)copy.RectWidth;
+            double const dy = (point[1] - centerY) / (double)copy.RectHeight;
             score = dy * dy + dx * dx;
         }
 
-        // The unrounded score against the stored float: taken only when strictly less (not on
-        // equal, not on a NaN).
-        if (best == nullptr || score < (double)bestScore)
+        // The unrounded score is compared with the stored float.
+        if (best == nullptr || score < bestScore)
         {
             bestScore = (float)score;
             best = hotspot;

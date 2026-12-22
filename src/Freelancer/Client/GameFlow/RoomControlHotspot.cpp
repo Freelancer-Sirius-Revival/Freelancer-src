@@ -127,8 +127,7 @@ void CExitDoorButton::Activate()
         return;
     m_State = EXIT_DOOR_STATE_FADING;
     m_Elapsed = 0.0f;
-    // The fade runs at the speed of its current duration; 1.0 is a double.
-    SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_COVERED, 1.0f / GetFadeDuration());
     SetClientMouseCursorDrawFlag(false);
     ApplyClientLocationAudio(GetLocation());
 }
@@ -141,11 +140,10 @@ void CExitDoorButton::Update(float delta)
         return;
     if (m_State == EXIT_DOOR_STATE_FADING)
     {
-        // The compare is on the unrounded sum, not on the float just stored; below the
-        // duration or NaN keeps fading.
-        double const sum = (double)delta + (double)m_Elapsed;
+        // The sum is compared before it is rounded to float.
+        double const sum = (double)delta + m_Elapsed;
         m_Elapsed = (float)sum;
-        if (!(sum >= (double)GetFadeDuration()))
+        if (sum < GetFadeDuration())
             return;
         m_State = EXIT_DOOR_STATE_FADED;
         SetClientMouseCursorDrawFlag(true);

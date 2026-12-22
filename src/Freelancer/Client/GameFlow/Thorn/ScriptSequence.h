@@ -248,5 +248,5 @@ extern CGFScriptManager g_GFScriptManager;
 // The skip latch, set by the option callback GFScriptSequenceSetSkipOption (value < 0.5). Read
 // by GFScriptSequence::StartEntry.
 bool GFScriptSequenceSkipLatch();
-// The skip_transition_scripts option callback: latch = value < 0.5 (a NaN sets it too).
+// The skip_transition_scripts option callback: latch = value < 0.5.
 void GFScriptSequenceSetSkipOption(float value);

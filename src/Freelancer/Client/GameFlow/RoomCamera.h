@@ -54,6 +54,8 @@ public:
 
     // Non-virtual init from a ViewRect (null selects 0,0,639,479).
     void InitFromViewRect(int const* viewRect4);
+    // Set the half-angles, the aspect (width over height), the side planes and the scales.
+    void SetProjection(float halfFovXDeg, float aspect);
     // Rebuild the X side plane and m_XScale from m_TanHalfFovX.
     void RebuildPlaneX();
     // Rebuild the Y side plane and m_YScale from m_TanHalfFovY.
@@ -66,8 +68,7 @@ public:
                                Rect const& viewport, float halfFovXDeg, float zNear,
                                float zFar);
     // Setters for the Thorn control callbacks: the horizontal half-angle (the aspect comes
-    // from the live viewport), zNear (then both planes rebuilt from the stored half-angles),
-    // zFar.
+    // from the live viewport), zNear, zFar.
     void SetHalfFovXValue(const float* halfFovXDeg);
     void SetZNearValue(const float* zNear);
     void SetZFarValue(const float* zFar);
@@ -114,10 +115,7 @@ void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
 
 // Set the horizontal half-angle; the aspect comes from the live viewport.
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);
-// Store ZNear, then rebuild both planes from the stored half-angles.
+// Store ZNear.
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
 // Store ZFar.
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
-
-// Scale by 1 / |v|, no zero test.
-void RoomVec3Normalize(Vector* v);

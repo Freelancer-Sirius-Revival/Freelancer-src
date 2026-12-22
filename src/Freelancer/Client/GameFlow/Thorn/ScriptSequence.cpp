@@ -69,14 +69,11 @@ namespace
     DecompExtended::Registration s_CinematicsKeysRegistration(CINEMATICS_KEYS);
 } // namespace
 
-// The skip_transition_scripts option callback. Set when value < 0.5; the compare treats a NaN
-// as less, so a NaN sets it too.
+// The skip_transition_scripts option callback. Set when value < 0.5.
 // Retail: 0x004548f0
 void GFScriptSequenceSetSkipOption(float value)
 {
-    s_GFScriptSequenceSkipLatch = false;
-    if (!((double)value >= 0.5))
-        s_GFScriptSequenceSkipLatch = true;
+    s_GFScriptSequenceSkipLatch = value < 0.5f;
 }
 
 // Retail: 0x00454910
@@ -837,7 +834,7 @@ void CGFScriptManager::Update(int ms)
         }
     }
 
-    float const seconds = (float)((double)ms * 0.001);
+    float const seconds = ms * 0.001f;
     if (!TickClientAudioFade(seconds))
         return;
     for (it = m_Sequences.begin(); it != m_Sequences.end(); ++it)

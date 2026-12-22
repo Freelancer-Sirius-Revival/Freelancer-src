@@ -108,8 +108,8 @@ namespace
     // or spot light starts at POSITIONAL_LIGHT_BASE_SCORE, less dist^2 / range^2. A spot light
     // closer than sqrt(CONE_TEST_MIN_DIST_SQ) skips the cone test.
     constexpr float DIRECTIONAL_LIGHT_SCORE = 3.0f;
-    constexpr double POSITIONAL_LIGHT_BASE_SCORE = 2.0;
-    constexpr double CONE_TEST_MIN_DIST_SQ = 1e-5;
+    constexpr float POSITIONAL_LIGHT_BASE_SCORE = 2.0f;
+    constexpr float CONE_TEST_MIN_DIST_SQ = 1e-5f;
 
     // GFLightsApplyNearest: the scratch entries of the selection, the lights applied at most,
     // and the radius it passes (GFLightScore never reads it).
@@ -123,8 +123,7 @@ namespace
 bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float /*Radius*/, float* outScore)
 {
-    // The fifth argument is never read. The math runs in x87 order at 53-bit precision: every
-    // float variable below is a float rounding, every other intermediate stays a double.
+    // The fifth argument is never read.
     if (light->Type == LIGHT_DIRECTIONAL)
     {
         // Directional: always taken.
@@ -132,41 +131,27 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
         return true;
     }
 
-    // Only an exact zero (not a NaN) is "not taken".
-    double const rangeSq = (double)light->Range * (double)light->Range;
-    if (rangeSq == 0.0)
+    float const rangeSq = light->Range * light->Range;
+    if (rangeSq == 0.0f)
     {
         *outScore = 0.0f;
         return false;
     }
 
-    // dx / dy are rounded to float, dz is kept in double and multiplied by its float rounding;
-    // sum order (dz*dz + dx*dx) + dy*dy.
-    float const dx = static_cast<float>((double)pos3[0] - lightPos3->x);
-    float const dy = static_cast<float>((double)pos3[1] - lightPos3->y);
-    double const dzWide = (double)pos3[2] - lightPos3->z;
-    float const dz = (float)dzWide;
-    double const distSq = (dzWide * dz + (double)dx * dx) + (double)dy * dy;
+    Vector const toObject = {pos3[0] - lightPos3->x, pos3[1] - lightPos3->y,
+                             pos3[2] - lightPos3->z};
+    float const distSq = Dot(toObject, toObject);
 
-    // A point light keeps the base POSITIONAL_LIGHT_BASE_SCORE.
-    double base = POSITIONAL_LIGHT_BASE_SCORE;
-    if (light->Type != LIGHT_POINT)
+    // A spot light outside its half cone starts from the cosine of the angle instead.
+    float base = POSITIONAL_LIGHT_BASE_SCORE;
+    if (light->Type != LIGHT_POINT && distSq >= CONE_TEST_MIN_DIST_SQ)
     {
-        // The cone test runs unless distSq < CONE_TEST_MIN_DIST_SQ.
-        if (!(distSq < CONE_TEST_MIN_DIST_SQ))
-        {
-            double const dot = ((double)dir3->z * dz + (double)dir3->y * dy) + (double)dx * dir3->x;
-            double const cosAngle = dot / sqrt(distSq);
-            float const cosAngleStored = (float)cosAngle;
-            // POSITIONAL_LIGHT_BASE_SCORE is kept only when the angle is strictly inside the half
-            // cone.
-            double const cosHalfPhi = cos((double)light->Phi * 0.5);
-            if (!(cosAngle > cosHalfPhi))
-                base = cosAngleStored;
-        }
+        float const cosAngle = Dot(*dir3, toObject) / sqrtf(distSq);
+        if (cosAngle <= cosf(light->Phi * 0.5f))
+            base = cosAngle;
     }
 
-    *outScore = static_cast<float>(base - distSq / rangeSq);
+    *outScore = base - distSq / rangeSq;
     return true;
 }
 

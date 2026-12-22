@@ -216,12 +216,10 @@ namespace
     // Retail: 0x00558ac0
     void TickGameflow(double deltaSeconds)
     {
-        // Whole milliseconds are floor(sum * 1000.0) of the unrounded sum; the rest is the sum
-        // rounded to float, less ms * 0.001.
-        double const sum = (double)s_GameflowMsRemainder + deltaSeconds;
-        float const sumAsFloat = (float)sum;
+        // The whole milliseconds are taken from the sum before it is rounded to float.
+        double const sum = s_GameflowMsRemainder + deltaSeconds;
         double const milliseconds = floor(sum * 1000.0);
-        s_GameflowMsRemainder = (float)((double)sumAsFloat - milliseconds * 0.001);
+        s_GameflowMsRemainder = (float)((float)sum - milliseconds * 0.001);
         g_GFScriptManager.Update((int)milliseconds);
 
         float const dt = (float)deltaSeconds;
@@ -536,7 +534,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
     RefreshLoadingProgress();
     SetFadeImmediate(FADE_LEVEL_COVERED);
-    SetFadeTarget(FADE_LEVEL_CLEAR, static_cast<float>(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_CLEAR, 1.0f / GetFadeDuration());
     RefreshLoadingProgress();
     ResetHotspotTracking();
     MouseSetCursor("arrow", false);
@@ -572,10 +570,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     {
         if (runtime != nullptr && !runtime->HasLandingScript())
             s_GameflowArrivalDelayMs = 0;
-        // The delay is loaded unsigned and multiplied by the float 0.001f.
-        float const delaySeconds = static_cast<float>(
-            (double)s_GameflowArrivalDelayMs * (double)0.001f);
-        NNArrivalTextShowBase(delaySeconds);
+        NNArrivalTextShowBase(s_GameflowArrivalDelayMs * 0.001f);
     }
     RefreshLoadingProgress();
     // Keep max_fps in bases and cutscenes instead of capping to 20/30 FPS via RtcSlider.

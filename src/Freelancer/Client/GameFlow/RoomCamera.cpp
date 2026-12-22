@@ -27,11 +27,10 @@ namespace
     // InitFromViewRect without a ViewRect: the right and bottom edges of a 640 x 480 surface.
     constexpr int DEFAULT_VIEWPORT_RIGHT = 639;
     constexpr int DEFAULT_VIEWPORT_BOTTOM = 479;
-    // InitFromViewRect's provisional far plane, aspect and half-angle tangents.
+    // InitFromViewRect's provisional far plane, aspect and horizontal half-angle in degrees.
     constexpr float DEFAULT_ZFAR = 100000.0f;
     constexpr float DEFAULT_ASPECT = 4.0f / 3.0f;
-    constexpr float DEFAULT_TAN_HALF_FOV_X = 1.0f;
-    constexpr float DEFAULT_TAN_HALF_FOV_Y = 0.75f;
+    constexpr float DEFAULT_HALF_FOV_X_DEG = 45.0f;
     // RoomCameraCreate: the horizontal half-angle in degrees, the near and the far plane.
     constexpr float ROOM_CAMERA_HALF_FOV_X_DEG = 35.0f;
     constexpr float ROOM_CAMERA_ZNEAR = 0.25f;
@@ -41,44 +40,8 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // pi / 360, used on a doubled half-angle.
-    const float PI_OVER360 = 0.008726646192371845f;
-    // 180 / pi.
-    const double RAD_TO_DEG = 57.29577791868205;
-    // -4/3, InitFromViewRect's provisional Y scale.
-    const float MINUS_FOUR_THIRDS = -1.3333333730697632f;
     // ClassifySphere's "centre on the eye plane" epsilon.
-    const double CLASSIFY_EPSILON = 0.0001;
-    // -pi.
-    const float MINUS_PI = -PI_FLOAT;
-
-
-    // Normalise in place. Sum order (x*x + y*y) + z*z; 1/len is kept unrounded
-    // on the x87 stack and each component is multiplied by it.
-    // Retail: 0x0041a390
-    void NormalizeXyz(float* v)
-    {
-        const double len = sqrt(((double)v[0] * v[0] +
-                                 (double)v[1] * v[1]) +
-                                (double)v[2] * v[2]);
-        const double inv = 1.0 / len;
-        v[0] = (float)(inv * v[0]);
-        v[1] = (float)(inv * v[1]);
-        v[2] = (float)(inv * v[2]);
-    }
-
-    // SetZNearValue's second normalise loads the same three floats but sums
-    // (y*y + z*z) + x*x.
-    void NormalizeYzx(Vector* v)
-    {
-        const double len = sqrt(((double)v->y * v->y +
-                                 (double)v->z * v->z) +
-                                (double)v->x * v->x);
-        const double inv = 1.0 / len;
-        v->x = (float)(inv * v->x);
-        v->y = (float)(inv * v->y);
-        v->z = (float)(inv * v->z);
-    }
+    constexpr float CLASSIFY_EPSILON = 0.0001f;
 
     // Decomp-only Hor+ (Widescreen.h): m_HalfFovXDeg keeps the horizontal half-angle on a 4:3
     // surface, m_TanHalfFovX / the X plane / m_XScale take its tangent times this factor.
@@ -106,13 +69,8 @@ CRoomCamera::~CRoomCamera()
 // Retail: 0x005564b0
 void CRoomCamera::InitFromViewRect(int const* viewRect4)
 {
-    m_YScale = 1.0f;
-    m_XScale = -1.0f;
     m_ZNear = 1.0f;
     m_ZFar = DEFAULT_ZFAR;
-    m_Aspect = DEFAULT_ASPECT;
-    m_TanHalfFovX = DEFAULT_TAN_HALF_FOV_X;
-    m_TanHalfFovY = DEFAULT_TAN_HALF_FOV_Y;
     if (viewRect4 != nullptr)
     {
         m_Viewport[VIEWPORT_LEFT] = viewRect4[VIEWPORT_LEFT];
@@ -131,46 +89,34 @@ void CRoomCamera::InitFromViewRect(int const* viewRect4)
     // The extents are right-left and bottom-top, no +1 here.
     m_HalfWidth = (float)(m_Viewport[VIEWPORT_RIGHT] - m_Viewport[VIEWPORT_LEFT]) * 0.5f;
     m_HalfHeight = (float)(m_Viewport[VIEWPORT_BOTTOM] - m_Viewport[VIEWPORT_TOP]) * 0.5f;
-    m_XScale = m_HalfWidth;
-    m_YScale = m_HalfHeight * MINUS_FOUR_THIRDS;
+    SetProjection(DEFAULT_HALF_FOV_X_DEG, DEFAULT_ASPECT);
+}
 
-    m_HalfFovXDeg = (float)(atan2(1.0, 1.0) * RAD_TO_DEG);
-    m_PlaneX.x = 1.0f;
-    m_PlaneX.y = 0.0f;
-    m_PlaneX.z = 1.0f;
-    NormalizeXyz(&m_PlaneX.x);
-    m_XScale = m_HalfWidth / m_TanHalfFovX;
+// Decomp-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
+// widened tangent (the original uses the tangent itself).
+void CRoomCamera::SetProjection(float halfFovXDeg, float aspect)
+{
+    m_HalfFovXDeg = halfFovXDeg;
+    m_TanHalfFovX = tanf(halfFovXDeg * DEGREES_TO_RADIANS_FLOAT) * (float)HorPlusScale(this);
+    RebuildPlaneX();
 
-    m_HalfFovYDeg = (float)(atan2((double)m_TanHalfFovY, 1.0) * RAD_TO_DEG);
-    m_PlaneY.x = 0.0f;
-    m_PlaneY.z = m_TanHalfFovY;
-    m_PlaneY.y = 1.0f;
-    NormalizeXyz(&m_PlaneY.x);
-    m_YScale = -(m_HalfHeight / m_TanHalfFovY);
+    m_Aspect = aspect;
+    m_TanHalfFovY = m_TanHalfFovX / aspect;
+    m_HalfFovYDeg = atanf(m_TanHalfFovY) * RADIANS_TO_DEGREES_FLOAT;
+    RebuildPlaneY();
 }
 
 // Retail: 0x005566a0
 void CRoomCamera::RebuildPlaneX()
 {
-    // Decomp-only Hor+: m_HalfFovXDeg is the 4:3 angle the widened m_TanHalfFovX came from (the
-    // original stores the angle of m_TanHalfFovX itself, atan2(m_TanHalfFovX, 1)).
-    m_HalfFovXDeg = (float)(
-        atan2((double)m_TanHalfFovX / HorPlusScale(this), 1.0) * RAD_TO_DEG);
-    m_PlaneX.x = 1.0f;
-    m_PlaneX.z = m_TanHalfFovX;
-    m_PlaneX.y = 0.0f;
-    NormalizeXyz(&m_PlaneX.x);
+    m_PlaneX = Normalize({1.0f, 0.0f, m_TanHalfFovX});
     m_XScale = m_HalfWidth / m_TanHalfFovX;
 }
 
 // Retail: 0x00556710
 void CRoomCamera::RebuildPlaneY()
 {
-    m_HalfFovYDeg = (float)(atan2((double)m_TanHalfFovY, 1.0) * RAD_TO_DEG);
-    m_PlaneY.x = 0.0f;
-    m_PlaneY.z = m_TanHalfFovY;
-    m_PlaneY.y = 1.0f;
-    NormalizeXyz(&m_PlaneY.x);
+    m_PlaneY = Normalize({0.0f, 1.0f, m_TanHalfFovY});
     m_YScale = -(m_HalfHeight / m_TanHalfFovY);
 }
 
@@ -259,17 +205,16 @@ float DACOM_API CRoomCamera::GetAspect()
     return m_Aspect;
 }
 
-// The quotient is returned unrounded on the x87 stack (GetYScaleOverNear likewise).
 // Retail: 0x00556680
 double DACOM_API CRoomCamera::GetXScaleOverNear()
 {
-    return (double)m_XScale / m_ZNear;
+    return m_XScale / m_ZNear;
 }
 
 // Retail: 0x00556690
 double DACOM_API CRoomCamera::GetYScaleOverNear()
 {
-    return (double)m_YScale / m_ZNear;
+    return m_YScale / m_ZNear;
 }
 
 // Write pixel coordinates and positive depth only for points on or beyond the near plane.
@@ -279,49 +224,34 @@ bool DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const
     // The world point in camera space.
     Vector const local = InverseTransformPoint(m_WorldXform, *world);
 
-    // Fails when -near < z or the compare is unordered.
-    if (!(-m_ZNear >= local.z))
+    if (local.z > -m_ZNear)
         return false;
 
-    const double k = -1.0 / (double)local.z;
-    *outX = (float)(((double)local.x * m_XScale * k + m_Viewport[VIEWPORT_LEFT]) +
-                               m_HalfWidth);
-    *outY = (float)(((double)local.y * m_YScale * k + m_Viewport[VIEWPORT_TOP]) +
-                               m_HalfHeight);
+    double const k = -1.0 / local.z;
+    *outX = (float)(local.x * m_XScale * k + m_Viewport[VIEWPORT_LEFT] + m_HalfWidth);
+    *outY = (float)(local.y * m_YScale * k + m_Viewport[VIEWPORT_TOP] + m_HalfHeight);
     *outZ = -local.z;
     return true;
 }
 
-// Return a world-space offset from the eye to the near plane at the given pixel.
+// Return a world-space offset from the eye to the near plane at the given pixel. The mouse is
+// tested against the result, so the order of the sums and the floats in between stay.
 // Retail: 0x00556950
 void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float screenY)
 {
-    // Both screen offsets are rounded to float before the orientation is fetched through
-    // GetOrientation.
-    const float a =
-        (float)((screenX - ((double)m_Viewport[VIEWPORT_LEFT] + m_HalfWidth)) / m_XScale);
-    const float b =
-        (float)((screenY - ((double)m_Viewport[VIEWPORT_TOP] + m_HalfHeight)) / m_YScale);
-    const Matrix* m = GetOrientation();
+    float const a = (screenX - (m_Viewport[VIEWPORT_LEFT] + m_HalfWidth)) / m_XScale;
+    float const b = (screenY - (m_Viewport[VIEWPORT_TOP] + m_HalfHeight)) / m_YScale;
+    Matrix const& m = *GetOrientation();
 
-    // out = M * (A, B, -1), row by row: M01*B, M00*A and M20*A are rounded to floats; M11*B,
-    // M10*A and M21*B stay on the x87 stack.
-    const float m1B = (float)((double)m->e[0][1] * (double)b);
-    const double m4B = (double)m->e[1][1] * (double)b;
-    const double m7B = (double)m->e[2][1] * (double)b;
-    const float m0A = (float)((double)m->e[0][0] * (double)a);
-    const double m3A = (double)m->e[1][0] * (double)a;
-    const float m6A = (float)((double)m->e[2][0] * (double)a);
-    const float r0 = (float)((double)m0A + (double)m1B);
-    const float r1 = (float)(m3A + m4B);
-    const float r2 = (float)((double)m6A + m7B);
-    outWorld3->x = (float)((double)r0 - (double)m->e[0][2]);
-    outWorld3->y = (float)((double)r1 - (double)m->e[1][2]);
-    outWorld3->z = (float)((double)r2 - (double)m->e[2][2]);
-
-    outWorld3->x = m_ZNear * outWorld3->x;
-    outWorld3->y = m_ZNear * outWorld3->y;
-    outWorld3->z = m_ZNear * outWorld3->z;
+    // m * (a, b, -1)
+    float const xOfA = m.e[0][0] * a;
+    float const xOfB = m.e[0][1] * b;
+    float const zOfA = m.e[2][0] * a;
+    float const x = xOfA + xOfB;
+    float const y = m.e[1][0] * a + m.e[1][1] * b;
+    float const z = zOfA + m.e[2][1] * b;
+    Vector const offset = {x - m.e[0][2], y - m.e[1][2], z - m.e[2][2]};
+    *outWorld3 = offset * m_ZNear;
 }
 
 // Test a camera-space sphere against the frustum, then reject projected areas under one pixel.
@@ -329,49 +259,28 @@ void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float sc
 int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
 {
     // Centre is already in camera space (-Z forward). SPHERE_TOO_SMALL means too small on
-    // screen, SPHERE_STRADDLING straddling a plane. Every sum and product below stays on the
-    // x87 stack (double here); only the -R temporary is stored as a float.
-    const double z = center->z;
-    const double r = radius;
-
-    // Each compare below is ordered so that a NaN takes the same branch as on the x87.
-    if (r - (double)m_ZNear < z)
+    // screen, SPHERE_STRADDLING straddling a plane.
+    float const z = center->z;
+    if (z - radius > -m_ZNear || z + radius < -m_ZFar)
+        return SPHERE_OUTSIDE;
+    // How far the centre is outside of the nearer X and Y side planes.
+    float const distX = fabsf(center->x) * m_PlaneX.x + z * m_PlaneX.z;
+    float const distY = fabsf(center->y) * m_PlaneY.y + z * m_PlaneY.z;
+    if (distX > radius || distY > radius)
         return SPHERE_OUTSIDE;
 
     int result = SPHERE_INSIDE;
-    const double s = r + z;
-    if (!(s < -(double)m_ZNear))
-        result = SPHERE_STRADDLING;
-    if (s < -(double)m_ZFar)
-        return SPHERE_OUTSIDE;
-    if (!(r - (double)m_ZFar < z))
+    if (z + radius >= -m_ZNear || z - radius <= -m_ZFar || distX >= -radius || distY >= -radius)
         result = SPHERE_STRADDLING;
 
-    // Side planes, against the float -R.
-    const float negRadius = -radius;
-    double dist = fabs((double)center->x) * (double)m_PlaneX.x +
-                  (double)m_PlaneX.z * z;
-    if (dist > r)
-        return SPHERE_OUTSIDE;
-    if (!(dist < (double)negRadius))
-        result = SPHERE_STRADDLING;
-
-    dist = fabs((double)center->y) * (double)m_PlaneY.y +
-           (double)m_PlaneY.z * z;
-    if (dist > r)
-        return SPHERE_OUTSIDE;
-    if (!(dist < (double)negRadius))
-        result = SPHERE_STRADDLING;
-
-    // |z| below 1e-4 (or a NaN) skips the size test.
-    if (!(fabs(z) >= CLASSIFY_EPSILON))
+    // |z| below 1e-4 skips the size test.
+    if (fabsf(z) < CLASSIFY_EPSILON)
         return result;
 
-    // The projected area ((YScale*m_XScale)*Q)*Q * -pi against 1.0f.
-    const double q = -(r / z);
-    const double area = (double)m_YScale * (double)m_XScale * q * q *
-                        (double)MINUS_PI;
-    if (area < 1.0)
+    // The projected area in pixels (m_YScale is negative).
+    float const share = radius / z;
+    float const area = -m_YScale * m_XScale * share * share * PI_FLOAT;
+    if (area < 1.0f)
         return SPHERE_TOO_SMALL;
     return result;
 }
@@ -380,8 +289,6 @@ int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
 // Retail: 0x00556aa0
 const Transform* DACOM_API CRoomCamera::GetViewTransform()
 {
-    Vector const rotated = InverseRotateVector(m_WorldXform.rotation, m_WorldXform.translation);
-
     m_View.rotation.e[0][0] = m_WorldXform.rotation.e[0][0];
     m_View.rotation.e[0][1] = m_WorldXform.rotation.e[1][0];
     m_View.rotation.e[0][2] = m_WorldXform.rotation.e[2][0];
@@ -391,9 +298,7 @@ const Transform* DACOM_API CRoomCamera::GetViewTransform()
     m_View.rotation.e[2][0] = m_WorldXform.rotation.e[0][2];
     m_View.rotation.e[2][1] = m_WorldXform.rotation.e[1][2];
     m_View.rotation.e[2][2] = m_WorldXform.rotation.e[2][2];
-    m_View.translation.x = -rotated.x;
-    m_View.translation.y = -rotated.y;
-    m_View.translation.z = -rotated.z;
+    m_View.translation = -InverseRotateVector(m_WorldXform.rotation, m_WorldXform.translation);
     return &m_View;
 }
 
@@ -435,7 +340,6 @@ void CRoomCamera::SetTransform(Transform const* transform)
     m_WorldXform.translation = transform->translation;
 }
 
-// Build both planes from the viewport, then recompute them from the rounded half-angles.
 // Retail: 0x00556280
 CRoomCamera* CRoomCamera::Create(Vector const& position, Matrix const& orientation,
                                  Rect const& viewport, float halfFovXDeg, float zNear,
@@ -444,47 +348,9 @@ CRoomCamera* CRoomCamera::Create(Vector const& position, Matrix const& orientati
     const ViewRect edges = RectToViewRect(viewport);
     CRoomCamera* cam = new CRoomCamera(edges);
 
-    // Tan of the doubled angle times pi/360, rounded to float in the argument slot.
-    const float tanValue = (float)(
-        tan(((double)halfFovXDeg + halfFovXDeg) * PI_OVER360));
-    // Decomp-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
-    // widened tangent (the original stores the tangent itself in m_TanHalfFovX).
-    cam->m_TanHalfFovX = (float)((double)tanValue * HorPlusScale(cam));
-    cam->m_HalfFovXDeg = (float)(atan2((double)tanValue, 1.0) * RAD_TO_DEG);
-    cam->m_PlaneX.x = 1.0f;
-    cam->m_PlaneX.y = 0.0f;
-    cam->m_PlaneX.z = cam->m_TanHalfFovX;
-    NormalizeXyz(&cam->m_PlaneX.x);
-    cam->m_XScale = cam->m_HalfWidth / cam->m_TanHalfFovX;
-    cam->m_Aspect = cam->m_TanHalfFovX / cam->m_TanHalfFovY;
-
-    // Width / Height of the Rect argument (extents, not edges), unrounded.
-    const double rectAspect =
-        (double)viewport.RectWidth / (double)viewport.RectHeight;
-    cam->m_Aspect = (float)rectAspect;
-    const double tanY = (double)cam->m_TanHalfFovX / rectAspect;
-    cam->m_TanHalfFovY = (float)tanY;
-    cam->m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
-    cam->m_PlaneY.x = 0.0f;
-    cam->m_PlaneY.z = cam->m_TanHalfFovY;
-    cam->m_PlaneY.y = 1.0f;
-    NormalizeXyz(&cam->m_PlaneY.x);
+    // The aspect of the Rect argument (extents, not edges).
+    cam->SetProjection(halfFovXDeg, (float)viewport.RectWidth / viewport.RectHeight);
     cam->m_ZNear = zNear;
-    cam->m_YScale = -(cam->m_HalfHeight / cam->m_TanHalfFovY);
-
-    // (x + x) * 0.5 is stored back, then tan(x * pi/180) and RebuildPlaneX.
-    const double halfX = ((double)cam->m_HalfFovXDeg + cam->m_HalfFovXDeg) * 0.5;
-    cam->m_HalfFovXDeg = (float)halfX;
-    // Decomp-only Hor+: the original stores tan(halfX * pi/180) unscaled.
-    cam->m_TanHalfFovX = (float)(tan(halfX * DEGREES_TO_RADIANS_FLOAT) * HorPlusScale(cam));
-    cam->RebuildPlaneX();
-    cam->m_Aspect = cam->m_TanHalfFovX / cam->m_TanHalfFovY;
-
-    const double halfY = ((double)cam->m_HalfFovYDeg + cam->m_HalfFovYDeg) * 0.5;
-    cam->m_HalfFovYDeg = (float)halfY;
-    cam->m_TanHalfFovY = (float)tan(halfY * DEGREES_TO_RADIANS_FLOAT);
-    cam->RebuildPlaneY();
-    cam->m_Aspect = cam->m_TanHalfFovX / cam->m_TanHalfFovY;
     cam->m_ZFar = zFar;
 
     cam->SetPosition(&position);
@@ -536,32 +402,10 @@ void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg)
 
 void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
 {
-    int const* edges = GetViewport();
-    const double tanValue = tan(((double)(*halfFovXDeg) + *halfFovXDeg) * PI_OVER360);
-    // Decomp-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
-    // widened tangent (the original uses the tangent itself).
-    const double tanX = tanValue * HorPlusScale(this);
-    m_TanHalfFovX = (float)tanX;
-    m_HalfFovXDeg = (float)(atan2(tanValue, 1.0) * RAD_TO_DEG);
-    m_PlaneX.x = 1.0f;
-    m_PlaneX.y = 0.0f;
-    m_PlaneX.z = (float)tanX;
-    NormalizeXyz(&m_PlaneX.x);
-    m_XScale = m_HalfWidth / m_TanHalfFovX;
-
     // Inclusive edges, so both extents get +1 here.
-    const int width = edges[VIEWPORT_RIGHT] - edges[VIEWPORT_LEFT] + 1;
-    const int height = edges[VIEWPORT_BOTTOM] - edges[VIEWPORT_TOP] + 1;
-    const double edgeAspect = (double)width / (double)height;
-    m_Aspect = (float)edgeAspect;
-    const double tanY = (double)m_TanHalfFovX / edgeAspect;
-    m_TanHalfFovY = (float)tanY;
-    m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
-    m_PlaneY.x = 0.0f;
-    m_PlaneY.y = 1.0f;
-    m_PlaneY.z = (float)tanY;
-    NormalizeXyz(&m_PlaneY.x);
-    m_YScale = -(m_HalfHeight / m_TanHalfFovY);
+    int const width = m_Viewport[VIEWPORT_RIGHT] - m_Viewport[VIEWPORT_LEFT] + 1;
+    int const height = m_Viewport[VIEWPORT_BOTTOM] - m_Viewport[VIEWPORT_TOP] + 1;
+    SetProjection(*halfFovXDeg, (float)width / height);
 }
 
 // Retail: 0x00556e00
@@ -573,33 +417,6 @@ void RoomCameraSetZNear(CRoomCamera* camera, float zNear)
 void CRoomCamera::SetZNearValue(const float* zNear)
 {
     m_ZNear = *zNear;
-
-    const double tanX =
-        tan(((double)m_HalfFovXDeg + m_HalfFovXDeg) * PI_OVER360);
-    // Decomp-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX (and the X plane built
-    // from it) widens (the original stores tanX itself in m_TanHalfFovX).
-    m_TanHalfFovX = (float)(tanX * HorPlusScale(this));
-    m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);
-    m_PlaneX.x = 1.0f;
-    m_PlaneX.z = m_TanHalfFovX;
-    m_PlaneX.y = 0.0f;
-    NormalizeXyz(&m_PlaneX.x);
-    m_XScale = m_HalfWidth / m_TanHalfFovX;
-    m_Aspect = m_TanHalfFovX / m_TanHalfFovY;
-
-    const double tanY =
-        tan(((double)m_HalfFovYDeg + m_HalfFovYDeg) * PI_OVER360);
-    m_TanHalfFovY = (float)tanY;
-    m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
-    m_PlaneY.x = 0.0f;
-    m_PlaneY.z = m_TanHalfFovY;
-    m_PlaneY.y = 1.0f;
-    NormalizeYzx(&m_PlaneY);
-
-    // 1 / m_TanHalfFovY is kept unrounded for both products.
-    const double invTanY = 1.0 / (double)m_TanHalfFovY;
-    m_YScale = (float)(-(invTanY * m_HalfHeight));
-    m_Aspect = (float)(invTanY * m_TanHalfFovX);
 }
 
 // Retail: 0x00556f10
@@ -611,10 +428,4 @@ void RoomCameraSetZFar(CRoomCamera* camera, float zFar)
 void CRoomCamera::SetZFarValue(const float* zFar)
 {
     m_ZFar = *zFar;
-}
-
-// Retail: 0x0041a390
-void RoomVec3Normalize(Vector* v)
-{
-    NormalizeXyz(&v->x);
 }

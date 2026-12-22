@@ -91,7 +91,7 @@ namespace
     // TrackCamera: the seconds a move between two RoomData cameras takes.
     constexpr float CAMERA_MOVE_SECONDS = 2.0f;
     // LoadFlashlights: the bulb size of a light as a share of its set's scale.
-    constexpr double FLASHLIGHT_BULB_SHARE = 0.25;
+    constexpr float FLASHLIGHT_BULB_SHARE = 0.25f;
     // IFLAppearance::GetOverrideMaterial index of the EnvMapMaterial.
     constexpr unsigned long ENVMAP_OVERRIDE_MATERIAL = 4;
 } // namespace
@@ -603,16 +603,14 @@ void CRoomRuntime::ApplyRoomCameraFrame(Matrix const& orient, Vector const* pos,
 
 namespace
 {
-    // |a - b| < eps, unrounded; not-less or NaN fails.
-    bool CameraMoveNear(float a, float b, double eps)
+    bool CameraMoveNear(float a, float b, float eps)
     {
-        return fabs((double)a - (double)b) < eps;
+        return fabsf(a - b) < eps;
     }
 
-    // Doubles holding the floats 1e-7f / 1e-4f / 1e-5f.
-    double const CAMERA_POS_EPS = (double)(1e-7f);
-    double const CAMERA_FOV_EPS = (double)(1e-4f);
-    double const CAMERA_QUAT_EPS = (double)(1e-5f);
+    float const CAMERA_POS_EPS = 1e-7f;
+    float const CAMERA_FOV_EPS = 1e-4f;
+    float const CAMERA_QUAT_EPS = 1e-5f;
 } // namespace
 
 // True when a RoomData camera of that name exists and m_Camera already stands on it: the same
@@ -678,27 +676,22 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     m_CameraMoveElapsed = 0.0f;
     m_CameraMoveDuration = CAMERA_MOVE_SECONDS;
 
-    float const fromZFar = SetCameraMoveEnds(info);
-    m_CameraFromZFar = fromZFar;
+    m_CameraFromZFar = SetCameraMoveEnds(info);
     m_CameraDone = done;
     m_CameraDoneContext = doneContext;
     m_CameraDoneB = param4;
 
-    // When the camera is already there (a NaN keeps the move) the move is dropped again. The far
-    // test uses the returned value rather than m_CameraFromZFar (the same float).
-    double const POS_EPS = CAMERA_POS_EPS;
-    double const FOV_EPS = CAMERA_FOV_EPS;
-    double const QUAT_EPS = CAMERA_QUAT_EPS;
-    if (CameraMoveNear(m_CameraToPos.x, m_CameraFromPos.x, POS_EPS) &&
-        CameraMoveNear(m_CameraToPos.y, m_CameraFromPos.y, POS_EPS) &&
-        CameraMoveNear(m_CameraToPos.z, m_CameraFromPos.z, POS_EPS) &&
-        CameraMoveNear(m_CameraToHalfFovX, m_CameraFromHalfFovX, FOV_EPS) &&
-        CameraMoveNear(m_CameraToZNear, m_CameraFromZNear, POS_EPS) &&
-        CameraMoveNear(m_CameraToZFar, fromZFar, POS_EPS) &&
-        CameraMoveNear(m_CameraFromQuat.x, m_CameraToQuat.x, QUAT_EPS) &&
-        CameraMoveNear(m_CameraFromQuat.y, m_CameraToQuat.y, QUAT_EPS) &&
-        CameraMoveNear(m_CameraFromQuat.z, m_CameraToQuat.z, QUAT_EPS) &&
-        CameraMoveNear(m_CameraFromQuat.w, m_CameraToQuat.w, QUAT_EPS))
+    // When the camera is already there the move is dropped again.
+    if (CameraMoveNear(m_CameraToPos.x, m_CameraFromPos.x, CAMERA_POS_EPS) &&
+        CameraMoveNear(m_CameraToPos.y, m_CameraFromPos.y, CAMERA_POS_EPS) &&
+        CameraMoveNear(m_CameraToPos.z, m_CameraFromPos.z, CAMERA_POS_EPS) &&
+        CameraMoveNear(m_CameraToHalfFovX, m_CameraFromHalfFovX, CAMERA_FOV_EPS) &&
+        CameraMoveNear(m_CameraToZNear, m_CameraFromZNear, CAMERA_POS_EPS) &&
+        CameraMoveNear(m_CameraToZFar, m_CameraFromZFar, CAMERA_POS_EPS) &&
+        CameraMoveNear(m_CameraFromQuat.x, m_CameraToQuat.x, CAMERA_QUAT_EPS) &&
+        CameraMoveNear(m_CameraFromQuat.y, m_CameraToQuat.y, CAMERA_QUAT_EPS) &&
+        CameraMoveNear(m_CameraFromQuat.z, m_CameraToQuat.z, CAMERA_QUAT_EPS) &&
+        CameraMoveNear(m_CameraFromQuat.w, m_CameraToQuat.w, CAMERA_QUAT_EPS))
     {
         m_CameraMoving = false;
         g_NNKeepPanelOpen = false;
@@ -714,11 +707,10 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     if (!m_CameraMoving)
         return;
 
-    // Stored as a float; the unrounded sum is compared (a NaN is not done).
-    double const elapsed = (double)delta +
-                           (double)m_CameraMoveElapsed;
+    // The end is decided by the sum before it is rounded to float.
+    double const elapsed = (double)m_CameraMoveElapsed + delta;
     m_CameraMoveElapsed = (float)elapsed;
-    bool const done = elapsed > (double)m_CameraMoveDuration;
+    bool const done = elapsed > m_CameraMoveDuration;
 
     if ((GFScriptSequenceSkipLatch() && m_CameraMoveSkippable) || done)
     {
@@ -732,53 +724,19 @@ void CRoomRuntime::UpdateCameraMove(float delta)
         return;
     }
 
-    // pi, 1.0 and 0.5 are floats; t is stored as a float.
-    double const phase = (double)m_CameraMoveElapsed /
-                         (double)m_CameraMoveDuration *
-                         (double)PI_FLOAT;
-    float const t = (float)(1.0 - (cos(phase) + 1.0) * 0.5);
+    // The share of the way, slow at both ends.
+    float const phase = m_CameraMoveElapsed / m_CameraMoveDuration * PI_FLOAT;
+    float const t = (1.0f - cosf(phase)) * 0.5f;
 
-    // Pos = (To - From) * T + From. x's product and z's difference are rounded to floats on the
-    // way, y stays on the x87 stack throughout.
-    double const deltaX = (double)m_CameraToPos.x -
-                          (double)m_CameraFromPos.x;
-    double const deltaY = (double)m_CameraToPos.y -
-                          (double)m_CameraFromPos.y;
-    float const deltaZ = (float)((double)m_CameraToPos.z -
-                                            (double)m_CameraFromPos.z);
-    float const scaledX = (float)(deltaX * (double)t);
-    Vector pos;
-    pos.x = (float)((double)scaledX +
-                                (double)m_CameraFromPos.x);
-    pos.y = (float)(deltaY * (double)t +
-                                (double)m_CameraFromPos.y);
-    pos.z = (float)((double)deltaZ * (double)t +
-                                (double)m_CameraFromPos.z);
-
-    // Slerp, back to a matrix.
-    Quaternion const quat = BlendQuaternions(m_CameraFromQuat, m_CameraToQuat, t);
-    Matrix const orient = QuaternionToMatrix(quat);
     Transform transform;
-    transform.rotation = orient;
-    transform.translation = pos;
+    transform.rotation = QuaternionToMatrix(BlendQuaternions(m_CameraFromQuat, m_CameraToQuat, t));
+    transform.translation = m_CameraFromPos + (m_CameraToPos - m_CameraFromPos) * t;
     RoomCameraSetTransform(m_Camera, &transform);
 
-    // Each (To - From) * T + From rounded once.
     RoomCameraSetHalfFovX(m_Camera,
-                          (float)(((double)m_CameraToHalfFovX -
-                                              (double)m_CameraFromHalfFovX) *
-                                                 (double)t +
-                                             (double)m_CameraFromHalfFovX));
-    RoomCameraSetZNear(m_Camera,
-                       (float)(((double)m_CameraToZNear -
-                                           (double)m_CameraFromZNear) *
-                                              (double)t +
-                                          (double)m_CameraFromZNear));
-    RoomCameraSetZFar(m_Camera,
-                      (float)(((double)m_CameraToZFar -
-                                          (double)m_CameraFromZFar) *
-                                             (double)t +
-                                         (double)m_CameraFromZFar));
+                          m_CameraFromHalfFovX + (m_CameraToHalfFovX - m_CameraFromHalfFovX) * t);
+    RoomCameraSetZNear(m_Camera, m_CameraFromZNear + (m_CameraToZNear - m_CameraFromZNear) * t);
+    RoomCameraSetZFar(m_Camera, m_CameraFromZFar + (m_CameraToZFar - m_CameraFromZFar) * t);
 }
 
 // USER_CANCEL with a camera move running finishes the move at once, as the end of
@@ -1527,15 +1485,9 @@ void CRoomRuntime::LoadFlashlights()
         if (count <= 0)
             continue;
 
-        // period = (count - 1) * gap + endpause, rounded to float.
-        float const period = (float)(
-            (double)(count - 1) * (double)set->GetGap() +
-            (double)set->GetEndPause());
-        // A NaN period keeps step 0.
-        float step = 0.0f;
-        if (period > 0.0)
-            step = (float)((double)set->GetGap() /
-                                      (double)period);
+        // The lights start one after the other, gap apart; the last one is followed by endpause.
+        float const period = (count - 1) * set->GetGap() + set->GetEndPause();
+        float const step = period > 0.0f ? set->GetGap() / period : 0.0f;
 
         Vector const black = {0.0f, 0.0f, 0.0f};
         // The count is re-read after every light.
@@ -1545,9 +1497,8 @@ void CRoomRuntime::LoadFlashlights()
             // first 0x200.
             if (m_FlashlightCount >= (int)(sizeof(m_Flashlights) / sizeof(m_Flashlights[0])))
                 return;
-            float const phase =
-                (float)(-((double)lightIndex * (double)step));
-            float const bulbSize = (float)((double)set->GetScale() * FLASHLIGHT_BULB_SHARE);
+            float const phase = -(lightIndex * step);
+            float const bulbSize = set->GetScale() * FLASHLIGHT_BULB_SHARE;
             FlashLight* light = new FlashLight(set->GetColor(),
                                                  &black, period, phase, set->GetBlink(), bulbSize,
                                                  set->GetScale());
@@ -1606,7 +1557,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     runtime->BuildButtons();
 
     // The fade opened at the speed of its current duration.
-    SetFadeTarget(FADE_LEVEL_CLEAR, (float)(1.0 / (double)GetFadeDuration()));
+    SetFadeTarget(FADE_LEVEL_CLEAR, 1.0f / GetFadeDuration());
     SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
     SetClientMouseCursorDrawFlag(true);
     runtime->RegisterEvent(USER_CANCEL);
@@ -1722,10 +1673,7 @@ namespace
         else
         {
             // From the light position to the instance, normalised.
-            direction.x = pos.x - data.GlareLightPosition.x;
-            direction.y = pos.y - data.GlareLightPosition.y;
-            direction.z = pos.z - data.GlareLightPosition.z;
-            RoomVec3Normalize(&direction);
+            direction = Normalize(pos - data.GlareLightPosition);
         }
         float color[3] = {data.GlareLightColor.x, data.GlareLightColor.y,
                           data.GlareLightColor.z};
@@ -1860,7 +1808,6 @@ void CRoomRuntime::LightObject(CRoomObject* object)
     int const fog = (GFFogIsActive() && object->Fog) ? 1 : 0;
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
 
-    // The override is scaled by 1/255 in double.
     if (!object->UsesRoomAmbient())
     {
         GFSetSceneAmbient(0.0f, 0.0f, 0.0f);
@@ -1874,10 +1821,7 @@ void CRoomRuntime::LightObject(CRoomObject* object)
         }
         else
         {
-            const double INV255 = 1.0 / 255.0;
-            GFSetSceneAmbient((float)((double)override[0] * INV255),
-                              (float)((double)override[1] * INV255),
-                              (float)((double)override[2] * INV255));
+            GFSetSceneAmbient(override[0] / 255.0f, override[1] / 255.0f, override[2] / 255.0f);
         }
     }
 
