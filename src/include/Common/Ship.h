@@ -216,8 +216,8 @@ public:
     void VerifyTarget();
     // retail: get_tgt_lead_fire_pos
     bool GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) const;
-    // False if a follower is farther than dt from its place. dt is a distance in metres.
-    bool CheckFormationFollowerStatus(float dt);  // retail: check_formation_follower_status
+    // False if a follower is farther than maxDistance, in metres, from its place.
+    bool CheckFormationFollowerStatus(float maxDistance);  // retail: check_formation_follower_status
     virtual void FlushAnimations();  // retail: flush_animations
     virtual void DisableControllers();  // retail: disable_controllers
     virtual void EnableControllers();  // retail: enable_controllers

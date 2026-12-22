@@ -144,7 +144,6 @@ private:
     // The target of the ship, which it does not avoid. 0 for none.
     int m_AvoidExcludeID;
     unsigned int m_NextDeflectionSlot;
-    unsigned int m_RecentObstacleIDs[8];
     // The slots have no value at first.
     ObstacleAvoidance::Slot m_DeflectionSlots[8];
     ObstacleReaction m_Reaction;

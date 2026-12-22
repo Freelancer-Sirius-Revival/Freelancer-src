@@ -61,7 +61,7 @@ CTrailBehavior::CTrailBehavior()
     , m_HasDirectiveTarget(false)
     , m_TrailOffset(0.0f)
     , m_TrailDistance(50.0f)
-    , m_Lagging(false)
+    , m_TargetInCone(false)
     , m_FacingCos(X87CosF(DEFAULT_LOCK_CONE_ANGLE))
     , m_LagTimer(0.0f)
     , m_AxisTimer(0.0f)
@@ -114,7 +114,7 @@ void CTrailBehavior::OnEngage()
     if (leader == nullptr)
         leader = WatchedObject(m_DirectiveTarget);
 
-    m_Lagging = false;
+    m_TargetInCone = false;
     m_LagTimer = 0.0f;
     m_AxisTimer = 0.0f;
 
@@ -265,7 +265,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
     float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
 
     // Without the target in its cone the ship rolls after m_AxisTime seconds.
-    if (m_AxisArmed && !m_Lagging && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
+    if (m_AxisArmed && !m_TargetInCone && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
     {
         if (m_AxisTimer > m_AxisTime)
         {
@@ -289,7 +289,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
     }
 
     // The target has left the cone. The ship rolls and flies on for up to m_LagTime seconds.
-    if (m_Lagging && facingCos < m_FacingCos && m_LagTimer < m_LagTime)
+    if (m_TargetInCone && facingCos < m_FacingCos && m_LagTimer < m_LagTime)
     {
         m_LagTimer = static_cast<float>((double)m_DeltaTime + m_LagTimer);
         Vector axis;
@@ -314,15 +314,15 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
     m_LagTimer = 0.0f;
     if (facingCos > m_FacingCos)
     {
-        m_Lagging = true;
+        m_TargetInCone = true;
         m_AxisArmed = true;
     }
     else
     {
-        m_Lagging = false;
+        m_TargetInCone = false;
     }
 
-    if (m_Lagging)
+    if (m_TargetInCone)
     {
         bool const wasBelow = m_SightTimer < m_SightTime;
         m_SightTimer = static_cast<float>((double)m_DeltaTime + m_SightTimer);

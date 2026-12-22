@@ -51,7 +51,7 @@ private:
     float m_TrailOffset;           // in metres, from the centre of the leader
     // In metres, from the surface of the leader.
     float m_TrailDistance;
-    bool m_Lagging;      // the target is in the cone of m_FacingCos
+    bool m_TargetInCone;           // the cone of m_FacingCos
     float m_FacingCos;             // cosine of TrailLockConeAngle
     float m_LagTimer;              // in seconds
     float m_AxisTimer;             // in seconds

@@ -956,14 +956,6 @@ namespace
 ObstacleAvoidance::Slot& PathfindManager::DeflectionSlotFor(IObjRW* candidate)
 {
     int const SLOT_COUNT = (int)(sizeof(m_DeflectionSlots) / sizeof(m_DeflectionSlots[0]));
-    unsigned const id = candidate->GetID();
-    for (int index = 0; index < SLOT_COUNT; ++index)
-    {
-        if (m_RecentObstacleIDs[index] == id)
-            return m_DeflectionSlots[index];
-    }
-
-    // m_RecentObstacleIDs does not get the new id, so the slot is never found again.
     m_NextDeflectionSlot = (unsigned)(((int)m_NextDeflectionSlot + 1) % SLOT_COUNT);
     ObstacleAvoidance::Slot& slot = m_DeflectionSlots[m_NextDeflectionSlot];
     ResolveObstacleCandidateSlot(candidate, slot);
