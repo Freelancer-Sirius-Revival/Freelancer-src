@@ -1,93 +1,90 @@
 # In-game testing with `fl_probe`
 
-This page documents the probe harness `fl_probe` for contributors who write or run a scenario: what the runner stages and what the probe hooks in the game (the numbered sections 1 to 14 below, cited elsewhere as "section N"), the scenario INI format with its steps, keys and logged events, the command line, the test tiers and the scenarios. `fl_probe` runs scenarios against the compiled game and a local `DATA` folder: a Python runner (`runner.py`) stages each test and a 32-bit DLL (`fl_probe.dll`) runs it in the game. The tests leave `src/`, `bin/` and `DATA/` unchanged.
-
-See [usage](#usage) for build and run commands, [scenario format](#scenario-ini-format) for test inputs and [comparing runs](#comparing-runs-and-builds) for regression checks.
+`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last section describes the tests of `Thorn.dll`, which run without the game.
 
 ## Usage
 
+From the repository root. With `python -I` the form is `python -I tools/harnesses/fl_probe <command> ...`.
+
 ```powershell
-# From the repository root. With python -I (isolated mode, current folder not on the path) the
-# form is: python -I tools/harnesses/fl_probe <command> ...
-# Compile tools/harnesses/fl_probe/build/fl_probe.dll (32-bit x86)
+# Compile tools/harnesses/fl_probe/build/fl_probe.dll (32-bit x86); --force compiles it again
 python -m tools.harnesses.fl_probe build
 
-# Run a scenario against staged freelancer.exe -w
-python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/menu_rp9_wireframe.ini
+# Run one scenario
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/space_save_pilot.ini
-python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/space_flight_video.ini
-python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/space_frame_dissect.ini
 
-# Run a test tier: quick, smoke, an area (crash, missions, settings, mp) with the quick pass, full,
-# engine, compat, guide or measure (section "Test tiers"); --list names the scenarios without running them
+# Run a test tier; --list only names its scenarios
 python -m tools.harnesses.fl_probe pass quick
 python -m tools.harnesses.fl_probe pass mp --list
 
-# Override output directory
+# Another output folder
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/menu_rp9_wireframe.ini --out-dir path/to/out
 
-# Stage the game binaries from another folder (default: bin/) and apply [expect.before]
+# Binaries of another folder, with the checks of [expect.before]
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/s302_guide.ini --bin path/to/old/bin --expect before
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/s302_guide.ini --expect after
 ```
 
-`--bin <dir>` stages `freelancer.exe`, the DLLs, PDBs and config templates from `<dir>` instead of `bin/`. When the folder differs from the one staged last, every file is copied again.
+Options of `run`:
 
-`run --setting '[Section] key = value'` (repeatable) writes a settings line beside the staged EXE (the `decomp_extended` key of the [scenario format](#scenario-ini-format)). `run --no-w` starts `freelancer.exe` without `-w`, so the game opens in its `[Display] mode` (borderless, window or fullscreen); every other run passes `-w`, the framed window, so captures keep their sizes.
+| Option | Meaning |
+|---|---|
+| `--bin <folder>` | EXE, DLL and PDB files and configuration templates of this folder instead of `bin/`. |
+| `--set key=value` | Replaces a `[probe]` key for this run (can repeat; also `pass`, `suite`, `repeat`, `compare`). `--set virtual_clock=0 --set seed=off` runs with the game's own clocks. |
+| `--setting '[Section] key = value'` | A line of the `decomp_extended.ini` beside the staged EXE (can repeat). |
+| `--expect <name>` | Also checks `[expect.<name>]`. |
+| `--out-dir <folder>` | Folder of the pictures and clips. |
+| `--label <name>` | Names the log files `<scenario>.<name>.*`. |
+| `--no-w` | Starts the game without `-w`, in its `[Display] mode`. Other runs use the framed window. |
+| `--timeout <seconds>` | Ends the process after this time instead of 15 s after `max_seconds`. |
+| `--disturb` | Posts keyboard and mouse messages to the game window during the run. |
+| `--force-build` | Compiles the probe again. |
 
-`--set key=value` (repeatable, `run`, `repeat` and `compare`) replaces a `[probe]` setting of the scenario for this run, for the runner and the probe (environment variable `FL_PROBE_SET`), for example `--set virtual_clock=0 --set seed=off` for a run with the game's own clocks.
-
-`run --label <name>` names the run's files `<scenario>.<name>.*`; `run --disturb` posts real-looking input to the game window during the run (section 3). Before a run the runner lists `freelancer.exe` and `FLServer.exe` processes it did not start (`other_game_processes` in the summary) and leaves them alone. The summary also has `client_s` (the game's wall time), `quit_to_exit_ms`, `quit_forced`, `frame_rate`, `input_isolation`, `disturbance` and the `animation_*` counts.
+The runner lists other `freelancer.exe` and `FLServer.exe` processes (`other_game_processes`) and does not touch them.
 
 ### Runs at the same time
 
-Every command that builds, stages or starts the game (`run`, `pass`, `suite`, `repeat`, `compare`, `build`, `net-guard-test`) holds locks while it does so, so runs of several agents and working copies do not break each other:
+Every command that builds, stages or starts the game takes a lock, so several working copies can test on one machine:
 
-- The tree lock (`tools/harnesses/.staging/.probe.lock`) guards the staging folder and the probe build of one working copy. Two runs in one working copy run one after the other; a pass takes the lock for each scenario, so another run can come between two of its scenarios.
-- The machine lock (`%LOCALAPPDATA%\fl_probe\machine.lock`, `FL_PROBE_MACHINE_LOCK` names another file) guards what all working copies of the machine share: the multiplayer port, taken by every scenario that starts a server, and the owner's Freelancer folders, taken by a scenario that brings its own settings file (`exe_file`, `decompext_bad_lines.ini`). After taking it, a run waits until no `FLServer.exe` or `idle_connect.exe` started from a probe folder runs (a runner from before the locks).
-- Single-player runs of different working copies run at the same time. The staged `freelancer.ini` has `[Developer] allow_multiple_instances = true`, so a second `freelancer.exe` starts; the runner's settings file beside the EXE sets `[Log] spew_file = fl_probe_spew_<hash>.txt` (a log file per working copy in `%LOCALAPPDATA%\Freelancer`; multiplayer runs as well) and, in single player, `[Paths] folders_beside_game = true`, so saves and `PerfOptions.ini` are in `.staging/My Games/Freelancer` (emptied before each run, with a copy of the owner's `PerfOptions.ini`). A scenario that sets its own `[Paths] documents_folder` keeps it below `.staging/`.
+- The tree lock (`tools/harnesses/.staging/.probe.lock`): one run at a time in a working copy. A pass takes it for each scenario.
+- The machine lock (`%LOCALAPPDATA%\fl_probe\machine.lock`, or the file in `FL_PROBE_MACHINE_LOCK`): one scenario at a time that starts a server or that brings its own settings file (`exe_file`), because the port and the owner's Freelancer folders exist once.
+- Other single-player runs of different working copies run at the same time. Their saves and `PerfOptions.ini` are in `.staging/My Games/Freelancer`, their log file has its own name in `%LOCALAPPDATA%\Freelancer`.
 
-A lock is an operating-system lock on the file: the system frees it when the process ends, also when it is killed. The holder writes `<lock>.owner` (process id, start time, command, working copy, the processes it started) and removes it at the release; the next run that finds the file left behind prints that it took over the lock and ends the game processes the dead run left running. A run that finds a lock taken prints one line with the holder and waits, up to 30 minutes (`--lock-wait <minutes>`, or `FL_PROBE_LOCK_WAIT`), then fails with the holder named and nothing staged; a pass stops there. A pass leaves the time waited out of each scenario's time and its total (`lock_wait_s` in the summary and in `pass_<names>.json`).
+A run that finds a lock taken names the holder and waits up to 30 minutes (`--lock-wait <minutes>`, `FL_PROBE_LOCK_WAIT`), then fails. A pass does not count the time (`lock_wait_s`). The system frees the lock when its process ends; the next run then ends game processes that a stopped run left.
 
-When `freelancer.exe` exits with code 1 within 5 s while another `freelancer.exe` runs (a game staged by a runner from before `allow_multiple_instances`, which refuses a second instance), the runner prints `another game instance is running`, waits for that game to end within the same limit and runs the scenario again.
-
-A build that writes `bin/` during staging: a file of `bin/` written less than 2 s ago, one that cannot be read and one that changes while it is copied stop the copy; the runner prints one line and tries again every 3 s for 60 s, then fails with the file named.
-
-Two runs in one working copy cannot overlap: the staging folder (`DATA` junction and overlays, staged files, multiplayer user folders) is one fixed folder per working copy.
+While a build writes `bin/`, the staging tries again every 3 s for 60 s, then fails and names the file.
 
 ## Test tiers (`pass`)
 
-Each scenario lists its tiers in `[probe] tier`. Use `pass <name> [<name> ...]` to run selected tiers in the order `quick`, `smoke`, `crash`, `missions`, `settings`, `mp`, `full`, `engine`, `compat`, `guide`, `measure`. The runner prints each result and elapsed time, reports the overall result and writes `.out/pass_<names>.json`. Each scenario uses the same checks as `run`, plus `[expect.after]` when available. `pass_expect` selects a different set for a scenario. `--expect <set>` changes the default. `--bin`, `--set` and `--force-build` apply to every run.
+Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs them in the order of the first table and writes `.out/pass_<names>.json`. An area runs `quick` first; several areas run it once. A pass applies `[expect.after]` where a scenario has it (`pass_expect` or `--expect <set>` name another set). `--bin`, `--set` and `--force-build` apply to every run.
 
 | Pass | Scenarios | When (owner's rule) |
 |---|---|---|
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
-| `crash` | quick + `crash_*` with a tier (`crash_data_li01` holds the eleven Li01 data errors; their single files have no tier) | guards and data loading |
+| `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
 | `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board` | mission scripts and Content |
-| `settings` | quick + `decompext_*`, `space_light_count_4` | the `decomp_extended.ini` loader |
+| `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader, plugins, console, Options screen |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
-| `full` | every scenario with a tier except `smoke` only, `compat`, `guide` and `measure`: the areas, `engine` and `space_light_count` | before a merge commit of a wave; after changes to packet handling, physics, save files or startup order |
-| `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` (also in `full`) | after changes to playback, joint blocks, lane entry effects or background audio |
+| `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge commit of a wave; after changes to packet handling, physics, save files or startup order |
+| `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
 | `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
-| `measure` | `mp_position_updates`, `mp_connection_lifecycle` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`); their checks run in `mp_lane_ride` and `mp_session` |
+| `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies` | on request: scenes whose result is read by hand, and changes to `movie.dll` |
 
-When you select multiple areas, the runner runs `quick` once, then each area in turn. For example, `pass crash settings` runs quick, crash and settings. `crash_goods` has only the `smoke` tier: its checks run in `full` through `crash_data_li01`. The wall times below are from one run of `pass full` with a Release build (time waited for the locks not counted). A tier's time is the sum of its scenarios' times in that run, `quick_space` included; `smoke` adds `crash_goods` (about 6 s), which `full` does not run. The `compat` time is from earlier runs.
+Times of one run of `pass full`, without the waits for locks. `smoke` has the time of `crash_goods` added; `compat` is from other runs.
 
-| Pass | Scenarios | Wall time |
+| Pass | Scenarios | Time |
 |---|---|---|
-| `quick` | 1 | 7 s |
-| `smoke` | 6 | about 77 s (`mp_session` 49 s) |
-| `crash` | 12 | 71 s |
-| `missions` | 16 | 156 s |
-| `settings` | 7 | 93 s |
-| `mp` | 17 | 808 s (`mp_anticheat_reports` 152 s, `mp_admin_teleport_accepted` 79 s, `mp_lane_ride` 74 s) |
-| `full` | 51 | 1,060 s |
-| `engine` | 3 | 7 s |
-| `compat` | 1 | 55 to 66 s (the first run also copies the original installation, about 900 MB) |
-
-`quick_space.ini` loads `regress/li01_space_save.fl` (Li01 near Planet Manhattan) with the virtual clock paced to real time and the session's render device, waits for `entered_space`, runs 3 s of game time, takes one screenshot (optional, skipped without a display adapter) and quits; the run fails on a fault, a failed heap check, an unexpected refused network attempt or an exit code other than 0.
+| `quick` | 1 | 18 s |
+| `smoke` | 6 | about 95 s |
+| `crash` | 12 | 73 s |
+| `missions` | 16 | 106 s |
+| `settings` | 17 | 192 s |
+| `mp` | 17 | 733 s |
+| `full` | 62 | 1,014 s |
+| `engine` | 4 | 18 s |
+| `compat` | 1 | 55 to 66 s; the first run also copies the original installation |
 
 ## Source files of the probe
 
@@ -470,7 +467,7 @@ Keys of `pair`: `left`, `middle`, `right` (paths) with `<panel>_label` and `<pan
 
 ## Expectations
 
-After each run the runner checks the probe log against `[expect]`. Use `--expect <name>` to add the checks from `[expect.<name>]`, for example when comparing builds with different expected results.
+The runner checks the log of a run against `[expect]`, and with `--expect <name>` also against `[expect.<name>]`, for example when two builds have different results.
 
 ```ini
 [expect]
@@ -481,13 +478,21 @@ mission_message.failure.text_id = 23175
 guide_not_followed.fail_text_id = 0x44160000
 ```
 
-- The key is `<event>.<field>` or `<event>.<type>.<field>`. It selects the first log event with that `event` name and, when given, that `type` or `kind` value, and compares its `field` with the value. `#<n>` after the event name or after the type selects the n-th such event instead (counted from 1), for example `instant_tradelane#2.lane_id` or `idle_connect.refused#2.conn`, and `#last` the last one, for example `read_value#last.lane_speed.value`.
-- The fields `min_count` and `max_count` compare the number of matching events instead (at least / at most the value).
-- Values that parse as numbers (decimal or `0x` hex) compare as numbers; other values compare as case-insensitive text. A text value with `*` is a wildcard pattern (`*` any text, `?` one character).
-- A value that starts with `>=`, `<=`, `>` or `<` compares the observed number with the number after it (`light_summary.max_enabled_lights = >4`).
-- `spew.contains = <text>` and `spew.lacks = <text>` (repeatable) check the lines of the game's spew file written in this run (`FLSpew.txt`, named `fl_probe_spew_<hash>.txt` by the runner's settings file): some line holds the text, or none does (case-insensitive, `*` and `?` as above). In single player client and server write into the same file. The runner copies the file to `<out dir>/<scenario>.FLSpew.txt` (summary key `spew`). `spew.once = <text>` requires exactly one such line. The scenario parser cuts a value at `;`, so a pattern stops before a `;` of the line.
-- `exit_code = <n>`: the game's exit code (default `0`; a fatal error answered by the probe gives `1`). With this key the run also passes when the game ends before its first 3D scene frame (a failed login, a fatal error at start).
-- A run passes when every check holds, no `wait_event_timeout`, `wait_control_timeout`, `control_not_found`, `fault` (section 8) or failed `heap_check` was logged, and no prompt was open at the end. The summary lists each check with the observed value (`expect`), the traced `guide_not_followed`, `mission_message` and `tether_object` events (`game_events`), `passed`, the staged binaries folder (`bin`) and a short SHA-256 of its `Content.dll`, the render device (`render_device`), the answered message boxes (`message_boxes`) and the skipped optional screenshots (`skipped_screenshots`) and the control selectors without a match (`controls_not_found`). The exit code is `0` for a pass and `1` otherwise.
+| Key | Checks |
+|---|---|
+| `<event>.<field>` | The field of the first such event. |
+| `<event>.<kind>.<field>` | The same for the first event with this `type` or `kind`. |
+| `<event>#<n>...`, `<event>#last...` | The n-th or the last such event: `instant_tradelane#2.lane_id`, `idle_connect.refused#2.conn`, `read_value#last.lane_speed.value`. |
+| `....min_count`, `....max_count` | The number of such events. |
+| `server....`, `idle....` | The log of the server, or of the connections without login. |
+| `net_blocked.allow = <pattern>, ...` | Refused network targets that do not fail the run; both processes, `server.net_blocked.allow` only the server. |
+| `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
+| `exit_code` | The game's exit code (0). With this key the game may end before its first 3D frame. |
+
+- Numbers are decimal or `0x` hex. `>=`, `<=`, `>` and `<` before a number compare with it. Other values are text without case; `*` is any text, `?` one character.
+- A value ends at the first `;`, so a pattern stops before a `;` of the line.
+
+A run passes when every check holds and the log has no `wait_event_timeout`, `wait_state_timeout`, `wait_control_timeout`, `control_not_found`, `scenario_stopped`, `fault` or failed `heap_check`, no prompt was open at the end and no unexpected network attempt was refused. In multiplayer the server's run must pass too.
 
 ## Scenario groups
 
@@ -556,60 +561,58 @@ python -m tools.harnesses.fl_probe compare tools/harnesses/fl_probe/scenarios/re
 # Compare two existing traces
 python -m tools.harnesses.fl_probe compare-traces a.trace.jsonl b.trace.jsonl --tolerance frames=30,pos=50,vel=5,rot=5,hull=1
 
-# Run every regression scenario once on bin/
+# Run every regression scenario once, or two of them
 python -m tools.harnesses.fl_probe suite
-
-# Run two regression scenarios on bin/
 python -m tools.harnesses.fl_probe suite --only trade --only launch
 
-# Run every regression scenario at real-time pace
+# At normal speed, for changes to frame timing, audio or other code that reads the real clock
 python -m tools.harnesses.fl_probe suite --pace realtime
 
-# Run every regression scenario on two binary folders and require equal traces
+# On two binary folders, with equal traces required
 python -m tools.harnesses.fl_probe suite --bin path/to/old/bin --bin bin --exact
 
-# Prove the network guard without the game (section 11)
+# Compare the single-player packets of two traces or baselines
+python -m tools.harnesses.fl_probe compare-local-packets a.trace.jsonl b.trace.jsonl
+
+# Test the network guard without the game
 python -m tools.harnesses.fl_probe net-guard-test
 ```
 
-- `suite` runs all `scenarios/regress_*.ini` files by default. Repeat `--only <name>` to select files by name without the extension, optionally omitting `regress_`. Patterns accept `*` and `?`.
-  - Each scenario runs once per `--bin` folder (default `bin/`). With two folders, A runs first, then B. Add `--exact` to require matching traces using the same rules as `compare`.
-  - A run must finish with all `[expect]` checks satisfied and only expected network refusals. Any `scenario_stopped`, `wait_event_timeout`, `wait_control_timeout`, `control_not_found`, `fault` or failed `heap_check` fails the run.
-  - The runner prints `passed` or `failed` per scenario, or `same` or `differ` with comparison details for `--exact`. It includes run times and network refusals, followed by totals and elapsed time. If a run cannot start or produces no trace, the runner reports `failed (<reason>)` and continues. Exit code `0` requires all scenarios to pass and, with `--exact`, all traces to match.
-  - `--set`, `--expect`, `--tolerance`, `--ignore-event` and `--force-build` apply to every run. Regression tests default to `virtual_clock_pace = none` and `render_device = null` for speed. Use `--pace realtime` when testing frame timing, audio or other code that reads the real clock.
-- `repeat` writes `<scenario>.run<n>.trace.jsonl`; `compare` writes `<scenario>.A.trace.jsonl` and `<scenario>.B.trace.jsonl` (and the matching logs) under `.out/<scenario>/`. Each run must pass its `[expect]` checks.
-- Without `--tolerance` the comparison is exact: line by line, frame numbers and every value included. This is the mode for runs with the virtual clock, which repeat exactly.
-- With `--tolerance frames=..,pos=..,vel=..,rot=..,hull=..` (missing keys are `0`) each event kind is compared as its own sequence, so a different interleaving of kinds is accepted: the fields must be equal except `f`, `t` and `frame`, whose frame numbers may differ by `frames`; `state` samples are paired in order and their objects must be the same ships, with positions within `pos` metres per axis, velocities within `vel` m/s per axis, orientations within `rot` degrees (angle between the two rotations) and hull and shield within `hull`.
-- `--ignore-event <kind>` (repeatable) leaves a trace event kind out of the comparison.
-- The result is `same (<mode>, <n> trace lines)` with exit code `0`, or `differ (<mode>): <detail>` with the first differing line of each trace (line number after the ignored kinds are removed) and both paths, exit code `1`. `<detail>` names the first differing field (`.objs[3].pos[0]`), a value beyond tolerance (`state: objs[id 21].rot beyond tolerance`) or the line where one trace ends.
+- Without `--tolerance` the traces must be equal line by line, which runs with the virtual clock are.
+- `--tolerance frames=..,pos=..,vel=..,rot=..,hull=..` compares each kind of event as its own sequence. Frame numbers may differ by `frames`, positions by `pos` m and velocities by `vel` m/s per axis, orientations by `rot` degrees, hull and shield by `hull`. A missing key is 0; all other fields must be equal.
+- `--ignore-event <kind>` leaves out a kind of event (can repeat).
+- `--packet-vary <id>` (`repeat`, `compare`, multiplayer): messages with this id only have to occur in both runs. Without it this applies to the messages that follow real time.
+- The result is `same` or `differ` with the first difference, exit code 0 or 1. `repeat` writes `<scenario>.run<n>.trace.jsonl`, `compare` `<scenario>.A.trace.jsonl` and `<scenario>.B.trace.jsonl`. Every run must also pass its checks.
+- `suite` runs all `regress_*.ini`, or the names and patterns of `--only` (with or without `regress_`), once per `--bin`. A run that cannot start counts as failed and the suite goes on.
+- With `local_packet_trace` the packets are compared too. `compare-local-packets` compares also the class and member names; `--values-only` leaves them out, for a change that renames them, and `--no-frames` leaves out the frame numbers. The baselines of the `regress_*` scenarios are in `fl_probe/baselines/local_packet_trace/`; its README has the commands to write them again.
 
 ## Thorn tests (`thorn_tests`)
 
-`thorn_tests` checks that a change to `Thorn.dll` (the scene script player) keeps its results. It runs without the game: two console programs (the replay and numeric tests, T1) load `dacom.dll`, `x86math.dll` and `Thorn.dll` from a copy of the binaries in `thorn_tests/.out/bins/<label>/` and write text logs. A run compares one hash per log with the reference in `thorn_tests/reference/`.
+`thorn_tests` checks that a change to `Thorn.dll` (the player of the scene scripts) keeps its results. Three console programs run without the game and write text logs; the logs are compared with the reference in `thorn_tests/reference/` by hash.
 
-- Replay test (`thorn_replay.exe`): loads one scene script with the stock `.thn` files of `DATA` and the test's own scenes in `thorn_tests/scenes/` (named `SYNTHETIC\<file>`), attaches stub objects to the entities, plays the scene on a fixed schedule (frame by frame, a seek, a pause, a backward step, large steps, looped playback) and saves it. The log holds every entity and event record, every call Thorn makes into a stub with its arguments (floats exact), the clock after each tick, the saved text and Thorn's warnings. Each scene runs in its own process, once per profile: `client` attaches what `freelancer.exe` attaches and answers the same interfaces; `extended` also attaches hardpoints and sub-scenes, answers the light interface without D3D, and gives the engine a COM context, so user events exist.
-- Numeric test (`thorn_numeric.exe`): calls the curve and path components directly with edge inputs, seeded random inputs and every curve and path of the stock scenes, and writes each result as exact bits (curve values also as the 80-bit x87 value). It runs once with the game's floating-point mode (24-bit precision, round to nearest, exceptions masked; `pc24`) and once with 53-bit precision (`pc53`, for information).
-- Helper comparison test (T2, `thorn_t2.exe`, command `t2`): needs no game binaries. It compiles the plain C++ helpers of `src/Engine/Thorn/ThornMath.h` next to copies of the forms they replaced (x87 assembly, naked functions, staged stores; kept only in `thorn_t2.cpp`) and compares their result bits in `pc24` and `pc53`: each edge value (0, -0, 1 and its neighbours, large, small, subnormal, infinity, NaN) in each input position, 200,000 seeded random cases per check, and the keys of the stock curves and the points and orientations of the stock paths (taken from the numeric test's log of the reference binaries). A difference counts as `nan` (both results NaN), `tiny` (a subnormal or tiny input or a subnormal result) or `other`; an `other` difference in `pc24` makes the run fail. `--exhaustive` also compares the quaternion log and exp for every float input that decides their sine (several minutes on all cores). The log goes to `thorn_tests/.out/t2/t2.log`.
+- **Replay test** (`thorn_replay.exe`): plays every stock scene script of `DATA` and the scenes in `thorn_tests/scenes/` (`SYNTHETIC\<file>`) with stub objects: frame by frame, with a seek, a pause, a backward step, large steps and looped, then saves it. The log has all records, every call into a stub with its arguments, the clock, the saved text and the warnings. The profile `client` attaches the objects `freelancer.exe` attaches; `extended` also attaches hardpoints and sub-scenes and sets a COM context, so user events exist.
+- **Numeric test** (`thorn_numeric.exe`): calls the curve and path components with edge values, seeded random values and all stock curves and paths, and logs the exact bits. `pc24` is the game's floating-point mode; `pc53` is for information.
+- **Helper test** (`thorn_t2.exe`, command `t2`): compares the helpers in `src/Engine/Thorn/ThornMath.h` with the forms they replaced, without game binaries: edge values, 200,000 random cases per check, the stock curves and paths. A difference is `nan`, `tiny` (subnormal values) or `other`; an `other` in `pc24` fails the run.
 
 ```bash
 # From the repository root (python -I tools/harnesses/thorn_tests <command> in isolated mode)
 # Compile the three programs into thorn_tests/build/
 python -m tools.harnesses.thorn_tests build
 
-# Compare the numeric helpers with their original forms (T2); --only <check name start>,
-# --cases <n>, --exhaustive
+# Helper test; --only <start of a check name>, --cases <n>,
+# --exhaustive (every float input for the quaternion log and exp, several minutes)
 python -m tools.harnesses.thorn_tests t2
 
-# Copy bin/ (or --bin <folder>) into .out/bins/<commit>-<Thorn.dll hash>/, run both tests
-# and compare with the reference
+# Copy bin/ (or --bin <folder>) into .out/bins/<commit>-<Thorn.dll hash>/, run the replay and
+# numeric tests and compare with the reference
 python -m tools.harnesses.thorn_tests all
 
 # One test, a few scenes, or one profile; --keep-logs also writes the logs into .out
 python -m tools.harnesses.thorn_tests replay "SCRIPTS\BASES\li_01_*" --profile client --keep-logs
 python -m tools.harnesses.thorn_tests numeric
 
-# Print the log difference of one scene or of the numeric groups between the reference's
-# binaries and bin/ (--old <label> and --bins <label> pick other staged copies)
+# Log difference between the reference's binaries and bin/ (--old <label> and --bins <label>
+# pick other staged copies; --ignore-ids hides the event ids)
 python -m tools.harnesses.thorn_tests diff "SCRIPTS\BASES\br_01_bar_ambi_int_01.thn"
 python -m tools.harnesses.thorn_tests numeric-diff --fpu pc24 --group "curve CatmullRom*"
 
@@ -618,12 +621,19 @@ python -m tools.harnesses.thorn_tests determinism --runs 3
 python -m tools.harnesses.thorn_tests all --bins <label> --write-reference
 ```
 
-The reference files name the staged binaries they come from (label, commit, hash of `Thorn.dll`). Keep that staged folder (or stage the same build again) so that `diff` can run the old binaries. `diff --ignore-ids` hides the event IDs. A full run of both tests takes two to three and a half minutes with eight scenes at a time (the replay test 110 to 195 s, the numeric test 5 to 9 s). Three runs of both tests on the same binaries give the same hashes.
+A full run takes two to three and a half minutes. The reference files name the staged binaries they were made with; keep that folder, or stage the build again, for `diff`.
 
-What the tests do not reach:
-- No stock scene has the event types `USER_EVENT`, `START_SUB_SCENE`, `REVERB_PROP_ANIM` and `SUBTITLE` or the entity types `HARDPOINT` and `SUB_SCENE`. Only the test's scenes in `scenes/` use them.
-- The stubs return fixed values (the hardpoint transforms are made from the entity and hardpoint name). A behaviour that depends on what the real game objects return is not checked.
-- The first `LinearPCurve` factory cannot be created by name; DACOM returns the one registered last.
-- Scenes run with `SetComContext` only in the `extended` profile; the loader's `SetLoadParser` and `SetSaveParser`, `LoadFromPath`, `SaveToPath` and the editing calls (`AddEntity`, `AddEvent`, `UpdateEntity`, `RemoveEvent`) are not called.
+Not covered:
 
-The decomp guards five bugs of `Thorn.dll`, and the logs show the guarded results (docs/deviations.md): a path's `Save` stops at the end of the buffer when the point text is longer than `EstimateSize` predicts; `WrapEvaluate` with period 0 or with `INT_MIN` and period -1 returns a value instead of a division fault; `AddKey` and `ReplaceKey` refuse a NaN time; the Hermite curves stay inside their knot array for a NaN time; an orientation path with one point fails `GetTransformAt` and `GetOrientationAt`. The numeric test still gives `Save` a larger buffer and logs how many bytes it wrote, writes only `nan` for a NaN result, and fills the stack with zeros before each Thorn call.
+- What the real game objects return: the stubs return fixed values.
+- `SetLoadParser`, `SetSaveParser`, `LoadFromPath`, `SaveToPath`, `AddEntity`, `AddEvent`, `UpdateEntity` and `RemoveEvent` are not called.
+- `USER_EVENT`, `START_SUB_SCENE`, `REVERB_PROP_ANIM`, `SUBTITLE`, `HARDPOINT` and `SUB_SCENE` are in no stock scene, only in the test's own.
+- The first `LinearPCurve` factory cannot be created by name.
+
+The decomp guards five bugs of `Thorn.dll`, and the logs show the guarded results ([deviations](../../docs/deviations.md)):
+
+- `Save` of a path stops at the end of the buffer when the text is longer than `EstimateSize` predicts.
+- `WrapEvaluate` with period 0, or with `INT_MIN` and period -1, returns a value instead of a division fault.
+- `AddKey` and `ReplaceKey` refuse a NaN time.
+- The Hermite curves stay inside their knot array for a NaN time.
+- An orientation path with one point fails `GetTransformAt` and `GetOrientationAt`.
