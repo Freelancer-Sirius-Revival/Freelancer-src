@@ -1,7 +1,5 @@
-// The equipment effect wrapper base (CClientEquip) and the entry points the other effect files
-// use to reach the per-type wrappers.
-//
-// Retail: freelancer.exe, Client\Space\EquippedObj.cpp (factory) and FlashLight.cpp (light arm).
+// The base class of the equipment effects (CClientEquip) and the functions with which other files
+// reach the effects of one type.
 
 #pragma once
 

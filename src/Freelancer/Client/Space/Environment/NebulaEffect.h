@@ -1,5 +1,4 @@
-// The nebula renderable (CNebulaEffect) with its cloud, puff and zone
-// components.
+// The nebula with its clouds, its lightning and the pictures around it.
 //
 // Retail: freelancer.exe, Client\Space\Nebula.cpp.
 

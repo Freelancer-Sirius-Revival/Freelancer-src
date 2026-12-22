@@ -1,9 +1,5 @@
-// The equipment effect wrappers (one per equipment type: light, shield, cloak, thruster, engine,
-// tractor, trade lane ring, ...) and the factory that builds them for a game object.
-//
-// CClientGameobj::CreateEquipFX switches on the equipment type, ClearEquipFX and RebuildEquipFX
-// maintain the per-object list. The wrappers derive from CClientEquip (ClientEquipFX.h).
-//
+// The effects of the equipment of a ship or solar: lights, shields, cloaks, thrusters, engines,
+// tractor beams, trade lane rings, repair droids.
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp, CliThruster.cpp, FlashLight.cpp.
 
 #include "ClientEquipFX.h"
