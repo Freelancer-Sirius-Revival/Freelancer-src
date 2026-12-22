@@ -130,8 +130,7 @@ namespace
     }
 } // namespace
 
-// Parse of types 5 and 6. The position is stored x = value 8, y = value 7, z = value 6, the
-// reverse of the x, y, z order Save writes, so such a save reloads swapped.
+// Parse of types 5 and 6. The position is given as z, y, x.
 void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
                                    FmtStr::NavMarker& marker)
 {
@@ -140,15 +139,12 @@ void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigne
     repInstance = reader->GetValueInt(3);
     marker.TextIDs = reader->GetValueInt(4);
     marker.SystemID = (unsigned int)reader->GetValueInt(5);
-    float const value7 = reader->GetValueFloat(7);
-    float const value8 = reader->GetValueFloat(8);
-    float const value6 = reader->GetValueFloat(6);
-    BitCopy(marker.Position.x, value8);
-    BitCopy(marker.Position.y, value7);
-    BitCopy(marker.Position.z, value6);
+    marker.Position.x = reader->GetValueFloat(8);
+    marker.Position.y = reader->GetValueFloat(7);
+    marker.Position.z = reader->GetValueFloat(6);
 }
 
-// Save of types 5 and 6.
+// Save of types 5 and 6, in the order ParseType56 reads.
 void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int systemID,
                                    FmtStr::NavMarker const& marker) const
 {
@@ -157,8 +153,8 @@ void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int sys
     fprintf(file, "%u, ", (unsigned int)repInstance);
     fprintf(file, "%d, ", marker.TextIDs);
     fprintf(file, "%u, ", marker.SystemID);
-    fprintf(file, "%f, %f, %f ", (double)marker.Position.x,
-            (double)marker.Position.y, (double)marker.Position.z);
+    fprintf(file, "%f, %f, %f ", (double)marker.Position.z,
+            (double)marker.Position.y, (double)marker.Position.x);
     fprintf(file, "END");
 }
 

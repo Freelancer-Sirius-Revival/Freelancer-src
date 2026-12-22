@@ -172,7 +172,7 @@ Type-specific values (value 0 is the type itself):
 | 2 | `navmarker` | 1: system nickname or number, 2: string id, 3: int (stored; role not identified in source), 4,5,6: x,y,z (float) | [L260](../../src/Game/Content/Missions/MissionObjective.cpp#L260) |
 | 3 | `ids` | 1: string id | [L305](../../src/Game/Content/Missions/MissionObjective.cpp#L305) |
 | 4 | `rep_inst` | 1: system, 2: string id, 3: int, 4,5,6: x,y,z, 7: label (47 chars) | [L346](../../src/Game/Content/Missions/MissionObjective.cpp#L346) |
-| 5, 6 | (unnamed) | 1: string id, 2: system id (number), 3: rep instance (int), 4,5: ints (marker data), 6,7,8: floats. The three floats are stored in reverse order (value 8 first), so a save written by the game reloads with x and z swapped, as in the original. | [L155](../../src/Game/Content/Missions/MissionObjective.cpp#L155) |
+| 5, 6 | (unnamed) | 1: string id, 2: system id (number), 3: rep instance (int), 4,5: ints (marker data), 6,7,8: z,y,x (float). | [L155](../../src/Game/Content/Missions/MissionObjective.cpp#L155) |
 | 7, 8 | (unnamed) | no values are parsed | [L444](../../src/Game/Content/Missions/MissionObjective.cpp#L444) |
 
 Positions in types 2 and 4 are `x = value 4`, `y = value 5`, `z = value 6`.
