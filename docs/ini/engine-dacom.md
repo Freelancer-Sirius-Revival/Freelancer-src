@@ -354,7 +354,7 @@ MaterialLibrary
 TextureLibrary
 ```
 
-The repository omits `FL_Dev.ini`, so DACOM skips the include. The original server also loaded `DebugLib.dll` between `Thorn.dll` and `RP9.dll`. The decomp [omits that library](../deviations.md#flserver-dependencies-and-debuglibdll).
+The repository omits `FL_Dev.ini`, so DACOM skips the include. The original server also loaded `DebugLib.dll` between `Thorn.dll` and `RP9.dll`. The decomp [does not build that library](../deviations.md#components-not-built).
 
 ---
 

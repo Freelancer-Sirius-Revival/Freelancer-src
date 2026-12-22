@@ -165,7 +165,7 @@ Read by `CNNPreferences::LoadKeyList`: the three row lists are cleared, then the
 
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (out-of-range group indices are guarded; see [deviations.md](../deviations.md#all-modules-guards-against-faults-the-original-also-has)). Group `1` gets a fixed caption row first. |
+| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (rows of a group outside this range are left out). Group `1` gets a fixed caption row first. |
 | `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). |
 | `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. |
 | `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). |

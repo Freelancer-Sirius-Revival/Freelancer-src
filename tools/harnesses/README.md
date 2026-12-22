@@ -630,7 +630,7 @@ Not covered:
 - `USER_EVENT`, `START_SUB_SCENE`, `REVERB_PROP_ANIM`, `SUBTITLE`, `HARDPOINT` and `SUB_SCENE` are in no stock scene, only in the test's own.
 - The first `LinearPCurve` factory cannot be created by name.
 
-The decomp guards five bugs of `Thorn.dll`, and the logs show the guarded results ([deviations](../../docs/deviations.md)):
+The decomp guards five bugs of `Thorn.dll`, and the logs show the guarded results:
 
 - `Save` of a path stops at the end of the buffer when the text is longer than `EstimateSize` predicts.
 - `WrapEvaluate` with period 0, or with `INT_MIN` and period -1, returns a value instead of a division fault.

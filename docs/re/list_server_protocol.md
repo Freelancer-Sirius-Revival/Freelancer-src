@@ -232,7 +232,7 @@ The client code establishes which responses it accepts. The following details of
 - **Dedicated server.** `GunThreadProc` (`src/FLServer/FLServerApp.cpp`) runs once a second while the server is published. It registers the server once per connection. In status 3 it replaces the wrapper, and after 13 hours it connects and registers again.
 - **Client.** `CLoginMgr` (`src/Freelancer/Client/Network/LoginMgr.cpp`) runs the queue in its `Update`.
 
-`src/Network/GunDll/GunMessageTable.h` has one row for each message class. `MessageFactory.cpp` creates the classes that Freelancer uses and a generic message with the type code and the header for all others. [Unused list server interfaces and messages](../deviations.md#unused-list-server-interfaces-and-messages) lists what the library does not build. [Kept bugs](../retail_bugs_kept.md) and [network hardening](../network_hardening.md#list-server-library-and-server-list) describe how it handles unexpected answers.
+`src/Network/GunDll/GunMessageTable.h` has one row for each message class. `MessageFactory.cpp` creates the classes that Freelancer uses and a generic message with the type code and the header for all others. The library does not build the HTTP, account, chat, friends and row helper interfaces of the original, for which `QueryInterface` returns `E_NOINTERFACE`, the DirectPlay server and peer transports, and the asynchronous connect. [Kept bugs](../retail_bugs_kept.md) and [network hardening](../network_hardening.md#list-server-library-and-server-list) describe how it handles unexpected answers.
 
 ## Choices of listserver.exe
 

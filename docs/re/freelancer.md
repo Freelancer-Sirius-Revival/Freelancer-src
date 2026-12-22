@@ -58,4 +58,4 @@ A camera stores the horizontal angle of a 4:3 picture. On a wider surface `Wides
 
 The interface keeps its 4:3 layout in the middle. `WidescreenHUDShiftScope` moves the windows in the corners of the HUD to the edges while they are drawn and tested for the mouse. Code that needs the width of the interface uses `WidescreenEquivalentSurfaceWidth`, not the width of the surface.
 
-[Deviations](../deviations.md#widescreen-resolutions-and-hor-cameras-widescreen) describes the settings.
+[Deviations](../deviations.md#widescreen) describes what a player sees.

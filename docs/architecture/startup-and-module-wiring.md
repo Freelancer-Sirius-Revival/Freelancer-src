@@ -390,6 +390,6 @@ The server's 30 ticks a second (`SERVER_FRAME_PERIOD`, 1/30 s), the 0.2 s cap of
 ## Differences from the original
 
 - **Rendering.** [RP9](#/guide/d3d8-to-d3d9-pipeline-rp9) replaces `rp8.dll` and registers as `DirectX9`. It keeps the original DACOM interface IDs and `[RenderPipeline]` section.
-- **Startup options.** Both programs read `decomp_extended.ini`. The client skips intro movies and starts in a borderless window by default ([settings for the original behaviour](../deviations.md#defaults-that-differ-from-the-original), [running multiple clients](../deviations.md#multiple-clients-on-one-machine)).
-- **Unused dependencies.** The dedicated server omits [DebugLib.dll](../deviations.md#flserver-dependencies-and-debuglibdll). The local transport omits [unused packet encoders](../deviations.md#local-rpc-packet-encoding).
+- **Startup options.** Both programs read `decomp_extended.ini`. The client skips intro movies and starts in a borderless window by default ([settings for the original behaviour](../deviations.md#defaults-that-differ-from-the-original), [running several clients](../developer_switches.md)).
+- **Unused dependencies.** The dedicated server does not load `DebugLib.dll`, and the local transport has no packet encoders ([components not built](../deviations.md#components-not-built)).
 - **Compatibility.** A decomp client can join an original server over DirectPlay. Within one process the executable and DLLs must come from the same build, because [export names, ordinals and object layouts differ](../dll_inventory.md#plugins-and-mods-built-for-the-original).
