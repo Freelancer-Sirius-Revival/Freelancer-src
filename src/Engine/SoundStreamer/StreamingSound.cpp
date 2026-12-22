@@ -842,6 +842,8 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     RIFFCHUNK* dataHdr = nullptr;
     const RiffDwordChunk* factHdr = nullptr;
     const RiffDwordChunk* trimHdr = nullptr;
+    unsigned long fmtSize = 0;
+    unsigned long dataSize = 0;
     for (;;)
     {
         RIFFCHUNK* chunk = reinterpret_cast<RIFFCHUNK*>(PeekMapped(m_ReadCursor, sizeof(RIFFCHUNK)));
@@ -849,26 +851,28 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
             break;
         m_ReadCursor += sizeof(RIFFCHUNK);
         const unsigned long id = chunk->fcc;
-        const unsigned long size = chunk->cb;
+        const unsigned long size = RiffChunkBytesInFile(chunk, m_ReadCursor, m_MappedSize);
+        const RiffDwordChunk* const dwordChunk =
+            size >= sizeof(DWORD) ? reinterpret_cast<const RiffDwordChunk*>(chunk) : nullptr;
         if (id == mmioFOURCC('t', 'r', 'i', 'm'))
-            trimHdr = reinterpret_cast<const RiffDwordChunk*>(chunk);
+            trimHdr = dwordChunk;
         else if (id == mmioFOURCC('f', 'm', 't', ' '))
+        {
             fmtHdr = chunk;
+            fmtSize = size;
+        }
         else if (id == mmioFOURCC('d', 'a', 't', 'a'))
+        {
             dataHdr = chunk;
+            dataSize = size;
+        }
         else if (id == mmioFOURCC('f', 'a', 'c', 't'))
-            factHdr = reinterpret_cast<const RiffDwordChunk*>(chunk);
-        // Signed clamp to [0, mapped size].
-        long next = (long)(m_ReadCursor + size);
-        if (next < 0)
-            next = 0;
-        if (next > (long)m_MappedSize)
-            next = (long)m_MappedSize;
-        m_ReadCursor = (unsigned long)next;
+            factHdr = dwordChunk;
+        m_ReadCursor += size;
         if (fmtHdr != nullptr && factHdr != nullptr && dataHdr != nullptr)
             break;
     }
-    if (fmtHdr == nullptr || dataHdr == nullptr)
+    if (fmtHdr == nullptr || dataHdr == nullptr || fmtSize < sizeof(WAVEFORMAT))
         return false;
 
     if (factHdr != nullptr && factHdr->Header.cb >= sizeof(factHdr->Value))
@@ -878,13 +882,16 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
 
     m_FmtBlob = reinterpret_cast<WAVEFORMATEX*>(fmtHdr + 1);
     const unsigned short tag = m_FmtBlob->wFormatTag;
-    const unsigned long fmtSize = fmtHdr->cb;
     if (tag == WAVE_FORMAT_PCM)
     {
         if (fmtSize < sizeof(PCMWAVEFORMAT))
             return false;
     }
     else if (fmtSize < sizeof(WAVEFORMATEX))
+        return false;
+    const unsigned long formatOffset =
+        (unsigned long)(reinterpret_cast<unsigned char*>(m_FmtBlob) - m_MappedView);
+    if (!IsWaveFormatInFile(m_FmtBlob, m_MappedSize - formatOffset))
         return false;
 
     if (trimHdr != nullptr && trimHdr->Header.cb == sizeof(trimHdr->Value))
@@ -893,17 +900,29 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
         m_TrimSamples = 0;
 
     m_DataPtr = reinterpret_cast<unsigned char*>(dataHdr + 1);
-    m_DataSize = dataHdr->cb;
+    m_DataSize = dataSize;
     const unsigned short blockAlign = m_FmtBlob->nBlockAlign;
     const unsigned long avg = m_FmtBlob->nAvgBytesPerSec;
     m_AlignedSize = AlignUp(avg, blockAlign);
 
     unsigned long requestBytes = 0;
     char msg[FDUMP_TEXT_SIZE];
+    if (dataSize < dataHdr->cb)
+    {
+        char path[MAX_PATH] = {};
+        static_cast<IFileSystem*>(m_FileSystem)->GetFileSysPath(path, sizeof(path) - 1);
+        Fdump(FDUMP_WARNING, __FILE__, __LINE__,
+              FormatFdumpText(msg, "StreamingSound: '%s%s' ends before the end of its data chunk\n",
+                              path, m_Path.c_str()));
+        if (blockAlign != 0)
+            m_DataSize = AlignDown(dataSize, blockAlign);
+        if (m_DataSize == 0)
+            return false;
+    }
     if (tag == WAVE_FORMAT_PCM)
     {
         // Low dword of the int64 truncation.
-        CopyBytes(&m_PcmFormat, m_FmtBlob, sizeof(WAVEFORMATEX));
+        CopyBytes(&m_PcmFormat, m_FmtBlob, sizeof(PCMWAVEFORMAT));
         m_BytesPerSec = m_PcmFormat.nAvgBytesPerSec;
         const double scaled = (double)(unsigned long long)m_PcmFormat.nAvgBytesPerSec *
                               (double)m_BufferSeconds;

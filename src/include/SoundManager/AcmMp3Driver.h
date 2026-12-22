@@ -1,5 +1,6 @@
 // What soundmanager.dll and soundstreamer.dll share for MP3 sound: two chunks of a compressed WAVE
-// file and the search for the MP3 driver of the audio compression manager (ACM).
+// file, checks for a file that is cut off, and the search for the MP3 driver of the audio
+// compression manager (ACM).
 //
 // Retail: soundmanager.dll and soundstreamer.dll, one copy in each.
 
@@ -22,6 +23,22 @@ struct RiffDwordChunk
 };
 static_assert(offsetof(RiffDwordChunk, Value) == 8, "dword chunk Value");
 static_assert(sizeof(RiffDwordChunk) == 0xC, "dword chunk 0xC");
+
+// The size of a chunk whose data starts at dataOffset. In a file that is cut off this is less than
+// the cb of its last chunk.
+inline unsigned long RiffChunkBytesInFile(const RIFFCHUNK* chunk, unsigned long dataOffset,
+                                          unsigned long fileSize)
+{
+    const unsigned long available = fileSize - dataOffset;
+    return chunk->cb < available ? chunk->cb : available;
+}
+
+// False when the extra bytes of a compressed format are not all in the file.
+inline bool IsWaveFormatInFile(const WAVEFORMATEX* format, unsigned long bytesToFileEnd)
+{
+    return format->wFormatTag == WAVE_FORMAT_PCM ||
+           sizeof(WAVEFORMATEX) + format->cbSize <= bytesToFileEnd;
+}
 
 // The name to look for and the driver found; DriverID is not changed when there is none.
 struct AcmDriverSearch
