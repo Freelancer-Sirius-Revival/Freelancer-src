@@ -152,7 +152,8 @@ public:
     void OnLoginResponse(unsigned int clientID, unsigned char const* status);
     ServerWaitResult RequestCharacterInfo();
     // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server ->
-    // SERVER_WAIT_FAILED; otherwise the list is dropped and the answer awaited (SERVER_WAIT_ANSWERED = it came).
+    // SERVER_WAIT_FAILED; otherwise the list is dropped and the answer awaited
+    // (SERVER_WAIT_ANSWERED = it came).
     ServerWaitResult DestroyCharacter(CharacterID const& charID);
     // DestroyCharacter's shape around IServer::CreateNewCharacter: no server ->
     // SERVER_WAIT_FAILED; the list dropped, the request sent, the answer awaited. An
