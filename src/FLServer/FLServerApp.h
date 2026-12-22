@@ -11,6 +11,7 @@
 #include <string>
 
 #include "ServerControl.h"
+#include "ServerLock.h"
 #include "Common/INIReader.h"
 #include "ShutdownDlg.h"
 
@@ -117,5 +118,3 @@ extern HANDLE g_GunThread;
 
 void LockApp();
 void UnlockApp();
-void LockServer();
-void UnlockServer();

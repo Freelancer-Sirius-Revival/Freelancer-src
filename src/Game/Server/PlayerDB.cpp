@@ -926,7 +926,6 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName)
     // The account's live client is disconnected before the disk is touched.
     if (account != nullptr && account->ClientID != 0)
     {
-        extern IClient* g_ClientInterface;
         g_ClientInterface->DisconnectClient(account->ClientID);
     }
 
@@ -1166,7 +1165,6 @@ void PlayerDB::LockAccountAccess(CaseInsensitiveWString& accountName)
 
     if (account->ClientID != 0)
     {
-        extern IClient* g_ClientInterface;
         g_ClientInterface->DisconnectClient(account->ClientID);
     }
 
@@ -1526,7 +1524,6 @@ bool PlayerDB::CreateRestartFile(const char* accountDir)
 
         char dataPath[MAX_PATH];
         DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
-        extern char g_InitialWorldPath[MAX_PATH];
         char worldPath[MAX_PATH];
         _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
 
@@ -1791,8 +1788,6 @@ void PlayerDB::SetMOTD(std::wstring& message)
 {
     m_Motd = message;
 
-    extern IClient* g_ClientInterface;
-
     for (unsigned int index = 1; index <= m_MaxPlayers; ++index)
     {
         if (m_PlayerArray[index - 1].ClientID != 0)
@@ -1819,8 +1814,6 @@ unsigned int PlayerDB::GetGroupID(unsigned int playerID)
 void PlayerDB::SendGroupID(unsigned int playerID, unsigned int groupID)
 {
     // To every valid player.
-    extern IClient* g_ClientInterface;
-
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
     for (unsigned int i = 1; i <= maxPlayers; i++)
     {
@@ -1834,8 +1827,6 @@ void PlayerDB::SendGroupID(unsigned int playerID, unsigned int groupID)
 void PlayerDB::SendSystemID(unsigned int playerID, unsigned int systemID)
 {
     // To every valid player.
-    extern IClient* g_ClientInterface;
-
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
     for (unsigned int i = 1; i <= maxPlayers; i++)
     {

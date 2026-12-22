@@ -35,8 +35,6 @@
 #include <string.h>
 #include <vector>
 
-extern double g_DaysPerSecond;
-
 using CmnUniverse::CBase;
 using CmnUniverse::g_SystemObjectPool;
 using CmnUniverse::g_SystemObjectPoolOwner;

@@ -120,6 +120,7 @@ void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...);
 // the interface the server talks back to the client through.
 extern IClient* g_ClientInterface;
 extern IChatClient* g_ChatClientInterface;
+extern char g_InitialWorldPath[MAX_PATH]; // [Freelancer] initial_world
 // The server clock: the running sum ElapseTime adds to and the base a loaded game sets.
 extern double g_ElapsedTimeAccum;
 extern double g_ServerTimeBase;

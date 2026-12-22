@@ -113,8 +113,7 @@ void Server_LoadSinglePlayerState(INIReader& reader)
 // LoginSuccessCount / LoginFailCount, PlayerDB::Logout LogoutCount (PlayerDB.cpp),
 // AbortMission AbortMissionCount, EqObj's destroy PlayerDeathCount.
 ServerStats g_ServerStats = {};
-// [Freelancer] initial_world. Read also by PlayerDB::CreateRestartFile, hence external
-// linkage.
+// [Freelancer] initial_world. PlayerDB::CreateRestartFile reads it too.
 char g_InitialWorldPath[MAX_PATH] = {0};
 
 // Helpers local to this file.

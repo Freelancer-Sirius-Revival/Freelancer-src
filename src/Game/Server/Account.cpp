@@ -130,7 +130,6 @@ void CAccount::ForceLogout()
     {
         return;
     }
-    extern IClient* g_ClientInterface;
     g_ClientInterface->DisconnectClient(ClientID);
 }
 

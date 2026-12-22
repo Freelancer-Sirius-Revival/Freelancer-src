@@ -10,15 +10,12 @@
 #include "StarSystemList.h"
 #include "IFLListBox.h"
 #include "ResourceStrings.h"
+#include "ServerLock.h"
 #include "Server/StarSystem.h"
 #include "Server/PlayerDB.h"
 #include "Common/Universe.h"
 
 #include <cwchar>
-
-// FLServerApp.cpp; FLServerApp.h cannot be included here (it is MFC).
-void LockServer();
-void UnlockServer();
 
 // Retail: 0x00417700
 void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars)

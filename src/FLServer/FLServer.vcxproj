@@ -84,6 +84,7 @@
     <ClInclude Include="FLServerCntrItem.h" />
     <ClInclude Include="ShutdownDlg.h" />
     <ClInclude Include="ServerControl.h" />
+    <ClInclude Include="ServerLock.h" />
     <ClInclude Include="RichEditText.h" />
     <ClInclude Include="Motd.h" />
     <ClInclude Include="AreYouSureDlg.h" />
