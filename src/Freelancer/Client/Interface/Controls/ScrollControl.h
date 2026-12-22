@@ -140,4 +140,3 @@ private:
     CScrollControl(CScrollControl const&) = delete;
     CScrollControl& operator=(CScrollControl const&) = delete;
 };
-
