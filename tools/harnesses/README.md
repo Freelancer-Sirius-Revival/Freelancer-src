@@ -236,139 +236,237 @@ A panel beside the game window shows title, purpose, step and progress of the ru
 ## Scenario INI format
 
 ```ini
+; What the scenario tests and what a failure means. How to run it.
 [probe]
+tier = guide
 max_seconds = 35
-out_dir = docs/architecture/media/d3d8-to-d3d9-pipeline-rp9 ; optional repo-relative default
-save_file = pilot_space_li01.fl                             ; optional fixture next to scenario
-staged_save_name = fl_probe_pilot.fl                        ; must start with fl_probe_
-char_name = fl_probe_pilot                                  ; matches [Player] name
+save_file = pilot_space_li01.fl
+staged_save_name = fl_probe_pilot.fl
+char_name = fl_probe_pilot
 
 [step_0]
-action = wait
-min_scene_frames = 5
-seconds = 4.0
+action = wait_control
+control = HUD_Status
+timeout = 30
 
 [step_1]
 action = screenshot
-path = intro-scene-solid.png
+path = space.png
 
 [step_2]
-action = fill_mode
-mode = wireframe
-
-[step_3]
-action = wait
-frames = 3
-
-[step_4]
-action = screenshot
-path = intro-scene-wireframe.png
-
-[step_5]
 action = quit
+
+[expect]
+entered_space.min_count = 1
 ```
 
-Supported `[probe]` settings:
-- `max_seconds`: watchdog timeout in seconds (default `45`, at most `900`). The runner kills the process 15 s after it.
-- `out_dir`: default repo-relative screenshot/video output directory.
-- `save_file`, `staged_save_name`, `char_name`: optional single-player save fixture staging.
-- `virtual_input`: `true` / `false` (auto-enabled when any input step is present).
-- `video_width`, `video_height`, `video_fps`, `video_bitrate`: default H.264 `.mp4` recording settings (defaults: `960`, `540`, `30`, `2500000`).
-- `trace_positions`: interval in seconds of the `positions` event (default `0`, off).
-- `trace_npc_comm = <muted offset>, <lines offset>`: byte offsets of `m_CommMuted` and `m_CommLinesLeft` in `CContentNpcShip` for the staged Content.dll build; default off. Offsets that do not match the build give wrong values. `trace_npc_comm = pdb` reads both from the staged `Content.pdb` at runtime.
-- `virtual_clock = <fps>`: the virtual clock of section 6, `1 / fps` seconds per frame (default `0`, real clocks). `virtual_clock_pace = realtime | none` (default `realtime`).
-- `render_device = auto | null`: `auto` (default) takes the device the session offers (section 2); `null` takes the null device even on a display, so nothing is drawn, screenshots are skipped or fail as without a display adapter, and no compositor holds `Present` back: with `virtual_clock_pace = none` the game runs as fast as it can also in a background window.
-- `control_lookup = fast | full`: how `mouse_click` and `wait_control` find a control (section 3; default `fast`).
-- `info = <text>`: the step's line in the run overlay (section 13). The parser cuts a value at `;`.
-- `on_failure = quit | continue` applies when `mouse_click` cannot find a control, `wait_control` exhausts its timeout and retries, or `wait_event` times out. Both settings fail the run. `quit` (default) skips the remaining steps and closes the game. It logs `scenario_stopped` with the step, action, reason, selector and expected event (`wait_for`). The runner prints `scenario stopped at step <n> (...)`. `continue` skips only the failed step.
-- `multiplayer = true`: the run of section 12 (FLServer and the game on this machine). `mp_port`: the server's port (default `2402`). `mp_host`: the address the client connects to, `own` (default: this machine's first IPv4 address of an adapter that is up, link-local addresses excluded) or a literal that is loopback or one of this machine's addresses. The server's answer to the client's enumeration names this machine's own address, so the client connects there whatever `mp_host` is; `mp_connect_loopback = true` makes the probe set the host of the client's `IDirectPlay8Client::Connect` to `127.0.0.1` (`IDirectPlay8Address::AddComponent`; logged as `dplay_connect_loopback` with the address before and after). `mp_max_players`: the player limit in the server's `FLServer.cfg` (default `4`).
-- `idle_connections = <1..16>` (multiplayer only): connections to the server that never log in, from `idle_connect.exe` (section 12). `idle_hold_seconds` (default `30`): how long they are held after the last connect at most (the hold ends when the server has closed every accepted connection); `idle_spacing_ms` (default `200`): the pause between two connects; `idle_source`: a source address in `127.0.0.0/8` for the device address (default: DirectPlay's choice).
-- `seed = <n> | off`: `srand` value for `freelancer.exe` and `Server.dll` (default `1` with the virtual clock, otherwise `off`).
-- `trace = true`: the gameplay trace of section 7. `trace_interval`: game seconds between `state` samples (default `1.0`). `trace_radius`: metres around the player's ship for `state` samples (default `10000`; negative: the whole system).
-- `local_packet_trace = true` (single player; default off; `--set local_packet_trace=true`): every packet that crosses rpclocal.dll, the single player transport between freelancer.exe and Server.dll, as a `local_packet` line in the trace file of section 7, in the order of the pushes (written also without `trace`). The probe replaces the vtable slots of `IServerImpl::PushToServer` and `CLocalClientProxy::PushToClient` in the objects of rpclocal's `GetServerInterface` and `GetClientInterface` (the slots found by their symbols in the staged `rpclocal.pdb`; rpclocal reaches both functions only through these slots), once rpclocal.dll is loaded and again after a reload (`local_packet_hook` in the log with the slots). At the push, before the packet is queued, the line gets `dir` (`to_server`, `to_client`), `ch` and `op` (channel and opcode of the packet's `PacketID`), `type` (the class of the packet's vptr, its `vftable` symbol) and `fields`, the values of the class's members read from the packet object as `rpclocal.pdb` lays them out (base classes flattened, nested structs as objects). Left out because they differ between runs or hold no data: the `CDAPacket` base other than channel and opcode (use count, queue link, marshal state), padding members (`Pad` followed by `_` or a hex digit), the allocator bytes of the lists (`Allocator`, `AllocPad`) and pointer values: a pointer is `null` or `"ptr"`, except a `char` / `wchar_t` pointer (its text), a pointer to numbers or void whose length is another member of the struct (`<name>Size` in bytes, `<name>Count` / `<name>Length` / `<stem>Count` / `<stem>CharCount` in elements; up to 32 values, else `{"bytes": n, "fnv": "<FNV-1a>"}` of the block) and a pointer to a struct (its members, up to six pointers deep). An array with such a length member has only that many elements written (the others are never set, as the 8 `IDs` of a costume with `Count` 1); a struct with one pointer or array left without a length member and a member `Count` pairs these two. With these rules three runs of `regress_combat` on the virtual clock give the same 1477 packets, frames included. Lists (a `Head` / `_Myhead` pointer to nodes with `Next` and `Prev`), ranges (`Begin` / `_Myfirst` to `End` / `_Mylast`) and strings (`_Bx`, `_Mysize`, `_Myres`) are written as arrays and texts, by walking the nodes. Floats have 9 significant digits (doubles 17), a value that is no finite number is its bit pattern. The comment at the top of `probe/local_packets.cpp` lists the rules. Comparing two runs: `compare`, `repeat` and `compare-traces` add a `local packets:` line for single player traces (exact mode: the frame numbers count; with `--tolerance` they do not; `--ignore-event local_packet` leaves the packets out); `compare-local-packets <a> <b> [--no-frames] [--values-only]` compares the local packets of two traces or baselines alone: the counts per direction, channel and opcode, then the packets in order with their fields, and reports the first packet that differs with the path of the first different field. The default compares the class and member names too; use it when nothing in rpclocal's packet classes or payloads was renamed. `--values-only` compares the direction, channel, opcode and the member values in order without the class and member names; use it after a change that renames packet classes or payload members or turns written-out classes into templates. `save-local-packets <trace> <out>` writes a trace's local packets to a file. Baselines of the `regress_*` scenarios: `tools/harnesses/fl_probe/baselines/local_packet_trace/` (its README says how to regenerate them).
-- `fault_log = true`: the fault handler of section 8 (default off).
-- `heap_check = <frames>`: validate the heap at this frame interval and at shutdown (default `0`, off).
-- `input_isolation = true | false`: real input kept away from the game and its window kept out of the foreground (section 3; default `true`, the client only).
-- `skip_animations = true`: skippable letterboxed sequences and the camera moves between base rooms are skipped with Escape (section 3; default `false`).
-- `run_permission_wait = false`: in a multiplayer run the server skips `WaitForServerRunPermission` and the client remoteserver.dll's `WaitForClientRunPermission`, so neither process waits for the other's frame (the two run-permission events are shared by all game processes of the session; default `true`).
-- `server_busy_ms = <ms>`: the server busy-waits that long at the end of every other server frame, so the next frame's elapsed time is longer than the frame period, that frame does not sleep and the one after it is short (default `0`, off).
-- `missile_trace = true`: the server's guided-missile trace (`missile_step` per physics step and missile, `missile_frame` per server frame while a missile flies, `missile_end`; the comment above `MissileTestTick` in `probe/server_tests.cpp` lists the fields). The probe hooks Server.dll's imports of `PhySys::Update`, `PhySys::AddToVelocity` and `PhySys::AddToAngularVelocityOS` (in Server.dll only `CSrvGuided::Seek` calls the last two, so each call is a steering call); a physics step is a `PhySys::Update` call after which the system's IVP time has moved.
-- `missile_test = <launches>`: the missile trace, and the server fires that many lock-on missiles from the first player's ship: while it is docked the ship gets `missile_test_launcher` (default `missile01_mark01`) on `missile_test_hardpoint` (`HpWeapon02`) of loadout `missile_test_loadout` (`MP_ge_fighter`) and `missile_test_ammo_count` (`60`) rounds of `missile_test_ammo` (`missile01_mark01_ammo`); from `missile_test_delay` (`15`) real seconds after the launch into space, every `missile_test_interval` (`16`) seconds a crate (`pub::SpaceObj::CreateLoot`) `missile_test_range` (`700`) metres from the ship, `missile_test_angle` (`30`) degrees from its nose towards its x axis, moving at `missile_test_target_speed` (`0`) m/s along the ship's y axis; `IServerImpl::SetTarget` locks every equipment id of the ship on it and `IServerImpl::FireWeapon` fires them all at a point straight ahead, as a client's fire request does. The previous crate goes at the next launch; a hit destroys it (`target_gone` in `missile_end`). Server events `missile_launch`, `missile_tracked`, `missile_end`, `missile_hit` (counted, no log line) and `missile_test_done`, one interval after the last launch, with the totals over every traced missile: `launches`, `ended`, `hits`, `max_turn` (the largest turn rate after a physics step, rad/s), `turn_limit` (`missile_test_max_turn`, default `2.90333`, the max_angular_velocity of `missile01_mark01`) and `turn_over_steps` (steps whose turn rate is above the limit by more than 0.001 rad/s). The interval has to cover one missile's flight to its crate: about 3.5 s at 500 m and 4.6 s at 700 m; the next launch removes the crate.
-- `light_count = true`: the light count of section 14 (`light_count` lines, `light_summary`).
-- `lockable_backbuffer = false`: the staged `DACOM.INI` gets no `LOCKABLE_BACKBUFFER = true`. RP9 then may create the device with multisampling (`[Graphics] multisample_count`), and `screenshot`, `frame_dissect` and `video_start` cannot lock the back buffer; for measurements of the presentation with the game's own settings.
-- `mute = true`: the runner mutes the game's sessions in the Windows volume mixer for the run (`probe_mute.py`); the game is not changed, and the summary gives the count as `audio_sessions_muted`. Windows keeps the mixer setting per executable path, so the staged `freelancer.exe` can stay muted in later runs of that working copy. `intro_movies.ini` sets it.
-- `window_size = <width>, <height>`: the game's display size for this run. The runner writes `[Display] size` into the `PerfOptions.ini` the game reads (in single player the run's copy in `.staging/My Games/Freelancer`, or the owner's file for a run with its own settings file, which it restores after the run; in multiplayer the client's copy), so a framed window (`-w`) gets a client area and back buffer of that size; without the key the size is the owner's. `--set window_size=1200,900` takes a 4:3 picture of a scene.
-- `group_feeling = <label>, <group>, <group>` (repeatable, requires `trace`) records the first faction's attitude towards the second when the player first enters a base or space. The probe calls `pub::Reputation::GetReputationGroup` and the group/group overload of `pub::Reputation::GetReputation`. The `group_feeling` event records `<label>` as the kind, both IDs, `result` and `value`. In single player the save's `[Group]` sections set all faction relations and its `house` lines the player's own reputation. Without `[Group]` sections every relation is neutral (0), so NPCs do not fight each other and random missions find no enemy faction. The hand-written scenario saves include the groups from `DATA/initialworld.ini`, as do `Restart.fl` and game-generated saves.
-- `quit_grace = <seconds>`: time after the quit until the probe ends a process that has not exited (section 10; default `5`).
-- `stage_file = <src> -> <dst>` (repeatable): copies `<src>` (relative to the scenario folder) to `<dst>` (relative to `tools/harnesses/.staging/`) before the game starts and removes it, with any folder left empty, afterwards. `<dst>` must not lie under `DATA`, `bin` or `EXE`. Content reads data files as `<data path>\<relative path>`, so a file staged as `fl_probe_msn/x.ini` is read by the game as `..\fl_probe_msn\x.ini` relative to `DATA`.
-- `exe_file = <src> -> <name>` (repeatable): copies `<src>` beside the staged executables under the plain file name `<name>` for this run (not an executable, a library other than one named `fl_probe_*.dll`, a PDB or a configuration file the staging writes itself) and removes it afterwards. The staging copies no `decomp_extended.ini` from `bin\`, so this is how a scenario puts a settings file beside the EXE; the game reads the file of the `[Data] decomp_extended` name (else `decomp_extended.ini`) in the data folder and then beside the EXE, and the values of the one beside the EXE take precedence.
-- `decomp_extended = [Section] key = value` (repeatable): a line of a `decomp_extended.ini` the runner writes beside the staged EXE for this run (under the `[Data] decomp_extended` name of the scenario's `freelancer_ini` lines, else `decomp_extended.ini`); `run --setting '[Section] key = value'` adds lines and replaces a scenario line of the same key. Every run's file starts with `[Graphics] frame_cap_sleep = true` and `[Plugins] game =` (no plugin of the game; section "Plugin scenarios"), which a scenario line of the same key replaces. A scenario states every setting it depends on this way (or through a staged file) instead of relying on a default; the fix switches are such keys (`[Fixes]`), so a before/after comparison is one build run with `--setting '[Fixes] <key> = false'` and with the scenario's own value. A scenario that also writes that name with `exe_file` is refused.
-- `data_file`, `data_append`, `data_prepend = <src> -> <dst>`, `data_insert` and `data_replace = <src> -> <dst> @ [Section] key = value` (repeatable, one per destination) change staged game data for one run. Use an absolute source path or one relative to the scenario folder. The destination is a case-insensitive path below `DATA`, optionally starting with `DATA/`.
-  - `data_file` replaces or adds a file. `data_append` adds the source after the game's text, decoding binary INI files first. `data_prepend` inserts the source before the game's text. Use it for loaders such as `mbases.ini` that accept the first section for a nickname.
-  - `data_insert` adds the source lines at the end of the first `[Section]` of the game's text that has a `key = value` line (case-insensitive, spaces around commas ignored), decoding binary INI files first; no such section stops the run. Use it to add lines to a section whose later copy would replace the game's one, such as a `[Loadout]` (`scene_fx_mesh_tube.ini`).
-  - `data_replace` puts the source lines in place of the first `key = value` line of that section (same match, same decoding); no such section stops the run. Use it where the position of a line counts, such as a row of `optlist.ini` (`scene_difficulty_row.ini`).
-  - The runner replaces the `.staging/DATA` junction with a directory. It creates real directories along the path to each destination, copies other files in those directories and links other folders back to the game's folders. The original `DATA` remains untouched.
-  - After the run, the runner unlinks junctions without following them, removes the staged directory and restores the original junction. It cleans up interrupted runs before the next test. For a comparison with stock data, `--set data_files=off` ignores all five settings for one run.
-- `freelancer_ini = [Section] key = value` (repeatable): changes the staged `freelancer.ini` for this run. `[Section] key = value` replaces the key's lines in that section (or adds the line at the section's end; a missing section is added), `[Section] key += value` adds a line, `[Section] -key` removes the key's lines. The installed `freelancer.ini` is not written. In a multiplayer run `freelancer_ini` applies to both processes, `freelancer_ini_client` to the game only and `freelancer_ini_server` to FLServer only: with either of the two the runner writes the server's version as `bin/fl_probe_server.ini`, and the server's probe sends FLServer's opens of `freelancer.ini` there (`CreateFileA`, logged as `freelancer_ini_redirect`); the file is copied to `<out dir>/<scenario>.server_freelancer.ini` after the run. `--set freelancer_ini=off` drops all three for one run, for a comparison with the plain file. `--set freelancer_ini_drop=<key>, <key>` drops only the scenario's lines of those keys; `<key>:<text>` drops only the lines of that key whose value starts with the text (`option:ambient` drops `option += AMBIENT, 100` and keeps the other `option` lines). Example: `freelancer_ini = [Data] decomp_extended = fl_probe_decomp_extended.ini` with a `data_file` that stages `fl_probe_decomp_extended.ini`.
-- `random_population = false`: the server's random population stays off (Content.dll's `s_SpacePopPopulationEnabled`, from the PDB; `random_population` events when the probe switches it off). Applies in the server's process and in single player.
-- `player_invulnerable = true`: the first player's ship gets `pub::SpaceObj::SetInvincible(ship, true, false, 0)` after each launch (`player_invulnerable` with the ship id and the result). Applies in the server's process and in single player.
-- `solar_spawn = true`: the server (its process, or single player) spawns a solar near the first player's ship with the calls of a random mission's solar (`CRmRuntimeMachine::SpawnSolar`): `pub::Reputation::Alloc`, `SetAffiliation` with `solar_spawn_faction` (default `fc_x_grp`, through `pub::Reputation::GetReputationGroup`) and `SetAttitude` -1 towards the player's reputation (`pub::Player::GetRep`); `pub::SpaceObj::CreateSolar` with `solar_spawn_arch` (`wplatform`), `solar_spawn_loadout` (`weapon_platform_li_01`), `solar_spawn_hitpts` (`1600`) and the nickname `solar_spawn_nickname` (`probe_wplatform_01`; the object id is its `CreateID`); `pub::AI::SubmitState` with a `CSetPersonalityParams` (state graph `NOTHING` as leader, the default `Personality` of Common.dll's constructor). The solar comes `solar_spawn_distance` (`500`) metres ahead along the ship's flight (along its nose when it is at rest) and `solar_spawn_side` (`0`) metres along its x axis, once the ship is in space, at least 2 s after the launch and slower than `solar_spawn_speed` (`5`) m/s, at the latest `solar_spawn_wait` (`20`) real seconds after the launch. Server events: `solar_spawn` (`ok`, `object`, every call's result, the position, the player's hull and shield); from the packet hook (multiplayer), `solar_create_packet` (`size` of each CREATESOLAR for the solar, wire id `0x0242`) and `solar_fireweapon` (counted per FIREWEAPON for the solar, wire id `0x0102`, the first five logged); `solar_spawn_seconds` (`30`) real seconds after the spawn `solar_test_done` with `server_beams` (the server's beams of the solar), `fireweapon`, `create_packets`, `create_size`, the player's `hull` and `shield` at the spawn and at the end and `solar_hull`.
-- `projectile_count = true` (also on with `solar_spawn`, in every process): the probe replaces the `Init` entry of Common.dll's `CBeam` vtable (`CProjectile::Init`, which `CBeam` does not override; `projectile_hook` with the slot) and counts each beam the process creates under its owner id (`CProjectile::CreateParms::OwnerID`): `projectile_owner` at an owner's first beam, `solar_projectile` (counted; the first five logged) for the owner `CreateID(solar_spawn_nickname)`, and `projectile_summary` at the quit with the owners and their counts.
-- `solar_spawn_attitude` (default `-1`): the solar's attitude towards the player (`0` neutral: a platform that does not fire).
-- `solar_spawn_at = x, y, z`: the solar at this place of the player's system instead of ahead of the ship. By default, the probe calculates the position from the server's copy of the ship at spawn time. Just after launch from a docking ring, its velocity can reverse on a build without the GA-211 fix or reach thousands of metres per second with `hold_updates`. Use fixed coordinates if the solar must lie on the flight path. `solar_spawn` logs `ship_vel`, `forward` (the direction used), `fixed_place` and `distance`.
-- `solar_watch = <s>` (default `1`; `0` off): sets the real-time interval between `solar_state` samples after spawn. The server records `distance`, `ship_pos`, `ship_speed`, the solar's `target` (`pub::SpaceObj::GetTarget`; a solar's turrets aim through their own gun targets, so it stays 0 for the stock platform), `attitude` and `reverse_attitude` (`pub::Reputation::GetAttitude` of the solar towards the player's reputation and back), `alive` (`pub::SpaceObj::ExistsAndAlive`, 0 alive), the solar's `beams` and FIREWEAPON packet counts and `first_shot_s`. The server immediately logs a target change as `solar_target`. The first FIREWEAPON for the solar is logged as `solar_first_shot` with `after_spawn_s`.
-- `watch_object = <label>, <object>` (repeatable; the server's process and single player): the hull (`pub::SpaceObj::GetHealth`), shield and position of `player` (the first player's ship), `id:<nickname>` or an id, logged as `watch` (kind `<label>`) at the first read, when hull or shield change by more than 0.01, when the object has moved more than 100 m, and once when it is gone (`gone`).
-- `ship_position_log = <ms>` (all processes, requires `trace`) sets the interval between `ship_pos` samples in real milliseconds. Set it to `1` for every client frame and server tick. The client reads its own position (`pos`) via `IObjInspect::GetPosition`. The server reads the first player's position via `pub::SpaceObj::GetLocation` and velocity (`vel`) via `pub::SpaceObj::GetMotion`. To align the samples, use `wall_ms` (UTC milliseconds from `GetSystemTimePreciseAsFileTime`, independent of the virtual clock).
-- `rc_trace = true` (the server): Server.dll's calls of `PhySys::RCBegin` (a player's ship enters a system as a copy, seeded with the server's position and velocity) and `PhySys::RCSet` (a position report of the ship's owner) as trace lines `rc_begin` (`id`, `pos`, `vel`, `wall_ms`) and `rc_set` (`id`, `pos`, `ts`, the report's timestamp, `wall_ms`); `rc_trace_hooks` logs the patch. Works on the original server as well (exports of Common.dll). `update_pacing.py` reads them (`mp_position_updates.ini`). Each `rc_begin` also starts a watch of the copy for 3 real seconds, along the copy's forward axis at the first server tick after the seed (-z of `pub::SpaceObj::GetLocation`'s orientation): the log line `rc_handover` at the first `rc_set` of the ship (`id`, `gap_m`, the distance from the seed to the first report, `along_m`, its offset along the axis, `ts`, `after_ms` since the seed, `seed`, the seed's position, and `forward`, the axis) and at the end `launch_copy` (`id`, `back_m`, the largest drop of the copy's offset below the furthest offset reached, `tick_back_m`, the largest backward step between two ticks, `end_along_m`, `ticks`, `gone`), read every server tick.
-- `server_objects = true` (multiplayer): every server tick the server's probe writes the id, type bits, position and velocity (`pub::SpaceObj::GetMotion`) of every ship of the server (Common.dll's `CObject::FindFirst`), the first player's ship and the wall clock into a named shared-memory block of this machine (`Local\fl_probe_server_objects`, no socket); the client's probe reads the newest block once per frame, before the frame's captures, for the place `server:` and the marker `server_ships` (section 14). The server logs `server_objects` with the ship count at the first write.
-- `hold_updates = <s>` limits outgoing position reports for multiplayer demonstrations. The client probe drops `UPDATEOBJECT` packets (`CDPClient::Send`, ID `0x0101`) until the specified time has elapsed since the last forwarded packet. For example, `hold_updates = 1` allows at most one report per second. Between reports the server predicts the ship's movement. The client still treats dropped reports as sent.
-- `receive_delay_ms = <ms>` (multiplayer client): every message DirectPlay hands to the game's client (`DPN_MSGID_RECEIVE`) is copied and given to the game's handler that much later by a thread of the probe, in the order it came (`receive_delay` at the first). The step `receive_delay` with `ms = <n>` changes the delay during the run (`receive_delay_step`); a message is never handed on before one that came earlier.
-- `server_window_capture = <s>` (FLServer): sets the capture interval in real seconds. A probe thread finds FLServer's main window by its `msctls_statusbar32` child. For up to 40 captures, the thread logs `server_status_bar` with the status bar's panes (right edge and text of each, `SB_GETPARTS` and `SB_GETTEXTW` through `SendMessageTimeout`) and the window rectangle, and saves the window as `server_window_<n>.png` in the output folder (`PrintWindow`). A minimised window (the runner's default) is first shown without activation; `server_window = shown` (the scenario's `[probe]` or `--set server_window=shown`) starts it shown (`dev_server_traffic_panes.ini`, `scene_two_programs.ini`).
-- `mp_character = <file>` (multiplayer, the decomp's server): a prepared character instead of one created in the run. Before the server starts, the runner writes into the server's user folder the fixture `scenarios/mpchar/accounts.cfg` (the server id), the folder of the account the client logs in with under that server id (`9c22227a-79bcaa4a-afe1c775-1cf27827`, folder and `name` file as `PlayerDB::CreateAccount` makes them) and the file, relative to the scenario folder, under the name the server gives the character's file (`Server_AccountDirName` of the `[Player]` `name`: `0e-aa5dab02.fl` for `fl_probe_pilot`). The file is plain text, which the server reads as it reads its own FLS1 files; nicknames stand for ids (`ship_archetype`, `equip`, `cargo`). A multiplayer file needs no `[Group]` sections (the server reads the feelings between groups from `initialworld.ini`); `rank` decides which ships the dealer sells. The scenario selects the character's row and Load (no New Character steps). Fixtures: `mpchar/li_fighter_li01.fl` (the new character the server makes, decoded), `mpchar/br_fighter_br01.fl` and `mpchar/br_fighter_loot_br01.fl` (Planet New London, a br_fighter with its package and two guns, rank 10, 100,000 credits; the second with four `rm_fusion_weapon_components`).
-- `mp_admin = true` (multiplayer, the decomp's server): before the server starts, the runner writes the account of `mp_character` (the fixture `accounts.cfg` and the folder of `9c22227a-79bcaa4a-afe1c775-1cf27827` with its `name` file) into the server's staged user folder, with or without a prepared character, and an empty file `admin` in the account folder, which the server reads as admin rights (`CAccount::InitFromFolder`; the chat command `/teleport`, `docs/security.md`). The marker exists for this run only: the staged user folders are removed after it.
-- Server log lines (the server's process): the probe replaces dacom.dll's `g_Fdump` (the shared logging function pointer) with a function that passes each line on and logs `LOG: anticheat <check> by ... client <n>: <finding>, hit <h>: ...` as `anticheat` (kind `<check>`, `finding`, `hit`, `text`; counted as `anticheat` and `anticheat.<check>`) and the original's `Possible cheating detected` as `cheat_detected`, and the connection limit lines (`Connections: ...`, DPServer.cpp) as `connection_limit` (kind `refused`, `login_timeout`, `pending_evicted`, `blocked`, `unblocked`, as the runner's `server_limit` lines; `text`), counted as `connection_limit.<kind>`; a client waits for one with `wait_event event = server.connection_limit.unblocked`. `server.anticheat.<check>.min_count` and similar checks read them.
-- `log_present = true` (a D3D9 display): `present_params` at RP9's device creation and every `Reset` (`call`, `hr`, `windowed`, size, the presentation interval RP9 asked for and the one passed on, `swap_effect`, `multisample`, `multisample_quality`, `flags`, `back_buffers`, and `monitor_refresh`, the refresh rate of the monitor the device window is on). `log_hover = true`: `hover` (name, class, parent, cursor) whenever the interface object under the cursor (`s_Hover`) changes. `log_throttle = true`: `ship_throttle` when the client ship's throttle (`IObjInspect::GetThrottle`) changes; `s_PlayerThrottle` is only the last value the throttle keys or the wheel set. `log_window = true`: `window_state` (style, extended style, window and client rectangles, the monitor's rectangle and work area, the cursor clip, foreground, minimised, topmost, caption, popup) at every change and `fps` (frames of each real second).
-- `read_value = <label>, <module>, <symbol>, <type>` (repeatable): reads a global variable of a game module (found in the module's PDB; a name in an anonymous namespace matches by its end) every frame and logs `read_value` (`kind` = label, `value`) at the first read and at every change. `<type>` is `float` (default), `double`, `int`, `byte` or `bool`. In a multiplayer run both processes read it; the server's events are checked with `server.read_value...`. Example: `read_value = lane_speed, common.dll, s_LaneTopSpeed, float`.
-- `tier = <name>, ...` lists the test suites that include this scenario (`quick`, `smoke`, `crash`, `missions`, `settings`, `mp`, `full`, `engine`, `compat`, `guide`, `measure`; section "Test tiers"). Set `pass_expect = <set>` to use `[expect.<set>]` in place of `after` for this scenario.
-- `original_server = <folder>` (multiplayer): the original installation whose `FLServer.exe` serves the client (section 12), relative to the repository; `original_server_libraries_off = <dll>, ...`: DACOM libraries left out of the copy's `dacomsrv.ini`.
-- `title = <text>`, `purpose = <text>` (repeatable): the scenario's title and what it tests, for the run overlay (section 13). `overlay = false`: no overlay. `overlay_in_capture = true`: the overlay drawn into screenshots and video frames. `overlay_position = auto | right | inside` (default `auto`: right of the game's window, else left of it, else inside). `overlay_server_events = <event>, ...`: the server events a multiplayer client's overlay counts.
+A value ends at the first `;`. Comment lines above the first section are the head comment; its first sentence is the overlay's purpose when `purpose` is missing. Source paths are relative to the scenario's folder.
 
-Supported `[step_N]` actions:
-- `wait`: waits until `min_scene_frames` total 3D frames have rendered, then waits for `seconds`, `frames` (`SwapBuffers` calls), and `scene_frames` within the step.
-- `fill_mode`: switches `mode` between `solid` and `wireframe`.
-- `screenshot`: captures the current back buffer to `path` (resolved relative to `--out-dir` or `[probe] out_dir`). With `optional = true` the step is skipped, not failed, when the session has no D3D9 display adapter (render device `null`); the summary lists it under `skipped_screenshots`. Without it, and for `frame_dissect` and `video_start`, the runner stops with a message that names the step and the missing display adapter. `annotate = only | both | all | none` draws the markers and annotations of section 14 into the picture (`both` also keeps the plain one, `all` also writes the markers alone).
-- `frame_dissect`: arms single-frame draw-call dissection on the next live 3D scene frame (`BeginScene` to `SwapBuffers`) and writes a complete bundle to `path` (or `--out-dir` / `[probe] out_dir` when omitted or `.`): `frame.json` (`schemaVersion: 1`, `kind: "fl-frame-capture"`), `final.png`, `stages/sNN.jpg` (full-resolution Q88 JPEG), `thumbs/dNNNN.jpg`, `masks/dNNNN.png`, and `assembly.mp4`. Supports optional `thumb_width` (`384`), `thumb_height` (`216`), `thumb_quality` (`60`), `assembly_video` (`true`/`false`), `video_width` (`960`), `video_height` (`540`), `video_fps` (`30`), and `video_bitrate` (`1000000`). `annotate = true` adds `final_annotated.png`, the markers and annotations of section 14 drawn into the dissected frame; `stage_overlays = true` adds `overlays/sNN.jpg`, the final picture with the pixels each stage changed (the union of its draws' masks) kept bright and outlined, the rest darkened, and the stage's id, draws and label in a band. A stage's label names what its draws' call stacks hold (a table of known functions in `probe/frame_dissect.cpp`, `kDissectCallerLabels`); a stage drawn into its own viewport is a HUD inset view. Call stacks (up to 12 frames) are captured via `CaptureStackBackTrace`, filtered to drop `RP9.dll` and `fl_probe.dll`, and resolved post-frame via DbgHelp against staged PDBs with repo-relative `src/...` paths.
-- `video_start`: starts MP4 recording to `path` (optional `width`, `height`, `fps`, `bitrate` overrides); `annotate = true` draws the markers and annotations into the frames, `format = frames` writes PNG frames, `contact_sheet = true` adds a contact sheet (section 14).
-- `clock = frames` on a `video_start` step selects frames by simulation frame number. Set `virtual_clock` at least as high as the output `fps`. For example, 600 frames at `virtual_clock = 60` produce 300 frames at 30 fps. Use `frames` for the matching wait. The default clock follows elapsed recording time.
-- For repeatable single-player captures use `virtual_clock_pace = none`. Multiplayer keeps real-time pacing so the server can advance independently. A fixed video cadence does not synchronise network events across runs.
-- `video_stop` drains both bounded queues before finalising the recording. Compare `frames_submitted` with `frames_written` and check `frame_clock`, `duration_s` (clip length) and `wall_s` (capture time). Deferred write errors fail this step.
-- `key_down` / `key_up`: holds or releases `key` (supports single keys such as `W`, `S`, `A`, `D`, `SPACE`, `TAB`, `SHIFT`, `CTRL`, `ALT`, arrows, `F1`..`F12`, `VK_...`, modifier combos like `SHIFT+W`, or comma-separated lists).
-- `key_tap`: presses `key`, holds for `frames` (default `2`) and optional `seconds`, then releases.
-- `key_down` and `key_tap` wait until the HUD's pick has been free for 30 frames: the game drops a HUD command on the frame the HUD takes input again (after the launch cinematic, `CHUD_Maneuvers::OnEvent`), and a held key sends no second event. `PRINTSCREEN` (or `SNAPSHOT`) is the game's screenshot key.
-- `client_report` (a multiplayer client): calls one method of the client's server interface (`g_Server`, an object of remoteserver.dll) with chosen values and the client's session id (`s_PlayerConnectionID`) through remoteserver.dll's exports, `count` times in one frame; refused (`client_report` with `ok` false, `client_report_refused`) unless the client's last DirectPlay connect named host `127.0.0.1` (`mp_connect_loopback`). The comment above `RunClientReport` in `probe/multiplayer.cpp` lists the reports (obj_collision, badlands_collision, munition, obj_update, mine, hail, launch_complete, jump_in_complete, hull_status, add_item, remove_item, set_cash, change_cash, good_buy, good_sell, dock) and their keys; an id is a number, `own_ship` (the id of the client's last position report, read from remoteserver.dll's `SPObjUpdate` entry) or `id:<nickname>`, a position `x, y, z`, `own` or `own_ahead:<m>`.
-- `window`: `do = minimize`, `restore`, `deactivate` (the taskbar becomes the foreground window) or `activate` (the game's window again); logs `window_action`. Needs `input_isolation = false`. With `do = deactivate` and `reactivate_after = <s>` a thread of the probe, on the real clock and independent of the game's frames, captures the game's client area from the screen every `capture_every` seconds (default 1) while it is behind: `inactive_capture` with the real milliseconds since the step, the probe's frame count, whether the game is the foreground window, a hash and the mean brightness of the picture, and `<capture_path>_<n>.png` when `capture_path` is given; then it tries to bring the window back (`window_action` with `do` `reactivate`, counter `window_reactivated`). From this step on the game sees its real activation (`WM_ACTIVATEAPP`, `WM_KILLFOCUS`, foreground, focus and active window) although virtual input is on. The frame count shows whether the game presented frames meanwhile; screenshot steps during the time take the back buffer when the game draws. The screen capture can return a black picture (`PrintWindow` of the Direct3D window as well), and Windows can refuse the reactivation from the probe's thread (`ok` false) while the game still resumes its frames at that moment (`dev_run_when_inactive.ini`).
-- `type_text` sends `text` to the focused control, one character every `char_frames` frames (default `2`). It posts `WM_CHAR` directly to the game window. The message pump (`KeyMapRouteInputMessage`) delivers each character and the probe logs `type_text` with the text and character count. By contrast, `key_tap` sends `WM_KEYDOWN` / `WM_KEYUP` and the virtual key state. `TranslateMessage` generates a character only if no game binding consumes the key, using the real keyboard state and layout. When creating a multiplayer character, click the name field before typing. The Create button (`SelectShip`) stays inactive and unavailable to lookup while the field is empty.
-- `mouse_down` / `mouse_up`: presses or releases `button` (`left`, `right`, `middle`), optionally moving to `pos = x,y` first.
-- `mouse_click`: moves to optional `pos = x,y` (`coords = auto|norm|pixel`), settles pointer hover, presses `button` for `frames` (default `2`), then releases.
-- `mouse_click` with a control selector in place of `pos` clicks an interface control taken from the game's interface registry (section 3). A control must match every supplied selector. Available keys are `control` (the Win3D name, such as `BuySellTradeButton`), `control_class` (the RTTI class name, such as `CNNButtonControl`), `control_parent` (the name of any ancestor, such as `NavBar` or `NN_Dealer`), `control_data` (the `CWinControl` user data, decimal or `0x` hex; the navigation bar tabs and room buttons keep their tooltip ids there). `region = x0, y0, x1, y1` is the normalised part of the client area the control lies in (default `0, 0, 1, 1`); the registry match must lie in it or close to it, and a scan covers it. `grid` sets the spacing of the scan's points in pixels (default `16`). `timeout` is the time in seconds the step waits for the control to appear (default `30`). `min_rows = <n>`: the control must hold at least `n` entry rows (a table such as the server or character list). `settle = false` clicks without waiting for the control to stand still (section 3). `if_absent = skip`: a control that may not come (a prompt a setting can switch off) ends the step without a click once `timeout` has passed (`control_absent_skipped`), with no failure. `absent_if = <control>`: the step ends without a click as soon as this other control is shown, because the step's control cannot come any more then (the server list behind the multiplayer prompts: `absent_if = ServerTable`); the log line names it in `shown_instead`. Without access to the interface registry the time limit decides. A scan takes one frame per point, so a smaller region or a coarser grid makes it faster; with the virtual clock each frame also advances game time by `1 / fps` seconds.
-- `wait_control`: waits until the control of the selector (keys and `region` as for `mouse_click`) is there (`state = present`, default) or not (`state = absent`), for at most `timeout` seconds (default `30`). Logs `wait_control_done`. `last_frame_ms` and `max_frame_ms` report the final and longest real frame intervals during the wait. Both are zero if the first lookup succeeds. With `retry_from = <step>` a step past its time limit goes back to that step (a click that the game has not taken yet, for example while a screen slides in), at most `retries` times (default `5`), and logs `wait_control_missed`; after the last retry, or without `retry_from`, it logs `wait_control_timeout`, which fails the run, and `on_failure` applies.
-- `dump_controls`: logs every interface object of the registry as a `control` event (with its text for a text control; a contact-list row's name shows the list's row label, `CHUD_ContactList::m_RowLabels`), with `shown` for those that are active and visible, after a `dump_controls` event with the count and the camera values; with a selector only the matching objects (`matched`, of them shown `matched_shown`); without registry access it sweeps the region (`region`, `grid` as above) and logs every object hit.
-- The game moves its cursor by the DirectInput mouse deltas times the mouse speed, so every move step also writes the target point into the game's cursor (`s_CursorX` / `s_CursorY` in `freelancer.exe`, addresses from the staged `freelancer.pdb`; logged once as `game_cursor`).
-- `mouse_move`: smoothly interpolates pointer from optional `from = x0,y0` (defaults to current virtual cursor) to `to = x1,y1` over `seconds` and/or `frames` using `curve = smoothstep|linear` (`coords = auto|norm|pixel`; normalised `[0.0..1.0]` pairs scale resolution-independently across client dimensions).
-- `wait_state` waits up to `timeout` seconds (default `60`) for all specified conditions to hold.
-  - `animation = none` requires 15 consecutive frames without a letterboxed sequence, moving room camera, main menu slide or full-screen fade. This avoids gaps between successive animations.
-  - `hud_pick = free` waits until the HUD accepts clicks. `target = set | none` checks whether the client's ship has a target. `npc_comm = unmuted` waits for an NPC announced by `npc_ship_created` with comm lines left to say.
-  - `speed_below = <m/s>` and `speed_above = <m/s>` check speed. `near = x, y, z, r` requires the ship to be within `r` metres of the point. `moved = <m>` measures distance from the step's starting position. Single player reads the ship through Server.dll. Multiplayer reads the client ship object and estimates speed over at least 100 ms.
-  - `effects = <type> >= <n>, ...` requires at least `n` live effects of each type with their centres on screen (section 14). Type names ignore case and the `EFT_` prefix. A trailing `*` matches a prefix and `a | b` sums counts. The probe logs `effects_waiting` counts once per second and final visible and live counts per type in `effects_in_view`.
-  - The probe logs `wait_state_started`, then `wait_state_done` or `wait_state_timeout` with speed, distance, distance moved, letterbox, camera, fade, HUD pick, target and NPC comm states. A timeout fails the run and applies `on_failure`. For an optional condition use `on_timeout = continue`, which logs `wait_state_elapsed` without failing.
-- `wait_event`: waits until the game-event counter `event` (an event name such as `guide_not_followed`, or `mission_message.failure`; in a multiplayer client `server.<event>` counts the events of the server's log, for example `server.missile_test_done`, and `server.<event>.<kind>` those with that `kind`, for example `server.connection_limit.unblocked`) has reached `count` (default `1`) since the game started (with `since_step = true` since the step began; `seen` in the log line counts the same way), or until `timeout` seconds (default `60`) have passed in this step. Logs `wait_event_done` or `wait_event_timeout`; a timeout fails the run, and `on_failure` decides whether the scenario ends there or continues with the next step. With `on_timeout = continue` the timeout is the planned end of the wait (an event that may or may not come within it): `wait_event_elapsed`, no failure.
-- `quit`: posts `WM_CLOSE` to the game window.
-- `camera`, `marker`, `annotate`, `interface`, `pair`, `pop_sphere`: the scene tools of section 14; each takes effect at once and the next step begins in the same frame.
-- `receive_delay` (a multiplayer client): `ms = <n>`, the delay of `receive_delay_ms` from this step on; takes effect at once.
-- `server_window` (a multiplayer client): asks the server's probe for a picture of FLServer's window, through a named file mapping and event of the session (`Local\fl_probe_server_window`, no socket; the server's probe listens from its first frame, `server_window_listen`). `view = summary | console | current` (default `current`): the server's probe posts `WM_COMMAND` 32780 (`CMD_VIEW_STATUS_SUMMARY`) or 32781 (`CMD_VIEW_CONSOLE`) only when the other view is active (both commands toggle; the summary form has no `WS_THICKFRAME`) and waits 700 ms; `size = <w>, <h>` gives the window that size without activation; `scroll = end` scrolls the console to its last line; then it paints the window again (`RedrawWindow`) and saves it (`PrintWindow`) at `path` (resolved as for `screenshot`). In these captures the summary form's labels and controls are not always all painted; `tries = <n>` (at most 8) takes that many captures 0.4 s apart and keeps the brightest. The server logs and counts `server_window` (`seq`, `view_before`, `view`, `switched`, `path`, `ok`, size, `hash`, `best_try`, `mean`); the client logs `server_window_request` and waits for the picture with `wait_event event = server.server_window`. A minimised window is first shown without activation. `command = <id>` (decimal or `0x` hex) posts that `WM_COMMAND` to the frame before the capture, after the view switch, the size and the scroll (MFC routes it to the active view first): the server's probe first sends `WM_INITMENUPOPUP` for the menu popup that holds the id, so the frame runs its update handlers as when the menu opens, and reads the item's state; after `command_wait` milliseconds (default 1500) every top-level window of the process that is new is logged with class and title, the first is saved as `<path>_command.png` (`PrintWindow`) and closed with `WM_CLOSE`, so a dialog does not stay open (`server_window_command` with `command`, `menu` (`popup`, `grayed`), `opened`, `captured`). Edit > Find (57636, `ID_EDIT_FIND`) is grayed in the summary view and opens the Find dialog in the console view.
-- `ids_text` (client) immediately logs the text for each ID in `ids = <id>, <id>, ...` (decimal or `0x` hex).
-  - The high word selects a loaded resource DLL. The list starts with `resources.dll`, followed by the `DLL` lines in the staged `freelancer.ini` file's `[Resources]` section, in order. The first lookup logs the list as `ids_text_access`.
-  - As in `GetIDsStringWWithRawFallback`, the probe checks the string table first, then resource type 23 with the same number. Each `ids_text` event includes `module`, `module_loaded`, `kind` (`string`, `html`, `none`), `length` and `text` (up to 2,000 characters). `ids_text.empty` counts IDs without text.
+### `[probe]`: run
+
+| Key | Meaning (default) |
+|---|---|
+| `tier` | [Test tiers](#test-tiers-pass) of the scenario, comma separated. |
+| `pass_expect` | The set `[expect.<name>]` that a pass applies (`after`). |
+| `max_seconds` | Real seconds until the watchdog quits the run (45, at most 900). The runner ends the process 15 s later; without the key 50 s after the start. |
+| `quit_grace` | Seconds after the quit until the probe ends a process that still runs (5, at least 1). |
+| `on_failure` | `quit` ends the run at a failed wait or click, `continue` goes on with the next step (`quit`). The run fails with both. |
+| `out_dir` | Folder of the pictures, relative to the repository (`.out/<scenario>`). |
+| `save_file`, `staged_save_name`, `char_name` | Save to load, its name during the run (`fl_probe_pilot.fl`; must have the form `fl_probe_*.fl`) and the `name` of its `[Player]` (`fl_probe_pilot`). |
+| `virtual_clock` | Frames per game second of the virtual clock, 1 to 1000 (0, real clocks). |
+| `virtual_clock_pace` | `realtime` or `none`, as fast as possible (`realtime`). |
+| `seed` | Seed of the random numbers in `freelancer.exe` and `Server.dll`, or `off` (1 with the virtual clock, else `off`). Random missions keep their own seed. |
+| `render_device` | `auto` or `null`, nothing drawn (`auto`). |
+| `lockable_backbuffer` | `false`: the game's own presentation settings, no captures (`true`). |
+| `window_size` | `<width>, <height>` of the game's picture (the owner's setting). |
+| `virtual_input` | The scenario's input instead of the real one (on when a step needs it). |
+| `input_isolation` | Real input kept away from the game, window in the background (`true`). |
+| `control_lookup` | `fast` or `full`, a scan of every grid point (`fast`). |
+| `skip_animations` | Skips letterboxed sequences and camera moves in bases with Escape (`false`). |
+| `intro_movies` | `true` plays all startup movies, `first` the first one (`false`). |
+| `mute` | Mutes the game in the Windows volume mixer (`false`). Windows keeps the setting for the path of the EXE, so later runs of the working copy can stay muted. |
+| `random_population` | `false` keeps the random population off (`true`). |
+| `player_invulnerable` | The first player's ship takes no damage after each launch (`false`). |
+| `title`, `purpose` | Texts of the overlay; `purpose` can repeat. |
+| `overlay`, `overlay_in_capture` | Show the panel (`true`); draw it into pictures (`false`). |
+| `overlay_position` | `auto`, `right` or `inside` (`auto`). |
+| `overlay_server_events` | Server events the panel counts (`entered_base, launched, docked, despawn`). |
+| `video_width`, `video_height` | Size of clips in pixels, at least 64 (960, 540). |
+| `video_fps`, `video_bitrate` | Frames per second, 1 to 120 (30); bits per second (2500000). |
+
+### `[probe]`: staged files and settings
+
+The entries of this table can repeat and are undone after the run.
+
+| Key | Meaning |
+|---|---|
+| `stage_file = <src> -> <dst>` | Copies a file below `.staging/`, not into `DATA`, `bin` or `EXE`. The game reads `fl_probe_msn/x.ini` as `..\fl_probe_msn\x.ini`. |
+| `exe_file = <src> -> <name>` | Copies a file beside the staged EXE, for example a settings file. No EXE, no PDB, a DLL only with the name `fl_probe_*.dll`. |
+| `decomp_extended = [Section] key = value` | A line of the settings file beside the EXE. State every setting the scenario depends on. `--setting` replaces a line of the same key. Not together with an `exe_file` of that name. |
+| `data_file = <src> -> <dst>` | Adds or replaces a file below `DATA` for this run. |
+| `data_append`, `data_prepend` | The same form: adds the source after or before the game's text. `data_prepend` is for files where the first section of a nickname counts. |
+| `data_insert = <src> -> <dst> @ [Section] key = value` | Adds the lines at the end of the first such section with this line. |
+| `data_replace` | The same form: puts the lines in place of the first such line. |
+| `freelancer_ini = [Section] key = value` | Replaces the key in the staged `freelancer.ini`. `key += value` adds a line, `-key` removes the key. |
+| `freelancer_ini_client`, `freelancer_ini_server` | The same for one process of a multiplayer run. |
+
+Binary INI files are converted to text first. Several `data_append` entries of one destination add their sources in order; of any other repeated destination the last entry counts. The runner replaces the junction `.staging/DATA` with a folder for the run; the files in `DATA/` do not change.
+
+Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer_ini=off` all `freelancer_ini*` lines, `freelancer_ini_drop=<key>, <key>:<text>` the lines of these keys (with a value that starts with the text).
+
+### `[probe]`: trace and measurements
+
+| Key | Meaning (default) |
+|---|---|
+| `trace` | Gameplay trace (`false`). |
+| `trace_interval`, `trace_radius` | Game seconds between `state` lines (1.0); metres around the player's ship, negative for the whole system (10000). |
+| `local_packet_trace` | Every packet between `freelancer.exe` and `Server.dll` in single player as `local_packet` (`false`). `probe/local_packets.cpp` describes the fields. |
+| `trace_positions` | Seconds between `positions` events (0, off). |
+| `trace_npc_comm` | `pdb`, or the two offsets of the comm fields for the staged `Content.dll` (off). |
+| `fault_log` | Logs exceptions with the call stack (`false`). |
+| `heap_check` | Frames between two checks of all heaps, also at the quit (0, off). |
+| `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
+| `watch_object = <label>, <object>` | Logs hull, shield and position as `watch` at a change. The object is `player`, `id:<nickname>` or an id. Server or single player. Can repeat. |
+| `group_feeling = <label>, <group>, <group>` | Logs the feeling of the first faction towards the second once. Needs `trace`. Can repeat. |
+| `light_count` | Most lights on one object, as `light_count` every second (`false`). |
+| `log_present`, `log_hover`, `log_throttle`, `log_window` | Log the device parameters, the control under the cursor, the ship's throttle, the window state and frames per second (`false`). |
+| `ship_position_log` | Real milliseconds between `ship_pos` lines of client and server (0, off). Needs `trace`. |
+| `projectile_count` | Counts the beams of each owner in every process (`false`). |
+| `audio_focus_test`, `lane_trace`, `channel_trace`, `joint_dump` | Tests of the `client_*` scenarios (`false`). |
+
+### `[probe]`: multiplayer
+
+| Key | Meaning (default) |
+|---|---|
+| `multiplayer` | Runs FLServer and the game (`false`). |
+| `mp_port`, `mp_max_players` | Server port (2402); player limit, 1 to 128 (4). |
+| `mp_host` | `own` or an address of this machine (`own`). |
+| `mp_connect_loopback` | The client connects to `127.0.0.1` (`false`). `client_report` needs it. |
+| `mp_character` | Character file for the test account, plain text (none: the scenario creates one). `rank` decides which ships the dealer sells. |
+| `mp_admin` | The test account has admin rights (`false`). |
+| `original_server`, `original_server_libraries_off` | Folder of an original installation whose server runs; libraries to leave out of it. |
+| `server_window` | `shown` starts FLServer's window visible (minimised). |
+| `server_window_capture` | Real seconds between pictures of FLServer's window and its status bar, at most 40 (0, off). |
+| `idle_connections` | Connections that never log in, 1 to 16 (0). |
+| `idle_hold_seconds`, `idle_spacing_ms`, `idle_source` | How long they stay after the last connect (30); milliseconds between two (200); their source address in `127.0.0.0/8` (automatic). |
+| `run_permission_wait` | `false`: client and server do not wait for each other's frame (`true`). |
+| `server_busy_ms` | Milliseconds of extra work in every other server frame (0). |
+| `hold_updates` | The client drops position reports until this many seconds after the last one sent (0, off). |
+| `receive_delay_ms` | Milliseconds until a received message reaches the client (0). |
+| `server_objects` | The client can read the server's ship positions, for the place `server:` and the marker `server_ships` (`false`). |
+| `rc_trace` | Traces the server's copy of a player's ship after a launch: `rc_begin`, `rc_set`, `rc_handover`, `launch_copy` (`false`). |
+| `missile_trace` | Traces guided missiles on the server (`false`). |
+| `missile_test` | Number of missiles the server fires from the first player's ship at a crate (0). |
+| `missile_test_range`, `_angle`, `_target_speed` | Crate: distance in metres (700), degrees off the nose (30), speed in m/s (0). |
+| `missile_test_interval`, `_delay` | Seconds between two launches (16), longer than one flight, because the next launch removes the crate; seconds from the ship's launch to the first (15). |
+| `missile_test_max_turn` | Turn limit of the check in rad/s (2.90333). |
+| `missile_test_loadout`, `_hardpoint`, `_launcher`, `_ammo`, `_ammo_count` | Equipment (`MP_ge_fighter`, `HpWeapon02`, `missile01_mark01`, `missile01_mark01_ammo`, 60). |
+| `solar_spawn` | The server or single player spawns a hostile object near the first player's ship (`false`). |
+| `solar_spawn_arch`, `_loadout`, `_nickname`, `_faction`, `_hitpts` | The object (`wplatform`, `weapon_platform_li_01`, `probe_wplatform_01`, `fc_x_grp`, 1600). |
+| `solar_spawn_distance`, `_side`, `_at` | Metres ahead (500) and to the side (0), or a fixed place `x, y, z`. |
+| `solar_spawn_speed`, `_wait` | Spawns once the ship is slower than this in m/s (5), at the latest this many seconds after the launch (20). |
+| `solar_spawn_attitude`, `_seconds` | Attitude towards the player (-1, hostile; 0 neutral); seconds until the result `solar_test_done` (30). |
+| `solar_watch` | Seconds between `solar_state` lines (1; 0 off). |
+
+`probe/server_tests.cpp` describes the events of the missile and solar tests.
+
+### Steps
+
+Steps run in the order of their numbers. Every step can have `info`, its line in the overlay.
+
+| Action | Keys (default) |
+|---|---|
+| `wait` | `min_scene_frames`: 3D frames since the start; then `seconds`, `frames` and `scene_frames` within the step. |
+| `quit` | Closes the game. |
+| `fill_mode` | `mode`: `solid` or `wireframe`. |
+| `screenshot` | `path`; `annotate`: `none`, `only`, `both` (also the plain picture), `all` (also the markers alone), `markers` (only the picture with markers) (`none`); `optional`: skipped without a display adapter (`false`). |
+| `video_start` | `path`, `width`, `height`, `fps`, `bitrate`; `annotate` (`false`); `clock = frames`: frames by game time, needs `virtual_clock` of at least `fps`; `format = frames`: PNG files in `<name>_frames/`; `progress`: planned seconds, for a time bar; `contact_sheet`: eight frames in `<name>_sheet.png` (`false`). |
+| `video_stop` | Ends the clip. The step fails when a frame could not be written. |
+| `frame_dissect` | Takes the next 3D frame apart into its draw calls: `frame.json`, `final.png`, `stages/`, `thumbs/`, `masks/`, `assembly.mp4` in the folder `path`. `thumb_width`, `thumb_height` (384, 216), `thumb_quality` 10 to 100 (60), `assembly_video` (`true`), `video_bitrate` (1000000), `annotate`, `stage_overlays` (`false`). |
+| `key_down`, `key_up` | `key`: letters, `SPACE`, `TAB`, `SHIFT`, `CTRL`, `ALT`, arrows, `F1` to `F12`, `PRINTSCREEN`, `VK_...`, combinations such as `SHIFT+W`, or a list. |
+| `key_tap` | `key`, `frames` held (2), `seconds`. Like `key_down` it waits until the HUD has taken input for 30 frames. |
+| `type_text` | `text` for the control with the key focus, `char_frames` per character (2). Click a name field first. |
+| `mouse_move` | `from` (the cursor), `to`, `seconds`, `frames`, `curve`: `smoothstep` or `linear` (`smoothstep`), `coords`: `auto`, `norm` (0 to 1) or `pixel` (`auto`). |
+| `mouse_down`, `mouse_up` | `button`: `left`, `right`, `middle`; `pos`. |
+| `mouse_click` | `button`, `frames` held (2), `pos` or a selector. With a selector: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
+| `wait_control` | A selector, `state`: `present` or `absent` (`present`), `timeout` (30 s), `retry_from`: step to go back to after the time limit, at most `retries` times (5). |
+| `dump_controls` | Logs all interface objects, or those of a selector, with name, class, parent, text and screen point. |
+| `wait_event` | `event`: a counted event, `server.<event>` or `server.<event>.<kind>` for the server's log; `count` (1); `since_step`: count from this step on (`false`); `timeout` (60 s); `on_timeout = continue`: no failure. |
+| `wait_state` | All given conditions hold, within `timeout` (60 s); `on_timeout`. See below. |
+| `window` | `do`: `minimize`, `restore`, `activate`, `deactivate`, `activate_plain`, `clear_clip`. Needs `input_isolation = false`. With `deactivate`: `reactivate_after` seconds, `capture_every` seconds (1), `capture_path`. |
+| `ids_text` | `ids`: logs the texts of these string ids. |
+| `client_report` | `report`, `count` and its values: sends a wrong report from a multiplayer client. The comment "Deliberately wrong client reports" in `probe/multiplayer.cpp` lists them. Only to `127.0.0.1`. |
+| `receive_delay` | `ms`: new value of `receive_delay_ms`. |
+| `server_window` | Picture of FLServer's window at `path`: `view`: `summary`, `console`, `current` (`current`), `size`, `scroll = end`, `tries` 1 to 8, the brightest counts (1), `command`: menu command to send, `command_wait` ms (1500). Wait with `event = server.server_window`. |
+
+A selector is one or more of `control` (name), `control_class`, `control_parent` (name of any ancestor) and `control_data` (number, such as the tooltip id of a tab). `region = x0, y0, x1, y1` limits it to a part of the window (0 to 1), `grid` is the spacing of a scan in pixels, 2 to 64 (16), `min_rows` the entries a table must have (0).
+
+Conditions of `wait_state`:
+
+| Key | Holds when |
+|---|---|
+| `animation = none` | 15 frames without a letterboxed sequence, camera move, menu slide or fade. |
+| `hud_pick = free` | The HUD takes clicks. |
+| `target = set`, `none` | The ship has a target, or none. |
+| `speed_below`, `speed_above` | Speed in m/s. |
+| `near = x, y, z, r` | The ship is within `r` metres of the point. |
+| `moved` | Metres from the place at the start of the step. |
+| `npc_comm = unmuted` | `trace_npc_comm` has read an NPC ship, and none has its comm muted. |
+| `effects = <type> >= <n>, ...` | At least `n` live effects of the type on the screen. `*` at the end matches the rest of a name, `a \| b` adds two types. |
+
+### Scene steps
+
+These steps take effect at once. Markers and annotations are drawn into captures only.
+
+`camera` sets the view until the next `camera` step. `mode`:
+
+| Mode | Keys (default) |
+|---|---|
+| `game` | The game's camera (default). |
+| `overview` | From above, north up: `center` or `target` (`player`), `radius` in metres over half the picture's width (30000). |
+| `free` | `pos`, `look_at` or `target`, `velocity` in m/s. |
+| `orbit` | `target`, `distance` in metres (60), `yaw` (0), `pitch` (15), `spin` in degrees per second (0), `frame`: `world` or `target`, angles relative to the object (`world`). |
+| `follow` | `target`, `distance` behind (60), `height` above (15). |
+
+All modes: `fov`, the horizontal half-angle at 4:3 in degrees (0, the game's), and `lock_target`: keeps the object the target names now (`false`).
+
+A place is `x, y, z`, `player`, `ship:<id>`, `obj:<id>`, `object:<nickname>`, `nearest:<type>` (`ship`, `station`, `planet`, `solar`, `lane`, `loot`, `missile`), each also with `@<hardpoint>` (single player) or `+local:x, y, z` (right, up, back in metres). In a multiplayer client also `server:player` and `server:<id>` (`server_objects`), for markers `round:player` and `round:other`.
+
+`marker` adds a marker with the key `id`; the same `id` replaces it, `clear = <id>` or `all` removes it. Common keys: `kind` (`box`), `at`, `to`, `label`, `color` (a name or `r, g, b`), `size` in pixels (box 14, others 18), `radius` in metres (0), `offset` in pixels, `width` of lines (2).
+
+| Kind | Draws |
+|---|---|
+| `box`, `circle`, `sphere`, `label` | A shape at `at`; `sphere` with its real `radius`, `dashed = true`. |
+| `line`, `arrow` | From `at` to `to`; `{m}` in the label is the distance. |
+| `locator` | A point of the ship, with `radius` in metres. |
+| `model_points` | The points `hardpoints` of the player's ship with labels at the margins. |
+| `hardpoints` | The points `hardpoints` of the object at `at`. |
+| `control` | A frame around the control `control`. `size` and `radius` are half its width and height in pixels. |
+| `dim` | Darkens everything outside a circle: `dim` brightness (0.4), `feather` edge in pixels (40). |
+| `ships`, `solars`, `lanes`, `loot`, `missiles` | All objects of the type. `labels`: `true`, `name`, `type`, `faction_type`; `labels_skip` and `filter` (regular expressions). Ships: `fresh` with `fresh_color` marks later arrivals, `color_by = faction`, `new_seconds` with `new_color` marks new NPC ships. |
+| `zones` | Zones of the system's file that match `filter`: `fill` opacity (0), `dashed = <kind>, ...`, `labels`, `numbers = path`. Kinds: `path`, `field`, `exclusion`, `mission`, `lane`, `damage`, `population`, `other`; `color_<kind>`. |
+| `spawn_points` | Where NPC ships were created since the step. |
+| `track`, `camera_track` | The path of the player's ship; of the game's camera, from the time it is within `radius` of `at`, with a mark every `tick_seconds` (0). |
+| `npc_route` | The path of the ship at `at`, its goto orders and its current behaviour. |
+| `effects` | Live effects of `types`; `scaled` draws their size. |
+| `rm_offers` | Zones of random mission offers; `picks` shows all picks, `alert_color`. |
+| `pop_spheres` | Population exclusion spheres. |
+| `surface` | Collision hull `part` (`Root`) of the `.sur` file `file` at `at`; `only`, `color_<name>`. |
+| `rounds` | Shots and missiles by owner: `color`, `color_player`. |
+| `server_ships` | Ships where the server has them: `player` (`false`), `missing` only ships the client does not have, `lines` to the client's position. |
+| `sent_updates` | Where the client sent position reports. |
+| `position_gap` | Distance between the client's and the server's position of a ship. |
+
+| Action | Keys (default) |
+|---|---|
+| `annotate` | `title`, `caption`, `legend = <color>: <text>` (can repeat), `scale_bar` of an overview (`true`), `margin`: texts beside the picture instead of on it, screenshots only (`false`), `clear`. |
+| `interface` | `hide`: HUD, texts and cursor off, or back on with `false` (`true`). Capture a frame later. |
+| `pop_sphere` | `mode`: `add` or `remove`, `system` (the player's), `pos` (`player`), `radius` in metres (10000). |
+| `pair` | Joins screenshots into `path` (`pair.png`), see below. |
+
+Texts can have counts: `{<marker id>}`, `{<marker id>_all}`, `{ships}`, `{solars}`, `{lanes}`, `{spheres}`, `{lights}` (`light_count`), `{report_age}` and `{report_limit}` (`hold_updates`).
+
+Keys of `pair`: `left`, `middle`, `right` (paths) with `<panel>_label` and `<panel>_sublabel`; `title`, `caption`, `legend`; `zoom = x0, y0, x1, y1` in source pixels adds a row of enlargements (can repeat), with `zoom_label` and `zoom_<panel>` for another place in one panel; `difference = <gain>` adds a panel with the difference of two pictures, with `difference_label`. `fit = height` joins pictures of different shape at one height: `panel_height` (the lowest), `gap` in pixels (6), `gap_arrow`, `gap_above`, `gap_below` (an arrow needs a gap of at least 40), `crop` and `box = <panel>, x0, y0, x1, y1, <n>`.
 
 ## Expectations
 
