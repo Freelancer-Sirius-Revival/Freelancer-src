@@ -536,6 +536,28 @@ namespace
             return result;
         }
 
+        // The texture size for a tile of width x height pixels. A partial edge is padded to a power of
+        // two. On a square-only device every tile gets the full tile size, except a tile partial in
+        // both directions: its side is the larger of the two powers of two.
+        void PickTextureSize(unsigned long width, unsigned long height, long& outWidth, long& outHeight) const
+        {
+            const bool fullWidth = width == m_AbilityMaxWidth;
+            const bool fullHeight = height == m_AbilityMaxHeight;
+            outWidth = fullWidth ? (long)width : RoundUpPot(width);
+            outHeight = fullHeight ? (long)height : RoundUpPot(height);
+            if (m_AbilitySquareOnly == 0)
+                return;
+            if (fullWidth || fullHeight)
+            {
+                outWidth = (long)m_AbilityMaxWidth;
+                outHeight = (long)m_AbilityMaxHeight;
+            }
+            else if (outWidth <= outHeight)
+                outWidth = outHeight;
+            else
+                outHeight = outWidth;
+        }
+
         // Choose a texture from srcFormat and read pixels in dstFormat. Allocate tiles in row
         // order, padding partial edges to powers of two or to squares as the device requires.
         // Retail: 0x06f81180
@@ -547,11 +569,13 @@ namespace
 
             const unsigned long tileW = m_AbilityMaxWidth;
             const unsigned long tileH = m_AbilityMaxHeight;
-            const long fullX = (long)(width / tileW);
-            const unsigned long countX = (unsigned long)fullX + ((width % tileW != 0) ? 1u : 0u);
+            const unsigned long fullX = width / tileW;
+            const unsigned long remX = width % tileW;
+            const unsigned long countX = fullX + ((remX != 0) ? 1u : 0u);
             m_Width = width;
-            const long fullY = (long)(height / tileH);
-            const unsigned long countY = (unsigned long)fullY + ((height % tileH != 0) ? 1u : 0u);
+            const unsigned long fullY = height / tileH;
+            const unsigned long remY = height % tileH;
+            const unsigned long countY = fullY + ((remY != 0) ? 1u : 0u);
             m_TileCount = countY * countX;
             m_Height = height;
             const unsigned long bytesPerPixel = FormatBytes(dstFormat);
@@ -563,22 +587,24 @@ namespace
             m_Handles = new RpTextureHandle*[m_TileCount]();
 
             const unsigned char* base = static_cast<const unsigned char*>(pixels);
-            long index = 0;
-            long row = 0;
-            long col = 0;
-            while (row < fullY)
+            unsigned long index = 0;
+            for (unsigned long row = 0; row < countY; ++row)
             {
-                col = 0;
-                while (col < fullX)
+                const unsigned long tileHeight = row < fullY ? tileH : remY;
+                for (unsigned long col = 0; col < countX; ++col)
                 {
+                    const unsigned long tileWidth = col < fullX ? tileW : remX;
                     const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
-                    if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
+                    long textureWidth;
+                    long textureHeight;
+                    PickTextureSize(tileWidth, tileHeight, textureWidth, textureHeight);
+                    if (CreateTexture(m_Pipeline, textureWidth, textureHeight,
                                       &m_FormatID, &m_Handles[index]) != GR_OK)
                     {
                         DumpAllocateFail(__LINE__, width, height);
                         return 0;
                     }
-                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, tileH, pitch, dstFormat,
+                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileWidth, tileHeight, pitch, dstFormat,
                                             tilePixels) != GR_OK)
                     {
                         DumpSetLevelWarning(__LINE__);
@@ -587,112 +613,11 @@ namespace
                         return 0;
                     }
                     ++index;
-                    ++col;
-                }
-
-                const unsigned long remX = width % tileW;
-                if (remX != 0)
-                {
-                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
-                    if (m_AbilitySquareOnly != 0)
-                    {
-                        if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
-                                          &m_FormatID, &m_Handles[index]) != GR_OK)
-                        {
-                            DumpAllocateFail(__LINE__, width, height);
-                            return 0;
-                        }
-                    }
-                    else if (CreateTexture(m_Pipeline, RoundUpPot(remX), (long)tileH,
-                                           &m_FormatID, &m_Handles[index]) != GR_OK)
-                    {
-                        DumpAllocateFail(__LINE__, width, height);
-                        return 0;
-                    }
-                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, tileH, pitch, dstFormat,
-                                            tilePixels) != GR_OK)
-                    {
-                        DumpSetLevelWarning(__LINE__);
-                        DestroyTexture(m_Pipeline, m_Handles[index]);
-                        m_Handles[index] = nullptr;
-                        return 0;
-                    }
-                    ++index;
-                }
-                ++row;
-            }
-
-            const unsigned long remY = height % tileH;
-            if (remY != 0)
-            {
-                const long potY = RoundUpPot(remY);
-                col = 0;
-                while (col < fullX)
-                {
-                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
-                    if (m_AbilitySquareOnly != 0)
-                    {
-                        if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
-                                          &m_FormatID, &m_Handles[index]) != GR_OK)
-                        {
-                            DumpAllocateFail(__LINE__, width, height);
-                            return 0;
-                        }
-                    }
-                    else if (CreateTexture(m_Pipeline, (long)tileW, potY, &m_FormatID,
-                                           &m_Handles[index]) != GR_OK)
-                    {
-                        DumpAllocateFail(__LINE__, width, height);
-                        return 0;
-                    }
-                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, remY, pitch, dstFormat,
-                                            tilePixels) != GR_OK)
-                    {
-                        DumpSetLevelWarning(__LINE__);
-                        DestroyTexture(m_Pipeline, m_Handles[index]);
-                        m_Handles[index] = nullptr;
-                        return 0;
-                    }
-                    ++index;
-                    ++col;
-                }
-
-                const unsigned long remX = width % tileW;
-                if (remX != 0)
-                {
-                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
-                    if (m_AbilitySquareOnly != 0)
-                    {
-                        // The square side is the larger of RoundUpPot(remX) and potY, by
-                        // signed compare.
-                        long side = RoundUpPot(remX);
-                        if (side <= potY)
-                            side = potY;
-                        if (CreateTexture(m_Pipeline, side, side, &m_FormatID, &m_Handles[index]) != GR_OK)
-                        {
-                            DumpAllocateFail(__LINE__, width, height);
-                            return 0;
-                        }
-                    }
-                    else if (CreateTexture(m_Pipeline, RoundUpPot(remX), potY, &m_FormatID,
-                                           &m_Handles[index]) != GR_OK)
-                    {
-                        DumpAllocateFail(__LINE__, width, height);
-                        return 0;
-                    }
-                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, remY, pitch, dstFormat,
-                                            tilePixels) != GR_OK)
-                    {
-                        DumpSetLevelWarning(__LINE__);
-                        DestroyTexture(m_Pipeline, m_Handles[index]);
-                        m_Handles[index] = nullptr;
-                        return 0;
-                    }
                 }
             }
 
-            m_TilesX = (unsigned long)col + ((width % tileW != 0) ? 1u : 0u);
-            m_TilesY = (unsigned long)row + ((height % tileH != 0) ? 1u : 0u);
+            m_TilesX = countX;
+            m_TilesY = countY;
             return 1;
         }
 
