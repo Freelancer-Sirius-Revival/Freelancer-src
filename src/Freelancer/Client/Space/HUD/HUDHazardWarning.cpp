@@ -16,6 +16,7 @@
 #include "Space/PlayerBehavior.h"
 #include "HUDTargetableObjectsInternal.h"
 
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -26,6 +27,7 @@
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 // Helpers local to this file.
 namespace
@@ -54,7 +56,7 @@ namespace
 
     unsigned const VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");
 
-    HUDHazardWarning s_HUDHazardWarning = {0, 0, HAZARD_SAMPLE_SECONDS};
+    HUDHazardWarning s_HUDHazardWarning = {{}, 0, HAZARD_SAMPLE_SECONDS};
 
     bool s_HUDRadiationZoneWarning = false;
 } // namespace
@@ -74,7 +76,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     }
     if (reset)
     {
-        AnomalyID = 0;
+        JumpHolesInRange.clear();
         ZoneFlags = 0;
         Timer = HAZARD_SAMPLE_SECONDS;
         s_HUDRadiationZoneWarning = false;
@@ -115,10 +117,10 @@ void HUDHazardWarning::Update(float deltaSeconds)
     Timer = 0.0f;
 }
 
-// Announce a jump hole within JUMP_HOLE_WARNING_RANGE when its scanned ID changes.
+// Announce every scanned jump hole that comes within JUMP_HOLE_WARNING_RANGE.
 void HUDHazardWarning::AnnounceJumpHoles(CShip* ship, Vector const& shipPos)
 {
-    bool anomalyInRange = false;
+    std::vector<unsigned> inRange;
     CEScanner const* const scanner = static_cast<CEScanner const*>(
         ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner != nullptr)
@@ -144,17 +146,13 @@ void HUDHazardWarning::AnnounceJumpHoles(CShip* ship, Vector const& shipPos)
                                     (double)dx * dx;
             if (!(lengthSq < JUMP_HOLE_WARNING_RANGE * JUMP_HOLE_WARNING_RANGE))
                 continue;
-            anomalyInRange = true;
             unsigned const id = candidate->GetID();
-            if (AnomalyID != id)
-            {
-                AnomalyID = id;
+            inRange.push_back(id);
+            if (std::find(JumpHolesInRange.begin(), JumpHolesInRange.end(), id) == JumpHolesInRange.end())
                 QueueHazardVoiceLine(VOICE_ANOMALY_DETECTED);
-            }
         }
     }
-    if (!anomalyInRange)
-        AnomalyID = 0;
+    JumpHolesInRange.swap(inRange);
 }
 
 // Announce one hazard that newFlags has and ZoneFlags has not, the first match, and switch the

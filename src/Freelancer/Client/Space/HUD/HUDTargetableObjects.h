@@ -361,13 +361,13 @@ bool HUDIsWaypointObjectID(unsigned objectID);
 // The factory is CHudfactory<CHUDTargetableObjects> (HUD.h); its static instance
 // ("Targetable_Objects") lives in HUDTargetableObjects.cpp.
 
-// The player's hazard-warning state (starts as {0, 0, 2.0f}). Update runs on it once per
-// HUD-camera frame through UpdateHUDHazardWarning.
+// The player's hazard-warning state. Update runs on it once per HUD-camera frame through
+// UpdateHUDHazardWarning.
 struct HUDHazardWarning
 {
-    unsigned AnomalyID; // the id of the last scanned jump hole within 2000 m, 0 when none
-    unsigned ZoneFlags; // the zone mask of the last zone sample
-    float Timer;        // seconds since the last zone sample
+    std::vector<unsigned> JumpHolesInRange; // the ids of the scanned jump holes within 2000 m
+    unsigned ZoneFlags;                     // the zone mask of the last zone sample
+    float Timer;                            // seconds since the last zone sample
 
     void Update(float deltaSeconds);
 
