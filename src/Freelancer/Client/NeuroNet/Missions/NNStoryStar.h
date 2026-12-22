@@ -45,13 +45,18 @@ public:
     // The objective is also kept for a repeat, except for IDS_NO_LAST_OBJECTIVE.
     void ShowFrontObjective();
 
+    // Call it when the objective of the banner has been removed from g_StoryStarPending. The banner
+    // then ends without removing another one.
+    void ForgetObjective() { m_KeepQueue = true; }
+
 private:
     float m_Elapsed;                  // seconds in the current phase
     bool m_Holding;                  // fully visible
     bool m_FadingIn;
     float m_HoldTime;                 // in seconds
-    // Another window ended the banner, so the objective stays in the queue.
-    bool m_Interrupted;
+    // The end of the banner does not remove the first objective: another window ended the banner, so
+    // the objective is shown again, or the objective has already left the queue.
+    bool m_KeepQueue;
     CNNTextControl* m_Text;
 
 private:

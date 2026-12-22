@@ -341,6 +341,13 @@ namespace
         return Win3DFindByName("NeuroNetMissionMessage") != nullptr;
     }
 
+    void ClearPendingObjectives()
+    {
+        g_StoryStarPending.clear();
+        if (g_MissionObjectiveWindow != nullptr)
+            g_MissionObjectiveWindow->ForgetObjective();
+    }
+
     // The local server keeps the log for the saved game.
     void StoryStarSendMissionLog(int type, FmtStr const* text)
     {
@@ -502,10 +509,7 @@ void StoryStarPushPending(FmtStr const* text)
 
     // Under the letterbox only the newest objective waits.
     if (IsLetterboxVisible())
-    {
-        while (g_StoryStarPending.begin() != g_StoryStarPending.end())
-            g_StoryStarPending.erase(g_StoryStarPending.begin());
-    }
+        ClearPendingObjectives();
 
     FmtStr const* previous = nullptr;
     if (g_StoryStarPending.size() != 0)
@@ -560,8 +564,8 @@ void StoryStarPruneHistory()
         CWin3D::DeleteTree(g_MissionObjectiveWindow);
     }
 
-    while (g_StoryStarPending.begin() != g_StoryStarPending.end())
-        g_StoryStarPending.erase(g_StoryStarPending.begin());
+    // The banner of a new rank stays.
+    ClearPendingObjectives();
 }
 
 // Retail: 0x004ba2a0
@@ -615,8 +619,7 @@ void StoryStarLoadHistory(unsigned char* data, int size)
 
     if (!g_NNStoryStarKeepPending)
     {
-        while (g_StoryStarPending.begin() != g_StoryStarPending.end())
-            g_StoryStarPending.erase(g_StoryStarPending.begin());
+        ClearPendingObjectives();
         g_StoryStarHasLastObjective = false;
     }
 
@@ -779,7 +782,7 @@ CMissionObjectiveWindow::CMissionObjectiveWindow()
     , m_Holding(false)
     , m_FadingIn(true)
     , m_HoldTime(BANNER_HOLD_SECONDS)
-    , m_Interrupted(false)
+    , m_KeepQueue(false)
     , m_Text(nullptr)
 {
     g_MissionObjectiveWindow = this;
@@ -830,7 +833,7 @@ void CMissionObjectiveWindow::Update()
     {
         if (m_FadingIn)
             return;
-        if (!m_Interrupted)
+        if (!m_KeepQueue)
             g_StoryStarPending.pop_front();
         CWin3D::DeleteTree(this);
         return;
@@ -847,7 +850,7 @@ void CMissionObjectiveWindow::Update()
             m_FadingIn = false;
             m_Holding = false;
             m_Elapsed = 0.0f;
-            m_Interrupted = true;
+            m_KeepQueue = true;
         }
     }
 
@@ -886,7 +889,7 @@ void CMissionObjectiveWindow::Update()
     {
         if (m_Elapsed > BANNER_FADE_SECONDS)
         {
-            if (!m_Interrupted)
+            if (!m_KeepQueue)
                 g_StoryStarPending.pop_front();
             CWin3D::DeleteTree(this);
             return;
