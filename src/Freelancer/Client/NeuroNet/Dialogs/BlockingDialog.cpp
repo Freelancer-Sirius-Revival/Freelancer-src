@@ -15,7 +15,7 @@
 CWinfactory<CBlockingDialog> g_BlockingDialogFactory("BlockingDialog");
 
 CBlockingDialog::CBlockingDialog()
-    : CursorDrawFlag(1)
+    : CursorDrawFlag(true)
 {
     PushClientTimingPause();
     ++g_ModalCaptureCount;
@@ -75,7 +75,7 @@ void BlockingDialogClose()
         return;
     CBlockingDialog* const dialog = static_cast<CBlockingDialog*>(found);
     if (IsLetterboxVisible())
-        dialog->CursorDrawFlag = 0;
+        dialog->CursorDrawFlag = false;
     NNModalResumeGame(dialog->CursorDrawFlag);
     dialog->ReleaseMouse();
     CWin3D::DeleteTree(dialog);

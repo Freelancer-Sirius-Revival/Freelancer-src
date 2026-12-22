@@ -20,7 +20,7 @@ class ChatChannelTable;
 struct ChatBackground
 {
     ChatBackground();
-    // With a loaded texture, releases the texture record and the texture library; Loaded = 0.
+    // With a loaded texture, releases the texture record and the texture library; Loaded = false.
     ~ChatBackground();
 
     // Draw the tiled quad at the placement with the control's normalised width and height;
@@ -28,7 +28,7 @@ struct ChatBackground
     bool Draw(Transform const* placement, float width, float height);
 
     std::string Name;               // "ChatBackground"
-    unsigned char Loaded;
+    bool Loaded;
     int LibraryHandle;              // -1 until loaded
     void* TextureID;                // the texture record FindTextureByCRC returns
     float TileWidth;
@@ -61,7 +61,7 @@ public:
     // Up: the previous player / channel.
     void PrevTarget();
 
-    void SetCloseAfterSend(unsigned char value) { m_CloseAfterSend = value; }
+    void SetCloseAfterSend(bool value) { m_CloseAfterSend = value; }
 
 private:
     // Ctrl+Up / Ctrl+Down with [Chat] input_history_keys: the next older / newer sent line
@@ -71,8 +71,8 @@ private:
 private:
     ChatChannelTable* m_Table;
     int m_TableGeneration;
-    unsigned char m_DrawBackground;
-    unsigned char m_CloseAfterSend;
+    bool m_DrawBackground;
+    bool m_CloseAfterSend;
     ChatBackground m_Background;
     CBinaryRDLWriter m_Writer;
     ChatID m_Target;

@@ -450,11 +450,11 @@ void CClientShipGameobj::Notify(Event code, void* param)
     case INotify::EQUIP_EXPIRED:
         // The player's ship only.
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
-            NNVoiceEnqueue(g_ShipVoiceWeaponExpiredID, 0);
+            NNVoiceEnqueue(g_ShipVoiceWeaponExpiredID, false);
         break;
     case INotify::CARGO_EXPIRED:
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
-            NNVoiceEnqueue(g_ShipVoiceCargoExpiredID, 0);
+            NNVoiceEnqueue(g_ShipVoiceCargoExpiredID, false);
         break;
     case INotify::ARCH_GROUP_DAMAGED:
     {
@@ -469,7 +469,7 @@ void CClientShipGameobj::Notify(Event code, void* param)
             break;
         if (!((double)group->GetRelativeHealth() < ENGINE_CRITICAL_HEALTH))
             break;
-        NNVoiceEnqueue(g_ShipVoiceEngineCriticalID, 0);
+        NNVoiceEnqueue(g_ShipVoiceEngineCriticalID, false);
         break;
     }
     default:
@@ -837,13 +837,13 @@ void CClientShipGameobj::Update(float dt)
             unsigned const typeBits = atmosphere->GetType();
             if ((typeBits & OBJ_SUN) != 0)
             {
-                NNVoiceEnqueue(g_ShipVoiceDangerID, 0);
-                NNVoiceEnqueue(g_ShipVoiceEnteringSunCoronaID, 0);
+                NNVoiceEnqueue(g_ShipVoiceDangerID, false);
+                NNVoiceEnqueue(g_ShipVoiceEnteringSunCoronaID, false);
             }
             else if ((typeBits & OBJ_PLANET) != 0)
             {
-                NNVoiceEnqueue(g_ShipVoiceDangerID, 0);
-                NNVoiceEnqueue(g_ShipVoiceEnteringAtmosphereID, 0);
+                NNVoiceEnqueue(g_ShipVoiceDangerID, false);
+                NNVoiceEnqueue(g_ShipVoiceEnteringAtmosphereID, false);
             }
         }
     }
@@ -1030,7 +1030,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
         if (m_HullBreachWarned == 0 && !damage.Destroyed)
         {
             m_HullBreachWarned = 1;
-            NNVoiceEnqueue(g_ShipVoiceHullBreachID, 0);
+            NNVoiceEnqueue(g_ShipVoiceHullBreachID, false);
         }
     }
 
@@ -1759,7 +1759,7 @@ int CClientShipGameobj::PlayShipVoice(int notice, int param2)
         return 0;
     }
     if (voiceID != 0)
-        NNVoiceEnqueue(voiceID, 0);
+        NNVoiceEnqueue(voiceID, false);
     return 0;
 }
 
@@ -1827,7 +1827,7 @@ void CClientShipGameobj::RequestReturned(RequestEventType requestType, int respo
         return;
     }
     if (voiceID != 0)
-        NNVoiceEnqueue(voiceID, 0);
+        NNVoiceEnqueue(voiceID, false);
 }
 
 // Retail: 0x005471f0

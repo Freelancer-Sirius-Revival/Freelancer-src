@@ -116,7 +116,7 @@ namespace
 
 // Retail: 0x0048b2e0
 CNNMissionVendor::CNNMissionVendor()
-    : m_CloseRequested(0)
+    : m_CloseRequested(false)
     , m_ScrollOffset(0)
     , m_Selected(0)
     , m_Offers(nullptr)
@@ -129,7 +129,7 @@ CNNMissionVendor::CNNMissionVendor()
     m_VideoMaterial.Reset();
     // m_MaterialGroup is not written.
     m_Clicked = 0;
-    m_NoMissions = 0;
+    m_NoMissions = false;
     m_Hovered = -1;
 }
 
@@ -213,7 +213,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     if (count == 0)
     {
         // Why there is nothing to offer.
-        m_NoMissions = 1;
+        m_NoMissions = true;
         unsigned ids = 0;
         if (GetPlayerShipArchetypeID() == 0)
         {
@@ -552,7 +552,7 @@ void CNNMissionVendor::UpdateVideo()
 // Retail: 0x0048d360
 void CNNMissionVendor::Draw()
 {
-    if (m_NoMissions == 0)
+    if (!m_NoMissions)
     {
         // The selected row draws above the hovered row when m_Clicked is set. An offer
         // scrolled out of the five rows highlights nothing.
@@ -590,7 +590,7 @@ void CNNMissionVendor::Update()
 {
     // A close OnAcceptResult asked for.
     CWin3D::Update();
-    if (m_CloseRequested != 0)
+    if (m_CloseRequested)
     {
         CNavBar::CloseBarService(false);
         CWin3D::DeleteTree(this);
@@ -718,7 +718,7 @@ void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)
     // Accepted: close at the next Update.
     if (result.Accepted)
     {
-        window->m_CloseRequested = 1;
+        window->m_CloseRequested = true;
         return;
     }
 

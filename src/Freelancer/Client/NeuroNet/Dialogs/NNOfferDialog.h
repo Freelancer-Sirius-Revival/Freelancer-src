@@ -15,8 +15,14 @@
 struct FmtStr;
 class CRichTextWin;
 
-// The answer callback: answer 0 = Accept, 1 = Decline / Close / Escape.
-typedef void(__cdecl* NNOfferDialogCallback)(void* context, int answer);
+// The answer argument of the NNOfferDialogCallback.
+enum OfferAnswer : int
+{
+    OFFER_ANSWER_ACCEPT = 0,
+    OFFER_ANSWER_DECLINE = 1   // Decline, either Close button or Escape
+};
+
+typedef void(__cdecl* NNOfferDialogCallback)(void* context, OfferAnswer answer);
 
 // The offer type of CNNOfferDialog::Open: the title ("MISSION", "BRIBE", "RUMOR", "INFO") and
 // the buttons.
@@ -41,13 +47,6 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    // The answer argument of the NNOfferDialogCallback.
-    enum OfferAnswer : int
-    {
-        OFFER_ANSWER_ACCEPT = 0,
-        OFFER_ANSWER_DECLINE = 1   // Decline, either Close button or Escape
-    };
-
     // Show the offer with Accept and Decline or a centred Close button. In singleButton
     // mode the corner X and Decline disappear and Accept moves to the centre.
     void Open(OfferDialogType type, FmtStr const* text, bool singleButton,
@@ -56,8 +55,8 @@ public:
 private:
     NNOfferDialogCallback m_Callback;
     void* m_Context;
-    // 1: only the Accept button is shown and Escape does not answer.
-    unsigned char m_SingleButton;
+    // Only the Accept button is shown and Escape does not answer.
+    bool m_SingleButton;
     CWinControl* m_AcceptButton;
     CWinControl* m_AcceptText;
     CWinControl* m_CornerCloseButton;

@@ -253,19 +253,19 @@ namespace
         }
         if (!engine)
         {
-            NNVoiceEnqueue(NAV_BAR_VOICE_NO_ENGINE, 0);
+            NNVoiceEnqueue(NAV_BAR_VOICE_NO_ENGINE, false);
             NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_ENGINE, LAUNCH_ERROR_SECONDS);
             return false;
         }
         if (!power)
         {
-            NNVoiceEnqueue(NAV_BAR_VOICE_NO_POWER, 0);
+            NNVoiceEnqueue(NAV_BAR_VOICE_NO_POWER, false);
             NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_POWER_PLANT, LAUNCH_ERROR_SECONDS);
             return false;
         }
         if (!scanner)
         {
-            NNVoiceEnqueue(NAV_BAR_VOICE_NO_SCANNER, 0);
+            NNVoiceEnqueue(NAV_BAR_VOICE_NO_SCANNER, false);
             NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_SCANNER, LAUNCH_ERROR_SECONDS);
             return false;
         }

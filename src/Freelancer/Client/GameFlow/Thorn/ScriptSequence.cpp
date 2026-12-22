@@ -614,10 +614,10 @@ void GFScriptSequence::ShowOfferDialog(bool singleButton)
 
 // An accepted multiplayer mission keeps its dialog open until the server answers.
 // Retail: 0x004559b0
-void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
+void __cdecl GFScriptSequence::OnOfferAnswer(void* context, OfferAnswer answer)
 {
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
-    if (answer == CNNOfferDialog::OFFER_ANSWER_ACCEPT)
+    if (answer == OFFER_ANSWER_ACCEPT)
     {
         // A teammate may have taken the offer before this player clicked Accept.
         if (!seq->m_OfferAnswered)
@@ -638,7 +638,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
         if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && GetMissionOfferAnswered() == 0)
             return;
     }
-    else if (answer == CNNOfferDialog::OFFER_ANSWER_DECLINE)
+    else if (answer == OFFER_ANSWER_DECLINE)
     {
         if (!seq->m_OfferAnswered)
         {
@@ -658,7 +658,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
 }
 
 // Retail: 0x00455b10
-void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
+void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, OfferAnswer answer)
 {
     (void)answer;
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);

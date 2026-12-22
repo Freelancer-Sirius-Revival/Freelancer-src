@@ -99,7 +99,7 @@ namespace
 
     // Create saves the target ID and a pending flag while it builds the controls.
     unsigned s_NNHelpPendingTargetID = 0;
-    unsigned char s_NNHelpPendingTarget = 0;
+    bool s_NNHelpPendingTarget = false;
 
     // The faction name the information window shows for a ship's group. The group fc_uk_grp
     // (unknown, no faction) is named "None", not with a blank (CB-139).
@@ -295,10 +295,10 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
 
 // Build one market for all requested sections so they share the same price variation.
 // Retail: 0x00476080
-void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned char commoditiesFlag,
-                           unsigned char equipment, unsigned char ships)
+void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commoditiesFlag,
+                           bool equipment, bool ships)
 {
-    if (commoditiesFlag == 0 && equipment == 0 && ships == 0)
+    if (!commoditiesFlag && !equipment && !ships)
         return;
 
     AppendStyle(*card, TEXT_STYLE_BODY);
@@ -309,7 +309,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
     ClientMarketFill(&market, base->PriceVariance, base);
 
     // Ships for sale (category 3) -- the package's hull good's ship.
-    if (ships != 0)
+    if (ships)
     {
         AppendSectionTitle(*card, IDS_SHIPS_FOR_SALE);
         std::list<ClientMarketGood const*> goods;
@@ -341,7 +341,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
             LoadIDsIntoRdl(IDS_NONE_DASHED, *card);
     }
 
-    if (commoditiesFlag != 0)
+    if (commoditiesFlag)
     {
         // The base's stocked commodities (category 0), by name, that sell
         // here at or below their good_buy price.
@@ -395,7 +395,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
 
     // The base's stocked equipment (category 1), by name, without
     // ammunition (GetHPType HP_TYPE_MUNITION).
-    if (equipment == 0)
+    if (!equipment)
         return;
 
     AppendSectionTitle(*card, IDS_EQUIPMENT_FOR_SALE);
@@ -426,7 +426,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
 bool CNNHelp::Create(CWin3D* newParent, void* data)
 {
     // In space, the id of the player ship's target is kept for the text below.
-    if (s_NNHelpPendingTarget == 0 && !IsPlayerDocked())
+    if (!s_NNHelpPendingTarget && !IsPlayerDocked())
     {
         CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
         if (player != nullptr)
@@ -442,7 +442,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     if (target != nullptr)
                     {
                         s_NNHelpPendingTargetID = target->GetID();
-                        s_NNHelpPendingTarget = 1;
+                        s_NNHelpPendingTarget = true;
                     }
                 }
             }
@@ -473,14 +473,14 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                                    RICH_TEXT_AUTO_SCROLLBAR);
     }
 
-    if (s_NNHelpPendingTarget != 0)
+    if (s_NNHelpPendingTarget)
     {
         // The target, looked up again by id, fills the window.
         CClientGameobj* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, 0);
         if (found != nullptr)
             ShowObjectInfo(found);
         s_NNHelpPendingTargetID = 0;
-        s_NNHelpPendingTarget = 0;
+        s_NNHelpPendingTarget = false;
     }
     else
     {
@@ -577,22 +577,22 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     AppendText(card, DOUBLE_LINE_BREAK);
                     LoadIDsIntoRdl((unsigned)idsInfo, card);
                     InfocardMapEntry const* entry = nullptr;
-                    unsigned char commodities = 0;
-                    unsigned char equipment = 0;
-                    unsigned char ships = 0;
+                    bool commodities = false;
+                    bool equipment = false;
+                    bool ships = false;
                     if (InfocardMapFind((unsigned)idsInfo, &entry))
                     {
                         // A section only when its key is on and the visit bit and the
                         // entry's value for it are both set.
                         if (g_InfoCardBaseCommodities && (visitFlags & VISIT_COMMODITIES) != 0 &&
-                            entry->ShowCommodities != 0)
-                            commodities = 1;
+                            entry->ShowCommodities)
+                            commodities = true;
                         if (g_InfoCardBaseEquipment && (visitFlags & VISIT_EQUIPMENT) != 0 &&
-                            entry->ShowEquipment != 0)
-                            equipment = 1;
+                            entry->ShowEquipment)
+                            equipment = true;
                         if (g_InfoCardBaseShips && (visitFlags & VISIT_SHIPS) != 0 &&
-                            entry->ShowShips != 0)
-                            ships = 1;
+                            entry->ShowShips)
+                            ships = true;
                         NNHelpAppendBaseGoods(&card, baseID, commodities, equipment, ships);
 
                         // The entry's extra infocard after an empty
@@ -886,12 +886,12 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                 if (InfocardMapFind(infocard, &entry) && dockBase != 0)
                 {
                     // The keys and the visit bits alone pick the sections here.
-                    unsigned char const commodities =
-                        (g_InfoCardBaseCommodities && (visit & VISIT_COMMODITIES) != 0) ? 1 : 0;
-                    unsigned char const equipment =
-                        (g_InfoCardBaseEquipment && (visit & VISIT_EQUIPMENT) != 0) ? 1 : 0;
-                    unsigned char const ships =
-                        (g_InfoCardBaseShips && (visit & VISIT_SHIPS) != 0) ? 1 : 0;
+                    bool const commodities =
+                        g_InfoCardBaseCommodities && (visit & VISIT_COMMODITIES) != 0;
+                    bool const equipment =
+                        g_InfoCardBaseEquipment && (visit & VISIT_EQUIPMENT) != 0;
+                    bool const ships =
+                        g_InfoCardBaseShips && (visit & VISIT_SHIPS) != 0;
                     NNHelpAppendBaseGoods(&card, dockBase, commodities, equipment, ships);
                     AppendText(card, LINE_BREAK);
                     if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)

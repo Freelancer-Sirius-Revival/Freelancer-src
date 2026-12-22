@@ -13,6 +13,8 @@
 #include "Common/ScriptBehavior.h"
 #include "Server/Controller.h"
 
+enum OfferAnswer : int;
+
 // One script slot of a sequence.
 struct GFScriptEntry
 {
@@ -54,8 +56,8 @@ struct GFScriptSequence
     void StopPlayback(bool param1);
     // A group offer can stay open after the local player accepts it.
     void OnMissionOfferAnswered();
-    static void __cdecl OnOfferAnswer(void* context, int answer);
-    static void __cdecl OnInfoDialogClosed(void* context, int answer);
+    static void __cdecl OnOfferAnswer(void* context, OfferAnswer answer);
+    static void __cdecl OnInfoDialogClosed(void* context, OfferAnswer answer);
     // Append {prop, propName}.
     void AddProp(CObjectProp* prop, char const* propName);
     // Every prop deleted, the list emptied.

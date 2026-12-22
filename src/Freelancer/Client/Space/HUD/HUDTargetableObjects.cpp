@@ -2806,5 +2806,5 @@ namespace
 // Queues a hazard voice line.
 void QueueHazardVoiceLine(unsigned voiceID)
 {
-    NNVoiceEnqueue(voiceID, 0);
+    NNVoiceEnqueue(voiceID, false);
 }

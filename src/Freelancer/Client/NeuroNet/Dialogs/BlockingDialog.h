@@ -24,7 +24,7 @@ public:
 
 
     // The software-cursor draw flag: 1 at construction, then NNModalPauseGame's result.
-    unsigned char CursorDrawFlag;
+    bool CursorDrawFlag;
 };
 
 // Unless one is registered, build a BlockingDialog, send it SetProperty

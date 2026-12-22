@@ -40,7 +40,7 @@
 #include <string.h>
 #include <windows.h>
 
-unsigned char g_NNKeepPanelOpen = 0;
+bool g_NNKeepPanelOpen = false;
 
 CWinfactory<CNNMainButton> g_NNMainButtonFactory("NN_MainButton");
 
@@ -167,11 +167,11 @@ CNNMainButton::CNNMainButton()
     m_ClosingPanelID = 0;
     m_ScaledBackground = nullptr;
     m_QueuedButton = nullptr;
-    m_InfoCardLayout = 0;
-    m_InventoryAfterDealer = 0;
-    m_InventoryWithDealer = 0;
+    m_InfoCardLayout = false;
+    m_InventoryAfterDealer = false;
+    m_InventoryWithDealer = false;
     g_NNMainButton = this;
-    m_ForceMissionLog = 0;
+    m_ForceMissionLog = false;
 }
 
 // Retail: 0x0045b820
@@ -311,7 +311,7 @@ void CNNMainButton::Update()
 {
     // Multiplayer with m_ForceMissionLog set: open the mission log, with g_NNScreenUp lowered
     // around the call.
-    if (!SinglePlayer() && m_ForceMissionLog != 0 && m_OpenButton == nullptr &&
+    if (!SinglePlayer() && m_ForceMissionLog && m_OpenButton == nullptr &&
         !IsClientServerTickPaused())
     {
         SetLetterboxTarget(0.0f, 3.0f);
@@ -332,20 +332,20 @@ void CNNMainButton::Update()
     NNVoiceTick((float)GetClientFrameTimeCapped());
 
     // The inventory re-opens once the dealer window has gone.
-    if (m_InventoryAfterDealer != 0 && !HUDIsMousePickBlocked() &&
+    if (m_InventoryAfterDealer && !HUDIsMousePickBlocked() &&
         Win3DFindByName("NN_Dealer") == nullptr && !CButtonMover::IsActive() &&
         !CButtonScaler::IsActive())
     {
-        m_InventoryAfterDealer = 0;
+        m_InventoryAfterDealer = false;
         HUDPostCommand(USER_INVENTORY, 0);
     }
 
     // The same while the dealer window is still there.
-    if (m_InventoryWithDealer != 0 && !HUDIsMousePickBlocked() &&
+    if (m_InventoryWithDealer && !HUDIsMousePickBlocked() &&
         Win3DFindByName("NN_Dealer") != nullptr && !CButtonMover::IsActive() &&
         !CButtonScaler::IsActive())
     {
-        m_InventoryWithDealer = 0;
+        m_InventoryWithDealer = false;
         HUDPostCommand(USER_INVENTORY, 0);
     }
 }
@@ -358,14 +358,14 @@ void CNNMainButton::Draw()
     // the mover runs or g_NNKeepPanelOpen holds it, and draw nothing.
     if (HUDIsMousePickBlocked() && !g_NNScreenUp)
     {
-        if (m_OpenButton != nullptr && !CButtonMover::IsActive() && g_NNKeepPanelOpen == 0)
+        if (m_OpenButton != nullptr && !CButtonMover::IsActive() && !g_NNKeepPanelOpen)
         {
             ClosePanel();
         }
         return;
     }
 
-    if (IsLetterboxVisible() && m_ForceMissionLog == 0)
+    if (IsLetterboxVisible() && !m_ForceMissionLog)
     {
         return;
     }
@@ -444,7 +444,7 @@ bool CNNMainButton::OnEvent(unsigned msgID)
             ClosePanel();
             return true;
         }
-        m_InventoryAfterDealer = 0;
+        m_InventoryAfterDealer = false;
         OpenPanel(m_Buttons[NN_PANEL_INVENTORY], USER_INVENTORY);
         return true;
 
@@ -463,18 +463,18 @@ bool CNNMainButton::OnEvent(unsigned msgID)
             // once the dealer goes.
             if (Win3DFindByName("NN_Dealer") != nullptr)
             {
-                m_InventoryAfterDealer = 1;
+                m_InventoryAfterDealer = true;
             }
             ClosePanel();
             return true;
         }
 
-        m_InventoryAfterDealer = 0;
-        m_InventoryWithDealer = 0;
+        m_InventoryAfterDealer = false;
+        m_InventoryWithDealer = false;
         if (Win3DFindByName("NN_Dealer") != nullptr &&
             (CButtonMover::IsActive() || CButtonScaler::IsActive()))
         {
-            m_InventoryWithDealer = 1;
+            m_InventoryWithDealer = true;
             return false;
         }
 
@@ -510,7 +510,7 @@ void CNNMainButton::OnMoveFinished()
         // The opening button arrived: grow the background from the slot's collapsed scale
         // (0.05 in the info-card layout) to 1.
         NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
-        float const scale = m_InfoCardLayout != 0 ? INFO_CARD_PANEL_SCALE : m_PanelScale[slot];
+        float const scale = m_InfoCardLayout ? INFO_CARD_PANEL_SCALE : m_PanelScale[slot];
         MakeScaledBackground(scale);
         CButtonScaler::Start(s_BarAnimationSeconds);
         CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
@@ -561,7 +561,7 @@ void CNNMainButton::OnScaleFinished()
     }
 
     // The background has grown. It stays only for the inventory in the normal layout.
-    if (m_OpenPanelID != USER_INVENTORY || m_InfoCardLayout != 0)
+    if (m_OpenPanelID != USER_INVENTORY || m_InfoCardLayout)
     {
         if (m_ScaledBackground != nullptr)
         {
@@ -569,7 +569,7 @@ void CNNMainButton::OnScaleFinished()
             m_ScaledBackground = nullptr;
         }
     }
-    m_InfoCardLayout = 0;
+    m_InfoCardLayout = false;
 
     char const* const name = NNPanelWindowName(m_OpenPanelID);
     if (name == nullptr)
@@ -579,7 +579,7 @@ void CNNMainButton::OnScaleFinished()
 
     // A NeuroNet screen took over meanwhile (and m_ForceMissionLog is clear): drop the open button without
     // a window.
-    if (m_ForceMissionLog == 0 && g_NNScreenUp)
+    if (!m_ForceMissionLog && g_NNScreenUp)
     {
         m_OpenButton->HideAndDeactivate();
         m_OpenButton = nullptr;
@@ -668,7 +668,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     CButtonMover::Start(s_BarAnimationSeconds);
     NNPanelIndex const slot = NNPanelSlot(panelID);
     Vector target;
-    if (m_InfoCardLayout != 0)
+    if (m_InfoCardLayout)
     {
         target = {0.0f, -0.075f, -1.25f};
     }
@@ -717,7 +717,7 @@ void CNNMainButton::ClosePanel()
     m_ClosingButton = m_OpenButton;
     m_ClosingPanelID = m_OpenPanelID;
     m_ClosingToolTipIDs = m_SavedToolTipIDs;
-    if (m_InfoCardLayout != 0)
+    if (m_InfoCardLayout)
     {
         m_ClosingStart = {0.0f, -0.075f, -1.25f};
     }
@@ -737,7 +737,7 @@ void CNNMainButton::ClosePanel()
     MakeScaledBackground(1.0f);
     NNPanelIndex const closingSlot = NNPanelSlot(m_ClosingPanelID);
     CButtonScaler::Start(s_BarAnimationSeconds);
-    float const scale = m_InfoCardLayout != 0 ? INFO_CARD_PANEL_SCALE : m_PanelScale[closingSlot];
+    float const scale = m_InfoCardLayout ? INFO_CARD_PANEL_SCALE : m_PanelScale[closingSlot];
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
 
     m_OpenButton = nullptr;
@@ -757,7 +757,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
     Vector const halfExtents = {0.0f, 0.0f, 0.0f};
     Vector const startYpr = {0.0f, 0.0f, 0.0f};
-    if (m_InfoCardLayout != 0)
+    if (m_InfoCardLayout)
     {
         Vector const position = {0.0f, -0.086f, -1.288f};
         m_ScaledBackground = CreateStaticControl(
@@ -801,7 +801,7 @@ void CNNMainButton::SetGroupButtonAlert(bool alert)
 
 // Swap both icons, restoring the saved transform after each mesh loads.
 // Retail: 0x0045da50
-void CNNMainButton::SetGroupButtonMesh(int mode)
+void CNNMainButton::SetGroupButtonMesh(GroupButtonMesh mode)
 {
     char const* path = nullptr;
     switch (mode)
@@ -858,19 +858,19 @@ void CNNMainButton::FreeScaledBackground()
 // Retail: 0x0045dcb0
 void CNNMainButton::SetInfoCardLayout()
 {
-    m_InfoCardLayout = 1;
+    m_InfoCardLayout = true;
 }
 
 // Retail: 0x0045dcc0
 void CNNMainButton::SetForceMissionLog(bool force)
 {
-    m_ForceMissionLog = force ? 1 : 0;
+    m_ForceMissionLog = force;
 }
 
 // Retail: 0x0045dcd0
 bool CNNMainButton::GetForceMissionLog() const
 {
-    return m_ForceMissionLog != 0;
+    return m_ForceMissionLog;
 }
 
 void CNNMainButton::UpdateRootHighlights()

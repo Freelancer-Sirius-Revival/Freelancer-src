@@ -133,7 +133,7 @@ CNNNews::CNNNews()
     , m_IconPathCount(0)
     , m_Hovered(-1)
     , m_Clicked(0)
-    , m_OpenSoundPlaying(0)
+    , m_OpenSoundPlaying(false)
 {
     // m_MaterialGroup is not written.
     m_OpenSound.Clear();
@@ -143,7 +143,7 @@ CNNNews::CNNNews()
 // Retail: 0x004a4110
 CNNNews::~CNNNews()
 {
-    if (m_OpenSoundPlaying != 0)
+    if (m_OpenSoundPlaying)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
     delete[] m_News;
     ::operator delete(static_cast<void*>(m_IconPaths));
@@ -338,12 +338,12 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
 
     // The open sound is stopped if it is still going, then (re)started.
     PushCancelHandler(0);
-    if (m_OpenSoundPlaying != 0)
+    if (m_OpenSoundPlaying)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
     m_OpenSound.ID = CreateID("news_vendor_open");
     PlayClientSoundArch(LookupClientSoundArch(&m_OpenSound), nullptr,
                         nullptr, false);
-    m_OpenSoundPlaying = 1;
+    m_OpenSoundPlaying = true;
 
     return CWin3D::Create(newParent, data);
 }
@@ -363,7 +363,7 @@ void CNNNews::LoadNews()
     m_News = new NewsBroadcastProperties[count];
     m_NewsCount = count;
 
-    unsigned char* const taken = static_cast<unsigned char*>(::operator new((size_t)count));
+    bool* const taken = static_cast<bool*>(::operator new((size_t)count));
     if (count > 0)
         memset(taken, 0, (size_t)count);
 
@@ -376,7 +376,7 @@ void CNNNews::LoadNews()
         for (int index = 0; index < count; ++index)
         {
             bucket->List.Traverse(node, true);
-            if (taken[index] != 0)
+            if (taken[index])
                 continue;
             NewsBroadcastProperties const& item = *node->Data;
             bool take = false;
@@ -391,7 +391,7 @@ void CNNNews::LoadNews()
                 continue;
             m_News[next] = item;
             ++next;
-            taken[index] = 1;
+            taken[index] = true;
         }
     }
 

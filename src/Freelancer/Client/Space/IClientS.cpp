@@ -1450,7 +1450,7 @@ void IClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
 // Retail: 0x0053c2a0
 void IClientImpl::SendServerSendNNMessage(unsigned int /*clientID*/, unsigned int messageID)
 {
-    NNVoiceEnqueue(messageID, 0);
+    NNVoiceEnqueue(messageID, false);
 }
 
 // A costume hint (LOAD_HINT_KIND_COSTUME) preloads its costume.

@@ -200,7 +200,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
             if (playSound)
             {
                 // "insufficient_cargo_space" voice line.
-                NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, 0);
+                NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, false);
             }
             return false;
         }
@@ -222,7 +222,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
                 desc->SetCount(saved);
                 if (playSound)
                 {
-                    NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, 0);
+                    NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, false);
                 }
                 return false;
             }
@@ -237,7 +237,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
                 desc->SetCount(saved);
                 if (playSound)
                 {
-                    NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, 0);
+                    NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, false);
                 }
                 return false;
             }

@@ -99,7 +99,7 @@ private:
     };
 
     // The software-cursor draw flag saved when the window opened.
-    unsigned char m_CursorDrawFlag;
+    bool m_CursorDrawFlag;
     int m_Mode;
     // The question the open confirm dialog asks (LoadSaveConfirm).
     int m_ConfirmMode;

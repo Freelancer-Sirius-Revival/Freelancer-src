@@ -37,7 +37,7 @@ public:
     bool IsCaptionVisible() const;
 
     CNNTextControl* GetCaption() const { return m_Caption; }
-    void SetWaitForLetterbox(unsigned char value) { m_WaitForLetterbox = value; }
+    void SetWaitForLetterbox(bool value) { m_WaitForLetterbox = value; }
 
 private:
     // The "ArrivalText" text control.
@@ -49,7 +49,7 @@ public:
     float Delay;
 private:
     // The caption waits for the letterbox to go away (ShowSystemArrival sets it).
-    unsigned char m_WaitForLetterbox;
+    bool m_WaitForLetterbox;
 
     // The teardown used by Update, NNArrivalTextDestroy and NNArrivalTextHurry: the window's
     // subtree is destroyed and deleted. `this` is gone afterwards.

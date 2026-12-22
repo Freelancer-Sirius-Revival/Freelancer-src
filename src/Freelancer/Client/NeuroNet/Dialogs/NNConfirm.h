@@ -51,9 +51,9 @@ private:
 
 private:
     // The answer sequence of every answer path: the parent's ProcessMessage with
-    // (WIN_MSG_CONFIRM_ANSWER, yes, 0) when there is a parent, ReleaseMouse, then the window
+    // (WIN_MSG_CONFIRM_ANSWER, answer, 0) when there is a parent, ReleaseMouse, then the window
     // tree deleted.
-    void Answer(unsigned yes);
+    void Answer(ConfirmAnswer answer);
 };
 
 // Unless an NN_Confirm is up, build one under parent with text and style (null style ->

@@ -75,7 +75,7 @@ namespace
     // The NN voice queue (NNMessaging.cpp).
     void QueueWaypointVoice(unsigned voiceID)
     {
-        NNVoiceEnqueue(voiceID, 0);
+        NNVoiceEnqueue(voiceID, false);
     }
 
     // The client gameobj behind a watched IObjRW.

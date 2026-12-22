@@ -65,8 +65,8 @@ private:
 //   ships:       title IDS_SHIPS_FOR_SALE -- every ship for sale (ships first in the card).
 // Each list ends with IDS_NONE_DASHED when it named nothing. The prices come from a market
 // filled for the occasion with the base's price variance (a random draw in ClientMarketFill).
-void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned char commodities,
-                           unsigned char equipment, unsigned char ships);
+void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commodities,
+                           bool equipment, bool ships);
 
 // The [InfoCard] keys of decomp_extended.ini (NNHelp.cpp): whether a card of a visited base lists
 // its commodities, its equipment and its ships (the flags passed to NNHelpAppendBaseGoods).

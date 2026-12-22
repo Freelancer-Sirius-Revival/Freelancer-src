@@ -1880,7 +1880,7 @@ void CHUDTarget::OpenScanner()
     {
         return;
     }
-    NNVoiceEnqueue(SCANNING_CARGO_VOICE_ID, 0);
+    NNVoiceEnqueue(SCANNING_CARGO_VOICE_ID, false);
 
     EquipDescVector cargo;
     if (player->ScanCargo(scanTarget, cargo) != 0)

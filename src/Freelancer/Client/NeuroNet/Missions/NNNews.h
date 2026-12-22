@@ -93,7 +93,7 @@ private:
     int m_Hovered;                          // item index under the mouse, -1 none
     int m_Clicked;                          // row last clicked, -1 none
     IDString m_OpenSound;                   // "news_vendor_open"
-    unsigned char m_OpenSoundPlaying;
+    bool m_OpenSoundPlaying;
     CWinControl* m_Background;              // "NewsBackground"
 
 private:

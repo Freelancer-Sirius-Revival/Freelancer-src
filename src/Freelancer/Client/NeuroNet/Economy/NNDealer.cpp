@@ -1520,7 +1520,7 @@ void CNNDealer::BuyShip()
     if ((int)GetPlayerCredits() < cost) // signed
     {
         // The "not_enough_money" voice.
-        NNVoiceEnqueue(g_NNVoiceNotEnoughMoneyID, 0);
+        NNVoiceEnqueue(g_NNVoiceNotEnoughMoneyID, false);
         return;
     }
 
@@ -1559,7 +1559,7 @@ void CNNDealer::BuyShip()
     HUDPostCommand(USER_INVENTORY_CLOSE, 0);
 
     // The "ship_purchase_complete" voice.
-    NNVoiceEnqueue(g_NNVoiceShipPurchaseCompleteID, 0);
+    NNVoiceEnqueue(g_NNVoiceShipPurchaseCompleteID, false);
 }
 
 // A change in row count triggers a second pass. Count only the outer pass after a sellout.

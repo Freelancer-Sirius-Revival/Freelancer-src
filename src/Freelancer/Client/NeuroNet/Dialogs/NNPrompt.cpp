@@ -323,7 +323,7 @@ void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short style
 }
 
 // Retail: 0x00473970
-void CNNPrompt::SetButtonRdl(int which, RenderDisplayList const* caption)
+void CNNPrompt::SetButtonRdl(PromptButton which, RenderDisplayList const* caption)
 {
     // Neither the box nor its caption window is null-tested.
     CRichTextWireButtonControl* button = nullptr;

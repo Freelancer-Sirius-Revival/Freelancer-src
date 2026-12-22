@@ -41,15 +41,15 @@ public:
     bool OnEvent(unsigned msgID) override;
 
     // Carry out a button's action.
-    void DoAction(int action);
+    void DoAction(PauseAction action);
     // Close at once: resume, release the mouse, delete the window.
     void CloseNow();
 
 private:
     // The software-cursor draw flag saved when the window opened.
-    unsigned char m_CursorDrawFlag;
+    bool m_CursorDrawFlag;
     // Update deletes the window (set when the confirm dialog answered yes).
-    unsigned char m_ClosePending;
+    bool m_ClosePending;
     CWinControl* m_Title;
     static int const MAX_BUTTONS = 5;
     CWireButtonControl* m_ButtonBox[MAX_BUTTONS];

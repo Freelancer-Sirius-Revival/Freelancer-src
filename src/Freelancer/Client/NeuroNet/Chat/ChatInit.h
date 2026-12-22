@@ -274,9 +274,9 @@ bool ChatIsInputOpen();
 void ChatShowMsgWin(bool show);
 // Destroy the MsgWin tree.
 void ChatDestroyMsgWin();
-// NN_Trade moves the chat window: mode 0 to the normal place, 1 to the
-// trade layout. No-op without a MsgWin or for any other mode.
-void ChatPlaceMsgWinForTrade(int mode);
+// NN_Trade moves the chat window: to the trade layout, or back to the normal place. No-op
+// without a MsgWin.
+void ChatPlaceMsgWinForTrade(bool tradeLayout);
 
 // The NN_GroupControl forwarders of the client's trade-request callbacks: a trade request from
 // shipID arrived / was withdrawn.

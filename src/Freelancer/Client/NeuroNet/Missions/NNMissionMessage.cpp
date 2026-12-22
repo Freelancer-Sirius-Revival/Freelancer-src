@@ -50,19 +50,16 @@
 // Helpers local to this file.
 namespace
 {
-    unsigned s_NNMissionMessageGood = 0;      // the scanned good (KIND_SCAN_NOTICE)
+    unsigned s_NNMissionMessageGood = 0;      // the scanned good (MISSION_MESSAGE_SCAN_NOTICE)
     unsigned s_NNMissionMessageScanner = 0;   // the scanning object's id
-    // KIND_POP_UP: the POP_UP_BUTTON_* bits (yes, no, later, ok).
+    // MISSION_MESSAGE_POP_UP: the POP_UP_BUTTON_* bits (yes, no, later, ok).
     unsigned s_NNMissionMessageButtons = 0;
-    int s_NNMissionMessageKind = 0;           // KIND_SCAN_NOTICE or KIND_POP_UP, read by Create
+    MissionMessageKind s_NNMissionMessageKind = MISSION_MESSAGE_NONE; // read by Create
 
-    // KIND_POP_UP's title.
+    // MISSION_MESSAGE_POP_UP's title.
     FmtStr s_NNMissionMessageTitle;
     // The text.
     FmtStr s_NNMissionMessageText;
-
-    int const KIND_SCAN_NOTICE = 4;
-    int const KIND_POP_UP = 6;
 
     char const FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
@@ -129,7 +126,7 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     NNMissionMessageDestroy();
 
     s_NNMissionMessageText = notice;
-    s_NNMissionMessageKind = KIND_SCAN_NOTICE;
+    s_NNMissionMessageKind = MISSION_MESSAGE_SCAN_NOTICE;
     WinFactoryCreate("NeuroNetMissionMessage", "NeuroNetMissionMessage", nullptr, nullptr);
 }
 
@@ -143,7 +140,7 @@ void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned but
         g_NNMainButton->ResetPanel();
     NNMissionMessageDestroy();
     s_NNMissionMessageText = *text;
-    s_NNMissionMessageKind = KIND_POP_UP;
+    s_NNMissionMessageKind = MISSION_MESSAGE_POP_UP;
     WinFactoryCreate("NeuroNetMissionMessage", "NeuroNetMissionMessage", nullptr, nullptr);
 }
 
@@ -151,7 +148,7 @@ void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned but
 // CNNMissionMessage
 
 CNNMissionMessage::CNNMissionMessage()
-    : m_SavedCursorDrawFlag(0)
+    : m_SavedCursorDrawFlag(false)
     , m_CloseButton(nullptr)
     , m_Title(nullptr)
     , m_Text(nullptr)
@@ -163,9 +160,9 @@ CNNMissionMessage::CNNMissionMessage()
     , m_NoButton(nullptr)
     , m_LaterButton(nullptr)
     , m_OkButton(nullptr)
-    , m_Kind(0)
+    , m_Kind(MISSION_MESSAGE_NONE)
     , m_Elapsed(0.0f)
-    , m_PausedGame(0)
+    , m_PausedGame(false)
 {
     // Every member starts at zero: Create writes only the controls its kind uses, and
     // SetProperty compares against all of them.
@@ -176,9 +173,9 @@ CNNMissionMessage::CNNMissionMessage()
 CNNMissionMessage::~CNNMissionMessage()
 {
     g_NNMissionMessage = nullptr;
-    if (m_PausedGame != 0)
+    if (m_PausedGame)
     {
-        m_PausedGame = 0;
+        m_PausedGame = false;
         NNModalResumeGame(m_SavedCursorDrawFlag);
     }
 }
@@ -194,12 +191,12 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     // The pop-up needs the cursor. In space the game also pauses (undone by the dtor).
-    if (m_Kind == KIND_POP_UP)
+    if (m_Kind == MISSION_MESSAGE_POP_UP)
     {
         if (s_PopUpPausesInSpace && !IsPlayerDocked())
         {
             m_SavedCursorDrawFlag = NNModalPauseGame();
-            m_PausedGame = 1;
+            m_PausedGame = true;
         }
         if (s_PopUpLocksControls)
             g_NNScreenUp = true;
@@ -213,7 +210,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     // Every kind but the pop-up has the close box.
     Vector const closePosition = {0.401f, 0.237f, 0.0f};
     Vector const closeExtents = {0.018f, 0.018f, 0.0f};
-    if (m_Kind != KIND_POP_UP)
+    if (m_Kind != MISSION_MESSAGE_POP_UP)
     {
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "MissionCloseButton", CLOSE_MESH,
                                             nullptr, SELECT_SOUND, nullptr, &closePosition, nullptr,
@@ -221,7 +218,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     }
 
     unsigned titleIDs = IDS_MISSION_RESULT_FAILURE;
-    if (m_Kind == KIND_SCAN_NOTICE)
+    if (m_Kind == MISSION_MESSAGE_SCAN_NOTICE)
         titleIDs = 0;
     Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
     m_Title = CreateTextControl("MissionMessageTitle", "PageHeader", &titlePosition, nullptr,
@@ -233,7 +230,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     float const captionHeight = 0.03f;
     float const captionFontScale = 1.9f;
 
-    if (m_Kind == KIND_POP_UP)
+    if (m_Kind == MISSION_MESSAGE_POP_UP)
     {
         // The server's title, upper-cased.
         s_NNMissionMessageTitle.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
@@ -290,7 +287,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
         }
     }
 
-    if (m_Kind == KIND_SCAN_NOTICE)
+    if (m_Kind == MISSION_MESSAGE_SCAN_NOTICE)
     {
         Vector const extents = {0.133f, 0.026f, 0.0f};
         Vector const dropPosition = {-0.184f, -0.209f, 0.0f};
@@ -378,10 +375,10 @@ void CNNMissionMessage::Update()
 
     // Unless this window paused the game, another NeuroNet panel or a base-service window takes
     // it down; a pop-up answers "later" (4) first.
-    if (m_PausedGame == 0 &&
+    if (!m_PausedGame &&
         (NNMainButtonHasActivePanel() || CNavBar::HasServiceWindow()))
     {
-        if (m_Kind == KIND_POP_UP)
+        if (m_Kind == MISSION_MESSAGE_POP_UP)
             g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_LATER);
         CWin3D::DeleteTree(this);
         return;
@@ -390,7 +387,7 @@ void CNNMissionMessage::Update()
     // The scan notice counts its s_ScanNoticeSeconds. A scanner that is gone, fails the class test, or
     // hostile (ATTITUDE_HOSTILE) sets the count to that time at once, so any running frame
     // time closes it.
-    if (m_Kind != KIND_SCAN_NOTICE)
+    if (m_Kind != MISSION_MESSAGE_SCAN_NOTICE)
         return;
     IObjRW const* const player = GetPlayerObjRW();
     CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, 0);
@@ -472,7 +469,7 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t control, uintptr_t pa
         // The kind is read from s_NNMissionMessageKind, not m_Kind. A pop-up answers "close"
         // (8).
         g_NNScreenUp = false;
-        if (s_NNMissionMessageKind == KIND_POP_UP)
+        if (s_NNMissionMessageKind == MISSION_MESSAGE_POP_UP)
             g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_CLOSE);
     }
     else

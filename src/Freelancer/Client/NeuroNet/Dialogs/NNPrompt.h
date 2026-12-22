@@ -79,7 +79,7 @@ public:
     void SetPromptRdl(RenderDisplayList const* text, unsigned short styleID);
     // which 0 is the Yes box, 1 the No box: its caption cleared, CStyleNode(TEXT_STYLE_BUTTON),
     // CJustifyNode(TEXT_JUSTIFY_CENTER), then every node of caption.
-    void SetButtonRdl(int which, RenderDisplayList const* caption);
+    void SetButtonRdl(PromptButton which, RenderDisplayList const* caption);
 
     CRichTextEditWin* GetPromptEdit() const { return m_PromptEdit; }
     void SetEditText(std::wstring* value) { m_EditText = value; }

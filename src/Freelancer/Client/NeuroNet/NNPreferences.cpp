@@ -237,7 +237,7 @@ CNNPreferences::CNNPreferences()
     m_VideoModeCycle = nullptr; m_VideoTextFrame = nullptr; m_VideoCycleFrame = nullptr; m_VideoModeText = nullptr;
     m_StaticBar = nullptr; m_CancelButton = nullptr; m_CancelText = nullptr; m_DefaultsButton = nullptr; m_DefaultsText = nullptr;
     m_CreditsText = nullptr; m_CurPage = PREF_PAGE_KEY_MAP; m_ReqPage = PREF_PAGE_KEY_MAP; m_CurGroup = 0; m_Anim = 0.0;
-    m_Dirty = 0; m_Creating = 0; m_ConfirmMode = 0; m_CursorDrawFlag = 0; m_KeyCapture = 0; m_VideoConfirm = 0;
+    m_Dirty = 0; m_Creating = 0; m_ConfirmMode = 0; m_CursorDrawFlag = false; m_KeyCapture = 0; m_VideoConfirm = 0;
     m_CaptureRow = KeyRow();
     m_CaptureAlt = 0; m_ConflictAlt = 0; m_Conflict = 0; m_ConflictRow = 0; m_ConflictCategory = 0; m_ConflictCommand = 0;
     m_FlipAngle = 0.0; m_FlipSpeed = 0.0; m_Flipping = 0; m_FlipHalf = 0; m_ClosingAnim = 0;

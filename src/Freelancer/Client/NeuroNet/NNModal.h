@@ -13,12 +13,12 @@
 // Create nor any close path calls them.
 
 // Pauses the client server tick, then remembers the software-cursor draw flag, forces it on and
-// returns the remembered value. The dialogs keep the result in a byte of their own and hand it
+// returns the remembered value. The dialogs keep the result in a member of their own and hand it
 // back to NNModalResumeGame.
-unsigned char NNModalPauseGame();
+bool NNModalPauseGame();
 
 // Resumes the client server tick, then restores the cursor draw flag to cursorDrawFlag.
-void NNModalResumeGame(unsigned char cursorDrawFlag);
+void NNModalResumeGame(bool cursorDrawFlag);
 
 // Raised by the NeuroNet windows while one of them holds the screen and tested by the code that
 // must stay out of the way then (NNMainButtonOnUnclaimedMouse, CNNPause, ...). The space
@@ -51,7 +51,7 @@ void NNMissionMessageDestroy();
 
 // Cleared by NNSystemInit, set by the story star's button dispatcher; while set StoryStarReset
 // keeps the story star's pending list (NNStoryStar.cpp).
-extern unsigned char g_NNStoryStarKeepPending;
+extern bool g_NNStoryStarKeepPending;
 
 // Null when there is no CNNMainButton, else the icon button of panel panelID.
 CWinControl* NNMainButtonGetPanelButton(int panelID);

@@ -100,7 +100,7 @@ void NNMissionMessageDestroy()
     CWin3D::DeleteTree(window);
 }
 
-unsigned char g_NNStoryStarKeepPending = 0;
+bool g_NNStoryStarKeepPending = false;
 
 // Initialize the maps and voice profile even when the caller skips the button bar.
 // Retail: 0x0045a100
@@ -109,7 +109,7 @@ void NNSystemInit(bool createMainButton)
     // Nothing when CNNMainButton already exists.
     if (g_NNMainButton != nullptr)
         return;
-    g_NNStoryStarKeepPending = 0;
+    g_NNStoryStarKeepPending = false;
     KnowledgeMapCreate(); // interface\KnowledgeMap.ini
     InfocardMapCreate();  // interface\InfocardMap.ini
     if (createMainButton)
@@ -179,21 +179,21 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
     }
 
     NNRolloverShowHoverGlobal(&record, UNCLAIMED_MOUSE_HINT_SECONDS);
-    NNVoiceEnqueue(NN_VOICE_CLICK_ON_CHARACTERS_ID, 0);
+    NNVoiceEnqueue(NN_VOICE_CLICK_ON_CHARACTERS_ID, false);
 }
 
 // Return the old cursor flag so the closing dialog can restore it.
 // Retail: 0x004a7670
-unsigned char NNModalPauseGame()
+bool NNModalPauseGame()
 {
     SetClientServerTickPause(true);
-    unsigned char const previous = GetClientMouseCursorDrawFlag();
+    bool const previous = GetClientMouseCursorDrawFlag() != 0;
     SetClientMouseCursorDrawFlag(1);
     return previous;
 }
 
 // Retail: 0x004a7690
-void NNModalResumeGame(unsigned char cursorDrawFlag)
+void NNModalResumeGame(bool cursorDrawFlag)
 {
     SetClientServerTickPause(false);
     SetClientMouseCursorDrawFlag(cursorDrawFlag);

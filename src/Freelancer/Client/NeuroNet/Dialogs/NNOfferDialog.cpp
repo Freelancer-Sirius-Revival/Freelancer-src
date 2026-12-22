@@ -37,7 +37,7 @@ namespace
 CNNOfferDialog::CNNOfferDialog()
     : m_Callback(nullptr)
     , m_Context(nullptr)
-    , m_SingleButton(0)
+    , m_SingleButton(false)
     , m_AcceptButton(nullptr)
     , m_AcceptText(nullptr)
     , m_CornerCloseButton(nullptr)
@@ -154,7 +154,7 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
 {
     if (msgID != USER_CANCEL)
         return false;
-    if (m_SingleButton != 0)
+    if (m_SingleButton)
         return false;
     if (m_Callback != nullptr)
         m_Callback(m_Context, OFFER_ANSWER_DECLINE);
@@ -218,7 +218,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     m_DeclineButton->HideAndDeactivate();
     m_DeclineText->HideAndDeactivate();
     m_CornerCloseButton->HideAndDeactivate();
-    m_SingleButton = 1;
+    m_SingleButton = true;
 
     Vector acceptOld;
     m_AcceptButton->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&acceptOld), 0);

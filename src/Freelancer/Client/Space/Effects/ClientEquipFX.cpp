@@ -753,7 +753,7 @@ namespace
         // EQUIP_DESTROYING on the player's live host (CObject::CLASS_EQ_OBJ) queues
         // "shield_destroyed"; every code then goes to the base notify with both arguments.
         if (code == EQUIP_DESTROYING && CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_EQ_OBJ))
-            NNVoiceEnqueue(SHIELD_DESTROYED_ID, 0);
+            NNVoiceEnqueue(SHIELD_DESTROYED_ID, false);
         CClientEquip::Notify(code, param);
     }
 
@@ -944,7 +944,7 @@ namespace
         case EQUIP_ACTIVATING:
             // The player's host (a pointer compare only).
             if (static_cast<IObjRW*>(m_Host) == GetPlayerObjRW())
-                NNVoiceEnqueue(SHIELD_ACTIVATED_ID, 0);
+                NNVoiceEnqueue(SHIELD_ACTIVATED_ID, false);
             break;
         case EQUIP_DEACTIVATING:
         {
@@ -957,7 +957,7 @@ namespace
                                     ? ObjectCast<CShip>(owner->GetObject(), CObject::CLASS_SHIP)
                                     : nullptr;
             if (!ship->IsLaunching())
-                NNVoiceEnqueue(SHIELD_DEACTIVATED_ID, 0);
+                NNVoiceEnqueue(SHIELD_DEACTIVATED_ID, false);
             break;
         }
         case SHIELD_GENERATOR_SET_CHANGED:
@@ -982,7 +982,7 @@ namespace
             if (m_Host->IsExploding())
                 break;
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
-                NNVoiceEnqueue(SHIELD_FAILED_ID, 0);
+                NNVoiceEnqueue(SHIELD_FAILED_ID, false);
             Transform const* const frame = CliShieldWorldFrame(m_Equip);
             // With a generator companion: the owner's velocity (read before the id test), then
             // collapse_particle in world space at the frame, no companion.
@@ -1004,7 +1004,7 @@ namespace
         }
         case SHIELD_CAN_REACTIVATE:
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
-                NNVoiceEnqueue(SHIELD_RESTORED_ID, 0);
+                NNVoiceEnqueue(SHIELD_RESTORED_ID, false);
             break;
         default:
             // Every other code.
@@ -1747,7 +1747,7 @@ namespace
                                        &identity, &m_Companion);
             }
             if (CliEquipHostIsPlayer(m_Host))
-                NNVoiceEnqueue(REPAIR_DROID_ACTIVATED_ID, 0);
+                NNVoiceEnqueue(REPAIR_DROID_ACTIVATED_ID, false);
             return;
         }
         if (code == EQUIP_DEACTIVATING)
@@ -1758,9 +1758,9 @@ namespace
 
             // Hit points above 0 pick "deactivated", else (NaN included) "exhausted".
             if (m_Equip->GetHitPoints() > 0.0f)
-                NNVoiceEnqueue(REPAIR_DROID_DEACTIVATED_ID, 0);
+                NNVoiceEnqueue(REPAIR_DROID_DEACTIVATED_ID, false);
             else
-                NNVoiceEnqueue(REPAIR_DROID_EXHAUSTED_ID, 0);
+                NNVoiceEnqueue(REPAIR_DROID_EXHAUSTED_ID, false);
             return;
         }
         if (code == EQUIP_DESTROYING)
@@ -1933,9 +1933,9 @@ namespace
                 break;
             int const failure = *static_cast<int const*>(param);
             if (failure == TRACTOR_OUT_OF_RANGE)
-                NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, 0);
+                NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, false);
             else if (failure > TRACTOR_OUT_OF_RANGE && failure <= TRACTOR_AMMO_FULL)
-                NNVoiceEnqueue(TRACTOR_FAILURE_VOICE_ID, 0);
+                NNVoiceEnqueue(TRACTOR_FAILURE_VOICE_ID, false);
             break;
         }
         case TRACTOR_ARM_FAILED:
@@ -1949,9 +1949,9 @@ namespace
                 break;
             int const failure = (int)static_cast<TractorArm const*>(param)->ErrorCode;
             if (failure == TRACTOR_OUT_OF_RANGE)
-                NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, 0);
+                NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, false);
             else if (failure > TRACTOR_OUT_OF_RANGE && failure <= TRACTOR_AMMO_FULL)
-                NNVoiceEnqueue(TRACTOR_FAILURE_VOICE_ID, 0);
+                NNVoiceEnqueue(TRACTOR_FAILURE_VOICE_ID, false);
             break;
         }
         default:
@@ -2019,7 +2019,7 @@ namespace
         {
         case EQUIP_DESTROYING:
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
-                NNVoiceEnqueue(THRUSTER_DESTROYED_ID, 0);
+                NNVoiceEnqueue(THRUSTER_DESTROYED_ID, false);
             m_Host->RemoveEffect(&Companion);
             break;
         case EQUIP_ACTIVATING:
@@ -2567,7 +2567,7 @@ namespace
             ClearNozzles();
             ReleaseSoundEmitters();
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
-                NNVoiceEnqueue(ENGINE_DESTROYED_ID, 0);
+                NNVoiceEnqueue(ENGINE_DESTROYED_ID, false);
             break;
         }
         case EQUIP_ACTIVATING:

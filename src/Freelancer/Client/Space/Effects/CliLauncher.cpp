@@ -703,7 +703,7 @@ void CCliMineDropperFX::Notify(Event code, void* param)
     if (code == EQUIP_DESTROYING)
     {
         if (IsLivePlayerHost(m_Host))
-            NNVoiceEnqueue(MINE_DROPPER_DESTROYED_ID, 0);
+            NNVoiceEnqueue(MINE_DROPPER_DESTROYED_ID, false);
         DropOnDestroying();
     }
     CClientEquip::Notify(code, param);
@@ -716,7 +716,7 @@ void CCliCmDropperFX::Notify(Event code, void* param)
     if (code == EQUIP_DESTROYING)
     {
         if (IsLivePlayerHost(m_Host))
-            NNVoiceEnqueue(CM_DROPPER_DESTROYED_ID, 0);
+            NNVoiceEnqueue(CM_DROPPER_DESTROYED_ID, false);
         DropOnDestroying();
     }
     else if (code == INCOMING_MISSILE_DETECTED)
@@ -766,7 +766,7 @@ void CCliGunFX::Notify(Event code, void* param)
                 msgID = LAUNCHER_DESTROYED_ID;
             else
                 msgID = GUN_DESTROYED_ID;
-            NNVoiceEnqueue(msgID, 0);
+            NNVoiceEnqueue(msgID, false);
         }
 
         // The turret voice stopped and re-posed on no attachment, and the gun companion's turret

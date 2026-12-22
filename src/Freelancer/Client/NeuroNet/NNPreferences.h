@@ -187,7 +187,7 @@ private:
     unsigned char m_Dirty;
     unsigned char m_Creating;
     unsigned char m_ConfirmMode;     // the "apply changes?" dialog
-    unsigned char m_CursorDrawFlag;   // restored on closing the in-game window
+    bool m_CursorDrawFlag;            // restored on closing the in-game window
     unsigned char m_KeyCapture;
     unsigned char m_VideoConfirm;
     KeyRow m_CaptureRow;

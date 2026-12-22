@@ -30,7 +30,7 @@ public:
 
 private:
     // The software-cursor draw flag NNModalPauseGame returns.
-    unsigned char m_CursorDrawFlag;
+    bool m_CursorDrawFlag;
     CNNTextControl* m_WaitText;
 
     // The close of OnEvent, KeyEvent and NNNetworkOperationClose: resume, release the mouse,

@@ -663,7 +663,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
             target->ToggleExpanded();
     }
 
-    ChatPlaceMsgWinForTrade(1);
+    ChatPlaceMsgWinForTrade(true);
     return true;
 }
 
@@ -959,7 +959,7 @@ void CNNTrade::SetMode(int newMode)
     if (previous == TRADE_PANEL_QUANTITY_RECHECK)
     {
         if (m_QuantityBar->GetValue() > most)
-            NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, 0);
+            NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, false);
     }
     else
     {
@@ -976,7 +976,7 @@ void CNNTrade::SetMode(int newMode)
     // Nothing fits: the voice line and back to browsing.
     if (most >= 1)
         return;
-    NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, 0);
+    NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, false);
     CTradeEquipList* const owner = m_SelectedLine->Owner;
     SetTradeMark(m_SelectedItem, 0);
     m_SelectedLine = nullptr;
@@ -1323,7 +1323,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             if (target != nullptr && target->GetExpanded() == 0)
                 target->ToggleExpanded();
         }
-        ChatPlaceMsgWinForTrade(0);
+        ChatPlaceMsgWinForTrade(false);
         CWin3D::Reparent(this, nullptr);
         CWin3D::DeleteTree(this);
         return 0;

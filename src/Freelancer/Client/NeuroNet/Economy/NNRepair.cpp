@@ -408,7 +408,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (param2 == PointerArg(m_OkButton))
         {
             DoRepair();
-            NNVoiceEnqueue(NN_VOICE_REPAIR_COMPLETE_ID, 0);
+            NNVoiceEnqueue(NN_VOICE_REPAIR_COMPLETE_ID, false);
             return 0;
         }
         if (param2 == PointerArg(m_CancelButton))

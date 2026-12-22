@@ -77,8 +77,8 @@ public:
     bool HasActivePanel() const;
     // The group button pair's colour override (red while alert).
     void SetGroupButtonAlert(bool alert);
-    // The group button pair's mesh (GroupButtonMesh).
-    void SetGroupButtonMesh(int mode);
+    // The group button pair's mesh.
+    void SetGroupButtonMesh(GroupButtonMesh mode);
     // Delete "ScaledBackground".
     void FreeScaledBackground();
     void SetInfoCardLayout();
@@ -123,16 +123,16 @@ private:
     int m_QueuedPanelID;
     // The panels open onto the inventory info-card layout (SetInfoCardLayout sets it for
     // CNNInventory; the scaler's open branch clears it).
-    unsigned char m_InfoCardLayout;
+    bool m_InfoCardLayout;
     // Set when the inventory button is clicked while it is open and "NN_Dealer" exists; Update
     // posts USER_INVENTORY once the dealer window is gone and nothing animates.
-    unsigned char m_InventoryAfterDealer;
+    bool m_InventoryAfterDealer;
     // Set when a button is clicked while "NN_Dealer" exists and an animation runs; Update posts
     // USER_INVENTORY once the animation settles while the dealer is still there.
-    unsigned char m_InventoryWithDealer;
+    bool m_InventoryWithDealer;
     // Set by the story star through SetForceMissionLog: in multiplayer Update opens the mission
     // log itself while no panel is open; Draw keeps drawing under the letterbox.
-    unsigned char m_ForceMissionLog;
+    bool m_ForceMissionLog;
 
 private:
     // A root is lit while its button is the open or the closing one.
@@ -145,4 +145,4 @@ private:
 // While set, CNNMainButton's Draw does not auto-close the open panel when the HUD stops picking
 // and NN_Exit's Create does not close it. The base room states write it (RoomControl.cpp), and
 // the story star sets and clears it.
-extern unsigned char g_NNKeepPanelOpen;
+extern bool g_NNKeepPanelOpen;

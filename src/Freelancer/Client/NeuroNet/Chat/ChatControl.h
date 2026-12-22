@@ -79,7 +79,7 @@ private:
     CTextRenderContext::CTextImage* m_UpPipImage;
     CTextRenderContext::CTextImage* m_DownPipImage;
     unsigned m_SortColumn;
-    unsigned char m_SortAscending[PRIVATE_COLUMNS]; // non-zero: the ascending comparators
+    bool m_SortAscending[PRIVATE_COLUMNS]; // the ascending comparators
     ChatChannelTable* m_Table;
     CMsgWin* m_HistoryDisplay;
     CRichTextWin* m_HistoryTitle;

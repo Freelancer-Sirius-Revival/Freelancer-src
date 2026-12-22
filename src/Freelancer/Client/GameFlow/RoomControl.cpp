@@ -549,7 +549,7 @@ bool CRoomRuntime::IsCameraMoving()
 void CRoomRuntime::ClearCameraMoving()
 {
     m_CameraMoving = false;
-    g_NNKeepPanelOpen = 0;
+    g_NNKeepPanelOpen = false;
 }
 
 // A single selection can activate multiple controllers by location or behaviour.
@@ -683,7 +683,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
 {
     // Any move stops before the lookup.
     m_CameraMoving = false;
-    g_NNKeepPanelOpen = 0;
+    g_NNKeepPanelOpen = false;
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
@@ -710,7 +710,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
         return false;
 
     m_CameraMoving = true;
-    g_NNKeepPanelOpen = 1;
+    g_NNKeepPanelOpen = true;
     m_CameraMoveElapsed = 0.0f;
     m_CameraMoveDuration = CAMERA_MOVE_SECONDS;
 
@@ -737,7 +737,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
         CameraMoveNear(m_CameraFromQuat.w, m_CameraToQuat.w, QUAT_EPS))
     {
         m_CameraMoving = false;
-        g_NNKeepPanelOpen = 0;
+        g_NNKeepPanelOpen = false;
     }
 
     return m_CameraMoving;
@@ -759,7 +759,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     if ((GFScriptSequenceSkipLatch() && m_CameraMoveSkippable) || done)
     {
         m_CameraMoving = false;
-        g_NNKeepPanelOpen = 0;
+        g_NNKeepPanelOpen = false;
         Matrix orient;
         RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
         ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
@@ -828,7 +828,7 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
     if (msgID != USER_CANCEL || !m_CameraMoving)
         return false;
     m_CameraMoving = false;
-    g_NNKeepPanelOpen = 0;
+    g_NNKeepPanelOpen = false;
     Matrix orient;
     RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
     ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX, m_CameraToZNear,

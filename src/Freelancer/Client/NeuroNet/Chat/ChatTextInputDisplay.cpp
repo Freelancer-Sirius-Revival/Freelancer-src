@@ -121,7 +121,7 @@ namespace
 // ChatBackground
 
 ChatBackground::ChatBackground()
-    : Loaded(0)
+    : Loaded(false)
     , LibraryHandle(-1)
     , TextureID(nullptr)
     , TileWidth(0.0f)
@@ -132,11 +132,11 @@ ChatBackground::ChatBackground()
 // Retail: 0x0045e3e0
 ChatBackground::~ChatBackground()
 {
-    if (Loaded != 0)
+    if (Loaded)
     {
         DALib::g_TextureLib->ReleaseTextureRecord(TextureID);
         MiscUtilReleaseTextureLibrary(LibraryHandle);
-        Loaded = 0;
+        Loaded = false;
     }
 }
 
@@ -210,7 +210,7 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
         return false;
     if (TileHeight == 0.0f)
         return false;
-    if (Loaded == 0)
+    if (!Loaded)
         return false;
 
     DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
@@ -298,8 +298,8 @@ CChatTextInputDisplay::CChatTextInputDisplay()
     // Create sets the two flags and, with a table, m_Table (see Update).
     : m_Table(nullptr)
     , m_TableGeneration(0)
-    , m_DrawBackground(0)
-    , m_CloseAfterSend(0)
+    , m_DrawBackground(false)
+    , m_CloseAfterSend(false)
     , m_Target(0)
 {
 }
@@ -315,8 +315,8 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     bool const result = CRichTextWin::Create(newParent, nullptr);
 
     m_DrawFrame = 1;
-    m_DrawBackground = 1;
-    m_CloseAfterSend = 0;
+    m_DrawBackground = true;
+    m_CloseAfterSend = false;
     m_Background.TileWidth = 0.08f;
     m_Background.TileHeight = 0.0533f;
     m_Background.Name.assign("ChatBackground");
@@ -572,9 +572,9 @@ void CChatTextInputDisplay::Update()
 void CChatTextInputDisplay::Draw()
 {
     Win3DFlushBeforeOverlayDraw();
-    if (m_DrawBackground != 0)
+    if (m_DrawBackground)
     {
-        if (m_Background.Loaded == 0)
+        if (!m_Background.Loaded)
         {
             // MiscUtilLoadTextureLibrary loads the library; the texture is looked up by the CRC of the
             // background's name.
@@ -585,7 +585,7 @@ void CChatTextInputDisplay::Draw()
             query.Name = m_Background.Name.c_str();
             query.CRC = DACOM_CRC::GetCRC32(query.Name);
             if (DALib::g_TextureLib->FindTextureByCRC(&query, &m_Background.TextureID) == 0)
-                m_Background.Loaded = 1;
+                m_Background.Loaded = true;
         }
         // Drawn whether or not the load succeeded.
         m_Background.Draw(&Placement, m_NormWidth, m_NormHeight);
@@ -639,10 +639,10 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
                 }
             }
             ClearText();
-            if (m_CloseAfterSend != 0)
+            if (m_CloseAfterSend)
             {
                 ChatSetInputOpen(false);
-                m_CloseAfterSend = 0;
+                m_CloseAfterSend = false;
             }
             return true;
         }

@@ -35,14 +35,14 @@ namespace
     // The base id the watcher was resolved for.
     unsigned s_BestPathBaseID = 0;
     // The client object database's solar list was searched for s_BestPathBaseID's solar.
-    unsigned char s_BestPathBaseSearched = 0;
+    bool s_BestPathBaseSearched = false;
 
     // The first solar of the client object database's solar list whose docking base is
     // s_BestPathBaseID becomes the watched object.
     // Retail: 0x004c5090
     void SearchBaseSolar()
     {
-        s_BestPathBaseSearched = 1;
+        s_BestPathBaseSearched = true;
         int const solarKind = (int)ClientGameobjKind::SOLAR;
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
              go = go->GetListNext())
@@ -68,7 +68,7 @@ namespace
             s_BestPathBaseID = baseID;
             s_BestPathBaseSystem = 0;
             s_BestPathBaseWatcher.Set(nullptr);
-            s_BestPathBaseSearched = 0;
+            s_BestPathBaseSearched = false;
             Universe::IBase* const base = Universe::GetBase(baseID);
             if (base != nullptr)
             {
@@ -78,7 +78,7 @@ namespace
                 SearchBaseSolar();
             }
         }
-        if (s_BestPathBaseSystem == GetPlayerStarSystemID() && s_BestPathBaseSearched == 0)
+        if (s_BestPathBaseSystem == GetPlayerStarSystemID() && !s_BestPathBaseSearched)
             SearchBaseSolar();
         return WatchedObject(s_BestPathBaseWatcher);
     }

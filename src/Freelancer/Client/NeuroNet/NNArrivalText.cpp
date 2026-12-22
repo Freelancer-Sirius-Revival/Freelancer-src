@@ -346,7 +346,7 @@ namespace
 CNNArrivalText::CNNArrivalText()
 {
     g_NNArrivalText = this;
-    m_WaitForLetterbox = 0;
+    m_WaitForLetterbox = false;
 }
 
 // Retail: 0x0045abb0
@@ -396,7 +396,7 @@ void CNNArrivalText::Update()
 
     // Waiting for the letterbox: while it is up the caption stays hidden and nothing else runs;
     // once it is down a delay at or below zero (NaN does not) shows it.
-    if (m_WaitForLetterbox != 0)
+    if (m_WaitForLetterbox)
     {
         if (IsLetterboxVisible())
         {
@@ -454,7 +454,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 {
     if (!IsPlayerDocked())
         return;
-    m_WaitForLetterbox = 0;
+    m_WaitForLetterbox = false;
 
     int const baseIDs = GetClientCurrentBaseStridName();
     int const systemIDs = PlayerSystemStridName();
@@ -487,7 +487,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 // Retail: 0x0045aff0
 void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 {
-    m_WaitForLetterbox = 1;
+    m_WaitForLetterbox = true;
 
     int const systemIDs = PlayerSystemStridName();
 
@@ -552,7 +552,7 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 // Retail: 0x0045b1c0
 void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
 {
-    m_WaitForLetterbox = 0;
+    m_WaitForLetterbox = false;
 
     int const systemIDs = PlayerSystemStridName();
     if (nameIDs == 0 || systemIDs == 0)
@@ -638,7 +638,7 @@ void NNArrivalTextShowRaw(float delay, uintptr_t stringID)
     if (self == nullptr)
         return;
     self->Delay = delay;
-    self->SetWaitForLetterbox(0);
+    self->SetWaitForLetterbox(false);
     self->GetCaption()->SetProperty(TEXT_PROP_SET_IDS, stringID, 0);
 }
 
@@ -648,7 +648,7 @@ void NNArrivalTextShowText(wchar_t const* text)
     if (self == nullptr)
         return;
     self->Delay = ARRIVAL_SHOW_DELAY_SECONDS;
-    self->SetWaitForLetterbox(0);
+    self->SetWaitForLetterbox(false);
     self->GetCaption()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
 }
 

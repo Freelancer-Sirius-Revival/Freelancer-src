@@ -25,7 +25,7 @@ void NNVoiceTick(float frameTime);
 // Queues msgID (ignored when already queued; a full queue of 4 logs "NN Message inbox
 // overflow!" and drops it); the first entry starts at once. keyBit2 lands in bit 2 of the play
 // key's flag byte.
-void NNVoiceEnqueue(unsigned msgID, unsigned char keyBit2);
+void NNVoiceEnqueue(unsigned msgID, bool keyBit2);
 
-// NNVoiceEnqueue(CreateID(Name), 0).
+// NNVoiceEnqueue(CreateID(Name), false).
 void NNVoiceEnqueueByName(char const* name);

@@ -317,7 +317,7 @@ void AppendIDsStringOrWarn(wchar_t** outCursor, wchar_t* end, unsigned int ids)
 std::list<FmtStr> g_StoryStarHistory;
 std::list<FmtStr> g_StoryStarPending;
 FmtStr g_StoryStarLastObjective;
-unsigned char g_StoryStarHasLastObjective = 0;
+bool g_StoryStarHasLastObjective = false;
 CMissionObjectiveWindow* g_MissionObjectiveWindow = nullptr;
 CNNStoryStar* g_NNStoryStar = nullptr;
 float g_StoryStarIdleTime = 0.0f;
@@ -397,7 +397,7 @@ void StoryStarSetRankUp(int rank)
 // Retail: 0x004b9b30
 void StoryStarForgetLastObjective()
 {
-    g_StoryStarHasLastObjective = 0;
+    g_StoryStarHasLastObjective = false;
 }
 
 // Retail: 0x004b9b40
@@ -405,7 +405,7 @@ void StoryStarRequeueLastObjective()
 {
     // A remembered objective, nothing pending and no banner: a copy of it at the back of the
     // pending list.
-    if (g_StoryStarHasLastObjective == 0)
+    if (!g_StoryStarHasLastObjective)
         return;
     if (g_StoryStarPending.size() != 0)
         return;
@@ -419,10 +419,10 @@ void StoryStarRequeueLastObjective()
 void StoryStarReset()
 {
     // Unless g_NNStoryStarKeepPending, the pending list and the last-objective flag cleared.
-    if (g_NNStoryStarKeepPending == 0)
+    if (!g_NNStoryStarKeepPending)
     {
         g_StoryStarPending.clear();
-        g_StoryStarHasLastObjective = 0;
+        g_StoryStarHasLastObjective = false;
     }
     // The banner unlinked and deleted with its subtree.
     if (g_MissionObjectiveWindow != nullptr)
@@ -481,10 +481,10 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         case MISSION_MSG_RANDOM_SUCCESS:
             // StoryStarReset's work, written out; a success then begins IDS_MISSION_RESULT_SUCCESS,
             // a failure nothing.
-            if (g_NNStoryStarKeepPending == 0)
+            if (!g_NNStoryStarKeepPending)
             {
                 g_StoryStarPending.clear();
-                g_StoryStarHasLastObjective = 0;
+                g_StoryStarHasLastObjective = false;
             }
             if (g_MissionObjectiveWindow != nullptr)
             {
@@ -546,7 +546,7 @@ void StoryStarPushPending(FmtStr const* text)
     if (text->GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
     {
         g_StoryStarLastObjective = *text;
-        g_StoryStarHasLastObjective = 1;
+        g_StoryStarHasLastObjective = true;
         return;
     }
 
@@ -679,11 +679,11 @@ void StoryStarLoadHistory(unsigned char* data, int size)
         g_StoryStarHistory.erase(g_StoryStarHistory.begin());
 
     // Unless g_NNStoryStarKeepPending, the pending list too.
-    if (g_NNStoryStarKeepPending == 0)
+    if (!g_NNStoryStarKeepPending)
     {
         while (g_StoryStarPending.begin() != g_StoryStarPending.end())
             g_StoryStarPending.erase(g_StoryStarPending.begin());
-        g_StoryStarHasLastObjective = 0;
+        g_StoryStarHasLastObjective = false;
     }
 
     // Nothing is loaded from a block that does not hold its header and count whole entries
@@ -864,11 +864,11 @@ void StoryStarTick()
 
 CMissionObjectiveWindow::CMissionObjectiveWindow()
     : m_Elapsed(0.0f)
-    , m_Holding(0)
-    , m_FadingIn(1)
+    , m_Holding(false)
+    , m_FadingIn(true)
     , m_Alpha(0xff)
     , m_HoldTime(BANNER_HOLD_SECONDS)
-    , m_Interrupted(0)
+    , m_Interrupted(false)
     , m_Text(nullptr)
 {
     g_MissionObjectiveWindow = this;
@@ -925,9 +925,9 @@ void CMissionObjectiveWindow::Update()
     // fading in waits; otherwise it goes (its objective popped unless it was interrupted).
     if ((HUDIsMousePickBlocked() || ShouldSkipLocalServerTick()) && !StoryStarMissionMessageUp())
     {
-        if (m_FadingIn != 0)
+        if (m_FadingIn)
             return;
-        if (m_Interrupted == 0)
+        if (!m_Interrupted)
             g_StoryStarPending.pop_front();
         CWin3D::DeleteTree(this);
         return;
@@ -940,12 +940,12 @@ void CMissionObjectiveWindow::Update()
         Win3DFindByName("NN_Scanner") != nullptr ||
         Win3DFindByName("NN_CommodityByBase") != nullptr)
     {
-        if ((m_Holding != 0 || m_FadingIn != 0) && m_HoldTime * 0.5f > m_Elapsed)
+        if ((m_Holding || m_FadingIn) && m_HoldTime * 0.5f > m_Elapsed)
         {
-            m_FadingIn = 0;
-            m_Holding = 0;
+            m_FadingIn = false;
+            m_Holding = false;
             m_Elapsed = 0.0f;
-            m_Interrupted = 1;
+            m_Interrupted = true;
         }
     }
 
@@ -953,16 +953,16 @@ void CMissionObjectiveWindow::Update()
     double step = GetClientFrameTimeCapped();
     if (step > 0.05)
         step = (double)0.05f;
-    if (m_FadingIn != 0)
+    if (m_FadingIn)
         step = step + step;
     m_Elapsed = (float)(step + (double)m_Elapsed);
 
     // Holding until m_HoldTime is reached, then into the fade-out with the overshoot.
-    if (m_Holding != 0)
+    if (m_Holding)
     {
         if (m_Elapsed < m_HoldTime)
             return;
-        m_Holding = 0;
+        m_Holding = false;
         m_Elapsed = m_Elapsed - m_HoldTime;
     }
 
@@ -970,7 +970,7 @@ void CMissionObjectiveWindow::Update()
     ColorRGBA8 colour = g_NNPaletteCyan;
     unsigned char const baseAlpha = colour.a;
     unsigned char newAlpha;
-    if (m_FadingIn != 0)
+    if (m_FadingIn)
     {
         // Past BANNER_FADE_SECONDS the fade-in ends (the overshoot kept, holding starts) at full
         // alpha; otherwise alpha * m_Elapsed, truncated.
@@ -978,8 +978,8 @@ void CMissionObjectiveWindow::Update()
         if (m_Elapsed > BANNER_FADE_SECONDS)
         {
             m_Elapsed = m_Elapsed - BANNER_FADE_SECONDS;
-            m_FadingIn = 0;
-            m_Holding = 1;
+            m_FadingIn = false;
+            m_Holding = true;
             scale = 1.0;
         }
         newAlpha = (unsigned char)(int)((double)baseAlpha * scale);
@@ -990,7 +990,7 @@ void CMissionObjectiveWindow::Update()
         // interrupted, and the banner goes.
         if (m_Elapsed > BANNER_FADE_SECONDS)
         {
-            if (m_Interrupted == 0)
+            if (!m_Interrupted)
                 g_StoryStarPending.pop_front();
             CWin3D::DeleteTree(this);
             return;
@@ -1027,7 +1027,7 @@ void CMissionObjectiveWindow::ShowFrontObjective()
     if (front->GetMadLibID() != IDS_NO_LAST_OBJECTIVE)
     {
         g_StoryStarLastObjective = *front;
-        g_StoryStarHasLastObjective = 1;
+        g_StoryStarHasLastObjective = true;
     }
 
     // Formatted without 'M' values, upper-cased, and copied without its new lines.
@@ -1072,12 +1072,12 @@ CNNStoryStar::CNNStoryStar()
     , m_MissionText(nullptr)
     , m_LogButton(nullptr)
     , m_LogText(nullptr)
-    , m_MissionMode(1)
-    , m_SavedCursorDrawFlag(0)
+    , m_MissionMode(true)
+    , m_SavedCursorDrawFlag(false)
     , m_MissionScrollY(0)
     , m_LogScrollY(0)
     , m_PendingScrollY(-1)
-    , m_PausedGame(0)
+    , m_PausedGame(false)
 {
     // Every member starts set here: Create writes only the layout's own controls, and
     // SetProperty compares the clicked control against all of them.
@@ -1089,11 +1089,11 @@ CNNStoryStar::~CNNStoryStar()
 {
     // A game this window paused resumes and g_NNKeepPanelOpen drops.
     g_NNStoryStar = nullptr;
-    g_NNKeepPanelOpen = 0;
-    if (m_PausedGame != 0)
+    g_NNKeepPanelOpen = false;
+    if (m_PausedGame)
     {
         NNModalResumeGame(m_SavedCursorDrawFlag);
-        m_PausedGame = 0;
+        m_PausedGame = false;
         g_NNScreenUp = false;
     }
 }
@@ -1120,7 +1120,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     {
         g_NNScreenUp = true;
         m_SavedCursorDrawFlag = NNModalPauseGame();
-        m_PausedGame = 1;
+        m_PausedGame = true;
     }
 
     bool const singlePlayer = SinglePlayer();
@@ -1144,8 +1144,8 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 
     if (g_NNMainButton->GetForceMissionLog())
     {
-        // The player died: g_NNKeepPanelOpen = 1 and the choice buttons.
-        g_NNKeepPanelOpen = 1;
+        // The player died: g_NNKeepPanelOpen = true and the choice buttons.
+        g_NNKeepPanelOpen = true;
         Vector const extents = {0.133f, 0.026f, 0.0f};
         if (SinglePlayer())
         {
@@ -1244,7 +1244,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     bool mission = true;
     if (g_BestPaths.empty() && !g_NNMainButton->GetForceMissionLog() && SinglePlayer())
     {
-        m_MissionMode = 0;
+        m_MissionMode = false;
         mission = false;
     }
     SetMissionMode(mission);
@@ -1262,13 +1262,13 @@ void CNNStoryStar::SetMissionMode(bool mission)
     int scrollX = 0;
     int scrollY = 0;
     m_HistoryText->GetScrollOrigin(&scrollX, &scrollY);
-    if (m_MissionMode != 0)
+    if (m_MissionMode)
         m_MissionScrollY = scrollY;
     else
         m_LogScrollY = scrollY;
 
     // The new page, and its scroll for the next Draw.
-    m_MissionMode = (unsigned char)(mission ? 1 : 0);
+    m_MissionMode = mission;
     m_PendingScrollY = mission ? m_MissionScrollY : m_LogScrollY;
 
     // With both toggles, the chosen one highlighted (WIN_PROP_LIT).
@@ -1360,10 +1360,10 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t param3)
     }
     if (clicked == m_RespawnButton)
     {
-        // g_NNStoryStarKeepPending = 1, reload the character, USER_EXIT_GAME.
+        // g_NNStoryStarKeepPending = true, reload the character, USER_EXIT_GAME.
         NNMainButtonOnModalOpen();
         CNavBar::CloseBarService(true);
-        g_NNStoryStarKeepPending = 1;
+        g_NNStoryStarKeepPending = true;
         MenuNavSetIntroModeRequest(INTRO_MODE_RELOAD_CHARACTER);
         HUDPostCommand(USER_EXIT_GAME, 0);
         return 1;
@@ -1418,7 +1418,7 @@ void CNNStoryStar::RebuildHistoryText()
             FormatFmtStrMadLib(entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
             wchar_t const* text = g_NNTextScratchB;
 
-            if (m_MissionMode != 0)
+            if (m_MissionMode)
             {
                 // Objectives only. The first one matching a waypoint of the current best path
                 // is highlighted (TEXT_STYLE_BODY_HIGHLIGHT), every other one plain
@@ -1491,7 +1491,7 @@ void CNNStoryStar::RebuildHistoryText()
             if (wcschr(g_NNTextScratchB, L':') == nullptr && !heading)
             {
                 unsigned prefix = IDS_LOG_PERSONAL_ENTRY;
-                if (m_MissionMode != 0)
+                if (m_MissionMode)
                 {
                     if (g_NNMainButton->GetForceMissionLog() && !anyShown)
                         prefix = IDS_LOG_MISSION_FAILURE;

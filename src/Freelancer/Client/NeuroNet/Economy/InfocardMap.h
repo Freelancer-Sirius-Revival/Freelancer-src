@@ -12,18 +12,18 @@
 
 #include <map>
 
-// The value of one `map` line. Each field is ftol of the line's value; values 2..4 default to 1
-// when the line leaves them empty.
+// The value of one `map` line. Each field is ftol of the line's value; values 2..4 are flags,
+// set when the line leaves them empty.
 struct InfocardMapEntry
 {
     // Value 1: appended after the info text (visit bit 2).
     int ExtraIDs;
     // Value 2: with visit bit 8, the equipment list (ids 0x66a; NNHelpAppendBaseGoods).
-    int ShowEquipment;
+    bool ShowEquipment;
     // Value 3: with visit bit 4, the commodity lists (ids 0x668 / 0x667).
-    int ShowCommodities;
+    bool ShowCommodities;
     // Value 4: with visit bit 0x10, the ships for sale (ids 0x669).
-    int ShowShips;
+    bool ShowShips;
 };
 
 struct InfocardMap

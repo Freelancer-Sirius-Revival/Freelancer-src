@@ -125,7 +125,7 @@ namespace
     // The NN voice queue (NNMessaging.cpp).
     void QueueManeuverVoice(unsigned voiceID)
     {
-        NNVoiceEnqueue(voiceID, 0);
+        NNVoiceEnqueue(voiceID, false);
     }
 
     // The IDirectiveInfo {kind, DIR_PRI_NONE, behaviorID} RequestManeuver() builds.

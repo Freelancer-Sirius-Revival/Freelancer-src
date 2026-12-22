@@ -34,20 +34,20 @@ void InfocardMap::Load()
             unsigned const key = (unsigned)(int)reader.GetValueFloat(0);
             InfocardMapEntry entry;
             entry.ExtraIDs = (int)reader.GetValueFloat(1);
-            entry.ShowEquipment = 1;
-            entry.ShowCommodities = 1;
-            entry.ShowShips = 1;
+            entry.ShowEquipment = true;
+            entry.ShowCommodities = true;
+            entry.ShowShips = true;
             if (!reader.IsValueEmpty(2))
             {
-                entry.ShowEquipment = (int)reader.GetValueFloat(2);
+                entry.ShowEquipment = (int)reader.GetValueFloat(2) != 0;
             }
             if (!reader.IsValueEmpty(3))
             {
-                entry.ShowCommodities = (int)reader.GetValueFloat(3);
+                entry.ShowCommodities = (int)reader.GetValueFloat(3) != 0;
             }
             if (!reader.IsValueEmpty(4))
             {
-                entry.ShowShips = (int)reader.GetValueFloat(4);
+                entry.ShowShips = (int)reader.GetValueFloat(4) != 0;
             }
             // A key already in the map keeps its first line.
             Entries.insert(std::pair<unsigned const, InfocardMapEntry>(key, entry));

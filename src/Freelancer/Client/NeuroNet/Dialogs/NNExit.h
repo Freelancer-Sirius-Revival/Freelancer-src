@@ -21,7 +21,7 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    void SetImmediate(unsigned char value) { m_Immediate = value; }
+    void SetImmediate(bool value) { m_Immediate = value; }
 
     // The indices of m_ButtonBox and m_ButtonText.
     enum ExitButton
@@ -33,9 +33,9 @@ public:
 
 private:
     // Update closes at once (NNExitOpen's argument).
-    unsigned char m_Immediate;
+    bool m_Immediate;
     // The software-cursor draw flag NNModalPauseGame returns.
-    unsigned char m_CursorDrawFlag;
+    bool m_CursorDrawFlag;
     CWinControl* m_ExitText;
     CWinControl* m_ButtonBox[EXIT_BUTTON_COUNT];
     CWinControl* m_ButtonText[EXIT_BUTTON_COUNT];

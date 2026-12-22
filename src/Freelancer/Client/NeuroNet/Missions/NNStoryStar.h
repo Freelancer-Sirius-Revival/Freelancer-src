@@ -64,13 +64,13 @@ public:
 
 private:
     float m_Elapsed;                  // time in the current phase
-    unsigned char m_Holding;         // fully shown until m_Elapsed reaches m_HoldTime
-    unsigned char m_FadingIn;        // ctor 1
+    bool m_Holding;                  // fully shown until m_Elapsed reaches m_HoldTime
+    bool m_FadingIn;                 // ctor true
     unsigned char m_Alpha;            // ctor 0xff; the last alpha sent to the text
     float m_HoldTime;                 // ctor 2.5f
     // Set when another NeuroNet window cut the banner short; the pending objective then stays
     // queued instead of being popped when the banner goes.
-    unsigned char m_Interrupted;
+    bool m_Interrupted;
     CNNTextControl* m_Text;            // "MissionObjectiveText"
 
 private:
@@ -128,12 +128,12 @@ private:
     CWinControl* m_MissionText;
     CWinControl* m_LogButton;
     CWinControl* m_LogText;
-    unsigned char m_MissionMode;     // ctor 1
-    unsigned char m_SavedCursorDrawFlag; // NNModalPauseGame's result
+    bool m_MissionMode;              // ctor true
+    bool m_SavedCursorDrawFlag; // NNModalPauseGame's result
     int m_MissionScrollY;
     int m_LogScrollY;
     int m_PendingScrollY;             // applied by the next Draw, then -1
-    unsigned char m_PausedGame;      // Create paused the game (NNModalPauseGame)
+    bool m_PausedGame;               // Create paused the game (NNModalPauseGame)
 
 private:
     CNNStoryStar(CNNStoryStar const&) = delete;
@@ -183,7 +183,7 @@ extern std::list<FmtStr> g_StoryStarPending;
 // The last objective the banner showed (or the deferred one StoryStarPushPending keeps aside).
 extern FmtStr g_StoryStarLastObjective;
 // g_StoryStarLastObjective holds something the button can re-show.
-extern unsigned char g_StoryStarHasLastObjective;
+extern bool g_StoryStarHasLastObjective;
 // The CMissionObjectiveWindow (its ctor sets it, its dtor clears it).
 extern CMissionObjectiveWindow* g_MissionObjectiveWindow;
 // The CNNStoryStar (its ctor sets it, its dtor clears it).
@@ -196,7 +196,7 @@ extern int g_StoryStarRankUp;
 
 // g_StoryStarRankUp = rank.
 void StoryStarSetRankUp(int rank);
-// g_StoryStarHasLastObjective = 0.
+// g_StoryStarHasLastObjective = false.
 void StoryStarForgetLastObjective();
 // With a last objective, nothing pending and no banner: queue it again.
 void StoryStarRequeueLastObjective();

@@ -75,7 +75,7 @@ namespace
 
 // Retail: 0x00485960
 CNNLoadSave::CNNLoadSave()
-    : m_CursorDrawFlag(0)
+    : m_CursorDrawFlag(false)
     , m_Mode(0)
     , m_ConfirmMode(LOAD_SAVE_CONFIRM_NONE)
     , m_ExitToMainMenu(0)

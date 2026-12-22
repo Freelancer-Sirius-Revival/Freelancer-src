@@ -50,7 +50,7 @@ public:
 
 private:
     // The software-cursor draw flag NNModalPauseGame returns.
-    unsigned char m_CursorDrawFlag;
+    bool m_CursorDrawFlag;
     CNNTextControl* m_Text;
     CWinControl* m_OkayButton;
     CWinControl* m_OkayText;

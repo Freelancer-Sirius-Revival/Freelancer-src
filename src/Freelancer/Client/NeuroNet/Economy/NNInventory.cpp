@@ -823,7 +823,7 @@ void CNNInventory::BuyFromDealer(int count)
                             g_WeaponGroups.AddHardpoint(0, hardpoint);
                     }
                 }
-                NNVoiceEnqueue(g_NNVoiceMountedID, 0);
+                NNVoiceEnqueue(g_NNVoiceMountedID, false);
                 InventoryShipModel::PlayMountSound(good->ArchID);
             }
             else if (s_MountInternalOnBuy && NNItemFilterMode(good->ArchID) == NN_FILTER_CARGO_BAY && count == 1 &&
@@ -832,12 +832,12 @@ void CNNInventory::BuyFromDealer(int count)
             {
                 // A single cargo-bay item with nothing of its class equipped goes in mounted.
                 ReqAddPlayerMountedCargo(good->ArchID, 1.0f);
-                NNVoiceEnqueue(g_NNVoiceMountedID, 0);
+                NNVoiceEnqueue(g_NNVoiceMountedID, false);
             }
             else
             {
                 ReqAddPlayerCargo(good->ArchID, count, 1.0f);
-                NNVoiceEnqueue(g_NNVoiceLoadedIntoCargoHoldID, 0);
+                NNVoiceEnqueue(g_NNVoiceLoadedIntoCargoHoldID, false);
             }
         }
         else
@@ -1790,7 +1790,7 @@ void CNNInventory::JettisonChosenQuantity()
     static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
                                                     (int)GetPlayerConnectionID());
     m_JettisonCooldown = JETTISON_COOLDOWN_SECONDS;
-    NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
+    NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, false);
 }
 
 // Handlers that reach the end also update the selection on the ship dealer.
@@ -2229,7 +2229,7 @@ void CNNInventory::JettisonSelected()
     static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
                                               (int)GetPlayerConnectionID());
     m_JettisonCooldown = JETTISON_COOLDOWN_SECONDS;
-    NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
+    NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, false);
 }
 
 // A nonzero state unequips the item. Equipping an internal item replaces others of its class.
@@ -2319,7 +2319,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
             (long long)((double)capacity - used));
         if (need > free)
         {
-            NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, 0);
+            NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
             return;
         }
 
@@ -2354,14 +2354,14 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         char const* const hardpoint = m_Ship.ShipView->FindHardpointForEquipDesc(item, false);
         if (hardpoint == nullptr)
         {
-            NNVoiceEnqueue(g_NNVoiceNoPlaceToMountID, 0);
+            NNVoiceEnqueue(g_NNVoiceNoPlaceToMountID, false);
             return;
         }
         CacheString newHardpoint;
         newHardpoint.Value = StringAlloc(hardpoint, false);
         item->SetHardpoint(newHardpoint);
         item->SetEquipped(true);
-        NNVoiceEnqueue(g_NNVoiceMountedID, 0);
+        NNVoiceEnqueue(g_NNVoiceMountedID, false);
 
         // PlayMountSound is handed the good id rather than the archetype id.
         InventoryShipModel::PlayMountSound(Arch2Good(item->ArchID));

@@ -24,10 +24,10 @@ namespace
     struct NNVoiceMessage
     {
         unsigned MsgID;
-        unsigned char KeyBit2;
+        bool KeyBit2;
         ISoundSource* Source;
 
-        NNVoiceMessage(unsigned msgID, unsigned char keyBit2)
+        NNVoiceMessage(unsigned msgID, bool keyBit2)
             : MsgID(msgID), KeyBit2(keyBit2), Source(nullptr)
         {
         }
@@ -102,7 +102,7 @@ namespace
     // Append a line unless the queue is full or already holds it; into an empty queue it starts
     // at once.
     // Retail: 0x00489b50
-    void NNVoiceQueuePush(unsigned msgID, unsigned char keyBit2)
+    void NNVoiceQueuePush(unsigned msgID, bool keyBit2)
     {
         int const countBefore = (int)s_NNVoiceQueue.size();
         if (countBefore >= NN_VOICE_QUEUE_CAPACITY)
@@ -158,7 +158,7 @@ void NNVoiceTick(float frameTime)
 }
 
 // Retail: 0x00489e80
-void NNVoiceEnqueue(unsigned msgID, unsigned char keyBit2)
+void NNVoiceEnqueue(unsigned msgID, bool keyBit2)
 {
     NNVoiceQueuePush(msgID, keyBit2);
 }
@@ -166,5 +166,5 @@ void NNVoiceEnqueue(unsigned msgID, unsigned char keyBit2)
 // Retail: 0x00489ea0
 void NNVoiceEnqueueByName(char const* name)
 {
-    NNVoiceQueuePush(CreateID(name), 0);
+    NNVoiceQueuePush(CreateID(name), false);
 }

@@ -180,7 +180,7 @@ namespace
 
     typedef int(__cdecl* ChatCompareFn)(void const*, void const*);
 
-    // The comparators by sort column: ascending for a non-zero direction byte, descending for zero.
+    // The comparators by sort column: ascending while m_SortAscending is set, else descending.
     ChatCompareFn const CHAT_COMPARE_ASC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameAsc, ChatCompareGroupAsc,
                                                ChatCompareRankAsc, ChatCompareSystemAsc};
     ChatCompareFn const CHAT_COMPARE_DESC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameDesc, ChatCompareGroupDesc,
@@ -245,10 +245,10 @@ CChatControl::CChatControl()
     , m_PrivateList(nullptr)
     , m_BtnCCClose(nullptr)
 {
-    m_SortAscending[0] = 0;
-    m_SortAscending[1] = 0;
-    m_SortAscending[2] = 0;
-    m_SortAscending[3] = 0;
+    m_SortAscending[0] = false;
+    m_SortAscending[1] = false;
+    m_SortAscending[2] = false;
+    m_SortAscending[3] = false;
 }
 
 // Retail: 0x00464f40
@@ -510,7 +510,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
             UIFastTableCell* cell = nullptr;
             if (m_BroadcastList->GetCell(row, 0, &cell))
             {
-                unsigned char enabled = 1;
+                bool enabled = true;
                 RenderDisplayList& text = cell->Source;
                 RdlClear(text);
                 {
@@ -548,7 +548,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                         }
                         // The group channel is live only with group members.
                         if (g_ChatGroupControl != nullptr)
-                            enabled = g_ChatGroupControl->GetGroupMembers().empty() ? 0 : 1;
+                            enabled = !g_ChatGroupControl->GetGroupMembers().empty();
                     }
                     else if (entry.Key == CHAT_ID_NONE.ID)
                     {
@@ -641,7 +641,6 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled)
 {
     ChatID const current = g_ChatInputTarget;     // read once
-    unsigned char const enabledByte = enabled ? 1 : 0;
     UIFastTableCell* cell = nullptr;
 
     // The name cell, spanning the row.
@@ -674,8 +673,8 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
 
     {
         UIFastTableRow* const tableRow = m_PrivateList->GetRow(row);
-        tableRow->Hoverable = enabledByte;
-        tableRow->Selectable = enabledByte;
+        tableRow->Hoverable = enabled;
+        tableRow->Selectable = enabled;
         tableRow->RowLine = 1;
         tableRow->GroupID = row;
         static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
@@ -764,8 +763,8 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_SYSTEM);
     }
 
-    detailRow->Hoverable = enabledByte;
-    detailRow->Selectable = enabledByte;
+    detailRow->Hoverable = enabled;
+    detailRow->Selectable = enabled;
     detailRow->RowLine = 0;
     detailRow->GroupID = row;
     static_cast<CRowData*>(detailRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
@@ -819,7 +818,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 
     // Sort the group block and the rest separately.
     ChatCompareFn const compare =
-        m_SortAscending[m_SortColumn] != 0 ? CHAT_COMPARE_ASC[m_SortColumn] : CHAT_COMPARE_DESC[m_SortColumn];
+        m_SortAscending[m_SortColumn] ? CHAT_COMPARE_ASC[m_SortColumn] : CHAT_COMPARE_DESC[m_SortColumn];
     if (groupCount != 0)
         qsort(&entries[1], (size_t)groupCount, sizeof(ChatControlEntry), compare);
     if (otherCount != 0)
@@ -849,7 +848,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         }
         if (sorted)
         {
-            CImageNode pip(m_SortAscending[column] != 0 ? m_DownPipImage : m_UpPipImage);
+            CImageNode pip(m_SortAscending[column] ? m_DownPipImage : m_UpPipImage);
             RdlAppendClone(text, pip);
         }
     }
@@ -875,7 +874,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     }
 
     // The rows left, the first of them keeping its row line.
-    unsigned char first = 1;
+    bool first = true;
     for (; row < visibleRows; ++row)
     {
         for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
@@ -884,7 +883,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         tableRow->Hoverable = 0;
         tableRow->Selectable = 0;
         tableRow->RowLine = first;
-        first = 0;
+        first = false;
     }
 
     // "Private Channels (N)".
@@ -973,7 +972,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
         if ((param3 & PRESS_ROW_MASK) != 0 || column >= PRIVATE_COLUMNS)
             return true;
         if (column == m_SortColumn)
-            m_SortAscending[column] = m_SortAscending[column] == 0 ? 1 : 0;
+            m_SortAscending[column] = !m_SortAscending[column];
         else
             m_SortColumn = column;
         RefreshAll();

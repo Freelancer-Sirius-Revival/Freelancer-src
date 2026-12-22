@@ -61,7 +61,7 @@ public:
 
 private:
     Vector m_BasePosition;                  // {0, -0.1, -1.498}, set by Create
-    unsigned char m_CloseRequested;         // OnAcceptResult -> Update
+    bool m_CloseRequested;                  // OnAcceptResult -> Update
     // MV_videoscreen.3db's material group; the ctor leaves it unwritten
     int m_MaterialGroup;
     std::string m_VideoTexture;             // the swapped-in texture name
@@ -95,7 +95,7 @@ private:
     int m_Clicked;                          // row last clicked, -1 none
     CWinControl* m_MissionIcon;             // "MissionVendorIcon"
     CWinControl* m_Background;              // "MissionVendorBackground"
-    unsigned char m_NoMissions;
+    bool m_NoMissions;
 
 private:
     // Copy the current base's offers, rows from the top, select offer 0.

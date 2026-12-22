@@ -108,10 +108,10 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
 }
 
 // Notify the parent while the dialog still owns the mouse, then delete the dialog.
-void CNNConfirm::Answer(unsigned yes)
+void CNNConfirm::Answer(ConfirmAnswer answer)
 {
     if (m_Parent != nullptr)
-        m_Parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, yes, 0);
+        m_Parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, answer, 0);
     ReleaseMouse();
     CWin3D::DeleteTree(this);
 }

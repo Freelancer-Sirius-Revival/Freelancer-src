@@ -822,7 +822,7 @@ void ChatSetInputOpen(bool open)
             input->SetPosition(&position);
         }
         CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
-        line->SetCloseAfterSend(1);
+        line->SetCloseAfterSend(true);
         line->SetTarget(g_ChatInputTarget);
         line->Activate();
         line->SetMaxLength(s_ChatInputMaxChars);

@@ -54,18 +54,18 @@ void ChatDestroyMsgWin()
 }
 
 // Retail: 0x0046b450
-void ChatPlaceMsgWinForTrade(int mode)
+void ChatPlaceMsgWinForTrade(bool tradeLayout)
 {
     if (g_ChatMsgWin == nullptr)
         return;
-    if (mode == 0)
+    if (!tradeLayout)
     {
         // The default place.
         Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
         g_ChatMsgWin->SetPosition(&position);
         g_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
-    else if (mode == 1)
+    else
     {
         // Beside the trade window.
         Vector const position = {-0.275f, 0.045f, -1.0f};

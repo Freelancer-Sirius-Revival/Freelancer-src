@@ -60,8 +60,8 @@ namespace
 } // namespace
 
 CNNPause::CNNPause()
-    : m_CursorDrawFlag(0)
-    , m_ClosePending(0)
+    : m_CursorDrawFlag(false)
+    , m_ClosePending(false)
     , m_Title(nullptr)
 {
     for (int index = 0; index < MAX_BUTTONS; ++index)
@@ -249,7 +249,7 @@ void CNNPause::Update()
     CWinControl::Update();
     if (GetClientMouseCursorDrawFlag() == 0)
         SetClientMouseCursorDrawFlag(1);
-    if (m_ClosePending == 0)
+    if (!m_ClosePending)
         return;
     CWin3D::DeleteTree(this);
 }
@@ -304,7 +304,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     HUDPostCommand(USER_EXIT_GAME, 0);
     NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
-    m_ClosePending = 1;
+    m_ClosePending = true;
     return 0;
 }
 
@@ -328,7 +328,7 @@ void CNNPause::ResumeAndDelete()
 
 // Save, Load and Options replace this window. A confirmation keeps it open for the reply.
 // Retail: 0x004a7210
-void CNNPause::DoAction(int action)
+void CNNPause::DoAction(PauseAction action)
 {
     wchar_t text[0x400];
     switch (action)
