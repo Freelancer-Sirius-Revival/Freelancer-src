@@ -12,6 +12,8 @@
 #include "TextWin.h"
 #include "Common/Graphics/OpenGL.h"
 
+#include "DACOM/DACOM.h"
+
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
@@ -56,6 +58,12 @@ CUIListBoxBase::CUIListBoxBase()
     DrawRowRules = false;
     Selectable = true;
     Font = FindMenuFontImp("ListText");
+    if (Font == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: fonts.ini has no font ListText, which every list needs\n",
+                __FILE__, __LINE__);
+    }
 }
 
 // Retail: 0x005a1fe0

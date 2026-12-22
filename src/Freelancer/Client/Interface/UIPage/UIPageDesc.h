@@ -80,6 +80,7 @@ struct UIPayloadScrollCycle
 struct UIPageData
 {
     UIWidgetEntry** Entries;       // ends with null; null before LoadFromFile
+    char const* File;              // for messages; null before LoadFromFile
 };
 
 extern char g_UIPageDefaultStyle[];
@@ -91,8 +92,8 @@ public:
     UIPageDesc();
     ~UIPageDesc();
 
-    // False when the file cannot be opened or a line is wrong. The old content is lost in both
-    // cases.
+    // False when the file cannot be opened or a line is wrong; a wrong line is logged. The old
+    // content is lost in both cases.
     bool LoadFromFile(char const* fullPath);
 
     UIPageData* GetPageData() { return &m_Data; }
@@ -108,7 +109,7 @@ private:
     // type is the first word of the line. Null for an unknown type or a wrong number of fields.
     // command keeps its value when the line has none.
     UIWidgetEntry* ParseLine(char const* line, char* type, float& command);
-    // Null for a wrong number of fields.
+    // Null for a wrong number of fields, and for a table without columns.
     UIWidgetEntry* ParseTextLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseTextMsgButtonLine(char const* line, char* type, char* name,
                                           float& command);

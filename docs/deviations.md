@@ -564,6 +564,9 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `LightAnimationLoad` | A `[LightAnim]` section with no `frame`, or with a single one at a later time than 0, makes the light read outside its frames. | The animation is left out, with an error. |
 | freelancer.exe, `CThornLight::Stop` | When the running scripts have more than 64 lights, the end of a light without a place in the list writes in front of the list. | Such a light stays dark, with an error, and its end changes nothing. |
 | freelancer.exe, `GFScript::SpawnSound` | A sound of a .thn file whose template is only "VoiceProfile" reads past the end of the name. | The sound has no voice line, with an error. |
+| freelancer.exe, `CWinControl::SetMesh`, `CNNStaticControl::Create` | A `mesh` path or a `hardpoint` name of 256 or more characters overruns the buffer of the control. | The value is ignored, with an error. |
+| freelancer.exe, `CUIImage::LoadTGA` | A TGA picture shorter than its size says, or with a negative height, is read past the end of the file. | The picture is not shown, with an error. |
+| freelancer.exe, new multiplayer character | A new character file without a faction, or whose first faction has no base, package or pilot, crashes the client at the button for a new character. | The first complete faction is used. Without one the button does nothing and the log has an error. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

@@ -452,6 +452,13 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
 {
     if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX && _stricmp(m_MeshPath, path) == 0)
         return;
+    if (strlen(path) >= sizeof(m_MeshPath))
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: the mesh path of control %s has more than %d characters: %s\n",
+                __FILE__, __LINE__, GetName(), (int)sizeof(m_MeshPath) - 1, path);
+        return;
+    }
     strcpy(m_MeshPath, path);
     m_MeshHolder.ReleaseWithAnim();
     if (path[0] != '\0')

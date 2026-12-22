@@ -8,6 +8,7 @@
 #include "Network/ConnectFlow.h"
 #include "Common/AccountLimits.h"
 #include "Common/ClientMath.h"
+#include "DACOM/DACOM.h"
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"
@@ -169,17 +170,29 @@ namespace
         }
     }
 
-    // The first faction with its first base, package and pilot.
-    void SelectFirstFaction()
+    // The first faction that has a base, a package and a pilot, with the first of each. False when
+    // the file of the key NewCharDB in freelancer.ini has no such faction.
+    bool SelectFirstFaction()
     {
         memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
-        g_CharacterCreateSelection.FactionIndex = 0;
-        NewCharFaction const& faction =
-            g_LoginMgr.GetFactions()[(size_t)g_CharacterCreateSelection.FactionIndex];
-        g_CharacterCreateSelection.Info.FactionID = faction.NicknameID;
-        g_CharacterCreateSelection.Info.BaseID = *faction.Bases.begin();
-        g_CharacterCreateSelection.Info.PackageID = *faction.Packages.begin();
-        g_CharacterCreateSelection.Info.PilotID = *faction.Pilots.begin();
+        std::vector<NewCharFaction> const& factions = g_LoginMgr.GetFactions();
+        for (size_t index = 0; index < factions.size(); ++index)
+        {
+            NewCharFaction const& faction = factions[index];
+            if (faction.Bases.empty() || faction.Packages.empty() || faction.Pilots.empty())
+                continue;
+            g_CharacterCreateSelection.FactionIndex = (int)index;
+            g_CharacterCreateSelection.Info.FactionID = faction.NicknameID;
+            g_CharacterCreateSelection.Info.BaseID = *faction.Bases.begin();
+            g_CharacterCreateSelection.Info.PackageID = *faction.Packages.begin();
+            g_CharacterCreateSelection.Info.PilotID = *faction.Pilots.begin();
+            return true;
+        }
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: the NewCharDB file of freelancer.ini has no [Faction] with base, "
+                "package and pilot; no character can be created\n",
+                __FILE__, __LINE__);
+        return false;
     }
 } // namespace
 
@@ -616,6 +629,8 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
             direction = CHAR_SELECT_LEAVE_MAIN_MENU;
             break;
         case CHAR_SELECT_CMD_NEW:
+            if (!SelectFirstFaction())
+                return true;
             direction = CHAR_SELECT_LEAVE_NEW;
             break;
         case CHAR_SELECT_CMD_LOAD:
@@ -978,7 +993,6 @@ void CPageCharacterSelect::FinishLeave()
     }
     else if (m_LeaveDirection == CHAR_SELECT_LEAVE_NEW)
     {
-        SelectFirstFaction();
         m_Result = MENU_STATE_CHARACTER_CREATE;
     }
     else if (m_LeaveDirection == CHAR_SELECT_LEAVE_MAIN_MENU)

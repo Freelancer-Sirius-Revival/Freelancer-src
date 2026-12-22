@@ -60,6 +60,8 @@ namespace
         MAPPED_FILE_OPEN_FAILED = -8,
     };
 
+    char const INCOMPLETE_TGA[] =
+        "%s(%d) : *** ERROR: %s: the file ends before the picture does, or the picture has no size\n";
     char const BIG_IMAGE_FAILED[] = "Failed to create a BigImage from an image source!\n";
 
     // Restores the old value in the destructor.
@@ -365,7 +367,13 @@ bool CUIImage::LoadTGA(char const* path)
     bool result = false;
     {
         ImageMappedFile mapped(subFs);
-        if (mapped.Open(path, NO_FILE_HANDLE) == MAPPED_FILE_OK)
+        bool const opened = mapped.Open(path, NO_FILE_HANDLE) == MAPPED_FILE_OK;
+        unsigned long const fileSize = opened ? subFs->GetSize(mapped.Handle, nullptr) : 0;
+        if (opened && fileSize < TGA_HEADER_SIZE)
+        {
+            g_Fdump(FDUMP_ERROR, INCOMPLETE_TGA, __FILE__, __LINE__, path);
+        }
+        else if (opened)
         {
             unsigned char const* const header =
                 static_cast<unsigned char const*>(mapped.View);
@@ -415,8 +423,13 @@ bool CUIImage::LoadTGA(char const* path)
                 imageDesc.DrawTile = &ScreenQuadDrawBigImageTile;
 
                 Release();
-                if (DALib::g_Dacom->CreateInstance(&imageDesc,
-                                                 reinterpret_cast<void**>(&m_BigImage)) == 0)
+                unsigned long long const pixelBytes = (unsigned long long)pitch * height;
+                if (width <= 0 || height <= 0 || (pixels - header) + pixelBytes > fileSize)
+                {
+                    g_Fdump(FDUMP_ERROR, INCOMPLETE_TGA, __FILE__, __LINE__, path);
+                }
+                else if (DALib::g_Dacom->CreateInstance(
+                             &imageDesc, reinterpret_cast<void**>(&m_BigImage)) == 0)
                 {
                     result = true;
                 }

@@ -20,6 +20,7 @@
 #include "Common/INIReader.h"
 #include "X86Math/X86Math.h"
 
+#include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
@@ -208,6 +209,14 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("hardpoint"))
             {
+                if (strlen(ini->GetValueString()) >= sizeof(m_HardpointName))
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [%s] hardpoint has more than %d characters\n",
+                            __FILE__, __LINE__, ini->GetFileName(), GetName(),
+                            (int)sizeof(m_HardpointName) - 1);
+                    continue;
+                }
                 strcpy(m_HardpointName, ini->GetValueString());
                 MatrixSetIdentity(m_AttachXform.rotation);
                 m_AttachXform.translation = {0.0f, 0.0f, 0.0f};

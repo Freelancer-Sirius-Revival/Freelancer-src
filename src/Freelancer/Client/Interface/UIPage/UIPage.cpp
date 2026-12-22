@@ -11,6 +11,7 @@
 #include "Interface/WinFactory.h"
 
 #include "Common/Csys.h"
+#include "DACOM/DACOM.h"
 #include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 
@@ -280,6 +281,12 @@ namespace UIPage
     {
         if (m_PageObject == nullptr)
             return nullptr;
-        return m_PageObject->FindWidget(name);
+        CWin3D* const widget = m_PageObject->FindWidget(name);
+        if (widget == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s has no widget %s, which the page needs\n",
+                    __FILE__, __LINE__, m_PageData->File, name);
+        }
+        return widget;
     }
 }

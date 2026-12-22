@@ -567,6 +567,14 @@ void CPageServerSelect::CreateVersionText()
 
     CNNTextControl* const versionText = static_cast<CNNTextControl*>(m_Version);
     IFont* const normalFont = FindMenuFontImp("Normal");
+    if (normalFont == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: fonts.ini has no font Normal; the version is not shown\n",
+                __FILE__, __LINE__);
+        m_Version->HideAndDeactivate();
+        return;
+    }
     float const height =
         (float)(unsigned)normalFont->GetLineHeight() * 0.002f;
     Vector const position = {0.319999993f, -0.349999994f, -1.0f};

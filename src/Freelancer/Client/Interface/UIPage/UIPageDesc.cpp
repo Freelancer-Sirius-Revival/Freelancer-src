@@ -4,6 +4,8 @@
 
 #include "UIPageDesc.h"
 
+#include "DACOM/DACOM.h"
+
 #include <ctype.h>
 #include <locale.h>
 #include <stdio.h>
@@ -32,6 +34,7 @@ namespace
 UIPageDesc::UIPageDesc()
 {
     m_Data.Entries = nullptr;
+    m_Data.File = nullptr;
 }
 
 // Retail: 0x00592080
@@ -129,7 +132,7 @@ UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char* type, char* na
     float columns = 0.0f;
     int count = sscanf(line, "%s %s %f %f %f %f %f %f", type, name, &left, &top, &right,
                        &bottom, &rows, &columns);
-    if (count != 8)
+    if (count != 8 || Ftol(columns) < 1 || Ftol(rows) < 0)
         return nullptr;
     UIWidgetEntry* entry = NewEntry(type, name, left, top, right, bottom);
     UIPayloadTable* payload = static_cast<UIPayloadTable*>(TrackedNew(sizeof(UIPayloadTable)));
@@ -297,6 +300,7 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
     ClearAllocations();
     m_EntryList.clear();
     m_Data.Entries = nullptr;
+    m_Data.File = TrackedDup(fullPath);
 
     FILE* file = fopen(fullPath, "rt");
     if (file != nullptr)
@@ -321,6 +325,9 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
             UIWidgetEntry* const entry = ParseLine(line, type, command);
             if (entry == nullptr)
             {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: the page is not loaded because of this line: %s\n",
+                        __FILE__, __LINE__, fullPath, line);
                 ok = false;
                 break;
             }

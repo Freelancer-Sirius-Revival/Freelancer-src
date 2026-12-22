@@ -34,11 +34,20 @@ namespace
     TexShape const* s_ScrollTopBottomShape = nullptr;
     TexShape const* s_ScrollMidShape = nullptr;
 
-    // Null when there is none.
+    char const SCROLL_SHAPE_FILE[] = "Interface\\UI\\UITextures.ini";
+
+    // Null when there is none. No scroll bar can be drawn then.
     // Retail: 0x00595730
     TexShape const* ScrollShapeFind(char const* name)
     {
-        return g_UIShapeDB.Find(name);
+        TexShape const* const shape = g_UIShapeDB.Find(name);
+        if (shape == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s has no shape %s, which every scroll bar needs\n",
+                    __FILE__, __LINE__, SCROLL_SHAPE_FILE, name);
+        }
+        return shape;
     }
 
     // Position and length of the thumb on a track of the length track.
@@ -203,7 +212,7 @@ CUIScroll::CUIScroll()
     if (!s_ScrollShapesLoaded)
     {
         s_ScrollShapesLoaded = true;
-        g_UIShapeDB.Load("Interface\\UI\\UITextures.ini", DALib::g_DataFileSystem);
+        g_UIShapeDB.Load(SCROLL_SHAPE_FILE, DALib::g_DataFileSystem);
         s_ScrollArrowShape = ScrollShapeFind("HUD_sliderarrow");
         s_ScrollTopBottomShape = ScrollShapeFind("HUD_slidertextopbottom");
         s_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");
