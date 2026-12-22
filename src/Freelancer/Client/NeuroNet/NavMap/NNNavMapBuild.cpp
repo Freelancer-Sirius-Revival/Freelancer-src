@@ -1,5 +1,4 @@
-// The nav map's system view build: its items, trade lanes, zones and the player and waypoint
-// markers. See NNNavMap.h.
+// The items, trade lanes and zones of the system view and the player marker of the navigation map.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
@@ -17,10 +16,9 @@
 #include <stdio.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
-    // BuildMapZones' passes over the zone list, in the order of m_MapZones.
+    // The order of the zones in m_MapZones.
     enum ZonePass
     {
         PASS_NEBULAE,
@@ -30,13 +28,11 @@ namespace
     };
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
-    // A sun's alpha.
     float const NAV_MAP_SUN_ALPHA = 0.99f;
-    // The waypoint markers' scale.
+    // The scale of the digits on the waypoint markers.
     float const NAV_MAP_WAYPOINT_SCALE = 0.6f;
 } // namespace
 
@@ -51,7 +47,6 @@ bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
     return false;
 }
 
-// Keep lane rings for chaining even when they have no individual marker.
 // Retail: 0x004917c0
 void CNNNavMap::BuildSystemItems()
 {
@@ -62,7 +57,6 @@ void CNNNavMap::BuildSystemItems()
 
     Universe::SystemObject object;
 
-    // Without a current system there are no objects and the scale is kept.
     unsigned count = 0;
     if (m_CurrentSystem != nullptr)
     {
@@ -82,8 +76,7 @@ void CNNNavMap::BuildSystemItems()
         unsigned type = arch->ObjectType;
         if ((type & OBJ_TRADELANE_RING) != 0)
         {
-            // A trade lane ring is remembered; one in the middle of a
-            // lane (both links set) gets no item of its own.
+            // A ring in the middle of a lane has no marker, but the lane needs its position.
             NavMapRing ring;
             ring.Nickname = object.Nickname.Data;
             ring.Pos = object.Pos;
@@ -98,7 +91,7 @@ void CNNNavMap::BuildSystemItems()
         if ((m_SolarTypeMask & type) == 0 || type == OBJ_ASTEROID)
             continue;
 
-        // Moons and planets face the system centre.
+        // Moons and planets turn towards the centre of the system.
         float heading = 0.0f;
         Archetype::ICliObj* const companion = arch->Companion;
         if ((type & (OBJ_MOON | OBJ_PLANET)) != 0 &&
@@ -112,8 +105,7 @@ void CNNNavMap::BuildSystemItems()
             Archetype::CliSolarShapeName(companion), object.IDsName, object.IDsInfo, heading, id,
             object.Visit);
 
-        // The item is missing when the nav map has no mesh for the solar's shape (modded data);
-        // the object then shows no item.
+        // A mod can use a solar for which the map has no mesh. It gets no marker.
         if (item == nullptr)
             continue;
         if ((type & OBJ_SUN) != 0)
@@ -131,7 +123,6 @@ void CNNNavMap::BuildSystemItems()
         m_LaneSegments.clear();
 }
 
-// Hide the player marker in other systems and load the digits used for waypoint numbers.
 // Retail: 0x00491410
 void CNNNavMap::AddPlayerMarker()
 {
@@ -143,8 +134,6 @@ void CNNNavMap::AddPlayerMarker()
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())
         m_PlayerItem->Shown = false;
 
-    // The ten waypoint markers, tinted with the pulse palette
-    // colour and scaled to 0.6.
     for (int index = 0; index < DIGIT_MESHES; ++index)
     {
         char path[0x200];
@@ -156,15 +145,12 @@ void CNNNavMap::AddPlayerMarker()
     }
 }
 
-// Follow next_ring from each lane start, consuming the rings and scaling the segment endpoints.
 // Retail: 0x004981f0
 void CNNNavMap::BuildLaneSegments()
 {
     int const count = (int)m_LaneRings.size();
     for (int chain = 0; chain < count; ++chain)
     {
-        // A lane's first ring (no prev_ring, a next_ring) starts a
-        // chain; it is marked used by emptying its nickname.
         NavMapRing& first = m_LaneRings[chain];
         if (first.PrevRing.Data[0] != '\0' || first.NextRing.Data[0] == '\0')
             continue;
@@ -174,10 +160,8 @@ void CNNNavMap::BuildLaneSegments()
 
         for (;;)
         {
-            // Find the first unused ring matching the next nickname. On a broken lane chain (a
-            // next_ring that names no ring of the system, or a ring already used) the chain ends
-            // at the ring it has reached, keeping the segments built so far. The original
-            // restarts the scan there and never ends.
+            // A next_ring that names no unused ring of the system ends the lane at this ring.
+            // Freelancer 1.1 never leaves this loop.
             NavMapRing* next = nullptr;
             for (int index = 0; index < count; ++index)
             {
@@ -202,14 +186,13 @@ void CNNNavMap::BuildLaneSegments()
             pos = next->Pos;
             if (next->NextRing.Data[0] == '\0')
                 break;
-            name = next->NextRing.Data; // strlen, clamped to 0x1f, copied, NUL
+            name = next->NextRing.Data;
         }
     }
 
     m_LaneRings.clear();
 }
 
-// Collect nebulae first, then object zones sorted by property bits, then exclusions.
 // Retail: 0x004a0670
 void CNNNavMap::BuildMapZones()
 {
@@ -217,8 +200,6 @@ void CNNNavMap::BuildMapZones()
     m_TerrainRecheckTimer = ZONE_RECHECK_SECONDS;
     m_MapZones.clear();
 
-    // Three passes over the zone list; each records where it
-    // started in m_MapZones.
     int passStart[PASSES];
     for (int pass = 0; pass < PASSES; ++pass)
     {
@@ -241,8 +222,7 @@ void CNNNavMap::BuildMapZones()
         }
     }
 
-    // The second pass's zones bubble-sorted by (properties & ZONE_PROP_OBJECT_ZONE),
-    // ascending, until a sweep swaps nothing.
+    // Object zones are sorted by their type.
     int const first = passStart[PASS_OBJECT_ZONES];
     int const last = passStart[PASS_EXCLUSIONS] - 1;
     for (;;)
@@ -268,14 +248,11 @@ void CNNNavMap::BuildMapZones()
     }
 }
 
-// A visited zone or an object other than a sun or lane ring lets the map show trade lanes.
 // Retail: 0x00498a80
 bool CNNNavMap::HasVisitedContent()
 {
     Universe::SystemObject object;
 
-    // An object that is neither a lane ring nor a sun -- or
-    // has no solar archetype -- and is visited (the visit map's flags OR its own, bit 0).
     unsigned const count = (unsigned)m_CurrentSystem->GetObjectCount();
     for (unsigned index = 0; index < count; ++index)
     {
@@ -289,7 +266,6 @@ bool CNNNavMap::HasVisitedContent()
             return true;
     }
 
-    // A visited map zone (the visit map OR the zone's own byte).
     int const zoneCount = (int)m_MapZones.size();
     for (int index = 0; index < zoneCount; ++index)
     {

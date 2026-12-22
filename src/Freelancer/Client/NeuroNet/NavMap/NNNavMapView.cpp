@@ -1,6 +1,5 @@
-// The nav map's view switches and the parts of the frame that follow the view: pan and zoom of
-// the map meshes, grid labels, the zoom on a click, the universe and system rebuilds and the
-// sliding of the side panels. See NNNavMap.h.
+// How the navigation map switches between the universe, a system and the zoomed view, and what
+// depends on the view: the backgrounds, the grid labels and the side panels.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
@@ -19,17 +18,13 @@
 #include <math.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
-    // The time the side panels take to slide open or shut.
     constexpr float SIDE_PANEL_SLIDE_SECONDS = 0.4f;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
-    // White at alpha, which goes through a byte.
     ColorRGBA8 NavMapWhite(float alpha)
     {
         return {0xff, 0xff, 0xff, (unsigned char)(alpha * 255.0f)};
@@ -37,18 +32,15 @@ namespace
 
     float const NAV_MAP_FLAT_MESH_SCALE = 1.5f;
 
-    // PlaceGridLabels' offset of the grid from the pan; the labels' places, limits and the
-    // zoomed scale are [NavMap] keys (NNNavMap.h).
+    // The offset of the grid from the pan.
     float const NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;
     float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;
 
-    // Horizontal offsets of the two panels while closed (the same constants as
-    // NNNavMap.cpp's; SlideSidePanels derives the panels' off-screen x from them).
+    // Where the two side panels are while closed, as in NNNavMap.cpp.
     float const NAV_MAP_INFO_PANEL_X = -0.434f;
     float const NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
 
-    // One control SlideSidePanels slides: off-screen x (the panel base plus an offset),
-    // on-screen x, and the y both share (z 0).
+    // A control and its x while the side panels are closed and open.
     struct NavMapSlide
     {
         CWinControl* Control;
@@ -57,10 +49,6 @@ namespace
         float y;
     };
 } // namespace
-
-// ----------------------------------------------------------------------------------------
-// The map meshes and the grid
-// ----------------------------------------------------------------------------------------
 
 Vector CNNNavMap::FramePoint(Vector const& mapPoint) const
 {
@@ -82,13 +70,9 @@ float CNNNavMap::MarkerSize(float size, bool zooming) const
     return sizeFrom + (sizeTo - sizeFrom) * m_TransitionEase;
 }
 
-// Scale the pan by the current zoom and quantise the mesh alpha through a byte.
 // Retail: 0x004963d0
 void CNNNavMap::SetMapMeshTransform(NavMapView view, float alpha)
 {
-    // The zoomed view's mesh (m_ZoomedViewMapMesh) at m_ZoomedMeshPosition, scaled by
-    // m_ZoomScale * 5/43, or the flat one (m_ZoomedMapMesh) at m_MeshPosition, scaled by
-    // m_ZoomScale * 1.5; both plus the scaled pan. The rest of the rotation is kept.
     bool const zoomed = view == NAV_MAP_VIEW_SYSTEM_ZOOMED;
     CClientMeshHolder& mesh = zoomed ? m_ZoomedViewMapMesh : m_ZoomedMapMesh;
     Vector const& position = zoomed ? m_ZoomedMeshPosition : m_MeshPosition;
@@ -105,12 +89,10 @@ void CNNNavMap::SetMapMeshTransform(NavMapView view, float alpha)
     mesh.SetColor(NavMapWhite(alpha));
 }
 
-// Interpolate the label positions between views and hide labels outside the frame.
 // Retail: 0x0049fbf0
 void CNNNavMap::PlaceGridLabels()
 {
-    // A label's place is From + (To - From) * Ease, each end = (the grid's offset + the label's
-    // step) * the end's scale.
+    // During a zoom a label moves from its place in one view to that in the other.
     float scaleFrom = 1.0f;
     float scaleTo = 1.0f;
     float ease = 0.0f;
@@ -124,7 +106,7 @@ void CNNNavMap::PlaceGridLabels()
         ease = m_TransitionEase;
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
         {
-            // Zooming out of NAV_MAP_VIEW_SYSTEM_ZOOMED.
+            // Zooming out.
             fromX = NAV_MAP_GRID_OFFSET_X - m_TransitionDelta.x;
             fromY = -NAV_MAP_GRID_OFFSET_Y - m_TransitionDelta.y;
             scaleFrom = g_NavMapZoomedScale;
@@ -141,15 +123,14 @@ void CNNNavMap::PlaceGridLabels()
     }
     else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
     {
-        // Zoomed in, following the pan.
         scaleTo = g_NavMapZoomedScale;
         fromX = m_PanOffset.x + NAV_MAP_GRID_OFFSET_X;
         fromY = m_PanOffset.y - NAV_MAP_GRID_OFFSET_Y;
         scaleFrom = g_NavMapZoomedScale;
     }
 
-    // The letters A..H along the bottom, hidden right of 0.23 or left of -0.31 by default.
-    // The labels are drawn at whole pixels, so their places stay unrounded up to the end.
+    // Labels are drawn at whole pixels, so the order and the rounding of these steps decide where
+    // they appear.
     for (int index = 0; index < GRID_LABELS; ++index)
     {
         double const step = (double)index * g_NavMapGridSpacing;
@@ -167,7 +148,6 @@ void CNNNavMap::PlaceGridLabels()
         label->SetOwnOffset(pos);
     }
 
-    // The numbers 1..8 down the left side.
     for (int index = 0; index < GRID_LABELS; ++index)
     {
         double const step = g_NavMapGridNumberStartY - (double)index * g_NavMapGridSpacing;
@@ -186,20 +166,16 @@ void CNNNavMap::PlaceGridLabels()
     }
 }
 
-// Start a zoom that brings the clicked point to the centre of the map.
 // Retail: 0x0049f1a0
 void CNNNavMap::ZoomToClick()
 {
     HideObjectTools();
 
-    // The pan that puts the click at the centre, less the current pan.
     m_TransitionDelta.x = m_MapSize.x * 0.5f - m_ClickU * m_MapSize.x;
     m_TransitionDelta.y = m_MapSize.y * 0.5f - (1.0f - m_ClickV) * m_MapSize.y;
     m_TransitionDelta.x -= m_PanOffset.x;
     m_TransitionDelta.y -= m_PanOffset.y;
 
-    // A transition (1.5 s by default) to NAV_MAP_VIEW_SYSTEM_ZOOMED from the current pan; the
-    // distance goes from m_MapExtentX / m_ZoomScale to m_MapExtentX / zoom_factor.
     m_TransitionTime = 0.0f;
     m_TransitionStart.x = m_PanOffset.x;
     m_TransitionStart.y = m_PanOffset.y;
@@ -214,11 +190,6 @@ void CNNNavMap::ZoomToClick()
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_IN);
 }
 
-// ----------------------------------------------------------------------------------------
-// View rebuilds
-// ----------------------------------------------------------------------------------------
-
-// Discard the previous view's items and links before rebuilding the system and grid.
 // Retail: 0x0049e1d0
 void CNNNavMap::EnterSystemView()
 {
@@ -229,7 +200,6 @@ void CNNNavMap::EnterSystemView()
 
     m_JumpLinks.clear();
 
-    // Every item, deleted when not null.
     while (!m_Items.empty())
     {
         NavMapItem* const item = m_Items.front();
@@ -246,7 +216,6 @@ void CNNNavMap::EnterSystemView()
     AddPlayerMarker();
     m_UniverseButton->Show();
 
-    // The row hides with no system or one of the four hidden ones.
     bool showRow = false;
     if (m_CurrentSystem != nullptr)
     {
@@ -268,11 +237,8 @@ void CNNNavMap::EnterSystemView()
     m_PatrolFilter->SetVisible(showRow);
     m_MineableFilter->SetVisible(showRow);
 
-    // The mission filter needs mission zones (a null vector counts as
-    // none).
     m_MissionFilter->SetVisible(showRow && !m_MissionZoneIDs.empty());
 
-    // The political sub-filters only in the political and patrol modes.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
     {
         m_NeutralFilter->SetVisible(showRow);
@@ -292,8 +258,6 @@ void CNNNavMap::EnterSystemView()
     for (int index = 0; index < FACTION_LABELS; ++index)
         m_FactionLabels[index]->Hide();
 
-    // No pan, the flat mesh at full alpha, the items and the grid placed,
-    // then every grid label shown.
     m_PanOffset = {0.0f, 0.0f, 0.0f};
     SetMapMeshTransform(m_ViewMode, 1.0f);
     PlaceItems();
@@ -304,7 +268,6 @@ void CNNNavMap::EnterSystemView()
         m_GridNumbers[index]->Show();
 }
 
-// Rebuild the system stars and snap the player's marker to its system's star.
 // Retail: 0x0049e550
 void CNNNavMap::EnterUniverseView()
 {
@@ -314,7 +277,6 @@ void CNNNavMap::EnterUniverseView()
     else if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
         SetFilterMode(m_FilterModeBeforeInfoCard);
 
-    // The jump links and the items.
     m_JumpLinks.clear();
     while (!m_Items.empty())
     {
@@ -330,7 +292,6 @@ void CNNNavMap::EnterUniverseView()
     BuildUniverseItems();
     AddPlayerMarker();
 
-    // The player marker onto the player's system's star.
     unsigned const playerSystem = GetPlayerStarSystemID();
     for (NavMapItem* const item : m_Items)
     {
@@ -342,7 +303,6 @@ void CNNNavMap::EnterUniverseView()
         break;
     }
 
-    // The filter row hidden, the faction labels shown.
     m_LabelButton->Hide();
     m_UniverseButton->Hide();
     m_PhysicalFilter->Hide();
@@ -358,14 +318,13 @@ void CNNNavMap::EnterUniverseView()
     m_FilterTitle->Hide();
     for (int index = 0; index < FACTION_LABELS; ++index)
     {
-        // Decomp-only: g_NavMapHouseLabels.
+        // A plugin can hide the labels of the houses.
         if (g_NavMapHouseLabels)
             m_FactionLabels[index]->Show();
         else
             m_FactionLabels[index]->Hide();
     }
 
-    // Centre the universe view and hide the system grid.
     m_PanOffset = {0.0f, 0.0f, 0.0f};
     PlaceItems();
     for (int index = 0; index < GRID_LABELS; ++index)
@@ -375,19 +334,13 @@ void CNNNavMap::EnterUniverseView()
     m_SystemNameText->SetTextIDs(IDS_SIRIUS_SECTOR);
 }
 
-// ----------------------------------------------------------------------------------------
-// Side panels
-// ----------------------------------------------------------------------------------------
-
-// Keep both panels open while either has content. Let an active slide finish first.
+// The side panels are open while one of them has something to show.
 // Retail: 0x004a1620
 void CNNNavMap::SyncSidePanels()
 {
-    // Not while a slide runs.
     if (CButtonMover::IsActive())
         return;
 
-    // The eight waypoint / abort controls, scanned up to the first null.
     CWinControl* const controls[9] = {m_ClearAllWaypointsButton, m_ClearAllWaypointsText,
                                      m_AbortMissionButton,      m_AbortMissionText,
                                      m_AbortYesButton,          m_AbortYesText,
@@ -403,7 +356,6 @@ void CNNNavMap::SyncSidePanels()
         }
     }
 
-    // The objective rows (each null-tested), then the info text (not).
     if (!anyShown)
     {
         for (int index = 0; index < OBJECTIVE_ROWS; ++index)
@@ -429,7 +381,6 @@ void CNNNavMap::SyncSidePanels()
         SlideSidePanels(anyShown);
 }
 
-// Move both panel backgrounds and their controls together over SIDE_PANEL_SLIDE_SECONDS.
 // Retail: 0x004a0a70
 void CNNNavMap::SlideSidePanels(bool open)
 {
@@ -439,9 +390,6 @@ void CNNNavMap::SlideSidePanels(bool open)
     CButtonMover::Start(SIDE_PANEL_SLIDE_SECONDS);
     m_SidePanelsOpen = open;
 
-    // The two side windows (z -0.22). Opening, the
-    // left one comes in from 1.045 to 0.657 and the right one goes out from 0.19 to 0.585;
-    // closing reverses both.
     Vector const leftOut = {1.045f, -0.23f, -0.22f};
     Vector const leftIn = {0.657f, -0.23f, -0.22f};
     Vector const rightIn = {0.19f, -0.23f, -0.22f};
@@ -457,11 +405,6 @@ void CNNNavMap::SlideSidePanels(bool open)
         CButtonMover::AddButton(m_RightWindow, &rightOut, &rightIn);
     }
 
-    // Every panel control, in this
-    // order, between its off-screen x (a panel base plus an offset, rounded to a float) and its
-    // place; opening moves it in, closing out.
-    // Six of the on-screen places are one ulp away from the nearest float to their decimal, so
-    // those are spelled with their exact value.
     NavMapSlide const slides[17] = {
         {m_ClearAllWaypointsButton, NAV_MAP_OBJECTIVE_PANEL_X - 0.516f,
          -0.516f, -0.237f},

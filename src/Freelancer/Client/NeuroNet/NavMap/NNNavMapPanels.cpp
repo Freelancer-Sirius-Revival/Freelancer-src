@@ -1,5 +1,5 @@
-// The nav map's side panels (objectives, mission info, filters) and the universe view's jump
-// links. See NNNavMap.h.
+// The side panels of the navigation map with the objectives and the mission text, the filters, and
+// the jump links of the universe view.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
@@ -25,11 +25,9 @@
 #include <string.h>
 #include <wchar.h>
 
-// Variables and helpers local to this file.
 namespace
 {
-    // The filter title per mode (SetFilterMode), indexed by NavMapFilterMode ([NavMap]
-    // filter_title_ids).
+    // The title for each NavMapFilterMode ([NavMap] filter_title_ids).
     int s_NavMapFilterTitleIds[NAV_MAP_FILTER_BASE_LIST + 1] = {
         IDS_PHYSICAL_MAP, IDS_POLITICAL_MAP, IDS_PATROL_PATH_MAP, IDS_MISSION_MAP, IDS_MAP_LEGEND,
         IDS_MINEABLE_ZONES_MAP, IDS_BLANK, IDS_BASE_LIST};
@@ -46,7 +44,6 @@ namespace
 
     DecompExtended::Registration s_NavMapPanelKeysRegistration(NAV_MAP_PANEL_KEYS);
 
-    // Whether the player is in the system or has a waypoint there.
     bool IsSystemOnPlayerRoute(Universe::ISystem const* system)
     {
         if (GetPlayerStarSystemID() == system->GetID())
@@ -61,8 +58,7 @@ namespace
         return false;
     }
 
-    // The objective text of a player waypoint in the second scratch buffer: "Waypoint %d", the
-    // system line (IDS_SYSTEM_NAME_FORMAT with the system name) and the sector.
+    // Writes "Waypoint %d", the system and the sector to g_NNTextScratchB.
     void FormatPlayerWaypoint(PlayerWaypointRecord const* record)
     {
         GetIDsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, g_NNTextScratchA, g_NNTextScratchCapacity);
@@ -86,11 +82,7 @@ namespace
     }
 } // namespace
 
-// ----------------------------------------------------------------------------------------
-// Jump links (universe view)
-// ----------------------------------------------------------------------------------------
-
-// Link shown systems only through connections that the player can see.
+// The player must have seen both systems and the connection.
 // Retail: 0x004975a0
 void CNNNavMap::BuildJumpLinks()
 {
@@ -108,7 +100,6 @@ void CNNNavMap::BuildJumpLinks()
         int const connectionCount = system->GetConnectionCount();
         for (int index = 0; index < connectionCount; ++index)
         {
-            // The connection, its object's visit flags OR'd with its own.
             Universe::SystemConnection connection;
             system->GetConnection((unsigned)index, &connection);
             unsigned char const visitFlags = GetPlayerVisitFlags(connection.ObjectID);
@@ -116,7 +107,6 @@ void CNNNavMap::BuildJumpLinks()
             if ((flags & VISIT_SHOWN) == 0)
                 continue;
 
-            // Every shown system item the connection leads to.
             for (NavMapItem* const to : m_Items)
             {
                 if (!to->Shown || (to->Type & OBJ_SUN) == 0)
@@ -141,11 +131,10 @@ bool CNNNavMap::IsSystemOnBestPath(Universe::ISystem const* system)
     return false;
 }
 
-// Keep one link per pair of systems and give the best path priority over the player's waypoint route.
+// The best path has priority over the route of the waypoints.
 // Retail: 0x004976e0
 void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
 {
-    // A link in either direction is there already: nothing to add.
     for (NavMapJumpLink const& existing : m_JumpLinks)
     {
         if ((existing.From == from && existing.To == to) ||
@@ -164,18 +153,16 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     m_JumpLinks.push_back(link);
 }
 
-// Resolve the waypoint's system from a base, navigation marker or system token.
 // Retail: 0x0049a8f0
 Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
 {
-    // index must be below BestPathGetWaypointCount.
     FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
     while (token != nullptr)
     {
         unsigned short const tag = token->TypeTag;
         if (tag == FmtStr::TAG_BASE)
         {
-            // 'B' -- the system one of whose objects docks with the base.
+            // The system with an object that docks with the base.
             unsigned const baseID = token->Value;
             for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
                  system = Universe::GetNextSystem())
@@ -191,12 +178,10 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
         }
         else if (tag == FmtStr::TAG_NAV_MARKER)
         {
-            // 'N' -- the data block's system.
             return Universe::GetSystem(token->Marker->SystemID);
         }
         else if (tag == FmtStr::TAG_SYSTEM)
         {
-            // 'S' -- the id itself.
             return Universe::GetSystem(token->Value);
         }
         token = token->Next;
@@ -204,18 +189,12 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
     return nullptr;
 }
 
-// ----------------------------------------------------------------------------------------
-// Panels
-// ----------------------------------------------------------------------------------------
-
-// Use the first route for both the mission description and the abort button.
 // Retail: 0x0049a580
 void CNNNavMap::RefreshMissionInfo()
 {
     BestPath* const path = g_BestPaths.empty() ? nullptr : &g_BestPaths.begin()->second;
     if (path == nullptr)
     {
-        // No route -- no abort button, a blank title and text.
         m_AbortMissionButton->Hide();
         m_AbortMissionText->Hide();
         wcscpy(g_NNTextScratchB, L" ");
@@ -235,7 +214,6 @@ void CNNNavMap::RefreshMissionInfo()
         return;
     }
 
-    // The route's title and text.
     path->Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoTitle->SetText(g_NNTextScratchB);
     path->Text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
@@ -254,7 +232,6 @@ void CNNNavMap::RefreshMissionInfo()
         m_InfoText->SetScrollOrigin(0, 0);
     }
 
-    // The abort button is hidden for routes of kind 7 and 8.
     BestPath const* const first = BestPathGetFirst();
     bool const canAbort = first != nullptr && first->MissionType != RM_MISSION_TYPE_SCRIPTED &&
                           first->MissionType != RM_MISSION_TYPE_UNKNOWN_8;
@@ -300,7 +277,6 @@ void CNNNavMap::HideObjectiveRows(int firstRow)
     }
 }
 
-// Refresh the visible rows and scroll range from player waypoints or listed best-path stops.
 // Retail: 0x0049f7a0
 void CNNNavMap::RefreshObjectives()
 {
@@ -312,7 +288,6 @@ void CNNNavMap::RefreshObjectives()
         int const count = GetPlayerWaypointCount();
         UpdateObjectiveScroll(count);
 
-        // Up to three rows from m_ObjectiveFirstRow.
         for (int index = m_ObjectiveFirstRow; index < count; ++index)
         {
             g_NNTextScratchB[0] = L'\0';
@@ -320,7 +295,6 @@ void CNNNavMap::RefreshObjectives()
             if (record != nullptr)
                 FormatPlayerWaypoint(record);
 
-            // The row's text in the idle colour, both shown.
             m_ObjectiveText[row]->SetText(g_NNTextScratchB);
             m_ObjectiveText[row]->SetColourOverride(g_NNPaletteCyan, true);
             m_ObjectiveText[row]->Show();
@@ -334,8 +308,7 @@ void CNNNavMap::RefreshObjectives()
         return;
     }
 
-    // The best path. OBJECTIVE_STATE_NO_NUMBER records are not listed and not counted; the
-    // rows before m_ObjectiveFirstRow only advance the stop number.
+    // Stops without a number are not listed.
     int const total = BestPathGetWaypointCount();
     int listed = 0;
     int stopNumber = 1;
@@ -379,11 +352,9 @@ void CNNNavMap::RefreshObjectives()
     UpdateObjectiveScroll(listed);
 }
 
-// Restore controls hidden by the previous mode before applying the new filter.
 // Retail: 0x004a0220
 void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
 {
-    // The known-base rows (and their titles) are clickable only in the base-list mode.
     bool const baseList = mode == NAV_MAP_FILTER_BASE_LIST;
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
@@ -393,8 +364,7 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
     m_BaseTitleText->SetClickable(baseList);
     m_SystemTitleText->SetClickable(baseList);
 
-    // Leaving the info-card or base-list mode closes the card and brings back
-    // what it covered.
+    // The info card and the base list had covered the other controls.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
     {
         m_InfoCard->HideAndDeactivate();
@@ -419,7 +389,6 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         }
     }
 
-    // The new mode and the toggles' pressed state.
     g_NavMapFilterMode = mode;
     m_PhysicalFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_PHYSICAL);
     m_PoliticalFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL);
@@ -429,7 +398,6 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
     m_BaseListFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST);
     m_MineableFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_MINEABLE);
 
-    // The zone filters only in the political / patrol modes.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
     {
         m_NeutralFilter->Show();
@@ -443,7 +411,6 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         m_FriendlyFilter->Hide();
     }
 
-    // The info-card mode hides the filter row.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
     {
         m_PhysicalFilter->HideAndDeactivate();
@@ -456,11 +423,9 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         m_LabelButton->HideAndDeactivate();
     }
 
-    // The title (the mode indexes s_NavMapFilterTitleIds unchecked).
     m_FilterTitle->SetTextIDs(s_NavMapFilterTitleIds[g_NavMapFilterMode]);
 }
 
-// Collect zone IDs from the best path and fall back to the physical map if none remain.
 // Retail: 0x004a0580
 void CNNNavMap::RefreshMissionZones()
 {
@@ -468,7 +433,6 @@ void CNNNavMap::RefreshMissionZones()
 
     m_MissionZoneIDs.clear();
 
-    // Every 'Z' token of every best-path waypoint, appended.
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
@@ -480,8 +444,6 @@ void CNNNavMap::RefreshMissionZones()
         }
     }
 
-    // In the system view (and with no transition running) the mission
-    // filter shows only with zones; the mission mode falls back to physical without them.
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || m_Transition)
         return;
 

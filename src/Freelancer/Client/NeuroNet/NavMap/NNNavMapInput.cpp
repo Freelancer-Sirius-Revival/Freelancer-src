@@ -1,5 +1,5 @@
-// The nav map's input: MouseEvent, SetProperty and the helpers only they reach
-// (the object tools, the info card, the abort prompt, the known-bases list). See NNNavMap.h.
+// Mouse and button input of the navigation map, with the object tools, the info card, the abort
+// prompt and the list of known bases.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
@@ -45,19 +45,15 @@
 #include <wchar.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The map plane's depth in front of the camera, in double (the same constant
-    // MapPointUnderCursor uses; NNNavMapUpdate.cpp).
+    // The depth of the map in front of the camera, as in MapPointUnderCursor.
     double const NAV_MAP_PLANE_DEPTH = -0.55;
-    // The object tools' spacing around the cursor (ShowObjectTools).
     float const NAV_MAP_TOOL_SPACING = 0.038f;
-    // ShowObjectTools opens no tools right of U 0.81 and below V -0.0133 in the political and
-    // patrol modes.
+    // The corner of the zone filters, just above the map.
     float const NAV_MAP_TOOLS_LEGEND_U = 0.81f;
     float const NAV_MAP_TOOLS_LEGEND_V = -0.0133f;
-    // The smallest scaled marker size (system view) the select tool accepts.
+    // The smallest marker (Size * m_SystemScale) that can be selected.
     float const NAV_MAP_SELECT_MIN_SIZE = 700.0f;
 
     Vector MapToWorld(Vector const& point, float scale)
@@ -67,8 +63,6 @@ namespace
                 (float)(point.z * inverse)};
     }
 
-    // Whether number is that of the first or the last waypoint of the player's route. They differ
-    // from the intermediate stops in the object tools.
     bool IsRouteEnd(int number)
     {
         int const count = GetPlayerWaypointCount();
@@ -90,10 +84,8 @@ namespace
         return kind == NAV_MAP_ITEM_SOLAR || kind == NAV_MAP_ITEM_UNUSED;
     }
 
-    // Ask the server to move the player ship to pos: the chat line "/teleport <x> <y> <z>"
-    // to the console id. The decomp's server runs the command for an admin and refuses it
-    // otherwise; another server sends the line back to the sender alone as chat text. %.9g
-    // prints each float with enough digits to read back the same float.
+    // The server of the decomp runs the command for an admin. Another server sends the line back to
+    // the player as chat. %.9g keeps every bit of a float.
     void SendTeleportCommand(Vector const& pos)
     {
         IChatServer* const chatServer = g_ChatServer;
@@ -153,7 +145,6 @@ void CNNNavMap::TeleportPlayerTo(Vector const& pos)
         SendTeleportCommand(pos);
         return;
     }
-    // The ship keeps its orientation.
     CBase const* const base = static_cast<IObjInspectImpl*>(player);
     CObject* const object = ObjectCast<CObject>(base->Cobject(), CObject::CLASS_OBJECT);
     object->BeamObject(pos, player->GetOrientation(), false);
@@ -168,14 +159,13 @@ bool CNNNavMap::ShowZoneInfoCard()
         return false;
     unsigned char visit = GetPlayerVisitFlags(zone->GetID());
     visit = (unsigned char)(visit | zone->GetVisit());
-    // The ids_info is read before the ids_name.
     int const idsInfo = zone->GetIDsInfo();
     int const idsName = zone->GetName();
     ShowInfoCard(idsName, idsInfo, visit, 0);
     return true;
 }
 
-// Refresh the visit flags before deciding how much information the card can reveal.
+// The visit flags decide how much the card shows.
 void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
 {
     RefreshItemVisit(item);
@@ -195,7 +185,7 @@ void CNNNavMap::RefreshWaypointButtons()
     BuildJumpLinks();
 }
 
-// Keep the actual click position on empty space, route markers and the moving player marker.
+// A click on empty space, a waypoint or the player keeps its own position.
 unsigned CNNNavMap::SnapToWaypointTarget()
 {
     NavMapItem const* const item = ItemAt(&m_ClickMapPos, false);
@@ -229,7 +219,7 @@ void CNNNavMap::RequestClickedPath()
 {
     unsigned const targetID = SnapToWaypointTarget();
 
-    // PlayerMapPosition uses the active map scale, even when viewing another system.
+    // PlayerMapPosition uses m_SystemScale, so it is set to the scale of the player's system.
     float const destinationScale = m_SystemScale;
     m_SystemScale = 1.0f;
     Universe::ISystem const* const playerSystem =
@@ -294,7 +284,6 @@ NavMapItem* CNNNavMap::ClickedSystemItem()
     return ItemAt(&m_ClickMapPos, false);
 }
 
-// Only the first stop can become the active HUD waypoint.
 bool CNNNavMap::SelectClickedObject()
 {
     NavMapItem const* const item = ClickedSystemItem();
@@ -331,13 +320,14 @@ bool CNNNavMap::OpenLinkedSystem()
         NavMapItem const* const target = FindWaypointObject(item);
         if (target == nullptr)
             return false;
-        // A visible target consumes the click even if it has no linked system.
+        // A click on a waypoint at a visible object is used up even when the object leads to no
+        // other system.
         if (target->System != nullptr)
             m_PendingSystem = target->System;
         return true;
     }
 
-    // Best-path markers take their destination from the solar underneath.
+    // A best-path marker stands for the object under it.
     if (item->Kind != NAV_MAP_ITEM_BEST_PATH)
         return false;
     NavMapItem* const under = ItemAt(&m_ClickMapPos, true);
@@ -368,7 +358,6 @@ void CNNNavMap::ZoomAtSelection()
     if (m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED || m_Dragging)
         return;
 
-    // Zoom back out and center the map over the full system.
     HideObjectTools();
     double const distance = (double)m_MapExtentX / m_ZoomScale;
     m_TransitionStart = m_PanOffset;
@@ -395,8 +384,7 @@ void CNNNavMap::OpenBaseListRow(int row)
     m_Transition = false;
     EnterSystemView();
 
-    // Convert to map fractions after EnterSystemView updates the scale and extents.
-    // The scaled Z coordinate is rounded to float before the fraction is computed.
+    // EnterSystemView has set the scale and the extents.
     double const x = (double)entry->Pos.x * m_SystemScale;
     float const z = entry->Pos.z * m_SystemScale;
     m_ClickU = (float)((x + m_MapExtentX) / (2.0f * m_MapExtentX));
@@ -446,7 +434,7 @@ bool CNNNavMap::HandleFilterClick(CWinControl const* source)
     return true;
 }
 
-// Handle hover and scroll notifications even while the sliding panels block clicks.
+// Clicks do nothing while the side panels slide; the other messages are handled.
 // Retail: 0x00493680
 intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
@@ -467,7 +455,6 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        // A scroll notification from any other control falls through to the click handler.
         if (source == m_ObjectiveScroll)
         {
             m_ObjectiveFirstRow = (int)param3;
@@ -618,7 +605,6 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     return 0;
 }
 
-// Include the top and left edges. The vertical offset rounds to float before comparison.
 bool CNNNavMap::ContainsCursor(int mouseX, int mouseY) const
 {
     double const dx = (double)mouseX - m_ScreenRectMin.x;
@@ -626,7 +612,6 @@ bool CNNNavMap::ContainsCursor(int mouseX, int mouseY) const
     return dx >= 0.0 && dy >= 0.0f && dx < m_ScreenRectSize.x && dy < m_ScreenRectSize.y;
 }
 
-// Double clicks request an info card. An ordinary release after a drag skips the object tools.
 // Retail: 0x00497d30
 bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -644,7 +629,6 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
     if (!ContainsCursor(mouseX, mouseY))
         return true;
 
-    // A press while zoomed in arms a drag (Update moves the pan).
     if (event->Action == WIN3D_MOUSE_PRESS && m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
     {
         m_MouseDown = true;
@@ -655,7 +639,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
 
     if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
     {
-        // A double click checks the current cursor for a solar, but the last click for a zone.
+        // An object is taken from under the cursor, a zone from the last click.
         Vector mapPos;
         if (!MapPointUnderCursor(&mapPos))
             return true;
@@ -678,7 +662,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
         return true;
     }
 
-    // The armed teleport: a right release disarms it, a left release teleports to the cursor.
+    // A right click cancels the teleport.
     if (event->Button == WIN3D_MOUSE_RIGHT)
     {
         SetTeleportArmed(false);
@@ -694,7 +678,6 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
-// Return the cursor's position as fractions of the map frame measured from the top left.
 // Retail: 0x004980d0
 bool CNNNavMap::CursorMapFraction(float* outU, float* outV)
 {
@@ -706,9 +689,7 @@ bool CNNNavMap::CursorMapFraction(float* outU, float* outV)
     if (!ContainsCursor(mouseX, mouseY))
         return false;
 
-    // The camera ray scaled to the map plane, as
-    // fractions of the map frame: U = x / (m_MapSize x / 2), V = -y / (m_MapSize y / 2), each
-    // then * 0.5 + 0.5.
+    // From the ray to the map plane, then to fractions with V downwards.
     Vector ray;
     AsCamera(&m_Camera)->Unproject(&ray, screenX, screenY);
     double const k = NAV_MAP_PLANE_DEPTH / ray.z;
@@ -737,12 +718,9 @@ void CNNNavMap::PlaceObjectTools(Vector const& rayPos)
     m_BestPathButton->SetOwnOffset(below);
 }
 
-// Remember the click and offer actions for the object, waypoint or zone under the cursor.
 // Retail: 0x0049ea50
 void CNNNavMap::ShowObjectTools()
 {
-    // Not during a transition; the cursor's map point,
-    // ray point and frame fractions.
     if (m_Transition)
         return;
     Vector mapPos;
@@ -756,15 +734,13 @@ void CNNNavMap::ShowObjectTools()
     if (!CursorMapFraction(&u, &v))
         return;
 
-    // The political and patrol modes -- none in the corner right of U 0.81 and below V -0.0133.
-    // The bounds are kept although CursorMapFraction gives V from 0 up inside the map.
+    // Never true: CursorMapFraction gives a V of at least 0 inside the map.
     if ((g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_TOOLS_LEGEND_U &&
         v < NAV_MAP_TOOLS_LEGEND_V)
         return;
 
     PlaceObjectTools(rayPos);
 
-    // What is under the cursor.
     bool info = false;
     bool jump = false;
     bool waypointEnd = false;
@@ -782,7 +758,7 @@ void CNNNavMap::ShowObjectTools()
         }
         else if (item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
-            // A best-path stop over a star (in a system view).
+            // A star has more to offer than the best-path marker over it.
             NavMapItem* const under = ItemAt(&mapPos, true);
             if (under != nullptr && m_ViewMode != NAV_MAP_VIEW_UNIVERSE && under->System != nullptr)
             {
@@ -797,7 +773,6 @@ void CNNNavMap::ShowObjectTools()
                 jump = true;
         }
 
-        // A waypoint marker or stop over a NAV_MAP_ITEM_SOLAR item has its info.
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
             NavMapItem* const under = ItemAt(&mapPos, true);
@@ -806,7 +781,7 @@ void CNNNavMap::ShowObjectTools()
         }
     }
 
-    // The universe view needs an item; else a named-info zone at the point.
+    // Without an object a zone with an info card is enough, but not in the universe view.
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE && !info)
         return;
     bool zoneHit = false;
@@ -820,8 +795,6 @@ void CNNNavMap::ShowObjectTools()
         }
     }
 
-    // Remember the click, show the option bridge at the ray point
-    // plus its attach position (RayPos moved in place).
     m_ClickMapPos = mapPos;
     m_ClickRayPos = rayPos;
     m_ClickV = v;
@@ -831,16 +804,13 @@ void CNNNavMap::ShowObjectTools()
     rayPos += m_OptionBridge->GetStoredAttachPosition();
     m_OptionBridge->SetOwnOffset(rayPos);
 
-    // The zoom button of the view, hidden when the jump applies.
     CWinControl* const zoomButton = m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED ? m_OutZoomButton : m_InZoomButton;
     zoomButton->SetVisible(!jump);
 
-    // No more waypoints past autoID 99.
     bool const waypointsFull = GetPlayerWaypointMaxID() >= WAYPOINT_SLOTS;
 
-    // Select (in the player's system, undocked; in the unzoomed
-    // system view only markers of scaled size >= 700; a route end only when it is waypoint 1)
-    // and clear (a route end in a system view).
+    // Only objects in the player's own system can be selected in space, small ones only in the
+    // zoomed view. The ends of the route can be cleared, and the first waypoint selected.
     bool select = false;
     bool clear = false;
     if (info || waypointEnd)
@@ -866,8 +836,7 @@ void CNNNavMap::ShowObjectTools()
     m_ClearWaypointButton->SetVisible(clear);
     m_InfoButton->SetVisible(info);
 
-    // A best path with text blocks a new one; a zone is neither
-    // selectable nor a waypoint target.
+    // A best path with a text belongs to a mission and stays.
     bool bestPathLocked = false;
     if (BestPathGetWaypointCount() > 0 && BestPathHasText())
         bestPathLocked = true;
@@ -877,7 +846,6 @@ void CNNNavMap::ShowObjectTools()
         info = false;
     }
 
-    // Set waypoint / best path, jump, select, then the sound.
     bool const bestPath = !waypointsFull && !waypointEnd && m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
                           !waypointMarker && !bestPathLocked;
     m_SetWaypointButton->SetVisible(bestPath && !info);
@@ -886,10 +854,6 @@ void CNNNavMap::ShowObjectTools()
     m_SelectObjectButton->SetVisible(select);
     PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_SUBMENU);
 }
-
-// ----------------------------------------------------------------------------------------
-// The info card and the abort prompt
-// ----------------------------------------------------------------------------------------
 
 // Retail: 0x004978c0
 unsigned CNNNavMap::ObjectBaseID(unsigned objectID)
@@ -904,15 +868,13 @@ unsigned CNNNavMap::ObjectBaseID(unsigned objectID)
     return 0;
 }
 
-// Save the current filter and show only the base sections the player has discovered.
+// The card shows the goods of a base that the player has discovered.
 // Retail: 0x00497970
 void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID)
 {
     if (idsName == 0 && idsInfo == 0)
         return;
 
-    // The title (upper case, a line break) in TEXT_STYLE_CARD_TITLE, then TEXT_STYLE_BODY for
-    // the body.
     RenderDisplayList card;
     {
         CStyleNode style(TEXT_STYLE_CARD_TITLE);
@@ -933,8 +895,6 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     }
     g_NNTextScratchB[0] = 0;
 
-    // The info text, and from the InfocardMap the base sections (with a
-    // base) and the extra ids (VISIT_EXTRA_INFO).
     if (idsInfo != 0)
     {
         LoadIDsIntoRdl((unsigned)idsInfo, card);
@@ -965,8 +925,6 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         }
     }
 
-    // Show the card and its close button, the info-card filter mode (the mode
-    // before it kept), the faction labels and the object tools hidden.
     m_InfoCard->ShowAndActivate();
     m_CloseInfocardButton->ShowAndActivate();
     m_CloseInfocardText->ShowAndActivate();
@@ -983,9 +941,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
 // Retail: 0x0049f2e0
 void CNNNavMap::AskAbortMission()
 {
-    // The abort button goes; with a route its title and the question (IDS_ABORT_MISSION_QUESTION
-    // in single player, IDS_ABORT_MISSION_LEAVE_QUESTION in multiplayer) replace the info text,
-    // with yes / no.
+    // The question replaces the text of the mission.
     m_AbortMissionButton->Hide();
     m_AbortMissionText->Hide();
     if (g_BestPaths.empty())
@@ -1016,12 +972,9 @@ void CNNNavMap::AskAbortMission()
     m_AbortNoText->Show();
 }
 
-// Clear the objective display before checking whether the first mission can be aborted.
 // Retail: 0x0049f540
 void CNNNavMap::ConfirmAbortMission()
 {
-    // Yes / no hidden, the info text and the objective
-    // rows blanked.
     m_AbortYesButton->Hide();
     m_AbortYesText->Hide();
     m_AbortNoButton->Hide();
@@ -1043,8 +996,7 @@ void CNNNavMap::ConfirmAbortMission()
         m_ObjectiveText[row]->SetText(g_NNTextScratchB);
     m_ObjectiveScroll->Disable();
 
-    // Abort the first route's mission (not kinds 7 / 8), then leave
-    // the briefing (continue + close) or the NeuroNet screen.
+    // Some missions cannot be aborted.
     BestPath const* const first = BestPathGetFirst();
     if (first == nullptr || first->MissionType == RM_MISSION_TYPE_SCRIPTED ||
         first->MissionType == RM_MISSION_TYPE_UNKNOWN_8)
@@ -1062,11 +1014,7 @@ void CNNNavMap::ConfirmAbortMission()
     }
 }
 
-// ----------------------------------------------------------------------------------------
-// The known-bases list
-// ----------------------------------------------------------------------------------------
-
-// Cache listed bases in visited systems once, keeping the positions in system units.
+// The positions are not scaled.
 // Retail: 0x004a2370
 void CNNNavMap::BuildBaseList()
 {
@@ -1082,19 +1030,16 @@ void CNNNavMap::BuildBaseList()
     for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
-        // Visited systems only (the visit map | the system's own).
         unsigned char systemVisit = GetPlayerVisitFlags(system->GetID());
         systemVisit = (unsigned char)(systemVisit | system->GetVisit());
         if ((systemVisit & VISIT_SHOWN) == 0)
             continue;
 
-        // The system's name, whether or not it has a listed base.
         GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
         m_SystemNames.push_back(std::wstring(g_NNTextScratchB));
         ++systemIndex;
 
-        // Every visited [Object] with a base and a listed name.
         Universe::SystemObject object;
         unsigned const count = (unsigned)system->GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
@@ -1105,7 +1050,6 @@ void CNNNavMap::BuildBaseList()
             objectVisit = (unsigned char)(objectVisit | object.Visit);
             if ((objectVisit & VISIT_SHOWN) == 0)
                 continue;
-            // IsCommodityByBaseListedName's eleven ids_name compares.
             if (!IsCommodityByBaseListedName(object.IDsName))
                 continue;
 
@@ -1117,7 +1061,6 @@ void CNNNavMap::BuildBaseList()
             ++baseIndex;
             m_BaseEntries.push_back(entry);
 
-            // The base's name.
             GetIDsStringWWithRawFallback((unsigned)object.IDsName, g_NNTextScratchB,
                                          g_NNTextScratchCapacity);
             m_BaseNames.push_back(std::wstring(g_NNTextScratchB));
@@ -1129,9 +1072,6 @@ void CNNNavMap::BuildBaseList()
 // Retail: 0x004a2760
 void CNNNavMap::SortBaseList(bool byBase)
 {
-    // A bubble sort over the adjacent pairs until a pass swaps
-    // nothing; _wcsicmp > 0 swaps. By base: the base names; else the system names, the base
-    // names on a tie.
     m_BaseListByBase = byBase;
     int const last = (int)m_BaseEntries.size() - 1;
     bool sorted = false;
@@ -1171,12 +1111,9 @@ void CNNNavMap::SortBaseList(bool byBase)
     } while (!sorted);
 }
 
-// Hide unused rows and include the two extra steps in the scroll range.
 // Retail: 0x004a2930
 void CNNNavMap::RefreshBaseList()
 {
-    // The fifteen rows from m_BaseListFirstRow (signed test), shown with their base and system
-    // names or hidden past the end.
     int const count = (int)m_BaseEntries.size();
     for (int row = 0; row < BASE_LIST_ROWS; ++row)
     {
@@ -1196,7 +1133,7 @@ void CNNNavMap::RefreshBaseList()
         systemText->SetText(m_SystemNames[entry->SystemIndex].c_str());
     }
 
-    // The scroll bar only past fifteen rows (range + 2).
+    // The scroll range is two larger than the number of hidden rows.
     CWinControl* const scroll = m_BaseListScroll;
     int const extra = count - BASE_LIST_ROWS;
     if (extra <= 0)
