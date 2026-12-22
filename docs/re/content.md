@@ -1,192 +1,63 @@
 # Content.dll: campaign and world game logic
 
-`Server.dll` loads `Content.dll` as a set of server controllers. They manage story scripts, random missions, population in space and at bases, NPC radio chatter (GCS), pilot behaviour, base data (`mbases.ini`) and player state. DACOM does not load these controllers. This page documents how Server loads the module, the controllers, the messages between Server and Content, and the translation unit map.
+`Content.dll` has the server's game logic: the campaign, random missions, NPCs in space and in bases, docking, NPC radio messages and the statistics of the player. This page documents its controllers, their messages and how to add one.
 
-Function comments in `src/Game/Content` include original addresses for the module's image base (`0x06ea0000`). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md).
+The behaviour is in the guides [mission scripting](../architecture/mission-scripting.md), [NPC population](../architecture/npc-population.md), [NPC AI](../architecture/npc-ai.md) and [base interiors](../architecture/base-interiors-and-characters.md), the data files in the [INI reference](../ini/README.md).
 
-Mission script formats: [content_mission_script.md](content_mission_script.md) (state machine, `[Trigger]`) and [missions-conditions.md](../ini/missions-conditions.md) / [missions-actions.md](../ini/missions-actions.md) (arguments of `Cnd_*` and `Act_*`).
+## Loading
 
-## Module loading
+`Content.dll` is not a DACOM component. It exports `CreateInstance`, which creates a controller by its name, and `DestroyInstance`. A controller is an object of a class derived from `IDLL` (`src/include/Content/Content.h`) and receives messages in `HandleMessage`.
 
-- The module has no `RegisterComponent`, no `"1.11_..."` IID strings and no `FDUMP`. It imports only `stricmp` from DACOM. Its exports are the same as in the original: `CreateInstance`, `DestroyInstance`, and the class `IDLL` (constructors, destructor, `operator=`, vftable).
-- **Server.dll** loads it. `IServerImpl::Startup` reads `[Initial SP DLLs]` and `[Initial MP DLLs]` of `freelancer.ini` (lines `DLL = <file>, <name>, <priority>`). For each line it calls `pub::Controller::Create(file, name, nullptr, priority)`, which calls `LoadLibrary`, then `GetProcAddress("CreateInstance")`, then `CreateInstance(controllerID, name, parms)`. Content itself calls `Create("Content.dll", ...)` for `Story` and the missions. The module path comes from `GetModuleFileNameA`.
-- `CreateInstance` is a `stricmp` chain over 23 names. An unknown name returns `0`, and Server calls `DestroyInstance(0)` and `FreeLibrary`. The stock `freelancer.ini` lists `AISandbox` and `TestAutomation`, which no module of the original implements, so both take this path.
-- A controller object inherits `IDLL`, which `src/include/Content/Content.h` declares with the module's other shared types. Slot 0 is `HandleMessage(msg, payload)` (pure virtual in the base). Slot 1 is the destructor (`DestroyInstance` calls it with `1`). `controllerID` is a 30-bit counter.
-- The priority sets the order in the controller queue: `HIGHEST=0 ... LOWEST=4`.
-- `pub::Controller::SetHeartbeatInterval` (in seconds) sets the tick rate. The tick message is `0x20`. An interval below 0 (default `-1`) disables the tick. An interval above 0 accumulates `dt` and sends `0x20` with `float* dt` in the payload.
+Server creates the controllers named in `[Initial SP DLLs]` or `[Initial MP DLLs]` of [`freelancer.ini`](../ini/freelancer-ini.md#initial-sp-dlls-and-initial-mp-dlls). Code creates others with `pub::Controller::Create`. An unknown name creates nothing.
 
 ## Controllers
 
-| Name | SP/MP | Priority (ini) | Heartbeat | Role |
-|---|---|---|---|---|
-| `GameSupport` | both | HIGHEST | 1.0 s | Loads all data tables (see below), player state, statistics, save/load of `[mPlayer]`, system changes, best paths |
-| `SpaceSupport` | both | NORMAL | 1.0 s | Gates, docks, docking queues, ship creation/outfitting, trade lane, combat reputation |
-| `BaseSupport` | both | NORMAL | none | Bases: GCS scripts of bartenders/traders (`scripts\gcs\genericScripts.ini`), news, GF object selection |
-| `SpacePop` | both | LOWEST | 3.0 s | Space populator (encounters) |
-| `BasePop` | both | LOWEST | none | Base populator (room NPCs) |
-| `StoryLauncher` | SP only | BELOW_NORMAL | none | Reads `missions\specific_npc.ini`; on message `7` creates `Story` |
-| `Story` | SP | (created by code, NORMAL) | 5.0 s | Campaign: `[StoryInfo]`, chapter number, launches `Mission_*` |
-| `Mission_01a`, `Mission_01b`, `Mission_02` ... `Mission_13` | SP | - | set by the constructor (0.033 s for `01a`) | Story missions: in the original each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest); in the decomp `Mission_02` ... `Mission_12` are one class, `CChapterMission`, built from a row of `STORY_CHAPTER_ROWS` ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)) |
-| `GenericMission` | SP | - | - | Story mission from an arbitrary INI (path is `CreateParms+0xC`) |
-| `DestroyMission` | both | - | 1.0 s | Random "destroy" mission (offer at a base; 0x29C bytes) |
-
-`Story`, `Mission_*`, `GenericMission` and `DestroyMission` are created on demand. The initial DLL lists omit them. The literal `"Mission_01a"` occurs once in Content, in `CreateInstance`. The `NewPlayer.fl` template sets the first `Mission = Mission_01a` (see below).
-
-Content implements subclasses of these Server and Common types: `CStateMachine`, `CMessageHandler` and `CSMEventData` (random missions, GCS), `CCommReferrable`, `pub::AI::CBaseOp` and `CBaseHint` (directives and guides), `pub::AI::Personality`, `pub::Reputation::CEnumerator` and `pub::System::CZoneEnumerator`. Server and Common call them through virtual methods, so a function with no callers inside Content can still be called from outside.
-
-## Server to Content messages
-
-A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controllers. The message numbers come from Server (`IServerImpl::*`). Only the numbers whose source is known are listed. The payload records are in `src/include/Server/ControllerMessages.h` (the object events 0x0D, 0x13, 0x18, 0x38 and 0x39 in `src/include/Server/GameObjectEvents.h`).
-
-| msg | Event | Handled by |
-|---:|---|---|
-| 0 | player equipment | GameSupport |
-| 1 / 2 | `BaseEnter` / `BaseExit` (payload `BaseMessage`) | GameSupport, BaseSupport |
-| 4 / 5 | save `[mPlayer]` to `FILE*` / load from `INIReader*` (payload `PlayerSaveMessage` / `PlayerLoadMessage`) | GameSupport, Story, missions |
-| 6 | `PlayerLaunch` (payload `PlayerLaunchMessage`) | missions |
-| 7 | player login (`Login`, character change, MP logout) | StoryLauncher |
-| 8 | MP logout | GameSupport |
-| 0xB | `CommComplete` (payload `CommCompleteMessage`) | SpaceSupport |
-| 0x16 / 0x17 | trade lane entry / exit (payload `TradelaneMessage`) | GameSupport, SpacePop (0x16) |
-| 0x1B | `GFObjSelect` (payload `BarCharacterSelectMessage`) | BaseSupport |
-| 0x20 | heartbeat (`float dt`) | all with an interval `> 0` |
-| 0x25 | a ship left its system through a gate or its dock (payload `ShipLeftSystemMessage`) | GameSupport, SpaceSupport |
-| 0x29 / 0x2A | `LocationEnter` / `LocationExit` (payload `LocationMessage` `{locationID, playerID}`) | GameSupport, BaseSupport, BasePop |
-| 0x31 | `RequestBestPath` (payload `BestPathRequestMessage`) | GameSupport |
-| 0x32 / 0x36 | free terminal request (`FreeTerminalRequestMessage`); tail of `PlayerLaunch` (`SpaceEnterMessage`) | SpaceSupport, SpacePop (0x36) |
-| 0x33 | `RequestPlayerStats` | GameSupport |
-| 0x37 | a player's ship left space (`SpaceExitMessage`) | GameSupport |
-| 0x39 | an object was destroyed (`ObjectDestroyedMessage`, `GameObjectEvents.h`) | GameSupport, SpaceSupport |
-| 0x3A / 0x3B | system change (`SystemExitMessage` / `SystemEnterMessage`) | GameSupport; 0x3B: SpacePop |
-| 0x40 / 0x41 | save load/store after `Reputation` | GameSupport |
-
-Content.dll generates messages from `0x1000` onwards. The NPC controller ID (`m_ControllerID`) is the ID of the mission, encounter or population controller that spawned the ship.
-
-| Message | Recipient | Payload or action |
-|---|---|---|
-| `0x1000` | Story mission (`s_StoryMissionController`) | `Story` activates the initial mission triggers. |
-| `0x1001` | Broadcast | `CombatStateMessage` with `CSNType` |
-| `0x1002`, `0x100A` | SpaceSupport, NPC controller respectively | `NpcShipSystemMessage` |
-| `0x1003`, `0x100E` | SpaceSupport | `ObjectPairMessage` (`0x100E` means "ship in sights") |
-| `0x1004` | SpaceSupport | `FleeRequestMessage` |
-| `0x1005` | Broadcast | `DamageReputationMessage` |
-| `0x1006` | NPC controller | `GuideNotFollowedMessage` after the NPC's fifth reminder. The mission fails. |
-| `0x1007` | Broadcast | Dock target ID |
-| `0x1008` | NPC controller | `LeadObjectMessage`. No controller handles it. |
-| `0x1009` | Broadcast | `FormationLeaderChangedMessage` |
-| `0x100B` | Broadcast | `PlayerMissionChangedMessage` |
-| `0x100C` | Sending mission (`CMissionObject`, `m_ControllerID`) | List of encounter IDs |
-| `0x100D` | Broadcast | `RumorHeardMessage` |
-| `0x100F` | Internal to the mission script | The script creates `NpcSystemEnterMessage` for trigger conditions without sending it to a controller. |
-| `0x1010` | Broadcast | Address of the new NPC ship |
-| `0x1011` | NPC controller | `TetherObjectMessage` |
-
-## Story and campaign
-
-- `StoryLauncher` reads `[NPC]` from `missions\specific_npc.ini` (named story NPCs). On message `7` it calls `pub::Controller::Create(<Content.dll path>, "Story", {playerId}, NORMAL)`. There is no `StoryLauncher` in multiplayer.
-- `Story` stores the mission name (default `"No_Mission"`), the chapter number `MissionNum` (0...42), `delta_worth` (the wealth required for the next chapter) and `ship_bought`. The save format is:
-
-  ```
-  [StoryInfo]
-  Mission = <Mission_NN | GenericMission [path]>
-  MissionNum = <n>
-  delta_worth = <number>
-  ship_bought = <0|1>
-  ```
-
-  On load (message 5) it creates a controller from the `Mission` field and sends it the messages `5` and `0x1000`.
-- The template `NewPlayer.fl` in `bin\` (encrypted `FLS1`) sets the first mission of a new single-player save with `[StoryInfo] Mission = Mission_01a, MissionNum = 1, delta_worth = -1`. `Server.dll` (`PlayerDB::CreateRestartFile`) copies it into the new save. `InitialWorld.ini` has no part in the story.
-- After missions 1 to 5, 7 and 8, `Story` starts the next chapter once the player's net worth reaches the saved `delta_worth` target and no mission is active ([chapter numbers](content_mission_script.md#chapter-numbers)).
-- Mission 01a leads directly to 01b. Missions 6, 9, 10, 11 and 12 also start the next mission directly. `MissionNum = 42` marks the end of the campaign.
-
-Details of the mission state machine: [content_mission_script.md](content_mission_script.md).
-
-## Random missions and populators
-
-- When a player accepts a job, the base controller reads the mission type from the offer (`mission_type = DestroyMission` in `mbases.ini`). It can also restore a job from `[RandomMission]` in a save. `CRandomMissionGenerator` builds the offer from a tree of `DecisionNode` and `DataNode` entries. `CDestroyMission` then runs state machines for the encounter, ships, solars and loot. Story missions instead run scripted `[Trigger]` sections.
-- **SpacePop** handles only `0x16` (trade lane), `0x20` (heartbeat), `0x36` (player launch) and `0x3B` (system change). The tick walks the live systems and zones. For each zone that has loaded `EncounterParameters` and is not yet saturated, it builds a formation: zone selection over three rings (10 m, 2,000 m, 4,000 m) and three spawn passes. The "population enabled" flag defaults to `true`.
-- Encounter data is in `universe\systems\<sys>\<sys>.ini`, section `[EncounterParameters]` (`nickname`, `filename = missions\encounters\*.ini`). The file contains `[EncounterFormation]` (`ship_by_class`, `pilot_job`, `formation_by_class`, `behavior`, `arrival`, `permutation`) and `[Creation]`. The names of ship, pilot and formation classes are resolved in the tables that GameSupport loads.
-- **BasePop** fills a room on message `0x29` (LOCATION_ENTER). It uses the placements whose path contains `zg`, `npc`, a part starting with `m`, and `a` (in this order, any case), and takes the characters from the faction pool in `mbases.ini`, with the `GF_NPC` nickname as role. On `0x2A` it destroys them. The bartender and dealer roles (`trader`, `shipdealer`, `equipment`, `bartender`) are `[mRoom] fixture` characters that GameSupport creates at BASE_ENTER.
-
-## GameSupport data
-
-On creation, GameSupport reads these files with `INIReader` (paths relative to `pub::GetDataPath()`):
-
-- `audio\voices_space_*.ini`, `audio\voices_recognizable.ini`
-- `missions\empathy.ini`
-- `missions\voice_properties.ini`
-- `missions\formations.ini` (`[Formation]`)
-- `missions\pilots_population.ini`, `missions\pilots_story.ini`
-- `missions\npcships.ini`, `missions\npcships_test.ini` (always)
-- `missions\faction_prop.ini`
-- `equipment\commodities_per_faction.ini`
-- `missions\shipclasses.ini`, `ships\shiparch.ini`
-- `missions\lootprops.ini`
-- `scripts\GCS\GCSExcl.ini`
-- `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`
-
-`mbases.ini` (`[MBase]`, `[BaseFaction]`, bar NPCs, offers) is read in a separate pass.
-
-Player save (`[mPlayer]`): `locked_gate`, `vnpc`, `rumor`, `can_dock`, `dock_exception`, `can_tl`, `tlr_exception` and statistics. `[RandomMission]` recreates the controller. SpaceSupport writes `[locked_gates]` (`locked_gate`, `npc_locked_gate`). `DynBaseInfo` and `DynSysInfo` are read on load (`0x40`).
-
-## AI interface: `pub::AI::CContentCallback`
-
-Content does not import `IBehaviorManager::SetContentCallback`. Server calls it from `pub::AI::SubmitState` (type 0: state graph, `CDirectiveCallback`, `CContentCallback`, `Personality`).
-
-Two Content AI classes inherit `CContentCallback`. It has ten slots: `follow_event`, `tether_object_event`, `lead_object_event`, `ship_in_sights_event`, `request_flee_destination`, `information_request`, `scan_state_change`, `combat_state_notification`, `combat_drift_event` and `get_creation_type`.
-
-- The class for a system's `[Object]` entry overrides only `combat_state_notification`, which sends message `0x1001` (`CombatStateMessage`).
-- The encounter ship overrides nine slots. `get_creation_type` reads an object field.
-- The other slots are Common no-ops (`get_creation_type` returns 3).
-
-A factory builds directives by type: `Idle`, `Delay`, `Goto`, `Trail`, `Follow`, `Guide`, `Face`, `Dock`, `InstantTradelane`, `Launch`, `WaitForPlayerManeuver`, `TractorBeam`, `Cancel`. Pilot personalities are read from `pilots_*.ini` (`Personality` and the nested `*UseStruct`, `*ReactionStruct` and `JobStruct`).
-
-## Translation unit map
-
-In the original, Content is built from 65 `.obj` files, whose boundaries follow the shared header of static IDs (`CreateID("any")`, `"house_fighters"`, and so on). The source comments number them as "TU". The tail `06fa9000`–`06fb2221` is CRT code, `__ehhandler`s and EH funclets, and each of those belongs to its parent function.
-
-The decomp's files are in the subdirectories `Core`, `Missions`, `RandomMissions`, `Encounters`, `NPCs`, `Bases`, `SpaceSupport`, `Comms`, `Guides` and `Universe` of `src/Game/Content/`. The table names files without the subdirectory.
-
-Except for `CChapterMission`, each class of the original is one class in the decomp. The decomp adds no shared base class that the original lacks.
-
-| TU | Addresses | Subsystem | `src/Game/Content/` |
+| Name | Priority | Heartbeat | Task |
 |---|---|---|---|
-| 0–14 | `06ea1000`–`06ea5c10` | `GenericMission`, `Mission_01a` ... `Mission_13` | `StoryMissions.cpp`, `StaticIDs.h` |
-| 15, 16 | `06ea5c10`–`06ea7750` | `Story`, `StoryLauncher` | `Story.cpp`, `StoryLauncher.cpp` |
-| 17, 22 | `06ea7750`–`06eb2670`, `06ed3d90`–`06ed4220` | `mbases.ini` base, GF_NPC records, ranks | `BaseDB.*`, `BarCharacters.*`, `BaseNpcRecords.cpp` |
-| 18, 52 | `06eb2670`–`06eb3ec0`, `06f5a2e0`–`06f5c760` | `BasePop`, `SpacePop` | `BasePop.*`, `SpacePop.*` |
-| 19 | `06eb3ec0`–`06eb6c00` | `BaseSupport`, news | `BaseSupport.*` |
-| 20 | `06eb6c00`–`06eb7360` | space object base | `ContentSpaceObj.*` |
-| 21 | `06eb7360`–`06ed3d90` | mission trigger engine (`[Trigger]`, `Cnd_*`/`Act_*`) | `MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionNag.*` |
-| 23 | `06ed4220`–`06ed5390` | `[CharacterEncounter]`, RTC scenes | `RTCScripts.*` |
-| 24 | `06ed5390`–`06ed5a70` | solar NPCs (`[Object]`) | `SolarNpc.*` |
-| 25 | `06ed5a70`–`06eeea30` | GCS (radio chatter) | `Gcs.*`, `GcsLines.cpp`, `GcsConversations.cpp`, `GcsInternal.h` |
-| 26 | `06eeea30`–`06eef190` | `CreateInstance`/`DestroyInstance` | `Content.cpp` |
-| 27 | `06eef190`–`06ef2070` | `DestroyMission` | `DestroyMission.cpp`, `RandomMission.cpp` |
-| 28 | `06ef2070`–`06ef3630` | mission dialogs | `MissionDialogs.*` |
-| 29, 30, 32 | `06ef3630`–`06efb350`, `06efe100`–`06efe8e0` | encounter parameters, zone population, `formations.ini` | `EncounterParameters.*`, `ZonePopulation.*`, `Formations.*` |
-| 31, 59, 60, 62 | `06efb350`–`06efe100`, `06f802b0`–`06f84060`, `06f94d10`–`06f97360` | `SPParams`/`TLParams`, `SP_Attack`/`TL_Attack`, `KillableSolar` | `RandomEncounters.*`, `RandomMissionLoot.*` |
-| 33 | `06efe8e0`–`06f00670` | `GameSupport`, the loader of the static game tables | `GameSupport.cpp`, `GameTables.*` |
-| 34 | `06f00670`–`06f03fa0` | GenericScripts, `GCS_Exclusions` | `GenericScripts.*` |
-| 35 | `06f03fa0`–`06f056d0` | loot properties | `LootProps.*`, `MissionVendorOffers.*` |
-| 36 | `06f056d0`–`06f05d00` | `StateMachine` message router | `ContentMessageRouter.*` |
-| 37 | `06f05d00`–`06f0e000` | guides (`MB_DOCKGUIDE`, `goto`, `patrol_path`, ...) | `Guides.*`, `GotoGuides.cpp`, `PatrolGuides.cpp` |
-| 38 | `06f0e000`–`06f24080` | mission object: `HandleMessage`, `CMissionObject::LoadMission`, saving | `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp` |
-| 39 | `06f24080`–`06f24670` | data path (`pub::GetDataPath`) | `DataPath.cpp` |
-| 40 | `06f24670`–`06f28f60` | `[ObjList]` directives | `MissionObjList.*`, `ObjListDirective.h` |
-| 41 | `06f28f60`–`06f31190` | system graph, jump paths | `SystemConnections.*` |
-| 42, 43 | `06f31190`–`06f34ef0` | `npcships.ini`, NPC names, NPC ship | `NpcArchetypes.*`, `NpcNames.*`, `ContentNpcShip.*` |
-| 44 | `06f34ef0`–`06f36f10` | cargo, faction goods | `Cargo.*` |
-| 45 | `06f36f10`–`06f46940` | pilot personalities, patrol paths | `PilotPersonalities.*`, `PatrolPath.*` |
-| 46 | `06f46940`–`06f4a780` | player state | `ContentPlayerState.cpp`, `ContentPlayerState.h` |
-| 47, 49, 51, 63 | `06f4a780`–`06f4ed80`, `06f55e20`–`06f56f50`, `06f57cb0`–`06f5a2e0`, `06f97360`–`06fa75c0` | RankDiff, bonus loot, ship classes, random mission generator | `RandomMission.*`, `RandomMissionDB.*`, `RandomMissionObject.*`, `RandomMissionLoot.*`, `RandomMissionGen.*`, `Voices.cpp` |
-| 48 | `06f4ed80`–`06f55e20` | faction properties | `FactionProps.*` |
-| 50 | `06f56f50`–`06f57cb0` | NPC ship base (directives, damage) | `ContentShipBase.*` |
-| 54 | `06f6b840`–`06f6fa90` | access/docking control (`dock_disallowed`) | `DockQueues.*` |
-| 53 | `06f5c760`–`06f6b840` | `SpaceSupport`, docking queues, spawn, voices | `SpaceSupport.*`, `DockQueues.*`, `DockLaunchQueue.*`, `ShipFormations.*`, `GateLocks.*`, `NpcShipEventList.*`, `SpawnPlacement.*`, `SpacePaths.*`, `Voices.*` |
-| 55 | `06f6fa90`–`06f6fd90` | trade lane requests | `TradelaneRequests.*` |
-| 56 | `06f6fd90`–`06f70dd0` | combat reputation | `CombatReputation.*` |
-| 57, 61 | `06f70dd0`–`06f71fc0`, `06f84060`–`06f94d10` | random mission automata and runtime | `RandomMissionRuntime.*`, `RandomMissionMachine.*`, `RandomMissionTriggers.cpp`, `RandomMissionVignette.cpp`, `RandomMissionOffer.h` |
-| 58, 64 | `06f71fc0`–`06f802b0`, `06fa75c0`–`06fa9000` | `SystemInfo`, zones, shared STL helpers | `SystemInfo.*`, `SystemInfoTradeLanes.cpp`, `TradeLane.h`, `SystemZoneEnumerator.*` |
+| `GameSupport` | `HIGHEST` | 1 s | Loads the [data tables](../ini/systems-and-bases.md#1-loading-order), player state and statistics, best paths |
+| `SpaceSupport` | `NORMAL` | 1 s | Gates, docks, launches, trade lanes, NPC ships, reputation changes in combat |
+| `BaseSupport` | `NORMAL` | none | Conversations, news and offers in bases |
+| `StoryLauncher` | `BELOW_NORMAL` | none | Single player only. Creates `Story` when the player logs in. |
+| `SpacePop` | `LOWEST` | 3 s | Random encounters |
+| `BasePop` | `LOWEST` | none | Room characters without a fixed place |
+| `Story` | `NORMAL` | 5 s | The campaign: creates the controller of the current mission and the next one after it |
+| `Mission_01a`, `Mission_01b`, `Mission_02` to `Mission_13` | `ABOVE_NORMAL`, `NORMAL` after a load | 1/30 s | Story missions |
+| `GenericMission` | as a story mission | 1/30 s | A mission from the INI file that the save names |
+| `DestroyMission` | `ABOVE_NORMAL` | 1 s | Random missions |
 
-Shared STL instantiations (TU64, TU17 map nodes) are ordinary containers of the modern STL at the point of use in the decomp. They are not separate functions.
+The initial lists name the first six. `StoryLauncher` creates `Story`, and missions are created when they start. `bin\freelancer.ini` also lists `AISandbox` and `TestAutomation`, which do not exist.
+
+## Messages
+
+`pub::Controller::Message` in `src/include/Server/Controller.h` lists all messages with sender, payload and the mission condition that they fire. The payload records are in `ControllerMessages.h` and `GameObjectEvents.h` beside it. Values below `0x1000` are from Server, the others from Content.
+
+- `pub::Controller::_SendMessage` calls the receiver directly. An ID without value bits means all controllers, in the order of their priority.
+- `HEARTBEAT` has the elapsed time in seconds. `SetHeartbeatInterval` sets the interval; a negative one turns it off.
+- `pub::Controller::Destroy` sends `CONTROLLER_DESTROYED` at once. The object is deleted at the next heartbeat pass, so it can destroy itself in `HandleMessage`.
+
+## Adding a controller
+
+1. Derive a class from `IDLL` and handle the messages you need in `HandleMessage`. Ignore the others.
+2. Write a create function and add it with its name to `FACTORIES` in `src/Game/Content/Core/Content.cpp`. The number of names is checked there.
+3. Add a `DLL` line to both initial lists of `freelancer.ini`, or create the controller with `pub::Controller::Create`.
+
+Another DLL can also provide controllers, if it exports `CreateInstance` and `DestroyInstance`. A [story mission](../architecture/mission-scripting.md#campaign-order-in-contentdll) needs further entries.
+
+## Reports of the AI
+
+The AI of an NPC reports to a `pub::AI::CContentCallback` (`src/include/Common/PubAI.h`): events of formations, attacks and damage, and requests for a flee destination or the cargo of a target. Each function has an empty default. Content implements the interface for ships in `CContentNpcShip` and for solars in `CSolarNpc`, and passes it to `pub::AI::SubmitState` with the pilot's personality and state graph.
+
+## Source folders
+
+| Folder of `src/Game/Content` | Content |
+|---|---|
+| `Core` | Entry points, `GameSupport`, data tables, player state |
+| `Missions` | `Story`, story missions, triggers, conditions, actions, objectives |
+| `RandomMissions` | Offers, generator and runtime of random missions |
+| `Encounters` | Encounter files, zone population, formations |
+| `NPCs` | NPC ships and solars, pilots, factions, names, cargo |
+| `SpaceSupport` | `SpaceSupport`, `SpacePop`, docking queues, gate locks, trade lanes |
+| `Bases` | `BaseSupport`, `BasePop`, `mBases.ini`, bar characters |
+| `Comms` | Radio messages and voices |
+| `Guides` | The reminders and markers that lead the player |
+| `Universe` | Systems, zones and paths between systems |
