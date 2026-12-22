@@ -564,6 +564,17 @@ namespace
                 }
             }
 
+            // The server removed the ship in the same frame.
+            if (object == nullptr)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: jump to system %u without a ship of the player; "
+                      "ignored\n",
+                      __FILE__, __LINE__, s_PendingJumpSystem);
+                s_PendingJumpSystem = 0;
+                return;
+            }
+
             RefreshLoadingProgress();
 
             PhySys::CreateParms parms;
