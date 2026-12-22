@@ -1,5 +1,4 @@
-// CSimple, the base of the simple physical objects (owner player, physics creation), and
-// CEquipmentObj.
+// CSimple, the base of all objects with an id, and CEquipmentObj.
 //
 // Retail: Common.dll, Common\CSimple.cpp.
 
@@ -24,7 +23,7 @@ using CmnCobject::CopyMatrix9;
 namespace
 {
     const float HIT_PTS_NEGATIVE_FALLBACK = 0.5f;
-    // m_CachedRadius before the bounds are cached; 0 is a valid radius.
+    // 0 is a valid radius.
     constexpr float RADIUS_NOT_CACHED = -1.0f;
 } // namespace
 
@@ -43,7 +42,6 @@ CEquipmentObj::~CEquipmentObj()
 CSimple::CSimple(Class objectClass)
     : CObject(objectClass)
 {
-    // m_AttachedDamageObjs and the CWatchable base default-construct.
     m_SimpleFlags = SIMPLE_FLAG_TARGETABLE;
     m_CurrentZone = nullptr;
     m_ZoneImmersion = 0.0f;
@@ -56,12 +54,10 @@ CSimple::CSimple(Class objectClass)
     m_TypeBits = 0;
 }
 
-// The CObject half is CObject's copy constructor.
 // Retail: 0x062811b0
 CSimple::CSimple(CSimple const& other)
     : CObject(other)
     , CWatchable()
-    // Only bit 0 (targetable) is copied.
     , m_SimpleFlags((unsigned char)(other.m_SimpleFlags & SIMPLE_FLAG_TARGETABLE))
     , m_CurrentZone(other.m_CurrentZone)
     , m_ZoneImmersion(other.m_ZoneImmersion)
@@ -74,13 +70,12 @@ CSimple::CSimple(CSimple const& other)
     , m_CachedRadius(other.m_CachedRadius)
     , m_TypeBits(other.m_TypeBits)
 {
-    // The CWatchable base starts empty so the copy does not share other's watcher chain.
+    // The copy has no watchers.
 }
 
 // Retail: 0x062b5980
 CSimple::~CSimple()
 {
-    // m_AttachedDamageObjs and the CWatchable base are torn down after this body.
     PhySys::SetCollisionState(this, false);
 }
 
@@ -97,7 +92,7 @@ void CSimple::Disconnect(IObjDB* objDB)
         m_ObjectDB = nullptr;
 }
 
-// Use the archetype type only if the object has none yet. The instance is not created here.
+// A type that is already set stays.
 // Retail: 0x062b5cd0
 void CSimple::Open(Archetype::CRootArchetype* arch)
 {
@@ -106,7 +101,7 @@ void CSimple::Open(Archetype::CRootArchetype* arch)
         m_TypeBits = GetArchetype()->ObjectType;
 }
 
-// Cache a world-space centre and radius from physics or the engine extent.
+// The centre is in world space.
 // Retail: 0x062b5ed0
 void CSimple::CachePhysicalProps()
 {
@@ -136,32 +131,26 @@ float CSimple::GetHitPts() const
 // Retail: 0x062b5fd0
 void CSimple::SetHitPts(float newHitPts)
 {
-    // No clamping.
     m_HitPts = newHitPts;
 }
 
 // Retail: 0x062b5fe0
 double CSimple::GetRelativeHealth() const
 {
-    // Unrounded. The archetype's HitPts is not tested for zero.
     return (double)m_HitPts / GetArchetype()->HitPts;
 }
 
-// Disable controllers through the base implementation so a system switch can reattach them.
 // Retail: 0x062b5f60
 void CSimple::UnmakePhysical()
 {
-    // The virtual DisableControllers must run, or the controllers stay "enabled" on the dead
-    // core and are never registered on the new one (ship frozen after a system switch).
+    // DisableControllers must run, else the controllers are not registered for the new body and the
+    // ship cannot move after a change of system.
     CObject::UnmakePhysical();
 }
 
-// Scale zone interference by the last sampled immersion and cap it at one.
 // Retail: 0x062b5e00
 float CSimple::GetScannerInterference() const
 {
-    // The zone's own interference scales the immersion cached by UpdateZones; the result is
-    // clamped to 1.0 (NaN gives 1.0).
     float result = 0.0f;
     if (m_CurrentZone != nullptr)
     {
@@ -216,7 +205,6 @@ bool CSimple::IsTargetable() const
     return (m_SimpleFlags & SIMPLE_FLAG_TARGETABLE) != 0;
 }
 
-// Apply initial health and update the existing engine instance before creating physics.
 // Retail: 0x062b5b60
 void CSimple::Init(CreateParms const& parms)
 {
@@ -224,12 +212,10 @@ void CSimple::Init(CreateParms const& parms)
     Connect(parms.ObjDB);
     m_OwnerPlayer = parms.OwnerPlayer;
 
-    // -1.0f (exact bit compare) means "archetype max".
     if (parms.HitPts == HIT_PTS_USE_MAX)
     {
         m_HitPts = GetArchetype()->HitPts;
     }
-    // NaN goes on to the max check, and is kept.
     else if (!(parms.HitPts < 0.0f))
     {
         float const archMax = GetArchetype()->HitPts;
@@ -260,13 +246,12 @@ void CSimple::Init(CreateParms const& parms)
     m_Transform.translation = parms.Pos;
     CopyMatrix9(m_Transform.rotation, parms.Orient);
 
-    // The engine instance was made by whoever created this object (see CSimple::Open).
+    // The creator of the object has made the engine instance.
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, 0.0f);
 
     InitPhysics(parms.Velocity, parms.AngularVelocity);
 }
 
-// Find the smallest physical zone at the local or last reported position.
 // Retail: 0x062b5d00
 void CSimple::UpdateZones()
 {
@@ -277,9 +262,7 @@ void CSimple::UpdateZones()
         return;
     }
 
-    // A multiplayer server samples a player-owned object at the latest position its client
-    // reported (the CRemotePhysicsController in GolemController); otherwise, a failed cast
-    // included, the local position.
+    // The server takes the last position that the client of a player's ship has sent.
     Vector pos;
     if (IsMPServer() && m_OwnerPlayer != 0)
     {
@@ -287,7 +270,7 @@ void CSimple::UpdateZones()
             dynamic_cast<CRemotePhysicsController*>(GolemController);
         if (remote != nullptr)
         {
-            // No client sample yet: clear the zone but retain the cached immersion.
+            // Nothing received yet. The immersion stays as it is.
             if (remote->GetSampleCount() == 0)
             {
                 m_CurrentZone = nullptr;
@@ -316,7 +299,6 @@ void CSimple::UpdateZones()
     m_ZoneImmersion = zone->GetImmersion(pos);
 }
 
-// Populate the cached bounds on first use. Zero is a valid radius.
 // Retail: 0x062b5e60
 float CSimple::GetPhysicalRadiusR(Vector& outCenter) const
 {
@@ -326,7 +308,6 @@ float CSimple::GetPhysicalRadiusR(Vector& outCenter) const
     return m_CachedRadius;
 }
 
-// Refresh cached bounds after moving the hierarchy.
 // Retail: 0x062b5ea0
 void CSimple::BeamObject(Vector const& pos, Matrix const& orient, bool attach)
 {

@@ -1,7 +1,4 @@
-// ArchGroup, a destructible group of sub-objects of a ship or solar, ArchGroupManager, the
-// per-object map of groups, and ArchGrpTraverser, which walks that map.
-//
-// Implemented in Objects/ArchGroupManager.cpp.
+// The collision groups of a ship or solar: ArchGroup, ArchGroupManager and ArchGrpTraverser.
 //
 // Retail: Common.dll, classes CArchGroup and CArchGroupManager.
 
@@ -20,61 +17,43 @@
 struct CObject;
 struct CEqObj;
 
-// SubObjectID and CollisionGroupDesc are declared in Archetype.h, so that PlayerData
-// (PlayerData.h) can hold them by value without this header.
-
 class COMMON_API ArchGroup  // retail: CArchGroup
 {
-    // Destroy is protected; the manager calls it, so the manager is a friend.
     friend class ArchGroupManager;
 
 public:
-    // The owner pointer parameter itself is const.
     ArchGroup(Archetype::CollisionGroup const& arch, CEqObj* const ownerObj);
     ~ArchGroup();
-    // No copy assignment.
     ArchGroup& operator=(ArchGroup const&) = delete;
 
     void SetRelativeHealth(float frac);
-    // Returns double: the quotient unrounded, which the callers use unrounded.
+    // 0 to 1.
     double GetRelativeHealth() const;
-    // Records the fate. DestroyDeadGroups handles the instance later.
+    // Only sets the fate. DestroyDeadGroups removes the group later.
     void Kill(DamageEntry::SubObjFate fateValue);
     DamageEntry::SubObjFate GetFate() const;
-    // True once m_State is STATE_KILLED or STATE_DESTROYED.
+    // Killed or destroyed.
     bool IsDead() const;
-    // True once m_State is STATE_DESTROYED.
     bool IsDestroyed() const;
-    // Fills out.ID from m_Arch->ID and out.Health from
-    // m_HitPts / m_Arch->HitPts (same ratio as GetRelativeHealth).
     void GetCollisionGroupDesc(CollisionGroupDesc& out) const;
     CacheString const& Name() const;
-    // m_Arch->ID.
     unsigned short GetID() const;
-    // -1 once destroyed, else m_RootIndex.
+    // -1 for a destroyed group.
     long GetRootIndex() const;
-    // False once destroyed; else IsDescendant(m_RootIndex, instIndex).
     bool IsInstInGroup(long instIndex) const;
-    // out = (0,0,0); false once destroyed or m_RootIndex == -1; else out = the velocity of the
-    // CObject on the root instance, true.
+    // False without an instance.
     bool GetVelocity(Vector& out) const;
-    // out = (0,0,0); false once destroyed or m_RootIndex == -1. Otherwise fills the
-    // m_BoundsValid/m_BoundRadius/m_BoundCenter cache once via GetBoundingSphere, then returns
-    // the cached (root-local) center re-based into world space through
-    // IEngine::GetInstanceTransform(m_RootIndex) and TransformPoint, the same
-    // pair CExternalEquip::GetConnectionPosition uses.
+    // The centre of the bounding sphere in world space. False without an instance.
     bool GetCenterOfMass(Vector& out) const;
-    // Same guards and the same one-shot cache fill, but hands back m_BoundRadius
-    // untransformed.
+    // Of the bounding sphere. False without an instance.
     bool GetRadius(float& out) const;
-    // -1 once destroyed; else Hierarchy::GetDepth(m_RootIndex, instIndex).
+    // -1 if the instance does not belong to the group.
     int InstDepthInGroup(long instIndex) const;
     float GetHitPoints() const;
     void SetHitPoints(float newHitPts);
-    // Returns double: the exact int value, which the callers use unrounded.
     double GetMaxHitPoints() const;
     unsigned GetCollisionGroupType() const;
-    // Transfers ownership of the detached object to the caller.
+    // The caller takes over the reference.
     CObject* RetreiveDestroyedObj();
     bool Separable() const;
     bool DestroysParent() const;
@@ -86,37 +65,22 @@ public:
     unsigned LinkedEquipmentType() const;
     float LinkedEquipmentDamage() const;
     float ExplosionResistance() const;
-    // m_Arch->DmgObjs and m_Arch->GroupDmgObjs.
     Archetype::DamageObjInfoList const& ParentDamageObjs() const;
     Archetype::DamageObjInfoList const& GroupDamageObjs() const;
-    // m_Arch->Fuses.
     std::vector<Archetype::GroupFuse> const& FuseIgnitions() const;
 
 protected:
-    // Called by ArchGroupManager only.
     void Destroy();
-    // Called at the end of the constructor: for every entry of the parent then the group
-    // damage-object list, looks the archetype up with Archetype::GetSimple and, when found,
-    // loads it.
+    // Loads the archetypes of the damage objects.
     void LoadDamageObjs();
-    // Called at the end of the destructor: the same two walks, releasing each archetype
-    // instead.
+    // Releases them.
     void FreeDamageObjs();
-    // For every {hardpoint, archetype} entry whose hardpoint exists on target and is not yet
-    // recorded on the owner: records it, spawns a CObject of that archetype, connects its
-    // "DpConnect" to the hardpoint and, when that succeeds, builds its physics body and
-    // attaches it to target. Called by Destroy.
+    // Attaches the damage objects to the hardpoints of target that have none yet.
     void AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const;
-    // Builds a world-space AABB over the group's root instance extent plus every descendant
-    // instance whose m_Owner->InstToSubobjID() equals this group's m_Arch->ID, reduces it to
-    // a centre/radius, refines the radius against every contributing child sphere, and
-    // finally maps the centre back into the root instance's local frame. Only ever called
-    // through the GetCenterOfMass/GetRadius cache fill above.
+    // The sphere around the instances of the group, in the space of the root instance.
     void GetBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 public:
-    // m_State values: the constructor sets STATE_ALIVE, Kill STATE_KILLED, Destroy
-    // STATE_DESTROYED.
     enum
     {
         STATE_ALIVE = 1,
@@ -130,20 +94,18 @@ public:
 private:
     CEqObj* m_Owner;
     Archetype::CollisionGroup const* m_Arch;
-    int m_RootIndex;                              // set by FindChild; -1 for none
+    int m_RootIndex;                              // -1 for none
     float m_HitPts;
-    int m_State;                                  // STATE_*
+    int m_State;
     DamageEntry::SubObjFate m_Fate;
     CObject* m_DestroyedObj;
-    // Bounds cache, filled once by GetCenterOfMass or GetRadius through GetBoundingSphere.
-    // Mutable because those three functions are const.
+    // Filled by the first GetCenterOfMass or GetRadius.
     mutable bool m_BoundsValid;
     mutable float m_BoundRadius;
     mutable Vector m_BoundCenter;
 };
 
-// Cursor for ArchGroupManager::Traverse(): an "at start" flag plus the current position. The
-// position is the current group's map key.
+// The state of a walk over the groups.
 class COMMON_API ArchGrpTraverser  // retail: CArchGrpTraverser
 {
 public:
@@ -153,10 +115,10 @@ public:
 private:
     friend class ArchGroupManager;
     bool m_AtStart;
-    unsigned short m_CurrentKey;  // the key of the current group
+    unsigned short m_CurrentKey;
 };
 
-// The map of a CEqObj's ArchGroups by id.
+// The groups by id. The manager owns them.
 class COMMON_API ArchGroupManager  // retail: CArchGroupManager
 {
 public:
@@ -164,47 +126,34 @@ public:
     ~ArchGroupManager();
 
     bool Init(CEqObj* ownerObj);
-    // Takes ownership only on success. A duplicate ID leaves the group with the caller.
+    // Takes over the group. False for an id that exists; the caller then keeps the group.
     bool AddNewArchGroup(ArchGroup* group);
     int Clear();
-    // Walks every group via Traverse() (a fresh traverser), counting each whose m_State is
-    // neither STATE_KILLED nor STATE_DESTROYED.
     int NumLiving() const;
     bool DestroyDeadGroups();
-    // Unlike DestroyDeadGroups/DestroyGroups (which Destroy() a group in place
-    // and keep its map entry), destructs and frees the ArchGroup and erases the entry.
+    // Deletes the group. DestroyDeadGroups and DestroyGroups keep a destroyed group in the map.
     bool DeleteArchGroup(unsigned short groupID);
-    // Kills the groups that list's arch group entries name, then destroys every group left
-    // in the killed state (the same sweep as DestroyDeadGroups).
+    // Destroys the groups that have a fate in list, and those that were killed before.
     bool DestroyGroups(DamageList const& list);
     ArchGroup* FindByID(unsigned short groupID);
     ArchGroup const* FindByID(unsigned short groupID) const;
     int Size() const;
-    // Looks a group up by id; false when not found, else whether it is destroyed when
-    // checkDestroyed, else true.
+    // With checkDestroyed only a destroyed group counts.
     bool IsOnMap(unsigned short groupID, bool checkDestroyed) const;
-    // Linear scan (m_Groups is not indexed by name); matches by CacheString pointer identity
-    // (interned strings) and skips groups already killed or destroyed.
+    // Only groups that are not killed. Compares the pointers of the names.
     ArchGroup* FindByName(CacheString const& name);
     ArchGroup const* FindByName(CacheString const& name) const;
-    // Visits groups in ID order. A null result resets the traverser.
+    // In the order of the ids. After null the walk starts again.
     ArchGroup* Traverse(ArchGrpTraverser& traverser);
     ArchGroup const* Traverse(ArchGrpTraverser& traverser) const;
-    // Finds the group whose InstDepthInGroup(instIndex) is smallest (nearest ancestor) among
-    // all groups where it isn't -1 and returns that group's GetID(), or SUBOBJ_ID_NONE if
-    // instIndex is -1 or no group contains it.
+    // The innermost group that contains the instance, or SUBOBJ_ID_NONE.
     unsigned short InstToSubObjID(long instIndex) const;
 
 protected:
-    // DestroyLowerGroups then Destroy.
     void DestroyDeadGroup(ArchGroup& group);
-    // Force-deletes every other group in m_Groups that sits under deadGroup's instance
-    // (IsInstInGroup on deadGroup with the entry's own GetRootIndex()) and is still alive, an
-    // inconsistent "UnDead lower group" that is logged. An entry already killed or destroyed
-    // recurses (its own lower groups first) and is then destroyed normally instead.
+    // Destroys the groups below deadGroup. A living one is an error: it is logged and deleted.
     void DestroyLowerGroups(ArchGroup const& deadGroup);
 
-    // The depth InstToSubObjID's search starts from: deeper than any group.
     static int const MAX_GROUP_DEPTH;
 
 private:

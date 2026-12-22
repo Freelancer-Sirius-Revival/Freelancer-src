@@ -16,10 +16,6 @@
 
 using CmnCobject::GetObjectDBSystemID;
 
-// ============================================================================
-// CLoot implementation
-// ============================================================================
-
 // Retail: 0x062ac400
 CLoot::CLoot(Class objectClass)
     : CSimple(objectClass)
@@ -40,7 +36,7 @@ CLoot::~CLoot()
 {
 }
 
-// Set the owner and contents before the base class calls InitPhysics.
+// InitPhysics needs the owner and the contents.
 // Retail: 0x062ac460
 void CLoot::Init(CreateParms const& parms)
 {
@@ -56,18 +52,16 @@ void CLoot::Init(CreateParms const& parms)
     CSimple::Init(parms);
 }
 
-// Use the container mass and initially share the collision group of the owner, if any.
+// First in the collision group of the owner, so that the two do not hit each other.
 // Retail: 0x062ac4c0
 void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // The name is _itoa(m_OwnerID, else the ID, radix 24).
     PhySys::CreateParms phy;
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
     PhySys::BuildIVPReal(this, phy);
 
-    // No body: report and leave the velocity alone. The contents name is fetched first.
     if (BodyPtr == nullptr)
     {
         char const* const contentsName = m_ContentsArch->Nickname.GetLogString();
@@ -79,11 +73,10 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     }
 
     PhySys::AddToVelocity(this, velocity);
-    // World-space angularVelocity rotated into object space.
     PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
-// Switch to the loot ID when the owner can collide with the crate again.
+// After the safe time the crate can hit its owner.
 // Retail: 0x062ac680
 int CLoot::Update(float dt, unsigned flags)
 {
@@ -101,7 +94,7 @@ int CLoot::Update(float dt, unsigned flags)
     return CObject::Update(dt, flags);
 }
 
-// Keep contents and container health in step when their archetype IDs match.
+// A crate that is its own content has only one health.
 // Retail: 0x062ac700
 void CLoot::SetHitPts(float newHitPts)
 {
@@ -133,7 +126,6 @@ unsigned CLoot::GetUnits() const
 // Retail: 0x0629d4e0
 float CLoot::GetVolume() const
 {
-    // m_Units is widened as unsigned.
     return (float)((double)m_Units * ContentsArch()->Volume);
 }
 

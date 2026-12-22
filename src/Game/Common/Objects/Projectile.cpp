@@ -24,14 +24,11 @@ using CmnCobject::GetObjectDBSystemID;
 // Helpers local to this file.
 namespace
 {
-    // As CBeam::InitPhysics calls it: no test on the instance or the engine.
     void SetInstanceUserData(long instance, CBeam* beam)
     {
-        // IEngine takes the instance handle as a pointer-sized value.
         DALib::g_Engine->SetInstanceUserData(instance, beam);
     }
 
-    // CGuided::SeekerCanSee(Vector const&) tests the seeker cone as well as the range.
     bool s_SeekerFovCheck = true;
 
     const DecompExtended::Key GUIDED_KEYS[] = {
@@ -49,7 +46,6 @@ namespace
 CProjectile::CProjectile(Class objectClass)
     : CSimple(objectClass)
 {
-    // m_Lifetime is left for Init.
     m_OwnerID = 0;
     m_OwnerSafeTime = 0.0f;
 }
@@ -58,12 +54,10 @@ CProjectile::~CProjectile()
 {
 }
 
-// Set the owner before physics initialization so the body can use its collision group.
+// InitPhysics needs the owner.
 // Retail: 0x062afac0
 void CProjectile::Init(CreateParms const& parms)
 {
-    // m_OwnerID is set before CSimple::Init; m_Lifetime and m_OwnerSafeTime come from the
-    // archetype.
     m_OwnerID = parms.OwnerID;
     CSimple::Init(parms);
     Archetype::CProjectileArchetype const* const proj = Projarch();
@@ -71,7 +65,6 @@ void CProjectile::Init(CreateParms const& parms)
     m_OwnerSafeTime = proj->OwnerSafeTime;
 }
 
-// Count down lifetime independently of the one-time owner safety callback.
 // Retail: 0x062afb00
 int CProjectile::Update(float dt, unsigned flags)
 {
@@ -113,11 +106,10 @@ bool CProjectile::IsAlive() const
     return m_Lifetime >= 0.0f;
 }
 
-// A negative safe time protects the owner indefinitely because Update only ages positive values.
+// A negative safe time does not end.
 // Retail: 0x062afb70
 bool CProjectile::IsOwnerSafe() const
 {
-    // Exactly 0.0 and NaN give false; negative counts as safe.
     return m_OwnerSafeTime < 0.0f || m_OwnerSafeTime > 0.0f;
 }
 
@@ -125,7 +117,6 @@ bool CProjectile::IsOwnerSafe() const
 CMunition::CMunition(Class objectClass)
     : CProjectile(objectClass)
 {
-    // No fields of its own.
 }
 
 // Retail: 0x06286c80
@@ -149,7 +140,6 @@ Archetype::CMunitionArchetype const* CMunition::Munitionarch() const
 CGuided::CGuided(Class objectClass)
     : CMunition(objectClass)
 {
-    // m_SeekerElapsed is not set here (Init zeroes it).
     m_SubTarget = SUBOBJ_ID_NONE;
     m_MotorArch = nullptr;
 }
@@ -159,11 +149,9 @@ CGuided::~CGuided()
 {
 }
 
-// Watch the initial target and resolve the optional motor from the munition archetype.
 // Retail: 0x062accb0
 void CGuided::Init(CreateParms const& parms)
 {
-    // parms.Target converts to its CWatchable (null stays null).
     CProjectile::Init(parms);
     CWatchable const* newTarget = parms.Target;
     m_TargetWatch.Set(newTarget);
@@ -183,12 +171,11 @@ int CGuided::Update(float dt, unsigned flags)
     return CProjectile::Update(dt, flags);
 }
 
-// Require strict range but accept a direction exactly on the cone boundary.
+// True inside the cone and the range.
 // Retail: 0x062acd60
 bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
                                      Archetype::CMunitionArchetype const* arch)
 {
-    // The differences round to float. Later terms stay unrounded. NaN fails either test.
     float const dx = target.x - from.x;
     float const dy = target.y - from.y;
     float const dz = target.z - from.z;
@@ -201,12 +188,10 @@ bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vec
     return dot >= arch->SeekerFovCos;
 }
 
-// The instance check can skip the cone test while still enforcing range.
 // Retail: 0x062ace20
 bool CGuided::SeekerCanSee(Vector const& pos) const
 {
-    // Forward is the orientation's column 2 negated. Sum order and rounding differ from the
-    // static overload: the first square multiplies the unrounded dz by the rounded one.
+    // Rounds differently from the static function.
     float const forwardX = -m_Transform.rotation.e[0][2];
     float const forwardY = -m_Transform.rotation.e[1][2];
     float const forwardZ = -m_Transform.rotation.e[2][2];
@@ -229,11 +214,10 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
     return dot >= mun->SeekerFovCos;
 }
 
-// Start in the owner collision group with both linear and angular damping disabled.
+// A missile has no damping.
 // Retail: 0x062acf00
 void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // Mass from the archetype, both dampings 0, Name = _itoa(owner id, radix 24).
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.0f;
     phy.AngularDamping = {0.0f, 0.0f, 0.0f};
@@ -245,7 +229,7 @@ void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
-// Leave the owner collision group when safe time expires.
+// The missile can hit its owner from now on.
 // Retail: 0x062aca10
 void CGuided::ExpireSafeTime()
 {
@@ -261,10 +245,9 @@ IObjRW* CGuided::GetTarget() const
 // Retail: 0x062868c0
 void CGuided::SetTarget(IObjRW* target)
 {
-    // Only for a guided munition.
     if (!Munitionarch()->IsGuided())
         return;
-    CWatchable const* newTarget = target;   // its CWatchable base; null stays null
+    CWatchable const* newTarget = target;
     m_TargetWatch.Set(newTarget);
 }
 
@@ -277,16 +260,13 @@ unsigned short CGuided::GetSubTarget() const
 // Retail: 0x06286900
 void CGuided::SetSubTarget(unsigned short subTargetID)
 {
-    // As SetTarget.
     if (Munitionarch()->IsGuided())
         m_SubTarget = subTargetID;
 }
 
-// Both endpoints of the motor burn interval count as running.
 // Retail: 0x06286920
 bool CGuided::MotorOn() const
 {
-    // On between Delay and Delay + Lifetime (sum unrounded); unordered is off.
     if (m_MotorArch == nullptr)
         return false;
     if (!(m_SeekerElapsed >= m_MotorArch->Delay))
@@ -312,7 +292,7 @@ CBeam::~CBeam()
 {
 }
 
-// Store velocity and collision group on the beam itself. It has no physics body.
+// A beam has no body.
 // Retail: 0x062ad190
 void CBeam::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
@@ -340,11 +320,9 @@ float CBeam::GetMass() const
     return 0.0f;
 }
 
-// Keep the previous position for each live step.
 // Retail: 0x062ad090
 void CBeam::Move(float dt)
 {
-    // A negative or unordered lifetime returns.
     if (!(GetLifetime() >= 0.0f))
         return;
     if (m_Moved == 0)
@@ -353,7 +331,7 @@ void CBeam::Move(float dt)
         m_Moved = 1;
     }
     m_LastPos = m_Transform.translation;
-    // x87: the x and y steps are added unrounded; the z step is rounded to float first.
+    // The path of the beam depends on this rounding.
     float const stepZ = dt * m_Velocity.z;
     m_Transform.translation.x = (float)((double)dt * m_Velocity.x + m_Transform.translation.x);
     m_Transform.translation.y = (float)((double)dt * m_Velocity.y + m_Transform.translation.y);

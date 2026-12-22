@@ -1,8 +1,5 @@
 // CShip: the ship game object, with AnimScriptRef and the helpers only ships use.
 //
-// Init builds the ship from its archetype; Update runs targeting and following, and Launch
-// starts a ship from a dock.
-//
 // Retail: Common.dll, Common\CShip.cpp.
 
 #include "Common/Object.h"
@@ -13,7 +10,7 @@
 #include "ObjectInternal.h"
 #include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
-#include "Math/X87Trig.h"   // x87 sin / cos (CShip::GenerateFollowOffset)
+#include "Math/X87Trig.h"
 
 #include "Common/IObjDB.h"
 #include "Common/Constants.h"
@@ -43,27 +40,23 @@ bool CmnCobject::g_ExternalEquipmentUsesHold = false;
 // Helpers local to this file.
 namespace
 {
-    // CInternalEquip's family (EQUIP_TYPE_CARGO..EQUIP_TYPE_ARMOR).
+    // All internal equipment.
     const int INTERNAL_EQUIP_MASK = EQUIP_TYPE_CARGO | EQUIP_TYPE_ENGINE | EQUIP_TYPE_POWER |
                                    EQUIP_TYPE_SCANNER | EQUIP_TYPE_TRACTOR | EQUIP_TYPE_REPAIR_DROID |
                                    EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE | EQUIP_TYPE_ARMOR;
 
-    // INTERNAL_EQUIP_MASK and the external classes: every mounted item, the hold walk with
-    // g_ExternalEquipmentUsesHold set.
+    // All mounted equipment.
     const int HOLD_ALL_EQUIP_MASK = INTERNAL_EQUIP_MASK | EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX |
                                     EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
                                     EQUIP_TYPE_SHIELD | EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER |
                                     EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;
 
-    // An attitude at or below this makes the other object an enemy.
     float s_HostileAttitude = -0.6f;
 
-    // A follower's place per formation ring: this far out from the leader's axis and this far
-    // behind it, times the ring number.
+    // Metres per ring.
     float s_FollowRingRadius = 50.0f;
     const float FOLLOW_RING_DEPTH = 20.0f;
 
-    // The cruise force compensates the zone's drag modifier (CShip::GetLinearDrag).
     bool s_CruiseCompensatesZoneDrag = true;
 
     const DecompExtended::Key SHIP_KEYS[] = {
@@ -95,34 +88,29 @@ namespace
 
     DecompExtended::Registration s_ShipKeysRegistration(SHIP_KEYS);
 
-    // The traverser mask of the hold sums.
     int HoldWalkMask()
     {
         return CmnCobject::g_ExternalEquipmentUsesHold ? HOLD_ALL_EQUIP_MASK : INTERNAL_EQUIP_MASK;
     }
 
-    // The radius around the ship searched for a solar whose atmosphere holds it.
+    // Metres around the ship in which a solar with an atmosphere is found.
     const float ATMOSPHERE_QUERY_RADIUS = 14000.0f;
 } // namespace
 
 // Constants local to this file.
 namespace
 {
-    // The capacity the follower and targeter lists reserve at construction.
     constexpr unsigned WATCHER_LIST_RESERVE = 16;
 
-    // The ships one follow ring holds.
     constexpr int FOLLOWERS_PER_RING = 4;
 
-    // The CSteering::GetAxisSteeringTorque axes.
+    // For CSteering::GetAxisSteeringTorque.
     constexpr unsigned PITCH_AXIS = 0;
     constexpr unsigned YAW_AXIS = 1;
     constexpr unsigned ROLL_AXIS = 2;
 
-    // The motion estimates: the share of terminal speed a target speed is capped at, the
-    // target speed a non-positive terminal speed raises it to, the longest time integrated,
-    // the drag and mass below which nothing is estimated, the drag GetSpeed needs, and the
-    // force or acceleration the projected throttles need.
+    // Limits of the motion estimates. A target speed is at most TERMINAL_SPEED_CAP of the terminal
+    // speed, and MIN_TARGET_SPEED if that is not positive.
     constexpr float TERMINAL_SPEED_CAP = 0.99f;
     constexpr double MIN_TARGET_SPEED = 0.01;
     constexpr float MAX_ESTIMATE_SECONDS = 1000.0f;
@@ -131,21 +119,17 @@ namespace
     constexpr float MIN_TERMINAL_SPEED_DRAG = 0.001f;
     constexpr float MIN_PROJECTION_DIVISOR = 0.01f;
 
-    // The formation speed with no live follower.
     constexpr float NO_FOLLOWER_FORMATION_SPEED = 1.0e8f;
 
-    // The enemy searches start beyond every scanned distance and below every one.
     constexpr float ENEMY_SEARCH_FAR = 1.0e9f;
     constexpr float ENEMY_SEARCH_NEAR = -1.0f;
 } // namespace
-
 
 // Retail: 0x062b0670
 CShip::CShip()
     : CEqObj(CLASS_SHIP)
     , PhySys::CController()
 {
-    // m_FormationLeader, m_FollowLeader and m_Target default-construct to zero.
     GroupID = 0;
     m_FormationSpeed = 0.0f;
     m_JumpedOut = 0;
@@ -166,7 +150,6 @@ CShip::CShip()
     m_UsingTradelane = 0;
     m_IsPlayer = 0;
     m_AngularDragFactor = 1.0f;
-    // m_GunStats is zeroed by its own member constructor.
     m_GunStatsDirty = 1;
 
     m_FormationFollowers.reserve(WATCHER_LIST_RESERVE);
@@ -180,7 +163,6 @@ AnimScriptRef::~AnimScriptRef()
     Release();
 }
 
-// Stop playback before destroying the script and invalidate the handle for repeated calls.
 void AnimScriptRef::Release()
 {
     if (Index != NO_ANIM_SCRIPT)
@@ -191,21 +173,18 @@ void AnimScriptRef::Release()
     }
 }
 
-// Release active actions before stopping the bay and docking animations.
+// The actions end before the animations.
 // Retail: 0x062b09b0
 CShip::~CShip()
 {
-    // FlushAnimations is called by name, without virtual dispatch; the rest is member
-    // destruction in reverse declaration order.
     m_Actions.Free();
     FlushAnimations();
 }
 
-// Build the ship with collisions disabled and convert the initial spin to object space.
+// Collisions are off at first.
 // Retail: 0x062b2850
 void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // Default dampings kept (unlike CGuided); collisions off; Name = _itoa(id, radix 24).
     PhySys::CreateParms phy;
     _itoa((int)GetID(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
     phy.Mass = GetArchetype()->Mass;
@@ -232,7 +211,6 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
-// After loading equipment, enable controllers, activate ammo-free guns and fill thrust power.
 // Retail: 0x062b2690
 void CShip::Init(CreateParms const& parms)
 {
@@ -241,7 +219,7 @@ void CShip::Init(CreateParms const& parms)
     m_GroupNameID = parms.GroupNameID;
     m_UsingTradelane = parms.UsingTradelane;
 
-    // The lookup uses the existing base ID. The new ID is assigned after the equipment walks.
+    // The ship still has its old base id here.
     Universe::IBase* const base = Universe::GetBase(m_DockingBaseID);
     if (base != nullptr)
     {
@@ -251,7 +229,6 @@ void CShip::Init(CreateParms const& parms)
 
     EnableControllers();
 
-    // Bay door animation (only its first byte is tested).
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     if (shipArch->BayDoorAnim.Value[0] != '\0')
     {
@@ -262,8 +239,7 @@ void CShip::Init(CreateParms const& parms)
         m_BayAnim.Index = (int)playID;
     }
 
-    // Guns that need no ammo start active. The walk ends at the first entry CEGun::Cast
-    // rejects.
+    // A gun without ammunition is always active.
     EquipTraverser gunWalk(EQUIP_TYPE_GUN);
     for (CEGun* gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)); gun != nullptr;
          gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)))
@@ -274,7 +250,6 @@ void CShip::Init(CreateParms const& parms)
             gun->Activate(true);
     }
 
-    // m_MaxThrustPower is not reset here; one float rounding per add.
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
     for (CEquip* power = GetEquipManager().Traverse(powerWalk); power != nullptr;
          power = GetEquipManager().Traverse(powerWalk))
@@ -310,7 +285,7 @@ CEquip* CShip::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype
     return CEqObj::AllocEquip(equipID, arch, missionFlag);
 }
 
-// Use the first engine and count the charge phase as engaged.
+// Also true while the engine charges.
 // Retail: 0x062b1760
 bool CShip::IsCruiseActive() const
 {
@@ -371,7 +346,7 @@ IObjRW* CShip::GetTarget() const
     return m_Target.Get();
 }
 
-// Notify the previous and new target ships before moving the watcher.
+// A ship keeps a list of the ships that target it.
 // Retail: 0x062b23e0
 void CShip::SetTarget(IObjRW* newTarget)
 {
@@ -408,11 +383,10 @@ StrafeDir CShip::GetStrafeDir() const
     return (StrafeDir)m_StrafeEngine.GetStrafe();
 }
 
-// Cache separate gun and missile statistics, omitting automatic turrets on AI ships.
+// Without the automatic turrets of an AI ship.
 // Retail: 0x062b14f0
 ShipGunStats const& CShip::GetGunStats() const
 {
-    // Rebuilds the cache when m_GunStatsDirty is set.
     if (m_GunStatsDirty == 0)
         return m_GunStats;
 
@@ -432,13 +406,11 @@ ShipGunStats const& CShip::GetGunStats() const
         if (!equip->IsFunctioning())
             continue;
 
-        // AI ships skip their auto-turret guns.
         Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip->EquipArch());
         if (!playerShip && gunArch->AutoTurret)
             continue;
 
         CEGun const* const gun = static_cast<CEGun const*>(equip);
-        // The munition's Seeker tells missiles from guns.
         if (gun->MunitionArch()->Seeker == 0)
         {
             ++m_GunStats.ActiveGunCount;
@@ -464,7 +436,7 @@ ShipGunStats const& CShip::GetGunStats() const
     return m_GunStats;
 }
 
-// Use missile range only when there are no active guns.
+// Missiles count only if no gun is active.
 // Retail: 0x062b14b0
 bool CShip::GetFarthestActiveGunRange(float& outRange) const
 {
@@ -483,12 +455,9 @@ bool CShip::GetFarthestActiveGunRange(float& outRange) const
     return false;
 }
 
-// Subtract stack volumes and the volume of each item counted by the hold settings.
 // Retail: 0x062b3040
 double CShip::GetCargoHoldRemaining() const
 {
-    // Cargo counts are widened as unsigned; one float rounding per add. HoldSize (no null
-    // test); over-full or unordered gives 0, otherwise the remainder unrounded.
     float used = 0.0f;
     EquipTraverser walk(HoldWalkMask());
     for (CEquip const* equip = GetEquipManager().Traverse(walk); equip != nullptr;
@@ -507,7 +476,7 @@ double CShip::GetCargoHoldRemaining() const
     return 0.0f;
 }
 
-// Count only the first repair kit stack. The limit CARGO_LIMIT_UNLIMITED is returned as it is.
+// Only the first stack counts. CARGO_LIMIT_UNLIMITED means no limit.
 // Retail: 0x062b30f0
 int CShip::GetRepairKitCapacityRemaining() const
 {
@@ -532,7 +501,7 @@ int CShip::GetRepairKitCapacityRemaining() const
     return limit;
 }
 
-// Apply the shield battery limit to the first matching stack only.
+// Only the first stack counts.
 // Retail: 0x062b3180
 int CShip::GetShieldBatteryCapacityRemaining() const
 {
@@ -563,12 +532,10 @@ int CShip::GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) 
     return GetAmmoCapacityRemaining(arch->GetID());
 }
 
-// Check the first matching stack. An absent nonzero ID leaves the full ammo limit available.
+// Only the first stack counts. -1 if the item is no ammunition.
 // Retail: 0x062b3220
 int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
 {
-    // The limit is g_MaxPlayerAmmo, read from the constants INI.
-    // Only the first cargo stack with that id counts; a non-ammo class gives -1.
     int const limit = g_MaxPlayerAmmo;
     if (equipArchID == 0)
         return -1;
@@ -594,16 +561,15 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
     return limit;
 }
 
-// Apply the cargo class limit even when item volume skips the hold calculation.
+// The space in the hold or the limit of the class, whichever is smaller.
 // Retail: 0x062b32e0
 int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch) const
 {
-    // A non-positive or unordered volume skips the hold step; the class limits still apply.
+    // An item without volume takes no space.
     int spaceForType = INT_MAX;
     float const itemVolume = cargoArch->Volume;
     if (itemVolume > 0.0f)
     {
-        // Same sum as GetCargoHoldRemaining.
         float used = 0.0f;
         EquipTraverser walk(HoldWalkMask());
         for (CEquip const* equip = GetEquipManager().Traverse(walk); equip != nullptr;
@@ -621,7 +587,6 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
         spaceForType = (int)std::floor(remaining / itemVolume);
     }
 
-    // The smaller of the hold space and the class limit.
     switch (cargoArch->GetClassType())
     {
     case Archetype::A_CLASS_REPAIR_KIT:
@@ -655,7 +620,6 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
 // Retail: 0x062b3630
 wchar_t const* CShip::GetPilotName() const
 {
-    // GetName's result is ignored; null when the lookup fails.
     wchar_t const* wideName = nullptr;
     FmtStr fmt1;
     FmtStr fmt2;
@@ -675,11 +639,10 @@ bool CShip::IsJumping() const
     return m_Actions.Find("JumpIn") != nullptr;
 }
 
-// Test the other object's attitude towards this ship.
+// The attitude of the other object counts.
 // Retail: 0x062b1b70
 bool CShip::IsEnemy(IObjInspect* otherInspect)
 {
-    // otherInspect is not null-tested (the client filters nulls).
     CObject const* const delegate = otherInspect->Cobject();
     if (delegate == nullptr)
         return false;
@@ -693,11 +656,10 @@ bool CShip::IsEnemy(IObjInspect* otherInspect)
     if (result != VIBE_RESULT_OK)
         return false;
 
-    // Unordered is not an enemy.
     return attitude <= s_HostileAttitude;
 }
 
-// Use the affiliation name when the ship has no explicit group name.
+// Without a group name the name of the affiliation.
 // Retail: 0x062b2640
 unsigned CShip::GetGroupName() const
 {
@@ -710,7 +672,7 @@ unsigned CShip::GetGroupName() const
     return 0;
 }
 
-// Count live targeter slots, including duplicates, without checking hostility.
+// All ships in the list count, hostile or not.
 // Retail: 0x062b24a0
 int CShip::GetTargetedEnemyCount()
 {
@@ -741,7 +703,6 @@ int CShip::GetFormationFollowerCount()
     return count;
 }
 
-// Return the total live follower count even if the buffer holds only part of the list.
 // Retail: 0x062b4ac0
 int CShip::GetFormationFollowers(IObjRW** const outFollowers, unsigned int maxCount)
 {
@@ -759,11 +720,10 @@ int CShip::GetFormationFollowers(IObjRW** const outFollowers, unsigned int maxCo
     return (int)count;
 }
 
-// Only the leader accepts followers. Refresh formation speed even for an existing follower.
 // Retail: 0x062b4810
 FormationRtype CShip::AddFormationFollower(IObjRW* follower)
 {
-    // Only a ship that is its own formation leader (compared by GetID) accepts followers.
+    // Only a leader accepts followers.
     IObjRW* const leader = m_FormationLeader.Get();
     if (leader == nullptr)
     {
@@ -774,8 +734,7 @@ FormationRtype CShip::AddFormationFollower(IObjRW* follower)
         return FORMATION_RTYPE_NOT_LEADER;
     }
 
-    // The first cleared slot takes the follower; a live slot with the same GetID() means it
-    // is already there. A null follower skips the walk and is appended as an empty watcher.
+    // An empty place is used first.
     bool placed = false;
     if (follower != nullptr)
     {
@@ -806,11 +765,9 @@ FormationRtype CShip::AddFormationFollower(IObjRW* follower)
     return FORMATION_RTYPE_OK;
 }
 
-// Reject self-following and use the first empty or matching slot.
 // Retail: 0x062b4d10
 FormationRtype CShip::AddFollowFollower(IObjRW* follower)
 {
-    // Same slot reuse as AddFormationFollower.
     if (follower->GetID() == GetID())
         return FORMATION_RTYPE_SELF;
 
@@ -831,14 +788,13 @@ FormationRtype CShip::AddFollowFollower(IObjRW* follower)
     return FORMATION_RTYPE_OK;
 }
 
-// Return the world pose for a slot in a four-ship ring. Vacancies count towards slot numbers.
+// A place in a ring of four behind this ship. An empty place keeps its number.
 // Retail: 0x062b4f10
 bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffset) const
 {
     if (inspect == nullptr)
         return false;
 
-    // Index counts every slot, cleared ones included, from 1.
     int index = 1;
     std::vector<ObjRWWatcher>::const_iterator it = m_FollowFollowers.begin();
     for (; it != m_FollowFollowers.end(); ++it)
@@ -851,19 +807,15 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     if (it == m_FollowFollowers.end())
         return false;
 
-    // Signed C division.
     int const slot = index - 1;
     int const ring = slot / FOLLOWERS_PER_RING + 1;
     int const quad = slot % FOLLOWERS_PER_RING;
 
-    // Each product rounded once.
     Vector offset;
     offset.x = (float)((double)s_FollowRingRadius * ring);
     offset.y = (float)((double)(0.0f) * ring);
     offset.z = (float)(ring * (double)FOLLOW_RING_DEPTH);
 
-    // angle = quad * pi (float) * 0.5 (double). The cosine takes the unrounded angle and the
-    // sine the rounded one.
     double const angle = (double)quad * (double)PI_FLOAT * 0.5;
     float const angleRounded = (float)angle;
     float const cos = X87CosF(angle);
@@ -882,7 +834,6 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     Vector rotated = RotateVector(spin, offset);
     outOffset.translation = rotated;
 
-    // Only the centre is used.
     Vector center;
     (void)GetPhysicalRadiusR(center);
 
@@ -908,7 +859,6 @@ unsigned CShip::GetTradelaneEntranceRing()
     return lane->GetEntranceRing()->GetID();
 }
 
-// Report the last ring passed, starting with the entrance before the first hop.
 // Retail: 0x062b1840
 unsigned CShip::GetTradelaneExitRing()
 {
@@ -929,24 +879,22 @@ float CShip::GetTradelaneSpeed()
     return 0.0f;
 }
 
-// Mark the ship as travelling before the action takes control.
 // Retail: 0x062b1960
 int CShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                         IObjRW* tradelaneObj, bool midLane, float spawnOffset)
 {
-    // Spawn placement already applied the offset. The controller starts
-    // from the ship's actual position, so applying it again would move it twice.
+    // The ship is already at its start position, so spawnOffset must not move it again.
     (void)spawnOffset;
     m_UsingTradelane = 1;
     m_Actions.Add(new CLaneAction(entranceRing, secondRing, tradelaneObj, midLane));
     return 0;
 }
 
-// Restore full throttle before moving the ship and its attachments into the airlock pose.
+// At full throttle.
 // Retail: 0x062b2ff0
 void CShip::AirlockIn(Vector const& pos, Matrix const& orient)
 {
-    // The last call, BeamObject (PhySys::BeamR), also moves every attached child.
+    // Moves the attached objects, too.
     m_Throttle = 1.0f;
     CEquip* engineEquip = const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engineEquip != nullptr)
@@ -959,15 +907,13 @@ void CShip::AirlockIn(Vector const& pos, Matrix const& orient)
     BeamObject(pos, orient, false);
 }
 
-// Only the last outstanding request can start the closing animation and reactivate shields.
+// Only the last request closes the bay and raises the shields.
 // Retail: 0x062b2c10
 float CShip::CloseBay()
 {
     m_BayDoorCounter -= 1;
     if (m_BayDoorCounter != 0)
     {
-        // Other open requests remain: the stored duration, unrounded. No test on the animation
-        // or the handle.
         return DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
     }
 
@@ -991,7 +937,6 @@ float CShip::CloseBay()
         Notify(INotify::BAY_STATE_CHANGED, &open);
     }
 
-    // Shields come back on when the bay closes.
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
     for (CEquip* equip = GetEquipManager().Traverse(walk); equip != nullptr;
          equip = GetEquipManager().Traverse(walk))
@@ -1008,12 +953,11 @@ void CShip::JumpIn(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, flo
 
 }
 
-// Return thrust and linear drag separately, applying zone immersion to the combined drag.
+// The immersion scales the drag of the zone.
 // Retail: 0x062b4540
 void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType,
                                      float& outThrust, float& outLinearDrag) const
 {
-    // Every accumulation is rounded to float.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     outThrust = 0.0f;
     outLinearDrag = 0.0f;
@@ -1029,7 +973,6 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
     }
     else if (thrustType == THRUST_EQUIP_THRUSTER)
     {
-        // The thruster walk stops at the first entry CEThruster::Cast rejects.
         CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
         {
@@ -1062,7 +1005,6 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
             outLinearDrag = (float)((double)(engine->GetLinearDrag()) + outLinearDrag);
     }
 
-    // The archetype's LinearDrag, then the zone's drag modifier times m_ZoneImmersion.
     outLinearDrag = (float)((double)shipArch->LinearDrag + outLinearDrag);
     float const baseDrag = outLinearDrag;
     if (GetCurrentZone() != nullptr)
@@ -1070,12 +1012,10 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
                                        outLinearDrag);
 }
 
-// Return steering torque and angular drag for a single axis.
 // Retail: 0x062b4700
 void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
                                              float& outTorque, float& outAngularDrag) const
 {
-    // Any other axis leaves outAngularDrag untouched.
     outTorque = m_Steering.GetAxisSteeringTorque(axis, throttleVal);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     if (axis == PITCH_AXIS)
@@ -1086,11 +1026,10 @@ void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
         outAngularDrag = m_AngularDragFactor * shipArch->AngularDragZ;
 }
 
-// Combine hull and active engine drag, optionally applying the full zone modifier.
+// With the full drag of the zone, whatever the immersion is.
 // Retail: 0x062b3730
 double CShip::GetLinearDrag() const
 {
-    // Returns double: the zone-scaled drag is left unrounded.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float totalDrag = shipArch->LinearDrag;
 
@@ -1120,13 +1059,11 @@ Vector CShip::GetAngularDrag() const
     return outDrag;
 }
 
-// Solve for elapsed time under constant force and linear drag, limiting the target speed.
+// Under constant force and linear drag.
 // Retail: 0x062b42f0
 float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
                                     float fromSpeed, float toSpeed) const
 {
-    // double stands for the unrounded x87 value. Only an ordered "less than" returns 0; NaN
-    // goes on.
     if ((double)fromSpeed * toSpeed < 0.0)
         return 0.0f;
     if (fromSpeed < 0.0f)
@@ -1136,12 +1073,9 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
 
     float const force = forceOverMass * mass;
 
-    // No zero test on force.
     if (drag == 0.0f)
         return (float)(((double)toSpeed - fromSpeed) * ((double)mass / force));
 
-    // toSpeed is capped at TERMINAL_SPEED_CAP of terminal speed; with a non-positive terminal it
-    // is raised to MIN_TARGET_SPEED.
     double const terminal = (double)force / drag;
     float const terminalF = (float)terminal;
     if (terminal > 0.0)
@@ -1156,7 +1090,6 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
             toSpeed = (float)MIN_TARGET_SPEED;
     }
 
-    // The gap is tested unrounded and used rounded.
     double const gap = (double)fromSpeed - terminalF;
     if (gap == 0.0)
         return 0.0f;
@@ -1168,12 +1101,11 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
     return (float)(-(std::log(ratio) * mass / drag));
 }
 
-// Integrate speed under linear drag for at most MAX_ESTIMATE_SECONDS.
+// At most MAX_ESTIMATE_SECONDS.
 // Retail: 0x062b4440
 float CShip::GetDistanceTravelled(float forceOverMass, float mass, float drag,
                                     float fromSpeed, float time) const
 {
-    // NaN passes every test. All on the x87 stack.
     if (time < 0.0f)
         return 0.0f;
     if (drag < MIN_ESTIMATE_DRAG)
@@ -1188,11 +1120,9 @@ float CShip::GetDistanceTravelled(float forceOverMass, float mass, float drag,
     return (float)(terminal * time + ((1.0 - decay) * ((fromSpeed - terminal) * mass)) / drag);
 }
 
-// Convert coasting distance to initial speed, dividing by mass before multiplying by drag.
 // Retail: 0x062b44f0
 float CShip::GetInitialSpeedToCoastDistance(float speed, float mass, float drag) const
 {
-    // NaN passes.
     if (speed <= 0.0f)
         return 0.0f;
     if (drag < MIN_ESTIMATE_DRAG)
@@ -1212,7 +1142,7 @@ void CShip::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_C
 // Helpers local to this file.
 namespace
 {
-// CObject::GetMomentOfInertia, at the head of every CShip angular query.
+// 0 without a body.
 Vector ShipMomentOfInertia(CShip const* ship)
 {
     if (ship->BodyPtr != nullptr)
@@ -1222,12 +1152,10 @@ Vector ShipMomentOfInertia(CShip const* ship)
 }
 } // namespace
 
-// Clamp the throttle and speeds before solving with the selected propulsion and zone drag.
 // Retail: 0x062b37f0
 float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
                                     ThrustEquipType thrustType) const
 {
-    // NaN passes the clamps.
     if (fromSpeed < 0.0f)
         fromSpeed = 0.0f;
     if (toSpeed < 0.0f)
@@ -1250,13 +1178,11 @@ float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
     return GetTimeToAccelerate(force / mass, mass, drag, fromSpeed, toSpeed);
 }
 
-// Combine pitch and yaw accelerations and inertia, using yaw drag for the time estimate.
+// The yaw drag counts for both axes.
 // Retail: 0x062b3ce0
 float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle,
                                               float fromAngVel, float toAngVel) const
 {
-    // No archetype test, no zero-inertia guard. Pitch and yaw accelerations are
-    // rounded to float; the combined sums and roots stay on the x87 stack until stored.
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
 
@@ -1271,7 +1197,6 @@ float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle
     return GetTimeToAccelerate(combinedAccel, combinedInertia, drag, fromAngVel, toAngVel);
 }
 
-// The single throttle overload estimates roll time.
 // Retail: 0x062b3db0
 float CShip::GetTimeToAccelerateAngularly(float throttle, float fromAngVel, float toAngVel) const
 {
@@ -1282,7 +1207,7 @@ float CShip::GetTimeToAccelerateAngularly(float throttle, float fromAngVel, floa
     return GetTimeToAccelerate(rollAccel, inertia.z, drag, fromAngVel, toAngVel);
 }
 
-// Estimate travel at fixed throttle over at most MAX_ESTIMATE_SECONDS.
+// At most MAX_ESTIMATE_SECONDS.
 // Retail: 0x062b3900
 float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
                                     ThrustEquipType thrustType) const
@@ -1304,8 +1229,7 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
     float drag = 0.0f;
     CollectForceComponents(throttle, thrustType, force, drag);
 
-    // The private GetDistanceTravelled's steps, but the decay exponent's factor order and the
-    // final sum order differ.
+    // Rounds differently from the private overload.
     float const accel = force / mass;
     if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
@@ -1316,11 +1240,10 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
     return (float)(((1.0 - decay) * ((fromSpeed - terminal) * mass)) / drag + terminal * t);
 }
 
-// The stop flag includes engine drag in the coasting calculation.
 // Retail: 0x062b3aa0
 float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
 {
-    // Not the private overload: here it is (drag / mass) * speed. NaN passes.
+    // Rounds differently from the private overload.
     if (speed <= 0.0f)
         return 0.0f;
 
@@ -1337,7 +1260,6 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
     return (float)((double)drag / mass * speed);
 }
 
-// Estimate terminal speed at the requested throttle from thrust and drag.
 // Retail: 0x062b3c30
 float CShip::GetSpeed(float throttleVal, ThrustEquipType thrustType) const
 {
@@ -1357,11 +1279,10 @@ float CShip::GetSpeed(float throttleVal, ThrustEquipType thrustType) const
     return force / drag;
 }
 
-// Choose forward or reverse thrust from the requested speed. Cap only the upper bound at one.
+// Can be below -1 but not above 1.
 // Retail: 0x062b3b70
 float CShip::GetProjectedThrottle(float speed, ThrustEquipType thrustType) const
 {
-    // NaN returns 0 or the computed ratio.
     float direction = 1.0f;
     if (!(speed > 0.0f))
         direction = -1.0f;
@@ -1379,12 +1300,9 @@ float CShip::GetProjectedThrottle(float speed, ThrustEquipType thrustType) const
     return 1.0f;
 }
 
-// Use combined pitch and yaw acceleration with yaw inertia and drag.
 // Retail: 0x062b40e0
 float CShip::GetProjectedAxisThrottleXY(float speed) const
 {
-    // No archetype test, no zero-inertia guard. Pitch is rounded to float, yaw
-    // is not.
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, 1.0f) / inertia.x;
@@ -1396,11 +1314,9 @@ float CShip::GetProjectedAxisThrottleXY(float speed) const
     return (float)((double)drag * speed / (combined * inertia.y));
 }
 
-// Estimate the roll throttle needed to maintain the requested angular speed.
 // Retail: 0x062b41b0
 float CShip::GetProjectedAxisThrottleZ(float speed) const
 {
-    // No archetype test, no zero-inertia guard; roll stays unrounded.
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     double const rollAccel = (double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, 1.0f)) / inertia.z;
@@ -1410,11 +1326,9 @@ float CShip::GetProjectedAxisThrottleZ(float speed) const
     return (float)((double)drag * speed / ((double)inertia.z * rollAccel));
 }
 
-// Combine pitch and yaw rates from the X and Y steering factors, respectively.
 // Retail: 0x062b4250
 float CShip::GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const
 {
-    // No archetype test. Pitch is rounded to float, yaw is not.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const pitchSpeed = (float)((double)(m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle)) /
                                                 ((double)m_AngularDragFactor * shipArch->AngularDragX));
@@ -1423,23 +1337,19 @@ float CShip::GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const
     return (float)(std::sqrt(yawSpeed * yawSpeed + (double)pitchSpeed * pitchSpeed));
 }
 
-// Use the supplied factor on the roll axis.
 // Retail: 0x062b42c0
 float CShip::GetAngularSpeedZ(float rollThrottle) const
 {
-    // No archetype test.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     return (float)((double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, rollThrottle)) /
                               ((double)m_AngularDragFactor * shipArch->AngularDragZ));
 }
 
-// Estimate combined pitch and yaw travel with yaw drag.
+// The yaw drag counts for both axes.
 // Retail: 0x062b3e40
 float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
                                             float fromAngVel, float time) const
 {
-    // No archetype test, no zero-inertia guard. Pitch is rounded to float, yaw
-    // is not; NaN passes the tests.
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
 
@@ -1463,11 +1373,9 @@ float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
     return (float)(terminal * t + ((1.0 - decay) * ((startSpeed - terminal) * combinedInertia)) / drag);
 }
 
-// The single throttle overload integrates roll about the Z axis.
 // Retail: 0x062b3fb0
 float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float time) const
 {
-    // No archetype test, no zero-inertia guard.
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
@@ -1480,7 +1388,6 @@ float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float
     double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
     double const t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
 
-    // The decay exponent's factor order differs from the 4-parameter overload.
     double const terminal = (double)rollAccel / drag * inertia.z;
     double const decay = std::exp(-1.0 / inertia.z * drag * t);
     return (float)(terminal * t + ((1.0 - decay) * ((startSpeed - terminal) * inertia.z)) / drag);
@@ -1500,7 +1407,7 @@ float CShip::GetThrustPowerRatio() const
     return m_ThrustPower / m_MaxThrustPower;
 }
 
-// Clear a subtarget when its instance leaves the watched target hierarchy.
+// The subtarget must still be a part of the target.
 // Retail: 0x062b1190
 void CShip::VerifyTarget()
 {
@@ -1522,7 +1429,7 @@ void CShip::VerifyTarget()
         m_SubTargetIndex = SUBOBJ_ID_NONE;
 }
 
-// Fall back to the target position without a lead. Return whether the aim point is in range.
+// Without a solution the position of the target. True if the point is in range.
 // Retail: 0x062b1290
 bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) const
 {
@@ -1535,8 +1442,6 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
 
     if (stats.ActiveGunCount > 0)
     {
-        // Aim at the sub-target's centre of mass when GetSubObjCenterOfMass answers 0, else
-        // the object's.
         Vector const targetVelocity = targetInspect->GetVelocity();
         Vector targetPos;
         if (targetInspect->GetSubObjCenterOfMass(m_SubTargetIndex, targetPos) != 0)
@@ -1553,7 +1458,6 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
         relVel.z = (float)((double)targetVelocity.z - shipVelocity.z);
         float time = 0.0f;
 
-        // x87: x and y round once, z rounds the product first.
         if (CEGun::ComputeTimeToTgt(relPos, relVel, stats.AvgMuzzleVelocity, time))
         {
             float const leadZ = (float)((double)relVel.z * time);
@@ -1573,7 +1477,6 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
     if (!lead)
         outPos = targetInspect->GetPosition();
 
-    // In range only when strictly below (sum order dz, dy, dx).
     double const dx = (double)outPos.x - m_Transform.translation.x;
     double const dy = (double)outPos.y - m_Transform.translation.y;
     double const dz = (double)outPos.z - m_Transform.translation.z;
@@ -1581,7 +1484,7 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
     return distSq < rangeSq;
 }
 
-// Check each live follower against its own formation slot in world space.
+// False if a follower is farther than maxDistance from its place.
 // Retail: 0x062b4bf0
 bool CShip::CheckFormationFollowerStatus(float maxDistance)
 {
@@ -1594,7 +1497,6 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
         Vector offset = {0.0f, 0.0f, 0.0f};
         follower->GetFormationOffset(offset);
 
-        // The orientation and position read as one Transform.
         Vector const slot = TransformPoint(GetTransform(), offset);
 
         Vector const& followerPos = follower->GetPosition();
@@ -1603,8 +1505,7 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
         double const dz = (double)followerPos.z - slot.z;
         double const s = dz * dz + dy * dy + dx * dx;
 
-        // Approximate distance: the fast inverse square root of s rounded to float, one Newton
-        // step against the unrounded s, times s.
+        // The distance comes from the fast inverse square root.
         float const sRounded = (float)s;
         int bits = BitCast<int>(sRounded);
         bits = FAST_INV_SQRT_SEED - (bits >> 1);
@@ -1622,11 +1523,9 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
     return true;
 }
 
-// Remove the bay playback before releasing the docking scripts.
 // Retail: 0x062b0dd0
 void CShip::FlushAnimations()
 {
-    // AnimDB::Rem runs even for a NO_ANIM_SCRIPT handle.
     AnimDB::Rem(m_BayAnim.Index);
     if (m_BayAnim.Index != NO_ANIM_SCRIPT)
     {
@@ -1658,10 +1557,6 @@ void CShip::EnableControllers()
     PhySys::CController::Register(this, this);
 }
 
-// ============================================================================
-// CShip::Update
-// ============================================================================
-
 // Helpers local to this file.
 namespace
 {
@@ -1685,8 +1580,7 @@ namespace
             IObjRW* const candidate = static_cast<IObjRW*>(found.Items[i]);
             CObject const* const obj = candidate->Cobject();
             CSolar* const solar = ObjectCast<CSolar>(const_cast<CObject*>(obj), CObject::CLASS_SOLAR);
-            // The bucket goes by type bits; an object of another class whose archetype
-            // has a solar type has no atmosphere.
+            // An object of another class can have an archetype with a solar type.
             if (solar == nullptr)
                 continue;
             if (solar->GetAtmosphereImmersion(position) > 0.0f)
@@ -1696,11 +1590,9 @@ namespace
     }
 } // namespace
 
-// Run actions and zone checks before equipment, then update damping, bay state and targeting.
 // Retail: 0x062b0e30
 int CShip::Update(float dt, unsigned flags)
 {
-    // Always returns 0; CEqObj::Update's result is dropped.
     if ((flags & CObject::NO_ACTIONS) == 0)
         m_Actions.Update(dt);
     CSimple::UpdateZones();
@@ -1713,7 +1605,6 @@ int CShip::Update(float dt, unsigned flags)
         Archetype::CShipArchetype const* const shipArch = Shiparch();
         float drag = shipArch->LinearDrag;
 
-        // GetCruiseDrag leaves its sum unrounded on the x87 stack, so the engine drag is double.
         CEEngine* const engine =
             CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr && engine->IsActive())
@@ -1726,7 +1617,6 @@ int CShip::Update(float dt, unsigned flags)
         if (GetCurrentZone() != nullptr)
             drag = (float)((double)(GetCurrentZone()->GetDragModifier()) * drag);
 
-        // No zero test on the mass.
         float const linearDamping = (float)((double)drag / GetMass());
 
         Vector angularDrag;
@@ -1734,7 +1624,6 @@ int CShip::Update(float dt, unsigned flags)
         angularDrag.y = (float)((double)m_AngularDragFactor * shipArch->AngularDragY);
         angularDrag.z = (float)((double)m_AngularDragFactor * shipArch->AngularDragZ);
 
-        // No zero test on the inertia.
         Vector const momentOfInertia = PhySys::GetMomentOfInertia(this);
         Vector angularDamping;
         angularDamping.x = (float)((double)angularDrag.x / momentOfInertia.x);
@@ -1743,8 +1632,6 @@ int CShip::Update(float dt, unsigned flags)
         PhySys::SetDamping(this, linearDamping, angularDamping);
     }
 
-    // Bay door animation: opening becomes open when the stored duration reaches the script's
-    // (unordered keeps opening); closing becomes closed at <= 0.
     if (m_BayState == BAY_OPENING)
     {
         float const scriptDuration =
@@ -1760,14 +1647,11 @@ int CShip::Update(float dt, unsigned flags)
             m_BayState = BAY_CLOSED;
     }
 
-    // The atmosphere the ship is inside: the solar bucket, QuerySphere with
-    // ATMOSPHERE_QUERY_RADIUS.
     m_AtmosphereSolar = nullptr;
 
     if (GetObjectDatabase() != nullptr && PhySys::GetCollisionState(this))
         m_AtmosphereSolar = FindAtmosphereSolar(GetObjectDatabase(), m_Transform.translation);
 
-    // A target that is no longer targetable is dropped.
     if (m_Target.Get() == nullptr || m_Target.Get()->IsTargetable())
         return 0;
 
@@ -1780,11 +1664,7 @@ int CShip::Update(float dt, unsigned flags)
     return 0;
 }
 
-// ============================================================================
-// CShip::OpenBay
-// ============================================================================
-
-// Count open requests and return seconds until fully open. Animated opening lowers shields.
+// Each call needs a CloseBay. The shields are down while the bay is open.
 // Retail: 0x062b2aa0
 double CShip::OpenBay()
 {
@@ -1792,8 +1672,6 @@ double CShip::OpenBay()
     m_BayDoorCounter = oldCounter + 1;
     if (oldCounter != 0)
     {
-        // Already requested: script - stored (stored fetched first), returned unrounded. No
-        // test on the animation or the handle.
         float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
         float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
         return (double)script - stored;
@@ -1821,7 +1699,6 @@ double CShip::OpenBay()
         Notify(INotify::BAY_STATE_CHANGED, &open);
     }
 
-    // Shields go down while the bay is open.
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
     for (CEquip* equip = GetEquipManager().Traverse(walk); equip != nullptr;
          equip = GetEquipManager().Traverse(walk))
@@ -1831,22 +1708,17 @@ double CShip::OpenBay()
     return result;
 }
 
-// ============================================================================
-// CShip::NotifySetTarget
-// ============================================================================
-
-// Track fighters and freighters targeting this ship. Removal clears all matching slots.
+// Only fighters and freighters count.
 // Retail: 0x062b24d0
 void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
 {
-    // targetShip is the ship that started or stopped targeting this one.
+    // targetShip is the ship that has or had this one as its target.
     if ((targetShip->m_TypeBits & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return;
     unsigned const targeterID = targetShip->GetID();
 
     if (isTarget)
     {
-        // The first cleared slot takes the targeter. No duplicate check.
         for (SimpleWatcher& watcher : m_Targeters)
         {
             if (watcher.Get() == nullptr)
@@ -1860,7 +1732,6 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
         return;
     }
 
-    // Every slot with the targeter's id is cleared.
     for (SimpleWatcher& watcher : m_Targeters)
     {
         CSimple* const existing = watcher.Get();
@@ -1869,26 +1740,16 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
     }
 }
 
-// ============================================================================
-// CShip::Launch
-// ============================================================================
-
-// Register the action before starting it. A manual launch can finish during Start.
+// A manual launch can end in Start, so the action must be in the list before.
 // Retail: 0x062b2a20
 void CShip::Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex)
 {
-    // The bay fields are not touched here.
     CLaunchAction* action = new CLaunchAction(dockObj, baseObj, dockPortIndex);
     m_Actions.Add(action);
-    // Called unconditionally.
     action->Start();
 }
 
-// ============================================================================
-// CShip setters
-// ============================================================================
-
-// Setting any throttle, including zero, also activates an inactive engine.
+// Also switches the engine on, even for 0.
 // Retail: 0x062b16c0
 void CShip::SetThrottle(float throttleValue)
 {
@@ -1919,37 +1780,28 @@ void CShip::SetSubTarget(unsigned short subTargetID)
     m_SubTargetIndex = subTargetID;
 }
 
-
-// ============================================================================
-// CShip tradelane methods
-// ============================================================================
-
 // Retail: 0x062b17a0
 void CShip::UseTradelane(bool useTradelane)
 {
     m_UsingTradelane = useTradelane ? 1 : 0;
 }
 
-// Stop the lane controller without dispatching a second stop request.
 // Retail: 0x062b17e0
 void CShip::StopTradelane()
 {
-    // No lane action, nothing to stop.
     IAction* lane = m_Actions.Find("LaneAction");
     if (lane == nullptr)
         return;
 
-    // IAction is CLaneAction's second base, after PhySys::CController.
     CLaneAction* laneAct = static_cast<CLaneAction*>(lane);
     m_UsingTradelane = 0;
     laneAct->Stop(true);
 }
 
-// Ask the controller to leave the lane and send an exit event to each following ship.
+// The ships that follow this one get an exit event.
 // Retail: 0x062b1870
 void CShip::RequestExitTradelane()
 {
-    // No lane action, no exit request.
     IAction* const lane = m_Actions.Find("LaneAction");
     if (lane == nullptr)
         return;
@@ -2003,17 +1855,13 @@ void CShip::SetFollowOffset(Vector const& offset)
     m_FollowOffset.z = offset.z;
 }
 
-// ============================================================================
-// CShip formation methods
-// ============================================================================
-
 // Retail: 0x062b4e90
 void CShip::SetFollowLeader(IObjRW* leader)
 {
     m_FollowLeader.Watch(leader);
 }
 
-// Clear the matching watcher while preserving slot numbers for the remaining followers.
+// The empty place keeps the numbers of the others.
 // Retail: 0x062b4e20
 FormationRtype CShip::RemoveFollowFollower(IObjRW* follower)
 {
@@ -2032,7 +1880,6 @@ FormationRtype CShip::RemoveFollowFollower(IObjRW* follower)
     return FORMATION_RTYPE_NOT_FOUND;
 }
 
-// Recalculate formation speed after clearing the first matching slot.
 // Retail: 0x062b49b0
 FormationRtype CShip::RemoveFormationFollower(IObjRW* follower)
 {
@@ -2052,11 +1899,10 @@ FormationRtype CShip::RemoveFormationFollower(IObjRW* follower)
     return FORMATION_RTYPE_NOT_FOUND;
 }
 
-// Limit the formation to the slowest live follower at full engine throttle.
+// The speed of the slowest follower.
 // Retail: 0x062b4790
 void CShip::RecalculateFormationSpeed()
 {
-    // The slowest follower's GetSpeed (any class); an unordered speed replaces the minimum.
     float minSpeed = NO_FOLLOWER_FORMATION_SPEED;
     for (ObjRWWatcher const& watcher : m_FormationFollowers)
     {
@@ -2074,8 +1920,6 @@ void CShip::RecalculateFormationSpeed()
 // Helpers local to this file.
 namespace
 {
-    // The candidate test NextEnemy / PreviousEnemy inline: a CEqObj whose attitude towards the
-    // ship is <= s_HostileAttitude (unordered fails).
     bool IsHostileEqObj(IObjRW* object, int myVibe)
     {
         CObject const* const obj = object->Cobject();
@@ -2089,7 +1933,6 @@ namespace
         return attitude <= s_HostileAttitude;
     }
 
-    // Each difference rounded to float, then the root of (y, z, x) unrounded.
     double RoundedDistance(Vector const& to, Vector const& from)
     {
         float const x = (float)((double)to.x - from.x);
@@ -2099,7 +1942,6 @@ namespace
         return sqrt(sum);
     }
 
-    // The second passes keep the differences unrounded; sum order (x, z, y).
     double UnroundedDistance(Vector const& to, Vector const& from)
     {
         double const dx = (double)to.x - from.x;
@@ -2109,8 +1951,6 @@ namespace
     }
 } // namespace
 
-// The candidate test of NextEnemy and PreviousEnemy: the object the scanner slot watches,
-// when it is a CEqObj hostile to the ship (IsHostileEqObj) and not dying.
 IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
 {
     IObjRW* const candidate = WatchedObject(entry);
@@ -2119,7 +1959,7 @@ IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
     return candidate;
 }
 
-// Select the next more distant hostile contact, wrapping to the nearest.
+// After the farthest enemy comes the nearest.
 // Retail: 0x062b1bf0
 IObjRW* CShip::NextEnemy()
 {
@@ -2152,7 +1992,6 @@ IObjRW* CShip::NextEnemy()
             return best;
     }
 
-    // A ship without a scanner has scanned nothing.
     if (scanner == nullptr)
         return nullptr;
     float nearest = ENEMY_SEARCH_FAR;
@@ -2171,7 +2010,7 @@ IObjRW* CShip::NextEnemy()
     return best;
 }
 
-// Select the next closer hostile contact, wrapping to the farthest.
+// After the nearest enemy comes the farthest.
 // Retail: 0x062b1f70
 IObjRW* CShip::PreviousEnemy()
 {
@@ -2204,7 +2043,6 @@ IObjRW* CShip::PreviousEnemy()
             return best;
     }
 
-    // A ship without a scanner has scanned nothing.
     if (scanner == nullptr)
         return nullptr;
     float farthest = ENEMY_SEARCH_NEAR;
@@ -2223,11 +2061,9 @@ IObjRW* CShip::PreviousEnemy()
     return best;
 }
 
-// Cycle through scanner order in either direction, skipping the current slot and asteroids.
 // Retail: 0x062b1a40
 IObjRW* CShip::NextTarget(bool reverse)
 {
-    // The FindFirst result is used as a CEScanner without a cast check.
     CEScanner const* const scanner =
         static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
@@ -2249,8 +2085,6 @@ IObjRW* CShip::NextTarget(bool reverse)
         }
     }
 
-    // count wrapping steps; skips the current slot, empty slots and objects with m_TypeBits 0
-    // or OBJ_ASTEROID.
     int const step = reverse ? -1 : 1;
     int index = current;
     for (int steps = 0; steps < count; ++steps)
@@ -2266,8 +2100,7 @@ IObjRW* CShip::NextTarget(bool reverse)
         IObjRW* const candidate = WatchedObject(scanner->Scans.GetEntries()[index]);
         if (candidate == nullptr)
             continue;
-        // An object that is no CSimple (a dynamic asteroid or equipment object) has no type
-        // bits and is skipped.
+        // A dynamic asteroid or an equipment object has no type.
         CObject const* const obj = candidate->Cobject();
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
         if (simple == nullptr)
@@ -2279,7 +2112,7 @@ IObjRW* CShip::NextTarget(bool reverse)
     return nullptr;
 }
 
-// Clear every matching follower and targeter slot without recalculating formation speed.
+// The formation speed stays as it is.
 // Retail: 0x062b4b10
 bool CShip::LeavingSystemUpdate(unsigned& leavingObjID)
 {
@@ -2306,7 +2139,6 @@ bool CShip::LeavingSystemUpdate(unsigned& leavingObjID)
         }
     }
 
-    // Targeters by CSimple id.
     for (SimpleWatcher& watcher : m_Targeters)
     {
         CSimple* const targeter = watcher.Get();
@@ -2328,11 +2160,6 @@ Archetype::CShipArchetype const* CShip::Shiparch() const
 
 float const CShip::JETTISON_CLEARANCE_TIME = 4.0f;
 
-// ============================================================================
-// CShip::GetRenderableSubtarget
-// ============================================================================
-
-// Resolve the selected subtarget to an engine instance, INVALID_INSTANCE_INDEX if unavailable.
 // Retail: 0x062b2310
 long CShip::GetRenderableSubtarget() const
 {

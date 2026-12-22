@@ -1,9 +1,4 @@
-// IObjInspect, the read side through which the AI and the HUD look at an object, with the
-// records and enums of its method signatures (EquipStatus, EquipmentVal, TerminalType, ...) and
-// IDirectiveInfo.
-//
-// IObjAffect and IObjRW are in IObjInspectImpl.h; IObjInspectImpl is implemented in
-// Objects/IObjInspectImpl.cpp.
+// IObjInspect, the read access to an object for the AI and the HUD, and its types.
 //
 // Retail: Common.dll, class IObjInspect.
 
@@ -19,117 +14,84 @@
 #include <cstddef>
 #include <vector>
 
-// ============================================================================
-// Forward declarations
-// ============================================================================
-
-// IStateGraph -- the pub::StateGraph record (Common/PubStateGraph.h). IBehaviorManager holds
-// the one pub::StateGraph::GetStateGraphInternal returned.
 struct IStateGraph;
 
-// SystemManager is defined in SystemManager.h; IBehaviorManager's constructor allocates one.
-
-// What an IDirectiveInfo asks of the behavior manager. Written by Server's SubmitDirective,
-// the client's maneuver requests and CLaunchAction; IBehaviorManager stores and tests it.
+// What a directive asks of the behavior manager.
 enum DirectiveInfoKind
 {
-    DIRECTIVE_INFO_CANCEL = 0,    // no directive: SetCurrentDirective cancels the current one
-    DIRECTIVE_INFO_BEHAVIOR = 1,  // selects BehaviorID
-    DIRECTIVE_INFO_MANEUVER = 2,  // a player maneuver, completed by EVENT_SET_MANEUVER
+    DIRECTIVE_INFO_CANCEL = 0,    // ends the current directive
+    DIRECTIVE_INFO_BEHAVIOR = 1,
+    DIRECTIVE_INFO_MANEUVER = 2,  // a maneuver of the player
 };
 
-// The directive the behavior manager runs. No member of it is exported (only
-// IBehaviorManager's GetCurrentDirective / SetCurrentDirective name it), so no export macro:
-// a dllexport POD would still export its implicit operator=.
+// An order to the behavior manager.
 struct IDirectiveInfo
 {
     DirectiveInfoKind Kind;
-    // CBaseOp::Priority (Server's SubmitDirective, CLaunchAction); rewritten by
-    // SetDirectivePriority.
     pub::AI::DirectivePriority Priority;
-    // The behavior id the directive selects (Server's SubmitDirective OpType -> id table;
-    // FleeBehavior tests it for BEHAVIOR_GOTO / BEHAVIOR_DOCK).
+    // The behavior that the directive starts.
     unsigned BehaviorID;
 
     unsigned GetBehaviorID() const { return BehaviorID; }
 
-    // Mission scripts call priority zero ALWAYS_EXECUTE. A cancelled order also has zero priority.
+    // Priority 0 is ALWAYS_EXECUTE of the mission scripts.
     bool IsAlwaysExecute() const { return Kind != DIRECTIVE_INFO_CANCEL && Priority == pub::AI::DIR_PRI_NONE; }
 };
 
-// ============================================================================
-// Enums used by IFACE classes
-// ============================================================================
-
-// The status IObjInspect::GetEquipmentStatus fills, written by CEquip::GetStatus and
-// CELauncher::GetStatus.
-//
-//   Flags       bit flags written with the (dst & ~m) | (src & m) idiom: the
-//               EQUIP_STATUS_FLAG_* bits. CELauncher then tests (Flags & 0x6) to decide
-//               whether to bother with the ammo checks.
-//   EquipFlags  equipment-specific flags. CELauncher ORs the LAUNCHER_STATUS_* bits into it.
-//
-// The field names are the decomp's: nothing about EquipStatus is exported.
+// The state of a piece of equipment.
 struct EquipStatus
 {
-    unsigned char Flags;        // EQUIP_STATUS_FLAG_* bits, see above
-    unsigned EquipFlags;        // LAUNCHER_STATUS_* bits from CELauncher::GetStatus
+    unsigned char Flags;        // EQUIP_STATUS_FLAG_ bits
+    unsigned EquipFlags;        // LAUNCHER_STATUS_ bits
 
-    // Clears the low 3 bits of Flags and the low 29 bits of EquipFlags (IObjInspectImpl.cpp).
-    // Nothing calls it.
     void InitBits();
 };
 
-// Bit names are likewise the decomp's.
-unsigned char const EQUIP_STATUS_FLAG_ACTIVE = 0x01;      // CEquip::IsActive
-unsigned char const EQUIP_STATUS_FLAG_DESTROYED = 0x02;   // CEquip::IsDestroyed
-unsigned char const EQUIP_STATUS_FLAG_DISABLED = 0x04;    // CEquip::IsDisabled
+unsigned char const EQUIP_STATUS_FLAG_ACTIVE = 0x01;
+unsigned char const EQUIP_STATUS_FLAG_DESTROYED = 0x02;
+unsigned char const EQUIP_STATUS_FLAG_DISABLED = 0x04;
 
-// CELauncher::GetStatus EquipFlags bits.
-unsigned const LAUNCHER_STATUS_REFIRE_ELAPSED = 0x02;     // RefireDelayElapsed
-unsigned const LAUNCHER_STATUS_INSUFFICIENT_AMMO = 0x04;  // AmmoNeedsMet == false
-unsigned const LAUNCHER_STATUS_POWER_NEEDS_MET = 0x08;     // PowerNeedsMet
+// The bits of EquipStatus::EquipFlags for a launcher.
+unsigned const LAUNCHER_STATUS_REFIRE_ELAPSED = 0x02;
+unsigned const LAUNCHER_STATUS_INSUFFICIENT_AMMO = 0x04;
+unsigned const LAUNCHER_STATUS_POWER_NEEDS_MET = 0x08;
 
-// The selector of IObjInspect::GetEquipmentVal; the value it writes depends on the equipment
-// type.
+// The value that GetEquipmentVal returns. Float unless noted.
 enum EquipmentValType
 {
-    EQUIP_VAL_POWER_DRAW = 0,          // gun / engine / thruster power draw, power chargeRate
-    EQUIP_VAL_HULL_DAMAGE_PER_FIRE = 1,  // projectiles per fire * munition hullDamage
-    EQUIP_VAL_REFIRE_DELAY = 2,        // gun archetype refireDelay
+    EQUIP_VAL_POWER_DRAW = 0,          // the charge rate for a power plant
+    EQUIP_VAL_HULL_DAMAGE_PER_FIRE = 1,  // all barrels
+    EQUIP_VAL_REFIRE_DELAY = 2,
     EQUIP_VAL_AMMO_COUNT = 3,
-    EQUIP_VAL_CAPACITY = 4,           // power plant Capacity
-    EQUIP_VAL_RANGE = 5,              // munition / radar / tractor range
-    EQUIP_VAL_MUNITION_KIND = 6,       // IntValue: an EquipMunitionKind
+    EQUIP_VAL_CAPACITY = 4,
+    EQUIP_VAL_RANGE = 5,
+    EQUIP_VAL_MUNITION_KIND = 6,       // IntValue, an EquipMunitionKind
     EQUIP_VAL_CARGO_SCAN_RANGE = 7,
     EQUIP_VAL_MUZZLE_VELOCITY = 8,
-    EQUIP_VAL_AUTO_TURRET = 9,         // Flag: gun archetype auto-turret flag
-    EQUIP_VAL_SEEKER = 0xA,           // Flag: munition seeker != 0
-    EQUIP_VAL_TARGET_ID = 0xB          // IntValue: CEGun::GetTarget's object id, or 0
+    EQUIP_VAL_AUTO_TURRET = 9,         // Flag
+    EQUIP_VAL_SEEKER = 0xA,           // Flag
+    EQUIP_VAL_TARGET_ID = 0xB          // IntValue, 0 without a target
 };
 
-// The answer of GetEquipmentVal(EQUIP_VAL_MUNITION_KIND).
 enum EquipMunitionKind
 {
-    MUNITION_KIND_PLAIN = 0,            // munition without a seeker
+    MUNITION_KIND_PLAIN = 0,
     MUNITION_KIND_SEEKER = 1,
-    MUNITION_KIND_TORPEDO = 2,          // HPType HP_TYPE_TORPEDO
+    MUNITION_KIND_TORPEDO = 2,
     MUNITION_KIND_CRUISE_DISRUPTOR = 3,
 };
 
-// The answer of GetEquipmentVal: the selector decides which member of the union is written.
+// The type decides which member is set.
 struct EquipmentVal
 {
     union
     {
-        float Value;         // power draw, hull damage, refire delay, capacity, ranges, velocity
-        int IntValue;        // EQUIP_VAL_AMMO_COUNT, EQUIP_VAL_MUNITION_KIND, EQUIP_VAL_TARGET_ID
-        unsigned char Flag;  // EQUIP_VAL_AUTO_TURRET, EQUIP_VAL_SEEKER: only this byte is written
+        float Value;
+        int IntValue;
+        unsigned char Flag;  // the other bytes stay as they are
     };
     unsigned short EquipID;
 };
-
-// TerminalType is declared in PubTypes.h.
 
 enum CancelRequestType
 {
@@ -138,8 +100,8 @@ enum CancelRequestType
     CANCEL_ALL = 2
 };
 
-// Player maneuver availability. The HUD accepts every result except
-// EVAL_UNAVAILABLE. AI scheduling uses BehaviorReadiness separately.
+// Whether the player can use a maneuver. The HUD accepts all but EVAL_UNAVAILABLE. The AI uses
+// BehaviorReadiness.
 enum EvaluateResult
 {
     EVAL_OK = 0,
@@ -147,28 +109,14 @@ enum EvaluateResult
     EVAL_UNAVAILABLE = 2
 };
 
-// ============================================================================
-// IObjInspect / IObjAffect — abstract interfaces (pure virtual only)
-// ============================================================================
-
-// Defined below; the slot signatures need the name first.
 struct IObjRW;
 
-// ScanList is declared in UtilityEquip.h, next to CEScanner, which holds one.
-
-// IObjInspect -- pure virtual query methods on game objects, all const.
-//
-// Not members of this interface: a destructor (IObjInspectImpl's destructor overrides
-// IObjAffect's, the second base) and IObjInspectImpl's private non-virtual FindEquipment.
+// The read access to an object. The functions that return int return an ObjResult, 0 for success.
 struct IObjInspect
 {
-    // Nested enumerator callback types, for EnumerateCargo and EnumerateSubtargets.
+    // Return true to go on.
     struct CCargoEnumerator  // retail: CargoEnumerator
     {
-        // IObjInspectImpl::EnumerateCargo passes a reference to a copy of the equip id, the
-        // archetype pointer (not its id) and the CECargo count. The one implementation,
-        // CRepairManager::Enumerate, reads the id through the reference and calls
-        // arch->GetClassType().
         virtual bool Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int count) = 0;
     };
     struct CSubtargetEnumerator  // retail: SubtargetEnumerator
@@ -193,14 +141,14 @@ struct IObjInspect
     virtual bool IsDying() const = 0;
     virtual int GetStatus(float& hitPts, float& maxHitPts) const = 0;
     virtual int GetStatus(float& health) const = 0;
-    // Health sums all shields. The last shield alone determines active.
+    // The sum of all shields. active belongs to the last one.
     virtual int GetShieldStatus(float& curHealth, float& maxHealth, bool& active) const = 0;
     virtual int GetShieldStatus(float& health, bool& active) const = 0;
     virtual int GetThrottle(float& outThrottle) const = 0;
     virtual int GetAxisThrottle(Vector& outThrottle) const = 0;
     virtual int GetNudgeVec(Vector& outVec) const = 0;
     virtual int GetStrafeDir(StrafeDir& outDir) const = 0;
-    // Cruise can be engaged while the engine is still charging.
+    // Cruise is also active while the engine charges.
     virtual int IsCruiseActive(bool& outCruise, bool& outCharging) const = 0;
     virtual int IsCruiseActive(bool& outActive) const = 0;
     virtual int AreThrustersActive(bool& outActive) const = 0;
@@ -256,7 +204,7 @@ struct IObjInspect
     virtual float GetProjectedAxisThrottleXY(float speed) const = 0;
     virtual float GetProjectedAxisThrottleZ(float speed) const = 0;
     virtual float GetMaxBankAngle() const = 0;
-    // Borrows the scanner's list. Unless keepCache is set, clears the cache before scanning.
+    // The scanner owns the list. Without keepCache it scans again.
     virtual int GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const = 0;
     virtual int GetTgtLeadFirePos(unsigned short const& equipID, Vector& outPos) const = 0;
     virtual int IsPointingAt(bool& outIsPointing, unsigned short const& equipID,
@@ -272,13 +220,14 @@ struct IObjInspect
 
     virtual int ScanCargo(IObjRW* scanner, EquipDescVector& outCargo) const = 0;
     virtual int EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerator) const = 0;
-    // Approach from local +Z selects next_ring. Uses the ring's physical centre.
+    // True towards next_ring, for an approach from the +Z side of the ring's physical centre.
     virtual int GetLaneDirection(Transform const& xform, bool* outDir) const = 0;
-    // True on the +Z side of the plane through the ring's model origin.
+    // True on the +Z side of the ring's model origin.
     virtual int GetRingSide(Transform const& xform, bool* outSide) const = 0;
     virtual int TraverseRings(Uint& outRing, bool forward) const = 0;
     virtual int IsUsingTradelane(bool* outUsing) const = 0;
-    // An optional next ring sets the initial direction. If that link is missing, try the other side.
+    // Without outLane the direction comes from the nearer side. If the next ring is missing, the
+    // other direction is used.
     virtual int GetLaneStart(IObjInspect const* ring, IObjInspect const*& outLane,
                                Vector& outStart, Vector& outDirection) const = 0;
 
@@ -286,13 +235,12 @@ struct IObjInspect
     virtual int GetAtmosphereRange(float& outRange) const = 0;
     virtual int GetToughness() const = 0;
     virtual int GetBehaviorID() const = 0;
-    // Returns the full live count, which can exceed maxCount.
+    // Returns the number of all followers, which can be higher than maxCount.
     virtual int GetFormationFollowers(IObjRW** const outFollowers, Uint maxCount) const = 0;
     virtual CObject const* Cobject() const = 0;
 };
 
-// Common.dll exports std::vector<IObjInspect*>.
-// The definition is in IObjInspectImpl.cpp; other modules import it through this declaration.
+// Exported by Common.dll (IObjInspectImpl.cpp).
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<IObjInspect*>;
 #endif

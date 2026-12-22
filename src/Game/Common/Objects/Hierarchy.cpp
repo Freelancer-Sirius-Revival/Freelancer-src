@@ -1,13 +1,9 @@
 // Engine-instance helpers: the instance hierarchy and the hardpoints of an instance.
 //
-// Hierarchy::GetDepth, IsDescendant, GetRoot and FindChild, the CompoundInstance walkers,
-// hardpoint queries (HardpointPosition, HardpointPositionLocal, HardpointToObject,
-// NumHardpoints). Engine instance handles are long (InstanceIndex, -1 = none).
+// An instance handle is a long, -1 for none.
 //
-// FindHardpoint, FindHardpointOS and FindHardpointPS resolve a named hardpoint of an instance
-// (the OS and PS forms also return its frame, in object space or in the space of the instance
-// searched from); HardpointToWorld moves a frame into world space, and CHardpointSummary lists
-// every hardpoint of an instance with its info.
+// FindHardpoint returns the part that has the hardpoint. FindHardpointOS also gives the frame in
+// the space of this part, FindHardpointPS in the space of the instance searched from.
 //
 // Retail: Common.dll.
 
@@ -26,7 +22,7 @@
 #include <string.h>
 #include <vector>
 
-// Count parent links up to parentInst. Return -1 if the chain ends first.
+// -1 if childInst is not below parentInst.
 // Retail: 0x0630e6d0
 int __cdecl Hierarchy::GetDepth(long parentInst, long childInst)
 {
@@ -41,11 +37,10 @@ int __cdecl Hierarchy::GetDepth(long parentInst, long childInst)
     return -1;
 }
 
-// A valid instance counts as its own descendant.
+// An instance is its own descendant, but -1 is none.
 // Retail: 0x0630e710
 bool __cdecl IsDescendant(long parentInst, long childInst)
 {
-    // The GetDepth walk, inline. A child of -1 is never a descendant, even of -1.
     int depth = 0;
     while (true)
     {
@@ -62,7 +57,7 @@ bool __cdecl IsDescendant(long parentInst, long childInst)
     return depth != -1;
 }
 
-// Return the world pose using the instance that actually carries the hardpoint.
+// In world space.
 // Retail: 0x0630ef30
 bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
@@ -95,14 +90,14 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
 // Helpers local to this file.
 namespace
 {
-    // Pass -1 for the first child. Returns -1 after the last child.
+    // -1 gives the first child. Returns -1 after the last one.
     long NextChildInstance(long instance, long previous)
     {
         return DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, previous);
     }
 } // namespace
 
-// Visit the root first, then each child subtree in engine order.
+// The instance first, then the tree of each child.
 // Retail: 0x063034f0
 void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context)
 {
@@ -144,7 +139,6 @@ int __cdecl CompoundInstanceCount(long instance)
 // Types and helpers local to this file.
 namespace
 {
-    // GetInstanceName fills a NameKey whose first word is the name; null reads as "".
     // Retail: 0x063036d0
     bool __cdecl CompoundInstanceNameMatches(long instance, char const* name)
     {
@@ -156,7 +150,6 @@ namespace
         return CallDacomStricmp(found, name) == 0;
     }
 
-    // CompoundInstanceFindFirstName's context.
     struct NameSearch
     {
         char const* Name;
@@ -186,7 +179,7 @@ std::vector<long> __cdecl CompoundInstanceList(long instance)
     return instances;
 }
 
-// Search the root as well as its descendants, in the same order as CompoundInstanceList.
+// The instance itself can match, too.
 // Retail: 0x06303720
 long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
 {
@@ -195,9 +188,7 @@ long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
     return search.Match;
 }
 
-// Depth-first search for the first descendant named name (CRT _stricmp, null name read as
-// ""). found is tested at the top of the loop, so after a successful recursive find one more
-// sibling is fetched before returning.
+// The first descendant with the name, depth first. Ignores case.
 // Retail: 0x0630e750
 long __cdecl FindChild(long instance, char const* name)
 {
@@ -223,7 +214,7 @@ long __cdecl FindChild(long instance, char const* name)
     return found;
 }
 
-// A CObject rides on its engine instance as the instance's user data (GetInstanceUserData).
+// The user data of an instance is its CObject.
 
 // Retail: 0x0630e6a0
 COMMON_API long __cdecl GetRoot(long inst)
@@ -237,7 +228,7 @@ COMMON_API long __cdecl GetRoot(long inst)
     return parentInst;
 }
 
-// Return the root instance user data, or the object itself if it has no instance.
+// The object itself if it has no instance.
 // Retail: 0x0630e660
 COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
 {
@@ -254,7 +245,7 @@ COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
     return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(parentInst));
 }
 
-// Convert a world hardpoint frame to local coordinates in place.
+// From world space into the space of inst.
 // Retail: 0x0630ec40
 COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
 {
@@ -283,7 +274,6 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
 // Helpers local to this file.
 namespace
 {
-    // Counts hardpoints for EnumerateHardpoints, with the hardpoint callback's signature.
     void __cdecl NumHardpointsCountCallback(char const* /*Name*/, void* context)
     {
         int* const count = static_cast<int*>(context);
@@ -294,7 +284,7 @@ namespace
 // Retail: 0x0630f070
 COMMON_API int __cdecl NumHardpoints(long inst, bool includeDescendants)
 {
-    // The archetype handle is released at once but stays a valid lookup key.
+    // The released handle stays valid as a key.
     int count = 0;
     auto const countHardpointsOn = [&](long handle)
     {
@@ -330,7 +320,7 @@ namespace
     }
 } // namespace
 
-// Search the archetype tree and return the frame local to the matching part.
+// instance is an archetype index. The frame is in the space of the part that has the hardpoint.
 // Retail: 0x0630eda0
 bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
@@ -362,14 +352,12 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
 // Helpers local to this file.
 namespace
 {
-    // The search shared by FindHardpoint and FindHardpointOS. Returns the
-    // handle it matched on, which for a child hit is the child's, not handle.
+    // outHandle is the part that has the hardpoint.
     // Retail: 0x0630e870
     bool FindHardpointCore(long handle, char const* name, long* outHandle, HardpointInfo* outInfo)
     {
         IEngine* const engine = DALib::g_Engine;
 
-        // The archetype (part) handle of the instance; -1 when there is none.
         const ArchetypeIndex part = engine->GetInstanceArchetype(handle);
         if (part == INVALID_ARCHETYPE_INDEX)
             return false;
@@ -380,7 +368,6 @@ namespace
 
         bool const found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo);
 
-        // The part is released whether or not the name matched.
         engine->ReleaseHandle(part);
 
         if (found)
@@ -400,8 +387,6 @@ namespace
         }
     }
 
-    // The engine hands back the instance's transform: a 3x3 followed by a vector, which is a
-    // Transform.
     Transform const* EngineGetTransform(long handle)
     {
         IEngine* const engine = DALib::g_Engine;
@@ -412,12 +397,11 @@ namespace
 // Retail: 0x0630e940
 bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle)
 {
-    // The info goes to an uninitialised scratch that is thrown away.
     HardpointInfo scratch;
     return FindHardpointCore(handle, name, &outHandle, &scratch);
 }
 
-// Return the frame in the local coordinates of the part that carries the hardpoint.
+// The frame is in the space of the part.
 // Retail: 0x0630eb70
 bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
                               HardpointInfo& outInfo)
@@ -425,15 +409,11 @@ bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
     return FindHardpointCore(handle, name, &outHandle, &outInfo);
 }
 
-// Return the matching instance handle but express the frame relative to the search root.
+// The frame is in the space of handle.
 // Retail: 0x0630e960
 bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
                               HardpointInfo& outInfo)
 {
-    // A hardpoint on handle itself is returned in object space. Otherwise its frame is lifted
-    // to world through the found instance's transform, then brought into handle's space with
-    // the inverse of handle's transform built by hand (transposed rotation, minus the
-    // transposed-rotated translation).
     if (!FindHardpointCore(handle, name, &outHandle, &outInfo))
         return false;
     if (outHandle == handle)
@@ -481,10 +461,6 @@ void __cdecl HardpointToWorld(long handle, HardpointInfo& info)
     info.Orient = world.rotation;
 }
 
-// ---------------------------------------------------------------------------
-// CHardpointSummary
-// ---------------------------------------------------------------------------
-
 // Retail: 0x063345c0
 CHardpointSummary::CHardpointSummary()
 {
@@ -506,28 +482,25 @@ int CHardpointSummary::GetCount() const
     return (int)m_Entries.size();
 }
 
-// Unchecked.
 // Retail: 0x063346f0
 char const* CHardpointSummary::GetName(int index) const
 {
     return m_Entries[index].Name.c_str();
 }
 
-// Unchecked.
 // Retail: 0x06334700
 HardpointInfo const& CHardpointSummary::GetInfo(int index) const
 {
     return m_Entries[index].Info;
 }
 
-// Unchecked.
 // Retail: 0x06334710
 long CHardpointSummary::GetInstance(int index) const
 {
     return m_Entries[index].Instance;
 }
 
-// The last match wins; NO_HARDPOINT when none.
+// The last one with the name.
 // Retail: 0x06334720
 int CHardpointSummary::FindName(char const* name) const
 {
@@ -546,7 +519,6 @@ long CHardpointSummary::FindNameInstance(char const* name) const
     return index != NO_HARDPOINT ? GetInstance(index) : INVALID_INSTANCE_INDEX;
 }
 
-// Null when no hardpoint has the name.
 // Retail: 0x063347c0
 HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
 {
@@ -554,8 +526,7 @@ HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
     return index != NO_HARDPOINT ? &GetInfo(index) : nullptr;
 }
 
-// What the walk of AnalyzeInstance hands to its callbacks: the entries to fill and the part whose
-// hardpoints are being enumerated.
+// The context of the callbacks.
 struct CHardpointSummary::FillContext
 {
     std::vector<Entry>* Entries;
@@ -568,7 +539,7 @@ void CHardpointSummary::FillHardpointNameCallback(char const* name, void* contex
 {
     FillContext const* const fill = static_cast<FillContext const*>(context);
 
-    // The info stays zeroed when the part does not answer for the name.
+    // Zero if the part does not know the name.
     Entry entry = {};
     entry.Name = name;
     entry.Instance = fill->Instance;
@@ -594,7 +565,7 @@ void CHardpointSummary::FillHardpointsCallback(long instance, void* context)
     DALib::g_Engine->ReleaseHandle(part);
 }
 
-// Lists the hardpoints of the instance and of every part below it, replacing the previous list.
+// Also the hardpoints of all parts below. Replaces the old list.
 // Retail: 0x06334970
 int CHardpointSummary::AnalyzeInstance(long instance)
 {
@@ -608,7 +579,7 @@ int CHardpointSummary::AnalyzeInstance(long instance)
     return GetCount();
 }
 
-// Invalidate instance handles while retaining names and hardpoint frames.
+// Names and frames stay.
 // Retail: 0x06334a60
 void CHardpointSummary::ExpireInstance()
 {

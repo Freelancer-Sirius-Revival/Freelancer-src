@@ -1,10 +1,5 @@
-// The object interfaces of Common.dll: IObjAffect, IObjRW and their implementation
-// IObjInspectImpl; it also gathers IObjInspect.h (IObjInspect) and SystemManager.h, which
-// brings TargetManager.h and IBehaviorManager.h.
-//
-// IObjInspect is the read side through which the AI and the HUD look at an object, IObjAffect the
-// write side (requests and events), IObjRW both. IBehaviorManager owns a ship's behaviors and
-// SystemManager (SystemManager.h) is its AI core.
+// IObjAffect, the write access to an object, IObjRW, both accesses, and IObjInspectImpl, the read
+// access to a CObject.
 //
 // Retail: Common.dll.
 
@@ -14,64 +9,48 @@
 
 #include "Object.h"
 #include "Equip.h"
-// SystemManager.h includes this header back, so when this header is read first, SystemManager.h
-// and the headers it includes see only what stands above its include line. It is included
-// further down, below WatchedObject, which SystemManager::OwnerObject uses. Everything above
-// that point needs SystemManager only by pointer.
+// SystemManager.h includes this header, so it can see only what stands above its #include line
+// below.
 
 #include <cstddef>
 
 class SystemManager;
-class PathfindManager; // PathfindManager.h
+class PathfindManager;
 
 #include "IObjInspect.h"
 #include "Ship.h"
 
-// `Watchable` is IObjRW's third base, so the object a watcher target belongs to is a downcast
-// of that target to IObjRW; null stays null. Defined after IObjRW below.
+// The object of a watcher's target. Null for null.
 inline IObjRW* ObjRwFromWatchable(void* watchableSubObject);
 
-// The same for a typed Watchable, also a const one (a watcher's target() is const): the
-// object is returned writable.
 inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable);
 
-// The object a watcher watches, or null: ObjRwFromWatchable of its target(). Reads the target
-// once per call; a caller that reads it twice calls this twice. It stands above the
-// SystemManager.h include because SystemManager::OwnerObject uses it.
+// The object that watcher watches, or null.
 inline IObjRW* WatchedObject(BaseWatcher const& watcher)
 {
     return ObjRwFromWatchable(watcher.Target());
 }
 
-// See the note at the top of this file.
+// See the start of this file.
 #include "SystemManager.h"
 
-// Every `IObjRW` starts with its `IObjInspect` sub-object (its first base), so the Behavior
-// family's shared context initializer can call IObjInspect methods on a bare owner pointer.
-// This helper exists because the Behavior family still holds the owner as a bare `void*`.
+// object is an IObjRW.
 inline IObjInspect const* ObjInspectOf(void const* object)
 {
     return static_cast<IObjInspect const*>(object);
 }
 
-// The result codes of the IObjInspect and IObjAffect methods that return an int; 0 is success
-// and the methods keep the int return. -1 and -4 have several meanings and stay numbers. The
-// formation and follow setters of IObjAffect answer FormationRtype values.
+// The results of IObjInspect and IObjAffect. -1 and -4 have several meanings and stay numbers.
 enum ObjResult
 {
-    // No equipment, hardpoint, zone or other entry the call names or needs exists.
+    // The equipment, the hardpoint or another thing does not exist.
     OBJ_RESULT_NOT_FOUND = -2,
-    // The object's class, or the type of the equipment named, does not implement the call.
+    // The object or the equipment is of another class.
     OBJ_RESULT_NOT_SUPPORTED = -3,
-    // An IObjAffect request the object refuses in its present state: it is in no system or
-    // destroyed, it is not the local player's, or its equipment refuses. The IObjInspect getters
-    // return -5 for missing data (extents, dock hardpoints, a target); there it stays a number.
+    // The object refuses a request in its present state. The getters return -5 for missing data.
     OBJ_RESULT_REFUSED = -5,
 };
 
-// The RequestType of IObjAffect::RequestEvent / RequestCancel and the first argument of
-// CRequestCB::OnResult: the controller message each one sends (DockRequest / DOCK_CANCEL,
-// FORMATION_REQUEST / FORMATION_LEAVE, TRADELANE_REQUEST / TRADELANE_RELEASE).
 enum RequestEventType : int
 {
     REQUEST_EVENT_DOCK = 0,
@@ -79,8 +58,7 @@ enum RequestEventType : int
     REQUEST_EVENT_TRADELANE = 2,
 };
 
-// First argument to IObjAffect::PlayShipVoice. The client ignores both goto
-// notices and the blocked cruise notice. It queues the other lines for the player.
+// The client ignores the two GOTO notices and CRUISE_BLOCKED.
 enum ShipVoiceNotice
 {
     SHIP_VOICE_DOCK_TOO_FAR = 0,
@@ -91,166 +69,101 @@ enum ShipVoiceNotice
     SHIP_VOICE_FORMATION_LOST = 5,
 };
 
-// An IObjAffect request with no originating client, such as a call from the AI.
+// A request that no client has sent, for example from the AI.
 constexpr int NO_SOURCE_CLIENT = -1;
 
-// IObjAffect abstract interface — mutation methods.
+// The write access to an object. The functions that return int return an ObjResult, 0 for success.
 struct IObjAffect
 {
-    // No virtual destructor: the first method is SetThrottle.
-
-    // The answer to a RequestEvent. DockBehavior and InstantTradeLaneBehavior implement it as
-    // a second base. The caller is Server.dll's CSrvShip::RequestReturned, which passes its
-    // own three arguments; pub::SpaceObj::Dock calls it with (0, its DockHostResponse, the
-    // dock port). A false answer drops the callback.
-    //
-    // Not COMMON_API: no CRequestCB member is exported. No virtual destructor: the interface has
-    // the one method.
+    // Receives the answer to a RequestEvent. The callback must exist until then. After false it is
+    // dropped.
     struct CRequestCB  // retail: RequestCB
     {
         virtual bool OnResult(RequestEventType requestType, int response, int extra) = 0;
     };
 
-    // ------------------------------------------------------------------------------------
-    // The thirty methods.
+    // The server and the client have their own implementations.
     //
-    // Implemented in Server.dll and freelancer.exe. Server.dll's CSrvGameObject gives every
-    // method a stub that returns an error code (OBJ_RESULT_NOT_SUPPORTED; FORMATION_RTYPE_REFUSED
-    // for the formation and follow setters; 0 for GetFormationFollowerCount). Eleven of the
-    // thirteen Server wrappers keep those stubs; CSrvShip overrides 29 of the 30, and the EqObj
-    // and Solar wrappers share CSrvShip's weapon and equipment bodies. freelancer.exe's client
-    // wrapper has the same stubs. Every method returns int.
-    //
-    // The comments below describe CSrvShip's override ("Ship:") or the body the wrappers
-    // share.
-    //
-    // From FireWeapons through UseItem, CSrvShip maps NO_SOURCE_CLIENT to 0 so the
-    // system notifier skips no player. Otherwise it skips the player named by sourceClient.
-    // In single player a nonzero ID also skips the local simulation step. The client
-    // treats NO_SOURCE_CLIENT and its own connection ID as local requests.
+    // sourceClient is the player who sent the request: the server does not send the result to him
+    // again. In single player a value other than 0 also leaves out the local simulation. For the
+    // client NO_SOURCE_CLIENT and its own id are local requests.
 
     virtual int SetThrottle(float throttle) = 0;
-    // Ship: CShip::SetThrottle(throttle); returns 0.
 
     virtual int SetAxisThrottle(Vector const& axisThrottle) = 0;
-    // Ship: CSteering::SetAxisThrottle on the ship's steering, which is the body of
-    // CShip::SetAxisThrottle, inline. Paired getter IObjInspect::GetAxisThrottle.
 
     virtual int SetNudgeVec(Vector const& nudgeVec) = 0;
-    // Ship: CShip::SetNudgeVec; returns 0.
 
     virtual int SetStrafeDir(StrafeDir dir) = 0;
-    // Ship: CShip::GetStrafeDir, and on a change activates the first EQUIP_TYPE_ENGINE
-    // equipment through this interface's ToggleItem, then CShip::SetStrafeDir.
+    // Also switches the engine on.
 
     virtual FormationRtype SetFormationLeader(IObjRW* leader) = 0;
-    // Ship: points CShip::m_FormationLeader at leader (null stays null), the field
-    // IObjInspect::GetFormationLeader reads, then, for a player ship, reports
-    // GetFormationOffset + leader->GetID() to the client.
+    // The server also reports the leader and the offset to the player.
 
     virtual FormationRtype SetFormationOffset(Vector const& offset) = 0;
-    // Ship: copies offset into CShip::FormationOffset (the field GetFormationOffset reads),
-    // then the same player report with GetFormationLeader.
 
     virtual FormationRtype AddFormationFollower(IObjRW* follower) = 0;
-    // Ship: CShip::AddFormationFollower (returns FormationRtype).
     virtual FormationRtype RemoveFormationFollower(IObjRW* follower) = 0;
-    // Ship: CShip::RemoveFormationFollower.
     virtual int GetFormationFollowerCount() = 0;
-    // Ship: CShip::GetFormationFollowerCount.
     virtual FormationRtype SetFollowLeader(IObjRW* leader) = 0;
-    // Ship: CShip::SetFollowLeader; returns 0.
     virtual FormationRtype SetFollowOffset(Vector const& offset) = 0;
-    // Ship: CShip::SetFollowOffset; returns 0.
     virtual FormationRtype AddFollowFollower(IObjRW* follower) = 0;
-    // Ship: CShip::AddFollowFollower.
     virtual FormationRtype RemoveFollowFollower(IObjRW* follower) = 0;
-    // Ship: CShip::RemoveFollowFollower.
 
     virtual int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                         int sourceClient) = 0;
-    // Ship, EqObj and Solar: for each of the count equipment ids, finds the equipment and
-    // fires it (CEGun / CELauncher; a null targetPos takes the launcher path), then notifies
-    // the system with the ids that fired. equipIDs is an array of ids.
+    // Without targetPos the launchers fire along their barrels.
 
     virtual int JettisonCargo(unsigned short equipID, int count, int sourceClient) = 0;
-    // Ship: jettisons count of a cargo item (CECargo). pub::SpaceObj::JettisonEquipment
-    // passes (id by value, count, 0).
 
     virtual int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                         int sourceClient) = 0;
-    // CETractor::AddTarget for each object in targets; returns OBJ_RESULT_NOT_FOUND when
-    // equipID is not a tractor, -4 when nothing took.
+    // OBJ_RESULT_NOT_FOUND if equipID is no tractor beam, -4 if no target is accepted.
 
     virtual int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) = 0;
-    // The single-target form of TractorAll (CETractor::AddTarget once).
 
     virtual int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                         int sourceClient) = 0;
-    // CEGun::SetTarget(target->Cobject(), subTarget) on equipID.
 
     virtual int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) = 0;
-    // Ship: compares with CShip::GetTarget / GetSubTarget and, on a change,
-    // CShip::SetTarget(target) + CShip::SetSubTarget(subTarget). Paired getters
-    // IObjInspect::GetTarget / GetSubtarget. The server's guided-missile wrapper overrides it
-    // too.
 
     virtual int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) = 0;
-    // Activates / deactivates one equipment. pub::SpaceObj::ActivateEquipment passes
-    // (&id, the EQInfo flag, 0).
 
     virtual int ToggleCruise(bool engage, bool instant, int sourceClient) = 0;
-    // Ship: CEEngine::EngageCruise(engage, instant) on the ship's engine.
-    // pub::SpaceObj::ActivateEquipment's case 0 passes (1, 1, 0).
 
     virtual int ToggleThrusters(bool activate, int sourceClient) = 0;
-    // Ship: toggles the thrusters. Paired getter IObjInspect::AreThrustersActive.
 
     virtual int UseItem(unsigned short equipID, unsigned count, int sourceClient) = 0;
-    // Removes up to count of a cargo item (CECargo's remove, clamped to what is held) and
-    // notifies the system.
+    // Removes count units of cargo, or all if there are fewer.
 
     virtual int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                         bool noTimeout, CRequestCB* callback) = 0;
-    // Ship: unless a request is already pending, stores callback, marks the request pending
-    // and raises controller event 0x12 / 0x19 / 0x14 for REQUEST_EVENT_DOCK /
-    // REQUEST_EVENT_FORMATION / REQUEST_EVENT_TRADELANE. pub::SpaceObj::DockRequest passes
-    // (0, &targetID, &<a zero dword>, true, nullptr); DockBehavior passes itself as the
-    // CRequestCB.
+    // Only one request can be open at a time.
 
     virtual int RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3) = 0;
-    // Ship: clears the pending request and raises controller event 0x10 / 0x1a / 0x15 for
-    // REQUEST_EVENT_DOCK / REQUEST_EVENT_FORMATION / REQUEST_EVENT_TRADELANE.
 
-    // The second ring selects the direction. Docking accelerates from the approach
-    // speed. Instant entry (midLane) starts on the segment at lane speed.
+    // The direction goes from entranceRing to secondRing. midLane starts at full speed.
     virtual int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                              bool midLane, float spawnOffset) = 0;
 
     virtual int StopTradelane() = 0;
-    // Ship: CShip::StopTradelane, then notifies the system with the entrance / exit rings.
 
     virtual int PlayShipVoice(int notice, int param2) = 0;
-    // No Server.dll wrapper overrides it: all thirteen keep CSrvGameObject's stub, which
-    // returns OBJ_RESULT_NOT_SUPPORTED. Common calls it (4, 0), (1, 0) and (0, 0).
+    // notice is a ShipVoiceNotice. The server does not support it.
 
     virtual int LaunchComplete(unsigned baseObjID) = 0;
-    // Ship: clears the ship's one-shot launch latch, sets invincibility, and raises controller
-    // event 0x28 LaunchComplete {baseObjID, GetID()}. Common passes a base object id.
+    // Ends the launch.
 
     virtual int JumpInComplete(unsigned systemID) = 0;
-    // Ship: raises controller event 0x26 JumpInComplete {systemID, GetID()} and clears
-    // invincibility.
+    // Ends the jump and the invincibility.
 };
 
-// IObjRW — the read/write handle on a simulated object, and the thing the whole AI side
-// passes around. It adds no slots of its own; it exists to bundle the two interfaces and the
-// watcher-list node.
+// The access to an object that the AI and the game rules use. Watchers can watch it.
 struct IObjRW : IObjInspect, IObjAffect, CWatchable
 {
 };
 
-// The IObjAffect sub-object of an object that callers still hold as void*; null stays null.
+// objRw is an IObjRW. Null for null.
 inline IObjAffect* ObjAffectOf(void* objRw)
 {
     return static_cast<IObjRW*>(objRw);
@@ -266,7 +179,6 @@ inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable)
     return static_cast<IObjRW*>(const_cast<CWatchable*>(watchable));
 }
 
-// True when target watches an object.
 inline bool IsLiveWatchable(CWatchable const* target)
 {
     return target != nullptr;
@@ -282,18 +194,12 @@ inline void CShip::SetFormationLeader(IObjRW* leader)
     m_FormationLeader.Set(leader);
 }
 
-// ============================================================================
-// IObjInspectImpl — concrete implementation delegating to CObject/CSimple/CShip
-// ============================================================================
-
-// The IObjRW of a simulated object: the CBase part holds the CObject, and every IObjInspect
-// getter delegates to it.
+// The read access to a CObject, which the CBase part holds.
 struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
 {
     IObjInspectImpl();
     virtual ~IObjInspectImpl();
 
-    // IObjInspect implementation — delegates to the CBase's CObject
     int GetToughness() const override;  // retail: get_toughness
     Vector const& GetPosition() const override;  // retail: get_position
     Vector GetVelocity() const override;  // retail: get_velocity
@@ -313,7 +219,6 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     int GetShieldStatus(float& health, bool& active) const override;  // retail: get_shield_status
     // retail: get_shield_status
     int GetShieldStatus(float& curHealth, float& maxHealth, bool& active) const override;
-    // The base implementation clears outData and returns OBJ_RESULT_NOT_SUPPORTED.
     int GetData(void const*& outData) const override;  // retail: get_data
     // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float from, float to, float dt,
@@ -370,7 +275,6 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     bool IsPlayer() const override;  // retail: is_player
     // retail: get_hardpoint
     int GetHardpoint(char const* name, Vector* pos, Matrix* orient) const override;
-    // Not an IObjInspect method: a private, non-virtual export.
 private:
     // retail: find_equipment
     int FindEquipment(CEquip const*& outEquip, unsigned short const& equipID) const;
@@ -432,6 +336,4 @@ public:
     int TraverseRings(Uint& outRing, bool forward) const override;  // retail: traverse_rings
     bool IsDying() const override;  // retail: is_dying
 
-    // The delegate-cast helpers (CSimple / CShip / CEqObj by ObjectClass mask) are file-local
-    // functions in IObjInspectImpl.cpp.
 };

@@ -1,6 +1,4 @@
-// Helpers shared by the CObject family translation units (Object.cpp,
-// EngineObject.cpp, Simple.cpp, Projectile.cpp, Ship.cpp,
-// Solar.cpp, Mine.cpp and Loot.cpp); internal to Common.dll, not exported.
+// Helpers of the object files, not exported.
 //
 // Defined in Object.cpp.
 
@@ -12,16 +10,13 @@ struct IObjDB;
 
 namespace CmnCobject
 {
-    // IObjDB::GetZoneDB, then the system's GetID: the system id the InitPhysics family puts
-    // in PhySys::CreateParms::SystemID.
+    // The database must be connected to a system.
 
     unsigned GetObjectDBSystemID(IObjDB* db);
 
-    // Element-wise copy of the 3x3 rotation.
     void CopyMatrix9(Matrix& dst, Matrix const& src);
 
-    // [Cargo] external_equipment_uses_hold of decomp_extended.ini: mounted external equipment
-    // takes hold space in CShip's hold sums and in EquipDesc::GetCargoSpaceOccupied. Defined
-    // in Ship.cpp.
+    // [Cargo] external_equipment_uses_hold of decomp_extended.ini: external equipment takes hold
+    // space, too. Defined in Ship.cpp.
     extern bool g_ExternalEquipmentUsesHold;
 }

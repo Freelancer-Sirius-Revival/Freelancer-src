@@ -1,8 +1,4 @@
-// IAction, the action interface, and ActionDB, the list of actions running on an object.
-//
-// IAction has its own operator new and delete. ActionDB adds, updates each frame, removes and
-// finds actions by name. LaneAction.h and LaunchAction.h declare CLaneAction,
-// CLaunchAction and CJumpInAction.
+// IAction and ActionDB.
 //
 // Retail: Common.dll.
 
@@ -12,10 +8,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
-
-// ============================================================================
-// IAction
-// ============================================================================
 
 // Retail: 0x06287720
 IAction::IAction()
@@ -46,10 +38,6 @@ char const* IAction::GetID() const
     return "";
 }
 
-// ============================================================================
-// ActionDB
-// ============================================================================
-
 // Retail: 0x062877e0
 ActionDB::ActionDB()
     : m_Head(nullptr)
@@ -63,11 +51,9 @@ ActionDB::~ActionDB()
     Free();
 }
 
-// Append the action as supplied. The caller must pass an unlinked action.
 // Retail: 0x0629ff30
 void ActionDB::Add(IAction* action)
 {
-    // action->Next is left as is (the constructor and Remove() zero it).
     if (m_Tail != nullptr)
     {
         m_Tail->Next = action;
@@ -80,7 +66,7 @@ void ActionDB::Add(IAction* action)
     }
 }
 
-// Cache the successor before each callback and delete actions that return false.
+// An action can remove itself in Update.
 // Retail: 0x0629ff50
 void ActionDB::Update(float dt)
 {
@@ -97,7 +83,7 @@ void ActionDB::Update(float dt)
     }
 }
 
-// Delete even an unlisted action. A null argument matches the end of the list and returns true.
+// A null action returns true.
 // Retail: 0x0629ffd0
 bool ActionDB::Remove(IAction* action)
 {

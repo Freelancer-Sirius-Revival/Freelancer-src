@@ -1,10 +1,6 @@
-// ICliObjFactory: the contract between freelancer.exe and Common.dll for the client companion
-// objects of archetypes.
+// ICliObjFactory, which creates the client's part of an archetype.
 //
-// Common.dll's data startup and the archetype loaders receive a factory pointer and call Create
-// for every archetype that gets a client companion; the server passes null. The factory, its
-// ICliObj companions and the MaterialLib cache are freelancer.exe code and live in
-// src/Freelancer/Client/Common/CliArch.{h,cpp}; Common.dll exports none of them.
+// The client implements it (CliArch.cpp). The server passes null to the loaders.
 //
 // Retail: Common.dll, Archetype::ICliObjFactory; implemented in freelancer.exe.
 
@@ -16,7 +12,6 @@
 
 namespace Archetype
 {
-    // Create makes the client companion of an archetype of type typeID.
     struct ICliObjFactory
     {
         virtual void Create(int typeID, ICliObj** out) = 0;

@@ -1,7 +1,4 @@
-// CAsteroid and CDynamicAsteroid: the asteroid game objects.
-//
-// The cubes that create them are in AsteroidSystem.cpp, the fields in
-// AsteroidField.cpp.
+// CAsteroid and CDynamicAsteroid.
 //
 // Retail: Common.dll.
 
@@ -12,15 +9,10 @@
 
 #include <string.h>
 
-// ============================================================================
-// CAsteroid implementation
-// ============================================================================
-
 // Retail: 0x062a2840
 CAsteroid::CAsteroid()
     : CSimple(CLASS_ASTEROID)
 {
-    // m_Mine and m_InstantKill start at zero; Init() always follows.
     m_AsteroidID = 0;
     m_CubeID = 0;
     m_Mine = false;
@@ -32,7 +24,6 @@ CAsteroid::CAsteroid()
 // Retail: 0x062a2880
 CAsteroid::~CAsteroid()
 {
-    // ~CSimple makes the same call again.
     PhySys::SetCollisionState(this, false);
 }
 
@@ -47,7 +38,6 @@ void CAsteroid::Init(CreateParms const& parms)
     m_OwnerField = parms.OwnerField;
 }
 
-// Build an immovable body. Neither starting velocity is applied.
 // Retail: 0x062a2930
 void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
@@ -57,8 +47,7 @@ void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocit
     phy.AngularDamping = {1000000.0f, 1000000.0f, 1000000.0f};
     phy.SystemID = m_SystemID;
     phy.PhysicalUnmoveable = 1;
-    // Name holds the bytes of "Asteroid" without a terminator; HasInertia, the next field,
-    // is zeroed next.
+    // Name stays without a terminator here; the byte after it is 0.
     memcpy(phy.Name, "Asteroid", sizeof("Asteroid") - 1);
     PhySys::BuildIVPReal(this, phy);
 }
@@ -112,11 +101,6 @@ void CAsteroid::SetSystem(unsigned int systemID)
     m_SystemID = systemID;
 }
 
-
-// ============================================================================
-// CDynamicAsteroid implementation
-// ============================================================================
-
 // Retail: 0x062a29f0
 CDynamicAsteroid::CDynamicAsteroid()
     : CObject(CLASS_DYNAMIC_ASTEROID)
@@ -126,18 +110,15 @@ CDynamicAsteroid::CDynamicAsteroid()
 // Retail: 0x062a2a10
 CDynamicAsteroid::~CDynamicAsteroid()
 {
-    // CObject::~CObject does not call SetCollisionState (unlike ~CSimple).
     PhySys::SetCollisionState(this, false);
 }
 
 // Retail: 0x062a2a70
 void CDynamicAsteroid::Init(CreateParms const& parms)
 {
-    // Forwards straight to the virtual InitPhysics; CDynamicAsteroid is not a CSimple.
     InitPhysics(parms.Velocity, parms.AngularVelocity, parms.SystemID);
 }
 
-// Build a movable body without applying either starting velocity.
 // Retail: 0x062a2a90
 void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID)
 {

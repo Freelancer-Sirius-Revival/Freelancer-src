@@ -1,8 +1,7 @@
-// AnimDB: Common.dll's table of registered animation channels, which it ticks once per frame.
+// AnimDB, the animations that Common.dll advances in every frame.
 //
-// Two registration families are exported: Add(int) / Rem(int) for freelancer.exe (muzzle joint,
-// bay, gates) and Add(CVChannel*) / Rem(CVChannel const*) for per-frame joint channels, plus Count
-// and Update. Defined in src/Game/Common/Objects/AnimDB.cpp.
+// The scripts are registered by their playback id and run until they end or Rem is called. A
+// channel is registered for one frame only.
 //
 // Retail: Common.dll, namespace AnimDB.
 
@@ -10,18 +9,14 @@
 
 #include "Exports.h"
 
-
 namespace AnimDB
 {
 
-// An animation channel with no data of its own. AnimDB::Update calls Tick() on every
-// registered channel; Add(CVChannel*) reads GetID(). No virtual destructor: nothing deletes a
-// channel through this type. Derived classes: CEGun::CJointChannel in Common and one more in
-// freelancer.exe.
+// A joint that moves itself in Tick.
 struct CVChannel  // retail: VChannel
 {
     virtual void Tick(float dt) = 0;
-    virtual int GetID() const = 0;     // engine instance, -1 when unbound
+    virtual int GetID() const = 0;     // -1 without an instance
 };
 
 COMMON_API void __cdecl Add(int playbackID);

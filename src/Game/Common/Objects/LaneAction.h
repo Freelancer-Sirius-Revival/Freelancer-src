@@ -1,11 +1,10 @@
-// Trade lane movement between successive pairs of rings.
-// Retail: Common.dll, class LaneAction.
+// The way of a ship through a trade lane, ring by ring. Retail: Common.dll, class LaneAction.
 
 #pragma once
 
 #include "Common/ActionDB.h"
 
-// World position and travel orientation at one lane hardpoint.
+// A lane hardpoint of a ring, in world space.
 struct LaneRingTransform
 {
     IObjInspect const* Ring;
@@ -13,8 +12,8 @@ struct LaneRingTransform
     Vector Pos;
 };
 
-// ActionDB owns the ride. Physics drives the ship until Stop releases control,
-// then the next ActionDB update removes the action.
+// ActionDB owns the action. Physics moves the ship until Stop; the next ActionDB update then
+// deletes the action.
 class CLaneAction : public PhySys::CController, public IAction  // retail: LaneAction
 {
 public:
@@ -31,9 +30,9 @@ public:
     IObjInspect const* GetEntranceRing() const { return m_EntranceRing; }
     LaneRingTransform const& GetLegStartXform() const { return m_LegStartXform; }
 
-    // Explicit exits and disruptions turn the ship away from the lane as it slows.
+    // The ship turns away from the lane and slows down.
     void RequestExit();
-    // CShip::StopTradelane passes true to avoid calling back into itself.
+    // skipStopTradelane: the caller is CShip::StopTradelane.
     void Stop(bool skipStopTradelane = false);
 
 private:
@@ -67,8 +66,7 @@ private:
     bool m_Forward;  // next_ring and HpRightLane, otherwise prev_ring and HpLeftLane
 
     Transform m_LanePose;
-    // The entry position advances with the ship so alignment removes the lateral
-    // offset without pulling the ship back towards the entrance.
+    // Moves along with the ship, so that the alignment removes only the sideways offset.
     Vector m_EntryPathPos;
     Quaternion m_EntryOrient;
     float m_SecondsInLane;

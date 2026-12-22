@@ -19,7 +19,6 @@ using CmnCobject::GetObjectDBSystemID;
 // Helpers local to this file.
 namespace
 {
-    // CMine::InitPhysics gives the mine the dropping ship's angular velocity.
     bool s_MineInheritsAngularVelocity = true;
 
     const DecompExtended::Key MINE_KEYS[] = {
@@ -32,10 +31,6 @@ namespace
     DecompExtended::Registration s_MineKeysRegistration(MINE_KEYS);
 } // namespace
 
-// ============================================================================
-// CMine implementation
-// ============================================================================
-
 CMine::CMine(Class objectClass)
     : CProjectile(objectClass)
 {
@@ -45,11 +40,10 @@ CMine::~CMine()
 {
 }
 
-// Share the owner collision group during safe time and optionally inherit the ship spin.
+// First in the collision group of the owner, so that the two do not hit each other.
 // Retail: 0x062aca30
 void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // The name is _itoa(the owner, radix 24). No zero test on the mass.
     PhySys::CreateParms phy;
     _itoa((int)GetOwner(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 
@@ -59,12 +53,11 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
-    // World-space angularVelocity rotated into object space.
     if (s_MineInheritsAngularVelocity)
         PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
-// Leave the owner collision group when safe time expires.
+// The mine can hit its owner from now on.
 // Retail: 0x062aca10
 void CMine::ExpireSafeTime()
 {
@@ -77,10 +70,6 @@ Archetype::CMineArchetype const* CMine::Minearch()
     return static_cast<Archetype::CMineArchetype const*>(GetArchetype());
 }
 
-// ============================================================================
-// CCounterMeasure implementation
-// ============================================================================
-
 CCounterMeasure::CCounterMeasure(Class objectClass)
     : CProjectile(objectClass)
 {
@@ -90,7 +79,7 @@ CCounterMeasure::~CCounterMeasure()
 {
 }
 
-// Countermeasures always inherit spin, regardless of the mine setting.
+// Always takes over the spin of the ship, unlike a mine.
 // Retail: 0x062a85a0
 void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
@@ -106,7 +95,7 @@ void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularV
     PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
-// Leave the owner collision group when safe time expires.
+// It can hit its owner from now on.
 // Retail: 0x062aca10
 void CCounterMeasure::ExpireSafeTime()
 {

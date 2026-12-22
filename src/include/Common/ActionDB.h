@@ -1,8 +1,5 @@
-// IAction and ActionDB, the registry of ship actions, with the launch timing constants and the
-// start of a launch. The actions themselves are private to Common (Objects/LaneAction.h,
-// Objects/LaunchAction.h).
-//
-// Implemented in Objects/ActionDB.cpp; LaunchPathStart in Objects/LaunchAction.cpp.
+// IAction and ActionDB, the actions of a ship. The actions are in Objects/LaneAction.h and
+// LaunchAction.h. Also the times and the start of a launch.
 //
 // Retail: Common.dll, classes IAction and ActionDB.
 
@@ -10,9 +7,9 @@
 
 #include "Exports.h"
 #include "Csys.h"
-#include "PhySys.h" // PhySys::CController
-#include "PubAI.h" // pub::AI::CDirectiveCallback (CLaunchAction base)
-#include "Watchable.h" // BaseWatcher
+#include "PhySys.h"
+#include "PubAI.h"
+#include "Watchable.h"
 
 #include <cstddef>
 #include <vector>
@@ -25,7 +22,7 @@ struct IObjRW;
 struct IObjInspect;
 class CEquip;
 
-// IAction: an action in an ActionDB list. Update() runs every frame; false removes the action.
+// An action of a ship, for example a launch.
 struct COMMON_API IAction
 {
     IAction();
@@ -33,20 +30,17 @@ struct COMMON_API IAction
     static void* operator new(size_t size);
     static void operator delete(void* ptr);
 
-    // The base returns an empty string.
     virtual char const* GetID() const;  // retail: get_id
 
-    // ActionDB::Update() calls it every frame; false removes the action.
-    // CLaneAction, CLaunchAction and CJumpInAction override it.
+    // Called every frame. False ends and deletes the action.
     virtual bool Update(float dt) = 0;
 
     virtual ~IAction();
 
-    // ActionDB's singly-linked list link. Zeroed by the constructor.
     IAction* Next;
 };
 
-// ActionDB: singly-linked list of the actions attached to a ship or other object.
+// The list of the actions. It owns them.
 struct COMMON_API ActionDB
 {
 public:
@@ -55,10 +49,10 @@ public:
     ActionDB(ActionDB const&) = delete;
     ActionDB& operator=(ActionDB const&) = delete;
 
-    // Takes ownership of an unlinked action.
+    // Takes over the action.
     void Add(IAction* action);  // retail: add
     void Update(float dt);  // retail: update
-    // Deletes the action even on failure. A null pointer matches the end of the list.
+    // Deletes the action also if it is not in the list.
     bool Remove(IAction* action);  // retail: remove
     IAction* Find(char const* name) const;  // retail: find
     int GetActionCount() const;  // retail: get_action_count
@@ -69,19 +63,15 @@ private:
     IAction* m_Tail;
 };
 
-// Exported launch timing constants: the coast time (0.5) and the deceleration time (2.5).
-// CLaunchAction's Start, Update and Step read them.
+// In seconds.
 namespace LaunchActionVars
 {
     extern COMMON_API float const LAUNCH_COAST_TIME;  // retail: launch_coast_time
     extern COMMON_API float const LAUNCH_DECEL_TIME;  // retail: launch_decel_time
 }
 
-// Where the client that flies a ship launching from launchObj has the ship when the launch
-// starts. shipPos and shipOrient place the ship with its hpmount on the launch point that
-// CEqObj::LaunchPos gives for launchObj. From a docking ring CLaunchAction moves the ship along a
-// path that starts 240 m behind shipPos, on the ship's z axis; a ring whose archetype has no
-// docking camera puts the ship at the path's end, 150 m ahead of shipPos. From any other object
-// the ship starts at shipPos.
+// The position of a ship at the start of a launch from launchObj. shipPos and shipOrient put the
+// ship on the launch point. From a docking ring the path starts 240 m behind this point; a ring
+// without a docking camera puts the ship at the end of the path, 150 m ahead.
 COMMON_API Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos,
                                   Matrix const& shipOrient);

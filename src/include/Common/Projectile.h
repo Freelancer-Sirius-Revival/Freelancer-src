@@ -1,4 +1,4 @@
-// The projectile classes: CProjectile, CMunition, CGuided, CBeam, CMine and CCounterMeasure.
+// The projectiles: beams, missiles, mines and counter-measures.
 //
 // Retail: Common.dll, classes CProjectile, CMunition, CGuided, CBeam, CMine and
 // CCounterMeasure.
@@ -9,13 +9,13 @@
 #include "Common/Explosion.h"
 #include "Common/Simple.h"
 
-// The projectile base: CSimple plus the owner, the lifetime and the owner-safe time.
+// A projectile. It ends after its lifetime. For the owner-safe time it cannot hit its owner.
 struct COMMON_API CProjectile : public CSimple
 {
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned OwnerID = 0; // -> m_OwnerID
+        unsigned OwnerID = 0;
     };
 
     explicit CProjectile(Class objectClass);
@@ -23,7 +23,6 @@ public:
 
     CProjectile& operator=(CProjectile const&) = delete;
 
-    // ExpireSafeTime is pure: CBeam, CGuided, CMine and CCounterMeasure each supply one.
     virtual void Init(CreateParms const& parms);  // retail: init
     virtual int Update(float dt, unsigned flags);  // retail: update
     virtual void SetDead();  // retail: set_dead
@@ -32,19 +31,17 @@ public:
     Archetype::CProjectileArchetype const* Projarch() const;  // retail: projarch
     unsigned int const& GetOwner() const;  // retail: get_owner
     bool IsAlive() const;  // retail: is_alive
-    // A negative safe time protects the owner indefinitely.
+    // A negative time protects the owner for ever.
     bool IsOwnerSafe() const;  // retail: is_owner_safe
     float GetLifetime() const { return m_Lifetime; }
 
 private:
     unsigned m_OwnerID;
-    float m_Lifetime;          // from the archetype's Lifetime
-    float m_OwnerSafeTime;     // from the archetype's OwnerSafeTime
+    float m_Lifetime;          // seconds
+    float m_OwnerSafeTime;     // seconds
 };
 
-// CMunition: the layer between CProjectile and the guided and beam weapons. It has no fields
-// of its own, overrides nothing and adds only Munitionarch(). CGuided and CBeam derive from
-// it; CMine and CCounterMeasure derive from CProjectile directly.
+// The base of missiles and beams.
 struct COMMON_API CMunition : public CProjectile
 {
 public:
@@ -56,7 +53,7 @@ public:
     Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
     };
 
-// A guided missile: CMunition plus the target watch, the subtarget and the motor state.
+// A missile or torpedo.
 struct COMMON_API CGuided : public CMunition
 {
 public:
@@ -84,33 +81,30 @@ public:
     void SetTarget(IObjRW* target);  // retail: set_target
     unsigned short GetSubTarget() const;  // retail: get_sub_target
     void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
-    // Both endpoints of the burn interval count as running.
+    // From the start to the end of the burn, both included.
     bool MotorOn() const;  // retail: motor_on
     Archetype::MotorData const* GetMotorArch() const;  // retail: get_motor_arch
     bool SeekerCanSee(Vector const& pos) const;  // retail: seeker_can_see
-    // The same range and cone test for an arbitrary seeker position, forward and munition
-    // archetype: true when |target - from| < SeekerRange and the unit direction's dot with
-    // forward is >= SeekerFovCos.
+    // True if target is in the range and the cone of the seeker.
     // retail: seeker_can_see
     static bool __cdecl SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
                                        Archetype::CMunitionArchetype const* arch);
 
     BaseWatcher const& GetTargetWatch() const { return m_TargetWatch; }
-    // The watcher store alone (SetTarget checks the archetype first).
+    // Without the check that SetTarget makes.
     void WatchTarget(CWatchable const* target) { m_TargetWatch.Set(target); }
-    // The member store alone (SetSubTarget checks the archetype first).
+    // Without the check that SetSubTarget makes.
     void StoreSubTarget(unsigned short subTargetID) { m_SubTarget = subTargetID; }
     float GetSeekerElapsed() const { return m_SeekerElapsed; }
 
 private:
-    BaseWatcher m_TargetWatch;                  // watches the target's CWatchable
+    BaseWatcher m_TargetWatch;
     unsigned short m_SubTarget;
     Archetype::MotorData const* m_MotorArch;
     float m_SeekerElapsed;
 };
 
-// A beam: CMunition plus its collision group, velocity and move positions. It has no physics
-// body.
+// A bullet. It has no physics body.
 struct COMMON_API CBeam : public CMunition
 {
 public:
@@ -119,7 +113,7 @@ public:
 
     CBeam& operator=(CBeam const&) = delete;
 
-    // CBeam redeclares it, hiding CMunition::Munitionarch with the same body.
+    // The same as in CMunition.
     Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
 
 protected:
@@ -135,25 +129,21 @@ public:
     void SetVelocity(Vector const& vel);  // retail: set_velocity
     Vector const& GetLastPos() const;  // retail: get_last_pos
     char const* GetCollisionGroup() const;  // retail: get_collision_group
-    // m_LastPos as stored (GetLastPos falls back to the position while m_Moved is 0).
     Vector const& GetStoredLastPos() const { return m_LastPos; }
     unsigned char GetMoved() const { return m_Moved; }
 
 private:
-    char m_CollisionGroup[8];  // _itoa of the owner id, radix 24
+    char m_CollisionGroup[8];  // the owner's id in base 24
     Vector m_Velocity;
-    Vector m_LastPos;          // GetLastPos once m_Moved is set
+    Vector m_LastPos;          // valid after the first Move
     unsigned char m_Moved;
 };
 
-// CMine: projectile subclass for space mines. Derives from CProjectile directly, not from
-// CMunition.
 struct COMMON_API CMine : public CProjectile
 {
 public:
     struct CreateParms : CProjectile::CreateParms
     {
-        // Extends CProjectile::CreateParms with mine-specific fields if any
     };
 
     explicit CMine(Class objectClass = CLASS_MINE);
@@ -169,8 +159,6 @@ protected:
     virtual void ExpireSafeTime();  // retail: expire_safe_time
 };
 
-// CCounterMeasure: projectile subclass for countermeasures (chaff/flares). Like CMine, derives
-// from CProjectile directly.
 struct COMMON_API CCounterMeasure : public CProjectile
 {
 public:

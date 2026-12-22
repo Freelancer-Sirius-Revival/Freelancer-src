@@ -1,4 +1,4 @@
-// MotorData and the explosion records: ExplosionEffect, ExplosionDebrisType and Explosion.
+// The [Motor] and [Explosion] sections.
 //
 // Retail: Common.dll, classes Archetype::MotorData and Archetype::Explosion.
 
@@ -9,8 +9,7 @@
 
 namespace Archetype
 {
-    // One [Motor] entry of the equipment INI: delay, acceleration and lifetime. Not a
-    // CRootArchetype.
+    // A [Motor] section.
     struct MotorData
     {
     public:
@@ -19,34 +18,33 @@ namespace Archetype
         void Redefine(MotorData const& other);
 
             IDString Nickname;
-        float Delay;              // default 0
-        float Accel;              // default 15
-        float Lifetime;           // default 1.5
+        float Delay;              // seconds
+        float Accel;
+        float Lifetime;           // seconds
     };
 
-    // One "effect" entry: the effect ID and an optional strength (default -1).
+    // An "effect" line. Strength is -1 without a second value.
     struct ExplosionEffect
     {
         IDString FX;
         float Strength;
     };
 
-    // One "debris_type" entry: the debris ID and an optional integer count stored as a float.
+    // A "debris_type" line.
     struct ExplosionDebrisType
     {
         IDString Debris;
         float Count;
     };
 
-    // One [Explosion] entry of the explosion INI, kept by nickname. Not a CRootArchetype.
+    // An [Explosion] section.
     struct COMMON_API Explosion
     {
     public:
-        // Copies the nickname, then stores the same defaults as Reset, with empty containers.
         explicit Explosion(IDString const& nickname);
         void Reset();  // retail: reset
 
-        // Process values, from the "process" key's tokens (Explosion::read).
+        // The values of the "process" key.
         enum : unsigned
         {
             PROCESS_SHATTER = 0,
@@ -60,16 +58,16 @@ namespace Archetype
         float Impulse;
         float HullDamage;
         float EnergyDamage;
-        unsigned Process;                            // default PROCESS_DISAPPEAR
+        unsigned Process;
         float Lifetime;
-        float LifetimeMax;                           // default 10000
+        float LifetimeMax;
         std::vector<ExplosionEffect> Effects;
         int NumChildPieces;
-        float DebrisImpulse;                         // default 5
-        float InnardsDebrisStartTime;                // default -1
+        float DebrisImpulse;
+        float InnardsDebrisStartTime;
         float InnardsDebrisNum;
         float InnardsDebrisRadius;
-        std::vector<unsigned> InnardsDebrisObjects;  // CreateID values
+        std::vector<unsigned> InnardsDebrisObjects;  // ids of simple archetypes
         std::vector<ExplosionDebrisType> DebrisTypes;
     };
 }

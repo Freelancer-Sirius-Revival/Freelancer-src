@@ -1,5 +1,4 @@
-// EngineObject: the IEngineInstance base of every CObject (engine instance id, transform,
-// radius, instance flags, velocities).
+// EngineObject: the link between a CObject and its instance in the engine.
 //
 // Retail: Common.dll.
 
@@ -17,7 +16,6 @@ using CmnCobject::CopyMatrix9;
 // Helpers local to this file.
 namespace
 {
-    // As UpdateTree calls it: no test on DALib::g_Engine.
     void UpdateEngineInstance(long instance)
     {
         DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
@@ -130,7 +128,7 @@ bool DACOM_API CEngineObject::JointChanged(long inst)
     return false;
 }
 
-// The base instance reports zero linear and angular velocity and ignores both setters.
+// The base has no velocity.
 // Retail: 0x063099b0
 Vector const& DACOM_API CEngineObject::GetVelocity(long inst) const
 {
@@ -209,7 +207,6 @@ float const CEngineObject::GetRadius() const
     return m_Radius;
 }
 
-// Pass the stored instance ID straight to the engine, even if it is invalid.
 // Retail: 0x0627caf0
 void CEngineObject::UpdateTree() const
 {
@@ -219,6 +216,5 @@ void CEngineObject::UpdateTree() const
 // Retail: 0x0627cb80
 void CEngineObject::SetCenteredRadius(float newRadius, Vector const& center)
 {
-    // A virtual call to the IEngineInstance overload.
     SetCenteredRadius(m_EngineInstanceID, newRadius, center);
 }

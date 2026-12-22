@@ -1,5 +1,4 @@
-// Trade lane travel from the first pair of rings to the final crossing or an early exit.
-// Retail: Common.dll, class LaneAction.
+// LaneAction: the way of a ship through a trade lane. Retail: Common.dll, class LaneAction.
 
 #include "Common/Equip.h"
 #include "Decomp/BitCast.h"
@@ -31,7 +30,7 @@ namespace
     constexpr double LANE_EXIT_YAW_RATE = -0.56;  // radians per second
     constexpr double LANE_LEADER_EXIT_DISTANCE = 500.0;  // metres along the ship's heading
     constexpr double LANE_DISRUPTION_PROGRESS = 0.5;
-    // Below this length (metres) two rings count as coincident.
+    // In metres.
     constexpr double MIN_RING_SEGMENT_LENGTH = 1e-05;
 
     float s_LaneTopSpeed = LANE_TOP_SPEED;
@@ -75,7 +74,7 @@ IObjRW* CLaneAction::TradelaneObj() const
     return WatchedObject(m_TradelaneObjWatcher);
 }
 
-// Choose a direction from the first pair of rings and take control of the traveller.
+// The first two rings give the direction.
 // Retail: 0x062c1220
 CLaneAction::CLaneAction(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                          IObjRW* traveller, bool midLane)
@@ -106,7 +105,7 @@ CLaneAction::~CLaneAction()
 {
 }
 
-// ActionDB owns the action until the physics controller stops it.
+// False after Stop, so that ActionDB deletes the action.
 // Retail: 0x062c13f0
 bool CLaneAction::Update(float dt)
 {
@@ -121,7 +120,7 @@ void CLaneAction::RequestExit()
     m_LaneState = LANE_LEAVING;
 }
 
-// Restore control, collisions and full throttle even when the stop notification is skipped.
+// Gives the ship back to its pilot at full throttle.
 // Retail: 0x062c2350
 void CLaneAction::Stop(bool skipStopTradelane)
 {
@@ -150,7 +149,7 @@ void CLaneAction::Stop(bool skipStopTradelane)
     m_LaneState = LANE_STOPPED;
 }
 
-// Use the right hardpoint orientation in both directions, reversing it for the left lane.
+// The left lane has the orientation of the right hardpoint, turned around.
 // Retail: 0x062c1880
 void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform)
 {
@@ -167,7 +166,7 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
         return;
     }
 
-    // Reverse the right hardpoint around its local Y axis so pitched rings work too.
+    // Around the local y axis, so that it also works for pitched rings.
     Matrix hpLeftOrient;
     ring->GetHardpoint("HpLeftLane", &hpPos, &hpLeftOrient);
     outXform.Pos = hpPos;
@@ -182,13 +181,12 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     outXform.Orient = MultiplyMatrices(hpRightOrient, rotY);
 }
 
-// Set the speed ramp, suspend collisions and capture the starting pose for the entry blend.
 // Retail: 0x062c1490
 void CLaneAction::InitializeApproach(bool midLane)
 {
     if (midLane)
     {
-        // InstantTradeLane starts between rings. Its first leg can also be the last.
+        // The ship starts between two rings. The first leg can also be the last.
         m_LaneState = LANE_CRUISE;
         unsigned nextRingID = 0;
         m_LegEndXform.Ring->TraverseRings(nextRingID, m_Forward);
@@ -203,8 +201,8 @@ void CLaneAction::InitializeApproach(bool midLane)
     }
     else
     {
-        // Docking starts and ends at the approach speed. Approximate |v| with
-        // one inverse square root refinement before scaling to lane speed.
+        // The ride starts and ends at the speed of the approach. The length comes from the fast
+        // inverse square root.
         m_LaneState = LANE_SPIN_UP;
         Vector const vel = TradelaneObj()->GetVelocity();
         double const speedSq = ((double)vel.x * vel.x + (double)vel.y * vel.y) + (double)vel.z * vel.z;
@@ -233,7 +231,7 @@ void CLaneAction::InitializeApproach(bool midLane)
     m_EntryPathPos = traveller->GetPosition();
 }
 
-// Leave progress unclamped so the controller can detect when the ship passes a ring.
+// outProgress is 0 at a and 1 at b. A higher value means that the ship has passed b.
 // Retail: 0x062c1660
 void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b, float* outProgress, Transform* outResult)
 {
@@ -244,7 +242,7 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
         sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
     float const segLen = (float)segLenUnrounded;
 
-    // Coincident rings have no direction to project onto.
+    // Both rings are at the same place.
     if (!(segLenUnrounded > MIN_RING_SEGMENT_LENGTH))
     {
         *outProgress = 0.0f;
@@ -270,7 +268,7 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
 
 bool CLaneAction::StepLeaving(float dt)
 {
-    // Exiting: the lane pose follows the traveller's own transform.
+    // From here on the ship flies along its own heading.
     m_LanePose = TradelaneObj()->GetTransform();
 
     if (m_ExitStartFraction == 0.0f)
@@ -295,7 +293,7 @@ bool CLaneAction::StepLeaving(float dt)
         m_LanePose.rotation = MultiplyMatrices(turn, m_LanePose.rotation);
     }
 
-    // The braking rate stays fixed even as the ship slows.
+    // The rate stays the same while the ship slows down.
     double const brakeRate = (double)m_ExitStartFraction - (double)m_ExitTargetFraction * s_LaneExitRampFactor;
     double const nextSpeedFraction = (double)m_SpeedFraction - brakeRate * dt;
     m_SpeedFraction = (float)nextSpeedFraction;
@@ -318,7 +316,6 @@ void CLaneAction::AdvanceRingLeg(float& progress)
     if (objDB == nullptr)
         return;
 
-    // The end frame becomes the start frame whatever the answer.
     unsigned nextRingID = 0;
     m_LegEndXform.Ring->TraverseRings(nextRingID, m_Forward);
     m_LegStartXform = m_LegEndXform;
@@ -327,7 +324,7 @@ void CLaneAction::AdvanceRingLeg(float& progress)
     {
         BuildRingTransform(objDB->FindByID(&nextRingID), m_LegEndXform);
 
-        // Carry overshoot into the new leg for this tick's braking calculation.
+        // The distance beyond the ring counts for the new leg.
         progress = (float)fmod((double)progress, 1.0);
 
         if (m_LaneState != LANE_LAST_LEG)
@@ -347,7 +344,7 @@ void CLaneAction::AdvanceRingLeg(float& progress)
 
 void CLaneAction::ApplyFollowerLateralOffset(IObjRW*& outFormationLeader)
 {
-    // Formation spacing takes priority over an NPC's follow offset.
+    // The place in a formation comes before the follow offset of an NPC.
     outFormationLeader = nullptr;
     TradelaneObj()->GetFormationLeader(outFormationLeader);
 
@@ -372,7 +369,7 @@ void CLaneAction::ApplyFollowerLateralOffset(IObjRW*& outFormationLeader)
     if (!haveOffset)
         return;
 
-    // Preserve lateral spacing. Along the lane each ship advances at its own speed.
+    // Only the sideways offset: along the lane each ship has its own speed.
     offset.z = 0.0f;
     Vector rotated{ 0.0f, 0.0f, 0.0f };
     rotated = RotateVector(m_LanePose.rotation, offset);
@@ -383,8 +380,8 @@ void CLaneAction::ApplyFollowerLateralOffset(IObjRW*& outFormationLeader)
 
 bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW* formationLeader) const
 {
-    // Once the leader exits in multiplayer, leave straight ahead when the
-    // gap along our heading drops below 500 m. Lateral distance is irrelevant.
+    // In multiplayer the ship follows its leader out of the lane, once the leader is less than 500
+    // m ahead along the heading.
     if (SinglePlayer() || formationLeader == nullptr || formationLeader == TradelaneObj())
         return false;
 
@@ -432,7 +429,6 @@ void CLaneAction::ApplyEntryAlignmentBlend()
     m_LanePose.translation.z = keepZ + laneZ;
 }
 
-// Advance one physics step along the lane, applying formation offsets and the entry blend.
 // Retail: 0x062c19d0
 void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
@@ -444,7 +440,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         return;
     }
 
-    // The leader check uses the ship's heading before projection onto the lane.
+    // Before the lane changes the heading.
     Transform const snapshot = TradelaneObj()->GetTransform();
 
     float const dt = eventSim->delta_time;
@@ -462,7 +458,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         ProjectOntoSegment(m_LegStartXform, m_LegEndXform, &progress, &m_LanePose);
     }
 
-    // A disruption takes effect halfway to the damaged ring, before the ring handoff.
+    // A disruption acts from half of the way to the damaged ring.
     if (m_LegEndXform.Ring != nullptr)
     {
         float health = 1.0f;
@@ -493,7 +489,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         }
     }
 
-    // Last-leg braking depends on distance. Spin-up depends on elapsed time.
+    // The speed rises with time and falls with distance.
     if (m_LaneState == LANE_SPIN_UP)
     {
         double const ramped = (double)dt * s_LaneSpinUpRate + m_SpeedFraction;
@@ -513,7 +509,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         m_SpeedFraction = (float)(1.0 - s_LaneLastLegRampDrop * progress);
     }
 
-    // Move both paths by the same distance along the lane's negative Z axis.
+    // Both positions move, so that the blend changes only the sideways offset.
     float const laneSpeed = s_LaneTopSpeed * m_SpeedFraction;
     double const advance = (double)laneSpeed * dt;
     float const dx = (float)(-m_LanePose.rotation.e[0][2] * advance);
@@ -527,8 +523,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     m_EntryPathPos.y = dy + m_EntryPathPos.y;
     m_EntryPathPos.z = (float)(dz + m_EntryPathPos.z);
 
-    // Alignment normally ends several seconds before acceleration does.
-    // Reaching cruise or the last leg early ends alignment immediately.
+    // Full speed ends the alignment, too.
     if (m_LaneState == LANE_SPIN_UP && m_SecondsInLane < LANE_ALIGNMENT_SECONDS)
         ApplyEntryAlignmentBlend();
 
@@ -536,6 +531,6 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     if (committed != nullptr && IsObjectClass(committed, CObject::CLASS_SHIP))
         static_cast<CShip*>(committed)->SetTradelaneSpeed(laneSpeed);
 
-    // BeamObject sets the pose directly. Physics velocity can stay low throughout the ride.
+    // Only the position moves. The body can have a low speed during the whole ride.
     const_cast<CObject*>(TradelaneObj()->Cobject())->BeamObject(m_LanePose.translation, m_LanePose.rotation, true);
 }

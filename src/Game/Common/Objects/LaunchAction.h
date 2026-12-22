@@ -6,8 +6,8 @@
 
 #include "Common/ActionDB.h"
 
-// CShip registers the action with ActionDB before Start, since manual launch can finish
-// immediately. ActionDB deletes it when Update returns false. The AI callback borrows it.
+// ActionDB owns the action and deletes it when Update returns false; the AI only borrows the
+// callback. ActionDB must have it before Start, because a manual launch can end there.
 class CLaunchAction : public IAction, public PhySys::CController, public pub::AI::CDirectiveCallback
 {
 public:
@@ -20,8 +20,7 @@ public:
 
     virtual bool Update(float dt) override;
 
-    // Release pilot control restrictions and report the base ID to the launching ship.
-    // Manual launches call this directly from Start.
+    // Gives control back to the pilot. A manual launch calls it from Start.
     virtual void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
@@ -32,17 +31,16 @@ private:
     CEqObj* m_BaseObj;
     unsigned int m_BaseType;
     int m_DockPortIndex;
-    float m_LaunchElapsed;       // physics time across deceleration and coasting
-    Vector m_ExitPos;            // ship origin at the end of the ring launch
-    Vector m_LaunchBackAxis;     // positive Z points back into the ring
+    float m_LaunchElapsed;       // seconds of physics time
+    Vector m_ExitPos;            // of the ship's origin
+    Vector m_LaunchBackAxis;     // points back into the ring
     bool m_NoDockingCamera;
     bool m_UpdateComplete;
     Matrix m_LaunchOrient;
     float m_CoastDistance;
 };
 
-// The controller moves the ship toward the arrival point with collisions disabled.
-// Destruction restores collisions if the ship still exists.
+// Collisions are off until the action is deleted.
 class CJumpInAction : public IAction, public PhySys::CController
 {
 public:

@@ -1,4 +1,4 @@
-// CSolar, the station, planet, gate and trade-lane ring object.
+// CSolar: a station, planet, sun, gate or ring.
 //
 // Retail: Common.dll, class CSolar.
 
@@ -16,55 +16,38 @@ public:
 
     Archetype::CSolarArchetype const* Solararch() const;  // retail: solararch
 
-    // The parameters of CSolar::ReadObj and CSolar::Init. Its one member past the CEqObj base
-    // is the list of continual-animation names: ReadObj appends one StringAlloc'd name per
-    // "anim" key and Init starts each. The Server builds it with the parms and destroys it
-    // with them.
+    // "anim": the names of animations that always run, from the StringCache.
     struct CreateParms : public CEqObj::CreateParms
     {
         std::list<char const*> ContinualAnims;
     };
 
-    // Public and not virtual, on CSolar's own CreateParms. It hides CEqObj::Init instead of
-    // overriding it, and calls it directly.
+    // Hides CEqObj::Init.
     void Init(CreateParms const& parms);  // retail: init
 
     virtual void CachePhysicalProps() override;  // retail: cache_physical_props
     virtual float GetMass() const override;  // retail: get_mass
-    // Same object-space-to-world rotation as CObject::GetAngularVelocity, only for a planetary
-    // solar (moon, planet, sun).
+    // The spin of a planet, moon or sun, in world space.
     virtual Vector GetAngularVelocity() const override;  // retail: get_angular_velocity
-    // Always the zero vector.
+    // Always 0.
     virtual Vector GetVelocity() const override;  // retail: get_velocity
     virtual void FlushAnimations() override;  // retail: flush_animations
 
-    // Delegates to CEqObj::Update, then drives the system-gate open/close state machine when
-    // this solar is a gate (IsSystemGate()).
     virtual int Update(float dt, unsigned flags) override;  // retail: update
-    // System gates repurpose Activate() as the open/close command (on selects
-    // m_GateAnimDirection, dockIndex must be 0); lane rings (IsLaneRing()) reject it outright;
-    // everything else falls back to CEqObj::Activate.
+    // on opens or closes a gate; the index must be 0. A ring always reports a change.
     virtual ObjActivateResult Activate(bool on, unsigned dockIndex) override;  // retail: activate
-    // System-gate counterpart of Activate() above: reports m_GateAnimDirection as the single
-    // activation bit; lane rings report false; everything else falls back to
-    // CEqObj::GetActivateState.
+    // One value for a gate; false for a ring.
     // retail: get_activate_state
     virtual bool GetActivateState(std::vector<bool>& outStates) override;
 
-    // Static per-object-class INI loader: parses one
-    // Solar-section's worth of keys (archetype/nickname/pos/rotate/spin/visit/parent/goto/
-    // base/dock_with/loadout/atmosphere_range/anim/prev_ring/next_ring/
-    // tradelane_space_name/destructible/space_costume/voice/comm_appr) into outParms and
-    // resolves outArch from the "archetype" key, then validates+finalizes (nickname
-    // required, reputation verified, loadout equipment copied in, destructible defaulted
-    // from the archetype when not explicitly overridden).
+    // Reads an [Object] section. Returns false if it is not valid.
     static bool __cdecl ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& outParms);
 
-    // One strictly inside the atmosphere, zero at the boundary or beyond.
+    // 1 inside the atmosphere, 0 at its edge and outside.
     float GetAtmosphereImmersion(Vector const& pos) const;  // retail: get_atmosphere_immersion
 
     bool IsPlanetary() const;  // retail: is_planetary
-    // Accepts any subset of the gate bits, including a zero type mask.
+    // Also true for an object without type bits.
     bool IsSystemGate() const;  // retail: is_system_gate
     bool IsWaypoint() const;  // retail: is_waypoint
     bool IsLaneRing() const;  // retail: is_lane_ring
@@ -84,61 +67,40 @@ public:
     IDString const& GetNickname() const { return m_Nickname; }
 
 private:
-    // The object-instance nickname: CSolar::Init copies CreateParms::NicknameSrc here after
-    // CEqObj::Init, and uses it to name the object in its "dockable but no destination"
-    // warning. The constructor clears it.
+    // The nickname of the object, not of the archetype.
     IDString m_Nickname;
-    bool m_Destructible;             // IsDestructible()
+    bool m_Destructible;
     bool m_Dynamic;
     float m_AtmosphereRange;
-    // IsPlanetary / IsSystemGate / IsWaypoint / IsLaneRing read CSimple::m_TypeBits, not a
-    // CSolar field.
-    IDString m_Loadout;              // GetLoadout() returns it by reference
+    IDString m_Loadout;
     unsigned m_DestSystem;
     IDString m_DestGate;
 
-    // System-gate open/close animation state machine (ConfigureSystemGate /
-    // UpdateSystemGate). With m_GateAnimDirection set m_GateAnimState runs 4 -> 0 -> 1, with
-    // it cleared 1 -> 2 -> 3 -> 4; the constructor defaults it to 4 ("closed").
-    unsigned char m_GateAnimDirection; // set by Activate; selects UpdateSystemGate's branch
-    // The gate open/close animation script (-1 = none).
+    // The gate moves 4 -> 0 -> 1 to open and 1 -> 2 -> 3 -> 4 to close. See UpdateSystemGate.
+    unsigned char m_GateAnimDirection; // 1 for opening
     AnimScriptRef m_GateAnim;
-    int m_GateAnimState;                // 0/1/2/3 mid-cycle, 4 = closed (constructor default)
-    float m_GateAnimTimer;             // seconds accumulator for the current m_GateAnimState
-    // The continual animations; InitContinualAnim inserts at the front, ~CSolar removes each
-    // from AnimDB.
+    int m_GateAnimState;                // 4 is closed
+    float m_GateAnimTimer;             // seconds, up while it opens, down before it closes
     std::list<AnimScriptRef> m_ContinualAnims;
 
     unsigned m_PrevRing;
     unsigned m_NextRing;
-    // GetTradelaneSpaceName() returns this field; it is not m_ParentNickname.ID (CSolar::Init
-    // loads them from separate CreateParms fields).
     unsigned m_TradelaneSpaceNameID;
     unsigned char m_VisitValue;
     IDString m_ParentNickname;
 
 protected:
-    // Builds a PhySys::CreateParms (mass from the archetype, damping mode selected by whether
-    // angularVelocity is ~zero) and calls BuildIVPSphere for a ".sph" mesh or BuildIVPReal
-    // otherwise, then adds angularVelocity via PhySys::AddToAngularVelocityOS when it's
-    // non-zero. velocity is never used.
+    // Only the angular velocity is applied: solars do not move.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity) override;
-    // Starts animName as the gate animation (PlayScript into m_GateAnim, the same sequence
-    // CSolar::Init runs for the archetype's open animation); a no-op when animName is empty.
+    // Starts the animation of a gate.
     void ConfigureSystemGate(char const* animName);  // retail: configure_system_gate
-    // System-gate open/close animation state machine, driven each Update() tick while
-    // IsSystemGate() is true. See the .cpp for the full m_GateAnimState / m_GateAnimDirection
-    // transition table.
     void UpdateSystemGate(float dt);  // retail: update_system_gate
-    // Special-cases A_CLASS_TRADE_LANE archetypes (jump gates/holes) into a CETradeLaneEquip;
-    // everything else falls back to CEqObj::AllocEquip.
+    // Also makes trade lane equipment, but no engine.
     // retail: alloc_equip
     virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
                                 bool missionFlag) override;
 
-    // Inserts a fresh AnimScriptRef at the front of m_ContinualAnims, starts animName into it
-    // (EvalPlayback + AnimDB::Add on success) or pops it again and logs the miss. Called once
-    // per CreateParms anim name from CSolar::Init.
+    // Starts an animation that always runs.
     void InitContinualAnim(char const* animName);  // retail: init_continual_anim
 };

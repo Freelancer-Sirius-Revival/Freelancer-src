@@ -1,8 +1,4 @@
-// ArchGroup, ArchGroupManager and ArchGrpTraverser: the collision groups of an object.
-//
-// An ArchGroup is one destructible collision group of a CEqObj: its relative health, its fate
-// (alive, destroyed, ...), the damage objects attached to it and its removal on destruction. The
-// manager owns the groups of an object and the traverser walks them.
+// The collision groups of an object.
 //
 // Retail: Common.dll, Common\CArchGroupManager.cpp.
 
@@ -38,7 +34,6 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_BoundRadius = 0.0f;
     m_BoundCenter = {0.0f, 0.0f, 0.0f};
 
-    // The root instance of the group: the child of the owner's instance named by Arch's "obj".
     m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.ObjName.Value);
 
     LoadDamageObjs();
@@ -55,7 +50,6 @@ ArchGroup::~ArchGroup()
 // Retail: 0x062a0e00
 void ArchGroup::LoadDamageObjs()
 {
-    // The parent list, then the group list.
     for (Archetype::DamageObjInfo const& damageObj : m_Arch->DmgObjs.Items)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
@@ -87,7 +81,6 @@ void ArchGroup::FreeDamageObjs()
     }
 }
 
-// Reserve each hardpoint on the owner before attempting to connect its damage object.
 // Retail: 0x062a0c10
 void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const
 {
@@ -102,7 +95,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
         if (m_Owner->IsDamagedObjAttached(hpName))
             continue;
 
-        // A dmg_obj that names no [Simple] archetype attaches nothing.
+        // An unknown archetype is left out.
         Archetype::CRootArchetype* simple = Archetype::GetSimpleByName(info.Arch);
         if (simple == nullptr)
         {
@@ -148,18 +141,16 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
 // Retail: 0x062a0270
 void ArchGroup::SetRelativeHealth(float frac)
 {
-    // The int max is exact on the x87; one rounding to float.
+    // Rounded to float once: the value reaches a packet.
     m_HitPts = (float)((double)m_Arch->HitPts * frac);
 }
 
 // Retail: 0x062a0260
 double ArchGroup::GetRelativeHealth() const
 {
-    // No zero test (a zero max gives inf or NaN); returned unrounded as double.
     return (double)m_HitPts / m_Arch->HitPts;
 }
 
-// Record the fate now. Destroy handles the instance when the manager sweeps dead groups.
 // Retail: 0x062a02d0
 void ArchGroup::Kill(DamageEntry::SubObjFate fateValue)
 {
@@ -173,7 +164,7 @@ DamageEntry::SubObjFate ArchGroup::GetFate() const
     return m_Fate;
 }
 
-// Apply the recorded fate to a separable group and retain any detached debris.
+// Only a separable group leaves the object.
 // Retail: 0x062a0450
 void ArchGroup::Destroy()
 {
@@ -183,7 +174,6 @@ void ArchGroup::Destroy()
 
         if (m_Fate == DamageEntry::SubObjFate::SEPARATED)
         {
-            // Impulses scaled by ParentImpulse / ChildImpulse (float products).
             Vector parentPush;
             Vector childPush;
             Vector point;
@@ -195,8 +185,7 @@ void ArchGroup::Destroy()
             childPush.y = childPush.y * m_Arch->ChildImpulse;
             childPush.z = childPush.z * m_Arch->ChildImpulse;
 
-            // The defaults with zero dampings. Name is itoa(m_Owner->GetID()) in radix 24
-            // (sic).
+            // The id of the owner in base 24 is the collision group of the debris.
             PhySys::DetachParms parms;
             parms.LinearDamping = 0.0f;
             parms.AngularDamping = {0.0f, 0.0f, 0.0f};
@@ -210,7 +199,6 @@ void ArchGroup::Destroy()
             }
             _itoa((int)m_Owner->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 
-            // DetachInstance splits the group's instance off into a debris object.
             m_DestroyedObj = DetachInstance(m_RootIndex, parms);
             if (m_DestroyedObj != nullptr)
             {
@@ -249,7 +237,7 @@ bool ArchGroup::IsDestroyed() const
 // Retail: 0x062a0280
 void ArchGroup::GetCollisionGroupDesc(CollisionGroupDesc& out) const
 {
-    // Extended-precision divide, one rounding.
+    // Rounded to float once: the value reaches a packet.
     out.ID = m_Arch->ID;
     out.Health = (float)((double)m_HitPts / m_Arch->HitPts);
 }
@@ -257,7 +245,6 @@ void ArchGroup::GetCollisionGroupDesc(CollisionGroupDesc& out) const
 // Retail: 0x062a06b0
 CacheString const& ArchGroup::Name() const
 {
-    // CollisionGroup's "obj".
     return m_Arch->ObjName;
 }
 
@@ -286,7 +273,6 @@ bool ArchGroup::IsInstInGroup(long instIndex) const
 // Retail: 0x062a0300
 bool ArchGroup::GetVelocity(Vector& out) const
 {
-    // The velocity of the CObject riding on the root instance.
     out = {0.0f, 0.0f, 0.0f};
     if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
         return false;
@@ -294,21 +280,18 @@ bool ArchGroup::GetVelocity(Vector& out) const
     return true;
 }
 
-// Enclose the root and its group members, returning the centre in root-local coordinates.
 // Retail: 0x062a07a0
 void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    // Start at the midpoint of the parent-space AABB and grow the radius from half the
-    // widest span to cover every sphere. Each float store rounds the intermediate result.
+    // The sphere starts at the middle of the box around all spheres and grows until it covers each
+    // one.
 
-    // A destroyed group enumerates from the invalid handle.
     long const rootInst = (m_State == STATE_DESTROYED) ? INVALID_INSTANCE_INDEX : m_RootIndex;
 
     float rootExtent = 0.0f;
     Vector rootLocal = { 0.0f, 0.0f, 0.0f };
     DALib::g_Engine->GetInstanceExtent(rootInst, INSTANCE_EXTENT_SELF, &rootExtent, &rootLocal);
 
-    // The root transform is copied; the tail reuses the copy.
     Transform const rootXform =
         *DALib::g_Engine->GetInstanceTransform(rootInst);
 
@@ -321,7 +304,6 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     float minZ = (float)((double)rootCenter.z - rootExtent);
     float maxZ = (float)((double)rootCenter.z + rootExtent);
 
-    // The child spheres.
     std::vector<Geometry::Sphere> childSpheres;
 
     for (InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
@@ -329,11 +311,9 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
          child != INVALID_INSTANCE_INDEX;
          child = DALib::g_Engine->GetRelatedInstance(rootInst, RELATED_DESCENDANTS, child))
     {
-        // Only instances the owner maps to this group (16-bit compare).
         if (m_Owner->InstToSubobjID(child) != m_Arch->ID)
             continue;
 
-        // The radius output is pre-zeroed, the centre output is not.
         float childExtent = 0.0f;
         Vector childLocal;
         DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childExtent, &childLocal);
@@ -347,7 +327,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
         entry.radius = childExtent;
         childSpheres.push_back(entry);
 
-        // Folds on the unrounded candidate; equal or unordered stores it.
+        // The sums are rounded to float only where they are stored.
         double const candMinX = (double)childCenter.x - childExtent;
         if (!(minX < candMinX))
             minX = (float)candMinX;
@@ -368,14 +348,13 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
             maxZ = (float)candMaxZ;
     }
 
-    // The X and Y sums stay unrounded, but the Z sum is rounded to float before halving.
+    // Only the z sum is rounded before it is halved.
     outCenter.x = (float)(((double)maxX + minX) * 0.5);
     outCenter.y = (float)(((double)maxY + minY) * 0.5);
     float const sumZ = (float)((double)maxZ + minZ);
     outCenter.z = (float)((double)sumZ * 0.5);
 
-    // spanX stays unrounded, spanY and spanZ are rounded; NaN takes the later span. The
-    // unrounded half is kept for the next compare.
+    // spanX is not rounded.
     double const spanX = (double)maxX - minX;
     float const spanY = (float)((double)maxY - minY);
     float const spanZ = (float)((double)maxZ - minZ);
@@ -385,7 +364,6 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     double const halfSpan = maxSpan * 0.5;
     outRadius = (float)halfSpan;
 
-    // Grow to cover the root sphere (compared with the unrounded half, sum order dz, dy, dx).
     {
         double const dx = (double)outCenter.x - rootCenter.x;
         double const dy = (double)outCenter.y - rootCenter.y;
@@ -395,7 +373,6 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
             outRadius = (float)reach;
     }
 
-    // Grow to cover every child sphere.
     for (Geometry::Sphere const& sphere : childSpheres)
     {
         double const dx = (double)sphere.center.x - outCenter.x;
@@ -406,7 +383,6 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
             outRadius = (float)reach;
     }
 
-    // Into the root's local frame; the radius is not transformed.
     Vector const parentCenter = { outCenter.x, outCenter.y, outCenter.z };
     Vector const localCenter = InverseTransformPoint(rootXform, parentCenter);
     outCenter.x = localCenter.x;
@@ -414,7 +390,6 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     outCenter.z = localCenter.z;
 }
 
-// Use the cached bounding sphere centre transformed by the current root pose.
 // Retail: 0x062a0360
 bool ArchGroup::GetCenterOfMass(Vector& out) const
 {
@@ -422,15 +397,12 @@ bool ArchGroup::GetCenterOfMass(Vector& out) const
     if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
         return false;
 
-    // The flag is set before the call, so a re-entrant call cannot recurse through here.
     if (!m_BoundsValid)
     {
         m_BoundsValid = true;
         GetBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
 
-    // m_BoundCenter is cached in the root's local frame, so it goes back out through the root
-    // transform.
     Transform const* const xform =
         DALib::g_Engine->GetInstanceTransform(m_RootIndex);
 
@@ -469,7 +441,6 @@ int ArchGroup::InstDepthInGroup(long instIndex) const
 // Retail: 0x062a0200
 double ArchGroup::GetMaxHitPoints() const
 {
-    // The int is returned exactly as double.
     return m_Arch->HitPts;
 }
 
@@ -478,7 +449,7 @@ float ArchGroup::GetHitPoints() const
     return m_HitPts;
 }
 
-// Notify the owner only for damage that leaves positive hit points.
+// A group without hit points gets no event here.
 // Retail: 0x062a0210
 void ArchGroup::SetHitPoints(float newHitPts)
 {
@@ -494,7 +465,6 @@ unsigned ArchGroup::GetCollisionGroupType() const
     return m_Arch->Type;
 }
 
-// Transfer the detached object to the caller so the group no longer releases it.
 // Retail: 0x062a02f0
 CObject* ArchGroup::RetreiveDestroyedObj()
 {
@@ -502,8 +472,6 @@ CObject* ArchGroup::RetreiveDestroyedObj()
     m_DestroyedObj = nullptr;
     return obj;
 }
-
-// The accessors below each read one field of m_Arch.
 
 // Retail: 0x062a06d0
 bool ArchGroup::Separable() const
@@ -607,7 +575,6 @@ bool ArchGroupManager::Init(CEqObj* ownerObj)
     return m_Owner != nullptr;
 }
 
-// Take ownership on insertion. A duplicate ID leaves the rejected group allocated.
 // Retail: 0x062a17f0
 bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 {
@@ -623,7 +590,7 @@ bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
     return true;
 }
 
-// Delete all owned groups and return the previous count.
+// Returns the number of deleted groups.
 // Retail: 0x062a1680
 int ArchGroupManager::Clear()
 {
@@ -639,7 +606,6 @@ int ArchGroupManager::Clear()
 // Retail: 0x062a17a0
 int ArchGroupManager::NumLiving() const
 {
-    // Counts the groups that are neither STATE_KILLED nor STATE_DESTROYED.
     int livingCount = 0;
     ArchGrpTraverser traverser;
     for (ArchGroup const* group = Traverse(traverser); group != nullptr; group = Traverse(traverser))
@@ -650,7 +616,6 @@ int ArchGroupManager::NumLiving() const
     return livingCount;
 }
 
-// Delete the group record itself and remove its ID from the map.
 // Retail: 0x062a18b0
 bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
 {
@@ -669,7 +634,7 @@ bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
     return true;
 }
 
-// Destroy killed groups from the bottom up, keeping destroyed groups in the map.
+// The groups below go first. Destroyed groups stay in the map.
 // Retail: 0x062a1a50
 bool ArchGroupManager::DestroyDeadGroups()
 {
@@ -685,7 +650,6 @@ bool ArchGroupManager::DestroyDeadGroups()
     return true;
 }
 
-// Mark groups from the damage list before sweeping all pending deaths in ID order.
 // Retail: 0x062a1960
 bool ArchGroupManager::DestroyGroups(DamageList const& list)
 {
@@ -704,7 +668,6 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list)
         group->Kill(entry.Fate);
     }
 
-    // The same sweep as DestroyDeadGroups.
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
     {
         ArchGroup* const group = it->second;
@@ -717,7 +680,6 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list)
     return true;
 }
 
-// Process descendants before removing the parent instance.
 // Retail: 0x062a1c10
 void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
 {
@@ -725,7 +687,6 @@ void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
     group.Destroy();
 }
 
-// Recursively destroy dead descendants. Log and delete surviving groups encountered below them.
 // Retail: 0x062a1ac0
 void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
 {
@@ -781,7 +742,6 @@ int ArchGroupManager::Size() const
     return (int)m_Groups.size();
 }
 
-// With checkDestroyed, only a destroyed group counts as present.
 // Retail: 0x062a1460
 bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) const
 {
@@ -793,7 +753,6 @@ bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) cons
     return true;
 }
 
-// Match interned names among living groups in ID order.
 // Retail: 0x062a14e0
 ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
 {
@@ -825,12 +784,10 @@ void ArchGrpTraverser::Restart()
     m_AtStart = true;
 }
 
-// Visit groups in ID order. Returning null resets the traverser for another pass.
 // Retail: 0x062a15a0
 ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
 {
-    // The traverser keeps the current key and steps with upper_bound, so erasing the current
-    // node between calls does not break the walk.
+    // The key of the current group is enough to go on, so the group can be deleted during the walk.
     if (!traverser.m_AtStart)
     {
         std::map<unsigned short, ArchGroup*>::iterator next = m_Groups.upper_bound(traverser.m_CurrentKey);
@@ -851,17 +808,15 @@ ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
     return nullptr;
 }
 
-// Forwards to the non-const overload.
 // Retail: 0x062a15f0
 ArchGroup const* ArchGroupManager::Traverse(ArchGrpTraverser& traverser) const
 {
     return const_cast<ArchGroupManager*>(this)->Traverse(traverser);
 }
 
-// Exported; InstToSubObjID starts its depth search with it.
 int const ArchGroupManager::MAX_GROUP_DEPTH = 0x7FFF;
 
-// Choose the closest enclosing group, breaking ties by the lowest group ID.
+// Of two groups with the same depth the one with the lower id counts.
 // Retail: 0x062a1600
 unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
 {

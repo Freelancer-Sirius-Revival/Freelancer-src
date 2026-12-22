@@ -1,9 +1,4 @@
-// CEqObj: the object that carries equipment, the base of ships and solars, and
-// CEqObj::DockAnimInfo.
-//
-// Owns the equipment manager and the collision groups of an object, creates them from the
-// archetype in Init, and handles activation (docking and the like), update and the connection to
-// the object database.
+// CEqObj: an object with equipment, the base of ships and solars.
 //
 // Retail: Common.dll, Common\CEqObj.cpp.
 
@@ -34,15 +29,12 @@
 // Helpers local to this file.
 namespace
 {
-    // CAttachedEquip's family without EQUIP_TYPE_SHIELD, the walk mask of the GetTotal*
-    // family.
+    // The equipment that counts for the GetTotal functions. A shield does not.
     const int ATTACHED_NO_SHIELD_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
                                       EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
                                       EQUIP_TYPE_CLOAK;
 
-    // The GetTotal* walks count the cloaking device.
     bool s_CloakCountsInTotalHitPoints = true;
-    // AddEquippedItem warns about internal equipment given a hardpoint.
     bool s_WarnInternalOnHardpoint = false;
 
     const DecompExtended::Key EQOBJ_KEYS[] = {
@@ -58,7 +50,6 @@ namespace
 
     DecompExtended::Registration s_EqObjKeysRegistration(EQOBJ_KEYS);
 
-    // The walk mask of the GetTotal* family.
     int TotalHitPointsMask()
     {
         return s_CloakCountsInTotalHitPoints ? ATTACHED_NO_SHIELD_MASK
@@ -73,7 +64,6 @@ CEqObj::CEqObj(Class objectClass)
 {
     m_EquipManager.Init(this);
     m_VibeID = NO_VIBE_ID;
-    // The accessory ids are left unwritten.
     m_SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
     m_SpaceCostume.PartIDs[COSTUME_BODY] = 0;
     m_SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
@@ -85,8 +75,7 @@ CEqObj::CEqObj(Class objectClass)
     m_WeaponsOffline = 0;
     m_DockingBaseID = 0;
     m_DockingPointBaseID = 0;
-    // Only the client connects an INotify listener (Server.dll never calls connect), so a
-    // server-side CEqObj keeps it null and Notify() is a no-op.
+    // Only the client connects a listener.
     m_Notify = nullptr;
     m_ExplosionDmgCached = false;
     m_ExplosionDmgRadius = 0.0f;
@@ -98,7 +87,7 @@ CEqObj::CEqObj(Class objectClass)
     BehaviorIndex = -1;
 }
 
-// Disable collision and equipment controllers before releasing behavior and equipment.
+// Collisions and controllers end before the equipment is deleted.
 // Retail: 0x062a9190
 CEqObj::~CEqObj()
 {
@@ -118,7 +107,7 @@ CEqObj::~CEqObj()
     m_ArchGroups.Clear();
 }
 
-// Process the entire loadout even if individual items fail to load.
+// An item that fails does not stop the others.
 // Retail: 0x062a9690
 void CEqObj::LoadEquipAndCargo(EquipDescVector const& items, bool clear)
 {
@@ -143,7 +132,7 @@ bool CEqObj::AddItem(EquipDesc const& desc)
     return AddCargoItem(desc);
 }
 
-// Register the item even if its hardpoint connection fails.
+// The item stays even if its hardpoint does not exist.
 // Retail: 0x062a9700
 bool CEqObj::AddEquippedItem(EquipDesc const& desc)
 {
@@ -199,12 +188,10 @@ bool CEqObj::AddCargoItem(EquipDesc const& desc)
     return true;
 }
 
-// Update existing cargo by ID, zero missing counts, then add previously unknown items.
+// An item that list does not have gets the count 0, a new one is added.
 // Retail: 0x062a9920
 bool CEqObj::SyncCargo(EquipDescList const& list)
 {
-    // First pass: every existing cargo equip takes its count and hit points from the list
-    // entry with its ID, or count 0.
     EquipTraverser trav(EQUIP_TYPE_CARGO);
     CEquip* item = m_EquipManager.Traverse(trav);
     while (item != nullptr)
@@ -223,8 +210,6 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
         item = m_EquipManager.Traverse(trav);
     }
 
-    // Second pass: a new CECargo for every non-equipped entry without an equip, as
-    // AddCargoItem builds one.
     for (EquipDesc const& desc : list)
     {
         if (desc.Equipped)
@@ -232,7 +217,6 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
         if (m_EquipManager.FindByID(desc.ID) != nullptr)
             continue;
         Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
-        // An entry whose archetype is unknown is skipped, as AddCargoItem refuses one.
         if (arch == nullptr)
             continue;
         CECargo* const cargo = new CECargo(this, desc.ID, arch, desc.Mission);
@@ -242,15 +226,13 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
     return true;
 }
 
-// Check projectile references before constructing launchers. Unsupported types return null.
+// Null for a type that is not supported.
 // Retail: 0x062a9a90
 CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
                             bool missionFlag)
 {
     int const classType = (int)arch->GetClassType();
 
-    // A gun or dropper whose projectile archetype does not exist is not created; the item is
-    // left out.
     if (classType == Archetype::A_CLASS_GUN || classType == Archetype::A_CLASS_MINE_DROPPER ||
         classType == Archetype::A_CLASS_COUNTER_MEASURE_DROPPER)
     {
@@ -305,7 +287,7 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     return nullptr;
 }
 
-// Create one shield per link when its first unassigned generator is found.
+// One shield for each link, shared by its generators.
 // Retail: 0x062abbe0
 void CEqObj::LinkShields()
 {
@@ -324,7 +306,7 @@ void CEqObj::LinkShields()
                 Archetype::CEquipmentArchetype* const shieldArch = Archetype::GetEquipmentByName(link.ShieldArch);
                 if (shieldArch == nullptr)
                 {
-                    // The whole function returns.
+                    // The links after this one get no shield, either.
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: Failed to create shield(%s) on hardpoint(%s). "
                           "(Ignorable)",
@@ -340,17 +322,15 @@ void CEqObj::LinkShields()
     }
 }
 
-// Defer removal of zero-health groups until all descriptions have been read.
+// Groups without health are destroyed after all are read.
 // Retail: 0x062a9420
 void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
 {
-    // Only an exact 0.0 health kills the group.
     Archetype::CEqObjArchetype* const eq = Eqobjarch();
     for (CollisionGroupDesc const& desc : descs)
     {
         Archetype::CollisionGroup const* const groupArch = eq->GetGroupByID(desc.ID);
-        // A description from another set of data (a server whose ship has other collision
-        // groups) names a group the archetype does not have; it is left out.
+        // A server with other data can send a group that this archetype does not have.
         if (groupArch == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -375,7 +355,7 @@ void CEqObj::ClearArchGroups()
     m_ArchGroups.Clear();
 }
 
-// Append descriptions in group ID order, including destroyed groups.
+// Also the destroyed groups.
 // Retail: 0x062a9500
 void CEqObj::GetCollisionGroupDescription(std::list<CollisionGroupDesc>& outDescs) const
 {
@@ -389,11 +369,9 @@ void CEqObj::GetCollisionGroupDescription(std::list<CollisionGroupDesc>& outDesc
     }
 }
 
-// Append the descriptions supplied by equipment, preserving any entries already in outList.
 // Retail: 0x062a9f00
 void CEqObj::GetEquipDescList(EquipDescVector& outList) const
 {
-    // One descriptor is reused for every equip.
     EquipDesc desc;
 
     outList.Reserve(outList.Count() + m_EquipManager.GetInternalCount() + m_EquipManager.GetExternalCount());
@@ -407,18 +385,15 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
     }
 }
 
-// Append one entry per docking sphere, keeping the index even if its animation fails.
+// One entry for each docking sphere, also if its animation does not exist.
 // Retail: 0x062aadc0
 void CEqObj::InitDockingPoints(unsigned int baseID)
 {
     m_DockingPointBaseID = baseID;
 
-    // The vector is not cleared: entries are appended.
     Archetype::CEqObjArchetype const* const arch = Eqobjarch();
     m_DockingPoints.reserve(arch->DockingSpheres.size());
 
-    // A non-empty animation name is started with PlayScript; an empty one gives channel
-    // NO_ANIM_SCRIPT.
     for (Archetype::CEqObjArchetype::DockingSphere const& sphere : arch->DockingSpheres)
     {
         int animChannel = NO_ANIM_SCRIPT;
@@ -443,7 +418,7 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
     }
 }
 
-// Restore collision groups before mounting equipment and filling the available power capacity.
+// The collision groups come before the equipment.
 // Retail: 0x062a92e0
 void CEqObj::Init(CreateParms const& parms)
 {
@@ -455,10 +430,7 @@ void CEqObj::Init(CreateParms const& parms)
     m_SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND];
     m_SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND];
 
-    // No Vibe::Alloc here; player/NPC Alloc is a separate Common helper.
-
-    // The count is stored unclamped, but the copy stops at the 8-entry accessory array. The
-    // original's copy ran past the array over the following members.
+    // The count can be higher than the number of ids that are copied.
     m_SpaceCostume.AccessoryCount = parms.SpaceCostume.AccessoryCount;
     int const accessoryCount = (int)m_SpaceCostume.AccessoryCount;
     for (int accessoryIndex = 0; accessoryIndex < accessoryCount &&
@@ -474,7 +446,6 @@ void CEqObj::Init(CreateParms const& parms)
     if (m_EquipManager.FindFirst(EQUIP_TYPE_SHIELD_GEN) != nullptr)
         LinkShields();
 
-    // No cast and no class test on the power equips.
     m_MaxPower = 0.0f;
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
     for (CEquip* powerEquip = m_EquipManager.Traverse(powerWalk); powerEquip != nullptr;
@@ -496,11 +467,10 @@ CEqObj::DockAnimInfo::DockAnimInfo()
     PreviousPlaybackTime = 0.0f;
 }
 
-// Only a complete cloak overrides the targetable flag.
+// A cloaked object is no target.
 // Retail: 0x06287240
 bool CEqObj::IsTargetable() const
 {
-    // A NaN m_CloakPercent counts as targetable.
     if ((GetSimpleFlags() & SIMPLE_FLAG_TARGETABLE) == 0)
         return false;
     return !(m_CloakPercent >= 1.0f);
@@ -515,7 +485,6 @@ Archetype::CEqObjArchetype* CEqObj::Eqobjarch() const
 // Retail: 0x062a9590
 bool CEqObj::IsDamagedObjAttached(CacheString const& name) const
 {
-    // The set is keyed by the Value pointer.
     return m_AttachedDamageObjs.find(name) != m_AttachedDamageObjs.end();
 }
 
@@ -525,7 +494,7 @@ void CEqObj::AttachingDamagedObj(CacheString const& name)
     m_AttachedDamageObjs.insert(name);
 }
 
-// Return the mad-lib ID of the first name supplied by the reputation system.
+// The string id of the name in the reputation data.
 // Retail: 0x062aa420
 unsigned CEqObj::GetName() const
 {
@@ -545,15 +514,14 @@ float CEqObj::GetCloakPercentage() const
 // Retail: 0x06287210
 int CEqObj::IsCloaked() const
 {
-    // m_CloakPercent is a 0..1 fade fraction; 1.0 is fully cloaked (same threshold as
-    // CELauncher::CanFire).
+    // From 0 to 1, where 1 is cloaked.
     return (m_CloakPercent >= 1.0f) ? 1 : 0;
 }
 
 // Retail: 0x062aa640
 float CEqObj::AttitudeTowards(CEqObj const* other) const
 {
-    // 0.0f when the reputation call fails.
+    // 0 if the lookup fails.
     float attitude = 0.0f;
     VibeResult const result = Reputation::Vibe::AttitudeTowards(m_VibeID, other->m_VibeID, attitude);
     if (result != VIBE_RESULT_OK)
@@ -565,7 +533,6 @@ float CEqObj::AttitudeTowards(CEqObj const* other) const
 void CEqObj::AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
                                           float& outReverse) const
 {
-    // Both outputs are zeroed only when the call fails.
     VibeResult const result = Reputation::Vibe::AttitudeTowardsSymmetrical(
         m_VibeID, other->m_VibeID, outAtt, outReverse);
     if (result != VIBE_RESULT_OK)
@@ -575,7 +542,7 @@ void CEqObj::AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
     }
 }
 
-// Release the behavior manager only when its owner disconnects.
+// Only the owner deletes the behavior manager.
 // Retail: 0x062aa3d0
 void CEqObj::Disconnect(IObjRW* watcher)
 {
@@ -587,11 +554,10 @@ void CEqObj::Disconnect(IObjRW* watcher)
     m_BehaviorMgr = nullptr;
 }
 
-// Remove shield intruder checks before taking the object out of physics.
+// The intruder checks of the shields end before the body does.
 // Retail: 0x062aa2f0
 void CEqObj::UnmakePhysical()
 {
-    // The shield walk stops at the first non-shield.
     EquipTraverser trav(EQUIP_TYPE_SHIELD);
     for (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)); shield != nullptr;
          shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
@@ -601,7 +567,7 @@ void CEqObj::UnmakePhysical()
     CSimple::UnmakePhysical();
 }
 
-// Reattach shield intruder checks after rebuilding the body.
+// The shields need intruder checks on the new body.
 // Retail: 0x062aa360
 void CEqObj::RemakePhysical(PhySys::CreateParms const& parms, float radius)
 {
@@ -614,13 +580,12 @@ void CEqObj::RemakePhysical(PhySys::CreateParms const& parms, float radius)
     }
 }
 
-// Update equipment before behavior and check docking animations even if behavior is disabled.
+// Docking animations also run without behavior.
 // Retail: 0x062aa520
 int CEqObj::Update(float dt, unsigned flags)
 {
     CObject::Update(dt, flags);
 
-    // Unordered health does not count as destroyed.
     bool weaponsOfflineDestroyed = false;
     if (m_WeaponsOffline != 0)
     {
@@ -628,7 +593,7 @@ int CEqObj::Update(float dt, unsigned flags)
         weaponsOfflineDestroyed = (relHealth <= 0.0);
     }
 
-    // Every equip type but lights, attached and internal effects, cargo and trade lanes.
+    // All but lights, effects, cargo and trade lane equipment.
     EquipTraverser trav((int)~(EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | EQUIP_TYPE_CARGO |
                                 EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE));
     CEquip* item = m_EquipManager.Traverse(trav);
@@ -648,12 +613,11 @@ int CEqObj::Update(float dt, unsigned flags)
     return 0;
 }
 
-// Record the desired docking state. UpdateDockingAnimations handles playback later.
+// UpdateDockingAnimations plays the animation.
 // Retail: 0x062ab130
 ObjActivateResult CEqObj::Activate(bool on, unsigned dockIndex)
 {
-    // dockIndex is bounded by the archetype's docking spheres, from which InitDockingPoints
-    // builds m_DockingPoints 1:1.
+    // There is one docking point for each docking sphere (InitDockingPoints).
     Archetype::CEqObjArchetype const* arch = Eqobjarch();
     if (dockIndex >= arch->DockingSpheres.size())
         return OBJ_ACTIVATE_FAILED;
@@ -662,7 +626,6 @@ ObjActivateResult CEqObj::Activate(bool on, unsigned dockIndex)
     return (on == wasOn) ? OBJ_ACTIVATE_NO_CHANGE : OBJ_ACTIVATE_CHANGED;
 }
 
-// Append all docking states and report whether any point is active.
 // Retail: 0x062ab190
 bool CEqObj::GetActivateState(std::vector<bool>& outStates)
 {
@@ -677,7 +640,7 @@ bool CEqObj::GetActivateState(std::vector<bool>& outStates)
     return anyActive;
 }
 
-// On failure the output holds the parent object's velocity.
+// If it fails, out is the velocity of the whole object.
 // Retail: 0x062ab330
 bool CEqObj::GetSubObjVelocity(unsigned short subObjID, Vector& out) const
 {
@@ -708,7 +671,6 @@ bool CEqObj::GetSubObjVelocity(unsigned short subObjID, Vector& out) const
     return true;
 }
 
-// Leave the output unchanged if the equipment or collision group has no centre to report.
 // Retail: 0x062ab3f0
 bool CEqObj::GetSubObjCenterOfMass(unsigned short subObjID, Vector& out) const
 {
@@ -761,7 +723,7 @@ bool CEqObj::GetSubObjMaxHitPts(unsigned short subObjID, float& out) const
     return true;
 }
 
-// The root ID requests hull health alone. A failed lookup leaves zero in out.
+// SUBOBJ_ID_ROOT is the hull alone.
 // Retail: 0x062ab8a0
 bool CEqObj::GetSubObjRelativeHealth(unsigned short subObjID, float& out) const
 {
@@ -790,7 +752,7 @@ bool CEqObj::GetSubObjRelativeHealth(unsigned short subObjID, float& out) const
     return false;
 }
 
-// Only attached equipment has an instance to return for an equipment ID.
+// Only attached equipment has an instance.
 // Retail: 0x062ab990
 long CEqObj::SubObjIDToInst(unsigned short subObjID) const
 {
@@ -820,7 +782,7 @@ long CEqObj::SubObjIDToInst(unsigned short subObjID) const
     return INVALID_INSTANCE_INDEX;
 }
 
-// Reuse the existing manager but reconnect the database and set the graph on every call.
+// An existing manager gets the new graph.
 // Retail: 0x062ac240
 IBehaviorManager* CEqObj::CreateBehaviorInterface(IObjRW* owner, int graphID)
 {
@@ -834,7 +796,7 @@ IBehaviorManager* CEqObj::CreateBehaviorInterface(IObjRW* owner, int graphID)
 // Retail: 0x062aa250
 void CEqObj::EnableControllers()
 {
-    EquipTraverser trav; // all types
+    EquipTraverser trav;
     for (CEquip* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
         eq->EnableController();
 }
@@ -847,21 +809,19 @@ void CEqObj::DisableControllers()
         eq->DisableController();
 }
 
-// Return true for a docking hardpoint. On failure still supply a pose based on the object.
+// True for a hardpoint of a dock. Otherwise the object's own position and orientation, turned
+// around.
 // Retail: 0x062aa980
 bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) const
 {
-    // hardpointIndex selects one of the archetype's docking spheres; an invalid index, or a
-    // hardpoint the model does not have, takes the fallback below.
     Archetype::CEqObjArchetype* arch = Eqobjarch();
     if ((unsigned)hardpointIndex < (unsigned)arch->DockingSpheres.size())
     {
         char const* hpName = arch->DockingSpheres[(unsigned)hardpointIndex].HardpointName.c_str();
         if (HardpointPosition(this->m_EngineInstanceID, hpName, &outPos, &outOrient))
         {
-            // A quaternion about column 1 of the hardpoint orientation by SPREAD_ANGLE (float
-            // pi/2 held in a double). The scale is rounded to float for the Vector * float
-            // product. No zero-length test.
+            // Turns the frame by 90 degrees around its own y axis. The position of a ship depends
+            // on this rounding.
             double const SPREAD_ANGLE = HALF_PI_FLOAT;
             Vector const col1{ outOrient.e[0][1], outOrient.e[1][1], outOrient.e[2][1] };
             float const w = X87CosF(SPREAD_ANGLE);
@@ -882,8 +842,7 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
               arch->Nickname.GetLogString(), hpName);
     }
 
-    // Fallback: the object's own pose, rows 0 and 2 rotated by FALLBACK_ANGLE (float pi held
-    // in a double); each element is rounded once.
+    // A turn by 180 degrees around the y axis.
     outPos = this->m_Transform.translation;
     outOrient = this->m_Transform.rotation;
 
@@ -900,7 +859,7 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
     return false;
 }
 
-// Cache the bounds in object space and return the centre in world space.
+// The cache is in the space of the object, the result in world space.
 // Retail: 0x062abd50
 bool CEqObj::GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const
 {
@@ -915,17 +874,16 @@ bool CEqObj::GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) 
     return true;
 }
 
-// Compute world bounds for the root group, then convert the centre to object space.
+// The result is in the space of the object.
 // Retail: 0x062abde0
 void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    // Same scheme as ArchGroup::GetBoundingSphere, over the root group's instances.
-    // Gathered in world space; only the final centre goes back to object space.
+    // As ArchGroup::GetBoundingSphere, for the parts of the root group. Damage depends on this
+    // rounding.
 
     Transform const& xform = GetTransform();
     const InstanceIndex instance = m_EngineInstanceID;
 
-    // The AABB starts as the root sphere's extent.
     float rootRadius;
     Vector rootLocal;
     DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SELF, &rootRadius, &rootLocal);
@@ -937,8 +895,6 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     float minZ = rootWorld.z - rootRadius;
     float maxZ = rootWorld.z + rootRadius;
 
-    // Every related instance in the root group. Bounds fold on the unrounded
-    // value; equal or NaN replaces. Each child's world centre and extent is kept.
     std::vector<Geometry::Sphere> children;
     for (InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
              instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
@@ -978,7 +934,6 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
             maxZ = (float)highZ;
     }
 
-    // The x and y sums stay unrounded, the z sum is rounded first.
     double const sumX = (double)maxX + minX;
     double const sumY = (double)maxY + minY;
     float const sumZ = (float)((double)maxZ + minZ);
@@ -986,7 +941,6 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     outCenter.y = (float)(sumY * 0.5f);
     outCenter.z = (float)((double)sumZ * 0.5f);
 
-    // Widest span: wx unrounded, wy and wz rounded; NaN takes the right-hand value.
     double const widthX = (double)maxX - minX;
     float const widthY = (float)((double)maxY - minY);
     float const widthZ = (float)((double)maxZ - minZ);
@@ -995,7 +949,7 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     double const half = widest * 0.5f;
     outRadius = (float)half;
 
-    // Grow to cover the root sphere, then every child sphere.
+    // Grows until all spheres are inside.
     {
         double const dx = (double)outCenter.x - rootWorld.x;
         double const dy = (double)outCenter.y - rootWorld.y;
@@ -1015,7 +969,6 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
             outRadius = (float)reach;
     }
 
-    // Back to object space.
     outCenter = InverseTransformPoint(xform, outCenter);
 }
 
@@ -1102,13 +1055,12 @@ int CEqObj::EnumerateSubObjs() const
 // Retail: 0x062ab100
 unsigned CEqObj::GetBaseName() const
 {
-    // The base's name string id.
     if (!IsSetID(m_DockingBaseID))
         return 0;
     return (unsigned)Universe::GetBase(m_DockingBaseID)->GetStridName();
 }
 
-// Count the hull, selected attached equipment and living collision groups. Shields are excluded.
+// The hull, the equipment except shields, and the groups that are left.
 // Retail: 0x062ab4c0
 float CEqObj::GetTotalHitPts() const
 {
@@ -1128,7 +1080,7 @@ float CEqObj::GetTotalHitPts() const
     return total;
 }
 
-// Losing a collision group also removes its contribution to maximum health.
+// A lost group does not count.
 // Retail: 0x062ab570
 float CEqObj::GetTotalMaxHitPts() const
 {
@@ -1148,11 +1100,9 @@ float CEqObj::GetTotalMaxHitPts() const
     return total;
 }
 
-// Divide the summed hit points by the summed maxima, omitting dead collision groups.
 // Retail: 0x062ab620
 float CEqObj::GetTotalRelativeHealth() const
 {
-    // A NaN maximum still divides.
     float hit = GetHitPts();
     float maximum = GetMaxHitPts();
 
@@ -1227,7 +1177,7 @@ bool CEqObj::SetSubObjHitPts(unsigned short subObjID, float hitPts)
     return false;
 }
 
-// Equipment takes priority over collision groups. Unclaimed instances belong to the root.
+// An instance that belongs to nothing else belongs to the root.
 // Retail: 0x062ab940
 unsigned short CEqObj::InstToSubobjID(long instance) const
 {
@@ -1243,12 +1193,9 @@ unsigned short CEqObj::InstToSubobjID(long instance) const
     return SUBOBJ_ID_ROOT;
 }
 
-// Unregister and destroy the docking scripts before discarding the docking points.
 // Retail: 0x062aad30
 void CEqObj::FlushAnimations()
 {
-    // DestroyScript here, where CShip::FlushAnimations uses StopPlayback. The vector keeps its
-    // capacity.
     for (DockAnimInfo& dockingPoint : m_DockingPoints)
     {
         if (dockingPoint.AnimChannel != NO_ANIM_SCRIPT)
@@ -1268,8 +1215,8 @@ namespace
     }
 }
 
-// The animation clock advances separately. Compare successive samples to tell whether
-// a door is already moving as requested. Midway reversals keep the existing AnimDB entry.
+// A door that already moves the right way since the last call is left alone. One that turns around
+// keeps its AnimDB entry.
 // Retail: 0x062aab50
 void CEqObj::UpdateDockingAnimations(float /*dt*/)
 {
@@ -1314,7 +1261,7 @@ void CEqObj::UpdateDockingAnimations(float /*dt*/)
     }
 }
 
-// Apply equipment fates and notify all items of group losses before the groups detach.
+// All equipment hears of a lost group before the group detaches.
 // Retail: 0x062abaa0
 void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
 {
@@ -1329,11 +1276,10 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
             if (equip == nullptr)
                 continue;
 
-            // CARGO_EXPIRED for cargo, else EQUIP_EXPIRED, with the sub-object id as the context.
+            // The context is the sub-object id.
             if (damage.Cause == DamageCause::LOOT_DECAY)
                 Notify((equip->GetType() == EQUIP_TYPE_CARGO ? INotify::CARGO_EXPIRED : INotify::EQUIP_EXPIRED),
                        reinterpret_cast<void*>((unsigned)entry.SubObjID));
-
 
             CAttachedEquip* attached = CAttachedEquip::Cast(equip);
             if (attached != nullptr)
@@ -1350,7 +1296,6 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
         }
         else if (SubObjectID::IsArchGroupID(entry.SubObjID))
         {
-            // Empty in the base CEquip (see NotifyArchGroupDestroyed).
             EquipTraverser walk;
             CEquip* item = m_EquipManager.Traverse(walk);
             while (item != nullptr)
@@ -1362,7 +1307,7 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
     }
 }
 
-// Equipment receives group destruction notices while the group instances are still available.
+// The equipment comes first: it still needs the instances of the groups.
 // Retail: 0x062aba50
 void CEqObj::DestroySubObjs(DamageList const& list, bool allowSeparation)
 {
@@ -1370,7 +1315,6 @@ void CEqObj::DestroySubObjs(DamageList const& list, bool allowSeparation)
     m_ArchGroups.DestroyGroups(list);
 }
 
-// Connect the behavior manager to the database selected by CSimple.
 // Retail: 0x062aa190
 void CEqObj::Connect(IObjDB* objDB)
 {
@@ -1379,7 +1323,7 @@ void CEqObj::Connect(IObjDB* objDB)
         m_BehaviorMgr->ConnectObjectDB(GetObjectDatabase());
 }
 
-// Detach behavior and clear the first scanner only when the current database disconnects.
+// Nothing for a database that is not connected.
 // Retail: 0x062aa1c0
 void CEqObj::Disconnect(IObjDB* objDB)
 {
@@ -1390,8 +1334,7 @@ void CEqObj::Disconnect(IObjDB* objDB)
         m_BehaviorMgr->ConnectObjectDB(nullptr);
     CSimple::Disconnect(objDB);
 
-    // The first scanner's scan and cargo results are emptied (storage kept). The FindFirst
-    // result is used without a type re-check.
+    // The results of the first scanner are from the old database.
     CEquip* eq = const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
     if (eq != nullptr)
     {
@@ -1406,7 +1349,7 @@ void CEqObj::Connect(INotify* notifyParam)
     m_Notify = notifyParam;
 }
 
-// Clear the sole listener regardless of notifyParam.
+// There is only one listener, whatever notifyParam is.
 void CEqObj::Disconnect(INotify* notifyParam)
 {
     m_Notify = nullptr;
@@ -1415,7 +1358,6 @@ void CEqObj::Disconnect(INotify* notifyParam)
 // Retail: 0x062a92c0
 void CEqObj::Notify(INotify::Event eventParam, void* context)
 {
-    // As CEquip::Notify, but with a single listener.
     if (m_Notify != nullptr)
         m_Notify->Notify(eventParam, context);
 }

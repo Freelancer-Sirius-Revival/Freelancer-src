@@ -1,9 +1,4 @@
-// IObjDB: the database of inspectable objects of a star system, as seen by Common.dll.
-//
-// Client: the static object database in freelancer.exe (GetClientObjDB in
-// Client/Space/Objects/ClientObjDB.cpp). Server: StarSystem is the per-system IObjDB
-// (StarSystem.h). There is no CObjDB class in Common.dll; CleanUpDatabases only calls
-// Reputation::Vibe::FreeDynamic.
+// IObjDB, the objects of a star system.
 //
 // Retail: Common.dll, interface IObjDB.
 
@@ -12,17 +7,11 @@
 #include "Exports.h"
 #include "FLIDMaker.h"
 
-// Objects enter the client database through game object registration
-// (ClientObjDB_RegisterGameobj).
-
 struct IObjRW;
 struct ISpatialPartition;
 namespace Universe { struct ISystem; }
 
-// The walk state of IObjDB::GetNext, kept on the caller's stack. A walk starts
-// from {0, 0, mask}; GetNext keeps in it the node it returned last and that node's list, each
-// as its own implementation's type (the client's CClientGameobj and GameobjList, the server's
-// SystemListNode and CObjectList), and re-reads the mask before every list.
+// The state of a walk with GetNext. Node and List belong to the implementation.
 struct ObjDBCursor
 {
     explicit ObjDBCursor(unsigned typeMask)
@@ -34,27 +23,21 @@ struct ObjDBCursor
 
     void* Node;
     void* List;
-    unsigned Mask; // the object types to visit
+    unsigned Mask; // the ObjectTypes to visit
 };
 
-// The database of the inspectable objects of a star system; the client and the server each
-// implement it.
+// The client and the server have their own implementations.
 struct IObjDB
 {
-    // Walks the type-bucket lists; the cursor's mask bits select which lists to visit.
+    // Null at the end.
     virtual IObjRW* __thiscall GetNext(ObjDBCursor* cursor) = 0;
 
-    // Finds an object by its id.
+    // Null if there is no such object.
     virtual IObjRW* __thiscall FindByID(unsigned const* objectID) = 0;
 
-    // The client returns the Universe::ISystem of the current star system.
     virtual Universe::ISystem* __thiscall GetZoneDB() = 0;
 
-    // The client returns its "BSP" spatial partition when typeMask has a bit of
-    // OBJ_SOLAR_NO_WAYPOINT_MASK (0xfdff) set, else null.
-    //
-    // Not pure: the base returns null, no spatial bucket for any mask. Both known
-    // implementations override it.
+    // The spatial partition of the solars. Null for other types.
     virtual ISpatialPartition* __thiscall GetBucket(unsigned typeMask)
     {
         (void)typeMask;
@@ -64,8 +47,7 @@ struct IObjDB
 
 class INIReader;
 
-// In a global-namespace SolarReps. Takes the nickname as an IDString;
-// returns its ID when Reputation::Vibe::Verify accepts it, else NO_VIBE_ID.
+// The vibe of a solar by its nickname, or NO_VIBE_ID.
 namespace SolarReps
 {
     COMMON_API int __cdecl FindSolarRep(IDString const& id);
@@ -75,9 +57,8 @@ namespace Reputation
 {
     namespace SolarReps
     {
-        // Walks the system INI's [Object] sections and allocates a Vibe for each nickname.
-        // Runs once per system file opened by LoadUniverseINI, before the zone and object
-        // parse, which then resets the reader. Internal to Common.dll; not exported.
+        // Creates the vibes of the [Object] sections of a system file. It must run before the
+        // objects are read. Resets the reader.
         void __cdecl LoadObjectVibesFromSystemINI(INIReader& reader);
     }
 }

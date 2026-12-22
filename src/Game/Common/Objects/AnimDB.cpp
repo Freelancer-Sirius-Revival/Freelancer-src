@@ -1,16 +1,12 @@
-// AnimDB: the registry of animation channels that Common ticks every frame.
-//
-// Two collections share one value type, AnimSub: the CVChannel list, and the playback id map
-// with unique keys (Add(int) stops when the id is already present). The sub-lists hold the
-// CObject of each engine instance. CVChannel is declared in AnimDB.h.
+// AnimDB.
 //
 // Retail: Common.dll, namespace AnimDB.
 
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
 #include "Common/Csys.h"
-#include "Common/PhySys.h"  // IVP_Controller_Golem (through ivp_controller.h), PhySys::GetCurrentTime
-#include "ivp_physics/ivp_core.h"  // ::IVP_Time, GetCurrentTime's return type
+#include "Common/PhySys.h"
+#include "ivp_physics/ivp_core.h"
 #include "Common/AnimDB.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
@@ -26,10 +22,7 @@
 namespace AnimDB
 {
 
-// ============================================================================
-// AnimSub -- the value type of both collections. Root is the root object of the resolved
-// engine instance; Update() pushes the Members, with their child instances, into physics.
-// ============================================================================
+// The objects that an animation moves. Root is the topmost object of the instance tree.
 
 struct AnimSub
 {
@@ -37,25 +30,13 @@ struct AnimSub
     std::list<CObject*> Members;
 };
 
-// ============================================================================
-// AnimEntry -- one registered CVChannel.
-// ============================================================================
-
 struct AnimEntry
 {
     CVChannel* Channel = nullptr;
     AnimSub Sub;
 };
 
-// ============================================================================
-// The playback id map.
-// ============================================================================
-
 using PlayMap = std::map<int, AnimSub>;
-
-// ============================================================================
-// CObject fields AnimDB::Update reads.
-// ============================================================================
 
 static int GetTransformMode(CObject const* obj)
 {
@@ -67,20 +48,10 @@ static IVP_Controller* GetGolemController(CObject const* obj)
     return obj->GolemController;
 }
 
-// ============================================================================
-// Global state
-// ============================================================================
-
-// Registered for the next Update, in the order of registration.
 static std::list<AnimEntry> s_VChannels;
 
 static PlayMap s_PlayMap;
 
-// ============================================================================
-// Exported functions
-// ============================================================================
-
-// Register a bound channel for one frame, ignoring duplicate pointers.
 // Retail: 0x0627d4a0
 void __cdecl Add(CVChannel* chan)
 {
@@ -92,35 +63,29 @@ void __cdecl Add(CVChannel* chan)
 
     int chanID = chan->GetID();
     if (chanID == INVALID_INSTANCE_INDEX)
-        return;  // Unbound channel, skip
+        return;
 
     AnimEntry& entry = s_VChannels.emplace_back();
     entry.Channel = chan;
 
-    // GetID() is called three times.
     CObject* const instObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(chan->GetID()));
     entry.Sub.Root = GetRoot(instObj);
 
     if (instObj->GetIndex() == chan->GetID())
     {
-        // The element is the engine instance's CObject, not the channel.
         entry.Sub.Members.push_back(instObj);
     }
 }
 
-// Remove the channel registration, leaving the channel itself with its owner.
 // Retail: 0x0627d680
 void __cdecl Rem(CVChannel const* chan)
 {
-    // Removes the first entry whose Channel is chan (pointer compare).
     auto const entry = std::find_if(s_VChannels.begin(), s_VChannels.end(),
                                     [chan](AnimEntry const& candidate) { return candidate.Channel == chan; });
     if (entry != s_VChannels.end())
         s_VChannels.erase(entry);
 }
 
-// The IAnimation2::EnumObjects callback that Add(int) passes. context is the std::vector; it
-// always returns 1 so enumeration continues.
 // Retail: 0x0627d700
 static unsigned char __cdecl CollectChannel(void* channel, void* context)
 {
@@ -128,23 +93,19 @@ static unsigned char __cdecl CollectChannel(void* channel, void* context)
     return 1;
 }
 
-// Collect the playback's instances once. The last resolved instance determines the root.
+// The root comes from the last instance of the script.
 // Retail: 0x0627d8a0
 COMMON_API void __cdecl Add(int playbackID)
 {
-    // An id already present is a no-op.
     std::pair<PlayMap::iterator, bool> const ins = s_PlayMap.try_emplace(playbackID);
     PlayMap::iterator const it = ins.first;
     if (!ins.second)
         return;
     AnimSub& entry = it->second;
 
-    // The result of EnumObjects is ignored.
     std::vector<void*> channels;
     DALib::g_Anim->EnumObjects(&CollectChannel, (unsigned long)playbackID, &channels);
 
-    // lastInstance is written before the instance index compare, so a non-matching instance
-    // still counts as the last one resolved.
     CObject* lastInstance = nullptr;
     for (void* channel : channels)
     {
@@ -166,7 +127,7 @@ COMMON_API void __cdecl Add(int playbackID)
     }
     else
     {
-        // No instance resolved: the entry just inserted is removed again.
+        // A script without an instance is not registered.
         s_PlayMap.erase(it);
     }
 }
@@ -178,12 +139,7 @@ COMMON_API void __cdecl Rem(int playbackID)
     s_PlayMap.erase(range.first, range.second);
 }
 
-// ============================================================================
-// Update() helpers
-// ============================================================================
-
-// Linear find, append on a miss, find again after the insert. The scratch sets stay
-// insertion-ordered vectors because that order is the phase C visiting order.
+// The order of insertion is the order in which physics gets the poses.
 // Retail: 0x0627e7d0
 template <typename T>
 static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vector<T>& vec, T value)
@@ -196,9 +152,7 @@ static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vect
     return std::pair<typename std::vector<T>::iterator, bool>(it, true);
 }
 
-// Recursive scene-graph walk. A child with its own CObject (non-null and not obj)
-// is added and becomes the current object; otherwise the walk recurses with obj. Either way it
-// descends on the child's instance id, so instances without a CObject are still traversed.
+// All objects below the instance. An instance without an object does not end the walk.
 // Retail: 0x0627e3b0
 static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<CObject*>& objs)
 {
@@ -220,56 +174,40 @@ static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<C
     }
 }
 
-// Advance animation before copying instance poses to physics. Channels expire each frame.
+// First all animations advance, then physics gets the new poses.
 // Retail: 0x0627dda0
 void __cdecl Update(float dt)
 {
-    // Phases, with three scratch sets (seenIDs instance ids, subs AnimSub* whose Root has a
-    // body, objs CObject* to push into physics):
-    //   A. Playback id map: MixerWalk each Root's instance id the first time it enters
-    //      seenIDs; record physical Roots in subs.
-    //   B. CVChannel list: Tick each channel, same seenIDs insert (no MixerWalk) and subs
-    //      insert.
-    //   C. Engine->UpdateInstance for every id in seenIDs.
-    //   D. Every member of every subs entry, plus its engine child subtree, goes into objs.
-    //   E. Push each objs object's transform into physics by PhysicsControlMode.
-    //   F. Clear the CVChannel list: Add(CVChannel*) registration is per frame.
-    //   G. Erase every map entry for which FilterObjects(key) is non-zero.
-    // There is no early-out.
+    // Physics needs only the objects whose root has a body. Each instance is advanced once per
+    // frame.
 
     std::vector<int> seenIDs;
     std::vector<AnimSub*> subs;
 
-    // ---- Phase A ----------------------------------------------------------
     for (PlayMap::value_type& playback : s_PlayMap)
     {
         AnimSub& sub = playback.second;
         int const instanceID = sub.Root->GetIndex();
         if (InsertUnique(seenIDs, instanceID).second)
         {
-            // EngBase.h calls the parameter playbackID, but the root's engine instance id is
-            // passed, not the map key.
+            // MixerWalk takes the instance, although its parameter is called playbackID.
             DALib::g_Anim->MixerWalk((unsigned long)instanceID, dt);
         }
         if (sub.Root->BodyPtr != nullptr)
             subs.push_back(&sub);
     }
 
-    // ---- Phase B ----------------------------------------------------------
     for (AnimEntry& entry : s_VChannels)
     {
         entry.Channel->Tick(dt);
-        // Result discarded; the insert keeps phase C from updating an instance twice.
         InsertUnique(seenIDs, (int)entry.Sub.Root->GetIndex());
         if (entry.Sub.Root->BodyPtr != nullptr)
             subs.push_back(&entry.Sub);
     }
 
-    // ---- Phase C ----------------------------------------------------------
     for (int const instanceID : seenIDs)
         DALib::g_Engine->UpdateInstance(instanceID, 0, 0.0f);
 
-    // ---- Phase D ----------------------------------------------------------
     std::vector<CObject*> objs;
     for (AnimSub const* sub : subs)
     {
@@ -280,15 +218,12 @@ void __cdecl Update(float dt)
         }
     }
 
-    // ---- Phase E ----------------------------------------------------------
     for (CObject* obj : objs)
     {
         int const mode = GetTransformMode(obj);
         if (mode == PhySys::ANIM_TECHNIQUE_GOLEM)
         {
-            // Tell the golem controller "be here, at rest" with the live position,
-            // IVP-ordered orientation and one PhySys time; the controller's own tick does the
-            // blending.
+            // The controller moves the body to this pose.
             IVP_Controller_Golem* const golem =
                 static_cast<IVP_Controller_Golem*>(GetGolemController(obj));
             if (golem == nullptr)
@@ -296,9 +231,6 @@ void __cdecl Update(float dt)
 
             IVP_Time const now = PhySys::GetCurrentTime(obj->PhysicsSystemID);
 
-            // Lazily cached singleton.
-
-            // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the ANIM_TECHNIQUE_MERGED branch.
             Quaternion const golemQuat = MatrixToQuaternion(obj->GetOrientation());
             IVP_U_Quat const golemIvpQuat = {golemQuat.x, golemQuat.y, golemQuat.z, golemQuat.w};
 
@@ -313,20 +245,17 @@ void __cdecl Update(float dt)
 
         Vector const pos = obj->GetPosition();
 
-        // Lazily cached singleton.
-
         Quaternion const mathQuat = MatrixToQuaternion(obj->GetOrientation());
 
-        // The components rotate by one place: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
+        // IVP has w as the last value.
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
         PhySys::BeamBodyToWorldPose(nullptr, obj->BodyPtr, &ivpQuat, pos);
     }
 
-    // ---- Phase F ----------------------------------------------------------
+    // A channel is registered for one frame.
     s_VChannels.clear();
 
-    // ---- Phase G: FilterObjects with the map key --------------------------
     PlayMap::iterator playIt = s_PlayMap.begin();
     while (playIt != s_PlayMap.end())
     {

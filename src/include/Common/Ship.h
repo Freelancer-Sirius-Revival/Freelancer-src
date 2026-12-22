@@ -1,4 +1,4 @@
-// CShip, the ship object, and ShipGunStats, the summary of its guns.
+// CShip and ShipGunStats.
 //
 // Retail: Common.dll, class CShip.
 
@@ -9,12 +9,9 @@
 #include "Common/Steering.h"
 #include "Common/StrafeDir.h"
 
-// The summary of a ship's guns that CShip::GetGunStats returns. Guns whose munition has no
-// seeker accumulate into ActiveGunCount / AvgMuzzleVelocity / MaxMunitionRange below; seeker
-// guns (missiles/torpedoes) accumulate into ActiveMissileCount / MaxActiveMissileRange instead.
+// The active guns of a ship. Launchers of missiles and torpedoes count only for the Missile values.
 struct COMMON_API ShipGunStats
 {
-    // Zeroes all five fields.
     ShipGunStats()
         : ActiveGunCount(0)
         , AvgMuzzleVelocity(0.0f)
@@ -25,12 +22,11 @@ struct COMMON_API ShipGunStats
     }
 
     int ActiveGunCount;
-    float AvgMuzzleVelocity;      // the launchers' muzzle velocity over active guns, averaged
-    float MaxMunitionRange;       // farthest active non-seeker gun's CEGun::GetMunitionRange()
-    int ActiveMissileCount;       // active seeker (missile/torpedo) guns
-    float MaxActiveMissileRange;  // farthest active seeker gun's CEGun::GetMunitionRange()
+    float AvgMuzzleVelocity;      // the average
+    float MaxMunitionRange;
+    int ActiveMissileCount;
+    float MaxActiveMissileRange;
 
-    // Zeroes all five fields (same body as the default constructor).
     void Clear()  // retail: clear
     {
         ActiveGunCount = 0;
@@ -41,19 +37,13 @@ struct COMMON_API ShipGunStats
     }
 };
 
-// AnimScriptRef (CShip::m_BayAnim, CSolar::m_GateAnim / m_ContinualAnims) is declared in
-// Equip.h, next to its third owner CEInternalFX.
-
-// The ship: CEqObj plus the PhySys controller of its body, the formation and target watchers,
-// steering, thrust power and tradelane state.
 struct COMMON_API CShip : public CEqObj, public PhySys::CController
 {
-    // Extends CEqObj::CreateParms with the ship's own fields.
     struct CreateParms : CEqObj::CreateParms
     {
-        unsigned GroupNameID;    // -> m_GroupNameID
-        unsigned Rank;           // Vibe::SetRank
-        unsigned char UsingTradelane; // -> m_UsingTradelane
+        unsigned GroupNameID;
+        unsigned Rank;
+        unsigned char UsingTradelane;
     };
 
     CShip();
@@ -71,35 +61,28 @@ protected:
                                 bool missionFlag);
 
 public:
-    // The archetype's name id (the same body as CSimple's).
     virtual unsigned GetName() const;  // retail: get_name
-    // Per-frame update of the ship.
     virtual int Update(float dt, unsigned flags) override;  // retail: update
-    // Opens the bay doors. Returns double: the counter path returns script - stored unrounded,
-    // and the client adds it unrounded.
+    // Starts to open the bay and returns the seconds until it is open.
     double OpenBay();  // retail: open_bay
-    // Notifies the ship about a target change.
+    // isTarget: targetShip now has this ship as its target, otherwise no longer.
     void NotifySetTarget(CShip* targetShip, bool isTarget);  // retail: notify_set_target
-    // Launches the ship from a dock or base.
+    // Starts the launch from a dock.
     void Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex);  // retail: launch
 
-    // Physics setters
     void SetThrottle(float throttleValue);  // retail: set_throttle
     void SetNudgeVec(Vector const& nudgeValue);  // retail: set_nudge_vec
     void SetStrafeDir(StrafeDir dir);  // retail: set_strafe_dir
     void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
 
-    // Tradelane methods
     void UseTradelane(bool useTradelane);  // retail: use_tradelane
     void StopTradelane();  // retail: stop_tradelane
-    // Also sends the exit event to each following ship.
+    // Also asks the ships that follow this one to leave.
     void RequestExitTradelane();  // retail: request_exit_tradelane
     void SetTradelaneSpeed(float speed);  // retail: set_tradelane_speed
-    // A reference to m_FollowOffset; not const.
     Vector const& GetFollowOffset();  // retail: get_follow_offset
     void SetFollowOffset(Vector const& offset);  // retail: set_follow_offset
 
-    // Formation methods
     void SetFollowLeader(IObjRW* leader);  // retail: set_follow_leader
     FormationRtype RemoveFollowFollower(IObjRW* follower);  // retail: remove_follow_follower
     FormationRtype RemoveFormationFollower(IObjRW* follower);  // retail: remove_formation_follower
@@ -108,203 +91,152 @@ private:
     void RecalculateFormationSpeed();  // retail: recalculate_formation_speed
 
 public:
-    // Enemy selection cycles by distance, wrapping at the nearest and farthest contacts.
+    // The next or previous enemy by distance. After the last one comes the first.
     IObjRW* NextEnemy();  // retail: next_enemy
     IObjRW* PreviousEnemy();  // retail: previous_enemy
-    // Cycles in scanner order, skipping asteroids and the current slot.
+    // In the order of the scanner's list, without asteroids.
     IObjRW* NextTarget(bool reverse);  // retail: next_target
 
 private:
-    // NextEnemy / PreviousEnemy: the object a scanner slot watches when it is a CEqObj
-    // hostile to the ship and not dying, else null.
+    // The object if it is a hostile ship or solar and not dying, else null.
     IObjRW* HostileScanCandidate(BaseWatcher const& entry);
 
 public:
-    // Clears matching follower and targeter slots without recalculating formation speed.
+    // Removes the object from the lists of followers and of ships that target this one.
     bool LeavingSystemUpdate(unsigned& leavingObjID);  // retail: leaving_system_update
     Archetype::CShipArchetype const* Shiparch() const;  // retail: shiparch
 
     static float const JETTISON_CLEARANCE_TIME;
-    // Returns the renderable subtarget index.
+    // The engine instance of the subtarget.
     long GetRenderableSubtarget() const;  // retail: get_renderable_subtarget
 
     bool IsCruiseActive() const;  // retail: is_cruise_active
     bool IsUsingTradelane() const;  // retail: is_using_tradelane
-    // Checks if any thrusters are active.
     bool AnyThrustersOn() const;  // retail: any_thrusters_on
-    // Computes the lead fire position for the current target.
     bool GetTgtLeadFirePos(Vector& outPos) const;  // retail: get_tgt_lead_fire_pos
-    // Returns the sub-target index.
     unsigned short GetSubTarget() const;  // retail: get_sub_target
-    // Returns the current target.
     IObjRW* GetTarget() const;  // retail: get_target
-    // Sets the current target.
     void SetTarget(IObjRW* newTarget);  // retail: set_target
-    // Returns the formation follower count.
     int GetFormationFollowerCount();  // retail: get_formation_follower_count
-    // Fills the array with the formation followers.
+    // Returns the number of all followers, which can be higher than maxCount.
     // retail: get_formation_followers
     int GetFormationFollowers(IObjRW** const outFollowers, unsigned int maxCount);
-    // Returns the follow leader.
     IObjRW* GetFollowLeader();  // retail: get_follow_leader
-    // Returns the nudge direction vector.
     Vector GetNudgeVec() const;  // retail: get_nudge_vec
-    // Returns the strafe direction.
     StrafeDir GetStrafeDir() const;  // retail: get_strafe_dir
-    // Returns the farthest active gun range.
     bool GetFarthestActiveGunRange(float& outRange) const;  // retail: get_farthest_active_gun_range
-    // Returns the cached gun statistics by reference.
     ShipGunStats const& GetGunStats() const;  // retail: get_gun_stats
-    // Returns the remaining cargo hold capacity, hold - used, unrounded as a double.
     double GetCargoHoldRemaining() const;  // retail: get_cargo_hold_remaining
-    // Returns the remaining repair kit capacity.
     int GetRepairKitCapacityRemaining() const;  // retail: get_repair_kit_capacity_remaining
-    // Returns the remaining shield battery capacity.
     int GetShieldBatteryCapacityRemaining() const;  // retail: get_shield_battery_capacity_remaining
-    // Returns the ammo capacity for the given equipment type.
     // retail: get_ammo_capacity_remaining
     int GetAmmoCapacityRemaining(unsigned equipClassType) const;
-    // Thin overload forwarding arch->GetID() to the unsigned overload.
     // retail: get_ammo_capacity_remaining
     int GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) const;
-    // Returns the space available for the cargo type.
     // retail: get_space_for_cargo_type
     int GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch) const;
-    // Returns the pilot name string.
     wchar_t const* GetPilotName() const;  // retail: get_pilot_name
-    // Returns true if the ship is launching.
     bool IsLaunching() const;  // retail: is_launching
-    // Returns true if the ship is jumping.
     bool IsJumping() const;  // retail: is_jumping
-    // Checks if the other object is an enemy by reputation.
     bool IsEnemy(IObjInspect* otherInspect);  // retail: is_enemy
-    // Returns the group name hash.
     unsigned GetGroupName() const;  // retail: get_group_name
-    // Returns the count of enemies targeting this ship.
+    // The number of fighters and freighters that have this ship as their target, hostile or not.
     int GetTargetedEnemyCount();  // retail: get_targeted_enemy_count
-    // Adds the object to the formation.
     FormationRtype AddFormationFollower(IObjRW* follower);  // retail: add_formation_follower
-    // Adds the object as a follow follower.
     FormationRtype AddFollowFollower(IObjRW* follower);  // retail: add_follow_follower
-    // Generates the offset for a follow formation.
     // retail: generate_follow_offset
     bool GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffset) const;
-    // Returns the tradelane entrance ring.
     unsigned GetTradelaneEntranceRing();  // retail: get_tradelane_entrance_ring
-    // Last ring passed, or the entrance before the first crossing.
+    // The last ring that the ship has passed, or the entrance ring.
     unsigned GetTradelaneExitRing();  // retail: get_tradelane_exit_ring
-    // Returns the tradelane speed.
     float GetTradelaneSpeed();  // retail: get_tradelane_speed
-    // The first two rings determine the direction. Instant entry skips acceleration.
+    // From entranceRing towards secondRing. midLane starts at full speed. spawnOffset is not used.
     // retail: go_tradelane
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      IObjRW* tradelaneObj, bool midLane, float spawnOffset);
-    // Airlocks the ship into a base at the position and orientation.
+    // Moves the ship to this pose at full throttle.
     void AirlockIn(Vector const& pos, Matrix const& orient);  // retail: airlock_in
-    // Closes the bay doors.
+    // Starts to close the bay and returns the seconds until it is closed.
     float CloseBay();  // retail: close_bay
-    // Jumps the ship in from hyperspace.
     // retail: jump_in
     void JumpIn(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration);
 
 private:
-    // Collects force components for the thrust calculation.
+    // For one kind of thrust.
     // retail: collect_force_components
     void CollectForceComponents(float throttle, ThrustEquipType thrustType,
                                   float& outThrust, float& outLinearDrag) const;
-    // Collects angular force components for rotation.
     // retail: collect_angular_force_components
     void CollectAngularForceComponents(unsigned axis, float throttle,
                                           float& outTorque, float& outAngularDrag) const;
 
 public:
-    // Returns the linear drag coefficient. Returns double: the zone branch's product is
-    // unrounded, and the callers use it unrounded.
+    // With the drag of the zone.
     double GetLinearDrag() const;  // retail: get_linear_drag
-    // Returns the angular drag vector.
     Vector GetAngularDrag() const;  // retail: get_angular_drag
-    // Time to accelerate from fromSpeed to toSpeed at the given throttle.
+    // In seconds, and so are the functions below. Speeds are in m/s, angular speeds in rad/s.
     // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
                                  ThrustEquipType thrustType) const;
-    // Roll-axis acceleration time (3 params).
+    // Around the z axis.
     // retail: get_time_to_accelerate_angularly
     float GetTimeToAccelerateAngularly(float throttle, float fromAngVel,
                                            float toAngVel) const;
-    // Pitch/yaw acceleration time (4 params).
+    // Around the x and y axes.
     // retail: get_time_to_accelerate_angularly
     float GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle,
                                            float fromAngVel, float toAngVel) const;
-    // Distance travelled in time starting at fromSpeed.
     // retail: get_distance_travelled
     float GetDistanceTravelled(float throttle, float fromSpeed, float time,
                                  ThrustEquipType thrustType) const;
-    // Coasting distance from the initial speed.
+    // The start speed for a coasting distance of speed metres. stop adds the engine's drag.
     // retail: get_initial_speed_to_coast_distance
     float GetInitialSpeedToCoastDistance(float speed, bool stop) const;
-    // Speed at the given throttle for the thrust type.
     float GetSpeed(float throttle, ThrustEquipType thrustType) const;  // retail: get_speed
-    // Throttle needed for the desired speed.
     // retail: get_projected_throttle
     float GetProjectedThrottle(float speed, ThrustEquipType thrustType) const;
-    // Projected throttle in the XY plane.
     float GetProjectedAxisThrottleXY(float speed) const;  // retail: get_projected_axis_throttle_XY
-    // Projected throttle on the Z axis.
     float GetProjectedAxisThrottleZ(float speed) const;  // retail: get_projected_axis_throttle_Z
-    // Angular speed in the XY plane.
     // retail: get_angular_speed_XY
     float GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const;
-    // Angular speed around the Z axis.
     float GetAngularSpeedZ(float rollThrottle) const;  // retail: get_angular_speed_Z
-    // Roll-axis angular distance travelled (3 params).
+    // Around the z axis.
     // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float throttle, float fromAngVel,
                                          float time) const;
-    // Pitch/yaw angular distance travelled (4 params).
+    // Around the x and y axes.
     // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
                                          float fromAngVel, float time) const;
-    // Returns the maximum bank angle.
+    // In radians.
     float GetMaxBankAngle() const;  // retail: get_max_bank_angle
-    // Returns the thrust power ratio.
+    // 0 to 1.
     float GetThrustPowerRatio() const;  // retail: get_thrust_power_ratio
-    // Verifies that the current target is valid.
+    // Drops a subtarget that is no longer a part of the target.
     void VerifyTarget();
-    // Lead fire position for a specific target.
     // retail: get_tgt_lead_fire_pos
     bool GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) const;
-    // Checks the formation follower status over time.
+    // False if a follower is farther than dt from its place. dt is a distance in metres.
     bool CheckFormationFollowerStatus(float dt);  // retail: check_formation_follower_status
-    // Flushes all animations.
     virtual void FlushAnimations();  // retail: flush_animations
-    // Disables the steering controllers.
     virtual void DisableControllers();  // retail: disable_controllers
-    // Enables the steering controllers.
     virtual void EnableControllers();  // retail: enable_controllers
 
 private:
-    // Internal acceleration time helper.
     // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float forceOverMass, float mass, float drag,
                                  float fromSpeed, float toSpeed) const;
-    // Internal distance travelled helper.
     // retail: get_distance_travelled
     float GetDistanceTravelled(float forceOverMass, float mass, float drag,
                                  float fromSpeed, float time) const;
-    // Internal coast distance helper: (speed / mass) * drag with speed > 0, mass >= 0,
-    // drag >= 0.01f: the tests of the public overload, which computes (drag / mass) * speed
-    // from the ship's own mass and drag. Nothing but the export calls it.
     // retail: get_initial_speed_to_coast_distance
     float GetInitialSpeedToCoastDistance(float speed, float mass, float drag) const;
-    // Does nothing: CShip's own PhySys controller exerts no force; its equipment controllers
-    // (CEEngine, CEThruster, CSteering, ...) do.
+    // Does nothing: the equipment has controllers of its own.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
-    // Field access.
     bool IsPlayer() const { return m_IsPlayer != 0; }  // retail: is_player
-    // The member m_BayState hides the enum inside CShip, hence the elaborated type specifier.
     enum BayState GetBayState() const { return (enum BayState)m_BayState; }  // retail: get_bay_state
     float GetThrottle() const { return m_Throttle; }  // retail: get_throttle
     Vector const& GetAxisThrottle() const { return m_Steering.GetAxisThrottle(); }  // retail: get_axis_throttle
@@ -315,13 +247,12 @@ public:
     void SetAngularDragFactor(float factor) { m_AngularDragFactor = factor; }  // retail: set_angular_drag_factor
     void SetGunStatsDirty() { m_GunStatsDirty = 1; }  // retail: set_gun_stats_dirty
 
-    // The stored id; GetGroupName falls back to the vibe's affiliation when it is 0.
+    // 0 if the ship has no group name of its own.
     unsigned GetGroupNameID() const { return m_GroupNameID; }
 
     ObjRWWatcher const& GetFormationLeader() const { return m_FormationLeader; }
-    // Inline, defined in IObjInspectImpl.h after IObjRW (the conversion needs the complete type).
     void SetFormationLeader(IObjRW* leader);
-    // Slot lists: a removed follower leaves a cleared watcher behind; readers skip null owners.
+    // A follower that left has an empty watcher in the list.
     std::vector<ObjRWWatcher> const& GetFormationFollowerSlots() const { return m_FormationFollowers; }
     std::vector<ObjRWWatcher> const& GetFollowFollowerSlots() const { return m_FollowFollowers; }
 
@@ -329,62 +260,46 @@ public:
     void SetJumpedOut(bool jumpedOut) { m_JumpedOut = jumpedOut; }
     CSolar* GetAtmosphereSolar() const { return m_AtmosphereSolar; }
 
-    // The multiplayer group id; not part of PhySys::CController. The Server's
-    // CPlayerGroup::AddMember / DelMember and ship creation and the client's MISCOBJUPDATE
-    // write it. Readers compare two player ships' values (equal and non-zero -> same group).
+    // The multiplayer group, 0 for none. Client and server set it; ships with the same id are in
+    // one group.
     unsigned GroupID;
 private:
-    // The formation leader. The copy constructor builds it from the other ship's leader, and
-    // GetFormationLeader returns the watched IObjRW. Writers outside Common go through
-    // BaseWatcher::Set.
     ObjRWWatcher m_FormationLeader;
 public:
-    Vector FormationOffset;          // GetFormationOffset (IObjInspectImpl)
+    Vector FormationOffset;
 private:
-    // The slowest formation follower's speed at throttle 1 (1.0e8f when there is none),
-    // written only by RecalculateFormationSpeed and the add / remove follower paths. The
-    // constructor stores 0.
+    // The speed of the slowest follower, 1e8 without followers.
     float m_FormationSpeed;
-    // The constructor reserves 16 in each of the two follower lists. Formation followers come
-    // and go through AddFormationFollower / RemoveFormationFollower, follow followers through
-    // AddFollowFollower / RemoveFollowFollower. Removing never erases: the slot's watcher is
-    // cleared, and the next add reuses the first cleared slot. Readers skip slots whose owner
-    // is null.
+    // A follower that left leaves an empty watcher, which the next new follower takes.
     std::vector<ObjRWWatcher> m_FormationFollowers;
-    ObjRWWatcher m_FollowLeader;                       // SetFollowLeader / GetFollowLeader
-    Vector m_FollowOffset;              // SetFollowOffset / GetFollowOffset
+    ObjRWWatcher m_FollowLeader;
+    Vector m_FollowOffset;
     std::vector<ObjRWWatcher> m_FollowFollowers;
-    // The ships that currently target this one, maintained by NotifySetTarget from the
-    // targeting ship's SetTarget / Update; the constructor reserves 16.
+    // The ships that have this ship as their target.
     std::vector<SimpleWatcher> m_Targeters;
-    // Set when a non-player ship has finished jumping out in single player. Common only zeroes
-    // and copies it. The client sets it when the ship's "JumpOut" action completes; the Server
-    // clears it on the single-player jump path, and its death handling removes a ship with the
-    // flag set at once instead of running the death timer.
+    // Set after the jump of an NPC in single player. The server then removes the ship at once
+    // instead of running the death timer.
     unsigned char m_JumpedOut;
-    // The CSolar whose atmosphere this ship is inside, or null; CShip::Update rewrites it every
-    // frame.
+    // The solar whose atmosphere the ship is in, or null.
     CSolar* m_AtmosphereSolar;
-    // The name id GetGroupName returns when non-zero (else the vibe's affiliation name); set
-    // from CreateParms::GroupNameID by Init.
+    // 0 for the name of the vibe's group.
     unsigned m_GroupNameID;
-    ObjRWWatcher m_Target;             // GetTarget / SetTarget
-    unsigned short m_SubTargetIndex;    // SetSubTarget / GetRenderableSubtarget
-    AnimScriptRef m_BayAnim;           // bay door animation script, NO_ANIM_SCRIPT = none
+    ObjRWWatcher m_Target;
+    unsigned short m_SubTargetIndex;
+    AnimScriptRef m_BayAnim;
     CSteering m_Steering;
     CNudgeEngine m_NudgeEngine;
     CStrafeEngine m_StrafeEngine;
-    float m_Throttle;                   // GetThrottle; AirlockIn sets 1.0f
-    float m_ThrustPower;                // GetThrustPower / SetThrustPower; drained by thrusters and strafe
-    float m_MaxThrustPower;             // GetMaxThrustPower: sum of the power plants' thrust capacity
-    int m_BayDoorCounter;               // counted down by CloseBay
-    int m_BayState;                     // a BayState, tested by CloseBay
+    float m_Throttle;                   // -1 to 1
+    float m_ThrustPower;
+    float m_MaxThrustPower;             // the thrust capacity of all power plants
+    int m_BayDoorCounter;               // the number of OpenBay calls without a CloseBay
+    int m_BayState;                     // a BayState
     ActionDB m_Actions;
-    float m_TradelaneSpeed;             // GetTradelaneSpeed (while IsUsingTradelane)
-    unsigned char m_UsingTradelane;    // IsUsingTradelane flag
-    unsigned char m_IsPlayer;          // OwnerPlayer != 0
-    float m_AngularDragFactor;          // starts at 1.0f
-    mutable unsigned char m_GunStatsDirty; // GetGunStats recomputes while set (mutable for the const method)
-    // The cached gun stats; GetGunStats returns a reference to them.
+    float m_TradelaneSpeed;
+    unsigned char m_UsingTradelane;
+    unsigned char m_IsPlayer;
+    float m_AngularDragFactor;
+    mutable unsigned char m_GunStatsDirty;
     mutable ShipGunStats m_GunStats;
 };

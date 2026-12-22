@@ -1,5 +1,5 @@
-// CSimple, the object with hit points, owner and archetype under every projectile, loot,
-// asteroid and equipped object.
+// CSimple, an object with an id, hit points and an owner: the base of projectiles, loot, asteroids,
+// ships and solars.
 //
 // Retail: Common.dll, class CSimple.
 
@@ -9,7 +9,7 @@
 #include "Common/Universe.h"
 #include "Common/Watchable.h"
 
-// CreateParms::HitPts sentinel meaning the archetype's maximum hit points.
+// A CreateParms::HitPts that means the maximum of the archetype.
 constexpr float HIT_PTS_USE_MAX = -1.0f;
 
 struct COMMON_API CSimple : public CObject, protected CWatchable
@@ -17,24 +17,21 @@ struct COMMON_API CSimple : public CObject, protected CWatchable
     friend struct Watcher<CSimple>;
 
 public:
-    // The default member initializers set every field.
     struct CreateParms
     {
-        unsigned ID = 0;                  // -> m_ID
-        IObjDB* ObjDB = nullptr;          // Connect() -> m_ObjectDB
-        unsigned OwnerPlayer = 0;         // -> m_OwnerPlayer
-        float HitPts = HIT_PTS_USE_MAX;   // archetype max
-        Vector Pos{0.0f, 0.0f, 0.0f};     // -> m_Transform.translation
+        unsigned ID = 0;
+        IObjDB* ObjDB = nullptr;
+        unsigned OwnerPlayer = 0;
+        float HitPts = HIT_PTS_USE_MAX;
+        Vector Pos{0.0f, 0.0f, 0.0f};
         Matrix Orient{1.0f, 0.0f, 0.0f,
                        0.0f, 1.0f, 0.0f,
-                       0.0f, 0.0f, 1.0f}; // -> m_Transform.rotation
-        Vector Velocity{0.0f, 0.0f, 0.0f};        // InitPhysics
-        Vector AngularVelocity{0.0f, 0.0f, 0.0f}; // InitPhysics
+                       0.0f, 0.0f, 1.0f};
+        Vector Velocity{0.0f, 0.0f, 0.0f};
+        Vector AngularVelocity{0.0f, 0.0f, 0.0f};
     };
 
     explicit CSimple(Class objectClass = CLASS_SIMPLE);
-    // CObject(other), then CSimple's own fields including m_AttachedDamageObjs; see
-    // Simple.cpp.
     CSimple(CSimple const& other);
     virtual ~CSimple();
 
@@ -42,29 +39,22 @@ public:
 
     virtual void Init(CreateParms const& parms);  // retail: init
     virtual void CachePhysicalProps();  // retail: cache_physical_props
-    // The archetype's name id.
     virtual unsigned GetName() const;  // retail: get_name
     virtual bool IsTargetable() const;  // retail: is_targetable
     virtual void Connect(IObjDB* objDB);  // retail: connect
     virtual void Disconnect(IObjDB* objDB);  // retail: disconnect
     virtual void Open(Archetype::CRootArchetype* arch);  // retail: open
     virtual float GetPhysicalRadiusR(Vector& outCenter) const;  // retail: get_physical_radius_r
-    // The archetype's HitPts. Not virtual; nothing overrides it.
     float GetMaxHitPts() const;  // retail: get_max_hit_pts
-    // Current hit points.
     float GetHitPts() const;  // retail: get_hit_pts
-    // Stores the hit points as given, without clamping.
+    // Without limits.
     virtual void SetHitPts(float newHitPts);  // retail: set_hit_pts
-    // Pure: every subclass builds its own physics.
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity) = 0;
-    // m_HitPts / the archetype's HitPts. A double because the callers compare the quotient
-    // unrounded.
+    // 0 to 1.
     double GetRelativeHealth() const;  // retail: get_relative_health
-    // Not virtual. Re-samples the current zone's interference modifier and scales the cached
-    // m_ZoneImmersion (set by UpdateZones) with it, clamped to [0,1].
+    // 0 to 1: the interference of the zone times the immersion.
     float GetScannerInterference() const;  // retail: get_scanner_interference
-    // CObject::BeamObject, then a refresh of the cached center of mass and radius
-    // (CachePhysicalProps).
+    // Also refreshes the centre of mass and the radius.
     // retail: beam_object
     virtual void BeamObject(Vector const& pos, Matrix const& orient, bool attach) override;
     virtual void UnmakePhysical();  // retail: unmake_physical
@@ -75,18 +65,17 @@ public:
     void SetOwnerPlayer(unsigned int playerID);
 
 protected:
-    // Protected; called from the derived classes' Update().
+    // Once for every Update.
     void UpdateZones();  // retail: update_zones
 
 public:
-    // m_SimpleFlags's bits.
     enum
     {
         SIMPLE_FLAG_TARGETABLE = 0x01,
     };
 
     CWatchable const& GetSelfWatchable() const { return *this; }
-    // The CSimple whose CWatchable base is watchable; null stays null.
+    // Null for null.
     static CSimple* FromSelfWatchable(CWatchable const* watchable)
     {
         return static_cast<CSimple*>(const_cast<CWatchable*>(watchable));
@@ -96,9 +85,8 @@ public:
     float GetZoneImmersion() const { return m_ZoneImmersion; }
 
 protected:
-    unsigned char m_SimpleFlags;  // SIMPLE_FLAG_TARGETABLE
-    // Set by UpdateZones, the smallest physical zone at the object's position
-    // and that zone's GetImmersion there.
+    unsigned char m_SimpleFlags;  // a SIMPLE_FLAG
+    // The smallest physical zone at the position of the object, and the immersion in it.
     Universe::IZone* m_CurrentZone;
     float m_ZoneImmersion;
 
@@ -107,26 +95,19 @@ protected:
     unsigned m_OwnerPlayer;
     float m_HitPts;
 
-    // The hardpoint names of the damaged objects already attached to this object.
-    // CEqObj::IsDamagedObjAttached looks a name up, CEqObj::AttachingDamagedObj inserts one.
-    // The key is compared as the raw CacheString::Value pointer (interned strings), so the
-    // ordering is pointer order, not string order (CacheStringLess below). The copy
-    // constructor deep-copies it.
+    // The hardpoints that already have a damage object. Compared by the pointers of the names.
     struct CacheStringLess
     {
         bool operator()(CacheString const& left, CacheString const& right) const
         {
-            // An unsigned pointer compare.
             return left.Value < right.Value;
         }
     };
-    std::set<CacheString, CacheStringLess> m_AttachedDamageObjs; // +0xbc
-    unsigned char m_PadBcSet[0x14 - sizeof(std::set<CacheString, CacheStringLess>)]; // keeps +0xd0
+    std::set<CacheString, CacheStringLess> m_AttachedDamageObjs;
+    unsigned char m_PadBcSet[0x14 - sizeof(std::set<CacheString, CacheStringLess>)];
 
-    // The lazily-cached center of mass and radius. CachePhysicalProps writes
-    // both; GetPhysicalRadiusR reads them and recomputes while m_CachedRadius is the
-    // constructor's -1.0f sentinel.
+    // CachePhysicalProps fills these.
     Vector m_CachedCenterOfMass;
-    float m_CachedRadius;                 // -1.0f = not yet cached
-    unsigned m_TypeBits;          // the archetype's ObjectType, set by Open
+    float m_CachedRadius;                 // -1 while it is not known
+    unsigned m_TypeBits;          // bits of ObjectType
 };
