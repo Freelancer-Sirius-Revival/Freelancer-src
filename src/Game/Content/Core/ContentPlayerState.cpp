@@ -272,7 +272,8 @@ void CContentPlayerState::Save(FILE* file)
 
     for (VnpcRecord const& record : m_Vnpcs)
     {
-        char baseNickname[0x40];
+        // Stays empty for a base that is no longer in the game data.
+        char baseNickname[0x40] = "";
         pub::GetBaseNickname(baseNickname, sizeof(baseNickname), record.BaseID);
         IDString vnpcID;
         vnpcID.ID = record.NpcID;

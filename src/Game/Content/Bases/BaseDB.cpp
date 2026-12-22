@@ -226,7 +226,7 @@ void CContentBase::FindBaseSection(INIReader* reader) const
     if (!OpenContentDataINI("missions\\mBases.ini", reader))
         return;
 
-    char nickname[0x40];
+    char nickname[0x40] = "";
     unsigned int const id = BaseID;
     pub::GetBaseNickname(nickname, sizeof(nickname), id);
     while (reader->ReadHeader())
