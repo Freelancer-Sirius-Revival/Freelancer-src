@@ -1,5 +1,5 @@
-// The yes / no confirmation box of the NeuroNet screens. Its answer goes to the parent's
-// ProcessMessage as (WIN_MSG_CONFIRM_ANSWER, 1 = yes / 0 = no, 0).
+// A question with the buttons Yes and No. The parent receives the answer as WIN_MSG_CONFIRM_ANSWER
+// with a ConfirmAnswer in param2.
 //
 // Retail: freelancer.exe, Client\nn\NN_LoadSave.cpp, class NN_Confirm.
 
@@ -12,12 +12,11 @@
 
 class CNNTextControl;
 
-// The Create payload NNConfirmOpen / NNConfirmOpenFormatted build on their stacks: the question
-// and the text style (never null by the time Create reads it).
+// The data of CNNConfirm::Create. Both pointers must be set.
 struct NNConfirmPayload
 {
-    wchar_t const* Text; // handed to the text with SetText
-    char const* Style;   // the text control's style
+    wchar_t const* Text;
+    char const* Style;   // a text style, as in "ConfirmText"
 };
 
 class CNNConfirm : public CWinControl, public CEventHandler
@@ -26,7 +25,6 @@ public:
     CNNConfirm();
     ~CNNConfirm() override;
 
-    // data is an NNConfirmPayload.
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
@@ -34,7 +32,6 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    // The param2 of WIN_MSG_CONFIRM_ANSWER.
     enum ConfirmAnswer : unsigned
     {
         CONFIRM_ANSWER_NO = 0,
@@ -47,17 +44,12 @@ private:
     CWinControl* m_NoBox;
 
 private:
-    // The answer sequence of every answer path: the parent's ProcessMessage with
-    // (WIN_MSG_CONFIRM_ANSWER, answer, 0) when there is a parent, ReleaseMouse, then the window
-    // tree deleted.
+    // Sends the answer to the parent and deletes the dialog.
     void Answer(ConfirmAnswer answer);
 };
 
-// Unless an NN_Confirm is up, build one under parent with text and style (null style ->
-// "ConfirmText"), centre it (PlaceAtOffset with {0,0,0}) and capture the
-// mouse; returns it, or null when none was made.
+// Returns null when a confirmation is already open. Without a style the text uses "ConfirmText".
 CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style);
 
-// The same box with IDS_CONFIRM_DELETE_FORMAT formatted (swprintf) with name, and style
-// defaulting to "ConfirmPlayerText". Returns nothing.
+// Asks whether to delete name. Without a style the text uses "ConfirmPlayerText".
 void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* style);

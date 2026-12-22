@@ -1,4 +1,4 @@
-// The quit confirmation box: building it and handling its Yes / No answer. See NNExit.h.
+// The question whether to quit the game.
 //
 // Retail: freelancer.exe, class NN_Exit.
 
@@ -25,7 +25,6 @@
 
 CWinfactory<CNNExit> g_NNExitFactory("NN_Exit");
 
-// Constants local to this file.
 namespace
 {
     char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
@@ -35,7 +34,6 @@ namespace
 CNNExit::CNNExit()
     : m_Immediate(false)
 {
-    // Nothing else is written before Create.
 }
 
 // Retail: 0x00471790
@@ -44,11 +42,9 @@ CNNExit::~CNNExit()
     HUDPopInputFocus(this);
 }
 
-// Close the bar service and pause menu before taking input focus.
 // Retail: 0x00471810
 bool CNNExit::Create(CWin3D* newParent, void* data)
 {
-    // Close NN_MainButton's panel unless something holds it open.
     if (!g_NNKeepPanelOpen)
         NNMainButtonOnModalOpen();
     CNavBar::CloseBarService(true);
@@ -57,7 +53,6 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     if (pause != nullptr)
         pause->CloseNow();
 
-    // The cursor lookup is stricmp, so the lower-case name matches.
     MouseSetCursor("arrow", false);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -77,10 +72,8 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
                                    1.5f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_CENTER);
 
-    // Two buttons side by side. The row coordinate i * step - origin is rounded to float; the
-    // box and the caption add their offsets to it as the X component.
     float const ROW_STEP = 0.2f;
-    float const ROW_ORIGIN = 0.22999999f;     // one ulp below 0.23f
+    float const ROW_ORIGIN = 0.22999999f;
     float const BOX_OFFSET = 0.13f;
     float const CAPTION_OFFSET = 0.13000001f;
     for (int index = 0; index < EXIT_BUTTON_COUNT; ++index)
@@ -128,15 +121,13 @@ void CNNExit::Close()
 // Retail: 0x00471e00
 void CNNExit::Update()
 {
-    // No WinControl Update call. With m_Immediate set the dialog confirms at once:
-    // the same sequence as the confirm button, DestroyWindow included.
     if (!m_Immediate)
         return;
     Close();
     DestroyWindow(g_ClientGlobals.Window);
 }
 
-// Force the cursor on so the user can answer the quit prompt.
+// The player needs the cursor to answer, even where the game hides it.
 // Retail: 0x00471b60
 void CNNExit::Draw()
 {
@@ -149,7 +140,6 @@ void CNNExit::Draw()
 // Retail: 0x00471cb0
 intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
-    // Nothing reaches WinControl's switch: every path returns 0 here.
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;
@@ -161,7 +151,6 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t)
         }
         if (index == EXIT_BUTTON_COUNT)
             return 0;
-        // Yes confirms and closes the game window, No cancels.
         if (index == EXIT_BUTTON_YES)
         {
             Close();
@@ -174,7 +163,6 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t)
     return 0;
 }
 
-// Confirming closes the dialog before destroying the game window.
 // Retail: 0x00471b90
 bool CNNExit::OnEvent(unsigned msgID)
 {
@@ -202,7 +190,7 @@ void NNExitPostShipLostMessage()
     StoryStarOnMissionMessage(&text, MISSION_MSG_SHIP_LOST);
 }
 
-// An immediate quit still creates the dialog. Its next update confirms the quit.
+// With immediate the dialog answers Yes itself in its next Update.
 // Retail: 0x00471f30
 void NNExitOpen(bool immediate)
 {

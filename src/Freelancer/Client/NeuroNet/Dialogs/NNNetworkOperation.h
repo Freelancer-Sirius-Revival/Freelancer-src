@@ -1,6 +1,4 @@
-// The "waiting for the server" notice that WaitForServerResponse raises while a multiplayer
-// connect is pending (NNNetworkOperationOpen / NNNetworkOperationClose /
-// NNNetworkOperationIsOpen).
+// The notice that the game waits for a multiplayer server. Escape closes it.
 //
 // Retail: freelancer.exe, class NN_NetworkOperation.
 
@@ -29,21 +27,16 @@ public:
     CNNTextControl* GetWaitText() const { return m_WaitText; }
 
 private:
-    // The software-cursor draw flag NNModalPauseGame returns.
+    // Whether the cursor was drawn before the notice opened.
     bool m_CursorDrawFlag;
     CNNTextControl* m_WaitText;
 
-    // The close of OnEvent, KeyEvent and NNNetworkOperationClose: resume, release the mouse,
-    // delete the window.
+    // Resumes the game and deletes the notice.
 public:
     void Close();
 };
 
-// Unless one is registered, build an NN_NetworkOperation, centre it
-// (PlaceAtOffset with {0,0,0}), set its text to ids and capture the mouse.
+// Shows the string ids. Does nothing when a notice is already open.
 void NNNetworkOperationOpen(unsigned ids);
-// Close the registered NN_NetworkOperation, if any: the same sequence as
-// its own cancel path.
 void NNNetworkOperationClose();
-// True while an NN_NetworkOperation is registered.
 bool NNNetworkOperationIsOpen();

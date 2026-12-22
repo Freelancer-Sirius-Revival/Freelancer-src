@@ -1,9 +1,5 @@
-// The invisible input blocker that WaitForServerResponse raises around its multiplayer server
-// pump. It draws nothing; while it is up it holds the key focus, the mouse capture and the client
-// timing pause.
-//
-// BlockingDialogOpen raises the dialog before the pump loop and BlockingDialogClose drops it
-// after.
+// An invisible window that blocks input while WaitForServerResponse waits for a multiplayer server.
+// It holds the key focus, the mouse and a pause of the client clock.
 //
 // Retail: freelancer.exe, class BlockingDialog.
 
@@ -23,12 +19,10 @@ public:
     void Draw() override;
 
 
-    // The software-cursor draw flag: 1 at construction, then NNModalPauseGame's result.
+    // Whether the cursor was drawn before the dialog opened.
     bool CursorDrawFlag;
 };
 
-// Unless one is registered, build a BlockingDialog and capture the mouse.
+// Does nothing when the dialog is already open.
 void BlockingDialogOpen();
-// Close the registered BlockingDialog, if any. While the letterbox is visible the saved cursor
-// flag is dropped to 0 first.
 void BlockingDialogClose();

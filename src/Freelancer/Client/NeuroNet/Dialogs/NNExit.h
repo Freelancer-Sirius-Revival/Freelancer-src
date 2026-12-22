@@ -1,4 +1,4 @@
-// The "quit Freelancer?" confirmation box, raised by SC_CLOSE and Alt+F4 through NNExitOpen.
+// The question whether to quit the game, for Alt+F4 and the close button of the window.
 //
 // Retail: freelancer.exe, class NN_Exit.
 
@@ -23,7 +23,7 @@ public:
 
     void SetImmediate(bool value) { m_Immediate = value; }
 
-    // The indices of m_ButtonBox and m_ButtonText.
+    // Indices into m_ButtonBox and m_ButtonText.
     enum ExitButton
     {
         EXIT_BUTTON_YES = 0,
@@ -32,24 +32,21 @@ public:
     };
 
 private:
-    // Update closes at once (NNExitOpen's argument).
+    // Quit at the next Update without waiting for an answer.
     bool m_Immediate;
-    // The software-cursor draw flag NNModalPauseGame returns.
+    // Whether the cursor was drawn before the dialog opened.
     bool m_CursorDrawFlag;
     CWinControl* m_ExitText;
     CWinControl* m_ButtonBox[EXIT_BUTTON_COUNT];
     CWinControl* m_ButtonText[EXIT_BUTTON_COUNT];
 
 private:
-    // The close sequence every exit path shares: NNModalResumeGame(m_CursorDrawFlag),
-    // ReleaseMouse, then the window tree deleted.
+    // Resumes the game and deletes the dialog.
     void Close();
 };
 
-// The player's ship is gone: a MISSION_MSG_SHIP_LOST mission message to the story star whose
-// FmtStr is the bare ids 0x723.
+// Tells the player as a mission message that the ship is lost.
 void NNExitPostShipLostMessage();
 
-// Unless an NN_Exit is registered, build one through the factory, centre it
-// (PlaceAtOffset with {0,0,0}), store immediate and capture the mouse.
+// Does nothing when the dialog is already open. immediate quits without a question.
 void NNExitOpen(bool immediate);

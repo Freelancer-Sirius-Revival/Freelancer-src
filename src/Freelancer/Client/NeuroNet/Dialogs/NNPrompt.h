@@ -1,18 +1,9 @@
-// The NeuroNet modal question box: a text-entry prompt, a yes / no prompt or a two-choice prompt
-// with caller-supplied button captions, on a framed panel with an exit box.
-//
-// Raised and pumped by RunTextEntry, RunYesNo and RunChoice.
+// A question box that waits for the answer: an edit field for a password, Yes and No, or two
+// choices with captions of the caller.
 //
 // Retail: freelancer.exe, class NN_Prompt.
 
 #pragma once
-
-// Three modes, chosen by the Create payload's Mode:
-//   PROMPT_MODE_TEXT_ENTRY -- m_PromptText, the m_PromptEdit CRichTextEditWin and one "PromptOk";
-//   PROMPT_MODE_YES_NO -- a yes/no prompt with the ids-captioned m_PromptYes (0x4dc) /
-//   m_PromptNo (0x4dd);
-//   PROMPT_MODE_CHOICE -- a two-choice prompt whose button captions the caller supplies as RDLs.
-// Every mode also gets the "PromptFrame" chrome and the m_PromptExit X box.
 
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
@@ -26,35 +17,32 @@ class CRichTextEditWin;
 class CRichTextWin;
 class CRichTextWireButtonControl;
 
-// The kind of NN_Prompt and its buttons.
 enum PromptMode : int
 {
-    PROMPT_MODE_TEXT_ENTRY = 0, // a password edit and OK
+    PROMPT_MODE_TEXT_ENTRY = 0, // an edit field for a password and OK
     PROMPT_MODE_YES_NO = 1,     // "YES" / "NO"
     PROMPT_MODE_CHOICE = 2,     // two buttons with the caller's captions
 };
 
-// The answer NN_Prompt writes to its result slot.
 enum PromptAnswer : int
 {
-    PROMPT_ANSWER_CANCEL = 0,        // No, Escape or the X box
+    PROMPT_ANSWER_CANCEL = 0,        // No, Escape or the X button
     PROMPT_ANSWER_YES = 1,           // OK / Yes, or Enter
-    PROMPT_ANSWER_FIRST_CHOICE = 2,  // a choice prompt's first button
-    PROMPT_ANSWER_SECOND_CHOICE = 3, // a choice prompt's second button
+    PROMPT_ANSWER_FIRST_CHOICE = 2,  // the left button of a choice
+    PROMPT_ANSWER_SECOND_CHOICE = 3, // the right button of a choice
 };
 
-// The Create payload.
+// The data of CNNPrompt::Create.
 struct NNPromptPayload
 {
-    int YesToolTipIDs; // the OK / Yes box's tool tip; 0 keeps the default (see Create)
-    int NoToolTipIDs;  // the No box's tool tip
+    int YesToolTipIDs; // 0 for the default
+    int NoToolTipIDs;
     PromptMode Mode;
 };
 
 class CNNPrompt : public CWinControl, public CEventHandler
 {
 public:
-    // Unlike CNNError there is no client timing pause.
     CNNPrompt();
     ~CNNPrompt() override;
 
@@ -65,42 +53,33 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    // The which argument of SetButtonRdl.
     enum PromptButton : int
     {
         PROMPT_BUTTON_YES = 0,
         PROMPT_BUTTON_NO = 1
     };
 
-    // A list {CStyleNode(styleID)}, then the ids text; only when that loads is m_PromptText
-    // cleared and given the list.
+    // Keeps the old text when the string ids cannot be loaded.
     void SetPromptIDs(unsigned ids, unsigned short styleID);
-    // m_PromptText cleared, CStyleNode(styleID), then every node of text.
     void SetPromptRdl(RenderDisplayList const* text, unsigned short styleID);
-    // which 0 is the Yes box, 1 the No box: its caption cleared, CStyleNode(TEXT_STYLE_BUTTON),
-    // CJustifyNode(TEXT_JUSTIFY_CENTER), then every node of caption.
+    // Replaces the caption of a button; the button must exist in the form of the prompt.
     void SetButtonRdl(PromptButton which, RenderDisplayList const* caption);
 
     CRichTextEditWin* GetPromptEdit() const { return m_PromptEdit; }
     void SetEditText(std::wstring* value) { m_EditText = value; }
     void SetResult(PromptAnswer* value) { m_Result = value; }
 
-    // PROMPT_MODE_TEXT_ENTRY. Raise (or reuse) the NN_Prompt, centre it, show ids in style
-    // TEXT_STYLE_PROMPT_ENTRY, seed the edit with *text, point the dialog at *text and at a local result, capture
-    // the mouse, then pump frames until it is gone. False when the message pump sees WM_QUIT;
-    // otherwise result == PROMPT_ANSWER_YES (OK or Enter). text is not null-tested.
+    // The edit field starts with *text and is copied back to it, also after Cancel. True for OK or
+    // Enter; false for Cancel or when the program ends.
     static bool RunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
                              int okToolTipIDs);
 
-    // PROMPT_MODE_YES_NO, the same loop. True only when the answer was PROMPT_ANSWER_YES.
+    // True only for Yes or Enter.
     static bool RunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
                          int yesToolTipIDs, int noToolTipIDs);
 
-    // PROMPT_MODE_CHOICE, the same loop with RDL text and captions. False on WM_QUIT or when the
-    // dialog was closed without a choice (PROMPT_ANSWER_CANCEL: the X box, USER_CANCEL or
-    // USER_NO); PROMPT_ANSWER_FIRST_CHOICE -> *outChoice = 0, PROMPT_ANSWER_SECOND_CHOICE ->
-    // *outChoice = 1; true. Any other result (PROMPT_ANSWER_YES, from WIN_MSG_ENTER) returns
-    // true and leaves *outChoice alone.
+    // *outChoice becomes 0 for the left button and 1 for the right one. False for Cancel or when
+    // the program ends. Enter returns true and leaves *outChoice unchanged.
     static bool RunChoice(RenderDisplayList const* text, unsigned short styleID,
                           RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
                           int* outChoice, bool updateServer);
@@ -116,8 +95,7 @@ private:
     CRichTextWireButtonControl* m_PromptYes;
 
 private:
-    // The edit-text copy of every close path.
+    // Copies the edit field to the string of the caller.
     void CopyEditText();
-    // The close of every answer path: release the mouse, delete the window.
     void Close();
 };

@@ -1,5 +1,4 @@
-// The prompt box: building it for each mode, its blocking message loop and the button and text
-// entry handling. See NNPrompt.h.
+// The question box in its three forms and its message loop.
 //
 // Retail: freelancer.exe, class NN_Prompt.
 
@@ -27,17 +26,14 @@
 
 CWinfactory<CNNPrompt> g_NNPromptFactory("NN_Prompt");
 
-// Constants local to this file.
 namespace
 {
     char const PROMPT_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
     char const PROMPT_EXIT_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
     wchar_t const PROMPT_EDIT_SEED[] = L" ";
 
-    // The text style of the text-entry prompt's question.
     constexpr unsigned short TEXT_STYLE_PROMPT_ENTRY = 0x5c12;
 
-    // The wait between two frames of the prompt's blocking loop.
     constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;
 } // namespace
 
@@ -61,21 +57,17 @@ CNNPrompt::~CNNPrompt()
     Win3DSetKeyFocus(nullptr);
 }
 
-// Text entry uses a masked edit control. Only the Yes/No prompt registers both answer keys.
 // Retail: 0x00472ab0
 bool CNNPrompt::Create(CWin3D* newParent, void* data)
 {
-    // CWin3D::Create runs first, with a null payload.
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 
     MouseSetCursor("Arrow", false);
 
     NNPromptPayload const* const payload = static_cast<NNPromptPayload const*>(data);
-    // The payload is not null-tested.
     m_Mode = payload->Mode;
 
-    // (0, 0, -1.7), NN_Error's frame mesh and argument list.
     Vector const zero = {0.0f, 0.0f, 0.0f};
     Vector framePosition = {0.0f, 0.0f, -1.7f};
     CreateStaticControl(
@@ -102,13 +94,11 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->SetFixedStyle(true);
         m_PromptEdit->SetIMEEnabled(false);
 
-        // The body style, onto the fixed-style list.
         {
             CStyleNode const style(TEXT_STYLE_BODY);
             RdlAppendClone(m_PromptEdit->GetFixedStyle(), style);
         }
 
-        // The prefix list.
         RdlClear(m_PromptEdit->GetPrefix());
 
         {
@@ -125,13 +115,11 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->Activate();
     }
 
-    // A non-zero YesToolTipIDs replaces the default OK / Yes tool tip.
     int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? IDS_TIP_ACCEPT_PASSWORD : NO_TOOL_TIP;
     if (payload->YesToolTipIDs != 0)
         yesToolTip = payload->YesToolTipIDs;
     int const noToolTip = payload->NoToolTipIDs;
 
-    // The boxes, half extents {0.05, 0.017, 0}.
     Vector const buttonExtents = {0.05f, 0.017f, 0.0f};
     if (m_Mode == PROMPT_MODE_TEXT_ENTRY)
     {
@@ -188,7 +176,6 @@ void CNNPrompt::Draw()
 
 void CNNPrompt::CopyEditText()
 {
-    // The copy every close path makes: *m_EditText becomes the edit's text.
     if (m_PromptEdit == nullptr || m_EditText == nullptr)
         return;
     wchar_t buffer[0x400];
@@ -202,7 +189,6 @@ void CNNPrompt::Close()
     CWin3D::DeleteTree(this);
 }
 
-// No and Cancel return the same answer. Only a button click selects the second choice.
 // Retail: 0x00473070
 bool CNNPrompt::OnEvent(unsigned msgID)
 {
@@ -219,7 +205,7 @@ bool CNNPrompt::OnEvent(unsigned msgID)
     return true;
 }
 
-// Enter reports Yes even for a prompt with custom choices.
+// Enter means Yes even in a prompt with two choices.
 // Retail: 0x00473240
 bool CNNPrompt::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
@@ -236,11 +222,9 @@ bool CNNPrompt::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
     return true;
 }
 
-// The choice buttons return distinct answers so the caller can tell either from Cancel.
 // Retail: 0x00473420
 intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
-    // Every path returns 0 and none reaches WinControl's switch.
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
@@ -261,7 +245,6 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t)
     }
     else if (param2 == reinterpret_cast<uintptr_t>(m_PromptYes))
     {
-        // The left choice button returns the first choice, while Enter returns Yes.
         CopyEditText();
         if (m_Mode == PROMPT_MODE_CHOICE)
         {
@@ -278,7 +261,6 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t)
         return 0;
     }
 
-    // Close's steps.
     ReleaseMouse();
     CWin3D::DeleteTree(this);
     return 0;
@@ -294,7 +276,6 @@ void CNNPrompt::SetPromptIDs(unsigned ids, unsigned short styleID)
     CStyleNode style(styleID);
     RdlAppendNode(text, style.Clone());
 
-    // No trailing-paragraph trim.
     if (LoadIDsIntoRdl(ids, text))
     {
         m_PromptText->ClearContent();
@@ -305,7 +286,6 @@ void CNNPrompt::SetPromptIDs(unsigned ids, unsigned short styleID)
 // Retail: 0x004738e0
 void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short styleID)
 {
-    // text is not null-tested.
     if (m_PromptText == nullptr)
         return;
     m_PromptText->ClearContent();
@@ -317,7 +297,6 @@ void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short style
 // Retail: 0x00473970
 void CNNPrompt::SetButtonRdl(PromptButton which, RenderDisplayList const* caption)
 {
-    // Neither the box nor its caption window is null-tested.
     CRichTextWireButtonControl* button = nullptr;
     if (which == PROMPT_BUTTON_YES)
         button = m_PromptYes;
@@ -335,11 +314,9 @@ void CNNPrompt::SetButtonRdl(PromptButton which, RenderDisplayList const* captio
     captionWin->AppendContent(*caption);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The head the three entry points share. A prompt that is already up is reused as it is;
-    // the payload then goes nowhere.
+    // An open prompt is used again and keeps its form.
     CNNPrompt* RaisePrompt(NNPromptPayload* payload)
     {
         CWin3D* found = Win3DFindByClassName("NN_Prompt");
@@ -354,7 +331,7 @@ namespace
         dialog->PlaceAtOffset(zero);
     }
 
-    // The modal pump the three entry points share.
+    // Runs frames until the prompt is closed. False when the program ends.
     bool PumpWhilePromptUp(bool updateServer)
     {
         int exitCode = 0;
@@ -380,7 +357,6 @@ namespace
     }
 } // namespace
 
-// The edit starts with the caller's text and copies it back even when the user cancels.
 // Retail: 0x00473f70
 bool CNNPrompt::RunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
                              int okToolTipIDs)
@@ -392,7 +368,6 @@ bool CNNPrompt::RunTextEntry(unsigned ids, std::wstring* text, bool updateServer
     {
         CentrePrompt(dialog);
         dialog->SetPromptIDs(ids, TEXT_STYLE_PROMPT_ENTRY);
-        // Text is not null-tested.
         wchar_t const* const seed = text->c_str();
         if (dialog->GetPromptEdit() != nullptr)
             dialog->GetPromptEdit()->SetText(seed, nullptr);
@@ -426,7 +401,6 @@ bool CNNPrompt::RunYesNo(unsigned ids, unsigned short styleID, bool updateServer
     return result == PROMPT_ANSWER_YES;
 }
 
-// Only button answers write outChoice. Enter can return success without writing it.
 // Retail: 0x00474260
 bool CNNPrompt::RunChoice(RenderDisplayList const* text, unsigned short styleID,
                           RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,

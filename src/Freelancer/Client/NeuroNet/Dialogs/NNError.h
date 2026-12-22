@@ -1,8 +1,5 @@
-// The modal error box ("Freelancer Encountered an Error", an explanation and an OK button).
-//
-// Raised by Open (non-blocking), RunModal (blocking on an ids string: the connect and login
-// failures) and RunModalMessage (blocking on a narrow message: the fatal-error path of
-// WinMain).
+// The error box: an explanation and an OK button. RunModalMessage also shows the title "Freelancer
+// Encountered an Error".
 //
 // Retail: freelancer.exe, class NN_Error.
 
@@ -18,7 +15,6 @@ class CNNTextControl;
 class CNNError : public CWinControl, public CEventHandler
 {
 public:
-    // No field of its own is written before Create.
     CNNError();
     ~CNNError() override;
 
@@ -32,32 +28,27 @@ public:
     CNNTextControl* GetText() const { return m_Text; }
     CNNTextControl* GetTitle() const { return m_Title; }
 
-    // Unless one is registered, build an NN_Error under parent, centre it, hide the title, set
-    // the explanation to ids and capture the mouse. Returns at once.
+    // Shows the string ids and returns at once. Does nothing when an error box is open.
     static void Open(unsigned ids, CWin3D* parent);
-    // The registered NN_Error, or null.
+    // The open error box, or null.
     static CWin3D* Find();
-    // Open's body, then pump frames (Sleep 10, PumpMessages, server step, Win3DUpdateAll, draw)
-    // until the dialog is gone or the message queue sees WM_QUIT. updateServer picks
-    // IServer::Update over the client/server run-permission handshake.
+    // Shows the string ids and runs frames until the box is closed. updateServer: also update the
+    // local server from this thread; otherwise client and server take turns.
     static void RunModal(unsigned ids, bool updateServer, CWin3D* parent);
-    // RunModal with a text of the decomp's own (DecompStrings.h) in place of an ids string.
+    // The same with a text in place of a string id.
     static void RunModalText(wchar_t const* text, bool updateServer, CWin3D* parent);
-    // True at once when an NN_Error is already up; otherwise raise one with the title shown and
-    // message (narrow, converted with mbstowcs) as the explanation, pump frames until it goes
-    // away, and return true.
+    // For fatal errors: shows message with the title and waits until the box is closed. Always
+    // true.
     static bool RunModalMessage(char const* message);
 
 private:
-    // The software-cursor draw flag NNModalPauseGame returns.
+    // Whether the cursor was drawn before the box opened.
     bool m_CursorDrawFlag;
     CNNTextControl* m_Text;
     CWinControl* m_OkayButton;
     CNNTextControl* m_Title;
 
 private:
-    // The dismiss sequence of every dismiss path: the parent's ProcessMessage with
-    // (WIN_MSG_CONFIRM_ANSWER, 0, 0), NNModalResumeGame(m_CursorDrawFlag), ReleaseMouse, then the
-    // window tree deleted.
+    // Tells the parent, resumes the game and deletes the box.
     void Dismiss();
 };

@@ -1,5 +1,4 @@
-// The offer box: building its text and buttons and posting the answer to the owner. See
-// NNOfferDialog.h.
+// The box with a mission, a bribe, a rumor or other information in a bar.
 //
 // Retail: freelancer.exe, class NN_OfferDialog.
 
@@ -25,7 +24,6 @@
 
 CWinfactory<CNNOfferDialog> g_NNOfferDialogFactory("NN_OfferDialog");
 
-// Constants local to this file.
 namespace
 {
     char const OFFER_DIALOG_BACKGROUND_MESH[] =
@@ -57,11 +55,10 @@ CNNOfferDialog::~CNNOfferDialog()
     g_NNScreenUp = false;
 }
 
-// Build both sets of buttons. Open chooses which set the offer shows.
+// Creates the buttons for both kinds of offers. Open shows one of the two sets.
 // Retail: 0x004a61b0
 bool CNNOfferDialog::Create(CWin3D*, void* data)
 {
-    // newParent is not read: CWin3D::Create gets the window's own m_Parent.
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
@@ -120,15 +117,12 @@ bool CNNOfferDialog::Create(CWin3D*, void* data)
 
     RegisterEvent(USER_CANCEL);
 
-    // CWin3D::Create with the window's own parent.
     return CWin3D::Create(m_Parent, data);
 }
 
-// Both close buttons report the same answer as Decline to the owner.
 // Retail: 0x004a6590
 intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t control, uintptr_t)
 {
-    // Nothing reaches WinControl's switch.
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
     if (control == reinterpret_cast<uintptr_t>(m_CornerCloseButton) ||
@@ -146,7 +140,7 @@ intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t control, uintptr_t)
     return 1;
 }
 
-// Cancel declines an offer unless Accept is the only button.
+// With Accept as the only button, Escape does nothing.
 // Retail: 0x004a6600
 bool CNNOfferDialog::OnEvent(unsigned msgID)
 {
@@ -159,12 +153,11 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
     return true;
 }
 
-// Reveal the places named in the offer, except for bribes, before formatting the text.
 // Retail: 0x004a6630
 void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleButton,
                          NNOfferDialogCallback callback, void* context)
 {
-    // Every offer type but OFFER_DIALOG_BRIBE marks the text's places known.
+    // The places in a bribe stay unknown until the player pays.
     if (type != OFFER_DIALOG_BRIBE)
         KnowledgeMapRevealFmtStr(text);
     m_Context = context;
@@ -182,13 +175,11 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     m_OfferText->ClearContent();
     m_OfferText->AppendContent(body);
 
-    // A stack table; type is not range-checked.
     unsigned const titleIDs[5] = {
         IDS_OFFER_TITLE_MISSION, IDS_OFFER_TITLE_BRIBE, IDS_OFFER_TITLE_RUMOR, IDS_OFFER_TITLE_INFO,
         IDS_OFFER_TITLE_INFO};
     m_Title->SetTextIDs(titleIDs[type]);
 
-    // Any other type leaves the buttons alone.
     if (type == OFFER_DIALOG_MISSION || type == OFFER_DIALOG_INFO_OFFER || type == OFFER_DIALOG_BRIBE)
     {
         m_CloseButton->HideAndDeactivate();
@@ -208,8 +199,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
         m_CloseText->ShowAndActivate();
     }
 
-    // A single button: Accept moves to {0, -0.21, 0} and its text by the same amount. Each
-    // difference and sum is stored as a float.
+    // The single Accept button moves to the middle, together with its text.
     if (!singleButton)
         return;
 

@@ -1,4 +1,4 @@
-// The error box: building it and running its blocking message loop until OK. See NNError.h.
+// The error box and its message loops.
 //
 // Retail: freelancer.exe, class NN_Error.
 
@@ -26,12 +26,10 @@
 
 CWinfactory<CNNError> g_NNErrorFactory("NN_Error");
 
-// Helpers local to this file.
 namespace
 {
     char const ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
 
-    // The wait between two frames of the blocking error loops.
     constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;
 } // namespace
 
@@ -50,7 +48,6 @@ CNNError::~CNNError()
     PopClientTimingPause();
 }
 
-// Pause the game and take both key and HUD input focus for the error box.
 // Retail: 0x004725b0
 bool CNNError::Create(CWin3D* newParent, void* data)
 {
@@ -66,7 +63,6 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     Vector textPosition = {0.0f, 0.0f, -1.0f};
     m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f, 0.1335f, 1.25f,
                                NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    // The text's FontString goes multi-line (re-laid out) unless it already is.
     FontString* const textFont = m_Text->GetFontString();
     textFont->EnableMultiLine();
 
@@ -85,7 +81,6 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     m_Title = CreateTextControl("ErrorDialogTitle", "PageHeader", &titlePosition, nullptr, 0.45f,
                                 0.06f, 1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER,
                                 NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    // The same FontString change on the title.
     FontString* const titleFont = m_Title->GetFontString();
     titleFont->EnableMultiLine();
 
@@ -102,7 +97,6 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Notify the parent before resuming the game and releasing mouse capture.
 void CNNError::Dismiss()
 {
     if (m_Parent != nullptr)
@@ -122,7 +116,6 @@ void CNNError::Draw()
 // Retail: 0x00472940
 bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // Only with WIN3D_KEY_PRESSED set, Escape or Enter dismisses.
     if ((*modifiers & WIN3D_KEY_PRESSED) == 0)
         return false;
     if (key != VK_ESCAPE && key != VK_RETURN)
@@ -134,7 +127,6 @@ bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
 // Retail: 0x00472880
 intptr_t CNNError::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
-    // Every message returns 0 without reaching WinControl's switch.
     if (msg == WIN_NOTIFY_CLICK)
     {
         if (param2 == reinterpret_cast<uintptr_t>(m_OkayButton))
@@ -147,18 +139,15 @@ intptr_t CNNError::SetProperty(int msg, uintptr_t param2, uintptr_t)
 // Retail: 0x004727f0
 bool CNNError::OnEvent(unsigned msgID)
 {
-    // USER_CANCEL or USER_ENTER dismisses; anything else is not handled.
     if (msgID != USER_CANCEL && msgID != USER_ENTER)
         return false;
     Dismiss();
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The head Open, RunModal and RunModalText share: an NN_Error without a title whose text
-    // is text, or the string of ids when text is null, unless one is up.
+    // Shows text, or the string ids when text is null. Does nothing when an error box is open.
     void RaiseErrorDialog(wchar_t const* text, unsigned ids, CWin3D* parent)
     {
         if (Win3DFindByClassName("NN_Error") != nullptr)
@@ -186,7 +175,7 @@ namespace
         RaiseErrorDialog(nullptr, ids, parent);
     }
 
-    // The frame pump of RunModal: until the dialog is gone or the queue sees WM_QUIT.
+    // Runs frames until the box is closed or the program ends.
     void PumpUntilErrorDismissed(bool updateServer)
     {
         int exitCode = 0;
@@ -230,7 +219,6 @@ CWin3D* CNNError::Find()
     return Win3DFindByClassName("NN_Error");
 }
 
-// Keep the client and server running while the error box waits for input.
 // Retail: 0x00473cb0
 void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
 {
@@ -244,7 +232,7 @@ void CNNError::RunModalText(wchar_t const* text, bool updateServer, CWin3D* pare
     PumpUntilErrorDismissed(updateServer);
 }
 
-// The fatal error loop updates all windows but draws only the error box and the cursor.
+// Updates all windows but draws only the error box and the cursor.
 // Retail: 0x00473e00
 bool CNNError::RunModalMessage(char const* message)
 {

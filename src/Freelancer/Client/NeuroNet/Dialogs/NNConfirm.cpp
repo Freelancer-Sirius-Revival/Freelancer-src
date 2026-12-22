@@ -1,5 +1,4 @@
-// The confirmation box: building its frame, text and Yes / No buttons, and posting the answer to
-// the parent. See NNConfirm.h.
+// The confirmation box with a question and the buttons Yes and No.
 //
 // Retail: freelancer.exe, Client\nn\NN_LoadSave.cpp, class NN_Confirm.
 
@@ -22,7 +21,6 @@
 
 CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
 
-// Constants local to this file.
 namespace
 {
     char const CONFIRM_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
@@ -33,13 +31,11 @@ CNNConfirm::CNNConfirm()
     , m_YesBox(nullptr)
     , m_NoBox(nullptr)
 {
-    // Create writes every field before anything reads it; here they also start null.
 }
 
 // Retail: 0x00488320
 CNNConfirm::~CNNConfirm()
 {
-    // No HUDPopInputFocus here -- Create pushed no input focus.
     --g_ModalCaptureCount;
     Win3DSetKeyFocus(nullptr);
 }
@@ -68,7 +64,6 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
                                0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                TEXT_ANCHOR_CENTER);
 
-    // The text's FontString goes multi-line (re-laid out) unless it already is.
     FontString* const font = m_Text->GetFontString();
     font->EnableMultiLine();
     m_Text->SetText(question);
@@ -82,7 +77,6 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     m_NoBox = CreateWireButtonControl(WIRE_FLAGS_NONE, "Confirm_delBtnNo", nullptr, &noPosition,
                                       &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    // The captions on the boxes' positions.
     CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr,
                       0.27f, 0.03f, 1.0f, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                       TEXT_ANCHOR_CENTER);
@@ -102,7 +96,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Notify the parent while the dialog still owns the mouse, then delete the dialog.
+// The parent is told first, because DeleteTree ends this object.
 void CNNConfirm::Answer(ConfirmAnswer answer)
 {
     if (m_Parent != nullptr)
@@ -121,17 +115,14 @@ void CNNConfirm::Draw()
 // Retail: 0x004887d0
 bool CNNConfirm::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
-    // WIN_MSG_ESCAPE / WIN_MSG_ENTER go on to SetProperty with param2 and param3; always false.
     if (msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
         SetProperty((int)msg, param2, param3);
     return false;
 }
 
-// Clicks answer directly. Escape goes through the Cancel command.
 // Retail: 0x00488800
 intptr_t CNNConfirm::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
-    // Every path returns 0; nothing reaches WinControl's switch.
     if (msg == WIN_NOTIFY_CLICK)
     {
         if (param2 == reinterpret_cast<uintptr_t>(m_YesBox))
@@ -150,14 +141,12 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t param2, uintptr_t)
     }
     if (msg == WIN_MSG_ESCAPE)
     {
-        // Escape answers "no".
         OnEvent(USER_CANCEL);
         return 0;
     }
     return 0;
 }
 
-// Enter confirms and Cancel answers No. Both answers destroy the dialog.
 // Retail: 0x00488700
 bool CNNConfirm::OnEvent(unsigned msgID)
 {
@@ -176,10 +165,9 @@ bool CNNConfirm::OnEvent(unsigned msgID)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The tail NNConfirmOpen and NNConfirmOpenFormatted share.
+    // Returns null when a confirmation is already open.
     CWin3D* RaiseConfirm(CWin3D* parent, NNConfirmPayload* payload)
     {
         if (Win3DFindByClassName("NN_Confirm") != nullptr)
@@ -215,7 +203,6 @@ void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* sty
                                  (int)(sizeof(format) / sizeof(format[0])));
     swprintf(formatted, sizeof(formatted) / sizeof(formatted[0]), format, name);
 
-    // A null style becomes "ConfirmPlayerText".
     NNConfirmPayload payload;
     payload.Text = formatted;
     payload.Style = style;

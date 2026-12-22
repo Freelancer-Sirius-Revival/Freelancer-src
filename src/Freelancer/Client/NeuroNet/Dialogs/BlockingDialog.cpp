@@ -1,4 +1,4 @@
-// The input blocker of WaitForServerResponse and its window factory. See BlockingDialog.h.
+// The window that blocks input during WaitForServerResponse.
 //
 // Retail: freelancer.exe, class BlockingDialog.
 
@@ -29,7 +29,7 @@ CBlockingDialog::~CBlockingDialog()
     PopClientTimingPause();
 }
 
-// Take key focus and save the cursor state until the server wait ends.
+// The previous state of the cursor is restored by BlockingDialogClose.
 // Retail: 0x00474490
 bool CBlockingDialog::Create(CWin3D* newParent, void* data)
 {
@@ -64,7 +64,7 @@ void BlockingDialogOpen()
     dialog->CaptureMouse();
 }
 
-// Keep the cursor hidden if the letterbox is still visible when the wait ends.
+// The cursor stays hidden while the letterbox is visible.
 // Retail: 0x00474590
 void BlockingDialogClose()
 {

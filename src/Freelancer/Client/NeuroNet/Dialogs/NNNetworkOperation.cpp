@@ -1,5 +1,4 @@
-// The waiting-for-server notice: building it and its Draw, key and property handling. See
-// NNNetworkOperation.h.
+// The notice that the game waits for the server.
 //
 // Retail: freelancer.exe, class NN_NetworkOperation.
 
@@ -18,7 +17,6 @@
 
 CWinfactory<CNNNetworkOperation> g_NNNetworkOperationFactory("NN_NetworkOperation");
 
-// Constants local to this file.
 namespace
 {
     char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
@@ -39,7 +37,6 @@ CNNNetworkOperation::~CNNNetworkOperation()
     PopClientTimingPause();
 }
 
-// Reuse the quit dialog's frame for the wait message and take key and HUD input focus.
 // Retail: 0x00472230
 bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
 {
@@ -57,7 +54,6 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
                                    1.25f, IDS_MP_PLEASE_WAIT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_CENTER);
 
-    // The text's FontString goes multi-line (re-laid out).
     FontString* const font = m_WaitText->GetFontString();
     font->EnableMultiLine();
 
@@ -89,7 +85,7 @@ void CNNNetworkOperation::Draw()
 // Retail: 0x00472450
 bool CNNNetworkOperation::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // Escape with WIN3D_KEY_PRESSED clear cancels the wait.
+    // Escape closes the notice when the key is released.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0)
         return false;
     if (key != VK_ESCAPE)
@@ -101,14 +97,12 @@ bool CNNNetworkOperation::KeyEvent(unsigned key, unsigned char* modifiers)
 // Retail: 0x00472390
 intptr_t CNNNetworkOperation::SetProperty(int /*msg*/, uintptr_t /*param2*/, uintptr_t /*param3*/)
 {
-    // Every message returns 0 without reaching WinControl's switch.
     return 0;
 }
 
 // Retail: 0x004723d0
 bool CNNNetworkOperation::OnEvent(unsigned msgID)
 {
-    // USER_CANCEL closes the dialog; USER_ENTER is swallowed.
     if (msgID == USER_CANCEL)
     {
         Close();
