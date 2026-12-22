@@ -823,6 +823,60 @@ namespace
         HUDCaptionAppendLootCount(object);
         return HUDCaptionFinish(out);
     }
+
+    // The faction short name and " - "; nothing for no short name or a blank one.
+    void HUDCaptionAppendFaction(unsigned shortName)
+    {
+        if (shortName == 0 || shortName == 0xffffffff)
+        {
+            return;
+        }
+        wchar_t text[0x80];
+        if (GetIDsStringWWithRawFallback(shortName, text, _countof(text)) == 0)
+        {
+            text[0] = 0;
+        }
+        if (wcslen(text) > 1 || text[0] != L' ')
+        {
+            wcscat(g_NNTextScratchB, text);
+            wcscat(g_NNTextScratchB, L" - ");
+        }
+    }
+
+    // The ids_name of the solar with the docking ring's dock target as its base, or fallbackIDs
+    // when there is none. The last one found is cached.
+    unsigned HUDDockOwnerName(CEqObj const* ring, unsigned fallbackIDs)
+    {
+        unsigned const ownerBase = ring->GetDockTarget();
+        if (ownerBase == 0)
+        {
+            return fallbackIDs;
+        }
+        if (ownerBase == s_CaptionOwnerBaseID)
+        {
+            return s_CaptionOwnerIDsName;
+        }
+        ClientGameobjKind const kind = ClientGameobjKind::SOLAR;
+        for (CClientGameobj* scan = ClientObjDB_GetKindHead(&kind); scan != nullptr;
+             scan = scan->GetListNext())
+        {
+            unsigned base = 0;
+            scan->GetBase(base);
+            if (base != ownerBase)
+            {
+                continue;
+            }
+            CObject const* const owner = scan->Cobject();
+            if (owner == nullptr || !IsObjectClass(owner, CObject::CLASS_SIMPLE))
+            {
+                return fallbackIDs;
+            }
+            s_CaptionOwnerBaseID = ownerBase;
+            s_CaptionOwnerIDsName = GetObjectIDsName(owner);
+            return s_CaptionOwnerIDsName;
+        }
+        return fallbackIDs;
+    }
 } // namespace
 
 // Retail: 0x005472a0
@@ -1162,20 +1216,9 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
                 }
                 else
                 {
-                    if (noName1 && shortName != 0 && shortName != 0xffffffff &&
-                        factionShortName)
+                    if (noName1 && factionShortName)
                     {
-                        wchar_t shortObject[0x80];
-                        if (GetIDsStringWWithRawFallback(shortName, shortObject,
-                                                         _countof(shortObject)) == 0)
-                        {
-                            shortObject[0] = 0;
-                        }
-                        if (wcslen(shortObject) > 1 || shortObject[0] != L' ')
-                        {
-                            wcscat(line, shortObject);
-                            wcscat(line, L" - ");
-                        }
+                        HUDCaptionAppendFaction(shortName);
                     }
                     name2.Sprintf(scratch, g_NNTextScratchCapacity);
                     wcscat(line, scratch);
@@ -1212,49 +1255,9 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
     unsigned const secondIDs = kindIDs != 0 ? kindIDs : name;
     if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
     {
-        // The first word is the faction short name, or for a docking ring the ids_name of the
-        // solar whose client gameobj owns its dock target base (the solar list walked through
-        // GetBase; the owner through Cobject), cached.
-        unsigned firstIDs = shortName;
-        if ((typeBits & OBJ_DOCKING_RING) != 0)
-        {
-            unsigned const ownerBase = eqObj->GetDockTarget();
-            if (ownerBase != 0)
-            {
-                if (ownerBase == s_CaptionOwnerBaseID)
-                {
-                    firstIDs = s_CaptionOwnerIDsName;
-                }
-                else
-                {
-                    CClientGameobj* scan = nullptr;
-                    for (;;)
-                    {
-                        ClientGameobjKind kind = ClientGameobjKind::SOLAR; // re-stored every pass
-                        scan = scan != nullptr ? scan->GetListNext() : ClientObjDB_GetKindHead(&kind);
-                        if (scan == nullptr)
-                        {
-                            break;
-                        }
-                        unsigned base = 0;
-                        scan->GetBase(base);
-                        if (base != ownerBase)
-                        {
-                            continue;
-                        }
-                        CObject const* const owner = scan->Cobject();
-                        if (owner != nullptr &&
-                            IsObjectClass(owner, CObject::CLASS_SIMPLE))
-                        {
-                            firstIDs = GetObjectIDsName(owner);
-                            s_CaptionOwnerBaseID = ownerBase;
-                            s_CaptionOwnerIDsName = firstIDs;
-                        }
-                        break;
-                    }
-                }
-            }
-        }
+        // The first word is the faction short name, or for a docking ring the name of its owner.
+        unsigned const firstIDs =
+            (typeBits & OBJ_DOCKING_RING) != 0 ? HUDDockOwnerName(eqObj, shortName) : shortName;
         GetIDsStringWWithRawFallback(firstIDs, line, g_NNTextScratchCapacity);
         GetIDsStringWWithRawFallback(secondIDs, scratch, g_NNTextScratchCapacity);
         wcscat(line, L" ");
@@ -1299,6 +1302,34 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
     return HUDCaptionFinish(out);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Whether the ship has a non-zero group id that the player's ship shares.
+    bool IsInPlayerGroup(CClientGameobj* gameobj)
+    {
+        CObject* const object = HUDCObjectOf(gameobj);
+        if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP) ||
+            HUDShipGroupID(object) == 0)
+        {
+            return false;
+        }
+        IObjRW* const playerRw = GetPlayerObjRW();
+        if (playerRw == nullptr)
+        {
+            return false;
+        }
+        // A player object that is not a ship gives null, and the group id is then read through
+        // null. The player in space is always a ship.
+        CObject* playerShip = HUDCObjectOf(static_cast<IObjInspectImpl*>(playerRw));
+        if (playerShip != nullptr && !IsObjectClass(playerShip, CObject::CLASS_SHIP))
+        {
+            playerShip = nullptr;
+        }
+        return HUDShipGroupID(playerShip) == HUDShipGroupID(object);
+    }
+} // namespace
+
 // A pending trade takes precedence over group membership, then attitude decides the colour.
 // Retail: 0x0045a4e0
 void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
@@ -1319,31 +1350,10 @@ void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
             *outColour = g_NNPalettePurple;
             return;
         }
-        // A player ship with a non-zero group id that the player's ship shares.
-        if (gameobj->IsPlayer())
+        if (gameobj->IsPlayer() && IsInPlayerGroup(gameobj))
         {
-            CObject* const object = HUDCObjectOf(gameobj);
-            if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-                HUDShipGroupID(object) != 0)
-            {
-                IObjRW* const playerRw = GetPlayerObjRW();
-                if (playerRw != nullptr)
-                {
-                    // A player object that is not a ship gives null, and the group id is then
-                    // read through null. The player in space is always a ship.
-                    CObject* playerShip = HUDCObjectOf(static_cast<IObjInspectImpl*>(playerRw));
-                    if (playerShip != nullptr &&
-                        !IsObjectClass(playerShip, CObject::CLASS_SHIP))
-                    {
-                        playerShip = nullptr;
-                    }
-                    if (HUDShipGroupID(playerShip) == HUDShipGroupID(object))
-                    {
-                        *outColour = g_NNPalettePink;
-                        return;
-                    }
-                }
-            }
+            *outColour = g_NNPalettePink;
+            return;
         }
     }
 
@@ -1568,39 +1578,7 @@ namespace
 // Retail: 0x004e70e0
 void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 {
-    // The hit box's top-left and bottom-right corners through the Win3D camera.
-    Vector corner0;
-    corner0.x = m_HitCenter.x - m_HitHalfWidth;
-    corner0.y = m_HitCenter.y + m_HitHalfHeight;
-    corner0.z = m_HitCenter.z;
-    Vector corner1;
-    corner1.x = m_HitCenter.x + m_HitHalfWidth;
-    corner1.y = m_HitCenter.y - m_HitHalfHeight;
-    corner1.z = m_HitCenter.z;
-    int box[4];
-    int const* const projected = HUDProjectScreenRect(box, &corner0, &corner1);
-    int const left = projected[0];
-    int const top = projected[1];
-    int const right = projected[2];
-    int const bottom = projected[3];
-
-    // Moved screenShift Win3D-camera viewport widths sideways, then inset by an eighth of the
-    // box: its width on the left and the right, its height at the top -- and its WIDTH again
-    // at the bottom. The products and sums stay in double.
-    int const* const screen = Win3DGetCamera()->Viewport;
-    double const screenWidth = (double)(screen[2] - screen[0] + 1);
-    double const widthInset = (double)(right - left) * 0.125;
-    double const heightInset = (double)(bottom - top) * 0.125;
-    int const shiftedLeft =
-        (int)(screenWidth * (double)screenShift + (double)left);
-    int const shiftedRight =
-        (int)(screenWidth * (double)screenShift + (double)right);
-    int viewport[4];
-    viewport[0] = (int)((double)shiftedLeft + widthInset);
-    viewport[1] = (int)(heightInset + (double)top);
-    viewport[2] = (int)((double)shiftedRight - widthInset);
-    viewport[3] = (int)((double)bottom - widthInset);
-    m_ViewCamera.SetViewportEx(viewport, 1);
+    SetViewportToHitBox(screenShift);
 
     // 1 / tan(35 degrees), computed once.
     static float const invTanHalfFov = (float)(
@@ -1687,6 +1665,44 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
                      __FILE__, __LINE__);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
     m_SubTargetPickEnabled = true;
+}
+
+// The view camera's viewport: the hit box on the screen, moved screenShift Win3D-camera viewport
+// widths sideways and inset by an eighth.
+void CHUDTargetBase::SetViewportToHitBox(float screenShift)
+{
+    // The hit box's top-left and bottom-right corners through the Win3D camera.
+    Vector corner0;
+    corner0.x = m_HitCenter.x - m_HitHalfWidth;
+    corner0.y = m_HitCenter.y + m_HitHalfHeight;
+    corner0.z = m_HitCenter.z;
+    Vector corner1;
+    corner1.x = m_HitCenter.x + m_HitHalfWidth;
+    corner1.y = m_HitCenter.y - m_HitHalfHeight;
+    corner1.z = m_HitCenter.z;
+    int box[4];
+    int const* const projected = HUDProjectScreenRect(box, &corner0, &corner1);
+    int const left = projected[0];
+    int const top = projected[1];
+    int const right = projected[2];
+    int const bottom = projected[3];
+
+    // Inset by an eighth of the box: its width on the left and the right, its height at the
+    // top -- and its WIDTH again at the bottom. The products and sums stay in double.
+    int const* const screen = Win3DGetCamera()->Viewport;
+    double const screenWidth = (double)(screen[2] - screen[0] + 1);
+    double const widthInset = (double)(right - left) * 0.125;
+    double const heightInset = (double)(bottom - top) * 0.125;
+    int const shiftedLeft =
+        (int)(screenWidth * (double)screenShift + (double)left);
+    int const shiftedRight =
+        (int)(screenWidth * (double)screenShift + (double)right);
+    int viewport[4];
+    viewport[0] = (int)((double)shiftedLeft + widthInset);
+    viewport[1] = (int)(heightInset + (double)top);
+    viewport[2] = (int)((double)shiftedRight - widthInset);
+    viewport[3] = (int)((double)bottom - widthInset);
+    m_ViewCamera.SetViewportEx(viewport, 1);
 }
 
 // Clear hidden parts before reactivating the groups and equipment still on the object.

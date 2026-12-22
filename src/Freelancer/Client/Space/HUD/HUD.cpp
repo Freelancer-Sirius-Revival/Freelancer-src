@@ -124,6 +124,71 @@ namespace
             return (int)g_RenderSurfaceHeight - cursorY;
         return cursorY;
     }
+
+    // Whether the steering arrows may show: not while the player ship's behaviour interface
+    // blocks user steering, in a trade lane or under the letterbox. True without a ship.
+    bool IsSteeringArrowAllowed()
+    {
+        CEqObj* const ship = HUDPlayerShip();
+        if (ship == nullptr)
+            return true;
+
+        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+        bool const steeringAllowed = behavior == nullptr || behavior->GetAllowUserSteering() != 0;
+        if (static_cast<CShip*>(ship)->IsUsingTradelane() || IsLetterboxVisible())
+            return false;
+        return steeringAllowed;
+    }
+
+    // The values of a [HUD] section.
+    void ReadHUDSection(INIReader& reader)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("shapes"))
+            {
+                g_HUDShapeDB.Load(reader.GetValueString(), DALib::g_DataFileSystem);
+            }
+            else if (reader.IsValue("static_txm"))
+            {
+                s_HUDStaticTexture.Load(reader.GetValueString());
+            }
+            else if (reader.IsValue("static_blend"))
+            {
+                // Read as a float, then truncated.
+                s_HUDStaticBlend = (HUDStaticBlend)(int)reader.GetValueFloat(0);
+            }
+        }
+    }
+
+    // The element of the reader's current section. Every factory whose name matches the header
+    // is asked in chain order; the first one that returns an element wins. Null without one.
+    CHUDItem* CreateHUDItem(INIReader& reader)
+    {
+        for (CHUDItemFactory* factory = s_HUDFactoryHead; factory != nullptr;
+             factory = factory->GetNext())
+        {
+            if (!reader.IsHeader(factory->GetSectionName().Data))
+                continue;
+            CHUDItem* const item = factory->Create(reader);
+            if (item != nullptr)
+                return item;
+        }
+        return nullptr;
+    }
+
+    void AppendHUDItem(CHUDItem* item)
+    {
+        if (s_HUDItemTail != nullptr)
+        {
+            s_HUDItemTail->Next = item;
+        }
+        else
+        {
+            s_HUDItemHead = item;
+        }
+        s_HUDItemTail = item;
+    }
 } // namespace
 
 // Retail: 0x004c8b10
@@ -447,38 +512,11 @@ void LoadHUDElementsFromINI()
         {
             if (reader.IsHeader("HUD"))
             {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("shapes"))
-                    {
-                        g_HUDShapeDB.Load(reader.GetValueString(), DALib::g_DataFileSystem);
-                    }
-                    else if (reader.IsValue("static_txm"))
-                    {
-                        s_HUDStaticTexture.Load(reader.GetValueString());
-                    }
-                    else if (reader.IsValue("static_blend"))
-                    {
-                        // Read as a float, then truncated.
-                        s_HUDStaticBlend = (HUDStaticBlend)(int)reader.GetValueFloat(0);
-                    }
-                }
+                ReadHUDSection(reader);
                 continue;
             }
 
-            // Every factory whose name matches the header is asked in chain order; the first one
-            // that returns an element wins.
-            CHUDItem* item = nullptr;
-            for (CHUDItemFactory* factory = s_HUDFactoryHead; factory != nullptr;
-                 factory = factory->GetNext())
-            {
-                if (!reader.IsHeader(factory->GetSectionName().Data))
-                    continue;
-                item = factory->Create(reader);
-                if (item != nullptr)
-                    break;
-            }
-
+            CHUDItem* const item = CreateHUDItem(reader);
             if (item == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: HUD - unknown INI entry '%s'\n", __FILE__, __LINE__, reader.GetHeaderPtr());
@@ -487,16 +525,7 @@ void LoadHUDElementsFromINI()
 
             if (item->Init())
             {
-                if (s_HUDItemTail != nullptr)
-                {
-                    s_HUDItemTail->Next = item;
-                    s_HUDItemTail = item;
-                }
-                else
-                {
-                    s_HUDItemHead = item;
-                    s_HUDItemTail = item;
-                }
+                AppendHUDItem(item);
             }
             else
             {
@@ -572,21 +601,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     (void)camera;
     (void)deltaSeconds;
 
-    // Shown unless the player's ship says otherwise -- its behaviour interface's steering
-    // flag, then a tradelane ride or the letterbox hides it. Without a ship the arrow stays
-    // enabled.
-    bool show = true;
-    CEqObj* const ship = HUDPlayerShip();
-    if (ship != nullptr)
-    {
-        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-        if (behavior != nullptr)
-            show = behavior->GetAllowUserSteering() != 0;
-        if (static_cast<CShip*>(ship)->IsUsingTradelane())
-            show = false;
-        else if (IsLetterboxVisible())
-            show = false;
-    }
+    bool const allowed = IsSteeringArrowAllowed();
 
     // Under the 0.25s hold, only a locked mouse-flight draws.
     if (!IsMouseFlightHoldThresholdReached() && !IsMouseFlightLocked())
@@ -595,7 +610,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
         return;
     if (ShouldSkipLocalServerTick())
         return;
-    if (!show)
+    if (!allowed)
         return;
 
     int cursorX = 0;

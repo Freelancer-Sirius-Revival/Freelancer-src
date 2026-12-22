@@ -215,6 +215,62 @@ namespace
     // "current list" key, so the flush takes the container of the current material key, the
     // one the chips were just queued on.
     unsigned long s_HUDCoreListKey = 0xffffffff;
+
+    // The shield's hit points over its maximum, at most 1; 0 without a shield.
+    float ShieldRatio(CBase* base)
+    {
+        float shieldMax = 0.0f;
+        float shieldCur = 0.0f;
+        if (base != nullptr && base->Cobject() != nullptr &&
+            IsObjectClass(base->Cobject(), CObject::CLASS_EQ_OBJ))
+        {
+            HUDSampleShieldHitPoints(static_cast<CEqObj*>(base->Cobject()), &shieldMax, &shieldCur,
+                                     nullptr);
+        }
+        if (!(shieldMax > 0.0f))
+        {
+            return 0.0f;
+        }
+        double const quotient = (double)shieldCur / (double)shieldMax;
+        return quotient > 1.0 ? 1.0f : (float)quotient;
+    }
+
+    // The speed to display: along the ship's forward axis (orientation column 2), capped at
+    // s_CruiseSpeedTextCap in cruise, or the tradelane speed in a lane. A small speed is moved
+    // away from 0 to +-1.
+    int DisplayedSpeed(CShip* ship)
+    {
+        float speed = 0.0f;
+        if (ship->IsUsingTradelane())
+        {
+            speed = ship->GetTradelaneSpeed();
+        }
+        else
+        {
+            float const axisX = ship->GetOrientation().e[0][2];
+            float const axisY = ship->GetOrientation().e[1][2];
+            float const axisZ = ship->GetOrientation().e[2][2];
+            Vector const velocity = ship->GetVelocity();
+            double dot = (double)axisZ * (double)velocity.z +
+                         (double)axisY * (double)velocity.y;
+            dot += (double)axisX * (double)velocity.x;
+            speed = (float)(-dot);
+            if (ship->IsCruiseActive() && speed > s_CruiseSpeedTextCap)
+            {
+                return (int)s_CruiseSpeedTextCap;
+            }
+        }
+
+        if (speed > MIN_ROUNDED_SPEED && speed < 1.0f)
+        {
+            return 1;
+        }
+        if ((double)speed < -MIN_ROUNDED_REVERSE_SPEED && speed > -1.0f)
+        {
+            return -1;
+        }
+        return (int)speed;
+    }
 } // namespace
 
 // Retail: 0x004d4db0
@@ -477,25 +533,7 @@ void CHUD_Core::Draw()
 
     // Shield, through the IObjInspectImpl's CBase object.
     CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
-    float shieldMax = 0.0f;
-    float shieldCur = 0.0f;
-    if (base != nullptr && base->Cobject() != nullptr &&
-        IsObjectClass(base->Cobject(), CObject::CLASS_EQ_OBJ))
-    {
-        HUDSampleShieldHitPoints(static_cast<CEqObj*>(base->Cobject()), &shieldMax, &shieldCur,
-                                 nullptr);
-    }
-    float shieldRatio = 0.0f;
-    if (shieldMax > 0.0f)
-    {
-        double const quotient = (double)shieldCur / (double)shieldMax;
-        shieldRatio = (float)quotient;
-        if (quotient > 1.0)
-        {
-            shieldRatio = 1.0f;
-        }
-    }
-    DrawBars(SHIELD_GAUGE_DESIGN_Y, s_ShieldBarColour, shieldRatio);
+    DrawBars(SHIELD_GAUGE_DESIGN_Y, s_ShieldBarColour, ShieldRatio(base));
 
     // Hull.
     if (base == nullptr)
@@ -514,54 +552,19 @@ void CHUD_Core::Draw()
     float const hull = static_cast<CSimple*>(hullObject)->GetRelativeHealth();
     DrawBars(HULL_GAUGE_DESIGN_Y, s_HullBarColour, hull);
 
-    // Speed along the ship's forward axis (orientation column 2), the tradelane speed in a
-    // lane, capped at s_CruiseSpeedTextCap in cruise, then pushed away from 0 to +-1.
-    float speed = 0.0f;
-    bool cruiseSpeedCapped = false;
-    if (ship->IsUsingTradelane())
-    {
-        speed = ship->GetTradelaneSpeed();
-    }
-    else
-    {
-        float const axisX = ship->GetOrientation().e[0][2];
-        float const axisY = ship->GetOrientation().e[1][2];
-        float const axisZ = ship->GetOrientation().e[2][2];
-        Vector const velocity = ship->GetVelocity();
-        double dot = (double)axisZ * (double)velocity.z +
-                     (double)axisY * (double)velocity.y;
-        dot += (double)axisX * (double)velocity.x;
-        speed = (float)(-dot);
-        if (ship->IsCruiseActive() && speed > s_CruiseSpeedTextCap)
-        {
-            speed = s_CruiseSpeedTextCap;
-            cruiseSpeedCapped = true;
-        }
-    }
-
-    bool rounded = false;
-    if (!cruiseSpeedCapped && speed > MIN_ROUNDED_SPEED && speed < 1.0f)
-    {
-        speed = 1.0f;
-        rounded = true;
-    }
-    if (!rounded && (double)speed < -MIN_ROUNDED_REVERSE_SPEED && speed > -1.0f)
-    {
-        speed = -1.0f;
-    }
-    int const speedInt = (int)speed;
-
+    // Speed.
+    int const speed = DisplayedSpeed(ship);
     char text[32];
-    if (m_LastVelocity != speedInt)
+    if (m_LastVelocity != speed)
     {
-        m_LastVelocity = speedInt;
-        if (speedInt > s_SpeedTextMax)
+        m_LastVelocity = speed;
+        if (speed > s_SpeedTextMax)
         {
             m_VelocityText->SetProperty(TEXT_PROP_SET_IDS, IDS_VELOCITY_DASHES, 0);
         }
         else
         {
-            sprintf(text, "%d", speedInt);
+            sprintf(text, "%d", speed);
             // text is used as a printf format by the NumberString child.
             m_VelocityText->SetNumberText(text);
         }

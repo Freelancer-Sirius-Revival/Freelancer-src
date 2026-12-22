@@ -1130,144 +1130,167 @@ void CHUD_Status::Update()
         s_StatusLastMouseFlightHoldReached = IsMouseFlightHoldThresholdReached();
     }
 
-    // The player ship and its behaviour manager.
-    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
-    if (ship != nullptr)
-    {
-        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-        if (behavior != nullptr)
-        {
-            if (behavior->GetAllowUserSteering() == 0 && !ship->IsUsingTradelane() &&
-                behavior->GetDockingPortStatus() != 0)
-            {
-                // IDS_DOCKING shown, the cancel caption hidden; with a target of type
-                // OBJ_TRADELANE_RING, the cancel caption gets the target's caption.
-                m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_DOCKING, 0);
-                m_SpecialModeText->ShowAndActivate();
-                m_SpecialModeTextCancel->HideAndDeactivate();
-                m_DockingOrTradeLaneCaption = true;
-                IObjRW* const shipTarget = ship->GetTarget();
-                if (shipTarget != nullptr)
-                {
-                    CObject const* object = shipTarget->Cobject();
-                    if (object != nullptr &&
-                        !IsObjectClass(object, CObject::CLASS_SIMPLE))
-                    {
-                        object = nullptr;
-                    }
-                    // A target without a CSimple faults here.
-                    CSimple const* const simple = static_cast<CSimple const*>(object);
-                    if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
-                    {
-                        if (HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))
-                        {
-                            m_SpecialModeTextCancel->SetProperty(
-                                TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
-                            m_SpecialModeTextCancel->ShowAndActivate();
-                        }
-                    }
-                }
-            }
-            else if (m_DockingOrTradeLaneCaption || ship->IsUsingTradelane())
-            {
-                if (ship->IsUsingTradelane())
-                {
-                    m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
-                    m_SpecialModeTextCancel->ShowAndActivate();
-                    m_DockingOrTradeLaneCaption = true;
-                }
-                else
-                {
-                    m_DockingOrTradeLaneCaption = false;
-                    m_SpecialModeText->HideAndDeactivate();
-                    m_SpecialModeTextCancel->HideAndDeactivate();
-                    UpdateSpecialModeCaptions();
-                }
-            }
-        }
-    }
+    UpdateDockingCaption();
 
     // Nothing more while either animation runs.
     CHUDTargetBase::Update();
     CButtonScaler::Update();
     if (!CButtonMover::IsActive() && !CButtonScaler::IsActive())
     {
-        // m_ShowWeaponList changed -- the rows and the scroll bar follow it.
-        if (m_ShowWeaponList != m_LastShowWeaponList)
-        {
-            m_LastShowWeaponList = m_ShowWeaponList;
-            m_RefreshTimer = s_RefreshSeconds;
-            if (!m_ShowWeaponList)
-            {
-                for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
-                {
-                    m_WeaponNumberText[index]->Hide();
-                    m_WeaponText[index]->Hide();
-                    m_AmmoText[index]->Hide();
-                }
-                m_WeaponListScroll->Hide();
-                m_RefreshTimer = s_RefreshSeconds;
-            }
-            else
-            {
-                for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
-                {
-                    m_WeaponNumberText[index]->Show();
-                    m_WeaponText[index]->Show();
-                    m_AmmoText[index]->Show();
-                }
-                m_WeaponListScroll->Show();
-            }
-        }
-
-        // Launch with group 1 if it exists. In preset mode, a ship with no group 1
-        // keeps its initial selection until the player chooses or assigns a group.
-        if (m_PendingWeaponGroupInit && WatchedObject(m_ViewObject) != nullptr)
-        {
-            m_PendingWeaponGroupInit = false;
-            bool const hasFirstGroup = g_WeaponGroups.FindGroupIndex(0) != NO_WEAPON_GROUP_INDEX;
-            m_ActiveWeaponGroup = hasFirstGroup || !s_ExplicitGroupAssignment ? 0 : NO_CURRENT_WEAPON_GROUP;
-            g_WeaponGroups.SetCurrent(m_ActiveWeaponGroup);
-            if (hasFirstGroup)
-                g_WeaponGroups.Activate(0);
-            else if (!s_ExplicitGroupAssignment)
-                g_WeaponGroups.StoreActive(0);
-        }
-
-        // With a live CHUDItem target, the rest runs once m_RefreshTimer plus the frame time
-        // (kept in double) passes s_RefreshSeconds; <= and NaN skip. The sum is stored
-        // before the test and s_RefreshSeconds taken off after it.
-        if (WatchedObject(m_Target) != nullptr)
-        {
-            double const sum = GetClientFrameTimeCapped() + (double)m_RefreshTimer;
-            m_RefreshTimer = (float)sum;
-            if (sum > (double)s_RefreshSeconds)
-            {
-                m_RefreshTimer = (float)(sum - (double)s_RefreshSeconds);
-                if (!CButtonMover::IsActive() && !CButtonScaler::IsActive())
-                {
-                    UpdateRepairBatteryCounts();
-                    if (IsLootInReach())
-                    {
-                        m_LootButton->ShowAndActivate();
-                    }
-                    else
-                    {
-                        m_LootButton->HideAndDeactivate();
-                    }
-                    if (m_Expanded)
-                    {
-                        ShowWeaponRows();
-                    }
-                }
-            }
-        }
+        UpdateWeaponListVisibility();
+        SelectFirstWeaponGroup();
+        RefreshCountsAndRows();
     }
 
     // Also reached while an animation runs: the toggle button is hidden while the panel is open
     // and the mover is idle.
     uintptr_t const hideToggle = (m_Expanded && !CButtonMover::IsActive()) ? 1u : 0u;
     m_ToggleButton->SetProperty(WIN_PROP_HIDE, hideToggle, 0);
+}
+
+// The "docking" caption while the ship docks and the route caption in a trade lane; the flight mode
+// captions return afterwards.
+void CHUD_Status::UpdateDockingCaption()
+{
+    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    if (ship == nullptr)
+    {
+        return;
+    }
+    IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+    if (behavior == nullptr)
+    {
+        return;
+    }
+
+    if (behavior->GetAllowUserSteering() == 0 && !ship->IsUsingTradelane() &&
+        behavior->GetDockingPortStatus() != 0)
+    {
+        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_DOCKING, 0);
+        m_SpecialModeText->ShowAndActivate();
+        m_SpecialModeTextCancel->HideAndDeactivate();
+        m_DockingOrTradeLaneCaption = true;
+        IObjRW* const shipTarget = ship->GetTarget();
+        if (shipTarget == nullptr)
+        {
+            return;
+        }
+        CObject const* object = shipTarget->Cobject();
+        if (object != nullptr &&
+            !IsObjectClass(object, CObject::CLASS_SIMPLE))
+        {
+            object = nullptr;
+        }
+        // A target without a CSimple faults here.
+        CSimple const* const simple = static_cast<CSimple const*>(object);
+        // At a trade lane ring the second line shows the ring's caption.
+        if ((simple->GetType() & OBJ_TRADELANE_RING) != 0 &&
+            HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))
+        {
+            m_SpecialModeTextCancel->SetProperty(
+                TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
+            m_SpecialModeTextCancel->ShowAndActivate();
+        }
+        return;
+    }
+
+    if (ship->IsUsingTradelane())
+    {
+        m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
+        m_SpecialModeTextCancel->ShowAndActivate();
+        m_DockingOrTradeLaneCaption = true;
+    }
+    else if (m_DockingOrTradeLaneCaption)
+    {
+        m_DockingOrTradeLaneCaption = false;
+        m_SpecialModeText->HideAndDeactivate();
+        m_SpecialModeTextCancel->HideAndDeactivate();
+        UpdateSpecialModeCaptions();
+    }
+}
+
+// Show or hide the weapon rows and the scroll bar when m_ShowWeaponList changed.
+void CHUD_Status::UpdateWeaponListVisibility()
+{
+    if (m_ShowWeaponList == m_LastShowWeaponList)
+    {
+        return;
+    }
+    m_LastShowWeaponList = m_ShowWeaponList;
+    m_RefreshTimer = s_RefreshSeconds;
+    if (!m_ShowWeaponList)
+    {
+        for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
+        {
+            m_WeaponNumberText[index]->Hide();
+            m_WeaponText[index]->Hide();
+            m_AmmoText[index]->Hide();
+        }
+        m_WeaponListScroll->Hide();
+    }
+    else
+    {
+        for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
+        {
+            m_WeaponNumberText[index]->Show();
+            m_WeaponText[index]->Show();
+            m_AmmoText[index]->Show();
+        }
+        m_WeaponListScroll->Show();
+    }
+}
+
+// Launch with group 1 if it exists. In preset mode, a ship with no group 1 keeps its initial
+// selection until the player chooses or assigns a group.
+void CHUD_Status::SelectFirstWeaponGroup()
+{
+    if (!m_PendingWeaponGroupInit || WatchedObject(m_ViewObject) == nullptr)
+    {
+        return;
+    }
+    m_PendingWeaponGroupInit = false;
+    bool const hasFirstGroup = g_WeaponGroups.FindGroupIndex(0) != NO_WEAPON_GROUP_INDEX;
+    m_ActiveWeaponGroup = hasFirstGroup || !s_ExplicitGroupAssignment ? 0 : NO_CURRENT_WEAPON_GROUP;
+    g_WeaponGroups.SetCurrent(m_ActiveWeaponGroup);
+    if (hasFirstGroup)
+        g_WeaponGroups.Activate(0);
+    else if (!s_ExplicitGroupAssignment)
+        g_WeaponGroups.StoreActive(0);
+}
+
+// Every s_RefreshSeconds with a live CHUDItem target: the nanobot and battery counts, the loot
+// button and the weapon rows.
+void CHUD_Status::RefreshCountsAndRows()
+{
+    if (WatchedObject(m_Target) == nullptr)
+    {
+        return;
+    }
+    // The sum is tested unrounded and stored before the test; NaN skips.
+    double const sum = GetClientFrameTimeCapped() + (double)m_RefreshTimer;
+    m_RefreshTimer = (float)sum;
+    if (!(sum > (double)s_RefreshSeconds))
+    {
+        return;
+    }
+    m_RefreshTimer = (float)(sum - (double)s_RefreshSeconds);
+    if (CButtonMover::IsActive() || CButtonScaler::IsActive())
+    {
+        return;
+    }
+    UpdateRepairBatteryCounts();
+    if (IsLootInReach())
+    {
+        m_LootButton->ShowAndActivate();
+    }
+    else
+    {
+        m_LootButton->HideAndDeactivate();
+    }
+    if (m_Expanded)
+    {
+        ShowWeaponRows();
+    }
 }
 
 // Choose a flight mode caption and the bound key that returns to free flight.
@@ -1358,10 +1381,14 @@ void CHUD_Status::UpdateSpecialModeCaptions()
         m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_MOUSE_FLIGHT, 0);
     }
 
-    // The cancel caption -- IDS_PRESS_KEY_FOR_FREE_FLIGHT as a format around the name of the
-    // key bound to the command that leaves the mode ("???" when none is bound):
-    // USER_AUTO_TURRET in the turret view, USER_CANCEL with mouse flight unlocked,
-    // USER_TURN_SHIP otherwise.
+    UpdateCancelCaption();
+}
+
+// Word the cancel caption: IDS_PRESS_KEY_FOR_FREE_FLIGHT as a format around the name of the key
+// bound to the command that leaves the mode ("???" when none is bound). USER_AUTO_TURRET in the
+// turret view, USER_CANCEL with mouse flight unlocked, USER_TURN_SHIP otherwise.
+void CHUD_Status::UpdateCancelCaption()
+{
     GetIDsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, STATUS_SCRATCH_FORMAT,
                                  g_NNTextScratchCapacity);
     wchar_t keyName[0x100];
@@ -1591,6 +1618,107 @@ namespace
                                                   (int)GetPlayerConnectionID());
         return true;
     }
+
+    // Whether the gun's hardpoint is among those the ship archetype allows a torpedo type on
+    // (HP_TYPE_TORPEDO, HP_TYPE_TORPEDO_SPECIAL1 or HP_TYPE_TORPEDO_SPECIAL2).
+    bool IsOnTorpedoHardpoint(CShip const* ship, CEGun const* gun)
+    {
+        CacheString const hpName = gun->GetParentHPName();
+        Archetype::CShipArchetype const* const shipArch =
+            static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
+        int const typeCount = (int)shipArch->LegalHps.size();
+        for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
+        {
+            Archetype::LegalHPTypes const& legal = shipArch->LegalHps[typeIndex];
+            unsigned const type = (unsigned)legal.Type;
+            if (type != HP_TYPE_TORPEDO && type != HP_TYPE_TORPEDO_SPECIAL1 && type != HP_TYPE_TORPEDO_SPECIAL2)
+                continue;
+
+            int const nameCount = (int)legal.Hardpoints.size();
+            for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
+            {
+                if (_stricmp(legal.Hardpoints[nameIndex].Value, hpName.Value) == 0)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    // Use the player's nanobots. False without any or when the hull is exactly whole (NaN uses
+    // them).
+    bool UseNanobots(IObjRW* player, CShip const* ship)
+    {
+        EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
+        if (repair == nullptr || ship->GetRelativeHealth() == 1.0f)
+        {
+            return false;
+        }
+        static_cast<IObjAffect*>(player)->UseItem(repair->ID, (unsigned)repair->Count,
+                                                  (int)GetPlayerConnectionID());
+        return true;
+    }
+
+    // Use the player's shield batteries. False without any, or without a shield whose relative
+    // health is below 1 and whose max hit points are above 0.
+    bool UseShieldBatteries(IObjRW* player, CShip* ship)
+    {
+        EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
+        if (battery == nullptr)
+        {
+            return false;
+        }
+        EquipTraverser walk(EQUIP_TYPE_SHIELD);
+        CEquip* shield = ship->GetEquipManager().Traverse(walk);
+        while (shield != nullptr)
+        {
+            if (shield->GetRelativeHealth() < 1.0f && shield->GetMaxHitPoints() > 0.0f)
+            {
+                static_cast<IObjAffect*>(player)->UseItem(
+                    battery->ID, (unsigned)battery->Count,
+                    (int)GetPlayerConnectionID());
+                return true;
+            }
+            shield = ship->GetEquipManager().Traverse(walk);
+        }
+        return false;
+    }
+
+    // Fire every mine dropper or every countermeasure dropper of the player's ship, at most 24,
+    // with no target position.
+    void FireDroppers(EquipType dropperType)
+    {
+        IObjRW* const player = GetPlayerObjRW();
+        if (player == nullptr)
+        {
+            return;
+        }
+        CObject* const object = const_cast<CObject*>(player->Cobject());
+        if (object == nullptr)
+        {
+            return;
+        }
+        if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
+        {
+            return;
+        }
+        CEqObj* const owner = static_cast<CEqObj*>(object);
+        EquipTraverser walk(dropperType);
+        unsigned short ids[24];
+        int count = 0;
+        CEquip* equip = owner->GetEquipManager().Traverse(walk);
+        while (equip != nullptr && count < (int)_countof(ids))
+        {
+            ids[count] = equip->GetID();
+            ++count;
+            equip = owner->GetEquipManager().Traverse(walk);
+        }
+        if (count == 0)
+        {
+            return;
+        }
+        static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, nullptr,
+                                                  (int)GetPlayerConnectionID());
+    }
 } // namespace
 
 // Group seeking launchers into one command. Cruise disruptors take precedence over
@@ -1629,39 +1757,8 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
         // Only guns whose munition seeks count.
         if (gun->MunitionArch()->Seeker != 0)
         {
-            bool torpedo = false;
-            bool cruiseDisruptor = false;
-            if (gun->MunitionArch()->CruiseDisruptor) // a second MunitionArch call
-            {
-                cruiseDisruptor = true;
-            }
-            else
-            {
-                // The gun's hardpoint against every name of the ship archetype's legal hp types
-                // (DACOM stricmp); a match under HP_TYPE_TORPEDO, HP_TYPE_TORPEDO_SPECIAL1 or
-                // HP_TYPE_TORPEDO_SPECIAL2 marks it.
-                CacheString const hpName = gun->GetParentHPName();
-                Archetype::CShipArchetype const* const shipArch =
-                    static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
-                int const typeCount = (int)shipArch->LegalHps.size();
-                for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
-                {
-                    Archetype::LegalHPTypes const& legal = shipArch->LegalHps[typeIndex];
-                    int const nameCount = (int)legal.Hardpoints.size();
-                    for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
-                    {
-                        if (_stricmp(legal.Hardpoints[nameIndex].Value, hpName.Value) != 0)
-                            continue;
-
-                        unsigned const type = (unsigned)legal.Type;
-                        if (type == HP_TYPE_TORPEDO || type == HP_TYPE_TORPEDO_SPECIAL1 || type == HP_TYPE_TORPEDO_SPECIAL2)
-                        {
-                            torpedo = true;
-                        }
-                    }
-                }
-            }
-
+            bool const cruiseDisruptor = gun->MunitionArch()->CruiseDisruptor;
+            bool const torpedo = !cruiseDisruptor && IsOnTorpedoHardpoint(ship, gun);
             bool take = false;
             if (kind == SEEKER_MISSILE)
             {
@@ -1922,46 +2019,14 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         return true;
 
     case USER_REPAIR_HEALTH:
-    {
-        // Nanobots -- used (success sound) unless there are none or the hull is exactly whole
-        // (NaN uses them); else the failure sound.
-        EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
-        if (repair != nullptr && !(ship->GetRelativeHealth() == 1.0f))
-        {
-            static_cast<IObjAffect*>(player)->UseItem(repair->ID, (unsigned)repair->Count,
-                                                      (int)GetPlayerConnectionID());
-            PlayOrRewindUISoundSlot(UI_SOUND_USE_NANOBOTS_SUCCESS);
-            return true;
-        }
-        PlayOrRewindUISoundSlot(UI_SOUND_USE_NANOBOTS_FAILURE);
+        PlayOrRewindUISoundSlot(UseNanobots(player, ship) ? UI_SOUND_USE_NANOBOTS_SUCCESS
+                                                          : UI_SOUND_USE_NANOBOTS_FAILURE);
         return true;
-    }
 
     case USER_REPAIR_SHIELD:
-    {
-        // Shield batteries -- used (success sound) on the first shield whose relative health is
-        // below 1 and whose max hit points are above 0; else the failure sound.
-        EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
-        if (battery != nullptr)
-        {
-            EquipTraverser walk(EQUIP_TYPE_SHIELD);
-            CEquip* shield = ship->GetEquipManager().Traverse(walk);
-            while (shield != nullptr)
-            {
-                if (shield->GetRelativeHealth() < 1.0f && shield->GetMaxHitPoints() > 0.0f)
-                {
-                    static_cast<IObjAffect*>(player)->UseItem(
-                        battery->ID, (unsigned)battery->Count,
-                        (int)GetPlayerConnectionID());
-                    PlayOrRewindUISoundSlot(UI_SOUND_USE_SHIELD_BATTERY_SUCCESS);
-                    return true;
-                }
-                shield = ship->GetEquipManager().Traverse(walk);
-            }
-        }
-        PlayOrRewindUISoundSlot(UI_SOUND_USE_SHIELD_BATTERY_FAILURE);
+        PlayOrRewindUISoundSlot(UseShieldBatteries(player, ship) ? UI_SOUND_USE_SHIELD_BATTERY_SUCCESS
+                                                                 : UI_SOUND_USE_SHIELD_BATTERY_FAILURE);
         return true;
-    }
 
     case USER_WEAPON_GROUP1:
     case USER_WEAPON_GROUP2:
@@ -2095,48 +2160,12 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         return true;
 
     case USER_LAUNCH_MINES:
-    case USER_LAUNCH_COUNTERMEASURES:
-    {
-        // Drop from every mine dropper (USER_LAUNCH_MINES) or every countermeasure dropper
-        // (USER_LAUNCH_COUNTERMEASURES) of the player's CEqObj -- the ids into a 24-slot
-        // buffer, then FireWeapons with no target position.
-        IObjRW* const dropper = GetPlayerObjRW();
-        if (dropper == nullptr)
-        {
-            return true;
-        }
-        CObject* const object = const_cast<CObject*>(dropper->Cobject());
-        if (object == nullptr)
-        {
-            return true;
-        }
-        if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-        {
-            return true;
-        }
-        CEqObj* const owner = static_cast<CEqObj*>(object);
-        EquipTraverser walk(msgID == USER_LAUNCH_MINES ? EQUIP_TYPE_MINE_DROPPER : EQUIP_TYPE_CM_DROPPER);
-        CEquip* equip = owner->GetEquipManager().Traverse(walk);
-        if (equip == nullptr)
-        {
-            return true;
-        }
-        unsigned short ids[24];
-        int count = 0;
-        while (equip != nullptr && count < (int)_countof(ids))
-        {
-            ids[count] = equip->GetID();
-            ++count;
-            equip = owner->GetEquipManager().Traverse(walk);
-        }
-        if (count == 0)
-        {
-            return true;
-        }
-        static_cast<IObjAffect*>(dropper)->FireWeapons(ids, (unsigned)count, nullptr,
-                                                   (int)GetPlayerConnectionID());
+        FireDroppers(EQUIP_TYPE_MINE_DROPPER);
         return true;
-    }
+
+    case USER_LAUNCH_COUNTERMEASURES:
+        FireDroppers(EQUIP_TYPE_CM_DROPPER);
+        return true;
 
     default:
         return false;

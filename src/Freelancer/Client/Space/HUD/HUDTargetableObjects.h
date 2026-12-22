@@ -358,6 +358,10 @@ struct HUDHazardWarning
     float Timer;        // seconds since the last zone sample
 
     void Update(float deltaSeconds);
+
+private:
+    void AnnounceJumpHoles(CShip* ship, Vector const& shipPos);
+    void AnnounceZoneHazards(CShip const* ship, unsigned newFlags);
 };
 
 // Runs the hazard-warning state's Update(deltaSeconds).

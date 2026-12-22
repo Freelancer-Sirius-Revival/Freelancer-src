@@ -210,6 +210,12 @@ private:
     FontString m_GroupDigits[WEAPON_GROUP_COUNT];
     unsigned m_RowGroups[HUD_WEAPON_ROWS] = {};
     int m_GroupOrder[WEAPON_GROUP_COUNT] = {0, 1, 2, 3, 4, 5};
+
+    void UpdateDockingCaption();
+    void UpdateWeaponListVisibility();
+    void SelectFirstWeaponGroup();
+    void RefreshCountsAndRows();
+    void UpdateCancelCaption();
     void RememberWeaponGroup(int group);
     int DisplayedWeaponGroup(unsigned groups) const;
 

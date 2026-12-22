@@ -232,6 +232,47 @@ namespace
             return (side == STRAFE_LEFT) ? STRAFE_LEFT_UP : STRAFE_RIGHT_UP;
         return (side == STRAFE_LEFT) ? STRAFE_LEFT_DOWN : STRAFE_RIGHT_DOWN;
     }
+
+    // The direction of the first strafe key still held.
+    StrafeDir FirstHeldStrafe()
+    {
+        if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_LEFT))
+            return STRAFE_LEFT;
+        if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_RIGHT))
+            return STRAFE_RIGHT;
+        if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_UP))
+            return STRAFE_UP;
+        if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_DOWN))
+            return STRAFE_DOWN;
+        return STRAFE_NONE;
+    }
+
+    // The distance at which the goto maneuver has arrived at target.
+    float TargetArrivalRange(IObjRW* target)
+    {
+        float radius = 0.0f;
+        Vector center;
+        target->GetPhysicalRadius(radius, center);
+        // GetType()'s result is not tested; the type word starts at 0 and is read either way.
+        unsigned type = 0;
+        target->GetType(type);
+        if (type == OBJ_WAYPOINT)
+            return WAYPOINT_ARRIVAL_RANGE;
+        if (type == OBJ_TRADELANE_RING)
+            return TRADE_LANE_ARRIVAL_RANGE;
+
+        float factor = 1.0f;
+        if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
+            factor = SMALL_SHIP_ARRIVAL_RADII;
+        else if ((type & (OBJ_GUNBOAT | OBJ_TRANSPORT)) != 0)
+            factor = MEDIUM_SHIP_ARRIVAL_RADII;
+        else if ((type & (OBJ_CRUISER | OBJ_CAPITAL | OBJ_MINING)) != 0)
+            factor = 1.0f;
+        else if ((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
+            factor = PLANET_ARRIVAL_RADII;
+        double const range = (double)factor * (double)radius;
+        return range < MIN_TARGET_ARRIVAL_RANGE ? MIN_TARGET_ARRIVAL_RANGE : (float)range;
+    }
 } // namespace
 
 // Search this entry and the following entries. A miss leaves the output unchanged.
@@ -468,27 +509,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
             SetPlayerStrafeBurst((StrafeDir)(msgID - USER_MANEUVER_SLIDE_EVADE));
             return true;
         }
-        if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_LEFT))
-        {
-            SetPlayerStrafeBurst(STRAFE_LEFT);
-            return true;
-        }
-        if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_RIGHT))
-        {
-            SetPlayerStrafeBurst(STRAFE_RIGHT);
-            return true;
-        }
-        if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_UP))
-        {
-            SetPlayerStrafeBurst(STRAFE_UP);
-            return true;
-        }
-        if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_DOWN))
-        {
-            SetPlayerStrafeBurst(STRAFE_DOWN);
-            return true;
-        }
-        SetPlayerStrafeBurst(STRAFE_NONE);
+        SetPlayerStrafeBurst(FirstHeldStrafe());
         return true;
 
     case USER_CRUISE:
@@ -496,40 +517,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         return true;
 
     case USER_CANCEL:
-    {
-        if (NNMainButtonHasActivePanel())
-            return false;
-        if (!HUDStatusIsRearView() && HUDStatusIsTurretView())
-        {
-            HUDPostCommand(USER_AUTO_TURRET, false);
-            return true;
-        }
-        IObjRW* const player = GetPlayerObjRW();
-        if (player == nullptr)
-            return true;
-        // A non-ship player object gives a null CShip, which goes to IsLaunching() as it is.
-        CShip* const playerShipNow = PlayerShip(player);
-        if (playerShipNow->IsLaunching())
-            return true;
-        bool cancelled = false;
-        int const now = playerShipNow->GetBehaviorInterface()->GetCurrentBehaviorIndex();
-        if (now != BEHAVIOR_NONE && now != BEHAVIOR_FREE_FLIGHT)
-        {
-            if (!RequestManeuver(BEHAVIOR_FREE_FLIGHT, false))
-                return false;
-            cancelled = true;
-        }
-        if (GetPlayerEngineCruiseActive())
-        {
-            SetPlayerCruise(false);
-            QueueManeuverVoice(MANEUVER_VOICE_CANCELLED);
-        }
-        else if (cancelled)
-        {
-            QueueManeuverVoice(MANEUVER_VOICE_CANCELLED);
-        }
-        return true;
-    }
+        return CancelManeuver();
 
     case USER_MANEUVER_ENGINEKILL:
         SetPlayerEngageEngine(!GetPlayerEngineIsActive());
@@ -607,6 +595,44 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         // Includes USER_MANEUVER_SLIDE_EVADE: registered by Create() but not handled.
         return false;
     }
+}
+
+// The cancel key: leave the turret view, or else put the ship back to free flight and end cruise.
+// False when the key is not for this panel or the free-flight directive is refused.
+bool CHUD_Maneuvers::CancelManeuver()
+{
+    if (NNMainButtonHasActivePanel())
+        return false;
+    if (!HUDStatusIsRearView() && HUDStatusIsTurretView())
+    {
+        HUDPostCommand(USER_AUTO_TURRET, false);
+        return true;
+    }
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
+        return true;
+    // A non-ship player object gives a null CShip, which goes to IsLaunching() as it is.
+    CShip* const playerShipNow = PlayerShip(player);
+    if (playerShipNow->IsLaunching())
+        return true;
+    bool cancelled = false;
+    int const now = playerShipNow->GetBehaviorInterface()->GetCurrentBehaviorIndex();
+    if (now != BEHAVIOR_NONE && now != BEHAVIOR_FREE_FLIGHT)
+    {
+        if (!RequestManeuver(BEHAVIOR_FREE_FLIGHT, false))
+            return false;
+        cancelled = true;
+    }
+    if (GetPlayerEngineCruiseActive())
+    {
+        SetPlayerCruise(false);
+        QueueManeuverVoice(MANEUVER_VOICE_CANCELLED);
+    }
+    else if (cancelled)
+    {
+        QueueManeuverVoice(MANEUVER_VOICE_CANCELLED);
+    }
+    return true;
 }
 
 // Apply an accepted formation request without sending another request. Returning false
@@ -964,31 +990,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
         {
             op.GotoKind = GOTO_KIND_OBJECT;
             op.TargetID = (int32_t)target->GetID();
-            float radius = 0.0f;
-            Vector center;
-            target->GetPhysicalRadius(radius, center);
-            // GetType()'s result is not tested; the type word starts at 0 and is read either way.
-            unsigned type = 0;
-            target->GetType(type);
-            float factor = 1.0f;
-            if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-                factor = SMALL_SHIP_ARRIVAL_RADII;
-            else if ((type & (OBJ_GUNBOAT | OBJ_TRANSPORT)) != 0)
-                factor = MEDIUM_SHIP_ARRIVAL_RADII;
-            else if ((type & (OBJ_CRUISER | OBJ_CAPITAL | OBJ_MINING)) != 0)
-                factor = 1.0f;
-            else if ((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
-                factor = PLANET_ARRIVAL_RADII;
-            else if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
-                factor = 1.0f;
-            double const range = (double)factor * (double)radius;
-            op.ArrivalRange = (float)range;
-            if (range < MIN_TARGET_ARRIVAL_RANGE)
-                op.ArrivalRange = MIN_TARGET_ARRIVAL_RANGE;
-            if (type == OBJ_WAYPOINT)
-                op.ArrivalRange = WAYPOINT_ARRIVAL_RANGE;
-            else if (type == OBJ_TRADELANE_RING)
-                op.ArrivalRange = TRADE_LANE_ARRIVAL_RANGE;
+            op.ArrivalRange = TargetArrivalRange(target);
         }
         else
         {
@@ -1017,26 +1019,8 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
         if (m_FormationState == FORMATION_STATE_REQUESTED)
             break;
 
-        // Watch the target (or its formation leader), then ask the player's ship for a
-        // formation request (IObjAffect::RequestEvent()) and return at once.
-        IObjRW* const target = ship->GetTarget();
-        m_FormationTarget.Set(target != nullptr ? static_cast<CWatchable const*>(target) : nullptr);
-        if (m_FormationTarget.Target() == nullptr || WatchedObject(m_FormationTarget) == nullptr)
-            return true;
-        IObjRW* leader = nullptr;
-        WatchedObject(m_FormationTarget)->GetFormationLeader(leader);
-        if (leader != nullptr)
-            m_FormationTarget.Set(static_cast<CWatchable const*>(leader));
-        m_FormationState = FORMATION_STATE_REQUESTED;
-        if (behavior->GetCurrentBehaviorIndex() == BEHAVIOR_DOCK)
-        {
-            IDirectiveInfo const undock = MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, behaviorID);
-            behavior->SetCurrentDirective(undock, nullptr);
-        }
-        unsigned const targetID = WatchedObject(m_FormationTarget)->GetID();
-        IObjRW* const self = WatchedObject(CHUDItem::m_Target);
-        static_cast<IObjAffect*>(self)->RequestEvent(REQUEST_EVENT_FORMATION, &targetID, &FORMATION_REQUEST_SECOND_ID, false,
-                                                static_cast<IObjAffect::CRequestCB*>(this));
+        // The answer comes through OnResult().
+        RequestFormation(ship, behavior);
         return true;
     }
 
@@ -1076,6 +1060,30 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     maneuver.ManeuverID = (unsigned)behaviorID;
     g_Server->SetManeuver(GetPlayerConnectionID(), maneuver);
     return result;
+}
+
+// Watch the target (or its formation leader) and ask the player's ship for a formation request
+// (IObjAffect::RequestEvent()). A dock maneuver is cancelled first. Nothing without a target.
+void CHUD_Maneuvers::RequestFormation(CShip* ship, IBehaviorManager* behavior)
+{
+    IObjRW* const target = ship->GetTarget();
+    m_FormationTarget.Set(target != nullptr ? static_cast<CWatchable const*>(target) : nullptr);
+    if (m_FormationTarget.Target() == nullptr || WatchedObject(m_FormationTarget) == nullptr)
+        return;
+    IObjRW* leader = nullptr;
+    WatchedObject(m_FormationTarget)->GetFormationLeader(leader);
+    if (leader != nullptr)
+        m_FormationTarget.Set(static_cast<CWatchable const*>(leader));
+    m_FormationState = FORMATION_STATE_REQUESTED;
+    if (behavior->GetCurrentBehaviorIndex() == BEHAVIOR_DOCK)
+    {
+        IDirectiveInfo const undock = MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, BEHAVIOR_FORMATION);
+        behavior->SetCurrentDirective(undock, nullptr);
+    }
+    unsigned const targetID = WatchedObject(m_FormationTarget)->GetID();
+    IObjRW* const self = WatchedObject(CHUDItem::m_Target);
+    static_cast<IObjAffect*>(self)->RequestEvent(REQUEST_EVENT_FORMATION, &targetID, &FORMATION_REQUEST_SECOND_ID, false,
+                                            static_cast<IObjAffect::CRequestCB*>(this));
 }
 
 // Buttons and keys share this path. Repeating an active maneuver skips its voice prompt.

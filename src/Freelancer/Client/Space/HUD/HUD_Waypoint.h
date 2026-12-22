@@ -77,6 +77,11 @@ public:
     static void SelectPlayerWaypoint(int index);
 
 private:
+    bool UpdateActiveWaypoint(IObjRW* player);
+    bool IsWaypointListed();
+    void OnWaypointReached();
+    void SpinWaypoint(float deltaSeconds);
+
     BaseWatcher m_Waypoint;          // the waypoint Solar
     int m_SpawnCounter;              // -1; "waypoint_target%d" uses it, then ++
     float m_SpinAngle;               // degrees, += 250 * deltaSeconds in Render

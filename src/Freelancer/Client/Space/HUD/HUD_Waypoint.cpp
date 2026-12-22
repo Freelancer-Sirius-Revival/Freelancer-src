@@ -112,6 +112,29 @@ namespace
         double const dz = (double)a.z - (double)b.z;
         return sqrt(dx * dx + dy * dy + dz * dz);
     }
+
+    // The first player waypoint of the player's system within s_InactiveReachedDistance (300 m)
+    // counts as reached: it and every entry before it are removed. A waypoint in another system at
+    // the same coordinates is not reached.
+    void RemoveReachedPlayerWaypoints(IObjRW* player)
+    {
+        int const count = GetPlayerWaypointCount();
+        for (int i = 0; i < count; ++i)
+        {
+            PlayerWaypointRecord* const record = GetPlayerWaypoint(i);
+            if (record == nullptr)
+                continue;
+            if (record->SystemID != GetPlayerStarSystemID())
+                continue;
+            if (!(Distance(player->GetPosition(), record->Pos) < s_InactiveReachedDistance))
+                continue;
+
+            QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
+            for (int remove = i; remove >= 0; --remove)
+                RemovePlayerWaypoint(remove);
+            return;
+        }
+    }
 } // namespace
 
 CHUD_Waypoint* CHUD_Waypoint::GetInstance()
@@ -191,129 +214,117 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 
     if (WatchedObject(m_Waypoint) != nullptr && m_Active)
     {
-        // The player must still target the waypoint Solar.
-        IObjRW* target = nullptr;
-        player->GetTarget(target);
-        if (target == nullptr)
-        {
-            m_Active = false;
-        }
-        else if (target->GetID() != WatchedObject(m_Waypoint)->GetID())
-        {
-            m_Active = false;
-        }
-        else
-        {
-            bool found = false;
-            if (m_User)
-            {
-                // The entry with our id is still in the player's list.
-                int const count = GetPlayerWaypointCount();
-                for (int i = 0; i < count; ++i)
-                {
-                    if (GetPlayerWaypoint(i)->AutoID == m_ID)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-            }
-            else
-            {
-                // A best-path record in the player's system lies within 4 m (squared 16) of the
-                // waypoint Solar.
-                int const count = BestPathGetWaypointCount();
-                Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
-                for (int i = 0; i < count; ++i)
-                {
-                    BestPathWaypoint* const record = BestPathGetWaypoint(i);
-                    Vector recordPos;
-                    unsigned recordSystem = 0;
-                    if (!record->ResolvePosition(&recordPos, &recordSystem))
-                        continue;
-                    if (GetPlayerStarSystemID() != recordSystem)
-                        continue;
-                    // Float differences, then dy^2 + dz^2 + dx^2 strictly below 16.
-                    float const dx = recordPos.x - waypointPos.x;
-                    float const dy = recordPos.y - waypointPos.y;
-                    float const dz = recordPos.z - waypointPos.z;
-                    double const sq = (double)dy * dy + (double)dz * dz + (double)dx * dx;
-                    if (sq < BEST_PATH_MATCH_SQ)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!found)
-            {
-                // Drop the waypoint; a best-path one moves on to the route's first point.
-                ReleaseWaypointObject(m_Waypoint);
-                if (m_User)
-                    return;
-                SelectBestPath(0);
-                return;
-            }
-
-            // The distance from the waypoint to the player sets the scale -- 0 inside 15 m,
-            // dist * 0.01 below 100 m (NaN keeps 1).
-            double const dist = Distance(player->GetPosition(), target->GetPosition());
-            if (dist < SCALE_ZERO_DISTANCE)
-            {
-                m_Scale = 0.0f;
-            }
-            else if (dist < SCALE_FULL_DISTANCE)
-            {
-                m_Scale = (float)((double)SCALE_PER_METER * dist);
-            }
-
-            // First time within s_ReachedDistance (150 m) -- reached.
-            if (!m_Reached && dist < s_ReachedDistance)
-            {
-                m_Reached = true;
-                QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
-                if (m_User)
-                {
-                    // Remove at the same index each time. Later entries shift into that slot.
-                    if (m_Index >= 0)
-                    {
-                        for (int left = m_Index + 1; left != 0; --left)
-                            RemovePlayerWaypoint(m_Index);
-                    }
-                    ReleaseWaypointObject(m_Waypoint);
-                    // The entry now at m_Index becomes the waypoint.
-                    PlayerWaypointRecord* const next = GetPlayerWaypoint(m_Index);
-                    if (next != nullptr)
-                        SetWaypoint(&next->Pos, true, m_Index, next->AutoID);
-                }
-            }
-        }
+        if (!UpdateActiveWaypoint(player))
+            return;
     }
     else
     {
-        // No live waypoint -- the first player waypoint of the player's system within
-        // s_InactiveReachedDistance (300 m) counts as reached, and it and every entry before it
-        // are removed. A waypoint in another system at the same coordinates is not reached.
+        RemoveReachedPlayerWaypoints(player);
+    }
+    SpinWaypoint(deltaSeconds);
+}
+
+// Set the scale of the targeted waypoint and register the arrival. Without the player's target on
+// it the waypoint stops being active. False when its list no longer has it: it is then dropped, a
+// best-path one replaced by the route's first point.
+bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW* player)
+{
+    IObjRW* target = nullptr;
+    player->GetTarget(target);
+    if (target == nullptr || target->GetID() != WatchedObject(m_Waypoint)->GetID())
+    {
+        m_Active = false;
+        return true;
+    }
+
+    if (!IsWaypointListed())
+    {
+        ReleaseWaypointObject(m_Waypoint);
+        if (!m_User)
+            SelectBestPath(0);
+        return false;
+    }
+
+    // The distance from the waypoint to the player sets the scale -- 0 inside 15 m,
+    // dist * 0.01 below 100 m (NaN keeps 1).
+    double const dist = Distance(player->GetPosition(), target->GetPosition());
+    if (dist < SCALE_ZERO_DISTANCE)
+    {
+        m_Scale = 0.0f;
+    }
+    else if (dist < SCALE_FULL_DISTANCE)
+    {
+        m_Scale = (float)((double)SCALE_PER_METER * dist);
+    }
+
+    if (!m_Reached && dist < s_ReachedDistance)
+        OnWaypointReached();
+    return true;
+}
+
+// Whether the list the waypoint comes from still has it.
+bool CHUD_Waypoint::IsWaypointListed()
+{
+    if (m_User)
+    {
         int const count = GetPlayerWaypointCount();
         for (int i = 0; i < count; ++i)
         {
-            PlayerWaypointRecord* const record = GetPlayerWaypoint(i);
-            if (record == nullptr)
-                continue;
-            if (record->SystemID != GetPlayerStarSystemID())
-                continue;
-            if (!(Distance(player->GetPosition(), record->Pos) < s_InactiveReachedDistance))
-                continue;
-
-            QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
-            for (int remove = i; remove >= 0; --remove)
-                RemovePlayerWaypoint(remove);
-            break;
+            if (GetPlayerWaypoint(i)->AutoID == m_ID)
+                return true;
         }
+        return false;
     }
 
-    // Spin the waypoint Solar about its Y axis.
+    // A best-path record in the player's system lies within 4 m (squared 16) of the
+    // waypoint Solar.
+    int const count = BestPathGetWaypointCount();
+    Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
+    for (int i = 0; i < count; ++i)
+    {
+        BestPathWaypoint* const record = BestPathGetWaypoint(i);
+        Vector recordPos;
+        unsigned recordSystem = 0;
+        if (!record->ResolvePosition(&recordPos, &recordSystem))
+            continue;
+        if (GetPlayerStarSystemID() != recordSystem)
+            continue;
+        // Float differences, then dy^2 + dz^2 + dx^2 strictly below 16.
+        float const dx = recordPos.x - waypointPos.x;
+        float const dy = recordPos.y - waypointPos.y;
+        float const dz = recordPos.z - waypointPos.z;
+        double const sq = (double)dy * dy + (double)dz * dz + (double)dx * dx;
+        if (sq < BEST_PATH_MATCH_SQ)
+            return true;
+    }
+    return false;
+}
+
+// Announce the arrival. A player waypoint is removed with every entry before it, and the entry
+// after it becomes the waypoint.
+void CHUD_Waypoint::OnWaypointReached()
+{
+    m_Reached = true;
+    QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
+    if (!m_User)
+        return;
+
+    // Remove at the same index each time. Later entries shift into that slot.
+    if (m_Index >= 0)
+    {
+        for (int left = m_Index + 1; left != 0; --left)
+            RemovePlayerWaypoint(m_Index);
+    }
+    ReleaseWaypointObject(m_Waypoint);
+    // The entry now at m_Index becomes the waypoint.
+    PlayerWaypointRecord* const next = GetPlayerWaypoint(m_Index);
+    if (next != nullptr)
+        SetWaypoint(&next->Pos, true, m_Index, next->AutoID);
+}
+
+// Spin the waypoint Solar about its Y axis.
+void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
+{
     if (WatchedObject(m_Waypoint) == nullptr)
         return;
     // The sum stays unrounded for the radians; the cosine takes the unrounded angle, the sine

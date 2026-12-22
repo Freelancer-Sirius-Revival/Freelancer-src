@@ -281,6 +281,9 @@ private:
     // The receiver drives its two channels.
     friend class CHUD_Receiver;
 
+    void CreatePortrait(Costume const& costume, CVoiceProfile* profile);
+    bool BuildCaption();
+
     CommWindow m_Window;
     EngineCharacterBody* m_Body;
     bool m_NoPortrait;
@@ -345,6 +348,8 @@ public:
     CommChannel& GetOtherChannel() { return m_OtherChannel; }
 
 private:
+    static bool SetDistanceAttenuation(CommMessage* msg, CObject* sender, IObjRW* listener);
+
     CommChannel m_PlayerChannel;
     CommChannel m_OtherChannel;
     CommSlot m_PlayerSlot;

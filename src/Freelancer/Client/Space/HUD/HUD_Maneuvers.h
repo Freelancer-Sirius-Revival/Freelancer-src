@@ -109,6 +109,9 @@ public:
     bool IsTargetTradeLaneDisrupted();
 
 private:
+    bool CancelManeuver();
+    void RequestFormation(CShip* ship, IBehaviorManager* behavior);
+
     // The decomp leaves out the unused members noted below.
     CWinControl* m_Buttons[MANEUVER_BUTTON_COUNT];
     std::vector<HUDManeuver> m_Maneuvers;

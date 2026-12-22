@@ -280,6 +280,52 @@ namespace
         }
         return (unsigned char)clamped;
     }
+
+    // Whether the player's ship is in a group of at least two live members. Without a formation
+    // leader the player must be the group's first member.
+    bool IsInLiveGroup(CShip const* ship)
+    {
+        int const members = (int)GetFormationMemberCount();
+        if (WatchedObject(ship->GetFormationLeader()) == nullptr &&
+            (members == 0 || GetFormationMemberID(0) != ship->GetID()))
+        {
+            return false;
+        }
+        unsigned const playerID = GetPlayerObjRW()->GetID();
+        int live = 0;
+        bool foundPlayer = false;
+        for (int index = 0; index < members; ++index)
+        {
+            unsigned const memberID = GetFormationMemberID((unsigned)index);
+            if (memberID != 0 && ClientObjDB_FindObject(memberID, ClientGameobjKind::SHIP) != nullptr)
+            {
+                if (memberID == playerID)
+                {
+                    foundPlayer = true;
+                }
+                ++live;
+            }
+        }
+        return live > 1 && foundPlayer;
+    }
+
+    // Whether target is within range of the player ship's cargo scanner. False without a scanner
+    // and for a NaN distance.
+    bool IsInCargoScanRange(IObjRW* target)
+    {
+        IObjRW* const player = GetPlayerObjRW();
+        CObject* const playerObject = CObjectOfObjRw(player);
+        if (playerObject == nullptr || !IsObjectClass(playerObject, CObject::CLASS_SHIP))
+        {
+            return false;
+        }
+        CEqObj* const playerEq = static_cast<CEqObj*>(playerObject);
+        CEScanner const* const scanner =
+            CEScanner::Cast(playerEq->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+        return scanner != nullptr &&
+               PositionDistance(target->GetPosition(), player->GetPosition()) <=
+                   scanner->ScannerArch()->CargoScanRange;
+    }
 } // namespace
 
 // =============================================================================================
@@ -961,75 +1007,83 @@ void CHUDTarget::UpdateLabels()
     }
     else
     {
-        // No caption -- the name and sub-name built by hand.
-        wchar_t nameText[0x100];
-        wchar_t subText[0x100];
-        nameText[0] = 0;
-        subText[0] = 0;
-        if (HUDIsUnknownTarget(simple))
-        {
-            if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, _countof(idsText)) == 0)
-            {
-                idsText[0] = 0;
-            }
-            wcscpy(nameText, idsText);
-        }
-        else
-        {
-            // The pilot name, the sub-target or ship group name, and the ids_name when there is
-            // no pilot name.
-            bool havePilot = false;
-            HUDWideText pilot = {nullptr, 0};
-            GetShipPilotName(object, &pilot);
-            if (pilot.Text != nullptr && pilot.Text[0] != 0)
-            {
-                wcscpy(nameText, pilot.Text);
-                havePilot = true;
-            }
-            if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
-            {
-                GetSubTargetName(subName);
-                if (subName[0] != 0)
-                {
-                    wcscpy(subText, subName);
-                }
-            }
-            else if (ship != nullptr)
-            {
-                unsigned const group = ship->GetGroupName();
-                if (group != 0)
-                {
-                    if (GetIDsStringWWithRawFallback(group, idsText, _countof(idsText)) == 0)
-                    {
-                        idsText[0] = 0;
-                    }
-                    wcscpy(subText, idsText);
-                }
-            }
-            if (!havePilot)
-            {
-                wchar_t archName[0x80];
-                if (GetIDsStringWWithRawFallback(GetObjectIDsName(object), archName, _countof(archName)) == 0)
-                {
-                    archName[0] = 0;
-                }
-                wcscpy(nameText, archName);
-            }
-            if (pilot.Text != nullptr)
-            {
-                free(pilot.Text);
-            }
-        }
-        m_ShipName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(nameText), 0);
-        m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
-        m_SubtargetName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(subText), 0);
-        m_SubtargetName->SetProperty(WIN_PROP_HIDE, hide, 0);
+        ShowFallbackLabels(simple, ship, hide);
     }
 
     if (caption.Text != nullptr)
     {
         free(caption.Text);
     }
+}
+
+// The labels of a target without a caption: the pilot's name or else the object's name, and the
+// name of the flashing sub-target or else of the ship's group. ship is simple as a ship, or null.
+void CHUDTarget::ShowFallbackLabels(CSimple* simple, CShip const* ship, uintptr_t hide)
+{
+    wchar_t nameText[0x100];
+    wchar_t subText[0x100];
+    wchar_t idsText[0x80];
+    wchar_t subName[0x100];
+    nameText[0] = 0;
+    subText[0] = 0;
+    if (HUDIsUnknownTarget(simple))
+    {
+        if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, _countof(idsText)) == 0)
+        {
+            idsText[0] = 0;
+        }
+        wcscpy(nameText, idsText);
+    }
+    else
+    {
+        // The pilot name, the sub-target or ship group name, and the ids_name when there is
+        // no pilot name.
+        bool havePilot = false;
+        HUDWideText pilot = {nullptr, 0};
+        GetShipPilotName(simple, &pilot);
+        if (pilot.Text != nullptr && pilot.Text[0] != 0)
+        {
+            wcscpy(nameText, pilot.Text);
+            havePilot = true;
+        }
+        if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
+        {
+            GetSubTargetName(subName);
+            if (subName[0] != 0)
+            {
+                wcscpy(subText, subName);
+            }
+        }
+        else if (ship != nullptr)
+        {
+            unsigned const group = ship->GetGroupName();
+            if (group != 0)
+            {
+                if (GetIDsStringWWithRawFallback(group, idsText, _countof(idsText)) == 0)
+                {
+                    idsText[0] = 0;
+                }
+                wcscpy(subText, idsText);
+            }
+        }
+        if (!havePilot)
+        {
+            wchar_t archName[0x80];
+            if (GetIDsStringWWithRawFallback(GetObjectIDsName(simple), archName, _countof(archName)) == 0)
+            {
+                archName[0] = 0;
+            }
+            wcscpy(nameText, archName);
+        }
+        if (pilot.Text != nullptr)
+        {
+            free(pilot.Text);
+        }
+    }
+    m_ShipName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(nameText), 0);
+    m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_SubtargetName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(subText), 0);
+    m_SubtargetName->SetProperty(WIN_PROP_HIDE, hide, 0);
 }
 
 // Refresh the open info and scanner windows for the new target and withdraw any trade.
@@ -1242,41 +1296,7 @@ void CHUDTarget::Update()
         }
     }
 
-    // Keep the player's target valid, then drop a target that is cloaked (a ship with a cloak
-    // percentage of at least 1.0) or -- unless the gameobj is watch-listed -- farther than
-    // [Targeting] max_target_distance.
-    IObjRW* const synced = SyncPlayerTarget();
-    if (synced != nullptr && WatchedObject(CHUDItem::m_Target) != nullptr)
-    {
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(synced->GetID(), ClientGameobjKind::SHIP);
-        if (gameobj != nullptr)
-        {
-            CObject const* const object = gameobj->Cobject();
-            bool clear = false;
-            // A NaN cloak counts as cloaked.
-            if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-                !(static_cast<CEqObj const*>(object)->GetCloakPercentage() < FULLY_CLOAKED_PERCENTAGE))
-            {
-                clear = true;
-            }
-            else if (!gameobj->GetWatchListed())
-            {
-                Vector const& from = gameobj->GetPosition();
-                Vector const& to = WatchedObject(CHUDItem::m_Target)->GetPosition();
-                float const dx = to.x - from.x;
-                float const dy = to.y - from.y;
-                float const dz = to.z - from.z;
-                if ((dx * dx + dz * dz) + dy * dy > s_MaxTargetDistanceSquared)
-                {
-                    clear = true;
-                }
-            }
-            if (clear)
-            {
-                ClearTargetOf(WatchedObject(CHUDItem::m_Target));
-            }
-        }
-    }
+    DropInvalidTarget();
 
     if (CButtonMover::IsActive() || CButtonScaler::IsActive())
     {
@@ -1291,64 +1311,7 @@ void CHUDTarget::Update()
 
     if (m_Expanded)
     {
-        // The formation button -- in formation (BEHAVIOR_FORMATION), with followers
-        // (single player) or in a group of at least two live members that holds the player
-        // (multiplayer, when the player leads or is the group's first member).
-        bool formation = false;
-        IObjRW* const player = GetPlayerObjRW();
-        CObject* const playerObject = CObjectOfObjRw(player);
-        if (playerObject != nullptr && IsObjectClass(playerObject, CObject::CLASS_SHIP))
-        {
-            CShip* const ship = static_cast<CShip*>(playerObject);
-            IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-            if (behavior != nullptr)
-            {
-                formation = behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION;
-            }
-            if (SinglePlayer())
-            {
-                if (!formation && !ship->GetFormationFollowerSlots().empty())
-                {
-                    formation = true;
-                }
-            }
-            else
-            {
-                int const members = (int)GetFormationMemberCount();
-                bool count = WatchedObject(ship->GetFormationLeader()) != nullptr;
-                if (!count && members != 0 && GetFormationMemberID(0) == ship->GetID())
-                {
-                    count = true;
-                }
-                if (count)
-                {
-                    int live = 0;
-                    bool foundPlayer = false;
-                    for (int index = 0; index < members; ++index)
-                    {
-                        unsigned const memberID = GetFormationMemberID((unsigned)index);
-                        if (memberID != 0 && ClientObjDB_FindObject(memberID, ClientGameobjKind::SHIP) != nullptr)
-                        {
-                            if (memberID == player->GetID())
-                            {
-                                foundPlayer = true;
-                            }
-                            ++live;
-                        }
-                    }
-                    if (live > 1 && foundPlayer)
-                    {
-                        formation = true;
-                    }
-                }
-            }
-        }
-        m_FormationButton->SetProperty(WIN_PROP_HIDE, formation ? 0 : 1, 0);
-        if (!formation && m_Mode == TARGET_PANEL_FORMATION)
-        {
-            m_Mode = TARGET_PANEL_CONTACT_LIST;
-        }
-        m_FormationAvailable = formation;
+        UpdateFormationButton();
     }
 
     // The player ship's current target becomes the view object.
@@ -1435,11 +1398,7 @@ void CHUDTarget::Update()
         // scroll bar, so they stay hidden there and the buttons update as in a list mode.
         if (g_TargetPanelAlwaysWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
         {
-            m_ShipName->Hide();
-            m_SubtargetName->Hide();
-            m_RankText->Hide();
-            m_PreviousButton->HideAndDeactivate();
-            m_NextButton->HideAndDeactivate();
+            HideTargetDetails();
             UpdateButtons(false);
             return;
         }
@@ -1452,13 +1411,89 @@ void CHUDTarget::Update()
         return;
     }
 
+    HideTargetDetails();
+    m_TradeButton->HideAndDeactivate();
+    UpdateButtons(true);
+}
+
+// Keep the player's target valid, then drop a target that is cloaked (a ship with a cloak
+// percentage of at least 1.0) or, unless the gameobj is watch-listed, farther than
+// [Targeting] max_target_distance.
+void CHUDTarget::DropInvalidTarget()
+{
+    IObjRW* const synced = SyncPlayerTarget();
+    if (synced == nullptr || WatchedObject(CHUDItem::m_Target) == nullptr)
+    {
+        return;
+    }
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(synced->GetID(), ClientGameobjKind::SHIP);
+    if (gameobj == nullptr)
+    {
+        return;
+    }
+
+    CObject const* const object = gameobj->Cobject();
+    bool clear = false;
+    // A NaN cloak counts as cloaked.
+    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
+        !(static_cast<CEqObj const*>(object)->GetCloakPercentage() < FULLY_CLOAKED_PERCENTAGE))
+    {
+        clear = true;
+    }
+    else if (!gameobj->GetWatchListed())
+    {
+        Vector const& from = gameobj->GetPosition();
+        Vector const& to = WatchedObject(CHUDItem::m_Target)->GetPosition();
+        float const dx = to.x - from.x;
+        float const dy = to.y - from.y;
+        float const dz = to.z - from.z;
+        clear = (dx * dx + dz * dz) + dy * dy > s_MaxTargetDistanceSquared;
+    }
+    if (clear)
+    {
+        ClearTargetOf(WatchedObject(CHUDItem::m_Target));
+    }
+}
+
+// Offer the formation list in formation (BEHAVIOR_FORMATION), with followers (single player) or
+// in a live group (multiplayer). Without it the panel leaves that list.
+void CHUDTarget::UpdateFormationButton()
+{
+    bool formation = false;
+    CObject* const playerObject = CObjectOfObjRw(GetPlayerObjRW());
+    if (playerObject != nullptr && IsObjectClass(playerObject, CObject::CLASS_SHIP))
+    {
+        CShip* const ship = static_cast<CShip*>(playerObject);
+        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+        if (behavior != nullptr)
+        {
+            formation = behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION;
+        }
+        if (SinglePlayer())
+        {
+            formation = formation || !ship->GetFormationFollowerSlots().empty();
+        }
+        else
+        {
+            formation = formation || IsInLiveGroup(ship);
+        }
+    }
+    m_FormationButton->SetProperty(WIN_PROP_HIDE, formation ? 0 : 1, 0);
+    if (!formation && m_Mode == TARGET_PANEL_FORMATION)
+    {
+        m_Mode = TARGET_PANEL_CONTACT_LIST;
+    }
+    m_FormationAvailable = formation;
+}
+
+// Hide the lines and arrows that belong to the target view.
+void CHUDTarget::HideTargetDetails()
+{
     m_ShipName->Hide();
     m_SubtargetName->Hide();
     m_RankText->Hide();
     m_PreviousButton->HideAndDeactivate();
     m_NextButton->HideAndDeactivate();
-    m_TradeButton->HideAndDeactivate();
-    UpdateButtons(true);
 }
 
 // Retail: 0x004e4af0
@@ -1763,60 +1798,12 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
 
     case USER_GROUP_INVITE:
-    {
-        // A missing ship sends no invite.
-        CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
-        if (ship == nullptr)
-            return true;
-        IObjRW* const shipTarget = ship->GetTarget();
-        if (shipTarget == nullptr)
-            return true;
-
-        CObject const* const targetObject = shipTarget->Cobject();
-        if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
-            static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != 0)
-        {
-            // The group invite to the target's owner, by the player id in its low 16 bits.
-            unsigned const owner =
-                (unsigned)static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
-            NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatID(owner & 0xffff));
-        }
+        InviteTargetToGroup();
         return true;
-    }
 
     case USER_TRADE_REQUEST:
-    {
-        if (g_TradeRequested)
-        {
-            return true;
-        }
-        CObject* const viewObjectPtr = CObjectOfObjRw(WatchedObject(m_ViewObject));
-        if (viewObjectPtr == nullptr || !IsObjectClass(viewObjectPtr, CObject::CLASS_SIMPLE))
-        {
-            return true;
-        }
-        CSimple* const simple = static_cast<CSimple*>(viewObjectPtr);
-        if (simple->GetOwnerPlayer() == 0)
-        {
-            return true;
-        }
-        g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
-        g_TradeRequested = true;
-        // The target owner's name RDL in the chat table.
-        RenderDisplayList* const ownerName =
-            ChatFindPlayerName(simple->GetOwnerPlayer() & 0xffff);
-        if (ownerName == nullptr)
-        {
-            return true;
-        }
-        // A chat entry (the store's next free one, or the scratch entry) gets m_StyleList then
-        // the name, and is committed.
-        ChatMessageEntry* const entry = ChatAcquireEntry();
-        RdlAppendCopy(entry->Body, m_StyleList);
-        RdlAppendCopy(entry->Body, *ownerName);
-        ChatCommitEntries();
+        RequestTrade();
         return true;
-    }
 
     case USER_CLEAR_TARGET:
         if (WatchedObject(CHUDItem::m_Target) != nullptr)
@@ -1829,6 +1816,63 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     default:
         return false;
     }
+}
+
+// Invite the player whose ship the panel's ship targets. Nothing without such a target.
+void CHUDTarget::InviteTargetToGroup()
+{
+    // A missing ship sends no invite.
+    CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+    if (ship == nullptr)
+        return;
+    IObjRW* const shipTarget = ship->GetTarget();
+    if (shipTarget == nullptr)
+        return;
+
+    CObject const* const targetObject = shipTarget->Cobject();
+    if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
+        static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != 0)
+    {
+        // The group invite to the target's owner, by the player id in its low 16 bits.
+        unsigned const owner =
+            (unsigned)static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
+        NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatID(owner & 0xffff));
+    }
+}
+
+// Ask the player who owns the viewed object for a trade and say so in the chat. Nothing while a
+// request is open or without such an owner.
+void CHUDTarget::RequestTrade()
+{
+    if (g_TradeRequested)
+    {
+        return;
+    }
+    CObject* const viewObjectPtr = CObjectOfObjRw(WatchedObject(m_ViewObject));
+    if (viewObjectPtr == nullptr || !IsObjectClass(viewObjectPtr, CObject::CLASS_SIMPLE))
+    {
+        return;
+    }
+    CSimple* const simple = static_cast<CSimple*>(viewObjectPtr);
+    if (simple->GetOwnerPlayer() == 0)
+    {
+        return;
+    }
+    g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
+    g_TradeRequested = true;
+    // The target owner's name RDL in the chat table.
+    RenderDisplayList* const ownerName =
+        ChatFindPlayerName(simple->GetOwnerPlayer() & 0xffff);
+    if (ownerName == nullptr)
+    {
+        return;
+    }
+    // A chat entry (the store's next free one, or the scratch entry) gets m_StyleList then
+    // the name, and is committed.
+    ChatMessageEntry* const entry = ChatAcquireEntry();
+    RdlAppendCopy(entry->Body, m_StyleList);
+    RdlAppendCopy(entry->Body, *ownerName);
+    ChatCommitEntries();
 }
 
 // =============================================================================================
@@ -1930,123 +1974,97 @@ void CHUDTarget::UpdateButtons(bool full)
 
     CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
     CShip* const viewShip = ObjectCast<CShip>(viewCObject, CObject::CLASS_SHIP);
-
-    // The sub-target arrows: shown for any view with live sub-targets.
-    bool const subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
-    uintptr_t const arrowHide = (subTargets && m_Expanded) ? 0 : 1;
-    if (m_PreviousButton != nullptr && full)
+    bool const loot = viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_LOOT);
+    if (full)
     {
-        m_PreviousButton->SetProperty(WIN_PROP_HIDE, arrowHide, 0);
-    }
-    if (m_NextButton != nullptr)
-    {
-        if (!full)
+        // The sub-target arrows: shown for any view with live sub-targets.
+        bool const subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
+        uintptr_t const arrowHide = (subTargets && m_Expanded) ? 0 : 1;
+        if (m_PreviousButton != nullptr)
         {
-            goto RankDone;
+            m_PreviousButton->SetProperty(WIN_PROP_HIDE, arrowHide, 0);
         }
-        m_NextButton->SetProperty(WIN_PROP_HIDE, arrowHide, 0);
-    }
-    if (!full)
-    {
-        goto RankDone;
+        if (m_NextButton != nullptr)
+        {
+            m_NextButton->SetProperty(WIN_PROP_HIDE, arrowHide, 0);
+        }
+        UpdateRankLine(viewShip);
     }
 
-    // The rank line: only for a ship view, while open and not sliding.
-    if (viewShip != nullptr)
+    if (m_ScanButton != nullptr)
     {
-        if (m_Expanded && !CButtonMover::IsActive())
-        {
-            m_RankText->ShowAndActivate();
-            m_Rank = (float)WatchedObject(m_ViewObject)->GetToughness();
-            // Out of range keeps the rank shown.
-            if (m_Rank < 0.0f || m_Rank > RANK_MAX)
-            {
-                m_Rank = m_ShownRank;
-            }
-            if (!(m_Rank == m_ShownRank))
-            {
-                m_ShownRank = m_Rank;
-                GetIDsStringWWithRawFallback(IDS_TARGET_LEVEL, RANK_LINE, g_NNTextScratchCapacity);
-                swprintf(RANK_SUFFIX, NN_TEXT_SCRATCH_CAPACITY, L" %d", (int)m_Rank);
-                wcscat(RANK_LINE, RANK_SUFFIX);
-                m_RankText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(RANK_LINE), 0);
-            }
-        }
-    }
-    else
-    {
-        m_RankText->HideAndDeactivate();
+        UpdateScanButton(viewShip);
     }
 
-RankDone:
+    if (m_TractorButton != nullptr)
     {
-        // A loot view (CLASS_LOOT) takes the tractor button, anything else in
-        // cargo scanner range the scan button.
-        CObject* const lootObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
-        bool const loot = lootObject != nullptr && IsObjectClass(lootObject, CObject::CLASS_LOOT);
-        float distance = SCAN_DEFAULT_DISTANCE;
-        IObjRW* const player = GetPlayerObjRW();
-        if (!loot && viewShip != nullptr && player != nullptr)
-        {
-            distance = PositionDistance(WatchedObject(m_ViewObject)->GetPosition(),
-                                        player->GetPosition());
-        }
+        m_TractorButton->SetProperty(WIN_PROP_HIDE, loot ? 0 : 1, 0);
+    }
 
-        if (m_ScanButton != nullptr)
+    if (m_CommButton != nullptr)
+    {
+        // A player ship: request group, else hail; no ship: neither.
+        bool playerShip = false;
+        uintptr_t commHide = 1;
+        if (viewShip != nullptr)
         {
-            bool hideScan = true;
-            if (!loot && viewShip != nullptr && player != nullptr)
+            if (viewShip->IsPlayer())
             {
-                CObject* const playerObject = CObjectOfObjRw(player);
-                if (playerObject != nullptr && IsObjectClass(playerObject, CObject::CLASS_SHIP))
-                {
-                    CEqObj* const playerEq = static_cast<CEqObj*>(playerObject);
-                    CEScanner const* const scanner =
-                        CEScanner::Cast(playerEq->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
-                    // A NaN distance keeps it hidden.
-                    if (scanner != nullptr &&
-                        distance <= scanner->ScannerArch()->CargoScanRange)
-                    {
-                        hideScan = false;
-                    }
-                }
+                playerShip = true;
             }
-            m_ScanButton->SetProperty(WIN_PROP_HIDE, hideScan ? 1 : 0, 0);
-            CWin3D* const scannerWindow = Win3DFindByName("NN_Scanner");
-            m_ScannerOpen = scannerWindow != nullptr;
-            m_ScanButton->SetProperty(WIN_PROP_LIT, m_ScannerOpen ? 1 : 0, 0);
-            if (scannerWindow != nullptr && hideScan)
+            else
             {
-                scannerWindow->ProcessMessage(WIN_MSG_HIDE, 0, 0);
+                commHide = 0;
             }
         }
-
-        if (m_TractorButton != nullptr)
-        {
-            m_TractorButton->SetProperty(WIN_PROP_HIDE, loot ? 0 : 1, 0);
-        }
-
-        if (m_CommButton != nullptr)
-        {
-            // A player ship: request group, else hail; no ship: neither.
-            bool playerShip = false;
-            uintptr_t commHide = 1;
-            if (viewShip != nullptr)
-            {
-                if (viewShip->IsPlayer())
-                {
-                    playerShip = true;
-                }
-                else
-                {
-                    commHide = 0;
-                }
-            }
-            m_CommButton->SetProperty(WIN_PROP_HIDE, commHide, 0);
-            m_RequestGroupButton->SetProperty(WIN_PROP_HIDE, playerShip ? 0 : 1, 0);
-        }
+        m_CommButton->SetProperty(WIN_PROP_HIDE, commHide, 0);
+        m_RequestGroupButton->SetProperty(WIN_PROP_HIDE, playerShip ? 0 : 1, 0);
     }
     UpdateTradeButton();
+}
+
+// The rank line of a ship view; it changes only while the panel is open and not sliding.
+void CHUDTarget::UpdateRankLine(CShip const* viewShip)
+{
+    if (viewShip == nullptr)
+    {
+        m_RankText->HideAndDeactivate();
+        return;
+    }
+    if (!m_Expanded || CButtonMover::IsActive())
+    {
+        return;
+    }
+    m_RankText->ShowAndActivate();
+    m_Rank = (float)WatchedObject(m_ViewObject)->GetToughness();
+    // Out of range keeps the rank shown.
+    if (m_Rank < 0.0f || m_Rank > RANK_MAX)
+    {
+        m_Rank = m_ShownRank;
+    }
+    if (!(m_Rank == m_ShownRank))
+    {
+        m_ShownRank = m_Rank;
+        GetIDsStringWWithRawFallback(IDS_TARGET_LEVEL, RANK_LINE, g_NNTextScratchCapacity);
+        swprintf(RANK_SUFFIX, NN_TEXT_SCRATCH_CAPACITY, L" %d", (int)m_Rank);
+        wcscat(RANK_LINE, RANK_SUFFIX);
+        m_RankText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(RANK_LINE), 0);
+    }
+}
+
+// Offer the scan button for a ship within range of the player's cargo scanner, light it while the
+// scanner window is open, and close that window when the button goes.
+void CHUDTarget::UpdateScanButton(CShip const* viewShip)
+{
+    bool const hideScan = viewShip == nullptr || !IsInCargoScanRange(WatchedObject(m_ViewObject));
+    m_ScanButton->SetProperty(WIN_PROP_HIDE, hideScan ? 1 : 0, 0);
+    CWin3D* const scannerWindow = Win3DFindByName("NN_Scanner");
+    m_ScannerOpen = scannerWindow != nullptr;
+    m_ScanButton->SetProperty(WIN_PROP_LIT, m_ScannerOpen ? 1 : 0, 0);
+    if (scannerWindow != nullptr && hideScan)
+    {
+        scannerWindow->ProcessMessage(WIN_MSG_HIDE, 0, 0);
+    }
 }
 
 // Withdraw a request or open trade when the ship disappears or leaves trading range.

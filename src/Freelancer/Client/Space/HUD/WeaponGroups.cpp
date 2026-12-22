@@ -41,6 +41,28 @@ namespace
         size_t const fixedChars = sizeof("wg = , \n");
         return fixedChars + (size_t)numberLength + nameLength <= WEAPON_GROUP_LINE_SIZE;
     }
+
+    // The name at cursor, spaces dropped, up to a control character. Moves cursor and left past
+    // the name and the control characters after it.
+    std::string ReadGroupName(unsigned char const*& cursor, int& left)
+    {
+        std::string name;
+        while (left > 0 && *cursor >= ' ')
+        {
+            if (*cursor != ' ')
+            {
+                name.append(1, (char)*cursor);
+            }
+            ++cursor;
+            --left;
+        }
+        while (left > 0 && *cursor < ' ')
+        {
+            ++cursor;
+            --left;
+        }
+        return name;
+    }
 } // namespace
 
 // Retail: 0x004f53b0
@@ -133,27 +155,8 @@ unsigned WeaponGroups::GetGroupMask(char const* hardpoint) const
 // Retail: 0x004f5580
 void WeaponGroups::StoreActive(int id)
 {
-    // The group, or a new one appended.
-    WeaponGroup* group = nullptr;
-    int const count = (int)m_Groups.size();
-    for (int index = 0; index < count; ++index)
-    {
-        if (m_Groups[index]->ID == id)
-        {
-            group = m_Groups[index];
-            break;
-        }
-    }
-    if (group != nullptr)
-    {
-        group->Hardpoints.erase(group->Hardpoints.begin(), group->Hardpoints.end());
-    }
-    else
-    {
-        group = new WeaponGroup;
-        group->ID = id;
-        m_Groups.insert(m_Groups.end(), group);
-    }
+    WeaponGroup* const group = FindOrAddGroup(id);
+    group->Hardpoints.clear();
 
     // The watched CEqObj's launchers; the hardpoint is read before IsActive; an
     // active one's name is appended.
@@ -409,60 +412,31 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
             }
         }
 
-        // The name, spaces dropped, up to a control character; then past the control run.
-        std::string name;
-        while (left > 0)
-        {
-            unsigned char const charValue = *cursor;
-            if (charValue < ' ')
-            {
-                // The first loop stops at once here (the character is below ' '); the second
-                // skips while below ' '.
-                while (left > 0 && *cursor > ' ')
-                {
-                    ++cursor;
-                    --left;
-                }
-                while (left > 0 && *cursor < ' ')
-                {
-                    ++cursor;
-                    --left;
-                }
-                break;
-            }
-            if (charValue != ' ')
-            {
-                name.append(1, (char)charValue);
-            }
-            ++cursor;
-            --left;
-        }
+        std::string const name = ReadGroupName(cursor, left);
 
         // The group with this id (appended when missing) gets the name. A name whose line would
         // not fit SendToServer's fixed-size line buffer is not stored. The original stores it
         // and overruns that buffer.
-        WeaponGroup* group = nullptr;
-        int const count = (int)m_Groups.size();
-        for (int index = 0; index < count; ++index)
-        {
-            if (m_Groups[index]->ID == id)
-            {
-                group = m_Groups[index];
-                break;
-            }
-        }
-        if (group == nullptr)
-        {
-            group = new WeaponGroup;
-            group->ID = id;
-            m_Groups.insert(m_Groups.end(), group);
-        }
+        WeaponGroup* const group = FindOrAddGroup(id);
         if (WeaponGroupLineFits(id, name.size()))
         {
             char const* const nameText = name.c_str();
             group->Hardpoints.push_back(std::string(nameText, std::strlen(nameText)));
         }
     }
+}
+
+WeaponGroup* WeaponGroups::FindOrAddGroup(int id)
+{
+    int const index = FindGroupIndex(id);
+    if (index != NO_WEAPON_GROUP_INDEX)
+    {
+        return m_Groups[index];
+    }
+    WeaponGroup* const group = new WeaponGroup;
+    group->ID = id;
+    m_Groups.insert(m_Groups.end(), group);
+    return group;
 }
 
 // Retail: 0x004f6170

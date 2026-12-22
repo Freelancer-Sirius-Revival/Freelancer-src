@@ -221,6 +221,112 @@ namespace
     {
         return simple;
     }
+
+    // The order to play the message's lines in, from its permutation string (numbers separated by
+    // blanks or commas) or else line order. Returns the number of entries written to
+    // outPermutation.
+    int ReadPlayOrder(CommMessage const* msg, int* outPermutation)
+    {
+        if (msg->PermutationIDs == 0)
+        {
+            if (msg->TextCount > 1)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: No permutation for comm, playing %d messages in order\n",
+                      __FILE__, __LINE__, msg->TextCount);
+            }
+            for (int index = 0; index < msg->TextCount; ++index)
+            {
+                outPermutation[index] = index;
+            }
+            return msg->TextCount;
+        }
+
+        wchar_t orderText[0x100];
+        if (GetIDsStringWWithRawFallback(msg->PermutationIDs, orderText, _countof(orderText)) == 0)
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error loading resource string %d\n", __FILE__, __LINE__, msg->PermutationIDs);
+            return 0;
+        }
+        int permutationCount = 0;
+        wchar_t* scan = orderText;
+        for (;;)
+        {
+            while (*scan == L' ' || *scan == L'\t' || *scan == L',')
+            {
+                ++scan;
+            }
+            wchar_t* end = nullptr;
+            long const value = wcstol(scan, &end, 10);
+            // Stop when nothing was consumed.
+            if (!(end > scan))
+            {
+                break;
+            }
+            outPermutation[permutationCount] = (int)value;
+            ++permutationCount;
+            scan = end;
+        }
+        return permutationCount;
+    }
+
+    // The key light of the portrait, or null when it cannot be enabled.
+    CEngineLight* CreatePortraitLight()
+    {
+        CEngineLight* const newLight = static_cast<CEngineLight*>(operator new(sizeof(CEngineLight)));
+        EngineLightInit(newLight, LIGHT_NONE);
+        newLight->SetType(LIGHT_POINT, false);
+        Vector const lightPos = {0.23f, 0.31f, -0.92f};
+        newLight->SetPosition(&lightPos);
+        unsigned char const lightColour[3] = {0x80, 0x80, 0x80};
+        newLight->SetColorBytes(lightColour);
+        newLight->SetRadius(RECEIVER_LIGHT_RADIUS);
+        if (!newLight->Enable())
+        {
+            EngineLightDelete(newLight);
+            return nullptr;
+        }
+        return newLight;
+    }
+
+    // Give a free animation slot of the body the name of a voice script. Returns the slot, or -1
+    // for an empty name or when all four are in use: the script is then skipped, where the
+    // original goes on with slot -1 and writes the name in front of the first animation name.
+    int AssignScriptSlot(EngineCharacterBody* body, char const* scriptName)
+    {
+        Transform root;
+        body->GetRootTransform(&root);
+        body->SetRootTransform(root);
+        if (scriptName[0] == 0)
+        {
+            return -1;
+        }
+        for (int index = 0; index < 4; ++index)
+        {
+            if (body->GetAnimID(index) == -1)
+            {
+                body->SetAnimName(index, scriptName);
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    // Append the string ids to g_NNTextScratchB, on a new line after the first.
+    void AppendCaptionLine(unsigned ids, int& lineCount)
+    {
+        wchar_t idsText[0x100];
+        if (GetIDsStringWWithRawFallback(ids, idsText, _countof(idsText)) == 0)
+        {
+            idsText[0] = 0;
+        }
+        if (lineCount > 0)
+        {
+            wcscat(g_NNTextScratchB, L"\n");
+        }
+        wcscat(g_NNTextScratchB, idsText);
+        ++lineCount;
+    }
 } // namespace
 
 // ============================================================================================
@@ -468,52 +574,8 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     CVoiceProfile* const profile = LookupClientVoice(msg->VoiceID);
     StopLines();
 
-    // The play order.
     int permutation[COMM_PERMUTATION_SLOTS];
-    int permutationCount = 0;
-    if (msg->PermutationIDs != 0)
-    {
-        wchar_t orderText[0x100];
-        if (GetIDsStringWWithRawFallback(msg->PermutationIDs, orderText, _countof(orderText)) == 0)
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error loading resource string %d\n", __FILE__, __LINE__, msg->PermutationIDs);
-        }
-        else
-        {
-            wchar_t* scan = orderText;
-            for (;;)
-            {
-                while (*scan == L' ' || *scan == L'\t' || *scan == L',')
-                {
-                    ++scan;
-                }
-                wchar_t* end = nullptr;
-                long const value = wcstol(scan, &end, 10);
-                // Stop when nothing was consumed.
-                if (!(end > scan))
-                {
-                    break;
-                }
-                permutation[permutationCount] = (int)value;
-                ++permutationCount;
-                scan = end;
-            }
-        }
-    }
-    else
-    {
-        if (msg->TextCount > 1)
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: No permutation for comm, playing %d messages in order\n",
-                  __FILE__, __LINE__, msg->TextCount);
-        }
-        for (int index = 0; index < msg->TextCount; ++index)
-        {
-            permutation[index] = index;
-        }
-        permutationCount = msg->TextCount;
-    }
+    int const permutationCount = ReadPlayOrder(msg, permutation);
 
     // Queue the lines.
     unsigned lastMsgID = 0;
@@ -933,125 +995,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     // The head only above detail level 0 (NaN included goes without).
     if ((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0)
     {
-        m_Body = g_EngineCharacterCache.FindOrCreate(speakerCostume);
-        if (m_Body != nullptr)
-        {
-            int const gender = GetCostumeDescriptions()->GetCostumeGender(speakerCostume);
-            Transform pose;
-            pose.rotation = m_SpeakerRotate;
-            if (gender == GENDER_MALE)
-            {
-                pose.translation = m_MaleOffset;
-            }
-            else if (gender == GENDER_FEMALE)
-            {
-                pose.translation = m_FemaleOffset;
-            }
-            else
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                      "Invalid gender for comm appearance\n");
-                pose.translation = m_MaleOffset;
-            }
-            // SetHeight (only with an instance), SetPosePos and SetPoseOri (always).
-            if (m_Body->GetDeformable() != nullptr)
-            {
-                DALib::g_Deform->SetHeight(m_Body->GetDeformable(), pose.translation.y);
-            }
-            DALib::g_Deform->SetPosePos(m_Body->GetDeformable(), &pose.translation);
-            DALib::g_Deform->SetPoseOri(m_Body->GetDeformable(), &pose.rotation);
-
-            // One pass over the voice's scripts.
-            std::list<std::string>& scripts = profile->GetScripts();
-            for (std::list<std::string>::iterator it = scripts.begin(); it != scripts.end(); ++it)
-            {
-                char const* const scriptName = it->c_str();
-                Transform root;
-                m_Body->GetRootTransform(&root);
-                m_Body->SetRootTransform(root);
-                if (scriptName[0] == 0)
-                    continue;
-
-                int playbackSlot = -1;
-                for (int index = 0; index < 4; ++index)
-                {
-                    if (m_Body->GetAnimID(index) == -1)
-                    {
-                        playbackSlot = index;
-                        break;
-                    }
-                }
-                // When all four are in use the script is skipped (no name, no Play, no warning).
-                // The original goes on with slot -1 and writes the name in front of the first
-                // animation name.
-                if (playbackSlot == -1)
-                    continue;
-                m_Body->SetAnimName(playbackSlot, scriptName);
-                // The script from the character info database, by the stored name.
-                void* const animScript =
-                    GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).Data);
-                // IDeformable::Play takes every trailing argument as a dword; a float goes through
-                // as its bit pattern.
-                if (DALib::g_Deform->Play(m_Body->GetDeformable(), &m_Body->GetMutableAnimID(playbackSlot), animScript,
-                                        const_cast<char*>(scriptName), nullptr, nullptr,
-                                        BitCast<void*>(1.0f), BitCast<void*>(1.0f), nullptr,
-                                        BitCast<void*>(-1.0f), nullptr) == 0)
-                    continue;
-
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
-                      __FILE__, __LINE__, scriptName);
-            }
-
-            // Settle the pose.
-            float remaining = APPEARANCE_WARM_UP;
-            double remainingExact = 0.0;
-            do
-            {
-                float const step = remaining < ADVANCE_STEP ? remaining : ADVANCE_STEP;
-                m_Body->Advance(step);
-                remainingExact = (double)remaining - step;
-                remaining = (float)remainingExact;
-            } while (remainingExact > 0.0);
-
-            m_Body->StopAnimations();
-
-            // The second pass.
-            for (std::list<std::string>::iterator it = scripts.begin(); it != scripts.end(); ++it)
-            {
-                char const* const scriptName = it->c_str();
-                Transform root;
-                m_Body->GetRootTransform(&root);
-                m_Body->SetRootTransform(root);
-                if (scriptName[0] == 0)
-                    continue;
-
-                int playbackSlot = -1;
-                for (int index = 0; index < 4; ++index)
-                {
-                    if (m_Body->GetAnimID(index) == -1)
-                    {
-                        playbackSlot = index;
-                        break;
-                    }
-                }
-                // As in the first pass.
-                if (playbackSlot == -1)
-                    continue;
-                m_Body->SetAnimName(playbackSlot, scriptName);
-                void* const animScript =
-                    GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).Data);
-                if (DALib::g_Deform->Play(m_Body->GetDeformable(), &m_Body->GetMutableAnimID(playbackSlot), animScript,
-                                        const_cast<char*>(scriptName), nullptr,
-                                        BitCast<void*>(0.3f), BitCast<void*>(1.0f),
-                                        BitCast<void*>(1.0f),
-                                        reinterpret_cast<void*>(2),
-                                        BitCast<void*>(-1.0f), nullptr) != 0)
-                {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
-                          __FILE__, __LINE__, scriptName);
-                }
-            }
-        }
+        CreatePortrait(speakerCostume, profile);
     }
     else
     {
@@ -1079,16 +1023,115 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     font->EnableMultiLine();
     m_CommText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_HUDChromeColorRGBA), 1);
 
-    // Pilot name, group name or object name, then m_NameIDs.
-    wchar_t idsText[0x100];
+    if (BuildCaption())
+    {
+        m_CommText->SetText(g_NNTextScratchB);
+    }
+}
+
+// The talking head in the costume, posed as the ini says. The voice's scripts are played once to
+// settle the pose and then started for display.
+void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
+{
+    m_Body = g_EngineCharacterCache.FindOrCreate(costume);
+    if (m_Body == nullptr)
+    {
+        return;
+    }
+    int const gender = GetCostumeDescriptions()->GetCostumeGender(costume);
+    Transform pose;
+    pose.rotation = m_SpeakerRotate;
+    if (gender == GENDER_MALE)
+    {
+        pose.translation = m_MaleOffset;
+    }
+    else if (gender == GENDER_FEMALE)
+    {
+        pose.translation = m_FemaleOffset;
+    }
+    else
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
+              "Invalid gender for comm appearance\n");
+        pose.translation = m_MaleOffset;
+    }
+    // SetHeight (only with an instance), SetPosePos and SetPoseOri (always).
+    if (m_Body->GetDeformable() != nullptr)
+    {
+        DALib::g_Deform->SetHeight(m_Body->GetDeformable(), pose.translation.y);
+    }
+    DALib::g_Deform->SetPosePos(m_Body->GetDeformable(), &pose.translation);
+    DALib::g_Deform->SetPoseOri(m_Body->GetDeformable(), &pose.rotation);
+
+    // One pass over the voice's scripts.
+    std::list<std::string>& scripts = profile->GetScripts();
+    for (std::list<std::string>::iterator it = scripts.begin(); it != scripts.end(); ++it)
+    {
+        char const* const scriptName = it->c_str();
+        int const playbackSlot = AssignScriptSlot(m_Body, scriptName);
+        if (playbackSlot == -1)
+            continue;
+        // The script from the character info database, by the stored name.
+        void* const animScript =
+            GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).Data);
+        // IDeformable::Play takes every trailing argument as a dword; a float goes through
+        // as its bit pattern.
+        if (DALib::g_Deform->Play(m_Body->GetDeformable(), &m_Body->GetMutableAnimID(playbackSlot), animScript,
+                                const_cast<char*>(scriptName), nullptr, nullptr,
+                                BitCast<void*>(1.0f), BitCast<void*>(1.0f), nullptr,
+                                BitCast<void*>(-1.0f), nullptr) == 0)
+            continue;
+
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
+              __FILE__, __LINE__, scriptName);
+    }
+
+    // Settle the pose.
+    float remaining = APPEARANCE_WARM_UP;
+    double remainingExact = 0.0;
+    do
+    {
+        float const step = remaining < ADVANCE_STEP ? remaining : ADVANCE_STEP;
+        m_Body->Advance(step);
+        remainingExact = (double)remaining - step;
+        remaining = (float)remainingExact;
+    } while (remainingExact > 0.0);
+
+    m_Body->StopAnimations();
+
+    // The second pass.
+    for (std::list<std::string>::iterator it = scripts.begin(); it != scripts.end(); ++it)
+    {
+        char const* const scriptName = it->c_str();
+        int const playbackSlot = AssignScriptSlot(m_Body, scriptName);
+        if (playbackSlot == -1)
+            continue;
+        void* const animScript =
+            GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).Data);
+        if (DALib::g_Deform->Play(m_Body->GetDeformable(), &m_Body->GetMutableAnimID(playbackSlot), animScript,
+                                const_cast<char*>(scriptName), nullptr,
+                                BitCast<void*>(0.3f), BitCast<void*>(1.0f),
+                                BitCast<void*>(1.0f),
+                                reinterpret_cast<void*>(2),
+                                BitCast<void*>(-1.0f), nullptr) != 0)
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
+                  __FILE__, __LINE__, scriptName);
+        }
+    }
+}
+
+// Write the caption to g_NNTextScratchB: pilot and group name, or else the object's name, then
+// m_NameIDs when there is room for a second line. False when it is empty.
+bool CommChannel::BuildCaption()
+{
     g_NNTextScratchB[0] = 0;
     int lineCount = 0;
     CSimple* const watched = SimpleOfWatchable(GetSpeaker().Target());
     if (watched != nullptr)
     {
-        CObject* const object = ObjectOfSimple(watched);
         HUDWideText pilot = {nullptr, 0};
-        if (GetShipPilotNameWhole(object, &pilot) != 0)
+        if (GetShipPilotNameWhole(ObjectOfSimple(watched), &pilot) != 0)
         {
             wcscat(g_NNTextScratchB, pilot.Text);
             lineCount = 1;
@@ -1100,16 +1143,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
             unsigned const groupIDs = static_cast<CShip const*>(ObjectOfSimple(again))->GetGroupName();
             if (groupIDs != 0)
             {
-                if (GetIDsStringWWithRawFallback(groupIDs, idsText, _countof(idsText)) == 0)
-                {
-                    idsText[0] = 0;
-                }
-                if (lineCount > 0)
-                {
-                    wcscat(g_NNTextScratchB, L"\n");
-                }
-                wcscat(g_NNTextScratchB, idsText);
-                ++lineCount;
+                AppendCaptionLine(groupIDs, lineCount);
             }
         }
         if (lineCount == 0)
@@ -1118,12 +1152,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                 GetObjectIDsName(ObjectOfSimple(SimpleOfWatchable(GetSpeaker().Target())));
             if (nameIDsOfObject != 0)
             {
-                if (GetIDsStringWWithRawFallback(nameIDsOfObject, idsText, _countof(idsText)) == 0)
-                {
-                    idsText[0] = 0;
-                }
-                wcscat(g_NNTextScratchB, idsText);
-                lineCount = 1;
+                AppendCaptionLine(nameIDsOfObject, lineCount);
             }
         }
         if (pilot.Text != nullptr)
@@ -1133,21 +1162,9 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     }
     if (m_NameIDs != 0 && lineCount < 2)
     {
-        if (lineCount > 0)
-        {
-            wcscat(g_NNTextScratchB, L"\n");
-        }
-        if (GetIDsStringWWithRawFallback(m_NameIDs, idsText, _countof(idsText)) == 0)
-        {
-            idsText[0] = 0;
-        }
-        wcscat(g_NNTextScratchB, idsText);
-        ++lineCount;
+        AppendCaptionLine(m_NameIDs, lineCount);
     }
-    if (lineCount > 0)
-    {
-        m_CommText->SetText(g_NNTextScratchB);
-    }
+    return lineCount > 0;
 }
 
 // Return true once the channel is idle, including any linger time. Report completion
@@ -1553,24 +1570,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
         }
     }
 
-    // The portrait key light.
-    CEngineLight* const newLight = static_cast<CEngineLight*>(operator new(sizeof(CEngineLight)));
-    EngineLightInit(newLight, LIGHT_NONE);
-    newLight->SetType(LIGHT_POINT, false);
-    Vector const lightPos = {0.23f, 0.31f, -0.92f};
-    newLight->SetPosition(&lightPos);
-    unsigned char const lightColour[3] = {0x80, 0x80, 0x80};
-    newLight->SetColorBytes(lightColour);
-    newLight->SetRadius(RECEIVER_LIGHT_RADIUS);
-    if (newLight->Enable())
-    {
-        m_Light = newLight;
-    }
-    else
-    {
-        EngineLightDelete(newLight);
-        m_Light = nullptr;
-    }
+    m_Light = CreatePortraitLight();
 
     // Channel A takes the receiver's pose, and its window a fixed spot.
     m_PlayerChannel.m_SpeakerRotate = m_SpeakerRotate;
@@ -1847,63 +1847,10 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
             CommCancelled(msg);
             return;
         }
-        if (!IsPlayerObjRwID(msg->Sender))
+        if (!IsPlayerObjRwID(msg->Sender) && !SetDistanceAttenuation(msg, senderObject, targetRw))
         {
-            Vector const objectPos = senderObject->GetPosition();
-            Vector const targetPos = targetRw->GetPosition();
-            float const deltaX = objectPos.x - targetPos.x;
-            float const deltaY = objectPos.y - targetPos.y;
-            float const deltaZ = objectPos.z - targetPos.z;
-            double const length = sqrt((double)deltaX * deltaX +
-                                       (double)deltaY * deltaY +
-                                       (double)deltaZ * deltaZ);
-            float const distance = (float)(length - senderObject->GetRadius());
-            if (IsPlayerObjRwID(msg->Receiver))
-            {
-                // At or beyond FAR_DIST (NaN included).
-                if (!(g_CommPlayerFarDist > distance))
-                {
-                    msg->Attenuation = g_CommPlayerFarDistAtten;
-                }
-                else
-                {
-                    msg->Attenuation = 0.0f;
-                }
-            }
-            else
-            {
-                float maxAtten = 0.0f;
-                float startAtten = 0.0f;
-                float maxDist = 0.0f;
-                if (MaxVoicePriority(msg) > g_WallaPriorityCutoff)
-                {
-                    maxDist = g_ChatterMaxDist;
-                    startAtten = g_ChatterStartAtten;
-                    maxAtten = g_ChatterMaxDistAtten;
-                }
-                else
-                {
-                    maxDist = g_WallaMaxDist;
-                    startAtten = g_WallaStartAtten;
-                    maxAtten = g_WallaMaxDistAtten;
-                }
-                if ((double)distance <= 0.0)
-                {
-                    msg->Attenuation = startAtten;
-                }
-                else if (distance > maxDist)
-                {
-                    CommCancelled(msg);
-                    return;
-                }
-                else
-                {
-                    msg->Attenuation = (float)(
-                        ((double)maxAtten - startAtten) *
-                            ((double)distance / maxDist) +
-                        startAtten);
-                }
-            }
+            CommCancelled(msg);
+            return;
         }
     }
 
@@ -1942,6 +1889,57 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
         return;
     }
     slot->Channel->PlayNoPortrait(msg, !letterbox);
+}
+
+// Attenuate the message by the distance from the sender's surface to the listener. False when
+// chatter is out of earshot.
+bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject* sender, IObjRW* listener)
+{
+    Vector const senderPos = sender->GetPosition();
+    Vector const listenerPos = listener->GetPosition();
+    float const deltaX = senderPos.x - listenerPos.x;
+    float const deltaY = senderPos.y - listenerPos.y;
+    float const deltaZ = senderPos.z - listenerPos.z;
+    double const length = sqrt((double)deltaX * deltaX +
+                               (double)deltaY * deltaY +
+                               (double)deltaZ * deltaZ);
+    float const distance = (float)(length - sender->GetRadius());
+    if (IsPlayerObjRwID(msg->Receiver))
+    {
+        // At or beyond FAR_DIST (NaN included).
+        msg->Attenuation = !(g_CommPlayerFarDist > distance) ? g_CommPlayerFarDistAtten : 0.0f;
+        return true;
+    }
+
+    float maxAtten = 0.0f;
+    float startAtten = 0.0f;
+    float maxDist = 0.0f;
+    if (MaxVoicePriority(msg) > g_WallaPriorityCutoff)
+    {
+        maxDist = g_ChatterMaxDist;
+        startAtten = g_ChatterStartAtten;
+        maxAtten = g_ChatterMaxDistAtten;
+    }
+    else
+    {
+        maxDist = g_WallaMaxDist;
+        startAtten = g_WallaStartAtten;
+        maxAtten = g_WallaMaxDistAtten;
+    }
+    if ((double)distance <= 0.0)
+    {
+        msg->Attenuation = startAtten;
+        return true;
+    }
+    if (distance > maxDist)
+    {
+        return false;
+    }
+    msg->Attenuation = (float)(
+        ((double)maxAtten - startAtten) *
+            ((double)distance / maxDist) +
+        startAtten);
+    return true;
 }
 
 // ============================================================================================

@@ -93,6 +93,9 @@ private:
     // Delete every group and empty m_Groups.
     void DeleteGroups();
 
+    // The group with this id, appended when missing.
+    WeaponGroup* FindOrAddGroup(int id);
+
     WeaponGroups(WeaponGroups const&) = delete;
     WeaponGroups& operator=(WeaponGroups const&) = delete;
 };

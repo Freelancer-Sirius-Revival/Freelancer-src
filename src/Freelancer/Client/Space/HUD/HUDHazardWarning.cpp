@@ -88,12 +88,42 @@ void HUDHazardWarning::Update(float deltaSeconds)
 
     Vector const& shipPos = player->GetPosition();
 
-    // Announce a jump hole within JUMP_HOLE_WARNING_RANGE when its scanned ID changes.
-    bool anomalyInRange = false;
     CShip* const ship = HUDShipOfObjRw(player);
     // A player object that is no ship ends the update with the hazard state unchanged.
     if (ship == nullptr)
         return;
+    AnnounceJumpHoles(ship, shipPos);
+
+    // Nothing more while the ship rides a trade lane (no reset either).
+    if (ship->IsUsingTradelane())
+        return;
+
+    // The zone sample runs every HAZARD_SAMPLE_SECONDS. The rounded sum is stored, the
+    // unrounded one compared; only an ordered >= goes on.
+    double const elapsed = (double)deltaSeconds + (double)Timer;
+    Timer = (float)elapsed;
+    if (!(elapsed >= HAZARD_SAMPLE_SECONDS))
+        return;
+
+    // The zone mask of a HAZARD_SAMPLE_RADIUS sphere about the ship, from the client ObjDB's
+    // zone database.
+    Universe::ISystem const* const zones =
+        static_cast<Universe::ISystem const*>(GetClientObjDB()->GetZoneDB());
+    Geometry::Sphere query;
+    query.center = shipPos;
+    query.radius = HAZARD_SAMPLE_RADIUS;
+    unsigned const newFlags = zones->GetSphereProperties(&query);
+
+    if (newFlags != ZoneFlags)
+        AnnounceZoneHazards(ship, newFlags);
+    ZoneFlags = newFlags;
+    Timer = 0.0f;
+}
+
+// Announce a jump hole within JUMP_HOLE_WARNING_RANGE when its scanned ID changes.
+void HUDHazardWarning::AnnounceJumpHoles(CShip* ship, Vector const& shipPos)
+{
+    bool anomalyInRange = false;
     CEScanner const* const scanner = static_cast<CEScanner const*>(
         ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner != nullptr)
@@ -130,76 +160,55 @@ void HUDHazardWarning::Update(float deltaSeconds)
     }
     if (!anomalyInRange)
         AnomalyID = 0;
+}
 
-    // Nothing more while the ship rides a trade lane (no reset either).
-    if (ship->IsUsingTradelane())
-        return;
-
-    // The zone sample runs every HAZARD_SAMPLE_SECONDS. The rounded sum is stored, the
-    // unrounded one compared; only an ordered >= goes on.
-    double const elapsed = (double)deltaSeconds + (double)Timer;
-    Timer = (float)elapsed;
-    if (!(elapsed >= HAZARD_SAMPLE_SECONDS))
-        return;
-
-    // The zone mask of a HAZARD_SAMPLE_RADIUS sphere about the ship, from the client ObjDB's
-    // zone database.
-    Universe::ISystem const* const zones =
-        static_cast<Universe::ISystem const*>(GetClientObjDB()->GetZoneDB());
-    Geometry::Sphere query;
-    query.center = shipPos;
-    query.radius = HAZARD_SAMPLE_RADIUS;
-    unsigned const newFlags = zones->GetSphereProperties(&query);
-
-    if (newFlags != ZoneFlags)
+// Announce one hazard that newFlags has and ZoneFlags has not, the first match, and switch the
+// radiation warning.
+void HUDHazardWarning::AnnounceZoneHazards(CShip const* ship, unsigned newFlags)
+{
+    // Radiation is only reported outside an atmosphere.
+    bool const outsideAtmosphere = ship->GetAtmosphereSolar() == nullptr;
+    unsigned const radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
+    if (radiation != 0)
     {
-        // Radiation is only reported outside an atmosphere.
-        bool const outsideAtmosphere = ship->GetAtmosphereSolar() == nullptr;
-        unsigned const radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
-        if (radiation != 0)
-        {
-            if (outsideAtmosphere)
-                s_HUDRadiationZoneWarning = true;
-        }
-        else
-        {
-            s_HUDRadiationZoneWarning = false;
-        }
-
-        // One announcement per newly entered hazard, first match wins.
-        if (radiation != 0 && (ZoneFlags & Universe::ZONE_PROP_DAMAGE) == 0)
-        {
-            if (outsideAtmosphere)
-            {
-                QueueHazardVoiceLine(VOICE_DANGER);
-                QueueHazardVoiceLine(VOICE_RADIATION_DAMAGE);
-            }
-        }
-        else if ((newFlags & ZONE_PROP_MINES) != 0 && (ZoneFlags & ZONE_PROP_MINES) == 0)
-        {
-            QueueHazardVoiceLine(VOICE_DANGER);
-            QueueHazardVoiceLine(VOICE_MINES_DETECTED);
-        }
-        else if ((newFlags & ZONE_PROP_VOLATILE_GASES) != 0 &&
-                 (ZoneFlags & ZONE_PROP_VOLATILE_GASES) == 0)
-        {
-            QueueHazardVoiceLine(VOICE_DANGER);
-            QueueHazardVoiceLine(VOICE_VOLATILE_GASES);
-        }
-        else if ((newFlags & Universe::ZONE_PROP_INTERFERENCE) != 0 && (ZoneFlags & Universe::ZONE_PROP_INTERFERENCE) == 0)
-        {
-            QueueHazardVoiceLine(VOICE_WARNING);
-            QueueHazardVoiceLine(VOICE_SENSOR_EFFICIENCY);
-        }
-        else if ((newFlags & Universe::ZONE_PROP_DRAG) != 0 && (ZoneFlags & Universe::ZONE_PROP_DRAG) == 0)
-        {
-            QueueHazardVoiceLine(VOICE_WARNING);
-            QueueHazardVoiceLine(VOICE_INCREASED_DRAG);
-        }
+        if (outsideAtmosphere)
+            s_HUDRadiationZoneWarning = true;
+    }
+    else
+    {
+        s_HUDRadiationZoneWarning = false;
     }
 
-    ZoneFlags = newFlags;
-    Timer = 0.0f;
+    // One announcement per newly entered hazard, first match wins.
+    if (radiation != 0 && (ZoneFlags & Universe::ZONE_PROP_DAMAGE) == 0)
+    {
+        if (outsideAtmosphere)
+        {
+            QueueHazardVoiceLine(VOICE_DANGER);
+            QueueHazardVoiceLine(VOICE_RADIATION_DAMAGE);
+        }
+    }
+    else if ((newFlags & ZONE_PROP_MINES) != 0 && (ZoneFlags & ZONE_PROP_MINES) == 0)
+    {
+        QueueHazardVoiceLine(VOICE_DANGER);
+        QueueHazardVoiceLine(VOICE_MINES_DETECTED);
+    }
+    else if ((newFlags & ZONE_PROP_VOLATILE_GASES) != 0 &&
+             (ZoneFlags & ZONE_PROP_VOLATILE_GASES) == 0)
+    {
+        QueueHazardVoiceLine(VOICE_DANGER);
+        QueueHazardVoiceLine(VOICE_VOLATILE_GASES);
+    }
+    else if ((newFlags & Universe::ZONE_PROP_INTERFERENCE) != 0 && (ZoneFlags & Universe::ZONE_PROP_INTERFERENCE) == 0)
+    {
+        QueueHazardVoiceLine(VOICE_WARNING);
+        QueueHazardVoiceLine(VOICE_SENSOR_EFFICIENCY);
+    }
+    else if ((newFlags & Universe::ZONE_PROP_DRAG) != 0 && (ZoneFlags & Universe::ZONE_PROP_DRAG) == 0)
+    {
+        QueueHazardVoiceLine(VOICE_WARNING);
+        QueueHazardVoiceLine(VOICE_INCREASED_DRAG);
+    }
 }
 
 // Retail: 0x004f5330

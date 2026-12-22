@@ -106,7 +106,15 @@ public:
     void HailFromRadioKey();
 
 private:
+    void ShowFallbackLabels(CSimple* simple, CShip const* ship, uintptr_t hide);
+    void DropInvalidTarget();
+    void UpdateFormationButton();
+    void HideTargetDetails();
+    void InviteTargetToGroup();
+    void RequestTrade();
     void UpdateButtons(bool full);
+    void UpdateRankLine(CShip const* viewShip);
+    void UpdateScanButton(CShip const* viewShip);
     void UpdateTradeButton();
     // Keep the player ship's target valid; returns CShip::GetTarget.
     IObjRW* SyncPlayerTarget();

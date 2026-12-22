@@ -356,6 +356,8 @@ protected:
     Vector m_HomePosition;              // derived ctors
 
 private:
+    void SetViewportToHitBox(float screenShift);
+
     CHUDTargetBase(CHUDTargetBase const&) = delete;
     CHUDTargetBase& operator=(CHUDTargetBase const&) = delete;
 };
