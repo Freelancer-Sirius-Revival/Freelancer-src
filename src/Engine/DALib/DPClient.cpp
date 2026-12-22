@@ -299,7 +299,6 @@ bool CDPClient::EnumerateHosts()
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
-// Failure after address creation retains the addresses; this API does not unwind them.
 // Retail: 0x065c29d0
 bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, unsigned long enumCount,
                                unsigned long retryInterval, unsigned long timeOut)
@@ -319,26 +318,25 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
         return false;
     if (CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address,
                          (void**)(&deviceAddr)) != S_OK)
+    {
+        hostAddr->Release();
         return false;
+    }
 
     wchar_t url[0x400];
     _swprintf(url, L"x-directplay:/hostname=%s", hostAddress);
-    if (hostAddr->BuildFromURLW(url) != S_OK)
-        return false;
-    if (hostAddr->SetSP(&CLSID_DP8SP_TCPIP) != S_OK)
-        return false;
-    if (deviceAddr->SetSP(&CLSID_DP8SP_TCPIP) != S_OK)
-        return false;
-    if (port != 0 && hostAddr->AddComponent(L"port", &port, sizeof(port), DPNA_DATATYPE_DWORD) != S_OK)
-        return false;
-
-    const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, enumCount, retryInterval,
-                                          timeOut, this, &asyncHandle, DPNENUMHOSTS_NOBROADCASTFALLBACK);
-    if (hr != S_OK && hr != DPNSUCCESS_PENDING)
-        return false;
-    hostAddr->Release();
+    bool started = false;
+    if (hostAddr->BuildFromURLW(url) == S_OK && hostAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
+        deviceAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
+        (port == 0 || hostAddr->AddComponent(L"port", &port, sizeof(port), DPNA_DATATYPE_DWORD) == S_OK))
+    {
+        const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, enumCount, retryInterval,
+                                              timeOut, this, &asyncHandle, DPNENUMHOSTS_NOBROADCASTFALLBACK);
+        started = hr == S_OK || hr == DPNSUCCESS_PENDING;
+    }
     deviceAddr->Release();
-    return true;
+    hostAddr->Release();
+    return started;
 }
 
 // Retail: 0x065c2bc0
