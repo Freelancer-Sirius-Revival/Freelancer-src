@@ -171,6 +171,11 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     // The ship enters the lane at once if it is inside the ring, or if the leader joins between two
     // rings.
     IObjInspect const* const entranceRing = sys->Timers.FindVerifiedObject(&order.EntranceRingID);
+    IObjRW* const nextRing = sys->Timers.FindVerifiedObject(&order.NextRingID);
+    // The IDs can come from a packet. An order with an unknown ring has no effect.
+    if (entranceRing == nullptr || nextRing == nullptr)
+        return false;
+
     float ringRadius = 0.0f;
     Vector ringCenter = { 0.0f, 0.0f, 0.0f };
     entranceRing->GetPhysicalRadius(ringRadius, ringCenter);
@@ -188,7 +193,6 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
 
     if (joinNow)
     {
-        IObjRW* const nextRing = sys->Timers.FindVerifiedObject(&order.NextRingID);
         IObjAffect* const affect = owner;
         int const committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane != 0, order.SpawnOffset);
         if (committed != 0)

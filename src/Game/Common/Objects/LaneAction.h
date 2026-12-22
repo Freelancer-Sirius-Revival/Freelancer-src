@@ -7,7 +7,7 @@
 // A lane hardpoint of a ring, in world space.
 struct LaneRingTransform
 {
-    IObjInspect const* Ring;
+    unsigned int RingID;
     Matrix Orient;
     Vector Pos;
 };
@@ -27,8 +27,8 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    IObjInspect const* GetEntranceRing() const { return m_EntranceRing; }
-    LaneRingTransform const& GetLegStartXform() const { return m_LegStartXform; }
+    unsigned int GetEntranceRingID() const { return m_EntranceRingID; }
+    unsigned int GetLegStartRingID() const { return m_LegStartXform.RingID; }
 
     // The ship turns away from the lane and slows down.
     void RequestExit();
@@ -39,6 +39,7 @@ private:
     IObjRW* TradelaneObj() const;
     void InitializeApproach(bool midLane);
     void BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform);
+    void SetLegEnd(IObjInspect const* ring);
     void ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b,
                             float* outProgress, Transform* outResult);
     bool StepLeaving(float dt);
@@ -48,9 +49,10 @@ private:
     void ApplyEntryAlignmentBlend();
 
     BaseWatcher m_TradelaneObjWatcher;
-    IObjInspect const* m_EntranceRing;  // stays fixed for the stop notification
+    unsigned int m_EntranceRingID;     // stays fixed for the stop notification
     LaneRingTransform m_LegStartXform;
-    LaneRingTransform m_LegEndXform;   // Ring becomes null after the final crossing
+    LaneRingTransform m_LegEndXform;   // RingID becomes 0 after the final crossing
+    BaseWatcher m_LegEndRing;
 
     enum
     {

@@ -852,10 +852,7 @@ unsigned CShip::GetTradelaneEntranceRing()
     IAction* const action = m_Actions.Find("LaneAction");
     if (action == nullptr)
         return 0;
-    CLaneAction const* const lane = static_cast<CLaneAction const*>(action);
-    if (lane->GetEntranceRing() == nullptr)
-        return 0;
-    return lane->GetEntranceRing()->GetID();
+    return static_cast<CLaneAction const*>(action)->GetEntranceRingID();
 }
 
 // Retail: 0x062b1840
@@ -864,10 +861,7 @@ unsigned CShip::GetTradelaneExitRing()
     IAction* const action = m_Actions.Find("LaneAction");
     if (action == nullptr)
         return 0;
-    CLaneAction const* const lane = static_cast<CLaneAction const*>(action);
-    if (lane->GetLegStartXform().Ring == nullptr)
-        return 0;
-    return lane->GetLegStartXform().Ring->GetID();
+    return static_cast<CLaneAction const*>(action)->GetLegStartRingID();
 }
 
 // Retail: 0x062b17c0

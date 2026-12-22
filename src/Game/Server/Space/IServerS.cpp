@@ -595,7 +595,22 @@ void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThruste
     static_cast<IObjAffect*>(obj)->ToggleThrusters(info.Activate, (int)playerID);
 }
 
-// Only for the own ship of the sender. The other players are told.
+// Helpers local to this file.
+namespace
+{
+    bool IsTradeLaneRing(CStarSystem const* system, unsigned int objectID)
+    {
+        CSrvGameObject* ring = nullptr;
+        CStarSystem* ringSystem = nullptr;
+        if (!Server_FindObject(objectID, ring, ringSystem) || ringSystem != system)
+            return false;
+        unsigned int type = 0;
+        ring->GetType(type);
+        return (type & OBJ_TRADELANE_RING) != 0;
+    }
+} // namespace
+
+// Only for the own ship of the sender and two rings of its system. The other players are told.
 // Retail: 0x06cf0a90
 void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info)
 {
@@ -605,6 +620,8 @@ void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info
     if (!Server_FindObject(info.ObjectID, obj, sys))
         return;
     if (sys == nullptr)
+        return;
+    if (!IsTradeLaneRing(sys, info.TradelaneRing1) || !IsTradeLaneRing(sys, info.TradelaneRing2))
         return;
     AntiCheat::OnTradeLane(playerID, true);
     sys->NotifyGoTradelane(info.ObjectID, info.TradelaneRing1, info.TradelaneRing2,

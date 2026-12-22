@@ -84,14 +84,14 @@ CLaneAction::CLaneAction(IObjInspect const* entranceRing, IObjInspect const* sec
     TransformSetIdentity(m_LanePose);
 
     m_TradelaneObjWatcher.Set(traveller);
-    m_EntranceRing = entranceRing;
+    m_EntranceRingID = entranceRing->GetID();
 
     unsigned nextRingID = 0;
     entranceRing->TraverseRings(nextRingID, true);
     m_Forward = nextRingID == secondRing->GetID();
 
     BuildRingTransform(entranceRing, m_LegStartXform);
-    BuildRingTransform(secondRing, m_LegEndXform);
+    SetLegEnd(secondRing);
 
     m_TurnOnExit = false;
     m_SecondsInLane = 0.0f;
@@ -153,7 +153,7 @@ void CLaneAction::Stop(bool skipStopTradelane)
 // Retail: 0x062c1880
 void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform)
 {
-    outXform.Ring = ring;
+    outXform.RingID = ring->GetID();
 
     Vector hpPos;
     Matrix hpRightOrient;
@@ -181,6 +181,12 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     outXform.Orient = MultiplyMatrices(hpRightOrient, rotY);
 }
 
+void CLaneAction::SetLegEnd(IObjInspect const* ring)
+{
+    m_LegEndRing.Set(static_cast<IObjRW const*>(ring));
+    BuildRingTransform(ring, m_LegEndXform);
+}
+
 // Retail: 0x062c1490
 void CLaneAction::InitializeApproach(bool midLane)
 {
@@ -189,7 +195,7 @@ void CLaneAction::InitializeApproach(bool midLane)
         // The ship starts between two rings. The first leg can also be the last.
         m_LaneState = LANE_CRUISE;
         unsigned nextRingID = 0;
-        m_LegEndXform.Ring->TraverseRings(nextRingID, m_Forward);
+        WatchedObject(m_LegEndRing)->TraverseRings(nextRingID, m_Forward);
         if (nextRingID == 0)
         {
             m_LaneState = LANE_LAST_LEG;
@@ -317,12 +323,15 @@ void CLaneAction::AdvanceRingLeg(float& progress)
         return;
 
     unsigned nextRingID = 0;
-    m_LegEndXform.Ring->TraverseRings(nextRingID, m_Forward);
+    IObjRW* const reachedRing = WatchedObject(m_LegEndRing);
+    if (reachedRing != nullptr)
+        reachedRing->TraverseRings(nextRingID, m_Forward);
     m_LegStartXform = m_LegEndXform;
 
-    if (nextRingID != 0)
+    IObjRW* const nextRing = nextRingID != 0 ? objDB->FindByID(&nextRingID) : nullptr;
+    if (nextRing != nullptr)
     {
-        BuildRingTransform(objDB->FindByID(&nextRingID), m_LegEndXform);
+        SetLegEnd(nextRing);
 
         // The distance beyond the ring counts for the new leg.
         progress = (float)fmod((double)progress, 1.0);
@@ -330,14 +339,24 @@ void CLaneAction::AdvanceRingLeg(float& progress)
         if (m_LaneState != LANE_LAST_LEG)
         {
             unsigned afterNextID = nextRingID;
-            m_LegEndXform.Ring->TraverseRings(afterNextID, m_Forward);
+            nextRing->TraverseRings(afterNextID, m_Forward);
             if (afterNextID == 0)
                 m_LaneState = LANE_LAST_LEG;
         }
     }
     else
     {
-        m_LegEndXform.Ring = nullptr;
+        // The lane ends here.
+        if (nextRingID != 0)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: Tradelane ring 0x%08x has a %s that does not exist, 0x%08x; "
+                    "the ship leaves the lane\n",
+                    __FILE__, __LINE__, m_LegStartXform.RingID, m_Forward ? "next_ring" : "prev_ring",
+                    nextRingID);
+        }
+        m_LegEndRing.Set(nullptr);
+        m_LegEndXform.RingID = 0;
         m_LaneState = LANE_LEAVING;
     }
 }
@@ -458,11 +477,13 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         ProjectOntoSegment(m_LegStartXform, m_LegEndXform, &progress, &m_LanePose);
     }
 
-    // A disruption acts from half of the way to the damaged ring.
-    if (m_LegEndXform.Ring != nullptr)
+    // A disruption acts from half of the way to the damaged or destroyed ring.
+    if (m_LegEndXform.RingID != 0)
     {
-        float health = 1.0f;
-        m_LegEndXform.Ring->GetStatus(health);
+        IObjRW const* const ring = WatchedObject(m_LegEndRing);
+        float health = ring != nullptr ? 1.0f : 0.0f;
+        if (ring != nullptr)
+            ring->GetStatus(health);
 
         if (health != 1.0f && (double)progress >= LANE_DISRUPTION_PROGRESS)
         {
