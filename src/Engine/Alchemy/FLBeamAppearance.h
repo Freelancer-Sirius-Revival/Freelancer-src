@@ -39,41 +39,35 @@ namespace AlchemyImpl
         void CreatePropertySet() override;
 
     private:
-        // Idx[0] of a BeamRingState before the first ring.
-        static constexpr unsigned short NO_PREVIOUS_RING = 0xffff;
+        // The vertices of a ring: two per rail.
+        static constexpr int RING_CORNER_COUNT = 4;
 
-        // FillRibbon's ring state, handed to EvalRingParams / EmitRing: the previous ring's
-        // four vertex indices (Idx[0] == NO_PREVIOUS_RING until the first ring), the ring
-        // counter, the node, the ribbon basis (the camera transform composed with
-        // m_NodeWorldXform) and the previous ring's centre.
+        // What the next ring needs of the ribbon: the previous ring's vertex indices and centre,
+        // the number of rings so far and the axes of the rails (the camera's rotation composed
+        // with m_NodeWorldXform's), one per column.
         struct BeamRingState
         {
-            unsigned short Idx[4];
-            long Counter;
-            CFLBeamAppearance* Node;
-            Transform Xform;
-            Vector PrevPos;
+            unsigned short Idx[RING_CORNER_COUNT] = {};
+            long Counter = 0;
+            Matrix Axes;
+            Vector PrevPos = {};
         };
 
         // Blend, texture, fill mode (scoped) and the node's view transform.
         void ApplyDrawState();
+        BoundingSphere GetRingSphere(const PooledParticle* p) const;
         // The ribbon over the particle list (newest first).
         void FillRibbon();
-        bool FindFieldTip(const PooledParticle* head, Vector& tip);
-        void EmitTipCap(BeamRingState& state, const PooledParticle* head, const Vector& tip);
-        // Half width, {R, G, B, A} and the ring's V for particle p.
-        void EvalRingParams(const BeamRingState& state, const PooledParticle* p, float* outHalfWidth,
-                            float* outRGBA, float* outV);
-        // Packs that {R, G, B, A} into a diffuse colour.
-        static unsigned long PackRingColor(const float* rgba);
+        bool FindFieldTip(const Vector& headPos, Vector& outTip) const;
+        // Half width, colour and V of particle p's ring.
+        void EvalRingParams(const PooledParticle* p, long ringIndex, float& outHalfWidth,
+                            unsigned long& outDiffuse, float& outV) const;
         // One ring of four vertices at pos, joined to the previous ring.
         void EmitRing(BeamRingState& state, const PooledParticle* p, const Vector& pos);
-        // The join both of them run once Idx[0] != NO_PREVIOUS_RING: APP_FLAG_QUAD_TEXTURE -> a centre
-        // vertex and eight triangles, else two quads.
         void JoinRing(const BeamRingState& state, const Vector& pos, unsigned long diffuse,
                       const unsigned short* newIdx);
 
-        // Cleared by the constructor, flipped by every spawn; EvalRingParams / EmitRing pick
+        // Cleared by the constructor, flipped by every spawn; EvalRingParams picks
         // V0 or V1 by comparing it with the ring counter's low bit.
         bool m_RibbonParity;
     };

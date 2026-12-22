@@ -128,6 +128,8 @@ namespace AlchemyImpl
     };
     __declspec(noinline) void MergePerpRectBoundsSphere(BoundingSphere* sphere,
         const Vector& center, const float& radius, PerpRectBoundsDistance distanceKind);
+    // Grows sphere to the smallest sphere around itself and other.
+    void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other);
     void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, RpTextureHandle* handle);
     void CallRenderPipelineSetTransform(IRenderPipeline* pipeline, const Transform* xform);
     void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,

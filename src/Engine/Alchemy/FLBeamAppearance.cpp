@@ -8,11 +8,9 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
-#include "MathKernels.h"
-#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 
-#include <cstdint>
+#include <algorithm>
 #include <cstring>
 #include <new>
 
@@ -28,16 +26,26 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Indices (a, b, c) in that order.
-        void StoreBeamTriangle(unsigned short a, unsigned short b, unsigned short c)
+        // Whether two ring centres are far enough apart to draw the segment between them.
+        bool IsLongSegment(const Vector& segment)
         {
-            g_BeamDrawContext.SubmitTriangleIndices(a, b, c);
+            return Dot(segment, segment) > MIN_SEGMENT_LENGTH_SQUARED;
         }
 
-        // Indices (a, b, c, c, b, d) on the beam context.
-        void StoreBeamQuad(unsigned short a, unsigned short b, unsigned short c, unsigned short d)
+        unsigned short SubmitBeamVertex(const Vector& pos, unsigned long diffuse, float u, float v)
         {
-            g_BeamDrawContext.SubmitQuadIndices(a, b, c, d);
+            return g_BeamDrawContext.SubmitVertex(pos.x, pos.y, pos.z, diffuse, u, v);
+        }
+
+        // The colour 0xAARRGGBB of {R, G, B} and alpha, each cut to an integer. The products are
+        // double, so that no channel is rounded up to the next integer.
+        unsigned long PackRingColor(const float* rgb, float alpha)
+        {
+            const int a = (int)((double)alpha * 255.0);
+            const int r = (int)((double)rgb[0] * 255.0) & 0xff;
+            const int g = (int)((double)rgb[1] * 255.0) & 0xff;
+            const int b = (int)((double)rgb[2] * 255.0) & 0xff;
+            return ((unsigned long)a << 24) | (unsigned long)(r << 16 | g << 8 | b);
         }
     } // namespace
 
@@ -99,17 +107,13 @@ namespace AlchemyImpl
     // The beam's per-node update, reached from IAlchemy's update walk like every other
     // node's: the basic update without a frame step, then fields and integration. dt is
     // not clamped here.
-    #pragma float_control(except, on, push)
     // Retail: 0x0620de30
     Genresult DACOM_API CFLBeamAppearance::UpdateNode(float dt)
     {
-        const double delta = LoadAppearanceScalar(dt);
-        m_Age = (float)(delta + m_Age);
+        m_Age += dt;
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        NameKey key;
-        key.Name = TEX_NAME_UNKNOWN;
-        key.CRC = m_Descriptor->TextureCRC;
+        const NameKey key = {TEX_NAME_UNKNOWN, m_Descriptor->TextureCRC};
         m_Texture.SetTexture(&key);
         if (m_Texture.GetHandle() == FXTextureWrapper::NO_HANDLE)
             m_Texture.Resolve();
@@ -117,148 +121,37 @@ namespace AlchemyImpl
         IntegratePool(this, &g_PoolBeam, dt);
         return GR_OK;
     }
-    #pragma float_control(pop)
 
-    // Helpers local to this file.
-    namespace
+    // The sphere around one ring, without the level of detail scale of the drawn ring.
+    BoundingSphere CFLBeamAppearance::GetRingSphere(const PooledParticle* p) const
     {
-        // The peeled pass loads z, y, x before any products; the loop rounds the YZ + X
-        // squared distance to float before the distance is taken.
-        #pragma optimize("", off)
-        #pragma float_control(except, on, push)
-        __declspec(noinline) void StoreBeamBoundsSphere(BoundingSphere* sphere,
-            const PooledParticle* particle, const double& frame, const float& primary)
-        {
-            const double product = frame * primary;
-            sphere->Center.x = particle->Pos.x;
-            sphere->Center.y = particle->Pos.y;
-            const double radius = product * 0.5;
-            sphere->Center.z = particle->Pos.z;
-            StoreAlchemyFpuFloat(sphere->Radius, radius);
-        }
+        const float t = p->InvDuration * p->Age;
+        const double size = m_Descriptor->PrimarySizeRamp->Eval(m_AppearanceOuterTime, t);
+        const double width = m_Descriptor->TexFrameRamp->Eval(m_AppearanceOuterTime, t);
+        return {p->Pos, (float)(width * size * 0.5)};
+    }
 
-        // Only the tail uses the unrounded squared distance in the inverse square root step.
-        __declspec(noinline) void MergeBeamBoundsSphere(BoundingSphere* sphere,
-            const Vector& center, const float& radius, PerpRectBoundsDistance distanceKind)
-        {
-            const double differenceZ = (double)center.z - sphere->Center.z;
-            const double differenceY = (double)center.y - sphere->Center.y;
-            const double differenceX = (double)center.x - sphere->Center.x;
-            float difference[3];
-            StoreAlchemyFpuFloat(difference[0], differenceX);
-            StoreAlchemyFpuFloat(difference[1], differenceY);
-            StoreAlchemyFpuFloat(difference[2], differenceZ);
-            double lengthSquared;
-            float roundedLengthSquared;
-            if (distanceKind == PerpRectBoundsDistance::PERP_UNROUNDED_XYZ)
-            {
-                const double z = LoadAppearanceScalar(difference[2]);
-                const double y = LoadAppearanceScalar(difference[1]);
-                const double x = LoadAppearanceScalar(difference[0]);
-                const double squareX = x * x;
-                const double squareY = y * y;
-                const double sumXy = squareX + squareY;
-                const double squareZ = z * z;
-                lengthSquared = sumXy + squareZ;
-                StoreAlchemyFpuFloat(roundedLengthSquared, lengthSquared);
-            }
-            else
-            {
-                const double squareY = (double)difference[1] * difference[1];
-                const double squareZ = (double)difference[2] * difference[2];
-                const double sumYz = squareY + squareZ;
-                const double squareX = (double)difference[0] * difference[0];
-                StoreAlchemyFpuFloat(roundedLengthSquared, sumYz + squareX);
-                lengthSquared = roundedLengthSquared;
-            }
-            const double inverseLength = AppearanceInverseLength(lengthSquared, roundedLengthSquared);
-            const double distance = inverseLength * lengthSquared;
-            float roundedDistance;
-            StoreAlchemyFpuFloat(roundedDistance, distance);
-            // Each test below takes its branch only for an ordered result.
-            if (distance + sphere->Radius < radius)
-            {
-                sphere->Center = center;
-                sphere->Radius = radius;
-                return;
-            }
-            if ((double)radius + roundedDistance < sphere->Radius)
-                return;
-            const float newRadius = (float)(
-                (((double)radius + sphere->Radius) + roundedDistance) * 0.5);
-            if (!((double)roundedDistance <= BOUNDS_MERGE_MIN_DISTANCE))
-            {
-                const double inverseDistance = 1.0 / roundedDistance;
-                StoreAlchemyFpuFloat(difference[0], inverseDistance * difference[0]);
-                StoreAlchemyFpuFloat(difference[1], inverseDistance * difference[1]);
-                StoreAlchemyFpuFloat(difference[2], inverseDistance * difference[2]);
-                const float step = (float)((double)newRadius - sphere->Radius);
-                const double stepZ = (double)step * difference[2];
-                const double stepY = (double)step * difference[1];
-                const double stepX = (double)step * difference[0];
-                float offset[3];
-                StoreAlchemyFpuFloat(offset[0], stepX);
-                StoreAlchemyFpuFloat(offset[1], stepY);
-                StoreAlchemyFpuFloat(offset[2], stepZ);
-                StoreAlchemyFpuFloat(sphere->Center.x, (double)offset[0] + sphere->Center.x);
-                StoreAlchemyFpuFloat(sphere->Center.y, (double)offset[1] + sphere->Center.y);
-                StoreAlchemyFpuFloat(sphere->Center.z, (double)offset[2] + sphere->Center.z);
-            }
-            sphere->Radius = newRadius;
-        }
-        #pragma float_control(pop)
-        #pragma optimize("", on)
-    } // namespace
-
-    // The billboard bounds walk (see CFXBasicAppearance::GetBoundingSphere) over the
-    // particle list with the beam radius.
-    #pragma float_control(except, on, push)
+    // The sphere around the rings, in world space: the first, then the last, then those between
+    // them.
     // Retail: 0x062050c0
     Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
         const PooledParticle* const head = m_InstanceListHead;
         if (head == nullptr)
             return GR_GENERIC;
-        const double firstAge = LoadAppearanceScalar(head->Age);
-        const float firstTime = static_cast<float>(firstAge * head->InvDuration);
-        const float primary = static_cast<float>(ForwardAppearanceSingleEval(
-            m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, firstTime));
-        const double frame = ForwardAppearanceSingleEval(
-            m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, firstTime);
-        StoreBeamBoundsSphere(outSphere, head, frame, primary);
+
+        BoundingSphere sphere = GetRingSphere(head);
         const PooledParticle* const tail = m_InstanceListTail;
         if (head != tail)
         {
-            const double tailAge = LoadAppearanceScalar(tail->Age);
-            const float tailTime = static_cast<float>(tailAge * tail->InvDuration);
-            const float tailPrimary = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailTime));
-            const double tailFrame = ForwardAppearanceSingleEval(
-                m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, tailTime);
-            BoundingSphere tailSphere;
-            StoreBeamBoundsSphere(&tailSphere, tail, tailFrame, tailPrimary);
-            MergeBeamBoundsSphere(outSphere, tailSphere.Center, tailSphere.Radius,
-                PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
-            const PooledParticle* particle = head->Next;
-            for (; particle != tail; particle = particle->Next)
-            {
-                const float time = static_cast<float>((double)particle->InvDuration * particle->Age);
-                const float particlePrimary = static_cast<float>(ForwardAppearanceSingleEval(
-                    m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, time));
-                const double particleFrame = ForwardAppearanceSingleEval(
-                    m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, time);
-                BoundingSphere sphere;
-                StoreBeamBoundsSphere(&sphere, particle, particleFrame, particlePrimary);
-                MergeBeamBoundsSphere(outSphere, sphere.Center, sphere.Radius,
-                    PerpRectBoundsDistance::RECT_ROUNDED_YZX);
-            }
+            MergeBoundingSphere(sphere, GetRingSphere(tail));
+            for (const PooledParticle* p = head->Next; p != tail; p = p->Next)
+                MergeBoundingSphere(sphere, GetRingSphere(p));
         }
-        Vector worldCenter;
-        TransformPerpBoundsCenter(m_NodeWorldXform, worldCenter, outSphere->Center);
-        outSphere->Center = worldCenter;
+        outSphere->Radius = sphere.Radius;
+        Shared3DMath()->TransformXform(outSphere->Center, m_NodeWorldXform, sphere.Center);
         return GR_OK;
     }
-    #pragma float_control(pop)
 
     // The basic draw's shape on batch list 3 and the beam draw context; the tail is the
     // same sequence as EndBatchedDraw.
@@ -384,427 +277,149 @@ namespace AlchemyImpl
         g_RenderPipeline->SetModelview(&viewWorld);
     }
 
-    // Helpers local to this file.
-    namespace
-    {
-        // Beam's vector helpers keep Z/Y/X calculations before X/Y/Z float stores.
-        #pragma optimize("", off)
-        #pragma float_control(except, on, push)
-        __declspec(noinline) void BeamSubtract(Vector& out, const Vector& a, const Vector& b)
-        {
-            const double z = (double)a.z - b.z;
-            const double y = (double)a.y - b.y;
-            const double x = (double)a.x - b.x;
-            StoreAlchemyFpuFloat(out.x, x);
-            StoreAlchemyFpuFloat(out.y, y);
-            StoreAlchemyFpuFloat(out.z, z);
-        }
-        __declspec(noinline) void BeamAdd(Vector& out, const Vector& a, const Vector& b)
-        {
-            const double z = (double)a.z + b.z;
-            const double y = (double)a.y + b.y;
-            const double x = (double)a.x + b.x;
-            StoreAlchemyFpuFloat(out.x, x);
-            StoreAlchemyFpuFloat(out.y, y);
-            StoreAlchemyFpuFloat(out.z, z);
-        }
-        __declspec(noinline) void BeamScale(Vector& out, const Vector& value, const float& scale)
-        {
-            const double z = (double)scale * value.z;
-            const double y = (double)scale * value.y;
-            const double x = (double)scale * value.x;
-            StoreAlchemyFpuFloat(out.x, x);
-            StoreAlchemyFpuFloat(out.y, y);
-            StoreAlchemyFpuFloat(out.z, z);
-        }
-        // Column `column` of the matrix.
-        __declspec(noinline) void BeamBasis(Vector& out, const Matrix& matrix, int column)
-        {
-            const double z = LoadAppearanceScalar(matrix.e[2][column]);
-            const double y = LoadAppearanceScalar(matrix.e[1][column]);
-            const double x = LoadAppearanceScalar(matrix.e[0][column]);
-            StoreAlchemyFpuFloat(out.x, x);
-            StoreAlchemyFpuFloat(out.y, y);
-            StoreAlchemyFpuFloat(out.z, z);
-        }
-        __declspec(noinline) bool BeamLongSegmentXyz(const Vector& value)
-        {
-            const double x = (double)value.x * value.x;
-            const double y = (double)value.y * value.y;
-            const double xy = x + y;
-            const double z = (double)value.z * value.z;
-            return xy + z > MIN_SEGMENT_LENGTH_SQUARED;
-        }
-        __declspec(noinline) void BeamNegate(Vector& out, const Vector& value)
-        {
-            const double z = -(double)value.z;
-            const double y = -(double)value.y;
-            const double x = -(double)value.x;
-            StoreAlchemyFpuFloat(out.x, x);
-            StoreAlchemyFpuFloat(out.y, y);
-            StoreAlchemyFpuFloat(out.z, z);
-        }
-        // Express the head's age as a fraction of the interval between the first two particles.
-        __declspec(noinline) double BeamExtrapolation(const float& nextAge, const float& headAge)
-        {
-            const double denominator = (double)nextAge - headAge;
-            return (double)headAge / denominator;
-        }
-        __declspec(noinline) bool BeamLongSegmentXzy(const Vector& value)
-        {
-            const double x = (double)value.x * value.x;
-            const double z = (double)value.z * value.z;
-            const double xz = x + z;
-            const double y = (double)value.y * value.y;
-            return xz + y > MIN_SEGMENT_LENGTH_SQUARED;
-        }
-        // The cap ring's writer copies its arguments as raw words. EmitRing's writer converts
-        // them through x87 only after its capacity gate (v, u, z, y, x, in that order).
-        __declspec(noinline) unsigned short StoreBeamRawVertex(const Vector& pos,
-            unsigned long diffuse, const float& u, const float& v)
-        {
-            const long count = g_BeamDrawContext.VertCount;
-            if (count > (long)g_BeamDrawContext.GetRequestedVerts())
-                return (unsigned short)g_BeamDrawContext.GetRequestedVerts();
-            AlchemyVertex* const vertex = g_BeamDrawContext.LockedVerts;
-            BitCopy(vertex->x, pos.x);
-            BitCopy(vertex->y, pos.y);
-            BitCopy(vertex->z, pos.z);
-            vertex->Diffuse = diffuse;
-            BitCopy(vertex->u, u);
-            BitCopy(vertex->v, v);
-            g_BeamDrawContext.LockedVerts = vertex + 1;
-            g_BeamDrawContext.VertCount = (unsigned short)(count + 1);
-            return (unsigned short)count;
-        }
-        __declspec(noinline) unsigned short StoreBeamConvertedVertex(const Vector& pos,
-            unsigned long diffuse, const float& u, const float& v)
-        {
-            const long count = g_BeamDrawContext.VertCount;
-            if (count > (long)g_BeamDrawContext.GetRequestedVerts())
-                return (unsigned short)g_BeamDrawContext.GetRequestedVerts();
-            AlchemyVertex words;
-            words.v = (float)LoadAppearanceScalar(v);
-            words.u = (float)LoadAppearanceScalar(u);
-            const double z = LoadAppearanceScalar(pos.z);
-            AlchemyVertex* const vertex = g_BeamDrawContext.LockedVerts;
-            words.z = (float)z;
-            words.y = (float)LoadAppearanceScalar(pos.y);
-            words.x = (float)LoadAppearanceScalar(pos.x);
-            words.Diffuse = diffuse;
-            *vertex = words;
-            g_BeamDrawContext.LockedVerts = vertex + 1;
-            g_BeamDrawContext.VertCount = (unsigned short)(count + 1);
-            return (unsigned short)count;
-        }
-        #pragma float_control(pop)
-        #pragma optimize("", on)
-    } // namespace
-
-    #pragma float_control(except, on, push)
     // The first associated "FLBeamField" field pins the tip. False when there is none or when the
     // tip is not more than 0.1 from the head.
-    bool CFLBeamAppearance::FindFieldTip(const PooledParticle* head, Vector& tip)
+    bool CFLBeamAppearance::FindFieldTip(const Vector& headPos, Vector& outTip) const
     {
-        const long fieldTotal = (long)m_FieldCount;
-        for (long fieldIndex = 0; fieldIndex < fieldTotal; ++fieldIndex)
+        for (unsigned long index = 0; index < m_FieldCount; ++index)
         {
-            IGenericFx* field = AsFXNode(m_AssociatedFields[fieldIndex]);
+            IGenericFx* const field = AsFXNode(m_AssociatedFields[index]);
             if (strcmp(field->GetFXFactoryName(), "FLBeamField") != 0)
                 continue;
 
             Transform* fieldWorld = nullptr;
             field->GetNodeTransform(FX_TRANSFORM_WORLD, &fieldWorld);
-            Vector negNodePos;
-            BeamNegate(negNodePos, m_NodeWorldXform.translation);
-            TransformPerpBoundsCenter(*fieldWorld, tip, negNodePos);
-            Vector difference;
-            BeamSubtract(difference, head->Pos, tip);
-            return BeamLongSegmentXyz(difference);
+            Shared3DMath()->TransformXform(outTip, *fieldWorld, -m_NodeWorldXform.translation);
+            return IsLongSegment(headPos - outTip);
         }
         return false;
-    }
-
-    // One ring at the tip with the first particle's width and colour.
-    void CFLBeamAppearance::EmitTipCap(BeamRingState& state, const PooledParticle* head, const Vector& tip)
-    {
-        float halfWidth = 0.0f;
-        float rgba[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-        float v = 0.0f;
-        EvalRingParams(state, head, &halfWidth, rgba, &v);
-        const unsigned long diffuse = PackRingColor(rgba);
-        unsigned short newIdx[4];
-        Vector basisColumn;
-        Vector side;
-        Vector vertexPos;
-        BeamBasis(basisColumn, state.Xform.rotation, 0);
-        const float widthA = (float)LoadAppearanceScalar(halfWidth);
-        BeamScale(side, basisColumn, widthA);
-        BeamSubtract(vertexPos, tip, side);
-        newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
-        BeamAdd(vertexPos, tip, side);
-        newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
-        BeamBasis(basisColumn, state.Xform.rotation, 1);
-        const float widthB = (float)LoadAppearanceScalar(halfWidth);
-        BeamScale(side, basisColumn, widthB);
-        BeamSubtract(vertexPos, tip, side);
-        newIdx[2] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
-        BeamAdd(vertexPos, tip, side);
-        newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
-
-        if (state.Idx[0] != NO_PREVIOUS_RING)
-            JoinRing(state, tip, diffuse, newIdx);
-
-        state.PrevPos = tip;
-        state.Idx[0] = newIdx[0];
-        state.Idx[1] = newIdx[1];
-        state.Idx[2] = newIdx[2];
-        state.Idx[3] = newIdx[3];
-        ++state.Counter;
     }
 
     // The beam ribbon.
     //   Tip: the first associated field whose factory name is "FLBeamField" pins the tip
     //     (its transform applied to minus m_NodeWorldXform's translation) when it is more
-    //     than 0.1 (ordered, squared 0.01) from the head; otherwise, with two or more
-    //     particles and APP_FLAG_BEAM_DISABLE_PLACE_HOLDER clear, the tip is extrapolated
-    //     back from the first segment by head.Age / (next.Age - head.Age).
-    //   APP_FLAG_BEAM_DUPE_FIRST_PARTICLE draws a cap ring at the tip; without it the tip
-    //     replaces the lead position.
-    //   Rings follow every particle further than 0.1 from the last ring (length summed
-    //     x, z, y). Lead supplies the ramp time and lag the position, one particle apart
-    //     after an uncapped tip.
-    // Both rails are always built. The UVs are m_Texture's frame words [1..4], read
-    // without the 0x1000 / 0x2000 flips. Three ring indices and PrevPos start at zero.
+    //     than 0.1 from the head; otherwise, with two or more particles and
+    //     APP_FLAG_BEAM_DISABLE_PLACE_HOLDER clear, the tip is extrapolated back from the
+    //     first segment by head.Age / (next.Age - head.Age).
+    //   APP_FLAG_BEAM_DUPE_FIRST_PARTICLE draws a cap ring at the tip, with the head's width and
+    //     colour; without it the tip replaces the position of the head's ring, and every later
+    //     ring takes the position of the particle before its own.
+    //   Rings follow every particle further than 0.1 from the last ring.
+    // Both rails are always built. The UVs are m_Texture's frame, read without the
+    // APP_FLAG_FLIP_TEX_U / V flips.
     // Retail: 0x06205720
     void CFLBeamAppearance::FillRibbon()
     {
-        PooledParticle* head = m_InstanceListHead;
         ++g_DrawCounters[DRAW_COUNTER_BEAM];
 
-        Vector tip = {0.0f, 0.0f, 0.0f};
-        bool haveTip = FindFieldTip(head, tip);
+        const PooledParticle* const head = m_InstanceListHead;
+        const unsigned long flags = m_Descriptor->Flags;
+        Vector tip = {};
+        bool haveTip = FindFieldTip(head->Pos, tip);
         if (!haveTip)
         {
-            if ((long)m_LiveInstanceCount < 2)
+            if (m_LiveInstanceCount < 2)
                 return;
-            const PooledParticle* next = head->Next;
-            if ((m_Descriptor->Flags & APP_FLAG_BEAM_DISABLE_PLACE_HOLDER) != APP_FLAG_BEAM_DISABLE_PLACE_HOLDER)
+            const PooledParticle* const next = head->Next;
+            const Vector segment = next->Pos - head->Pos;
+            if ((flags & APP_FLAG_BEAM_DISABLE_PLACE_HOLDER) == 0 && IsLongSegment(segment))
             {
-                Vector difference;
-                BeamSubtract(difference, next->Pos, head->Pos);
-                if (BeamLongSegmentXyz(difference))
-                {
-                    const float k = (float)BeamExtrapolation(next->Age, head->Age);
-                    BeamScale(difference, difference, k);
-                    BeamSubtract(tip, head->Pos, difference);
-                    haveTip = true;
-                }
+                tip = head->Pos - segment * (head->Age / (next->Age - head->Age));
+                haveTip = true;
             }
         }
 
-        BeamRingState state;
-        state.Idx[0] = NO_PREVIOUS_RING;
-        state.Idx[1] = 0;
-        state.Idx[2] = 0;
-        state.Idx[3] = 0;
-        state.Counter = 0;
-        state.Node = this;
-        state.PrevPos = {0.0f, 0.0f, 0.0f};
+        const Transform cameraXform = g_DrawCookie->GetTransform();
         Transform basis;
-        ICamera* const camera = g_DrawCookie;
-        const Transform cameraXform = camera->GetTransform();
         ComposeTransform(&basis, &cameraXform, m_NodeWorldXform);
-        state.Xform = basis;
+        BeamRingState state;
+        state.Axes = basis.rotation;
 
-        const Vector* leadPos = &head->Pos;
-        bool tipNoCap = false;
-        if (haveTip)
+        const bool capTip = haveTip && (flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) != 0;
+        const bool tipReplacesHead = haveTip && !capTip;
+        if (capTip)
+            EmitRing(state, head, tip);
+        EmitRing(state, head, tipReplacesHead ? tip : head->Pos);
+
+        const PooledParticle* at = tipReplacesHead ? head : head->Next;
+        for (const PooledParticle* p = head->Next; p != nullptr; p = p->Next, at = at->Next)
         {
-            if ((m_Descriptor->Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
-            {
-                EmitTipCap(state, head, tip);
-            }
-            else
-            {
-                tipNoCap = true;
-                leadPos = &tip;
-            }
-        }
-
-        EmitRing(state, head, *leadPos);
-
-        const PooledParticle* lead = head->Next;
-        const PooledParticle* lag = tipNoCap ? m_InstanceListHead : lead;
-        const Vector* last = leadPos;
-        while (lead != nullptr)
-        {
-            Vector difference;
-            BeamSubtract(difference, lag->Pos, *last);
-            if (BeamLongSegmentXzy(difference))
-            {
-                EmitRing(state, lead, lag->Pos);
-                last = &lag->Pos;
-            }
-            lead = lead->Next;
-            lag = lag->Next;
+            if (IsLongSegment(at->Pos - state.PrevPos))
+                EmitRing(state, p, at->Pos);
         }
     }
-    #pragma float_control(pop)
 
-    // Half width, colour and V for one ring (V alternates by ring parity against
-    // m_RibbonParity). EmitRing opens with the same sequence inline.
-    #pragma float_control(except, on, push)
+    // V alternates by the parity of ringIndex against m_RibbonParity.
     // Retail: 0x06205f00
-    void CFLBeamAppearance::EvalRingParams(const BeamRingState& state, const PooledParticle* p,
-                                          float* outHalfWidth, float* outRGBA, float* outV)
+    void CFLBeamAppearance::EvalRingParams(const PooledParticle* p, long ringIndex, float& outHalfWidth,
+                                           unsigned long& outDiffuse, float& outV) const
     {
         const float t = p->InvDuration * p->Age;
-        const float scale = (float)ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->EffectScaleRamp, state.Node->m_AppearanceOuterTime,
-            state.Node->m_LODInput);
-        const float sizeScale = (float)(ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->PrimarySizeRamp, state.Node->m_AppearanceOuterTime, t) * scale);
-        *outHalfWidth = (float)((ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->TexFrameRamp, state.Node->m_AppearanceOuterTime, t) * sizeScale) * 0.5);
-        const float alpha = (float)ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->AlphaRamp, state.Node->m_AppearanceOuterTime, t);
-        float rgb[3];
-        ForwardAppearanceRGBEval(state.Node->m_Descriptor->ColorRamp, rgb,
-            state.Node->m_AppearanceOuterTime, t);
-        // Only red goes through LoadAppearanceScalar; green and blue are raw word copies;
-        // alpha is the computed float.
-        const double red = LoadAppearanceScalar(rgb[0]);
-        BitCopy(outRGBA[1], rgb[1]);
-        BitCopy(outRGBA[2], rgb[2]);
-        outRGBA[0] = (float)red;
-        outRGBA[3] = alpha;
-        const CFLBeamAppearance* const node = state.Node;
-        const long parity = node->m_RibbonParity ? 1 : 0;
-        const float* const v = ((state.Counter & 1) == parity)
-            ? &node->m_Texture.GetFrame().V0 : &node->m_Texture.GetFrame().V1;
-        BitCopy(*outV, *v);
-    }
-    #pragma float_control(pop)
+        const double scale = m_Descriptor->EffectScaleRamp->Eval(m_AppearanceOuterTime, m_LODInput);
+        const double size = m_Descriptor->PrimarySizeRamp->Eval(m_AppearanceOuterTime, t);
+        const double width = m_Descriptor->TexFrameRamp->Eval(m_AppearanceOuterTime, t);
+        outHalfWidth = (float)(width * size * scale * 0.5);
 
-    // Packs EvalRingParams's {R, G, B, A} (also used by EmitRing).
-    // Alpha is not masked; its high bits shift out.
-    #pragma optimize("", off)
-    #pragma float_control(except, on, push)
-    __declspec(noinline) unsigned long CFLBeamAppearance::PackRingColor(const float* rgba)
-    {
-        unsigned long packed = (unsigned long)ConvertAlchemyFpuInteger((double)rgba[3] * 255.0f);
-        packed = (packed << 8) |
-                 ((unsigned long)ConvertAlchemyFpuInteger((double)rgba[0] * 255.0f) & 0xff);
-        packed = (packed << 8) |
-                 ((unsigned long)ConvertAlchemyFpuInteger((double)rgba[1] * 255.0f) & 0xff);
-        packed = (packed << 8) |
-                 ((unsigned long)ConvertAlchemyFpuInteger((double)rgba[2] * 255.0f) & 0xff);
-        return packed;
+        const float alpha = (float)m_Descriptor->AlphaRamp->Eval(m_AppearanceOuterTime, t);
+        float rgb[3];
+        m_Descriptor->ColorRamp->EvalRGB(rgb, m_AppearanceOuterTime, t);
+        outDiffuse = PackRingColor(rgb, alpha);
+
+        const bool oddRing = (ringIndex & 1) != 0;
+        outV = oddRing == m_RibbonParity ? m_Texture.GetFrame().V0 : m_Texture.GetFrame().V1;
     }
-    #pragma float_control(pop)
-    #pragma optimize("", on)
 
     // One ring of two rails (rail A along the view's first column, rail B along its
     // second), joined to the previous ring by two quads, or with APP_FLAG_QUAD_TEXTURE by
     // eight triangles around a centre vertex.
-    #pragma float_control(except, on, push)
     // Retail: 0x06206020
-    void CFLBeamAppearance::EmitRing(BeamRingState& state, const PooledParticle* p,
-                                    const Vector& pos)
+    void CFLBeamAppearance::EmitRing(BeamRingState& state, const PooledParticle* p, const Vector& pos)
     {
-        const float t = p->InvDuration * p->Age;
-        const float scale = (float)ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->EffectScaleRamp, state.Node->m_AppearanceOuterTime,
-            state.Node->m_LODInput);
-        const float sizeScale = (float)(ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->PrimarySizeRamp, state.Node->m_AppearanceOuterTime, t) * scale);
-        const float halfWidth = (float)((ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->TexFrameRamp, state.Node->m_AppearanceOuterTime, t) * sizeScale) * 0.5f);
-        const float alpha = (float)ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->AlphaRamp, state.Node->m_AppearanceOuterTime, t);
-        float rgba[4];
-        ForwardAppearanceRGBEval(state.Node->m_Descriptor->ColorRamp, rgba,
-            state.Node->m_AppearanceOuterTime, t);
-        rgba[3] = alpha;
+        float halfWidth;
+        unsigned long diffuse;
         float v;
-        const CFLBeamAppearance* const node = state.Node;
-        const float* const vWord = ((state.Counter & 1) == (node->m_RibbonParity ? 1 : 0))
-            ? &node->m_Texture.GetFrame().V0 : &node->m_Texture.GetFrame().V1;
-        BitCopy(v, *vWord);
-        const unsigned long diffuse = PackRingColor(rgba);
+        EvalRingParams(p, state.Counter, halfWidth, diffuse, v);
 
-        unsigned short newIdx[4];
-        Vector basisColumn;
-        Vector side;
-        Vector vertexPos;
-        // The inline rail-A extraction loads/stores X, Y, Z successively.
-        basisColumn.x = (float)LoadAppearanceScalar(state.Xform.rotation.e[0][0]);
-        basisColumn.y = (float)LoadAppearanceScalar(state.Xform.rotation.e[1][0]);
-        basisColumn.z = (float)LoadAppearanceScalar(state.Xform.rotation.e[2][0]);
-        const float widthA = (float)LoadAppearanceScalar(halfWidth);
-        BeamScale(side, basisColumn, widthA);
-        BeamSubtract(vertexPos, pos, side);
-        newIdx[0] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
-        BeamAdd(vertexPos, pos, side);
-        newIdx[1] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
-        // Unlike rail A, rail B multiplies the loaded X/Y/Z values before storing.
-        const double bx = LoadAppearanceScalar(state.Xform.rotation.e[0][1]);
-        const double by = LoadAppearanceScalar(state.Xform.rotation.e[1][1]);
-        const double bz = LoadAppearanceScalar(state.Xform.rotation.e[2][1]);
-        StoreAlchemyFpuFloat(side.z, bz * halfWidth);
-        StoreAlchemyFpuFloat(side.y, by * halfWidth);
-        StoreAlchemyFpuFloat(side.x, bx * halfWidth);
-        BeamSubtract(vertexPos, pos, side);
-        newIdx[2] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
-        BeamAdd(vertexPos, pos, side);
-        newIdx[3] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
+        const TextureFrame& frame = m_Texture.GetFrame();
+        unsigned short ring[RING_CORNER_COUNT];
+        for (int rail = 0; rail < 2; ++rail)
+        {
+            const Vector axis = {state.Axes.e[0][rail], state.Axes.e[1][rail], state.Axes.e[2][rail]};
+            const Vector side = axis * halfWidth;
+            ring[2 * rail] = SubmitBeamVertex(pos - side, diffuse, frame.U0, v);
+            ring[2 * rail + 1] = SubmitBeamVertex(pos + side, diffuse, frame.U1, v);
+        }
 
-        if (state.Idx[0] != NO_PREVIOUS_RING)
-            JoinRing(state, pos, diffuse, newIdx);
+        if (state.Counter > 0)
+            JoinRing(state, pos, diffuse, ring);
 
-        state.Idx[0] = newIdx[0];
-        state.Idx[1] = newIdx[1];
-        state.Idx[2] = newIdx[2];
-        state.Idx[3] = newIdx[3];
+        std::copy_n(ring, RING_CORNER_COUNT, state.Idx);
         state.PrevPos = pos;
         ++state.Counter;
     }
-    #pragma float_control(pop)
 
-    // Shared by FillRibbon and EmitRing: APP_FLAG_QUAD_TEXTURE -> centre vertex
-    // ((pos + PrevPos) * 0.5, colour, U = V = 0.5) and eight triangles; else two quads.
-    #pragma float_control(except, on, push)
+    // APP_FLAG_QUAD_TEXTURE: a vertex in the middle of the two rings, with the colour of the new
+    // one and U = V = 0.5, and four triangles around it per rail; else one quad per rail.
     void CFLBeamAppearance::JoinRing(const BeamRingState& state, const Vector& pos,
-                                    unsigned long diffuse, const unsigned short* newIdx)
+                                     unsigned long diffuse, const unsigned short* newIdx)
     {
-        if ((state.Node->m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) == APP_FLAG_QUAD_TEXTURE)
+        AlDrawContext& context = g_BeamDrawContext;
+        const unsigned short* const oldIdx = state.Idx;
+        if ((m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) == 0)
         {
-            Vector middle;
-            BeamAdd(middle, pos, state.PrevPos);
-            const float half = 0.5f;
-            const double z = (double)middle.z * half;
-            StoreAlchemyFpuFloat(middle.z, z);
-            const double y = (double)middle.y * half;
-            StoreAlchemyFpuFloat(middle.y, y);
-            const double x = (double)middle.x * half;
-            StoreAlchemyFpuFloat(middle.x, x);
-            const unsigned short mid = StoreBeamConvertedVertex(middle, diffuse, half, half);
-            StoreBeamTriangle(state.Idx[0], state.Idx[1], mid);
-            StoreBeamTriangle(state.Idx[1], newIdx[1], mid);
-            StoreBeamTriangle(newIdx[1], newIdx[0], mid);
-            StoreBeamTriangle(newIdx[0], state.Idx[0], mid);
-            StoreBeamTriangle(state.Idx[2], state.Idx[3], mid);
-            StoreBeamTriangle(state.Idx[3], newIdx[3], mid);
-            StoreBeamTriangle(newIdx[3], newIdx[2], mid);
-            StoreBeamTriangle(newIdx[2], state.Idx[2], mid);
+            context.SubmitQuadIndices(oldIdx[0], oldIdx[1], newIdx[0], newIdx[1]);
+            context.SubmitQuadIndices(oldIdx[2], oldIdx[3], newIdx[2], newIdx[3]);
+            return;
         }
-        else
+
+        const unsigned short middle = SubmitBeamVertex((pos + state.PrevPos) * 0.5f, diffuse, 0.5f, 0.5f);
+        for (int corner = 0; corner < RING_CORNER_COUNT; corner += 2)
         {
-            StoreBeamQuad(state.Idx[0], state.Idx[1], newIdx[0], newIdx[1]);
-            StoreBeamQuad(state.Idx[2], state.Idx[3], newIdx[2], newIdx[3]);
+            context.SubmitTriangleIndices(oldIdx[corner], oldIdx[corner + 1], middle);
+            context.SubmitTriangleIndices(oldIdx[corner + 1], newIdx[corner + 1], middle);
+            context.SubmitTriangleIndices(newIdx[corner + 1], newIdx[corner], middle);
+            context.SubmitTriangleIndices(newIdx[corner], oldIdx[corner], middle);
         }
     }
-    #pragma float_control(pop)
 
 } // namespace AlchemyImpl

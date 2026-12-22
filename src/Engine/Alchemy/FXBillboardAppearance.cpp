@@ -101,6 +101,23 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
+    void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other)
+    {
+        const Vector offset = other.Center - sphere.Center;
+        const float distance = Length(offset);
+        if (distance + sphere.Radius < other.Radius)
+        {
+            sphere = other;
+            return;
+        }
+        if (distance + other.Radius < sphere.Radius)
+            return;
+        const float radius = (sphere.Radius + other.Radius + distance) * 0.5f;
+        if (distance > BOUNDS_MERGE_MIN_DISTANCE)
+            sphere.Center += offset * ((radius - sphere.Radius) / distance);
+        sphere.Radius = radius;
+    }
+
     // Pipeline calls CFXPerpAppearance::DrawOrEnqueue makes: SetTextureStageTexture and
     // SetModelview.
     void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, RpTextureHandle* handle)
