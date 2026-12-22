@@ -16,8 +16,10 @@
 #include "Decomp/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <iterator>
 #include <math.h>
 #include <mmreg.h>
 #include <new>
@@ -38,8 +40,6 @@ namespace
     // The archetype id of no archetype: the answer of a failed CreateArchetype* call, never a key
     // of the archetype map.
     constexpr int NO_ARCHETYPE_ID = -1;
-    // The first capacity of the archetype array; it doubles when full.
-    constexpr unsigned long ARCH_MAP_INITIAL_CAPACITY = 8;
     // GetSpeakerConfig's answer without a device or for a configuration not in SPEAKER_TABLE.
     constexpr unsigned long SPEAKER_CONFIG_UNKNOWN = 0xC;
     // speakerConfiguration's default: SPEAKER_TABLE entry 2, DSSPEAKER_STEREO.
@@ -129,21 +129,9 @@ namespace
         long const adjusted = foreground + s_FocusOffset;
         return adjusted < DSBVOLUME_MIN ? DSBVOLUME_MIN : adjusted;
     }
-    // The global instance list. InstanceListInit below builds the head node at DLL load and
-    // tears the list down at unload.
-    SoundInstanceNode s_InstanceSentinel;
-    unsigned long s_InstanceCount = 0;
-    struct InstanceListInit
-    {
-        InstanceListInit()
-        {
-            s_InstanceSentinel.Next = &s_InstanceSentinel;
-            s_InstanceSentinel.Prev = &s_InstanceSentinel;
-            s_InstanceCount = 0;
-        }
-        ~InstanceListInit(); // defined after ReleaseInstancePayload
-    };
-    InstanceListInit s_InstanceListInit;
+
+    // The playing sounds.
+    SoundInstanceList s_Instances;
     HANDLE s_MixerEvent = nullptr;   // created in the constructor, closed in the destructor
     HANDLE s_NotifyThread = nullptr;
     unsigned long s_MixerStopFlag = 0; // set by ShutdownDevice, read by NotifyThreadProc
@@ -270,15 +258,6 @@ namespace
         Fdump(FDUMP_NOTICE, line, FormatFdumpText(text, fmt, playKey->GetArchID()));
     }
 
-    // Retail: 0x06ee7d80
-    AttachedNode* MakeAttachedSentinel()
-    {
-        AttachedNode* node = static_cast<AttachedNode*>(calloc(1, sizeof(AttachedNode)));
-        node->Next = node;
-        node->Prev = node;
-        return node;
-    }
-
     // The WAV sink CSoundArchetype::FillFromWav keeps on the stack.
     class CArchetypeWavSink final : public CWavSink
     {
@@ -371,108 +350,6 @@ namespace
         return Ftol32((double)durationF / PitchToMultiplier(pitch));
     }
 
-    // AttachedIndex, MinDistance and MinDistSq are left alone.
-    // Retail: 0x06ee1040
-    void InitInstancePayload(SoundInstanceNode* node)
-    {
-        node->PlayKey = nullptr;
-        node->Buffer = nullptr;
-        node->Buffer3d = nullptr;
-        node->NotifyEvent = nullptr;
-        node->LoopStartBytes = 0;
-        node->LoopEndBytes = 0;
-        node->StatusFlags = 0;
-        node->DsCapsFlags = 0;
-        node->DistSq = 0.0f;
-        node->MaxDistance = 0.0f;
-        node->MaxDistSq = 0.0f;
-        node->Position = {};
-        node->Direction = {};
-        node->Is3DCache = false;
-        node->LastStartTick = 0;
-        node->ForegroundVolume = 0;
-    }
-
-    // Retail: 0x06ee11a0
-    void ReleaseInstancePayload(SoundInstanceNode* node)
-    {
-        if (node->Buffer3d != nullptr)
-        {
-            node->Buffer3d->Release();
-            node->Buffer3d = nullptr;
-        }
-        if (node->Buffer != nullptr)
-        {
-            node->Buffer->Stop();
-            node->Buffer->Release();
-            node->Buffer = nullptr;
-        }
-        if (node->PlayKey != nullptr)
-        {
-            node->PlayKey->Release();
-            node->PlayKey = nullptr;
-        }
-    }
-
-    // Erases every node still on the list, then releases the head. The head is the embedded
-    // sentinel.
-    // Retail: 0x06ee17f0
-    InstanceListInit::~InstanceListInit()
-    {
-        SoundInstanceNode* node = s_InstanceSentinel.Next;
-        while (node != &s_InstanceSentinel)
-        {
-            SoundInstanceNode* next = node->Next;
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            ReleaseInstancePayload(node);
-            free(node);
-            --s_InstanceCount;
-            node = next;
-        }
-    }
-
-    // Retain the source interfaces but copy the notification handle without duplicating it.
-    // Retail: 0x06ee10a0
-    void AssignInstancePayload(SoundInstanceNode* dest, const SoundInstanceNode* src)
-    {
-        ReleaseInstancePayload(dest);
-        dest->PlayKey = src->PlayKey;
-        if (dest->PlayKey != nullptr)
-            dest->PlayKey->AddRef();
-        dest->Buffer = src->Buffer;
-        if (dest->Buffer != nullptr)
-            dest->Buffer->AddRef();
-        dest->Buffer3d = src->Buffer3d;
-        if (dest->Buffer3d != nullptr)
-            dest->Buffer3d->AddRef();
-        dest->NotifyEvent = src->NotifyEvent;
-        dest->LoopStartBytes = src->LoopStartBytes;
-        dest->LoopEndBytes = src->LoopEndBytes;
-        dest->AttachedIndex = src->AttachedIndex;
-        dest->StatusFlags = src->StatusFlags;
-        dest->DsCapsFlags = src->DsCapsFlags;
-        dest->DistSq = src->DistSq;
-        dest->MaxDistance = src->MaxDistance;
-        dest->MaxDistSq = src->MaxDistSq;
-        dest->MinDistance = src->MinDistance;
-        dest->MinDistSq = src->MinDistSq;
-        dest->Position = src->Position;
-        dest->Direction = src->Direction;
-        dest->Is3DCache = src->Is3DCache;
-        dest->LastStartTick = src->LastStartTick;
-        dest->ForegroundVolume = src->ForegroundVolume;
-    }
-
-    // Retail: 0x06ee1080
-    void CopyConstructInstancePayload(SoundInstanceNode* dest, const SoundInstanceNode* src)
-    {
-        dest->PlayKey = nullptr;
-        dest->Buffer = nullptr;
-        dest->Buffer3d = nullptr;
-        AssignInstancePayload(dest, src);
-    }
-
     // The Unlock result is ignored.
     // Retail: 0x06ee6410
     int UploadSoundBuffer(IDirectSoundBuffer* buffer, const void* samples, unsigned long byteCount)
@@ -497,25 +374,22 @@ namespace
     void HandleNotifyEvent(HANDLE signaled, DWORD& playPos)
     {
         EnterCriticalSection(&s_InstanceLock);
-        SoundInstanceNode* node = s_InstanceSentinel.Next;
-        while (node != &s_InstanceSentinel)
+        for (SoundInstance& instance : s_Instances)
         {
-            if (node->NotifyEvent == signaled)
+            if (instance.NotifyEvent != signaled)
+                continue;
+            if (instance.PlayKey->IsLooping() != 0)
             {
-                if (node->PlayKey->IsLooping() != 0)
-                {
-                    node->Buffer->GetCurrentPosition(&playPos, nullptr);
-                    if (playPos > node->LoopEndBytes)
-                        node->Buffer->SetCurrentPosition(node->LoopStartBytes);
-                    ResetEvent(signaled);
-                }
-                else
-                {
-                    CloseHandle(node->NotifyEvent);
-                    node->NotifyEvent = nullptr;
-                }
+                instance.Buffer->GetCurrentPosition(&playPos, nullptr);
+                if (playPos > instance.LoopEndBytes)
+                    instance.Buffer->SetCurrentPosition(instance.LoopStartBytes);
+                ResetEvent(signaled);
             }
-            node = node->Next;
+            else
+            {
+                CloseHandle(instance.NotifyEvent);
+                instance.NotifyEvent = nullptr;
+            }
         }
         LeaveCriticalSection(&s_InstanceLock);
     }
@@ -541,7 +415,7 @@ namespace
         }
     }
 
-    // The DirectSound notification thread. Waits on every node's notify event plus s_MixerEvent;
+    // The DirectSound notification thread. Waits on every instance's notify event plus s_MixerEvent;
     // a looping sound wraps to LoopStartBytes, a one-shot's event is closed.
     // Retail: 0x06ee18e0
     DWORD WINAPI NotifyThreadProc(void* /*param1*/)
@@ -553,10 +427,10 @@ namespace
         {
             events.clear();
             EnterCriticalSection(&s_InstanceLock);
-            for (SoundInstanceNode* node = s_InstanceSentinel.Next; node != &s_InstanceSentinel; node = node->Next)
+            for (const SoundInstance& instance : s_Instances)
             {
-                if (node->NotifyEvent != nullptr)
-                    events.push_back(node->NotifyEvent);
+                if (instance.NotifyEvent != nullptr)
+                    events.push_back(instance.NotifyEvent);
             }
             LeaveCriticalSection(&s_InstanceLock);
             events.push_back(s_MixerEvent);
@@ -612,6 +486,20 @@ namespace
     };
 } // namespace
 
+// Retail: 0x06ee11a0
+SoundInstance::~SoundInstance()
+{
+    if (Buffer3d != nullptr)
+        Buffer3d->Release();
+    if (Buffer != nullptr)
+    {
+        Buffer->Stop();
+        Buffer->Release();
+    }
+    if (PlayKey != nullptr)
+        PlayKey->Release();
+}
+
 // Single player may stop ticking immediately on deactivation. Update buffers already
 // playing here, including looping sources, without restarting the mixer.
 void __cdecl SoundManagerSetFocusOffset(long offset)
@@ -622,10 +510,10 @@ void __cdecl SoundManagerSetFocusOffset(long offset)
     if (!s_InstanceLockReady)
         return;
     EnterCriticalSection(&s_InstanceLock);
-    for (SoundInstanceNode* node = s_InstanceSentinel.Next; node != &s_InstanceSentinel; node = node->Next)
+    for (const SoundInstance& instance : s_Instances)
     {
-        if (node->Buffer != nullptr)
-            node->Buffer->SetVolume(BufferVolume(node->ForegroundVolume));
+        if (instance.Buffer != nullptr)
+            instance.Buffer->SetVolume(BufferVolume(instance.ForegroundVolume));
     }
     LeaveCriticalSection(&s_InstanceLock);
 }
@@ -641,12 +529,12 @@ void __cdecl SoundManagerSetGlobalFocus(bool globalFocus)
 // Select hardware by attachment order. A change of location requires the mixer to restart
 // an existing buffer.
 // Retail: 0x06ee5f00
-bool CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long attachedIndex)
+bool CSoundManager::MaybeMigrateHwSw(SoundInstance* instance, unsigned long attachedIndex)
 {
-    unsigned long flags = node->StatusFlags;
+    unsigned long flags = instance->StatusFlags;
     if ((flags & (INSTANCE_SOFTWARE | INSTANCE_FREQUENCY)) != 0)
         return false;
-    if (node->NotifyEvent != nullptr)
+    if (instance->NotifyEvent != nullptr)
         return false;
     if ((flags & INSTANCE_STARTED) != 0)
     {
@@ -656,33 +544,33 @@ bool CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long atta
             return false;
     }
     flags &= ~INSTANCE_WANT_HARDWARE;
-    node->StatusFlags = flags;
-    const bool is3d = node->PlayKey->Is3d();
+    instance->StatusFlags = flags;
+    const bool is3d = instance->PlayKey->Is3d();
     if (is3d)
     {
-        if ((m_CapsFlags & SOUND_FLAG_HW3D) != 0 && node->DistSq < node->MaxDistSq &&
+        if ((m_CapsFlags & SOUND_FLAG_HW3D) != 0 && instance->DistSq < instance->MaxDistSq &&
             attachedIndex < m_FreeHwMixingBuffers)
-            node->StatusFlags |= INSTANCE_WANT_HARDWARE;
+            instance->StatusFlags |= INSTANCE_WANT_HARDWARE;
     }
     else if ((m_CapsFlags & SOUND_FLAG_ALL2D_IN_SOFTWARE) == 0 && (m_CapsFlags & SOUND_FLAG_HW2D) != 0 &&
              attachedIndex < m_FreeHwMixingBuffers)
     {
-        node->StatusFlags |= INSTANCE_WANT_HARDWARE;
+        instance->StatusFlags |= INSTANCE_WANT_HARDWARE;
     }
-    flags = node->StatusFlags;
+    flags = instance->StatusFlags;
     const bool needsRestart =
         ((((flags >> WANT_HARDWARE_TO_HARDWARE_SHIFT) ^ flags) & INSTANCE_HARDWARE) != 0);
     if (!needsRestart)
         return false;
     flags &= ~INSTANCE_HARDWARE;
-    node->StatusFlags = flags;
+    instance->StatusFlags = flags;
     if (s_DisplayExtraDebug != 0 && attachedIndex > m_FreeHwMixingBuffers)
     {
         char line[0x2000];
         Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(
                   line, "Had to remove HW instance of arch %d with priority %d greater than %d.\n",
-                  node->PlayKey->GetArchID(), (int)attachedIndex,
+                  instance->PlayKey->GetArchID(), (int)attachedIndex,
                   (int)m_FreeHwMixingBuffers));
     }
     return needsRestart;
@@ -902,17 +790,11 @@ CSoundManager::CSoundManager()
       m_Flags(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT), m_CapsFlags(0),
       m_FreeHw3DBuffers(0), m_SampleRate(22050), m_Channels(2), m_BitsPerSample(16), m_CoordScale(1),
       m_DistanceFactor(1.0f), m_DopplerFactor(1.0f), m_RolloffFactor(1.0f), m_Max3DPan((float)DSBPAN_RIGHT),
-      m_Window(nullptr), m_ArchEntries(nullptr), m_ArchCount(0), m_ArchCap(0),
-      m_AttachedSentinel(nullptr), m_AttachedCount(0), m_InstanceSentinel(nullptr), m_InstanceEmbeddedCount(0), m_NextArchID(1),
+      m_Window(nullptr), m_NextArchID(1),
       m_Listener(nullptr), m_DirectSound(nullptr), m_Primary(nullptr),
       m_CoInitialized(false)
 {
     // The global critical section and event are created again on every construction.
-    m_AttachedSentinel = MakeAttachedSentinel();
-    m_InstanceSentinel = static_cast<SoundInstanceNode*>(calloc(1, sizeof(SoundInstanceNode)));
-    m_InstanceSentinel->Next = m_InstanceSentinel;
-    m_InstanceSentinel->Prev = m_InstanceSentinel;
-    m_InstanceEmbeddedCount = 0;
     InitializeCriticalSection(&s_InstanceLock);
     s_InstanceLockReady = true;
     m_Front = {0.0f, 0.0f, 1.0f};
@@ -925,50 +807,10 @@ CSoundManager::CSoundManager()
 // Retail: 0x06ee1de0
 CSoundManager::~CSoundManager()
 {
-    // ReleaseCom is the member-container teardown.
     ShutdownDevice();
     s_InstanceLockReady = false;
     DeleteCriticalSection(&s_InstanceLock);
     CloseHandle(s_MixerEvent);
-    ReleaseCom();
-}
-
-void CSoundManager::ReleaseCom()
-{
-    // The member-container part of the destructor, after ShutdownDevice already emptied the
-    // global list, the attached list and the archetype map and released the DirectSound objects.
-    // The pending list: every node's payload is released and the node freed, then the head.
-    SoundInstanceNode* pending = m_InstanceSentinel->Next;
-    while (pending != m_InstanceSentinel)
-    {
-        SoundInstanceNode* next = pending->Next;
-        pending->Prev->Next = pending->Next;
-        pending->Next->Prev = pending->Prev;
-        ReleaseInstancePayload(pending);
-        free(pending);
-        --m_InstanceEmbeddedCount;
-        pending = next;
-    }
-    free(m_InstanceSentinel);
-    m_InstanceSentinel = nullptr;
-    m_InstanceEmbeddedCount = 0;
-    // The attached list: every node is freed (the play key is not released), then the head.
-    AttachedNode* attached = m_AttachedSentinel->Next;
-    while (attached != m_AttachedSentinel)
-    {
-        AttachedNode* next = attached->Next;
-        free(attached);
-        attached = next;
-    }
-    free(m_AttachedSentinel);
-    m_AttachedSentinel = nullptr;
-    m_AttachedCount = 0;
-    // The archetype map is already emptied by DestroyAllArchetypes inside ShutdownDevice; only
-    // the storage is left.
-    free(m_ArchEntries);
-    m_ArchEntries = nullptr;
-    m_ArchCount = 0;
-    m_ArchCap = 0;
 }
 
 // The manager takes its bit count from the fourth word and ignores the second.
@@ -1328,28 +1170,21 @@ Genresult DACOM_API CSoundManager::EaxGetInstance(void* id, GUID* set, unsigned 
 {
     // The global instance list, matched on the play key. The Get result is ignored.
     Genresult result = GR_GENERIC;
-    SoundInstanceNode* node = s_InstanceSentinel.Next;
-    while (node != &s_InstanceSentinel)
-    {
-        if (node->PlayKey == id)
-        {
-            IDirectSoundBuffer* buffer = node->Buffer;
-            IKsPropertySet* propertySet = nullptr;
-            if (buffer->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) != 0)
-                return result;
+    const SoundInstanceList::iterator found = FindInstanceByKey(id);
+    if (found == s_Instances.end())
+        return result;
+    IKsPropertySet* propertySet = nullptr;
+    if (found->Buffer->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) != 0)
+        return result;
 
-            ULONG support = 0;
-            propertySet->QuerySupport(*set, prop, &support);
-            if ((support & KS_PROPERTY_SUPPORT_GET) != 0)
-            {
-                propertySet->Get(*set, prop, nullptr, 0, buf, cb, pcb);
-                result = GR_OK;
-            }
-            propertySet->Release();
-            return result;
-        }
-        node = node->Next;
+    ULONG support = 0;
+    propertySet->QuerySupport(*set, prop, &support);
+    if ((support & KS_PROPERTY_SUPPORT_GET) != 0)
+    {
+        propertySet->Get(*set, prop, nullptr, 0, buf, cb, pcb);
+        result = GR_OK;
     }
+    propertySet->Release();
     return result;
 }
 
@@ -1359,28 +1194,21 @@ Genresult DACOM_API CSoundManager::EaxSetInstance(void* id, GUID* set, unsigned 
 {
     // As EaxGetInstance.
     Genresult result = GR_GENERIC;
-    SoundInstanceNode* node = s_InstanceSentinel.Next;
-    while (node != &s_InstanceSentinel)
-    {
-        if (node->PlayKey == id)
-        {
-            IDirectSoundBuffer* buffer = node->Buffer;
-            IKsPropertySet* propertySet = nullptr;
-            if (buffer->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) != 0)
-                return result;
+    const SoundInstanceList::iterator found = FindInstanceByKey(id);
+    if (found == s_Instances.end())
+        return result;
+    IKsPropertySet* propertySet = nullptr;
+    if (found->Buffer->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) != 0)
+        return result;
 
-            ULONG support = 0;
-            propertySet->QuerySupport(*set, prop, &support);
-            if ((support & KS_PROPERTY_SUPPORT_SET) != 0)
-            {
-                propertySet->Set(*set, prop, nullptr, 0, data, cb);
-                result = GR_OK;
-            }
-            propertySet->Release();
-            return result;
-        }
-        node = node->Next;
+    ULONG support = 0;
+    propertySet->QuerySupport(*set, prop, &support);
+    if ((support & KS_PROPERTY_SUPPORT_SET) != 0)
+    {
+        propertySet->Set(*set, prop, nullptr, 0, data, cb);
+        result = GR_OK;
     }
+    propertySet->Release();
     return result;
 }
 
@@ -1457,155 +1285,96 @@ CSoundArchetype* CSoundManager::LookupArchetype(int id)
 {
     if (id == NO_ARCHETYPE_ID)
         return nullptr;
-    for (unsigned long index = 0; index < m_ArchCount; ++index)
+    for (const ArchMapEntry& entry : m_Archetypes)
     {
-        if (m_ArchEntries[index].ID == id)
+        if (entry.ID == id)
         {
-            m_ArchEntries[index].Archetype->AddRef();
-            return m_ArchEntries[index].Archetype;
+            entry.Archetype->AddRef();
+            return entry.Archetype;
         }
     }
     return nullptr;
 }
 
-// On success the map takes the caller's reference.
+// The manager takes the caller's reference.
 int CSoundManager::InsertArchetype(CSoundArchetype* archetype)
 {
     if (archetype == nullptr)
         return NO_ARCHETYPE_ID;
-    if (m_ArchCount == m_ArchCap)
-    {
-        const unsigned long newCap = m_ArchCap == 0 ? ARCH_MAP_INITIAL_CAPACITY : m_ArchCap * 2;
-        ArchMapEntry* grown =
-            static_cast<ArchMapEntry*>(realloc(m_ArchEntries, newCap * sizeof(ArchMapEntry)));
-        if (grown == nullptr)
-            return NO_ARCHETYPE_ID;
-        m_ArchEntries = grown;
-        m_ArchCap = newCap;
-    }
     const int id = (int)m_NextArchID;
     ++m_NextArchID;
-    m_ArchEntries[m_ArchCount].ID = id;
-    m_ArchEntries[m_ArchCount].Archetype = archetype;
-    ++m_ArchCount;
+    m_Archetypes.push_back({id, archetype});
     return id;
 }
 
 // Retail: 0x06ee4740
 void CSoundManager::StopInstancesForArch(int archID)
 {
-    // GetArchID is called unconditionally; the list walk itself is unlocked.
-    SoundInstanceNode* node = s_InstanceSentinel.Next;
-    while (node != &s_InstanceSentinel)
+    for (auto it = s_Instances.begin(); it != s_Instances.end();)
     {
-        SoundInstanceNode* next = node->Next;
-        if (node->PlayKey->GetArchID() == archID)
+        if (it->PlayKey->GetArchID() != archID)
         {
-            EnterCriticalSection(&s_InstanceLock);
-            UnlinkInstance(node);
-            SetEvent(s_MixerEvent);
-            LeaveCriticalSection(&s_InstanceLock);
+            ++it;
+            continue;
         }
-        node = next;
+        EnterCriticalSection(&s_InstanceLock);
+        it = s_Instances.erase(it);
+        SetEvent(s_MixerEvent);
+        LeaveCriticalSection(&s_InstanceLock);
     }
 }
 
 // Retail: 0x06ee4800
 void CSoundManager::DestroyAllArchetypes()
 {
-    // In ascending id order: the array is sorted by id (insert appends increasing ids, erase
-    // shifts down).
-    for (unsigned long index = 0; index < m_ArchCount; ++index)
+    // Releasing an instance can call the client, so the size is read again for every archetype.
+    for (size_t index = 0; index < m_Archetypes.size(); ++index)
     {
-        StopInstancesForArch(m_ArchEntries[index].ID);
-        m_ArchEntries[index].Archetype->Release();
+        StopInstancesForArch(m_Archetypes[index].ID);
+        m_Archetypes[index].Archetype->Release();
     }
-    free(m_ArchEntries);
-    m_ArchEntries = nullptr;
-    m_ArchCount = 0;
-    m_ArchCap = 0;
+    m_Archetypes.clear();
 }
 
 void CSoundManager::ClearAttached()
 {
-    // The start of ReplaceAttachedList: first every attached key is released with the list
-    // intact, then every node is erased.
-    AttachedNode* node = m_AttachedSentinel->Next;
-    while (node != m_AttachedSentinel)
-    {
-        node->PlayKey->Release();
-        node = node->Next;
-    }
-    node = m_AttachedSentinel->Next;
-    while (node != m_AttachedSentinel)
-    {
-        AttachedNode* next = node->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        free(node);
-        --m_AttachedCount;
-        node = next;
-    }
+    for (ISoundSource* const source : m_AttachedSources)
+        source->Release();
+    m_AttachedSources.clear();
 }
 
-void CSoundManager::UnlinkInstance(SoundInstanceNode* node)
+SoundInstanceList::iterator CSoundManager::FindInstanceByKey(const void* playKey)
 {
-    // Inline erase of the global list. The payload teardown only releases COM pointers: the
-    // notify event is not closed. No underflow check.
-    node->Prev->Next = node->Next;
-    node->Next->Prev = node->Prev;
-    ReleaseInstancePayload(node);
-    free(node);
-    --s_InstanceCount;
+    return std::find_if(s_Instances.begin(), s_Instances.end(),
+                        [playKey](const SoundInstance& instance) { return instance.PlayKey == playKey; });
 }
 
-SoundInstanceNode* CSoundManager::FindInstanceByKey(ISoundSource* playKey)
+bool CSoundManager::IsAttached(ISoundSource* playKey)
 {
-    // Inline walks of the global list comparing the node's play key with the key; no key test.
-    SoundInstanceNode* node = s_InstanceSentinel.Next;
-    while (node != &s_InstanceSentinel)
-    {
-        if (node->PlayKey == playKey)
-            return node;
-        node = node->Next;
-    }
-    return nullptr;
+    return std::find(m_AttachedSources.begin(), m_AttachedSources.end(), playKey) != m_AttachedSources.end();
 }
 
-AttachedNode* CSoundManager::FindAttached(ISoundSource* playKey)
-{
-    // Inline in the mixer: the attached list compared on the play key.
-    AttachedNode* node = m_AttachedSentinel->Next;
-    while (node != m_AttachedSentinel)
-    {
-        if (node->PlayKey == playKey)
-            return node;
-        node = node->Next;
-    }
-    return nullptr;
-}
-
-void CSoundManager::RefreshInstancePose(SoundInstanceNode* node)
+void CSoundManager::RefreshInstancePose(SoundInstance* instance)
 {
     // DistSq stays on the FPU and is rounded once to float.
-    if (node->PlayKey->Is3d() == 0)
+    if (instance->PlayKey->Is3d() == 0)
         return;
-    node->Position = m_Position;
-    node->MinDistance = DEFAULT_MIN_DISTANCE;
-    node->MaxDistance = DEFAULT_MAX_DISTANCE;
-    node->PlayKey->GetPosition(&node->Position);
-    node->PlayKey->GetMaxDistance(&node->MaxDistance);
-    node->PlayKey->GetMinDistance(&node->MinDistance);
-    node->Position.z *= (float)m_CoordScale;
-    node->MaxDistSq = node->MaxDistance * node->MaxDistance;
-    node->MinDistSq = node->MinDistance * node->MinDistance;
+    instance->Position = m_Position;
+    instance->MinDistance = DEFAULT_MIN_DISTANCE;
+    instance->MaxDistance = DEFAULT_MAX_DISTANCE;
+    instance->PlayKey->GetPosition(&instance->Position);
+    instance->PlayKey->GetMaxDistance(&instance->MaxDistance);
+    instance->PlayKey->GetMinDistance(&instance->MinDistance);
+    instance->Position.z *= (float)m_CoordScale;
+    instance->MaxDistSq = instance->MaxDistance * instance->MaxDistance;
+    instance->MinDistSq = instance->MinDistance * instance->MinDistance;
     Vector delta;
-    SubVec3(&delta, &node->Position, &m_Position);
-    node->Direction = delta;
-    const double dirX = node->Direction.x;
-    const double dirY = node->Direction.y;
-    const double dirZ = node->Direction.z;
-    node->DistSq = (float)((dirX * dirX + dirY * dirY) + dirZ * dirZ);
+    SubVec3(&delta, &instance->Position, &m_Position);
+    instance->Direction = delta;
+    const double dirX = instance->Direction.x;
+    const double dirY = instance->Direction.y;
+    const double dirZ = instance->Direction.z;
+    instance->DistSq = (float)((dirX * dirX + dirY * dirY) + dirZ * dirZ);
 }
 
 bool CSoundManager::MixerAllowCreate(ISoundSource* playKey)
@@ -1644,44 +1413,17 @@ bool CSoundManager::MixerAllowCreate(ISoundSource* playKey)
     return allow;
 }
 
-void CSoundManager::LinkPendingInstance(SoundInstanceNode* node)
-{
-    // Links the already-filled node.
-    node->Next = m_InstanceSentinel;
-    node->Prev = m_InstanceSentinel->Prev;
-    m_InstanceSentinel->Prev->Next = node;
-    m_InstanceSentinel->Prev = node;
-    ++m_InstanceEmbeddedCount;
-}
-
-// Retail: 0x06ee7c70
-void CSoundManager::SplicePendingInstances()
-{
-    // Moves the whole pending chain before the global head and transfers the count. MixerTick
-    // already checked m_InstanceEmbeddedCount != 0; the splice itself has no checks.
-    SoundInstanceNode* first = m_InstanceSentinel->Next;
-    SoundInstanceNode* last = m_InstanceSentinel->Prev;
-    m_InstanceSentinel->Next = m_InstanceSentinel;
-    m_InstanceSentinel->Prev = m_InstanceSentinel;
-    first->Prev = s_InstanceSentinel.Prev;
-    last->Next = &s_InstanceSentinel;
-    s_InstanceSentinel.Prev->Next = first;
-    s_InstanceSentinel.Prev = last;
-    s_InstanceCount += m_InstanceEmbeddedCount;
-    m_InstanceEmbeddedCount = 0;
-}
-
-void CSoundManager::MixerApplyEax(SoundInstanceNode* node)
+void CSoundManager::MixerApplyEax(SoundInstance* instance)
 {
     // The tail of MixerApplyInstance. The QuerySupport result is ignored; only its SET bit is tested.
     if ((m_CapsFlags & SOUND_FLAG_EAX) == 0)
         return;
     unsigned long probe = 0;
-    const int probeHr = node->PlayKey->GetEaxEnvironment(&probe);
+    const int probeHr = instance->PlayKey->GetEaxEnvironment(&probe);
     if (probeHr != 0)
         return;
     IKsPropertySet* propertySet;
-    if (node->Buffer->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) != 0)
+    if (instance->Buffer->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) != 0)
         return;
     ULONG support = 0;
     propertySet->QuerySupport(DS_PROP_SET_EAX20_LISTENER, 1, &support);
@@ -1705,19 +1447,19 @@ namespace
     }
 
     // Sets the buffer's frequency from the archetype's sample rate and the source's pitch.
-    void ApplyPitch(SoundInstanceNode* node, CSoundArchetype* archetype)
+    void ApplyPitch(SoundInstance* instance, CSoundArchetype* archetype)
     {
         // Unsigned clamp to [DSBFREQUENCY_MIN, DSBFREQUENCY_MAX].
         const int rate = (int)archetype->GetSamplesPerSec();
         float pitch;
-        if (node->PlayKey->GetPitch(&pitch) >= 0)
+        if (instance->PlayKey->GetPitch(&pitch) >= 0)
         {
             unsigned long frequency = Ftol32(PitchToMultiplier(pitch) * (double)rate);
             if (frequency > DSBFREQUENCY_MAX)
                 frequency = DSBFREQUENCY_MAX;
             else if (frequency < DSBFREQUENCY_MIN)
                 frequency = DSBFREQUENCY_MIN;
-            if (node->Buffer->SetFrequency(frequency) < 0)
+            if (instance->Buffer->SetFrequency(frequency) < 0)
             {
                 char message[0x2000];
                 Fdump(FDUMP_WARNING, __LINE__,
@@ -1729,10 +1471,10 @@ namespace
 } // namespace
 
 // Passes the source's sound cone to the 3D buffer.
-void CSoundManager::ApplyConeSettings(SoundInstanceNode* node, unsigned long apply)
+void CSoundManager::ApplyConeSettings(SoundInstance* instance, unsigned long apply)
 {
-    ISoundSource* playKey = node->PlayKey;
-    IDirectSound3DBuffer* buffer3d = node->Buffer3d;
+    ISoundSource* playKey = instance->PlayKey;
+    IDirectSound3DBuffer* buffer3d = instance->Buffer3d;
     unsigned long inside = DS3D_DEFAULTCONEANGLE;
     unsigned long outside = DS3D_DEFAULTCONEANGLE;
     if (playKey->GetConeAngles(&inside, &outside) >= 0)
@@ -1763,14 +1505,14 @@ void CSoundManager::ApplyConeSettings(SoundInstanceNode* node, unsigned long app
 }
 
 // Passes mode, cone, velocity, distances and position of a 3D source to its 3D buffer.
-void CSoundManager::ApplyBuffer3D(SoundInstanceNode* node, bool was3d, unsigned long apply)
+void CSoundManager::ApplyBuffer3D(SoundInstance* instance, bool was3d, unsigned long apply)
 {
-    ISoundSource* playKey = node->PlayKey;
-    IDirectSound3DBuffer* buffer3d = node->Buffer3d;
+    ISoundSource* playKey = instance->PlayKey;
+    IDirectSound3DBuffer* buffer3d = instance->Buffer3d;
     if (!was3d)
         buffer3d->SetMode(DS3DMODE_NORMAL, apply);
     if ((m_CapsFlags & SOUND_FLAG_HW3D) != 0)
-        node->StatusFlags |= INSTANCE_WANT_HARDWARE;
+        instance->StatusFlags |= INSTANCE_WANT_HARDWARE;
 
     unsigned long soundMode = 0;
     if (playKey->GetSoundMode(&soundMode) >= 0)
@@ -1786,7 +1528,7 @@ void CSoundManager::ApplyBuffer3D(SoundInstanceNode* node, bool was3d, unsigned 
         buffer3d->SetMode(dsMode, apply);
     }
 
-    ApplyConeSettings(node, apply);
+    ApplyConeSettings(instance, apply);
 
     Vector velocity = {};
     if (playKey->GetVelocity(&velocity) >= 0)
@@ -1797,16 +1539,16 @@ void CSoundManager::ApplyBuffer3D(SoundInstanceNode* node, bool was3d, unsigned 
     }
 
     // The clamped distances are written back.
-    node->MinDistance = ClampDsDistance(node->MinDistance);
-    buffer3d->SetMinDistance(node->MinDistance, apply);
-    node->MaxDistance = ClampDsDistance(node->MaxDistance);
-    buffer3d->SetMaxDistance(node->MaxDistance, apply);
-    buffer3d->SetPosition(node->Position.x, node->Position.y, node->Position.z, apply);
+    instance->MinDistance = ClampDsDistance(instance->MinDistance);
+    buffer3d->SetMinDistance(instance->MinDistance, apply);
+    instance->MaxDistance = ClampDsDistance(instance->MaxDistance);
+    buffer3d->SetMaxDistance(instance->MaxDistance, apply);
+    buffer3d->SetPosition(instance->Position.x, instance->Position.y, instance->Position.z, apply);
 }
 
 // Pans a 3D source without a 3D buffer by its direction from the listener. True when the pan was
 // set.
-bool CSoundManager::ApplySoftware3DPan(SoundInstanceNode* node, float dist)
+bool CSoundManager::ApplySoftware3DPan(SoundInstance* instance, float dist)
 {
     // Listener right = Up x Front on the FPU; the normalised direction is stored
     // back as floats. No clamp on the pan.
@@ -1817,24 +1559,24 @@ bool CSoundManager::ApplySoftware3DPan(SoundInstanceNode* node, float dist)
     const double rightZ = (double)m_Front.y * m_Up.x -
                           (double)m_Front.x * m_Up.y;
     const double invDist = 1.0 / (double)dist;
-    node->Direction.x = (float)(invDist * node->Direction.x);
-    node->Direction.y = (float)(invDist * node->Direction.y);
-    node->Direction.z = (float)(invDist * node->Direction.z);
-    const double dot = ((double)node->Direction.z * rightZ +
-                        (double)node->Direction.y * rightY) +
-                       (double)node->Direction.x * rightX;
+    instance->Direction.x = (float)(invDist * instance->Direction.x);
+    instance->Direction.y = (float)(invDist * instance->Direction.y);
+    instance->Direction.z = (float)(invDist * instance->Direction.z);
+    const double dot = ((double)instance->Direction.z * rightZ +
+                        (double)instance->Direction.y * rightY) +
+                       (double)instance->Direction.x * rightX;
     const long wantPan = (long)Ftol32(dot * m_Max3DPan);
-    return SetBufferPan(node->Buffer, wantPan);
+    return SetBufferPan(instance->Buffer, wantPan);
 }
 
 // Apply the source settings to the duplicate buffer. Without a DirectSound 3D interface,
 // compute attenuation and pan from the listener pose here.
 // Retail: 0x06ee64c0
-bool CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
+bool CSoundManager::MixerApplyInstance(SoundInstance* instance)
 {
     // The mixer ignores the result. The listener pose is set by ApplyListenerFromSource, not
     // here.
-    ISoundSource* playKey = node->PlayKey;
+    ISoundSource* playKey = instance->PlayKey;
 
     // The play key and DirectSound use opposite values for immediate and deferred updates.
     unsigned long apply = DS3D_DEFERRED;
@@ -1856,30 +1598,30 @@ bool CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
     float clientAtten = 0.0f;
     playKey->GetAttenuation(&clientAtten);
 
-    const bool was3d = node->Is3DCache;
+    const bool was3d = instance->Is3DCache;
     const bool is3d = playKey->Is3d();
-    node->Is3DCache = is3d;
+    instance->Is3DCache = is3d;
 
     // 3D: set when the sound just became 3D; 2D: set when it just stopped being 3D. Any
     // SetPan / SetVolume below sets it too.
     unsigned char changed;
-    IDirectSound3DBuffer* buffer3d = node->Buffer3d;
+    IDirectSound3DBuffer* buffer3d = instance->Buffer3d;
     if (is3d)
     {
         changed = !was3d ? 1 : 0;
         if (buffer3d != nullptr)
         {
-            ApplyBuffer3D(node, was3d, apply);
+            ApplyBuffer3D(instance, was3d, apply);
         }
         else
         {
             // Software 3D: Dist = DistSq * invsqrt(DistSq) (one Newton step).
-            const float dist = QuakeDistance(node->DistSq);
-            if (node->DistSq > node->MinDistSq)
-                clientAtten = SoftwareAttenuation(node->MinDistance, dist, m_DistanceFactor,
+            const float dist = QuakeDistance(instance->DistSq);
+            if (instance->DistSq > instance->MinDistSq)
+                clientAtten = SoftwareAttenuation(instance->MinDistance, dist, m_DistanceFactor,
                                                   m_RolloffFactor, clientAtten);
 
-            if ((node->DsCapsFlags & DSBCAPS_CTRLPAN) != 0 && ApplySoftware3DPan(node, dist))
+            if ((instance->DsCapsFlags & DSBCAPS_CTRLPAN) != 0 && ApplySoftware3DPan(instance, dist))
                 changed = 1;
         }
     }
@@ -1888,7 +1630,7 @@ bool CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
         changed = was3d;
         if (buffer3d != nullptr && was3d != 0)
             buffer3d->SetMode(DS3DMODE_DISABLE, apply);
-        if ((node->DsCapsFlags & DSBCAPS_CTRLPAN) != 0)
+        if ((instance->DsCapsFlags & DSBCAPS_CTRLPAN) != 0)
         {
             // Signed clamp.
             long clientPan = 0;
@@ -1898,17 +1640,17 @@ bool CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
                     clientPan = DSBPAN_LEFT;
                 else if (clientPan > DSBPAN_RIGHT)
                     clientPan = DSBPAN_RIGHT;
-                if (SetBufferPan(node->Buffer, clientPan))
+                if (SetBufferPan(instance->Buffer, clientPan))
                     changed = 1;
             }
         }
     }
 
-    // The lookup result is not tested: DestroyArchetype erases every instance node of that
-    // archetype under the instance lock, so a node the mixer walks always resolves.
+    // The lookup result is not tested: DestroyArchetype stops every instance of that
+    // archetype, so the source of an instance in the list always has one.
     CSoundArchetype* archetype = LookupArchetype(playKey->GetArchID());
-    if ((node->StatusFlags & INSTANCE_FREQUENCY) != 0)
-        ApplyPitch(node, archetype);
+    if ((instance->StatusFlags & INSTANCE_FREQUENCY) != 0)
+        ApplyPitch(instance, archetype);
     const float archGain = archetype->GetGain();
     archetype->Release();
 
@@ -1918,17 +1660,17 @@ bool CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
         volume = DSBVOLUME_MAX;
     else if (volume < DSBVOLUME_MIN)
         volume = DSBVOLUME_MIN;
-    node->ForegroundVolume = (long)Ftol32(volume);
-    const long wantVolume = BufferVolume(node->ForegroundVolume);
+    instance->ForegroundVolume = (long)Ftol32(volume);
+    const long wantVolume = BufferVolume(instance->ForegroundVolume);
     long currentVolume = 0;
-    node->Buffer->GetVolume(&currentVolume);
+    instance->Buffer->GetVolume(&currentVolume);
     if (wantVolume != currentVolume)
     {
-        node->Buffer->SetVolume(wantVolume);
+        instance->Buffer->SetVolume(wantVolume);
         changed = 1;
     }
 
-    MixerApplyEax(node);
+    MixerApplyEax(instance);
     return changed;
 }
 
@@ -1977,12 +1719,12 @@ void CSoundManager::ApplyListenerFromSource(ISoundListenerPose* pose)
 // Convert elapsed milliseconds to a pitch-adjusted byte offset. Return whether MixerTick
 // should issue Play after positioning the buffer.
 // Retail: 0x06ee6b70
-unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
+unsigned char CSoundManager::MixerSetStartOffset(SoundInstance* instance)
 {
     // The result gates the mixer's Play.
-    ISoundSource* playKey = node->PlayKey;
+    ISoundSource* playKey = instance->PlayKey;
     unsigned long tick;
-    if ((node->StatusFlags & INSTANCE_STARTED) == 0)
+    if ((instance->StatusFlags & INSTANCE_STARTED) == 0)
     {
         playKey->MarkStarted();
         tick = playKey->GetStartTick();
@@ -1990,17 +1732,17 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     else
     {
         tick = playKey->GetStartTick();
-        if (node->LastStartTick == tick)
+        if (instance->LastStartTick == tick)
             return 0;
     }
-    node->LastStartTick = tick;
+    instance->LastStartTick = tick;
     if (s_NeverSetStartPos != 0)
         return 1;
     CSoundArchetype* archetype = LookupArchetype(playKey->GetArchID());
     if (archetype == nullptr)
         return 0;
     unsigned long delta = m_CurrentTickMs - tick;
-    if ((node->StatusFlags & INSTANCE_FREQUENCY) != 0)
+    if ((instance->StatusFlags & INSTANCE_FREQUENCY) != 0)
     {
         // A failed GetPitch clears INSTANCE_FREQUENCY.
         float pitch;
@@ -2008,7 +1750,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
         if (playKey->GetPitch(&pitch) == 0)
             multiplier = PitchToMultiplier(pitch);
         else
-            node->StatusFlags &= ~INSTANCE_FREQUENCY;
+            instance->StatusFlags &= ~INSTANCE_FREQUENCY;
         delta = Ftol32((double)(unsigned long long)delta * multiplier);
     }
     unsigned long samples =
@@ -2036,20 +1778,20 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
               FormatFdumpText(line, "Setting start offset %d for non-looping instance of %d.\n",
                                 (int)byteOffset, playKey->GetArchID()));
     }
-    node->Buffer->SetCurrentPosition(byteOffset);
+    instance->Buffer->SetCurrentPosition(byteOffset);
     archetype->Release();
-    if ((node->StatusFlags & INSTANCE_STARTED) == 0)
+    if ((instance->StatusFlags & INSTANCE_STARTED) == 0)
         return true;
     DWORD status = 0;
-    node->Buffer->GetStatus(&status);
+    instance->Buffer->GetStatus(&status);
     return (status & DSBSTATUS_PLAYING) == 0;
 }
 
 // Duplicate the shared buffer and retain the play key for the new instance.
 // Retail: 0x06ee60e0
-SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
+SoundInstance* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
 {
-    // Fills and returns a freshly zeroed node, or nullptr on failure.
+    // Appends the new instance to m_PendingInstances and returns it, or null on failure.
     char message[0x2000];
     const int archID = playKey->GetArchID();
     CSoundArchetype* archetype = LookupArchetype(archID);
@@ -2062,16 +1804,10 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         return nullptr;
     }
 
-    SoundInstanceNode* node = static_cast<SoundInstanceNode*>(calloc(1, sizeof(SoundInstanceNode)));
-    if (node == nullptr)
-    {
-        archetype->Release();
-        return nullptr;
-    }
-    InitInstancePayload(node);
+    SoundInstance* const instance = &m_PendingInstances.emplace_back();
 
     // A failed duplicate falls into the lookup-miss tail, so both warnings are emitted.
-    if (m_DirectSound->DuplicateSoundBuffer(archetype->GetBuffer(), &node->Buffer) < 0)
+    if (m_DirectSound->DuplicateSoundBuffer(archetype->GetBuffer(), &instance->Buffer) < 0)
     {
         Fdump(FDUMP_WARNING, __LINE__,
               FormatFdumpText(message, "SoundMgr:Couldn't duplicate archetype buffer %d.\n", archID));
@@ -2079,30 +1815,30 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         Fdump(FDUMP_WARNING, __LINE__,
               FormatFdumpText(message, "SoundMgr:Couldn't create an instance of archetype %d.\n",
                                 archID));
-        free(node);
+        m_PendingInstances.pop_back();
         return nullptr;
     }
-    IDirectSoundBuffer* dup = node->Buffer;
+    IDirectSoundBuffer* dup = instance->Buffer;
 
-    node->PlayKey = playKey;
+    instance->PlayKey = playKey;
     playKey->AddRef();
 
     DSBCAPS caps = {};
     caps.dwSize = sizeof(caps);
     dup->GetCaps(&caps);
-    node->DsCapsFlags = caps.dwFlags;
+    instance->DsCapsFlags = caps.dwFlags;
 
     if ((caps.dwFlags & DSBCAPS_CTRL3D) != 0)
     {
         // The result is ignored.
-        dup->QueryInterface(IID_DIRECT_SOUND3D_BUFFER_RETAIL, reinterpret_cast<void**>(&node->Buffer3d));
-        if (node->Buffer3d != nullptr)
+        dup->QueryInterface(IID_DIRECT_SOUND3D_BUFFER_RETAIL, reinterpret_cast<void**>(&instance->Buffer3d));
+        if (instance->Buffer3d != nullptr)
         {
-            node->StatusFlags |= INSTANCE_3D_BUFFER;
-            node->Is3DCache = true;
+            instance->StatusFlags |= INSTANCE_3D_BUFFER;
+            instance->Is3DCache = true;
         }
         else
-            node->StatusFlags &= ~INSTANCE_3D_BUFFER;
+            instance->StatusFlags &= ~INSTANCE_3D_BUFFER;
     }
 
     if ((caps.dwFlags & DSBCAPS_CTRLFREQUENCY) != 0)
@@ -2110,7 +1846,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         // The notice asks GetArchID again.
         DWORD dummyFreq = 0;
         if (dup->GetFrequency(&dummyFreq) >= 0)
-            node->StatusFlags |= INSTANCE_FREQUENCY;
+            instance->StatusFlags |= INSTANCE_FREQUENCY;
         else if (s_DisplayExtraDebug != 0)
             Fdump(FDUMP_NOTICE, __LINE__,
                   FormatFdumpText(message, "Failed to get requested freq control for instance of %d.\n",
@@ -2118,21 +1854,20 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     }
 
     if ((caps.dwFlags & DSBCAPS_LOCSOFTWARE) != 0)
-        node->StatusFlags = (node->StatusFlags & ~INSTANCE_WANT_HARDWARE) | INSTANCE_SOFTWARE;
+        instance->StatusFlags = (instance->StatusFlags & ~INSTANCE_WANT_HARDWARE) | INSTANCE_SOFTWARE;
 
     if ((caps.dwFlags & DSBCAPS_CTRLPOSITIONNOTIFY) != 0)
     {
         const unsigned long align = archetype->GetBlockAlign();
-        node->LoopStartBytes = archetype->GetLoopStart() * align;
-        node->LoopEndBytes = archetype->GetLoopEnd() * align;
+        instance->LoopStartBytes = archetype->GetLoopStart() * align;
+        instance->LoopEndBytes = archetype->GetLoopEnd() * align;
     }
 
     archetype->Release();
 
-    RefreshInstancePose(node);
+    RefreshInstancePose(instance);
 
-    // MixerTick links it into the pending list.
-    return node;
+    return instance;
 }
 
 // Retail: 0x06ee2be0
@@ -2206,20 +1941,12 @@ int DACOM_API CSoundManager::CreateArchetypeFromWav(IDAComponent* fileSystem,
 // Retail: 0x06ee3150
 Genresult DACOM_API CSoundManager::DestroyArchetype(int id)
 {
-    // Map find, then erase. A null value fails only after the erase. No lookup AddRef/Release
-    // pair; NO_ARCHETYPE_ID is never a key.
-    unsigned long index = 0;
-    while (index < m_ArchCount && m_ArchEntries[index].ID != id)
-        ++index;
-    if (index == m_ArchCount)
+    const auto found = std::find_if(m_Archetypes.begin(), m_Archetypes.end(),
+                                    [id](const ArchMapEntry& entry) { return entry.ID == id; });
+    if (found == m_Archetypes.end())
         return GR_GENERIC;
-    CSoundArchetype* archetype = m_ArchEntries[index].Archetype;
-    // Erase keeping the ascending-id order.
-    memmove(&m_ArchEntries[index], &m_ArchEntries[index + 1],
-            (m_ArchCount - index - 1) * sizeof(ArchMapEntry));
-    --m_ArchCount;
-    if (archetype == nullptr)
-        return GR_GENERIC;
+    CSoundArchetype* const archetype = found->Archetype;
+    m_Archetypes.erase(found);
     StopInstancesForArch(id);
     archetype->Release();
     return GR_OK;
@@ -2250,64 +1977,38 @@ Genresult DACOM_API CSoundManager::QueryArchetype(int id, void** out)
 // Retail: 0x06ee32e0
 Genresult DACOM_API CSoundManager::AttachPlayKey(ISoundSource* playKey, unsigned long index)
 {
-    // Insert before the index-th node, or at the end when index >= count (unsigned).
+    // Inserts before the source with this index, or at the end.
     if (playKey == nullptr)
         return GR_GENERIC;
-    ISoundSource* key = playKey;
-    key->AddRef();
-    AttachedNode* insertBefore = m_AttachedSentinel;
-    if (index < m_AttachedCount)
-    {
-        insertBefore = m_AttachedSentinel->Next;
-        unsigned long walk = 0;
-        while (walk < index && insertBefore != m_AttachedSentinel)
-        {
-            insertBefore = insertBefore->Next;
-            ++walk;
-        }
-    }
-    AttachedNode* node = static_cast<AttachedNode*>(calloc(1, sizeof(AttachedNode)));
-    if (node == nullptr)
-        return GR_GENERIC;
-    node->PlayKey = key;
-    node->Next = insertBefore;
-    node->Prev = insertBefore->Prev;
-    insertBefore->Prev->Next = node;
-    insertBefore->Prev = node;
-    ++m_AttachedCount;
+    playKey->AddRef();
+    auto position = m_AttachedSources.end();
+    if (index < m_AttachedSources.size())
+        position = std::next(m_AttachedSources.begin(), (ptrdiff_t)index);
+    m_AttachedSources.insert(position, playKey);
     return GR_OK;
 }
 
 // Retail: 0x06ee34d0
 Genresult DACOM_API CSoundManager::DetachPlayKey(ISoundSource* playKey)
 {
-    // The matching instance first, then the attached list.
-    SoundInstanceNode* inst = FindInstanceByKey(playKey);
-    if (inst != nullptr)
+    // The matching instance first, then every entry of the attached list.
+    const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
+    if (found != s_Instances.end())
     {
         EnterCriticalSection(&s_InstanceLock);
-        UnlinkInstance(inst);
+        s_Instances.erase(found);
         SetEvent(s_MixerEvent);
         LeaveCriticalSection(&s_InstanceLock);
     }
-    // EVERY attached node whose key matches is removed; the walk continues past each removal.
-    AttachedNode* attached = m_AttachedSentinel->Next;
-    while (attached != m_AttachedSentinel)
+    for (auto it = m_AttachedSources.begin(); it != m_AttachedSources.end();)
     {
-        if (attached->PlayKey == playKey)
+        if (*it != playKey)
         {
-            attached->PlayKey->Release();
-            AttachedNode* next = attached->Next;
-            attached->Prev->Next = attached->Next;
-            attached->Next->Prev = attached->Prev;
-            free(attached);
-            --m_AttachedCount;
-            attached = next;
+            ++it;
+            continue;
         }
-        else
-        {
-            attached = attached->Next;
-        }
+        playKey->Release();
+        it = m_AttachedSources.erase(it);
     }
     return GR_OK;
 }
@@ -2321,13 +2022,7 @@ Genresult DACOM_API CSoundManager::ReplaceAttachedList(void** keys, unsigned lon
     if (count == 0)
     {
         EnterCriticalSection(&s_InstanceLock);
-        SoundInstanceNode* node = s_InstanceSentinel.Next;
-        while (node != &s_InstanceSentinel)
-        {
-            SoundInstanceNode* next = node->Next;
-            UnlinkInstance(node);
-            node = next;
-        }
+        s_Instances.clear();
         SetEvent(s_MixerEvent);
         LeaveCriticalSection(&s_InstanceLock);
         return GR_OK;
@@ -2337,13 +2032,7 @@ Genresult DACOM_API CSoundManager::ReplaceAttachedList(void** keys, unsigned lon
         if (keys[index] == nullptr)
             return GR_GENERIC;
         ISoundSource* key = static_cast<ISoundSource*>(keys[index]);
-        AttachedNode* node = static_cast<AttachedNode*>(calloc(1, sizeof(AttachedNode)));
-        node->PlayKey = key;
-        node->Next = m_AttachedSentinel;
-        node->Prev = m_AttachedSentinel->Prev;
-        m_AttachedSentinel->Prev->Next = node;
-        m_AttachedSentinel->Prev = node;
-        ++m_AttachedCount;
+        m_AttachedSources.push_back(key);
         key->AddRef();
     }
     return GR_OK;
@@ -2351,12 +2040,12 @@ Genresult DACOM_API CSoundManager::ReplaceAttachedList(void** keys, unsigned lon
 
 unsigned long DACOM_API CSoundManager::GetAttachedCount()
 {
-    return m_AttachedCount;
+    return (unsigned long)m_AttachedSources.size();
 }
 
 unsigned long DACOM_API CSoundManager::GetPlayingCount()
 {
-    return s_InstanceCount;
+    return (unsigned long)s_Instances.size();
 }
 
 // Retail: 0x06ee5b20
@@ -2670,7 +2359,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
 
 // Start the shared notification thread on first use and arm an event at the loop end.
 // Retail: 0x06ee1a40
-bool CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
+bool CSoundManager::SetupInstanceNotify(SoundInstance* instance)
 {
     if (s_NotifyThread == nullptr)
     {
@@ -2682,29 +2371,29 @@ bool CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
             return false;
         }
     }
-    if (node->NotifyEvent != nullptr)
+    if (instance->NotifyEvent != nullptr)
     {
-        CloseHandle(node->NotifyEvent);
-        node->NotifyEvent = nullptr;
+        CloseHandle(instance->NotifyEvent);
+        instance->NotifyEvent = nullptr;
     }
-    node->NotifyEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-    if (node->NotifyEvent == nullptr)
+    instance->NotifyEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    if (instance->NotifyEvent == nullptr)
         return false;
     IDirectSoundNotify* notify = nullptr;
-    if (node->Buffer->QueryInterface(IID_DIRECT_SOUND_NOTIFY, reinterpret_cast<void**>(&notify)) < 0)
+    if (instance->Buffer->QueryInterface(IID_DIRECT_SOUND_NOTIFY, reinterpret_cast<void**>(&notify)) < 0)
     {
-        CloseHandle(node->NotifyEvent);
-        node->NotifyEvent = nullptr;
+        CloseHandle(instance->NotifyEvent);
+        instance->NotifyEvent = nullptr;
         return false;
     }
     DSBPOSITIONNOTIFY pos;
-    pos.dwOffset = node->LoopEndBytes;
-    pos.hEventNotify = node->NotifyEvent;
+    pos.dwOffset = instance->LoopEndBytes;
+    pos.hEventNotify = instance->NotifyEvent;
     const HRESULT hr = notify->SetNotificationPositions(1, &pos);
     notify->Release();
     if (hr < 0)
         return false;
-    node->StatusFlags |= INSTANCE_NOTIFY;
+    instance->StatusFlags |= INSTANCE_NOTIFY;
     return true;
 }
 
@@ -2720,34 +2409,9 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
         s_NotifyThread = nullptr;
     }
     // Drain the global list without taking the instance lock.
-    if (s_InstanceCount != 0)
-    {
-        SoundInstanceNode* node = s_InstanceSentinel.Next;
-        while (node != &s_InstanceSentinel)
-        {
-            SoundInstanceNode* next = node->Next;
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            ReleaseInstancePayload(node);
-            free(node);
-            --s_InstanceCount;
-            node = next;
-        }
-    }
-    // Shutdown frees the attached nodes without releasing their play keys.
-    if (m_AttachedCount != 0)
-    {
-        AttachedNode* attached = m_AttachedSentinel->Next;
-        while (attached != m_AttachedSentinel)
-        {
-            AttachedNode* next = attached->Next;
-            attached->Prev->Next = attached->Next;
-            attached->Next->Prev = attached->Prev;
-            free(attached);
-            --m_AttachedCount;
-            attached = next;
-        }
-    }
+    s_Instances.clear();
+    // Shutdown drops the attached sources without releasing them.
+    m_AttachedSources.clear();
     DestroyAllArchetypes();
     if ((m_CapsFlags & SOUND_FLAG_EAX) != 0)
         // The vol and damp values are swapped when the saved EAX state is restored.
@@ -2827,36 +2491,35 @@ Genresult CSoundManager::GetDeviceSnapshot(void* out)
     return GR_OK;
 }
 
-// Unlinks every instance whose source is no longer attached. True when there was one.
+// Stops every instance whose source is no longer attached. True when there was one.
 bool CSoundManager::StopDetachedInstances()
 {
     bool stopped = false;
-    SoundInstanceNode* node = s_InstanceSentinel.Next;
-    while (node != &s_InstanceSentinel)
+    for (auto it = s_Instances.begin(); it != s_Instances.end();)
     {
-        SoundInstanceNode* next = node->Next;
-        if (FindAttached(node->PlayKey) == nullptr)
+        if (IsAttached(it->PlayKey))
         {
-            EnterCriticalSection(&s_InstanceLock);
-            UnlinkInstance(node);
-            stopped = true;
-            LeaveCriticalSection(&s_InstanceLock);
+            ++it;
+            continue;
         }
-        node = next;
+        EnterCriticalSection(&s_InstanceLock);
+        it = s_Instances.erase(it);
+        stopped = true;
+        LeaveCriticalSection(&s_InstanceLock);
     }
     return stopped;
 }
 
-// Unlinks the instance of a source that does not play in this tick. True when there was one.
+// Stops the instance of a source that does not play in this tick. True when there was one.
 bool CSoundManager::StopSkippedSource(ISoundSource* playKey, bool channelLimitReached)
 {
     bool stopped = false;
-    SoundInstanceNode* existing = FindInstanceByKey(playKey);
-    if (existing != nullptr)
+    const SoundInstanceList::iterator existing = FindInstanceByKey(playKey);
+    if (existing != s_Instances.end())
     {
         // The notice is emitted inside the lock.
         EnterCriticalSection(&s_InstanceLock);
-        UnlinkInstance(existing);
+        s_Instances.erase(existing);
         stopped = true;
         if (channelLimitReached)
             NoticeArch(__LINE__,
@@ -2884,7 +2547,7 @@ namespace
 {
     // The second try after a failed Play: in software when hardware was asked for, otherwise
     // without a location. locFlags follows the location used.
-    HRESULT RestartInstance(SoundInstanceNode* node, DWORD playFlags, unsigned long& locFlags)
+    HRESULT RestartInstance(SoundInstance* instance, DWORD playFlags, unsigned long& locFlags)
     {
         char line[0x2000];
         if (locFlags == DSBPLAY_LOCHARDWARE)
@@ -2893,13 +2556,13 @@ namespace
                 Fdump(FDUMP_NOTICE, __LINE__,
                       FormatFdumpText(
                           line, "Trying to restart instance of arch %d in SW because HW not available.\n",
-                          node->PlayKey->GetArchID()));
+                          instance->PlayKey->GetArchID()));
             // StartInstance therefore does not mark a successful retry as hardware.
             locFlags = DSBPLAY_LOCSOFTWARE;
-            const HRESULT hr = node->Buffer->Play(0, 0, playFlags | locFlags);
+            const HRESULT hr = instance->Buffer->Play(0, 0, playFlags | locFlags);
             if (hr >= 0)
             {
-                node->StatusFlags = (node->StatusFlags & ~INSTANCE_HARDWARE) | locFlags;
+                instance->StatusFlags = (instance->StatusFlags & ~INSTANCE_HARDWARE) | locFlags;
                 if (s_DisplayExtraDebug != 0)
                     Fdump(FDUMP_NOTICE, __LINE__, "SUCCEEDED!\n");
             }
@@ -2912,11 +2575,11 @@ namespace
             Fdump(FDUMP_NOTICE, __LINE__,
                   FormatFdumpText(
                       line, "Trying to restart instance of arch %d in for some unknown reason.\n",
-                      node->PlayKey->GetArchID()));
-        const HRESULT hr = node->Buffer->Play(0, 0, playFlags);
+                      instance->PlayKey->GetArchID()));
+        const HRESULT hr = instance->Buffer->Play(0, 0, playFlags);
         if (hr >= 0)
         {
-            node->StatusFlags = (node->StatusFlags & ~INSTANCE_HARDWARE) | INSTANCE_SOFTWARE;
+            instance->StatusFlags = (instance->StatusFlags & ~INSTANCE_HARDWARE) | INSTANCE_SOFTWARE;
             if (s_DisplayExtraDebug != 0)
                 Fdump(FDUMP_NOTICE, __LINE__, "SUCCEEDED!\n");
         }
@@ -2928,34 +2591,34 @@ namespace
 
 // Plays the buffer when MixerSetStartOffset says it is not playing. IsLooping is asked before
 // MixerSetStartOffset.
-void CSoundManager::StartInstance(SoundInstanceNode* node)
+void CSoundManager::StartInstance(SoundInstance* instance)
 {
-    const unsigned char looping = node->PlayKey->IsLooping();
+    const unsigned char looping = instance->PlayKey->IsLooping();
     const DWORD playFlags = looping != 0 ? DSBPLAY_LOOPING : 0;
-    if (MixerSetStartOffset(node) == 0)
+    if (MixerSetStartOffset(instance) == 0)
         return;
-    if (playFlags != 0 && (node->DsCapsFlags & DSBCAPS_CTRLPOSITIONNOTIFY) != 0)
-        SetupInstanceNotify(node);
+    if (playFlags != 0 && (instance->DsCapsFlags & DSBCAPS_CTRLPOSITIONNOTIFY) != 0)
+        SetupInstanceNotify(instance);
     unsigned long locFlags = 0;
-    if ((node->DsCapsFlags & DSBCAPS_LOCDEFER) != 0)
+    if ((instance->DsCapsFlags & DSBCAPS_LOCDEFER) != 0)
     {
-        if ((node->StatusFlags & INSTANCE_WANT_HARDWARE) != 0)
+        if ((instance->StatusFlags & INSTANCE_WANT_HARDWARE) != 0)
             locFlags = DSBPLAY_LOCHARDWARE;
         else
             locFlags = DSBPLAY_LOCSOFTWARE;
     }
-    HRESULT hr = node->Buffer->Play(0, 0, playFlags | locFlags);
+    HRESULT hr = instance->Buffer->Play(0, 0, playFlags | locFlags);
     if (hr < 0)
     {
         if (hr == DSERR_BUFFERLOST)
             Fdump(FDUMP_ERROR, __LINE__, "Sound buffer was lost!");
-        hr = RestartInstance(node, playFlags, locFlags);
+        hr = RestartInstance(instance, playFlags, locFlags);
     }
     if (hr >= 0)
     {
-        node->StatusFlags |= INSTANCE_STARTED;
+        instance->StatusFlags |= INSTANCE_STARTED;
         if (locFlags == DSBPLAY_LOCHARDWARE)
-            node->StatusFlags |= INSTANCE_HARDWARE;
+            instance->StatusFlags |= INSTANCE_HARDWARE;
     }
 }
 
@@ -2977,11 +2640,11 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
 
     unsigned long channelsUsed = 0;
     unsigned long attachedIndex = 0;
-    // The attached head always exists.
-    for (AttachedNode* attached = m_AttachedSentinel->Next; attached != m_AttachedSentinel;
-         attached = attached->Next, ++attachedIndex)
+    // The loop calls the client, which can attach and detach sources; the iterator stays valid as long as its own
+    // source stays attached.
+    for (auto attached = m_AttachedSources.begin(); attached != m_AttachedSources.end(); ++attached, ++attachedIndex)
     {
-        ISoundSource* playKey = attached->PlayKey;
+        ISoundSource* const playKey = *attached;
         const bool channelLimitReached = channelsUsed >= m_MaxChannels;
         if (channelLimitReached || !playKey->IsActive() || OneShotAlreadyExpired(playKey) ||
             m_CurrentTickMs < playKey->GetStartTick())
@@ -2991,16 +2654,16 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
             continue;
         }
 
-        SoundInstanceNode* existing = FindInstanceByKey(playKey);
-        if (existing != nullptr)
+        const SoundInstanceList::iterator existing = FindInstanceByKey(playKey);
+        if (existing != s_Instances.end())
         {
             // Equal, greater and NaN all cull.
-            RefreshInstancePose(existing);
+            RefreshInstancePose(&*existing);
             if (playKey->Is3d() != 0 && (existing->DsCapsFlags & DSBCAPS_MUTE3DATMAXDISTANCE) != 0 &&
                 !(existing->DistSq < existing->MaxDistSq))
             {
                 EnterCriticalSection(&s_InstanceLock);
-                UnlinkInstance(existing);
+                s_Instances.erase(existing);
                 instancesChanged = true;
                 LeaveCriticalSection(&s_InstanceLock);
             }
@@ -3008,7 +2671,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
             {
                 ++channelsUsed;
                 existing->AttachedIndex = attachedIndex;
-                if (MaybeMigrateHwSw(existing, attachedIndex))
+                if (MaybeMigrateHwSw(&*existing, attachedIndex))
                 {
                     existing->Buffer->Stop();
                     existing->StatusFlags &= ~INSTANCE_STARTED;
@@ -3018,44 +2681,32 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
         else if (MixerAllowCreate(playKey))
         {
             // The MaybeMigrateHwSw result is unused here.
-            SoundInstanceNode* createdNode = CreateInstanceFromKey(playKey);
-            if (createdNode != nullptr)
+            SoundInstance* const created = CreateInstanceFromKey(playKey);
+            if (created != nullptr)
             {
                 ++channelsUsed;
-                createdNode->AttachedIndex = attachedIndex;
-                MaybeMigrateHwSw(createdNode, attachedIndex);
-                LinkPendingInstance(createdNode);
+                created->AttachedIndex = attachedIndex;
+                MaybeMigrateHwSw(created, attachedIndex);
             }
         }
     }
 
-    // instancesChanged is set before the re-check under the lock.
-    if (m_InstanceEmbeddedCount != 0)
+    if (!m_PendingInstances.empty())
     {
         EnterCriticalSection(&s_InstanceLock);
         instancesChanged = true;
-        if (m_InstanceEmbeddedCount != 0)
-            SplicePendingInstances();
+        s_Instances.splice(s_Instances.end(), m_PendingInstances);
         LeaveCriticalSection(&s_InstanceLock);
     }
 
-    SoundInstanceNode* node = s_InstanceSentinel.Next;
-    while (node != &s_InstanceSentinel)
-    {
-        MixerApplyInstance(node);
-        node = node->Next;
-    }
+    for (SoundInstance& instance : s_Instances)
+        MixerApplyInstance(&instance);
 
     if (m_Listener != nullptr)
         m_Listener->CommitDeferredSettings();
 
-    node = s_InstanceSentinel.Next;
-    while (node != &s_InstanceSentinel)
-    {
-        SoundInstanceNode* next = node->Next;
-        StartInstance(node);
-        node = next;
-    }
+    for (SoundInstance& instance : s_Instances)
+        StartInstance(&instance);
 
     if (instancesChanged)
         SetEvent(s_MixerEvent);
@@ -3065,22 +2716,22 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
 
 Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource* playKey)
 {
-    SoundInstanceNode* node = FindInstanceByKey(playKey);
-    if (node == nullptr || node->Buffer == nullptr)
+    const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
+    if (found == s_Instances.end() || found->Buffer == nullptr)
         return GR_OK;
-    node->Buffer->Stop();
+    found->Buffer->Stop();
     return GR_OK;
 }
 
 // Retail: 0x06ee6f70
 Genresult DACOM_API CSoundManager::PlayInstanceBuffer(ISoundSource* playKey)
 {
-    SoundInstanceNode* node = FindInstanceByKey(playKey);
-    if (node == nullptr || node->Buffer == nullptr)
+    const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
+    if (found == s_Instances.end() || found->Buffer == nullptr)
         return GR_OK;
     const unsigned char looping = playKey->IsLooping();
     const DWORD playFlags = looping != 0 ? DSBPLAY_LOOPING : 0;
-    node->Buffer->Play(0, 0, playFlags);
+    found->Buffer->Play(0, 0, playFlags);
     return GR_OK;
 }
 
@@ -3163,18 +2814,12 @@ bool DACOM_API CSoundManager::GetArchetypeReady(int id)
 // Retail: 0x06ee3620
 Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, SoundInstanceStatus* out)
 {
-    if (index < 0 || (unsigned long)index >= s_InstanceCount)
+    if (index < 0 || (size_t)index >= s_Instances.size())
         return GR_GENERIC;
-    SoundInstanceNode* node = s_InstanceSentinel.Next;
-    int remain = index;
-    while (remain != 0)
-    {
-        --remain;
-        node = node->Next;
-    }
-    out->PlayKey = node->PlayKey;
-    out->StatusFlags = node->StatusFlags;
-    out->DsCapsFlags = node->DsCapsFlags;
+    const auto instance = std::next(s_Instances.begin(), index);
+    out->PlayKey = instance->PlayKey;
+    out->StatusFlags = instance->StatusFlags;
+    out->DsCapsFlags = instance->DsCapsFlags;
     return GR_OK;
 }
 

@@ -1,4 +1,4 @@
-// Declarations private to SoundManager.dll: the sound archetype, instance list nodes, the
+// Declarations private to SoundManager.dll: the sound archetype, the sound instances, the
 // manager object, and the DirectSound and EAX identifiers it uses.
 //
 // The ABI that other modules see is src/include/SoundManager/SoundManager.h; the implementation is in
@@ -17,6 +17,9 @@
 #include <mmreg.h>
 #include <aviriff.h>
 #include <stddef.h>
+
+#include <list>
+#include <vector>
 
 static const char COMPONENT_NAME[] = "SoundManager";
 
@@ -120,7 +123,7 @@ struct ArchMapEntry
     CSoundArchetype* Archetype;
 };
 
-// SoundInstanceNode::StatusFlags.
+// SoundInstance::StatusFlags.
 enum InstanceStatus
 {
     INSTANCE_HARDWARE = 0x1,      // playing in a hardware buffer
@@ -139,39 +142,37 @@ enum KsPropertySupport
     KS_PROPERTY_SUPPORT_SET = 0x2,
 };
 
-// A node of the global and the pending instance list: the two links, then the payload of one
-// playing sound.
-struct SoundInstanceNode
+// One playing sound. The destructor stops and releases the buffers and releases the source; it does not close
+// NotifyEvent.
+struct SoundInstance
 {
-    SoundInstanceNode* Next;
-    SoundInstanceNode* Prev;
-    ISoundSource* PlayKey;
-    IDirectSoundBuffer* Buffer;
-    IDirectSound3DBuffer* Buffer3d;
-    HANDLE NotifyEvent;            // armed by SetupInstanceNotify
-    unsigned long LoopStartBytes;
-    unsigned long LoopEndBytes;    // notify offset / loop-end bytes
-    unsigned long AttachedIndex;   // the node's index in the attached list, set by MixerTick
-    unsigned long StatusFlags;
-    unsigned long DsCapsFlags;
-    float DistSq;
-    float MaxDistance;
-    float MaxDistSq;
-    float MinDistance;
-    float MinDistSq;
-    Vector Position;
-    Vector Direction;               // listener -> source
-    bool Is3DCache;
-    unsigned long LastStartTick;
-    long ForegroundVolume; // before the window focus adjustment
+    SoundInstance() = default;
+    ~SoundInstance();
+    SoundInstance(const SoundInstance&) = delete;
+    SoundInstance& operator=(const SoundInstance&) = delete;
+
+    ISoundSource* PlayKey = nullptr;
+    IDirectSoundBuffer* Buffer = nullptr;
+    IDirectSound3DBuffer* Buffer3d = nullptr;
+    HANDLE NotifyEvent = nullptr;      // armed by SetupInstanceNotify
+    unsigned long LoopStartBytes = 0;
+    unsigned long LoopEndBytes = 0;    // notify offset / loop-end bytes
+    unsigned long AttachedIndex = 0;   // the index of the source in the attached list, set by MixerTick
+    unsigned long StatusFlags = 0;
+    unsigned long DsCapsFlags = 0;
+    float DistSq = 0.0f;
+    float MaxDistance = 0.0f;
+    float MaxDistSq = 0.0f;
+    float MinDistance = 0.0f;
+    float MinDistSq = 0.0f;
+    Vector Position = {};
+    Vector Direction = {};             // listener -> source
+    bool Is3DCache = false;
+    unsigned long LastStartTick = 0;
+    long ForegroundVolume = 0; // before the window focus adjustment
 };
 
-struct AttachedNode
-{
-    AttachedNode* Next;
-    AttachedNode* Prev;
-    ISoundSource* PlayKey;
-};
+using SoundInstanceList = std::list<SoundInstance>;
 
 class CSoundManager final : public CAggregatedComponent<CSoundManager, ISoundManager, ISoundManagerStatus>
 {
@@ -246,37 +247,33 @@ public:
     Genresult CreateDirectSound();
     void DumpDeviceNotices();
     void ApplyListener();
-    void ReleaseCom();
     CSoundArchetype* LookupArchetype(int id);
     int InsertArchetype(CSoundArchetype* archetype);
     void DestroyAllArchetypes();
     void StopInstancesForArch(int archID);
     void ClearAttached();
-    SoundInstanceNode* FindInstanceByKey(ISoundSource* playKey);
-    SoundInstanceNode* CreateInstanceFromKey(ISoundSource* playKey);
-    AttachedNode* FindAttached(ISoundSource* playKey);
-    void UnlinkInstance(SoundInstanceNode* node);
-    bool MixerApplyInstance(SoundInstanceNode* node);
-    void MixerApplyEax(SoundInstanceNode* node);
-    void RefreshInstancePose(SoundInstanceNode* node);
+    SoundInstanceList::iterator FindInstanceByKey(const void* playKey);
+    SoundInstance* CreateInstanceFromKey(ISoundSource* playKey);
+    bool IsAttached(ISoundSource* playKey);
+    bool MixerApplyInstance(SoundInstance* instance);
+    void MixerApplyEax(SoundInstance* instance);
+    void RefreshInstancePose(SoundInstance* instance);
     bool MixerAllowCreate(ISoundSource* playKey);
-    bool MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long attachedIndex);
-    void LinkPendingInstance(SoundInstanceNode* node);
-    void SplicePendingInstances();
-    unsigned char MixerSetStartOffset(SoundInstanceNode* node);
+    bool MaybeMigrateHwSw(SoundInstance* instance, unsigned long attachedIndex);
+    unsigned char MixerSetStartOffset(SoundInstance* instance);
     void ApplyListenerFromSource(ISoundListenerPose* pose);
     bool OneShotAlreadyExpired(ISoundSource* playKey);
-    bool SetupInstanceNotify(SoundInstanceNode* node);
+    bool SetupInstanceNotify(SoundInstance* instance);
 
 private:
     void ReadDeviceID();
     void ReadSoftware3DAlgorithm();
-    void ApplyConeSettings(SoundInstanceNode* node, unsigned long apply);
-    void ApplyBuffer3D(SoundInstanceNode* node, bool was3d, unsigned long apply);
-    bool ApplySoftware3DPan(SoundInstanceNode* node, float dist);
+    void ApplyConeSettings(SoundInstance* instance, unsigned long apply);
+    void ApplyBuffer3D(SoundInstance* instance, bool was3d, unsigned long apply);
+    bool ApplySoftware3DPan(SoundInstance* instance, float dist);
     bool StopDetachedInstances();
     bool StopSkippedSource(ISoundSource* playKey, bool channelLimitReached);
-    void StartInstance(SoundInstanceNode* node);
+    void StartInstance(SoundInstance* instance);
 
     char m_DeviceIDString[0x28] = {};
     GUID m_DeviceGUID = {};
@@ -308,13 +305,11 @@ private:
     float m_RolloffFactor;
     float m_Max3DPan;
     HWND m_Window;                // set by StartupDevice
-    ArchMapEntry* m_ArchEntries;
-    unsigned long m_ArchCount;
-    unsigned long m_ArchCap;
-    AttachedNode* m_AttachedSentinel;
-    unsigned long m_AttachedCount;
-    SoundInstanceNode* m_InstanceSentinel;
-    unsigned long m_InstanceEmbeddedCount; // the play count is s_InstanceCount
+    std::vector<ArchMapEntry> m_Archetypes; // in ascending id order
+    std::list<ISoundSource*> m_AttachedSources; // in priority order; the list holds a reference to each
+    // The instances MixerTick has created and not yet moved to the global list. Only the thread that calls
+    // MixerTick uses it.
+    SoundInstanceList m_PendingInstances;
     unsigned long m_NextArchID;
     IDirectSound3DListener* m_Listener;
     IDirectSound* m_DirectSound;
