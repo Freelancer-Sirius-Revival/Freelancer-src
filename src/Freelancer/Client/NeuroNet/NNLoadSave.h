@@ -143,6 +143,13 @@ private:
     void ResumeAndDelete();
     // Both lists emptied and unselected, then SelectSave(-1).
     void ClearListsAndSelection();
+    // Selects row in both lists, the date list following the name list, and shows it. Returns the
+    // row then selected.
+    int SelectListRow(int row);
+    // Carries out the action m_ConfirmMode asked about when the answer is yes.
+    void HandleConfirmAnswer(bool yes);
+    // A click on the control button.
+    void HandleButtonClick(uintptr_t button);
     // For WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT: the caption of the button, or null for
     // another sender.
     CWinControl* ButtonTextFor(uintptr_t button) const;

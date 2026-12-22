@@ -46,7 +46,7 @@ CWinfactory<CNNLoadSave> g_NNLoadSaveFactory("NN_LoadSave");
 
 wchar_t g_NNLoadSaveText[0x100];
 
-// Constants local to this file.
+// Constants and helpers local to this file.
 namespace
 {
     char const BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
@@ -57,6 +57,10 @@ namespace
     char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     wchar_t const EMPTY_TEXT[] = L"";
 
+    // The depth of every control but the black plane.
+    constexpr float CONTROL_DEPTH = -1.05f;
+    // The centre of the page buttons, their texts and the info frame below them.
+    constexpr float BUTTON_X = -0.32999998f;
     // Half the width of the five page buttons' hit boxes (0.13 covers the full button width).
     constexpr float BUTTON_HALF_WIDTH = 0.13f;
 
@@ -71,6 +75,34 @@ namespace
     constexpr int SAVE_NAME_MAX_CHARS = 30;
     // A <prefix>N save name above this number does not count for the next generated number.
     constexpr long MAX_GENERATED_SAVE_NUMBER = 1000000000;
+
+    // One of the five page buttons, which stand below each other.
+    CNNButtonControl* CreatePageButton(CNNLoadSave* window, char const* name, float y,
+                                       int toolTipIDs)
+    {
+        Vector const position = {BUTTON_X, y, CONTROL_DEPTH};
+        Vector const half = {BUTTON_HALF_WIDTH, 0.021f, 0.0f};
+        return window->CreateButtonControl(BUTTON_FLAG_NO_COLOR_CHANGE, name, BUTTON_MESH, nullptr,
+                                           nullptr, nullptr, &position, nullptr, &half, toolTipIDs,
+                                           NO_TOOL_TIP, NO_COMMAND);
+    }
+
+    CNNTextControl* CreatePageButtonText(CNNLoadSave* window, char const* name, float y)
+    {
+        Vector const position = {BUTTON_X, y, CONTROL_DEPTH};
+        return window->CreateTextControl(name, "ButtonText", &position, nullptr, 0.27f, 0.03f, 1.0f,
+                                         NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                         TEXT_ANCHOR_CENTER);
+    }
+
+    // One line of the info panel.
+    CNNTextControl* CreateInfoText(CNNLoadSave* window, char const* name, float y)
+    {
+        Vector const position = {-0.32f, y, CONTROL_DEPTH};
+        return window->CreateTextControl(name, "Normal", &position, nullptr, 0.25f, 0.02f, 1.0f,
+                                         NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                         TEXT_ANCHOR_CENTER);
+    }
 } // namespace
 
 // Retail: 0x00485960
@@ -123,73 +155,49 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_Mode = *static_cast<NNLoadSaveMode const*>(data);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    float const zFar = -1.05f;
 
     Vector const planePosition = {0.0f, 0.0f, -1.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "LoadSave_BlackPlane", BLACK_PLANE_MESH, &planePosition, nullptr, &zero, &zero);
 
-    Vector const framePosition = {0.14f, 0.0f, zFar};
+    Vector const framePosition = {0.14f, 0.0f, CONTROL_DEPTH};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "LoadSave_Frame", FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
-    Vector const titlePosition = {0.145f, 0.25f, zFar};
+    Vector const titlePosition = {0.145f, 0.25f, CONTROL_DEPTH};
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr, 0.27f,
                                 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                 TEXT_ANCHOR_CENTER);
     m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVE_TITLE, 0);
 
     // Save and Load share the first row. The mode determines which one is visible.
-    float const buttonX = -0.32999998f;
     float const buttonY = 0.27f;
-    Vector const buttonHalf = {BUTTON_HALF_WIDTH, 0.021f, 0.0f};
-    Vector const savePosition = {buttonX, buttonY, zFar};
-    m_Buttons[BUTTON_SAVE] = CreateButtonControl(
-        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_SaveGame", BUTTON_MESH, nullptr, nullptr, nullptr,
-        &savePosition, nullptr, &buttonHalf, IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION, NO_TOOL_TIP,
-        NO_COMMAND);
-    m_Buttons[BUTTON_LOAD] = CreateButtonControl(
-        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_LoadGame", BUTTON_MESH, nullptr, nullptr, nullptr,
-        &savePosition, nullptr, &buttonHalf, IDS_TIP_LOAD_THE_SELECTED_SAVEGAME, NO_TOOL_TIP,
-        NO_COMMAND);
-    Vector const deletePosition = {buttonX, buttonY - 0.0916f, zFar};
-    m_Buttons[BUTTON_DELETE] = CreateButtonControl(
-        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_Delete", BUTTON_MESH, nullptr, nullptr, nullptr,
-        &deletePosition, nullptr, &buttonHalf, IDS_TIP_DELETE_THE_SELECTED_SAVEGAME, NO_TOOL_TIP,
-        NO_COMMAND);
-    Vector const mainMenuPosition = {buttonX, buttonY - 0.1832f, zFar};
-    m_Buttons[BUTTON_MAIN_MENU] = CreateButtonControl(
-        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_MainMenu", BUTTON_MESH, nullptr, nullptr, nullptr,
-        &mainMenuPosition, nullptr, &buttonHalf, IDS_TIP_RETURN_MAIN_MENU, NO_TOOL_TIP, NO_COMMAND);
-    Vector const resumePosition = {buttonX, buttonY - 0.2748f, zFar};
-    m_Buttons[BUTTON_RESUME] = CreateButtonControl(
-        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_ResumeGame", BUTTON_MESH, nullptr, nullptr, nullptr,
-        &resumePosition, nullptr, &buttonHalf, IDS_TIP_RETURN_TO_GAME, NO_TOOL_TIP, NO_COMMAND);
+    m_Buttons[BUTTON_SAVE] = CreatePageButton(this, "LoadSave_SaveGame", buttonY,
+                                              IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION);
+    m_Buttons[BUTTON_LOAD] = CreatePageButton(this, "LoadSave_LoadGame", buttonY,
+                                              IDS_TIP_LOAD_THE_SELECTED_SAVEGAME);
+    m_Buttons[BUTTON_DELETE] = CreatePageButton(this, "LoadSave_Delete", buttonY - 0.0916f,
+                                                IDS_TIP_DELETE_THE_SELECTED_SAVEGAME);
+    m_Buttons[BUTTON_MAIN_MENU] = CreatePageButton(this, "LoadSave_MainMenu", buttonY - 0.1832f,
+                                                   IDS_TIP_RETURN_MAIN_MENU);
+    m_Buttons[BUTTON_RESUME] = CreatePageButton(this, "LoadSave_ResumeGame", buttonY - 0.2748f,
+                                                IDS_TIP_RETURN_TO_GAME);
 
     for (int index = 0; index < BUTTON_COUNT; ++index)
         m_Buttons[index]->SetMontageMode(true);
 
-    Vector const saveTextPosition = {buttonX, buttonY + 0.0018f, zFar};
-    m_ButtonTexts[BUTTON_SAVE] = CreateTextControl(
-        "LoadSave_SaveGameText", "ButtonText", &saveTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
-        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    m_ButtonTexts[BUTTON_LOAD] = CreateTextControl(
-        "LoadSave_LoadGameText", "ButtonText", &saveTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
-        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    Vector const deleteTextPosition = {buttonX, buttonY - 0.0898f, zFar};
-    m_ButtonTexts[BUTTON_DELETE] = CreateTextControl(
-        "LoadSave_DeleteText", "ButtonText", &deleteTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
-        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    Vector const mainMenuTextPosition = {buttonX, buttonY - 0.1814f, zFar};
-    m_ButtonTexts[BUTTON_MAIN_MENU] = CreateTextControl(
-        "LoadSave_MainMenuText", "ButtonText", &mainMenuTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
-        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    Vector const resumeTextPosition = {buttonX, buttonY - 0.273f, zFar};
-    m_ButtonTexts[BUTTON_RESUME] = CreateTextControl(
-        "LoadSave_ResumeGameText", "ButtonText", &resumeTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
-        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    m_ButtonTexts[BUTTON_SAVE] =
+        CreatePageButtonText(this, "LoadSave_SaveGameText", buttonY + 0.0018f);
+    m_ButtonTexts[BUTTON_LOAD] =
+        CreatePageButtonText(this, "LoadSave_LoadGameText", buttonY + 0.0018f);
+    m_ButtonTexts[BUTTON_DELETE] =
+        CreatePageButtonText(this, "LoadSave_DeleteText", buttonY - 0.0898f);
+    m_ButtonTexts[BUTTON_MAIN_MENU] =
+        CreatePageButtonText(this, "LoadSave_MainMenuText", buttonY - 0.1814f);
+    m_ButtonTexts[BUTTON_RESUME] =
+        CreatePageButtonText(this, "LoadSave_ResumeGameText", buttonY - 0.273f);
 
     // The five consecutive caption IDs follow ButtonSlot order.
     for (int index = 0; index < BUTTON_COUNT; ++index)
@@ -203,60 +211,22 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         text->SetBlinkColourOff(g_NNPaletteAmber);
     }
 
-    Vector const infoFramePosition = {buttonX, -0.2f, zFar};
+    Vector const infoFramePosition = {BUTTON_X, -0.2f, CONTROL_DEPTH};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "LoadSave_InfoFrame", INFO_FRAME_MESH, &infoFramePosition, nullptr, &zero, &zero);
 
-    // The info texts, from {-0.32, -0.125, -1.05} down by 0, 0.02, 0.0425, 0.0625, 0.085, 0.105,
-    // 0.1275, 0.1475; created title, data, title, data...
-    float const infoX = -0.32f;
+    // The info texts from the top down, title and data in turn. Every Y is a single float
+    // subtraction.
     float const infoY = -0.125f;
-    float const infoWidth = 0.25f;
-    float const infoHeight = 0.02f;
-    char const* const infoTitleNames[INFO_COUNT] = {
-        "LoadSave_InfoLocationTitle", "LoadSave_InfoCreditsTitle",
-        "LoadSave_InfoRankTitle", "LoadSave_InfoShipTitle"
-    };
-    char const* const infoDataNames[INFO_COUNT] = {
-        "LoadSave_InfoLocationData", "LoadSave_InfoCreditsData",
-        "LoadSave_InfoRankData", "LoadSave_InfoShipData"
-    };
-    {
-        // Spelled out per text so every subtraction is a single float subtraction.
-        Vector const locationTitlePosition = {infoX, infoY, zFar};
-        m_InfoTitles[INFO_LOCATION] = CreateTextControl(
-            infoTitleNames[INFO_LOCATION], "Normal", &locationTitlePosition, nullptr, infoWidth,
-            infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        Vector const locationDataPosition = {infoX, infoY - 0.02f, zFar};
-        m_InfoValues[INFO_LOCATION] = CreateTextControl(
-            infoDataNames[INFO_LOCATION], "Normal", &locationDataPosition, nullptr, infoWidth,
-            infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        Vector const creditsTitlePosition = {infoX, infoY - 0.0425f, zFar};
-        m_InfoTitles[INFO_CREDITS] = CreateTextControl(
-            infoTitleNames[INFO_CREDITS], "Normal", &creditsTitlePosition, nullptr, infoWidth,
-            infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        Vector const creditsDataPosition = {infoX, infoY - 0.0625f, zFar};
-        m_InfoValues[INFO_CREDITS] = CreateTextControl(
-            infoDataNames[INFO_CREDITS], "Normal", &creditsDataPosition, nullptr, infoWidth,
-            infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        Vector const rankTitlePosition = {infoX, infoY - 0.085f, zFar};
-        m_InfoTitles[INFO_RANK] = CreateTextControl(
-            infoTitleNames[INFO_RANK], "Normal", &rankTitlePosition, nullptr, infoWidth, infoHeight,
-            1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        Vector const rankDataPosition = {infoX, infoY - 0.105000004f, zFar};
-        m_InfoValues[INFO_RANK] = CreateTextControl(
-            infoDataNames[INFO_RANK], "Normal", &rankDataPosition, nullptr, infoWidth, infoHeight,
-            1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        Vector const shipTitlePosition = {infoX, infoY - 0.1275f, zFar};
-        m_InfoTitles[INFO_SHIP] = CreateTextControl(
-            infoTitleNames[INFO_SHIP], "Normal", &shipTitlePosition, nullptr, infoWidth, infoHeight,
-            1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        Vector const shipDataPosition = {infoX, infoY - 0.14750001f, zFar};
-        m_InfoValues[INFO_SHIP] = CreateTextControl(
-            infoDataNames[INFO_SHIP], "Normal", &shipDataPosition, nullptr, infoWidth, infoHeight,
-            1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
+    m_InfoTitles[INFO_LOCATION] = CreateInfoText(this, "LoadSave_InfoLocationTitle", infoY);
+    m_InfoValues[INFO_LOCATION] = CreateInfoText(this, "LoadSave_InfoLocationData", infoY - 0.02f);
+    m_InfoTitles[INFO_CREDITS] = CreateInfoText(this, "LoadSave_InfoCreditsTitle", infoY - 0.0425f);
+    m_InfoValues[INFO_CREDITS] = CreateInfoText(this, "LoadSave_InfoCreditsData", infoY - 0.0625f);
+    m_InfoTitles[INFO_RANK] = CreateInfoText(this, "LoadSave_InfoRankTitle", infoY - 0.085f);
+    m_InfoValues[INFO_RANK] = CreateInfoText(this, "LoadSave_InfoRankData", infoY - 0.105000004f);
+    m_InfoTitles[INFO_SHIP] = CreateInfoText(this, "LoadSave_InfoShipTitle", infoY - 0.1275f);
+    m_InfoValues[INFO_SHIP] = CreateInfoText(this, "LoadSave_InfoShipData", infoY - 0.14750001f);
 
     m_InfoTitles[INFO_LOCATION]->SetProperty(TEXT_PROP_SET_IDS, IDS_LOCATION, 0);
     m_InfoTitles[INFO_CREDITS]->SetProperty(TEXT_PROP_SET_IDS, IDS_CREDITS_COLON, 0);
@@ -284,7 +254,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_NameList.TextScale = listTextScale;
     m_NameListOffset[0] = -0.142f;
     m_NameListOffset[1] = listY;
-    m_NameListOffset[2] = zFar;
+    m_NameListOffset[2] = CONTROL_DEPTH;
 
     // Width 0.14, offset {0.258, Y, -1.05}.
     m_TimeList.Create(this, nullptr);
@@ -296,21 +266,20 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_TimeList.TextScale = listTextScale;
     m_TimeListOffset[0] = 0.25800002f;
     m_TimeListOffset[1] = listY;
-    m_TimeListOffset[2] = zFar;
+    m_TimeListOffset[2] = CONTROL_DEPTH;
 
     if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
     {
         // The edit is not null-tested.
         float const descripX = 0.125f;
         float const descripY = 0.158f;
-        Vector const editPosition = {descripX - 0.26f,
-                                     descripY + 0.015f, zFar};
+        Vector const editPosition = {descripX - 0.26f, descripY + 0.015f, CONTROL_DEPTH};
         m_DescripEdit = CreateUITextEdit("LoadSave_Edit2", &editPosition, 0.52f,
                                        0.03f, const_cast<wchar_t*>(EMPTY_TEXT));
         m_DescripEdit->SetMaxLength(SAVE_NAME_MAX_CHARS);
         m_DescripEdit->Activate();
 
-        Vector const descripPosition = {descripX, descripY, zFar};
+        Vector const descripPosition = {descripX, descripY, CONTROL_DEPTH};
         Vector const descripHalf = {0.27f, 0.029f, 0.0f};
         m_DescripButton = CreateButtonControl(
             BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
@@ -319,8 +288,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         m_DescripButton->SetMontageMode(true);
         m_DescripButton->SetProperty(BUTTON_PROP_NO_MESH_RENDER, 1, 0);
 
-        Vector const descripTextPosition = {-0.009f, 0.204f,
-                                            zFar};
+        Vector const descripTextPosition = {-0.009f, 0.204f, CONTROL_DEPTH};
         m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &descripTextPosition,
                                           nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_START,
                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
@@ -341,11 +309,11 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         scrollY = 0.107f;
         scrollHeight = 0.37f;
     }
-    Vector const scrollPosition = {0.40600002f, scrollY, zFar};
+    Vector const scrollPosition = {0.40600002f, scrollY, CONTROL_DEPTH};
     m_Scroll = CreateUIScroll("LoadSave_Scroll", &scrollPosition, 0.02f, scrollHeight, 0, 100,
                               m_VisibleRows, WIN_VERTICAL);
 
-    Vector const closePosition = {0.41500002f, 0.26f, zFar};
+    Vector const closePosition = {0.41500002f, 0.26f, CONTROL_DEPTH};
     Vector const closeHalf = {0.02f, 0.02f, 0.0f};
     m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LoadSave_Close", CLOSE_MESH, nullptr,
                                         nullptr, nullptr, &closePosition, nullptr, &closeHalf,
@@ -471,14 +439,146 @@ bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
     return false;
 }
 
+int CNNLoadSave::SelectListRow(int row)
+{
+    if (row >= -1)
+    {
+        if (row < m_NameList.ItemCount)
+            m_NameList.SelectedIndex = row;
+        if (row < m_TimeList.ItemCount)
+            m_TimeList.SelectedIndex = row;
+    }
+    int const selected = m_NameList.SelectedIndex;
+    if (selected >= -1 && selected < m_TimeList.ItemCount)
+        m_TimeList.SelectedIndex = selected;
+    SelectSave(selected);
+    return selected;
+}
+
+void CNNLoadSave::HandleConfirmAnswer(bool yes)
+{
+    switch (m_ConfirmMode)
+    {
+    case LOAD_SAVE_CONFIRM_DELETE:
+        // Delete the selected save.
+        if (yes && m_NameList.SelectedIndex != -1)
+        {
+            CharacterID const id = m_Entries[m_NameList.SelectedIndex].Info->ID;
+            m_Entries.clear();
+            ClearListsAndSelection();
+            if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
+            {
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
+                      "Failed to delete character\n");
+            }
+            RefreshSaveList();
+        }
+        break;
+    case LOAD_SAVE_CONFIRM_MAIN_MENU:
+        // Back to the main menu at the next Update.
+        if (yes)
+            m_ExitToMainMenu = true;
+        break;
+    case LOAD_SAVE_CONFIRM_SAVE_FAILED:
+        break;
+    case LOAD_SAVE_CONFIRM_OVERWRITE:
+        // Overwrite: the save SaveGame would have made, with m_OverwriteID as the character.
+        if (yes)
+        {
+            CharacterID const id = m_OverwriteID;
+            m_Entries.clear();
+            ClearListsAndSelection();
+            m_SaveAllowed = false;
+            m_ListRefreshed = false;
+            if (g_Server != nullptr)
+            {
+                g_Server->SaveGame(id, m_SaveName, GetPlayerConnectionID());
+            }
+            else
+            {
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
+                      "No server, cannot save\n");
+            }
+            RefreshSaveList();
+            m_ListRefreshed = true;
+        }
+        break;
+    default:
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", __FILE__, __LINE__, m_ConfirmMode);
+        break;
+    }
+}
+
+void CNNLoadSave::HandleButtonClick(uintptr_t button)
+{
+    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_SAVE]))
+    {
+        if (m_ButtonEnabled[BUTTON_SAVE])
+            SaveGame();
+        return;
+    }
+    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_LOAD]))
+    {
+        if (!m_ButtonEnabled[BUTTON_LOAD] || m_NameList.SelectedIndex == -1)
+            return;
+        LoadSave(m_NameList.SelectedIndex);
+        return;
+    }
+    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_DELETE]))
+    {
+        // "Delete <name>?"
+        if (!m_ButtonEnabled[BUTTON_DELETE] || m_NameList.SelectedIndex == -1)
+            return;
+        wchar_t format[0x400];
+        wchar_t text[0x400];
+        wchar_t const* const name = m_Entries[m_NameList.SelectedIndex].Name.c_str();
+        m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
+        if (m_DescripEdit != nullptr)
+            m_DescripEdit->Deactivate(false);
+        GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format,
+                                     (int)(sizeof(format) / sizeof(format[0])));
+        // The swprintf is bounded by the buffer.
+        swprintf(text, sizeof(text) / sizeof(text[0]), format, name);
+        NNConfirmOpen(this, text, "ConfirmPlayerText");
+        return;
+    }
+    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_MAIN_MENU]))
+    {
+        // "Quit to the main menu?"; both lists stop taking clicks while it is up.
+        if (!m_ButtonEnabled[BUTTON_MAIN_MENU])
+            return;
+        wchar_t text[0x400];
+        GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text,
+                                     (int)(sizeof(text) / sizeof(text[0])));
+        m_ConfirmMode = LOAD_SAVE_CONFIRM_MAIN_MENU;
+        if (m_DescripEdit != nullptr)
+            m_DescripEdit->Deactivate(false);
+        m_NameList.Selectable = false;
+        m_TimeList.Selectable = false;
+        NNConfirmOpen(this, text, nullptr);
+        return;
+    }
+    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_RESUME]))
+    {
+        if (m_ButtonEnabled[BUTTON_RESUME])
+            ResumeAndDelete();
+        return;
+    }
+    if (button == reinterpret_cast<uintptr_t>(m_DescripButton))
+        return;
+    if (button == reinterpret_cast<uintptr_t>(m_CloseButton))
+    {
+        ResumeAndDelete();
+        return;
+    }
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Unknown button\n");
+}
+
 // Keep the two list columns in step and route confirmation replies to the pending action.
 // Retail: 0x00486ca0
 intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Every path returns 0; nothing reaches CWinControl's SetProperty.
-    wchar_t format[0x400];
-    wchar_t text[0x400];
-
     if ((unsigned)msg > WIN_MSG_CONFIRM_ANSWER)
     {
         // The list clicks and the USER_CANCEL / USER_ENTER relays.
@@ -486,37 +586,14 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         switch ((unsigned)msg)
         {
         case WIN_MSG_PRESS:
-        {
-            // A list click; the date list follows the name list.
-            if (row >= -1)
-            {
-                if (row < m_NameList.ItemCount)
-                    m_NameList.SelectedIndex = row;
-                if (row < m_TimeList.ItemCount)
-                    m_TimeList.SelectedIndex = row;
-            }
-            int const selected = m_NameList.SelectedIndex;
-            if (selected >= -1 && selected < m_TimeList.ItemCount)
-                m_TimeList.SelectedIndex = selected;
-            SelectSave(selected);
+            SelectListRow(row);
             return 0;
-        }
         case WIN_MSG_DOUBLE_CLICK:
         {
             // A double click loads, in NN_LOAD_SAVE_MODE_LOAD and NN_LOAD_SAVE_MODE_STORY_STAR.
             if (m_Mode != NN_LOAD_SAVE_MODE_LOAD && m_Mode != NN_LOAD_SAVE_MODE_STORY_STAR)
                 return 0;
-            if (row >= -1)
-            {
-                if (row < m_NameList.ItemCount)
-                    m_NameList.SelectedIndex = row;
-                if (row < m_TimeList.ItemCount)
-                    m_TimeList.SelectedIndex = row;
-            }
-            int const selected = m_NameList.SelectedIndex;
-            if (selected >= -1 && selected < m_TimeList.ItemCount)
-                m_TimeList.SelectedIndex = selected;
-            SelectSave(selected);
+            int const selected = SelectListRow(row);
             if (selected == -1)
                 return 0;
             LoadSave(selected);
@@ -537,57 +614,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
-        // The confirm dialog answered (param2 == CNNConfirm::CONFIRM_ANSWER_YES yes) the question m_ConfirmMode names.
-        switch (m_ConfirmMode)
-        {
-        case LOAD_SAVE_CONFIRM_DELETE:
-            // Delete the selected save.
-            if (param2 == CNNConfirm::CONFIRM_ANSWER_YES && m_NameList.SelectedIndex != -1)
-            {
-                CharacterID const id = m_Entries[m_NameList.SelectedIndex].Info->ID;
-                m_Entries.clear();
-                ClearListsAndSelection();
-                if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
-                {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-                          "Failed to delete character\n");
-                }
-                RefreshSaveList();
-            }
-            break;
-        case LOAD_SAVE_CONFIRM_MAIN_MENU:
-            // Back to the main menu at the next Update.
-            if (param2 == CNNConfirm::CONFIRM_ANSWER_YES)
-                m_ExitToMainMenu = true;
-            break;
-        case LOAD_SAVE_CONFIRM_SAVE_FAILED:
-            break;
-        case LOAD_SAVE_CONFIRM_OVERWRITE:
-            // Overwrite: the save SaveGame would have made, with m_OverwriteID as the character.
-            if (param2 == CNNConfirm::CONFIRM_ANSWER_YES)
-            {
-                CharacterID const id = m_OverwriteID;
-                m_Entries.clear();
-                ClearListsAndSelection();
-                m_SaveAllowed = false;
-                m_ListRefreshed = false;
-                if (g_Server != nullptr)
-                {
-                    g_Server->SaveGame(id, m_SaveName, GetPlayerConnectionID());
-                }
-                else
-                {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-                          "No server, cannot save\n");
-                }
-                RefreshSaveList();
-                m_ListRefreshed = true;
-            }
-            break;
-        default:
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", __FILE__, __LINE__, m_ConfirmMode);
-            break;
-        }
+        HandleConfirmAnswer(param2 == CNNConfirm::CONFIRM_ANSWER_YES);
         m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Activate();
@@ -615,74 +642,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 0;
     }
     case WIN_NOTIFY_CLICK:
-    {
-        // A button was pressed (param2 is the sender).
-        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_SAVE]))
-        {
-            if (m_ButtonEnabled[BUTTON_SAVE])
-                SaveGame();
-            return 0;
-        }
-        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_LOAD]))
-        {
-            if (!m_ButtonEnabled[BUTTON_LOAD] || m_NameList.SelectedIndex == -1)
-                return 0;
-            LoadSave(m_NameList.SelectedIndex);
-            return 0;
-        }
-        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_DELETE]))
-        {
-            // "Delete <name>?"
-            if (!m_ButtonEnabled[BUTTON_DELETE] || m_NameList.SelectedIndex == -1)
-                return 0;
-            wchar_t const* const name = m_Entries[m_NameList.SelectedIndex].Name.c_str();
-            m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
-            if (m_DescripEdit != nullptr)
-                m_DescripEdit->Deactivate(false);
-            GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format,
-                                         (int)(sizeof(format) / sizeof(format[0])));
-            // The swprintf is bounded by the buffer.
-            swprintf(text, sizeof(text) / sizeof(text[0]), format, name);
-            NNConfirmOpen(this, text, "ConfirmPlayerText");
-            return 0;
-        }
-        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_MAIN_MENU]))
-        {
-            // "Quit to the main menu?"; both lists stop taking clicks while it is up.
-            if (!m_ButtonEnabled[BUTTON_MAIN_MENU])
-                return 0;
-            GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text,
-                                         (int)(sizeof(text) / sizeof(text[0])));
-            m_ConfirmMode = LOAD_SAVE_CONFIRM_MAIN_MENU;
-            if (m_DescripEdit != nullptr)
-                m_DescripEdit->Deactivate(false);
-            m_NameList.Selectable = false;
-            m_TimeList.Selectable = false;
-            NNConfirmOpen(this, text, nullptr);
-            return 0;
-        }
-        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_RESUME]))
-        {
-            // Resume: ResumeAndDelete's steps.
-            if (!m_ButtonEnabled[BUTTON_RESUME])
-                return 0;
-            NNModalResumeGame(m_CursorDrawFlag);
-            m_NameList.Destroy();
-            m_TimeList.Destroy();
-            ReleaseMouse();
-            CWin3D::DeleteTree(this);
-            return 0;
-        }
-        if (param2 == reinterpret_cast<uintptr_t>(m_DescripButton))
-            return 0;
-        if (param2 == reinterpret_cast<uintptr_t>(m_CloseButton))
-        {
-            ResumeAndDelete();
-            return 0;
-        }
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Unknown button\n");
+        HandleButtonClick(param2);
         return 0;
-    }
     case WIN_NOTIFY_HIGHLIGHT:
     {
         // The pointer entered a button: its caption, when shown, highlights.

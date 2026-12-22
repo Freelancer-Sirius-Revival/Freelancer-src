@@ -58,6 +58,8 @@ private:
     PauseAction m_ButtonAction[MAX_BUTTONS];
 
 private:
+    // Fills the first rows of m_ButtonAction, PAUSE_ACTION_RESUME first, and returns their count.
+    int ChooseButtonActions();
     // The tail every closing path shares: resume, release the mouse, delete the window.
     void ResumeAndDelete();
 };

@@ -135,8 +135,8 @@ namespace
         return affiliation;
     }
 
-    // The head of the quad block Draw uses twice: bar's frame (its orientation, offset plus
-    // position); the caller then gives the four corners.
+    // Begins a quad in bar's frame (its orientation, offset plus position); the caller then gives
+    // the four corners.
     void BindBarFrame(CWinControl const* bar)
     {
         Transform frame;
@@ -150,6 +150,22 @@ namespace
         Win3DSetBlendFunc(2, 4);
         Win3DColor4Ub(0, 0, 0, 0x0a);
         Win3DBegin(WIN3D_QUADS);
+    }
+
+    // Darkens bar from edgeX to its end at endX. The depth test stays at D3DCMP_ALWAYS.
+    void DrawBarShade(CWinControl const* bar, float edgeX, float endX)
+    {
+        float const halfY = bar->HalfExtents.y;
+        IRenderPipeline* const pipe = DALib::g_Pipeline;
+        pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+        BindBarFrame(bar);
+        Win3DVertex3f(edgeX, halfY, BAR_SHADE_DEPTH);
+        Win3DVertex3f(edgeX, -halfY, BAR_SHADE_DEPTH);
+        Win3DVertex3f(endX, -halfY, BAR_SHADE_DEPTH);
+        Win3DVertex3f(endX, halfY, BAR_SHADE_DEPTH);
+        Win3DEnd();
     }
 } // namespace
 
@@ -195,6 +211,112 @@ CNNPlayerInfo::CNNPlayerInfo()
 CNNPlayerInfo::~CNNPlayerInfo()
 {
     g_NNPlayerInfo = nullptr;
+}
+
+void CNNPlayerInfo::CreateFactionRow(int row)
+{
+    char controlName[0x80];
+
+    // The row's base Y, kept extended for the frame and stored as a float for the rest.
+    double const rowY = (double)(-0.01f) - (double)row * (double)0.068f;
+    float const roundedRowY = (float)rowY;
+
+    sprintf(controlName, "PlayerInfoFactionFrame%d", row);
+    {
+        Vector const position = {-0.231f, (float)(rowY + (double)0.149f), 0.0f};
+        Vector const half = {0.173f, 0.034f, 0.0f};
+        m_FactionFrames[row] = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, controlName, "ui_item_select", &position, &half, NO_TOOL_TIP,
+            NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+
+    sprintf(controlName, "PlayerInfoFactionName%d", row);
+    {
+        Vector const position = {-0.22500001f, (float)((double)roundedRowY + (double)0.16f), 0.0f};
+        m_FactionNames[row] = CreateTextControl(controlName, "ItemName", &position, nullptr,
+                                                0.358f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
+                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+
+    // Shared by both bars.
+    float const barY = (float)((double)roundedRowY + (double)0.134f);
+    Vector const half = {0.061f, 0.014f, 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+
+    sprintf(controlName, "PlayerInfoUnfriendlyBar%d", row);
+    {
+        Vector const position = {-0.292f, barY, 0.0f};
+        m_UnfriendlyBars[row] = CreateStaticControl(
+            STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
+            UNFRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
+    }
+    // The HUD chrome colour with a third of its alpha, as both of STATIC_PROP_COLOURS's
+    // arguments.
+    ColorRGBA8 colour = g_HUDChromeColorRGBA;
+    colour.a = (unsigned char)(colour.a / 3);
+    m_UnfriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&colour),
+                                     reinterpret_cast<uintptr_t>(&colour));
+
+    sprintf(controlName, "PlayerInfofriendlyBar%d", row);
+    {
+        Vector const position = {-0.17040001f, barY, 0.0f}; // one ulp below -0.1704f
+        m_FriendlyBars[row] = CreateStaticControl(
+            STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
+            FRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
+    }
+    m_FriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&colour),
+                                   reinterpret_cast<uintptr_t>(&colour));
+}
+
+void CNNPlayerInfo::CreateStatRows()
+{
+    char controlName[0x80];
+
+    // The two statistics multiplayer can hide both precede the first gap, so their
+    // table indices match their stat slots. Hidden rows take no space.
+    float y = 0.0f;
+    int pair = 0;
+    unsigned tableIndex = 0;
+    unsigned ids = HEADING_IDS[0];
+    while (ids != 0)
+    {
+        if (ids == HEADING_GAP)
+        {
+            y = (float)((double)y + (double)0.015f);
+        }
+        else
+        {
+            // Stored once as a float.
+            float const pairY = (float)(
+                (double)0.19f - (double)y - (double)0.03f);
+
+            sprintf(controlName, "PlayerInfoHeading%d", pair);
+            Vector const headingPosition = {0.19f, pairY, 0.0f};
+            CWinControl* const heading = CreateTextControl(
+                controlName, "ItemName", &headingPosition, nullptr, 0.358f, 0.04f, 1.5f, ids,
+                FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+            m_StatHeadings[pair] = heading;
+
+            sprintf(controlName, "PlayerInfoStat%d", pair);
+            Vector const statPosition = {0.38f, pairY, 0.0f};
+            m_StatValues[pair] = CreateTextControl(controlName, "ItemName", &statPosition, nullptr,
+                                                   0.188f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_START,
+                                                   NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+
+            if (!SinglePlayer() && IsMultiplayerHiddenStat(tableIndex))
+            {
+                heading->HideAndDeactivate();
+                m_StatValues[pair]->HideAndDeactivate();
+            }
+            else
+            {
+                y = (float)((double)y + (double)0.03f);
+            }
+            ++pair;
+        }
+        ++tableIndex;
+        ids = HEADING_IDS[tableIndex];
+    }
 }
 
 // Retail: 0x004a78c0
@@ -251,68 +373,8 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     m_CloseInfocardButton->HideAndDeactivate();
     m_CloseInfocardText->HideAndDeactivate();
 
-    // Six faction rows.
-    char controlName[0x80];
     for (int row = 0; row < FACTION_ROWS; ++row)
-    {
-        // The row's base Y, kept extended for the frame and stored
-        // as a float for the rest.
-        double const rowY = (double)(-0.01f) -
-                            (double)row * (double)0.068f;
-        float const roundedRowY = (float)rowY;
-
-        sprintf(controlName, "PlayerInfoFactionFrame%d", row);
-        {
-            Vector const position = {-0.231f,               
-                                     (float)(rowY + (double)0.149f),
-                                     0.0f};
-            Vector const half = {0.173f, 0.034f, 0.0f};
-            m_FactionFrames[row] = CreateWireButtonControl(
-                WIRE_FLAGS_NONE, controlName, "ui_item_select", &position, &half, NO_TOOL_TIP,
-                NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-
-        sprintf(controlName, "PlayerInfoFactionName%d", row);
-        {
-            Vector const position = {
-                -0.22500001f,                        
-                (float)((double)roundedRowY + (double)0.16f),
-                0.0f};
-            m_FactionNames[row] = CreateTextControl(controlName, "ItemName", &position, nullptr,
-                                                    0.358f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
-                                                    NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        }
-
-        // Shared by both bars.
-        float const barY =
-            (float)((double)roundedRowY + (double)0.134f);
-        Vector const half = {0.061f, 0.014f, 0.0f};
-        Vector const zero = {0.0f, 0.0f, 0.0f};
-
-        sprintf(controlName, "PlayerInfoUnfriendlyBar%d", row);
-        {
-            Vector const position = {-0.292f, barY, 0.0f};
-            m_UnfriendlyBars[row] = CreateStaticControl(
-                STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
-                UNFRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
-        }
-        // The HUD chrome colour with a third of its alpha, as both of STATIC_PROP_COLOURS's
-        // arguments.
-        ColorRGBA8 colour = g_HUDChromeColorRGBA;
-        colour.a = (unsigned char)(colour.a / 3);
-        m_UnfriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&colour),
-                                         reinterpret_cast<uintptr_t>(&colour));
-
-        sprintf(controlName, "PlayerInfofriendlyBar%d", row);
-        {
-            Vector const position = {-0.17040001f, barY, 0.0f}; // one ulp below -0.1704f
-            m_FriendlyBars[row] = CreateStaticControl(
-                STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
-                FRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
-        }
-        m_FriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&colour),
-                                       reinterpret_cast<uintptr_t>(&colour));
-    }
+        CreateFactionRow(row);
 
     {
         Vector const position = {-0.045f, 0.176f, 0.0f};
@@ -320,51 +382,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                                   FACTION_ROWS - 1, FACTION_ROWS, WIN_VERTICAL);
     }
 
-    // The two statistics multiplayer can hide both precede the first gap, so their
-    // table indices match their stat slots. Hidden rows take no space.
-    float y = 0.0f;
-    int pair = 0;
-    unsigned tableIndex = 0;
-    unsigned ids = HEADING_IDS[0];
-    while (ids != 0)
-    {
-        if (ids == HEADING_GAP)
-        {
-            y = (float)((double)y + (double)0.015f);
-        }
-        else
-        {
-            // Stored once as a float.
-            float const pairY = (float)(
-                (double)0.19f - (double)y - (double)0.03f);
-
-            sprintf(controlName, "PlayerInfoHeading%d", pair);
-            Vector const headingPosition = {0.19f, pairY, 0.0f};
-            CWinControl* const heading = CreateTextControl(
-                controlName, "ItemName", &headingPosition, nullptr, 0.358f, 0.04f, 1.5f, ids,
-                FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-            m_StatHeadings[pair] = heading;
-
-            sprintf(controlName, "PlayerInfoStat%d", pair);
-            Vector const statPosition = {0.38f, pairY, 0.0f};
-            m_StatValues[pair] = CreateTextControl(controlName, "ItemName", &statPosition, nullptr,
-                                                   0.188f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_START,
-                                                   NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-
-            if (!SinglePlayer() && IsMultiplayerHiddenStat(tableIndex))
-            {
-                heading->HideAndDeactivate();
-                m_StatValues[pair]->HideAndDeactivate();
-            }
-            else
-            {
-                y = (float)((double)y + (double)0.03f);
-            }
-            ++pair;
-        }
-        ++tableIndex;
-        ids = HEADING_IDS[tableIndex];
-    }
+    CreateStatRows();
 
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(-1));
     m_FactionCount = 0;
@@ -436,6 +454,46 @@ bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned param2, unsigned param
     return true;
 }
 
+void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
+{
+    int const index = m_FirstRow + row;
+    if (index >= m_FactionCount)
+    {
+        m_FactionNames[row]->HideAndDeactivate();
+        m_FactionFrames[row]->HideAndDeactivate();
+        m_UnfriendlyBars[row]->HideAndDeactivate();
+        m_FriendlyBars[row]->HideAndDeactivate();
+        return;
+    }
+    m_FactionNames[row]->ShowAndActivate();
+    m_FactionFrames[row]->ShowAndActivate();
+    m_UnfriendlyBars[row]->ShowAndActivate();
+    m_FriendlyBars[row]->ShowAndActivate();
+
+    NNPlayerInfoFaction const& faction = m_Factions.data()[index];
+
+    m_FactionNames[row]->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(faction.GroupID), 0);
+
+    // The colour by attitude, pulsed for the player's own group.
+    ColorRGBA8 colour = {0, 0, 0, 0};
+    NNReputationColor(&colour, faction.Attitude);
+    if (affiliation == faction.GroupID)
+    {
+        ColorRGBA8 pulsed = {0, 0, 0, 0};
+        NNUIPulseBlendFrom(&pulsed, colour);
+        colour = pulsed;
+    }
+    m_FactionNames[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+
+    HUDReputationBandValue const band = HUDReputationBand(faction.Attitude);
+    unsigned captionIDs = IDS_PLAYER_INFO_NEUTRAL;
+    if (band == REPUTATION_BAND_FRIEND)
+        captionIDs = IDS_PLAYER_INFO_FRIENDLY;
+    else if (band == REPUTATION_BAND_HOSTILE)
+        captionIDs = IDS_PLAYER_INFO_HOSTILE;
+    m_FactionFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, captionIDs, 0);
+}
+
 // Only HUD draws advance the timer for requesting fresh statistics.
 // Retail: 0x004a8200
 void CNNPlayerInfo::Draw()
@@ -446,44 +504,7 @@ void CNNPlayerInfo::Draw()
     unsigned const affiliation = PlayerAffiliation();
 
     for (int row = 0; row < FACTION_ROWS; ++row)
-    {
-        int const index = m_FirstRow + row;
-        if (index >= m_FactionCount)
-        {
-            m_FactionNames[row]->HideAndDeactivate();
-            m_FactionFrames[row]->HideAndDeactivate();
-            m_UnfriendlyBars[row]->HideAndDeactivate();
-            m_FriendlyBars[row]->HideAndDeactivate();
-            continue;
-        }
-        m_FactionNames[row]->ShowAndActivate();
-        m_FactionFrames[row]->ShowAndActivate();
-        m_UnfriendlyBars[row]->ShowAndActivate();
-        m_FriendlyBars[row]->ShowAndActivate();
-
-        NNPlayerInfoFaction const& faction = m_Factions.data()[index];
-
-        m_FactionNames[row]->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(faction.GroupID), 0);
-
-        // The colour by attitude, pulsed for the player's own group.
-        ColorRGBA8 colour = {0, 0, 0, 0};
-        NNReputationColor(&colour, faction.Attitude);
-        if (affiliation == faction.GroupID)
-        {
-            ColorRGBA8 pulsed = {0, 0, 0, 0};
-            NNUIPulseBlendFrom(&pulsed, colour);
-            colour = pulsed;
-        }
-        m_FactionNames[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-
-        HUDReputationBandValue const band = HUDReputationBand(faction.Attitude);
-        unsigned captionIDs = IDS_PLAYER_INFO_NEUTRAL;
-        if (band == REPUTATION_BAND_FRIEND)
-            captionIDs = IDS_PLAYER_INFO_FRIENDLY;
-        else if (band == REPUTATION_BAND_HOSTILE)
-            captionIDs = IDS_PLAYER_INFO_HOSTILE;
-        m_FactionFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, captionIDs, 0);
-    }
+        UpdateFactionRow(row, affiliation);
 
     CWireStaticControl::JoinColumn(m_FactionFrames, FACTION_ROWS);
     CWinControl::Draw();
@@ -505,38 +526,20 @@ void CNNPlayerInfo::Draw()
             // The quad from X to the left end.
             bar = m_UnfriendlyBars[row];
             float const halfX = bar->HalfExtents.x;
-            float const halfY = bar->HalfExtents.y;
             float const x = (float)(
                 (double)halfX +
                 (double)(halfX + halfX) * (double)faction.Attitude);
-            pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
-            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-            BindBarFrame(bar);
-            Win3DVertex3f(x, halfY, BAR_SHADE_DEPTH);
-            Win3DVertex3f(x, -halfY, BAR_SHADE_DEPTH);
-            Win3DVertex3f(-halfX, -halfY, BAR_SHADE_DEPTH);
-            Win3DVertex3f(-halfX, halfY, BAR_SHADE_DEPTH);
-            Win3DEnd();
+            DrawBarShade(bar, x, -halfX);
         }
         else
         {
             // The quad from -X to the right end.
             bar = m_FriendlyBars[row];
             float const halfX = bar->HalfExtents.x;
-            float const halfY = bar->HalfExtents.y;
             float const x = (float)(
                 (double)halfX -
                 (double)(halfX + halfX) * (double)faction.Attitude);
-            pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
-            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-            BindBarFrame(bar);
-            Win3DVertex3f(-x, halfY, BAR_SHADE_DEPTH);
-            Win3DVertex3f(-x, -halfY, BAR_SHADE_DEPTH);
-            Win3DVertex3f(halfX, -halfY, BAR_SHADE_DEPTH);
-            Win3DVertex3f(halfX, halfY, BAR_SHADE_DEPTH);
-            Win3DEnd();
+            DrawBarShade(bar, -x, halfX);
         }
 
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);

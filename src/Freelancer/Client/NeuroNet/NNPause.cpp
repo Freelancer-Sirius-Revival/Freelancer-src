@@ -36,7 +36,7 @@
 
 CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
 
-// Constants local to this file.
+// Constants and helpers local to this file.
 namespace
 {
     char const PAUSE_BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
@@ -57,6 +57,44 @@ namespace
     // The button count of the single player menu outside a base (no Save); its rows are spaced
     // wider.
     constexpr int SHORT_MENU_BUTTONS = 4;
+
+    // The caption and the tool tip of an action's row. False for an action without a row.
+    bool FindActionTexts(PauseAction action, unsigned& outCaptionIDs, unsigned& outToolTipIDs)
+    {
+        switch (action)
+        {
+        case PAUSE_ACTION_RESUME:
+            outCaptionIDs = IDS_PAUSE_RESUME_GAME;
+            outToolTipIDs = IDS_TIP_PAUSE_RESUME;
+            return true;
+        case PAUSE_ACTION_SAVE:
+            outCaptionIDs = IDS_PAUSE_SAVE_GAME;
+            outToolTipIDs = IDS_TIP_PAUSE_SAVE;
+            return true;
+        case PAUSE_ACTION_LOAD:
+            outCaptionIDs = IDS_PAUSE_LOAD_GAME;
+            outToolTipIDs = IDS_TIP_PAUSE_LOAD;
+            return true;
+        case PAUSE_ACTION_OPTIONS:
+            outCaptionIDs = IDS_PAUSE_OPTIONS;
+            outToolTipIDs = IDS_TIP_PAUSE_OPTIONS;
+            return true;
+        case PAUSE_ACTION_MAIN_MENU:
+            outCaptionIDs = IDS_PAUSE_QUIT_TO_MAIN_MENU;
+            outToolTipIDs = IDS_TIP_PAUSE_MAIN_MENU;
+            return true;
+        case PAUSE_ACTION_SELECT_CHARACTER:
+            outCaptionIDs = IDS_PAUSE_SELECT_NEW_CHARACTER;
+            outToolTipIDs = IDS_TIP_PAUSE_SELECT_CHARACTER;
+            return true;
+        case PAUSE_ACTION_LEAVE_SERVER:
+            outCaptionIDs = IDS_PAUSE_SELECT_NEW_SERVER;
+            outToolTipIDs = IDS_TIP_PAUSE_SELECT_SERVER;
+            return true;
+        default:
+            return false;
+        }
+    }
 } // namespace
 
 CNNPause::CNNPause()
@@ -76,6 +114,42 @@ CNNPause::CNNPause()
 CNNPause::~CNNPause()
 {
     HUDPopInputFocus(this);
+}
+
+int CNNPause::ChooseButtonActions()
+{
+    int count = 0;
+    if (SinglePlayer())
+    {
+        // CanSkipAll is asked whether docked or not.
+        bool const docked = GetClientLocationCurrentBase() != 0;
+        bool const canSkip = g_GFScriptManager.CanSkipAll();
+        if (canSkip && docked)
+        {
+            m_ButtonAction[1] = PAUSE_ACTION_SAVE;
+            m_ButtonAction[2] = PAUSE_ACTION_LOAD;
+            m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
+            m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
+            count = MAX_BUTTONS;
+        }
+        else
+        {
+            m_ButtonAction[1] = PAUSE_ACTION_LOAD;
+            m_ButtonAction[2] = PAUSE_ACTION_OPTIONS;
+            m_ButtonAction[3] = PAUSE_ACTION_MAIN_MENU;
+            count = SHORT_MENU_BUTTONS;
+        }
+    }
+    else
+    {
+        m_ButtonAction[1] = PAUSE_ACTION_SELECT_CHARACTER;
+        m_ButtonAction[2] = PAUSE_ACTION_LEAVE_SERVER;
+        m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
+        m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
+        count = MAX_BUTTONS;
+    }
+    m_ButtonAction[0] = PAUSE_ACTION_RESUME;
+    return count;
 }
 
 // Choose the menu rows for the current game mode before taking input focus.
@@ -105,38 +179,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
                                 2.7f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    // The button actions; the first is always PAUSE_ACTION_RESUME. CanSkipAll is asked whether
-    // docked or not.
-    int count = 0;
-    if (SinglePlayer())
-    {
-        bool const docked = GetClientLocationCurrentBase() != 0;
-        bool const canSkip = g_GFScriptManager.CanSkipAll();
-        if (canSkip && docked)
-        {
-            m_ButtonAction[1] = PAUSE_ACTION_SAVE;
-            m_ButtonAction[2] = PAUSE_ACTION_LOAD;
-            m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
-            m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
-            count = MAX_BUTTONS;
-        }
-        else
-        {
-            m_ButtonAction[1] = PAUSE_ACTION_LOAD;
-            m_ButtonAction[2] = PAUSE_ACTION_OPTIONS;
-            m_ButtonAction[3] = PAUSE_ACTION_MAIN_MENU;
-            count = SHORT_MENU_BUTTONS;
-        }
-    }
-    else
-    {
-        m_ButtonAction[1] = PAUSE_ACTION_SELECT_CHARACTER;
-        m_ButtonAction[2] = PAUSE_ACTION_LEAVE_SERVER;
-        m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
-        m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
-        count = MAX_BUTTONS;
-    }
-    m_ButtonAction[0] = PAUSE_ACTION_RESUME;
+    int const count = ChooseButtonActions();
 
     // Row origin / step: 0.149 / 0.0825, or 0.128375 / 0.09625 for four rows.
     float rowOrigin = 0.149f;
@@ -195,38 +238,8 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     {
         unsigned captionIDs = 0;
         unsigned toolTipIDs = 0;
-        switch (m_ButtonAction[index])
-        {
-        case PAUSE_ACTION_RESUME:
-            captionIDs = IDS_PAUSE_RESUME_GAME;
-            toolTipIDs = IDS_TIP_PAUSE_RESUME;
-            break;
-        case PAUSE_ACTION_SAVE:
-            captionIDs = IDS_PAUSE_SAVE_GAME;
-            toolTipIDs = IDS_TIP_PAUSE_SAVE;
-            break;
-        case PAUSE_ACTION_LOAD:
-            captionIDs = IDS_PAUSE_LOAD_GAME;
-            toolTipIDs = IDS_TIP_PAUSE_LOAD;
-            break;
-        case PAUSE_ACTION_OPTIONS:
-            captionIDs = IDS_PAUSE_OPTIONS;
-            toolTipIDs = IDS_TIP_PAUSE_OPTIONS;
-            break;
-        case PAUSE_ACTION_MAIN_MENU:
-            captionIDs = IDS_PAUSE_QUIT_TO_MAIN_MENU;
-            toolTipIDs = IDS_TIP_PAUSE_MAIN_MENU;
-            break;
-        case PAUSE_ACTION_SELECT_CHARACTER:
-            captionIDs = IDS_PAUSE_SELECT_NEW_CHARACTER;
-            toolTipIDs = IDS_TIP_PAUSE_SELECT_CHARACTER;
-            break;
-        case PAUSE_ACTION_LEAVE_SERVER:
-            captionIDs = IDS_PAUSE_SELECT_NEW_SERVER;
-            toolTipIDs = IDS_TIP_PAUSE_SELECT_SERVER;
-            break;
-        default: continue;
-        }
+        if (!FindActionTexts(m_ButtonAction[index], captionIDs, toolTipIDs))
+            continue;
         m_ButtonText[index]->SetProperty(TEXT_PROP_SET_IDS, captionIDs, 0);
         m_ButtonBox[index]->SetProperty(WIN_PROP_TOOL_TIP, toolTipIDs, 0);
     }

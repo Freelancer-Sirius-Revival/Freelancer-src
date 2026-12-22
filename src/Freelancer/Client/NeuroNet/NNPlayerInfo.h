@@ -106,6 +106,14 @@ private:
     float m_StatsRequestTimer;
 
 private:
+    // The frame, name and two reputation bars of a faction row.
+    void CreateFactionRow(int row);
+    // The headings and values of the statistics, from the top down.
+    void CreateStatRows();
+    // Shows the faction scrolled to row, its name pulsing when it is affiliation; hides the
+    // controls of a row without one.
+    void UpdateFactionRow(int row, unsigned affiliation);
+
     CNNPlayerInfo(CNNPlayerInfo const&) = delete;
     CNNPlayerInfo& operator=(CNNPlayerInfo const&) = delete;
 };
