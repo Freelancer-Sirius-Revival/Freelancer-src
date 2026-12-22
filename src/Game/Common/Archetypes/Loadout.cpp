@@ -134,75 +134,74 @@ int __cdecl Loadout::Load(char const* path, bool reload)
     size_t const saved = s_Loadouts.size();
 
     INIReader reader;
-    if (reader.Open(path, false))
-    {
-        while (reader.ReadHeader())
-        {
-            if (!reader.IsHeader("Loadout"))
-                continue;
-
-            Loadout::Map* current = nullptr;
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("nickname"))
-                {
-                    if (current != nullptr)
-                        continue;
-
-                    unsigned const nicknameID = CreateNicknameID(reader.GetValueString());
-                    Loadout::Map fresh;
-                    fresh.NicknameID = 0;
-                    fresh.ShipArchetypeID = 0;
-                    std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
-                        s_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
-                    current = &inserted.first->second;
-                    current->NicknameID = nicknameID;
-                    if (!inserted.second)
-                    {
-                        current->Items.clear();
-                        current->IDMaker.Reset();
-                        // Decomp-only: a block read again drops its archetype too.
-                        current->ShipArchetypeID = 0;
-                    }
-                }
-                else if (current == nullptr)
-                {
-                    // A line ahead of the block's nickname has no loadout to go to; an equip
-                    // or cargo line there is left out.
-                    if (reader.IsValue("equip") || reader.IsValue("cargo"))
-                    {
-                        g_Fdump(FDUMP_ERROR,
-                              "%s(%d) : *** ERROR: %s: [Loadout] %s line before the nickname; the line "
-                              "is left out\n",
-                              __FILE__, __LINE__, reader.GetFileName(), reader.GetName());
-                    }
-                }
-                else if (reader.IsValue("equip"))
-                {
-                    current->Items.push_back(EquipDesc());
-                    ReadEquipLine(reader, current->Items.back());
-                    current->Items.back().SetID(current->IDMaker.CreateEquipID());
-                }
-                else if (reader.IsValue("cargo"))
-                {
-                    // A fresh id only when the item was appended.
-                    EquipDesc desc;
-                    ReadCargoLine(reader, desc);
-                    bool const combinable = ArchIsCombinable(desc.ArchID) && desc.IsInternal();
-                    if (AddEquipmentItem(current->Items, desc, combinable) == 0)
-                        current->Items.back().SetID(current->IDMaker.CreateEquipID());
-                }
-                else if (reader.IsValue("archetype"))
-                {
-                    // Decomp-only: kept for the plugin interface (GetLoadoutArchetype).
-                    current->ShipArchetypeID = CreateNicknameID(reader.GetValueString());
-                }
-            }
-        }
-    }
-    else
+    if (!reader.Open(path, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open Loadout file %s", __FILE__, __LINE__, path);
+        return 0;
+    }
+
+    while (reader.ReadHeader())
+    {
+        if (!reader.IsHeader("Loadout"))
+            continue;
+
+        Loadout::Map* current = nullptr;
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("nickname"))
+            {
+                if (current != nullptr)
+                    continue;
+
+                unsigned const nicknameID = CreateNicknameID(reader.GetValueString());
+                Loadout::Map fresh;
+                fresh.NicknameID = 0;
+                fresh.ShipArchetypeID = 0;
+                std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
+                    s_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
+                current = &inserted.first->second;
+                current->NicknameID = nicknameID;
+                if (!inserted.second)
+                {
+                    current->Items.clear();
+                    current->IDMaker.Reset();
+                    // Decomp-only: a block read again drops its archetype too.
+                    current->ShipArchetypeID = 0;
+                }
+            }
+            else if (current == nullptr)
+            {
+                // A line ahead of the block's nickname has no loadout to go to; an equip
+                // or cargo line there is left out.
+                if (reader.IsValue("equip") || reader.IsValue("cargo"))
+                {
+                    g_Fdump(FDUMP_ERROR,
+                          "%s(%d) : *** ERROR: %s: [Loadout] %s line before the nickname; the line "
+                          "is left out\n",
+                          __FILE__, __LINE__, reader.GetFileName(), reader.GetName());
+                }
+            }
+            else if (reader.IsValue("equip"))
+            {
+                current->Items.push_back(EquipDesc());
+                ReadEquipLine(reader, current->Items.back());
+                current->Items.back().SetID(current->IDMaker.CreateEquipID());
+            }
+            else if (reader.IsValue("cargo"))
+            {
+                // A fresh id only when the item was appended.
+                EquipDesc desc;
+                ReadCargoLine(reader, desc);
+                bool const combinable = ArchIsCombinable(desc.ArchID) && desc.IsInternal();
+                if (AddEquipmentItem(current->Items, desc, combinable) == 0)
+                    current->Items.back().SetID(current->IDMaker.CreateEquipID());
+            }
+            else if (reader.IsValue("archetype"))
+            {
+                // Decomp-only: kept for the plugin interface (GetLoadoutArchetype).
+                current->ShipArchetypeID = CreateNicknameID(reader.GetValueString());
+            }
+        }
     }
 
     return (int)(s_Loadouts.size() - saved);

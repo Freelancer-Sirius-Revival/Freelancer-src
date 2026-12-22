@@ -377,6 +377,68 @@ void BaseDataList::Load()
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // One "MarketGood" line into the market of base. A line of an unknown good, a line ahead of
+    // the block's base (null) and a line with only default values are left out.
+    void ReadMarketGoodLine(INIReader& reader, BaseData* base)
+    {
+        unsigned goodID = 0;
+        CGoodInfo const* info = GoodList::FindByNickname(reader.GetValueString(0));
+        if (info != nullptr)
+            goodID = info->ID;
+
+        // The record is assembled only once the line is kept.
+        float valueLevel = 0.0f;        // index 1  -> MinLevel
+        float valueRep = NO_MIN_REP;    // index 2  -> MinRep
+        int valueMinInventory = 0;      // index 3  -> MinInventory
+        int valueMaxInventory = 0;      // index 4  -> MaxInventory
+        int valueType = TRANSACTION_BUY_AND_SELL; // index 5
+        float valuePriceMult = DEFAULT_PRICE_MULT; // index 6 -> feeds Price
+
+        if (!reader.IsValueEmpty(1))
+            valueLevel = reader.GetValueFloat(1);
+        if (!reader.IsValueEmpty(2))
+            valueRep = reader.GetValueFloat(2);
+        if (!reader.IsValueEmpty(3))
+            valueMinInventory = reader.GetValueInt(3);
+        if (!reader.IsValueEmpty(4))
+            valueMaxInventory = reader.GetValueInt(4);
+        if (!reader.IsValueEmpty(5))
+            valueType = reader.GetValueInt(5);
+        if (!reader.IsValueEmpty(6))
+            valuePriceMult = reader.GetValueFloat(6);
+        // Index 7 is ignored.
+
+        if (goodID == 0 || base == nullptr)
+            return;
+
+        bool const changesDefault =
+            valueMinInventory != 0 || valueMaxInventory != 0 ||
+            valueType != TRANSACTION_BUY_AND_SELL || valuePriceMult != DEFAULT_PRICE_MULT ||
+            valueLevel != 0.0f || valueRep != NO_MIN_REP;
+        if (!changesDefault)
+            return;
+
+        MarketGoodInfo market;
+        market.GoodID = goodID;
+        // The product of two floats is exact in a double, so it truncates as the
+        // x87 one does.
+        double const product =
+            (double)GoodList::FindByID(goodID)->Price * valuePriceMult;
+        market.Price = (float)(int)product;
+        market.MinInventory = valueMinInventory;
+        market.MaxInventory = valueMaxInventory;
+        market.Type = (TransactionType)valueType;
+        market.MinLevel = valueLevel;
+        market.MinRep = valueRep;
+
+        // Assign-over-existing, not insert-if-absent.
+        base->Market[goodID] = market;
+    }
+} // namespace
+
 // An unknown "base" name only warns and leaves the current base as it was.
 // Retail: 0x06265900
 void BaseDataList::LoadMarketData(char const* relPath)
@@ -422,62 +484,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
             }
             else if (reader.IsValue("MarketGood"))
             {
-                unsigned goodID = 0;
-                CGoodInfo const* info = GoodList::FindByNickname(reader.GetValueString(0));
-                if (info != nullptr)
-                    goodID = info->ID;
-
-                // The record is assembled only once the line is kept.
-                float valueLevel = 0.0f;        // index 1  -> MinLevel
-                float valueRep = NO_MIN_REP;    // index 2  -> MinRep
-                int valueMinInventory = 0;      // index 3  -> MinInventory
-                int valueMaxInventory = 0;      // index 4  -> MaxInventory
-                int valueType = TRANSACTION_BUY_AND_SELL; // index 5
-                float valuePriceMult = DEFAULT_PRICE_MULT; // index 6 -> feeds Price
-
-                if (!reader.IsValueEmpty(1))
-                    valueLevel = reader.GetValueFloat(1);
-                if (!reader.IsValueEmpty(2))
-                    valueRep = reader.GetValueFloat(2);
-                if (!reader.IsValueEmpty(3))
-                    valueMinInventory = reader.GetValueInt(3);
-                if (!reader.IsValueEmpty(4))
-                    valueMaxInventory = reader.GetValueInt(4);
-                if (!reader.IsValueEmpty(5))
-                    valueType = reader.GetValueInt(5);
-                if (!reader.IsValueEmpty(6))
-                    valuePriceMult = reader.GetValueFloat(6);
-                // Index 7 is ignored.
-
-                bool keep = false;
-                if (goodID != 0 && current != nullptr)
-                {
-                    if (valueMinInventory != 0 || valueMaxInventory != 0 ||
-                        valueType != TRANSACTION_BUY_AND_SELL || valuePriceMult != DEFAULT_PRICE_MULT ||
-                        valueLevel != 0.0f || valueRep != NO_MIN_REP)
-                    {
-                        keep = true;
-                    }
-                }
-
-                if (keep)
-                {
-                    MarketGoodInfo market;
-                    market.GoodID = goodID;
-                    // The product of two floats is exact in a double, so it truncates as the
-                    // x87 one does.
-                    double const product =
-                        (double)GoodList::FindByID(goodID)->Price * valuePriceMult;
-                    market.Price = (float)(int)product;
-                    market.MinInventory = valueMinInventory;
-                    market.MaxInventory = valueMaxInventory;
-                    market.Type = (TransactionType)valueType;
-                    market.MinLevel = valueLevel;
-                    market.MinRep = valueRep;
-
-                    // Assign-over-existing, not insert-if-absent.
-                    current->Market[goodID] = market;
-                }
+                ReadMarketGoodLine(reader, current);
             }
             else
             {

@@ -22,6 +22,19 @@ extern "C"
 namespace
 {
     NewChar::CDatabase s_NewCharDatabase;
+
+    // Empties outAnims, then appends every parameter up to the first empty one.
+    void ReadAnimNames(INIReader& reader, std::vector<std::string>& outAnims)
+    {
+        outAnims.clear();
+        unsigned paramIndex = 0;
+        while (!reader.IsValueEmpty(paramIndex))
+        {
+            std::string const anim(reader.GetValueString(paramIndex));
+            paramIndex += 1;
+            outAnims.push_back(anim);
+        }
+    }
 } // namespace
 
 NewChar::IDatabase* NewChar::g_TheDB = &s_NewCharDatabase;
@@ -151,16 +164,7 @@ bool NewChar::CDatabase::Load(char const* path)
                 }
                 else if (reader.IsValue("body.anim"))
                 {
-                    // The vector is emptied, then every parameter up to the first empty one is
-                    // appended.
-                    pilot.BodyAnims.clear();
-                    unsigned paramIndex = 0;
-                    while (!reader.IsValueEmpty(paramIndex))
-                    {
-                        std::string const anim(reader.GetValueString(paramIndex));
-                        paramIndex += 1;
-                        pilot.BodyAnims.push_back(anim);
-                    }
+                    ReadAnimNames(reader, pilot.BodyAnims);
                 }
                 else if (reader.IsValue("comm"))
                 {
@@ -168,15 +172,7 @@ bool NewChar::CDatabase::Load(char const* path)
                 }
                 else if (reader.IsValue("comm.anim"))
                 {
-                    // As body.anim.
-                    pilot.CommAnims.clear();
-                    unsigned paramIndex = 0;
-                    while (!reader.IsValueEmpty(paramIndex))
-                    {
-                        std::string const anim(reader.GetValueString(paramIndex));
-                        paramIndex += 1;
-                        pilot.CommAnims.push_back(anim);
-                    }
+                    ReadAnimNames(reader, pilot.CommAnims);
                 }
                 else if (reader.IsValue("voice"))
                 {

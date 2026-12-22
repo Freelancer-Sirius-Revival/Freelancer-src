@@ -167,6 +167,27 @@ namespace
         }
         // decomp_extended: read before every other entry (DecompExtended::LoadAtStart).
     }
+
+    // Passes every value of the [Data] sections to DispatchDataValue. True when the progress
+    // callback aborted: its value is not dispatched and nothing more is read.
+    bool ReadDataSections(INIReader& reader, Archetype::ICliObjFactory* factory,
+                          DataConfig::CProgressCB* progress)
+    {
+        while (reader.ReadHeader())
+        {
+            if (!reader.IsHeader("Data"))
+                continue;
+
+            while (reader.ReadValue())
+            {
+                if (progress != nullptr && CallProgressCb(progress, reader.GetValueString()) != 0)
+                    return true;
+
+                DispatchDataValue(reader, factory);
+            }
+        }
+        return false;
+    }
 } // namespace
 
 // Only the first call loads data. A nonzero return means the progress callback
@@ -194,36 +215,7 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
     bool abort = false;
     if (reader.Open(iniPath, false))
     {
-        if (reader.ReadHeader())
-        {
-            do
-            {
-                // The abort byte is tested before each section.
-                if (abort)
-                    break;
-
-                if (!reader.IsHeader("Data") || !reader.ReadValue())
-                    continue;
-
-                do
-                {
-                    // And before each value.
-                    if (abort)
-                        break;
-
-                    // A non-zero callback answer aborts: the value is not dispatched, but
-                    // the reader still advances once more before the loops leave.
-                    if (progress != nullptr &&
-                        CallProgressCb(progress, reader.GetValueString()) != 0)
-                    {
-                        abort = true;
-                        continue;
-                    }
-
-                    DispatchDataValue(reader, factory);
-                } while (reader.ReadValue());
-            } while (reader.ReadHeader());
-        }
+        abort = ReadDataSections(reader, factory, progress);
 
         // After a successful open (even on a progress-callback abort): the state_graph binary.
         char stateGraphPath[PATH_CHARS];

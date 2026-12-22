@@ -440,6 +440,32 @@ namespace
             return;
         current->Companion->ReadLODSection(&reader);
     }
+
+    // One section of LoadEquipment with an equipment kind. Returns the inserted record, null when
+    // its nickname is taken; only a reload redefines the live record then, and a duplicate gives
+    // no warning.
+    Archetype::CEquipmentArchetype* LoadEquipmentSection(INIReader& reader, EquipmentKind const& kind,
+                                                         bool reload, Archetype::ICliObjFactory* factory)
+    {
+        Archetype::ICliObj* companion = nullptr;
+        if (factory != nullptr)
+            factory->Create(kind.FactoryTypeID, &companion);
+
+        Archetype::CEquipmentArchetype* record = MakeEquipmentRecord(kind.FactoryTypeID, companion);
+        ReadRootValues(reader, record);
+
+        // The kind name "Equipment" for every section.
+        if (!Archetype::g_EquipmentDB.Insert(record, record->Nickname, "Equipment"))
+        {
+            if (reload)
+                RedefineLiveRecord(reader, Archetype::g_EquipmentDB, record, kind.Name);
+            delete record;
+            return nullptr;
+        }
+
+        BindInsertedRecord(record);
+        return record;
+    }
 } // namespace
 
 // Retail: 0x062f7c50
@@ -470,27 +496,7 @@ int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFacto
                 EquipmentKind const* kind = MatchEquipmentKind(reader);
                 if (kind != nullptr)
                 {
-                    ICliObj* companion = nullptr;
-                    if (factory != nullptr)
-                        factory->Create(kind->FactoryTypeID, &companion);
-
-                    CEquipmentArchetype* record = MakeEquipmentRecord(kind->FactoryTypeID, companion);
-                    ReadRootValues(reader, record);
-
-                    // The kind name "Equipment" for every section.
-                    if (g_EquipmentDB.Insert(record, record->Nickname, "Equipment"))
-                    {
-                        BindInsertedRecord(record);
-                        current = record;
-                    }
-                    else
-                    {
-                        // Only a reload redefines; no warning on a duplicate.
-                        if (reload)
-                            RedefineLiveRecord(reader, g_EquipmentDB, record, kind->Name);
-                        delete record;
-                        current = nullptr;
-                    }
+                    current = LoadEquipmentSection(reader, *kind, reload, factory);
                 }
                 else if (reader.IsHeader("LOD"))
                 {

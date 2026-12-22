@@ -50,6 +50,85 @@ namespace
         strncpy(dest, source, NICKNAME_CHARS - 1);
         dest[NICKNAME_CHARS - 1] = '\0';
     }
+
+    // One "addon" line of a [Good] block. A line that names no equipment is an error and adds
+    // nothing.
+    void ReadAddonLine(INIReader* reader, CGoodInfo* info, char const* goodNickname)
+    {
+        // Check the equipment first. Even the special "internal" hardpoint name goes
+        // through StringAlloc for a valid addon.
+        unsigned const addonArch = CreateID(reader->GetValueString(0));
+        if (Archetype::g_EquipmentDB.Find(addonArch) == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Good] %s names addon %s, which is no equipment; "
+                  "the addon is left out\n",
+                  __FILE__, __LINE__, reader->GetFileName(), goodNickname,
+                  reader->GetValueString(0));
+            return;
+        }
+        CacheString hp;
+        hp.Value = StringAlloc(reader->GetValueString(1), false);
+        int count = reader->GetValueInt(2);
+        if (count <= 0)
+            count = 1;
+
+        // value(3) into a 0x40-byte buffer, at most 0x3f chars.
+        char slot[0x40];
+        slot[0] = '\0';
+        if (!reader->IsValueEmpty(3))
+        {
+            char const* const slotText = reader->GetValueString(3);
+            if (slotText != nullptr)
+            {
+                size_t length = strlen(slotText);
+                if (length >= sizeof(slot))
+                    length = sizeof(slot) - 1;
+                memcpy(slot, slotText, length);
+                slot[length] = '\0';
+            }
+        }
+
+        // A default EquipDesc is appended to the chosen list (AddonMid for "mid", AddonHigh
+        // for "high", AddonLow otherwise) and then filled in place.
+        std::vector<EquipDesc>* target = &info->AddonLow;
+        if (CallDacomStricmp(slot, "mid") == 0)
+            target = &info->AddonMid;
+        else if (CallDacomStricmp(slot, "high") == 0)
+            target = &info->AddonHigh;
+        target->push_back(EquipDesc());
+        EquipDesc& addon = target->back();
+        addon.SetArchID(addonArch);
+        addon.SetCount(count);
+        addon.SetStatus(1.0f);
+        addon.SetEquipped(true);
+        if (CallDacomStricmp(hp.Value, "internal") == 0)
+            addon.MakeInternal();
+        else
+            addon.SetHardpoint(hp);
+    }
+
+    // Gives the good the ids and, for attached equipment, the visual strings its block left
+    // unset from its equipment archetype.
+    void InheritFromEquipment(CGoodInfo* info, Archetype::CEquipmentArchetype* equip)
+    {
+        if (info->IDsName == 0)
+            info->IDsName = equip->IDsName;
+        if (info->IDsInfo == 0)
+            info->IDsInfo = equip->IDsInfo;
+        if (equip->IsAttached())
+        {
+            if (info->AttachmentArchetype.Value[0] == '\0' && equip->DAArchetype.Value[0] != '\0')
+                info->AttachmentArchetype = equip->DAArchetype;
+            // Armour that counts as attached ([Equipment] armor_is_attached) has no HP_child.
+            if (equip->GetClassType() != Archetype::A_CLASS_ARMOR)
+            {
+                Archetype::CAttachedEquipmentArchetype* const attached = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip);
+                if (info->HPChild.Value[0] == '\0' && attached->HPChild.Value[0] != '\0')
+                    info->HPChild = attached->HPChild;
+            }
+        }
+    }
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -476,57 +555,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("addon"))
         {
-            // Check the equipment first. Even the special "internal" hardpoint name goes
-            // through StringAlloc for a valid addon.
-            unsigned const addonArch = CreateID(reader->GetValueString(0));
-            if (Archetype::g_EquipmentDB.Find(addonArch) == nullptr)
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: %s: [Good] %s names addon %s, which is no equipment; "
-                      "the addon is left out\n",
-                      __FILE__, __LINE__, reader->GetFileName(), nickname,
-                      reader->GetValueString(0));
-                continue;
-            }
-            CacheString hp;
-            hp.Value = StringAlloc(reader->GetValueString(1), false);
-            int count = reader->GetValueInt(2);
-            if (count <= 0)
-                count = 1;
-
-            // value(3) into a 0x40-byte buffer, at most 0x3f chars.
-            char slot[0x40];
-            slot[0] = '\0';
-            if (!reader->IsValueEmpty(3))
-            {
-                char const* const slotText = reader->GetValueString(3);
-                if (slotText != nullptr)
-                {
-                    size_t length = strlen(slotText);
-                    if (length >= sizeof(slot))
-                        length = sizeof(slot) - 1;
-                    memcpy(slot, slotText, length);
-                    slot[length] = '\0';
-                }
-            }
-
-            // A default EquipDesc is appended to the chosen list (AddonMid for "mid", AddonHigh
-            // for "high", AddonLow otherwise) and then filled in place.
-            std::vector<EquipDesc>* target = &info->AddonLow;
-            if (CallDacomStricmp(slot, "mid") == 0)
-                target = &info->AddonMid;
-            else if (CallDacomStricmp(slot, "high") == 0)
-                target = &info->AddonHigh;
-            target->push_back(EquipDesc());
-            EquipDesc& addon = target->back();
-            addon.SetArchID(addonArch);
-            addon.SetCount(count);
-            addon.SetStatus(1.0f);
-            addon.SetEquipped(true);
-            if (CallDacomStricmp(hp.Value, "internal") == 0)
-                addon.MakeInternal();
-            else
-                addon.SetHardpoint(hp);
+            ReadAddonLine(reader, info, nickname);
         }
         else if (reader->IsValue("combinable"))
         {
@@ -564,22 +593,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             s_GoodBlockRejected = true;
             return;
         }
-        if (info->IDsName == 0)
-            info->IDsName = equip->IDsName;
-        if (info->IDsInfo == 0)
-            info->IDsInfo = equip->IDsInfo;
-        if (equip->IsAttached())
-        {
-            if (info->AttachmentArchetype.Value[0] == '\0' && equip->DAArchetype.Value[0] != '\0')
-                info->AttachmentArchetype = equip->DAArchetype;
-            // Armour that counts as attached ([Equipment] armor_is_attached) has no HP_child.
-            if (equip->GetClassType() != Archetype::A_CLASS_ARMOR)
-            {
-                Archetype::CAttachedEquipmentArchetype* const attached = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip);
-                if (info->HPChild.Value[0] == '\0' && attached->HPChild.Value[0] != '\0')
-                    info->HPChild = attached->HPChild;
-            }
-        }
+        InheritFromEquipment(info, equip);
     }
     else
     {

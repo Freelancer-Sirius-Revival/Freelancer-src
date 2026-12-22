@@ -297,6 +297,24 @@ namespace DecompExtended
             return nullptr;
         }
 
+        // The combined bits of the names of a Flags value.
+        bool ParseFlags(Key const& key, char const* text, unsigned int& out)
+        {
+            std::vector<std::string> items;
+            if (!SplitList(text, items))
+                return false;
+            unsigned int value = 0;
+            for (std::string const& item : items)
+            {
+                EnumName const* const name = FindName(key, item.c_str());
+                if (name == nullptr)
+                    return false;
+                value |= (unsigned int)name->Value;
+            }
+            out = value;
+            return true;
+        }
+
         EnumName const* FindValue(Key const& key, int value)
         {
             for (unsigned int index = 0; index < key.NameCount; ++index)
@@ -664,20 +682,8 @@ namespace DecompExtended
             }
             case TYPE_FLAGS:
             {
-                std::vector<std::string> items;
-                bool valid = SplitList(text, items);
                 unsigned int value = 0;
-                for (std::string const& item : items)
-                {
-                    EnumName const* const name = FindName(key, item.c_str());
-                    if (name == nullptr)
-                    {
-                        valid = false;
-                        break;
-                    }
-                    value |= (unsigned int)name->Value;
-                }
-                if (!valid)
+                if (!ParseFlags(key, text, value))
                 {
                     ReportRejected(key, entry, standing);
                     return false;

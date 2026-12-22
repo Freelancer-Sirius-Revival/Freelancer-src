@@ -60,18 +60,16 @@ namespace
         return (unsigned)parsed;
     }
 
-    // The case-insensitive scan LoadBodyparts runs three times ([Animations] anim / preload,
-    // [PetalAnimations] anim), with DACOM stricmp(value, entry). A hit means "already present,
-    // skip".
-    bool ListContainsI(std::list<std::string> const& list, char const* name)
+    // Appends name unless the list has it already, compared without case.
+    void AddUniqueName(std::list<std::string>& list, char const* name)
     {
         std::list<std::string>::const_iterator it = list.begin();
         for (; it != list.end(); ++it)
         {
             if (CallDacomStricmp(name, it->c_str()) == 0)
-                return true;
+                return;
         }
-        return false;
+        list.push_back(std::string(name));
     }
 
     // Scans the bodypart type names with DACOM stricmp(entry, name). NO_BODYPART_TYPE means
@@ -451,15 +449,11 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
             {
                 if (reader.IsValue("anim"))
                 {
-                    char const* name = reader.GetValueString();
-                    if (!ListContainsI(AnimationNames, name))
-                        AnimationNames.push_back(std::string(name));
+                    AddUniqueName(AnimationNames, reader.GetValueString());
                 }
                 else if (reader.IsValue("preload"))
                 {
-                    char const* name = reader.GetValueString();
-                    if (!ListContainsI(PreloadNames, name))
-                        PreloadNames.push_back(std::string(name));
+                    AddUniqueName(PreloadNames, reader.GetValueString());
                 }
             }
         }
@@ -472,9 +466,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
             {
                 if (reader.IsValue("anim"))
                 {
-                    char const* name = reader.GetValueString();
-                    if (!ListContainsI(names, name))
-                        names.push_back(std::string(name));
+                    AddUniqueName(names, reader.GetValueString());
                 }
             }
             m_PetalAnimations.push_back(names);
