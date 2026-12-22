@@ -159,9 +159,6 @@ namespace AlchemyImpl
     void ClearBatchLists();
     Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance);
     void FlushAppearanceBatches();
-    // g_AlchemySinCos: ComputeSinCosFpu (cos -> out[0], sin -> out[1]); ComputeSinCosSse when
-    // the CPU has SSE.
-    using AlchemySinCosFn = void (*)(float, float*);
-    extern AlchemySinCosFn g_AlchemySinCos;
-    void SelectAlchemyMathImplementation();
+    // cos -> out[0], sin -> out[1].
+    void ComputeSinCos(float angleRadians, float* out);
 }

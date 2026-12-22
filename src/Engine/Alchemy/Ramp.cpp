@@ -10,7 +10,6 @@
 #include "MathKernels.h"
 #include "Decomp/BitCast.h"
 
-#include <intrin.h>
 #include <xmmintrin.h>
 
 #include <cmath>
@@ -22,13 +21,8 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // The modes RAMP_MODE_STEP..RAMP_MODE_EASE_IN_WHEN_RISING. The interpolator tables
-        // hold the x87 bodies for these modes, then the SSE bodies.
+        // The modes RAMP_MODE_STEP..RAMP_MODE_EASE_IN_WHEN_RISING.
         constexpr unsigned long RAMP_MODE_COUNT = RAMP_MODE_EASE_IN_WHEN_RISING + 1;
-
-        // CPUID: the leaf with the feature flags, and EDX's place in the register array.
-        constexpr int CPUID_FEATURE_LEAF = 1;
-        constexpr int CPUID_EDX = 3;
 
         // A packed colour 0x00RRGGBB: the channel shifts, the masks and the channel count.
         constexpr int PACKED_RED_SHIFT = 16;
@@ -45,8 +39,8 @@ namespace AlchemyImpl
         constexpr int PACKED_CHANNEL_MAX = 0xFF;
         constexpr int BLEND_WEIGHT_BITS = 8;
 
-        // The signed 16-bit saturation of the MMX channel sum.
-        constexpr int MMX_WORD_MAX = 0x7FFF;
+        // The signed 16-bit saturation of the smooth blend's channel sum.
+        constexpr int SIGNED_WORD_MAX = 0x7FFF;
 
         // The smallest key span ComputeSlopes divides by.
         constexpr float MIN_KEY_SPAN = 0.0001f;
@@ -87,17 +81,6 @@ namespace AlchemyImpl
         return (long)(long long)value;
     }
 
-    // CPUID leaf 1, feature bit 25: SSE.
-    static const int CPUID_FEATURE_SSE = 0x2000000;
-
-    // SetMode's CPUID test for SSE, run on every SetMode call.
-    static bool RampCPUHasSse()
-    {
-        int registers[4] = {0, 0, 0, 0};
-        __cpuid(registers, CPUID_FEATURE_LEAF);
-        return (registers[CPUID_EDX] & CPUID_FEATURE_SSE) != 0;
-    }
-
     // The ramp constants; RAMP_INV255 is 1/255 rounded up to float.
     static const float RAMP_ONE = 1.0f;
     static const float RAMP_THREE = 3.0f;
@@ -105,9 +88,7 @@ namespace AlchemyImpl
     static const float RAMP_INV255 = 0.003921568859368563f;
 
     // ---- CRampSingle interpolators ((a, b, t) -> value) --------------------------------
-    // The SSE table differs from the x87 one only in entry 4. Every x87 body keeps its
-    // intermediates on the x87 stack and returns its value unrounded, so these compute in
-    // double and return double.
+    // All but entry 4 compute in double and return the unrounded value.
 
     // Entry 0: step.
     // Retail: 0x06242970
@@ -136,11 +117,13 @@ namespace AlchemyImpl
         return ((double)b - a) * w + a;
     }
 
-    // Retail: 0x062429f0
+    // Entry 4: all single precision, so this one returns a float-rounded value.
+    // Retail: 0x06242ac0
     static double RampSingleSmooth(float a, float b, float t)
     {
-        const double w = ((double)RAMP_THREE - ((double)t + t)) * t * t;
-        return ((double)b - a) * w + a;
+        const float w = (t * -2.0f + 3.0f) * t * t;
+        const float result = (b - a) * w + a;
+        return result;
     }
 
     // Entry 5: ease-in when the value rises (a < b), so a flat ramp's mode 5 is the
@@ -163,32 +146,18 @@ namespace AlchemyImpl
         return RampSingleEaseOut(a, b, t);
     }
 
-    // SSE entry 4: all single precision, so this one returns a float-rounded value.
-    // Retail: 0x06242ac0
-    static double RampSingleSmoothSse(float a, float b, float t)
-    {
-        const float w = (t * -2.0f + 3.0f) * t * t;
-        const float result = (b - a) * w + a;
-        return result;
-    }
-
-    // SetMode picks from two seven-entry tables, x87 and SSE, and stores table[mode]. The
-    // tables are one array: x87 entries 0..6, SSE entries 7..13. SetMode refuses a mode
-    // above 6.
+    // By mode. SetMode refuses a mode above 6.
     typedef double (*RampSingleInterpolatorFn)(float a, float b, float t);
-    static const RampSingleInterpolatorFn RAMP_SINGLE_INTERPOLATORS[2 * RAMP_MODE_COUNT] = {
-        RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
-        RampSingleSmooth,   RampSingleEaseByRise, RampSingleEaseByFall,
-        RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
-        RampSingleSmoothSse, RampSingleEaseByRise, RampSingleEaseByFall,
+    static const RampSingleInterpolatorFn RAMP_SINGLE_INTERPOLATORS[RAMP_MODE_COUNT] = {
+        RampSingleStep,   RampSingleLinear,     RampSingleEaseIn,     RampSingleEaseOut,
+        RampSingleSmooth, RampSingleEaseByRise, RampSingleEaseByFall,
     };
 
     // ---- CRampColor interpolators ((a, b, t) -> 0x00RRGGBB) ------------------------------
-    // The SSE table repeats the x87 bodies except entry 4 (MMX).
 
-    // The shared channel blend of every x87 body: W = ftol(w * 255), then per channel
+    // The channel blend of every entry but 0 and 4: W = ftol(w * 255), then per channel
     // ((b - a) * W >> 8) + a with an arithmetic shift, masked back into R (<<16), G (<<8)
-    // and B; the top byte comes out 0. The weight never leaves the x87 stack, hence double.
+    // and B; the top byte comes out 0.
     static unsigned long RampColorBlend(unsigned long a, unsigned long b, double weight)
     {
         const long w = RampFtol(weight * RAMP255);
@@ -235,13 +204,6 @@ namespace AlchemyImpl
         return RampColorBlend(a, b, (double)RAMP_ONE - oneMinusT * oneMinusT);
     }
 
-    // Retail: 0x06241e80
-    static unsigned long RampColorSmooth(unsigned long a, unsigned long b, float t)
-    {
-        return RampColorBlend(
-            a, b, ((double)RAMP_THREE - ((double)t + t)) * t * t);
-    }
-
     // Entry 5: unsigned compare of the packed dwords; ease-in when b is the larger, as in
     // the single ramp's entry 5.
     // Retail: 0x06241f10
@@ -261,12 +223,12 @@ namespace AlchemyImpl
         return RampColorEaseOut(a, b, t);
     }
 
-    // SSE entry 4: weight = (t * -2 + 3) * t * t * 255, converted to an integer rounded to
+    // Entry 4: weight = (t * -2 + 3) * t * t * 255, converted to an integer rounded to
     // nearest, not truncated. Per channel (b * weight) and (a * (255 - weight)) keep their low
     // 16 bits and shift right 8, add with signed 16-bit saturation and pack with unsigned 8-bit
     // saturation. The alpha channel has both weights 0, so the top byte comes out 0.
     // Retail: 0x06242230
-    static unsigned long RampColorSmoothMmx(unsigned long a, unsigned long b, float t)
+    static unsigned long RampColorSmooth(unsigned long a, unsigned long b, float t)
     {
         const float weight = (t * -2.0f + 3.0f) * t * t * RAMP255;
         const int w = _mm_cvtss_si32(_mm_set_ss(weight));
@@ -282,8 +244,8 @@ namespace AlchemyImpl
             const unsigned int partA = (unsigned short)(byteA * weightA) >> BLEND_WEIGHT_BITS;
             int sum = (int)(short)partB +
                       (int)(short)partA;
-            if (sum > MMX_WORD_MAX)
-                sum = MMX_WORD_MAX;
+            if (sum > SIGNED_WORD_MAX)
+                sum = SIGNED_WORD_MAX;
             if (sum < 0)
                 sum = 0;
             if (sum > PACKED_CHANNEL_MAX)
@@ -293,13 +255,11 @@ namespace AlchemyImpl
         return result;
     }
 
-    // CRampColor::SetMode's two adjacent seven-entry tables, picked like the single ramp's.
+    // By mode, as the single ramp's.
     typedef unsigned long (*RampColorInterpolatorFn)(unsigned long a, unsigned long b, float t);
-    static const RampColorInterpolatorFn RAMP_COLOR_INTERPOLATORS[2 * RAMP_MODE_COUNT] = {
-        RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
+    static const RampColorInterpolatorFn RAMP_COLOR_INTERPOLATORS[RAMP_MODE_COUNT] = {
+        RampColorStep,   RampColorLinear,     RampColorEaseIn,     RampColorEaseOut,
         RampColorSmooth, RampColorEaseByRise, RampColorEaseByFall,
-        RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
-        RampColorSmoothMmx, RampColorEaseByRise, RampColorEaseByFall,
     };
 
     // The float-to-packed conversion AddKey and SetKeyRGB inline: G, R, B each
@@ -525,8 +485,7 @@ namespace AlchemyImpl
         if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
             return GR_GENERIC;
         m_Mode = mode;
-        const unsigned long tableBase = RampCPUHasSse() ? RAMP_MODE_COUNT : 0;
-        m_Interpolator = RAMP_SINGLE_INTERPOLATORS[tableBase + mode];
+        m_Interpolator = RAMP_SINGLE_INTERPOLATORS[mode];
         return GR_OK;
     }
 
@@ -751,8 +710,7 @@ namespace AlchemyImpl
         if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
             return GR_GENERIC;
         m_Mode = mode;
-        const unsigned long tableBase = RampCPUHasSse() ? RAMP_MODE_COUNT : 0;
-        m_Interpolator = RAMP_COLOR_INTERPOLATORS[tableBase + mode];
+        m_Interpolator = RAMP_COLOR_INTERPOLATORS[mode];
         return GR_OK;
     }
 

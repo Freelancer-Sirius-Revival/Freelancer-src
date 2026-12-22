@@ -54,7 +54,6 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [Local RPC packet encoding](#local-rpc-packet-encoding) | Local packet classes have header-only `Encode` and `Decode`. | No one | Always | None |
 | [Lens flare allocation and draw order](#lens-flare-allocation-and-draw-order) | Overlapping lens flare beads can be drawn in another order. | Players, barely visible | Always | None |
 | [Physics precision in Common.dll](#physics-precision-in-commondll) | Trigonometry arguments pass through a `double`. | No one | Always | None |
-| [alchemy.dll: sine and cosine of the particle angle on CPUs without SSE come from the CRT](#alchemydll-sine-and-cosine-of-the-particle-angle-on-cpus-without-sse-come-from-the-crt) | The fallback for CPUs without SSE uses the C runtime. | No one | Always | None |
 | [Thorn camera property animation: fields interpolated with the progress rounded to float](#thorn-camera-property-animation-fields-interpolated-with-the-progress-rounded-to-float) | Progress is rounded to float before interpolation. | No one | Always | None |
 | [RendComp: planet sphere vertices interpolated in double](#rendcomp-planet-sphere-vertices-interpolated-in-double) | Each vertex of a planet or star sphere is rounded to float once instead of after some partial products. | No one | Always | None |
 | [Floating-point edge cases and x87 rounding modes](#floating-point-edge-cases-and-x87-rounding-modes) | Signalling NaNs, non-default precision or rounding modes and unmasked exceptions can give another result. | No one | Always | None |
@@ -662,16 +661,6 @@ The original `FUN_06360a40` sets the x87 precision to a 64-bit significand for t
 The decomp helpers use the same instructions and round the result to the original storage width. The compiler lacks an 80-bit type, so the argument passes through a `double` first. Its 53-bit significand can lose up to 11 low bits. Outside the physics step the game uses 24- or 53-bit precision, both of which fit in a `double`.
 
 Code: `src/include/Math/X87Trig.h` (`X87Sin`, `X87Cos`, `X87Tan`, `X87Atan` and the `...F` variants), `src/ThirdParty/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`).
-
-### alchemy.dll: sine and cosine of the particle angle on CPUs without SSE come from the CRT
-
-All supported Windows systems use the SSE calculation (`FUN_0623f590`, reproduced as `ComputeSinCosSse`). Only the fallback for older CPUs differs.
-
-The original `FUN_0623f6b0` computes the particle angle's cosine and sine with `FCOS` and `FSIN` and stores both as floats. The decomp calls `std::cos` and `std::sin`. These values scale the corner offsets of particle billboards.
-
-For angles with magnitude below 2^63, the cosines match. The sine differs by one unit in the last place (at most 6e-8) for four angles, or two at 53-bit precision. At larger magnitudes the x87 instructions return the input unchanged, while the C runtime returns a value between -1 and 1.
-
-Code: `src/Engine/Alchemy/AlDrawContext.cpp` (`ComputeSinCosFpu`).
 
 ### Thorn property animations: progress rounded to float
 

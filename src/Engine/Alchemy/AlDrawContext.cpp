@@ -14,12 +14,10 @@
 // AlDrawContext.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
 
-#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <new>
-#include <intrin.h>
 #include <xmmintrin.h>
 
 namespace AlchemyImpl
@@ -35,7 +33,7 @@ namespace AlchemyImpl
         constexpr unsigned long FLOAT_SIGN_BIT = 0x80000000;
         constexpr unsigned long FLOAT_MAGNITUDE_MASK = 0x7FFFFFFF;
 
-        // ComputeSinCosSse: 2/pi turns the angle into quarter turns, and
+        // ComputeSinCos: 2/pi turns the angle into quarter turns, and
         // sin(x * pi/2) ~ x * (c1 + c3 x^2 + c5 x^4 + c7 x^6) on [-1, 1]. Float bits.
         constexpr unsigned long SINCOS_TWO_OVER_PI_BITS = 0x3F22F983;   // 0.63661975
         constexpr unsigned long SINCOS_C1_BITS = 0x3FC90FDB;            // pi/2
@@ -286,10 +284,10 @@ namespace AlchemyImpl
         m_LockedIndices = index + TRIANGLE_INDEX_COUNT;
     }
 
-    // Scalar SSE intrinsics keep every multiply and add at float precision and the
-    // truncating conversion's out-of-range result, without C++ conversion UB.
+    // A polynomial in float precision. The SSE instructions define the result of the conversion
+    // to integer also for angles out of range.
     // Retail: 0x0623f590
-    static void ComputeSinCosSse(float angleRadians, float* out)
+    void ComputeSinCos(float angleRadians, float* out)
     {
         const unsigned long angleBits = BitCast<unsigned long>(angleRadians);
         const unsigned long absBits = angleBits & FLOAT_MAGNITUDE_MASK;
@@ -341,30 +339,6 @@ namespace AlchemyImpl
         sinValue = _mm_mul_ss(sinValue, sinFactor);
         _mm_store_ss(&out[0], cosValue);
         _mm_store_ss(&out[1], sinValue);
-    }
-
-    // Cos to output[0], sin to output[1], from the CRT. They can differ from the x87 cosine
-    // and sine in the last bit and for |angleRadians| >= 2^63 (docs/deviations.md,
-    // "alchemy.dll: sine and cosine of the particle angle on CPUs without SSE come from the
-    // CRT").
-    // Retail: 0x0623f6b0
-    static void ComputeSinCosFpu(float angleRadians, float* output)
-    {
-        output[0] = std::cos(angleRadians);
-        output[1] = std::sin(angleRadians);
-    }
-
-    AlchemySinCosFn g_AlchemySinCos = ComputeSinCosFpu;
-
-    // CPUID leaf 1, EDX bit 25: SSE.
-    const int CPUID_FEATURE_SSE = 0x02000000;
-
-    void SelectAlchemyMathImplementation()
-    {
-        int cpuInfo[4];
-        __cpuid(cpuInfo, 1);
-        if ((cpuInfo[3] & CPUID_FEATURE_SSE) != 0)
-            g_AlchemySinCos = ComputeSinCosSse;
     }
 
     // The requested counts are stored before the capacity checks (signed comparisons); an

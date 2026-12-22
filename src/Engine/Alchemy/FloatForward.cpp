@@ -50,7 +50,7 @@ namespace AlchemyImpl
 
     __declspec(noinline) void ForwardAppearanceSinCos(const float& angle, float* output)
     {
-        g_AlchemySinCos(angle, output);
+        ComputeSinCos(angle, output);
     }
 
     __declspec(noinline) Genresult ForwardTestParticleSpawn(
