@@ -1,9 +1,5 @@
-// The SystemContainer component: an aggregate that loads the components listed in the [System]
-// section of DACOM.INI and fans interface queries out to them.
-//
-// CSystemContainer creates each child through DACOM, logs the outcome of every load, and answers
-// QueryInterface by asking its children until one succeeds. The
-// public ISystemContainer is src/include/System/System.h; docs/re/system.md describes the contract.
+// The SystemContainer component: creates the components listed in the [System] section of DACOM.INI
+// and passes interface queries on to them. docs/re/system.md describes it.
 //
 // Retail: system.dll, Src\System\SysContainer.cpp.
 
@@ -29,21 +25,19 @@ namespace
     const char EMPTY_EXTRA[] = "";
     const char LOAD_FORMAT[] = "SystemContainer: LoadSystemComponents: Loading '%s' [%s] returned %s";
     const char FDUMP_PREFIX[] = "%s(%d) : NOTICE:General:%s";
-    const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
-    const unsigned int LINE_BUFFER_SIZE = 0x100;    // ReadLine buffer
+    const unsigned int FDUMP_SCRATCH_SIZE = 0x2000;
+    const unsigned int LINE_BUFFER_SIZE = 0x100;
 } // namespace
 
-// Optional child lifecycle facet; cached pointers are borrowed after QI/Release.
+// A component that wants to know about the shutdown.
 struct ISystemComponent : IDAComponent
 {
-    virtual Genresult DACOM_API Initialize() = 0; // not called on children by this DLL
+    virtual Genresult DACOM_API Initialize() = 0; // not called by the container
     virtual Genresult DACOM_API Shutdown() = 0;
 };
 
-// ISystemContainer is public: src/include/System/System.h.
-
-// A node of the component list. Only Next and Inner are zeroed; Object is the CreateInstance
-// out-param, SystemComponent and Aggregate are the QueryInterface out-params.
+// A component. Object, SystemComponent and Aggregate hold no reference; Inner keeps the component
+// alive.
 struct ComponentNode
 {
     ComponentNode* Next;
@@ -97,7 +91,6 @@ HMODULE g_Module = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // Smart-pointer release of node->Inner.
     void ReleaseNodeInner(ComponentNode* node)
     {
         if (node->Inner != nullptr)
@@ -109,7 +102,6 @@ namespace
 
 } // namespace
 
-// Keep only the inner reference. Both optional interfaces are borrowed until its release.
 void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
 {
     if (m_Tail != nullptr)
@@ -156,7 +148,6 @@ CSystemContainer::CSystemContainer()
 {
 }
 
-// AddRef the controlling unknown, then UnloadSystemComponents.
 // Retail: 0x06f11130
 CSystemContainer::~CSystemContainer()
 {
@@ -164,8 +155,8 @@ CSystemContainer::~CSystemContainer()
     UnloadSystemComponents();
 }
 
-// Remove a failed child before reporting the error to the outer aggregate. A standalone container
-// starts over, so earlier children can be initialized again.
+// A component that fails is removed. An aggregated container reports the error at once; a
+// standalone one starts again and initializes the earlier components once more.
 Genresult DACOM_API CSystemContainer::Initialize()
 {
     Genresult result = GR_OK;
@@ -199,9 +190,7 @@ Genresult DACOM_API CSystemContainer::Initialize()
     return result;
 }
 
-// Shuts down every child with a system facet. The result is the last child's answer; when the
-// last child has no facet it is that null pointer (GR_OK), and with no children it is the
-// container's own pointer value.
+// Returns the result of the last component. Without components it is not a valid result.
 // Retail: 0x06f115e0
 Genresult DACOM_API CSystemContainer::Shutdown()
 {
@@ -217,8 +206,7 @@ Genresult DACOM_API CSystemContainer::Shutdown()
     return result;
 }
 
-// Creates and links the component a [System] line names; a comment or an empty line is skipped. The
-// line is cut into name and extra in place.
+// A line is "Name" or "Name = Value"; a comment or an empty line is skipped. Changes line.
 void CSystemContainer::LoadComponentLine(char* line)
 {
     char* name = line;
@@ -276,8 +264,6 @@ void CSystemContainer::LoadComponentLine(char* line)
                        desc.Value != nullptr ? desc.Value : EMPTY_EXTRA, status));
 }
 
-// Reads [System] from the DACOM profile parser and aggregates one child per line
-// ("Name [= Extra]").
 // Retail: 0x06f111e0
 Genresult DACOM_API CSystemContainer::LoadSystemComponents()
 {
@@ -306,7 +292,6 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
     return GR_OK;
 }
 
-// Destroy nodes from the head; m_Head follows each deletion.
 // Retail: 0x06f11190
 Genresult DACOM_API CSystemContainer::UnloadSystemComponents()
 {
@@ -323,8 +308,6 @@ Genresult DACOM_API CSystemContainer::UnloadSystemComponents()
     return GR_OK;
 }
 
-// Aggregate one child from a caller descriptor. Outer and InnerOut are borrowed for
-// the CreateInstance call and restored on both exits. No Initialize call here.
 // Retail: 0x06f114b0
 Genresult DACOM_API CSystemContainer::AddComponent(ComponentDesc* desc)
 {
@@ -377,7 +360,6 @@ Genresult DACOM_API CSystemContainerFactory::CreateInstance(ComponentDesc* desc,
 // Retail: 0x06f117f0
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
 {
-    // Only PROCESS_ATTACH does anything; DETACH does not unregister or release g_Dacom.
     if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
 
