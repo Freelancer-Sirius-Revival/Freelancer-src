@@ -1,10 +1,5 @@
-// Declarations of the IME engine of imeui.dll: the IMEUI_* functions that drive IMM32 and the
-// Text Services Framework, and the callbacks the focus manager registers for drawing and key
-// output.
-//
-// The functions are implemented in IMEUICore.cpp (state, composition, candidates, messages and
-// rendering) and IMEUIToolbar.cpp (the IME symbol). The shared appearance structure is in
-// src/include/IMEUI/IMEUI.h.
+// The IME engine of imeui.dll: the IMEUI_* functions that work with the input method manager and
+// the Text Services Framework, and the callbacks for drawing and for sending keys.
 //
 // Retail: imeui.dll.
 
@@ -21,8 +16,7 @@
 #define MAX_CANDLIST 10
 #define MAX_COMPSTRING_SIZE 256
 
-// What IMEUI_GetState reports. A Chinese IME is on in alphanumeric mode when its conversion mode
-// lacks IME_CMODE_NATIVE; the toolbar shows the language symbol only for IME_STATE_ON.
+// ALPHANUMERIC means that a Chinese IME is on but types Latin letters.
 enum IMEState : DWORD
 {
     IME_STATE_OFF = 0,
@@ -30,12 +24,12 @@ enum IMEState : DWORD
     IME_STATE_ALPHANUMERIC = 2,
 };
 
-// The support levels IMEUI_SetSupportLevel accepts; it ignores other values, and a Korean layout
-// always gets IME_SUPPORT_SEND_COMPOSITION.
+// The support levels; IMEUI_SetSupportLevel ignores other values. A Korean layout always gets
+// IME_SUPPORT_SEND_COMPOSITION.
 enum IMESupportLevel : DWORD
 {
-    IME_SUPPORT_DRAW_COMPOSITION = 2, // IMEUI draws the composition string and its caret; the string is sent when finalized
-    IME_SUPPORT_SEND_COMPOSITION = 3, // the string is sent to the window as it changes; IMEUI draws only its backgrounds
+    IME_SUPPORT_DRAW_COMPOSITION = 2, // IMEUI draws the composition; the text is sent when it is final
+    IME_SUPPORT_SEND_COMPOSITION = 3, // the text is sent as it changes; IMEUI draws only its background
 };
 
 typedef void (*PfnDrawrectFn)(int x1, int y1, int x2, int y2, DWORD color);
@@ -43,7 +37,6 @@ typedef void (*PfnDrawfanFn)(IMEToolbarVertex* layout, unsigned count);
 typedef void (*PfnSendcharFn)(unsigned character);
 typedef void (*PfnSendkeyFn)(unsigned key);
 
-// Global IME UI engine functions
 bool IMEUI_Initialize(HWND window, bool disabled = false);
 void IMEUI_SetState(bool state);
 IMEState IMEUI_GetState();
@@ -65,7 +58,7 @@ void IMEUI_UpdateCandidateList(HWND window);
 void IMEUI_GetReadingString(HWND window);
 DWORD IMEUI_GetCodePage();
 
-// Global callbacks registered by IMEFocus
+// Set by IMEFocus.
 extern PfnDrawrectFn g_DrawRect;
 extern PfnDrawfanFn g_DrawFan;
 extern PfnSendcharFn g_SendChar;

@@ -1,7 +1,5 @@
-// The text input box base class: the text buffer, caret movement, insertion and deletion, and the
-// focus and key handling that IMEInputBox builds on.
-//
-// Declared in src/include/IMEUI/IMEUI.h. CalcCaretPos is left to the derived class.
+// CInputBox, the base of the input boxes: the text buffer, the caret, inserting and deleting, and
+// the handling of keys and focus.
 //
 // Retail: imeui.dll, class CInputBox.
 
@@ -19,7 +17,6 @@ namespace
 // Constants local to this file.
 namespace
 {
-    // The margins in pixels and the capacity in characters of a new box.
     constexpr DWORD DEFAULT_MARGIN = 1;
     constexpr DWORD DEFAULT_INPUT_BUFFER_SIZE = 32;
 } // namespace
@@ -42,7 +39,7 @@ CInputBox::CInputBox()
     SetInputBufferSize(DEFAULT_INPUT_BUFFER_SIZE);
 }
 
-// Both copy operations share the buffer pointer even though each destructor deletes it.
+// A copy shares the buffer, and both destructors delete it: only one of the two may be destroyed.
 CInputBox::CInputBox(const CInputBox& other)
     : m_Caret(other.m_Caret)
 {
@@ -123,7 +120,6 @@ bool CInputBox::CharFilter(wchar_t character) const
     return (characterType & C1_CNTRL) == 0;
 }
 
-// Does nothing.
 // Retail: 0x06711110
 void CInputBox::UpdatedText(const wchar_t* text)
 {
@@ -197,7 +193,6 @@ wchar_t* CInputBox::GetTitle()
 // Retail: 0x06711a90
 void CInputBox::SetTitle(const wchar_t* title)
 {
-    // A title longer than m_Title (31 characters and the terminator) is cut to fit.
     lstrcpynW(m_Title, title, (int)(sizeof(m_Title) / sizeof(m_Title[0])));
 }
 
@@ -207,7 +202,7 @@ void CInputBox::SetMargins(DWORD marginX, DWORD marginY)
     m_MarginY = marginY;
 }
 
-// The size excludes the terminator. The caret is clamped to the old capacity.
+// size does not count the terminator. The text is cut to it.
 void CInputBox::SetInputBufferSize(DWORD size)
 {
     if (size == m_BufferSize) return;
@@ -233,7 +228,7 @@ bool CInputBox::HandleWideChar(wchar_t character)
     return accepted;
 }
 
-// A pending lead byte survives a change of input box.
+// A lead byte waits for its second byte even when another box gets the focus.
 bool CInputBox::HandleMultiByteChar(char character)
 {
     wchar_t wideCharacter;
@@ -257,7 +252,7 @@ bool CInputBox::HandleMultiByteChar(char character)
     return HandleWideChar(wideCharacter);
 }
 
-// Overwrite mode truncates the text at the caret before adding the character.
+// In overwrite mode the text after the caret is lost.
 void CInputBox::AddChar(wchar_t character)
 {
     if (!m_InsertMode) DeleteChar();
@@ -279,7 +274,7 @@ void CInputBox::AddChar(wchar_t character)
     UpdatedText(m_Buffer);
 }
 
-// Writing the terminator here discards the entire suffix.
+// Deletes the character at the caret and all text after it.
 bool CInputBox::DeleteChar()
 {
     if ((int)m_CaretPos < 0)
@@ -323,7 +318,6 @@ bool CInputBox::MoveCaretTail()
     return MoveCaret(true, true);
 }
 
-// Space is counted from the caret even when text follows it.
 // Retail: 0x06711b20
 int CInputBox::GetFreeInputBufferSize() const
 {

@@ -1,7 +1,6 @@
-// The public surface of imeui.dll, the input-method editor box: CInputBox, IMEInputBox and
-// IMEFocus, which crosses into freelancer.exe.
-//
-// Declared once here.
+// imeui.dll: the input boxes with support for input method editors (IME), which East Asian
+// languages need, and the focus manager that draws the IME windows. The game derives its own box
+// and focus from IMEInputBox and IMEFocus.
 //
 // Retail: imeui.dll, class IMEFocus.
 
@@ -22,14 +21,7 @@ struct IMEInputBox;
 class CImeUiFont_Base;
 class CImeUiFont;
 
-// ---------------------------------------------------------------------------------------------
-// Caret / CInputBox / IMEInputBox -- the input-box half of imeui.dll. freelancer.exe derives
-// its own box from IMEInputBox (CFLIMEInputBox), so the classes are public. The access
-// specifiers are part of the exported names. Full classes are exported by IMEUI_API.
-//
-// IMEInputBox adds Draw and DrawString, both pure, and IMEShowToolbar. IMEFocus::Draw calls
-// Draw on every registered box with the draw context; the IME font's draw calls DrawString on
-// its owner box with (x, y, colour, text). freelancer.exe's box overrides both.
+// The caret, the base input box and the input box with IME support.
 
 class IMEUI_API Caret  // retail: CCaret
 {
@@ -41,7 +33,7 @@ public:
 
     void Show(bool show);
     bool SetPos(int x, int y);
-    // Advance the blink timer and report whether to draw the caret. Composition hides it.
+    // Advances the blink timer. True when the caret is to be drawn now; false during a composition.
     bool UpdateCaret();
     void SetBlink(bool blink);
 
@@ -49,7 +41,6 @@ public:
     bool Visible;
     DWORD BlinkTimestamp;
     bool CaretState;
-    // The original also kept the caret position (two ints) that SetPos stored and nothing read.
     bool Blink;
 };
 
@@ -66,7 +57,7 @@ public:
     virtual void OnKillFocus();
     virtual void Resize(const RECT* rect);
     virtual bool HandleKey(UINT uKey);
-    // The base filter accepts characters outside the control class.
+    // The base class accepts every character that is not a control character.
     virtual bool CharFilter(wchar_t ch) const;
     virtual void UpdatedText(const wchar_t* text);
 
@@ -77,10 +68,10 @@ public:
     wchar_t* GetTitle();
     void SetTitle(const wchar_t* title);
     void SetMargins(DWORD marginX, DWORD marginY);
-    // Size counts wide characters, with a separate slot for the terminator.
+    // size is in characters, without the terminator.
     void SetInputBufferSize(DWORD size);
     bool HandleWideChar(wchar_t ch);
-    // Save a double-byte lead byte until the next call completes the character.
+    // A lead byte is kept until the next call completes the character.
     bool HandleMultiByteChar(char ch);
     wchar_t* GetBuffer() const { return m_Buffer; }
     DWORD GetCaretPos() const { return m_CaretPos; }
@@ -89,7 +80,7 @@ public:
 
 protected:
     virtual void ToggleInsertMode();
-    // Move one character, or jump to the corresponding end when headTail is true.
+    // One character, or with headTail to the start or the end.
     virtual bool MoveCaret(bool right, bool headTail);
     virtual bool CalcCaretPos(POINT* point) = 0;
     virtual void RecalcCaretPos();
@@ -101,7 +92,7 @@ protected:
     bool MoveCaretRight(bool headTail);
     bool MoveCaretHead();
     bool MoveCaretTail();
-    // Count the remaining capacity from the caret position.
+    // The space from the caret to the end of the buffer, whatever text is there.
     int GetFreeInputBufferSize() const;
 
 private:
@@ -132,10 +123,9 @@ public:
     virtual void OnKillFocus() override;
     virtual void Resize(const RECT* rect) override;
 
-    // Pure here; IMEFocus::Draw hands every box its draw context.
+    // context comes from IMEFocus::Draw.
     virtual void Draw(void* context) = 0;
-    // Pure here; the IME font draws its text through its owner box.
-    // (Not called DrawText: windows.h makes that a macro.)
+    // Draws text of the IME font.
     virtual void DrawString(int x, int y, unsigned color, const wchar_t* text) = 0;
 
     HFONT GetHFont();
@@ -154,7 +144,6 @@ private:
     CImeUiFont* m_Font;
 };
 
-// The font contract: five methods, no virtual destructor.
 class CImeUiFont_Base
 {
 public:
@@ -165,7 +154,7 @@ public:
     virtual void Draw(const wchar_t* text) = 0;
 };
 
-// IMEUIAPPEARANCE::SymbolPosition: where the IME on/off symbol is drawn (the toolbar's layout switch).
+// IMEUIAPPEARANCE::SymbolPosition: where the IME symbol is drawn.
 enum IMESymbolPosition
 {
     IME_SYMBOL_BESIDE_INPUT = 0, // right of the input box, or left of it when the screen edge is too close
@@ -197,7 +186,7 @@ struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
 };
 typedef struct IMEUIAPPEARANCE ImeuiAppearance;
 
-// A node of IMEFocus's intrusive box list, allocated by the IMEFocus constructor.
+// A node of the ring of input boxes in IMEFocus.
 struct IMEBoxNode
 {
     IMEBoxNode* Next;
@@ -205,8 +194,7 @@ struct IMEBoxNode
     IMEInputBox* Box;
 };
 
-// One of the sixteen XYZRHW/color vertices of the IME on/off symbol, handed to
-// IMEFocus::DrawTextW as its layout.
+// A corner of the IME symbol, a fan of sixteen vertices.
 struct IMEToolbarVertex
 {
     float x;
@@ -217,8 +205,7 @@ struct IMEToolbarVertex
 };
 
 #pragma pack(push, 4)
-// The IME focus: the registered input boxes, the active one, and the drawing of the IME on/off
-// symbol. freelancer.exe derives its own focus, which adds a font string for its text.
+// The registered input boxes, the active one, and the drawing of the IME symbol.
 struct IMEUI_API IMEFocus
 {
 public:
@@ -228,9 +215,8 @@ public:
 
     IMEFocus& operator=(const IMEFocus& other);
 
-    // freelancer.exe's derived focus supplies the destructor, DrawRect and DrawTextW.
     virtual void DrawRect(int x1, int y1, int x2, int y2, DWORD color) = 0;
-    // The layout's x, y and Color are read; count > 1 draws underlines.
+    // Reads x, y and Color of layout. A count above 1 draws underlines.
     virtual void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout, unsigned count) = 0;
 
     virtual void OnSize(HWND wnd, UINT uMsg, LPARAM lParam);
@@ -241,7 +227,7 @@ public:
     virtual bool OnMouseMove(HWND wnd, UINT uMsg, LPARAM lParam);
     virtual bool OnChar(UINT uChar);
     virtual bool OnKeyDown(UINT uKey);
-    // With force set, send both focus notifications even when the box stays the same.
+    // With force, the boxes are notified even when the focus does not change.
     virtual void SetFocus(IMEInputBox* inputBox, bool force = false);
 
     void Draw(void* context);
@@ -253,20 +239,19 @@ public:
     bool IgnoreHotKey(const MSG* msg) const;
     bool IsIMEAvailable() const;  // retail: IsImeAvailable
     int NumInputBoxes() const;
-    // Focus the box if none is active, then append it to the list.
+    // The first box gets the focus.
     IMEInputBox* RegisterInputBox(IMEInputBox* inputBox);
-    // Both overloads detach the box and return it without deleting it. An active box loses focus.
+    // The caller owns the returned box. The active box loses the focus.
     IMEInputBox* RemoveInputBox(int index);
     IMEInputBox* RemoveInputBox(IMEInputBox* inputBox);
     void RevertLevel3Drawing(bool revert);
     void SetSupportLevel(int nLevel);
-    // Return whether the IME handled the message and write the window result separately.
+    // True when the IME handled the message; handledResult is then the result for Windows.
     bool WndProc(HWND wnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int* handledResult);
 
     static IMEFocus* GetSingleton();
 
 private:
-    // The constructor's unwind guard tears down the half-built box list.
     friend struct IMEListConstructionGuard;
 
     IMEBoxNode* m_ListHead;

@@ -1,9 +1,5 @@
-// The IME input-focus manager: the list of registered input boxes, which one has focus, window
-// message routing, the default IME appearance and the symbol font.
-//
-// IMEFocus is a singleton; it forwards keyboard, character and mouse messages to the focused box
-// and to the IMEUI_* engine, and can suppress and restore the operating system language bar.
-// The class is declared in src/include/IMEUI/IMEUI.h.
+// IMEFocus: the list of input boxes, the box with the focus, the routing of window messages, the
+// default appearance, and hiding the Windows language bar while the game is active.
 //
 // Retail: imeui.dll, class IMEFocus.
 
@@ -19,8 +15,7 @@ namespace
 {
     IMEFocus* s_IMEFocusSingleton = NULL;
 } // namespace
-// The symbol font: height, position and draw do nothing; it holds the symbol and its colour for
-// StaticDrawFan.
+// Only keeps the symbol and its colour for StaticDrawFan.
 class CSymbolFont : public CImeUiFont_Base
 {
 public:
@@ -52,13 +47,11 @@ namespace
     CSymbolFont s_SymbolFont;
     ImeuiAppearance s_DefaultAppearance;
     bool s_DefaultAppearanceReady = false;
-    // LoadAppearanceString's buffers, used in turn.
     constexpr int RESOURCE_STRING_BUFFERS = 4;
     wchar_t s_ResourceStrings[RESOURCE_STRING_BUFFERS][1024];
     int s_ResourceStringIndex = -1;
 
-    // The string resources of imeui.rc that hold the default appearance, one per
-    // IMEUIAPPEARANCE field.
+    // The string resources in imeui.rc with the default appearance.
     enum AppearanceStringID : unsigned
     {
         APPEARANCE_STRING_SYMBOL_ON_COLOR = 1,
@@ -80,7 +73,7 @@ namespace
     };
 } // namespace
 
-// Destroys the box list when the constructor or destructor does not complete.
+// Destroys the list when an exception leaves the constructor or the destructor.
 struct IMEListConstructionGuard
 {
     explicit IMEListConstructionGuard(IMEFocus* owner) : Owner(owner), Complete(false) {}
@@ -109,7 +102,7 @@ struct IMEListConstructionGuard
 // Helpers local to this file.
 namespace
 {
-    // Invalid hex characters repeat the preceding digit.
+    // A character that is not a hexadecimal digit repeats the digit before it.
     // Retail: 0x067121e0
     unsigned ParseAppearanceNumber(const wchar_t* text)
     {
@@ -140,7 +133,7 @@ namespace
         return value;
     }
 
-    // The returned string lasts until the fourth subsequent load reuses its buffer.
+    // The text is valid until the fourth call after this one.
     const wchar_t* LoadAppearanceString(HMODULE module, unsigned id)
     {
         if (module == nullptr)
@@ -159,7 +152,6 @@ namespace
             s_IMEFocusSingleton->DrawRect(x1, y1, x2, y2, color);
     }
 
-    // Bridges the g_DrawFan callback of IMEUICore.cpp to the arguments of IMEFocus::DrawTextW.
     void StaticDrawFan(IMEToolbarVertex* layout, unsigned count)
     {
         if (s_IMEFocusSingleton != nullptr)
@@ -178,10 +170,9 @@ namespace
             s_IMEFocusSingleton->OnKeyDown(key);
     }
 
-    // Suppress and restore the operating-system language bar.
     DWORD s_LangBarStatus = 0;
 
-    // Remember the floating state for RestoreLanguageBar. Leave a docked bar visible.
+    // Hides a floating language bar until RestoreLanguageBar; a docked one stays.
     // Retail: 0x06712310
     void HideLanguageBar()
     {
@@ -269,7 +260,7 @@ IMEFocus::IMEFocus(HWND window)
     constructionGuard.Complete = true;
 }
 
-// Copy the list nodes. Both lists refer to the same input boxes.
+// The copy has its own list of the same boxes.
 IMEFocus::IMEFocus(const IMEFocus& other)
 {
     IMEBoxNode* dummy = new IMEBoxNode();
@@ -312,7 +303,6 @@ IMEFocus::~IMEFocus() noexcept(false)
     destructionGuard.Complete = true;
 }
 
-// Reuse existing nodes up to the length of the shorter list.
 IMEFocus& IMEFocus::operator=(const IMEFocus& other)
 {
     if (this != &other)
@@ -413,7 +403,6 @@ bool IMEFocus::OnKeyDown(UINT key)
     return false;
 }
 
-// A forced change sends both focus callbacks even when the box stays the same.
 // Retail: 0x067114f0
 void IMEFocus::SetFocus(IMEInputBox* inputBox, bool force)
 {
@@ -427,7 +416,7 @@ void IMEFocus::SetFocus(IMEInputBox* inputBox, bool force)
         m_ActiveInputBox->OnSetFocus();
 }
 
-// Reversed level 3 drawing puts the composition background behind the input boxes.
+// With reversed level 3 drawing the composition background is drawn before the boxes, behind them.
 // Retail: 0x067113d0
 void IMEFocus::Draw(void* context)
 {
@@ -522,7 +511,7 @@ int IMEFocus::NumInputBoxes() const
     return m_NumBoxes;
 }
 
-// Inserts before the list head, at the end of the circular list.
+// The first box gets the focus.
 // Retail: 0x06711480
 IMEInputBox* IMEFocus::RegisterInputBox(IMEInputBox* inputBox)
 {
@@ -543,7 +532,6 @@ IMEInputBox* IMEFocus::RegisterInputBox(IMEInputBox* inputBox)
     return inputBox;
 }
 
-// Both overloads release focus before unlinking the box. The caller still owns it.
 IMEInputBox* IMEFocus::RemoveInputBox(int index)
 {
     if (index < 0)
@@ -610,7 +598,7 @@ void IMEFocus::SetSupportLevel(int level)
     IMEUI_SetSupportLevel((DWORD)level);
 }
 
-// With boxes registered, process focus and size changes even when the IME handles the message.
+// Focus and size changes reach the boxes also when the IME handles the message.
 // Retail: 0x06711710
 bool IMEFocus::WndProc(HWND window, UINT message, WPARAM messageParam, LPARAM messageData, int* handledResult)
 {

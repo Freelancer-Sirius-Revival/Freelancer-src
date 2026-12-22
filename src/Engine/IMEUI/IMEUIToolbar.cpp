@@ -1,7 +1,4 @@
-// Draws the active IME symbol: a circle built from sixteen screen-space vertices and the symbol
-// glyph, placed according to the appearance's symbol position.
-//
-// IMEUI_RenderToolbar is called by IMEUI_Render in IMEUICore.cpp.
+// Draws the IME symbol: a circle whose rim colours turn, and the sign of the language.
 //
 // Retail: imeui.dll.
 
@@ -11,34 +8,32 @@
 // Variables local to this file.
 namespace
 {
-    double s_ToolbarLastTick = 0.0; // written only by IMEUI_RenderToolbar
+    double s_ToolbarLastTick = 0.0;
     unsigned s_ToolbarPhase = 0;
 } // namespace
 
 // Constants local to this file.
 namespace
 {
-    // The fan of the symbol: its centre and fifteen rim vertices.
+    // The centre and fifteen vertices on the rim.
     constexpr unsigned SYMBOL_VERTEX_COUNT = 16;
-    // The gap between the symbol and the input box or screen edge, in pixels.
+    // In pixels, to the input box or the screen edge.
     constexpr double SYMBOL_MARGIN = 4.0;
-    // The rim colours turn by one vertex every 250 ms, through fourteen phases.
+    // The rim colours move on by one vertex in this time.
     constexpr double SYMBOL_PHASE_MILLISECONDS = 250.0;
     constexpr unsigned SYMBOL_PHASE_COUNT = 14;
-    // White, the colour of the fan's centre.
     constexpr unsigned COLOR_RGB_WHITE = 0xffffff;
-    // The glyph height as a part of the symbol height, and the further scale of a Korean glyph.
+    // Parts of the symbol height; a Korean sign is a little smaller.
     constexpr float SYMBOL_GLYPH_HEIGHT_RATIO = 0.625f;
     constexpr float KOREAN_GLYPH_SCALE = 0.800000011920928955078125f;
 } // namespace
 
-// Alphanumeric mode keeps the fan turning but draws the Latin A.
 void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding,
                         int screenWidth, int screenHeight, const IMEState& state,
                         const DWORD& language, const wchar_t* const& symbol)
 {
-    // Nothing is drawn without an IME (the original draws a grey circle beside focused text
-    // fields). The phase reset makes the next active symbol start as before.
+    // Decomp: nothing is drawn while no IME is active. Freelancer 1.1 draws a grey circle beside
+    // every text field with the focus.
     if (state == IME_STATE_OFF)
     {
         s_ToolbarPhase = 0;
@@ -48,13 +43,11 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     const float diameter = (float)appearance.SymbolHeight;
     const double radius = (double)diameter * 0.5;
     IMEToolbarVertex vertices[SYMBOL_VERTEX_COUNT] = {};
-    // The screen dimensions are converted as unsigned.
     const double width = (unsigned)screenWidth;
     const double height = (unsigned)screenHeight;
     switch (appearance.SymbolPosition)
     {
     case IME_SYMBOL_BESIDE_INPUT:
-        // Right side on greater/equal; less or unordered takes the left.
         if (width >= (double)diameter + bounding.right + SYMBOL_MARGIN)
             vertices[0].x = (float)(((double)bounding.right - radius) + diameter + SYMBOL_MARGIN);
         else
@@ -80,7 +73,6 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     }
     vertices[0].Rhw = 1.0f;
 
-    // <= or unordered skips; greater advances exactly once, without catch-up.
     if ((double)GetTickCount() - s_ToolbarLastTick > SYMBOL_PHASE_MILLISECONDS)
     {
         ++s_ToolbarPhase;
@@ -93,7 +85,6 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     for (unsigned index = 1; index < SYMBOL_VERTEX_COUNT; ++index, ++step)
     {
         const double angle = (double)step * angleStep;
-        // Radius and angle stay double; each final coordinate is rounded to float once.
         vertices[index].x = (float)(radius * std::cos(angle) + vertices[0].x);
         vertices[index].y = (float)(radius * std::sin(angle) + vertices[0].y);
         vertices[index].Rhw = 1.0f;
@@ -112,8 +103,6 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     }
     g_DrawFan(vertices, SYMBOL_VERTEX_COUNT);
 
-    // SymbolHeight is read again after the callback; the Korean test uses the primary language
-    // id.
     double fontHeight = (double)appearance.SymbolHeight * SYMBOL_GLYPH_HEIGHT_RATIO;
     if (PRIMARYLANGID(language) == LANG_KOREAN) fontHeight *= KOREAN_GLYPH_SCALE;
     CImeUiFont_Base* font = appearance.SymbolFont;
@@ -125,8 +114,6 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     int textWidth;
     int textHeight;
     appearance.SymbolFont->GetTextExtent(text, &textWidth, &textHeight);
-    // The extents are halved as unsigned; each center coordinate is truncated to int before the
-    // half extent is subtracted.
     const int x = (int)vertices[0].x - ((unsigned)textWidth >> 1);
     const int y = (int)vertices[0].y - ((unsigned)textHeight >> 1);
     appearance.SymbolFont->SetPosition(x, y);

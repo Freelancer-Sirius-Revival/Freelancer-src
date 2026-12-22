@@ -1,5 +1,4 @@
-// Implementation of CImeUiFont: creating the GDI font from a LOGFONT, measuring text, and drawing
-// through the owning input box.
+// CImeUiFont: creates the GDI font, measures text and draws it through the input box.
 //
 // Retail: imeui.dll, class CImeUiFont.
 
@@ -7,7 +6,6 @@
 #include <cstring>
 #include <cwchar>
 
-// Caret prefixes use an explicit count, not NUL termination.
 // Retail: 0x067120f0
 BOOL IMEUI_GetTextExtent(HDC dc, const wchar_t* text, int count, SIZE* size)
 {
@@ -21,7 +19,6 @@ CImeUiFont::CImeUiFont(IMEInputBox* owner)
     memset(&m_LogFont, 0, sizeof(m_LogFont));
 }
 
-// DeleteObject is called for the DC too.
 // Retail: 0x06712440
 CImeUiFont::~CImeUiFont()
 {
@@ -33,7 +30,6 @@ CImeUiFont::~CImeUiFont()
         DeleteObject(m_DeviceContext);
 }
 
-// The old DC goes to DeleteObject as well.
 void CImeUiFont::UpdateFont()
 {
     if (!m_Dirty)

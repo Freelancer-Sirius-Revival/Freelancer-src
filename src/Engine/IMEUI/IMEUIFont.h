@@ -1,8 +1,4 @@
-// Declaration of CImeUiFont, the GDI font that the IME user interface measures and draws text
-// with.
-//
-// CImeUiFont implements the CImeUiFont_Base contract from src/include/IMEUI/IMEUI.h; IMEUI_GetTextExtent
-// is the text-extent helper it uses.
+// CImeUiFont, the GDI font that measures the text of an input box and draws it through the box.
 //
 // Retail: imeui.dll, class CImeUiFont.
 

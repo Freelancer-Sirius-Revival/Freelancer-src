@@ -1,7 +1,5 @@
-// The IME-aware input box: a CInputBox that registers with IMEFocus, owns a CImeUiFont, and
-// switches the IME on and off with its focus.
-//
-// Declared in src/include/IMEUI/IMEUI.h; freelancer.exe derives its own box from it.
+// IMEInputBox: an input box that registers with IMEFocus, owns a CImeUiFont, and switches the IME
+// on and off with its focus.
 //
 // Retail: imeui.dll, class IMEInputBox.
 
@@ -22,7 +20,7 @@ IMEInputBox::IMEInputBox(const LOGFONTA* font)
     if (font) SetFont(const_cast<LOGFONTA*>(font));
 }
 
-// Copies share the font pointer even though each destructor deletes it.
+// A copy shares the font, and both destructors delete it: only one of the two may be destroyed.
 IMEInputBox::IMEInputBox(const IMEInputBox& other)
     : CInputBox(other), m_Font(other.m_Font)
 {
@@ -49,7 +47,7 @@ void IMEInputBox::OnSetFocus()
     UpdateAppearance();
 }
 
-// Finish composition while the window still has its input context.
+// The composition must end before the window loses its input context.
 void IMEInputBox::OnKillFocus()
 {
     CInputBox::OnKillFocus();
@@ -63,7 +61,6 @@ void IMEInputBox::Resize(const RECT* rect)
     UpdateAppearance();
 }
 
-// Does nothing.
 // Retail: 0x06711110
 void IMEInputBox::IMEShowToolbar(bool show)
 {
@@ -76,12 +73,11 @@ void IMEInputBox::ToggleInsertMode()
     GetCaret()->SetBlink(IsInsertMode());
 }
 
-// Measure the text up to the caret in pixels.
+// In pixels from the start of the text.
 bool IMEInputBox::CalcCaretPos(POINT* position)
 {
     if (!m_Font || !GetBuffer() || GetBuffer()[0] == 0) return false;
     m_Font->UpdateFont();
-    // The extent starts as the old position, so a call that writes nothing leaves it unchanged.
     SIZE extent = {position->x, position->y};
     const BOOL found = IMEUI_GetTextExtent(m_Font->GetHDC(), GetBuffer(),
                                            (int)GetCaretPos(), &extent);

@@ -1,6 +1,4 @@
-// The text caret of an input box: visibility, blink state and position.
-//
-// Declared in src/include/IMEUI/IMEUI.h. UpdateCaret tells the box whether to draw the caret now.
+// The text caret of an input box: visibility and blinking.
 //
 // Retail: imeui.dll, class CCaret.
 
@@ -12,7 +10,7 @@ Caret::Caret(HWND hWnd)
 {
     Visible = false;
     Blink = false;
-    BlinkTimestamp = 0; // hWnd is not used.
+    BlinkTimestamp = 0;
     CaretState = false;
 }
 
@@ -33,7 +31,6 @@ bool Caret::SetPos(int x, int y)
     return true;
 }
 
-// Hide the input box caret during composition without advancing its blink timer.
 bool Caret::UpdateCaret()
 {
     if (!IMEUI_IsCompositionEmpty() || !Visible) return false;
