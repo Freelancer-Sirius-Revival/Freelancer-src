@@ -157,6 +157,8 @@ namespace
     {
         SetpointProperties setpoint;
         setpoint.ExtractFromName(name);
+        if (!setpoint.Valid)
+            return CHARACTER_ROLE_NONE;
         if (_stricmp(setpoint.Segment, "bartender") == 0)
             return CHARACTER_ROLE_BARTENDER;
         if (_stricmp(setpoint.Segment, "trader") == 0)

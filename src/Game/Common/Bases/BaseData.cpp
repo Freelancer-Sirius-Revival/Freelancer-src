@@ -16,7 +16,6 @@
 #include <cstdio>
 #include <list>
 #include <map>
-#include <new>
 #include <string>
 
 using CmnGoods::PATH_CHARS;
@@ -155,7 +154,7 @@ void BaseData::ReadBaseBlock(INIReader* reader)
         if (reader->IsValue("start_room"))
         {
             char combined[0x100];
-            sprintf(combined, "%X_%s", BaseID, reader->GetValueString());
+            snprintf(combined, sizeof(combined), "%X_%s", BaseID, reader->GetValueString());
             StartRoomID = CreateNicknameID(combined);
         }
         else if (reader->IsValue("price_variance"))
@@ -179,13 +178,10 @@ void BaseData::ReadBaseBlock(INIReader* reader)
     }
 }
 
-// A block without a nickname or a file leaves a room without Init in the list.
+// A block without a nickname or a file gives no room.
 // Retail: 0x06264ea0
 void BaseData::ReadRoomBlock(INIReader* reader)
 {
-    RoomData* room = new (std::nothrow) RoomData();
-    Rooms.push_back(room);
-
     std::string nickname;
     std::string file;
     while (reader->ReadValue())
@@ -203,7 +199,9 @@ void BaseData::ReadRoomBlock(INIReader* reader)
     if (nickname.length() != 0 && file.length() != 0)
     {
         char combined[0x100];
-        sprintf(combined, "%X_%s", BaseID, nickname.c_str());
+        snprintf(combined, sizeof(combined), "%X_%s", BaseID, nickname.c_str());
+        RoomData* const room = new RoomData();
+        Rooms.push_back(room);
         room->Init(BaseID, CreateNicknameID(combined), nickname.c_str(), file.c_str());
     }
     else

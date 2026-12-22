@@ -819,7 +819,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
             continue;
         SetpointProperties setpoint;
         setpoint.ExtractFromName(placement->Name);
-        if (_stricmp(setpoint.Segment, name) == 0)
+        if (setpoint.Valid && _stricmp(setpoint.Segment, name) == 0)
             return character;
     }
     return nullptr;

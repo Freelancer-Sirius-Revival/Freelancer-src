@@ -167,8 +167,19 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     char* nameToken = strtok(nullptr, "/");
     char const* postureToken = strtok(nullptr, "/");
 
-    if (strcmp(prefixToken, "zs") != 0 && strcmp(prefixToken, "zg") != 0)
+    // An empty name has no prefix.
+    if (prefixToken == nullptr || (strcmp(prefixToken, "zs") != 0 && strcmp(prefixToken, "zg") != 0))
     {
+        Valid = 0;
+        MallocStrfree(&work);
+        return;
+    }
+
+    if (charTypeToken == nullptr || segmentToken == nullptr || zoneToken == nullptr ||
+        nameToken == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint name %s does not match naming convention\n",
+              __FILE__, __LINE__, fullName);
         Valid = 0;
         MallocStrfree(&work);
         return;
@@ -177,13 +188,6 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     if (postureToken == nullptr)
         postureToken = "";
     Valid = 1;
-    if (charTypeToken == nullptr || segmentToken == nullptr || zoneToken == nullptr ||
-        nameToken == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint name %s does not match naming convention\n",
-              __FILE__, __LINE__, fullName);
-    }
-
     ZoneScript = strcmp(prefixToken, "zs") == 0 ? 1 : 0;
 
     if (strcmp(charTypeToken, "pc") == 0)

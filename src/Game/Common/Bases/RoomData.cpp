@@ -89,6 +89,13 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
         else if (acceptNumLights && reader.IsValue("numlights"))
         {
             m_NumLineLights = (long)reader.ValueNum(0);
+            if (m_NumLineLights > LIGHT_SLOTS)
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s: [FlashlightLine] has numlights = %ld; the limit is %d\n",
+                      __FILE__, __LINE__, reader.GetFileName(), m_NumLineLights, (int)LIGHT_SLOTS);
+                m_NumLineLights = LIGHT_SLOTS;
+            }
         }
     }
 }

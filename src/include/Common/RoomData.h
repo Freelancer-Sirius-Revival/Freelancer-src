@@ -59,7 +59,7 @@ struct COMMON_API SetpointProperties
     unsigned char Valid;       // 1 if the name follows the convention
     unsigned char ZoneScript;  // 1 for "zs" (zone or solar), 0 for "zg" (zone group)
     int CharType;               // SetpointCharType
-    char const* Segment;        // owned
+    char const* Segment;        // owned, null without a valid name
     int Zone;                   // -1 if not set
     char NameBuffer[16];        // the name part in upper case, at most 15 characters
     int Posture;                // SetpointPosture

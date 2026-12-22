@@ -247,14 +247,15 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
     props.ExtractFromName(m_Name);
     props.SetSegment(segment);
     char const* const mapped = props.CombineToName();
+    // Null if the name of the script is no setpoint name.
     SetpointInfo const* const info =
-        m_Room->GetRoom()->FindSetpointGeneric(mapped, m_ScriptFile);
+        mapped != nullptr ? m_Room->GetRoom()->FindSetpointGeneric(mapped, m_ScriptFile) : nullptr;
     if (info == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Generic script %s applied on trigger %s uses special marker %s "
               "mapping to %s which not exist in setpoint layer\n",
-              __FILE__, __LINE__, m_ScriptFile, m_Name, entityName, mapped);
+              __FILE__, __LINE__, m_ScriptFile, m_Name, entityName, TextOrEmpty(mapped));
         return;
     }
 
@@ -329,14 +330,15 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
     props.ExtractFromName(m_Name);
     props.SetSegment(segment);
     char const* const mapped = props.CombineToName();
+    // Null if the name of the script is no setpoint name.
     RoomCameraInfo const* const info =
-        m_Room->GetRoom()->FindCameraGeneric(mapped, m_ScriptFile);
+        mapped != nullptr ? m_Room->GetRoom()->FindCameraGeneric(mapped, m_ScriptFile) : nullptr;
     if (info == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot find remapped special camera %s implied by special "
               "camera name %s and character hardpoint name %s\n",
-              __FILE__, __LINE__, mapped, entityName, m_Name);
+              __FILE__, __LINE__, TextOrEmpty(mapped), entityName, m_Name);
         return;
     }
 
