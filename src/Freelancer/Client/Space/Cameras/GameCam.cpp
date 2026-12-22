@@ -55,72 +55,60 @@
 
 const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;
 
-// Constants local to this file.
 namespace
 {
-    // The keyboard steering: a change of the summed key vector longer than this restarts the
-    // ramp, and a vector shorter than the root of STEER_IDLE_LENGTH_SQUARED counts as no
-    // steering.
+    // A change of the summed keys longer than this restarts the ramp; a sum shorter than the root
+    // of STEER_IDLE_LENGTH_SQUARED is no steering.
     constexpr double STEER_CHANGE_RESET_LENGTH = 0.5;
     constexpr double STEER_IDLE_LENGTH_SQUARED = 0.01;
 
-    // The bit of GetKeyState's result that is set while the key is down.
     constexpr int KEY_STATE_DOWN = 0x8000;
 
-    // Shift-steering towards the target: scale = SHIFT_STEER_GAIN * (1 - dot^exponent), clamped
-    // to [SHIFT_STEER_MIN_SCALE, 1]. The clamp stores the minimum rounded to float.
+    // Steering towards the target with Shift held: scale = SHIFT_STEER_GAIN * (1 - dot^exponent),
+    // at least SHIFT_STEER_MIN_SCALE and at most 1.
     constexpr double SHIFT_STEER_GAIN = 1.5;
     constexpr double SHIFT_STEER_MIN_SCALE = 0.1;
 
-    // The shake amplitude below which the shake stops.
+    // The shake stops below this amplitude.
     constexpr float SHAKE_CUTOFF = 1.0e-4f;
 
-    // 1 / 32768: rand() scaled to [0, 1).
     constexpr float RAND_UNIT = 1.0f / 32768.0f;
 
-    // The arrival caption's zone query is a sphere of this radius around the player.
+    // Radius of the sphere around the player whose zones the arrival caption names.
     constexpr float NAMED_ZONE_QUERY_RADIUS = 1.0f;
 
-    // HUDCameraScanVisits() scans once per this many seconds.
     constexpr float VISIT_SCAN_INTERVAL_SECONDS = 1.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The six keyboard steering halves CHUDCamera::OnEvent() writes (1.0 / -1.0 while the key
-    // is down, 0.0 otherwise) and CHUDCamera::Update() sums into one steering vector.
+    // The six halves of the keyboard steering: 1 or -1 while the key is down, else 0.
     float s_HUDKeySteerPosX = 0.0f; // USER_X_ROTATE
     float s_HUDKeySteerNegX = 0.0f; // USER_X_UNROTATE
     float s_HUDKeySteerPosY = 0.0f; // USER_Y_ROTATE
     float s_HUDKeySteerNegY = 0.0f; // USER_Y_UNROTATE
     float s_HUDKeySteerPosZ = 0.0f; // USER_Z_ROTATE
     float s_HUDKeySteerNegZ = 0.0f; // USER_Z_UNROTATE
-    // USER_FIRE_WEAPONS: the fire key's down state and the "just changed" latch
-    // CHUDCamera::Update() consumes.
+    // The fire key is down, and it has changed since the last update.
     bool s_HUDFireHeld = false;
     bool s_HUDFireChanged = false;
 
-    // CHUDCamera::Update()'s keyboard-steering ramp: grows by s_HUDSteerRampRate per second
-    // while a steering key is held, capped at 1, dropped to 0 when the keys change or let go.
+    // Grows by s_HUDSteerRampRate per second to 1 while a steering key is held; 0 after a change of
+    // the keys.
     float s_HUDSteerRamp = 0.0f;
-    // Both 2.0f and each read only by CHUDCamera::Update(): the ramp rate per second and the
-    // exponent of the shift-steer falloff.
     float s_HUDSteerRampRate = 2.0f;
     float s_HUDShiftSteerExponent = 2.0f;
 
-    // The cockpit shake amplitude (radians) UpdateShake() decays and raises and ApplyShake()
-    // jitters the view with. s_CameraShakeDecay is the decay per update.
+    // The amplitude of the cockpit shake in radians, and its decay per update.
     float s_CameraShakeAmount = 0.0f;
     float s_CameraShakeDecay = 0.001f;
 
-    // Whether UpdateShake() starts a shake on a hit or a jump, and the amplitudes it starts
-    // for a hull hit and a shield hit.
+    // [Camera] screen_shake and the amplitudes after a hit on the hull and on the shield.
     bool s_ScreenShake = true;
     float s_HullHitShake = 0.02f;
     float s_ShieldHitShake = 0.005f;
 
-    // Whether holding the fire key also fires the missile launchers every frame.
+    // Whether holding the fire key also fires the missile launchers.
     bool s_HeldFireLaunchesMissiles = false;
 
     const DecompExtended::Key GAME_CAMERA_KEYS[] = {
@@ -182,7 +170,6 @@ void CGameCamera::Update(float deltaSeconds)
 // Retail: 0x0051b4b0
 void CGameCamera::BeginFrame()
 {
-    // The letterbox advances and, when it moved, re-cuts this camera's viewport.
     CSpaceCamera* const space = SpaceCameraOf(this);
     const float deltaSeconds = (float)GetClientFrameTimeCapped();
     UpdateLetterbox(space, deltaSeconds);
@@ -210,8 +197,8 @@ void CGameCamera::Clear()
         green = (float)m_ClearColor[1] / 255.0f;
         blue = (float)m_ClearColor[2] / 255.0f;
 
-        // With the letterbox showing and any colour byte non-zero, the whole surface is cleared
-        // black first and the colour goes into the camera's own viewport afterwards.
+        // With a letterbox and a colour that is not black, the whole surface is cleared black first
+        // and the colour goes into the viewport of the camera.
         if (IsLetterboxVisible() &&
             (m_ClearColor[0] != 0 || m_ClearColor[1] != 0 || m_ClearColor[2] != 0))
         {
@@ -231,11 +218,9 @@ void CGameCamera::Clear()
     if (clearBits == 0)
         return;
 
-    // The whole surface first.
     Win3DSetViewport(nullptr, __FILE__, __LINE__);
     ClearWin3DBuffers(clearBits);
 
-    // After a black full-surface clear, the camera's own viewport gets the real colour.
     if ((m_Flags & GAME_CAMERA_CLEAR_COLOUR) != 0 && barsBlackened)
     {
         Win3DSetViewport(AsCamera(SpaceCameraOf(this)), __FILE__, __LINE__);
@@ -247,7 +232,6 @@ void CGameCamera::Clear()
 // Retail: 0x0051b700
 void CGameCamera::GetVelocity(Vector* outVelocity)
 {
-    // The last velocity measured by CGameCamera::Update.
     *outVelocity = m_Velocity;
 }
 
@@ -271,7 +255,6 @@ IObjRW* GameCameraGetTarget(const CGameCamera* cam)
 
 CEqObj* GameCameraShipOf(IObjRW* object)
 {
-    // The CBase sub-object (null stays null), then its CObject.
     CBase* const base = static_cast<IObjInspectImpl*>(object);
     if (base == nullptr)
         return nullptr;
@@ -291,7 +274,7 @@ bool CGameCamera::Activate(int const* viewRect4)
 {
     CSpaceCamera::SetViewport(viewRect4);
 
-    // ApplyViewport() is VIRTUAL: a CHUDCamera also hands the rectangle to every HUD element.
+    // Virtual: a CHUDCamera also passes the rectangle to every HUD element.
     ApplyViewport(viewRect4);
 
     return true;
@@ -300,8 +283,7 @@ bool CGameCamera::Activate(int const* viewRect4)
 // Retail: 0x0051b490
 void CGameCamera::ApplyViewport(int const* viewRect4)
 {
-    // The viewport setter with the dead flag zero, then the letterbox forgets which camera it
-    // last drew on -- this reset has just wiped the bars out of that viewport.
+    // The viewport no longer has the bars, so the letterbox must set them again.
     CSpaceCamera::SetViewportEx(viewRect4, 0);
     ForgetLetterboxCamera();
 }
@@ -309,15 +291,13 @@ void CGameCamera::ApplyViewport(int const* viewRect4)
 // Retail: 0x0051cbb0
 void CHUDCamera::Attach(IObjRW* object)
 {
-    // CGameCamera's watcher swap, inlined.
     BaseWatcher& watched = this->m_Watched;
     CWatchable const* const target =
         (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
     if (target != watched.Target())
         watched.Set(target);
 
-    // The HUD is retargeted to the IObjRW when it is a client ship (ClientGameobjKind::SHIP),
-    // otherwise null.
+    // The HUD shows the object only when it is a ship.
     IObjRW* hudTarget = nullptr;
     IObjRW* const held = WatchedObject(watched);
     if (held != nullptr && static_cast<CClientGameobj*>(held)->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -339,7 +319,6 @@ bool CHUDCamera::Activate(int const* viewRect4)
     SetCockpitResourceStringLoading(true);
     RegisterAcceleratorGroup("IDR_COCKPIT");
 
-    // The nine ids in this order, each registered on the event handler.
     static const unsigned COCKPIT_EVENTS[] = {USER_RADIO, USER_X_ROTATE, USER_X_UNROTATE, USER_Y_ROTATE, USER_Y_UNROTATE,
                                                USER_Z_ROTATE, USER_Z_UNROTATE, USER_FIRE_WEAPONS, USER_TURN_SHIP};
     for (unsigned index = 0; index < _countof(COCKPIT_EVENTS); ++index)
@@ -351,7 +330,6 @@ bool CHUDCamera::Activate(int const* viewRect4)
 // Retail: 0x0051cb70
 void CHUDCamera::Deactivate()
 {
-    // The base Deactivate() does nothing and is not called.
     UnregisterAcceleratorGroup("IDR_COCKPIT");
     SetCockpitResourceStringLoading(false);
 }
@@ -359,9 +337,8 @@ void CHUDCamera::Deactivate()
 // Retail: 0x0051b0b0
 void CHUDCamera::DerivedDeactivate()
 {
-    // Every command registration of the event handler goes, then CHUDCamera::Deactivate().
     UnregisterAllEvents();
-    // Qualified: the plain call would reach the derived camera's Deactivate, which calls this.
+    // Qualified: the plain call would reach the Deactivate of the derived camera, which calls this.
     CHUDCamera::Deactivate();
 }
 
@@ -389,8 +366,7 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     if (HUDIsMousePickBlocked())
         return false;
 
-    // A zeroed record. Only USER_RADIO stores its id into ID, which is what the send test below
-    // reads.
+    // Only USER_RADIO sets ID.
     SpaceCommand record;
     memset(&record, 0, sizeof(record));
 
@@ -420,7 +396,6 @@ bool CHUDCamera::OnEvent(unsigned msgID)
         s_HUDKeySteerNegZ = HUDCommandRecord()->KeyDown ? -1.0f : 0.0f;
         break;
     case USER_FIRE_WEAPONS:
-        // Ignored while the arrow cursor is up.
         if (!MouseIsArrowCursor())
         {
             s_HUDFireHeld = HUDCommandRecord()->KeyDown;
@@ -434,13 +409,11 @@ bool CHUDCamera::OnEvent(unsigned msgID)
         return false;
     }
 
-    // Nothing to send unless ID was stored (USER_RADIO only).
     if (record.ID == 0)
         return false;
 
-    // The watched client object when it is a ship (ClientGameobjKind::SHIP), else null. The
-    // camera watches nothing before it is attached to the player's ship and after that ship is
-    // removed; the command is then not sent.
+    // Null before the camera is attached to the player's ship and after that ship is removed; the
+    // command is then not sent.
     CClientGameobj* ship = nullptr;
     CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(m_Watched));
     if (object != nullptr && object->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -452,10 +425,9 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // HUDCameraScanVisits()'s clock: frame time summed, one second taken off per scan.
+    // Seconds since the last scan for visits.
     float s_HUDVisitScanClock = 0.0f;
 
     const float SOLAR_VISIT_RADIUS_SCALE = 7.0f;
@@ -464,9 +436,8 @@ namespace
     const float SOLAR_QUERY_RADIUS = 20000.0f;
     const float ZONE_QUERY_RADIUS = 7500.0f;
 
-    // The arrival caption names the zones with an ids_name that the player's ship enters and
-    // leaves ([ArrivalText] show_zone_names, zone_names_caps), and the zones the ship was in at
-    // the last check and their system.
+    // [ArrivalText] show_zone_names and zone_names_caps, and the named zones and the system of the
+    // last check.
     bool s_ShowZoneNames = true;
     bool s_ZoneNamesCaps = true;
     std::set<unsigned> s_NamedZonesInside;
@@ -486,7 +457,7 @@ namespace
 
     DecompExtended::Registration s_ZoneNameKeysRegistration(ZONE_NAME_KEYS);
 
-    // Shows the caption format (one %s) with the name of zone nameIDs.
+    // Shows a caption; format has one %s for the name of the zone.
     void ShowZoneCaption(DecompStrings::Text const& format, int nameIDs)
     {
         wchar_t name[0x80];
@@ -499,8 +470,8 @@ namespace
         NNArrivalTextShowText(text);
     }
 
-    // [ArrivalText] show_zone_names: compares the named zones that hold playerPos with the last
-    // check's. The first check in a system only takes note.
+    // Shows a caption for each named zone the player has entered or left since the last check. The
+    // first check in a system shows nothing.
     void AnnounceNamedZoneChanges(Vector const& playerPos)
     {
         unsigned const systemID = GetPlayerStarSystemID();
@@ -569,7 +540,7 @@ namespace
             if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
                 continue;
 
-            // Discovery range starts at the surface of the solar.
+            // The range starts at the surface of the solar.
             Vector const offset = solar->GetPosition() - playerPos;
             double const sumSq = (double)offset.y * offset.y + (double)offset.z * offset.z +
                                  (double)offset.x * offset.x;
@@ -652,7 +623,7 @@ namespace
             if (!(rangeSq > distSq))
                 continue;
 
-            // Once in range, a ship gets one check even if the affiliation lookup fails.
+            // A ship gets one check, also when its affiliation is unknown.
             go->SetFactionChecked(true);
 
             int vibeID = (int)ship->GetVibe();
@@ -669,7 +640,7 @@ namespace
         if (IsLetterboxVisible())
             return;
 
-        // Keep the fractional remainder and run at most one scan per frame.
+        // At most one scan per frame; the rest of the time counts for the next one.
         const double clock = GetClientFrameTimeCapped() + s_HUDVisitScanClock;
         s_HUDVisitScanClock = (float)clock;
         if (clock < VISIT_SCAN_INTERVAL_SECONDS)
@@ -690,9 +661,8 @@ namespace
         DiscoverNearbyFactions(player, playerPos);
     }
 
-    // CONTROL_EXCLUSION_CINEMATIC on the player's ship drives the cursor latch and the letterbox.
-    // Excluded: unless the local server tick is held, cursor off and bars in. Not excluded:
-    // cursor on and bars out.
+    // A cutscene that takes the controls of the ship hides the cursor and shows the bars, unless
+    // the local server is paused.
     void UpdateCinematicView(CEqObj* ship)
     {
         if (ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC))
@@ -712,7 +682,6 @@ namespace
         }
     }
 
-    // Give every gun of the ship the aim point.
     void AimGuns(CEqObj* ship, Vector const& aim)
     {
         EquipTraverser walk(EQUIP_TYPE_GUN);
@@ -724,9 +693,9 @@ namespace
         }
     }
 
-    // One frame of a held USER_FIRE_WEAPONS. `ship` is the CEqObj of `firing`, or null. The first
-    // frame after the key changed fires with no hardpoint list at all; the others fire every
-    // active gun whose munition has no seeker (with s_HeldFireLaunchesMissiles every active gun).
+    // One frame of a held fire key. The first frame after the key went down fires without a list of
+    // hardpoints; the others name every active gun without a guided munition, and the launchers
+    // with s_HeldFireLaunchesMissiles.
     void FireHeldWeapons(CEqObj* ship, CClientEquippedObj* firing, Vector const& aim)
     {
         if (s_HUDFireChanged)
@@ -739,7 +708,7 @@ namespace
         if (ship == nullptr)
             return;
 
-        // The hardpoint ids to fire, with room for every gun of the ship.
+        // Room for every gun of the ship.
         unsigned gunCount = 0;
         EquipTraverser countWalk(EQUIP_TYPE_GUN);
         while (ship->GetEquipManager().Traverse(countWalk) != nullptr)
@@ -764,9 +733,9 @@ namespace
                                 (int)GetPlayerConnectionID());
     }
 
-    // With a target, scale the steering by how far the nose of `object` is off it:
-    // s = SHIFT_STEER_GAIN * (1 - dot^exp), clamped to [SHIFT_STEER_MIN_SCALE, 1],
-    // dot = target direction . nose (minus the third orientation column).
+    // With a target, the steering gets weaker the closer the nose of object points at it
+    // (SHIFT_STEER_GAIN). The order of the sums decides the last bit of the steering, which moves
+    // the ship.
     void ScaleSteerTowardsTarget(IObjRW* object, Vector& steer)
     {
         IObjRW* target = nullptr;
@@ -779,7 +748,7 @@ namespace
         const double dx = (double)targetPos.x - ownPos.x;
         const double dy = (double)targetPos.y - ownPos.y;
         const double dz = (double)targetPos.z - ownPos.z;
-        const float dzF = (float)dz;   // rounded, then multiplied by
+        const float dzF = (float)dz;
         const double lenSq = dz * dzF + dy * dy + dx * dx;
         const float invLen = (float)(1.0 / sqrt(lenSq));
         Vector dir;
@@ -802,8 +771,8 @@ namespace
         steer.z = (float)(steer.z * scale);
     }
 
-    // Sum the held steering keys, scale the sum by the ramp (with Shift held by the angle to the
-    // target of `object`) and send it when it changed. `object` is the camera's watched object.
+    // Sums the held steering keys, scales them by the ramp, or by the angle to the target with
+    // Shift held, and sends the result when it has changed. object is the ship.
     void UpdateKeySteering(IObjRW* object, float deltaSeconds)
     {
         static Vector s_PreviousSteer = {0.0f, 0.0f, 0.0f};
@@ -814,8 +783,7 @@ namespace
         steer.y = s_HUDKeySteerNegY + s_HUDKeySteerPosY;
         steer.z = s_HUDKeySteerNegZ + s_HUDKeySteerPosZ;
 
-        // The change since last frame; its length (the FAST_INV_SQRT_SEED estimate with one Newton
-        // step, times the squared length) over STEER_CHANGE_RESET_LENGTH drops the ramp.
+        // A change of the keys restarts the ramp.
         {
             Vector const delta = steer - s_PreviousSteer;
             const double lenSq = (double)delta.z * delta.z +
@@ -831,14 +799,12 @@ namespace
                 s_HUDSteerRamp = 0.0f;
         }
 
-        // Remembered before the clamp.
         s_PreviousSteer = steer;
 
         steer.x = std::clamp(steer.x, -1.0f, 1.0f);
         steer.y = std::clamp(steer.y, -1.0f, 1.0f);
         steer.z = std::clamp(steer.z, -1.0f, 1.0f);
 
-        // No steering drops the ramp; otherwise it grows by rate * dt, capped at 1.
         {
             const double lenSq = (double)steer.y * steer.y +
                                  (double)steer.x * steer.x +
@@ -858,7 +824,7 @@ namespace
 
         if ((GetKeyState(VK_SHIFT) & KEY_STATE_DOWN) != 0)
         {
-            // The ramp is not applied on this path.
+            // Without the ramp.
             ScaleSteerTowardsTarget(object, steer);
         }
         else
@@ -866,8 +832,7 @@ namespace
             steer *= s_HUDSteerRamp;
         }
 
-        // Any axis moved by more than 1e-6 squared since the last send (a NaN counts as moved) ->
-        // sent as (-y, -x, -z), in that argument order; the unnegated vector is remembered.
+        // Sent only after a change of more than 0.001 on an axis, as (-y, -x, -z).
         const float SEND_THRESHOLD_SQ = 1.0000001111620804e-06f;
         const double diffX = (double)steer.x - s_LastSentSteer.x;
         const double diffY = (double)steer.y - s_LastSentSteer.y;
@@ -891,9 +856,7 @@ void CHUDCamera::Update(float deltaSeconds)
     if (ship != nullptr)
         UpdateCinematicView(ship);
 
-    // The fire latch drops when USER_FIRE_WEAPONS is no longer held, the ship is under
-    // CONTROL_EXCLUSION_CINEMATIC, or a NeuroNet window is up. It also drops with no ship (the
-    // camera is not attached to the player's ship yet, or the ship is removed).
+    // The fire key counts as released in a cutscene, under a NeuroNet window and without a ship.
     if (s_HUDFireHeld)
     {
         if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || ship == nullptr ||
@@ -901,24 +864,20 @@ void CHUDCamera::Update(float deltaSeconds)
             s_HUDFireHeld = false;
     }
 
-    // The aim point of the Targetable_Objects element.
     Vector aim;
     g_HUDTargetableObjects->GetAimPoint(&aim);
 
     if (ship != nullptr)
         AimGuns(ship, aim);
 
-    // Firing while the latch is up.
     if (s_HUDFireHeld)
     {
         Win3DBroadcast(WIN_MSG_CONFIRM_ANSWER, 0, 0);
         FireHeldWeapons(ship, static_cast<CClientEquippedObj*>(WatchedObject(m_Watched)), aim);
     }
 
-    // Marks things in range as visited (the player visit map).
     HUDCameraScanVisits();
 
-    // The HUD's per-frame hazard / proximity warning.
     UpdateHUDHazardWarning(deltaSeconds);
 
     UpdateKeySteering(WatchedObject(m_Watched), deltaSeconds);
@@ -935,7 +894,6 @@ void ResetCameraShakeAmount()
 // Retail: 0x0051db00
 void CHUDCamera::UpdateShake()
 {
-    // A positive amplitude decays per call and snaps to zero once under SHAKE_CUTOFF.
     if (s_CameraShakeAmount > 0.0f)
     {
         s_CameraShakeAmount -= s_CameraShakeDecay;
@@ -948,26 +906,22 @@ void CHUDCamera::UpdateShake()
     IObjRW* const held = WatchedObject(m_Watched);
     if (held == nullptr)
         return;
-    // The watched object is its IObjInspect face, so dynamic_cast gets the object (as
-    // GameobjJumpArmState does); the downcast to the Ship class is unchecked.
+    // m_Watched holds the IObjInspect part of the object, hence the dynamic_cast.
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(dynamic_cast<CClientGameobj*>(
         static_cast<IObjInspect*>(held)));
 
-    // A hull hit.
     if ((ship->GetShipFlags() & SHIP_FLAG_HULL_HIT) != 0)
     {
         s_CameraShakeAmount = s_HullHitShake;
         ship->ClearShipFlags(SHIP_FLAG_HULL_HIT);
     }
 
-    // A shield hit: raises the amplitude to s_ShieldHitShake unless already strictly greater.
     if ((ship->GetShipFlags() & SHIP_FLAG_SHIELD_HIT) != 0)
     {
         s_CameraShakeAmount = std::max<float>(s_CameraShakeAmount, s_ShieldHitShake);
         ship->ClearShipFlags(SHIP_FLAG_SHIELD_HIT);
     }
 
-    // In a jump with a jump effect: at least the effect's amplitude.
     if (ship->GetJumpState() != JUMP_STATE_NONE && ship->GetJumpEffect() != nullptr)
     {
         s_CameraShakeAmount =
@@ -995,27 +949,24 @@ void CHUDCamera::ApplyShake(Matrix* orientation)
         *orientation = MultiplyMatrices(RandomShakeRotation(s_CameraShakeAmount), *orientation);
 }
 
-// Keep the original right axis when forward and up are nearly parallel or opposite.
+// Orients out along the forward column of m and up; keeps the right axis of m when the two are
+// nearly parallel. The order of the calculations decides the last bit of the orientation, which
+// steers the ship.
 // Retail: 0x00516fe0
 void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up)
 {
-    // The forward column retains the original precision of each component.
     const double forwardX = m->e[0][2];
     const double forwardY = m->e[1][2];
-    const float forwardZ = m->e[2][2];   // kept as a float
+    const float forwardZ = m->e[2][2];
 
-    // Sum the X and Z terms first.
     double dot = forwardX * up->x + (double)forwardZ * up->z;
     dot = dot + forwardY * up->y;
 
     float rx;
     float ry;
     float rz;
-    // The cross product only when strictly under 0.999 (a NaN takes the fallback).
     if (fabs(dot) < 0.999)
     {
-        // R = Up x F, normalised. z is rounded to float once and the square uses z * (float)z;
-        // the reciprocal length is rounded to float before use.
         const double x = (double)forwardZ * up->y - forwardY * up->z;
         const double y = forwardX * up->z - (double)forwardZ * up->x;
         const double z = forwardY * up->x - forwardX * up->y;
@@ -1029,18 +980,15 @@ void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up
     }
     else
     {
-        // Column 0 of M.
         rx = m->e[0][0];
         ry = m->e[1][0];
         rz = m->e[2][0];
     }
 
-    // C = F x R, each component rounded to float.
     const float c0 = (float)((double)rz * forwardY - (double)ry * forwardZ);
     const float c1 = (float)((double)forwardZ * rx - (double)rz * forwardX);
     const float c2 = (float)((double)ry * forwardX - (double)rx * forwardY);
 
-    // Columns {R, C, F}.
     out->e[0][0] = rx;
     out->e[0][1] = c0;
     out->e[0][2] = m->e[0][2];
@@ -1052,18 +1000,13 @@ void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up
     out->e[2][2] = forwardZ;
 }
 
-// Forwards to the base setter and, when it accepted a "fovx" or "fovy", re-caches the resulting
-// half-angle into m_BaseHalfFovXDeg. Returns false without doing anything else when the base
-// refused the key.
+// A new "fovx" or "fovy" also becomes the angle the camera returns to.
 // Retail: 0x0051b3f0
 bool CGameCamera::SetProperty(char const* key, char const* value)
 {
-    // The base (called directly) decides whether the key is known.
     if (!CSpaceCamera::SetProperty(key, value))
         return false;
 
-    // Only the two fov keys re-cache the resting angle, read back through the virtual
-    // GetHalfFovXDeg() (which no concrete class overrides).
     if (_stricmp(key, "fovx") == 0 || _stricmp(key, "fovy") == 0)
     {
         m_BaseHalfFovXDeg = AsCamera(this)->GetHalfFovXDeg();
@@ -1077,17 +1020,13 @@ char const* CGameCamera::GetName()
     return GameCameraGetName();
 }
 
-// Binds the camera to an object. `object` is an IObjRW*; it is stored as its Watchable
-// subobject, and the work is skipped entirely when that is already the value. Passing null
-// unbinds.
+// Null detaches the camera.
 // Retail: 0x0051b3c0
 void CGameCamera::Attach(IObjRW* object)
 {
-    // Null unbinds; anything else is stored as its Watchable subobject.
     CWatchable const* const target =
         (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
 
-    // Re-attaching to the same object does not disturb the watcher chain.
     if (target == m_Watched.Target())
         return;
 
@@ -1135,15 +1074,13 @@ char const* CHUDCamera::GetName()
 // Retail: 0x0051da40
 bool CHUDCamera::FilterCommand(SpaceCommand* command)
 {
-    // While a NeuroNet window holds the screen nothing is offered to the HUD; otherwise true when
-    // some element's FilterCommand took it.
+    // The HUD gets no commands while a NeuroNet window is open.
     return !g_NNScreenUp && HUDElementListFilterCommand(command);
 }
 
 // Retail: 0x0051da70
 bool CHUDCamera::HandleCommand(SpaceCommand* command)
 {
-    // The same gate, then HandleCommand.
     return !g_NNScreenUp && HUDElementListHandleCommand(command);
 }
 

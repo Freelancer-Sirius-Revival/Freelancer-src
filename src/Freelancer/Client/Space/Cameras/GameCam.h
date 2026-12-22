@@ -1,28 +1,21 @@
-// The two intermediate camera classes every concrete in-flight camera derives from.
+// The base classes of the in-flight cameras. CGameCamera watches an object, measures its own
+// velocity and draws the scene; CHUDCamera adds input and the HUD.
 //
 // Retail: freelancer.exe, Client\space\Gamecam.cpp.
 
 #pragma once
 
-// All eight in-flight cameras share the base's first eighteen methods and override
-// GetVelocity() and SetProperty() with the same pair of functions, so those overrides live in a
-// common intermediate, CGameCamera. A second intermediate, CHUDCamera, adds a secondary base and
-// is what the four cockpit cameras derive from:
-//
-//   CSpaceCamera
-//     CGameCamera
-//       CHUDCamera
-//         CFirstPersonCamera
-//         CThirdPersonCamera
-//         CTurretCamera
-//         CRearViewCamera
-//       CScriptCamera
-//       CDeathCamera
-//       CDockingCamera
-//       CStaticCamera
-//
-// The camera interface mixes two calling conventions, and the code keeps the mix (SpaceCamera.h:
-// DACOM_API for the first eighteen methods, plain virtual for GetVelocity and SetProperty).
+// CSpaceCamera
+//   CGameCamera
+//     CHUDCamera
+//       CFirstPersonCamera
+//       CThirdPersonCamera
+//       CTurretCamera
+//       CRearViewCamera
+//     CScriptCamera
+//     CDeathCamera
+//     CDockingCamera
+//     CStaticCamera
 
 #include "SpaceCamera.h"
 #include "Interface/EventHandler.h"
@@ -35,15 +28,14 @@
 struct SpaceCommand; // SpaceCamera.h
 class CClientShipGameobj; // Objects/ClientShipGameobj.h
 
-// CGameCamera::m_Flags, read by CGameCamera::Clear().
+// CGameCamera::m_Flags
 enum GameCameraFlag
 {
     GAME_CAMERA_CLEAR_COLOUR = 0x1, // clear the colour buffer to m_ClearColor
     GAME_CAMERA_CLEAR_DEPTH = 0x2   // clear the depth buffer
 };
 
-// The intermediate every named in-flight camera derives from: the watched object, the measured
-// velocity, the clear flags and colour, and the scene draw.
+// A camera in space: the object it watches, its velocity and the clear colour.
 struct CGameCamera : CSpaceCamera
 {
     ~CGameCamera() = default;
@@ -67,53 +59,45 @@ struct CGameCamera : CSpaceCamera
     const BaseWatcher& GetWatched() const { return m_Watched; }
     void ClearWatched() { m_Watched.Set(nullptr); }
     void SetFlags(unsigned char flags) { m_Flags = (unsigned char)(m_Flags | flags); }
-    // The three bytes R, G, B at `rgb` become the clear colour.
+    // rgb: the bytes R, G, B.
     void SetClearColor(const unsigned char* rgb);
 
 protected:
-    BaseWatcher    m_Watched;          // the watched object
-    float          m_BaseHalfFovXDeg;  // 35.0f; re-cached whenever fovx/fovy is set
-    Vector         m_LastPosition;     // zeroed; the position as of the last update
-    Vector         m_Velocity;         // zeroed; GetVelocity() hands this out
+    BaseWatcher    m_Watched;
+    float          m_BaseHalfFovXDeg;  // the angle zoom effects return to, in degrees
+    Vector         m_LastPosition;     // at the last update
+    Vector         m_Velocity;         // metres per second
 
-    // The constructor clears its low two bits; bit 0 = clear the colour buffer, bit 1 = clear
-    // depth (see Clear()).
+    // GameCameraFlag. New cameras clear nothing.
     unsigned char  m_Flags;
-    unsigned char  m_ClearColor[3];    // R, G, B bytes, read by Clear()
+    unsigned char  m_ClearColor[3];    // R, G, B
 
 public:
     CGameCamera();
 
-    // The space frame's per-camera preamble, called right before the camera's DrawScene().
-    // Advances the letterbox with the capped frame time, runs Clear() when m_Flags has either
-    // clear bit, then sets this camera's viewport ("Gamecam.cpp" line 0x85) and applies it to
-    // Win3D.
+    // Moves the letterbox, clears what m_Flags asks for and applies the camera to Win3D. Runs
+    // before DrawScene.
     void BeginFrame();
 
-    // m_Flags bit 0 clears the colour buffer with m_ClearColor/255 (black first over the
-    // whole surface when the letterbox shows and the colour is not black, then the colour inside
-    // the camera's viewport), bit 1 adds the depth buffer; the first clear is always full-surface.
+    // Clears the whole surface. With a letterbox the bars stay black.
     void Clear();
 
 private:
-    // Pick the field controller among the StarSys nebulae; every other nebula is queued as a
-    // ZItemNebula in bucket 2.
+    // Picks the nebula that controls the scene and queues the others for drawing.
     void SelectFieldControllers();
-    // Every CliAsteroid field becomes far draw nodes.
+    // Queues the asteroid fields for drawing.
     void EnqueueAsteroidFarHelpers();
-    // Every TexturePanels instance becomes draw nodes.
+    // Queues the planet rings for drawing.
     void EnqueueTexturePanelPieces();
-    // The frame of a player ship inside a jump tunnel: the tunnel, the ship and the jump and
-    // engine effects. The jump effect's colour, when there is one, becomes the clear colour.
+    // The view of a player ship inside a jump tunnel. The colour of the jump effect becomes the
+    // clear colour.
     void DrawJumpTunnel(CClientShipGameobj* ship);
-    // The system's space_color becomes the clear colour, or the fog colour of the field
-    // controller when the camera is fully inside its field.
+    // The space_color of the system, or the fog colour of the nebula once the camera is fully
+    // inside.
     void UpdateClearColor();
 };
 
-// Adds a SECOND base (CEventHandler) with one virtual, OnEvent() (CHUDCamera's own is shared by
-// the rear-view camera; the first-person, third-person and turret cameras have their own). An
-// input sink: the camera gets first refusal on a command.
+// A camera with the HUD and the keyboard input of the cockpit.
 struct CHUDCamera : CGameCamera, CEventHandler
 {
     ~CHUDCamera() = default;
@@ -124,8 +108,7 @@ struct CHUDCamera : CGameCamera, CEventHandler
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
-    // Offer a command to the HUD elements unless a NeuroNet window is up. CGameCamera's own
-    // FilterCommand() and HandleCommand() return false.
+    // Offers the command to the HUD elements unless a NeuroNet window is open.
     bool FilterCommand(SpaceCommand* command) override;
     bool HandleCommand(SpaceCommand* command) override;
     void DrawScene(unsigned layerFlags, unsigned param2) override;
@@ -133,63 +116,48 @@ struct CHUDCamera : CGameCamera, CEventHandler
     bool OnEvent(unsigned msgID) override;
 
 public:
-    // The Deactivate() of all four cockpit cameras: unregister the event handler from every
-    // command, then CHUDCamera's own Deactivate(). Each cockpit camera overrides Deactivate with
-    // this shared body.
+    // Deactivate of the four cockpit cameras: stops all commands, then runs the one of this class.
     void DerivedDeactivate();
 
-    // Decay the cockpit shake amplitude (zero under 1e-4), then raise it from the watched client
-    // ship's hit flags and jump effect.
+    // Lets the shake fade and starts it again after a hit or during a jump.
     void UpdateShake();
 
-    // CHUDCamera::UpdateShake, then with a positive amplitude RandomShakeRotation on the
-    // orientation. Called by the cockpit camera updates.
+    // Updates the shake and turns orientation by it.
     void ApplyShake(Matrix* orientation);
 
 protected:
-    // Defined in SceneObjDraw.cpp. With a watched object, the scene through
-    // CGameCamera::DrawScene, a depth clear when the HUD option is on, then the HUD through CHUDCamera::DrawScene. The
-    // in-space frame passes layerFlags=SCENE_LAYER_ALL, param2=0. It is the DrawScene() of the
-    // rear-view, third-person and turret cameras.
+    // Draws the scene, then the HUD in front of it.
     void DrawSceneAndHUD(unsigned layerFlags, unsigned param2);
 };
 
-// The CSpaceCamera subobject is always at offset zero.
 inline CSpaceCamera* SpaceCameraOf(CGameCamera* cam) { return cam; }
 inline CSpaceCamera* SpaceCameraOf(CHUDCamera* cam)  { return cam; }
 
-// The half-FOV both intermediate constructors start from: 35 degrees.
+// In degrees.
 extern const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG;
 
-// The cockpit position the first-person and third-person cameras take on a ship without an
-// "HpCockpit" hardpoint: this far along z from the ship's origin, with an identity orientation.
+// Where the eye is on a ship without the hardpoint "HpCockpit": metres along z from the origin.
 constexpr float NO_COCKPIT_HARDPOINT_Z = -4.0f;
 
-// The two intermediate classes' own name literals.
 const char* GameCameraGetName();
 const char* HUDCameraGetName();
 
-
-// Sets the cockpit shake amplitude to zero; the space init calls it.
+// For a new session.
 void ResetCameraShakeAmount();
 
-// A turn by a random angle of at most `amplitude` radians about y, then by another one about z.
+// Turns by a random angle of at most amplitude radians about y, then about z.
 Matrix RandomShakeRotation(float amplitude);
 
-// Called by the third-person solver and the turret view. Keeps `m`'s forward column (column 2)
-// and rebuilds the other two around `up`: right = normalise(up x F) unless |F . up| >= 0.999,
-// when `m`'s column 0 is kept; then C = F x right. `out` is row-major {right, C, F} by column.
-// `out` must not alias `m`.
+// Keeps the forward column of m and builds the other two around up. When forward is nearly parallel
+// to up, the right column of m stays. out must not be m.
 void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up);
 
-// The IObjRW the watcher currently holds, or null.
+// Null when the object is gone.
 IObjRW* GameCameraGetTarget(const CGameCamera* cam);
 
 struct CEqObj;
 struct IObjRW;
 
-// The object's CEqObj when its class has the ship mask CObject::CLASS_SHIP, else null. It goes
-// through the CBase sub-object (null-tested), then its CObject.
+// The object as a ship, or null when it is none.
 CEqObj* GameCameraShipOf(IObjRW* object);
-// GameCameraShipOf on the watched object.
 CEqObj* GameCameraWatchedShip(const CGameCamera* cam);

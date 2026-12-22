@@ -1,12 +1,8 @@
-// The rear-view camera, one of the cockpit cameras the in-flight controller owns.
+// The view from the ship to the rear.
 //
 // Retail: freelancer.exe, Client\space\Cockpit.cpp (the rear-view camera).
 
 #pragma once
-
-// The smallest of the four cockpit cameras: one field, an ini loader that reads one key, and
-// its own Update(). Every other method except GetName() is shared with its siblings, and the
-// key handler is CHUDCamera's.
 
 #include "GameCam.h"
 
@@ -20,16 +16,13 @@ struct CRearViewCamera : CHUDCamera
     void DrawScene(unsigned layerFlags, unsigned param2) override;
 
 private:
-    Vector m_ViewPosition;  // [RearViewCamera] view_position, default (0, 5, 20)
+    Vector m_ViewPosition;  // [RearViewCamera] view_position, in metres in the frame of the view
 
 public:
     CRearViewCamera();
 
-    // Taking the cockpit ini path. Reads the single key
-    // [RearViewCamera] view_position and warns about the obsolete [RearView] section. Returns false
-    // when the file could not be opened.
+    // False when the file cannot be opened.
     bool Load(const char* cockpitINIPath);
 };
 
-// The class name, a plain string literal.
 const char* RearViewCameraGetName();

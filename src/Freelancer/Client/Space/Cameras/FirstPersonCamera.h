@@ -1,15 +1,8 @@
-// The first-person (cockpit) camera, one of the cockpit cameras the in-flight controller owns.
+// The view from the cockpit, with the cockpit mesh.
 //
 // Retail: freelancer.exe, Client\space\Cockpit.cpp.
 
 #pragma once
-
-// This is the only one of the four cockpit cameras that owns a mesh, and the only one whose
-// ScaleEnvironmentEffects() is an empty stub rather than the shared one. Its own methods are
-// GetName(), Attach(), Update() and DrawScene(); the rest it shares with its siblings.
-//
-// Its ini loader is the one the in-flight init calls FIRST; all four loaders are handed the
-// same cockpit path.
 
 #include "GameCam.h"
 
@@ -17,9 +10,6 @@
 
 #include <stddef.h>
 
-// The three (position, orientation) pairs the constructor plants. The loader overwrites the
-// middle one from the cockpit mesh's "cam" part; Attach() writes the first and the eye
-// position, the per-frame Update() the eye position.
 struct CFirstPersonCamera : CHUDCamera
 {
     void ScaleEnvironmentEffects() override;
@@ -30,35 +20,27 @@ struct CFirstPersonCamera : CHUDCamera
     void DrawScene(unsigned layerFlags, unsigned param2) override;
 
 private:
-    Vector m_CockpitHPPosition;        // zeroed; the attach writes the "HpCockpit" hardpoint
-    Matrix m_CockpitHPOrientation;     // identity; likewise
-    Vector m_HeadPosition;             // zeroed; loader fills it from GetInstancePosition()
-    Matrix m_HeadOrientation;          // identity; loader fills it from GetInstanceOrientation()
-    Vector m_EyePosition;              // zeroed; the eye point the attach and update place
+    Vector m_CockpitHPPosition;        // the hardpoint "HpCockpit" in the frame of the ship
+    Matrix m_CockpitHPOrientation;
+    Vector m_HeadPosition;             // the camera part of the mesh, in the frame of the hardpoint
+    Matrix m_HeadOrientation;
+    Vector m_EyePosition;              // in the world
 
-    // Identity, never written again; the update multiplies it onto the head orientation.
+    // The identity.
     Matrix m_EyeOrientation;
 
-    // The cockpit mesh holder. The loader loads it from the mesh and material-library names it
-    // collected, and its engine instance is the compound instance CompoundInstanceAnalyze walks
-    // to find the cockpit's camera hardpoint.
     CMeshHolder m_Mesh;
 
-    bool m_JustAttached;              // ctor and attach set it, the update clears it
+    bool m_JustAttached;              // no update since Attach
 
 public:
     CFirstPersonCamera();
 
-    // Releases the cockpit mesh holder (destroys the engine instance, drops both material-cache
-    // slots). Called by the space teardown.
+    // Destroys the mesh.
     void ReleaseMesh();
 
-    // Taking the cockpit ini path. Reads [Cockpit] (mesh and
-    // material_library into 0x104-byte local strings), warns about the obsolete [Camera] header, loads the cockpit mesh, takes the head transform from its "cam"
-    // part and finishes with the same 4:3 sanity check the third-person loader runs. Returns
-    // nothing: a missing file and an odd aspect are FDUMP warnings only.
+    // Reads the section [Cockpit] and loads the cockpit mesh. A missing file is only a warning.
     void Load(const char* cockpitINIPath);
 };
 
-// The class name, a plain string literal.
 const char* FirstPersonCameraGetName();

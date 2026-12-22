@@ -1,7 +1,4 @@
-// The docking camera: attach, activate, deactivate and the per-frame update with its fade-out
-// countdown.
-//
-// The class is declared in DockingCamera.h.
+// The camera that watches the player's ship dock.
 //
 // Retail: freelancer.exe, the docking camera.
 
@@ -18,13 +15,12 @@
 
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The elapsed counter is seeded with a tenth of a second, not with zero.
+    // In seconds. The fade starts this much earlier.
     const float DOCKING_ELAPSED_SEED = 0.1f;
 
-    // The player's ship as an IObjRW, or null.
+    // Null without a ship.
     IObjRW* GetPlayerShipObjRW()
     {
         return ObjRwFromWatchable(GetPlayerShipWatcher());
@@ -43,8 +39,7 @@ CDockingCamera::CDockingCamera()
 // Retail: 0x0051eaa0
 void CDockingCamera::Attach(IObjRW* object)
 {
-    // Before the watcher is touched, the player ship stops steering: behaviour direction reset
-    // and strafe burst cancelled, both through IBehaviorManager on the player IObjRW.
+    // The ship stops steering and strafing, because the docking sequence flies it.
     ResetPlayerBehaviorDirection();
     SetPlayerStrafeBurst(STRAFE_NONE);
 
@@ -62,11 +57,7 @@ bool CDockingCamera::Activate(int const* viewRect4)
 
     SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
 
-    // Clears the FLAG only: the two floats keep whatever the last sequence left, and the arm
-    // rewrites both.
     m_FadePending = false;
-
-    // Unlike the script and static cameras, this one does NOT notify the ship.
 
     return baseResult;
 }
@@ -74,7 +65,6 @@ bool CDockingCamera::Activate(int const* viewRect4)
 // Retail: 0x0051ea80
 void CDockingCamera::Deactivate()
 {
-    // The base Deactivate() does nothing and is not called.
     SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
 
     m_FadePending = false;
@@ -84,27 +74,23 @@ void CDockingCamera::Deactivate()
 // Retail: 0x0051eae0
 void CDockingCamera::Update(float deltaSeconds)
 {
-    // The aim half runs only while there is a ship; the countdown half runs either way.
     IObjRW* const ship = GetPlayerShipObjRW();
     if (ship != nullptr)
     {
-        // The docking camera only turns, never moves.
+        // The camera only turns.
         WorldXform.rotation = LookMatrixYup(ship->GetPosition() - WorldXform.translation);
         MarkViewDirty();
     }
 
-    // The docking fade, once armed.
     if (!m_FadePending)
         return;
 
     m_ElapsedSeconds += deltaSeconds;
 
-    // Once the REMAINING time drops below the fade's own duration the fade starts, so it ends
-    // with the docking sequence.
+    // The screen is black when the sequence ends.
     if (m_TotalSeconds - m_ElapsedSeconds >= GetFadeDuration())
         return;
 
-    // Disarmed first, so the fade is started exactly once.
     m_FadePending = false;
     FadeOut();
 }

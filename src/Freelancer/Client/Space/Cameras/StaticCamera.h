@@ -1,17 +1,8 @@
-// The static in-flight camera: the one a cutscene parks somewhere and leaves.
+// The camera a cutscene puts in a fixed place. USER_CANCEL returns the view to the player.
 //
 // Retail: freelancer.exe, the static camera.
 
 #pragma once
-
-// No fields of its own: the controller constructor runs the CGameCamera constructor and nothing
-// more. Three overridden methods:
-//
-//   Activate()         base activate, bars in, tell the ship the view is cinematic
-//   Deactivate()       the mirror image, bars out
-//   HandleCommand()    USER_CANCEL hands the view back to the player
-//
-// Everything else, including the per-frame update, is CGameCamera's.
 
 #include "GameCam.h"
 

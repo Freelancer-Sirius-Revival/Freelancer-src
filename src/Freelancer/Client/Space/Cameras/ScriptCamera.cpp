@@ -1,8 +1,4 @@
-// ScriptCamera: the camera a Thorn script drives, its setup and the two transform sinks the
-// script animates.
-//
-// The class is declared in ScriptCamera.h. The two transform sinks and their shared
-// DACOM plumbing (query-interface, AddRef, Release) are here too.
+// The camera of a Thorn script.
 //
 // Retail: freelancer.exe, Client\space\scriptcam.cpp.
 
@@ -22,22 +18,17 @@
 
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The class name GetName() returns.
     const char SCRIPT_CAMERA_CLASS_NAME[] = "ScriptCamera";
 
-    // The DACOM factory name the camera creates.
     const char SCRIPT_ENGINE_FACTORY[] = "IScriptEngine";
 
-    // The user property that marks the entity the camera should follow.
+    // The user property of the script entity that stands for the watched object.
     const char MAIN_OBJECT_PROPERTY[] = "main_object";
 
-    // An entity handle that is bound to no script entity.
     const int NO_SCRIPT_ENTITY = -1;
 
-    // The script engine is ticked in whole MILLISECONDS.
     const double SECONDS_TO_MILLISECONDS = 1000.0;
 
     void SetIdentity(Matrix& orientation9, Vector* position3)
@@ -47,8 +38,7 @@ namespace
     }
 } // namespace
 
-// The shared head of Setup() and Deactivate(): hand both entity handles back to the script
-// engine, release it, and forget the name and the watched object.
+// Frees the script and forgets its name and the watched object.
 void CScriptCamera::TearDownScript()
 {
     if (m_Script == nullptr)
@@ -56,7 +46,6 @@ void CScriptCamera::TearDownScript()
 
     IScriptEngine* const script = m_Script;
 
-    // Each handle is returned only if bound, and reset to NO_SCRIPT_ENTITY.
     if (m_CameraEntity != NO_SCRIPT_ENTITY)
     {
         script->DetachEntity(m_CameraEntity);
@@ -64,7 +53,6 @@ void CScriptCamera::TearDownScript()
     }
     if (m_ObjectEntity != NO_SCRIPT_ENTITY)
     {
-        // m_Script is read again here.
         m_Script->DetachEntity(m_ObjectEntity);
         m_ObjectEntity = NO_SCRIPT_ENTITY;
     }
@@ -74,12 +62,9 @@ void CScriptCamera::TearDownScript()
     m_Script = nullptr;
     m_Name[0] = '\0';
 
-    // The watcher's stored pointer is tested, so an empty watcher is left alone.
     if (m_ObjectTransform.GetWatched().Target() != nullptr)
         m_ObjectTransform.GetWatched().Set(nullptr);
 }
-
-// ---------------------------------------------------------------- the two transform sinks
 
 // Retail: 0x0051e830
 Genresult DACOM_API CScriptCamSink::QueryInterface(const char* iid, void** out)
@@ -98,7 +83,6 @@ Genresult DACOM_API CScriptCamSink::QueryInterface(const char* iid, void** out)
 // Retail: 0x0051e8e0
 unsigned long DACOM_API CScriptCamSink::AddRef()
 {
-    // Returns the NEW value.
     ++m_RefCount;
     return (unsigned long)m_RefCount;
 }
@@ -106,13 +90,11 @@ unsigned long DACOM_API CScriptCamSink::AddRef()
 // Retail: 0x0041a800
 unsigned long DACOM_API CScriptCamSink::Release()
 {
-    // The sinks are members of the camera, which deletes them.
+    // The sinks are members of the camera.
     if (m_RefCount != 0)
         --m_RefCount;
     return (unsigned long)m_RefCount;
 }
-
-// ------------------------------------------------------------------ camera sink slots
 
 // Retail: 0x0051e080
 Genresult DACOM_API CScriptCamTransform::SetPosition(const Vector* position3)
@@ -142,18 +124,15 @@ Genresult DACOM_API CScriptCamTransform::GetOrientation(Matrix* outOrientation9)
     return GR_OK;
 }
 
-// ------------------------------------------------------------------ object sink slots
-
 CScriptCamObjectTransform::CScriptCamObjectTransform()
 {
-    // Unlike the camera's sink, this one IS fully initialised.
     SetIdentity(m_ReferenceFrame.rotation, &m_ReferenceFrame.translation);
     SetIdentity(m_ObjectOrientation, &m_ObjectPosition);
 }
 
 Genresult DACOM_API CScriptCamObjectTransform::SetPosition(const Vector* /*Position3*/)
 {
-    // A `return 0` stub, the same code as SetOrientation(): the object sink discards writes.
+    // A script cannot move the watched object.
     return GR_OK;
 }
 
@@ -170,13 +149,11 @@ Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
     IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
-        // Cached in m_ObjectPosition.
         const Vector& world = object->GetPosition();
         m_ObjectPosition = world;
     }
 
-    // That position in the reference frame. The cache is used even with no object, so
-    // a sink that lost its object keeps reporting the last place it saw it.
+    // Without an object, the last known position.
     *outPosition3 = InverseTransformPoint(m_ReferenceFrame, m_ObjectPosition);
     return GR_OK;
 }
@@ -188,17 +165,13 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
     IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
-        // The rotation of the object's transform is cached.
         const Transform& world = object->GetTransform();
         m_ObjectOrientation = world.rotation;
     }
 
-    // transpose(reference orientation) x cached one.
     *outOrientation9 = MultiplyMatrices(Transpose(m_ReferenceFrame.rotation), m_ObjectOrientation);
     return GR_OK;
 }
-
-// ---------------------------------------------------------------- the CScriptCamera methods
 
 // Retail: 0x0051e100
 CScriptCamera::CScriptCamera()
@@ -213,19 +186,15 @@ CScriptCamera::CScriptCamera()
 // Retail: 0x0051dfc0
 CScriptCamera::~CScriptCamera()
 {
-    // The destructor never releases m_Script -- it relies on Deactivate()
-    // having run. Releasing here would change the timing of IsFinished and the release order.
+    // Deactivate releases the script.
 }
 
 // Replace the script and target while retaining the starting transform if none is supplied.
 // Retail: 0x0051e3b0
 void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transform* transform)
 {
-    // An already-loaded script is torn down first, so this doubles as the reset.
     TearDownScript();
 
-    // The object sink watches the new object's Watchable (null for none; same short-circuit as
-    // CGameCamera::Attach).
     CWatchable const* const target = object;
 
     if (target != m_ObjectTransform.GetWatched().Target())
@@ -237,7 +206,6 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
     }
     else
     {
-        // An over-long name is truncated to 0x103, never rejected.
         size_t length = strlen(scriptName);
         if (length > (size_t)SCRIPT_CAMERA_NAME_MAX)
             length = (size_t)SCRIPT_CAMERA_NAME_MAX;
@@ -246,7 +214,6 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
         m_Name[length] = '\0';
     }
 
-    // A null transform leaves the stored one untouched.
     if (transform != nullptr)
     {
         m_StartTransform.rotation = transform->rotation;
@@ -262,11 +229,10 @@ const char* ScriptCameraName()
 // Retail: 0x0051e810
 bool CScriptCamera::IsFinished()
 {
-    // No script counts as finished.
     if (m_Script == nullptr)
         return true;
 
-    // Lets the camera controller take the view back when a cutscene ends.
+    // The camera controller takes the view back when a cutscene ends.
     return m_Script->GetPlayState() == THORN_PLAYBACK_DONE;
 }
 
@@ -283,8 +249,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
     desc.InnerOut = nullptr;
     desc.Value = 0;
 
-    // The engine is missing when memory is exhausted or the install lacks the script engine
-    // component; the camera then does not start, as on a failed load.
+    // Null without the script engine component; the camera then does not start.
     void* instance = nullptr;
     manager->CreateInstance(&desc, &instance);
     if (instance == nullptr)
@@ -293,17 +258,15 @@ bool CScriptCamera::Activate(int const* viewRect4)
     IDAComponent* const component = static_cast<IDAComponent*>(instance);
     component->QueryInterface(IID_IScriptEngine, reinterpret_cast<void**>(&m_Script));
 
-    // Only the queried interface is kept.
     component->Release();
     if (m_Script == nullptr)
         return false;
 
-    // The starting transform goes into the OBJECT sink's first Csys before the script loads, so
-    // the script sees the frame `main_object` is placed relative to.
+    // The script places its objects relative to the starting transform.
     m_ObjectTransform.SetReferenceOrientation(m_StartTransform.rotation);
     m_ObjectTransform.SetReferencePosition(m_StartTransform.translation);
 
-    // The stored name is a DATA-relative path.
+    // Relative to DATA.
     const char* const fullPath = GetFullFilename(m_Name);
 
     const Genresult loadResult = m_Script->LoadFromPath(fullPath);
@@ -311,17 +274,15 @@ bool CScriptCamera::Activate(int const* viewRect4)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ScriptCamera load failed: %s\n",
               __FILE__, __LINE__, fullPath);
-        // A failed load returns false at once: the engine is NOT released and m_Script stays set
-        // until Deactivate() or another Setup().
+        // Deactivate or the next Setup releases the engine.
         return false;
     }
 
-    // Walk every entity once and bind the two sinks.
     const unsigned long entityCount = m_Script->GetEntityCount();
 
     for (int index = 0; index < (int)entityCount; ++index)
     {
-        // Thorn drives the view through the monitor entity.
+        // The script moves the camera as its monitor entity.
         const ThornEntitySnap* const entity = m_Script->GetEntityDescInOrder(index);
 
         if (entity->Type == THORN_ENTITY_MONITOR)
@@ -330,8 +291,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
             m_CameraEntity = index;
         }
 
-        // INDEPENDENTLY of the type (no `else`), an entity carrying `main_object` drives the
-        // object sink; the last matching index wins in each case.
+        // Any entity, also the monitor. The last one with the property counts.
         const char* const mainObject = ThornGetUserString(m_Script, index, MAIN_OBJECT_PROPERTY);
         if (mainObject != nullptr)
         {
@@ -340,15 +300,13 @@ bool CScriptCamera::Activate(int const* viewRect4)
         }
     }
 
-    // The script starts at time zero.
     m_Script->StartPlayback(0);
 
-    // CGameCamera's activate, which also runs the viewport reset.
     const bool baseResult = CGameCamera::Activate(viewRect4);
 
     SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
 
-    // The ship and the server are told the view has gone cinematic.
+    // The ship becomes invincible and the server is told.
     NotifyCinematicView(true);
 
     return baseResult;
@@ -357,10 +315,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
 // Retail: 0x0051e660
 void CScriptCamera::Deactivate()
 {
-    // The rest runs whether or not there was a script.
     TearDownScript();
-
-    // The base Deactivate() does nothing and is not called.
 
     NotifyCinematicView(false);
 
@@ -371,22 +326,19 @@ void CScriptCamera::Deactivate()
 // Retail: 0x0051e740
 void CScriptCamera::Update(float deltaSeconds)
 {
-    // No script: the camera keeps its last world transform.
+    // Without a script the camera stays where it is.
     if (m_Script == nullptr)
         return;
 
-    // Whole milliseconds, truncated.
     const int deltaMs = (int)((double)deltaSeconds * SECONDS_TO_MILLISECONDS);
     m_Script->TickPlayback(deltaMs);
 
-    // The camera sink is read back through its getters, not off the fields.
     Vector localPosition;
     Matrix localOrientation;
     m_CameraTransform.GetPosition(&localPosition);
     m_CameraTransform.GetOrientation(&localOrientation);
 
-    // The script's transform is composed ONTO the stored starting one, so a script written
-    // around the origin lands wherever the setup put the camera.
+    // The script works relative to the starting transform.
     Transform local;
     local.rotation = localOrientation;
     local.translation = localPosition;

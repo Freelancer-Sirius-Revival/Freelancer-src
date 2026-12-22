@@ -1,6 +1,4 @@
-// The turret camera: ctor, ini loader, attach, activate, per-frame update and the view solver.
-//
-// The class is declared in TurretCamera.h.
+// The camera that turns around the ship.
 //
 // Retail: freelancer.exe, Client\space\Cockpit.cpp (the turret camera).
 
@@ -27,32 +25,27 @@
 #include <cstddef>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // ComputeView()'s constants.
     const float TURRET_YAW_WRAP = TWO_PI_FLOAT;
     const float TURRET_MOUSE_AIM_DELAY = 0.25f;
 
-    // The bit of GetClientMouseButtons() for the left button.
     constexpr unsigned MOUSE_BUTTON_LEFT = 0x1;
 
-    // A wheel notch without modifier keys multiplies the distance by WHEEL_ZOOM_NEAR_FACTOR
-    // below WHEEL_ZOOM_FAR_DISTANCE and by WHEEL_ZOOM_FAR_FACTOR beyond; outwards it moves by
-    // at least WHEEL_ZOOM_MIN_OUTWARD_STEP.
+    // One wheel notch without modifier keys multiplies or divides the distance by the factor.
+    // Outwards it moves by at least WHEEL_ZOOM_MIN_OUTWARD_STEP.
     constexpr float WHEEL_ZOOM_FAR_DISTANCE = 5000.0f;
     constexpr float WHEEL_ZOOM_NEAR_FACTOR = 1.5f;
     constexpr float WHEEL_ZOOM_FAR_FACTOR = 1.1f;
     constexpr float WHEEL_ZOOM_MIN_OUTWARD_STEP = 1.0f;
 
-    // The limits of the camera's target pitch: in degrees as decomp_extended.ini gives them, and
-    // in radians as ComputeView() clamps with them (pi/3 and -pi/3).
+    // The limits of the pitch, in degrees from decomp_extended.ini and in radians.
     float s_PitchMaxDegrees = 60.0f;
     float s_PitchMinDegrees = -60.0f;
     float s_PitchMax = 1.0471975803375244f;
     float s_PitchMin = -1.0471975803375244f;
 
-    // Derives the radian limits again after decomp_extended.ini has set a pitch key.
+    // After a change of the limits in degrees.
     void UpdatePitchLimits()
     {
         s_PitchMax = s_PitchMaxDegrees * DEGREES_TO_RADIANS_FLOAT;
@@ -73,9 +66,8 @@ namespace
     DecompExtended::Registration s_TurretCameraKeysRegistration(TURRET_CAMERA_KEYS,
                                                                UpdatePitchLimits);
 
-    // The mouse wheel moves the camera's distance behind the ship ([TurretView] wheel_zoom,
-    // wheel_zoom_max_distance, wheel_zoom_inverse), and the distance the turret view started
-    // with, restored when the view closes.
+    // [TurretView] wheel_zoom, wheel_zoom_max_distance and wheel_zoom_inverse, and the distance to
+    // restore when the view closes.
     bool s_WheelZoom = true;
     float s_WheelZoomMaxDistance = 1000.0f;
     bool s_WheelZoomInverse = true;
@@ -102,8 +94,7 @@ namespace
 
     DecompExtended::Registration s_TurretZoomKeysRegistration(TURRET_ZOOM_KEYS);
 
-    // The camera distance after one wheel notch (outward true: farther) with the modifier keys
-    // of the event (KEY_MOD_*).
+    // The distance after one wheel notch. modifiers: KEY_MOD_*.
     float ZoomedTetherDistance(float distance, bool outward, unsigned modifiers)
     {
         unsigned const keys = modifiers & (KEY_MOD_SHIFT | KEY_MOD_CONTROL | KEY_MOD_ALT);
@@ -129,7 +120,6 @@ namespace
             float const factor =
                 (distance < WHEEL_ZOOM_FAR_DISTANCE) ? WHEEL_ZOOM_NEAR_FACTOR : WHEEL_ZOOM_FAR_FACTOR;
             result = outward ? distance * factor : distance / factor;
-            // A distance near 0 still moves out.
             if (outward && result < distance + WHEEL_ZOOM_MIN_OUTWARD_STEP)
                 result = distance + WHEEL_ZOOM_MIN_OUTWARD_STEP;
         }
@@ -141,7 +131,6 @@ namespace
         return result;
     }
 
-    // {orientation, position} into the camera's world transform.
     void StoreWorldView(CTurretCamera* cam, const Transform* view)
     {
         CSpaceCamera* const space = SpaceCameraOf(cam);
@@ -167,11 +156,10 @@ CTurretCamera::CTurretCamera()
 {
 }
 
-// With wheel zoom enabled, save the original tether and intercept the wheel before the throttle.
+// The zoom lasts only for this view.
 // Retail: 0x0051a640
 bool CTurretCamera::Activate(int const* viewRect4)
 {
-    // The five turret ids registered on the event handler, then CHUDCamera's activate.
     static const unsigned TURRET_EVENTS[] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
                                               USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN,
                                               USER_LOOK_ROTATE_CAMERA_RESET};
@@ -179,7 +167,7 @@ bool CTurretCamera::Activate(int const* viewRect4)
         RegisterEvent(TURRET_EVENTS[index]);
     if (s_WheelZoom)
     {
-        // Registered after the HUD's throttle wheel, so the camera sees the wheel first.
+        // Registered after the throttle wheel of the HUD, so the camera gets the wheel first.
         RegisterEvent(USER_WHEEL);
         s_TetherZAtActivate = m_Tether.z;
         s_TetherZSaved = true;
@@ -187,28 +175,26 @@ bool CTurretCamera::Activate(int const* viewRect4)
     return CHUDCamera::Activate(viewRect4);
 }
 
-// This frame's yaw and pitch from the keys, or from the cursor while the left button is held or
-// mouse flight is locked. False while the mouse does not steer the turret view.
+// The turn of this frame in radians, from the keys or the mouse. False while the mouse does not
+// steer the view.
 bool CTurretCamera::ReadSteering(float deltaSeconds, float& outYaw, float& outPitch)
 {
     outYaw = 0.0f;
     outPitch = 0.0f;
     if ((GetClientMouseButtons() & MOUSE_BUTTON_LEFT) == 0 && !IsMouseFlightLocked())
     {
-        // Keys: the clock resets.
         m_MouseAimTime = 0.0f;
         outYaw = m_YawKeyRate * m_YawRotateSpeed * deltaSeconds;
         outPitch = m_PitchKeyRate * m_PitchRotateSpeed * deltaSeconds;
         return true;
     }
 
-    // Left button held or mouse flight locked: the clock runs; under 0.25s nothing steers yet,
-    // and nothing ever while mouse flight flies the ship in the turret view.
+    // The mouse steers after a short delay, and not while mouse flight flies the ship.
     m_MouseAimTime += (float)GetClientFrameTimeCapped();
     if (m_MouseAimTime < TURRET_MOUSE_AIM_DELAY || g_TurretViewMouseFliesShip)
         return false;
 
-    // The cursor's offset from the surface centre, normalised, times speed and dt.
+    // The distance of the cursor from the centre, -1 to 1.
     float const halfWidth = (float)g_RenderSurfaceWidth * 0.5f;
     float const halfHeight = (float)g_RenderSurfaceHeight * 0.5f;
     int cursorX = 0;
@@ -220,13 +206,12 @@ bool CTurretCamera::ReadSteering(float deltaSeconds, float& outYaw, float& outPi
     return true;
 }
 
-// Move the target angles by this frame's yaw and pitch, unless both are zero.
 void CTurretCamera::MoveTargetAngles(float yaw, float pitch)
 {
     if (yaw == 0.0f && pitch == 0.0f)
         return;
 
-    // Yaw target, wrapped into [0, 2*pi] by moving the current yaw along.
+    // The current yaw moves along, so the view does not turn back.
     m_TargetYaw += yaw;
     if (m_TargetYaw > TURRET_YAW_WRAP)
     {
@@ -242,13 +227,12 @@ void CTurretCamera::MoveTargetAngles(float yaw, float pitch)
     m_TargetPitch = std::clamp(m_TargetPitch + pitch, s_PitchMin, s_PitchMax);
 }
 
-// A missing ship returns true and leaves the caller's identity transform intact.
+// True, with outView unchanged, without a ship.
 // Retail: 0x0051a7d0
 bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
 {
     CHUDCamera* const hud = this;
 
-    // Not a watched ship (CObject::CLASS_SHIP) -> true.
     if (GameCameraWatchedShip(hud) == nullptr)
         return true;
 
@@ -260,7 +244,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
     if (ReadSteering(deltaSeconds, yaw, pitch))
         MoveTargetAngles(yaw, pitch);
 
-    // Ease the current angles towards the targets by dt * accel_speed, at most all the way.
+    // Moves towards the target angles.
     float const ease = std::min<float>(deltaSeconds * m_AccelSpeed, 1.0f);
     m_Yaw += (m_TargetYaw - m_Yaw) * ease;
     m_Pitch += (m_TargetPitch - m_Pitch) * ease;
@@ -269,17 +253,15 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
 
     hud->ApplyShake(&m);
 
-    // The tether through the orientation.
     outView->rotation = m;
     outView->translation = object->GetPosition() + RotateVector(m, m_Tether);
     return false;
 }
 
-// Centre both angles and their targets before placing the camera at the tether distance.
+// The view starts straight behind the ship.
 // Retail: 0x0051a6a0
 void CTurretCamera::Attach(IObjRW* object)
 {
-    // The view solve's answer is ignored.
     m_Yaw = 0.0f;
     m_Pitch = 0.0f;
     m_TargetYaw = 0.0f;
@@ -304,7 +286,6 @@ void CTurretCamera::Update(float deltaSeconds)
     CHUDCamera::Update(deltaSeconds);
 }
 
-// Rotation keys set rates for ComputeView. Wheel events adjust the tether immediately.
 // Retail: 0x0051ac20
 bool CTurretCamera::OnEvent(unsigned msgID)
 {
@@ -313,7 +294,6 @@ bool CTurretCamera::OnEvent(unsigned msgID)
     if (CHUDCamera::OnEvent(msgID))
         return true;
 
-    // The record's key-down byte decides between +/-m_KeyRotateRate and 0.
     const bool down = HUDCommandRecord()->KeyDown;
     switch (msgID)
     {
@@ -330,7 +310,6 @@ bool CTurretCamera::OnEvent(unsigned msgID)
         m_PitchKeyRate = down ? m_KeyRotateRate : 0.0f;
         return true;
     case USER_LOOK_ROTATE_CAMERA_RESET:
-        // Recentre.
         m_Yaw = 0.0f;
         m_Pitch = 0.0f;
         m_TargetYaw = 0.0f;
@@ -338,7 +317,6 @@ bool CTurretCamera::OnEvent(unsigned msgID)
         return true;
     case USER_WHEEL:
     {
-        // [TurretView] wheel_zoom: registered only with the key on.
         int const wheel = GetClientMouseWheel();
         if (wheel == 0)
             return true;
@@ -360,7 +338,6 @@ const char* TurretCameraGetName()
 // Retail: 0x0051a2b0
 bool CTurretCamera::Load(const char* cockpitINIPath)
 {
-    // Same shape as the rear-view loader, four keys instead of one.
     bool ok = true;
 
     INIReader reader;
@@ -373,7 +350,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
 
     while (reader.ReadHeader())
     {
-        // [Turret] is recognised only to warn, like [ThirdPerson] and [RearView].
+        // An obsolete [Turret] section only gives a warning.
         if (reader.IsHeader("Turret"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Turret] is obsolete in file %s\n",
@@ -413,7 +390,7 @@ char const* CTurretCamera::GetName()
     return TurretCameraGetName();
 }
 
-// Restore the tether saved on entry so zoom lasts only for this view.
+// Restores the distance.
 void CTurretCamera::Deactivate()
 {
     if (s_TetherZSaved)

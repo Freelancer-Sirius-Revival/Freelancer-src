@@ -1,6 +1,4 @@
-// The static in-flight camera: activate, deactivate and the event slot that hands the view back.
-//
-// The class is declared in StaticCamera.h.
+// The camera a cutscene puts in a fixed place.
 //
 // Retail: freelancer.exe, the static camera built by the in-flight controller.
 
@@ -27,21 +25,18 @@ bool CStaticCamera::Activate(int const* viewRect4)
 // Retail: 0x0051e980
 void CStaticCamera::Deactivate()
 {
-    // The base Deactivate() does nothing and is not called.
 
-    // The reverse of activate's order: notify BEFORE the bars here, AFTER them there.
     NotifyCinematicView(false);
 
     SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
 }
 
-// Cancel returns the view to the player but leaves the command available for further routing.
+// Cancel returns the view to the player. The command stays available to others.
 // Retail: 0x0051e9d0
 bool CStaticCamera::HandleCommand(SpaceCommand* command)
 {
     if (command->ID == USER_CANCEL)
         CSpaceApp::RequestCameraMode("player");
 
-    // Always false, whether or not the event matched.
     return false;
 }

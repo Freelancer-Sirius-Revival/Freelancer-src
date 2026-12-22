@@ -1,8 +1,4 @@
-// The third-person (chase) camera: ctor, cockpit-ini loader, activate, attach, per-frame update
-// and the chase solver.
-//
-// The ini loader is almost entirely validation: [ThirdPerson] is obsolete and no key is read
-// from it. The class is declared in ThirdPersonCamera.h.
+// The camera behind the ship.
 //
 // Retail: freelancer.exe, Client\space\Cockpit.cpp (the third-person camera).
 
@@ -32,13 +28,11 @@
 #include <cmath>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     const float EXPECTED_ASPECT = 1.333f;
     const float ASPECT_TOLERANCE = 0.05f;
 
-    // Solve()'s constants.
     const float  MIN_DELTA_TIME = 9.999999747378752e-06f;
     const float  SLACK_ACCEL_SCALE = 0.019999999552965164f;
     const float  SLACK_THRESHOLD = 0.01f;
@@ -50,16 +44,15 @@ namespace
     const double MIN_TURN_ANGLE = 0.0001;
     const float  DOWN_TURN_YAW_SCALE = 0.800000011920929f;
 
-    // The turn limits of the ship archetypes are per frame at this frame rate.
+    // The turn limits of the ship archetypes are per frame at this rate.
     constexpr float TURN_LIMIT_FRAME_RATE = 60.0f;
 
-    // A view switch is placed ahead by the ship's movement only up to this frame time (8 frames
-    // per second).
+    // At a longer frame time a view switch does not place the camera ahead.
     constexpr float SWITCH_OFFSET_MAX_FRAME_TIME = 0.125f;
 
-    // Whether the level-camera key switches the level camera.
+    // [Controls] level_camera_toggle: the key switches the levelling on and off.
     bool s_LevelCameraToggle = true;
-    // The chase camera's look-ahead: speed times this is the distance it looks ahead.
+    // The camera looks ahead by the way the ship makes in this time, in seconds.
     float s_ChaseLookAheadTime = 0.05f;
 
     const DecompExtended::Key THIRD_PERSON_KEYS[] = {
@@ -75,11 +68,9 @@ namespace
 
     DecompExtended::Registration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
 
-    // The camera's up axis steers the ship (IBehaviorManager::SubmitCameraUp), so the turn of the
-    // camera keeps double intermediates and its order of operations: here, in AutoLevel, LimitTurn
-    // and TurnAndPlace.
+    // The up axis of the camera steers the ship (IBehaviorManager::SubmitCameraUp). The order of
+    // the calculations here, in AutoLevel, LimitTurn and TurnAndPlace decides the last bit.
 
-    // a x b, the terms in double.
     // Retail: 0x0051a0c0
     Vector CrossExact(Vector const& a, Vector const& b)
     {
@@ -94,7 +85,7 @@ namespace
         return (double)a.z * b.z + (double)a.y * b.y + (double)a.x * b.x;
     }
 
-    // Two turns of a matrix in place: pitch works on columns 1 and 2, yaw on columns 0 and 2.
+    // Turns by an angle in radians: pitch about the x axis, yaw about the y axis.
     void RotatePitchRows(Matrix& matrix, double angle)
     {
         const float cosA = (float)cos(angle);
@@ -131,14 +122,14 @@ namespace
         return GameCameraWatchedShip(cam);
     }
 
-    // The reset solve of an attach adds s_SwitchOffset (in the ship's axes) to the camera
-    // offset while s_SwitchOffsetSet holds.
+    // Added to the offset of the camera in the first solve after an attach, in the axes of the
+    // ship.
     Vector s_SwitchOffset = {0.0f, 0.0f, 0.0f};
     bool s_SwitchOffsetSet = false;
 
-    // The ship's movement during one frame in its own axes, for the attach of a running view
-    // switch: nothing in a letterboxed cutscene or below 8 frames per second. A ship in a trade
-    // lane moves forward at the lane speed, which its velocity does not show.
+    // The movement of the ship during one frame in its own axes. False in a letterboxed cutscene
+    // and at a low frame rate. A ship in a trade lane moves at the lane speed, which its velocity
+    // does not show.
     bool SwitchOffset(IObjRW* target, Vector& out)
     {
         if (IsLetterboxVisible())
@@ -164,7 +155,7 @@ namespace
     }
 } // namespace
 
-// Report the level state to the ship even when the toggle is disabled.
+// The ship gets the state also when the key is disabled.
 // Retail: 0x0051a190
 bool CThirdPersonCamera::OnEvent(unsigned msgID)
 {
@@ -173,7 +164,6 @@ bool CThirdPersonCamera::OnEvent(unsigned msgID)
     if (CHUDCamera::OnEvent(msgID))
         return true;
 
-    // Only USER_TOGGLE_LEVEL_CAMERA is this class's own: toggles auto-level.
     if (msgID != USER_TOGGLE_LEVEL_CAMERA)
         return false;
 
@@ -198,19 +188,16 @@ CThirdPersonCamera::CThirdPersonCamera()
 {
     m_HardpointPos = {0.0f, 0.0f, 0.0f};
 
-    // The look offset {0, 7, 60}.
     m_LookOffset = {0.0f, 7.0f, 60.0f};
 
-    // The speed tracker.
     m_SpeedSlack = 0.0f;
     m_SmoothedSpeed = 0.0f;
     m_PrevSpeed = 0.0f;
     m_AccelerationLimit = 40.0f;
 
-    // The orientation history, identity.
     MatrixSetIdentity(m_ResetOrient);
 
-    // The turn angles (radians) and the look-ahead slerp.
+    // In radians, except the slerp amount.
     m_VerticalTurnUpAngle = 0.1f;
     m_TurnLookAheadSlerpAmount = 0.5f;
     m_HorizontalTurnAngle = 0.2f;
@@ -228,18 +215,15 @@ CThirdPersonCamera::CThirdPersonCamera()
     m_AngularSlerpMultiplier = 2.0f;
     m_AngularAcceleration = 0.049087385f;  // pi / 64
 
-    // The pad bytes are not written (the controller is zeroed static storage).
 }
 
 // Retail: 0x00518ad0
 bool CThirdPersonCamera::Activate(int const* viewRect4)
 {
-    // USER_TOGGLE_LEVEL_CAMERA registered on the event handler, then CHUDCamera's activate.
     RegisterEvent(USER_TOGGLE_LEVEL_CAMERA);
     return CHUDCamera::Activate(viewRect4);
 }
 
-// Seed the chase view immediately so the first frame after a switch can reuse it.
 // Retail: 0x00518af0
 void CThirdPersonCamera::Attach(IObjRW* object)
 {
@@ -253,7 +237,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         return;
     }
 
-    // With a client ship, the camera block of its archetype's companion.
+    // The archetype of the ship has the camera settings.
     CEqObj* const ship = WatchedShip(this);
     if (ship != nullptr)
     {
@@ -271,10 +255,9 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         }
     }
 
-    // The up axis is the object's orientation's column 1.
     m_UpAxis = GetMatrixColumn(WatchedObject(this)->GetTransform().rotation, 1);
 
-    // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0, NO_COCKPIT_HARDPOINT_Z).
+    // The cockpit position.
     long hardpointHandle = 0;
     HardpointInfo info;
     if (FindHardpointPS(WatchedObject(this)->GetIndex(), "HpCockpit", hardpointHandle, info))
@@ -286,9 +269,8 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         m_HardpointPos = {0.0f, 0.0f, NO_COCKPIT_HARDPOINT_Z};
     }
 
-    // A reset solve (dt 0) from an identity view, whatever it answers. The ship moves on during
-    // the frame of the switch, so the camera is placed ahead by that movement; otherwise the view
-    // jumps back on the next frame.
+    // The first view after the switch. The ship moves on during this frame, so the camera is placed
+    // ahead by that movement; otherwise the view would jump back in the next frame.
     Transform view;
     TransformSetIdentity(view);
     s_SwitchOffsetSet = SwitchOffset(WatchedObject(this), s_SwitchOffset);
@@ -301,15 +283,13 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     m_JustAttached = true;
 }
 
-// Skip the first solve after attachment but still process the HUD controls.
+// The first update after an attach keeps the view that Attach computed.
 // Retail: 0x00518e40
 void CThirdPersonCamera::Update(float deltaSeconds)
 {
-    // The identity view is built on every call.
     Transform view;
     TransformSetIdentity(view);
 
-    // Skipped for the frame right after an attach.
     if (!m_JustAttached)
     {
         if (Solve(&view, deltaSeconds, false))
@@ -326,30 +306,25 @@ void CThirdPersonCamera::Update(float deltaSeconds)
         }
     }
 
-    // CHUDCamera's update, then the attach latch cleared.
     CHUDCamera::Update(deltaSeconds);
     m_JustAttached = false;
 }
 
-// Place the camera before applying shake so the shake affects only its orientation.
+// The shake changes only the orientation, not the place.
 // Retail: 0x00518f20
 bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool reset)
 {
     if (WatchedShip(this) == nullptr)
         return false;
 
-    // The rotation pointer is kept and read again further down; M is a working copy.
     const Matrix* const shipRot = &WatchedObject(this)->GetTransform().rotation;
     Matrix m = *shipRot;
 
     Vector const shipPosition = WatchedObject(this)->GetPosition();
     float const speed = Length(WatchedObject(this)->GetVelocity());
 
-    // Null allowed.
     IBehaviorManager* const manager = GetBehaviorManager(WatchedObject(this));
 
-    // Seed the tracker with this speed, level axis (0,0,-1), the orientation history
-    // from the object's rotation, up = its column 1, and the manager put in level mode.
     if (reset)
     {
         ResetTracking(speed, manager);
@@ -357,13 +332,12 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
 
     const float lookAhead = TrackSpeed(speed, deltaSeconds);
 
-    // The camera's place in the ship's frame.
+    // In the frame of the ship.
     Vector cameraOffset = m_HardpointPos + m_LookOffset + Vector{0.0f, 0.0f, lookAhead};
     if (reset && s_SwitchOffsetSet)
         cameraOffset += s_SwitchOffset;
 
-    // Auto-level only with the level-camera toggle set, a manager, and the manager's
-    // camera-level status.
+    // [Controls] The player and the ship can both switch the levelling off.
     if (PlayerStart::g_LevelCamera && manager != nullptr && manager->GetCameraLevelStatus())
     {
         AutoLevel(m, shipRot, manager, deltaSeconds);
@@ -386,7 +360,7 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
     return true;
 }
 
-// Seed the speed and orientation history and give the ship the starting camera up axis.
+// Starts with the speed and the orientation of the ship.
 void CThirdPersonCamera::ResetTracking(float speed, IBehaviorManager* manager)
 {
     m_SmoothedSpeed = speed;
@@ -402,21 +376,22 @@ void CThirdPersonCamera::ResetTracking(float speed, IBehaviorManager* manager)
     }
 }
 
-// Return the look-ahead distance including the gap accumulated while catching up to the ship.
+// Returns the distance to look ahead. It includes the gap that grows while the camera catches up
+// with the ship.
 float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
 {
     float acceleration = 0.0f;
     if (deltaSeconds > MIN_DELTA_TIME)
         acceleration = (speed - m_PrevSpeed) / deltaSeconds;
 
-    // The slack grows while the camera is slower than the ship, and raises the catch-up limit.
+    // The gap grows while the camera is slower than the ship; a wider gap allows a faster catch-up.
     m_SpeedSlack = std::max<float>(m_SpeedSlack + (speed - m_SmoothedSpeed) * deltaSeconds, 0.0f);
     float const limit =
         (m_SpeedSlack * m_SpeedSlack * SLACK_ACCEL_SCALE + 1.0f) * m_AccelerationLimit;
 
     if (m_SpeedSlack > SLACK_THRESHOLD || acceleration > limit)
     {
-        // Catch up at the limit, to at most a little more than the ship's speed.
+        // At most a little faster than the ship.
         float const k = m_SpeedSlack * SLACK_CAP_SCALE;
         m_SmoothedSpeed = std::min<float>(m_SmoothedSpeed + limit * deltaSeconds, speed + k * k * speed);
     }
@@ -427,19 +402,16 @@ float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
     return speed * s_ChaseLookAheadTime + m_SpeedSlack;
 }
 
-// Turn m, levelled to m_UpAxis, towards m levelled to the up of the last solve (m_ResetOrient).
-// The manager gets that up, m_UpAxis the resulting one.
+// Turns the up of m from m_UpAxis towards the up of the last frame.
 void CThirdPersonCamera::LevelToResetUp(Matrix& m, IBehaviorManager* manager, float deltaSeconds)
 {
     Vector const historyUp = GetMatrixColumn(m_ResetOrient, 1);
     manager->SubmitCameraUp(historyUp);
 
-    // q(M levelled to m_UpAxis).
     Matrix levelled;
     CameraOrientFromForwardAndUp(&levelled, &m, &m_UpAxis);
     Quaternion const qFromUpAxis = MatrixToQuaternion(levelled);
 
-    // q(M levelled to the reset up).
     CameraOrientFromForwardAndUp(&levelled, &m, &historyUp);
     Quaternion const qFromHistory = MatrixToQuaternion(levelled);
 
@@ -448,7 +420,8 @@ void CThirdPersonCamera::LevelToResetUp(Matrix& m, IBehaviorManager* manager, fl
     m_UpAxis = GetMatrixColumn(m, 1);
 }
 
-// While steering, follow the previous camera up axis. Otherwise follow the ship's requested up.
+// While the player steers, the up axis of the last frame counts; otherwise the one the ship asks
+// for.
 void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds)
 {
     if (manager->GetUserTurningInputState())
@@ -459,8 +432,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
 
     Vector levelUp = manager->GetShipUpDirection();
 
-    // In the two jump tunnel states (the object is tested but not its class), an up
-    // other than exactly (0, 1, 0) is replaced by it and pushed to the manager.
+    // A jump tunnel is always level in the world.
     IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
@@ -475,8 +447,6 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         }
     }
 
-    // M levelled to that up; how far it is from m_UpAxis, and how far the levelled up is
-    // from the ship's own.
     Matrix levelled;
     CameraOrientFromForwardAndUp(&levelled, &m, &levelUp);
     float dot = (float)DotExact(levelUp, m_UpAxis);
@@ -485,8 +455,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
 
     if (dot > LEVEL_TURN_MIN_DOT)
     {
-        // Unless the two ups already agree (|dot| not under 0.9999), turn from M levelled to
-        // m_UpAxis towards `levelled` at (max(dot, 0) + 1) * m_TurnRateScale * dt * 0.5f.
+        // Faster the closer the two ups are.
         if (std::abs(dot) < LEVEL_TURN_MAX_DOT)
         {
             Matrix fromUpAxis;
@@ -507,12 +476,12 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
     }
     else if ((double)upAgree > LEVEL_UP_AGREE_DOT)
     {
-        // Almost opposite, but the ship's own up agrees: adopt it without turning.
+        // Almost opposite, but the ship's own up agrees: taken over without a turn.
         m_UpAxis = levelUp;
     }
 }
 
-// The pitch and yaw the camera takes from the axis throttle in the camera's own frame.
+// The turn of the camera from the steering, in its own frame.
 Matrix CThirdPersonCamera::ThrottleTurn(Vector const& localThrottle) const
 {
     Matrix turn;
@@ -524,7 +493,7 @@ Matrix CThirdPersonCamera::ThrottleTurn(Vector const& localThrottle) const
     }
     else
     {
-        // Not above zero, or NaN: the down angle, and yaw scaled by |x| * 0.8f + 1.0.
+        // Downwards, with more yaw.
         RotatePitchRows(turn, -((double)localThrottle.x * m_VerticalTurnDownAngle));
         double const scale = (double)std::abs(localThrottle.x) * DOWN_TURN_YAW_SCALE + 1.0;
         RotateYawRows(turn, scale * -((double)localThrottle.y * m_HorizontalTurnAngle));
@@ -532,13 +501,11 @@ Matrix CThirdPersonCamera::ThrottleTurn(Vector const& localThrottle) const
     return turn;
 }
 
-// The slerp fraction of this frame's turn by `angle`: the turn rate W = angle / dt, its growth
-// capped by m_AngularAcceleration; the fraction dt / angle * W (1.0f for an angle not above 1e-4),
-// capped by m_AngularSlerpMultiplier -- which then also recomputes W from the rounded 1/dt. W is
-// kept in m_PrevAngularRate.
+// Returns how far to turn towards an angle in this frame, from 0 to 1. The turn rate and its growth
+// are limited.
 float CThirdPersonCamera::LimitTurn(float angle, float deltaSeconds)
 {
-    // Both limits are per frame at TURN_LIMIT_FRAME_RATE; scale to this frame's length (CB-174).
+    // The limits are per frame at TURN_LIMIT_FRAME_RATE (CB-174).
     const float frameScale = TURN_LIMIT_FRAME_RATE * deltaSeconds;
     const float angularAcceleration = m_AngularAcceleration * frameScale;
     const float angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
@@ -559,27 +526,22 @@ float CThirdPersonCamera::LimitTurn(float angle, float deltaSeconds)
     return fraction;
 }
 
-// Turn m for this frame. Returns the camera's offset from the ship, taken before m is blended for
-// the look-ahead.
+// Turns m for this frame and returns the offset of the camera from the ship. The look-ahead changes
+// m afterwards.
 Vector CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector const& cameraOffset,
                                         float deltaSeconds)
 {
-    // The frame's turn (the throttle, then a slerp towards the level frame), the placement and
-    // the new level axis and history.
-    // q(M) before the turn.
     Quaternion const qBeforeTurn = MatrixToQuaternion(m);
 
-    // The ship's axis throttle, into M's frame.
     Vector throttle = {0.0f, 0.0f, 0.0f};
     WatchedObject(this)->GetAxisThrottle(throttle);
     m = MultiplyMatrices(m, ThrottleTurn(InverseRotateVector(m, throttle)));
 
-    // The level axis through the ship's live rotation, against M's column 1.
+    // The axis that stays level, in the world.
     Vector const levelDir = RotateVector(*shipRot, m_LevelAxis);
     Vector const camUp = GetMatrixColumn(m, 1);
 
-    // Unless the two are (anti)parallel, the target frame is {normalise(levelDir x camUp),
-    // normalise(that x levelDir), -levelDir} by columns; otherwise M itself.
+    // The orientation to turn towards. m itself when the axis is parallel to the up of the camera.
     Matrix targetFrame;
     if (std::abs(DotExact(camUp, levelDir)) < LEVEL_AXIS_MAX_DOT)
     {
@@ -599,7 +561,7 @@ Vector CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector
     Quaternion const qTarget = MatrixToQuaternion(targetFrame);
     Quaternion const qTurned = MatrixToQuaternion(m);
 
-    // The angle between their column 2s, at most a quarter turn.
+    // At most a quarter turn.
     float const cosValue =
         std::clamp((float)DotExact(GetMatrixColumn(m, 2), GetMatrixColumn(targetFrame, 2)), 0.0f, 1.0f);
     float const angle = (float)std::acos((double)cosValue);
@@ -609,17 +571,18 @@ Vector CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector
     m = QuaternionToMatrix(BlendQuaternions(qTarget, qTurned, fraction));
     Vector const offset = RotateVector(m, cameraOffset);
 
-    // The new level axis = -(ship rotation^T * M's column 2).
+    // In the frame of the ship.
     m_LevelAxis = -InverseRotateVector(*shipRot, GetMatrixColumn(m, 2));
 
-    // The history = M, then M = slerp(q(M), q(before), m_TurnLookAheadSlerpAmount).
+    // The next frame starts from the orientation without the look-ahead.
     m_ResetOrient = m;
     Quaternion const qAfterTurn = MatrixToQuaternion(m);
     m = QuaternionToMatrix(BlendQuaternions(qAfterTurn, qBeforeTurn, m_TurnLookAheadSlerpAmount));
     return offset;
 }
 
-// Validate the aspect and warn about obsolete settings. Attach reads the ship's camera data.
+// Reads no settings: they come from the ship archetype. False when the file is missing or the view
+// is not 4:3.
 // Retail: 0x005187d0
 bool CThirdPersonCamera::Load(const char* cockpitINIPath)
 {
@@ -633,8 +596,7 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
         ok = false;
     }
 
-    // Every header is walked only to warn about [ThirdPerson]; no key is read from it. The
-    // camera's real parameters come from the ship archetype (in Attach()).
+    // An obsolete [ThirdPerson] section only gives a warning.
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("ThirdPerson"))
@@ -644,7 +606,6 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
         }
     }
 
-    // The 4:3 aspect sanity check, read through the virtual FOV getters.
     ICamera* const space = AsCamera(SpaceCameraOf(this));
 
     float const aspect = std::tan(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS_FLOAT) /

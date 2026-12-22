@@ -1,5 +1,4 @@
-// The base in-flight camera: CSpaceCamera implements the common 20-method ICamera prefix, and
-// CGameCamera and the concrete camera modes derive from it.
+// CSpaceCamera, the base class of the in-flight cameras.
 //
 // Retail: freelancer.exe, the camera base class.
 
@@ -12,8 +11,7 @@ struct CSpaceCamera;
 struct CGameCamera;
 struct IObjRW;
 
-// The four ints of a view rectangle (Viewport and the viewRect4 arguments), inclusive pixel
-// edges.
+// The edges of a view rectangle, inclusive pixels.
 enum ViewRectEdge
 {
     VIEW_RECT_LEFT = 0,
@@ -23,8 +21,7 @@ enum ViewRectEdge
     VIEW_RECT_EDGE_COUNT = 4
 };
 
-// The base in-flight camera. The world and view blocks are each one Transform: an orientation
-// followed by a position.
+// A camera with a perspective view.
 struct CSpaceCamera : ICamera
 {
     Genresult DACOM_API QueryInterface(char const* iid, void** out) override;
@@ -49,104 +46,75 @@ struct CSpaceCamera : ICamera
     bool SetProperty(char const* key, char const* value) override;
 
     void MarkViewDirty() { ViewDirty = true; }
-    // Row 0 of the cached view minus Shear times row 2, and the view position's x likewise:
-    // x' = x - Shear * z.
+    // Shifts the view sideways in proportion to the depth: x' = x - shear * z.
     void ShearView(double shear);
     void RaiseCut() { Cut = true; }
     void ClearCut() { Cut = false; }
 
-    // Orientation (row-major; ctor writes identity), then position
     Transform WorldXform;
-    bool ViewDirty;            // ctor sets it; GetViewTransform() clears it after rebuilding
-    // Cached transpose of the rotation and negative rotated position
+    bool ViewDirty;            // ViewXform must be computed again
+    // The inverse of WorldXform.
     Transform ViewXform;
-    float  ScreenCenterX;       // NOT initialised by the base ctor
-    float  ScreenCenterY;       // NOT initialised by the base ctor
-    float  HalfWidth;           // 320.0f
-    float  HalfHeight;          // 240.0f
-    float  XScale;              // HalfWidth / tan(HalfFovX)
-    float  YScale;              // -HalfHeight / tan(FovYDeg)
-    Vector  PlaneX;           // normalise(1, 0, tan(HalfFovX))
-    Vector  PlaneY;           // normalise(0, 1, tan(FovYDeg))
-    float  HalfFovXDeg;         // 35.0f
-    float  FovYDeg;             // vertical half-angle in degrees
-    float  Aspect;              // 1.3333334f
-    float  ZNear;               // 3.0f
-    float  ZFar;                // 250000.0f
-    // The viewport, as Common's ViewRect: left, top, right, bottom in pixels, four INTS.
-    // GetViewport() hands the whole thing out and the base ctor leaves it alone -- it is
-    // SetViewport() (and its two-argument twin SetViewportEx()) that fills it in, deriving the
-    // aspect, the half-extents, the screen centre and both frustum planes from it.
+    float  ScreenCenterX;       // set by SetViewport
+    float  ScreenCenterY;
+    float  HalfWidth;
+    float  HalfHeight;
+    float  XScale;
+    float  YScale;
+    Vector  PlaneX;           // the normal of the right edge of the frustum, in the frame of the
+                              // camera
+    Vector  PlaneY;           // the normal of the top edge
+    float  HalfFovXDeg;         // half the horizontal angle, in degrees, on a 4:3 screen
+    float  FovYDeg;             // half the vertical angle, in degrees
+    float  Aspect;
+    float  ZNear;
+    float  ZFar;
+    // ViewRectEdge.
     int    Viewport[4];
-    // The view jumped this frame: set on a hard cut, cleared after the scene draw.
+    // The view jumped in this frame. Cleared after the scene is drawn.
     bool Cut;
 
-    // A camera at the origin with a horizontal half-angle of 35 degrees and an aspect of 4:3.
+    // At the origin, half the horizontal angle 35 degrees, aspect 4:3.
     CSpaceCamera();
 
-    // A NON-virtual method. Takes the HALF horizontal angle in degrees, stores it in
-    // HalfFovXDeg, derives the vertical half-angle in FovYDeg through the live aspect and
-    // rebuilds both frustum planes and both screen scales. The ctor and the "fovx" branch of
-    // SetProperty() are inlined copies of exactly this; the CGameCamera ctor calls it.
+    // Half the horizontal angle, in degrees. The vertical one follows from the aspect.
     void SetHalfFovX(float halfFovXDeg);
 
-    // The vertical twin of the one above: stores FovYDeg, derives the horizontal half-angle in
-    // HalfFovXDeg through the live aspect, then rebuilds both frustum planes and both screen
-    // scales. The "fovy" branch of SetProperty() is an inlined copy; ShipViewControl's draw
-    // calls it.
+    // Half the vertical angle, in degrees. The horizontal one follows from the aspect.
     void SetFovY(float fovYDeg);
 
-    // The other non-virtual rebuild, and the mirror image of the one above: the
-    // HALF-FOV is held fixed and the VIEWPORT changes, so the aspect comes out of the rectangle
-    // rather than out of the ini. Stores the four edges in Viewport, derives the aspect, both
-    // half-extents, the screen centre and the vertical half-angle, then rebuilds the two frustum
-    // planes and both screen scales.
-    //
-    // ViewRect4 is Common's ViewRect: left, top, right, bottom, INCLUSIVE (extents are
-    // `right - left + 1` and `bottom - top + 1`).
-    //
-    // Always returns true.
+    // viewRect4: ViewRectEdge. The aspect comes from the rectangle, the horizontal angle stays.
+    // Always true.
     bool SetViewport(const int* viewRect4);
 
-    // The same body as SetViewport() with two differences: it takes a second argument and it
-    // returns nothing. The second argument is never read.
+    // SetViewport. param2 is not used.
     void SetViewportEx(const int* viewRect4, int param2);
 
-    // ZNear and ZFar written.
     void SetNearFar(float zNear, float zFar);
 
-    // With effects, sun and sun effects enabled, walk the environment-effect list around the
-    // first-person cockpit draw: before, each entry's begin method with (camera, 1.0f), or its
-    // scale set to 1.0f when fully inside a field; after, each entry's end method with
-    // (camera, 1.0f). The first-person DrawScene() calls both.
+    // The sun and other effects around the draw of the cockpit.
     void EnvFXBeginCockpitPass();
     void EnvFXEndCockpitPass();
 
-    // The camera-space point on the near plane under a screen pixel:
-    // ((x - cx) * (znear / xscale), (y - cy) * (znear / yscale), -znear).
+    // The point on the near plane under a pixel, in the frame of the camera.
     void ScreenToNearPlane(Vector& out, float screenX, float screenY) const;
 
 private:
-    // FovYDeg, both frustum planes and both screen scales from HalfFovXDeg, Aspect and the
-    // half-extents.
+    // From HalfFovXDeg, Aspect and the half sizes.
     void RebuildProjection();
-    // The X frustum plane and XScale, and the Y plane and YScale.
     void RebuildPlaneX(double tanX);
     void RebuildPlaneY(double tanY);
 };
 
 inline ICamera* AsCamera(CSpaceCamera* cam) { return cam; }
 
-// The Hor+ factor for this camera's stored viewport (Widescreen.h).
-// HalfFovXDeg is the horizontal half-angle on a 4:3 surface; the planes, XScale and FovYDeg use
-// tan(HalfFovXDeg) times this factor.
+// The view of this camera is wider than on a 4:3 screen by this factor (Widescreen.h).
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam);
 
-// The eight cameras CSpaceApp::SwitchCameraMode selects between, all members of the in-flight
-// controller.
+// The cameras of CSpaceApp.
 enum SpaceCameraMode
 {
-    SPACE_CAMERA_NONE = -1,         // no camera selected
+    SPACE_CAMERA_NONE = -1,
     SPACE_CAMERA_FIRST_PERSON = 0,
     SPACE_CAMERA_THIRD_PERSON = 1,
     SPACE_CAMERA_TURRET      = 2,
@@ -158,82 +126,59 @@ enum SpaceCameraMode
     SPACE_CAMERA_COUNT       = 8
 };
 
-// The in-flight camera controller's functions (the camera switch, the active camera, the
-// docking and script cameras) are static members of CSpaceApp (SpaceApp.h).
-
-// The first-person, third-person and turret cameras inside the in-flight controller.
 CGameCamera* GetFirstPersonSpaceCamera();
 CGameCamera* GetThirdPersonSpaceCamera();
 CGameCamera* GetTurretSpaceCamera();
 
-// SpaceCommand::ActivateSubOp of the activate-item command.
+// SpaceCommand::ActivateSubOp
 enum ActivateSubOp
 {
-    ACTIVATE_SUB_OP_DEACTIVATE = 0, // the equipment off
-    ACTIVATE_SUB_OP_ACTIVATE = 1,   // on
+    ACTIVATE_SUB_OP_DEACTIVATE = 0,
+    ACTIVATE_SUB_OP_ACTIVATE = 1,
     ACTIVATE_SUB_OP_TOGGLE = 2,
-    ACTIVATE_SUB_OP_EXCLUSIVE = 3,  // on, and every other of the same type off (next / previous item)
-    ACTIVATE_SUB_OP_SYNC_TYPE = 4   // every equipment of the type takes this one's active state
+    ACTIVATE_SUB_OP_EXCLUSIVE = 3,  // every other equipment of the type is switched off
+    ACTIVATE_SUB_OP_SYNC_TYPE = 4   // every equipment of the type gets the state of this one
 };
 
-// The command record SpaceSendCommand() routes and the watched ship reads. HUD_Button's click
-// zeroes it and sets the id; the other posters fill the target or equipment
-// fields as well.
+// A command to the camera, the HUD and the ship.
 struct SpaceCommand
 {
-    int ID;                        // the USER_* id; 0 ends routing after the camera's first look
+    int ID;                        // USER_*
     union
     {
-        unsigned ObjectID;         // USER_SET_TARGET: the target's object id
+        unsigned ObjectID;         // USER_SET_TARGET
         struct
         {
-            // USER_USE_ITEM / USER_ACTIVATE_ITEM: the equipment id; 0 with
-            // EquipIDHigh 0: none
+            // USER_USE_ITEM and USER_ACTIVATE_ITEM. No equipment when both halves are 0.
             unsigned short EquipID;
-            // The high half: tested with EquipID, zeroed when it is set
             unsigned short EquipIDHigh;
         };
     };
     union
     {
-        unsigned SubObjectID;      // USER_SET_TARGET: the target's sub-object id
-        // USER_ACTIVATE_ITEM: an ActivateSubOp; the ship's handler rewrites
-        // it to ACTIVATE_SUB_OP_EXCLUSIVE
+        unsigned SubObjectID;      // USER_SET_TARGET
+        // USER_ACTIVATE_ITEM: an ActivateSubOp.
         int ActivateSubOp;
     };
-    Vector TargetPos;              // USER_USE_ITEM's fire target
+    Vector TargetPos;              // USER_USE_ITEM
 };
 
-// Route a command through the in-flight camera controller. False when no controller exists;
-// otherwise the active camera sees it through FilterCommand(), a record whose id is then 0 is
-// consumed, HandleCommand() may consume it, and ids above 0xe go on to the watched client
-// ship's command handler. True whenever the controller exists and the id is above 0xe or a
-// camera consumed it.
+// Offers the command to the active camera, then to the ship. True when it was taken, and for every
+// id above USER_EVENTS.
 bool SpaceSendCommand(SpaceCommand* command);
 
-// USER_SET_TARGET through SpaceSendCommand: a zeroed record with the target's object and
-// sub-object ids.
 bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID);
 
-// USER_ACTIVATE_ITEM through SpaceSendCommand: a zeroed record with the equipment id and the
-// sub-operation.
 bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp);
 
-// Is the camera GetClientSoundListenerObject() hands out the first-person camera?
 bool IsFirstPersonCameraCurrent();
 
-// The tail the script and static cameras run when they take the view and when they give it
-// back: IServer::SPRequestInvincibility for the player's ship, so it is invincible while the
-// view is cinematic. Does nothing without a player object, which is the only guard.
+// Makes the player's ship invincible while the view belongs to a cutscene.
 void NotifyCinematicView(bool active);
 
-// 0.95f. It is a cosine: the view direction may rotate by up to ~18.2 degrees across a camera
-// switch before the switch counts as a cut.
+// A turn of the view by more than about 18 degrees is a cut.
 extern const float SPACE_CAMERA_CUT_COSINE;
 
-// CSpaceApp::InstallCamera's closing test. Both orientations are nine floats, row-major; the
-// axis compared is COLUMN 2 -- elements 2, 5 and 8. Only a strict, ordered "less than" cuts: a
-// NaN anywhere does NOT count as a cut on its own. Having had no previous camera does count,
-// unconditionally.
+// True for a cut: the view turned too far or there was no camera before.
 bool SpaceCameraIsHardCut(Matrix const& oldOrientation, Matrix const& newOrientation,
                           bool hadNoPreviousCamera);

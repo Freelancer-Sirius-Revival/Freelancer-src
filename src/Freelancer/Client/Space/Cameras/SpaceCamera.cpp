@@ -1,10 +1,4 @@
-// The in-flight camera base class (CSpaceCamera), the camera mode dispatcher and the camera
-// install.
-//
-// What is here: the base camera, all twenty interface methods, the mode dispatch and the camera
-// install. The eight derived cameras the in-flight controller embeds live in their own files
-// (FirstPersonCamera, ThirdPersonCamera, TurretCamera, RearViewCamera, DeathCamera, ScriptCamera,
-// StaticCamera, DockingCamera) and are members of the controller CSpaceApp (SpaceApp.h).
+// The base class of the in-flight cameras, and the part of CSpaceApp that switches between them.
 //
 // Retail: freelancer.exe, the camera base class and Client\space\space.cpp (the mode dispatch,
 // the install and the camera accessors).
@@ -43,10 +37,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The base ctor's literals.
     const double RADIANS_TO_DEGREES = 57.29577791868205;
     const float  HALF_FOV_X_DEGREES = 35.0f;
     const float  DEFAULT_ASPECT = 1.3333334f;
@@ -55,7 +47,7 @@ namespace
     const float  DEFAULT_HALF_WIDTH = 320.0f;
     const float  DEFAULT_HALF_HEIGHT = 240.0f;
 
-    // The "fovx" and "fovy" properties carry the FULL angle.
+    // The properties "fovx" and "fovy" give the full angle.
     const double FULL_FOV_TO_HALF = 0.5;
 
     float TangentToDegrees(double tangent)
@@ -64,7 +56,6 @@ namespace
     }
 } // namespace
 
-// The camera for one of SwitchCameraMode()'s names.
 CGameCamera* CSpaceApp::CameraForSlot(SpaceCameraMode slot)
 {
     switch (slot)
@@ -98,7 +89,7 @@ void CSpaceCamera::RebuildPlaneY(double tanY)
 
 void CSpaceCamera::RebuildProjection()
 {
-    // Hor+: HalfFovXDeg keeps the 4:3 angle, the frustum takes the widened one.
+    // HalfFovXDeg is the angle on a 4:3 screen; the frustum is wider on a wide screen.
     double const tanX = tan((double)HalfFovXDeg * DEGREES_TO_RADIANS_FLOAT) *
                         SpaceCameraHorPlusScale(this);
     float const tanY = (float)(tanX / Aspect);
@@ -110,7 +101,7 @@ void CSpaceCamera::RebuildProjection()
 
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam)
 {
-    // Inclusive edges, as SetViewport() counts them.
+    // The edges are inclusive.
     return WidescreenHorPlusScale((long long)cam->Viewport[VIEW_RECT_RIGHT] -
                                   cam->Viewport[VIEW_RECT_LEFT] + 1);
 }
@@ -122,15 +113,14 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
     RebuildProjection();
 }
 
-// The input is a vertical half-angle in degrees.
+// fovYDeg: half the vertical angle.
 // Retail: 0x0040fa10
 void CSpaceCamera::SetFovY(float fovYDeg)
 {
     FovYDeg = fovYDeg;
     double const tanY = tan((double)fovYDeg * DEGREES_TO_RADIANS_FLOAT);
     double const tanX = tanY * Aspect;
-    // Hor+: HalfFovXDeg is the 4:3 angle the widened tangent came from, not the angle of that
-    // tangent itself.
+    // The angle on a 4:3 screen.
     HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
     RebuildPlaneX(tanX);
     RebuildPlaneY(tanY);
@@ -139,12 +129,11 @@ void CSpaceCamera::SetFovY(float fovYDeg)
 // Retail: 0x0040fb60
 void CSpaceCamera::SetNearFar(float zNear, float zFar)
 {
-    // Write ZNear and ZFar. No test of `this`.
     ZNear = zNear;
     ZFar = zFar;
 }
 
-// Rebuild the projection from inclusive pixel bounds while keeping the stored horizontal angle.
+// viewRect4: inclusive pixel edges. The horizontal angle stays.
 // Retail: 0x0040fd60
 bool CSpaceCamera::SetViewport(const int* viewRect4)
 {
@@ -153,7 +142,6 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
     Viewport[VIEW_RECT_RIGHT] = viewRect4[VIEW_RECT_RIGHT];
     Viewport[VIEW_RECT_BOTTOM] = viewRect4[VIEW_RECT_BOTTOM];
 
-    // Both extents are the difference PLUS ONE (inclusive edges).
     const int width = Viewport[VIEW_RECT_RIGHT] - Viewport[VIEW_RECT_LEFT] + 1;
     const int height = Viewport[VIEW_RECT_BOTTOM] - Viewport[VIEW_RECT_TOP] + 1;
 
@@ -170,7 +158,6 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
 // Retail: 0x0040fb80
 void CSpaceCamera::SetViewportEx(const int* viewRect4, int)
 {
-    // See the header: the flag really is dead.
     SetViewport(viewRect4);
 }
 
@@ -198,28 +185,25 @@ const float SPACE_CAMERA_CUT_COSINE = 0.95f;
 bool SpaceCameraIsHardCut(Matrix const& oldOrientation, Matrix const& newOrientation,
                           bool hadNoPreviousCamera)
 {
-    // No camera before this one always counts as a cut.
+    // The first camera counts as a cut.
     float const cosine =
         Dot(GetMatrixColumn(oldOrientation, 2), GetMatrixColumn(newOrientation, 2));
     return cosine < SPACE_CAMERA_CUT_COSINE || hadNoPreviousCamera;
 }
 
-// Save the old orientation for cut detection before detaching the sound listener.
 // Retail: 0x00549bc0
 void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
 {
     if (g_SpaceApp.m_ActiveCamera == newCam && !force)
         return;
 
-    // The outgoing camera's transform, read BEFORE anything is torn down; without one an
-    // identity. Only the 3x3 part is read again, by the cut test.
+    // Only the orientation is used, by the test for a cut.
     Transform saved;
     if (g_SpaceApp.m_ActiveCamera != nullptr)
         saved = AsCamera(g_SpaceApp.m_ActiveCamera)->GetTransform();
     else
         TransformSetIdentity(saved);
 
-    // Deactivate(); SetClientSoundListenerObject(nullptr) drops the sound listener.
     bool wasNone = false;
     if (g_SpaceApp.m_ActiveCamera != nullptr)
     {
@@ -234,7 +218,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
 
     if (newCam != nullptr)
     {
-        // The game window's client rect as an inclusive view rect.
+        // With inclusive edges.
         RECT client;
         GetClientRect(g_ClientGlobals.Window, &client);
         int view[VIEW_RECT_EDGE_COUNT];
@@ -243,11 +227,9 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
         view[VIEW_RECT_RIGHT] = client.right - 1;
         view[VIEW_RECT_BOTTOM] = client.bottom - 1;
 
-        // Attach to the player before activating the viewport.
         newCam->Attach(GetPlayerObjRW());
 
-        // Activate() with that rect when both extents are positive (signed), else with the
-        // surface's. The result is not read.
+        // A window without a size takes the size of the surface.
         if (view[VIEW_RECT_RIGHT] <= 0 || view[VIEW_RECT_BOTTOM] <= 0)
         {
             view[VIEW_RECT_RIGHT] = (int)g_RenderSurfaceWidth - 1;
@@ -255,9 +237,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
         }
         newCam->Activate(view);
 
-        // The fog colour at the camera's position becomes the clear colour (colour and depth
-        // clear), then Clear() clears now. Every camera the controller installs is a
-        // CGameCamera.
+        // The picture starts in the fog colour of the camera's position.
         unsigned char fog[4];
         StarSysGetFogColor(AsCamera(newCam)->GetPosition(), fog);
         CGameCamera* const game = newCam;
@@ -275,8 +255,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
     else
         TransformSetIdentity(current);
 
-    // A cut raises Cut on the active camera, re-read from the controller -- null after a
-    // switch to nothing, so no flag then.
+    // Null after a switch to no camera.
     if (SpaceCameraIsHardCut(saved.rotation, current.rotation, wasNone) &&
         g_SpaceApp.m_ActiveCamera != nullptr)
         g_SpaceApp.m_ActiveCamera->RaiseCut();
@@ -284,8 +263,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
 
 bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
 {
-    // The in-flight init hands the SAME path to all four cockpit cameras, in this order. The
-    // third-person, turret and rear-view results are folded into one.
+    // All four read the same file.
     bool ok = true;
     g_SpaceApp.m_FirstPerson.Load(cockpitINIPath);
     ok = g_SpaceApp.m_ThirdPerson.Load(cockpitINIPath) && ok;
@@ -294,13 +272,11 @@ bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
     return ok;
 }
 
-// Script mode forces reactivation even if the script camera is already active.
+// Script mode activates the script camera again when it is already active.
 // Retail: 0x00549e70
 CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTarget)
 {
-    // The name is copied into a 0x20-byte buffer first, so a name longer than 31 characters is
-    // silently truncated before the comparisons; the truncation decides
-    // which mode a long string lands in.
+    // A name is cut after 31 characters.
     char name[0x20];
     name[0] = 0;
     if (modeName != nullptr)
@@ -321,13 +297,11 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
 
     if (strcmp(name, "player") == 0)
     {
-        // The rear and turret views are closed (here and in the next two branches).
         CloseRearAndTurretViewsForDocking();
         if (g_SpaceApp.m_PlayerPreference == SPACE_CAMERA_FIRST_PERSON)
             selected = SPACE_CAMERA_FIRST_PERSON;
         else if (g_SpaceApp.m_PlayerPreference == SPACE_CAMERA_THIRD_PERSON)
             selected = SPACE_CAMERA_THIRD_PERSON;
-        // Any other stored value selects nothing at all, but still reaches the crosshair branch.
         crosshair = true;
     }
     else if (strcmp(name, "first_person") == 0)
@@ -373,35 +347,32 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     }
     else
     {
-        // Unknown name: returns immediately without even touching the cursor.
+        // An unknown name changes nothing.
         return nullptr;
     }
 
     if (crosshair)
     {
-        // The five piloting modes select the "Cross" cursor and turn the software-cursor draw
-        // latch on. Reached even when "player" selected nothing.
+        // The modes in which the player flies show the crosshair, also when "player" selects no
+        // camera.
         MouseSetCursor("Cross", true);
         SetClientMouseCursorDrawFlag(true);
     }
     else
     {
-        // The four cinematic modes only turn the latch off.
         SetClientMouseCursorDrawFlag(false);
     }
 
-    // "player" with a stored preference other than 0/1 installs nothing and returns null.
+    // "player" selects no camera when the stored preference is neither first nor third person.
     if (selected == SPACE_CAMERA_NONE)
         return nullptr;
 
     CGameCamera* cam = CameraForSlot(selected);
 
-    // The "script" flag is the force argument.
     InstallCamera(cam, script);
 
     if (attachTarget != nullptr)
     {
-        // An explicit target overrides the default player attachment.
         cam->Attach(attachTarget);
     }
 
@@ -410,7 +381,6 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
 
 void CSpaceApp::ReleaseCameraParts()
 {
-    // Only the first-person camera has a mesh to release.
     g_SpaceApp.m_FirstPerson.ReleaseMesh();
 }
 
@@ -428,29 +398,24 @@ void CSpaceApp::RaiseActiveCameraCut()
 
 bool CSpaceApp::IsCameraControllerReady()
 {
-    // m_CameraReady is written only by the space init and teardown, both in SpaceApp.cpp.
     return g_SpaceApp.m_CameraReady;
 }
 
-// A filter consumes a command by clearing its id. A handler consumes it by returning true.
+// A filter takes a command by setting its id to 0, a handler by returning true.
 // Retail: 0x0054bcb0
 bool SpaceSendCommand(SpaceCommand* command)
 {
-    // m_CameraReady is the "controller exists" flag.
     if (!CSpaceApp::IsCameraControllerReady())
         return false;
 
-    // The active camera is read again before every use.
+    // A command can switch the camera, so the active one is read again before every use.
     CGameCamera* camera = CSpaceApp::GetActiveCamera();
     if (camera != nullptr)
     {
-        // FilterCommand(); the result is ignored, but a record whose id it cleared to 0 is
-        // consumed.
         camera->FilterCommand(command);
         if (command->ID == 0)
             return true;
 
-        // HandleCommand(); true consumes the record.
         camera = CSpaceApp::GetActiveCamera();
         if (camera->HandleCommand(command))
             return true;
@@ -458,22 +423,17 @@ bool SpaceSendCommand(SpaceCommand* command)
         camera = CSpaceApp::GetActiveCamera();
     }
 
-    // Ids up to USER_EVENTS stop here, unconsumed.
     if (command->ID <= (int)USER_EVENTS)
         return false;
 
     if (camera == nullptr)
         return true;
 
-    // The camera's watched object, when it is a ship, gets the record through HandleEquipMsg(),
-    // result ignored.
+    // The ship carries out the rest.
     CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(camera->GetWatched()));
-    // ClientGameobjKind::SHIP is the ship bucket: the object is a CClientShipGameobj, whose
-    // HandleEquipMsg() overrides CClientEquippedObj's.
     if (object != nullptr && object->GetManagerKind() == ClientGameobjKind::SHIP)
         static_cast<CClientShipGameobj*>(object)->HandleEquipMsg(command);
 
-    // Every path past the id test answers true.
     return true;
 }
 
@@ -498,7 +458,6 @@ bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp)
 // Retail: 0x0054bd40
 bool CSpaceApp::IsInitInProgress()
 {
-    // m_InitInProgress is written only by the space init.
     return g_SpaceApp.m_InitInProgress;
 }
 
@@ -523,7 +482,6 @@ CGameCamera* GetTurretSpaceCamera()
 // Retail: 0x0054bc80
 bool IsFirstPersonCameraCurrent()
 {
-    // Whether the sound listener is the first-person camera.
     return GetClientSoundListenerObject() ==
            static_cast<ICamera*>(CSpaceApp::CameraForSlot(SPACE_CAMERA_FIRST_PERSON));
 }
@@ -531,11 +489,10 @@ bool IsFirstPersonCameraCurrent()
 // Retail: 0x0054bca0
 bool CSpaceApp::IsDockingCameraCurrent()
 {
-    // The same against the docking camera.
     return GetClientSoundListenerObject() == static_cast<ICamera*>(&g_SpaceApp.m_Docking);
 }
 
-// Request or release invincibility for the player ship through the local server.
+// The player's ship is invincible during a cutscene.
 void NotifyCinematicView(bool active)
 {
     IObjRW* const ship = GetPlayerObjRW();
@@ -551,14 +508,12 @@ void NotifyCinematicView(bool active)
 // Retail: 0x0054bb90
 void CSpaceApp::SetDockingCameraTransform(const Transform* csys)
 {
-    // The docking camera's transform and view-dirty byte are written BEFORE the guard, so they
-    // land even when no controller exists.
+    // Also without a controller.
     CSpaceCamera* const docking = &g_SpaceApp.m_Docking;
     docking->WorldXform.rotation = csys->rotation;
     docking->WorldXform.translation = csys->translation;
     docking->MarkViewDirty();
 
-    // m_CameraReady, the "controller exists" flag.
     if (g_SpaceApp.m_CameraReady)
         SwitchCameraMode("docking", nullptr);
 }
@@ -566,8 +521,7 @@ void CSpaceApp::SetDockingCameraTransform(const Transform* csys)
 // Retail: 0x0054bbd0
 void CSpaceApp::BeginDockingCameraSequence(float seconds)
 {
-    // The active camera must be the docking camera, or an error is logged -- and it is armed
-    // anyway.
+    // Logs an error when another camera is active, but starts the sequence.
     if (g_SpaceApp.m_ActiveCamera != &g_SpaceApp.m_Docking)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
@@ -581,14 +535,11 @@ void CSpaceApp::BeginDockingCameraSequence(float seconds)
 // Retail: 0x0054bb10
 void CSpaceApp::SetupScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName)
 {
-    // CScriptCamera::Setup() with the arguments reordered, before the guard like
-    // SetDockingCameraTransform().
     g_SpaceApp.m_Script.Setup(scriptName, object, transform);
 
     if (g_SpaceApp.m_CameraReady)
         SwitchCameraMode("script", nullptr);
 
-    // Raised on both paths. The frame and the teardown drop it.
     g_SpaceApp.m_ScriptCameraLatch = true;
 }
 
@@ -680,11 +631,11 @@ bool DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, cons
 {
     Vector const local = InverseTransformPoint(WorldXform, *world);
 
-    // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
+    // A point exactly on the near plane is projected.
     if (!(-ZNear >= local.z))
         return false;
 
-    // The coordinates become pixel positions, so each is rounded once.
+    // The rounding of the coordinates decides the pixel.
     double const invZ = -1.0 / local.z;
     *outX = (float)((double)local.x * XScale * invZ + ScreenCenterX);
     *outY = (float)((double)local.y * YScale * invZ + ScreenCenterY);
@@ -692,11 +643,10 @@ bool DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, cons
     return true;
 }
 
-// Return the world-space direction scaled to reach the near plane.
+// The direction reaches the near plane. In world space.
 // Retail: 0x0040f520
 void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float screenY)
 {
-    // Screen point -> a direction in world space.
     Vector local;
     local.x = (screenX - ScreenCenterX) * (ZNear / XScale);
     local.y = (screenY - ScreenCenterY) * (ZNear / YScale);
@@ -708,12 +658,8 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
 // Retail: 0x0040ffe0
 int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
 {
-    // Classifies a sphere against the frustum and returns a CODE, not a boolean: 1 = outside,
-    // 3 = straddling a plane, 4 = fully inside. The result starts at 4 and is knocked down to 3
-    // by any plane the sphere crosses; any plane it is fully outside of returns 1 immediately.
-    //
-    // The camera looks down -Z, so the distance along the view axis is -z, and the sphere
-    // spans [-z - radius, -z + radius].
+    // The camera looks along -z. The distances stay in double, because the result decides which
+    // objects are drawn and picked.
     const float nearEdge = -center->z - radius;
     const float farEdge = radius - center->z;
 
@@ -724,8 +670,7 @@ int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
     if (nearEdge < ZNear)
         result = SPHERE_STRADDLING;
 
-    // The left/right pair, folded into one test by taking |x|. The distance is never rounded
-    // to float.
+    // Left and right.
     const double distX = (double)fabsf(center->x) * PlaneX.x +
                          (double)PlaneX.z * center->z;
     if (distX > radius)
@@ -733,7 +678,7 @@ int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
     if (distX > -radius)
         result = SPHERE_STRADDLING;
 
-    // The top/bottom pair, same shape.
+    // Top and bottom.
     const double distY = (double)fabsf(center->y) * PlaneY.y +
                          (double)PlaneY.z * center->z;
     if (distY > radius)
@@ -749,7 +694,6 @@ int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
     return result;
 }
 
-// Cache the inverse world transform until the camera moves or turns.
 // Retail: 0x0040f390
 const Transform* DACOM_API CSpaceCamera::GetViewTransform()
 {
@@ -766,7 +710,6 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
 // Retail: 0x0040f4f0
 bool DACOM_API CSpaceCamera::ProjectVec(Vector* outXYZ, const Vector* world)
 {
-    // Project() through the virtual call.
     return Project(&outXYZ->x, &outXYZ->y, &outXYZ->z, world);
 }
 
@@ -776,15 +719,13 @@ void CSpaceCamera::GetVelocity(Vector* out)
     *out = {0.0f, 0.0f, 0.0f};
 }
 
-// The base SetProperty ("fovx" / "fovy" / "znear" / "zfar"; true when the key was one of
-// them). CGameCamera::SetProperty calls this body directly, not through the virtual call.
+// False for an unknown key.
 // Retail: 0x0040f5f0
 bool CSpaceCamera::SetProperty(char const* key, char const* value)
 {
     if (_stricmp(key, "fovx") == 0)
     {
-        // ViewDirty is NOT raised here: changing the projection does not invalidate the cached
-        // VIEW matrix.
+        // The cached view does not depend on the angle.
         SetHalfFovX((float)(atof(value) * FULL_FOV_TO_HALF));
         return true;
     }
@@ -795,7 +736,7 @@ bool CSpaceCamera::SetProperty(char const* key, char const* value)
         return true;
     }
 
-    // No rebuild: neither near nor far takes part in the plane maths.
+    // The planes do not depend on it.
     if (_stricmp(key, "znear") == 0)
     {
         ZNear = (float)atof(value);
@@ -813,7 +754,6 @@ bool CSpaceCamera::SetProperty(char const* key, char const* value)
 // Retail: 0x004bdd40
 void CSpaceCamera::ScreenToNearPlane(Vector& out, float screenX, float screenY) const
 {
-    // Each product is rounded to float.
     double const nearValue = (double)ZNear;
     out.x = (float)(((double)screenX - ScreenCenterX) * (nearValue / XScale));
     out.y = (float)(((double)screenY - ScreenCenterY) * (nearValue / YScale));
@@ -822,7 +762,7 @@ void CSpaceCamera::ScreenToNearPlane(Vector& out, float screenX, float screenY) 
 
 void CSpaceCamera::ShearView(double shear)
 {
-    // The widescreen HUD shift.
+    // Moves the HUD on a wide screen.
     for (int column = 0; column < 3; ++column)
     {
         ViewXform.rotation.e[0][column] -= (float)shear * ViewXform.rotation.e[2][column];

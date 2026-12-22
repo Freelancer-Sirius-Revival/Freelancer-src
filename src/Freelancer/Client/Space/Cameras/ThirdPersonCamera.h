@@ -1,18 +1,17 @@
-// The third-person (chase) camera, one of the cockpit cameras the in-flight controller owns.
+// The camera behind the ship.
 //
 // Retail: freelancer.exe, Client\space\Cockpit.cpp (the third-person camera).
 
 #pragma once
 
-// The chase camera follows the ship's cockpit hardpoint. The ship archetype controls its
-// offset and turn limits. USER_TOGGLE_LEVEL_CAMERA switches automatic levelling.
+// The ship archetype has the offset and the turn limits. USER_TOGGLE_LEVEL_CAMERA switches the
+// levelling.
 
 #include "GameCam.h"
 
 #include <stddef.h>
 
 class IBehaviorManager; // Common/IBehaviorManager.h
-
 
 struct CThirdPersonCamera : CHUDCamera
 {
@@ -25,60 +24,52 @@ struct CThirdPersonCamera : CHUDCamera
     bool OnEvent(unsigned msgID) override;
 
 private:
-    // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, NO_COCKPIT_HARDPOINT_Z).
-    // The solver adds it to the look offset.
+    // The cockpit position in the frame of the ship. m_LookOffset is added to it.
     Vector m_HardpointPos;
 
-    // The level-camera toggle that gates the auto-level branch is freelancer.exe's
-    // PlayerStart::g_LevelCamera (Common/PlayerStartStates.h): the camera lives in g_SpaceApp,
-    // which is built before decomp_extended.ini is read.
+    // PlayerStart::g_LevelCamera is not a member, because the camera is built before
+    // decomp_extended.ini is read.
 
-    // The look offset vector {0, camera_offset[0], camera_offset[1]} from the ship companion
-    // (ctor default {0, 7, 60}).
+    // camera_offset of the ship archetype.
     Vector m_LookOffset;
 
-    // The camera orientation as of the last solve; seeded from the target on a reset.
+    // At the last solve, without the look-ahead.
     Matrix m_ResetOrient;
 
-    Vector m_LevelAxis;                 // reset to (0, 0, -1)
-    float m_PrevAngularRate;              // the last frame's turn rate (rad/s)
+    Vector m_LevelAxis;                 // stays level; in the frame of the ship
+    float m_PrevAngularRate;              // radians per second in the last frame
 
-    float m_AngularAcceleration;          // companion CamAngularAccel
-    float m_AngularSlerpMultiplier;       // companion CamAngularSlerp
-    float m_HorizontalTurnAngle;          // companion CamHorizontalTurnAngle (radians)
-    float m_VerticalTurnUpAngle;          // companion CamVerticalTurnUpAngle (radians)
-    float m_VerticalTurnDownAngle;        // companion CamVerticalTurnDownAngle (radians)
-    float m_TurnLookAheadSlerpAmount;     // companion CamTurnLookAhead
+    float m_AngularAcceleration;          // camera_angular_acceleration
+    float m_AngularSlerpMultiplier;
+    float m_HorizontalTurnAngle;          // radians
+    float m_VerticalTurnUpAngle;          // radians
+    float m_VerticalTurnDownAngle;        // radians
+    float m_TurnLookAheadSlerpAmount;     // 0 to 1
 
-    // The speed tracker Solve() runs every frame. None of these come from the ini.
-    float m_PrevSpeed;                    // last frame's speed, for the acceleration
-    // The look-ahead per m/s is not stored here: the .cpp reads it from s_ChaseLookAheadTime,
-    // the [Camera] chase_look_ahead_time key (0.05 by default).
-    float m_AccelerationLimit;            // ctor 40.0f; scaled by the slack
-    float m_SmoothedSpeed;                // what the camera actually follows
-    float m_SpeedSlack;                   // integrated (speed - smoothed), never negative
-    float m_TurnRateScale;                // ctor 2.0f
+    // The camera follows the speed of the ship with a delay.
+    float m_PrevSpeed;                    // of the ship in the last frame
+    float m_AccelerationLimit;            // metres per second squared, higher with a larger gap
+    float m_SmoothedSpeed;                // the speed of the camera
+    float m_SpeedSlack;                   // the gap to the ship in metres, never negative
+    float m_TurnRateScale;
 
-    Vector m_UpAxis;                    // the up the camera levels towards
+    Vector m_UpAxis;                    // the camera levels towards it
 
-    // Set on every exit from the attach; the next update skips its own solve and clears it.
+    // The next update keeps the view that Attach computed.
     bool m_JustAttached;
 
 public:
 
-    // Opens the cockpit ini and validates it; returns false when the file is missing
-    // or the aspect ratio is off. Both cases emit an FDUMP warning.
+    // False when the file is missing or the view is not 4:3.
     bool Load(const char* cockpitINIPath);
 
     CThirdPersonCamera();
 
-    // The chase-camera solver into `outView`; false (`outView` untouched) when the watcher does not
-    // hold a client ship. `reset` seeds the speed tracker, the level axis and the orientation
-    // history from the ship.
+    // False, with outView unchanged, without a ship. reset starts from the state of the ship.
     bool Solve(Transform* outView, float deltaSeconds, bool reset);
 
 private:
-    // Solve()'s phases.
+    // The steps of Solve.
     void ResetTracking(float speed, IBehaviorManager* manager);
     float TrackSpeed(float speed, float deltaSeconds);
     void AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds);
@@ -89,6 +80,4 @@ private:
     float LimitTurn(float angle, float deltaSeconds);
 };
 
-
-// The class name, a plain string literal.
 const char* ThirdPersonCameraGetName();
