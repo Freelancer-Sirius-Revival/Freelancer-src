@@ -224,31 +224,222 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Draw and fill in one; the camera-space view transform is kept in m_ViewXform. Fade
-    // by how far the camera moved since the last draw, per unit of m_LastDt: v < 100
-    // (ordered) 1 - (1 - v/100)^2, v < 1200 1 - ((v - 100)/1100)^2, else or unordered 0; a
-    // change of more than 20 against m_LastCameraStep fades out by 35. Streaks run from the
-    // particle's previous camera position (LastViewPos, updated for every particle, drawn
-    // or not). The tail stores m_LastCameraPos and m_LastCameraStep even when nothing was
-    // drawn.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
 #pragma intrinsic(sqrt)
+    // The fade by how far the camera moved since the last draw (length, and stepLen rounded), per
+    // unit of m_LastDt: v < 100 (ordered) 1 - (1 - v/100)^2, v < 1200 1 - ((v - 100)/1100)^2, else
+    // or unordered 0; a change of more than 20 against m_LastCameraStep fades out by 35.
     // Dust visibility peaks at FADE_NEAR camera speed. A sudden change in distance travelled per
     // frame can suppress the streaks even at that speed.
-    // Retail: 0x0620fcb0
-    Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
+    float CFLDustAppearance::ComputeFade(double length, float stepLen) const
     {
         const float FADE_NEAR = 100.0f;
         const float FADE_FAR = 1200.0f;
         const float JERK_LOW = 20.0f;
         const float JERK_HIGH = 35.0f;
+        // Kept unrounded (the length is stored, the quotient never), hence double.
+        const double speed = length / m_LastDt;
+        float fade = 0.0f;
+        if (speed < FADE_NEAR)
+        {
+            const double rise = 1.0 - speed / FADE_NEAR;
+            StoreAlchemyFpuFloat(fade, (1.0 - rise * rise));
+        }
+        else if (speed < FADE_FAR)
+        {
+            const double fall = (speed - FADE_NEAR) / (FADE_FAR - FADE_NEAR);
+            StoreAlchemyFpuFloat(fade, (1.0f - fall * fall));
+        }
+        const double jerkValue = std::fabs((double)m_LastCameraStep - stepLen);
+        float jerk;
+        StoreAlchemyFpuFloat(jerk, (jerkValue));
+        if (jerkValue > JERK_LOW)
+        {
+            if (!(jerk < JERK_HIGH))
+                fade = 0.0f;
+            else
+                StoreAlchemyFpuFloat(fade, ((1.0 - ((double)jerk - JERK_LOW) /
+                    ((double)JERK_HIGH - JERK_LOW)) * fade));
+        }
+        return fade;
+    }
+
+    // One streak from the particle's previous camera position to viewPos.
+    void CFLDustAppearance::StoreStreak(const PooledDustParticle* particle, const Vector& viewPos,
+                                        float fade, const TextureFrame& frameBlock)
+    {
         const float STREAK_SCALE = 0.035f;
         const float STREAK_MAX = 100.0f;
         const float TAIL_SCALE = 0.65f;
         const float HEAD_SCALE = 1.5384616f; // 1 / TAIL_SCALE
         const float MIN_ALPHA = 0.01f;
 
+        const Vector& lastView = particle->LastViewPos;
+        const float& u0 = frameBlock.U0;
+        const float& v0 = frameBlock.V0;
+        const float& u1 = frameBlock.U1;
+        const float& v1 = frameBlock.V1;
+        float innerTime;
+        StoreAlchemyFpuFloat(innerTime, (
+            (double)particle->InvDuration * particle->Age));
+        float alpha;
+        StoreAlchemyFpuFloat(alpha, (ForwardAppearanceSingleEval(
+                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime) * fade));
+        float halfSize;
+        StoreAlchemyFpuFloat(halfSize, (
+            ForwardAppearanceSingleEval(
+                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * 0.5));
+
+        float mz;
+        StoreAlchemyFpuFloat(mz, ((double)viewPos.z - lastView.z));
+        float my;
+        StoreAlchemyFpuFloat(my, ((double)viewPos.y - lastView.y));
+        float mx;
+        StoreAlchemyFpuFloat(mx, ((double)viewPos.x - lastView.x));
+        const double nx = (double)viewPos.y * mz - (double)viewPos.z * my;
+        const double ny = (double)viewPos.z * mx - (double)viewPos.x * mz;
+        const double nz = (double)viewPos.x * my - (double)viewPos.y * mx;
+        float ux;
+        StoreAlchemyFpuFloat(ux, ((double)viewPos.z * ny - (double)viewPos.y * nz));
+        float uy;
+        StoreAlchemyFpuFloat(uy, ((double)viewPos.x * nz - (double)viewPos.z * nx));
+        const double unroundedUz = nx * viewPos.y - (double)viewPos.x * ny;
+        float lenSq;
+        StoreAlchemyFpuFloat(lenSq, (((double)uy * uy +
+            (double)ux * ux) + unroundedUz * unroundedUz));
+        const double invLen = AppearanceInverseLength(lenSq);
+        StoreAlchemyFpuFloat(ux, ((double)ux * invLen));
+        StoreAlchemyFpuFloat(uy, ((double)uy * invLen));
+        float uz;
+        StoreAlchemyFpuFloat(uz, (unroundedUz * invLen));
+
+        float scaledMz;
+        StoreAlchemyFpuFloat(scaledMz, ((double)mz * STREAK_SCALE));
+        float scaledMy;
+        StoreAlchemyFpuFloat(scaledMy, ((double)my * STREAK_SCALE));
+        float scaledMx;
+        StoreAlchemyFpuFloat(scaledMx, ((double)mx * STREAK_SCALE));
+        const double invDt = 1.0 / m_LastDt;
+        float wz;
+        StoreAlchemyFpuFloat(wz, (scaledMz * invDt));
+        float wy;
+        StoreAlchemyFpuFloat(wy, (scaledMy * invDt));
+        float wx;
+        StoreAlchemyFpuFloat(wx, (scaledMx * invDt));
+        double proj = (((double)wy * uy + (double)wx * ux) +
+            (double)wz * uz) * 0.5;
+        if (proj < MIN_STREAK_PROJECTION)
+        {
+            ux = 0.0f;
+            uy = 1.0f;
+            uz = 0.0f;
+        }
+        if (proj > STREAK_MAX)
+            proj = STREAK_MAX;
+        const double reach = proj + halfSize;
+        float az;
+        StoreAlchemyFpuFloat(az, (uz * reach));
+        float ay;
+        StoreAlchemyFpuFloat(ay, (uy * reach));
+        float ax;
+        StoreAlchemyFpuFloat(ax, (reach * ux));
+        float bz;
+        StoreAlchemyFpuFloat(bz, ((double)az * TAIL_SCALE));
+        float by;
+        StoreAlchemyFpuFloat(by, ((double)ay * TAIL_SCALE));
+        float bx;
+        StoreAlchemyFpuFloat(bx, ((double)ax * TAIL_SCALE));
+        float dz;
+        StoreAlchemyFpuFloat(dz, ((double)az * HEAD_SCALE));
+        float dy;
+        StoreAlchemyFpuFloat(dy, ((double)ay * HEAD_SCALE));
+        float dx;
+        StoreAlchemyFpuFloat(dx, ((double)ax * HEAD_SCALE));
+        float sideX;
+        StoreAlchemyFpuFloat(sideX, (-(double)uy * halfSize));
+        float sideY;
+        StoreAlchemyFpuFloat(sideY, ((double)ux * halfSize));
+
+        if (alpha > MIN_ALPHA)
+        {
+            const unsigned long color = ForwardAppearanceColorEval(
+                m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
+            const std::int64_t alphaInteger = ConvertAlchemyFpuInteger((double)alpha * 255.0f);
+            const unsigned long diffuse = color | ((unsigned long)alphaInteger << 24);
+            const double firstZ = (double)viewPos.z - dz;
+            const double firstY = (double)viewPos.y - dy;
+            unsigned short i0 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
+            if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
+            {
+                AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
+                StoreAlchemyFpuFloat(vert->x, (double)viewPos.x - dx);
+                vert->Diffuse = diffuse;
+                StoreAlchemyFpuFloat(vert->y, firstY);
+                StoreAlchemyFpuFloat(vert->z, firstZ);
+                StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
+                StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
+                i0 = g_DustDrawContext.VertCount;
+                ++g_DustDrawContext.VertCount;
+                g_DustDrawContext.LockedVerts = vert + 1;
+            }
+            unsigned short i1 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
+            if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
+            {
+                AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
+                StoreAlchemyFpuFloat(vert->x, (double)viewPos.x + sideX);
+                const double secondY = (double)viewPos.y + sideY;
+                vert->Diffuse = diffuse;
+                StoreAlchemyFpuFloat(vert->y, secondY);
+                StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(viewPos.z));
+                StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
+                StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
+                i1 = g_DustDrawContext.VertCount;
+                ++g_DustDrawContext.VertCount;
+                g_DustDrawContext.LockedVerts = vert + 1;
+            }
+            unsigned short i2 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
+            if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
+            {
+                AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
+                StoreAlchemyFpuFloat(vert->x, (double)viewPos.x - sideX);
+                const double thirdY = (double)viewPos.y - sideY;
+                vert->Diffuse = diffuse;
+                StoreAlchemyFpuFloat(vert->y, thirdY);
+                StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(viewPos.z));
+                StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
+                StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
+                i2 = g_DustDrawContext.VertCount;
+                g_DustDrawContext.LockedVerts = vert + 1;
+                ++g_DustDrawContext.VertCount;
+            }
+            const double lastY = (double)viewPos.y + by;
+            float lastZ;
+            StoreAlchemyFpuFloat(lastZ, (double)viewPos.z + bz);
+            unsigned short i3 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
+            if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
+            {
+                AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
+                StoreAlchemyFpuFloat(vert->x, (double)viewPos.x + bx);
+                vert->z = lastZ;
+                vert->Diffuse = diffuse;
+                StoreAlchemyFpuFloat(vert->y, lastY);
+                StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
+                StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
+                i3 = g_DustDrawContext.VertCount;
+                ++g_DustDrawContext.VertCount;
+                g_DustDrawContext.LockedVerts = vert + 1;
+            }
+            StoreQuadIndices(g_DustDrawContext, i0, i1, i2, i3);
+        }
+    }
+
+    // Draw and fill in one; the camera-space view transform is kept in m_ViewXform. Streaks run
+    // from the particle's previous camera position (LastViewPos, updated for every particle, drawn
+    // or not). The tail stores m_LastCameraPos and m_LastCameraStep even when nothing was drawn.
+    // Retail: 0x0620fcb0
+    Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
+    {
         ++g_DrawCounters[DRAW_COUNTER_DUST];
         PooledParticle* particle = m_InstanceListHead;
         if (particle == nullptr)
@@ -282,30 +473,7 @@ namespace AlchemyImpl
         const double length = ComputeAlchemyFpuSquareRoot(lengthSquared);
         float stepLen;
         StoreAlchemyFpuFloat(stepLen, (length));
-        // Kept unrounded (the length is stored, the quotient never), hence double.
-        const double speed = length / m_LastDt;
-        float fade = 0.0f;
-        if (speed < FADE_NEAR)
-        {
-            const double rise = 1.0 - speed / FADE_NEAR;
-            StoreAlchemyFpuFloat(fade, (1.0 - rise * rise));
-        }
-        else if (speed < FADE_FAR)
-        {
-            const double fall = (speed - FADE_NEAR) / (FADE_FAR - FADE_NEAR);
-            StoreAlchemyFpuFloat(fade, (1.0f - fall * fall));
-        }
-        const double jerkValue = std::fabs((double)m_LastCameraStep - stepLen);
-        float jerk;
-        StoreAlchemyFpuFloat(jerk, (jerkValue));
-        if (jerkValue > JERK_LOW)
-        {
-            if (!(jerk < JERK_HIGH))
-                fade = 0.0f;
-            else
-                StoreAlchemyFpuFloat(fade, ((1.0 - ((double)jerk - JERK_LOW) /
-                    ((double)JERK_HIGH - JERK_LOW)) * fade));
-        }
+        const float fade = ComputeFade(length, stepLen);
 
         if (g_DustDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
         {
@@ -323,10 +491,6 @@ namespace AlchemyImpl
                 BitCopy(frameBlock.V0, frameBlock.V1);
                 StoreAlchemyFpuFloat(frameBlock.V1, (swap));
             }
-            const float& u0 = frameBlock.U0;
-            const float& v0 = frameBlock.V0;
-            const float& u1 = frameBlock.U1;
-            const float& v1 = frameBlock.V1;
             for (; particle != nullptr; particle = particle->Next)
             {
                 Vector* lastView = &static_cast<PooledDustParticle*>(particle)->LastViewPos;
@@ -336,160 +500,7 @@ namespace AlchemyImpl
                     particle->Pos);
 
                 if (!(viewPos.z > MAX_VIEW_Z) && !(lastView->z > MAX_VIEW_Z))
-                {
-                    float innerTime;
-                    StoreAlchemyFpuFloat(innerTime, (
-                        (double)particle->InvDuration * particle->Age));
-                    float alpha;
-                    StoreAlchemyFpuFloat(alpha, (ForwardAppearanceSingleEval(
-                            m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime) * fade));
-                    float halfSize;
-                    StoreAlchemyFpuFloat(halfSize, (
-                        ForwardAppearanceSingleEval(
-                            m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * 0.5));
-
-                    float mz;
-                    StoreAlchemyFpuFloat(mz, ((double)viewPos.z - lastView->z));
-                    float my;
-                    StoreAlchemyFpuFloat(my, ((double)viewPos.y - lastView->y));
-                    float mx;
-                    StoreAlchemyFpuFloat(mx, ((double)viewPos.x - lastView->x));
-                    const double nx = (double)viewPos.y * mz - (double)viewPos.z * my;
-                    const double ny = (double)viewPos.z * mx - (double)viewPos.x * mz;
-                    const double nz = (double)viewPos.x * my - (double)viewPos.y * mx;
-                    float ux;
-                    StoreAlchemyFpuFloat(ux, ((double)viewPos.z * ny - (double)viewPos.y * nz));
-                    float uy;
-                    StoreAlchemyFpuFloat(uy, ((double)viewPos.x * nz - (double)viewPos.z * nx));
-                    const double unroundedUz = nx * viewPos.y - (double)viewPos.x * ny;
-                    float lenSq;
-                    StoreAlchemyFpuFloat(lenSq, (((double)uy * uy +
-                        (double)ux * ux) + unroundedUz * unroundedUz));
-                    const double invLen = AppearanceInverseLength(lenSq);
-                    StoreAlchemyFpuFloat(ux, ((double)ux * invLen));
-                    StoreAlchemyFpuFloat(uy, ((double)uy * invLen));
-                    float uz;
-                    StoreAlchemyFpuFloat(uz, (unroundedUz * invLen));
-
-                    float scaledMz;
-                    StoreAlchemyFpuFloat(scaledMz, ((double)mz * STREAK_SCALE));
-                    float scaledMy;
-                    StoreAlchemyFpuFloat(scaledMy, ((double)my * STREAK_SCALE));
-                    float scaledMx;
-                    StoreAlchemyFpuFloat(scaledMx, ((double)mx * STREAK_SCALE));
-                    const double invDt = 1.0 / m_LastDt;
-                    float wz;
-                    StoreAlchemyFpuFloat(wz, (scaledMz * invDt));
-                    float wy;
-                    StoreAlchemyFpuFloat(wy, (scaledMy * invDt));
-                    float wx;
-                    StoreAlchemyFpuFloat(wx, (scaledMx * invDt));
-                    double proj = (((double)wy * uy + (double)wx * ux) +
-                        (double)wz * uz) * 0.5;
-                    if (proj < MIN_STREAK_PROJECTION)
-                    {
-                        ux = 0.0f;
-                        uy = 1.0f;
-                        uz = 0.0f;
-                    }
-                    if (proj > STREAK_MAX)
-                        proj = STREAK_MAX;
-                    const double reach = proj + halfSize;
-                    float az;
-                    StoreAlchemyFpuFloat(az, (uz * reach));
-                    float ay;
-                    StoreAlchemyFpuFloat(ay, (uy * reach));
-                    float ax;
-                    StoreAlchemyFpuFloat(ax, (reach * ux));
-                    float bz;
-                    StoreAlchemyFpuFloat(bz, ((double)az * TAIL_SCALE));
-                    float by;
-                    StoreAlchemyFpuFloat(by, ((double)ay * TAIL_SCALE));
-                    float bx;
-                    StoreAlchemyFpuFloat(bx, ((double)ax * TAIL_SCALE));
-                    float dz;
-                    StoreAlchemyFpuFloat(dz, ((double)az * HEAD_SCALE));
-                    float dy;
-                    StoreAlchemyFpuFloat(dy, ((double)ay * HEAD_SCALE));
-                    float dx;
-                    StoreAlchemyFpuFloat(dx, ((double)ax * HEAD_SCALE));
-                    float sideX;
-                    StoreAlchemyFpuFloat(sideX, (-(double)uy * halfSize));
-                    float sideY;
-                    StoreAlchemyFpuFloat(sideY, ((double)ux * halfSize));
-
-                    if (alpha > MIN_ALPHA)
-                    {
-                        const unsigned long color = ForwardAppearanceColorEval(
-                            m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
-                        const std::int64_t alphaInteger = ConvertAlchemyFpuInteger((double)alpha * 255.0f);
-                        const unsigned long diffuse = color | ((unsigned long)alphaInteger << 24);
-                        const double firstZ = (double)viewPos.z - dz;
-                        const double firstY = (double)viewPos.y - dy;
-                        unsigned short i0 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-                        if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
-                        {
-                            AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
-                            StoreAlchemyFpuFloat(vert->x, (double)viewPos.x - dx);
-                            vert->Diffuse = diffuse;
-                            StoreAlchemyFpuFloat(vert->y, firstY);
-                            StoreAlchemyFpuFloat(vert->z, firstZ);
-                            StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
-                            StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                            i0 = g_DustDrawContext.VertCount;
-                            ++g_DustDrawContext.VertCount;
-                            g_DustDrawContext.LockedVerts = vert + 1;
-                        }
-                        unsigned short i1 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-                        if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
-                        {
-                            AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
-                            StoreAlchemyFpuFloat(vert->x, (double)viewPos.x + sideX);
-                            const double secondY = (double)viewPos.y + sideY;
-                            vert->Diffuse = diffuse;
-                            StoreAlchemyFpuFloat(vert->y, secondY);
-                            StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(viewPos.z));
-                            StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
-                            StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                            i1 = g_DustDrawContext.VertCount;
-                            ++g_DustDrawContext.VertCount;
-                            g_DustDrawContext.LockedVerts = vert + 1;
-                        }
-                        unsigned short i2 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-                        if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
-                        {
-                            AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
-                            StoreAlchemyFpuFloat(vert->x, (double)viewPos.x - sideX);
-                            const double thirdY = (double)viewPos.y - sideY;
-                            vert->Diffuse = diffuse;
-                            StoreAlchemyFpuFloat(vert->y, thirdY);
-                            StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(viewPos.z));
-                            StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
-                            StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                            i2 = g_DustDrawContext.VertCount;
-                            g_DustDrawContext.LockedVerts = vert + 1;
-                            ++g_DustDrawContext.VertCount;
-                        }
-                        const double lastY = (double)viewPos.y + by;
-                        float lastZ;
-                        StoreAlchemyFpuFloat(lastZ, (double)viewPos.z + bz);
-                        unsigned short i3 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-                        if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
-                        {
-                            AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
-                            StoreAlchemyFpuFloat(vert->x, (double)viewPos.x + bx);
-                            vert->z = lastZ;
-                            vert->Diffuse = diffuse;
-                            StoreAlchemyFpuFloat(vert->y, lastY);
-                            StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
-                            StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                            i3 = g_DustDrawContext.VertCount;
-                            ++g_DustDrawContext.VertCount;
-                            g_DustDrawContext.LockedVerts = vert + 1;
-                        }
-                        StoreQuadIndices(g_DustDrawContext, i0, i1, i2, i3);
-                    }
-                }
+                    StoreStreak(static_cast<PooledDustParticle*>(particle), viewPos, fade, frameBlock);
 
                 *lastView = viewPos;
             }

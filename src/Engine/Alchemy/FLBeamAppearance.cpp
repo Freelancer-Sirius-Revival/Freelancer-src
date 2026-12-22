@@ -502,6 +502,68 @@ namespace AlchemyImpl
         #pragma optimize("", on)
     } // namespace
 
+    #pragma float_control(except, on, push)
+    // The first associated "FLBeamField" field pins the tip. False when there is none or when the
+    // tip is not more than 0.1 from the head.
+    bool CFLBeamAppearance::FindFieldTip(const PooledParticle* head, Vector& tip)
+    {
+        const long fieldTotal = (long)m_FieldCount;
+        for (long fieldIndex = 0; fieldIndex < fieldTotal; ++fieldIndex)
+        {
+            IGenericFx* field = AsFXNode(m_AssociatedFields[fieldIndex]);
+            if (strcmp(field->GetFXFactoryName(), "FLBeamField") != 0)
+                continue;
+
+            Transform* fieldWorld = nullptr;
+            field->GetNodeTransform(FX_TRANSFORM_WORLD, &fieldWorld);
+            Vector negNodePos;
+            BeamNegate(negNodePos, m_NodeWorldXform.translation);
+            TransformPerpBoundsCenter(*fieldWorld, tip, negNodePos);
+            Vector difference;
+            BeamSubtract(difference, head->Pos, tip);
+            return BeamLongSegmentXyz(difference);
+        }
+        return false;
+    }
+
+    // One ring at the tip with the first particle's width and colour.
+    void CFLBeamAppearance::EmitTipCap(BeamRingState& state, const PooledParticle* head, const Vector& tip)
+    {
+        float halfWidth = 0.0f;
+        float rgba[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        float v = 0.0f;
+        EvalRingParams(state, head, &halfWidth, rgba, &v);
+        const unsigned long diffuse = PackRingColor(rgba);
+        unsigned short newIdx[4];
+        Vector basisColumn;
+        Vector side;
+        Vector vertexPos;
+        BeamBasis(basisColumn, state.Xform.rotation, 0);
+        const float widthA = (float)LoadAppearanceScalar(halfWidth);
+        BeamScale(side, basisColumn, widthA);
+        BeamSubtract(vertexPos, tip, side);
+        newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
+        BeamAdd(vertexPos, tip, side);
+        newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
+        BeamBasis(basisColumn, state.Xform.rotation, 1);
+        const float widthB = (float)LoadAppearanceScalar(halfWidth);
+        BeamScale(side, basisColumn, widthB);
+        BeamSubtract(vertexPos, tip, side);
+        newIdx[2] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
+        BeamAdd(vertexPos, tip, side);
+        newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
+
+        if (state.Idx[0] != NO_PREVIOUS_RING)
+            JoinRing(state, tip, diffuse, newIdx);
+
+        state.PrevPos = tip;
+        state.Idx[0] = newIdx[0];
+        state.Idx[1] = newIdx[1];
+        state.Idx[2] = newIdx[2];
+        state.Idx[3] = newIdx[3];
+        ++state.Counter;
+    }
+
     // The beam ribbon.
     //   Tip: the first associated field whose factory name is "FLBeamField" pins the tip
     //     (its transform applied to minus m_NodeWorldXform's translation) when it is more
@@ -515,52 +577,15 @@ namespace AlchemyImpl
     //     after an uncapped tip.
     // Both rails are always built. The UVs are m_Texture's frame words [1..4], read
     // without the 0x1000 / 0x2000 flips. Three ring indices and PrevPos start at zero.
-    #pragma float_control(except, on, push)
     // Retail: 0x06205720
     void CFLBeamAppearance::FillRibbon()
     {
-        static const char BEAM_FIELD_NAME[12] = "FLBeamField";
         PooledParticle* head = m_InstanceListHead;
         ++g_DrawCounters[DRAW_COUNTER_BEAM];
 
         Vector tip = {0.0f, 0.0f, 0.0f};
-        bool haveTip = false;
-        bool fieldTip = false;
-        const long fieldTotal = (long)m_FieldCount;
-        for (long fieldIndex = 0; fieldIndex < fieldTotal; ++fieldIndex)
-        {
-            IGenericFx* field = AsFXNode(m_AssociatedFields[fieldIndex]);
-            const char* name = field->GetFXFactoryName();
-            bool match = true;
-            for (int byte = 0; byte < (int)sizeof(BEAM_FIELD_NAME); ++byte)
-            {
-                if (name[byte] != BEAM_FIELD_NAME[byte])
-                {
-                    match = false;
-                    break;
-                }
-            }
-            if (!match)
-            {
-                continue;
-            }
-
-            Transform* fieldWorld = nullptr;
-            field->GetNodeTransform(FX_TRANSFORM_WORLD, &fieldWorld);
-            Vector negNodePos;
-            BeamNegate(negNodePos, m_NodeWorldXform.translation);
-            TransformPerpBoundsCenter(*fieldWorld, tip, negNodePos);
-            Vector difference;
-            BeamSubtract(difference, head->Pos, tip);
-            if (BeamLongSegmentXyz(difference))
-            {
-                haveTip = true;
-                fieldTip = true;
-            }
-            break;
-        }
-
-        if (!fieldTip)
+        bool haveTip = FindFieldTip(head, tip);
+        if (!haveTip)
         {
             if ((long)m_LiveInstanceCount < 2)
                 return;
@@ -599,39 +624,7 @@ namespace AlchemyImpl
         {
             if ((m_Descriptor->Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
             {
-                float halfWidth = 0.0f;
-                float rgba[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-                float v = 0.0f;
-                EvalRingParams(state, head, &halfWidth, rgba, &v);
-                const unsigned long diffuse = PackRingColor(rgba);
-                unsigned short newIdx[4];
-                Vector basisColumn;
-                Vector side;
-                Vector vertexPos;
-                BeamBasis(basisColumn, state.Xform.rotation, 0);
-                const float widthA = (float)LoadAppearanceScalar(halfWidth);
-                BeamScale(side, basisColumn, widthA);
-                BeamSubtract(vertexPos, tip, side);
-                newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
-                BeamAdd(vertexPos, tip, side);
-                newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
-                BeamBasis(basisColumn, state.Xform.rotation, 1);
-                const float widthB = (float)LoadAppearanceScalar(halfWidth);
-                BeamScale(side, basisColumn, widthB);
-                BeamSubtract(vertexPos, tip, side);
-                newIdx[2] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
-                BeamAdd(vertexPos, tip, side);
-                newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
-
-                if (state.Idx[0] != NO_PREVIOUS_RING)
-                    JoinRing(state, tip, diffuse, newIdx);
-
-                state.PrevPos = tip;
-                state.Idx[0] = newIdx[0];
-                state.Idx[1] = newIdx[1];
-                state.Idx[2] = newIdx[2];
-                state.Idx[3] = newIdx[3];
-                ++state.Counter;
+                EmitTipCap(state, head, tip);
             }
             else
             {

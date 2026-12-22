@@ -149,6 +149,123 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    #pragma float_control(except, on, push)
+    // Helpers local to this file.
+    namespace
+    {
+        // F of the camera fade below: 1 when the camera sees the particle's quad edge-on.
+        double OrientedFacing(const Matrix& rotation, const float (&position)[3],
+                              const Transform& inverseNode, const Vector& cameraPosition)
+        {
+            const float TINY_LENGTH = 1e-6f;
+            const double b1 = LoadAppearanceScalar(rotation.e[0][1]);
+            const double b4 = LoadAppearanceScalar(rotation.e[1][1]);
+            const double b7 = LoadAppearanceScalar(rotation.e[2][1]);
+            const float a0 = (float)LoadAppearanceScalar(rotation.e[0][0]);
+            const float a3 = (float)LoadAppearanceScalar(rotation.e[1][0]);
+            const double a6 = LoadAppearanceScalar(rotation.e[2][0]);
+            const float normalX = (float)((double)a3 * b7 - a6 * b4);
+            const float normalY = (float)(a6 * b1 - b7 * a0);
+            const float normalZ = (float)(b4 * a0 - (double)a3 * b1);
+            Vector localCamera;
+            TransformOrientedBoundsCenter(inverseNode, localCamera, cameraPosition);
+            float direction[3];
+            direction[2] = (float)((double)localCamera.z - position[2]);
+            direction[1] = (float)((double)localCamera.y - position[1]);
+            direction[0] = (float)((double)localCamera.x - position[0]);
+            const double squareX = (double)direction[0] * direction[0];
+            const double squareZ = (double)direction[2] * direction[2];
+            const double sumXz = squareX + squareZ;
+            const double squareY = (double)direction[1] * direction[1];
+            const double lengthSquared = sumXz + squareY;
+            const float seedInput = (float)lengthSquared;
+            const double inverseLength = AppearanceInverseLength(lengthSquared, seedInput);
+            const double length = inverseLength * lengthSquared;
+            if (!(length <= TINY_LENGTH))
+            {
+                const double inverseDistance = 1.0 / length;
+                direction[0] = (float)((double)direction[0] * inverseDistance);
+                direction[1] = (float)((double)direction[1] * inverseDistance);
+                direction[2] = (float)((double)direction[2] * inverseDistance);
+            }
+            else
+            {
+                direction[0] = 0.0f;
+                direction[1] = 1.0f;
+                direction[2] = 0.0f;
+            }
+            const double dotX = (double)normalX * direction[0];
+            const double dotZ = (double)direction[2] * normalZ;
+            const double sumXzDot = dotX + dotZ;
+            const double dotY = (double)direction[1] * normalY;
+            return 1.0 - std::fabs(sumXzDot + dotY);
+        }
+
+        void StoreOrientedQuad(const float (&corners)[4][3], unsigned long diffuse,
+                               const TextureFrame& frameBlock)
+        {
+            unsigned short indices[4];
+            for (unsigned long corner = 0; corner < 4; ++corner)
+            {
+                double y = 0.0;
+                double z = 0.0;
+                double u = 0.0;
+                double v = 0.0;
+                if (corner == 0)
+                {
+                    v = LoadAppearanceScalar(frameBlock.V0);
+                    u = LoadAppearanceScalar(frameBlock.U1);
+                    z = LoadAppearanceScalar(corners[0][2]);
+                    y = LoadAppearanceScalar(corners[0][1]);
+                }
+                else if (corner != 3)
+                    y = LoadAppearanceScalar(corners[corner][1]);
+                const long count = g_OrientedDrawContext.VertCount;
+                indices[corner] = (unsigned short)g_OrientedDrawContext.GetRequestedVerts();
+                if (count > (long)g_OrientedDrawContext.GetRequestedVerts())
+                    continue;
+                AlchemyVertex* const vertex = g_OrientedDrawContext.LockedVerts;
+                if (corner == 0)
+                {
+                    vertex->x = (float)LoadAppearanceScalar(corners[0][0]);
+                    vertex->Diffuse = diffuse;
+                    vertex->y = (float)y;
+                    vertex->z = (float)z;
+                    vertex->u = (float)u;
+                    vertex->v = (float)v;
+                }
+                else if (corner != 3)
+                {
+                    vertex->z = corners[corner][2];
+                    vertex->x = (float)LoadAppearanceScalar(corners[corner][0]);
+                    BitCopy(vertex->u, corner == 1 ? frameBlock.U0 : frameBlock.U1);
+                    vertex->y = (float)y;
+                    vertex->Diffuse = diffuse;
+                    BitCopy(vertex->v, corner == 1 ? frameBlock.V0 : frameBlock.V1);
+                }
+                else
+                {
+                    float values[5];
+                    values[4] = (float)LoadAppearanceScalar(frameBlock.V1);
+                    values[3] = (float)LoadAppearanceScalar(frameBlock.U0);
+                    values[2] = (float)LoadAppearanceScalar(corners[3][2]);
+                    values[1] = (float)LoadAppearanceScalar(corners[3][1]);
+                    values[0] = (float)LoadAppearanceScalar(corners[3][0]);
+                    vertex->x = values[0];
+                    vertex->y = values[1];
+                    vertex->z = values[2];
+                    vertex->Diffuse = diffuse;
+                    vertex->u = values[3];
+                    vertex->v = values[4];
+                }
+                indices[corner] = (unsigned short)count;
+                g_OrientedDrawContext.LockedVerts = vertex + 1;
+                ++g_OrientedDrawContext.VertCount;
+            }
+            StoreQuadIndices(g_OrientedDrawContext, indices[0], indices[1], indices[2], indices[3]);
+        }
+    } // namespace
+
     // The draw and fill in one, with no batcher branch; g_DrawCounters[DRAW_COUNTER_ORIENTED]
     // is bumped before the empty test. Particles with alpha == 0 or an ordered size < 1e-11
     // are skipped. The per-particle frame comes from LocalTransform (unchecked).
@@ -156,15 +273,10 @@ namespace AlchemyImpl
     // N = col0 x col1 of the frame and D the unit vector to the camera (length summed x,
     // z, y; |D| <= 1e-6 gives (0,1,0)); F > 0.98481 skips, F > 0.866025 scales alpha by
     // ((0.98481 - F) * 8.41876)^2.
-    #pragma float_control(except, on, push)
     // Retail: 0x0622c500
     Genresult DACOM_API CFXOrientedAppearance::DrawOrEnqueue()
     {
         const float TINY_SCALE = 1e-11f;
-        const float TINY_LENGTH = 1e-6f;
-        const float FACING_CULL = 0.9848077f;      // cos 10 degrees
-        const float FACING_FADE = 0.8660254f;      // cos 30 degrees
-        const float FACING_FADE_SCALE = 8.418759f;  // 1 / (FACING_CULL - FACING_FADE)
         ++g_DrawCounters[DRAW_COUNTER_ORIENTED];
         const PooledParticle* particle = m_InstanceListHead;
         if (particle == nullptr)
@@ -225,55 +337,9 @@ namespace AlchemyImpl
             }
             if (cameraFade)
             {
-                const double b1 = LoadAppearanceScalar(m.rotation.e[0][1]);
-                const double b4 = LoadAppearanceScalar(m.rotation.e[1][1]);
-                const double b7 = LoadAppearanceScalar(m.rotation.e[2][1]);
-                const float a0 = (float)LoadAppearanceScalar(m.rotation.e[0][0]);
-                const float a3 = (float)LoadAppearanceScalar(m.rotation.e[1][0]);
-                const double a6 = LoadAppearanceScalar(m.rotation.e[2][0]);
-                const float normalX = (float)((double)a3 * b7 - a6 * b4);
-                const float normalY = (float)(a6 * b1 - b7 * a0);
-                const float normalZ = (float)(b4 * a0 - (double)a3 * b1);
-                Vector localCamera;
-                TransformOrientedBoundsCenter(inverseNode, localCamera, cameraPosition);
-                float direction[3];
-                direction[2] = (float)((double)localCamera.z - position[2]);
-                direction[1] = (float)((double)localCamera.y - position[1]);
-                direction[0] = (float)((double)localCamera.x - position[0]);
-                const double squareX = (double)direction[0] * direction[0];
-                const double squareZ = (double)direction[2] * direction[2];
-                const double sumXz = squareX + squareZ;
-                const double squareY = (double)direction[1] * direction[1];
-                const double lengthSquared = sumXz + squareY;
-                const float seedInput = (float)lengthSquared;
-                const double inverseLength = AppearanceInverseLength(lengthSquared, seedInput);
-                const double length = inverseLength * lengthSquared;
-                if (!(length <= TINY_LENGTH))
-                {
-                    const double inverseDistance = 1.0 / length;
-                    direction[0] = (float)((double)direction[0] * inverseDistance);
-                    direction[1] = (float)((double)direction[1] * inverseDistance);
-                    direction[2] = (float)((double)direction[2] * inverseDistance);
-                }
-                else
-                {
-                    direction[0] = 0.0f;
-                    direction[1] = 1.0f;
-                    direction[2] = 0.0f;
-                }
-                const double dotX = (double)normalX * direction[0];
-                const double dotZ = (double)direction[2] * normalZ;
-                const double sumXzDot = dotX + dotZ;
-                const double dotY = (double)direction[1] * normalY;
-                const double facingValue = 1.0 - std::fabs(sumXzDot + dotY);
-                const float facing = (float)facingValue;
-                if (facingValue > FACING_CULL)
+                const double facing = OrientedFacing(m.rotation, position, inverseNode, cameraPosition);
+                if (!FadeByViewingAngle(facing, alpha))
                     continue;
-                if (facing > FACING_FADE)
-                {
-                    const double fade = ((double)FACING_CULL - facing) * FACING_FADE_SCALE;
-                    alpha = (float)(((double)alpha * fade) * fade);
-                }
                 if (!IsNonzeroParticleField(alpha))
                     continue;
             }
@@ -307,65 +373,7 @@ namespace AlchemyImpl
                 plusA[axis] = (float)((double)a[axis] + position[axis]);
             for (int axis = 2; axis >= 0; --axis)
                 corners[0][axis] = (float)((double)plusA[axis] + b[axis]);
-            unsigned short indices[4];
-            for (unsigned long corner = 0; corner < 4; ++corner)
-            {
-                double y = 0.0;
-                double z = 0.0;
-                double u = 0.0;
-                double v = 0.0;
-                if (corner == 0)
-                {
-                    v = LoadAppearanceScalar(frameBlock.V0);
-                    u = LoadAppearanceScalar(frameBlock.U1);
-                    z = LoadAppearanceScalar(corners[0][2]);
-                    y = LoadAppearanceScalar(corners[0][1]);
-                }
-                else if (corner != 3)
-                    y = LoadAppearanceScalar(corners[corner][1]);
-                const long count = g_OrientedDrawContext.VertCount;
-                indices[corner] = (unsigned short)g_OrientedDrawContext.GetRequestedVerts();
-                if (count > (long)g_OrientedDrawContext.GetRequestedVerts())
-                    continue;
-                AlchemyVertex* const vertex = g_OrientedDrawContext.LockedVerts;
-                if (corner == 0)
-                {
-                    vertex->x = (float)LoadAppearanceScalar(corners[0][0]);
-                    vertex->Diffuse = diffuse;
-                    vertex->y = (float)y;
-                    vertex->z = (float)z;
-                    vertex->u = (float)u;
-                    vertex->v = (float)v;
-                }
-                else if (corner != 3)
-                {
-                    vertex->z = corners[corner][2];
-                    vertex->x = (float)LoadAppearanceScalar(corners[corner][0]);
-                    BitCopy(vertex->u, corner == 1 ? frameBlock.U0 : frameBlock.U1);
-                    vertex->y = (float)y;
-                    vertex->Diffuse = diffuse;
-                    BitCopy(vertex->v, corner == 1 ? frameBlock.V0 : frameBlock.V1);
-                }
-                else
-                {
-                    float values[5];
-                    values[4] = (float)LoadAppearanceScalar(frameBlock.V1);
-                    values[3] = (float)LoadAppearanceScalar(frameBlock.U0);
-                    values[2] = (float)LoadAppearanceScalar(corners[3][2]);
-                    values[1] = (float)LoadAppearanceScalar(corners[3][1]);
-                    values[0] = (float)LoadAppearanceScalar(corners[3][0]);
-                    vertex->x = values[0];
-                    vertex->y = values[1];
-                    vertex->z = values[2];
-                    vertex->Diffuse = diffuse;
-                    vertex->u = values[3];
-                    vertex->v = values[4];
-                }
-                indices[corner] = (unsigned short)count;
-                g_OrientedDrawContext.LockedVerts = vertex + 1;
-                ++g_OrientedDrawContext.VertCount;
-            }
-            StoreQuadIndices(g_OrientedDrawContext, indices[0], indices[1], indices[2], indices[3]);
+            StoreOrientedQuad(corners, diffuse, frameBlock);
         }
         if (g_OrientedDrawContext.End() == 0)
             return GR_OK;

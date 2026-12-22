@@ -32,6 +32,10 @@ namespace AlchemyImpl
         void CreatePropertySet() override;
 
     private:
+        float ComputeFade(double length, float stepLen) const;
+        void StoreStreak(const PooledDustParticle* particle, const Vector& viewPos, float fade,
+                         const TextureFrame& frameBlock);
+
         Transform m_ViewXform;    // the view transform of the last draw (starts as identity)
         float m_LastDt;           // the last update's dt (starts at 0.05)
         Vector m_LastCameraPos;   // the camera position of the last draw

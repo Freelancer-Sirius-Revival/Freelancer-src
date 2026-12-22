@@ -121,6 +121,25 @@ namespace AlchemyImpl
         return AppearanceInverseLength(lengthSquared, lengthSquared);
     }
 
+    // Fades a quad out while its view changes from 30 to 10 degrees off edge-on; facing is 1 when
+    // it is seen edge-on. False when it is not drawn at all. NaN leaves alpha as it is.
+    inline bool FadeByViewingAngle(double facing, float& alpha)
+    {
+        const float FACING_CULL = 0.9848077f;      // cos 10 degrees
+        const float FACING_FADE = 0.8660254f;      // cos 30 degrees
+        const float FACING_FADE_SCALE = 8.418759f; // 1 / (FACING_CULL - FACING_FADE)
+        // The first test uses the unrounded value.
+        const float roundedFacing = (float)facing;
+        if (facing > FACING_CULL)
+            return false;
+        if (roundedFacing > FACING_FADE)
+        {
+            const double fade = ((double)FACING_CULL - roundedFacing) * FACING_FADE_SCALE;
+            alpha = (float)(((double)alpha * fade) * fade);
+        }
+        return true;
+    }
+
     void FillIdentity3X3(Matrix* out);
     void LerpVel3(Vector& vel, const Vector& target, float alpha);
     void LerpVel3(Vector& vel, double targetX, float targetY, float targetZ, float alpha);

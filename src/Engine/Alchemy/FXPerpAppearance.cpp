@@ -328,9 +328,6 @@ namespace AlchemyImpl
     {
         const float TINY_LENGTH = 1e-6f;
         const float TINY_AXIS_SQUARED = 9.999999e-9f;
-        const float FACING_CULL = 0.9848077f;      // cos 10 degrees
-        const float FACING_FADE = 0.8660254f;      // cos 30 degrees
-        const float FACING_FADE_SCALE = 8.418759f;  // 1 / (FACING_CULL - FACING_FADE)
 
         ++g_DrawCounters[DRAW_COUNTER_PERP];
         PooledParticle* particle = m_InstanceListHead;
@@ -416,16 +413,9 @@ namespace AlchemyImpl
                 }
                 const double dot = (((double)toCamera.x * velocity.x) +
                     ((double)toCamera.z * velocity.z)) + ((double)toCamera.y * velocity.y);
-                const double unroundedFacing = 1.0 - std::fabs(dot);
-                const float facing = (float)unroundedFacing;
-                // Only an ordered greater skips, tested on the unrounded value.
-                if (unroundedFacing > FACING_CULL)
+                const double facing = 1.0 - std::fabs(dot);
+                if (!FadeByViewingAngle(facing, alpha))
                     continue;
-                if (facing > FACING_FADE)
-                {
-                    const double fade = ((double)FACING_CULL - facing) * FACING_FADE_SCALE;
-                    alpha = (float)(((double)alpha * fade) * fade);
-                }
                 if (alpha <= TINY_LENGTH)
                     continue;
             }

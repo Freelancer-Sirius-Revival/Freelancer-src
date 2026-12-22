@@ -156,6 +156,42 @@ namespace AlchemyImpl
         return 0;
     }
 
+    // Helpers local to this file.
+    namespace
+    {
+        // Calls the Initialize of a new object of a kind that is not aggregated.
+        Genresult InitializeObject(ComponentKind kind, IDAComponent* object, ComponentDesc* desc)
+        {
+            switch (kind)
+            {
+            case KIND_FX_EFFECT_ARCHETYPE:
+                return static_cast<IFxEffectArchetype*>(object)->Initialize(desc);
+            case KIND_FX_EFFECT_LIBRARY:
+                return static_cast<IFxEffectLibrary*>(object)->Initialize(desc);
+            case KIND_FX_EFFECT:
+                return static_cast<CFXEffectObject*>(object)->Initialize(desc);
+            case KIND_FX_RAMP_SINGLE:
+                return static_cast<IRampSingle*>(object)->Initialize(desc);
+            case KIND_FX_RAMP_COLOR:
+                return static_cast<IRampColor*>(object)->Initialize(desc);
+            case KIND_FX_RAMP_COLOR_RAMP:
+                return static_cast<IRampColorRamp*>(object)->Initialize(desc);
+            case KIND_FX_RAMP_SINGLE_RAMP:
+            case KIND_FX_ANIMATED_SINGLE_RAMP:
+                return static_cast<INestedSingleRamp*>(object)->Initialize(desc);
+            case KIND_GENERIC:
+                // The class's property set is created there.
+                return static_cast<CGenericFXObjectBase*>(object)->InitializeFromFactory(desc);
+            case KIND_FX_NODE_PROPERTY_SET:
+                return static_cast<CFXNodePropertySet*>(object)->Initialize(desc);
+            case KIND_FX_ANIMATED_SINGLE:
+                return static_cast<IFxAnimatedSingle*>(object)->Initialize(desc);
+            default:
+                return GR_OK;
+            }
+        }
+    } // namespace
+
     // A size or name mismatch stores 0 and returns GR_INTERFACE_UNSUPPORTED, and every
     // failure path leaves *instance = 0.
     Genresult DACOM_API CComponentFactory::CreateInstance(ComponentDesc* desc, void** instance)
@@ -222,82 +258,9 @@ namespace AlchemyImpl
                 return initResult;
             }
         }
-        else if (m_Spec.Kind == KIND_FX_EFFECT_ARCHETYPE || m_Spec.Kind == KIND_FX_EFFECT_LIBRARY)
+        else
         {
-            // The new archetype's or library's Initialize with the descriptor; a non-zero
-            // result destroys the object.
-            const Genresult initResult = m_Spec.Kind == KIND_FX_EFFECT_ARCHETYPE
-                ? static_cast<IFxEffectArchetype*>(object)->Initialize(desc)
-                : static_cast<IFxEffectLibrary*>(object)->Initialize(desc);
-            if (initResult != GR_OK)
-            {
-                object->Release();
-                return initResult;
-            }
-        }
-        else if (m_Spec.Kind == KIND_FX_EFFECT)
-        {
-            CFXEffectObject* effect = static_cast<CFXEffectObject*>(object);
-            const Genresult initResult = effect->Initialize(desc);
-            if (initResult != GR_OK)
-            {
-                effect->Release();
-                return initResult;
-            }
-        }
-        else if (m_Spec.Kind == KIND_FX_RAMP_SINGLE || m_Spec.Kind == KIND_FX_RAMP_COLOR ||
-                 m_Spec.Kind == KIND_FX_RAMP_SINGLE_RAMP || m_Spec.Kind == KIND_FX_RAMP_COLOR_RAMP ||
-                 m_Spec.Kind == KIND_FX_ANIMATED_SINGLE_RAMP)
-        {
-            // The ramp factories call the new object's Initialize with the descriptor; a
-            // failure destroys the object, *instance = 0 and the code is returned.
-            Genresult initResult = GR_OK;
-            if (m_Spec.Kind == KIND_FX_RAMP_SINGLE)
-                initResult = static_cast<IRampSingle*>(object)->Initialize(desc);
-            else if (m_Spec.Kind == KIND_FX_RAMP_COLOR)
-                initResult = static_cast<IRampColor*>(object)->Initialize(desc);
-            else if (m_Spec.Kind == KIND_FX_RAMP_COLOR_RAMP)
-                initResult = static_cast<IRampColorRamp*>(object)->Initialize(desc);
-            else
-                initResult = static_cast<INestedSingleRamp*>(object)->Initialize(desc);
-            if (initResult != GR_OK)
-            {
-                object->Release();
-                return initResult;
-            }
-        }
-        else if (m_Spec.Kind == KIND_GENERIC)
-        {
-            // Every node factory calls the new node's InitializeFromFactory with the creation
-            // descriptor: the class's property set is created there. A non-zero result
-            // destroys the node and is returned with *instance = 0.
-            CGenericFXObjectBase* const node = static_cast<CGenericFXObjectBase*>(object);
-            const Genresult initResult =
-                node->InitializeFromFactory(desc);
-            if (initResult != GR_OK)
-            {
-                object->Release();
-                return initResult;
-            }
-        }
-        else if (m_Spec.Kind == KIND_FX_NODE_PROPERTY_SET)
-        {
-            // The set's Initialize with the descriptor; a non-zero result destroys the set,
-            // *instance = 0 and the result is returned; otherwise *instance = the set, GR_OK.
-            CFXNodePropertySet* const set =
-                static_cast<CFXNodePropertySet*>(object);
-            const Genresult initResult = set->Initialize(desc);
-            if (initResult != GR_OK)
-            {
-                object->Release();
-                return initResult;
-            }
-        }
-        else if (m_Spec.Kind == KIND_FX_ANIMATED_SINGLE)
-        {
-            // The new FxAnimatedSingle's Initialize (which runs Reset); a non-zero result
-            // destroys the object, *instance = 0 and that result is returned.
-            const Genresult initResult = static_cast<IFxAnimatedSingle*>(object)->Initialize(desc);
+            const Genresult initResult = InitializeObject(m_Spec.Kind, object, desc);
             if (initResult != GR_OK)
             {
                 object->Release();

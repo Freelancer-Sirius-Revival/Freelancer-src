@@ -59,6 +59,8 @@ namespace AlchemyImpl
         void ApplyDrawState();
         // The ribbon over the particle list (newest first).
         void FillRibbon();
+        bool FindFieldTip(const PooledParticle* head, Vector& tip);
+        void EmitTipCap(BeamRingState& state, const PooledParticle* head, const Vector& tip);
         // Half width, {R, G, B, A} and the ring's V for particle p.
         void EvalRingParams(const BeamRingState& state, const PooledParticle* p, float* outHalfWidth,
                             float* outRGBA, float* outV);

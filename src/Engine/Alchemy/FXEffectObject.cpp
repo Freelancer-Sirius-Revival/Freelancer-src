@@ -570,6 +570,73 @@ namespace AlchemyImpl
         ++m_NodeCount;
     }
 
+    // Helpers local to this file.
+    namespace
+    {
+        // Clones the prototype a record names or creates a group node. False, with an error line,
+        // when that fails.
+        bool CreateRecordNode(const ALERec16& rec, IDAComponent** node)
+        {
+            if (rec.Kind == ALE_REC_KIND_PROTOTYPE)
+            {
+                // rec.NameHash is the node-name hash (HashNameCRC, as LoadNodeLibrary inserts it),
+                // not rec.ParentID, the parent tag used later for the list insert.
+                if (g_EffectNodeLibrary->CreateNodeByHash(rec.NameHash, node) < 0)
+                {
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
+                          __FILE__, __LINE__, "couldn't create instace of node\n");
+                    return false;
+                }
+                return true;
+            }
+
+            ComponentDesc desc = {};
+            desc.Size = sizeof(desc);
+            desc.InterfaceName = FX_NODE_FACTORY;
+            if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(node)) < 0)
+            {
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
+                      __FILE__, __LINE__, "couldn't create instace of folder\n");
+                return false;
+            }
+            return true;
+        }
+    } // namespace
+
+    // Finds the record of the transform folder's ID. The effect has no transform node when the ID is
+    // NODE_PARENT_ROOT or names no node of the effect.
+    void CFXEffectObject::BindTransformNode(IFxEffectArchetype* initialArchetype, unsigned long overrideID)
+    {
+        m_TransformExtra = nullptr;
+        if (overrideID == NODE_PARENT_ROOT)
+            return;
+        unsigned long index = 0;
+        while (index < m_NodeCount && m_Nodes[index].ID != overrideID)
+            ++index;
+        if (index < m_NodeCount)
+            m_TransformExtra = &m_Nodes[index];
+        else if (IsFirstReport(initialArchetype, overrideID, NODE_PARENT_ROOT))
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: Effect %s names node 0x%08lx as its transform node, "
+                    "which the effect does not have; the effect has no transform node\n",
+                    __FILE__, __LINE__, initialArchetype->GetName(), overrideID);
+    }
+
+    // Every record of kind ALE_REC_KIND_GROUP (the "FxNode" groups) gets the max duration
+    // of its subtree (ComputeMaxSubtreeDuration) through SetNodeDuration; a group with
+    // no children gets 0. Leaf nodes keep their own 100.0 default.
+    void CFXEffectObject::SetGroupDurations(const FXEffectNodeRec* attachedEnd)
+    {
+        for (FXEffectNodeRec* durationRecord = m_Nodes; durationRecord != attachedEnd; ++durationRecord)
+        {
+            if (durationRecord->Kind != ALE_REC_KIND_GROUP)
+                continue;
+            IDAComponent* child = AsFX(durationRecord->Node)->GetFirstChild();
+            const float maxDuration = (child != nullptr) ? ComputeMaxSubtreeDuration(child) : 0.0f;
+            AsFX(durationRecord->Node)->SetNodeDuration(maxDuration);
+        }
+    }
+
     Genresult CFXEffectObject::InstantiateNodesFromArchetype(
         IFxEffectArchetype* initialArchetype, const FXEffectCreateDesc* desc)
     {
@@ -593,33 +660,10 @@ namespace AlchemyImpl
 
             FXTemporaryInterface created;
             IDAComponent*& node = created.Value;
-            if (rec.Kind == ALE_REC_KIND_PROTOTYPE)
-            {
-                // rec.NameHash is the node-name hash (HashNameCRC, as LoadNodeLibrary inserts it),
-                // not rec.ParentID, the parent tag used later for the list insert.
-                const Genresult lookup =
-                    g_EffectNodeLibrary->CreateNodeByHash(rec.NameHash, &node);
-                if (lookup < 0)
-                {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                          __FILE__, __LINE__, "couldn't create instace of node\n");
-                    return GR_GENERIC;
-                }
-            }
-            else
-            {
-                ComponentDesc desc = {};
-                desc.Size = sizeof(desc);
-                desc.InterfaceName = FX_NODE_FACTORY;
-                if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&node)) < 0)
-                {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                          __FILE__, __LINE__, "couldn't create instace of folder\n");
-                    return GR_GENERIC;
-                }
-                if (rec.NameHash == TRANSFORM_FOLDER_NAME_HASH)
-                    overrideID = rec.ID;
-            }
+            if (!CreateRecordNode(rec, &node))
+                return GR_GENERIC;
+            if (rec.Kind != ALE_REC_KIND_PROTOTYPE && rec.NameHash == TRANSFORM_FOLDER_NAME_HASH)
+                overrideID = rec.ID;
 
             const bool root = rec.ParentID == NODE_PARENT_ROOT;
             unsigned long insertIndex = m_NodeCount;
@@ -644,37 +688,11 @@ namespace AlchemyImpl
             if (root)
                 ++sortedRootCount;
         }
-        m_TransformExtra = nullptr;
-        if (overrideID != NODE_PARENT_ROOT)
-        {
-            unsigned long index = 0;
-            while (index < m_NodeCount && m_Nodes[index].ID != overrideID)
-                ++index;
-            // A transform folder naming no node of the effect leaves the effect without a
-            // transform node.
-            if (index < m_NodeCount)
-                m_TransformExtra = &m_Nodes[index];
-            else if (IsFirstReport(initialArchetype, overrideID, NODE_PARENT_ROOT))
-                g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: Effect %s names node 0x%08lx as its transform node, "
-                        "which the effect does not have; the effect has no transform node\n",
-                        __FILE__, __LINE__, initialArchetype->GetName(), overrideID);
-        }
+        BindTransformNode(initialArchetype, overrideID);
         FXEffectNodeRec* const attachedEnd = AttachAlchemyTree(desc, initialArchetype);
         BindRec8Associates(initialArchetype);
 
-        // Every record of kind ALE_REC_KIND_GROUP (the "FxNode" groups) gets the max duration
-        // of its subtree (ComputeMaxSubtreeDuration) through SetNodeDuration; a group with
-        // no children gets 0. Leaf nodes keep their own 100.0 default.
-        FXEffectNodeRec* durationRecord = m_Nodes;
-        for (; durationRecord != attachedEnd; ++durationRecord)
-        {
-            if (durationRecord->Kind != ALE_REC_KIND_GROUP)
-                continue;
-            IDAComponent* child = AsFX(durationRecord->Node)->GetFirstChild();
-            const float maxDuration = (child != nullptr) ? ComputeMaxSubtreeDuration(child) : 0.0f;
-            AsFX(durationRecord->Node)->SetNodeDuration(maxDuration);
-        }
+        SetGroupDurations(attachedEnd);
 
         return GR_OK;
     }

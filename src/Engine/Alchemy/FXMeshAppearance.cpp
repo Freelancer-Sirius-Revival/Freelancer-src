@@ -274,6 +274,37 @@ namespace AlchemyImpl
         return WalkPropertyRows(MESH_PROPERTY_ROWS, callback, context);
     }
 
+    // Removes the pool's oldest particle through its owner (the mesh cleanup is
+    // ReleaseAppearancePoolItem's mesh branch).
+    void CFXMeshAppearance::EvictOldestParticle()
+    {
+        PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.UsedHead);
+        CFXMeshAppearance* const owner = static_cast<CFXMeshAppearance*>(
+            oldest->Appearance);
+        UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, oldest);
+        if (owner->m_LiveInstanceCount != 0)
+            --owner->m_LiveInstanceCount;
+        ReleaseAppearancePoolItem(&g_PoolMesh, oldest);
+    }
+
+    // Poses a mesh with World * T(position) * the set's animated transform at phase. The animated
+    // transform is always present (built by the set's constructor, filled in place by the .ale
+    // reader).
+    void CFXMeshAppearance::SetParticleTransform(IFxMesh* mesh, const Transform& world,
+                                                 const Vector& position, float phase)
+    {
+        Transform anim;
+        MeshProps()->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
+        const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                              position };
+        CI3DMathEngine* const math = Acquire3DMath();
+        Transform a;
+        math->MulTransform(a, world, t);
+        Transform b;
+        math->MulTransform(b, a, anim);
+        mesh->SetTransform(&b);
+    }
+
     // Create the mesh at the world position and retain the local spawn values for later poses.
     // Retail: 0x06224c20
     Genresult DACOM_API CFXMeshAppearance::EmitOne(const ParticleSpawn* spawn, float age,
@@ -283,18 +314,8 @@ namespace AlchemyImpl
         // to evict or allocate; nothing is emitted.
         if (g_PoolMesh.Capacity == 0)
             return GR_OK;
-        // A full mesh pool first gives up its oldest particle through its owner (the mesh
-        // cleanup is ReleaseAppearancePoolItem's mesh branch).
         if (g_PoolMesh.FreeCount == 0)
-        {
-            PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.UsedHead);
-            CFXMeshAppearance* const owner = static_cast<CFXMeshAppearance*>(
-                oldest->Appearance);
-            UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, oldest);
-            if (owner->m_LiveInstanceCount != 0)
-                --owner->m_LiveInstanceCount;
-            ReleaseAppearancePoolItem(&g_PoolMesh, oldest);
-        }
+            EvictOldestParticle();
 
         // The factory's out-param, released on every exit.
         IFxMesh* mesh = nullptr;
@@ -333,29 +354,9 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // MeshApp_UseParticleTransform: World * (the caller's LOCAL position) * the
-        // animated transform at age / duration, into SetTransform. The transform is always
-        // present (built by the set's constructor, filled in place by the .ale reader), so
-        // only the byte is tested.
+        // The caller's local position, not the transformed copy.
         if (set->UseParticleTransform != 0)
-        {
-            Transform anim;
-            {
-                const float phase = age / duration;
-                set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
-            }
-            const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                  spawn->Pos };
-            Transform a;
-            math->MulTransform(a,
-                               *world,
-                               t);
-            Transform b;
-            math->MulTransform(b,
-                               a,
-                               anim);
-            mesh->SetTransform(&b);
-        }
+            SetParticleTransform(mesh, *world, spawn->Pos, age / duration);
 
         // A failed allocation emits nothing; the creation reference is released below.
         PooledParticle* const particle = static_cast<PooledParticle*>(g_PoolMesh.AllocItem());
@@ -452,45 +453,26 @@ namespace AlchemyImpl
         Transform* world = nullptr;
         GetNodeTransform(FX_TRANSFORM_WORLD, &world);
 
-        PooledParticle* item = m_InstanceListHead;
-        while (item != nullptr)
+        for (PooledParticle* item = m_InstanceListHead; item != nullptr; item = item->Next)
         {
             IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->Mesh;
-            if (mesh != nullptr)
+            if (mesh == nullptr)
+                continue;
+
+            if (MeshProps()->UseParticleTransform != 0)
             {
-                CI3DMathEngine* const math = Acquire3DMath();
-                CFXMeshAppearancePropertySet* const set = MeshProps();
-                if (set->UseParticleTransform != 0)
-                {
-                    Transform anim;
-                    {
-                        const float phase = item->Age / item->Duration;
-                        set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
-                    }
-                    const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                          { item->Pos.x, item->Pos.y, item->Pos.z } };
-                    Transform x;
-                    math->MulTransform(x,
-                                       *world,
-                                       t);
-                    Transform y;
-                    math->MulTransform(y,
-                                       x,
-                                       anim);
-                    mesh->SetTransform(&y);
-                }
-                else
-                {
-                    Transform m = *mesh->GetTransform();
-                    Vector worldPos;
-                    math->TransformXform(worldPos,
-                                         *world,
-                                         item->Pos);
-                    m.translation = worldPos;
-                    mesh->SetTransform(&m);
-                }
+                SetParticleTransform(mesh, *world, item->Pos, item->Age / item->Duration);
             }
-            item = item->Next;
+            else
+            {
+                Transform m = *mesh->GetTransform();
+                Vector worldPos;
+                Acquire3DMath()->TransformXform(worldPos,
+                                                *world,
+                                                item->Pos);
+                m.translation = worldPos;
+                mesh->SetTransform(&m);
+            }
         }
         return result;
     }

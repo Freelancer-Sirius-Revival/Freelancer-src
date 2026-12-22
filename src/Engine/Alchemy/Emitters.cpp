@@ -307,6 +307,33 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Keyed bursts (EmitCountRamp): every key with m_LastEmitTime <= time <= m_Age adds its count.
+    long CFXEmitterBase::AddKeyedBursts(CFXEmitterPropertySet* set, long emitCount) const
+    {
+        IDAComponent* keyObject = nullptr;
+        set->EmitCountRamp->GetKeyValue(0, &keyObject);
+        IFxAnimatedSingle* keys = static_cast<IFxAnimatedSingle*>(keyObject);
+        const long keyCount = (long)keys->GetKeyCount();
+        for (long keyIndex = 0; keyIndex < keyCount; ++keyIndex)
+        {
+            float keyTime = 0.0f;
+            if (keys->GetKeyTime((int)keyIndex, &keyTime) != GR_OK)
+                continue;
+            // Ordered compares: NaN key times neither skip nor stop.
+            if (keyTime < m_LastEmitTime)
+                continue;
+            if (keyTime > m_Age)
+                break;
+            float value[3] = { 0.0f, 0.0f, 0.0f };
+            if (keys->GetKeyValue((int)keyIndex, value) != GR_OK)
+                continue;
+            // The sum stays in double before the truncation.
+            emitCount = (long)((double)emitCount + value[0]);
+        }
+        keys->Release();
+        return emitCount;
+    }
+
     // Combine continuous emission and keyed bursts, then carry fractional particles across updates.
     // Retail: 0x06245bf0
     Genresult CFXEmitterBase::UpdateEmitter(float dt)
@@ -351,31 +378,7 @@ namespace AlchemyImpl
             m_PrevNodePos = m_NodeWorldXform.translation;
         }
 
-        // Keyed bursts (EmitCountRamp): every key with m_LastEmitTime <= time <= m_Age adds
-        // its count.
-        {
-            IDAComponent* keyObject = nullptr;
-            set->EmitCountRamp->GetKeyValue(0, &keyObject);
-            IFxAnimatedSingle* keys = static_cast<IFxAnimatedSingle*>(keyObject);
-            const long keyCount = (long)keys->GetKeyCount();
-            for (long keyIndex = 0; keyIndex < keyCount; ++keyIndex)
-            {
-                float keyTime = 0.0f;
-                if (keys->GetKeyTime((int)keyIndex, &keyTime) != GR_OK)
-                    continue;
-                // Ordered compares: NaN key times neither skip nor stop.
-                if (keyTime < m_LastEmitTime)
-                    continue;
-                if (keyTime > m_Age)
-                    break;
-                float value[3] = { 0.0f, 0.0f, 0.0f };
-                if (keys->GetKeyValue((int)keyIndex, value) != GR_OK)
-                    continue;
-                // The sum stays in double before the truncation.
-                emitCount = (long)((double)emitCount + value[0]);
-            }
-            keys->Release();
-        }
+        emitCount = AddKeyedBursts(set, emitCount);
 
         // LODCurveRamp at (m_AppearanceOuterTime, m_LODInput). m_EmitFraction gets the
         // rounded sum, the truncation uses the unrounded one.

@@ -139,6 +139,7 @@ namespace AlchemyImpl
 
         // Called by each per-type update with the frame dt.
         Genresult UpdateEmitter(float dt);
+        long AddKeyedBursts(CFXEmitterPropertySet* set, long emitCount) const;
 
         // The per-type sampler: spawn one particle. ageOffset = how long ago inside this
         // frame it was emitted, posOffset3 = the emitter-motion compensation

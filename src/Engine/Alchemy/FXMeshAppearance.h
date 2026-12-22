@@ -47,6 +47,9 @@ namespace AlchemyImpl
         {
             return m_MeshPropertySet;
         }
+        static void EvictOldestParticle();
+        void SetParticleTransform(IFxMesh* mesh, const Transform& world, const Vector& position,
+                                  float phase);
 
         CFXMeshAppearancePropertySet* m_MeshPropertySet; // non-owning cache of the adopted set
     };

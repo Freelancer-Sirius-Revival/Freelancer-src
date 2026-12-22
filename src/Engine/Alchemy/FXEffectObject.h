@@ -108,6 +108,8 @@ namespace AlchemyImpl
         FXEffectNodeRec* NodeRecordsEnd() const;
         Genresult InstantiateNodesFromArchetype(IFxEffectArchetype* initialArchetype,
                                                const FXEffectCreateDesc* desc);
+        void BindTransformNode(IFxEffectArchetype* initialArchetype, unsigned long overrideID);
+        void SetGroupDurations(const FXEffectNodeRec* attachedEnd);
         IDAComponent* FindNodeByID(unsigned long id) const;
 
         // Root parent comes from the descriptor; the captured end is
