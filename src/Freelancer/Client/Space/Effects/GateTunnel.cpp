@@ -11,7 +11,6 @@
 #include "Common/INIReader.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
-#include "Math/VectorX87.h"
 #include "Space/HUD/HUDTarget.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Common/Graphics/OpenGL.h"
@@ -470,19 +469,25 @@ Vector CGateTunnel::PointOnPath(float t) const
                                     (float)m_PathZ.Sample(t)});
 }
 
-// Advance m_Phase by the ramped speed and place the ship on the path, turned along it. In double
-// because the ship's physics object is moved to the result.
+Vector CGateTunnel::PathDirection(float from, float to) const
+{
+    // The points are subtracted in double and in the tunnel's own frame: two rings are closer
+    // together than the float steps of a world position far from the origin.
+    Vector const step = {(float)(m_PathX.Sample(to) - m_PathX.Sample(from)),
+                         (float)(m_PathY.Sample(to) - m_PathY.Sample(from)),
+                         (float)(m_PathZ.Sample(to) - m_PathZ.Sample(from))};
+    return Normalize(RotateVector(m_Frame.rotation, step));
+}
+
+// Advance m_Phase by the ramped speed and place the ship on the path, turned along it.
 void CGateTunnel::MoveShipAlongPath(float dt)
 {
     // The speed ramp, capped at 1.
-    double const clock = (double)dt + m_SpeedClock;
-    m_SpeedClock = (float)clock;
-    double const ratio = std::min<double>(clock / m_TimeToMaxSpeed, 1.0);
-
-    double const newPhase =
-        (ratio * ((double)m_MaxSpeed - m_MinSpeed) + m_MinSpeed) * dt + m_Phase;
-    m_Phase = (float)newPhase;
-    int const segmentIndex = (int)((m_NumSplineControlPoints - 1) * newPhase);
+    m_SpeedClock += dt;
+    float const ratio = std::min<float>(m_SpeedClock / m_TimeToMaxSpeed, 1.0f);
+    m_Phase += (m_MinSpeed + (m_MaxSpeed - m_MinSpeed) * ratio) * dt;
+    int const segments = m_NumSplineControlPoints - 1;
+    int const segmentIndex = (int)(segments * m_Phase);
 
     // Near the end of the path everything scrolls and the ship moves back three segments.
     int const limit = m_NumSplineControlPoints - SCROLL_PAD - SCROLL_HEAD - 1;
@@ -494,22 +499,15 @@ void CGateTunnel::MoveShipAlongPath(float dt)
         RebuildColorOffsets(SCROLL_SHIFT);
         m_Brightness.Scroll(SCROLL_SHIFT);
 
-        double const segments = m_NumSplineControlPoints - 1;
-        m_Phase = (float)(m_Phase - limit / segments + 3.0 / segments);
+        m_Phase -= (float)(limit - 3) / segments;
     }
 
     // The ship looks along the path, its right axis level in the world.
     m_ShipPosition = PointOnPath(m_Phase);
-    Vector back = m_ShipPosition - PointOnPath(m_Phase + SHIP_LOOK_AHEAD);
-    NormalizeX87(back);
-    Vector right = {back.z, 0.0f, -back.x};
-    Vector up = {-back.x * back.y, (float)((double)back.z * back.z + (double)back.x * back.x),
-                 -back.y * back.z};
-    NormalizeX87(right);
-    NormalizeX87(up);
-    NormalizeX87(back);
+    Vector const back = PathDirection(m_Phase + SHIP_LOOK_AHEAD, m_Phase);
+    Vector const right = Normalize({back.z, 0.0f, -back.x});
     SetMatrixColumn(m_ShipOrientation, 0, right);
-    SetMatrixColumn(m_ShipOrientation, 1, up);
+    SetMatrixColumn(m_ShipOrientation, 1, Cross(back, right));
     SetMatrixColumn(m_ShipOrientation, 2, back);
 
     // The ship's CObject is beamed there when it is a CLASS_SHIP. The original calls
@@ -596,14 +594,13 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
 {
     // The look-ahead parameter steps back when stepping forward passes 1.
     float const ahead = t + FRAME_EPS > 1.0f ? t - FRAME_EPS : t + FRAME_EPS;
-    Vector const point = PointOnPath(t);
-    Vector const forward = Normalize(point - PointOnPath(ahead));
+    Vector const forward = PathDirection(ahead, t);
     // Level in the world, not normalised.
     Vector const left = {forward.z, 0.0f, -forward.x};
     SetMatrixColumn(out->rotation, 0, left);
     SetMatrixColumn(out->rotation, 1, Cross(forward, left));
     SetMatrixColumn(out->rotation, 2, forward);
-    out->translation = point;
+    out->translation = PointOnPath(t);
 }
 
 // Join successive rings with strips. The offsets t0 and t1 are relative to the ship's phase.

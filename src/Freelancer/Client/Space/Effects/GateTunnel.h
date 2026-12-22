@@ -179,6 +179,8 @@ private:
 
     // The point on the path at t in the world.
     Vector PointOnPath(float t) const;
+    // The unit direction in the world from the point on the path at from to the one at to.
+    Vector PathDirection(float from, float to) const;
 
     // Update()'s steps.
     void MoveShipAlongPath(float dt);
