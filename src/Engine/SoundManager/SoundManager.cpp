@@ -22,6 +22,7 @@
 #include <new>
 #include <stdint.h>
 #include <stdlib.h>
+#include <vector>
 
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "dsound.lib")
@@ -62,6 +63,9 @@ namespace
     constexpr long INVERSE_SQRT_MAGIC = 0x5F3759DF;
     // MaybeMigrateHwSw: INSTANCE_WANT_HARDWARE shifted down by this is INSTANCE_HARDWARE.
     constexpr unsigned long WANT_HARDWARE_TO_HARDWARE_SHIFT = 3;
+
+    // The wait per group of events when the notify thread has more than one group.
+    constexpr DWORD NOTIFY_GROUP_WAIT_MS = 5;
 
     // ISoundSource::GetApplyMode answers.
     constexpr unsigned long APPLY_MODE_DEFERRED = 0;
@@ -688,53 +692,55 @@ namespace
         LeaveCriticalSection(&s_InstanceLock);
     }
 
+    // Waits until one of the events is set and returns it, null when the wait fails. One call of
+    // WaitForMultipleObjects takes MAXIMUM_WAIT_OBJECTS events; more are polled in groups.
+    HANDLE WaitForAnyEvent(const std::vector<HANDLE>& events)
+    {
+        const size_t groupSize = MAXIMUM_WAIT_OBJECTS;
+        const DWORD timeout = events.size() <= groupSize ? INFINITE : NOTIFY_GROUP_WAIT_MS;
+        for (;;)
+        {
+            for (size_t first = 0; first < events.size(); first += groupSize)
+            {
+                const size_t left = events.size() - first;
+                const DWORD count = (DWORD)(left < groupSize ? left : groupSize);
+                const DWORD wait = WaitForMultipleObjects(count, &events[first], FALSE, timeout);
+                if (wait == WAIT_FAILED)
+                    return nullptr;
+                if (wait != WAIT_TIMEOUT)
+                    return events[first + wait];
+            }
+        }
+    }
+
     // The DirectSound notification thread. Waits on every node's notify event plus s_MixerEvent;
     // a looping sound wraps to LoopStartBytes, a one-shot's event is closed.
     // Retail: 0x06ee18e0
     DWORD WINAPI NotifyThreadProc(void* /*param1*/)
     {
-        HANDLE* handles = nullptr;
         // The play cursor keeps its value across iterations when GetCurrentPosition fails.
         DWORD playPos = 0;
-        for (;;)
+        std::vector<HANDLE> events;
+        do
         {
+            events.clear();
             EnterCriticalSection(&s_InstanceLock);
-            const unsigned long allocBytes = s_InstanceCount * sizeof(HANDLE) + sizeof(HANDLE);
-            handles = static_cast<HANDLE*>(operator new(allocBytes));
-            memset(handles, 0, allocBytes);
-            unsigned long count = 0;
-            SoundInstanceNode* node = s_InstanceSentinel.Next;
-            while (node != &s_InstanceSentinel)
+            for (SoundInstanceNode* node = s_InstanceSentinel.Next; node != &s_InstanceSentinel; node = node->Next)
             {
                 if (node->NotifyEvent != nullptr)
-                {
-                    handles[count] = node->NotifyEvent;
-                    ++count;
-                }
-                node = node->Next;
+                    events.push_back(node->NotifyEvent);
             }
             LeaveCriticalSection(&s_InstanceLock);
-            handles[count] = s_MixerEvent;
-            ++count;
-            const DWORD wait = WaitForMultipleObjects(count, handles, FALSE, INFINITE);
-            if (wait == WAIT_FAILED)
+            events.push_back(s_MixerEvent);
+
+            const HANDLE signaled = WaitForAnyEvent(events);
+            if (signaled == nullptr)
                 break;
-            HANDLE signaled = handles[wait];
             if (signaled == s_MixerEvent)
-            {
                 ResetEvent(s_MixerEvent);
-            }
             else
-            {
                 HandleNotifyEvent(signaled, playPos);
-            }
-            operator delete(handles);
-            handles = nullptr;
-            if (s_MixerStopFlag != 0)
-                break;
-        }
-        if (handles != nullptr)
-            operator delete(handles);
+        } while (s_MixerStopFlag == 0);
         return 0;
     }
 
