@@ -46,6 +46,8 @@ namespace AlchemyImpl
         RampKeyVector() : m_Data(nullptr), m_LastIndex(-1), m_Capacity(0)
         {
         }
+        RampKeyVector(const RampKeyVector&) = delete;
+        RampKeyVector& operator=(const RampKeyVector&) = delete;
 
         ~RampKeyVector()
         {
@@ -327,6 +329,8 @@ namespace AlchemyImpl
 
         // Weight 1.0f, no track, one reference.
         CFXAnimatedSingle();
+        CFXAnimatedSingle(const CFXAnimatedSingle&) = delete;
+        CFXAnimatedSingle& operator=(const CFXAnimatedSingle&) = delete;
         // When a track exists, its keys and the track itself are freed.
         ~CFXAnimatedSingle();
 
@@ -491,6 +495,8 @@ namespace AlchemyImpl
         static const unsigned long CHANNEL_COUNT = 9;
 
         CFXAnimatedTransform();
+        CFXAnimatedTransform(const CFXAnimatedTransform&) = delete;
+        CFXAnimatedTransform& operator=(const CFXAnimatedTransform&) = delete;
 
         // Children 8..0, Release then clear each slot; if a Release throws, the remaining
         // earlier children are still released.

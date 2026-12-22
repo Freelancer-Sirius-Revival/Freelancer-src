@@ -18,6 +18,8 @@ namespace AlchemyImpl
               m_NodeCount(0), m_NodeCapacity(0), m_RootNodeCount(0)
         {
         }
+        CFXEffectObject(const CFXEffectObject&) = delete;
+        CFXEffectObject& operator=(const CFXEffectObject&) = delete;
 
         ~CFXEffectObject() noexcept(false);
 

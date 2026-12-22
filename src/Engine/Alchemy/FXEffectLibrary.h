@@ -18,6 +18,8 @@ namespace AlchemyImpl
               m_Head(nullptr), m_Tail(nullptr), m_EntryCount(0)
         {
         }
+        CFXEffectLibrary(const CFXEffectLibrary&) = delete;
+        CFXEffectLibrary& operator=(const CFXEffectLibrary&) = delete;
 
         ~CFXEffectLibrary() noexcept(false);
 

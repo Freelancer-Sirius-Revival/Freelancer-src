@@ -19,6 +19,8 @@ namespace AlchemyImpl
               m_Rec8(nullptr), m_Rec8Count(0), m_Rec8Capacity(0)
         {
         }
+        CFXEffectArchetype(const CFXEffectArchetype&) = delete;
+        CFXEffectArchetype& operator=(const CFXEffectArchetype&) = delete;
 
         ~CFXEffectArchetype()
         {

@@ -62,6 +62,8 @@ namespace AlchemyImpl
     struct FXTemporaryInterface
     {
         FXTemporaryInterface() : Value(nullptr) {}
+        FXTemporaryInterface(const FXTemporaryInterface&) = delete;
+        FXTemporaryInterface& operator=(const FXTemporaryInterface&) = delete;
         ~FXTemporaryInterface() noexcept(false) { Reset(); }
 
         void Reset()

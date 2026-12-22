@@ -64,6 +64,8 @@ namespace AlchemyImpl
             : m_RefCount(1)
         {
         }
+        CFXNodeLibrary(const CFXNodeLibrary&) = delete;
+        CFXNodeLibrary& operator=(const CFXNodeLibrary&) = delete;
 
         ~CFXNodeLibrary() noexcept(false);
 

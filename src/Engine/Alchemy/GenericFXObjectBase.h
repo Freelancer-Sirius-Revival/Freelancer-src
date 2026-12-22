@@ -89,6 +89,8 @@ namespace AlchemyImpl
 
     public:
         CGenericFXObjectBase(const char* primaryIID, const char* factoryName);
+        CGenericFXObjectBase(const CGenericFXObjectBase&) = delete;
+        CGenericFXObjectBase& operator=(const CGenericFXObjectBase&) = delete;
         virtual ~CGenericFXObjectBase() noexcept(false);
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;

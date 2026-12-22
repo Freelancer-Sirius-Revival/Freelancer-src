@@ -306,6 +306,8 @@ namespace AlchemyImpl
 
     public:
         ALEChunk() : m_Filesys(nullptr), m_Handle(NO_FILE_HANDLE) {}
+        ALEChunk(const ALEChunk&) = delete;
+        ALEChunk& operator=(const ALEChunk&) = delete;
         ~ALEChunk() { CloseChunk(); }
 
         int OpenNode(const char* name);

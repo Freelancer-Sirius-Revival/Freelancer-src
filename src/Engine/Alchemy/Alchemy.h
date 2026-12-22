@@ -36,6 +36,8 @@ namespace AlchemyImpl
             m_SavedRsLighting = 0;
             m_SavedRsZWriteEnable = 0;
         }
+        CAlchemy(const CAlchemy&) = delete;
+        CAlchemy& operator=(const CAlchemy&) = delete;
 
         ~CAlchemy() noexcept(false);
 
