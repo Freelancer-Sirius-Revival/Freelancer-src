@@ -781,7 +781,7 @@ The reference files name the staged binaries they come from (label, commit, hash
 What the tests do not reach:
 - No stock scene has the event types `USER_EVENT`, `START_SUB_SCENE`, `REVERB_PROP_ANIM` and `SUBTITLE` or the entity types `HARDPOINT` and `SUB_SCENE`. Only the test's scenes in `scenes/` use them.
 - The stubs return fixed values (the hardpoint transforms are made from the entity and hardpoint name). A behaviour that depends on what the real game objects return is not checked.
-- The second `LinearPCurve` factory cannot be created by name; DACOM returns the first one.
+- The first `LinearPCurve` factory cannot be created by name; DACOM returns the one registered last.
 - Scenes run with `SetComContext` only in the `extended` profile; the loader's `SetLoadParser` and `SetSaveParser`, `LoadFromPath`, `SaveToPath` and the editing calls (`AddEntity`, `AddEvent`, `UpdateEntity`, `RemoveEvent`) are not called.
 
 The decomp guards five bugs of `Thorn.dll`, and the logs show the guarded results (docs/deviations.md): a path's `Save` stops at the end of the buffer when the point text is longer than `EstimateSize` predicts; `WrapEvaluate` with period 0 or with `INT_MIN` and period -1 returns a value instead of a division fault; `AddKey` and `ReplaceKey` refuse a NaN time; the Hermite curves stay inside their knot array for a NaN time; an orientation path with one point fails `GetTransformAt` and `GetOrientationAt`. The numeric test still gives `Save` a larger buffer and logs how many bytes it wrote, writes only `nan` for a NaN result, and fills the stack with zeros before each Thorn call.
