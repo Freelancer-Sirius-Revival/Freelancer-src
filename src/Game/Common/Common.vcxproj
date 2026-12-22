@@ -42,9 +42,8 @@
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\..\ThirdParty\IVP;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>COMMON_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <DisableSpecificWarnings>4251;4275;%(DisableSpecificWarnings)</DisableSpecificWarnings>
-      <!-- /sdl makes the compiler give every dllexport class an exported
-           __autoclassinit2 member. Retail Common.dll exports none, and the
-           module exports exactly the names retail exports. -->
+      <!-- /sdl reports C4700 as an error: AISteer.cpp returns an uninitialized matrix for a
+           very short forward vector. -->
       <SDLCheck>false</SDLCheck>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
