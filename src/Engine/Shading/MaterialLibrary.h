@@ -10,7 +10,7 @@
 
 #include <map>
 
-// The record indices are MaterialGlobalRecord (Shading/Shading.h).
+// index is a MaterialGlobalRecord.
 unsigned long GetMaterialGlobalRecordValue(unsigned long index);
 void ActivateMaterialGlobalRecord(unsigned long index);
 
@@ -69,7 +69,7 @@ private:
     IDAComponent* m_Outer; // the creation descriptor's Outer, null without one
     class CMaterialBatcher* m_OwnerBatcher;
     std::vector<MaterialMapRule> m_MapRules;
-    std::map<unsigned long, CRCSlot> m_CRCMap; // the library does not release these materials when destroyed
+    std::map<unsigned long, CRCSlot> m_CRCMap; // not released by the destructor
     std::map<unsigned long, MaterialGroup> m_Groups;
     unsigned long m_NextGroupID;
     char m_RemapScratch[64];

@@ -1,6 +1,4 @@
-// Declarations of the material animation service: animation data (CImaData), playing
-// instances (CImaInstance) and the IMatAnimLibrary component that creates them.
-//
+// The material animations. A file's animation is shared by the instances that play it.
 // Retail: Shading.dll, MaterialAnimation.
 
 #pragma once
@@ -46,15 +44,14 @@ public:
     bool DACOM_API FillUVMatrix(float* out) override;
 
     CImaInstance* GetNext() const { return m_Next; }
-    // Appends the instance to the tick list / takes it out again.
+    // The list of the instances that TickAnimationInstances advances.
     void LinkInstance();
     void UnlinkInstance();
 
 private:
     CImaData* m_Data;
-    float m_Time; // seconds within m_Frame
+    float m_Time; // seconds since the start of m_Frame
     unsigned long m_Frame;
-    // Links of the tick list.
     CImaInstance* m_Next;
     CImaInstance* m_Prev;
     unsigned long m_RefCount;

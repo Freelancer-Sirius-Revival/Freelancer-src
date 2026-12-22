@@ -1,14 +1,8 @@
-// The rows of a material's parameter table (ShadingPropertyRecord), one function per kind of
-// parameter, for tables that are constant arrays:
-//
-//     const ShadingPropertyRecord NEBULA_PARAMETERS[] = {
-//         TextureNameParameter("Dt_name", "Texture Name"),
-//         WrapModeParameter("Dt_flags", "Texture Wrap Mode"),
-//     };
-//
-// Name is the parameter's name in the material file, description the text of the editor. A table
-// lists its rows in the order of the class's parameter ids (IMaterial::GetParameterAddress).
-// The rows own nothing: the default of a text parameter points to a text that is never released.
+// Functions that make the rows of a material's parameter table: const ShadingPropertyRecord
+// NEBULA_PARAMETERS[] = { TextureNameParameter("Dt_name", "Texture Name"),
+// WrapModeParameter("Dt_flags", "Texture Wrap Mode"), }; name is the name in the material file,
+// description the text for an editor. The order of the rows is that of the class's parameter ids
+// (IMaterial::GetParameterAddress).
 
 #pragma once
 
@@ -16,8 +10,7 @@
 
 #include <cfloat>
 
-// A colour of three floats: the default and the upper bound of each component; the lower bound
-// is 0.
+// The smallest value of each component is 0.
 inline ShadingPropertyRecord ColorParameter(const char* name, const char* description, float value,
                                             float maximum = 1.0f, unsigned long flags = 0)
 {
@@ -28,7 +21,6 @@ inline ShadingPropertyRecord ColorParameter(const char* name, const char* descri
     return row;
 }
 
-// A colour with alpha: white by default, each component from 0 to 1.
 inline ShadingPropertyRecord ColorAlphaParameter(const char* name, const char* description)
 {
     ShadingPropertyRecord row = {0, name, description, ""};
@@ -38,7 +30,6 @@ inline ShadingPropertyRecord ColorAlphaParameter(const char* name, const char* d
     return row;
 }
 
-// One float; every finite value is within the default bounds.
 inline ShadingPropertyRecord FloatParameter(const char* name, const char* description, float value,
                                             float minimum = -FLT_MAX, float maximum = FLT_MAX)
 {
@@ -49,7 +40,6 @@ inline ShadingPropertyRecord FloatParameter(const char* name, const char* descri
     return row;
 }
 
-// A parameter of the integer or mode types.
 inline ShadingPropertyRecord IntegerParameter(unsigned long type, unsigned long flags, const char* name,
                                               const char* description, unsigned long value,
                                               unsigned long maximum = 0)
@@ -63,8 +53,7 @@ inline ShadingPropertyRecord IntegerParameter(unsigned long type, unsigned long 
     return row;
 }
 
-// The name of a texture; each such row gives the material one texture block. The default means
-// no texture.
+// Each such row gives the material one texture block. "(None)" means no texture.
 inline ShadingPropertyRecord TextureNameParameter(const char* name, const char* description,
                                                   const char* texture = "(None)")
 {
@@ -76,8 +65,8 @@ inline ShadingPropertyRecord TextureNameParameter(const char* name, const char* 
     return row;
 }
 
-// The three fields of a texture's flags word: the coordinate set, and what happens outside the
-// texture in U and V (0 repeats it).
+// The wrap mode and the two address modes are fields of the texture's flags word. An address mode
+// of 0 repeats the texture.
 inline ShadingPropertyRecord WrapModeParameter(const char* name, const char* description,
                                                unsigned long mode = TEXTURE_WRAP_FIRST_COORD_SET)
 {
@@ -98,7 +87,6 @@ inline ShadingPropertyRecord AddressVParameter(const char* name, const char* des
                             description, mode);
 }
 
-// The answer of IMaterial::GetParameterTable: the row count, and the table when asked for.
 template <unsigned long count>
 unsigned long ReturnParameterTable(const ShadingPropertyRecord (&table)[count],
                                    const ShadingPropertyRecord** outBase)

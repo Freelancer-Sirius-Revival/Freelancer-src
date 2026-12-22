@@ -1,7 +1,5 @@
-// The regular expression compiler and matcher used for the material name and type patterns of
-// [MaterialMap] and [BatchedMaterials], in the dialect of Henry Spencer's regexp: a program of
-// opcode bytes with two-byte links.
-//
+// Regular expressions for the patterns of [MaterialMap] and [BatchedMaterials], in the dialect of
+// Henry Spencer's regexp.
 // Retail: Shading.dll, the regular expression code.
 
 #pragma once
@@ -9,40 +7,35 @@
 #include <memory>
 #include <vector>
 
-// Opcodes of the compiled program, in the dialect of Henry Spencer's regexp: node = opcode byte
-// plus a two-byte big-endian link.
 enum RegexOpcode
 {
-    REGEX_END = 0,       // end of program; the match succeeded
+    REGEX_END = 0,
     REGEX_BOL = 1,       // '^'
     REGEX_EOL = 2,       // '$'
     REGEX_ANY = 3,       // '.'
-    REGEX_ANY_OF = 4,     // [...]
-    REGEX_ANY_BUT = 5,    // [^...]
+    REGEX_ANY_OF = 4,
+    REGEX_ANY_BUT = 5,
     REGEX_BRANCH = 6,    // one alternative of '|'
-    REGEX_BACK = 7,      // link that points backwards (loops)
-    REGEX_EXACTLY = 8,   // literal string
-    REGEX_NOTHING = 9,   // empty match
-    REGEX_STAR = 10,     // simple operand repeated zero or more times
-    REGEX_PLUS = 11,     // simple operand repeated one or more times
-    REGEX_WORD_START = 12, // \<
-    REGEX_WORD_END = 13,   // \>
-    REGEX_OPEN = 20,     // + group number 1..9: start of a capture group
-    REGEX_CLOSE = 30,    // + group number 1..9: end of a capture group
+    REGEX_BACK = 7,      // the link points backwards
+    REGEX_EXACTLY = 8,   // text
+    REGEX_NOTHING = 9,
+    REGEX_STAR = 10,     // '*' after a single character
+    REGEX_PLUS = 11,     // '+' after a single character
+    REGEX_WORD_START = 12,
+    REGEX_WORD_END = 13,
+    REGEX_OPEN = 20,     // + group number 1 to 9
+    REGEX_CLOSE = 30,    // + group number 1 to 9
 };
 
-// First byte of every compiled program.
 enum { REGEX_MAGIC = 0x9c };
 
-// Properties of a compiled piece (the flags out-parameters of the compiler).
 enum RegexPieceFlag
 {
-    REGEX_HAS_WIDTH = 0x1, // matches at least one character
-    REGEX_SIMPLE = 0x2,   // a single-character operand, so STAR / PLUS can repeat it
-    REGEX_STARTS_OPTIONAL = 0x4, // a leading * or ? permits a search for a required literal
+    REGEX_HAS_WIDTH = 0x1,
+    REGEX_SIMPLE = 0x2,   // a single character
+    REGEX_STARTS_OPTIONAL = 0x4, // starts with * or ?
 };
 
-// Private Shading regexp program; no CRT or container layout crosses a DLL.
 class MaterialRegex
 {
 public:
@@ -55,7 +48,7 @@ private:
     std::vector<unsigned char> m_Program;
     unsigned char m_StartCharacter = 0;
     bool m_Anchored = false;
-    // The program offset of the longest literal every match contains, else NO_MUST_OFFSET.
+    // The place of the longest text that each match contains.
     static constexpr int NO_MUST_OFFSET = -1;
     int m_MustOffset = NO_MUST_OFFSET;
     int m_MustLength = 0;

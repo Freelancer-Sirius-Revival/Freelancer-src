@@ -1,6 +1,4 @@
-// The material animation service: loads UV animation data from the MaterialAnim nodes of a
-// file, creates instances and advances them on the tick. Declared in MaterialAnimation.h.
-//
+// The material animations of the nodes "MaterialAnim".
 // Retail: Shading.dll, MaterialAnimation.
 
 #include "MaterialAnimation.h"
@@ -46,19 +44,17 @@ void CImaInstance::UnlinkInstance()
         m_Next->m_Prev = m_Prev;
     else
         s_ImaTail = m_Prev;
-    // The dying instance's own links stay intact through m_Data->Release.
     --s_ImaCount;
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The first frame has an implicit zero key, so MAKeys has one fewer record than MADeltas.
+    // MAKeys has one record less than MADeltas, because the first step starts from 0.
     // Retail: 0x06ec6a60
     void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     {
-        // A scalar read is stored only when it succeeds with four bytes; an array keeps its
-        // allocation in the block whatever the read result or size.
+        // A file that is missing or cannot be read leaves its value unchanged.
         FileSystemDesc desc;
         unsigned long bytesRead;
         unsigned long scalar;
@@ -92,7 +88,6 @@ namespace
             if (deltaCount == 0)
                 deltaCount = fs->GetSize(handle, 0) / sizeof(MaDelta);
             const unsigned long deltaBytes = deltaCount * sizeof(MaDelta);
-            // The wrapped byte size may be smaller than a whole array of records.
             MaDelta* deltas = static_cast<MaDelta*>(operator new(deltaBytes));
             if (deltas != nullptr)
             {
@@ -102,7 +97,6 @@ namespace
             fs->CloseFile(handle);
         }
 
-        // The MAKeys branch is independent of MADeltas open/allocation/read success.
         if (block->Count <= 1)
             return;
         unsigned long keyCount = block->Count - 1;
@@ -156,7 +150,6 @@ unsigned long DACOM_API CImaData::Release()
     const unsigned long next = m_RefCount;
     if (next == 0)
     {
-        // ParseMaKeys allocates both buffers with operator new.
         operator delete(m_Keys.Deltas);
         operator delete(m_Keys.Keys);
         delete this;
@@ -237,33 +230,30 @@ void DACOM_API CImaInstance::ResetTime()
     m_Time = 0.0f;
 }
 
-// Advance in seconds and wrap at the last frame. An exact endpoint stays in the current frame.
+// dt is in seconds. After the last step the animation starts again.
 void DACOM_API CImaInstance::Tick(float dt)
 {
-    // A NaN dt returns too.
     if (m_Data == nullptr || !(dt > 0.0f))
         return;
     MaKeyBlock* block = GetKeyBlock();
     if (block->Count == 0)
         return;
     double comparisonTime = (double)dt + m_Time;
-    m_Time = (float)comparisonTime; // the first compare uses the unrounded sum
+    m_Time = (float)comparisonTime;
     while (comparisonTime > block->Deltas[m_Frame].Duration)
     {
         const double remainingTime = (double)m_Time - block->Deltas[m_Frame].Duration;
         ++m_Frame;
-        m_Time = (float)remainingTime; // later compares use the rounded float
+        m_Time = (float)remainingTime;
         if (m_Frame >= block->Count)
             m_Frame = 0;
         comparisonTime = m_Time;
     }
 }
 
-// Interpolate offsets and scale changes from the frame's start key and rates per second.
 // Retail: 0x06ec7330
 bool DACOM_API CImaInstance::FillUVMatrix(float* out)
 {
-    // Only a null out returns early.
     if (out == nullptr)
         return false;
     std::memset(out, 0, UV_MATRIX_ELEMENTS * sizeof(float));
@@ -273,7 +263,6 @@ bool DACOM_API CImaInstance::FillUVMatrix(float* out)
     out[UV_MATRIX_W_SCALE] = 1.0f;
     MaKeyBlock* block = m_Data->KeyBlock();
 
-    // Frame 0 starts all four key values at zero.
     float uOffsetKey = 0.0f;
     float vOffsetKey = 0.0f;
     float uScaleKey = 0.0f;
@@ -287,7 +276,6 @@ bool DACOM_API CImaInstance::FillUVMatrix(float* out)
         vScaleKey = key.d;
     }
     const MaDelta& delta = block->Deltas[m_Frame];
-    // Round the V terms to float here. Both U terms stay in double precision.
     const float vOffset = (float)((double)delta.VOffsetRate * m_Time + vOffsetKey);
     const double uScaleDelta = (double)delta.UScaleRate * m_Time + uScaleKey;
     const float vScaleDelta = (float)((double)delta.VScaleRate * m_Time + vScaleKey);
@@ -346,11 +334,9 @@ void CMaterialAnimation::StoreData(unsigned long crc, CImaData* data)
         data->AddRef();
 }
 
-// The group and the CRC lookup each keep a reference to every animation they store.
 // Retail: 0x06ec6e40
 void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
 {
-    // Each subdirectory is read through a child filesystem.
     IFileSystem* fs = fileSystem;
     if (fs->OpenNode("MaterialAnim") == 0)
         return nullptr;
@@ -377,7 +363,6 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 &desc, (void**)&childFs);
             if (result >= 0)
             {
-                // ParseMaKeys always succeeds, including for missing key files.
                 ParseMaKeys(childFs, data->KeyBlock());
                 if (group == nullptr)
                     group = new MatAnimLoadGroup();
@@ -393,12 +378,11 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 childFs->Release();
         } while (fileSystem->FindNext((unsigned long)find, &findData) != 0);
     }
-    // OpenNode("..") after enumeration; there is no FindClose call.
     fs->OpenNode("..");
     return group;
 }
 
-// Remove matches by CRC even if a later load has replaced the animation for that name.
+// Also removes an animation that a later file loaded under the same name.
 // Retail: 0x06ec70c0
 Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* groupHandle)
 {
@@ -406,7 +390,6 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* groupHandle)
         return GR_OK;
 
     MatAnimLoadGroup* group = static_cast<MatAnimLoadGroup*>(groupHandle);
-    // Remove every live CRC before releasing any group reference.
     for (size_t entryIndex = 0; entryIndex < group->Entries.size(); ++entryIndex)
     {
         unsigned long crc;
@@ -425,7 +408,6 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* groupHandle)
                 data->Release();
         }
     }
-    // Each group node is unlinked before its payload is released.
     while (!group->Entries.empty())
     {
         CImaData* data = group->Entries.front().Data;
@@ -437,13 +419,12 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* groupHandle)
     return GR_OK;
 }
 
-// A successful lookup gives the caller a new instance that retains its animation data.
+// The caller releases the instance.
 // Retail: 0x06ec7190
 Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*param1*/,
                                                                 const NameKey* query,
                                                                 IImaInstance** outInstance)
 {
-    // A lookup miss leaves *outInstance untouched.
     const unsigned long crc = query->CRC;
     size_t mapIndex = 0;
     while (mapIndex < m_CRCMap.size() && m_CRCMap[mapIndex].CRC != crc)
@@ -451,13 +432,11 @@ Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*param1*/,
     if (mapIndex == m_CRCMap.size())
         return GR_GENERIC;
     CImaInstance* inst = new CImaInstance();
-    // Reload the map payload after construction.
     inst->AttachData(m_CRCMap[mapIndex].Data);
     *outInstance = inst;
     return GR_OK;
 }
 
-// Only filter -1 advances the shared list of live instances.
 // Retail: 0x06ec7430
 Genresult DACOM_API CMaterialAnimation::TickAnimationInstances(int filter, float dt)
 {

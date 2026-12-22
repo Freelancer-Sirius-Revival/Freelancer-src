@@ -42,11 +42,10 @@ unsigned long DACOM_API CBatchedFace::Release()
     return owner->Release();
 }
 
-// Keep the inner controller and borrow its material. A failed creation still returns GR_OK.
+// Returns GR_OK also when the material cannot be created.
 // Retail: 0x06eb4380
 Genresult DACOM_API CBatchedFace::CreateInnerMaterial(char const* name)
 {
-    // m_InnerController holds a reference; m_Inner is borrowed from it.
     CBatchedMaterial* owner = m_Owner;
     if (owner->m_InnerController != nullptr)
     {
@@ -66,7 +65,6 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(char const* name)
         if (owner->m_InnerController->QueryInterface(IID_IMaterial,
                                                    (void**)(&owner->m_Inner)) >= 0)
         {
-            // Public QI added a reference to this wrapper; retain only inner controller.
             owner->m_Inner->Release();
         }
         else if (created != nullptr)
@@ -114,7 +112,7 @@ Genresult DACOM_API CBatchedFace::Teardown(MaterialSubmitContext* context)
     return inner->Teardown(context);
 }
 
-// Draw immediately through the inner material to bypass the queue.
+// Draws at once, without the batcher.
 Genresult DACOM_API CBatchedFace::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                         unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                         unsigned long flags)
@@ -133,7 +131,6 @@ CBatchedMaterial::CBatchedMaterial()
 // Retail: 0x06eb3e50
 CBatchedMaterial::~CBatchedMaterial() noexcept(false)
 {
-    // m_Inner is borrowed from the inner controller.
     if (m_InnerController != nullptr)
         m_InnerController->Release();
 }
@@ -169,7 +166,6 @@ unsigned long DACOM_API CBatchedMaterial::InnerRelease()
 // Retail: 0x06eb3ea0
 Genresult DACOM_API CBatchedMaterial::Initialize(IDAComponent* component)
 {
-    // m_Batcher keeps whatever QueryInterface wrote, also when the query fails.
     if (component->QueryInterface(IID_IMaterialBatcher, (void**)&m_Batcher) < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -192,7 +188,6 @@ Genresult DACOM_API CBatchedMaterial::LoadFromFileSystem(IFileSystem* fileSystem
     return m_Inner->LoadFromFileSystem(fileSystem);
 }
 
-// A failed bin write clears the cached bin before the inner material saves its properties.
 Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
 {
     if (m_Inner == nullptr)
@@ -202,14 +197,13 @@ Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
     return m_Inner->SaveProperties(fileSystem);
 }
 
-// Use the inner material's translucency bit to choose a bin when none was supplied.
 // Retail: 0x06eb40f0
 Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, float extra)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
     const Genresult result = m_Inner->ApplyVerify(context, extra);
-    // Keep an explicit Bin from the material file. Otherwise choose a bin after verification.
+    // A bin in the material file has priority.
     if (m_BatchBin == UNASSIGNED_BATCH_BIN && result >= 0)
     {
         unsigned long flags = 0;
@@ -240,13 +234,11 @@ Genresult DACOM_API CBatchedMaterial::Teardown(MaterialSubmitContext* context)
     return m_Inner->Teardown(context);
 }
 
-// Queue the inner material. The optional depth key is the negated view-space Z of its origin.
 // Retail: 0x06eb4180
 Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, unsigned long primType,
                                              unsigned long start, unsigned long count, unsigned long ibStart,
                                              unsigned long indexSpan, unsigned long flags)
 {
-    // Only the inner material is tested; m_Batcher is assumed set by Initialize.
     if (m_Inner == nullptr)
         return GR_GENERIC;
 
@@ -261,7 +253,6 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
         Vector const transformed = TransformPoint(*view, *translation);
         sortDepth = -transformed.z;
     }
-    // m_Batcher and m_Inner are re-read after the math call.
     return m_Batcher->Submit(m_Inner, context, primType, start, count, ibStart, indexSpan,
                              sortDepth, flags);
 }

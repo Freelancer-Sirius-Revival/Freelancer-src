@@ -1,7 +1,5 @@
-// The material batcher: reads the [BatchedMaterials] rules, queues submits of matching
-// materials into two bins, sorts them on flush and draws them as merged batches. Declared in
-// MaterialBatcher.h.
-//
+// The material batcher. A submit with a material of [BatchedMaterials] goes into one of two bins,
+// which are sorted and drawn at the flush.
 // Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #include "MaterialBatcher.h"
@@ -16,20 +14,16 @@
 // Constants local to this file.
 namespace
 {
-    // A flush order slot without a bin.
     constexpr unsigned long NO_BATCH_BIN = 0xFFFFFFFF;
-    // The dacom.ini section of the batcher's own settings.
     const char MATERIAL_BATCHER_SECTION[] = "MaterialBatcher";
-    // The scratch arena size when [MaterialBatcher] has no BufferSize.
+    // In bytes; the size without BufferSize in [MaterialBatcher].
     constexpr unsigned long DEFAULT_SCRATCH_SIZE = 0x100000;
-    // The indices of one triangle of an indexed triangle list.
     constexpr unsigned long TRIANGLE_CORNERS = 3;
 } // namespace
 
 // Retail: 0x06eca5d0
 void CMaterialBatcher::ResetScratch()
 {
-    // Release the scratch arena and reset its cursors.
     delete[] m_ScratchBuffer;
     m_ScratchBuffer = nullptr;
     m_BufferSize = 0;
@@ -40,7 +34,6 @@ void CMaterialBatcher::ResetScratch()
 // Retail: 0x06eca560
 void CMaterialBatcher::InitializeScratch(unsigned long size)
 {
-    // Queue nodes live in standard containers; this arena owns the stream copies.
     ResetScratch();
     if (size != 0)
     {
@@ -54,7 +47,7 @@ void CMaterialBatcher::InitializeScratch(unsigned long size)
 // Retail: 0x06eca620
 void* CMaterialBatcher::AllocateScratch(unsigned long size)
 {
-    // Integer pointer arithmetic; the cursor wraps at 32 bits.
+    // The size of the buffer is not checked.
     const uintptr_t address = (uintptr_t)m_ScratchBuffer + m_ScratchOffset;
     m_ScratchOffset += size;
     return (void*)address;
@@ -63,10 +56,8 @@ void* CMaterialBatcher::AllocateScratch(unsigned long size)
 // Retail: 0x06eca3d0
 unsigned short* CMaterialBatcher::CloneIndices(const unsigned short* source, unsigned long count)
 {
-    // The byte count wraps at 32 bits; every byte is copied.
     const unsigned long bytes = count * sizeof(unsigned short);
     unsigned short* dest = (unsigned short*)AllocateScratch(bytes);
-    // A zero-byte copy touches neither pointer.
     if (bytes != 0)
         std::memcpy(dest, source, bytes);
     return dest;
@@ -76,7 +67,6 @@ unsigned short* CMaterialBatcher::CloneIndices(const unsigned short* source, uns
 void CMaterialBatcher::CloneVertexStream(const RpVertexStream& source, RpVertexStream& dest,
                                          unsigned long indexCount)
 {
-    // Only the pointers are tested; a non-null array of length zero stays non-null.
     dest.ByteSize = source.ByteSize;
     dest.Stride = source.Stride;
     dest.Count = source.Count;
@@ -103,7 +93,6 @@ void CMaterialBatcher::CloneVertexStream(const RpVertexStream& source, RpVertexS
 // Retail: 0x06eca4a0
 void CMaterialBatcher::CopyVertexSource(const RpVertexSrcDesc& source, RpVertexSrcDesc& dest)
 {
-    // The header, then Position, Normal, Diffuse, Tex[0], Tex[1].
     dest.Flags = source.Flags;
     dest.SrcFvf = source.SrcFvf;
     dest.SrcCount = source.SrcCount;
@@ -116,7 +105,6 @@ void CMaterialBatcher::CopyVertexSource(const RpVertexSrcDesc& source, RpVertexS
 
 RpVertexSrcDesc* CMaterialBatcher::CloneVertexSource(const RpVertexSrcDesc& source)
 {
-    // Descriptor and arrays share the scratch arena lifetime; only raw array bytes are copied.
     void* storage = AllocateScratch(sizeof(RpVertexSrcDesc));
     RpVertexSrcDesc* dest = new (storage) RpVertexSrcDesc();
     CopyVertexSource(source, *dest);
@@ -134,8 +122,7 @@ BatchRecord::BatchRecord()
 
 BatchBin::BatchBin() : OrderKey(0), SortKind(0), RecordCount(0) {}
 
-// One entry per queued record, as ProcessQueuedBin() consumes them; Batched is borrowed once
-// BuildBatchDispatch() has released its reference.
+// Batched is borrowed.
 struct BatchDispatch
 {
     unsigned long MaterialFlags;
@@ -157,8 +144,6 @@ namespace
 {
     int CompareBatchKeys(float a, float b, bool ascending)
     {
-        // -1 only for ordered less (ascending) / greater (descending), 0 for equal,
-        // +1 otherwise, including unordered.
         if (ascending ? a < b : a > b)
             return -1;
         return a == b ? 0 : 1;
@@ -190,7 +175,6 @@ namespace
 
     double ComputeBatchPositionDepth(const BatchRecord& record, const float* position)
     {
-        // Summed Z, Y, X, then translation, all in double.
         double depth = (double)record.Combined.rotation.e[2][2] * position[2];
         depth += (double)record.Combined.rotation.e[1][2] * position[1];
         depth += (double)record.Combined.rotation.e[0][2] * position[0];
@@ -198,7 +182,7 @@ namespace
         return depth;
     }
 
-    // Negate the supplied depth or average the transformed Z values of the whole position stream.
+    // The mean depth of all vertices, unless the submit gave a depth.
     float ComputeBatchDepth(const BatchRecord& record)
     {
         if ((record.Flags & MATERIAL_SUBMIT_SORT_DEPTH) != 0)
@@ -220,7 +204,6 @@ namespace
 // Retail: 0x06ec9da0
 void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch)
 {
-    // Dispatch entries borrow the batched interface after the group releases its query reference.
     for (auto& group : bin->Queue)
     {
         IMaterial* material = group.first;
@@ -280,19 +263,17 @@ CMaterialBatcher::~CMaterialBatcher()
 // Retail: 0x06ec85a0
 Genresult CMaterialBatcher::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
-    // The embedded library is initialized before m_Outer is set.
     if (m_Library.InitializeFromDescriptor(desc) < 0)
         return GR_GENERIC;
     m_Outer = desc->Outer;
     return GR_OK;
 }
 
-// Borrow the pipeline interfaces and load the batch rules. Bin zero starts in immediate mode.
+// Bin 0 draws at once until SetBinOrder changes it.
 // Retail: 0x06ec85d0
 Genresult CMaterialBatcher::StartupFromOuter()
 {
-    // Success includes nonzero HRESULT. Each acquired dependency is borrowed:
-    // the aggregate/pipeline owns it after this immediately balances the QI ref.
+    // The interfaces are borrowed; the pipeline and the engine live longer.
     const Genresult pipelineResult = m_Outer->QueryInterface(IID_IRenderPipeline8B,
                                                           (void**)&m_Pipeline);
     if (pipelineResult < 0)
@@ -339,7 +320,6 @@ Genresult CMaterialBatcher::StartupFromOuter()
     return GR_OK;
 }
 
-// Acquires and releases its own profile parser.
 // Retail: 0x06ec8bd0
 void CMaterialBatcher::ParseBatchedMaterials()
 {
@@ -399,7 +379,6 @@ void CMaterialBatcher::ClearBin(BatchBin* bin)
 // Helpers local to this file.
 namespace
 {
-    // The bin is not processed.
     // Retail: 0x06eca370
     void WarnUnsupportedBatchSort()
     {
@@ -410,7 +389,6 @@ namespace
     // Retail: 0x06eca3a0
     void WarnMalformedBatchSort()
     {
-        // The message text has the typo.
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
             __FILE__, __LINE__, "MaterialBatcher: sort statte not well implemented, contact stravis\n");
     }
@@ -419,7 +397,6 @@ namespace
 // Retail: 0x06ec9d20
 void CMaterialBatcher::FlushOne(BatchBin* bin, bool clear)
 {
-    // Both callbacks run even for an empty bin.
     if (m_Events != nullptr)
         m_Events->BeginFlush(clear);
     switch (bin->SortKind)
@@ -440,12 +417,12 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, bool clear)
     default:
         break;
     }
-    // Reload after the callback and processing: either can change this member.
+    // A callback can have changed the object.
     if (m_Events != nullptr)
         m_Events->EndFlush(clear);
 }
 
-// Sort triangles within one draw by their mean camera-space depth.
+// By their mean depth.
 void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* bin)
 {
     const unsigned long triangleCount = record.IndexSpan / TRIANGLE_CORNERS;
@@ -464,7 +441,7 @@ void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* 
             triangle.PositionIndices[corner] = remap != nullptr ?
                 remap[triangle.Indices[corner]] : triangle.Indices[corner];
         }
-        // The triangle path uses packed float3 positions regardless of stride.
+        // The positions must be three floats without a gap.
         double depth = ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[1] * 3);
         depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[2] * 3);
         depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[0] * 3);
@@ -474,7 +451,7 @@ void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* 
         std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleAscending);
     else if (bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES)
         std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleDescending);
-    // Sorting may overwrite our scratch copy, but must leave the caller's indices intact.
+    // The caller's indices stay unchanged.
     if (!record.IndicesCopiedOnSubmit)
     {
         record.Context.Indices =
@@ -490,7 +467,7 @@ void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* 
     }
 }
 
-// Fall back to the vertex stream if either buffer is unavailable.
+// Draws from the copied vertices when a buffer is not available.
 void CMaterialBatcher::PrepareBatchDraw(BatchRecord& record)
 {
     if ((record.Flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
@@ -511,7 +488,8 @@ void CMaterialBatcher::PrepareBatchDraw(BatchRecord& record)
     }
 }
 
-// Draw in depth order. Adjacent draws can share a bind unless the material needs per-draw state.
+// Draws that follow each other with the same material share one Bind, unless it has
+// MATERIAL_RENDER_REBIND.
 // Retail: 0x06ec9f10
 void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
 {
@@ -578,7 +556,6 @@ Genresult DACOM_API CMaterialBatcher::AddRule(BatchRuleKind kind, const char* pa
 // Retail: 0x06ec9080
 Genresult DACOM_API CMaterialBatcher::RemoveRule(BatchRuleKind kind, const char* pattern)
 {
-    // Only the first exact match is removed; duplicates stay.
     for (size_t index = 0; index < m_RuleList.size(); ++index)
     {
         if (m_RuleList[index].Kind == kind && m_RuleList[index].Pattern == pattern)
@@ -608,7 +585,6 @@ Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void* 
     return GR_OK;
 }
 
-// Negative keys bypass the queue. Rebuild the flush order from the remaining bins.
 // Retail: 0x06ec9190
 Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
 {
@@ -619,9 +595,7 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
     m_BinOrder[0] = NO_BATCH_BIN;
     m_BinOrder[1] = NO_BATCH_BIN;
 
-    // Every candidate is compared with the key of the bin just set (m_Bins[index]), and an
-    // insert moves m_BinOrder[slot + 1] down into the slot named by the entry it displaces
-    // without counting the inserted bin.
+    // This works only for two bins.
     unsigned long count = 0;
     for (unsigned long candidate = 0; candidate < BATCH_BIN_COUNT; ++candidate)
     {
@@ -658,17 +632,14 @@ Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, bool clear)
     FlushOne(target, clear);
     if (clear != 0)
     {
-        // The bin is re-read after the callbacks.
         ClearBin(m_Bins[index].get());
     }
     return GR_OK;
 }
 
-// Rewind scratch storage only after the last bin when clearing the queues.
 // Retail: 0x06ec9350
 Genresult DACOM_API CMaterialBatcher::FlushAll(bool clear)
 {
-    // The order slots hold bin indices; NO_BATCH_BIN marks an unused slot.
     for (unsigned long position = 0; position < BATCH_BIN_COUNT; ++position)
     {
         const unsigned long index = m_BinOrder[position];
@@ -686,7 +657,6 @@ Genresult DACOM_API CMaterialBatcher::FlushAll(bool clear)
     return GR_OK;
 }
 
-// Draw immediately for a negative bin key. Otherwise copy the streams unless the caller keeps them.
 // Retail: 0x06ec9570
 Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmitContext* context, unsigned long primType,
                                               unsigned long start, unsigned long count,
@@ -723,13 +693,12 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     record.RecordTag = m_RecordTag;
     record.Context.Inst = context->Inst;
     record.Context.MaterialContext = context->MaterialContext;
-    record.Context.ReplacedMaterial = context->ReplacedMaterial; // Borrowed even when geometry is copied.
+    record.Context.ReplacedMaterial = context->ReplacedMaterial;
     const Transform* world = context->World;
     const Transform* view = context->View;
     Transform const combined = MultiplyTransforms(*view, *world);
     const unsigned long queuedFlags = record.Flags;
     record.Combined = combined;
-    // World/View are re-read after the math call.
     record.World = *context->World;
     record.View = *context->View;
     if ((queuedFlags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
@@ -769,7 +738,6 @@ Genresult DACOM_API CMaterialBatcher::ClearBins()
     return GR_OK;
 }
 
-// Publish the replacement before taking its reference, then release the old listener.
 // Retail: 0x06ec99f0
 Genresult DACOM_API CMaterialBatcher::SetEvents(IMaterialBatcherEvents* events)
 {
@@ -794,7 +762,6 @@ Genresult DACOM_API CMaterialBatcher::GetEvents(IMaterialBatcherEvents** out)
 // Retail: 0x06ec9a40
 Genresult DACOM_API CMaterialBatcher::SetRecordTag(void* value)
 {
-    // Not reference counted.
     m_RecordTag = value;
     return GR_OK;
 }
@@ -811,7 +778,6 @@ Genresult DACOM_API CMaterialBatcher::GetRecordTag(void** out)
 // Retail: 0x06ec9a70
 Genresult DACOM_API CMaterialBatcher::SetRecordTagContext(void* value)
 {
-    // Not reference counted.
     m_RecordTagContext = value;
     return GR_OK;
 }

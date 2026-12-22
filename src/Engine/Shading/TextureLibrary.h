@@ -1,6 +1,4 @@
-// Declarations of the texture library service: CTextureLibrary (ITextureLibrary2), texture
-// groups, and the playback state of animated textures.
-//
+// The texture library.
 // Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp.
 
 #pragma once
@@ -10,8 +8,7 @@
 
 #include <map>
 
-// The playback state of one id, owned by m_PlaybackRecords independently of the canonical
-// texture records. m_ActivePlayback borrows these stable map values.
+// One use of a texture with its own time. It holds a reference to Source.
 struct TexturePlayback
 {
     TextureEntry* Source;
@@ -29,19 +26,15 @@ struct TexturePlayback
         PlaybackDirection(1.0f), CurrentFrame(0), FrameCount(0), ElapsedTime(0.0),
         TotalDuration(0.0), RefCount(0), WrapMode(TEXTURE_WRAP_LOOP) {}
 
-    // Defined in TextureLibrary.cpp.
     Genresult ReadFrame(unsigned int frame, TextureFrame* out);
-    // Defined in TextureLibrary.cpp.
     void Initialize(TextureEntry* source);
-    // Defined in TextureLibrary.cpp.
     Genresult SetFrame(unsigned int index);
-    // Defined in TextureLibrary.cpp.
     void SetElapsed(float seconds);
-    // Defined in TextureLibrary.cpp.
+    // milliseconds
     void Advance(float milliseconds);
 };
 
-// Named group owns playback IDs, independently of canonical name records.
+// The playback ids of one file.
 struct TextureGroup
 {
     std::unique_ptr<char[]> Name;
@@ -124,16 +117,16 @@ private:
     IDAComponent* m_AggregateOwner; // the descriptor's Outer, borrowed
     IRenderPipeline* m_Pipeline;
     bool m_CapabilitiesCached;
-    unsigned long m_SquareTexturesOnly; // QueryDeviceAbility(5)
-    unsigned long m_MaxTextureWidth; // QueryDeviceAbility(6)
-    unsigned long m_MaxTextureHeight; // QueryDeviceAbility(7)
-    std::map<int, TextureGroup> m_GroupRecords; // keyed by signed group id
-    std::map<unsigned long, TextureEntry*> m_CanonicalRecords; // keyed by name CRC
+    unsigned long m_SquareTexturesOnly;
+    unsigned long m_MaxTextureWidth;
+    unsigned long m_MaxTextureHeight;
+    std::map<int, TextureGroup> m_GroupRecords;
+    std::map<unsigned long, TextureEntry*> m_CanonicalRecords; // the key is the CRC of the name
     std::map<int, TexturePlayback> m_PlaybackRecords;
     std::map<int, TexturePlayback*> m_ActivePlayback;
-    int m_NextPlaybackID; // separate from the group id counter
+    int m_NextPlaybackID;
     int m_NextGroupID;
-    unsigned long m_GenericSlots[7]; // indexed by TextureLibrarySlot
+    unsigned long m_GenericSlots[7]; // the index is a TextureLibrarySlot
 
 public:
     Genresult RefreshDeviceAbilities();

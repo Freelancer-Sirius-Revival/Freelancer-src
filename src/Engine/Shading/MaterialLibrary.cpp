@@ -1,7 +1,5 @@
-// The material library service: loads the "Material library" node of a file, creates each
-// material by type name (after the [MaterialMap] renaming and regex rules), and finds materials
-// by name CRC. Declared in MaterialLibrary.h.
-//
+// The material library: creates the materials of a file, with the rules of [MaterialMap], and finds
+// them by the CRC of their name.
 // Retail: Shading.dll, Src\Shading\Materials\MaterialLibrary.cpp.
 
 #include "MaterialLibrary.h"
@@ -16,13 +14,11 @@
 // Constants local to this file.
 namespace
 {
-    // The group id LoadFromFileSystem hands out when the file has no material library; no
-    // group has it.
+    // The group of a file without materials.
     constexpr int NO_MATERIAL_GROUP = -1;
 
-    // The global material records: five exist from the start, a record that was never set
-    // holds GLOBAL_RECORD_UNSET, and growing the table reserves GLOBAL_RECORD_RESERVE_EXTRA
-    // records beyond the requested index.
+    // The table of the MaterialGlobalRecord values. GLOBAL_RECORD_UNSET is the value of a record
+    // that was never set.
     constexpr unsigned long GLOBAL_RECORD_INITIAL_COUNT = 5;
     constexpr unsigned long GLOBAL_RECORD_UNSET = 0xFFFFFFFF;
     constexpr unsigned long GLOBAL_RECORD_RESERVE_EXTRA = 6;
@@ -62,7 +58,6 @@ Genresult CMaterialLibrary::InitializeFromDescriptor(const AggregatedComponentDe
 // Retail: 0x06ecc1f0
 Genresult CMaterialLibrary::InitializeBase(IDAComponent* outer)
 {
-    // This path is separate from the batcher startup.
     m_Outer = outer;
     IProfileParser* parser = nullptr;
     const Genresult result = DACOM_Acquire()->QueryInterface(
@@ -84,7 +79,7 @@ CMaterialLibrary::CMaterialLibrary()
     m_RemapScratch[0] = '\0';
 }
 
-// Discard groups and rules but leave the CRC map intact. Returns failure.
+// Leaves the materials. Returns an error.
 // Retail: 0x06ecc270
 Genresult CMaterialLibrary::ClearRuntime()
 {
@@ -93,11 +88,10 @@ Genresult CMaterialLibrary::ClearRuntime()
     return GR_GENERIC;
 }
 
-// Insert at the front so later rules take precedence.
+// A new rule comes before the older ones.
 // Retail: 0x06ecd1d0
 Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, const char* typeName)
 {
-    // MAP_RULE_NAME matches the material name, MAP_RULE_TYPE the type name.
     char message[0x2000];
     _snprintf(message, sizeof(message), "Adding material map: %s:%s:%s",
               key == MAP_RULE_TYPE ? "Type" : "Name", pattern, typeName);
@@ -116,7 +110,6 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
     return GR_OK;
 }
 
-// Match the stored pattern text exactly. RemapType evaluates the regular expression.
 // Retail: 0x06ecd360
 Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*param3*/,
                                                   char* outType)
@@ -133,7 +126,6 @@ Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, 
     return GR_GENERIC;
 }
 
-// Use the first matching name or type pattern and leave the output untouched on a miss.
 Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* type,
                                                 void* /*param3*/, char* outType)
 {
@@ -179,7 +171,6 @@ namespace
 {
     constexpr unsigned long MATERIAL_TYPE_NAME_SIZE = 0x104;
 
-    // Reads the Type leaf of the open material node. False when it is missing or not read completely.
     bool ReadMaterialType(IFileSystem* files, char (&type)[MATERIAL_TYPE_NAME_SIZE])
     {
         FileSystemDesc desc;
@@ -200,7 +191,7 @@ namespace
         return typeRead;
     }
 
-    // Gives the group that is being loaded its own references to the material.
+    // The group gets a reference to the material.
     void AddLoadedMember(MaterialLibraryRecord* slot, unsigned long crc, std::vector<unsigned long>& members)
     {
         ++slot->RefCount;
@@ -209,8 +200,7 @@ namespace
     }
 } // namespace
 
-// Creates the material and loads it from the open material node. A material that fails to load is
-// removed again. Null when there is none.
+// Reads the material from the open node. Null when it cannot be created or read.
 MaterialLibraryRecord* CMaterialLibrary::LoadMaterial(IFileSystem* fileSystem, const char* name, const char* type)
 {
     MaterialLibraryRecord* slot = CreateAfterMap(name, type, true, nullptr);
@@ -231,7 +221,6 @@ MaterialLibraryRecord* CMaterialLibrary::LoadMaterial(IFileSystem* fileSystem, c
     return nullptr;
 }
 
-// Enumerate the child nodes regardless of the stored count. Only a requested group retains members.
 Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem, void* groupIDOut)
 {
     unsigned long* outGroupID = static_cast<unsigned long*>(groupIDOut);
@@ -306,7 +295,6 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
     return GR_OK;
 }
 
-// Group zero removes entries held only by the library. Other groups release each membership first.
 // Retail: 0x06ecccf0
 Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
 {
@@ -353,7 +341,6 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
     return GR_OK;
 }
 
-// Group zero visits the whole CRC map. Individual verification failures are ignored.
 Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void* context, float extra)
 {
     if (groupID == NO_MATERIAL_GROUP)
@@ -379,7 +366,6 @@ Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void* contex
     return GR_OK;
 }
 
-// Group zero visits the whole CRC map. Other groups resolve in membership order.
 Genresult DACOM_API CMaterialLibrary::ResolveTexturesGroup(int groupID, float delta)
 {
     if (groupID == NO_MATERIAL_GROUP)
@@ -463,7 +449,6 @@ MaterialGroup* CMaterialLibrary::FindGroup(unsigned long id)
     return it == m_Groups.end() ? nullptr : &it->second;
 }
 
-// An existing name CRC wins regardless of type. The caller receives a reference.
 Genresult DACOM_API CMaterialLibrary::FindOrCreate(const char* name, const char* type,
                                                   IDAComponent* aggregateOuter, IMaterial** out)
 {
@@ -484,7 +469,6 @@ Genresult DACOM_API CMaterialLibrary::FindOrCreate(const char* name, const char*
 // Retail: 0x06ecd5c0
 Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(const NameKey* query, IMaterial** out)
 {
-    // A miss leaves *out untouched.
     const unsigned long crc = query->CRC;
     CRCSlot* slot = FindByCRC(crc);
     if (slot == nullptr)
@@ -494,7 +478,7 @@ Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(const NameKey* query, IM
     return GR_OK;
 }
 
-// A group retains the registered material when the CRC already exists.
+// A material with the same name stays, and the group gets that one.
 Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* record, IMaterial* material)
 {
     const unsigned long crc = record->CRC;
@@ -504,7 +488,6 @@ Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* re
         group = FindGroup((unsigned long)groupID);
         if (group == nullptr)
             return GR_GENERIC;
-        // The group append precedes the master lookup and its error path.
         group->Members.push_back(crc);
     }
     CRCSlot* slot = FindByCRC(crc);
@@ -526,7 +509,6 @@ Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* re
     return GR_OK;
 }
 
-// Keep the library reference until the last group membership is gone, as in DeleteGroup.
 Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, const NameKey* record)
 {
     const unsigned long crc = record->CRC;
@@ -559,7 +541,6 @@ Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, cons
 // Retail: 0x06ecd830
 Genresult DACOM_API CMaterialLibrary::GetGroupCount(unsigned long* outCount)
 {
-    // Includes the reserved all-materials group at ordinal zero.
     *outCount = (unsigned long)m_Groups.size() + 1;
     return GR_OK;
 }
@@ -598,7 +579,7 @@ Genresult DACOM_API CMaterialLibrary::GetGroupMaterialCount(unsigned long groupI
     return GR_OK;
 }
 
-// Return a retained material in CRC order for group zero or membership order otherwise.
+// The group 0 lists all materials, sorted by CRC.
 // Retail: 0x06ecd990
 Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, unsigned long index,
                                                          IMaterial** out)
@@ -637,7 +618,6 @@ struct GlobalMaterialRecord
 // Helpers local to this file.
 namespace
 {
-    // The table, built with its five unset records at the first use.
     // Retail: 0x06ecf670
     std::vector<GlobalMaterialRecord>& GlobalMaterialRecords()
     {
@@ -646,8 +626,6 @@ namespace
         return s_Records;
     }
 
-    // Grows the table to hold index: room for GLOBAL_RECORD_RESERVE_EXTRA more records is
-    // reserved beyond it, and the new records are unset.
     GlobalMaterialRecord& GrowGlobalMaterialRecords(unsigned long index)
     {
         std::vector<GlobalMaterialRecord>& records = GlobalMaterialRecords();
@@ -673,24 +651,21 @@ unsigned long GetMaterialGlobalRecordValue(unsigned long index)
     return GlobalMaterialRecords()[index].Value;
 }
 
-// Grow the table if necessary and mark the record active.
 // Retail: 0x06ecdaa0
 Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
                                                        const unsigned long* value)
 {
-    // No range or input check.
     GlobalMaterialRecord& record = GrowGlobalMaterialRecords(index);
     record.Value = *value;
     record.Active = true;
     return GR_OK;
 }
 
-// Change the value alone, leaving the active flag and table size unchanged.
+// The record must exist.
 // Retail: 0x06ecdc10
 Genresult DACOM_API CMaterialLibrary::SetGlobalRecordValue(unsigned long index,
                                                             const unsigned long* value)
 {
-    // index is not range-checked.
     GlobalMaterialRecords()[index].Value = *value;
     return GR_OK;
 }
@@ -699,7 +674,6 @@ Genresult DACOM_API CMaterialLibrary::SetGlobalRecordValue(unsigned long index,
 Genresult DACOM_API CMaterialLibrary::GetGlobalRecordValue(unsigned long index,
                                                             unsigned long* outValue)
 {
-    // As above; outValue is not null-checked.
     *outValue = GlobalMaterialRecords()[index].Value;
     return GR_OK;
 }
@@ -709,7 +683,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
                                                                bool remap,
                                                                IDAComponent* aggregateOuter)
 {
-    // The CRC is taken before the name is truncated and lowercased.
+    // The CRC is that of the full name.
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
     char nameCopy[MATERIAL_NAME_SIZE];
     std::strncpy(nameCopy, name, sizeof(nameCopy));
@@ -759,7 +733,8 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
     return record;
 }
 
-// Apply batch rules to the remapped type. The unwrapped fallback recalculates the CRC from nameCopy.
+// When a rule of [BatchedMaterials] matches, the material becomes the inner material of a
+// BatchedMaterial.
 // Retail: 0x06ec9aa0
 MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* name, const char* type,
                                                                 bool remap,
@@ -847,7 +822,6 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
 // Helpers local to this file.
 namespace
 {
-// The first character at or after text that is no blank.
 char* SkipBlanks(char* text)
 {
     while (*text == ' ' || *text == '\t')
@@ -855,7 +829,7 @@ char* SkipBlanks(char* text)
     return text;
 }
 
-// Ends the field from begin to end in front of the separators at its end.
+// Cuts separators at the end of the field.
 void TrimMapField(const char* begin, char* end)
 {
     while (end > begin && std::strchr("=; \t", end[-1]) != nullptr)
@@ -864,8 +838,7 @@ void TrimMapField(const char* begin, char* end)
 }
 } // namespace
 
-// Adds the rule of one line. The last equals sign starts the replacement type; a separate first one
-// ends the optional selector.
+// A line is "pattern = type", "name = pattern = type" or "type = pattern = type".
 void CMaterialLibrary::ParseMapLine(char* line)
 {
     char* lastEq = std::strrchr(line, '=');
@@ -889,11 +862,9 @@ void CMaterialLibrary::ParseMapLine(char* line)
     AddMapRule(mode, pattern, type);
 }
 
-// Adds the rules of the profile section MaterialMap.
 // Retail: 0x06ecbfe0
 Genresult CMaterialLibrary::ParseMaterialMap()
 {
-    // Acquires its own profile parser.
     IProfileParser* parser = nullptr;
     const Genresult result = DACOM_Acquire()->QueryInterface(
         IID_IProfileParser, (void**)&parser);

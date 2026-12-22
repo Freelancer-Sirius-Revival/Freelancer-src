@@ -1,5 +1,4 @@
-// Compiler and search for the regular expression programs declared in MaterialRegex.h.
-//
+// Compiles and searches regular expressions.
 // Retail: Shading.dll, the regular expression code.
 
 #include "MaterialRegex.h"
@@ -11,19 +10,18 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Slot zero holds the whole match. Groups start at one.
+    // The whole match and nine groups.
     constexpr int CAPTURE_SLOTS = 10;
     constexpr int NULL_NODE = -1;
     constexpr int DUMMY_NODE = -2;
-    // A node is its opcode byte and a two-byte link; the operand of ANY_OF, ANY_BUT, EXACTLY,
-    // STAR, PLUS and BRANCH follows.
+    // The byte with the opcode and two bytes with the distance to the next node. Characters or
+    // another node can follow.
     constexpr int NODE_SIZE = 3;
-    // The first node, after the REGEX_MAGIC byte.
     constexpr int PROGRAM_START = 1;
-    // Programs of this size and more are refused: the links are 16-bit offsets.
+    // The distances have 16 bits.
     constexpr int MAX_PROGRAM_SIZE = 0x7fff;
 
-    // Links are unsigned, big-endian, and BACK reverses direction.
+    // The distance is stored with the high byte first. REGEX_BACK points backwards.
     // Retail: 0x06ed0ab0
     int NextRegexNode(const unsigned char* program, int node)
     {
@@ -58,7 +56,7 @@ namespace
         int m_GroupNumber = 1;
 
     public:
-        // The first pass only counts and builds no links.
+        // Without a program buffer this only counts the size.
         // Retail: 0x06ed0400
         int EmitNode(unsigned char opcode)
         {
@@ -83,7 +81,6 @@ namespace
                 m_Program[m_Cursor++] = character;
         }
 
-        // Insert the three-byte prefix before an existing atom.
         // Retail: 0x06ed0460
         void InsertNode(unsigned char opcode, int node)
         {
@@ -100,7 +97,7 @@ namespace
             m_Program[node + 2] = 0;
         }
 
-        // Patch the final link, with the BACK sign convention.
+        // Connects the last node of the chain to target.
         // Retail: 0x06ed04b0
         void PatchTail(int node, int target)
         {
@@ -117,7 +114,6 @@ namespace
             m_Program[node + 2] = (unsigned char)offset;
         }
 
-        // Only branch nodes have an operand tail to patch.
         // Retail: 0x06ed0510
         void PatchOperandTail(int node, int target)
         {
@@ -125,7 +121,6 @@ namespace
                 PatchTail(node + NODE_SIZE, target);
         }
 
-        // Parentheses, newline/pipe alternatives and closing nodes.
         // Retail: 0x06ecfc30
         int CompileExpression(bool parenthesized, unsigned int& flags)
         {
@@ -175,7 +170,6 @@ namespace
             return result;
         }
 
-        // Concatenation; an empty branch owns a NOTHING operand.
         // Retail: 0x06ecfd50
         int CompileBranch(unsigned int& flags)
         {
@@ -200,7 +194,7 @@ namespace
             return result;
         }
 
-        // Simple repetitions use STAR/PLUS; composite ones branch back.
+        // A single character uses STAR or PLUS, other expressions a loop.
         // Retail: 0x06ecfdf0
         int CompilePiece(unsigned int& flags)
         {
@@ -262,7 +256,7 @@ namespace
             return IsRegexQuantifier(*m_Parse) ? NULL_NODE : result;
         }
 
-        // Unknown escapes emit nothing.
+        // Other letters are ignored.
         void EmitClassEscape(char escape)
         {
             switch (escape)
@@ -283,7 +277,7 @@ namespace
             }
         }
 
-        // A character class after its opening bracket.
+        // Starts after the bracket.
         int CompileClass(unsigned int& flags)
         {
             const bool negated = *m_Parse == '^';
@@ -323,8 +317,7 @@ namespace
             return result;
         }
 
-        // The longest literal string. A quantifier applies to its last character only, which is then
-        // left for the next atom.
+        // A quantifier belongs only to the last character, which is then left for the next atom.
         int CompileLiteral(unsigned int& flags)
         {
             const int result = EmitNode(REGEX_EXACTLY);
@@ -368,7 +361,6 @@ namespace
             return result;
         }
 
-        // The dialect includes class-only escapes.
         // Retail: 0x06ecff60
         int CompileAtom(unsigned int& flags)
         {
@@ -430,7 +422,7 @@ namespace
         const char* m_Ends[CAPTURE_SLOTS] = {};
 
     public:
-        // Maximal consumption of simple repeat operands.
+        // Returns how often the operand matches.
         // Retail: 0x06ed09c0
         int Repeat(int node)
         {
@@ -458,7 +450,6 @@ namespace
             return count;
         }
 
-        // Ordered recursive backtracking with deferred capture writes.
         // Retail: 0x06ed06a0
         bool Match(int node)
         {
@@ -556,7 +547,6 @@ namespace
             return false;
         }
 
-        // Every attempted start clears all ten capture pairs.
         // Retail: 0x06ed0630
         bool Try(const char* start)
         {
@@ -575,8 +565,8 @@ namespace
     };
 } // namespace
 
-// Only a program without alternatives has hints: its start character or anchor, and for one that
-// starts with an optional piece the longest literal.
+// A program without alternatives can be searched faster: by its first character or, when it starts
+// with an optional piece, by the longest text that each match contains.
 void MaterialRegex::FindSearchHints(bool startsOptional)
 {
     const unsigned char* program = m_Program.data();
@@ -606,7 +596,6 @@ void MaterialRegex::FindSearchHints(bool startsOptional)
     }
 }
 
-// Count pass, bounded allocation, emit pass, then search hints.
 // Retail: 0x06ecfae0
 std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
 {
@@ -636,7 +625,6 @@ std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
     return result;
 }
 
-// Mandatory-substring precheck, anchored/start-character/general search.
 // Retail: 0x06ed0540
 bool MaterialRegex::Search(const MaterialRegex* expression, const char* text)
 {

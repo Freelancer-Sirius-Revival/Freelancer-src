@@ -1,6 +1,4 @@
-// Declarations of the material batcher: queued batch records, the two bins and the
-// CMaterialBatcher component (IMaterialBatcher2) with the material library nested in it.
-//
+// The material batcher. It contains the material library.
 // Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #pragma once
@@ -12,7 +10,7 @@
 #include <map>
 #include <memory>
 
-// Constructed in place so the context can point at the record's transforms and buffer listings.
+// One draw. Context points to other members, so a record is never moved.
 struct BatchRecord
 {
     bool IndicesCopiedOnSubmit;
@@ -30,7 +28,7 @@ struct BatchRecord
     unsigned long Flags;
     void* RecordTag;
     void* RecordTagContext;
-    float SortDepth;  // Used only with MATERIAL_SUBMIT_SORT_DEPTH.
+    float SortDepth;  // only with MATERIAL_SUBMIT_SORT_DEPTH
 
     BatchRecord();
 };
@@ -39,7 +37,7 @@ struct BatchBin
 {
     long OrderKey;
     unsigned long SortKind;
-    std::map<IMaterial*, std::list<BatchRecord>> Queue;  // Material pointers are borrowed until flush.
+    std::map<IMaterial*, std::list<BatchRecord>> Queue;  // the materials are borrowed
     unsigned long RecordCount;
 
     BatchBin();
@@ -86,15 +84,15 @@ private:
     IRenderPipeline* m_Pipeline;
     IRPVertexBuffer* m_RpVertexBuffer;
     IRPIndexBuffer* m_RpIndexBuffer;
-    unsigned char* m_ScratchBuffer; // Owned byte arena for copied streams.
-    unsigned long m_BufferSize;      // capacity of m_ScratchBuffer
+    unsigned char* m_ScratchBuffer; // owned; the copied vertices and indices
+    unsigned long m_BufferSize;
     unsigned long m_Bin1SortOrder;
     std::unique_ptr<BatchBin> m_Bins[BATCH_BIN_COUNT];
     unsigned long m_BinOrder[BATCH_BIN_COUNT];
     BatchBin* m_SelectedBin;
-    IMaterialBatcherEvents* m_Events; // SetEvents, GetEvents; reference counted
-    void* m_RecordTag;                 // not reference counted
-    void* m_RecordTagContext;                 // not reference counted
+    IMaterialBatcherEvents* m_Events; // holds a reference
+    void* m_RecordTag;                 // borrowed
+    void* m_RecordTagContext;                 // borrowed
     unsigned long m_ScratchOffset;
     unsigned long m_ScratchResetOffset;
 

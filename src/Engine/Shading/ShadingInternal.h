@@ -1,8 +1,4 @@
-// Internal declarations shared by the Shading module: the D3D8-numbered render and texture
-// stage state constants, the aggregation descriptors, the texture entry and frame records, the
-// [MaterialMap] and [BatchedMaterials] rule records, and forward declarations of the five
-// service classes.
-//
+// Declarations that the sources of the shading library share.
 // Retail: Shading.dll.
 
 #pragma once
@@ -24,39 +20,31 @@
 #include <string>
 #include <vector>
 
-// A texture playback id (ITextureLibrary2::CreatePlaybackGroup) that names no playback: the
-// output of a failed CreatePlaybackGroup and the id of a texture block without a texture.
 static const int NO_TEXTURE_PLAYBACK = -1;
 
-// The material batcher's bins (IMaterialBatcher2::SelectBin): a batched material goes to the
-// translucent bin when its render flags have MATERIAL_RENDER_TRANSLUCENT, else to the opaque bin.
+// The bins of the material batcher.
 static const unsigned long BATCH_BIN_OPAQUE = 0;
 static const unsigned long BATCH_BIN_TRANSLUCENT = 1;
 static const unsigned long BATCH_BIN_COUNT = 2;
 
-// Bin order keys (IMaterialBatcher2::SetBinOrder): a negative key draws every submit at once,
-// other keys queue the submits and flush the bins in ascending key order.
+// Keys for IMaterialBatcher2::SetBinOrder. A negative key draws each submit at once.
 static const long BATCH_ORDER_IMMEDIATE = -1;
 static const long BATCH_ORDER_QUEUED = 1;
 
-// The longest material or material type name, terminator included; longer names are cut.
+// With the terminating null. Longer names are cut.
 static const unsigned long MATERIAL_NAME_SIZE = 0x40;
 
-// A 4x4 row-major texture transform (SetTextureStageTransform, IImaInstance::FillUVMatrix) and
-// the elements Shading writes.
+// The elements of a texture matrix that are used. A row is four elements.
 static const unsigned long UV_MATRIX_ELEMENTS = 16;
-static const unsigned long UV_MATRIX_U_SCALE = 0;  // row 0, column 0
-static const unsigned long UV_MATRIX_U_OFFSET = 2; // row 0, column 2
-static const unsigned long UV_MATRIX_V_SCALE = 5;  // row 1, column 1
-static const unsigned long UV_MATRIX_V_OFFSET = 6; // row 1, column 2
-static const unsigned long UV_MATRIX_Z_SCALE = 10; // row 2, column 2
-static const unsigned long UV_MATRIX_W_SCALE = 15; // row 3, column 3
+static const unsigned long UV_MATRIX_U_SCALE = 0;
+static const unsigned long UV_MATRIX_U_OFFSET = 2;
+static const unsigned long UV_MATRIX_V_SCALE = 5;
+static const unsigned long UV_MATRIX_V_OFFSET = 6;
+static const unsigned long UV_MATRIX_Z_SCALE = 10;
+static const unsigned long UV_MATRIX_W_SCALE = 15;
 
-// Indexed by a D3DRS_CULLMODE value: NONE stays, CW and CCW swap.
+// The index is a D3DRS_CULLMODE value.
 static const unsigned long CULL_FLIP[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
-
-// ShadingPropertyValue and ShadingPropertyRecord live in Shading/Shading.h because
-// freelancer.exe's SwappedMaterial reads them.
 
 inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, RpTextureHandle* handle,
                                       int* outFormat)
@@ -66,8 +54,7 @@ inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, RpTextureHandle
     return pipeline->GetTextureFormat(handle, outFormat);
 }
 
-// The alpha width and the has-alpha byte of a format id's descriptor (Render/PixelFormat.h). Unlike
-// PixelFormatGetDesc these also send a negative id to descriptor 0.
+// A negative index gives the first format.
 inline unsigned long PixelFormatAlphaBits(int formatIndex)
 {
     if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
@@ -95,11 +82,10 @@ inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buff
     const int readOk =
         fileSystem->Read((unsigned long)handle, buffer, size, &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)handle);
-    // A zero Read result counts as failure even when the requested byte count is reported.
     return readOk != 0 && bytesRead == size;
 }
 
-// Replace the UTF entry and require the complete byte count for success.
+// Replaces the file. False when it is not written completely.
 inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const void* buffer,
                             unsigned long size)
 {
@@ -121,22 +107,21 @@ inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const voi
 
 struct TexBlock
 {
-    char* Name;                 // owned, new[]
+    char* Name;
     int TextureID;
-    TextureFrame Frame;         // ITextureLibrary2::GetFrame; the draws read only Handle
+    TextureFrame Frame;
     unsigned long Flags;
     unsigned long AddressU;
     unsigned long AddressV;
     bool SkipResolve;
 
-    // Run for every element by the vector delete of a material's block array.
     ~TexBlock()
     {
         delete[] Name;
     }
 };
 
-// Serialized frame first word selects a canonical child, never a GPU handle.
+// A frame as it is stored in the file "Frame rects".
 struct StoredTextureFrame
 {
     unsigned long ChildIndex;
@@ -144,16 +129,15 @@ struct StoredTextureFrame
 };
 static_assert(sizeof(StoredTextureFrame) == 0x14, "Texture frame file payload");
 
-// Canonical name record: own GPU handle, frame descriptors and child pointers.
-// Playback state is independently owned by TexturePlayback in TextureLibrary.h.
+// A texture. An animated texture has frames and children and no handle of its own.
 struct TextureEntry
 {
     int RefCount;
     RpTextureHandle* GPUHandle;
     unsigned long CRC;
-    bool HasName; // tells a null name from an empty one
+    bool HasName;
     std::string FullName;
-    char Name[128]; // truncated copy of FullName; identity uses FullName
+    char Name[128]; // a cut copy of FullName
     std::vector<StoredTextureFrame> Frames;
     std::vector<TextureEntry*> Children;
     float TileRate;
@@ -195,7 +179,6 @@ struct MaterialMapRule
 struct MaterialGroup
 {
     unsigned long ID;
-    // Owned heap storage, so SetGroupName does not truncate long names.
     std::string Name;
     bool HasName = false;
     std::vector<unsigned long> Members;
@@ -210,7 +193,6 @@ struct BatchRule
 {
     BatchRuleKind Kind = BATCH_RULE_TYPE;
     std::string Pattern;
-    // Expression is destroyed before Pattern.
     std::unique_ptr<MaterialRegex> Expression;
 };
 

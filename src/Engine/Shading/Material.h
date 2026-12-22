@@ -1,7 +1,4 @@
-// Declarations of the material classes: CMaterial, the base every Shading material shares, the
-// sixteen material types derived from it (DcDt, EcEt, Atmosphere, detail maps, Nebula, light
-// map, null and others), the aggregation wrapper CMaterialObject, and CBatchedMaterial.
-//
+// The material classes. The names in quotes are those that a material file uses.
 // Retail: Shading.dll, Src\Shading\Materials and include\IMaterialImpl.h.
 
 #pragma once
@@ -53,7 +50,7 @@ public:
 
 protected:
     IRenderPipeline* m_Pipeline;
-    ITextureLibrary2* m_TexLib;    // borrowed from the outer component
+    ITextureLibrary2* m_TexLib;    // borrowed
     IVertexBufferManager* m_VBMgr;
 
 private:
@@ -80,15 +77,13 @@ protected:
                                    unsigned long indexSpan);
     Genresult SubmitKernel(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count,
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
-    // The back-face pass of the "Two" materials: the vertices are copied with negated normals
-    // and drawn with the cull mode flipped through CULL_FLIP. Draws nothing and returns firstPass
-    // when the first pass failed or the context has no source vertices.
+    // Draws the back faces of the "Two" materials, with the normals turned round. Returns
+    // firstPass without drawing when that is an error or the vertices are not available.
     Genresult SubmitBackFacePass(Genresult firstPass, MaterialSubmitContext* context, unsigned long primType,
                                  unsigned long start, unsigned long count, unsigned long ibStart,
                                  unsigned long indexSpan);
 };
 
-// CSinglePassMaterial parameter ids (the rows of its property schema).
 enum SinglePassParam
 {
     SINGLE_PASS_AMBIENT = 0,
@@ -103,7 +98,7 @@ enum SinglePassParam
     SINGLE_PASS_TEXTURE_ADDRESS_V = 9,
 };
 
-// Class name "SinglePassMaterial", registered as "DcDt", "DcDtEc", "DcDtOcOt" and "DcDtEcOcOt".
+// "DcDt", "DcDtEc", "DcDtOcOt" and "DcDtEcOcOt".
 class CSinglePassMaterial : public CMaterial
 {
 public:
@@ -125,7 +120,7 @@ protected:
     ~CSinglePassMaterial() noexcept(false);
 };
 
-// Class name "SinglePassTwoMaterial", registered under the four "...Two" names.
+// "DcDtTwo", "DcDtEcTwo", "DcDtOcOtTwo" and "DcDtEcOcOtTwo".
 class CSinglePassTwoMaterial : public CSinglePassMaterial
 {
 public:
@@ -136,7 +131,6 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// CDcDtEtMaterial parameter ids: diffuse colour, diffuse texture, emissive texture.
 enum DcDtEtParam
 {
     DC_DT_ET_DIFFUSE = 0,
@@ -150,7 +144,6 @@ enum DcDtEtParam
     DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_V = 8,
 };
 
-// Class name "DcDtEt".
 class CDcDtEtMaterial : public CMaterial
 {
 public:
@@ -169,7 +162,6 @@ protected:
     CDcDtEtMaterial();
 };
 
-// CEcEtMaterial parameter ids: emissive colour and emissive texture.
 enum EcEtParam
 {
     EC_ET_EMISSIVE = 0,
@@ -179,7 +171,6 @@ enum EcEtParam
     EC_ET_EMISSIVE_TEXTURE_ADDRESS_V = 4,
 };
 
-// Class name "EcEt".
 class CEcEtMaterial : public CMaterial
 {
 public:
@@ -189,7 +180,6 @@ public:
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// Class name "EcEtTwo".
 class CEcEtTwoMaterial : public CEcEtMaterial
 {
 public:
@@ -200,7 +190,6 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// CAtmosphereMaterial parameter ids.
 enum AtmosphereParam
 {
     ATMOSPHERE_AMBIENT = 0,
@@ -214,7 +203,6 @@ enum AtmosphereParam
     ATMOSPHERE_SCALE = 8,
 };
 
-// Class name "AtmosphereMaterial".
 class CAtmosphereMaterial : public CMaterial
 {
 public:
@@ -231,9 +219,9 @@ public:
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    float m_FadeOff;                  // ATMOSPHERE_FADE_OFF, default 1.0
-    float m_Alpha;                    // ATMOSPHERE_ALPHA, default 0.75
-    float m_Scale;                    // ATMOSPHERE_SCALE, default about 1.025
+    float m_FadeOff;                  // default 1
+    float m_Alpha;                    // default 0.75
+    float m_Scale;                    // default about 1.025
     bool m_AtmosphereReady;
 
     void SetShellTransform(const MaterialSubmitContext* context);
@@ -244,7 +232,6 @@ protected:
                                    unsigned long count, unsigned long ibStart, unsigned long indexSpan);
 };
 
-// CBtDetailMapMaterial parameter ids (the single-pass rows, then the "Bt" detail texture).
 enum BtDetailParam
 {
     BT_DETAIL_AMBIENT = 0,
@@ -263,7 +250,6 @@ enum BtDetailParam
     BT_DETAIL_DETAIL_TEXTURE_ADDRESS_V = 13,
 };
 
-// Class name "BtDetailMapMaterial".
 class CBtDetailMapMaterial : public CMaterial
 {
 public:
@@ -283,7 +269,6 @@ protected:
     CBtDetailMapMaterial();
 };
 
-// Class name "BtDetailMapTwoMaterial".
 class CBtDetailMapTwoMaterial : public CBtDetailMapMaterial
 {
 public:
@@ -294,7 +279,6 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// Parameter ids shared by CDetailMap2PassMaterial and CDetailMapMaterial.
 enum DetailMapParam
 {
     DETAIL_MAP_AMBIENT = 0,
@@ -312,9 +296,8 @@ enum DetailMapParam
     DETAIL_MAP_TILE_RATE = 12,
 };
 
-// What the detail materials that draw in two passes have in common. The second pass blends over
-// the first, with the alpha of the base texture as the mask. When a pass fails to verify or
-// global record 0 turns detail textures off, ApplyVerify reduces the material to one pass.
+// The base class of the detail materials that draw twice. The second pass is blended over the first
+// with the alpha of the base texture. Without detail textures there is only one pass.
 class CDetailPassMaterial : public CMaterial
 {
 public:
@@ -328,17 +311,15 @@ public:
 
 protected:
     float m_DetailTileRate0;
-    unsigned long m_DetailPassCount;    // 1 or 2
-    bool m_DetailMultiPassEnabled;     // gated by global record 0
+    unsigned long m_DetailPassCount;
+    bool m_DetailMultiPassEnabled;     // MATERIAL_RECORD_DETAIL_TEXTURES
     bool m_DetailSecondStageVerified;
 
     CDetailPassMaterial();
-    // Sets the material, the textures and the states of pass 0 or 1. With a pass count of 1,
-    // ApplyVerify and Submit ask for pass 0 only.
+    // pass is 0 or 1.
     virtual void ApplyPassState(unsigned long pass) = 0;
 };
 
-// Class name "DetailMap2Dm1Msk2PassMaterial".
 class CDetailMap2PassMaterial : public CDetailPassMaterial
 {
 public:
@@ -358,7 +339,6 @@ protected:
     void ApplyPassState(unsigned long pass) override;
 };
 
-// Class name "DetailMapMaterial".
 class CDetailMapMaterial : public CMaterial
 {
 public:
@@ -383,7 +363,6 @@ protected:
     CDetailMapMaterial();
 };
 
-// Parameter ids shared by CIllumDetailMapMaterial and CMasked2DetailMapMaterial (CTwoDetailMapMaterial).
 enum TwoDetailMapParam
 {
     TWO_DETAIL_MAP_AMBIENT = 0,
@@ -406,7 +385,6 @@ enum TwoDetailMapParam
     TWO_DETAIL_MAP_TILE_RATE1 = 17,
 };
 
-// What CIllumDetailMapMaterial and CMasked2DetailMapMaterial have in common: the parameters.
 class CTwoDetailMapMaterial : public CDetailPassMaterial
 {
 public:
@@ -425,7 +403,6 @@ protected:
     CTwoDetailMapMaterial();
 };
 
-// Class name "IllumDetailMapMaterial".
 class CIllumDetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
@@ -440,7 +417,6 @@ protected:
     void ApplyPassState(unsigned long pass) override;
 };
 
-// Class name "Masked2DetailMapMaterial".
 class CMasked2DetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
@@ -451,7 +427,6 @@ protected:
     void ApplyPassState(unsigned long pass) override;
 };
 
-// Parameter ids shared by CNebulaMaterial and CFLightMapMaterial (one texture).
 enum NebulaParam
 {
     NEBULA_TEXTURE_NAME = 0,
@@ -460,7 +435,7 @@ enum NebulaParam
     NEBULA_TEXTURE_ADDRESS_V = 3,
 };
 
-// Class name "LightMap".
+// "LightMap".
 class CFLightMapMaterial : public CMaterial
 {
 public:
@@ -474,7 +449,6 @@ public:
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// Class name "Nebula".
 class CNebulaMaterial : public CMaterial
 {
 public:
@@ -485,7 +459,6 @@ public:
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// Class name "NebulaTwo".
 class CNebulaTwoMaterial : public CNebulaMaterial
 {
 public:
@@ -496,7 +469,6 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// Class name "NullMaterial".
 class CNullMaterial : public CMaterial
 {
 public:
@@ -541,7 +513,7 @@ public:
                               unsigned long ibStart, unsigned long indexSpan, unsigned long flags) override;
 
 private:
-    class CBatchedMaterial* m_Owner; // the material that holds this face
+    class CBatchedMaterial* m_Owner;
 };
 
 class CBatchedMaterial final : public CAggregatedComponent<CBatchedMaterial, IMaterial>
