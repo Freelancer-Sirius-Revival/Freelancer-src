@@ -51,7 +51,7 @@ int CDrasticEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
         result = BEHAVIOR_READINESS_SELECT;
-    if (m_Disabled != 0)
+    if (m_Disabled)
         result = BEHAVIOR_READINESS_DISABLED;
     return result;
 }

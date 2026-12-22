@@ -118,9 +118,9 @@ private:
     // Ctor 0. OnApplyDirective copies CDirectiveGuideOp::GuideRange; OnEvaluateReadiness
     // passes it to IsWithinInterceptRangeOfIface as the range.
     float m_GuideRange;
-    // Set to 1 by ctor. OnApplyDirective overwrites it from CDirectiveGuideOp::StartFollowing;
+    // Set to true by ctor. OnApplyDirective overwrites it from CDirectiveGuideOp::StartFollowing;
     // OnEngage seeds m_EscortFollowing from it.
-    unsigned char m_StartFollowing;
+    bool m_StartFollowing;
     // OnApplyDirective: GotoParams.TetherNearRange. Update() compares the intercept clearance
     // with it.
     float m_EscortMaxClearance;
@@ -171,6 +171,6 @@ private:
     float m_CourseAngleThreshold;
     // OnEngage copies m_StartFollowing. When set, the guide follows the escort
     // through m_FollowDelegate. Otherwise the guide flies toward the destination.
-    unsigned char m_EscortFollowing;
+    bool m_EscortFollowing;
 };
 

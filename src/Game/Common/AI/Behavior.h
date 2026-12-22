@@ -244,7 +244,7 @@ protected:
     unsigned char m_StateFlags;
     // Only ever zeroed (constructor, OnDisengage); every OnEvaluateReadiness answers
     // BEHAVIOR_READINESS_DISABLED while it is set.
-    unsigned char m_Disabled;
+    bool m_Disabled;
 
 public:
     void ReleaseDirectiveTarget();

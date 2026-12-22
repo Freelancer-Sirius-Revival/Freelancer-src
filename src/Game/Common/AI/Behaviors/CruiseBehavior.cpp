@@ -44,7 +44,7 @@ void CCruiseBehavior::Disengage()
 // Retail: 0x062ce3c0
 int CCruiseBehavior::SetModeFromFlags()
 {
-    BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+    BehaviorReadiness const mode = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
     return mode;
 }
 

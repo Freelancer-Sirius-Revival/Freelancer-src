@@ -32,7 +32,7 @@ CGuideBehavior::CGuideBehavior()
     : CBehavior()
     , m_EscortWatcher()
     , m_GuideRange(0.0f)
-    , m_StartFollowing(1)
+    , m_StartFollowing(true)
     , m_EscortMaxClearance(0.0f)
     , m_EscortMinClearance(0.0f)
     , m_GuideDestination{}
@@ -50,7 +50,7 @@ CGuideBehavior::CGuideBehavior()
     , m_ProgressLowThreshold(-10.0f)
     , m_ProgressHighThreshold(10.0f)
     , m_CourseAngleThreshold(PI_FLOAT / 8.0f)
-    , m_EscortFollowing(0)
+    , m_EscortFollowing(false)
 {
 }
 
@@ -124,12 +124,12 @@ int CGuideBehavior::OnEvaluateReadiness(float elapsedTime)
         if (lead != nullptr)
         {
             if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_GuideRange))
-                return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-            return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+                return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+            return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
         }
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
     }
-    return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
 }
 
 // The argument is a pub::AI::CDirectiveGuideOp. The escort is the goto's
@@ -281,7 +281,7 @@ int CGuideBehavior::Update()
             unsigned const selfID = self->Iface->GetID();
             if (leader->GetID() == selfID)
             {
-                m_EscortFollowing = 0;
+                m_EscortFollowing = false;
                 leaderIsSelf = true;
             }
         }
@@ -291,7 +291,7 @@ int CGuideBehavior::Update()
     if (m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(
             escort->GetID()))
     {
-        m_EscortFollowing = 0;
+        m_EscortFollowing = false;
     }
 
     // ---- sample the escort's progress, at most once per m_SampleInterval ----
@@ -328,7 +328,7 @@ int CGuideBehavior::Update()
 
     bool skipRadialTermination = false;
 
-    if (m_EscortFollowing != 0)
+    if (m_EscortFollowing)
     {
         // ---- event table for the Follow delegate ----
         if (sampled)
@@ -337,7 +337,7 @@ int CGuideBehavior::Update()
             {
                 if (!insideRadial)
                     FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_NEG, clearance);
-                m_EscortFollowing = 0; // whether or not the event fired
+                m_EscortFollowing = false; // whether or not the event fired
             }
             else if (m_ProgressDelta > m_ProgressHighThreshold)
             {
@@ -345,7 +345,7 @@ int CGuideBehavior::Update()
                 {
                     if (!insideRadial)
                         FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_POS_APP_OFF, clearance);
-                    m_EscortFollowing = 0;
+                    m_EscortFollowing = false;
                 }
                 else
                 {
@@ -357,12 +357,12 @@ int CGuideBehavior::Update()
             {
                 if (!insideRadial)
                     FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_FLAT, clearance);
-                m_EscortFollowing = 0;
+                m_EscortFollowing = false;
             }
         }
 
         // ---- hand the flying to the right sibling ----
-        if (m_EscortFollowing != 0)
+        if (m_EscortFollowing)
         {
             // Still following. The OnUpdate result is discarded here (the mirror branch below
             // tests it against BEHAVIOR_UPDATE_FINISHED).
@@ -407,7 +407,7 @@ int CGuideBehavior::Update()
                         if (m_ApproachAngleRad <= m_CourseAngleThreshold)
                         {
                             FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_POS, clearance);
-                            m_EscortFollowing = 1;
+                            m_EscortFollowing = true;
                         }
                     }
                     else if (insideRadial)
@@ -418,13 +418,13 @@ int CGuideBehavior::Update()
                 else if (!withinRangeOrUnordered && !insideRadial)
                 {
                     FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_FLAT, clearance);
-                    m_EscortFollowing = 1;
+                    m_EscortFollowing = true;
                 }
             }
         }
 
         // ---- hand the flying to the right sibling ----
-        if (m_EscortFollowing != 0)
+        if (m_EscortFollowing)
         {
             // Transition to following.
             m_GotoDelegate->OnDisengage();

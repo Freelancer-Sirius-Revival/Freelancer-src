@@ -51,7 +51,7 @@ private:
     IObjInspect const* m_SecondRing;  // inferred from the ship's approach when omitted
     Vector m_LaneStart;
     Vector m_LaneDirection;
-    unsigned char m_InTradeLane;
-    unsigned char m_LaneRequestActive;  // a refusal must cancel an outstanding request
+    bool m_InTradeLane;
+    bool m_LaneRequestActive;  // a refusal must cancel an outstanding request
     float m_SpawnOffset;  // directive value forwarded to formation followers
 };

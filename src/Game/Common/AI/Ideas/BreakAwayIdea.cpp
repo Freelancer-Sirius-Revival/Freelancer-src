@@ -91,7 +91,7 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_ReverseHoldElapsed(0.0f)
     , m_ReverseDistance(100.0f)
     , m_ReverseHoldTime(6.0f)
-    , m_Reversing(0)
+    , m_Reversing(false)
     // Update's first direction draw fills it before any read.
     , m_BreakFrame(0.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 0.0f,
@@ -103,7 +103,7 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_TurnThrottle(1.0f)
     , m_RollThrottle(1.0f)
 {
-    m_Picker.AlongWatchedHeading = 1;   // CDodgeIdea's picker starts with it clear
+    m_Picker.AlongWatchedHeading = true;   // CDodgeIdea's picker starts with it clear
 }
 
 // Zone avoidance takes the whole tick. Otherwise draw the sideways frame on schedule
@@ -198,7 +198,7 @@ int CBreakAwayIdea::Update(float deltaTime)
         {
             m_AttemptReverseElapsed = 0.0f;
             m_ReverseHoldElapsed = 0.0f;
-            m_Reversing = 0;
+            m_Reversing = false;
             return IDEA_RESULT_RUNNING;
         }
 
@@ -227,7 +227,7 @@ int CBreakAwayIdea::Update(float deltaTime)
             return IDEA_RESULT_RUNNING;
         }
 
-        m_Reversing = 0;
+        m_Reversing = false;
         m_AttemptReverseElapsed += deltaTime;
         return IDEA_RESULT_RUNNING;
     }
@@ -251,7 +251,7 @@ int CBreakAwayIdea::Update(float deltaTime)
         if (watched != nullptr)
         {
             Vector const col2 = MatrixColumn2(ObjInspectOf(watched)->GetTransform().rotation);
-            if (m_Picker.AlongWatchedHeading != 0)
+            if (m_Picker.AlongWatchedHeading)
             {
                 aim.x = -col2.x;
                 aim.y = -col2.y;
@@ -366,7 +366,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
 
     // Only tested while m_Reversing is clear.
     bool nearlyAstern = false;
-    if (m_Reversing == 0)
+    if (!m_Reversing)
     {
         nearlyAstern = IsPointOutsideHeadingCone(ObjInspectOf(watched)->GetPosition(),
                                                   ObjInspectOf(m_Object),
@@ -383,7 +383,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     // The double result stays unrounded until the compare below.
     double const clearance = GetInterceptClearanceOfIface(&m_Handle->SelfTarget, watched);
 
-    if (m_Reversing == 0)
+    if (!m_Reversing)
     {
         // NaN counts as not less.
         if (!(clearance < m_ReverseDistance))
@@ -397,7 +397,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     }
     // Once m_Reversing is set, the clearance is computed and not used.
 
-    m_Reversing = 1;
+    m_Reversing = true;
     m_Handle->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
 
     // The watched object is read again rather than reused.
@@ -413,7 +413,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
         return REVERSE_IN_PROGRESS;
     }
 
-    m_Reversing = 0;
+    m_Reversing = false;
     return REVERSE_CLEAR;
 }
 
@@ -422,7 +422,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
 void CBreakAwayIdea::SetWatchObject(IObjRW const* object)
 {
     m_Picker.Watcher.Set(object);
-    m_Picker.AlongWatchedHeading = 0;
+    m_Picker.AlongWatchedHeading = false;
 }
 
 // Restart the direction and afterburner timers. Leave the player's thrusters alone.

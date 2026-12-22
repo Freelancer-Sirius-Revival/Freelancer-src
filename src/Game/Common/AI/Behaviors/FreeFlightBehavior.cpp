@@ -35,7 +35,7 @@ void CFreeFlightBehavior::OnEngage()
 {
     CBehavior::OnEngage();
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_CruiseRangePending = 1;
+    m_CruiseRangePending = true;
     m_Move.SetMaxThrustBearing(PI_FLOAT);
     m_ArrivalRange = 0.0f;
     m_Move.SetArrivalRange(0.0f);
@@ -44,7 +44,7 @@ void CFreeFlightBehavior::OnEngage()
     SystemManager* const sys = m_SysMgr;
     SetAvoidanceAllowed(sys->Thrust.AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_GotoKind = GOTO_KIND_POINT;
-    m_SteerAxisSet = 1;
+    m_SteerAxisSet = true;
     m_SteerAxis = {0.0f, 0.0f, 0.0f};
     m_OwnerContext->GetThrottle(m_UserThrottle);
     m_OwnerContext->IsCruiseActive(m_UserCruise);
@@ -52,11 +52,11 @@ void CFreeFlightBehavior::OnEngage()
     if (m_UserThrottle < 0.0f)
     {
         m_UserThrottle = 1.0f;
-        m_BrakeReverse = 1;
+        m_BrakeReverse = true;
     }
     else
     {
-        m_BrakeReverse = 0;
+        m_BrakeReverse = false;
     }
     m_Destination = {UNREACHABLE_COORDINATE, UNREACHABLE_COORDINATE, UNREACHABLE_COORDINATE};
 }
@@ -90,6 +90,6 @@ bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // Retail: 0x062c7000
 void CFreeFlightBehavior::EngageEngine(bool on)
 {
-    m_UserEngineOn = on ? 1 : 0;
+    m_UserEngineOn = on;
     m_UserCruise = false;
 }

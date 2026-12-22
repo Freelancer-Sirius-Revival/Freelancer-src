@@ -71,7 +71,7 @@ private:
     CFaceIdea m_Face;
     // The segment followed; SetContext clears it.
     ICRSplineSegment* m_Spline;
-    unsigned char m_WideMode;       // set: cruise along the spline, with a wider look-ahead
+    bool m_WideMode;       // set: cruise along the spline, with a wider look-ahead
     // The cap on the throttle Update gives m_Move; 1 at first.
     float m_BankBlendCap;
     // The MoveStopStyle m_Move gets at the end of the segment.

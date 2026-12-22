@@ -54,7 +54,7 @@ private:
 
     // "A flee is running": Perform latches it on the first tick and clears it when the
     // delegate finishes; OnEvaluateReadiness sets it when the leader's own manager is fleeing.
-    unsigned char m_FleeActive;
+    bool m_FleeActive;
     // The FleeReason handed to the content callback: ctor FLEE_REASON_OTHER;
     // OnEvaluateReadiness writes FLEE_REASON_LEADER_FLEEING, FLEE_REASON_DAMAGED,
     // FLEE_REASON_TOUGH or FLEE_REASON_NO_WEAPONS.
@@ -64,13 +64,13 @@ private:
     int m_FleeDestType;
     // OnEvaluateReadiness sets it when the leader is itself fleeing; then m_FormationDelegate
     // is the delegate.
-    unsigned char m_FollowFleeingTarget;
+    bool m_FollowFleeingTarget;
     CBehavior* m_GotoDelegate;         // The manager's dispatch table entry 2, a CGotoBehavior.
     CBehavior* m_DockDelegate;         // The manager's dispatch table entry 7, a CDockBehavior.
     CBehavior* m_FormationDelegate;         // Dispatch table entry 10, a CFormationBehavior.
     // Perform sets it when the current directive is the delegate's own kind and it copied that
     // directive's op.
-    unsigned char m_HasSavedDirective;
+    bool m_HasSavedDirective;
 
     pub::AI::CDirectiveGotoOp m_GotoOp;
     pub::AI::CDirectiveDockOp m_DockOp;

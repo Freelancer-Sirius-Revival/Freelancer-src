@@ -244,7 +244,7 @@ int CBuzzBehavior::EvaluateReadiness()
         }
     }
 
-    if (m_Disabled != 0)
+    if (m_Disabled)
     {
         return BEHAVIOR_READINESS_DISABLED;
     }
@@ -543,7 +543,7 @@ int CBuzzBehavior::HeadToward(AITarget* self, AITarget& target)
     return BEHAVIOR_UPDATE_BUSY;
 }
 
-// Leaves the head-toward stage: commits the face and move ideas, ticks the afterburner while its
+// Leaves the head-toward stage: commits the face and move ideas, ticks the afterburner while (its)
 // damage timer runs (otherwise commits it), enters the pass-by stage, notifies the formation
 // leader and drops all mines as the personality asks.
 void CBuzzBehavior::StartPassBy()

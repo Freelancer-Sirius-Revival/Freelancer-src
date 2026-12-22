@@ -63,7 +63,7 @@ CMoveIdea::CMoveIdea()
     , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
     , m_TargetKind(MOVE_TARGET_NONE)
     , m_Offset{}
-    , m_KillEngineOffBearing(1)
+    , m_KillEngineOffBearing(true)
     , m_MaxSpeed(0.0f)
     , m_MaxAngularSpeedXY(0.0f)
     , m_EmbeddedStop()
@@ -316,7 +316,7 @@ int CMoveIdea::Update(float deltaTime)
     if (!(bearing < m_MaxThrustBearing))
     {
         m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-        m_Handle->Thrust.SetEngineActive(m_KillEngineOffBearing == 0);
+        m_Handle->Thrust.SetEngineActive(!m_KillEngineOffBearing);
         return IDEA_RESULT_RUNNING;
     }
 

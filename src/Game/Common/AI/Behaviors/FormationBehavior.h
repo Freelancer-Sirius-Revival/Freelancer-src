@@ -38,9 +38,9 @@ private:
     // otherwise. Ctor 200.0f / 500.0f.
     float m_StandoffDistance;
     float m_CruiseStandoffDistance;
-    // SetDirection writes 1 (non-zero direction) or 0; OnEngage clears it; UpdateFollowerSteering
-    // steers along m_FaceAxis while it is set. Ctor 0.
-    unsigned char m_DirectionSet;
+    // SetDirection writes true (non-zero direction) or false; OnEngage clears it; UpdateFollowerSteering
+    // steers along m_FaceAxis while it is set. Ctor false.
+    bool m_DirectionSet;
     // SetDirection's (-y*k, -x*k, -z), the first two clamped to [-1, 1]; UpdateFollowerSteering
     // hands it to CFaceIdea::SetAxis.
     Vector m_FaceAxis;

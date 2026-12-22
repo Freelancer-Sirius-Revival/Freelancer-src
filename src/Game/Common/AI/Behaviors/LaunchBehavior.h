@@ -109,7 +109,7 @@ private:
     unsigned m_TargetType;
     // Copied from the CDirectiveLaunchOp's DockPortIndex.
     int m_DockPortIndex;
-    unsigned char m_StraightLaunch;      // Cleared by Engage().
+    bool m_StraightLaunch;      // Cleared by Engage().
     // 3.5 seconds; LAUNCH_STATE_DWELL ends once m_LaunchDwellElapsed exceeds it.
     float m_LaunchDwellDuration;
     // The dwell time so far. Cleared by Engage().
@@ -132,6 +132,6 @@ private:
     Matrix m_DockMountBasis;    // Dock hardpoint's basis.
     // 15 at first; LAUNCH_STATE_EXIT_BAY passes it to m_Move.SetThrottleScale().
     float m_LaunchThrottleScale;
-    unsigned char m_HalfThrottleOnExit;
-    unsigned char m_FlipHeadingOnExit;
+    bool m_HalfThrottleOnExit;
+    bool m_FlipHeadingOnExit;
 };

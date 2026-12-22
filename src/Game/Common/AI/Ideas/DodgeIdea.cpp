@@ -68,7 +68,7 @@ CDodgeIdea::CDodgeIdea()
     , m_DodgeDistanceScale(0.0f)
     , m_DodgeDistanceVariance(0.2f)
     , m_PreferredForward{}
-    , m_HasPreferredForward(0)
+    , m_HasPreferredForward(false)
     , m_WorkingFrame(0.0f, 0.0f, 0.0f,
                    0.0f, 0.0f, 0.0f,
                    0.0f, 0.0f, 0.0f)
@@ -79,19 +79,19 @@ CDodgeIdea::CDodgeIdea()
     , m_SlideDirection{}
     , m_SlideThrottle(1.0f)
     , m_CorkscrewThrottle{ 0.1f, 0.0f, 1.0f }
-    , m_RollFlipDirection(0)
-    , m_DamageAfterburner(0)
+    , m_RollFlipDirection(false)
+    , m_DamageAfterburner(false)
     , m_ChaseSpeedScale(1.0f)
 {
     // The picker starts as CBreakAwayIdea's does, but with AlongWatchedHeading clear.
-    m_Picker.AlongWatchedHeading = 0;
+    m_Picker.AlongWatchedHeading = false;
 }
 
 // Retail: 0x062d88c0
 void CDodgeIdea::SetPreferredForward(Vector const& value)
 {
     m_PreferredForward = value;
-    m_HasPreferredForward = 1;
+    m_HasPreferredForward = true;
 }
 
 // Clear the steering controls and force a fresh draw on the next tick.
@@ -190,7 +190,7 @@ int CDodgeIdea::Update(float deltaTime)
                 float const axisAngle = (float)((axisSpread + axisSpread) - m_WaggleAxisConeAngle);
 
                 Vector const upHint{ 0.0f, 1.0f, 0.0f };
-                if (m_HasPreferredForward != 0)
+                if (m_HasPreferredForward)
                 {
                     BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), m_PreferredForward, &upHint);
                 }
@@ -245,7 +245,7 @@ int CDodgeIdea::Update(float deltaTime)
                     (1.0 - ((double)rand() * m_ConeAngleVariancePercent) * (1.0 / 32768.0)) * m_ConeAngle);
 
                 Matrix basis;
-                if (m_HasPreferredForward != 0)
+                if (m_HasPreferredForward)
                 {
                     BuildOrientationBasis(basis, *IfaceOrientation(sys), m_PreferredForward, nullptr);
                 }
@@ -261,7 +261,7 @@ int CDodgeIdea::Update(float deltaTime)
                     {
                         Vector direction;
                         GetNegatedIfaceDirection(&direction, watched);
-                        if (m_Picker.AlongWatchedHeading != 0)
+                        if (m_Picker.AlongWatchedHeading)
                             forward = direction;
                         else
                             forward = Vector{ -direction.x, -direction.y, -direction.z };
@@ -304,7 +304,7 @@ int CDodgeIdea::Update(float deltaTime)
             }
 
             case DODGE_STYLE_CORKSCREW:
-                if (m_RollFlipDirection != 0)
+                if (m_RollFlipDirection)
                     m_CorkscrewThrottle.z = -m_CorkscrewThrottle.z;
                 break;
 
@@ -328,7 +328,7 @@ int CDodgeIdea::Update(float deltaTime)
     if (target != nullptr && !sys->SelfTarget.Iface->IsPlayer())
     {
         float const clearance = (float)GetInterceptClearanceOfIface(navRecord, target);
-        if (m_Picker.AlongWatchedHeading != 0)
+        if (m_Picker.AlongWatchedHeading)
         {
             IObjInspect const* const selfIface = ObjInspectOf(m_Object);
             float targetSpeed = Behavior_GetSpeed(ObjInspectOf(target), 1.0f, THRUST_EQUIP_ENGINE);
@@ -351,15 +351,15 @@ int CDodgeIdea::Update(float deltaTime)
     // Switch the thrusters off once when the afterburner damage timer expires.
     if (sys->Timers.IsAfterburnerDamageTimerActive())
     {
-        m_DamageAfterburner = 1;
+        m_DamageAfterburner = true;
         sys->Thrust.SetThrustersActive(true);
         throttleCommand = 1.0f;
     }
     else
     {
-        if (m_DamageAfterburner != 0)
+        if (m_DamageAfterburner)
             sys->Thrust.SetThrustersActive(false);
-        m_DamageAfterburner = 0;
+        m_DamageAfterburner = false;
     }
 
     sys->Thrust.SetThrottle(throttleCommand, THROTTLE_MODE_ENGINE);

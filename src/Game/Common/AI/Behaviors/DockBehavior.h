@@ -96,19 +96,19 @@ private:
     DockState m_DockState;
     BaseWatcher m_TargetWatcher;  // watches the actual dock, even if a planet was selected
     unsigned m_TargetType;
-    unsigned char m_HasAssignedPort;  // directive supplied a port, bypassing the request
+    bool m_HasAssignedPort;  // directive supplied a port, bypassing the request
     float m_StandOffRadius;
     float m_BrakingDistance;
     float m_DockWaitSeconds;
-    unsigned char m_StraightApproach;  // aligned hardpoints allow skipping the middle one
+    bool m_StraightApproach;  // aligned hardpoints allow skipping the middle one
     ICRSplineSegment m_Spline;
 
     IObjInspect const* m_LaneNextRing;
     Vector m_ApproachDirection;
-    unsigned char m_InTradeLane;
-    unsigned char m_TradeLaneExited;  // suppress an exit request after a normal departure
-    unsigned char m_RequestActive;  // stays set after clearance until cancellation or disengagement
-    unsigned char m_LaneDisruptedNotified;
+    bool m_InTradeLane;
+    bool m_TradeLaneExited;  // suppress an exit request after a normal departure
+    bool m_RequestActive;  // stays set after clearance until cancellation or disengagement
+    bool m_LaneDisruptedNotified;
 
     // Approach order is outer, middle, dock. A gate or lane uses the middle
     // point for alignment and can generate a separate outer intercept.

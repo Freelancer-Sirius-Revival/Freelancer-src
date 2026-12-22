@@ -102,7 +102,7 @@ private:
     CAfterburnerIdea m_Afterburner;
     // SetDirection() set path: Update faces m_FaceAxisX/Y/Z instead of the target; OnEngage
     // clears it.
-    unsigned char m_FaceAxisSet;
+    bool m_FaceAxisSet;
     // Zeroed by ctor/OnEngage(). SetDirection() writes -offset.y (pre-clamp) on the set path.
     float m_FaceAxisX;
     // Zeroed by ctor/OnEngage(). SetDirection() writes -offset.x (pre-clamp) on the set path.
@@ -110,19 +110,19 @@ private:
     // Zeroed by ctor/OnEngage(). SetDirection() writes offset.z (unclamped, unnegated) on the
     // set path.
     float m_FaceAxisZ;
-    // Set to 1 by ctor. OnApplyDirective() overwrites it from the op's KillEngine; OnEngage()
+    // Set to true by ctor. OnApplyDirective() overwrites it from the op's KillEngine; OnEngage()
     // and Update switch the engine on only while it is clear.
-    unsigned char m_KillEngine;
+    bool m_KillEngine;
     // Zeroed by ctor/OnEngage(). Set when the target is within pi/16; then EngineKillFaceTime
     // runs.
-    unsigned char m_LockedOn;
+    bool m_LockedOn;
     // Seconds the current engine-kill state has been held, compared against EngineKillParams'
     // EngineKillSearchTime / EngineKillFaceTime. Zeroed by ctor/OnEngage().
     float m_EngineKillStateElapsed;
     // The original has a float here that SetContext() sets to the owner's turn rate; nothing reads it.
     // The original has a float here that the constructor sets to 0.9f; nothing reads it.
     // Set by SetThrottle(); Update consumes it and finishes with BEHAVIOR_UPDATE_FINISHED.
-    unsigned char m_ThrottleRequested;
+    bool m_ThrottleRequested;
     // Seconds spent turning toward the target while the bearing is still wide, capped by
     // EngineKillParams.EngineKillAfterburnerTime. Zeroed by ctor/OnEngage().
     float m_AfterburnerElapsed;

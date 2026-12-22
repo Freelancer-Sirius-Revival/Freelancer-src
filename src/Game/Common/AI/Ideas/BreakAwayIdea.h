@@ -96,7 +96,7 @@ private:
     float m_ReverseHoldTime;             // the cap on m_ReverseHoldElapsed; 6 at first
     // Set once the reverse (throttle -1) has begun, which skips the start tests; cleared once
     // the ship is past the watched object's beam.
-    unsigned char m_Reversing;
+    bool m_Reversing;
     // The frame BREAK_STYLE_SIDEWAYS steers toward: a basis facing away from the ship's
     // heading, rotated by the drawn direction each interval.
     Matrix m_BreakFrame;

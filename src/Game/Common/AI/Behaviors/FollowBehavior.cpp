@@ -32,16 +32,16 @@ namespace
 CFollowBehavior::CFollowBehavior()
     : CBaseFollowerBehavior()
     , m_FollowDistance(150.0f)
-    , m_LeaderInRange(1)
+    , m_LeaderInRange(true)
     , m_OffsetDistance(0.0f)
     , m_LeadClearanceScale(2.0f)
     , m_EngageRange(400.0f)
     , m_FollowRangeBias(100.0f)
 {
-    m_InTradeLane = 0;
-    m_LeftTradeLane = 0;
+    m_InTradeLane = false;
+    m_LeftTradeLane = false;
     m_FollowOffset = {0.0f, 0.0f, 0.0f};
-    m_LeaderLeftSystem = 0;
+    m_LeaderLeftSystem = false;
 }
 
 // Retail: 0x062ccc80
@@ -76,11 +76,11 @@ int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0 || lead == nullptr)
     {
-        return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
     }
     if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_EngageRange))
-        return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
 }
 
 // The argument is unread.
@@ -158,9 +158,9 @@ void CFollowBehavior::UpdateInterceptEngageState()
 
     if (inRange)
     {
-        if (m_LeaderInRange != 0)
+        if (m_LeaderInRange)
             return;
-        m_LeaderInRange = 1;
+        m_LeaderInRange = true;
         IObjRW* const leader = WatchedObject(m_LeadWatcher);
         unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
         // The range is computed before the leader's GetID() runs.
@@ -171,9 +171,9 @@ void CFollowBehavior::UpdateInterceptEngageState()
         return;
     }
 
-    if (m_LeaderInRange == 0)
+    if (!m_LeaderInRange)
         return;
-    m_LeaderInRange = 0;
+    m_LeaderInRange = false;
     IObjRW* const leader = WatchedObject(m_LeadWatcher);
     unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
     unsigned const leaderID = leader->GetID();

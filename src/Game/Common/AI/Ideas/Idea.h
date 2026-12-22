@@ -151,5 +151,5 @@ struct DirectionPicker
     BaseWatcher Watcher;        // the object the manoeuvre reacts to
     // Set: aim along the watched object's forward (CDodgeIdea: also match its speed); clear:
     // the opposite way.
-    unsigned char AlongWatchedHeading;
+    bool AlongWatchedHeading;
 };

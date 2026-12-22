@@ -129,7 +129,7 @@ CDockBehavior::CDockBehavior()
     , m_TargetWatcher()
     , m_TargetType(0)
     , m_Spline()
-    , m_LaneDisruptedNotified(0)
+    , m_LaneDisruptedNotified(false)
 {
     m_ProxWatcher.FarDistance = 0.0f;
     m_ProxWatcher.NearDistance = 0.0f;
@@ -146,7 +146,7 @@ CDockBehavior::~CDockBehavior()
 int CDockBehavior::SetModeFromFlags()
 {
     BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
-    if (m_Disabled != 0)
+    if (m_Disabled)
         mode = BEHAVIOR_READINESS_DISABLED;
     return mode;
 }
@@ -225,11 +225,11 @@ int CDockBehavior::Update()
         target->GetStatus(health);
         if (health > 0.0f)
         {
-            m_LaneDisruptedNotified = 0;
+            m_LaneDisruptedNotified = false;
         }
-        else if (m_LaneDisruptedNotified == 0)
+        else if (!m_LaneDisruptedNotified)
         {
-            m_LaneDisruptedNotified = 1;
+            m_LaneDisruptedNotified = true;
             static_cast<IObjAffect*>(owner)->PlayShipVoice(SHIP_VOICE_TRADE_LANE_DISRUPTED, 0);
         }
     }
@@ -284,7 +284,7 @@ bool CDockBehavior::OnResult(RequestEventType requestType, int response, int doc
         if (m_TargetWatcher.Target() == nullptr || dockPortIndex == pub::AI::NO_DOCK_PORT)
         {
             EnterState(DOCK_STATE_FAILED);
-            m_RequestActive = 0;
+            m_RequestActive = false;
             return false;
         }
 
@@ -305,7 +305,7 @@ bool CDockBehavior::OnResult(RequestEventType requestType, int response, int doc
         if (dockPortIndex == pub::AI::NO_DOCK_PORT)
         {
             EnterState(DOCK_STATE_FAILED);
-            m_RequestActive = 0;
+            m_RequestActive = false;
             return false;
         }
         m_DockPointRadius = DOCK_LANE_ARRIVAL_RADIUS;
@@ -315,7 +315,7 @@ bool CDockBehavior::OnResult(RequestEventType requestType, int response, int doc
     if (response == DOCK_HOST_RESPONSE_ACCESS_DENIED)
     {
         EnterState(DOCK_STATE_FAILED);
-        m_RequestActive = 0;
+        m_RequestActive = false;
         return false;
     }
     return false;
@@ -330,8 +330,8 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     if (!ok)
         return false;
 
-    m_InTradeLane = 0;
-    m_LaneDisruptedNotified = 0;
+    m_InTradeLane = false;
+    m_LaneDisruptedNotified = false;
 
     // Each idea's SetContext gets (m_OwnerContext, m_SysMgr, manager).
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -376,9 +376,9 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 void CDockBehavior::RecomputeApproach()
 {
     // m_GotoPilot is cleared without its release sequence.
-    m_TradeLaneExited = 0;
-    m_RequestActive = 0;
-    m_LaneDisruptedNotified = 0;
+    m_TradeLaneExited = false;
+    m_RequestActive = false;
+    m_LaneDisruptedNotified = false;
     m_GotoPilot = nullptr;
 
     CBehavior::OnEngage();
@@ -391,7 +391,7 @@ void CDockBehavior::RecomputeApproach()
     }
 
     m_DockPortIndex = pub::AI::NO_DOCK_PORT;
-    m_StraightApproach = 0;
+    m_StraightApproach = false;
 
     // Keep the pilot's braking estimate at DOCK_BRAKING_DISTANCE_SCALE times the full-speed
     // coast distance.
@@ -467,11 +467,11 @@ void CDockBehavior::Disengage()
     // DOCK_STATE_IDLE takes a short, separate path.
     if (m_DockState == DOCK_STATE_IDLE)
     {
-        if (m_HasAssignedPort == 0)
+        if (!m_HasAssignedPort)
             return;
 
         m_TerminalType = TERM_NONE;
-        m_HasAssignedPort = 0;
+        m_HasAssignedPort = false;
         CancelOwnerRequest(REQUEST_EVENT_DOCK);
         return;
     }
@@ -491,7 +491,7 @@ void CDockBehavior::Disengage()
 
         // RequestExitTradelane is called only for a ship. The original calls it on a
         // possibly-null CShip and faults.
-        if (m_InTradeLane != 0 && m_TradeLaneExited == 0)
+        if (m_InTradeLane && !m_TradeLaneExited)
         {
             CObject const* const obj = m_OwnerContext->Cobject();
             CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
@@ -499,7 +499,7 @@ void CDockBehavior::Disengage()
                 ship->RequestExitTradelane();
         }
 
-        if (m_RequestActive != 0)
+        if (m_RequestActive)
             CancelOwnerRequest(REQUEST_EVENT_TRADELANE);
     }
     else
@@ -512,14 +512,14 @@ void CDockBehavior::Disengage()
         if ((m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED) == 0)
         {
             m_TerminalType = TERM_NONE;
-            m_HasAssignedPort = 0;
+            m_HasAssignedPort = false;
             CancelOwnerRequest(REQUEST_EVENT_DOCK);
         }
     }
 
     // The shared tail.
-    m_RequestActive = 0;
-    m_InTradeLane = 0;
+    m_RequestActive = false;
+    m_InTradeLane = false;
     m_Afterburner.Commit();
     m_Face.Commit();
     m_Move.Commit();
@@ -546,7 +546,7 @@ void CDockBehavior::CancelOwnerRequest(RequestEventType requestType)
 // Retail: 0x062c35f0
 EvaluateResult CDockBehavior::EvaluateDockTarget()
 {
-    if (m_InTradeLane != 0)
+    if (m_InTradeLane)
         return EVAL_AVAILABLE;
 
     IObjRW* candidate = nullptr;
@@ -668,7 +668,7 @@ void CDockBehavior::HandleDockEvent(BehaviorManagerEvent const* event)
         IObjRW const* const obj = WatchedObject(m_TargetWatcher);
         if (obj->GetID() != lane->EntranceID)
             return;
-        m_TradeLaneExited = 1;
+        m_TradeLaneExited = true;
         EnterState(DOCK_STATE_DONE);
         return;
     }
@@ -861,7 +861,7 @@ void CDockBehavior::EnterState(DockState newState)
         SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         m_Move.SetOffset(m_HPMountOffset);
-        if (m_StraightApproach != 0)
+        if (m_StraightApproach)
         {
             m_Face.SetPosition(m_DockPoint);
             m_Move.SetMode(MOVE_MODE_ENGINE);
@@ -906,7 +906,7 @@ void CDockBehavior::EnterState(DockState newState)
         }
         m_BehaviorMgr->LockManeuvers(true);
         m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
-        if (m_StraightApproach != 0)
+        if (m_StraightApproach)
         {
             m_Face.SetPosition(m_DockPoint);
             m_Move.SetMode(MOVE_MODE_ENGINE);
@@ -967,7 +967,7 @@ void CDockBehavior::RefreshApproachState()
     m_InterceptPoint = outer.translation;
     m_InterceptOrient = outer.rotation;
 
-    m_StraightApproach = 0;
+    m_StraightApproach = false;
     if ((m_TargetType & (OBJ_STATION | OBJ_CAPITAL)) == 0)
     {
         Vector d1;
@@ -1002,7 +1002,7 @@ void CDockBehavior::RefreshApproachState()
             negSum.y = -sum2.y;
             negSum.z = -sum2.z;
             if (ClampedDot3(d2, negSum) > STRAIGHT_APPROACH_MIN_COSINE)
-                m_StraightApproach = 1;
+                m_StraightApproach = true;
         }
     }
 
@@ -1112,7 +1112,7 @@ int CDockBehavior::UpdateApproachTail()
             nextRingID = m_LaneNextRing->GetID();
             requestType = REQUEST_EVENT_TRADELANE;
         }
-        if (m_HasAssignedPort != 0)
+        if (m_HasAssignedPort)
         {
             EnterState(DOCK_STATE_OUTER_POINT);
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -1121,7 +1121,7 @@ int CDockBehavior::UpdateApproachTail()
 
         // The server can reply synchronously inside RequestEvent.
         EnterState(DOCK_STATE_AWAIT_REPLY);
-        m_RequestActive = 1;
+        m_RequestActive = true;
 
         unsigned int const dockObjectID = WatchedObject(m_TargetWatcher)->GetID();
 
@@ -1149,7 +1149,7 @@ int CDockBehavior::UpdateApproachTail()
             }
             if (moveResult != IDEA_RESULT_DONE)
                 break;
-            EnterState((m_StraightApproach != 0) ? DOCK_STATE_DOCK_POINT : DOCK_STATE_MIDDLE_POINT);
+            EnterState(m_StraightApproach ? DOCK_STATE_DOCK_POINT : DOCK_STATE_MIDDLE_POINT);
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return m_UpdateResult;
         }
@@ -1218,8 +1218,8 @@ int CDockBehavior::UpdateApproachTail()
                 m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
             m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             EnterState(DOCK_STATE_IN_TRADELANE);
-            m_InTradeLane = 1;
-            m_RequestActive = 1;
+            m_InTradeLane = true;
+            m_RequestActive = true;
             return m_UpdateResult;
         }
 
@@ -1292,7 +1292,7 @@ bool CDockBehavior::CheckCanProceed()
             return false;
         break;
     case DOCK_STATE_SPLINE:
-        if (m_RequestActive == 0 && m_HasAssignedPort == 0)
+        if (!m_RequestActive && !m_HasAssignedPort)
             return false;
         break;
     case DOCK_STATE_APPROACH:

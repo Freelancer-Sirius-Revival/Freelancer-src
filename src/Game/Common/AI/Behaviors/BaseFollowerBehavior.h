@@ -72,18 +72,18 @@ protected:
     // OnUpdate and OnApplyDirective.
     CBehavior* m_DockDelegate;
     CBehavior* m_GotoDelegate;
-    unsigned char m_LeftTradeLane;      // OnEvent sets it when the owner left a trade lane
-    unsigned char m_InTradeLane;        // GoTradelane accepted the leader's lane order (returned 0)
-    unsigned char m_DockDelegateActive; // m_DockDelegate is running
+    bool m_LeftTradeLane;      // OnEvent sets it when the owner left a trade lane
+    bool m_InTradeLane;        // GoTradelane accepted the leader's lane order (returned 0)
+    bool m_DockDelegateActive; // m_DockDelegate is running
     // OnEngage sets it for a player owner; OnUpdate's one catch-up goto to a distant, slow
     // leader runs while it is set and clears it.
-    unsigned char m_PlayerCatchUp;
-    unsigned char m_GotoDelegateActive; // m_GotoDelegate is running
+    bool m_PlayerCatchUp;
+    bool m_GotoDelegateActive; // m_GotoDelegate is running
     // The leader left through a gate (its exit gate id consumed); OnUpdate then returns busy.
-    unsigned char m_LeaderLeftSystem;
+    bool m_LeaderLeftSystem;
     // The original has an int here that OnEngage() zeroes; nothing reads it.
     // Restored into m_MatchThrottle's m_KeepThrottleOnCommit after CFollowBehavior's forced Commit.
-    unsigned char m_KeepThrottleOnCommit;
+    bool m_KeepThrottleOnCommit;
     // CFormationBehavior: the owner's GetFormationOffset (OnEngage, UpdateFollowerSteering);
     // CFollowBehavior: the follow offset its OnApplyDirective copies from the directive op.
     Vector m_FollowOffset;

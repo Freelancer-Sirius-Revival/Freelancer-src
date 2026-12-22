@@ -74,11 +74,11 @@ CFormationBehavior::CFormationBehavior()
     : CBaseFollowerBehavior()
     , m_StandoffDistance(s_FormationLookAhead)
     , m_CruiseStandoffDistance(s_FormationCruiseLookAhead)
-    , m_DirectionSet(0)
+    , m_DirectionSet(false)
     , m_FaceAxis{ 0.0f, 0.0f, 0.0f }
 {
-    m_LeftTradeLane = 0;                           // again, after the base constructor
-    m_InTradeLane = 0;
+    m_LeftTradeLane = false;                           // again, after the base constructor
+    m_InTradeLane = false;
 }
 
 // Retail: 0x062cc3b0
@@ -90,7 +90,7 @@ void CFormationBehavior::OnEngage()
     {
         KeepThrottleAndFlyThrough();
     }
-    m_DirectionSet = 0;
+    m_DirectionSet = false;
 }
 
 // Retail: 0x062cc410
@@ -109,7 +109,7 @@ void CFormationBehavior::OnDisengage()
 int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    BehaviorReadiness result = (m_LeaderLeftSystem != 0) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
+    BehaviorReadiness result = m_LeaderLeftSystem ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
     FormationLeaderState* const rec = &m_SysMgr->FormationLeaders;
     if (rec->GetFollowLeader() != nullptr)
     {
@@ -122,7 +122,7 @@ int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
         result = BEHAVIOR_READINESS_WEIGHTED;
-    return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : result;
+    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
 }
 
 // Check whether the current target can lead this ship without forming a cycle.
@@ -244,10 +244,10 @@ void CFormationBehavior::SetDirection(Vector const& dir)
                          + (double)dir.z * dir.z;
     if (!(lenSq > 0.0))
     {
-        m_DirectionSet = 0;
+        m_DirectionSet = false;
         return;
     }
-    m_DirectionSet = 1;
+    m_DirectionSet = true;
     m_FaceAxis.x = -dir.y;
     m_FaceAxis.z = 0.0f;
     m_FaceAxis.y = -dir.x;
@@ -353,7 +353,7 @@ void CFormationBehavior::UpdateFollowerSteering()
     if (m_SysMgr->Timers.IsRollDamageTimerActive())
         m_Face.SetUpVector(Vector{ 0.0f, 0.0f, 1.0f });
 
-    if (m_DirectionSet != 0)
+    if (m_DirectionSet)
     {
         Matrix const& ownBasis = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
         m_Face.SetAxis(m_FaceAxis);

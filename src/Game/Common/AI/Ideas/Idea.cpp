@@ -155,7 +155,7 @@ DirectionPicker::DirectionPicker()
     , WeightUp(1.0f)
     , WeightDown(1.0f)
     , Watcher()
-    , AlongWatchedHeading(0)       // each derived constructor sets its own value
+    , AlongWatchedHeading(false)       // each derived constructor sets its own value
 {
 }
 
@@ -164,7 +164,7 @@ DirectionPicker::DirectionPicker()
 void DirectionPicker::SetWatchObject(IObjRW const* object)
 {
     Watcher.Set(object);
-    AlongWatchedHeading = 1;
+    AlongWatchedHeading = true;
 }
 
 // Retail: 0x062d76b0

@@ -42,15 +42,15 @@ protected:
     // SetCruise() state (CFreeFlightBehavior::OnEngage: the owner's IsCruiseActive); the player
     // cruises only while set.
     bool m_UserCruise;
-    // Ctor 1. EngageEngine() state; a player goto with it clear switches the engine off.
-    unsigned char m_UserEngineOn;
+    // Ctor true. EngageEngine() state; a player goto with it clear switches the engine off.
+    bool m_UserEngineOn;
     // SetDirection() set path: Update faces m_SteerAxis and moves along the own heading.
-    unsigned char m_SteerAxisSet;
+    bool m_SteerAxisSet;
     // The original has a byte here that the constructor zeroes and SetThrottle() and
     // CFreeFlightBehavior's constructor set to 1; nothing reads it.
     // BrakeReverse() state (CFreeFlightBehavior::OnEngage: owner throttle < 0); a player goto
     // then reverses.
-    unsigned char m_BrakeReverse;
+    bool m_BrakeReverse;
     // The original has a float here that the constructor sets to 1.5f; nothing reads it.
     // GOTO_KIND_NONE from the ctor; OnApplyDirective mirrors m_GotoOp.GotoKind into it.
     int m_GotoKind;
@@ -68,21 +68,21 @@ protected:
     float m_MaxThrottle;                // Ctor 1.0f.
     // Update: (clearance > s_GotoCruiseMinClearance), taken once per goto; the cruise wish
     // when not forced.
-    unsigned char m_FarEnoughToCruise;
-    // Ctor/OnEngage 1: Update takes the cruise-range test once, then clears it.
-    unsigned char m_CruiseRangePending;
-    unsigned char m_FlyThrough;          // Zeroed by ctor. OnApplyDirective: m_GotoOp.FlyThrough.
+    bool m_FarEnoughToCruise;
+    // Ctor/OnEngage true: Update takes the cruise-range test once, then clears it.
+    bool m_CruiseRangePending;
+    bool m_FlyThrough;          // Zeroed by ctor. OnApplyDirective: m_GotoOp.FlyThrough.
     // The original has a byte here that SetContext sets to 1 and OnApplyDirective to the
     // goto op's Field_0x59; nothing reads it.
     // m_Move runs in cruise mode; Update switches the CMoveIdea mode when the cruise wish
     // differs.
     bool m_Cruising;
     // The original has a byte here that the constructor and OnEngage zero; nothing reads it.
-    unsigned char m_GotoCruise;     // Zeroed by ctor; m_GotoOp.GotoCruise, forces cruise on.
-    unsigned char m_GotoNoCruise;   // Zeroed by ctor; m_GotoOp.GotoNoCruise, forces cruise off.
-    // Ctor/OnEngage 1; CDockBehavior clears it on its pilot. While clear the face counts as
+    bool m_GotoCruise;     // Zeroed by ctor; m_GotoOp.GotoCruise, forces cruise on.
+    bool m_GotoNoCruise;   // Zeroed by ctor; m_GotoOp.GotoNoCruise, forces cruise off.
+    // Ctor/OnEngage true; CDockBehavior clears it on its pilot. While clear the face counts as
     // done.
-    unsigned char m_WaitForFace;
+    bool m_WaitForFace;
 
     // The same proximity watcher CDockBehavior embeds. Its zone flags gate arrival
     // (PROX_ZONE_NEAR).
@@ -132,10 +132,10 @@ private:
     bool SteerTowardObject(AITarget* self, float clearance);
     int FlySpline(float throttle);
     int FlyWithIdeas(AITarget* self, float throttle, float clearance);
-    unsigned char ChooseCruise(AITarget* self, float clearance);
-    void ApplyFormationEnvelope(float& throttle, unsigned char& cruise);
+    bool ChooseCruise(AITarget* self, float clearance);
+    void ApplyFormationEnvelope(float& throttle, bool& cruise);
     bool IsTetherCruising() const;
-    void SwitchCruiseMode(unsigned char cruise);
+    void SwitchCruiseMode(bool cruise);
     float CapThrottleForTether(float throttle, bool tetherCruise);
     int RunMoveIdea(AITarget* self, float throttle);
     bool WaitsForTether() const;

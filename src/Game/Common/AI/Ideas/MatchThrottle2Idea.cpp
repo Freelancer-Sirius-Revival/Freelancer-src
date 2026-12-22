@@ -103,12 +103,12 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_ReferenceSpeed(0.0f)
     , m_ThrottleBias(0.0f)
     , m_MaxBearing(PI_FLOAT / 4.0f)
-    , m_MatchCruise(1)
-    , m_KeepThrottleOnCommit(0)
-    , m_MatchNudge(0)
-    , m_AllowAfterburner(0)
-    , m_AllowCatchUp(1)
-    , m_CatchingUp(0)
+    , m_MatchCruise(true)
+    , m_KeepThrottleOnCommit(false)
+    , m_MatchNudge(false)
+    , m_AllowAfterburner(false)
+    , m_AllowCatchUp(true)
+    , m_CatchingUp(false)
     , m_ClosingFloor(-200.0f)
     , m_ClosingBias(-0.5f)
     , m_CruiseSpeed(0.0f)
@@ -156,7 +156,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
         return;
 
     ThrustManager& thrust = m_Handle->Thrust;
-    if (m_MatchCruise == 0)
+    if (!m_MatchCruise)
     {
         thrust.EngageCruise(false);
         return;
@@ -179,7 +179,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
     }
 
     // Cruise is requested again even though the watched ship is out of cruise.
-    if (engaged != 0 && m_CatchingUp == 0)
+    if (engaged != 0 && !m_CatchingUp)
         thrust.EngageCruise(true);
 }
 
@@ -190,7 +190,7 @@ void CMatchThrottle2Idea::Commit()
     SystemManager* const sys = m_Handle;
     Vector const zero{ 0.0f, 0.0f, 0.0f };
     sys->Thrust.SetNudgeDirection(zero);
-    if (m_KeepThrottleOnCommit == 0)
+    if (!m_KeepThrottleOnCommit)
     {
         sys->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
         sys->Thrust.EngageCruise(false);
@@ -225,7 +225,7 @@ void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object, float distan
 int CMatchThrottle2Idea::Update(float deltaTime)
 {
     (void)deltaTime;
-    m_CatchingUp = 0;
+    m_CatchingUp = false;
     IObjRW* const watched = WatchedObject(m_Watcher);
     if (watched == nullptr || m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
@@ -257,7 +257,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     // m_MatchCruise: ask whether the watched ship cruises or rides a lane.
     bool watchedCruise = false;
     bool watchedLane = false;
-    if (m_MatchCruise != 0)
+    if (m_MatchCruise)
         watched->IsCruiseActive(watchedCruise, watchedLane);
 
     Vector const watchedVel = watched->GetVelocity();
@@ -413,13 +413,13 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     else
     {
         // Catch up when too far behind.
-        if (m_AllowCatchUp != 0 && distance > m_CatchUpRange)
+        if (m_AllowCatchUp && distance > m_CatchUpRange)
         {
-            m_CatchingUp = 1;
+            m_CatchingUp = true;
             throttle = s_CatchUpCruiseThrottle;
             mode = THROTTLE_MODE_CRUISE;
         }
-        if (m_AllowAfterburner != 0 || sys->Timers.IsAfterburnerDamageTimerActive())
+        if (m_AllowAfterburner || sys->Timers.IsAfterburnerDamageTimerActive())
         {
             bool const thrustersAllowed =
                 !sys->SelfTarget.Iface->IsPlayer() || !s_CatchUpThrustersNpcOnly;
@@ -435,7 +435,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 
     // No nudge matching while the avoidance record has its AVOID_RECORD_NUDGE bit or
     // m_MatchNudge is clear.
-    if ((m_Context->GetPathfind()->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || m_MatchNudge == 0)
+    if ((m_Context->GetPathfind()->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
         return IDEA_RESULT_RUNNING;
 
     // The watched ship's nudge vector; its length is compared unrounded.

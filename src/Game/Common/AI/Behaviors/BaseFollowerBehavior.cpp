@@ -45,13 +45,13 @@ CBaseFollowerBehavior::CBaseFollowerBehavior()
     , m_Afterburner()
     , m_DockDelegate(nullptr)
     , m_GotoDelegate(nullptr)
-    , m_LeftTradeLane(0)
-    , m_InTradeLane(0)
-    , m_DockDelegateActive(0)
-    , m_PlayerCatchUp(0)
-    , m_GotoDelegateActive(0)
-    , m_LeaderLeftSystem(0)
-    , m_KeepThrottleOnCommit(0)
+    , m_LeftTradeLane(false)
+    , m_InTradeLane(false)
+    , m_DockDelegateActive(false)
+    , m_PlayerCatchUp(false)
+    , m_GotoDelegateActive(false)
+    , m_LeaderLeftSystem(false)
+    , m_KeepThrottleOnCommit(false)
     , m_FollowOffset{ 0.0f, 0.0f, 0.0f }
 {
 }
@@ -96,7 +96,7 @@ int CBaseFollowerBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_ABORTED;
     }
 
-    if (m_LeaderLeftSystem != 0)
+    if (m_LeaderLeftSystem)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
@@ -203,7 +203,7 @@ int CBaseFollowerBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    if (m_PlayerCatchUp != 0)
+    if (m_PlayerCatchUp)
     {
         // Every path that does not return clears the latch.
         if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, PLAYER_CATCH_UP_MIN_DISTANCE))
@@ -217,7 +217,7 @@ int CBaseFollowerBehavior::OnUpdate()
                                    + (double)vel.z * vel.z;
             if (speedSq < PLAYER_CATCH_UP_MAX_LEADER_SPEED * PLAYER_CATCH_UP_MAX_LEADER_SPEED)
             {
-                if (m_GotoDelegateActive == 0)
+                if (!m_GotoDelegateActive)
                 {
                     pub::AI::CDirectiveGotoOp op;
                     op.GotoKind = GOTO_KIND_OBJECT;
@@ -225,7 +225,7 @@ int CBaseFollowerBehavior::OnUpdate()
                     op.ArrivalRange = PLAYER_CATCH_UP_ARRIVAL_RANGE;
                     m_GotoDelegate->OnApplyDirective(&op);
                     m_GotoDelegate->OnEngage();
-                    m_GotoDelegateActive = 1;
+                    m_GotoDelegateActive = true;
                 }
                 // Same hand-down as IBehaviorManager: the delta time, then OnUpdate.
                 m_GotoDelegate->SetDeltaTime(m_DeltaTime);
@@ -237,15 +237,15 @@ int CBaseFollowerBehavior::OnUpdate()
                 }
             }
         }
-        m_PlayerCatchUp = 0;
+        m_PlayerCatchUp = false;
     }
-    else if (m_GotoDelegateActive != 0)
+    else if (m_GotoDelegateActive)
     {
-        m_GotoDelegateActive = 0;
+        m_GotoDelegateActive = false;
         m_GotoDelegate->OnDisengage();
     }
 
-    if (m_DockDelegateActive != 0 && m_DockDelegate != nullptr)
+    if (m_DockDelegateActive && m_DockDelegate != nullptr)
     {
         m_DockDelegate->SetDeltaTime(m_DeltaTime);
         int const childResult = m_DockDelegate->OnUpdate();
@@ -254,7 +254,7 @@ int CBaseFollowerBehavior::OnUpdate()
             m_UpdateResult = childResult;
             return childResult;
         }
-        m_DockDelegateActive = 0;
+        m_DockDelegateActive = false;
         m_DockDelegate->OnDisengage();
     }
 
@@ -262,15 +262,15 @@ int CBaseFollowerBehavior::OnUpdate()
     FollowerDirectiveOrder order;
     rec->GetDirectiveOrder(&order);
 
-    if (m_InTradeLane != 0)
+    if (m_InTradeLane)
     {
-        if (order.OrderPending != 0 || m_LeftTradeLane == 0)
+        if (order.OrderPending != 0 || !m_LeftTradeLane)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
-        m_LeftTradeLane = 0;
-        m_InTradeLane = 0;
+        m_LeftTradeLane = false;
+        m_InTradeLane = false;
     }
     else if (order.OrderPending != 0)
     {
@@ -303,7 +303,7 @@ int CBaseFollowerBehavior::OnUpdate()
                 m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
                 return BEHAVIOR_UPDATE_RUNNING;
             }
-            m_InTradeLane = 1;
+            m_InTradeLane = true;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
@@ -317,7 +317,7 @@ int CBaseFollowerBehavior::OnUpdate()
             static_cast<CDockBehavior*>(m_DockDelegate)->SetDestPointOffset(offset);
             m_DockDelegate->OnEngage();
         }
-        m_DockDelegateActive = 1;
+        m_DockDelegateActive = true;
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
     }
@@ -327,7 +327,7 @@ int CBaseFollowerBehavior::OnUpdate()
         if (rec->TryGetLeaderExitGateID(&pendingExitGateID))
         {
             rec->SetLeaderExitGateID(0);
-            m_LeaderLeftSystem = 1;
+            m_LeaderLeftSystem = true;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
@@ -420,17 +420,17 @@ bool CBaseFollowerBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager,
 void CBaseFollowerBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    m_LeaderLeftSystem = 0;
-    m_InTradeLane = 0;
-    m_LeftTradeLane = 0;
+    m_LeaderLeftSystem = false;
+    m_InTradeLane = false;
+    m_LeftTradeLane = false;
     m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);
     m_SysMgr->Thrust.SetThrustersActive(false);
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
-    m_DockDelegateActive = 0;
+    m_DockDelegateActive = false;
     m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_DOCK];
-    m_GotoDelegateActive = 0;
+    m_GotoDelegateActive = false;
     if (m_SysMgr->SelfTarget.Iface->IsPlayer())
-        m_PlayerCatchUp = 1;
+        m_PlayerCatchUp = true;
     m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
 }
 
@@ -438,7 +438,7 @@ void CBaseFollowerBehavior::OnEngage()
 // Retail: 0x062cb5e0
 void CBaseFollowerBehavior::OnDisengage()
 {
-    if (m_InTradeLane != 0)
+    if (m_InTradeLane)
     {
         IObjInspect const* const owner = m_OwnerContext;
         if (owner->IsPlayer())
@@ -449,18 +449,18 @@ void CBaseFollowerBehavior::OnDisengage()
                 static_cast<CShip*>(const_cast<CObject*>(object))->RequestExitTradelane();
         }
     }
-    m_InTradeLane = 0;
+    m_InTradeLane = false;
     m_Face.Commit();
     m_MatchThrottle.Commit();
     m_Move.Commit();
     m_BreakAway.Commit();
     m_Afterburner.Commit();
-    if (m_DockDelegateActive != 0 && m_DockDelegate != nullptr)
+    if (m_DockDelegateActive && m_DockDelegate != nullptr)
         m_DockDelegate->OnDisengage();
-    if (m_GotoDelegateActive != 0 && m_GotoDelegate != nullptr)
+    if (m_GotoDelegateActive && m_GotoDelegate != nullptr)
         m_GotoDelegate->OnDisengage();
-    m_DockDelegateActive = 0;
-    m_GotoDelegateActive = 0;
+    m_DockDelegateActive = false;
+    m_GotoDelegateActive = false;
     m_GotoDelegate = nullptr;
     m_DockDelegate = nullptr;
     CBehavior::OnDisengage();
@@ -470,7 +470,7 @@ void CBaseFollowerBehavior::OnDisengage()
 // Retail: 0x062cb6d0
 void CBaseFollowerBehavior::PostUpdate()
 {
-    if (m_DockDelegateActive != 0 || m_InTradeLane != 0)
+    if (m_DockDelegateActive || m_InTradeLane)
         return;
     m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
@@ -497,7 +497,7 @@ void CBaseFollowerBehavior::OnObjectLeftSystem(unsigned int leftID)
 // Retail: 0x062cbea0
 void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
-    if (m_DockDelegateActive != 0 && m_DockDelegate != nullptr)
+    if (m_DockDelegateActive && m_DockDelegate != nullptr)
         m_DockDelegate->OnEvent(event);
     if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE)
         return;
@@ -520,9 +520,9 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
             if (ship != nullptr)
                 ship->RequestExitTradelane();
         }
-        else if (m_DockDelegateActive != 0 && m_DockDelegate != nullptr)
+        else if (m_DockDelegateActive && m_DockDelegate != nullptr)
         {
-            m_DockDelegateActive = 0;
+            m_DockDelegateActive = false;
             m_DockDelegate->OnDisengage();
         }
     }
@@ -532,8 +532,8 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
         return;
     if (lane->EnteringLane != 0)
         return;
-    m_LeftTradeLane = 1;
-    if (m_DockDelegateActive != 0)
+    m_LeftTradeLane = true;
+    if (m_DockDelegateActive)
         return;
     unsigned int zero = 0;
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_TRADELANE, &zero, 0);
@@ -541,7 +541,7 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
 
 void CBaseFollowerBehavior::KeepThrottleAndFlyThrough()
 {
-    m_KeepThrottleOnCommit = 1;
+    m_KeepThrottleOnCommit = true;
     m_MatchThrottle.SetKeepThrottleOnCommit(true);
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 }

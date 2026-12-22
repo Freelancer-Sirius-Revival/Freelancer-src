@@ -77,8 +77,8 @@ CEvadeBehavior::CEvadeBehavior()
     , m_DodgeTime(0.0f)         // SetContext sets it
     , m_BreakTime(3.0f)
     , m_Elapsed(0.0f)           // SetContext sets it
-    , m_BreakDamageTriggered(0)
-    , m_DodgeMore(0)
+    , m_BreakDamageTriggered(false)
+    , m_DodgeMore(false)
     , m_DodgeConeCos(0.0f)
     , m_EvadeConeCos(0.707f)         // exactly 0.707f, slightly below cos 45 degrees
 {
@@ -241,7 +241,7 @@ void CEvadeBehavior::OnEngage()
 // Retail: 0x062c85e0
 void CEvadeBehavior::OnDisengage()
 {
-    m_DodgeMore = 0;
+    m_DodgeMore = false;
     m_Dodge.Commit();
     m_BreakAway.Commit();
     m_DodgeMissile.Commit();
@@ -259,7 +259,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && m_SysMgr->Timers.IsEvadeBreakDamageTimerActive())
     {
-        m_BreakDamageTriggered = 1;
+        m_BreakDamageTriggered = true;
         m_Elapsed = m_DodgeTime;
         result = BEHAVIOR_READINESS_SELECT;
     }
@@ -322,13 +322,13 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 void CEvadeBehavior::PostUpdate()
 {
     SystemManager* const sys = m_SysMgr;
-    m_BreakDamageTriggered = 0;
+    m_BreakDamageTriggered = false;
     if (sys->PersonalityData.JobParams.ForceAttackFormation != 0)
-        m_BreakDamageTriggered = m_SysMgr->Timers.IsEvadeBreakDamageTimerActive() ? 1 : 0;
-    if (m_BreakDamageTriggered != 0)
+        m_BreakDamageTriggered = m_SysMgr->Timers.IsEvadeBreakDamageTimerActive();
+    if (m_BreakDamageTriggered)
         m_Elapsed = m_DodgeTime;
-    if (m_DodgeMore == 0)
-        m_DodgeMore = m_SysMgr->Timers.IsEvadeDodgeMoreDamageTimerActive() ? 1 : 0;
+    if (!m_DodgeMore)
+        m_DodgeMore = m_SysMgr->Timers.IsEvadeDodgeMoreDamageTimerActive();
 }
 
 // ----------------------------------------------------------------------------
@@ -413,7 +413,7 @@ int CEvadeBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_BUSY;
         }
 
-        if (m_DodgeMore != 0)
+        if (m_DodgeMore)
         {
             pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
             // Angle * DODGE_MORE_CONE_SCALE clamped to pi/2; the compare uses the unrounded

@@ -90,9 +90,9 @@ private:
     float m_Elapsed;
     // EvadeBreakDamageTrigger active: m_Elapsed jumps to m_DodgeTime (skip the
     // dodge).
-    unsigned char m_BreakDamageTriggered;
+    bool m_BreakDamageTriggered;
     // EvadeDodgeMoreDamageTrigger triples the cone and adjusts the dodge interval.
-    unsigned char m_DodgeMore;
+    bool m_DodgeMore;
     // The original has two more bytes here that only the constructor writes (zero); OnUpdate
     // tests them to skip the dodge mode or finish instead of the break mode, which never
     // happens. Both and their tests are left out.

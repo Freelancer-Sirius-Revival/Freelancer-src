@@ -21,8 +21,8 @@ CInstantTradeLaneBehavior::CInstantTradeLaneBehavior()
     , m_SecondRing(nullptr)
     , m_LaneStart()
     , m_LaneDirection()
-    , m_InTradeLane(0)
-    , m_LaneRequestActive(0)
+    , m_InTradeLane(false)
+    , m_LaneRequestActive(false)
     , m_SpawnOffset(0)
 {
 }
@@ -40,8 +40,8 @@ bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* mana
     if (!installed)
         return installed;
 
-    m_LaneRequestActive = 0;
-    m_InTradeLane = 0;
+    m_LaneRequestActive = false;
+    m_InTradeLane = false;
     m_EntranceRing = nullptr;
     m_SecondRing = nullptr;
     m_SpawnOffset = 0;
@@ -68,13 +68,13 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
     if (m_OwnerContext == nullptr)
         return;
 
-    bool const wasInLane = (m_InTradeLane != 0);
-    m_LaneRequestActive = 0;
+    bool const wasInLane = m_InTradeLane;
+    m_LaneRequestActive = false;
     m_StateFlags |= BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
 
     if (wasInLane)
     {
-        m_InTradeLane = 0;
+        m_InTradeLane = false;
 
         CObject const* const obj = m_OwnerContext->Cobject();
 
@@ -97,7 +97,7 @@ int CInstantTradeLaneBehavior::UpdateMode()
 
     if (m_OwnerContext != nullptr)
     {
-        if (m_InTradeLane != 0)
+        if (m_InTradeLane)
             mode = BEHAVIOR_READINESS_WEIGHTED;
 
         if (m_EntranceRing != nullptr)
@@ -109,7 +109,7 @@ int CInstantTradeLaneBehavior::UpdateMode()
         }
     }
 
-    if (m_Disabled != 0)
+    if (m_Disabled)
         mode = BEHAVIOR_READINESS_DISABLED;
 
     return mode;
@@ -152,7 +152,7 @@ int CInstantTradeLaneBehavior::Update()
 
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         m_LaneState = ITL_STATE_ENTER;
-        m_LaneRequestActive = 1;
+        m_LaneRequestActive = true;
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
@@ -171,7 +171,7 @@ int CInstantTradeLaneBehavior::Update()
         m_BehaviorMgr->QueueNotification(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
 
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
-        m_InTradeLane = 1;
+        m_InTradeLane = true;
         m_LaneState = ITL_STATE_IN_LANE;
         return BEHAVIOR_UPDATE_BUSY;
     }
@@ -245,14 +245,14 @@ bool CInstantTradeLaneBehavior::OnResult(RequestEventType /*requestType*/, int /
 {
     if (extra != REQUEST_REFUSED)
     {
-        m_LaneRequestActive = 1;
+        m_LaneRequestActive = true;
         m_LaneState = ITL_STATE_ENTER;
         return false;
     }
 
     m_LaneState = ITL_STATE_FAILED;
 
-    if (m_LaneRequestActive != 0)
+    if (m_LaneRequestActive)
     {
         // A later directive may have replaced the entrance with an invalid ring.
         if (m_EntranceRing != nullptr)
@@ -261,12 +261,12 @@ bool CInstantTradeLaneBehavior::OnResult(RequestEventType /*requestType*/, int /
             (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &entranceID, 0);
         }
 
-        m_LaneRequestActive = 0;
+        m_LaneRequestActive = false;
     }
 
-    if (m_InTradeLane != 0)
+    if (m_InTradeLane)
     {
-        m_InTradeLane = 0;
+        m_InTradeLane = false;
         m_LaneState = ITL_STATE_FAILED;
     }
 

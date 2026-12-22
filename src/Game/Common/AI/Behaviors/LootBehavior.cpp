@@ -154,7 +154,7 @@ CLootBehavior::CLootBehavior()
     : CBehavior()
     , m_Move()
     , m_Face()
-    , m_HasTractor(0)
+    , m_HasTractor(false)
     , m_TractorReach(0.0f)
     , m_Target{}
 {
@@ -178,8 +178,8 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 
     // The rest runs whether or not the binder accepted the context.
     m_Target.Watcher.Set(nullptr);
-    m_Target.Directed = 0;
-    m_HasTractor = 0;
+    m_Target.Directed = false;
+    m_HasTractor = false;
     m_TractorReach = 0.0f;
 
     // The equipment id starts as SUBOBJ_ID_NONE.
@@ -189,7 +189,7 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     IObjRW* const ship = m_SysMgr->OwnerObject();
     if (ship->FindEquipment(&tractor.EquipID, 1, EQUIP_TYPE_TRACTOR) == 0)  // tractor class
     {
-        m_HasTractor = 1;
+        m_HasTractor = true;
         if (m_SysMgr->OwnerObject()->GetEquipmentVal(tractor, tractor.EquipID,
                                                   EQUIP_VAL_RANGE, 0.0f) == 0)
         {
@@ -213,7 +213,7 @@ void CLootBehavior::OnEngage()
 void CLootBehavior::OnDisengage()
 {
     m_Target.Watcher.Set(nullptr);
-    m_Target.Directed = 0;
+    m_Target.Directed = false;
     m_Move.Commit();
     m_Face.Commit();
     (void)TractorRelease(m_SysMgr);
@@ -226,7 +226,7 @@ int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
     // Only with a tractor and the target manager in ATTACK_STATE_COMBAT_OVER.
-    if (m_HasTractor != 0 && m_SysMgr->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER)
+    if (m_HasTractor && m_SysMgr->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER)
     {
         if (WatchedObject(m_Target.Watcher) == nullptr)
             (void)AcquireLootTarget(&m_Target);
@@ -338,7 +338,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
 
     // The slot watches the winner (or nothing), undirected.
     slot->Watcher.Set(best);
-    slot->Directed = 0;
+    slot->Directed = false;
     return best != nullptr;
 }
 
@@ -362,7 +362,7 @@ int CLootBehavior::OnUpdate()
     if (!OwnHoldHasRoom(sys))
     {
         m_Target.Watcher.Set(nullptr);
-        m_Target.Directed = 0;
+        m_Target.Directed = false;
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
@@ -384,7 +384,7 @@ int CLootBehavior::OnUpdate()
             }
         }
         m_Target.Watcher.Set(nullptr);
-        m_Target.Directed = 0;
+        m_Target.Directed = false;
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
@@ -416,7 +416,7 @@ bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_Target.Watcher.Set(found);
     if (WatchedObject(m_Target.Watcher) != nullptr)
     {
-        m_Target.Directed = 1;
+        m_Target.Directed = true;
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         return true;
     }

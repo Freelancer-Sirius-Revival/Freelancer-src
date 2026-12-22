@@ -82,7 +82,7 @@ private:
     float m_DodgeDistanceScale;
     float m_DodgeDistanceVariance;       // 0.2 at first
     Vector m_PreferredForward;           // set by SetPreferredForward
-    unsigned char m_HasPreferredForward;  // set by SetPreferredForward
+    bool m_HasPreferredForward;  // set by SetPreferredForward
     // The frame the waggle styles steer toward, rebuilt each interval.
     Matrix m_WorkingFrame;
     // The time left until the next dodge; Commit zeroes it.
@@ -106,11 +106,11 @@ private:
     // .x is the corkscrew turn throttle, .z the roll throttle.
     Vector m_CorkscrewThrottle;
     // Set: each interval of DODGE_STYLE_CORKSCREW reverses the roll (m_CorkscrewThrottle.z).
-    unsigned char m_RollFlipDirection;
+    bool m_RollFlipDirection;
     // The original has a byte here that only the constructor writes.
     // Set while the afterburner-damage timer forces the thrusters on; once it runs out, Update
     // switches them off and clears this.
-    unsigned char m_DamageAfterburner;
+    bool m_DamageAfterburner;
     // Following the watched object from too far away, Update scales its speed by this; 1 at
     // first.
     float m_ChaseSpeedScale;

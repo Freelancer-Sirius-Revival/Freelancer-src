@@ -70,18 +70,18 @@ private:
     float m_MaxBearing;
     // Set: follow the watched ship's cruise (SyncCruise, and Update asks whether it cruises).
     // Set at first.
-    unsigned char m_MatchCruise;
+    bool m_MatchCruise;
     // Set: Commit leaves the throttle and cruise alone.
-    unsigned char m_KeepThrottleOnCommit;
+    bool m_KeepThrottleOnCommit;
     // Set: copy the watched ship's nudge vector.
-    unsigned char m_MatchNudge;
+    bool m_MatchNudge;
     // Set: the afterburner is allowed; clear: the thrusters are switched off unless the
     // afterburner-damage timer runs.
-    unsigned char m_AllowAfterburner;
+    bool m_AllowAfterburner;
     // Set: catch up (throttle 1.2, cruise) beyond m_CatchUpRange. Set at first.
-    unsigned char m_AllowCatchUp;
+    bool m_AllowCatchUp;
     // Set by Update while catching up this tick; SyncCruise keeps cruise while it is set.
-    unsigned char m_CatchingUp;
+    bool m_CatchingUp;
     float m_ClosingFloor;           // -200 at first
     float m_ClosingBias;            // -0.5 at first
     // The original has a float here that the constructor sets to 0.05f; nothing reads it.

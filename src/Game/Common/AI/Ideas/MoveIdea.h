@@ -125,8 +125,8 @@ private:
     // The original has a byte here that the constructor zeroes and a setter sets from
     // CGotoBehavior and three other behaviors; nothing reads it.
     // When the bearing is not below m_MaxThrustBearing, Update switches the engine off while
-    // this is set and on while it is clear; 1 at first.
-    unsigned char m_KillEngineOffBearing;
+    // this is set and on while it is clear; true at first.
+    bool m_KillEngineOffBearing;
     float m_MaxSpeed;               // the ship's top engine speed, set by SetContext
     float m_MaxAngularSpeedXY;      // the ship's turn rate, set by SetContext
     CStopIdea m_EmbeddedStop;       // run for MOVE_STOP_IDEA

@@ -35,7 +35,7 @@ namespace
     // all fields (the original restarted the scan and never ended). On a full match the
     // health-aware merge (EquipDesc::AddToStack) runs and 1 is returned. Otherwise the item is
     // appended and 0 returned.
-    int AddEquipmentItem(std::vector<EquipDesc>& items, EquipDesc const& desc, bool combinable)
+    bool AddEquipmentItem(std::vector<EquipDesc>& items, EquipDesc const& desc, bool combinable)
     {
         if (combinable)
         {
@@ -44,12 +44,12 @@ namespace
                 if (!items[index].IsSameStack(desc))
                     continue;
                 items[index].AddToStack(desc);
-                return 1;
+                return true;
             }
         }
 
         items.push_back(desc);
-        return 0;
+        return false;
     }
 } // namespace
 

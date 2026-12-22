@@ -25,7 +25,7 @@ public:
     struct FLootTarget
     {
         BaseWatcher Watcher;
-        unsigned char Directed;
+        bool Directed;
     };
 
     CLootBehavior();
@@ -56,7 +56,7 @@ private:
     // ---- CLootBehavior's own fields ----
     CMoveIdea m_Move;
     CFaceIdea m_Face;
-    unsigned char m_HasTractor;   // SetContext: the owner carries tractor equipment
+    bool m_HasTractor;   // SetContext: the owner carries tractor equipment
     float m_TractorReach;          // SetContext: tractor range * TRACTOR_REACH_FRACTION
     // The original has a byte here, 1 at first, that a refused OnApplyDirective sets from the
     // op; nothing reads it.

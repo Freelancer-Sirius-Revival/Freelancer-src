@@ -38,14 +38,14 @@ CFaceBehavior::CFaceBehavior()
     , m_Move()
     , m_Face()
     , m_Afterburner()
-    , m_FaceAxisSet(0)
+    , m_FaceAxisSet(false)
     , m_FaceAxisX(0.0f)
     , m_FaceAxisY(0.0f)
     , m_FaceAxisZ(0.0f)
-    , m_KillEngine(1)
-    , m_LockedOn(0)
+    , m_KillEngine(true)
+    , m_LockedOn(false)
     , m_EngineKillStateElapsed(0.0f)
-    , m_ThrottleRequested(0)
+    , m_ThrottleRequested(false)
     , m_AfterburnerElapsed(0.0f)
 {
 }
@@ -77,14 +77,14 @@ void CFaceBehavior::OnEngage()
 {
     CBehavior::OnEngage();
 
-    m_LockedOn = 0;
+    m_LockedOn = false;
     m_EngineKillStateElapsed = 0.0f;
 
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
-    m_SysMgr->Thrust.SetEngineActive(m_KillEngine == 0);
+    m_SysMgr->Thrust.SetEngineActive(!m_KillEngine);
 
-    m_FaceAxisSet = 0;
+    m_FaceAxisSet = false;
     m_FaceAxisX = 0.0f;
     m_FaceAxisY = 0.0f;
     m_FaceAxisZ = 0.0f;
@@ -182,9 +182,9 @@ EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
 int CFaceBehavior::Update()
 {
     // Abort request, consumed here.
-    if (m_ThrottleRequested != 0)
+    if (m_ThrottleRequested)
     {
-        m_ThrottleRequested = 0;
+        m_ThrottleRequested = false;
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return m_UpdateResult;
     }
@@ -244,7 +244,7 @@ int CFaceBehavior::Update()
         // Re-validate the watch. CAfterburnerIdea::Commit turns the afterburner off.
         m_Afterburner.Commit();
 
-        if (m_LockedOn != 0)
+        if (m_LockedOn)
         {
             // Strictly less keeps the accumulator running.
             if (m_EngineKillStateElapsed < engineKill.EngineKillFaceTime)
@@ -287,7 +287,7 @@ int CFaceBehavior::Update()
             else
             {
                 // Locked on.
-                m_LockedOn = 1;
+                m_LockedOn = true;
                 m_EngineKillStateElapsed = 0.0f;
                 result = BEHAVIOR_UPDATE_RUNNING;
 
@@ -309,7 +309,7 @@ int CFaceBehavior::Update()
     {
     case FACE_KIND_OBJECT:
     {
-        if (m_FaceAxisSet != 0)
+        if (m_FaceAxisSet)
         {
             // Face the axis m_FaceAxisX/Y/Z.
             Vector axis;
@@ -332,7 +332,7 @@ int CFaceBehavior::Update()
     }
     case FACE_KIND_POINT:
     {
-        if (m_FaceAxisSet != 0)
+        if (m_FaceAxisSet)
         {
             Vector const col2 = MatrixColumn2(
                 sys->SelfTarget.Iface->GetTransform().rotation);
@@ -409,7 +409,7 @@ int CFaceBehavior::Update()
     }
 
     // Shared tail.
-    sys->Thrust.SetEngineActive(m_KillEngine == 0);
+    sys->Thrust.SetEngineActive(!m_KillEngine);
 
     m_Face.Update(m_DeltaTime);
 
@@ -484,12 +484,12 @@ void CFaceBehavior::SetDirection(Vector const& offset)
         float const magnitudeSquared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
         if (m_TargetKind != FACE_KIND_OBJECT || !(magnitudeSquared > 0.0f))
         {
-            m_FaceAxisSet = 0;
+            m_FaceAxisSet = false;
             return;
         }
     }
 
-    m_FaceAxisSet = 1;
+    m_FaceAxisSet = true;
     m_FaceAxisX = -offset.y;
     m_FaceAxisY = -offset.x;
     m_FaceAxisZ = offset.z;
@@ -521,7 +521,7 @@ void CFaceBehavior::SetDirection(Vector const& offset)
 void CFaceBehavior::SetThrottle(float throttle)
 {
     (void)throttle;
-    m_ThrottleRequested = 1;
+    m_ThrottleRequested = true;
 }
 
 // Drop the watch when the watched object is the one leaving.

@@ -238,7 +238,7 @@ CBehavior::CBehavior()
     m_SysMgr = nullptr;
     m_ObjectDB = nullptr;
     m_DeltaTime = 0.0f;
-    m_Disabled = 0;
+    m_Disabled = false;
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
 }
 
@@ -270,7 +270,7 @@ void CBehavior::OnDisengage()
     PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
     if (pathfind != nullptr)
         pathfind->SetAvoidExcludeID(0);
-    m_Disabled = 0;
+    m_Disabled = false;
 }
 
 // Retail: 0x062d2090

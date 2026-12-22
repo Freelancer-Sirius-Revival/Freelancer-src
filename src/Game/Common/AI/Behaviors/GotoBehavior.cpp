@@ -58,9 +58,9 @@ CGotoBehavior::CGotoBehavior()
     , m_SteerAxis{0, 0, 0}
     , m_UserThrottle(0)
     , m_UserCruise(false)
-    , m_UserEngineOn(1)
-    , m_SteerAxisSet(0)
-    , m_BrakeReverse(0)
+    , m_UserEngineOn(true)
+    , m_SteerAxisSet(false)
+    , m_BrakeReverse(false)
     , m_GotoKind(GOTO_KIND_NONE)
     , m_ActiveTargetPos{}    // OnApplyDirective/Update write it first
     , m_Destination{}
@@ -69,13 +69,13 @@ CGotoBehavior::CGotoBehavior()
     , m_ArrivalRange(200.0f)
     , m_MaxSpeed(-1.0f)
     , m_MaxThrottle(1.0f)
-    , m_FarEnoughToCruise(0)    // Update writes it before any read
-    , m_CruiseRangePending(1)
-    , m_FlyThrough(0)
+    , m_FarEnoughToCruise(false)    // Update writes it before any read
+    , m_CruiseRangePending(true)
+    , m_FlyThrough(false)
     , m_Cruising(false)
-    , m_GotoCruise(0)
-    , m_GotoNoCruise(0)
-    , m_WaitForFace(1)
+    , m_GotoCruise(false)
+    , m_GotoNoCruise(false)
+    , m_WaitForFace(true)
     // AllZero zeroes every field, because Update can read ZoneFlags before RecomputeZoneFlags
     // writes it.
     , m_ProxWatcher(ProximityWatcher::AllZero())
@@ -116,12 +116,12 @@ void CGotoBehavior::OnEngage()
     int const cruiseResult = m_OwnerContext->IsCruiseActive(m_Cruising);
     // Mode 2 only when the flag came back set AND the call returned 0.
     m_Move.SetMode((m_Cruising && cruiseResult == 0) ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
-    m_CruiseRangePending = 1;
-    m_WaitForFace = 1;
+    m_CruiseRangePending = true;
+    m_WaitForFace = true;
     m_Move.SetMaxThrustBearing(PI_FLOAT);
     m_UserThrottle = m_MaxThrottle;
-    m_SteerAxisSet = 0;
-    m_BrakeReverse = 0;
+    m_SteerAxisSet = false;
+    m_BrakeReverse = false;
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     SystemManager* const sys = m_SysMgr;
     if (sys->SelfTarget.Iface->IsPlayer())
@@ -147,8 +147,8 @@ int CGotoBehavior::OnEvaluateReadiness(float elapsedTime)
     (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
-        result = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    else if (m_Disabled != 0)
+        result = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+    else if (m_Disabled)
         result = BEHAVIOR_READINESS_DISABLED;
     return result;
 }
@@ -308,7 +308,7 @@ float CGotoBehavior::ChooseThrottle(AITarget* self) const
     float throttle = m_MaxThrottle;
     if (self->Iface->IsPlayer())
     {
-        if (m_UserCruise && m_GotoNoCruise == 0)
+        if (m_UserCruise && !m_GotoNoCruise)
             throttle = 1.0f;
         else
             throttle = m_UserThrottle;
@@ -336,7 +336,7 @@ int CGotoBehavior::EndGoto(int result)
 // clearance is then below the arrival range. Otherwise both ideas head for the destination.
 bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
 {
-    if (m_SteerAxisSet == 0)
+    if (!m_SteerAxisSet)
     {
         m_Face.SetPosition(m_Destination);
         m_Move.SetPosition(m_Destination);
@@ -367,7 +367,7 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
     m_Move.SetDirection(dir);
 
-    m_FlyThrough = 1;
+    m_FlyThrough = true;
     return clearance < m_ArrivalRange;
 }
 
@@ -398,7 +398,7 @@ bool CGotoBehavior::IsDestinationMoving() const
 // Otherwise both ideas watch the object.
 bool CGotoBehavior::SteerTowardObject(AITarget* self, float clearance)
 {
-    if (m_SteerAxisSet == 0)
+    if (!m_SteerAxisSet)
     {
         m_Move.SetWatchObject(WatchedObject(m_DestinationWatcher));
         m_Face.SetWatchObject(WatchedObject(m_DestinationWatcher));
@@ -444,18 +444,18 @@ int CGotoBehavior::FlySpline(float throttle)
 // envelope and the tether's speed cap, runs both ideas and returns the update result.
 int CGotoBehavior::FlyWithIdeas(AITarget* self, float throttle, float clearance)
 {
-    m_Move.SetStopStyle(m_FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
+    m_Move.SetStopStyle(m_FlyThrough ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
 
-    unsigned char cruise = ChooseCruise(self, clearance);
+    bool cruise = ChooseCruise(self, clearance);
     ApplyFormationEnvelope(throttle, cruise);
 
     // Unless forced, a tether object that is not cruising and is not one of our formation
     // followers cancels cruise.
     bool const tetherCruise = IsTetherCruising();
-    if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && !tetherCruise)
+    if (!m_GotoCruise && WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && !tetherCruise)
     {
         if (!m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.TargetWatcher.GetWatchedID()))
-            cruise = 0;
+            cruise = false;
     }
 
     SwitchCruiseMode(cruise);
@@ -470,9 +470,9 @@ int CGotoBehavior::FlyWithIdeas(AITarget* self, float throttle, float clearance)
 
     // The face counts as done while m_WaitForFace is clear. The player keeps going while
     // neither cruise is on nor the face is done.
-    bool const faceDone = m_WaitForFace == 0 || faceResult == IDEA_RESULT_DONE;
+    bool const faceDone = !m_WaitForFace || faceResult == IDEA_RESULT_DONE;
     IObjInspect const* const owner = m_OwnerContext;
-    if (owner->IsPlayer() && cruise == 0 && !faceDone)
+    if (owner->IsPlayer() && !cruise && !faceDone)
         return BEHAVIOR_UPDATE_RUNNING;
     if (WaitsForTether())
         return BEHAVIOR_UPDATE_RUNNING;
@@ -480,18 +480,18 @@ int CGotoBehavior::FlyWithIdeas(AITarget* self, float throttle, float clearance)
 }
 
 // The cruise wish. Once per goto (m_CruiseRangePending) a clearance above
-// s_GotoCruiseMinClearance marks the destination far enough to cruise; unordered gives 0. For the player that counts only while
+// s_GotoCruiseMinClearance marks the destination far enough to cruise; unordered gives false. For the player that counts only while
 // m_UserCruise is set; a non-zero wish is then confirmed by the pathfinder when there is one.
 // m_GotoCruise forces it on, m_GotoNoCruise forces it off.
-unsigned char CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
+bool CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
 {
-    if (m_CruiseRangePending != 0)
+    if (m_CruiseRangePending)
     {
-        m_FarEnoughToCruise = (clearance > s_GotoCruiseMinClearance) ? 1 : 0;
-        m_CruiseRangePending = 0;
+        m_FarEnoughToCruise = clearance > s_GotoCruiseMinClearance;
+        m_CruiseRangePending = false;
     }
 
-    unsigned char cruise;
+    bool cruise;
     if (self->Iface->IsPlayer())
     {
         cruise = m_UserCruise;
@@ -502,18 +502,18 @@ unsigned char CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
     {
         cruise = m_FarEnoughToCruise;
     }
-    if (cruise != 0 && m_BehaviorMgr->GetPathfind() != nullptr)
-        cruise = m_BehaviorMgr->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
-    if (m_GotoCruise != 0)
-        cruise = 1;
-    if (m_GotoNoCruise != 0)
-        cruise = 0;
+    if (cruise && m_BehaviorMgr->GetPathfind() != nullptr)
+        cruise = m_BehaviorMgr->GetPathfind()->IsCruiseUnobstructed();
+    if (m_GotoCruise)
+        cruise = true;
+    if (m_GotoNoCruise)
+        cruise = false;
     return cruise;
 }
 
 // Inside a formation the follower envelope caps the throttle, scales the FaceIdea's turning and
 // can cancel cruise; outside one the FaceIdea turns at full throttle.
-void CGotoBehavior::ApplyFormationEnvelope(float& throttle, unsigned char& cruise)
+void CGotoBehavior::ApplyFormationEnvelope(float& throttle, bool& cruise)
 {
     // The callee writes the flag byte on every path returning true.
     FormationFollowerEnvelope envelope{};
@@ -531,7 +531,7 @@ void CGotoBehavior::ApplyFormationEnvelope(float& throttle, unsigned char& cruis
     // A clear envelope flag cancels cruise.
     m_Face.SetThrottleScale(envelope.AngularSpeed);
     if (envelope.CruiseAllowed == 0)
-        cruise = 0;
+        cruise = false;
 }
 
 // Whether there is a tether object and it cruises.
@@ -545,12 +545,12 @@ bool CGotoBehavior::IsTetherCruising() const
 }
 
 // Switches the MoveIdea between cruise and engine mode when the wish differs from m_Cruising.
-void CGotoBehavior::SwitchCruiseMode(unsigned char cruise)
+void CGotoBehavior::SwitchCruiseMode(bool cruise)
 {
     if (cruise == m_Cruising)
         return;
 
-    if (cruise != 0)
+    if (cruise)
     {
         m_Move.SetMode(MOVE_MODE_CRUISE);
         m_Cruising = true;
@@ -587,12 +587,12 @@ int CGotoBehavior::RunMoveIdea(AITarget* self, float throttle)
 {
     if (self->Iface->IsPlayer())
     {
-        if (m_BrakeReverse != 0)
+        if (m_BrakeReverse)
         {
             m_SysMgr->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
             return IDEA_RESULT_RUNNING;
         }
-        if (m_UserEngineOn == 0)
+        if (!m_UserEngineOn)
         {
             m_SysMgr->Thrust.SetEngineActive(false);
             return IDEA_RESULT_RUNNING;
@@ -606,7 +606,7 @@ int CGotoBehavior::RunMoveIdea(AITarget* self, float throttle)
 // that is not near yet and m_FlyThrough is clear.
 bool CGotoBehavior::WaitsForTether() const
 {
-    return WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0;
+    return WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && !m_FlyThrough;
 }
 
 // Apply a pub::AI::CDirectiveGotoOp.
@@ -686,7 +686,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
                     proxNear, proxFar, proxRatio);
 
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_SteerAxisSet = 0;
+    m_SteerAxisSet = false;
     return true;
 }
 
@@ -731,11 +731,11 @@ void CGotoBehavior::SetDirection(Vector const& dir)
     }
     if (!proceed)
     {
-        m_SteerAxisSet = 0;
+        m_SteerAxisSet = false;
         return;
     }
 
-    m_SteerAxisSet = 1;
+    m_SteerAxisSet = true;
     m_SteerAxis.x = -dir.y;
     m_SteerAxis.z = 0.0f;
     m_SteerAxis.y = -dir.x;
@@ -757,7 +757,7 @@ void CGotoBehavior::SetDirection(Vector const& dir)
 void CGotoBehavior::SetThrottle(float throttle)
 {
     m_UserThrottle = throttle;
-    m_UserEngineOn = 1;
+    m_UserEngineOn = true;
 }
 
 // Turning cruise off restores maximum throttle only if the player had requested cruise.
@@ -768,19 +768,19 @@ void CGotoBehavior::SetCruise(bool on)
     {
         m_UserCruise = true;
         m_UserThrottle = m_MaxThrottle;
-        m_UserEngineOn = 1;
+        m_UserEngineOn = true;
         return;
     }
     if (m_UserCruise)
         m_UserThrottle = m_MaxThrottle;
     m_SysMgr->Thrust.EngageCruise(false);
     m_UserCruise = false;
-    m_UserEngineOn = 1;
+    m_UserEngineOn = true;
 }
 
 // Retail: 0x062feb60
 void CGotoBehavior::BrakeReverse(bool on)
 {
-    m_BrakeReverse = on ? 1 : 0;
+    m_BrakeReverse = on;
 }
 

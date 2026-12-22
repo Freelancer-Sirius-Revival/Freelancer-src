@@ -54,7 +54,7 @@ CSplineMoveIdea::CSplineMoveIdea()
     , m_Move()
     , m_Face()
     , m_Spline(nullptr)
-    , m_WideMode(0)
+    , m_WideMode(false)
     , m_BankBlendCap(1.0f)
     , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
     , m_MaxSpeed(0.0f)
@@ -205,7 +205,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     float const lookaheadT = m_Spline->GetTFromPoint(lookaheadPoint, shipT,
                                                      m_StepNumerator / m_SplineLength);
 
-    bool const wide = m_WideMode != 0;
+    bool const wide = m_WideMode;
     double throttle = 1.0f;
 
     // Sample one ship radius plus the look-ahead bonus beyond the projected point.

@@ -481,17 +481,17 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
         return 0;
 
     int count = 0;
-    unsigned char ignoreBurstTiming = 0;
+    bool ignoreBurstTiming = false;
     float spreadAngle = m_GunFireAccuracyConeAngle;
 
     if ((m_TargetType & (OBJ_LOOT | OBJ_ASTEROID)) != 0)
     {
-        ignoreBurstTiming = 1;
+        ignoreBurstTiming = true;
         spreadAngle = 0.0f;
     }
 
     // forceAll is the fire-guns damage reaction timer's Active byte.
-    unsigned char const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active;
+    bool const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active != 0;
     int result = 2;
 
     IObjRW* const target = CurrentTarget();
@@ -517,21 +517,21 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
         // Phase less than 0 or unordered (the rest between bursts) is not ready while
         // s_GunBurstPauses is set.
         bool const ready = (slot.Phase >= 0.0f || !s_GunBurstPauses) && slot.FireTick != 0;
-        if (!ready && ignoreBurstTiming == 0 && forceAll == 0)
+        if (!ready && !ignoreBurstTiming && !forceAll)
             continue;
 
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN || slot.AutoTurret != 0)
             continue;
 
         result = CanFireLauncherAtTarget(slot.HardpointID, CurrentTarget(), m_GunRange);
-        if (result != LAUNCHER_CAN_FIRE && forceAll == 0)
+        if (result != LAUNCHER_CAN_FIRE && !forceAll)
             continue;
 
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
         bool pointing = false;
         m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, s_GunFireConeRadians);
-        if (pointing || forceAll != 0)
+        if (pointing || forceAll)
         {
             fireIDs[count] = slot.HardpointID;
             ++count;
@@ -588,8 +588,8 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
         return 2;
 
     // The fire-missiles damage reaction timer's Active byte.
-    unsigned char const forceFire =
-        sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_MISSILES_DAMAGE].Active != 0 ? 1 : 0;
+    bool const forceFire =
+        sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_MISSILES_DAMAGE].Active != 0;
 
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
     {
@@ -603,7 +603,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
 
         // wide picks the aim angle below.
         int const kind = slot.MunitionKind;
-        unsigned char wide = 0;
+        bool wide = false;
         if (kind == GunGroupSlot::KIND_SEEKER)
         {
             // SeekerMunition set: a guided missile; clear: an unguided one, wide.
@@ -614,14 +614,14 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
             }
             else
             {
-                wide = 1;
+                wide = true;
                 if ((weaponFlags & JobStruct::ATTACK_WEAPON_UNGUIDED) == 0)
                     continue;
             }
         }
         else if (kind == GunGroupSlot::KIND_TORPEDO)
         {
-            wide = 1;
+            wide = true;
             if ((weaponFlags & JobStruct::ATTACK_WEAPON_TORPEDO) == 0)
                 continue;
         }
@@ -657,9 +657,9 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
         bool pointing = false;
-        float const angle = wide != 0 ? m_WideConeAngle : m_MissileLaunchConeAngle;
+        float const angle = wide ? m_WideConeAngle : m_MissileLaunchConeAngle;
         m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, angle);
-        if (!pointing && forceFire == 0)
+        if (!pointing && !forceFire)
             continue;
 
         // A classified munition restarts its phase at -FireInterval.

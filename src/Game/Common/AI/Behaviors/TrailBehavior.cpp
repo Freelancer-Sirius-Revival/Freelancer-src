@@ -73,10 +73,10 @@ CTrailBehavior::CTrailBehavior()
     , m_Afterburner()
     , m_DirectiveTarget()
     , m_LeaderID(0)
-    , m_HasDirectiveTarget(0)
+    , m_HasDirectiveTarget(false)
     , m_TrailOffset(0.0f)
     , m_TrailDistance(50.0f)
-    , m_Lagging(0)
+    , m_Lagging(false)
     , m_FacingCos(X87CosF(DEFAULT_LOCK_CONE_ANGLE))   // x87 cosine, then stored to float
     , m_LagTimer(0.0f)
     , m_AxisTimer(0.0f)
@@ -84,17 +84,17 @@ CTrailBehavior::CTrailBehavior()
     , m_AxisPause(5.0f)
     , m_AxisTime(3.0f)
     , m_BreakRollThrottle(0.0f)
-    , m_BreakAfterburner(0)
+    , m_BreakAfterburner(false)
     , m_MaxTurnThrottle(1.0f)
-    , m_AxisArmed(0)
+    , m_AxisArmed(false)
     , m_SightTimer(0.0f)
     , m_SightTime(4.0f)
     , m_TrailExtent(0.0f)
-    , m_DirectionSet(0)
+    , m_DirectionSet(false)
     , m_DirectionX(0.0f)
     , m_DirectionY(0.0f)
     , m_DirectionZ(0.0f)
-    , m_MatchThrottleDriving(0)
+    , m_MatchThrottleDriving(false)
     , m_CatchUpRange(1500.0f)
 {
 }
@@ -113,7 +113,7 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
         return ok;
 
     // Every idea gets (m_OwnerContext, m_SysMgr, manager). Results unread.
-    m_HasDirectiveTarget = 0;
+    m_HasDirectiveTarget = false;
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetMaxBearing(PI_FLOAT);
@@ -138,7 +138,7 @@ void CTrailBehavior::OnEngage()
     if (leader == nullptr)
         leader = WatchedObject(m_DirectiveTarget);
 
-    m_Lagging = 0;
+    m_Lagging = false;
     m_LagTimer = 0.0f;
     m_AxisTimer = 0.0f;
 
@@ -150,7 +150,7 @@ void CTrailBehavior::OnEngage()
         m_MatchThrottle.SetMatchCruise(cruise);
     }
 
-    m_DirectionSet = 0;
+    m_DirectionSet = false;
     m_DirectionX = 0.0f;
     m_DirectionY = 0.0f;
     m_DirectionZ = 0.0f;
@@ -177,14 +177,14 @@ void CTrailBehavior::OnEngage()
     m_BreakAfterburner = p.TrailBreakAfterburner;
     m_MaxTurnThrottle = p.TrailMaxTurnThrottle;
     m_Face.SetTurnThrottle(p.TrailMaxTurnThrottle);
-    m_AxisArmed = 0;
-    m_MatchThrottleDriving = 0;
+    m_AxisArmed = false;
+    m_MatchThrottleDriving = false;
 }
 
 // Retail: 0x062ca7b0
 void CTrailBehavior::OnDisengage()
 {
-    m_HasDirectiveTarget = 0;
+    m_HasDirectiveTarget = false;
     m_DirectiveTarget.Set(nullptr);
     m_Face.Commit();
     m_MatchThrottle.SetKeepThrottleOnCommit(true);
@@ -227,7 +227,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
                 }
             }
         }
-        if (m_HasDirectiveTarget != 0)
+        if (m_HasDirectiveTarget)
             result = BEHAVIOR_READINESS_WEIGHTED;
     }
 
@@ -277,7 +277,7 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
 // Retail: 0x062caa40
 void CTrailBehavior::PostUpdate()
 {
-    if (m_MatchThrottleDriving != 0)
+    if (m_MatchThrottleDriving)
         m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
@@ -301,7 +301,7 @@ int CTrailBehavior::OnUpdate()
     // Set when the leader comes from the TargetManager rather than the directive.
     bool trailTarget = false;
     IObjRW* leader = nullptr;
-    if (m_HasDirectiveTarget != 0 && WatchedObject(m_DirectiveTarget) != nullptr)
+    if (m_HasDirectiveTarget && WatchedObject(m_DirectiveTarget) != nullptr)
     {
         leader = WatchedObject(m_DirectiveTarget);
     }
@@ -361,12 +361,12 @@ int CTrailBehavior::OnUpdate()
         float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
 
         // The "face the axis" pause.
-        if (m_AxisArmed != 0 && m_Lagging == 0 && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
+        if (m_AxisArmed && !m_Lagging && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
         {
             if (m_AxisTimer > m_AxisTime)
             {
                 m_AxisTimer = static_cast<float>((double)m_AxisTimer + m_DeltaTime);
-                m_AxisArmed = 0;
+                m_AxisArmed = false;
                 Vector axis;
                 axis.x = 0.0f;
                 axis.y = 0.0f;
@@ -384,7 +384,7 @@ int CTrailBehavior::OnUpdate()
         }
 
         // Lagging behind (facing away): turn to the axis for m_LagTime.
-        if (m_Lagging != 0 && facingCos < m_FacingCos && m_LagTimer < m_LagTime)
+        if (m_Lagging && facingCos < m_FacingCos && m_LagTimer < m_LagTime)
         {
             m_LagTimer = static_cast<float>((double)m_DeltaTime + m_LagTimer);
             Vector axis;
@@ -392,7 +392,7 @@ int CTrailBehavior::OnUpdate()
             axis.y = 0.0f;
             axis.z = m_BreakRollThrottle;
             m_Face.SetAxis(axis);
-            if (m_BreakAfterburner != 0)
+            if (m_BreakAfterburner)
                 m_Afterburner.Update(m_DeltaTime);
             m_Face.Update(m_DeltaTime);
             m_Move.SetMode(MOVE_MODE_ENGINE);
@@ -408,17 +408,17 @@ int CTrailBehavior::OnUpdate()
         m_LagTimer = 0.0f;
         if (facingCos > m_FacingCos)
         {
-            m_Lagging = 1;
-            m_AxisArmed = 1;
+            m_Lagging = true;
+            m_AxisArmed = true;
         }
         else
         {
-            m_Lagging = 0;
+            m_Lagging = false;
         }
 
         // Once the leader has stayed in sight m_SightTime seconds, tell the content callback
         // (CContentCallback::ShipInSightsEvent).
-        if (m_Lagging != 0)
+        if (m_Lagging)
         {
             bool const wasBelow = m_SightTimer < m_SightTime;
             m_SightTimer = static_cast<float>((double)m_DeltaTime + m_SightTimer);
@@ -462,9 +462,9 @@ int CTrailBehavior::OnUpdate()
 
     // m_MatchThrottle drives when the leader flies the same way and the own ship lies outside
     // its forward cone (IsAlignedAndOutsideHeadingCone with cos 0).
-    m_MatchThrottleDriving = IsAlignedAndOutsideHeadingCone(NavOf(sys), leader, 0.0f) ? 1 : 0;
+    m_MatchThrottleDriving = IsAlignedAndOutsideHeadingCone(NavOf(sys), leader, 0.0f);
     CBaseIdea* driver;
-    if (m_MatchThrottleDriving != 0)
+    if (m_MatchThrottleDriving)
     {
         m_MatchThrottle.SetWatchAndPosition(leader, trailPoint);
         driver = &m_MatchThrottle;
@@ -508,7 +508,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         if (target != nullptr)
         {
             m_DirectiveTarget.Set(target);
-            m_HasDirectiveTarget = 1;
+            m_HasDirectiveTarget = true;
             m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
             return true;
         }
@@ -521,7 +521,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // Retail: 0x062cb170
 void CTrailBehavior::SetDirection(Vector const& dir)
 {
-    m_DirectionSet = 1;
+    m_DirectionSet = true;
     m_DirectionX = -dir.y;
     m_DirectionZ = 0.0f;
     m_DirectionY = -dir.x;

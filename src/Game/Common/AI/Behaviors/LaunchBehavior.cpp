@@ -95,7 +95,7 @@ CLaunchBehavior::CLaunchBehavior()
     , m_SystemID(0)
     , m_TargetType(0)
     , m_DockPortIndex(0)
-    , m_StraightLaunch(0)
+    , m_StraightLaunch(false)
     , m_LaunchDwellDuration(3.5f)
     , m_LaunchDwellElapsed(0.0f)
     , m_TotalLaunchElapsed(0.0f)
@@ -108,8 +108,8 @@ CLaunchBehavior::CLaunchBehavior()
     , m_DockMount{}
     , m_DockMountBasis{}
     , m_LaunchThrottleScale(s_LaunchExitBayThrottleScale)
-    , m_HalfThrottleOnExit(0)
-    , m_FlipHeadingOnExit(0)
+    , m_HalfThrottleOnExit(false)
+    , m_FlipHeadingOnExit(false)
 {
 }
 
@@ -154,7 +154,7 @@ void CLaunchBehavior::Engage()
     m_SysMgr->GunGroups.SetShieldActive(0);
 
     m_LaunchState = LAUNCH_STATE_DWELL;
-    m_StraightLaunch = 0;
+    m_StraightLaunch = false;
     m_LaunchDwellElapsed = 0.0f;
     m_TotalLaunchElapsed = 0.0f;
 
@@ -185,7 +185,7 @@ int CLaunchBehavior::SetModeFromFlags()
     BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
     if (m_UpdateResult == BEHAVIOR_UPDATE_FINISHED || m_UpdateResult == BEHAVIOR_UPDATE_ABORTED)
         mode = BEHAVIOR_READINESS_NOT_READY;
-    if (m_Disabled != 0)
+    if (m_Disabled)
     {
         return BEHAVIOR_READINESS_DISABLED;
     }
@@ -292,7 +292,7 @@ int CLaunchBehavior::Update()
     }
     case LAUNCH_STATE_EXIT_BAY:
     {
-        if (m_StraightLaunch != 0)
+        if (m_StraightLaunch)
         {
             m_Move.SetArrivalRange(STRAIGHT_LAUNCH_ARRIVAL_RANGE);
             m_Move.SetMode(MOVE_MODE_ENGINE);
@@ -355,10 +355,10 @@ int CLaunchBehavior::Update()
         m_Move.Commit();
         m_SysMgr->GunGroups.SetShieldActive(1);
 
-        if (m_HalfThrottleOnExit != 0)
+        if (m_HalfThrottleOnExit)
             m_SysMgr->Thrust.SetThrottle(s_LaunchBerthExitThrottle, THROTTLE_MODE_ENGINE);
 
-        if (m_FlipHeadingOnExit != 0)
+        if (m_FlipHeadingOnExit)
         {
             // The float pi widened to double: it overshoots true pi, so sin() is
             // -8.742278e-08, not 0.
@@ -542,15 +542,15 @@ bool CLaunchBehavior::StartLaunchSequence()
     double const straightDot2 = 0.99;
     double const straightDot3 = 0.9999;
     if (dot1 > straightDot1 && dot2 > straightDot2 && dot3 > straightDot3)
-        m_StraightLaunch = 1;
+        m_StraightLaunch = true;
     else
-        m_StraightLaunch = 0;
+        m_StraightLaunch = false;
 
     // Any other terminal type just returns.
     switch ((int)type)
     {
     case TERM_BERTH:
-        m_HalfThrottleOnExit = 1;
+        m_HalfThrottleOnExit = true;
         [[fallthrough]];
     case TERM_RING:
     case TERM_JUMP:
@@ -563,8 +563,8 @@ bool CLaunchBehavior::StartLaunchSequence()
     case TERM_MOOR_SMALL:
     case TERM_MOOR_MEDIUM:
     case TERM_MOOR_LARGE:
-        m_StraightLaunch = 0;
-        m_FlipHeadingOnExit = 1;
+        m_StraightLaunch = false;
+        m_FlipHeadingOnExit = true;
         return true;
     default:
         return true;

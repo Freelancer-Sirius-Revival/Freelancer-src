@@ -46,14 +46,14 @@ float FleeHostileRatioThreshold(int level)
 // Retail: 0x062c7020
 CFleeBehavior::CFleeBehavior()
     : CBehavior()
-    , m_FleeActive(0)
+    , m_FleeActive(false)
     , m_FleeReason(CContentCallback::FLEE_REASON_OTHER)
     , m_FleeDestType(CContentCallback::FLEE_DEST_NONE)
-    , m_FollowFleeingTarget(0)
+    , m_FollowFleeingTarget(false)
     , m_GotoDelegate(nullptr)
     , m_DockDelegate(nullptr)
     , m_FormationDelegate(nullptr)
-    , m_HasSavedDirective(0)
+    , m_HasSavedDirective(false)
     , m_GotoOp()
     , m_DockOp()
 {
@@ -87,7 +87,7 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
     // BEHAVIOR_READINESS_NOT_READY is the "do not flee" answer.
-    m_FollowFleeingTarget = 0;
+    m_FollowFleeingTarget = false;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (job.FleeWhenLeaderFleesStyle != 0)
     {
@@ -98,8 +98,8 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
             IBehaviorManager* const targetMgr = GetBehaviorManager(watched);
             if (targetMgr->GetCurrentBehaviorIndex() == BEHAVIOR_FLEE)
             {
-                m_FollowFleeingTarget = 1;
-                m_FleeActive = 1;
+                m_FollowFleeingTarget = true;
+                m_FleeActive = true;
                 m_FleeReason = CContentCallback::FLEE_REASON_LEADER_FLEEING;
             }
         }
@@ -107,9 +107,9 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     // A flee already running answers BEHAVIOR_READINESS_SELECT, or BEHAVIOR_READINESS_DISABLED
     // with m_Disabled set.
-    if (m_FleeActive != 0)
+    if (m_FleeActive)
     {
-        if (m_Disabled != 0)
+        if (m_Disabled)
         {
             return BEHAVIOR_READINESS_DISABLED;
         }
@@ -162,7 +162,7 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
         result = BEHAVIOR_READINESS_SELECT;
     }
 
-    if (m_Disabled != 0)
+    if (m_Disabled)
     {
         return BEHAVIOR_READINESS_DISABLED;
     }
@@ -178,9 +178,9 @@ int CFleeBehavior::Perform()
 {
     SystemManager* const sys = m_SysMgr;
 
-    if (m_FleeActive == 0)
+    if (!m_FleeActive)
     {
-        m_FleeActive = 1;
+        m_FleeActive = true;
 
         CContentCallback::FleeDestinationType type =
             CContentCallback::FLEE_DEST_NONE;
@@ -207,13 +207,13 @@ int CFleeBehavior::Perform()
             // Save the dock delegate's current op when it is the active directive.
             pub::AI::CDirectiveDockOp op;
             op.DockObjectID = destinationID;
-            m_HasSavedDirective = 0;
+            m_HasSavedDirective = false;
             IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
             if (current != nullptr &&
                 current->GetBehaviorID() == BEHAVIOR_DOCK)
             {
                 if (static_cast<CDockBehavior*>(m_DockDelegate)->CopyDockOp(&m_DockOp))
-                    m_HasSavedDirective = 1;
+                    m_HasSavedDirective = true;
             }
             m_DockDelegate->OnApplyDirective(&op);
             m_DockDelegate->OnEngage();
@@ -232,13 +232,13 @@ int CFleeBehavior::Perform()
                 op.TargetID = (int32_t)destinationID;
             }
             op.ArrivalRange = radius;
-            m_HasSavedDirective = 0;
+            m_HasSavedDirective = false;
             IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
             if (current != nullptr &&
                 current->GetBehaviorID() == BEHAVIOR_GOTO)
             {
                 if (static_cast<CGotoBehavior*>(m_GotoDelegate)->CopyGotoOp(&m_GotoOp))
-                    m_HasSavedDirective = 1;
+                    m_HasSavedDirective = true;
             }
             m_GotoDelegate->OnApplyDirective(&op);
             m_GotoDelegate->OnEngage();
@@ -250,14 +250,14 @@ int CFleeBehavior::Perform()
                   "FleeBehavior::perform() has uninitialized flee type from callback. Come get Joel W");
         }
 
-        if (m_FleeActive == 0)
+        if (!m_FleeActive)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
         }
     }
 
-    if (m_FollowFleeingTarget != 0)
+    if (m_FollowFleeingTarget)
     {
         m_FormationDelegate->OnEngage();
         m_FormationDelegate->SetDeltaTime(m_DeltaTime);
@@ -280,7 +280,7 @@ int CFleeBehavior::Perform()
     }
     // Any other flee destination type finishes the flee at once.
 
-    m_FleeActive = 0;
+    m_FleeActive = false;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_FINISHED;
@@ -290,9 +290,9 @@ int CFleeBehavior::Perform()
 void CFleeBehavior::OnEngage()
 {
     RefreshDelegates();
-    if (m_FleeActive == 0)
+    if (!m_FleeActive)
         return;
-    if (m_FollowFleeingTarget != 0)
+    if (m_FollowFleeingTarget)
     {
         m_FormationDelegate->OnEngage();
         return;
@@ -316,7 +316,7 @@ void CFleeBehavior::OnEngage()
 void CFleeBehavior::OnDisengage()
 {
     RefreshDelegates();
-    if (m_FollowFleeingTarget != 0)
+    if (m_FollowFleeingTarget)
     {
         m_FormationDelegate->OnDisengage();
         return;
@@ -329,7 +329,7 @@ void CFleeBehavior::OnDisengage()
         IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
         if (current != nullptr &&
             current->GetBehaviorID() == BEHAVIOR_GOTO &&
-            m_HasSavedDirective != 0)
+            m_HasSavedDirective)
         {
             m_GotoDelegate->OnApplyDirective(&m_GotoOp);
         }
@@ -344,7 +344,7 @@ void CFleeBehavior::OnDisengage()
         IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
         if (current != nullptr &&
             current->GetBehaviorID() == BEHAVIOR_DOCK &&
-            m_HasSavedDirective != 0)
+            m_HasSavedDirective)
         {
             m_DockDelegate->OnApplyDirective(&m_DockOp);
         }
@@ -356,7 +356,7 @@ void CFleeBehavior::OnDisengage()
 void CFleeBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
     RefreshDelegates();
-    if (m_FollowFleeingTarget != 0)
+    if (m_FollowFleeingTarget)
     {
         if (m_FormationDelegate != nullptr)
             m_FormationDelegate->OnEvent(event);
