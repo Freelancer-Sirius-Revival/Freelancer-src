@@ -870,7 +870,10 @@ namespace
         }
         const lua_Object typeObject = GetFieldOrNil(table, "type");
         if (lua_isnil(typeObject) != 0)
+        {
+            lua_endblock();
             return;
+        }
         const unsigned int identity[9] = {
             THORN_FLOAT_ONE_BITS, 0, 0, 0, THORN_FLOAT_ONE_BITS, 0, 0, 0, THORN_FLOAT_ONE_BITS};
         const unsigned int positionBits[3] = {0, 0, 0};
@@ -1501,7 +1504,10 @@ namespace
         lua_beginblock();
         const lua_Object entities = lua_getglobal("entities");
         if (lua_isnil(entities) != 0 || lua_istable(entities) == 0)
+        {
+            lua_endblock();
             return GR_GENERIC;
+        }
         lua_pushobject(entities);
         lua_pushcfunction(CountTableEntry);
         lua_callfunction(lua_getglobal("foreach"));
