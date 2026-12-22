@@ -75,7 +75,6 @@ private:
     unsigned m_IconPathCount;               // 7
     CWinControl* m_AcceptButton;            // "MissionVendorAcceptButton"
     CWinControl* m_CloseButton;             // "MissionVendorCloseButton"
-    CWinControl* m_Title;                   // "MissionVendorTitle"
     CWinControl* m_SummaryIcons[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryIcon%d"
     CWinControl* m_IconFrames[MISSION_VENDOR_ROWS];           // "MissionVendorIconFrame%d"
     CWinControl* m_SummaryBoxes[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryBox%d"

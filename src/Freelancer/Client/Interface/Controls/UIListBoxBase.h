@@ -40,7 +40,6 @@ public:
     int HighlightIndex;
 
     IFont* Font;                            // "ListText"
-    float TextScale;
     static int const ROW_CAPACITY = 0x100;
     int ItemData[ROW_CAPACITY];             // never initialised by the constructor
     CFontStringChild* Items[ROW_CAPACITY];   // created on demand

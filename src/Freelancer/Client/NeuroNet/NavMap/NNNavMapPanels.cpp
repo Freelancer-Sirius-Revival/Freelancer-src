@@ -150,20 +150,18 @@ bool CNNNavMap::IsSystemOnBestPath(Universe::ISystem const* system)
     return false;
 }
 
-// Merge reverse links and give the best path priority over the player's waypoint route.
+// Keep one link per pair of systems and give the best path priority over the player's waypoint route.
 // Retail: 0x004976e0
 void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
 {
-    // The same pair is ignored; the reverse pair becomes two-way.
+    // A link in either direction is there already: nothing to add.
     for (std::list<NavMapJumpLink*>::iterator it = m_JumpLinks.begin(); it != m_JumpLinks.end();
          ++it)
     {
         NavMapJumpLink* const existing = *it;
-        if (existing->From == from && existing->To == to)
-            return;
-        if (existing->From == to && existing->To == from)
+        if ((existing->From == from && existing->To == to) ||
+            (existing->From == to && existing->To == from))
         {
-            existing->BothWays = true;
             return;
         }
     }
@@ -171,7 +169,6 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     NavMapJumpLink* const link = static_cast<NavMapJumpLink*>(operator new(sizeof(NavMapJumpLink)));
     link->From = from;
     link->To = to;
-    link->BothWays = false;
     link->Kind = NAV_MAP_LINK_PLAIN;
 
     if (IsSystemOnBestPath(from->System) && IsSystemOnBestPath(to->System))

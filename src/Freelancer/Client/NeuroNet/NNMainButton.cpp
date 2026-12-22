@@ -194,17 +194,17 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.403f, 0.366f,
                                  -1.0f};
-        m_Background = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
-                                           "NNBackground", "Interface\\HUD\\HUD_nnbox5.cmp",
-                                           &position, nullptr, &halfExtents, &startYpr);
+        CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                            "NNBackground", "Interface\\HUD\\HUD_nnbox5.cmp",
+                            &position, nullptr, &halfExtents, &startYpr);
     }
     else
     {
         Vector const position = {0.362f, 0.366f,
                                  -1.0f};
-        m_Background = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
-                                           "NNBackground", "Interface\\HUD\\HUD_nnbox7.cmp",
-                                           &position, nullptr, &halfExtents, &startYpr);
+        CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                            "NNBackground", "Interface\\HUD\\HUD_nnbox7.cmp",
+                            &position, nullptr, &halfExtents, &startYpr);
     }
 
     // The five common pairs: y 0.459, z -1.25, half size 0.018.

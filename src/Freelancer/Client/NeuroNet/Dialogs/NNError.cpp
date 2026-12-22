@@ -77,9 +77,9 @@ bool CNNError::Create(CWin3D* newParent, void* data)
                                            WIRE_EDGE_DEFAULT);
 
     Vector okayPosition = {-0.023f, -0.09f, -1.0f};
-    m_OkayText = CreateTextControl("ErrorOkayText", "ButtonText", &okayPosition, nullptr, 0.158f,
-                                   0.06f, 1.25f, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                   TEXT_ANCHOR_CENTER);
+    CreateTextControl("ErrorOkayText", "ButtonText", &okayPosition, nullptr, 0.158f,
+                      0.06f, 1.25f, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                      TEXT_ANCHOR_CENTER);
 
     Vector titlePosition = {-0.231f, 0.117f, -1.0f};
     m_Title = CreateTextControl("ErrorDialogTitle", "PageHeader", &titlePosition, nullptr, 0.45f,

@@ -60,7 +60,6 @@ CUIListBoxBase::CUIListBoxBase()
     DrawRowRules = false;
     Selectable = true;
     Font = FindMenuFontImp("ListText");
-    TextScale = 0.002f;
 }
 
 // Retail: 0x005a1fe0

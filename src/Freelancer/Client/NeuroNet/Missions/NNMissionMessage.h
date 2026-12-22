@@ -56,9 +56,7 @@ private:
     CWinControl* m_Title;              // "MissionMessageTitle"
     CRichTextWin* m_Text;              // "MissionMessageText"
     CWinControl* m_DropCargoButton;    // "DropCargoButton" (scan notice)
-    CWinControl* m_DropCargoText;      // "DropCargoText"
     CWinControl* m_CancelButton;       // "DCCancelButton"
-    CWinControl* m_CancelText;         // "DCCancelText"
     CWinControl* m_YesButton;          // "MMYesButton" (pop-up, POP_UP_BUTTON_YES)
     CWinControl* m_NoButton;           // "MMNoButton" (POP_UP_BUTTON_NO)
     CWinControl* m_LaterButton;        // "MMLaterButton" (POP_UP_BUTTON_LATER)

@@ -304,8 +304,6 @@ CChatControl::CChatControl()
     , m_SortColumn(PRIVATE_COLUMN_GROUP)
     , m_Table(nullptr)
     , m_HistoryDisplay(nullptr)
-    , m_HistoryTitle(nullptr)
-    , m_BroadcastTitle(nullptr)
     , m_PrivateTitle(nullptr)
     , m_BroadcastList(nullptr)
     , m_PrivateList(nullptr)
@@ -451,9 +449,8 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     m_InactiveColorImage =
         m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\InactiveColor.bmp");
 
-    m_BroadcastTitle =
-        CreatePaneTitle("BroadcastTitle", s_ChatBroadcastX, CHAT_BROADCAST_Y, m_BroadcastTitleText);
-    m_HistoryTitle = CreatePaneTitle("HistoryTitle", -0.05f, s_ChatHistoryY, m_HistoryTitleText);
+    CreatePaneTitle("BroadcastTitle", s_ChatBroadcastX, CHAT_BROADCAST_Y, m_BroadcastTitleText);
+    CreatePaneTitle("HistoryTitle", -0.05f, s_ChatHistoryY, m_HistoryTitleText);
     m_PrivateTitle =
         CreatePaneTitle("PrivateTitle", s_ChatPrivateX, s_ChatPrivateY, m_PrivateTitleText);
 

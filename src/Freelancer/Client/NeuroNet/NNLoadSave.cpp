@@ -69,7 +69,6 @@ namespace
     constexpr int SAVE_MODE_VISIBLE_ROWS = 16;
     constexpr int LOAD_MODE_VISIBLE_ROWS = 20;
     constexpr double LIST_ROW_HEIGHT = 0.032538;
-    constexpr double LIST_TEXT_SCALE_PER_ROWS = 0.01773;
 
     // The longest save description the edit takes.
     constexpr int SAVE_NAME_MAX_CHARS = 30;
@@ -185,9 +184,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_Buttons[BUTTON_RESUME] = CreatePageButton(this, "LoadSave_ResumeGame", buttonY - 0.2748f,
                                                 IDS_TIP_RETURN_TO_GAME);
 
-    for (int index = 0; index < BUTTON_COUNT; ++index)
-        m_Buttons[index]->SetMontageMode(true);
-
     m_ButtonTexts[BUTTON_SAVE] =
         CreatePageButtonText(this, "LoadSave_SaveGameText", buttonY + 0.0018f);
     m_ButtonTexts[BUTTON_LOAD] =
@@ -235,11 +231,10 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < INFO_COUNT; ++index)
         m_InfoValues[index]->SetText(EMPTY_TEXT);
 
-    // Height and text scale are computed in double and stored as float.
+    // The height is computed in double and stored as float.
     m_VisibleRows =
         m_Mode == NN_LOAD_SAVE_MODE_SAVE ? SAVE_MODE_VISIBLE_ROWS : LOAD_MODE_VISIBLE_ROWS;
     float const listHeight = (float)(LIST_ROW_HEIGHT * (double)m_VisibleRows);
-    float const listTextScale = (float)(LIST_TEXT_SCALE_PER_ROWS / (double)m_VisibleRows);
     float listY = 0.11f;
     if (m_Mode != NN_LOAD_SAVE_MODE_SAVE)
         listY = 0.21f;
@@ -251,7 +246,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_NameList.DrawFrame = false;
     m_NameList.DrawRowRules = true;
     m_NameList.Width = 0.4f;
-    m_NameList.TextScale = listTextScale;
     m_NameListOffset[0] = -0.142f;
     m_NameListOffset[1] = listY;
     m_NameListOffset[2] = CONTROL_DEPTH;
@@ -263,7 +257,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_TimeList.DrawRowRules = true;
     m_TimeList.Width = 0.14000002f;
     m_TimeList.VisibleRows = m_VisibleRows;
-    m_TimeList.TextScale = listTextScale;
     m_TimeListOffset[0] = 0.25800002f;
     m_TimeListOffset[1] = listY;
     m_TimeListOffset[2] = CONTROL_DEPTH;
@@ -285,7 +278,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
             BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
             nullptr, nullptr, &descripPosition, nullptr, &descripHalf,
             IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, NO_TOOL_TIP, NO_COMMAND);
-        m_DescripButton->SetMontageMode(true);
         m_DescripButton->SetNoMeshRender(true);
 
         Vector const descripTextPosition = {-0.009f, 0.204f, CONTROL_DEPTH};
@@ -318,7 +310,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LoadSave_Close", CLOSE_MESH, nullptr,
                                         nullptr, nullptr, &closePosition, nullptr, &closeHalf,
                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
-    m_CloseButton->SetMontageMode(true);
 
     // The buffer is used even after a failed lookup.
     wchar_t prefixText[0x100];

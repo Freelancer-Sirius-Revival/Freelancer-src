@@ -107,7 +107,6 @@ private:
     CWinControl* m_OpenButton;
     int m_OpenPanelID;
     int m_SavedToolTipIDs;
-    CWinControl* m_Background;
     CWinControl* m_Buttons[NN_PANEL_COUNT];
     CWinControl* m_Roots[NN_PANEL_COUNT];
     Vector m_OpenTarget[NN_PANEL_COUNT];

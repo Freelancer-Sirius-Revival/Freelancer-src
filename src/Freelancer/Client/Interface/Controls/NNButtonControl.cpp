@@ -193,7 +193,6 @@ CNNButtonControl::CNNButtonControl()
     , m_Spin(false)
     , m_Blink(false)
     , m_BlinkPhase(false)
-    , m_MontageMode(false)
     , m_UseColour(false)
     , m_Glow(false)
     , MontageTile(nullptr)
@@ -226,7 +225,6 @@ CNNButtonControl::~CNNButtonControl()
 // Retail: 0x0055b4a0
 void CNNButtonControl::SetPosition(Vector const* newPosition)
 {
-    m_RequestedPosition = *newPosition;
     m_Attached = true;
 
     Vector placed;
@@ -940,8 +938,6 @@ void CNNToggleButtonControl::PlaceToggleMesh()
 // Retail: 0x0055bfd0
 bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 {
-    // Montage mode first, then CNNButtonControl's INI parser.
-    m_MontageMode = true;
     bool const result = CNNButtonControl::Create(newParent, data);
 
     // A non-empty "mesh2" goes into m_ToggleMesh, whose instance takes the main holder's user
@@ -972,7 +968,6 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                                  bool newNoZEnable, int newToolTipIDs,
                                  int newToolTip2IDs)
 {
-    m_MontageMode = true;
     CNNButtonControl::Init(newMeshPath, newMesh2, newSoundName, keyCommandName, newOffset,
                           hardpoint, newHalfExtents, noMeshRender, actionButton,
                           noColorChange, newNoZEnable, newToolTipIDs, newToolTip2IDs,

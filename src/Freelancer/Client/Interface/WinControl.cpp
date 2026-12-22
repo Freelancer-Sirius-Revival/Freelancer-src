@@ -61,7 +61,6 @@ CWinControl::CWinControl()
     m_PositionFlags = (unsigned char)(m_PositionFlags | WIN_POSITION_ADD_OFFSET);
     m_IdentityHitOrientation = true;
     m_HitOffset = {0.0f, 0.0f, 0.0f};
-    m_RequestedPosition = {0.0f, 0.0f, 10000.0f};
     m_Attached = false;
     m_MeshPath[0] = '\0';
     m_HardpointName[0] = '\0';

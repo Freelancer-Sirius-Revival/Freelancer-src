@@ -72,8 +72,6 @@ public:
               bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
               int newCommandID);
 
-    void SetMontageMode(bool mode) { m_MontageMode = mode; }
-
     // For owners that write a button's state directly rather than through SetProperty
     // (CTradeEquipListLine, CNNTrade).
     unsigned char GetButtonBits() const { return m_ButtonBits; }
@@ -91,7 +89,6 @@ protected:
     bool m_Spin;            // BUTTON_PROP_SPIN
     bool m_Blink;           // WIN_PROP_BLINK
     bool m_BlinkPhase;
-    bool m_MontageMode;     // handed to the body draw, which does not read it
     bool m_UseColour;       // draw in m_Colour (WIN_PROP_COLOUR)
     bool m_Glow;            // draw the glow pass (BUTTON_PROP_GLOW)
 public:

@@ -31,9 +31,6 @@
 // Constants local to this file.
 namespace
 {
-    // The capacity CopyBoundedString gets for an intro.ini string field.
-    constexpr unsigned INTRO_PATH_CAPACITY = 0x40;
-
     // The stock intro bases Intro1_Base to Intro3_Base the start-up pick chooses from.
     constexpr int STOCK_INTRO_BASE_COUNT = 3;
 } // namespace
@@ -41,22 +38,19 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Every string field starts {0, ""}; DrawScripts starts true.
-    IntroConfigState s_IntroConfigState = {{0u, {0}}, {0u, {0}}, 0, true};
+    IntroConfigState s_IntroConfigState = {"", "", 0, true};
 
     // LoadIntroConfigFromINI's per-key store: a null value clears the field, otherwise
-    // CopyBoundedString copies at most INTRO_PATH_CAPACITY - 1 chars and the length is stored
-    // in front.
-    void ReadIntroPathValue(INIReader& reader, IntroPathString& field)
+    // CopyBoundedString copies at most PATH_CAPACITY - 1 chars.
+    void ReadIntroPathValue(INIReader& reader, char (&field)[IntroConfigState::PATH_CAPACITY])
     {
         char const* const value = reader.GetValueString();
         if (value == nullptr)
         {
-            field.Length = 0;
-            field.Text[0] = '\0';
+            field[0] = '\0';
             return;
         }
-        field.Length = CopyBoundedString(field.Text, INTRO_PATH_CAPACITY, value);
+        CopyBoundedString(field, sizeof(field), value);
     }
 
     // Called from LoadClientINIData. No reset on entry: a key the file does
@@ -94,8 +88,8 @@ namespace
             } while (reader.ReadValue());
         }
 
-        s_IntroConfigState.Logo.Length =
-            CopyBoundedString(s_IntroConfigState.Logo.Text, INTRO_PATH_CAPACITY, "FRONT_freelancerlogo.tga");
+        CopyBoundedString(s_IntroConfigState.Logo, sizeof(s_IntroConfigState.Logo),
+                          "FRONT_freelancerlogo.tga");
         // 0, 1 or 2.
         s_IntroConfigState.IntroBasePick = (rand() * STOCK_INTRO_BASE_COUNT) / (RAND_MAX + 1);
     }

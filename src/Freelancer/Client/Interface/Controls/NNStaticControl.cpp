@@ -142,8 +142,6 @@ CNNStaticControl::~CNNStaticControl()
 // Retail: 0x005896b0
 void CNNStaticControl::SetPosition(Vector const* newPosition)
 {
-    m_RequestedPosition = *newPosition;
-
     Vector placed;
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {

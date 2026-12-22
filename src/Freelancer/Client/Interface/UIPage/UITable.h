@@ -16,12 +16,10 @@
 
 class CBaseRichTextWin;
 
-// One element of CUITable::m_Rows. The copy constructor copies all three members, so an element
-// built by copy (every element vector::resize adds, and every element moved by a reallocation)
-// has the Hoverable flag of its source.
+// One element of CUITable::m_Rows.
 struct UITableRow
 {
-    // Create's prototype row: {1, 1, null}.
+    // Create's prototype row: {true, true}.
     UITableRow(bool hoverable, bool selectable)
         : Hoverable(hoverable)
         , Selectable(selectable)
@@ -30,7 +28,6 @@ struct UITableRow
 
     bool Hoverable;  // Update only hovers rows with this set
     bool Selectable; // MouseEvent selects only rows with this set
-    UIFastTableRefPtr Payload;
 };
 
 // Cells are rows * columns, index columns * row + column; row edges are y, 0 at the top going

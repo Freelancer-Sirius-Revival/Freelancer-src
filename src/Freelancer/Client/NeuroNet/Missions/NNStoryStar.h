@@ -66,7 +66,6 @@ private:
     float m_Elapsed;                  // time in the current phase
     bool m_Holding;                  // fully shown until m_Elapsed reaches m_HoldTime
     bool m_FadingIn;                 // ctor true
-    unsigned char m_Alpha;            // ctor 0xff; the last alpha sent to the text
     float m_HoldTime;                 // ctor 2.5f
     // Set when another NeuroNet window cut the banner short; the pending objective then stays
     // queued instead of being popped when the banner goes.
@@ -114,15 +113,9 @@ private:
     CWinControl* m_LoadAutosaveButton;
     CWinControl* m_LoadSavegameButton;
     CWinControl* m_MainMenuButton;
-    CWinControl* m_LoadAutosaveText;
-    CWinControl* m_LoadSavegameText;
-    CWinControl* m_MainMenuText;
     CWinControl* m_RespawnButton;
     CWinControl* m_NewPlayerButton;
     CWinControl* m_NewServerButton;
-    CWinControl* m_RespawnText;
-    CWinControl* m_NewPlayerText;
-    CWinControl* m_NewServerText;
     CWinControl* m_MissionButton;
     CWinControl* m_MissionText;
     CWinControl* m_LogButton;

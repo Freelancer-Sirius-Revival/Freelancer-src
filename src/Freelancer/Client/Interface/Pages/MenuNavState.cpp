@@ -1019,7 +1019,7 @@ namespace
 
             // The logo load's result is not read.
             m_Nav.ActivePage = nullptr;
-            m_Nav.LogoImage.Load(GetIntroConfigState()->Logo.Text);
+            m_Nav.LogoImage.Load(GetIntroConfigState()->Logo);
 
             // With DrawScripts and no reload of the character, the intro base is entered.
             // The location controller's no-server-notify flag is set before any base work, so

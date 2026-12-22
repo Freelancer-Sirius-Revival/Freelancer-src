@@ -164,7 +164,6 @@ struct NavMapJumpLink
 {
     NavMapItem* From;
     NavMapItem* To;
-    bool BothWays;             // set when the reverse pair is added
     NavMapLinkKind Kind;
 };
 
@@ -300,8 +299,7 @@ public:
     // Universe view only: rebuild m_JumpLinks from every shown system's
     // connections.
     void BuildJumpLinks();
-    // Add the from -> to link unless it is there; the reverse pair only
-    // gets BothWays.
+    // Add the from -> to link unless the pair is linked already, in either direction.
     void AddJumpLink(NavMapItem* from, NavMapItem* to);
     // The star system best-path waypoint index names ('S', 'N', or the
     // system of the 'B' base), null when none does.

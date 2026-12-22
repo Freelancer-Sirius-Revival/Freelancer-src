@@ -29,12 +29,9 @@ namespace
 } // namespace
 
 CNNConfirm::CNNConfirm()
-    : m_Frame(nullptr)
-    , m_Text(nullptr)
+    : m_Text(nullptr)
     , m_YesBox(nullptr)
     , m_NoBox(nullptr)
-    , m_YesText(nullptr)
-    , m_NoText(nullptr)
 {
     // Create writes every field before anything reads it; here they also start null.
 }
@@ -59,7 +56,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const framePosition = {base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]};
-    m_Frame = CreateStaticControl(
+    CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "Confirm_deleteBox", CONFIRM_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
@@ -88,12 +85,12 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
                                       &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
     // The captions on the boxes' positions.
-    m_YesText = CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr,
-                                  0.27f, 0.03f, 1.0f, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                  TEXT_ANCHOR_CENTER);
-    m_NoText = CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr, 0.27f,
-                                 0.03f, 1.0f, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                 TEXT_ANCHOR_CENTER);
+    CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr,
+                      0.27f, 0.03f, 1.0f, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                      TEXT_ANCHOR_CENTER);
+    CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr, 0.27f,
+                      0.03f, 1.0f, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                      TEXT_ANCHOR_CENTER);
 
     DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 7;

@@ -1277,7 +1277,6 @@ bool CUIFastTable::HitTest(Vector const* ray)
 
 CUIScrollTable::CUIScrollTable()
     : m_Callback(nullptr)
-    , m_ItemCount(0)
     , m_FixedRows(0)
     , m_CallbackContext(nullptr)
     , m_ScrollBar(nullptr)
@@ -1304,7 +1303,6 @@ bool CUIScrollTable::Create(CWin3D* newParent, void* data)
 // Retail: 0x0058f640
 void CUIScrollTable::SetItemCount(unsigned newItemCount, unsigned newFixedRows)
 {
-    m_ItemCount = newItemCount;
     m_FixedRows = newFixedRows;
     unsigned const visible = (unsigned)m_RowEdges.size() - newFixedRows;
     if (newItemCount <= visible)

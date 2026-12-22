@@ -560,9 +560,8 @@ void CNNTextControl::SetCachedDraw(bool cached, bool invalidate)
 // Retail: 0x0058ae70
 void CNNTextControl::SetPosition(Vector const* newPosition)
 {
-    // Keep the requested anchor separately; the base WinControl position is
-    // the rectangle's upper-left corner when m_TopLeftAnchor is clear.
-    m_RequestedPosition = *newPosition;
+    // The base WinControl position is the rectangle's upper-left corner when m_TopLeftAnchor is
+    // clear.
     m_Attached = true;
     Vector attach;
     GetAttachPosition(&attach);

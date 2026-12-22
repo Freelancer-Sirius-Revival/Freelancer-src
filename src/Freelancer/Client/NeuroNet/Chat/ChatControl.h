@@ -82,8 +82,6 @@ private:
     bool m_SortAscending[PRIVATE_COLUMNS]; // the ascending comparators
     ChatChannelTable* m_Table;
     CMsgWin* m_HistoryDisplay;
-    CRichTextWin* m_HistoryTitle;
-    CRichTextWin* m_BroadcastTitle;
     CRichTextWin* m_PrivateTitle;
     CUIScrollTable* m_BroadcastList;
     CUIScrollTable* m_PrivateList;

@@ -153,9 +153,7 @@ CNNMissionMessage::CNNMissionMessage()
     , m_Title(nullptr)
     , m_Text(nullptr)
     , m_DropCargoButton(nullptr)
-    , m_DropCargoText(nullptr)
     , m_CancelButton(nullptr)
-    , m_CancelText(nullptr)
     , m_YesButton(nullptr)
     , m_NoButton(nullptr)
     , m_LaterButton(nullptr)
@@ -326,7 +324,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
             WIRE_FLAGS_NONE, "DropCargoButton", SELECT_SOUND, &dropPosition, &extents,
             IDS_TIP_DROP_THE_REQUESTED_CARGO, NO_COMMAND, WIRE_EDGE_DEFAULT);
         Vector const dropTextPosition = {-0.313f, -0.187f, 0.0f};
-        m_DropCargoText = CreateTextControl(
+        CreateTextControl(
             "DropCargoText", BUTTON_TEXT_STYLE, &dropTextPosition, nullptr, 0.26f, captionHeight,
             captionFontScale, IDS_DROP_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         Vector const cancelPosition = {0.18f, -0.209f, 0.0f};
@@ -334,9 +332,9 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
             WIRE_FLAGS_NONE, "DCCancelButton", SELECT_SOUND, &cancelPosition, &extents,
             IDS_TIP_DONT_DROP_REQUESTED_CARGO, NO_COMMAND, WIRE_EDGE_DEFAULT);
         Vector const cancelTextPosition = {0.05f, -0.187f, 0.0f};
-        m_CancelText = CreateTextControl("DCCancelText", BUTTON_TEXT_STYLE, &cancelTextPosition,
-                                         nullptr, 0.26f, captionHeight, captionFontScale, IDS_CANCEL,
-                                         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        CreateTextControl("DCCancelText", BUTTON_TEXT_STYLE, &cancelTextPosition,
+                          nullptr, 0.26f, captionHeight, captionFontScale, IDS_CANCEL,
+                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
         ShowScannerName();
     }

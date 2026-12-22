@@ -210,7 +210,6 @@ public:
 
     char const* ClassName;      // the class name of the factory that built it
 
-    unsigned NameLength;
     char Name[32];              // at most 31 characters
     CWin3D* CaptureNext;        // next link of the mouse-capture stack
 

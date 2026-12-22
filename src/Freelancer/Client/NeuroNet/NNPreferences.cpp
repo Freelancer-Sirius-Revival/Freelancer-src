@@ -275,7 +275,7 @@ CNNPreferences::CNNPreferences()
         m_SmallButton[index] = nullptr; m_SmallButtonText[index] = nullptr; m_Snapshot[index] = 0.0f;
     }
     m_KeyScroll = nullptr; m_PrimaryKeyHeading = nullptr; m_SecondaryKeyHeading = nullptr;
-    for (int index = 0; index < KEY_GROUP_COUNT; ++index) { m_GroupButtons[index] = nullptr; m_GroupTexts[index] = nullptr; m_GroupNameIDs[index] = 0; }
+    for (int index = 0; index < KEY_GROUP_COUNT; ++index) { m_GroupButtons[index] = nullptr; m_GroupTexts[index] = nullptr; }
     m_GroupButtons[3] = nullptr; m_GroupTexts[3] = nullptr; m_SetKeyFrame = nullptr;
     m_DialogText[0] = m_DialogText[1] = m_DialogText[2] = nullptr;
     m_OverwriteButton = nullptr; m_DialogCancelButton = nullptr;
@@ -1576,16 +1576,9 @@ void CNNPreferences::LoadKeyList(char const* path)
             group = NO_KEY_GROUP;
             while (reader.ReadValue())
             {
+                // The key name has no effect.
                 if (reader.IsValue("group_num"))
                     group = reader.GetValueInt(0);
-                else if (reader.IsValue("name"))
-                {
-                    // The store is skipped when group is outside the array: group is -1 until
-                    // group_num was read, and a group number above 2 is past its end.
-                    int const nameIDs = reader.GetValueInt(0);
-                    if (group >= 0 && group < KEY_GROUP_COUNT)
-                        m_GroupNameIDs[group] = nameIDs;
-                }
             }
             if (group == 1)
             {
@@ -2926,8 +2919,6 @@ void CNNPreferences::CreatePageColumn()
         m_PageButtons[entry.Page] = CreateButtonControl(
             BUTTON_FLAGS_NONE, entry.Button, BUTTON_MESH, nullptr, "ui_select_item", nullptr,
             &position, nullptr, extents, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
-        if (entry.Page != PREF_PAGE_CREDITS)
-            m_PageButtons[entry.Page]->SetMontageMode(true);
     }
 
     double const textBase = (double)columnY + 0.015;

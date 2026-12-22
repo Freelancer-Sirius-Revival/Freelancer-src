@@ -19,19 +19,16 @@ namespace
 
 CWinFactory::CWinFactory(char const* name)
     : Next(nullptr)
-    , NameLength(0)
 {
     ClassName[0] = '\0';
-    unsigned length = 0;
     if (name != nullptr)
     {
-        length = (unsigned)strlen(name);
+        unsigned length = (unsigned)strlen(name);
         if (length >= sizeof(ClassName))
             length = sizeof(ClassName) - 1;
         memcpy(ClassName, name, length);
         ClassName[length] = '\0';
     }
-    NameLength = length;
     WinFactoryRegister(this);
 }
 

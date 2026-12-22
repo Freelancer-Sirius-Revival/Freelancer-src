@@ -649,10 +649,6 @@ protected:
     // CButtonMover as the slide start.
     Vector m_HomeOffset;
 
-    // Ctor {0, 0, 10000.0f}; the CNNButtonControl, CNNStaticControl, CNNTextControl
-    // and CWireStaticControl SetPosition overrides store their newPosition here. Nothing reads
-    // it.
-    Vector m_RequestedPosition;
     int m_UserData;                   // ctor 0
     void* m_OwnerData;                 // ctor 0
     unsigned char m_PositionFlags;   // WinPositionFlag bits

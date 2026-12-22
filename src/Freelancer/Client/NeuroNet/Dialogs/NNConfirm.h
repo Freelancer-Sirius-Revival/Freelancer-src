@@ -42,12 +42,9 @@ public:
     };
 
 private:
-    CWinControl* m_Frame;
     CNNTextControl* m_Text;
     CWinControl* m_YesBox;
     CWinControl* m_NoBox;
-    CWinControl* m_YesText;
-    CWinControl* m_NoText;
 
 private:
     // The answer sequence of every answer path: the parent's ProcessMessage with

@@ -9,7 +9,6 @@
 // CWinControl; MenuNavState::Update watches Preferences and Result to leave the state.
 
 #include "Interface/UIPage/UIPage.h"
-#include "Interface/UIPage/UIPageDesc.h"
 
 enum MenuState : int; // MenuNavState.h
 class CWinControl;
@@ -33,10 +32,6 @@ public:
 
     bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
 
-
-private:
-    UIPageDesc m_Desc;
-public:
     MenuState Result;
     CWinControl* Preferences;
 };

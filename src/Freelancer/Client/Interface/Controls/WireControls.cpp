@@ -157,7 +157,6 @@ bool CWireStaticControl::HitTest(Vector const* ray)
 // Retail: 0x005a3950
 void CWireStaticControl::SetPosition(Vector const* newPosition)
 {
-    m_RequestedPosition = *newPosition;
     m_Attached = true;
 
     Vector placed;

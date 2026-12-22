@@ -23,7 +23,6 @@ public:
     virtual CWin3D* Create(CWin3D* parent, void* payload) = 0;
 
     CWinFactory* Next;        // next factory in the registry list
-    unsigned NameLength;
     char ClassName[32];
 
 private:

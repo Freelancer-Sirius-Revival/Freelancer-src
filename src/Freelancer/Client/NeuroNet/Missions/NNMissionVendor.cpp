@@ -219,9 +219,9 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     }
     {
         Vector const position = {x - 0.6f, y + 0.486f, z};
-        m_Title = CreateTextControl("MissionVendorTitle", "PageHeader", &position, nullptr, 1.2f,
-                                    0.03f, 2.0f, IDS_JOB_BOARD, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                    TEXT_ANCHOR_TOP_LEFT);
+        CreateTextControl("MissionVendorTitle", "PageHeader", &position, nullptr, 1.2f,
+                          0.03f, 2.0f, IDS_JOB_BOARD, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                          TEXT_ANCHOR_TOP_LEFT);
     }
 
     // The offers are counted for the base LoadOffers lists, GetClientLocationCurrentBase.

@@ -53,7 +53,6 @@ private:
     bool m_CursorDrawFlag;
     CNNTextControl* m_Text;
     CWinControl* m_OkayButton;
-    CWinControl* m_OkayText;
     CNNTextControl* m_Title;
 
 private:

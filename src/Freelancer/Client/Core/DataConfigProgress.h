@@ -12,22 +12,15 @@
 
 #include <windows.h>
 
-// One intro.ini string field: {length, text}. LoadIntroConfigFromINI hands CopyBoundedString a
-// capacity of 0x40 and stores the returned length in front of the text; a null value stores
-// length 0 and a zero first byte.
-struct IntroPathString
-{
-    unsigned Length;
-    char Text[0x44];  // CopyBoundedString capacity 0x40
-};
-
 // [Images] of intro.ini.
 struct IntroConfigState
 {
-    IntroPathString TGAPath;     // "TgaPath"
+    static constexpr unsigned PATH_CAPACITY = 0x40;
+
+    char TGAPath[PATH_CAPACITY];  // "TgaPath"
     // After a successful parse "FRONT_freelancerlogo.tga" (bounded at 0x3f chars) is copied
     // here; the title screen loads it.
-    IntroPathString Logo;
+    char Logo[PATH_CAPACITY];
     // (rand() * 3) >> 15 after a successful parse; CIntroFocus::Init picks Intro1_Base /
     // Intro2_Base / Intro3_Base from it.
     int IntroBasePick;

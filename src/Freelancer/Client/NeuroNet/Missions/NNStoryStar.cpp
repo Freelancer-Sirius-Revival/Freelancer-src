@@ -863,7 +863,6 @@ CMissionObjectiveWindow::CMissionObjectiveWindow()
     : m_Elapsed(0.0f)
     , m_Holding(false)
     , m_FadingIn(true)
-    , m_Alpha(0xff)
     , m_HoldTime(BANNER_HOLD_SECONDS)
     , m_Interrupted(false)
     , m_Text(nullptr)
@@ -999,7 +998,6 @@ void CMissionObjectiveWindow::Update()
     }
 
     colour.a = newAlpha;
-    m_Alpha = newAlpha;
     m_Text->SetColourOverride(colour, true);
 }
 
@@ -1056,15 +1054,9 @@ CNNStoryStar::CNNStoryStar()
     , m_LoadAutosaveButton(nullptr)
     , m_LoadSavegameButton(nullptr)
     , m_MainMenuButton(nullptr)
-    , m_LoadAutosaveText(nullptr)
-    , m_LoadSavegameText(nullptr)
-    , m_MainMenuText(nullptr)
     , m_RespawnButton(nullptr)
     , m_NewPlayerButton(nullptr)
     , m_NewServerButton(nullptr)
-    , m_RespawnText(nullptr)
-    , m_NewPlayerText(nullptr)
-    , m_NewServerText(nullptr)
     , m_MissionButton(nullptr)
     , m_MissionText(nullptr)
     , m_LogButton(nullptr)
@@ -1181,34 +1173,34 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
         if (SinglePlayer())
         {
             Vector const autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
-            m_LoadAutosaveText = CreateTextControl(
+            CreateTextControl(
                 "LoadAutosaveText", BUTTON_TEXT_STYLE, &autosaveTextPosition, nullptr, textWidth,
                 textHeight, captionFontScale, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
             Vector const savegameTextPosition = {0.143f, -0.19f, 0.0f};
-            m_LoadSavegameText = CreateTextControl(
+            CreateTextControl(
                 "LoadSavegameText", BUTTON_TEXT_STYLE, &savegameTextPosition, nullptr, textWidth,
                 textHeight, captionFontScale, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
         }
         Vector const mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
-        m_MainMenuText = CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition,
-                                           nullptr, textWidth, textHeight, captionFontScale, IDS_MAIN_MENU,
-                                           FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition,
+                          nullptr, textWidth, textHeight, captionFontScale, IDS_MAIN_MENU,
+                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         if (!SinglePlayer())
         {
             Vector const respawnTextPosition = {-0.409f, -0.128f, 0.0f};
-            m_RespawnText = CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE,
-                                              &respawnTextPosition, nullptr, textWidth, textHeight,
-                                              captionFontScale, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                              TEXT_ANCHOR_TOP_LEFT);
+            CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE,
+                              &respawnTextPosition, nullptr, textWidth, textHeight,
+                              captionFontScale, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              TEXT_ANCHOR_TOP_LEFT);
             Vector const newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
-            m_NewPlayerText = CreateTextControl(
+            CreateTextControl(
                 "NewPlayerTextText", BUTTON_TEXT_STYLE, &newPlayerTextPosition, nullptr, textWidth,
                 textHeight, captionFontScale, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
             Vector const newServerTextPosition = {0.143f, -0.128f, 0.0f};
-            m_NewServerText = CreateTextControl(
+            CreateTextControl(
                 "NewServerTextText", BUTTON_TEXT_STYLE, &newServerTextPosition, nullptr, textWidth,
                 textHeight, captionFontScale, IDS_NEW_SERVER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);

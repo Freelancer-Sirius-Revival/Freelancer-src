@@ -348,7 +348,6 @@ public:
 
 private:
     UIScrollTableCallback m_Callback;
-    unsigned m_ItemCount;
     unsigned m_FixedRows;
     void* m_CallbackContext;
     CUIScroll* m_ScrollBar;

@@ -353,7 +353,6 @@ CWin3D::CWin3D()
     m_ChildHead = nullptr;
     m_NextSibling = nullptr;
     m_Parent = nullptr;
-    NameLength = 0;
     Name[0] = '\0';
     MatrixSetIdentity(Placement.rotation);
     Placement.translation.z = 0.0f;
@@ -537,7 +536,6 @@ void CWin3D::SetName(char const* newName)
 {
     if (newName == nullptr)
     {
-        NameLength = 0;
         Name[0] = '\0';
         return;
     }
@@ -546,7 +544,6 @@ void CWin3D::SetName(char const* newName)
         length = sizeof(Name) - 1;
     memcpy(Name, newName, length);
     Name[length] = '\0';
-    NameLength = length;
 }
 
 // ---------------------------------------------------------------------------------------

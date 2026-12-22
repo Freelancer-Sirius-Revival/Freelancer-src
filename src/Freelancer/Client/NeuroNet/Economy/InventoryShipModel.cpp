@@ -35,7 +35,6 @@ InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
     , ShipArchID(0)
     , Loadout()
-    , DPConnect(false)
 {
     InfoText = nullptr;
 
@@ -53,7 +52,6 @@ InventoryShipModel::~InventoryShipModel()
 void InventoryShipModel::Clear()
 {
     Loadout.Clear();
-    DPConnect = false;
     if (ShipView != nullptr)
     {
         ShipView->SelectGood(0, false);
@@ -74,7 +72,6 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, bool newDPConnect
 
     Clear();
 
-    DPConnect = newDPConnect;
     if (ShipView != nullptr)
     {
         ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect);
@@ -368,7 +365,6 @@ namespace
     struct InventorySortRecord
     {
         EquipDesc const* Desc;
-        CGoodInfo const* Good;
         Archetype::CEquipmentArchetype* Arch;
         bool Usable;
         bool HasName;
@@ -411,7 +407,6 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         InventorySortRecord& record = records[(size_t)index];
         CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID);
         record.Desc = &item;
-        record.Good = good;
         record.Arch = Archetype::GetEquipment(item.ArchID);
         record.Usable = true;
         record.HasName = false;

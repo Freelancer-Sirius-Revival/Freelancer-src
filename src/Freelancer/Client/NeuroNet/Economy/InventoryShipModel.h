@@ -18,13 +18,13 @@ enum NNItemFilter : int;
 struct InventoryShipModel
 {
     InventoryShipModel();
-    // Frees the list; DPConnect and the view are left alone.
+    // Frees the list; the view is left alone.
     ~InventoryShipModel();
 
-    // Empty the loadout, DPConnect = false, and clear the view's selection.
+    // Empty the loadout and clear the view's selection.
     void Clear();
     // Show the ship ShipArchID with source's loadout: reset the view,
-    // store DPConnect, load the hull and source into the view, rebuild the loadout sorted, stamp
+    // load the hull and source into the view, rebuild the loadout sorted, stamp
     // each good's owner, refresh the name label and the damage bar.
     void LoadShip(EquipDescList const* source, bool newDPConnect);
     // The ship's hold size and the space the loadout occupies.
@@ -54,7 +54,6 @@ struct InventoryShipModel
     CWinControl* InfoText;
     unsigned ShipArchID;
     EquipDescList Loadout;
-    bool DPConnect;            // LoadShip's flag for the view's LoadShip
 
 private:
     bool HasRoomFor(EquipDesc const& desc, int count) const;

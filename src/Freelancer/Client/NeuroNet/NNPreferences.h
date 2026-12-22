@@ -176,7 +176,6 @@ private:
     PrefPage m_CurPage;
     PrefPage m_ReqPage;
     std::vector<KeyRow> m_KeyGroups[KEY_GROUP_COUNT];
-    int m_GroupNameIDs[KEY_GROUP_COUNT];
     int m_CurGroup;
     double m_Anim;                    // -2.0 from Create
     bool m_Dirty;

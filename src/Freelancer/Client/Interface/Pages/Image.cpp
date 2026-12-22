@@ -132,7 +132,6 @@ namespace
             // Mapping is left unwritten: Open stores it before anything reads it, and Close
             // reads it only behind a valid Handle.
             Handle = NO_FILE_HANDLE;
-            Size = 0;
             View = nullptr;
         }
 
@@ -151,7 +150,6 @@ namespace
             Handle = (unsigned long)Fs->OpenByDesc(&desc);
             if (Handle == NO_FILE_HANDLE)
                 return MAPPED_FILE_OPEN_FAILED;
-            Size = Fs->GetSize(Handle, nullptr);
             Mapping = (unsigned long)Fs->CreateMapping(Handle, 0, PAGE_READONLY, 0, 0, 0);
             if (Mapping == NO_FILE_HANDLE)
                 return MAPPED_FILE_MAPPING_FAILED;
@@ -187,7 +185,6 @@ namespace
         }
 
         unsigned long Handle;
-        unsigned long Size;
         unsigned long Mapping;
         const void* View;
         IFileSystem* Fs;
@@ -299,7 +296,7 @@ bool CUIImage::LoadBmp(char const* path)
     std::string fullPath(g_Display.DataPath.CStr());
     if (!fullPath.empty() && fullPath[fullPath.size() - 1] != '\\')
         fullPath.append("\\");
-    fullPath.append(GetIntroConfigState()->TGAPath.Text);
+    fullPath.append(GetIntroConfigState()->TGAPath);
     fullPath.append(path);
 
     bool result = false;
@@ -372,7 +369,7 @@ bool CUIImage::LoadTGA(char const* path)
 
     // A "FileSystem" rooted at tgaPath under DALib::g_DataFileSystem.
     FileSystemDesc desc;
-    desc.Init(GetIntroConfigState()->TGAPath.Text, "FileSystem");
+    desc.Init(GetIntroConfigState()->TGAPath, "FileSystem");
     IFileSystem* subFs = nullptr;
     if (DALib::g_DataFileSystem->CreateInstance(&desc,
                                     reinterpret_cast<void**>(&subFs)) != 0)
