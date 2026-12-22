@@ -1830,22 +1830,20 @@ void CActMarkObj::Parse(INIReader& reader)
     m_Mode = (MarkObjMode)reader.GetValueInt(1);
 }
 
-// A label without objects goes to MarkObjNames, and the object is marked when it spawns. This
-// happens only when LabelObjects holds no larger label id; otherwise the action does nothing.
+// A name that no spawned mission object has as a label can be an object of the universe, such as a
+// base. It goes to MarkObjNames in any case: a mission object of this name is marked when it spawns.
 // Retail: 0x06ec60c0
 void CActMarkObj::Execute()
 {
     unsigned int const key = CreateID(m_Label.Data);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
         m_Mission->LabelObjects.lower_bound(key);
-    if (member == m_Mission->LabelObjects.end())
+    if (member == m_Mission->LabelObjects.upper_bound(key))
     {
         unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
         m_Mission->MarkMissionObject(objectID, m_Mode, m_Label);
         return;
     }
-    if (member == m_Mission->LabelObjects.upper_bound(key))
-        return;
 
     do
     {
