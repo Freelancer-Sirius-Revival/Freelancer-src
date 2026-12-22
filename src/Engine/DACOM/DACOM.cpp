@@ -593,6 +593,41 @@ namespace
         return result;
     }
 
+    // Appends relative to the directory in basePath, which has room for both. The leading "." and
+    // ".." components are resolved.
+    void AppendRelativePath(char* basePath, const char* relative)
+    {
+        // Only complete "." and ".." components refer to directories.
+        char* tail = basePath + std::strlen(basePath);
+        if (tail != basePath && (tail[-1] == '/' || tail[-1] == '\\'))
+            *--tail = '\0';
+        const char* cursor = relative;
+        while (*cursor == '.')
+        {
+            if (cursor[1] == '\\' || cursor[1] == '/')
+            {
+                cursor += 2;
+            }
+            else if (cursor[1] == '.' &&
+                     (cursor[2] == '\\' || cursor[2] == '/' || cursor[2] == '\0'))
+            {
+                while (tail != basePath && *tail != '/' && *tail != '\\')
+                    --tail;
+                *tail = '\0';
+                cursor += cursor[2] == '\0' ? 2 : 3;
+            }
+            else
+            {
+                // A name such as ".mods" belongs to the rest of the path.
+                if (cursor[1] == '\0')
+                    ++cursor;
+                break;
+            }
+        }
+        std::strcat(basePath, "\\");
+        std::strcat(basePath, cursor);
+    }
+
     // [DACOM] DllPath and IgnoreDACOMEnv, the DACOM environment variable,
     // then [Libraries].
     // Retail: 0x065b2b20
@@ -627,35 +662,7 @@ namespace
                 }
                 else
                 {
-                    // Only complete "." and ".." components refer to directories.
-                    char* tail = basePath + std::strlen(basePath);
-                    if (tail != basePath && (tail[-1] == '/' || tail[-1] == '\\'))
-                        *--tail = '\0';
-                    const char* cursor = value;
-                    while (*cursor == '.')
-                    {
-                        if (cursor[1] == '\\' || cursor[1] == '/')
-                        {
-                            cursor += 2;
-                        }
-                        else if (cursor[1] == '.' &&
-                                 (cursor[2] == '\\' || cursor[2] == '/' || cursor[2] == '\0'))
-                        {
-                            while (tail != basePath && *tail != '/' && *tail != '\\')
-                                --tail;
-                            *tail = '\0';
-                            cursor += cursor[2] == '\0' ? 2 : 3;
-                        }
-                        else
-                        {
-                            // A name such as ".mods" belongs to the rest of the path.
-                            if (cursor[1] == '\0')
-                                ++cursor;
-                            break;
-                        }
-                    }
-                    std::strcat(basePath, "\\");
-                    std::strcat(basePath, cursor);
+                    AppendRelativePath(basePath, value);
                     FreeString(m_DllPath);
                     m_DllPath = DuplicateString(basePath);
                 }

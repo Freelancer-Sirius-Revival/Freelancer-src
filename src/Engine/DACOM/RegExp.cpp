@@ -327,143 +327,97 @@ namespace
         return ret;
     }
 
-    // The lowest level. Besides Spencer's original this build knows "\<"
-    // and "\>" (word start / end), backslash escapes inside literal runs, and the class
-    // escapes \- \\ \d \n \r \s \t (any other class escape is dropped).
-    // Retail: 0x065b4e90
-    char* RegAtom(int* flagP)
+    // Emits the characters of a class escape; an unknown escape is dropped.
+    void RegClassEscape(char escaped)
     {
-        char* ret = nullptr;
-        *flagP = REG_WORST;
-
-        const char first = *s_RegParse++;
-        switch (first)
+        switch (escaped)
         {
-        case '^':
-            return RegNode(REG_OP_BOL);
-        case '$':
-            return RegNode(REG_OP_EOL);
-        case '.':
-            ret = RegNode(REG_OP_ANY);
-            *flagP |= REG_HAS_WIDTH | REG_SIMPLE;
-            return ret;
-        case '[':
-        {
-            if (*s_RegParse == '^')
-            {
-                ret = RegNode(REG_OP_ANY_BUT);
-                ++s_RegParse;
-            }
-            else
-            {
-                ret = RegNode(REG_OP_ANY_OF);
-            }
-            if (*s_RegParse == ']' || *s_RegParse == '-')
-                RegC(*s_RegParse++);
-            while (*s_RegParse != '\0' && *s_RegParse != ']')
-            {
-                const char ch = *s_RegParse++;
-                if (ch == '-')
-                {
-                    if (*s_RegParse == ']' || *s_RegParse == '\0')
-                    {
-                        RegC('-');
-                    }
-                    else
-                    {
-                        int classValue = (unsigned char)(s_RegParse[-2]) + 1;
-                        const int classEnd = (unsigned char)(*s_RegParse);
-                        if (classValue > classEnd + 1)
-                            return nullptr;
-                        for (; classValue <= classEnd; ++classValue)
-                            RegC((char)classValue);
-                        ++s_RegParse;
-                    }
-                }
-                else if (ch == '\\')
-                {
-                    const char escaped = *s_RegParse++;
-                    switch (escaped)
-                    {
-                    case '-':
-                        RegC('-');
-                        break;
-                    case '\\':
-                        RegC('\\');
-                        break;
-                    case 'd':
-                        for (int digit = '0'; digit <= '9'; ++digit)
-                            RegC((char)digit);
-                        break;
-                    case 'n':
-                        RegC('\n');
-                        break;
-                    case 'r':
-                        RegC('\r');
-                        break;
-                    case 's':
-                        RegC(' ');
-                        RegC('\t');
-                        RegC('\n');
-                        RegC('\r');
-                        break;
-                    case 't':
-                        RegC('\t');
-                        break;
-                    default:
-                        break;
-                    }
-                }
-                else
-                {
-                    RegC(ch);
-                }
-            }
-            RegC('\0');
-            if (*s_RegParse != ']')
-                return nullptr;
-            ++s_RegParse;
-            *flagP |= REG_HAS_WIDTH | REG_SIMPLE;
-            return ret;
-        }
-        case '(':
-        {
-            int flags = 0;
-            ret = Reg(1, &flags);
-            if (ret == nullptr)
-                return nullptr;
-            *flagP |= flags & (REG_HAS_WIDTH | REG_SP_START);
-            return ret;
-        }
-        case '\0':
-        case '\n':
-        case '|':
-        case ')':
-        case '?':
-        case '+':
-        case '*':
-            return nullptr;
-        case '\\':
-        {
-            const char escaped = *s_RegParse++;
-            if (escaped == '\0')
-                return nullptr;
-            if (escaped == '<')
-                return RegNode(REG_OP_WORD_START);
-            if (escaped == '>')
-                return RegNode(REG_OP_WORD_END);
-            // The escaped char starts a literal run.
+        case '-':
+            RegC('-');
             break;
-        }
+        case '\\':
+            RegC('\\');
+            break;
+        case 'd':
+            for (int digit = '0'; digit <= '9'; ++digit)
+                RegC((char)digit);
+            break;
+        case 'n':
+            RegC('\n');
+            break;
+        case 'r':
+            RegC('\r');
+            break;
+        case 's':
+            RegC(' ');
+            RegC('\t');
+            RegC('\n');
+            RegC('\r');
+            break;
+        case 't':
+            RegC('\t');
+            break;
         default:
             break;
         }
+    }
 
-        // Literal run: back up to the first char, then copy chars while the next
-        // one is not special. Before a multiplier the last char is given back (unless it is
-        // the only one) so the multiplier applies to it alone.
-        --s_RegParse;
-        ret = RegNode(REG_OP_EXACTLY);
+    // A character class, from after its '[' up to and including the ']'.
+    char* RegClass()
+    {
+        char* ret = nullptr;
+        if (*s_RegParse == '^')
+        {
+            ret = RegNode(REG_OP_ANY_BUT);
+            ++s_RegParse;
+        }
+        else
+        {
+            ret = RegNode(REG_OP_ANY_OF);
+        }
+        if (*s_RegParse == ']' || *s_RegParse == '-')
+            RegC(*s_RegParse++);
+        while (*s_RegParse != '\0' && *s_RegParse != ']')
+        {
+            const char ch = *s_RegParse++;
+            if (ch == '-')
+            {
+                if (*s_RegParse == ']' || *s_RegParse == '\0')
+                {
+                    RegC('-');
+                }
+                else
+                {
+                    int classValue = (unsigned char)(s_RegParse[-2]) + 1;
+                    const int classEnd = (unsigned char)(*s_RegParse);
+                    if (classValue > classEnd + 1)
+                        return nullptr;
+                    for (; classValue <= classEnd; ++classValue)
+                        RegC((char)classValue);
+                    ++s_RegParse;
+                }
+            }
+            else if (ch == '\\')
+            {
+                RegClassEscape(*s_RegParse++);
+            }
+            else
+            {
+                RegC(ch);
+            }
+        }
+        RegC('\0');
+        if (*s_RegParse != ']')
+            return nullptr;
+        ++s_RegParse;
+        return ret;
+    }
+
+    // Copies chars while the next one is not special. Before a multiplier the last char is given
+    // back (unless it is the only one) so the multiplier applies to it alone.
+    char* RegLiteralRun(int* flagP)
+    {
+        char* ret = RegNode(REG_OP_EXACTLY);
         const char* lastStart = nullptr;
         for (;;)
         {
@@ -502,6 +456,68 @@ namespace
         if (lastStart == nullptr)
             *flagP |= REG_SIMPLE;
         return ret;
+    }
+
+    // The lowest level. Besides Spencer's original this build knows "\<"
+    // and "\>" (word start / end), backslash escapes inside literal runs, and the class
+    // escapes \- \\ \d \n \r \s \t (any other class escape is dropped).
+    // Retail: 0x065b4e90
+    char* RegAtom(int* flagP)
+    {
+        char* ret = nullptr;
+        *flagP = REG_WORST;
+
+        const char first = *s_RegParse++;
+        switch (first)
+        {
+        case '^':
+            return RegNode(REG_OP_BOL);
+        case '$':
+            return RegNode(REG_OP_EOL);
+        case '.':
+            ret = RegNode(REG_OP_ANY);
+            *flagP |= REG_HAS_WIDTH | REG_SIMPLE;
+            return ret;
+        case '[':
+            ret = RegClass();
+            if (ret != nullptr)
+                *flagP |= REG_HAS_WIDTH | REG_SIMPLE;
+            return ret;
+        case '(':
+        {
+            int flags = 0;
+            ret = Reg(1, &flags);
+            if (ret == nullptr)
+                return nullptr;
+            *flagP |= flags & (REG_HAS_WIDTH | REG_SP_START);
+            return ret;
+        }
+        case '\0':
+        case '\n':
+        case '|':
+        case ')':
+        case '?':
+        case '+':
+        case '*':
+            return nullptr;
+        case '\\':
+        {
+            const char escaped = *s_RegParse++;
+            if (escaped == '\0')
+                return nullptr;
+            if (escaped == '<')
+                return RegNode(REG_OP_WORD_START);
+            if (escaped == '>')
+                return RegNode(REG_OP_WORD_END);
+            // The escaped char starts a literal run.
+            break;
+        }
+        default:
+            break;
+        }
+
+        --s_RegParse;
+        return RegLiteralRun(flagP);
     }
 
     // Two passes (size, then emit). Unlike Spencer's original there is

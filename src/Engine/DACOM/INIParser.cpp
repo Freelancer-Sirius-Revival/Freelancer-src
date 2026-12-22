@@ -521,17 +521,48 @@ namespace
                     FormatFdumpText(message, "DACOM: INI '%s': %s\n", sourceName, problem));
         }
 
+        // Adds a key to the current section. A key before the first section is skipped.
+        void AddKey(const char* line, const char* value, const char* sourceName)
+        {
+            if (m_CurrentSection == nullptr)
+                WarnSyntax(sourceName, "a key before the first section is skipped");
+            else
+                m_CurrentSection->AddKey(line, value);
+        }
+
+        // Parses the file named after an include word. False when no file name follows.
+        bool ParseInclude(INILexer& lexer, const char* sourceName)
+        {
+            char drive[0x100];
+            char directory[0x100];
+            char fileName[0x104];
+            char extension[0x104];
+            char line[0xc04];
+            if (lexer.Next() != INI_TOKEN_WORD)
+                return false;
+            _splitpath(lexer.GetText(), drive, directory, fileName, extension);
+            if (drive[0] == '\0' && directory[0] != '\\')
+            {
+                // Relative include: next to the file being parsed.
+                _splitpath(sourceName, drive, directory, fileName, extension);
+                sprintf(line, "%s%s%s", drive, directory, lexer.GetText());
+            }
+            else
+            {
+                std::strcpy(line, lexer.GetText());
+            }
+            ParseFile(line); // result ignored
+            lexer.Advance();
+            return true;
+        }
+
         // An included file shares the current section and can change it for subsequent keys.
         // Malformed input gets a warning; a key before the first section is skipped.
         // Retail: 0x065b17d0
         bool Parse(INILexer& lexer, const char* sourceName)
         {
             char first[0x40c];
-            char drive[0x100];
-            char directory[0x100];
             char tail[0x404];
-            char fileName[0x104];
-            char extension[0x104];
             char line[0xc04];
             char value[0x400];
 
@@ -552,18 +583,12 @@ namespace
                             return false;
                         }
                         BuildKey(line, first, tail);
-                        if (m_CurrentSection == nullptr)
-                            WarnSyntax(sourceName, "a key before the first section is skipped");
-                        else
-                            m_CurrentSection->AddKey(line, value);
+                        AddKey(line, value, sourceName);
                     }
                     else if (tailResult == INI_TOKEN_NEWLINE)
                     {
                         BuildKey(line, first, tail);
-                        if (m_CurrentSection == nullptr)
-                            WarnSyntax(sourceName, "a key before the first section is skipped");
-                        else
-                            m_CurrentSection->AddKey(line, nullptr);
+                        AddKey(line, nullptr, sourceName);
                     }
                     else
                     {
@@ -573,24 +598,9 @@ namespace
                     break;
                 }
                 case INI_TOKEN_INCLUDE:
-                {
-                    if (lexer.Next() != INI_TOKEN_WORD)
+                    if (!ParseInclude(lexer, sourceName))
                         return false;
-                    _splitpath(lexer.GetText(), drive, directory, fileName, extension);
-                    if (drive[0] == '\0' && directory[0] != '\\')
-                    {
-                        // Relative include: next to the file being parsed.
-                        _splitpath(sourceName, drive, directory, fileName, extension);
-                        sprintf(line, "%s%s%s", drive, directory, lexer.GetText());
-                    }
-                    else
-                    {
-                        std::strcpy(line, lexer.GetText());
-                    }
-                    ParseFile(line); // result ignored
-                    lexer.Advance();
                     break;
-                }
                 case INI_TOKEN_OPEN_BRACKET:
                 {
                     const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, PHRASE_MAX_LENGTH, first);
