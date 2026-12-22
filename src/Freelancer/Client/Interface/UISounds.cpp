@@ -148,6 +148,20 @@ void PlayOrRewindUISoundSlot(unsigned int slot)
     PlayOrRewindClientSoundArch(s_UISoundTable[slot], nullptr, nullptr);
 }
 
+void PlayButtonClickSound(int slot, std::string const& soundName)
+{
+    if (slot != -1)
+    {
+        PlayOrRewindUISoundSlot((unsigned)slot);
+    }
+    else if (!soundName.empty())
+    {
+        IDString soundID;
+        soundID.ID = CreateID(soundName.c_str());
+        PlayClientSoundArchIfIdle(LookupClientSoundArch(&soundID), nullptr, nullptr);
+    }
+}
+
 // Retail: 0x005646e0
 void StopUISoundSlot(unsigned int slot)
 {

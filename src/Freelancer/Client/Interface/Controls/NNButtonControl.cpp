@@ -626,14 +626,8 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
     if ((m_ButtonOptionBits & BUTTON_ENABLED) == 0)
         return false;
-    // While some control holds the mouse, a button whose WinControl parent does
-    // not hold it ignores the event.
-    if (m_Parent != nullptr && Win3DAnyCaptured())
-    {
-        CWinControl* const parentControl = m_Parent->AsWinControl();
-        if (parentControl != nullptr && !parentControl->IsCaptured())
-            return false;
-    }
+    if (IsMouseHeldElsewhere())
+        return false;
 
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
@@ -655,19 +649,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
             return true;
         }
 
-        // The click sound -- the UI sound slot, else the sound archetype named by
-        // a non-empty m_SoundName.
-        if (m_UISoundSlot != -1)
-        {
-            PlayOrRewindUISoundSlot((unsigned)m_UISoundSlot);
-        }
-        else if (!m_SoundName.empty())
-        {
-            IDString soundID;
-            soundID.ID = CreateID(m_SoundName.c_str());
-            Archetype::ISound* const arch = LookupClientSoundArch(&soundID);
-            PlayClientSoundArchIfIdle(arch, nullptr, nullptr);
-        }
+        PlayButtonClickSound(m_UISoundSlot, m_SoundName);
 
         if ((m_ButtonBits & BUTTON_DOUBLE_CLICK) != 0)
         {

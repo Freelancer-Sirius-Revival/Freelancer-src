@@ -631,6 +631,9 @@ protected:
     // Sends notification to the parent's SetProperty with this control and value. The parent's
     // answer; 0 without a parent that is a CWinControl.
     intptr_t TellParent(int notification, uintptr_t value = 0);
+    // Whether a control other than the parent holds the mouse; false without a parent that is a
+    // CWinControl.
+    bool IsMouseHeldElsewhere() const;
 
     CClientMeshHolder m_MeshHolder;
 public:

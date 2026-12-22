@@ -582,6 +582,14 @@ intptr_t CWinControl::TellParent(int notification, uintptr_t value)
     return parentControl->SetProperty(notification, reinterpret_cast<uintptr_t>(this), value);
 }
 
+bool CWinControl::IsMouseHeldElsewhere() const
+{
+    if (m_Parent == nullptr || !Win3DAnyCaptured())
+        return false;
+    CWinControl* const parentControl = m_Parent->AsWinControl();
+    return parentControl != nullptr && !parentControl->IsCaptured();
+}
+
 void CWinControl::PlaceAtOffset(Vector const& offset)
 {
     SetOffset(offset.x, offset.y, offset.z);

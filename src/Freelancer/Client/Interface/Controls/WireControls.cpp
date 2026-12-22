@@ -466,14 +466,8 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
     if ((m_ButtonState & WIRE_BUTTON_ENABLED) == 0)
         return false;
-    // While some control holds the mouse, a button whose CWinControl parent does not hold it
-    // ignores the event.
-    if (m_Parent != nullptr && Win3DAnyCaptured())
-    {
-        CWinControl* const parentControl = m_Parent->AsWinControl();
-        if (parentControl != nullptr && !parentControl->IsCaptured())
-            return false;
-    }
+    if (IsMouseHeldElsewhere())
+        return false;
 
     if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
     {
@@ -496,18 +490,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
             return true;
         }
 
-        // The click sound: the UI sound slot, else the sound archetype by name.
-        if (m_SoundSlot != -1)
-        {
-            PlayOrRewindUISoundSlot((unsigned)m_SoundSlot);
-        }
-        else
-        {
-            IDString soundID;
-            soundID.ID = CreateID(m_SoundName.c_str());
-            Archetype::ISound* const arch = LookupClientSoundArch(&soundID);
-            PlayClientSoundArchIfIdle(arch, nullptr, nullptr);
-        }
+        PlayButtonClickSound(m_SoundSlot, m_SoundName);
 
         if ((m_ButtonState & WIRE_BUTTON_DOUBLE_CLICK) != 0)
         {
