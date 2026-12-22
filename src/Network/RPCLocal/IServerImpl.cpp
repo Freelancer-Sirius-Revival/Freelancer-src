@@ -825,7 +825,7 @@ void IServerImpl::HandlePacket(CDAPacket* packet)
 // ---------------------------------------------------------------------------
 // The switch of IServerImpl::HandlePacket
 // ---------------------------------------------------------------------------
-bool RPCHandleIncomingPacket(CDAPacket* packet)
+void RPCHandleIncomingPacket(CDAPacket* packet)
 {
     // Every non-default slot of both jump tables has exactly one deliver in COMMON_PACKET_CODECS /
     // SERVER_PACKET_CODECS, and none of the default slots has one (ch1 defaults 3,6,7,9,a,b,c,d;
@@ -834,9 +834,9 @@ bool RPCHandleIncomingPacket(CDAPacket* packet)
     const RPCDeliverFn deliver = RPCFindClientBoundDeliver(packet->GetChannel(), packet->GetOpcode());
     if (deliver == nullptr)
     {
-        return false;
+        return;
     }
-    return deliver(packet, RPCSession().RealClient, RPCSession().RealChatClient);
+    deliver(packet, RPCSession().RealClient, RPCSession().RealChatClient);
 }
 
 // Export ordinal 41. HandlePacket's channel-2 case 3 calls it with (packet, the real

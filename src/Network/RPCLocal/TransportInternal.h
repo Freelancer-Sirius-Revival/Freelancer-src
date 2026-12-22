@@ -122,7 +122,7 @@ RPCConnection* RPCCreateConnection();
 // Incoming dispatch -- IServerImpl::HandlePacket
 // ===========================================================================
 // Returns true when the packet was routed into a real IClient / IChatClient method.
-bool RPCHandleIncomingPacket(CDAPacket* packet);
+void RPCHandleIncomingPacket(CDAPacket* packet);
 
 // ===========================================================================
 // The IClient proxy rpclocal exports.

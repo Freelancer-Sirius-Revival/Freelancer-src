@@ -33,8 +33,8 @@ class IChatClient;
 // ===========================================================================
 
 // Rebuilds the argument list out of the payload and makes the one call of its HandlePacket
-// case. Returns false when the packet cannot be delivered.
-typedef bool (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);
+// case. A packet that cannot be delivered makes no call.
+typedef void (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);
 
 // A client-bound codec of channel 1 or 2: its senders fill the packet through the Fill
 // functions of PayloadChannel1Internal.h or PayloadChannel2Internal.h, so the table holds only the deliver.
@@ -58,23 +58,23 @@ template<typename FnType>
 struct RPCCodecPacket;
 
 template<typename PacketType, typename... ArgsType>
-struct RPCCodecPacket<bool (*)(PacketType&, ArgsType...)>
+struct RPCCodecPacket<void (*)(PacketType&, ArgsType...)>
 {
     typedef PacketType Type;
 };
 
 // MSVC deduces an `auto` template argument naming a function as a function reference.
 template<typename PacketType, typename... ArgsType>
-struct RPCCodecPacket<bool (&)(PacketType&, ArgsType...)>
+struct RPCCodecPacket<void (&)(PacketType&, ArgsType...)>
 {
     typedef PacketType Type;
 };
 
 template<auto deliver>
-bool RPCDeliverAs(const CDAPacket* packet, IClient* client, IChatClient* chatClient)
+void RPCDeliverAs(const CDAPacket* packet, IClient* client, IChatClient* chatClient)
 {
     typedef typename RPCCodecPacket<decltype(deliver)>::Type PacketType;
-    return deliver(*static_cast<PacketType*>(packet), client, chatClient);
+    deliver(*static_cast<PacketType*>(packet), client, chatClient);
 }
 
 // Bare operator new(N) -- a size of 0 included -- and a copy of the bytes; the packet owns
@@ -121,14 +121,14 @@ class IChatServer;
 // Rebuilds the argument list out of the payload and makes the single IServer call of the
 // dispatcher's matching case. sessionID is the dispatcher's own argument, which stands in
 // wherever the session id was dropped.
-typedef bool (*RPCServerBoundDeliverFn)(const CDAPacket* packet, IServer* server, unsigned int sessionID);
+typedef void (*RPCServerBoundDeliverFn)(const CDAPacket* packet, IServer* server, unsigned int sessionID);
 
 // Passes the concrete packet and the session supplied by the pump to the server handler.
 template<auto deliver>
-bool RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int sessionID)
+void RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int sessionID)
 {
     typedef typename RPCCodecPacket<decltype(deliver)>::Type PacketType;
-    return deliver(*static_cast<PacketType*>(packet), server, sessionID);
+    deliver(*static_cast<PacketType*>(packet), server, sessionID);
 }
 
 // The senders fill these packets through the Fill overloads of PayloadChannel3Internal.h; the table
@@ -152,8 +152,7 @@ extern const unsigned int COMMON_SERVER_BOUND_CODEC_COUNT;
 const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode);
 
 // The client-side dispatcher for channels 1 and 3.
-// Returns true when the packet was routed into a real IServer method.
-bool RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID);
+void RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID);
 
 // Bodies of the exported non-virtual members IServerImpl::HandleCharacterInfo
 // (ch2 0x03) and IServerImpl::HandleDamageObject (ch2 0x05).

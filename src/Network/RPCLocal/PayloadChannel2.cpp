@@ -48,39 +48,35 @@ namespace
     // (LOCAL_CLIENT_ID, the payload's value converted to the slot's parameter type).
     template<typename PacketType, typename ParamType,
              void (IClient::*Method)(unsigned int, ParamType)>
-    bool DeliverValue(const PacketType& packet, IClient* client, IChatClient*)
+    void DeliverValue(const PacketType& packet, IClient* client, IChatClient*)
     {
-        (client->*Method)(LOCAL_CLIENT_ID, (ParamType)packet.Wire.Field_0x00);
-        return true;
+        (client->*Method)(LOCAL_CLIENT_ID, (ParamType)packet.Wire.Value);
     }
 
     // As DeliverValue, for the slots whose client id is a const reference.
     template<typename PacketType, typename ParamType,
              void (IClient::*Method)(const unsigned int&, ParamType)>
-    bool DeliverValueByRef(const PacketType& packet, IClient* client, IChatClient*)
+    void DeliverValueByRef(const PacketType& packet, IClient* client, IChatClient*)
     {
-        (client->*Method)(LOCAL_CLIENT_ID, (ParamType)packet.Wire.Field_0x00);
-        return true;
+        (client->*Method)(LOCAL_CLIENT_ID, (ParamType)packet.Wire.Value);
     }
 
     // (LOCAL_CLIENT_ID, Field_0x00, Field_0x04).
     template<typename PacketType,
              void (IClient::*Method)(unsigned int, unsigned int, unsigned int)>
-    bool DeliverPair(const PacketType& packet, IClient* client, IChatClient*)
+    void DeliverPair(const PacketType& packet, IClient* client, IChatClient*)
     {
         (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.Field_0x00, packet.Wire.Field_0x04);
-        return true;
     }
 
     // (LOCAL_CLIENT_ID, buffer, size): buffer first, then the length, in either payload order
     // (PayloadServerBlob or PayloadServerBlobReversed).
     template<typename PacketType,
              void (IClient::*Method)(unsigned int, const unsigned char*, unsigned int)>
-    bool DeliverBlob(const PacketType& packet, IClient* client, IChatClient*)
+    void DeliverBlob(const PacketType& packet, IClient* client, IChatClient*)
     {
         (client->*Method)(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(packet.Wire.Buffer),
                           packet.Wire.Size);
-        return true;
     }
 } // namespace
 
@@ -91,12 +87,12 @@ namespace
 // ===========================================================================
 void Fill(CServerSetShipArchPacket& packet, unsigned int shipArchID)
 {
-    packet.Wire.Field_0x00 = shipArchID;
+    packet.Wire.Value = shipArchID;
 }
 
 void Fill(CServerSendNNMessagePacket& packet, unsigned int messageID)
 {
-    packet.Wire.Field_0x00 = messageID;
+    packet.Wire.Value = messageID;
 }
 
 // ===========================================================================
@@ -104,19 +100,16 @@ void Fill(CServerSendNNMessagePacket& packet, unsigned int messageID)
 // ===========================================================================
 void Fill(CServerLoginResponsePacket& packet, unsigned char status)
 {
-    packet.Wire.Field_0x00 = status;
+    packet.Wire.Value = status;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverLoginResponse(const CServerLoginResponsePacket& packet,
+    void DeliverLoginResponse(const CServerLoginResponsePacket& packet,
                               IClient* client, IChatClient*)
     {
-        const PayloadServerByte& wire = packet.Wire;
-        const unsigned char status = wire.Field_0x00;
-        client->SendServerLoginResponse(LOCAL_CLIENT_ID, status);
-        return true;
+        client->SendServerLoginResponse(LOCAL_CLIENT_ID, packet.Wire.Value);
     }
 } // namespace
 
@@ -132,7 +125,7 @@ void Fill(CServerDestroyObjectPacket& packet, const ServerDestroyObjectInfo& inf
 // Helpers local to this file.
 namespace
 {
-    bool DeliverDestroyObject(const CServerDestroyObjectPacket& packet,
+    void DeliverDestroyObject(const CServerDestroyObjectPacket& packet,
                               IClient* client, IChatClient*)
     {
         const PayloadServerDestroyObject& wire = packet.Wire;
@@ -141,7 +134,6 @@ namespace
         // The byte zero-extended into the dword.
         info.DestroyType = wire.DestroyType;
         client->SendServerDestroyObject(LOCAL_CLIENT_ID, info);
-        return true;
     }
 } // namespace
 
@@ -157,11 +149,10 @@ void Fill(CServerLaunchPacket& packet, const ServerLaunchInfo& info)
 // Helpers local to this file.
 namespace
 {
-    bool DeliverLaunch(const CServerLaunchPacket& packet, IClient* client,
+    void DeliverLaunch(const CServerLaunchPacket& packet, IClient* client,
                        IChatClient*)
     {
         client->SendServerLaunch(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 } // namespace
 
@@ -170,25 +161,16 @@ namespace
 // ===========================================================================
 void Fill(CServerActivateObjectPacket& packet, const PayloadServerActivateObject& info)
 {
-    PayloadServerActivateObject& wire = packet.Wire;
-    wire.ObjectID = info.ObjectID;
-    wire.ActivateParam = info.ActivateParam;
-    wire.Activate = info.Activate;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverActivateObject(const CServerActivateObjectPacket& packet,
+    void DeliverActivateObject(const CServerActivateObjectPacket& packet,
                                IClient* client, IChatClient*)
     {
-        const PayloadServerActivateObject& wire = packet.Wire;
-        PayloadServerActivateObject info = {};
-        info.ObjectID = wire.ObjectID;
-        info.Activate = wire.Activate;
-        info.ActivateParam = wire.ActivateParam;
-        client->SendServerActivateObject(LOCAL_CLIENT_ID, info);
-        return true;
+        client->SendServerActivateObject(LOCAL_CLIENT_ID, packet.Wire);
     }
 } // namespace
 
@@ -198,24 +180,15 @@ namespace
 // The payload is ServerLandInfo as it stands (the generic three-dword shape on the wire).
 void Fill(CServerLandPacket& packet, const ServerLandInfo& info)
 {
-    ServerLandInfo& wire = packet.Wire;
-    wire.ShipID = info.ShipID;
-    wire.BaseID = info.BaseID;
-    wire.DockID = info.DockID;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverLand(const CServerLandPacket& packet, IClient* client, IChatClient*)
+    void DeliverLand(const CServerLandPacket& packet, IClient* client, IChatClient*)
     {
-        const ServerLandInfo& wire = packet.Wire;
-        ServerLandInfo info;
-        info.ShipID = wire.ShipID;
-        info.DockID = wire.DockID;
-        info.BaseID = wire.BaseID;
-        client->SendServerLand(LOCAL_CLIENT_ID, info);
-        return true;
+        client->SendServerLand(LOCAL_CLIENT_ID, packet.Wire);
     }
 } // namespace
 
@@ -226,22 +199,16 @@ namespace
 // ===========================================================================
 void Fill(CServerSystemSwitchOutPacket& packet, const ServerSystemSwitchOutInfo& info)
 {
-    packet.Wire.ShipID = info.ShipID;
-    packet.Wire.GateID = info.GateID;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverSystemSwitchOut(const CServerSystemSwitchOutPacket& packet,
+    void DeliverSystemSwitchOut(const CServerSystemSwitchOutPacket& packet,
                                 IClient* client, IChatClient*)
     {
-        const ServerSystemSwitchOutInfo& wire = packet.Wire;
-        ServerSystemSwitchOutInfo info;
-        info.ShipID = wire.ShipID;
-        info.GateID = wire.GateID;
-        client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, info);
-        return true;
+        client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, packet.Wire);
     }
 } // namespace
 
@@ -257,13 +224,12 @@ void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int
 // Helpers local to this file.
 namespace
 {
-    bool DeliverRequestCreateShipResp(const CServerRequestCreateShipRespPacket& packet,
+    void DeliverRequestCreateShipResp(const CServerRequestCreateShipRespPacket& packet,
                                       IClient* client, IChatClient*)
     {
         const PayloadServerRequestCreateShipResp& wire = packet.Wire;
         // The receiver pushes the byte zero-extended; the sender only ever stored a bool's 0/1.
         client->SendServerRequestCreateShipResp(LOCAL_CLIENT_ID, wire.Success != 0, wire.ShipID);
-        return true;
     }
 } // namespace
 
@@ -271,32 +237,18 @@ namespace
 // ch2 0x2c FLPACKET_SERVER_CREATEMINE
 // ===========================================================================
 // CREATEMINE and CREATECOUNTER use the same projectile record.
-void FillProjectile(ServerCreateProjectileInfo& wire, const ServerCreateProjectileInfo& info)
-{
-    wire.ObjID = info.ObjID;
-    wire.ArchetypeNickname = info.ArchetypeNickname;
-    wire.OwnerID = info.OwnerID;
-    wire.SubObjID = info.SubObjID;
-    wire.Position = info.Position;
-    wire.Orientation = info.Orientation;
-    wire.Velocity = info.Velocity;
-    wire.AngularVelocity = info.AngularVelocity;
-    wire.OwnerPlayer = info.OwnerPlayer;
-}
-
 void Fill(CServerCreateMinePacket& packet, const ServerCreateProjectileInfo& info)
 {
-    FillProjectile(packet.Wire, info);
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverCreateMine(const CServerCreateMinePacket& packet, IClient* client,
+    void DeliverCreateMine(const CServerCreateMinePacket& packet, IClient* client,
                            IChatClient*)
     {
         client->SendServerCreateMine(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 } // namespace
 
@@ -336,7 +288,7 @@ void Fill(CServerSetAddItemPacket& packet, int addResult, const EquipDesc& item)
 namespace
 {
     // Interns the hardpoint name before the packet releases its copy.
-    bool DeliverSetAddItem(const CServerSetAddItemPacket& packet, IClient* client,
+    void DeliverSetAddItem(const CServerSetAddItemPacket& packet, IClient* client,
                            IChatClient*)
     {
         const PayloadServerSetAddItem& wire = packet.Wire;
@@ -362,7 +314,6 @@ namespace
             desc.MakeInternal();
         }
         client->SendServerSetAddItem(LOCAL_CLIENT_ID, (int)wire.AddResult, desc);
-        return true;
     }
 } // namespace
 
@@ -381,14 +332,13 @@ void Fill(CServerSetRemoveItemPacket& packet, int removeResult, unsigned short i
 // Helpers local to this file.
 namespace
 {
-    bool DeliverSetRemoveItem(const CServerSetRemoveItemPacket& packet,
+    void DeliverSetRemoveItem(const CServerSetRemoveItemPacket& packet,
                               IClient* client, IChatClient*)
     {
         const PayloadServerSetRemoveItem& wire = packet.Wire;
         client->SendServerSetRemoveItem(LOCAL_CLIENT_ID, (int)wire.RemoveResult,
                                         (unsigned short)wire.ItemID,
                                         (int)wire.Count);
-        return true;
     }
 } // namespace
 
@@ -405,11 +355,10 @@ void Fill(CServerExplodeAsteroidMinePacket& packet, const MineExplosion& info)
 // Helpers local to this file.
 namespace
 {
-    bool DeliverExplodeAsteroidMine(const CServerExplodeAsteroidMinePacket& packet,
+    void DeliverExplodeAsteroidMine(const CServerExplodeAsteroidMinePacket& packet,
                                     IClient* client, IChatClient*)
     {
         client->SendServerExplodeAsteroidMine(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 } // namespace
 
@@ -429,7 +378,7 @@ void Fill(CServerSetMissionObjectiveStatePacket& packet, const ServerMissionObje
 // Helpers local to this file.
 namespace
 {
-    bool DeliverSetMissionObjectiveState(const CServerSetMissionObjectiveStatePacket& packet,
+    void DeliverSetMissionObjectiveState(const CServerSetMissionObjectiveStatePacket& packet,
                                          IClient* client, IChatClient*)
     {
         const PayloadServerSetMissionObjectiveState& wire = packet.Wire;
@@ -439,7 +388,6 @@ namespace
         info.ObjectiveIndex = (unsigned char)wire.ObjectiveIndex;
         info.State = (unsigned int)wire.State;
         client->SendServerSetMissionObjectiveState(LOCAL_CLIENT_ID, info);
-        return true;
     }
 } // namespace
 
@@ -448,21 +396,16 @@ namespace
 // ===========================================================================
 void Fill(CServerItemTractoredPacket& packet, const PayloadServerItemTractored& info)
 {
-    PayloadServerItemTractored& wire = packet.Wire;
-    wire.LootID = info.LootID;
-    wire.ShipID = info.ShipID;
-    wire.TractorEquipID = info.TractorEquipID;
-    wire.UnitsTaken = info.UnitsTaken;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverItemTractored(const CServerItemTractoredPacket& packet,
+    void DeliverItemTractored(const CServerItemTractoredPacket& packet,
                               IClient* client, IChatClient*)
     {
         client->SendServerItemTractored(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 } // namespace
 
@@ -481,7 +424,7 @@ void Fill(CServerRepairObjectPacket& packet, const ServerRepairObjectInfo& info)
 // Helpers local to this file.
 namespace
 {
-    bool DeliverRepairObject(const CServerRepairObjectPacket& packet, IClient* client,
+    void DeliverRepairObject(const CServerRepairObjectPacket& packet, IClient* client,
                              IChatClient*)
     {
         const PayloadServerRepairObject& wire = packet.Wire;
@@ -491,7 +434,6 @@ namespace
         info.EquipID = (unsigned short)wire.EquipID;
         info.Points = wire.Points;
         client->SendServerRepairObject(LOCAL_CLIENT_ID, info);
-        return true;
     }
 } // namespace
 
@@ -501,35 +443,26 @@ namespace
 // Built by CSrvEqObj::LightFuse and CSrvEqObj::UnlightFuse.
 void Fill(CServerBurnFusePacket& packet, const ServerBurnFuseInfo& info)
 {
-    ServerBurnFuseInfo& wire = packet.Wire;
-    wire.SourceID = info.SourceID;
-    wire.ObjectID = info.ObjectID;
-    wire.FuseID = info.FuseID;
-    wire.SubObjID = info.SubObjID;
-    wire.AtT = info.AtT;
-    wire.Lifetime = info.Lifetime;
-    wire.Lit = info.Lit;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverBurnFuse(const CServerBurnFusePacket& packet, IClient* client,
+    void DeliverBurnFuse(const CServerBurnFusePacket& packet, IClient* client,
                          IChatClient*)
     {
         client->SendServerBurnFuse(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
     // ===========================================================================
     // ch2 0x43 FLPACKET_SERVER_SET_STORY_CUE
     // Both the session id and the payload dword travel by reference.
     // ===========================================================================
-    bool DeliverSetStoryCue(const CServerSetStoryCuePacket& packet, IClient* client,
+    void DeliverSetStoryCue(const CServerSetStoryCuePacket& packet, IClient* client,
                             IChatClient*)
     {
-        client->SendServerSetStoryCue(LOCAL_CLIENT_ID, packet.Wire.Field_0x00);
-        return true;
+        client->SendServerSetStoryCue(LOCAL_CLIENT_ID, packet.Wire.Value);
     }
 } // namespace
 
@@ -551,7 +484,7 @@ void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int request
 namespace
 {
     // The request type is unsigned. Both reply bytes keep their sign.
-    bool DeliverRequestReturned(const CServerRequestReturnedPacket& packet,
+    void DeliverRequestReturned(const CServerRequestReturnedPacket& packet,
                                 IClient* client, IChatClient*)
     {
         const PayloadServerRequestReturned& wire = packet.Wire;
@@ -560,7 +493,6 @@ namespace
                        (int)wire.RequestType,       // zero-extended
                        (int)wire.Response,       // sign-extended
                        (int)wire.Extra);      // sign-extended
-        return true;
     }
 
 } // namespace
@@ -577,12 +509,11 @@ void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markT
 // Helpers local to this file.
 namespace
 {
-    bool DeliverMarkObj(const CServerMarkObjPacket& packet, IClient* client,
+    void DeliverMarkObj(const CServerMarkObjPacket& packet, IClient* client,
                         IChatClient*)
     {
         const PayloadServerMarkObj& wire = packet.Wire;
         client->SendServerMarkObj(LOCAL_CLIENT_ID, wire.ObjectID, (MarkObjMode)wire.MarkType);
-        return true;
     }
 } // namespace
 
@@ -592,16 +523,13 @@ namespace
 void Fill(CServerCfgInterfaceNotificationPacket& packet,
           const PayloadServerCfgInterfaceNotification& info)
 {
-    PayloadServerCfgInterfaceNotification& wire = packet.Wire;
-    wire.NotifType = info.NotifType;
-    wire.Param = info.Param;
-    wire.Enable = info.Enable;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverCfgInterfaceNotification(const CServerCfgInterfaceNotificationPacket& packet,
+    void DeliverCfgInterfaceNotification(const CServerCfgInterfaceNotificationPacket& packet,
                                          IClient* client, IChatClient*)
     {
         const PayloadServerCfgInterfaceNotification& wire = packet.Wire;
@@ -611,7 +539,6 @@ namespace
         // Delivered as 0 or 1.
         info.Enable = (unsigned char)((wire.Enable != 0) ? 1 : 0);
         client->SendServerCfgInterfaceNotification(LOCAL_CLIENT_ID, info);
-        return true;
     }
 } // namespace
 
@@ -638,12 +565,11 @@ void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverSetGuidedTarget(const CServerSetGuidedTargetPacket& packet,
+    void DeliverSetGuidedTarget(const CServerSetGuidedTargetPacket& packet,
                                 IClient* client, IChatClient*)
     {
         const PayloadServerSetGuidedTarget& wire = packet.Wire;
         client->SendServerSetGuidedTarget(LOCAL_CLIENT_ID, wire.GuidedID, wire.TargetID, wire.TargetSubObjID);
-        return true;
     }
 } // namespace
 
@@ -659,29 +585,26 @@ void Fill(CServerSetCameraPacket& packet, const PayloadServerSetCamera& info)
 // Helpers local to this file.
 namespace
 {
-    bool DeliverSetCamera(const CServerSetCameraPacket& packet, IClient* client,
+    void DeliverSetCamera(const CServerSetCameraPacket& packet, IClient* client,
                           IChatClient*)
     {
         client->SendServerSetCamera(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
     // ===========================================================================
     // ch2 0x4c FLPACKET_SERVER_REVERT_CAMERA / 0x58 FLPACKET_SERVER_CANCEL_MUSIC
     // Empty payloads. 0x4c takes the "1" by reference, 0x58 takes it by value.
     // ===========================================================================
-    bool DeliverRevertCamera(const CServerRevertCameraPacket&, IClient* client,
+    void DeliverRevertCamera(const CServerRevertCameraPacket&, IClient* client,
                              IChatClient*)
     {
         client->SendServerRevertCamera(LOCAL_CLIENT_ID);
-        return true;
     }
 
-    bool DeliverCancelMusic(const CServerCancelMusicPacket&, IClient* client,
+    void DeliverCancelMusic(const CServerCancelMusicPacket&, IClient* client,
                             IChatClient*)
     {
         client->SendServerCancelMusic(LOCAL_CLIENT_ID);
-        return true;
     }
 } // namespace
 
@@ -690,20 +613,16 @@ namespace
 // ===========================================================================
 void Fill(CServerUseItemPacket& packet, const PayloadServerUseItem& info)
 {
-    PayloadServerUseItem& wire = packet.Wire;
-    wire.ObjectID = info.ObjectID;
-    wire.EquipID = info.EquipID;
-    wire.Count = info.Count;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverUseItem(const CServerUseItemPacket& packet, IClient* client,
+    void DeliverUseItem(const CServerUseItemPacket& packet, IClient* client,
                         IChatClient*)
     {
         client->SendServerUseItem(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 } // namespace
 
@@ -711,20 +630,17 @@ namespace
 namespace
 {
 // ch2 0x49 FLPACKET_SERVER_SETHULLSTATUS.
-bool DeliverSetHullStatus(const CServerSetHullStatusPacket& packet,
+void DeliverSetHullStatus(const CServerSetHullStatusPacket& packet,
                           IClient* client, IChatClient*)
 {
     client->SendServerSetHullStatus(LOCAL_CLIENT_ID, packet.Wire.HullStatus);
-    return true;
 }
 
 // ch2 0x5a FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY: the payload byte, zero-extended.
-bool DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyPacket& packet,
+void DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyPacket& packet,
                                     IClient* client, IChatClient*)
 {
-    const PayloadServerByte& wire = packet.Wire;
-    client->SendServerGFMissionVendorWhyEmpty(LOCAL_CLIENT_ID, (unsigned int)wire.Field_0x00);
-    return true;
+    client->SendServerGFMissionVendorWhyEmpty(LOCAL_CLIENT_ID, (unsigned int)packet.Wire.Value);
 }
 
 // ===========================================================================
@@ -746,90 +662,80 @@ EquipDescVector ToEquipDescVector(const RPCEquipWireList& equipment)
 }
 
 // ch2 0x24 SETEQUIPMENT.
-bool DeliverSetEquipment(const CServerSetEquipmentPacket& packet, IClient* client,
+void DeliverSetEquipment(const CServerSetEquipmentPacket& packet, IClient* client,
                          IChatClient*)
 {
     client->SendServerSetEquipment(LOCAL_CLIENT_ID, ToEquipDescVector(packet.Wire));
-    return true;
 }
 
 // ch2 0x25 SETCARGO -- same fill and receiver as SETEQUIPMENT, one IClient slot apart.
-bool DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client,
+void DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client,
                      IChatClient*)
 {
     client->SendServerSetCargo(LOCAL_CLIENT_ID, ToEquipDescVector(packet.Wire));
-    return true;
 }
 
 // ch2 0x3d REMOTEOBJECTCARGOUPDATE.
-bool DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& packet,
+void DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& packet,
                                     IClient* client, IChatClient*)
 {
     const PayloadServerRemoteObjectCargoUpdate& wire = packet.Wire;
     client->SendServerRemoteObjectCargoUpdate(LOCAL_CLIENT_ID, wire.ObjectID,
                                               ToEquipDescVector(wire.Equipment), wire.Flag);
-    return true;
 }
 
 // ch2 0x48 SETCOLLISIONGROUPS.
-bool DeliverSetCollisionGroups(const CServerSetCollisionGroupsPacket& packet,
+void DeliverSetCollisionGroups(const CServerSetCollisionGroupsPacket& packet,
                                IClient* client, IChatClient*)
 {
     client->SendServerSetCollisionGroups(LOCAL_CLIENT_ID, packet.Wire);
-    return true;
 }
 
 // ch2 0x01 FLPACKET_SERVER_CONNECTRESPONSE.
-bool DeliverConnectResponse(const CServerConnectResponsePacket& packet,
+void DeliverConnectResponse(const CServerConnectResponsePacket& packet,
                             IClient* client, IChatClient*)
 {
     const PayloadServerConnectResponse& wire = packet.Wire;
     // The one channel-2 case with no leading 1 -- the payload dword goes alone.
     client->OnConnect(wire.ClientID);
-    return true;
 }
 
 // ch2 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED.
-bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
+void DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
                                IClient* client, IChatClient*)
 {
     client->SendServerCharSelectVerified(LOCAL_CLIENT_ID, packet.Wire);
-    return true;
 }
 
 // ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN
-bool DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
+void DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
                            IClient* client, IChatClient*)
 {
     client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, packet.Wire);
-    return true;
 }
 
 // ch2 0x2a FLPACKET_SERVER_ADJUSTATTITUDE.
-bool DeliverAdjustAttitude(const CServerAdjustAttitudePacket& packet,
+void DeliverAdjustAttitude(const CServerAdjustAttitudePacket& packet,
                            IClient* client, IChatClient*)
 {
     client->SendServerAdjustAttitude(LOCAL_CLIENT_ID, packet.Wire);
-    return true;
 }
 
 // ch2 0x53 FLPACKET_SERVER_FORMATION_UPDATE.
-bool DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
+void DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
                             IClient* client, IChatClient*)
 {
     client->SendServerFormationUpdate(LOCAL_CLIENT_ID, packet.Wire.LeaderID, packet.Wire.Offset);
-    return true;
 }
 
 // ch2 0x57 FLPACKET_SERVER_SET_MUSIC.
-bool DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
+void DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
                      IChatClient*)
 {
     const PayloadServerSetMusic& wire = packet.Wire;
     // The byte is pushed zero-extended; the sender only ever stores 0/1 there.
     client->SendServerSetMusic(LOCAL_CLIENT_ID, wire.SpaceMusic, wire.DangerMusic, wire.BattleMusic, wire.OverrideMusic,
                                wire.NoLoop != 0, wire.Fade);
-    return true;
 }
 
 // The player list's name copy: null test, then _wcsdup. The packet's destructor frees with the
@@ -849,34 +755,33 @@ wchar_t* RPCDupWide(const wchar_t* text)
 }
 
 // ch2 0x52 FLPACKET_SERVER_PLAYERLIST.
-bool DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
+void DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
                        IChatClient*)
 {
     const PayloadServerPlayerList& wire = packet.Wire;
     if (wire.Kind == PLAYER_LIST_KIND_CLEAR)
     {
         client->SendServerPlayerListClear(LOCAL_CLIENT_ID);
-        return true;
+        return;
     }
     if (wire.Kind == PLAYER_LIST_KIND_ENTRY)
     {
         client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, wire.Name, wire.PlayerID, wire.AlreadyPresent != 0);
-        return true;
+        return;
     }
     if (wire.Kind == PLAYER_LIST_KIND_DROP)
     {
         client->SendServerPlayerListRemove(LOCAL_CLIENT_ID, wire.PlayerID);
-        return true;
+        return;
     }
     // Any other kind (the constructor's 3 included) is discarded with no call.
-    return false;
 }
 }  // namespace
 
 // ch2 0x5a FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY: the reason's low byte.
 void Fill(CServerGFMissionVendorWhyEmptyPacket& packet, unsigned int reason)
 {
-    packet.Wire.Field_0x00 = (unsigned char)reason;
+    packet.Wire.Value = (unsigned char)reason;
 }
 
 // ch2 0x24 SETEQUIPMENT.
@@ -931,8 +836,7 @@ void Fill(CServerSystemSwitchInPacket& packet, const PayloadServerSystemSwitchIn
 // ch2 0x2a FLPACKET_SERVER_ADJUSTATTITUDE.
 void Fill(CServerAdjustAttitudePacket& packet, const PayloadServerAdjustAttitude& info)
 {
-    packet.Wire.VibeHandle = info.VibeHandle;
-    packet.Wire.Attitude = info.Attitude;
+    packet.Wire = info;
 }
 
 // ch2 0x53 FLPACKET_SERVER_FORMATION_UPDATE.
@@ -1090,16 +994,14 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
 namespace
 {
     // The receiver's seven tests, in this order; more than one can fire from one packet.
-    bool DeliverMiscObjUpdate(const CServerMiscObjUpdatePacket& packet,
+    void DeliverMiscObjUpdate(const CServerMiscObjUpdatePacket& packet,
                               IClient* client, IChatClient*)
     {
         const PayloadServerMiscObjUpdate* wire = &packet.Wire;
-        bool delivered = false;
 
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
             client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire->ObjectID, wire->Affiliation);
-            delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
         {
@@ -1111,37 +1013,30 @@ namespace
             {
                 client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire->ObjectID, wire->GroupID);
             }
-            delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
         {
             client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, wire->MissionID, wire->MissionSetBy);
-            delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
         {
             // The string inside the packet is passed by address, not copied out.
             client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, wire->Text);
-            delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
         {
             // Zero-extended.
             client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, wire->PlayerID, (int)wire->Rank);
-            delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
         {
             client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, wire->PlayerID, wire->SystemID);
-            delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
         {
             // Passed by address.
             client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, wire->IDs);
-            delivered = true;
         }
-        return delivered;
     }
 } // namespace
 
@@ -1168,7 +1063,7 @@ void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& d
 // Helpers local to this file.
 namespace
 {
-    bool DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
+    void DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
                              IChatClient*)
     {
         const PayloadServerDamageObject* wire = &packet.Wire;
@@ -1176,7 +1071,6 @@ namespace
         DamageList local;
         local = wire->Damage;
         client->SendServerDamageObject(LOCAL_CLIENT_ID, wire->ObjectID, local);
-        return true;
     }
 } // namespace
 
@@ -1236,14 +1130,14 @@ void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info)
 namespace
 {
     // The client receives a temporary array with the X and Y orientation components exchanged.
-    bool DeliverCreateLoot(const CServerCreateLootPacket& packet, IClient* client,
+    void DeliverCreateLoot(const CServerCreateLootPacket& packet, IClient* client,
                            IChatClient*)
     {
         const PayloadServerCreateLoot* wire = &packet.Wire;
         if (wire->Items.empty())
         {
             // An empty list drops the packet; the slot is never called.
-            return true;
+            return;
         }
         // The list comes from the one-byte count in the CREATELOOT request.
         const unsigned char count = (unsigned char)wire->Items.size();
@@ -1277,7 +1171,6 @@ namespace
         info.Items = items.data();
         info.Count = count;
         client->SendServerCreateLoot(LOCAL_CLIENT_ID, info);
-        return true;
     }
 
 } // namespace
@@ -1288,17 +1181,16 @@ namespace
 // ===========================================================================
 void Fill(CServerCreateCounterPacket& packet, const ServerCreateProjectileInfo& info)
 {
-    FillProjectile(packet.Wire, info);
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverCreateCounter(const CServerCreateCounterPacket& packet,
+    void DeliverCreateCounter(const CServerCreateCounterPacket& packet,
                               IClient* client, IChatClient*)
     {
         client->SendServerCreateCounter(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
 } // namespace
@@ -1309,26 +1201,16 @@ namespace
 // ===========================================================================
 void Fill(CServerCreateGuidedPacket& packet, const ServerCreateGuidedInfo& info)
 {
-    ServerCreateGuidedInfo& wire = packet.Wire;
-    wire.ObjID = info.ObjID;
-    wire.Position = info.Position;
-    wire.Orientation = info.Orientation;
-    wire.TargetID = info.TargetID;
-    wire.TargetSubObjID = info.TargetSubObjID;
-    wire.ArchetypeNickname = info.ArchetypeNickname;
-    wire.OwnerPlayer = info.OwnerPlayer;
-    wire.OwnerID = info.OwnerID;
-    wire.SubObjID = info.SubObjID;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverCreateGuided(const CServerCreateGuidedPacket& packet, IClient* client,
+    void DeliverCreateGuided(const CServerCreateGuidedPacket& packet, IClient* client,
                              IChatClient*)
     {
         client->SendServerCreateGuided(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
 } // namespace
@@ -1365,7 +1247,7 @@ void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScrip
 namespace
 {
     // A zero camera byte selects identity orientation. All other values keep the transform.
-    bool DeliverRequestSpaceScript(const CServerRequestSpaceScriptPacket& packet,
+    void DeliverRequestSpaceScript(const CServerRequestSpaceScriptPacket& packet,
                                    IClient* client, IChatClient*)
     {
         const PayloadServerRequestSpaceScript& wire = packet.Wire;
@@ -1386,7 +1268,6 @@ namespace
             } while (wire.Name[i++] != '\0');
         }
         client->SendServerRequestSpaceScript(LOCAL_CLIENT_ID, info);
-        return true;
     }
 
 } // namespace
@@ -1404,11 +1285,10 @@ void Fill(CServerSetDirectivePacket& packet, const PayloadServerSetDirective& in
 // Helpers local to this file.
 namespace
 {
-    bool DeliverSetDirective(const CServerSetDirectivePacket& packet, IClient* client,
+    void DeliverSetDirective(const CServerSetDirectivePacket& packet, IClient* client,
                              IChatClient*)
     {
         client->SendServerSetDirective(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
     // ===========================================================================
@@ -1479,7 +1359,7 @@ void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& inf
 namespace
 {
     // Passes a copy of the relations with their count as a byte.
-    bool DeliverSetReputation(const CServerSetReputationPacket& packet,
+    void DeliverSetReputation(const CServerSetReputationPacket& packet,
                               IClient* client, IChatClient*)
     {
         const PayloadServerSetReputation& wire = packet.Wire;
@@ -1508,7 +1388,6 @@ namespace
         info.Relations = items.empty() ? nullptr : items.data();
 
         client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
-        return true;
     }
 
 } // namespace
@@ -1546,7 +1425,7 @@ void Fill(CServerSetGroupFeelingsPacket& packet, const ServerSetGroupFeelingsInf
 namespace
 {
     // Passes a copy of the relations with their count as a byte.
-    bool DeliverSetGroupFeelings(const CServerSetGroupFeelingsPacket& packet,
+    void DeliverSetGroupFeelings(const CServerSetGroupFeelingsPacket& packet,
                                  IClient* client, IChatClient*)
     {
         const PayloadServerSetGroupFeelings& wire = packet.Wire;
@@ -1567,7 +1446,6 @@ namespace
         info.Relations = items.empty() ? nullptr : items.data();
 
         client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
-        return true;
     }
 
 } // namespace
@@ -1591,7 +1469,7 @@ void Fill(CServerReplaceMissionObjectivePacket& packet,
 namespace
 {
     // The packet carries the objective index and text. The client receives zero for the type.
-    bool DeliverReplaceMissionObjective(const CServerReplaceMissionObjectivePacket& packet,
+    void DeliverReplaceMissionObjective(const CServerReplaceMissionObjectivePacket& packet,
                                         IClient* client, IChatClient*)
     {
         const PayloadServerReplaceMissionObjective& wire = packet.Wire;
@@ -1603,7 +1481,6 @@ namespace
         RPCUnflattenFmtStr(info.Text, wire.TextBuffer, wire.TextSize);
 
         client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
-        return true;
     }
 
 } // namespace
@@ -1623,7 +1500,7 @@ void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& m
 // Helpers local to this file.
 namespace
 {
-    bool DeliverSetMissionMessage(const CServerSetMissionMessagePacket& packet,
+    void DeliverSetMissionMessage(const CServerSetMissionMessagePacket& packet,
                                   IClient* client, IChatClient*)
     {
         const PayloadServerSetMissionMessage& wire = packet.Wire;
@@ -1633,7 +1510,6 @@ namespace
         RPCUnflattenFmtStr(info.Text, wire.TextBuffer, wire.TextSize);
 
         client->SendServerSetMissionMessage(LOCAL_CLIENT_ID, info);
-        return true;
     }
 
 } // namespace
@@ -1668,7 +1544,7 @@ void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjec
 namespace
 {
     // Rebuilds a temporary array for the client.
-    bool DeliverSetMissionObjectives(const CServerSetMissionObjectivesPacket& packet,
+    void DeliverSetMissionObjectives(const CServerSetMissionObjectivesPacket& packet,
                                      IClient* client, IChatClient*)
     {
         const PayloadServerSetMissionObjectives* wire =
@@ -1695,7 +1571,6 @@ namespace
         info.Entries = entries.empty() ? nullptr : entries.data();
 
         client->SendServerSetMissionObjectives(LOCAL_CLIENT_ID, info);
-        return true;
     }
 } // namespace
 
@@ -1745,7 +1620,7 @@ namespace
 {
 
 // Only a costume hint is reconstructed. Other kinds reach the client as a null pointer.
-bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
+void DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
                      IChatClient*)
 {
     const PayloadServerLoadHint& wire = packet.Wire;
@@ -1762,7 +1637,6 @@ bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
     client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
 
     delete hint;
-    return true;
 }
 
 } // namespace
@@ -1789,7 +1663,7 @@ namespace
 {
 
 // Cargo updates omit the hardpoint and always describe an unequipped internal item.
-bool DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
+void DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
                               IClient* client, IChatClient*)
 {
     const PayloadServerObjectCargoUpdate& wire = packet.Wire;
@@ -1805,7 +1679,6 @@ bool DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
     desc.Mission = (wire.Mission != 0);
 
     client->SendServerObjectCargoUpdate(LOCAL_CLIENT_ID, wire.ObjectID, desc);
-    return true;
 }
 
 } // namespace
@@ -1877,7 +1750,7 @@ namespace
 {
 
 // The client receives a signed text count and a fixed false value for receiverIsOwnShip.
-bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
+void DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
                      IChatClient*)
 {
     const PayloadServerSendComm& wire = packet.Wire;
@@ -1894,7 +1767,6 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
                                // A literal 0, not ReceiverIsOwnShip, which is written and
                                // never read.
                                false);
-    return true;
 }
 
 // ===========================================================================
@@ -1941,7 +1813,7 @@ void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info)
 namespace
 {
 
-bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
+void DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
                         IChatClient*)
 {
     const PayloadServerCreateSolar* wire =
@@ -1964,7 +1836,6 @@ bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
                                                    wire->Attitude);
     }
     client->SendServerCreateSolar(LOCAL_CLIENT_ID, info);
-    return true;
 }
 
 } // namespace
@@ -2030,7 +1901,7 @@ namespace
 {
 
 // Applies multiplayer reputation before the client sees the ship.
-bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
+void DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
                        IChatClient*)
 {
     const PayloadServerCreateShip* wire =
@@ -2062,7 +1933,6 @@ bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
                                                    wire->Attitude);
     }
     client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
-    return true;
 }
 
 } // namespace
@@ -2123,10 +1993,10 @@ bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, un
 // Helpers local to this file.
 namespace
 {
-    bool DeliverCharacterInfo(const CDAPCharacterInfo& packet,
+    void DeliverCharacterInfo(const CDAPCharacterInfo& packet,
                               IClient* client, IChatClient*)
     {
-        return RPCHandleCharacterInfo(&packet, client, LOCAL_CLIENT_ID);
+        RPCHandleCharacterInfo(&packet, client, LOCAL_CLIENT_ID);
     }
 } // namespace
 

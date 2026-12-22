@@ -1019,7 +1019,7 @@ class CClientRequestDifficultyScalePacket : public CDAPacket
 public:
     CClientRequestDifficultyScalePacket() : CDAPacket(FLPACKET_CLIENT_REQDIFFICULTYSCALE)
     {
-        Wire.Field_0x00 = 1.0f;
+        Wire.Value = 1.0f;
     }
     PayloadClientFloat Wire{};
 };

@@ -32,13 +32,13 @@
 // One dword written by value.
 struct PayloadServerDword
 {
-    unsigned int Field_0x00;
+    unsigned int Value;
 };
 
 // One byte.
 struct PayloadServerByte
 {
-    unsigned char Field_0x00;
+    unsigned char Value;
 };
 
 // Two dwords by value.

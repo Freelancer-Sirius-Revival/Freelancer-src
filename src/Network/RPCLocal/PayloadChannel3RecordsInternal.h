@@ -31,13 +31,13 @@
 // 0x35, 0x3b, 0x41, 0x45, 0x46, 0x47.
 struct PayloadClientDword
 {
-    unsigned int Field_0x00;
+    unsigned int Value;
 };
 
 // One float. ch3 0x3b REQHULLSTATUS, 0x46 REQDIFFICULTYSCALE.
 struct PayloadClientFloat
 {
-    float Field_0x00;
+    float Value;
 };
 
 // Three dwords. ch3 0x11 GFGOODSELL, 0x3c GFGOODVAPORIZED, 0x2f SETMANEUVER, 0x3f HAIL.

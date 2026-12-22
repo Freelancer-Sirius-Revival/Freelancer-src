@@ -25,7 +25,7 @@
 template<FLPacket ID>
 inline void Fill(CLocalPacket<ID, PayloadServerDword>& packet, unsigned int value)
 {
-    packet.Wire.Field_0x00 = value;
+    packet.Wire.Value = value;
 }
 
 // A packet whose payload is two dwords, the sender's two values in order: SETSTARTROOM,

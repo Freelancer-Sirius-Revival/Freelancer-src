@@ -20,7 +20,7 @@
 template<FLPacket ID>
 inline void Fill(CLocalPacket<ID, PayloadClientDword>& packet, unsigned int value)
 {
-    packet.Wire.Field_0x00 = value;
+    packet.Wire.Value = value;
 }
 
 void Fill(CClientLoginPacket& packet, const LoginInfo& info);

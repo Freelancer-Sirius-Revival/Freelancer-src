@@ -34,13 +34,7 @@
 // ===========================================================================
 void Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
 {
-    CommonUpdateObjectInfo& wire = packet.Wire;
-    wire.State = info.State;
-    wire.ObjectID = info.ObjectID;
-    wire.Position = info.Position;
-    wire.Orientation = info.Orientation;
-    wire.Timestamp = info.Timestamp;
-    wire.Throttle = info.Throttle;
+    packet.Wire = info;
 }
 
 // The IServer sender's record (IServerImpl::SPObjUpdate): the fields copy across by name, the
@@ -59,15 +53,14 @@ void Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
 // Helpers local to this file.
 namespace
 {
-    bool DeliverUpdateObject(const CCommonUpdateObjectPacket& packet, IClient* client,
+    void DeliverUpdateObject(const CCommonUpdateObjectPacket& packet, IClient* client,
                              IChatClient*)
     {
         client->SendCommonUpdateObject(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
     // SPObjUpdate widens the float timestamp back to double.
-    bool DeliverUpdateObjectToServer(const CCommonUpdateObjectPacket& packet, IServer* server,
+    void DeliverUpdateObjectToServer(const CCommonUpdateObjectPacket& packet, IServer* server,
                                      unsigned int sessionID)
     {
         const CommonUpdateObjectInfo& wire = packet.Wire;
@@ -79,7 +72,6 @@ namespace
         BitCopy(info.Throttle, wire.Throttle);
         info.State = wire.State;
         server->SPObjUpdate(info, sessionID);
-        return true;
     }
 } // namespace
 
@@ -96,18 +88,16 @@ void Fill(CCommonFireWeaponPacket& packet, const FireWeaponInfo& info)
 // Helpers local to this file.
 namespace
 {
-    bool DeliverFireWeapon(const CCommonFireWeaponPacket& packet, IClient* client,
+    void DeliverFireWeapon(const CCommonFireWeaponPacket& packet, IClient* client,
                            IChatClient*)
     {
         client->SendCommonFireWeapon(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
-    bool DeliverFireWeaponToServer(const CCommonFireWeaponPacket& packet, IServer* server,
+    void DeliverFireWeaponToServer(const CCommonFireWeaponPacket& packet, IServer* server,
                                    unsigned int sessionID)
     {
         server->FireWeapon(sessionID, packet.Wire);
-        return true;
     }
 } // namespace
 
@@ -116,28 +106,22 @@ namespace
 // ===========================================================================
 void Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
 {
-    SetTargetInfo& wire = packet.Wire;
-    wire.ObjectID = info.ObjectID;
-    wire.SubObjID = info.SubObjID;
-    wire.TargetObjectID = info.TargetObjectID;
-    wire.TargetSubObjID = info.TargetSubObjID;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverSetTarget(const CCommonSetTargetPacket& packet, IClient* client,
+    void DeliverSetTarget(const CCommonSetTargetPacket& packet, IClient* client,
                           IChatClient*)
     {
         client->SendCommonSetTarget(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
-    bool DeliverSetTargetToServer(const CCommonSetTargetPacket& packet, IServer* server,
+    void DeliverSetTargetToServer(const CCommonSetTargetPacket& packet, IServer* server,
                                   unsigned int sessionID)
     {
         server->SetTarget(sessionID, packet.Wire);
-        return true;
     }
 
     // ===========================================================================
@@ -179,29 +163,27 @@ void Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const vo
 namespace
 {
     // The client receives the message under its local ID regardless of the target.
-    bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
+    void DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
                         IChatClient* chatClient)
     {
         const PayloadCommonChatMsg& wire = packet.Wire;
         chatClient->SendCommonChatMsg(ChatID(LOCAL_CLIENT_ID), ChatID(wire.SenderID),
                                       wire.Size, wire.Buffer);
-        return true;
     }
 
     // Only the player ID from the session identifies the sender.
-    bool DeliverChatMsgToServer(const CCommonChatMsgPacket& packet, IServer*,
+    void DeliverChatMsgToServer(const CCommonChatMsgPacket& packet, IServer*,
                                 unsigned int sessionID)
     {
         IChatServer* const chatServer = RPCSession().RealChatServer;
         if (chatServer == nullptr)
         {
-            return false;
+            return;
         }
         const PayloadCommonChatMsg& wire = packet.Wire;
         const ChatID sender((unsigned short)sessionID);
         const ChatID target(wire.TargetID);
         chatServer->SubmitChat(sender, wire.Size, wire.Buffer, target, NO_CHAT_SYSTEM_ID);
-        return true;
     }
 } // namespace
 
@@ -229,18 +211,16 @@ namespace
         return info;
     }
 
-    bool DeliverActivateEquip(const CCommonActivateEquipPacket& packet,
+    void DeliverActivateEquip(const CCommonActivateEquipPacket& packet,
                               IClient* client, IChatClient*)
     {
         client->SendCommonActivateEquip(LOCAL_CLIENT_ID, ToInfo(packet.Wire));
-        return true;
     }
 
-    bool DeliverActivateEquipToServer(const CCommonActivateEquipPacket& packet, IServer* server,
+    void DeliverActivateEquipToServer(const CCommonActivateEquipPacket& packet, IServer* server,
                                       unsigned int sessionID)
     {
         server->ActivateEquip(sessionID, ToInfo(packet.Wire));
-        return true;
     }
 } // namespace
 
@@ -268,18 +248,16 @@ namespace
         return info;
     }
 
-    bool DeliverActivateCruise(const CCommonActivateCruisePacket& packet,
+    void DeliverActivateCruise(const CCommonActivateCruisePacket& packet,
                                IClient* client, IChatClient*)
     {
         client->SendCommonActivateCruise(LOCAL_CLIENT_ID, ToInfo(packet.Wire));
-        return true;
     }
 
-    bool DeliverActivateCruiseToServer(const CCommonActivateCruisePacket& packet, IServer* server,
+    void DeliverActivateCruiseToServer(const CCommonActivateCruisePacket& packet, IServer* server,
                                        unsigned int sessionID)
     {
         server->ActivateCruise(sessionID, ToInfo(packet.Wire));
-        return true;
     }
 } // namespace
 
@@ -309,18 +287,16 @@ namespace
         return info;
     }
 
-    bool DeliverGoTradelane(const CCommonGoTradeLanePacket& packet, IClient* client,
+    void DeliverGoTradelane(const CCommonGoTradeLanePacket& packet, IClient* client,
                             IChatClient*)
     {
         client->SendCommonGoTradeLane(LOCAL_CLIENT_ID, ToInfo(packet.Wire));
-        return true;
     }
 
-    bool DeliverGoTradelaneToServer(const CCommonGoTradeLanePacket& packet, IServer* server,
+    void DeliverGoTradelaneToServer(const CCommonGoTradeLanePacket& packet, IServer* server,
                                     unsigned int sessionID)
     {
         server->GoTradelane(sessionID, ToInfo(packet.Wire));
-        return true;
     }
 } // namespace
 
@@ -348,20 +324,18 @@ void Fill(CCommonStopTradeLanePacket& packet, ServerBound, unsigned int shipID,
 // Helpers local to this file.
 namespace
 {
-    bool DeliverStopTradelane(const CCommonStopTradeLanePacket& packet,
+    void DeliverStopTradelane(const CCommonStopTradeLanePacket& packet,
                               IClient* client, IChatClient*)
     {
         const PayloadCommonStopTradelane& wire = packet.Wire;
         client->SendCommonStopTradeLane(LOCAL_CLIENT_ID, wire.ShipID, wire.TradelaneRing1, wire.TradelaneRing2);
-        return true;
     }
 
-    bool DeliverStopTradelaneToServer(const CCommonStopTradeLanePacket& packet, IServer* server,
+    void DeliverStopTradelaneToServer(const CCommonStopTradeLanePacket& packet, IServer* server,
                                       unsigned int sessionID)
     {
         const PayloadCommonStopTradelane& wire = packet.Wire;
         server->StopTradelane(sessionID, wire.ShipID, wire.TradelaneRing1, wire.TradelaneRing2);
-        return true;
     }
 
     // ===========================================================================
@@ -371,82 +345,73 @@ namespace
 
     // Toward the server: (session, Buffer, Size) to the packet's IServer method.
     template<typename PacketType, void (IServer::*Method)(unsigned int, unsigned char*, int)>
-    bool DeliverBufferToServer(const PacketType& packet, IServer* server, unsigned int sessionID)
+    void DeliverBufferToServer(const PacketType& packet, IServer* server, unsigned int sessionID)
     {
         (server->*Method)(sessionID, static_cast<unsigned char*>(packet.Wire.Buffer), (int)packet.Wire.Size);
-        return true;
     }
 
     // op 0x11 FLPACKET_COMMON_SET_WEAPON_GROUP
-    bool DeliverSetWeaponGroup(const CCommonSetWeaponGroupPacket& packet,
+    void DeliverSetWeaponGroup(const CCommonSetWeaponGroupPacket& packet,
                                IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
         client->SendCommonSetWeaponGroup(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
-        return true;
     }
 
     // op 0x13 FLPACKET_COMMON_SET_VISITED_STATE
-    bool DeliverSetVisitedState(const CCommonSetVisitedStatePacket& packet,
+    void DeliverSetVisitedState(const CCommonSetVisitedStatePacket& packet,
                                 IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
         client->SendCommonSetVisitedState(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
-        return true;
     }
 
     // op 0x16 FLPACKET_COMMON_REQUEST_BEST_PATH
-    bool DeliverRequestBestPath(const CCommonRequestBestPathPacket& packet,
+    void DeliverRequestBestPath(const CCommonRequestBestPathPacket& packet,
                                 IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
         client->SendCommonRequestBestPath(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
-        return true;
     }
 
     // op 0x17 FLPACKET_COMMON_REQUEST_GROUP_POSITIONS
-    bool DeliverRequestGroupPositions(const CCommonRequestGroupPositionsPacket& packet,
+    void DeliverRequestGroupPositions(const CCommonRequestGroupPositionsPacket& packet,
                                       IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
         client->SendCommonRequestGroupPositions(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
-        return true;
     }
 
     // op 0x18 FLPACKET_COMMON_REQUEST_PLAYER_STATS
-    bool DeliverRequestPlayerStats(const CCommonRequestPlayerStatsPacket& packet,
+    void DeliverRequestPlayerStats(const CCommonRequestPlayerStatsPacket& packet,
                                    IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
         client->SendCommonRequestPlayerStats(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
-        return true;
     }
 
     // op 0x19 FLPACKET_COMMON_SET_MISSION_LOG
-    bool DeliverSetMissionLog(const CCommonSetMissionLogPacket& packet,
+    void DeliverSetMissionLog(const CCommonSetMissionLogPacket& packet,
                               IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
         client->SendCommonSetMissionLog(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
-        return true;
     }
 
     // op 0x1a FLPACKET_COMMON_REQUEST_RANK_LEVEL
-    bool DeliverRequestRankLevel(const CCommonRequestRankLevelPacket& packet,
+    void DeliverRequestRankLevel(const CCommonRequestRankLevelPacket& packet,
                                  IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
         client->SendCommonRequestRankLevel(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
-        return true;
     }
 
     // op 0x1c FLPACKET_COMMON_SET_INTERFACE_STATE
-    bool DeliverSetInterfaceState(const CCommonSetInterfaceStatePacket& packet,
+    void DeliverSetInterfaceState(const CCommonSetInterfaceStatePacket& packet,
                                   IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
         client->SendCommonSetInterfaceState(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
-        return true;
     }
 } // namespace
 
@@ -539,7 +504,7 @@ namespace
         return desc;
     }
 
-    bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* client,
+    void DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* client,
                             IChatClient*)
     {
         const PayloadCommonPlayerTrade& wire = packet.Wire;
@@ -547,38 +512,38 @@ namespace
         {
         case PLAYER_TRADE_INITIATE_TRADE:
             client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, wire.ShipID);
-            return true;
+            break;
         case PLAYER_TRADE_TERMINATE_TRADE:
             client->SendCommonPlayerTradeTerminateTrade(LOCAL_CLIENT_ID, (int)wire.Reason);
-            return true;
+            break;
         case PLAYER_TRADE_SET_TRADE_MONEY:
             client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID, wire.ShipID, wire.Money);
-            return true;
+            break;
         case PLAYER_TRADE_ADD_TRADE_EQUIP:
             client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID, wire.ShipID, ToTradeEquip(wire));
-            return true;
+            break;
         case PLAYER_TRADE_DEL_TRADE_EQUIP:
             client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID, wire.ShipID, ToTradeEquip(wire));
-            return true;
+            break;
         case PLAYER_TRADE_REQUEST_TRADE:
             client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, wire.ShipID);
-            return true;
+            break;
         case PLAYER_TRADE_ACCEPT_TRADE:
             // The byte goes out zero-extended; the sender only ever stored a bool's 0/1.
             client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, wire.ShipID, wire.Accepted != 0);
-            return true;
+            break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
             client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, wire.ShipID);
-            return true;
+            break;
         default:
-            // Any other sub-type falls out and the packet is dropped.
-            return false;
+            // A packet with any other sub-type is dropped.
+            break;
         }
     }
 
     // SET_TRADE_MONEY sends Money only, ACCEPT_TRADE the flag only; STOP_TRADE_REQUEST passes
     // ShipID in place of the session id.
-    bool DeliverPlayerTradeToServer(const CCommonPlayerTradePacket& packet, IServer* server,
+    void DeliverPlayerTradeToServer(const CCommonPlayerTradePacket& packet, IServer* server,
                                     unsigned int sessionID)
     {
         const PayloadCommonPlayerTrade& wire = packet.Wire;
@@ -586,31 +551,31 @@ namespace
         {
         case PLAYER_TRADE_INITIATE_TRADE:
             server->InitiateTrade(sessionID, wire.ShipID);
-            return true;
+            break;
         case PLAYER_TRADE_TERMINATE_TRADE:
             server->TerminateTrade(sessionID, (TradeEndReason)wire.Reason);
-            return true;
+            break;
         case PLAYER_TRADE_SET_TRADE_MONEY:
             server->SetTradeMoney(sessionID, wire.Money);
-            return true;
+            break;
         case PLAYER_TRADE_ADD_TRADE_EQUIP:
             server->AddTradeEquip(sessionID, ToTradeEquip(wire));
-            return true;
+            break;
         case PLAYER_TRADE_DEL_TRADE_EQUIP:
             server->DelTradeEquip(sessionID, ToTradeEquip(wire));
-            return true;
+            break;
         case PLAYER_TRADE_REQUEST_TRADE:
             server->RequestTrade(sessionID, wire.ShipID);
-            return true;
+            break;
         case PLAYER_TRADE_ACCEPT_TRADE:
             server->AcceptTrade(sessionID, wire.Accepted != 0);
-            return true;
+            break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
             server->StopTradeRequest(wire.ShipID);
-            return true;
+            break;
         default:
-            // Any other sub-type falls out and the packet is dropped.
-            return false;
+            // A packet with any other sub-type is dropped.
+            break;
         }
     }
 } // namespace
@@ -639,18 +604,16 @@ namespace
         return info;
     }
 
-    bool DeliverJettisonCargo(const CCommonJettisonCargoPacket& packet,
+    void DeliverJettisonCargo(const CCommonJettisonCargoPacket& packet,
                               IClient* client, IChatClient*)
     {
         client->SendCommonJettisonCargo(LOCAL_CLIENT_ID, ToInfo(packet.Wire));
-        return true;
     }
 
-    bool DeliverJettisonCargoToServer(const CCommonJettisonCargoPacket& packet, IServer* server,
+    void DeliverJettisonCargoToServer(const CCommonJettisonCargoPacket& packet, IServer* server,
                                       unsigned int sessionID)
     {
         server->JettisonCargo(sessionID, ToInfo(packet.Wire));
-        return true;
     }
 } // namespace
 
@@ -675,18 +638,16 @@ namespace
         return info;
     }
 
-    bool DeliverActivateThrusters(const CCommonActivateThrustersPacket& packet,
+    void DeliverActivateThrusters(const CCommonActivateThrustersPacket& packet,
                                   IClient* client, IChatClient*)
     {
         client->SendCommonActivateThrusters(LOCAL_CLIENT_ID, ToInfo(packet.Wire));
-        return true;
     }
 
-    bool DeliverActivateThrustersToServer(const CCommonActivateThrustersPacket& packet,
+    void DeliverActivateThrustersToServer(const CCommonActivateThrustersPacket& packet,
                                           IServer* server, unsigned int sessionID)
     {
         server->ActivateThrusters(sessionID, ToInfo(packet.Wire));
-        return true;
     }
 } // namespace
 
@@ -714,7 +675,7 @@ void Fill(CCommonPopUpDialogPacket& packet, ServerBound, PopUpButton buttons)
 // Helpers local to this file.
 namespace
 {
-    bool DeliverPopUpDialog(const CCommonPopUpDialogPacket& packet, IClient* client,
+    void DeliverPopUpDialog(const CCommonPopUpDialogPacket& packet, IClient* client,
                             IChatClient*)
     {
         const PayloadCommonPopUpDialog& wire = packet.Wire;
@@ -723,16 +684,14 @@ namespace
         RPCUnflattenFmtStr(title, wire.TitleData, wire.TitleSize);
         RPCUnflattenFmtStr(text, wire.TextData, wire.TextSize);
         client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire.Buttons);
-        return true;
     }
 
     // Only Buttons is forwarded; the two FmtStr blocks (zero from the IServer sender) are not
     // read.
-    bool DeliverPopUpDialogToServer(const CCommonPopUpDialogPacket& packet, IServer* server,
+    void DeliverPopUpDialogToServer(const CCommonPopUpDialogPacket& packet, IServer* server,
                                     unsigned int sessionID)
     {
         server->PopUpDialog(sessionID, (PopUpButton)packet.Wire.Buttons);
-        return true;
     }
 } // namespace
 
@@ -742,27 +701,22 @@ namespace
 // The packet holds its own copy of the target ids.
 void Fill(CCommonTractorObjectsPacket& packet, const TractorObjectsInfo& info)
 {
-    TractorObjectsInfo& wire = packet.Wire;
-    wire.ObjectID = info.ObjectID;
-    wire.TractorEquipID = info.TractorEquipID;
-    wire.TargetIDs = info.TargetIDs;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
 namespace
 {
-    bool DeliverTractorObjects(const CCommonTractorObjectsPacket& packet,
+    void DeliverTractorObjects(const CCommonTractorObjectsPacket& packet,
                                IClient* client, IChatClient*)
     {
         client->SendCommonTractorObjects(LOCAL_CLIENT_ID, packet.Wire);
-        return true;
     }
 
-    bool DeliverTractorObjectsToServer(const CCommonTractorObjectsPacket& packet,
+    void DeliverTractorObjectsToServer(const CCommonTractorObjectsPacket& packet,
                                        IServer* server, unsigned int sessionID)
     {
         server->TractorObjects(sessionID, packet.Wire);
-        return true;
     }
 } // namespace
 
