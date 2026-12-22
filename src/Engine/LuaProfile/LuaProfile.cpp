@@ -53,7 +53,7 @@ private:
 // Variables local to this file.
 namespace
 {
-    // The helpers count only strings and numbers, starting at zero. Keep the tabs in the scripts.
+    // Return the i-th string or number of the globals and of a table.
     char s_GetProfileLine[] =
         "function __get_profile_line (i)\tlocal n, v = nextvar(nil)\twhile n do\t\tlocal t = type(v);\t\t"
         "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
@@ -100,8 +100,8 @@ enum LuaValueTag : unsigned int
     LUA_DOUBLE_VALUE = 6,
     LUA_STRING_VALUE = 9,
 
-    // An integer tag has LUA_TAG_INTEGER set and 0x4000 clear. Its low bits select the 64-bit
-    // payload, else LUA_TAG_SIGNED selects the signed or the unsigned 32-bit payload.
+    // An integer tag has LUA_TAG_INTEGER set and 0x4000 clear. LUA_TAG_KIND_INT64 in its low bits
+    // means 64 bits, else LUA_TAG_SIGNED tells signed from unsigned 32 bits.
     LUA_TAG_INTEGER = 0x1000,
     LUA_TAG_SIGNED = 0x8000,
     LUA_TAG_KIND_MASK = 0xfff,
@@ -111,7 +111,7 @@ enum LuaValueTag : unsigned int
 // Helpers local to this file.
 namespace
 {
-    // Integer tags select a signed or unsigned payload. Unknown tags pass numeric zero.
+    // An unknown tag gives 0.
     void PushInvokeArg(FLuaTaggedValue* argument)
     {
         unsigned int tag = argument->Tag;
@@ -138,8 +138,7 @@ namespace
         lua_pushnumber(number);
     }
 
-    // The tail of ReadLine. The value string is fetched after the key copy, and not at all when
-    // the key alone fills the buffer.
+    // "key = value", or the length of that when there is no buffer.
     int FormatKeyValue(char* buffer, unsigned int bufferSize, const char* key, lua_Object valueObj)
     {
         if (buffer == nullptr || bufferSize == 0)
@@ -197,20 +196,18 @@ CFLuaObject::~CFLuaObject()
     CloseLuaVm();
 }
 
-// Clear the current state so lua_open creates a private VM for this instance.
+// lua_open creates a new virtual machine only when none is current.
 void CFLuaObject::OpenLuaVm()
 {
     lua_State* previous = lua_setstate(nullptr);
     lua_open();
     lua_dostring(s_GetProfileLine);
     lua_dostring(s_GetTableLine);
-    // lua_seterrormethod installs LuaErrorMessage as _ERRORMESSAGE.
     lua_pushcfunction(&LuaErrorMessage);
     lua_seterrormethod();
     m_LuaState = lua_setstate(previous);
 }
 
-// m_SectionList and m_LuaState are left as they are; the object is freed right after.
 // Retail: 0x06801080
 void CFLuaObject::CloseLuaVm()
 {
@@ -232,13 +229,13 @@ void CFLuaObject::CloseLuaVm()
         lua_setstate(previous);
 }
 
-// A failed lookup leaves this VM current. Once the call starts, its status is ignored.
-// Lua accepts numbers as strings, so numeric results also take the string path.
+// A missing function leaves this object's virtual machine current. An error in the function itself
+// is not reported. A number is returned as a string.
 // Retail: 0x06801690
 Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue* outValue,
                                            int argc, FLuaTaggedValue* const* argv)
 {
-    // Lua 3.2 takes char* for read-only strings, hence the const_casts in this file.
+    // Lua 3.2 takes char* for strings it only reads.
     lua_State* previous = lua_setstate(m_LuaState);
     lua_Object func = lua_getglobal(const_cast<char*>(name));
     if (func == LUA_NOOBJECT || lua_isfunction(func) == 0)
@@ -279,7 +276,7 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
     return GR_OK;
 }
 
-// With zero flags, run the file in this instance and return GR_OK even if Lua reports an error.
+// Runs the file; an error in it is not reported.
 Genresult DACOM_API CFLuaObject::LoadFile(const char* path, unsigned int flags)
 {
     if (flags != 0)
@@ -291,7 +288,7 @@ Genresult DACOM_API CFLuaObject::LoadFile(const char* path, unsigned int flags)
     return GR_OK;
 }
 
-// Each global table is a section. A callback can stop the walk by returning zero.
+// Each global table is a section. A callback that returns 0 ends the walk.
 // Retail: 0x068011b0
 int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void* context)
 {
@@ -311,8 +308,7 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
             IProfileParser* parser = this;
             if (enumCb(parser, name, context) == 0)
             {
-                // A callback result of 0 returns without restoring the previous Lua state (as a
-                // failed InvokeGlobal lookup does).
+                // This object's virtual machine stays current here.
                 return 0;
             }
         }
@@ -323,8 +319,7 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
     return 1;
 }
 
-// "$" selects globals. Other names must resolve to tables and get unlocked Lua references.
-// A valid flags value requires a non-null name.
+// "$" opens the globals, any other name a table. name must not be null.
 // Retail: 0x06801250
 void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
 {
@@ -348,7 +343,6 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
             lua_pushobject(table);
             int ref = lua_ref(0);
             handle = new (std::nothrow) SectionHandle{};
-            // The new handle is tested like the "$" branch above, and the answer is null.
             if (handle != nullptr)
                 handle->LuaRef = ref;
         }
@@ -364,7 +358,6 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
     return handle;
 }
 
-// Only release handles found in this instance's list.
 int DACOM_API CFLuaObject::CloseSection(void* handle)
 {
     SectionHandle* target = static_cast<SectionHandle*>(handle);
@@ -398,8 +391,7 @@ int DACOM_API CFLuaObject::CloseSection(void* handle)
 // Helpers local to this file.
 namespace
 {
-    // Formats line index of the table behind luaRef into buffer and returns the bytes copied; zero
-    // when the table or the line does not exist.
+    // Returns the number of characters, or 0 when there is no such table or line.
     int ReadTableLine(int luaRef, int index, char* buffer, unsigned int bufferSize)
     {
         lua_Object table = lua_getref(luaRef);
@@ -424,8 +416,7 @@ namespace
     }
 } // namespace
 
-// For globals the lookup only pushes the index and returns zero. Only the table path calls the
-// Lua helper and formats a line.
+// Always returns 0 for the globals.
 int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsigned int bufferSize)
 {
     SectionHandle* target = static_cast<SectionHandle*>(handle);
@@ -450,8 +441,7 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
     return copied;
 }
 
-// The length counts bytes copied after any truncation. Pass a null buffer or zero size to
-// measure the full string.
+// Returns the number of characters copied; without a buffer, the length of the value.
 int DACOM_API CFLuaObject::GetString(void* handle, const char* key, char* buffer, unsigned int bufferSize)
 {
     SectionHandle* target = static_cast<SectionHandle*>(handle);

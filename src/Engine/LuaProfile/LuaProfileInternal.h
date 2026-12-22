@@ -1,7 +1,4 @@
-// Private component names, registration constants and open section handles.
-//
-// The ABI that other modules see is src/include/LuaProfile/LuaProfile.h; the implementation is in
-// LuaProfile.cpp.
+// Declarations of luaprofile.dll's own source.
 //
 // Retail: luaprofile.dll.
 
@@ -15,11 +12,11 @@ static const char INNER_ILUA[] = "ILua";
 static const char INNER_PROFILE_PARSER[] = "IProfileParser";
 static const char INNER_AGGREGATE[] = "IAggregateComponent";
 
-// No Lua reference; lua_ref gives this value for nil.
+// What lua_ref returns for nil.
 static const int NO_LUA_REF = -1;
 
 struct SectionHandle
 {
     SectionHandle* Next;
-    int LuaRef;  // NO_LUA_REF for globals, otherwise an unlocked reference to a table.
+    int LuaRef;  // NO_LUA_REF for the globals, else a reference to the table
 };

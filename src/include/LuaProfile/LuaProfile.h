@@ -1,5 +1,5 @@
-// LuaProfile exposes ILua and shares IProfileParser with DACOM's INI parser.
-// FLuaTaggedValue carries arguments and results for ILua only.
+// luaprofile.dll: ILua, which runs Lua scripts, and IProfileParser, the INI interface that DACOM's
+// parser also implements.
 //
 // Retail: luaprofile.dll.
 
@@ -8,7 +8,7 @@
 #include "DACOM/DACOM.h"
 
 
-// Tags 5, 6 and 9 select FloatValue, Number and String. Only the active payload is defined.
+// An argument or a result of ILua. Tag 5 selects FloatValue, 6 Number and 9 String.
 struct FLuaTaggedValue
 {
     unsigned int Tag;
@@ -24,7 +24,7 @@ struct FLuaTaggedValue
     } Payload;
 };
 
-// InvokeGlobal calls a Lua global by name. The caller owns the returned string copy.
+// Calls a global function. The caller frees a returned string.
 struct ILua : IDAComponent
 {
     virtual Genresult DACOM_API InvokeGlobal(const char* name, FLuaTaggedValue* outValue,
@@ -33,10 +33,10 @@ struct ILua : IDAComponent
 
 typedef int(DACOM_API* SectionEnumCallback)(void* parser, const char* name, void* context);
 
-// LoadFile and EnumerateSections apply to both INI sections and Lua global tables.
+// A section of an INI file, or a global table of a Lua script.
 struct IProfileParser : IDAComponent
 {
-    // The only flags value OpenSection answers; any other gives null.
+    // The only flags that OpenSection accepts.
     enum : unsigned int
     {
         OPEN_SECTION_FLAGS = 3
