@@ -19,11 +19,29 @@
 ColorRGBA8 g_ListBoxShadeRGBA = {0x37, 0x49, 0x5a, 0xff};
 ColorRGBA8 g_ListBoxLightRGBA = {0x9b, 0xcd, 0xff, 0xff};
 
-// Constants local to this file.
+// Constants and helpers local to this file.
 namespace
 {
     // The rows a new or re-created list shows.
     constexpr int DEFAULT_VISIBLE_ROWS = 0x10;
+
+    // The frame's top and left edges in the dark shade, right and bottom in the light one;
+    // alpha is forced to 0xff (glColor3ubv).
+    void DrawFrameLines(float left, float top, float right, float bottom)
+    {
+        Win3DBegin(WIN3D_LINES);
+        Win3DColor3Ub(g_ListBoxShadeRGBA.r, g_ListBoxShadeRGBA.g, g_ListBoxShadeRGBA.b);
+        Win3DVertex3f(left, top, 0.0f);
+        Win3DVertex3f(right, top, 0.0f);
+        Win3DVertex3f(left, top, 0.0f);
+        Win3DVertex3f(left, bottom, 0.0f);
+        Win3DColor3Ub(g_ListBoxLightRGBA.r, g_ListBoxLightRGBA.g, g_ListBoxLightRGBA.b);
+        Win3DVertex3f(right, top, 0.0f);
+        Win3DVertex3f(right, bottom, 0.0f);
+        Win3DVertex3f(left, bottom, 0.0f);
+        Win3DVertex3f(right, bottom, 0.0f);
+        Win3DEnd();
+    }
 } // namespace
 
 // Retail: 0x005a2100
@@ -139,6 +157,42 @@ void CUIListBoxBase::Update()
     HoverIndex = FirstVisible + row;
 }
 
+// The row in the colour of its state, its text trimmed on the right to boxWidth pixels.
+void CUIListBoxBase::DrawRow(int index, float* origin, int boxWidth)
+{
+    // Selected, pulsing highlight, else the HUD chrome colour.
+    ColorRGBA8 color = {0, 0, 0, 0};
+    if (SelectedIndex == index)
+    {
+        color = g_NNPaletteAmber;
+    }
+    else if (HighlightIndex == index)
+    {
+        NNUIPulseBlend(&color);
+    }
+    else
+    {
+        color = g_HUDChromeColorRGBA;
+    }
+    FontAtlasSetDrawColor((unsigned)PackRGBA(color));
+
+    CFontStringChild* const row = Items[index];
+    if (row == nullptr)
+        return;
+    wchar_t const* const text = row->GetTextBuffer();
+    if (text == nullptr)
+        return;
+
+    int textExtent[2] = {0, 0};
+    Font->MeasureString(textExtent, text, -1);
+    int overflow = 0;
+    if (textExtent[0] > boxWidth)
+        overflow = textExtent[0] - boxWidth;
+    // Paint takes the overflow as its right trim.
+    float const overflowF = (float)overflow;
+    row->Paint(origin, 0.0f, overflowF);
+}
+
 // Trim each row to the projected width. Selection takes precedence over the pulsing highlight.
 // Retail: 0x005a2360
 void CUIListBoxBase::Draw()
@@ -164,38 +218,7 @@ void CUIListBoxBase::Draw()
         end = ItemCount;
     for (; index < end; ++index)
     {
-        // Selected, pulsing highlight, else the HUD chrome colour.
-        ColorRGBA8 color = {0, 0, 0, 0};
-        if (SelectedIndex == index)
-        {
-            color = g_NNPaletteAmber;
-        }
-        else if (HighlightIndex == index)
-        {
-            NNUIPulseBlend(&color);
-        }
-        else
-        {
-            color = g_HUDChromeColorRGBA;
-        }
-        FontAtlasSetDrawColor((unsigned)PackRGBA(color));
-
-        CFontStringChild* const row = Items[index];
-        if (row != nullptr)
-        {
-            wchar_t const* const text = row->GetTextBuffer();
-            if (text != nullptr)
-            {
-                int textExtent[2] = {0, 0};
-                Font->MeasureString(textExtent, text, -1);
-                int overflow = 0;
-                if (textExtent[0] > boxWidth)
-                    overflow = textExtent[0] - boxWidth;
-                // Paint takes the overflow as its right trim.
-                float const overflowF = (float)overflow;
-                row->Paint(origin, 0.0f, overflowF);
-            }
-        }
+        DrawRow(index, origin, boxWidth);
 
         // The line height converts as unsigned here.
         unsigned const lineHeight = (unsigned)Font->GetLineHeight();
@@ -216,22 +239,7 @@ void CUIListBoxBase::Draw()
     float bottom = (float)((double)frameHeight + top);
 
     if (DrawFrame)
-    {
-        // Top and left edges in the dark shade, right and bottom in the light one; alpha is
-        // forced to 0xff (glColor3ubv).
-        Win3DBegin(WIN3D_LINES);
-        Win3DColor3Ub(g_ListBoxShadeRGBA.r, g_ListBoxShadeRGBA.g, g_ListBoxShadeRGBA.b);
-        Win3DVertex3f(left, top, 0.0f);
-        Win3DVertex3f(right, top, 0.0f);
-        Win3DVertex3f(left, top, 0.0f);
-        Win3DVertex3f(left, bottom, 0.0f);
-        Win3DColor3Ub(g_ListBoxLightRGBA.r, g_ListBoxLightRGBA.g, g_ListBoxLightRGBA.b);
-        Win3DVertex3f(right, top, 0.0f);
-        Win3DVertex3f(right, bottom, 0.0f);
-        Win3DVertex3f(left, bottom, 0.0f);
-        Win3DVertex3f(right, bottom, 0.0f);
-        Win3DEnd();
-    }
+        DrawFrameLines(left, top, right, bottom);
 
     if (DrawRowRules)
     {

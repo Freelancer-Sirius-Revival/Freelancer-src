@@ -77,6 +77,12 @@ private:
     float m_RotationSpeed;         // radians per second added to the yaw while rotation is on
 
 private:
+    // The pixel rectangle (left, top, right, bottom) of the box of HalfExtents around centre.
+    // False when a corner lies outside the render surface.
+    bool ProjectWindowRect(Vector const& centre, int (&outRect)[4]) const;
+    // The mesh pass in colour, scaled by scale.
+    void DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colour, float scale);
+
     CNNStaticControl(CNNStaticControl const&) = delete;
     CNNStaticControl& operator=(CNNStaticControl const&) = delete;
 };

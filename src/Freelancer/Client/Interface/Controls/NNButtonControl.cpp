@@ -504,44 +504,7 @@ void CNNButtonControl::Draw()
     bool const savedSelected = (m_ButtonBits & BUTTON_SELECTED) != 0;
 
     if (m_Spin)
-    {
-        // The spin. With a positive speed the angle runs forward while BUTTON_HOVERED is
-        // set, otherwise it winds back to 0 the short way (up through 359, down through 1).
-        double const frame = GetClientFrameTimeCapped();
-        if (m_SpinSpeed > 0.0f)
-        {
-            double const step = frame * m_SpinSpeed;
-            if ((m_ButtonBits & BUTTON_HOVERED) != 0)
-            {
-                m_SpinAngle = (float)(step + m_SpinAngle);
-            }
-            else if (m_SpinAngle > 180.0f)
-            {
-                double const angle = step + step + m_SpinAngle;
-                m_SpinAngle = (float)angle;
-                if (angle > SPIN_REST_HIGH_DEGREES)
-                    m_SpinAngle = 0.0f;
-            }
-            else
-            {
-                double const angle = m_SpinAngle - (step + step);
-                m_SpinAngle = (float)angle;
-                if (angle < SPIN_REST_LOW_DEGREES)
-                    m_SpinAngle = 0.0f;
-            }
-        }
-        // Wrap into (-360, 360).
-        if (m_SpinAngle >= 360.0f)
-            m_SpinAngle = m_SpinAngle - 360.0f;
-        else if (m_SpinAngle <= -360.0f)
-            m_SpinAngle = m_SpinAngle + 360.0f;
-
-        // RotateMatrix({0, angle, 0}) onto the instance.
-        Vector angles = {0.0f, m_SpinAngle, 0.0f};
-        Matrix spun = RotateMatrix(angles);
-        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &spun);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-    }
+        UpdateSpin();
 
     // The colours. Glow starts black.
     ColorRGBA8 glow = {0, 0, 0, 0};
@@ -615,6 +578,46 @@ void CNNButtonControl::Draw()
     // BUTTON_SELECTED goes back to what it was before the inactive arm could clear it.
     m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (savedSelected ? BUTTON_SELECTED : 0));
     PostDraw();
+}
+
+// With a positive speed the angle runs forward while BUTTON_HOVERED is set, otherwise it winds
+// back to 0 the short way (up through 359, down through 1).
+void CNNButtonControl::UpdateSpin()
+{
+    double const frame = GetClientFrameTimeCapped();
+    if (m_SpinSpeed > 0.0f)
+    {
+        double const step = frame * m_SpinSpeed;
+        if ((m_ButtonBits & BUTTON_HOVERED) != 0)
+        {
+            m_SpinAngle = (float)(step + m_SpinAngle);
+        }
+        else if (m_SpinAngle > 180.0f)
+        {
+            double const angle = step + step + m_SpinAngle;
+            m_SpinAngle = (float)angle;
+            if (angle > SPIN_REST_HIGH_DEGREES)
+                m_SpinAngle = 0.0f;
+        }
+        else
+        {
+            double const angle = m_SpinAngle - (step + step);
+            m_SpinAngle = (float)angle;
+            if (angle < SPIN_REST_LOW_DEGREES)
+                m_SpinAngle = 0.0f;
+        }
+    }
+    // Wrap into (-360, 360).
+    if (m_SpinAngle >= 360.0f)
+        m_SpinAngle = m_SpinAngle - 360.0f;
+    else if (m_SpinAngle <= -360.0f)
+        m_SpinAngle = m_SpinAngle + 360.0f;
+
+    // RotateMatrix({0, angle, 0}) onto the instance.
+    Vector angles = {0.0f, m_SpinAngle, 0.0f};
+    Matrix spun = RotateMatrix(angles);
+    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &spun);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
 // Retail: 0x0055b8a0

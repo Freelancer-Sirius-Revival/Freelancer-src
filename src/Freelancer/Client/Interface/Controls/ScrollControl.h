@@ -99,6 +99,12 @@ public:
     bool ScrollByWheel(int lines);
 
 private:
+    // The value moved by one button step within the range, and reported when it moved.
+    void StepTowardMax();
+    void StepTowardMin();
+    // The mouse capture ends and held, the flag of the part it was for, is cleared.
+    void ReleasePart(bool& held);
+
     ScrollControlPart m_Back;         // "back_*"
     ScrollControlPart m_Next;         // "nextb_*"
     ScrollControlPart m_Prev;         // "prevb_*"

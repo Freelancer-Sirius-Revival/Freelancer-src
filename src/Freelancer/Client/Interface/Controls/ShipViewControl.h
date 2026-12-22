@@ -198,6 +198,17 @@ private:
     std::vector<ShipViewHPEntry> m_HPList;
 
 private:
+    // One frame of the rotation by m_RotSpeed; without a speed the ship keeps the object's
+    // orientation.
+    void TurnShip();
+    // With no equipment shown, re-centres a hull that is much longer on one axis than on the
+    // others. turned holds the hull's rotation; its translation is overwritten.
+    void CentreOnLongestAxis(Transform& turned);
+    // The name that comes first in m_HPList; the first of names when the list has none of them.
+    char const* FindFirstListed(std::vector<char const*> const& names) const;
+    // The caption table row for the hardpoint whose types m_HPTypes holds, -1 for none.
+    int FindCaptionRow() const;
+
     CShipViewControl(CShipViewControl const&) = delete;
     CShipViewControl& operator=(CShipViewControl const&) = delete;
 };

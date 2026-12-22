@@ -108,6 +108,9 @@ protected:
     int m_UISoundSlot;               // UI sound slot of m_SoundName; ctor 0
 
 private:
+    // One frame of the m_Spin rotation: m_SpinAngle and the instance's orientation.
+    void UpdateSpin();
+
     CNNButtonControl(CNNButtonControl const&) = delete;
     CNNButtonControl& operator=(CNNButtonControl const&) = delete;
 };

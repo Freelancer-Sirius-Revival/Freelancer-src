@@ -300,103 +300,7 @@ void CBaseRichTextWin::Draw()
     EnsureSurface();
 
     if ((m_SurfaceDirty || m_LayoutDirty) && m_PixelWidth > 0 && m_PixelHeight > 0)
-    {
-        SelectClipRgn(m_Surface.Dc, nullptr);
-        RECT fill;
-        fill.left = 0;
-        fill.top = 0;
-        fill.right = m_Surface.Width;
-        fill.bottom = m_Surface.Height;
-        HBRUSH const brush = CreateSolidBrush(0);
-        FillRect(m_Surface.Dc, &fill, brush);
-        if (brush != nullptr)
-            DeleteObject(brush);
-
-        if (m_ScrollBarV != nullptr)
-        {
-            m_ScrollBarV->SetPage((float)m_PixelHeight);
-            m_ScrollBarV->SetStep((float)(m_PixelHeight / SCROLL_STEPS_PER_PAGE));
-        }
-
-        RebuildLayoutIfDirty();
-
-        switch (m_AlignMode)
-        {
-        case RICH_ALIGN_TOP:
-            m_Trc.SetOriginV(0);
-            m_Trc.SetOriginH(-m_ScrollX);
-            break;
-        case RICH_ALIGN_MIDDLE:
-            m_Trc.SetOriginV((m_PixelHeight - m_LayoutHeight) / 2);
-            m_Trc.SetOriginH(-m_ScrollX);
-            break;
-        case RICH_ALIGN_BOTTOM:
-            m_Trc.SetOriginV(m_PixelHeight - m_LayoutHeight);
-            m_Trc.SetOriginH(-m_ScrollX);
-            break;
-        default:
-            break;
-        }
-
-        m_Trc.ResetToDefault();
-        m_Trc.SetPosV(0);
-        m_Trc.SetPosH(0);
-        m_LayoutList.Execute(m_Trc, true);
-
-        // Read the 16-bit DIB back out of the bitmap: deselect it, GetDIBits, reselect it.
-        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
-        unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
-        struct DibInfo
-        {
-            BITMAPINFOHEADER Header;
-            RGBQUAD Colors[1];
-        };
-        DibInfo info;
-        memset(&info, 0, sizeof(info));
-        info.Header.biSize = sizeof(info.Header);
-        info.Header.biWidth = m_Surface.Width;
-        info.Header.biHeight = -m_Surface.Height;
-        info.Header.biPlanes = 1;
-        info.Header.biBitCount = SURFACE_BITS_PER_PIXEL;
-        info.Header.biSizeImage = bufferBytes;
-        SelectObject(m_Surface.Dc, m_Surface.PreviousObject);
-        int const lines = GetDIBits(m_Surface.Dc, m_Surface.Bitmap, 0,
-                                    (UINT)m_Surface.Height, buffer,
-                                    reinterpret_cast<BITMAPINFO*>(&info), 0);
-        SelectObject(m_Surface.Dc, m_Surface.Bitmap);
-
-        // Every drawn (non-black) pixel gets the A1 bit.
-        if (lines != 0)
-        {
-            unsigned char* row = buffer;
-            for (int y = 0; y < m_Surface.Height; ++y)
-            {
-                unsigned short* const pixels = reinterpret_cast<unsigned short*>(row);
-                for (int x = 0; x < m_Surface.Width; ++x)
-                {
-                    if (pixels[x] != 0)
-                        pixels[x] = (unsigned short)(pixels[x] | PIXEL_ALPHA_BIT);
-                }
-                row += m_Pitch;
-            }
-        }
-
-        if (!m_SkipUpload && m_Image != nullptr)
-        {
-            // A1R5G5B5; the lookup's result is not tested.
-            unsigned long format = (unsigned long)PixelFormatFromD3D(0);
-            PixelFormatFind(&format, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
-            Genresult const result = m_Image->SetFromBuffer(
-                buffer, &format, (unsigned long)m_Surface.Width,
-                (unsigned long)m_Surface.Height, (unsigned long)m_Pitch);
-            if (result == 0)
-                m_SurfaceDirty = false;
-            else
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
-                      "Failed to set BigImage from a buffer.\n");
-        }
-        operator delete(buffer);
-    }
+        RedrawSurface();
 
     DrawStaticMesh();
 
@@ -418,28 +322,131 @@ void CBaseRichTextWin::Draw()
         m_Image->Draw(&src, &dest);
 
         if (m_DrawFrame)
-        {
-            Win3DDisable(WIN3D_DEPTH_TEST);
-            Win3DDisable(WIN3D_CULL_FACE);
-            DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
-            DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-            DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-            Win3DBindModelview(nullptr, &Placement);
-            Win3DColor4Ubv(m_FrameColor);
-            Win3DDisable(WIN3D_TEXTURE2D);
-            Win3DBegin(WIN3D_LINE_LOOP);
-            Win3DVertex3f(0.0f, 0.0f, 0.0f);
-            Win3DVertex3f(m_NormWidth, 0.0f, 0.0f);
-            Win3DVertex3f(m_NormWidth, -m_NormHeight, 0.0f);
-            Win3DVertex3f(0.0f, -m_NormHeight, 0.0f);
-            Win3DEnd();
-            Win3DEnable(WIN3D_DEPTH_TEST);
-            Win3DSetDepthWrite(true);
-        }
+            DrawFrameLines();
     }
 
     DrawChildren();
     PostDraw();
+}
+
+// The bitmap is black where nothing is drawn. The image gets the alpha bit for every other pixel.
+void CBaseRichTextWin::RedrawSurface()
+{
+    SelectClipRgn(m_Surface.Dc, nullptr);
+    RECT fill;
+    fill.left = 0;
+    fill.top = 0;
+    fill.right = m_Surface.Width;
+    fill.bottom = m_Surface.Height;
+    HBRUSH const brush = CreateSolidBrush(0);
+    FillRect(m_Surface.Dc, &fill, brush);
+    if (brush != nullptr)
+        DeleteObject(brush);
+
+    if (m_ScrollBarV != nullptr)
+    {
+        m_ScrollBarV->SetPage((float)m_PixelHeight);
+        m_ScrollBarV->SetStep((float)(m_PixelHeight / SCROLL_STEPS_PER_PAGE));
+    }
+
+    RebuildLayoutIfDirty();
+
+    switch (m_AlignMode)
+    {
+    case RICH_ALIGN_TOP:
+        m_Trc.SetOriginV(0);
+        m_Trc.SetOriginH(-m_ScrollX);
+        break;
+    case RICH_ALIGN_MIDDLE:
+        m_Trc.SetOriginV((m_PixelHeight - m_LayoutHeight) / 2);
+        m_Trc.SetOriginH(-m_ScrollX);
+        break;
+    case RICH_ALIGN_BOTTOM:
+        m_Trc.SetOriginV(m_PixelHeight - m_LayoutHeight);
+        m_Trc.SetOriginH(-m_ScrollX);
+        break;
+    default:
+        break;
+    }
+
+    m_Trc.ResetToDefault();
+    m_Trc.SetPosV(0);
+    m_Trc.SetPosH(0);
+    m_LayoutList.Execute(m_Trc, true);
+
+    // Read the 16-bit DIB back out of the bitmap: deselect it, GetDIBits, reselect it.
+    unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
+    unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
+    struct DibInfo
+    {
+        BITMAPINFOHEADER Header;
+        RGBQUAD Colors[1];
+    };
+    DibInfo info;
+    memset(&info, 0, sizeof(info));
+    info.Header.biSize = sizeof(info.Header);
+    info.Header.biWidth = m_Surface.Width;
+    info.Header.biHeight = -m_Surface.Height;
+    info.Header.biPlanes = 1;
+    info.Header.biBitCount = SURFACE_BITS_PER_PIXEL;
+    info.Header.biSizeImage = bufferBytes;
+    SelectObject(m_Surface.Dc, m_Surface.PreviousObject);
+    int const lines = GetDIBits(m_Surface.Dc, m_Surface.Bitmap, 0,
+                                (UINT)m_Surface.Height, buffer,
+                                reinterpret_cast<BITMAPINFO*>(&info), 0);
+    SelectObject(m_Surface.Dc, m_Surface.Bitmap);
+
+    // Every drawn (non-black) pixel gets the A1 bit.
+    if (lines != 0)
+    {
+        unsigned char* row = buffer;
+        for (int y = 0; y < m_Surface.Height; ++y)
+        {
+            unsigned short* const pixels = reinterpret_cast<unsigned short*>(row);
+            for (int x = 0; x < m_Surface.Width; ++x)
+            {
+                if (pixels[x] != 0)
+                    pixels[x] = (unsigned short)(pixels[x] | PIXEL_ALPHA_BIT);
+            }
+            row += m_Pitch;
+        }
+    }
+
+    if (!m_SkipUpload && m_Image != nullptr)
+    {
+        // A1R5G5B5; the lookup's result is not tested.
+        unsigned long format = (unsigned long)PixelFormatFromD3D(0);
+        PixelFormatFind(&format, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
+        Genresult const result = m_Image->SetFromBuffer(
+            buffer, &format, (unsigned long)m_Surface.Width,
+            (unsigned long)m_Surface.Height, (unsigned long)m_Pitch);
+        if (result == 0)
+            m_SurfaceDirty = false;
+        else
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
+                  "Failed to set BigImage from a buffer.\n");
+    }
+    operator delete(buffer);
+}
+
+void CBaseRichTextWin::DrawFrameLines()
+{
+    Win3DDisable(WIN3D_DEPTH_TEST);
+    Win3DDisable(WIN3D_CULL_FACE);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    Win3DBindModelview(nullptr, &Placement);
+    Win3DColor4Ubv(m_FrameColor);
+    Win3DDisable(WIN3D_TEXTURE2D);
+    Win3DBegin(WIN3D_LINE_LOOP);
+    Win3DVertex3f(0.0f, 0.0f, 0.0f);
+    Win3DVertex3f(m_NormWidth, 0.0f, 0.0f);
+    Win3DVertex3f(m_NormWidth, -m_NormHeight, 0.0f);
+    Win3DVertex3f(0.0f, -m_NormHeight, 0.0f);
+    Win3DEnd();
+    Win3DEnable(WIN3D_DEPTH_TEST);
+    Win3DSetDepthWrite(true);
 }
 
 // Scroll the axis reported by the sender. Horizontal scrolling also applies the current vertical
@@ -823,73 +830,7 @@ void CBaseRichTextWin::EnsureSurface()
     int const surfaceW = RoundSurfaceSize(m_PixelWidth);
     int const surfaceH = RoundSurfaceSize(m_PixelHeight);
     if (surfaceH > 0 && surfaceW > 0 && (m_Surface.Height != surfaceH || m_Surface.Width != surfaceW))
-    {
-        m_Surface.Release();
-        m_Surface.Width = surfaceW;
-        m_Surface.Height = surfaceH;
-        HDC const screenDc = GetDC(nullptr);
-        m_Surface.Dc = CreateCompatibleDC(screenDc);
-        if (m_Surface.Dc != nullptr)
-        {
-            m_Surface.Bitmap = CreateCompatibleBitmap(screenDc, m_Surface.Width, m_Surface.Height);
-            if (m_Surface.Bitmap != nullptr)
-                m_Surface.PreviousObject = SelectObject(m_Surface.Dc, m_Surface.Bitmap);
-        }
-        ReleaseDC(nullptr, screenDc);
-
-        m_Pitch = m_Surface.Width * SURFACE_BYTES_PER_PIXEL;
-        m_SurfaceDirty = true;
-        if ((m_Pitch & (DIB_ROW_ALIGNMENT - 1)) != 0)
-            m_Pitch = m_Pitch - (m_Pitch & (DIB_ROW_ALIGNMENT - 1)) + DIB_ROW_ALIGNMENT;
-
-        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
-        unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
-        memset(buffer, 0, bufferBytes);
-
-        // Both A1R5G5B5; results not tested.
-        unsigned long dstFormat = (unsigned long)PixelFormatFromD3D(0);
-        unsigned long srcFormat = (unsigned long)PixelFormatFromD3D(0);
-        PixelFormatFind(&dstFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
-        PixelFormatFind(&srcFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
-        BigImageDesc desc;
-        desc.Size = sizeof(desc);
-        desc.InterfaceName = "BigImage";
-        desc.Pipeline = DALib::g_Pipeline;
-        desc.ImageSource = nullptr;
-        desc.SrcFormat = &srcFormat;
-        desc.DstFormat = &dstFormat;
-        desc.Pixels = buffer;
-        desc.Width = (unsigned long)m_Surface.Width;
-        desc.Height = (unsigned long)m_Surface.Height;
-        desc.Pitch = (unsigned long)m_Pitch;
-        desc.DrawTile = &ScreenQuadDrawBigImageTile;
-
-        IDAComponent* instance = nullptr;
-        if (DALib::g_Dacom->CreateInstance(&desc,
-                                         reinterpret_cast<void**>(&instance)) == 0)
-        {
-            if (m_Image != nullptr)
-            {
-                m_Image->Release();
-                m_Image = nullptr;
-            }
-            if (instance->QueryInterface(
-                    IID_IBigImage2, reinterpret_cast<void**>(&m_Image)) != 0)
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
-                      "Failed to query IBigImage2 interface.\n");
-        }
-        else
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
-                  "Failed to create BigImage instance.\n");
-        }
-        operator delete(buffer);
-        if (instance != nullptr)
-        {
-            instance->Release();
-            instance = nullptr;
-        }
-    }
+        RebuildSurface(surfaceW, surfaceH);
 
     if (oldPixelWidth != m_PixelWidth || oldPixelHeight != m_PixelHeight)
     {
@@ -897,6 +838,76 @@ void CBaseRichTextWin::EnsureSurface()
         m_SurfaceDirty = true;
     }
     m_Trc.BindToDc(m_Surface.Dc);
+}
+
+// The image starts transparent and keeps its previous value when the new one cannot be created.
+void CBaseRichTextWin::RebuildSurface(int width, int height)
+{
+    m_Surface.Release();
+    m_Surface.Width = width;
+    m_Surface.Height = height;
+    HDC const screenDc = GetDC(nullptr);
+    m_Surface.Dc = CreateCompatibleDC(screenDc);
+    if (m_Surface.Dc != nullptr)
+    {
+        m_Surface.Bitmap = CreateCompatibleBitmap(screenDc, m_Surface.Width, m_Surface.Height);
+        if (m_Surface.Bitmap != nullptr)
+            m_Surface.PreviousObject = SelectObject(m_Surface.Dc, m_Surface.Bitmap);
+    }
+    ReleaseDC(nullptr, screenDc);
+
+    m_Pitch = m_Surface.Width * SURFACE_BYTES_PER_PIXEL;
+    m_SurfaceDirty = true;
+    if ((m_Pitch & (DIB_ROW_ALIGNMENT - 1)) != 0)
+        m_Pitch = m_Pitch - (m_Pitch & (DIB_ROW_ALIGNMENT - 1)) + DIB_ROW_ALIGNMENT;
+
+    unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
+    unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
+    memset(buffer, 0, bufferBytes);
+
+    // Both A1R5G5B5; results not tested.
+    unsigned long dstFormat = (unsigned long)PixelFormatFromD3D(0);
+    unsigned long srcFormat = (unsigned long)PixelFormatFromD3D(0);
+    PixelFormatFind(&dstFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
+    PixelFormatFind(&srcFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
+    BigImageDesc desc;
+    desc.Size = sizeof(desc);
+    desc.InterfaceName = "BigImage";
+    desc.Pipeline = DALib::g_Pipeline;
+    desc.ImageSource = nullptr;
+    desc.SrcFormat = &srcFormat;
+    desc.DstFormat = &dstFormat;
+    desc.Pixels = buffer;
+    desc.Width = (unsigned long)m_Surface.Width;
+    desc.Height = (unsigned long)m_Surface.Height;
+    desc.Pitch = (unsigned long)m_Pitch;
+    desc.DrawTile = &ScreenQuadDrawBigImageTile;
+
+    IDAComponent* instance = nullptr;
+    if (DALib::g_Dacom->CreateInstance(&desc,
+                                     reinterpret_cast<void**>(&instance)) == 0)
+    {
+        if (m_Image != nullptr)
+        {
+            m_Image->Release();
+            m_Image = nullptr;
+        }
+        if (instance->QueryInterface(
+                IID_IBigImage2, reinterpret_cast<void**>(&m_Image)) != 0)
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
+                  "Failed to query IBigImage2 interface.\n");
+    }
+    else
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
+              "Failed to create BigImage instance.\n");
+    }
+    operator delete(buffer);
+    if (instance != nullptr)
+    {
+        instance->Release();
+        instance = nullptr;
+    }
 }
 
 // Retail: 0x0057a610
@@ -1173,21 +1184,8 @@ void CRichTextEditWin::Draw()
 {
     CBaseRichTextWin::Draw();
 
-    // The IME box gets the input size (the max length, or IME_DEFAULT_INPUT_CHARS when it is not
-    // positive) and the screen rectangle.
     if (m_IMEBox != nullptr)
-    {
-        RECT rect;
-        rect.left = m_ScreenRect[0];
-        rect.top = m_ScreenRect[1];
-        rect.right = m_ScreenRect[2];
-        rect.bottom = m_ScreenRect[3];
-        int bufferSize = m_MaxLength;
-        if (!(bufferSize > 0))
-            bufferSize = IME_DEFAULT_INPUT_CHARS;
-        m_IMEBox->SetInputBufferSize((DWORD)bufferSize);
-        m_IMEBox->Resize(&rect);
-    }
+        UpdateIMEBox();
 
     // The caret only while shown, holding the input focus and in its visible blink phase.
     if (!HasFlag(WIN3D_VISIBLE))
@@ -1204,6 +1202,30 @@ void CRichTextEditWin::Draw()
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
+    DrawCaret();
+
+    Win3DPopProjection();
+    Win3DEnable(WIN3D_DEPTH_TEST);
+    Win3DSetDepthWrite(true);
+}
+
+// The input size is the maximum length, or IME_DEFAULT_INPUT_CHARS when that is not positive.
+void CRichTextEditWin::UpdateIMEBox()
+{
+    RECT rect;
+    rect.left = m_ScreenRect[0];
+    rect.top = m_ScreenRect[1];
+    rect.right = m_ScreenRect[2];
+    rect.bottom = m_ScreenRect[3];
+    int bufferSize = m_MaxLength;
+    if (!(bufferSize > 0))
+        bufferSize = IME_DEFAULT_INPUT_CHARS;
+    m_IMEBox->SetInputBufferSize((DWORD)bufferSize);
+    m_IMEBox->Resize(&rect);
+}
+
+void CRichTextEditWin::DrawCaret()
+{
     // The laid-out position of the element after the prefix list and m_Caret characters.
     m_Trc.ResetToDefault();
     m_Trc.SetPosV(0);
@@ -1212,66 +1234,62 @@ void CRichTextEditWin::Draw()
     float posV = 0.0f;
     float caretHeight = 0.0f;
     int const index = m_Prefix.GetElementCount() + m_Caret;
-    if (m_LayoutList.GetElementPos(m_Trc, index, posH, posV, caretHeight))
+    if (!m_LayoutList.GetElementPos(m_Trc, index, posH, posV, caretHeight))
+        return;
+
+    // For a mode above RICH_ALIGN_BOTTOM (SetAlignMode does not range-check) it is 0.
+    int offsetV = 0;
+    switch (m_AlignMode)
     {
-        // For a mode above RICH_ALIGN_BOTTOM (SetAlignMode does not range-check) it is 0.
-        int offsetV = 0;
-        switch (m_AlignMode)
-        {
-        case RICH_ALIGN_SCROLL:
-            offsetV = m_ScrollY;
-            break;
-        case RICH_ALIGN_TOP:
-            offsetV = 0;
-            break;
-        case RICH_ALIGN_MIDDLE:
-            offsetV = -((m_PixelHeight - m_LayoutHeight) / 2);
-            break;
-        case RICH_ALIGN_BOTTOM:
-            offsetV = m_LayoutHeight - m_PixelHeight;
-            break;
-        default:
-            break;
-        }
-
-        // Inset the caret by CARET_INSET_PIXELS at each end.
-        posH = (float)((double)posH - (double)m_ScrollX);
-        caretHeight = (float)((double)caretHeight * (double)m_CaretHeightScale -
-                                   (CARET_INSET_PIXELS + CARET_INSET_PIXELS));
-        posV = (float)((double)posV - (double)offsetV + CARET_INSET_PIXELS);
-
-        // Inside the window; every unordered compare skips.
-        float const heightPixels = (float)m_PixelHeight;
-        if (posH >= 0.0f && (double)m_PixelWidth > (double)posH &&
-            posV < heightPixels && -caretHeight < posV)
-        {
-            // Clip the line to the window.
-            if (posV < 0.0f)
-            {
-                caretHeight = (float)((double)posV + (double)caretHeight);
-                posV = 0.0f;
-            }
-            else if (!((double)posV + (double)caretHeight < (double)heightPixels))
-            {
-                caretHeight = (float)((double)heightPixels - (double)posV);
-            }
-
-            posH = (float)((double)m_ScreenRect[0] + (double)posH);
-            posV = (float)((double)m_ScreenRect[1] + (double)posV);
-
-            Win3DColor4Ubv(m_CaretColor);
-            Win3DDisable(WIN3D_TEXTURE2D);
-            Win3DBegin(WIN3D_LINES);
-            Win3DVertex3f(posH, posV, 0.0f);
-            Win3DVertex3f(posH, (float)((double)posV + (double)caretHeight),
-                          0.0f);
-            Win3DEnd();
-        }
+    case RICH_ALIGN_SCROLL:
+        offsetV = m_ScrollY;
+        break;
+    case RICH_ALIGN_TOP:
+        offsetV = 0;
+        break;
+    case RICH_ALIGN_MIDDLE:
+        offsetV = -((m_PixelHeight - m_LayoutHeight) / 2);
+        break;
+    case RICH_ALIGN_BOTTOM:
+        offsetV = m_LayoutHeight - m_PixelHeight;
+        break;
+    default:
+        break;
     }
 
-    Win3DPopProjection();
-    Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(true);
+    // Inset the caret by CARET_INSET_PIXELS at each end.
+    posH = (float)((double)posH - (double)m_ScrollX);
+    caretHeight = (float)((double)caretHeight * (double)m_CaretHeightScale -
+                               (CARET_INSET_PIXELS + CARET_INSET_PIXELS));
+    posV = (float)((double)posV - (double)offsetV + CARET_INSET_PIXELS);
+
+    // Inside the window; every unordered compare skips.
+    float const heightPixels = (float)m_PixelHeight;
+    if (!(posH >= 0.0f && (double)m_PixelWidth > (double)posH && posV < heightPixels &&
+          -caretHeight < posV))
+        return;
+
+    // Clip the line to the window.
+    if (posV < 0.0f)
+    {
+        caretHeight = (float)((double)posV + (double)caretHeight);
+        posV = 0.0f;
+    }
+    else if (!((double)posV + (double)caretHeight < (double)heightPixels))
+    {
+        caretHeight = (float)((double)heightPixels - (double)posV);
+    }
+
+    posH = (float)((double)m_ScreenRect[0] + (double)posH);
+    posV = (float)((double)m_ScreenRect[1] + (double)posV);
+
+    Win3DColor4Ubv(m_CaretColor);
+    Win3DDisable(WIN3D_TEXTURE2D);
+    Win3DBegin(WIN3D_LINES);
+    Win3DVertex3f(posH, posV, 0.0f);
+    Win3DVertex3f(posH, (float)((double)posV + (double)caretHeight),
+                  0.0f);
+    Win3DEnd();
 }
 
 // Retail: 0x0057d1d0
@@ -1289,6 +1307,12 @@ void CRichTextEditWin::CreateSized(CWin3D* newParent, float width, float height)
     Create(newParent, nullptr);
     m_NormWidth = width;
     m_NormHeight = height;
+}
+
+bool CRichTextEditWin::AllowsFormatKey(HUDCmdRecord const* record, unsigned attributes) const
+{
+    return !m_FixedStyleFlag && (m_FormatMask & attributes) != 0 &&
+           (record->Modifiers & CONTROL_MODIFIER_MASK) != 0;
 }
 
 // Handle navigation, edits and formatting. Enter and Escape reach the IME before the parent.
@@ -1384,28 +1408,28 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
             break;
         case 'B':
             // Ctrl+B: bit 0 of the attributes toggled when allowed.
-            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_BOLD) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (AllowsFormatKey(record, TEXT_ATTR_BOLD))
                 m_CurrentAttr.Packed ^= TEXT_ATTR_BOLD;
             else
                 result = false;
             break;
         case 'I':
             // Ctrl+I: bit 1.
-            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_ITALIC) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (AllowsFormatKey(record, TEXT_ATTR_ITALIC))
                 m_CurrentAttr.Packed ^= TEXT_ATTR_ITALIC;
             else
                 result = false;
             break;
         case 'U':
             // Ctrl+U: bit 2.
-            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_UNDERLINE) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (AllowsFormatKey(record, TEXT_ATTR_UNDERLINE))
                 m_CurrentAttr.Packed ^= TEXT_ATTR_UNDERLINE;
             else
                 result = false;
             break;
         case VK_ADD:
             // Ctrl+numpad plus: the size field (bits 3..7) up one, capped at 0xf8.
-            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
             {
                 unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
                 if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
@@ -1423,7 +1447,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
         case VK_SUBTRACT:
             // Ctrl+numpad minus: the size field down, stopping at 0. The arithmetic is minus 1,
             // then an xor with the inverted low bits.
-            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
             {
                 unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
                 if ((low & TEXT_ATTR_FONT_MASK) != 0)

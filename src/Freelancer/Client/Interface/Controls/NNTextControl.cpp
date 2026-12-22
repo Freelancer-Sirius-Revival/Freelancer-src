@@ -139,17 +139,7 @@ CNNTextControl::CNNTextControl()
 // Retail: 0x00589d50
 CNNTextControl::~CNNTextControl()
 {
-    if (m_Typing)
-    {
-        // End the typewriter run; the full pending text goes into the FontString.
-        m_Typing = false;
-        --s_TextControlTypingCount;
-        if (s_TextControlTypingCount <= 0)
-            StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-        wchar_t* const text = m_PendingText;
-        m_FontString->SetScale(m_Width, TextDepth(this));
-        m_FontString->SetText(text);
-    }
+    EndTyping();
     m_FontString->ClearContents();
 
     // The FontString's own destructor (ClearContents again; the clear left no child).
@@ -408,16 +398,7 @@ void CNNTextControl::UpdateInactive()
         if (!child->HasFlag(WIN3D_ACTIVE))
             child->UpdateInactive();
     }
-    // The typewriter stops: the same flush as TEXT_PROP_TYPEWRITER.
-    if (!m_Typing)
-        return;
-
-    m_Typing = false;
-    --s_TextControlTypingCount;
-    if (s_TextControlTypingCount <= 0)
-        StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-    m_FontString->SetScale(m_Width, TextDepth(this));
-    m_FontString->SetText(m_PendingText);
+    EndTyping();
 }
 
 // Advance the visible character count for Draw and update the blink colour independently.
@@ -431,78 +412,82 @@ void CNNTextControl::Update()
     bool const hasChildren = m_FontString->HasChildSlots();
     if (m_Typewriter && hasChildren && HasFlag(WIN3D_VISIBLE) && !ShouldSkipLocalServerTick())
     {
-        // An empty pending text takes a copy of the FontString's text.
-        if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
-        {
-            wchar_t const* const source = m_FontString->GetText();
-            if (source != nullptr)
-            {
-                unsigned const len = (unsigned)wcslen(source);
-                HUDWideText pending = {m_PendingText, m_PendingCapacity};
-                pending.Reserve(len + 1);
-                m_PendingText = pending.Text;
-                m_PendingCapacity = pending.Capacity;
-                wcsncpy(m_PendingText, source, len);
-                m_PendingText[len] = L'\0';
-            }
-        }
-        // Still nothing to type: on to the blink.
-        if (m_PendingText != nullptr && m_PendingText[0] != L'\0')
-        {
-            // An elapsed time of exactly 0 starts the run (the looped typing sound), which takes
-            // a typing reference once.
-            if (m_TypeElapsed == 0.0f)
-            {
-                if (s_TypingSound)
-                    PlayUISoundSlotLooped(UI_SOUND_TYPING_CHARACTERS);
-                if (!m_Typing)
-                {
-                    m_Typing = true;
-                    ++s_TextControlTypingCount;
-                }
-            }
-            m_TypeElapsed = (float)(GetClientFrameTimeCapped() +
-                                             (double)m_TypeElapsed);
-            int const length = (int)wcslen(m_PendingText);
-            while (m_TypeElapsed > m_TypeInterval)
-            {
-                m_TypeElapsed = m_TypeElapsed - m_TypeInterval;
-                ++m_TypedCount;
-                if (m_TypedCount < length)
-                    continue;
-
-                m_Typewriter = false; // before the m_Typing test
-                if (!m_Typing)
-                    continue;
-
-                m_Typing = false;
-                --s_TextControlTypingCount;
-                if (s_TextControlTypingCount <= 0)
-                    StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-                m_FontString->SetScale(m_Width, TextDepth(this));
-                m_FontString->SetText(m_PendingText);
-            }
-        }
+        AdvanceTypewriter();
     }
-    else if (m_Typing)
+    else if (!HasFlag(WIN3D_VISIBLE) || !hasChildren)
     {
         // A run in progress ends when the control is hidden or its FontString has no child
         // slot.
-        if (!HasFlag(WIN3D_VISIBLE) || !hasChildren)
-        {
-            m_Typing = false;
-            --s_TextControlTypingCount;
-            if (s_TextControlTypingCount <= 0)
-                StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-            m_FontString->SetScale(m_Width, TextDepth(this));
-            m_FontString->SetText(m_PendingText);
-        }
+        EndTyping();
     }
 
-    // The colour blink. The sum is stored as a float but compared (with TEXT_BLINK_SECONDS) at
-    // full precision.
-    if (!m_Blink)
+    if (m_Blink)
+        UpdateBlink();
+}
+
+void CNNTextControl::AdvanceTypewriter()
+{
+    // An empty pending text takes a copy of the FontString's text.
+    if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
+    {
+        wchar_t const* const source = m_FontString->GetText();
+        if (source != nullptr)
+        {
+            unsigned const len = (unsigned)wcslen(source);
+            HUDWideText pending = {m_PendingText, m_PendingCapacity};
+            pending.Reserve(len + 1);
+            m_PendingText = pending.Text;
+            m_PendingCapacity = pending.Capacity;
+            wcsncpy(m_PendingText, source, len);
+            m_PendingText[len] = L'\0';
+        }
+    }
+    if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
         return;
+
+    // An elapsed time of exactly 0 starts the run (the looped typing sound), which takes
+    // a typing reference once.
+    if (m_TypeElapsed == 0.0f)
+    {
+        if (s_TypingSound)
+            PlayUISoundSlotLooped(UI_SOUND_TYPING_CHARACTERS);
+        if (!m_Typing)
+        {
+            m_Typing = true;
+            ++s_TextControlTypingCount;
+        }
+    }
+    m_TypeElapsed = (float)(GetClientFrameTimeCapped() +
+                                     (double)m_TypeElapsed);
+    int const length = (int)wcslen(m_PendingText);
+    while (m_TypeElapsed > m_TypeInterval)
+    {
+        m_TypeElapsed = m_TypeElapsed - m_TypeInterval;
+        ++m_TypedCount;
+        if (m_TypedCount < length)
+            continue;
+
+        m_Typewriter = false;
+        EndTyping();
+    }
+}
+
+void CNNTextControl::EndTyping()
+{
+    if (!m_Typing)
+        return;
+
+    m_Typing = false;
+    --s_TextControlTypingCount;
+    if (s_TextControlTypingCount <= 0)
+        StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
+    SetText(m_PendingText);
+}
+
+// The sum of the times is stored as a float but compared (with TEXT_BLINK_SECONDS) at full
+// precision.
+void CNNTextControl::UpdateBlink()
+{
     if (s_SmoothTextBlink)
     {
         // The off colour through the global UI pulse, every frame.
@@ -643,45 +628,7 @@ void CNNTextControl::Draw()
     DrawChildren();
 
     if (m_Typewriter)
-    {
-        // An empty pending text takes the FontString's text.
-        if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
-        {
-            HUDWideText pending = {m_PendingText, m_PendingCapacity};
-            pending.Assign(m_FontString->GetText(), 0xffffffff);
-            m_PendingText = pending.Text;
-            m_PendingCapacity = pending.Capacity;
-        }
-        if (m_PendingText != nullptr && m_PendingText[0] != L'\0')
-        {
-            // Past MAX_TYPED_CHARACTERS (unsigned) the run is cut there: the typewriter goes off
-            // and a live run shows the whole text.
-            if ((unsigned)m_TypedCount > MAX_TYPED_CHARACTERS)
-            {
-                m_TypedCount = MAX_TYPED_CHARACTERS;
-                m_Typewriter = false;            // before the m_Typing test
-                if (m_Typing)
-                {
-                    m_Typing = false;
-                    --s_TextControlTypingCount;
-                    if (s_TextControlTypingCount <= 0)
-                        StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-                    wchar_t* const whole = m_PendingText;
-                    Vector sum;
-                    Win3DVec3Add(&sum, &Placement.translation, &Offset);
-                    m_FontString->SetScale(m_Width, sum.z);
-                    m_FontString->SetText(whole);
-                }
-            }
-            // The first m_TypedCount characters become the text shown.
-            wchar_t typed[MAX_TYPED_CHARACTERS + 1];
-            wcsncpy(typed, m_PendingText, (size_t)m_TypedCount);
-            typed[m_TypedCount] = L'\0';
-            float const typedDepth = Placement.translation.z + Offset.z;
-            m_FontString->SetScale(m_Width, typedDepth);
-            m_FontString->SetText(typed);
-        }
-    }
+        ShowTypedText();
 
     // Each sum rounded to a float.
     Vector const world = {Placement.translation.x + Offset.x, Placement.translation.y + Offset.y,
@@ -703,35 +650,7 @@ void CNNTextControl::Draw()
     if (-(double)world.z < MIN_TEXT_DEPTH)
         return;
 
-    // The colour.
-    if (m_ColourOverride)
-    {
-        FontAtlasSetDrawColor((unsigned)PackRGBA(m_OverrideColour));
-    }
-    else if (m_Highlighted)
-    {
-        FontAtlasSetDrawColor((unsigned)PackRGBA(g_NNPaletteAmber));
-    }
-    else if (!HasFlag(WIN3D_ACTIVE))
-    {
-        FontAtlasSetDrawColor(INACTIVE_TEXT_COLOUR);
-    }
-    else
-    {
-        FontAtlasSetDrawColor((unsigned)PackRGBA(m_TextColour));
-        if (m_Clickable)
-        {
-            Vector ray;
-            Win3DCursorRay(&ray);
-            // A hit with m_HoverPulse set draws in the pulse colour.
-            if (HitTest(&ray) && m_HoverPulse)
-            {
-                ColorRGBA8 pulse = {0, 0, 0, 0};
-                NNUIPulseBlend(&pulse);
-                FontAtlasSetDrawColor((unsigned)PackRGBA(pulse));
-            }
-        }
-    }
+    SetDrawColour();
 
     m_LineCount = m_FontString->ChildCount(); // the line count
     // Scale / Height from TextWinProjectExtent.
@@ -775,6 +694,68 @@ void CNNTextControl::Draw()
     }
     origin.DrawChildren(m_FontString, m_TrimLeft, m_TrimRight);
     Win3DDisable(WIN3D_DEPTH_TEST);
+}
+
+void CNNTextControl::ShowTypedText()
+{
+    // An empty pending text takes the FontString's text.
+    if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
+    {
+        HUDWideText pending = {m_PendingText, m_PendingCapacity};
+        pending.Assign(m_FontString->GetText(), 0xffffffff);
+        m_PendingText = pending.Text;
+        m_PendingCapacity = pending.Capacity;
+    }
+    if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
+        return;
+
+    // Past MAX_TYPED_CHARACTERS (unsigned) the run is cut there: the typewriter goes off
+    // and a live run shows the whole text.
+    if ((unsigned)m_TypedCount > MAX_TYPED_CHARACTERS)
+    {
+        m_TypedCount = MAX_TYPED_CHARACTERS;
+        m_Typewriter = false;
+        EndTyping();
+    }
+    // The first m_TypedCount characters become the text shown.
+    wchar_t typed[MAX_TYPED_CHARACTERS + 1];
+    wcsncpy(typed, m_PendingText, (size_t)m_TypedCount);
+    typed[m_TypedCount] = L'\0';
+    float const typedDepth = Placement.translation.z + Offset.z;
+    m_FontString->SetScale(m_Width, typedDepth);
+    m_FontString->SetText(typed);
+}
+
+void CNNTextControl::SetDrawColour()
+{
+    if (m_ColourOverride)
+    {
+        FontAtlasSetDrawColor((unsigned)PackRGBA(m_OverrideColour));
+    }
+    else if (m_Highlighted)
+    {
+        FontAtlasSetDrawColor((unsigned)PackRGBA(g_NNPaletteAmber));
+    }
+    else if (!HasFlag(WIN3D_ACTIVE))
+    {
+        FontAtlasSetDrawColor(INACTIVE_TEXT_COLOUR);
+    }
+    else
+    {
+        FontAtlasSetDrawColor((unsigned)PackRGBA(m_TextColour));
+        if (m_Clickable)
+        {
+            Vector ray;
+            Win3DCursorRay(&ray);
+            // A hit with m_HoverPulse set draws in the pulse colour.
+            if (HitTest(&ray) && m_HoverPulse)
+            {
+                ColorRGBA8 pulse = {0, 0, 0, 0};
+                NNUIPulseBlend(&pulse);
+                FontAtlasSetDrawColor((unsigned)PackRGBA(pulse));
+            }
+        }
+    }
 }
 
 // Changing the label discards the pending text. Restarting the typewriter first completes the
@@ -845,18 +826,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         return 0;
     case TEXT_PROP_TYPEWRITER:
     {
-        if (m_Typing)
-        {
-            m_Typing = false;
-            --s_TextControlTypingCount;
-            if (s_TextControlTypingCount <= 0)
-                StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-            // The pending text goes in whole.
-            wchar_t* const text = m_PendingText;
-            float const depth = Placement.translation.z + Offset.z;
-            m_FontString->SetScale(m_Width, depth);
-            m_FontString->SetText(text);
-        }
+        EndTyping();
         m_Typewriter = false;
         m_TypedCount = 1;
         m_TypeElapsed = 0.0f;
@@ -1007,35 +977,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
         // Backspace.
         if ((*modifiers & WIN3D_KEY_PRESSED) != 0)
             return true;
-        RemoveCursor();
-        m_CursorTimer = 0.0f;
-
-        HUDWideText copy = {nullptr, 0};
-        copy.Assign(m_FontString->GetText(), 0xffffffff);
-        int len = 0;
-        if (copy.Text != nullptr)
-        {
-            len = (int)wcslen(copy.Text);
-            if (len > 0)
-            {
-                if (copy.Capacity > (unsigned)(len - 1))
-                    copy.Text[len - 1] = L'\0';
-                SetText(copy.Text);
-            }
-        }
-        // A missing parent counts as a parent that is no WinControl: the text is edited and
-        // nobody is notified.
-        CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
-        if (len - 1 > 0)
-        {
-            if (owner != nullptr)
-                owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 0);
-        }
-        else if (owner != nullptr)
-        {
-            owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, 0, 0);
-        }
-        copy.Free();
+        EraseLastCharacter();
         return true;
     }
 
@@ -1077,13 +1019,46 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     wcsncpy(&copy.Text[len], wide, 1);
     copy.Text[len + 1] = L'\0';
 
-    // A missing parent is handled as in the Backspace path.
+    // A missing parent is handled as in EraseLastCharacter.
     SetText(copy.Text);
     CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
     if (owner != nullptr)
         owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 0);
     copy.Free();
     return true;
+}
+
+// A missing parent counts as a parent that is no WinControl: the text is edited and nobody is
+// notified.
+void CNNEditControl::EraseLastCharacter()
+{
+    RemoveCursor();
+    m_CursorTimer = 0.0f;
+
+    HUDWideText copy = {nullptr, 0};
+    copy.Assign(m_FontString->GetText(), 0xffffffff);
+    int len = 0;
+    if (copy.Text != nullptr)
+    {
+        len = (int)wcslen(copy.Text);
+        if (len > 0)
+        {
+            if (copy.Capacity > (unsigned)(len - 1))
+                copy.Text[len - 1] = L'\0';
+            SetText(copy.Text);
+        }
+    }
+    CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
+    if (len - 1 > 0)
+    {
+        if (owner != nullptr)
+            owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 0);
+    }
+    else if (owner != nullptr)
+    {
+        owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, 0, 0);
+    }
+    copy.Free();
 }
 
 // Remove the cursor when editing stops. A zero length argument preserves the previous limit.

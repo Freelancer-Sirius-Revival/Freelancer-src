@@ -179,6 +179,55 @@ namespace
             holder->ReleaseWithAnim();
         delete holder;
     }
+
+    // The unit vector of the axis with the longest extent, when the other two extents together
+    // are less than MINOR_EXTENTS_MAX_SHARE of the sum; false and no vector otherwise. The sums
+    // keep their grouping.
+    bool FindDominantAxis(float const (&box)[6], Vector& outAxis)
+    {
+        outAxis = {0.0f, 0.0f, 0.0f};
+        float const dx = box[0] - box[1];
+        float const dy = box[2] - box[3];
+        float const dz = box[4] - box[5];
+        if (dx > dy && dx > dz && (dz + dy) / (dx + (dz + dy)) < MINOR_EXTENTS_MAX_SHARE)
+        {
+            outAxis.x = 1.0f;
+        }
+        else if (dy > dx && dy > dz && (dz + dx) / ((dz + dy) + dx) < MINOR_EXTENTS_MAX_SHARE)
+        {
+            outAxis.y = 1.0f;
+        }
+        else if (dz > dx && dz > dy && (dy + dx) / ((dz + dy) + dx) < MINOR_EXTENTS_MAX_SHARE)
+        {
+            outAxis.z = 1.0f;
+        }
+        else
+        {
+            return false;
+        }
+        return true;
+    }
+
+    // Whether a gun or shield generator archetype lists hpType among its hardpoint types.
+    template <class CArchetype>
+    bool TakesHPType(CArchetype const* equipment, int hpType)
+    {
+        int const typeCount = equipment->GetNumberOfHPTypes();
+        for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
+        {
+            if (hpType == (int)equipment->GetHPTypeByIndex(typeIndex))
+                return true;
+        }
+        return false;
+    }
+
+    // The order of the hardpoint list: by caption row, then by name.
+    bool IsListedBefore(ShipViewHPEntry const& left, ShipViewHPEntry const& right)
+    {
+        if (left.SortKey != right.SortKey)
+            return left.SortKey < right.SortKey;
+        return _stricmp(left.Name.c_str(), right.Name.c_str()) < 0;
+    }
 } // namespace
 
 // Group gun, turret and torpedo mounts under HP_TYPE_GUN for the preview. Keep the archetype for
@@ -596,103 +645,82 @@ void CShipViewControl::Update()
 {
     // No base Update call.
     if (m_ShipHolder.HasInstance())
-    {
-        // Rotate while any rot_speed component squared is non-zero; NaN rotates.
-        double const yawSpeedSquared = (double)m_RotSpeed.x * m_RotSpeed.x;
-        double const pitchSpeedSquared = (double)m_RotSpeed.y * m_RotSpeed.y;
-        double const rollSpeedSquared = (double)m_RotSpeed.z * m_RotSpeed.z;
-        if (yawSpeedSquared != 0.0 || pitchSpeedSquared != 0.0 || rollSpeedSquared != 0.0)
-        {
-            double const dt = GetClientFrameTimeCapped();
-            float const yawStep = (float)(dt * m_RotSpeed.x);
-            float const pitchStep = (float)(dt * m_RotSpeed.y);
-            float const rollStep = (float)(dt * m_RotSpeed.z);
-            m_RotAccum.x = yawStep + m_RotAccum.x;
-            m_RotAccum.y = pitchStep + m_RotAccum.y;
-            m_RotAccum.z = rollStep + m_RotAccum.z;
-
-            Transform turned;
-            Matrix* const m = &turned.rotation;
-            HUDMatrixRotationY(m, (m_ObjectYpr.x + m_RotAccum.x) * DEGREES_TO_RADIANS_FLOAT);
-            HUDMatrixRotateRows12(m, (m_RotAccum.y + m_ObjectYpr.y) * DEGREES_TO_RADIANS_FLOAT);
-            HUDMatrixRotateRows01(m, (m_RotAccum.z + m_ObjectYpr.z) * DEGREES_TO_RADIANS_FLOAT);
-            DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.EngineInstance, m);
-            m_ShipHolder.Update();
-
-            // With no equipment shown, re-centre the hull on its longest axis.
-            Vector axis;
-            axis = {0.0f, 0.0f, 0.0f};
-            if (m_ShipHolder.EngineInstance == -1 || m_Visuals != nullptr)
-            {
-                ComputeScreenRect(&Placement.translation, true);
-                return;
-            }
-            const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_ShipHolder.EngineInstance);
-            if (arch == -1)
-            {
-                ComputeScreenRect(&Placement.translation, true);
-                return;
-            }
-            float box[6];
-            box[0] = 0.0f;
-            box[1] = 0.0f;
-            box[2] = 0.0f;
-            box[3] = 0.0f;
-            box[4] = 0.0f;
-            box[5] = 0.0f;
-            DALib::g_Renderer->GetBounds(arch, 1.0f, box);
-            DALib::g_Engine->ReleaseHandle(arch);
-
-            // The axis whose extent dominates, when the other two together are less than half
-            // of the total. The sums keep their grouping.
-            float const dx = box[0] - box[1];
-            float const dy = box[2] - box[3];
-            float const dz = box[4] - box[5];
-            if (dx > dy && dx > dz && (dz + dy) / (dx + (dz + dy)) < MINOR_EXTENTS_MAX_SHARE)
-            {
-                axis.x = 1.0f;
-            }
-            else if (dy > dx && dy > dz && (dz + dx) / ((dz + dy) + dx) < MINOR_EXTENTS_MAX_SHARE)
-            {
-                axis.y = 1.0f;
-            }
-            else if (dz > dx && dz > dy && (dy + dx) / ((dz + dy) + dx) < MINOR_EXTENTS_MAX_SHARE)
-            {
-                axis.z = 1.0f;
-            }
-            else
-            {
-                ComputeScreenRect(&Placement.translation, true);
-                return;
-            }
-
-            // The framed instance's sphere; the point Radius along the axis through
-            // {turned, centre}; the ship moved by half its offset from the centre.
-            float radius;
-            Vector centre;
-            DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
-            turned.translation = centre;
-            Vector along;
-            along.x = radius * axis.x;
-            along.y = axis.y * radius;
-            along.z = axis.z * radius;
-            Vector tip;
-            GetShipViewMath()->TransformXform(tip, turned, along);
-            Transform moved;
-            moved.rotation = turned.rotation;
-            moved.translation.x = (tip.x - centre.x) * 0.5f;
-            moved.translation.y = (tip.y - centre.y) * 0.5f;
-            moved.translation.z = (tip.z - centre.z) * 0.5f;
-            DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &moved);
-            DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, 0.0f);
-        }
-        else
-        {
-            DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.EngineInstance, &m_ObjectOrientation);
-            m_ShipHolder.Update();
-        }
-    }
+        TurnShip();
     ComputeScreenRect(&Placement.translation, true);
+}
+
+void CShipViewControl::TurnShip()
+{
+    // Rotate while any rot_speed component squared is non-zero; NaN rotates.
+    double const yawSpeedSquared = (double)m_RotSpeed.x * m_RotSpeed.x;
+    double const pitchSpeedSquared = (double)m_RotSpeed.y * m_RotSpeed.y;
+    double const rollSpeedSquared = (double)m_RotSpeed.z * m_RotSpeed.z;
+    if (!(yawSpeedSquared != 0.0 || pitchSpeedSquared != 0.0 || rollSpeedSquared != 0.0))
+    {
+        DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.EngineInstance, &m_ObjectOrientation);
+        m_ShipHolder.Update();
+        return;
+    }
+
+    double const dt = GetClientFrameTimeCapped();
+    float const yawStep = (float)(dt * m_RotSpeed.x);
+    float const pitchStep = (float)(dt * m_RotSpeed.y);
+    float const rollStep = (float)(dt * m_RotSpeed.z);
+    m_RotAccum.x = yawStep + m_RotAccum.x;
+    m_RotAccum.y = pitchStep + m_RotAccum.y;
+    m_RotAccum.z = rollStep + m_RotAccum.z;
+
+    Transform turned;
+    Matrix* const m = &turned.rotation;
+    HUDMatrixRotationY(m, (m_ObjectYpr.x + m_RotAccum.x) * DEGREES_TO_RADIANS_FLOAT);
+    HUDMatrixRotateRows12(m, (m_RotAccum.y + m_ObjectYpr.y) * DEGREES_TO_RADIANS_FLOAT);
+    HUDMatrixRotateRows01(m, (m_RotAccum.z + m_ObjectYpr.z) * DEGREES_TO_RADIANS_FLOAT);
+    DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.EngineInstance, m);
+    m_ShipHolder.Update();
+
+    CentreOnLongestAxis(turned);
+}
+
+void CShipViewControl::CentreOnLongestAxis(Transform& turned)
+{
+    if (m_ShipHolder.EngineInstance == -1 || m_Visuals != nullptr)
+        return;
+    const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_ShipHolder.EngineInstance);
+    if (arch == -1)
+        return;
+    float box[6];
+    box[0] = 0.0f;
+    box[1] = 0.0f;
+    box[2] = 0.0f;
+    box[3] = 0.0f;
+    box[4] = 0.0f;
+    box[5] = 0.0f;
+    DALib::g_Renderer->GetBounds(arch, 1.0f, box);
+    DALib::g_Engine->ReleaseHandle(arch);
+
+    Vector axis;
+    if (!FindDominantAxis(box, axis))
+        return;
+
+    // The framed instance's sphere; the point Radius along the axis through
+    // {turned, centre}; the ship moved by half its offset from the centre.
+    float radius;
+    Vector centre;
+    DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
+    turned.translation = centre;
+    Vector along;
+    along.x = radius * axis.x;
+    along.y = axis.y * radius;
+    along.z = axis.z * radius;
+    Vector tip;
+    GetShipViewMath()->TransformXform(tip, turned, along);
+    Transform moved;
+    moved.rotation = turned.rotation;
+    moved.translation.x = (tip.x - centre.x) * 0.5f;
+    moved.translation.y = (tip.y - centre.y) * 0.5f;
+    moved.translation.z = (tip.z - centre.z) * 0.5f;
+    DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &moved);
+    DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, 0.0f);
 }
 
 // Retail: 0x00584bd0
@@ -1201,39 +1229,16 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
 
         // A weapon whose gun hp types include this entry's type. The gun accessors are called on
         // whatever class-4 equipment it got (gun, turret or torpedo hp types).
-        bool weaponMatch = false;
-        if (hpClass == HP_TYPE_GUN && weapon != nullptr)
-        {
-            Archetype::CGunArchetype const* const gun = static_cast<Archetype::CGunArchetype const*>(weapon);
-            int const typeCount = gun->GetNumberOfHPTypes();
-            for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
-            {
-                if (type == (int)gun->GetHPTypeByIndex(typeIndex))
-                {
-                    weaponMatch = true;
-                    break;
-                }
-            }
-        }
+        bool const weaponMatch =
+            hpClass == HP_TYPE_GUN && weapon != nullptr &&
+            TakesHPType(static_cast<Archetype::CGunArchetype const*>(weapon), type);
 
         // The same for a shield generator of class 5..8.
-        bool shieldMatch = false;
-        if (shield != nullptr &&
+        bool const shieldMatch =
+            shield != nullptr &&
             (hpClass == HP_TYPE_SHIELD_GENERATOR || hpClass == HP_TYPE_FIGHTER_SHIELD_GENERATOR ||
-             hpClass == HP_TYPE_ELITE_SHIELD_GENERATOR || hpClass == HP_TYPE_FREIGHTER_SHIELD_GENERATOR))
-        {
-            Archetype::CShieldGeneratorArchetype const* const generator =
-                static_cast<Archetype::CShieldGeneratorArchetype const*>(shield);
-            int const typeCount = generator->GetNumberOfHPTypes();
-            for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
-            {
-                if (type == (int)generator->GetHPTypeByIndex(typeIndex))
-                {
-                    shieldMatch = true;
-                    break;
-                }
-            }
-        }
+             hpClass == HP_TYPE_ELITE_SHIELD_GENERATOR || hpClass == HP_TYPE_FREIGHTER_SHIELD_GENERATOR) &&
+            TakesHPType(static_cast<Archetype::CShieldGeneratorArchetype const*>(shield), type);
 
         if (type != hpClass && !weaponMatch && !shieldMatch)
             continue;
@@ -1266,13 +1271,18 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
     }
 
     // One candidate is the answer; among several, the one listed first in m_HPList.
-    int const nameCount = (int)names.size();
-    if (nameCount <= 0)
+    if (names.empty())
         return nullptr;
-    if (nameCount == 1)
+    if (names.size() == 1)
         return names[0];
+    return FindFirstListed(names);
+}
+
+char const* CShipViewControl::FindFirstListed(std::vector<char const*> const& names) const
+{
     int best = 0;
     int bestRank = NO_LIST_RANK;
+    int const nameCount = (int)names.size();
     int const listCount = (int)m_HPList.size();
     for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
     {
@@ -1415,6 +1425,26 @@ void CShipViewControl::SetAttachPosition(Vector const* newPosition)
     m_AttachPos = *newPosition;
 }
 
+// Of the types in m_HPTypes that the table lists, the highest by value.
+int CShipViewControl::FindCaptionRow() const
+{
+    int bestRow = -1;
+    int bestType = 0;
+    for (int row = 0; row < HP_CAPTION_COUNT; ++row)
+    {
+        int const rowType = SHIP_VIEW_HP_TYPE_CAPTIONS[row].HPType;
+        for (size_t typeIndex = 0; typeIndex < m_HPTypes.size(); ++typeIndex)
+        {
+            if (rowType == m_HPTypes[typeIndex] && rowType > bestType)
+            {
+                bestType = rowType;
+                bestRow = row;
+            }
+        }
+    }
+    return bestRow;
+}
+
 // Choose captions by the highest legal type in the table, then order the list by caption row and
 // hardpoint name.
 // Retail: 0x00586b70
@@ -1437,22 +1467,10 @@ void CShipViewControl::BuildHardpointList()
             CollectHPTypes(name);
             if (m_HPTypes.empty())
                 continue;
-            int bestRow = -1;
-            int bestType = 0;
-            for (int row = 0; row < HP_CAPTION_COUNT; ++row)
-            {
-                int const rowType = SHIP_VIEW_HP_TYPE_CAPTIONS[row].HPType;
-                for (size_t typeIndex = 0; typeIndex < m_HPTypes.size(); ++typeIndex)
-                {
-                    if (rowType == m_HPTypes[typeIndex] && rowType > bestType)
-                    {
-                        bestType = rowType;
-                        bestRow = row;
-                    }
-                }
-            }
+            int const bestRow = FindCaptionRow();
             if (bestRow < 0)
                 continue;
+            int const bestType = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].HPType;
             ShipViewHPEntry entry;
             entry.IDs = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].IDs;
             entry.Name = name;
@@ -1479,13 +1497,7 @@ void CShipViewControl::BuildHardpointList()
         {
             ShipViewHPEntry const& left = collected[(size_t)order[index]];
             ShipViewHPEntry const& right = collected[(size_t)order[index + 1]];
-            bool swap = false;
-            if (left.SortKey < right.SortKey)
-                swap = true;
-            else if (left.SortKey == right.SortKey &&
-                     _stricmp(left.Name.c_str(), right.Name.c_str()) < 0)
-                swap = true;
-            if (!swap)
+            if (!IsListedBefore(left, right))
                 continue;
 
             int const swapped = order[index];

@@ -200,6 +200,32 @@ namespace
         GetClientSoftwareCursor(&x, &y, nullptr);
         return y;
     }
+
+    // The direction from the Win3D camera through the cursor pixel, normalised with a real
+    // sqrt (unlike the fast inverse root above).
+    Vector CursorRay()
+    {
+        CSpaceCamera* const cam = Win3DGetCamera();
+        int const cursorX = CursorPixelX();
+        int const cursorY = CursorPixelY();
+        Vector local;
+        local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
+                                     cam->XScale * cam->ZNear);
+        local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
+                                     cam->YScale * cam->ZNear);
+        local.z = -cam->ZNear;
+        Matrix camOrientation = cam->WorldXform.rotation;
+        Vector world;
+        ScrollControlMath()->TransformMatrix(world, camOrientation, local);
+        double const inv = 1.0 / sqrt(((double)world.x * world.x +
+                                       (double)world.y * world.y) +
+                                      (double)world.z * world.z);
+        Vector ray;
+        ray.x = (float)(world.x * inv);
+        ray.y = (float)(world.y * inv);
+        ray.z = (float)(world.z * inv);
+        return ray;
+    }
 } // namespace
 
 // Retail: 0x0057fd50
@@ -554,6 +580,36 @@ void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
     NotifyValue();
 }
 
+void CScrollControl::StepTowardMax()
+{
+    if (m_Value >= MaxRange)
+        return;
+
+    m_Value += m_Step;
+    if (m_Value > MaxRange)
+        m_Value = MaxRange;
+    UpdateThumb();
+    NotifyValue();
+}
+
+void CScrollControl::StepTowardMin()
+{
+    if (m_Value <= MinRange)
+        return;
+
+    m_Value -= m_Step;
+    if (m_Value < MinRange)
+        m_Value = MinRange;
+    UpdateThumb();
+    NotifyValue();
+}
+
+void CScrollControl::ReleasePart(bool& held)
+{
+    CWin3D::RemoveCapture(this);
+    held = false;
+}
+
 bool CScrollControl::ScrollByWheel(int lines)
 {
     if (m_SliderBehavior)
@@ -897,14 +953,7 @@ void CScrollControl::Update()
     {
         if (!(GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS))
             return;
-        if (m_Value < MaxRange)
-        {
-            m_Value += m_Step;
-            if (m_Value > MaxRange)
-                m_Value = MaxRange;
-            UpdateThumb();
-            NotifyValue();
-        }
+        StepTowardMax();
         m_RepeatTime = (float)GetClientElapsedTime();
         return;
     }
@@ -914,14 +963,7 @@ void CScrollControl::Update()
 
     if (!(GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS))
         return;
-    if (m_Value > MinRange)
-    {
-        m_Value -= m_Step;
-        if (m_Value < MinRange)
-            m_Value = MinRange;
-        UpdateThumb();
-        NotifyValue();
-    }
+    StepTowardMin();
     m_RepeatTime = (float)GetClientElapsedTime();
 }
 
@@ -1026,37 +1068,25 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     if (m_Dragging)
     {
         if (release)
-        {
-            CWin3D::RemoveCapture(this);
-            m_Dragging = false;
-        }
+            ReleasePart(m_Dragging);
         return true;
     }
     if (m_NextPressed)
     {
         if (release)
-        {
-            CWin3D::RemoveCapture(this);
-            m_NextPressed = false;
-        }
+            ReleasePart(m_NextPressed);
         return true;
     }
     if (m_PrevPressed)
     {
         if (release)
-        {
-            CWin3D::RemoveCapture(this);
-            m_PrevPressed = false;
-        }
+            ReleasePart(m_PrevPressed);
         return true;
     }
     if (m_Paging)
     {
         if (release)
-        {
-            CWin3D::RemoveCapture(this);
-            m_Paging = false;
-        }
+            ReleasePart(m_Paging);
         return true;
     }
 
@@ -1064,28 +1094,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_PRESS)
         return true;
 
-    // The cursor ray: the pixel onto the near plane of the Win3D camera through a copy of its
-    // orientation, normalised with a real sqrt (unlike the fast inverse root above).
-    CSpaceCamera* const cam = Win3DGetCamera();
-    int const cursorX = CursorPixelX();
-    int const cursorY = CursorPixelY();
-    Vector local;
-    local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
-                                 cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
-                                 cam->YScale * cam->ZNear);
-    local.z = -cam->ZNear;
-    Matrix camOrientation = cam->WorldXform.rotation;
-    Vector world;
-    ScrollControlMath()->TransformMatrix(world, camOrientation, local);
-    double const inv = 1.0 / sqrt(((double)world.x * world.x +
-                                   (double)world.y * world.y) +
-                                  (double)world.z * world.z);
-    Vector ray;
-    ray.x = (float)(world.x * inv);
-    ray.y = (float)(world.y * inv);
-    ray.z = (float)(world.z * inv);
-
+    Vector const ray = CursorRay();
     bool startDrag = false;
     if (RayHits(m_ThumbMouse, m_ThumbXform, &ray))
     {
@@ -1096,14 +1105,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     {
         // One step up at once, then auto-repeat from Update.
         CWin3D::PushCapture(this);
-        if (m_Value < MaxRange)
-        {
-            m_Value += m_Step;
-            if (m_Value > MaxRange)
-                m_Value = MaxRange;
-            UpdateThumb();
-            NotifyValue();
-        }
+        StepTowardMax();
         m_NextPressed = true;
         m_RepeatTime = (float)GetClientElapsedTime();
         return true;
@@ -1111,14 +1113,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     else if (RayHits(m_Prev.MouseSize, m_Prev.Xform, &ray))
     {
         CWin3D::PushCapture(this);
-        if (m_Value > MinRange)
-        {
-            m_Value -= m_Step;
-            if (m_Value < MinRange)
-                m_Value = MinRange;
-            UpdateThumb();
-            NotifyValue();
-        }
+        StepTowardMin();
         m_PrevPressed = true;
         m_RepeatTime = (float)GetClientElapsedTime();
         return true;

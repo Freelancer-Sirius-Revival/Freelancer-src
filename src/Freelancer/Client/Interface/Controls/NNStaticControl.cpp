@@ -420,46 +420,10 @@ void CNNStaticControl::Draw()
     Vector placed;
     if (m_RenderToWindow)
     {
-        // The instance's box projected by the Win3D camera, truncated, shrunk by two pixels and
-        // flipped in y; off-screen or clipped boxes draw nothing.
         Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
         placed = *m_MeshHolder.GetPosition();
-        ICamera* const winCamera = AsCamera(Win3DGetCamera());
-        float x = 0.0f;
-        float y = 0.0f;
-        float z = 0.0f;
-        Vector corner;
-        corner.x = placed.x - HalfExtents.x;
-        corner.y = placed.y - HalfExtents.y;
-        corner.z = placed.z - HalfExtents.z;
-        winCamera->Project(&x, &y, &z, &corner);
-        int left = (int)x;
-        int bottom = (int)y;
-        corner.x = placed.x + HalfExtents.x;
-        corner.y = placed.y + HalfExtents.y;
-        corner.z = placed.z + HalfExtents.z;
-        winCamera->Project(&x, &y, &z, &corner);
-        int right = (int)x;
-        int top = (int)y;
-        if (left < 0 || top < 0 || right < 0 || bottom < 0)
-        {
-            bottom = 0;
-            right = 0;
-            top = 0;
-            left = 0;
-        }
         int rect[4];
-        rect[0] = left + WINDOW_INSET_PIXELS;
-        rect[1] = top + WINDOW_INSET_PIXELS;
-        rect[2] = right - WINDOW_INSET_PIXELS;
-        rect[3] = bottom - WINDOW_INSET_PIXELS;
-        int const height = (int)g_RenderSurfaceHeight;
-        if (rect[1] >= height || rect[3] >= height)
-            return;
-        int const width = (int)g_RenderSurfaceWidth;
-        if (rect[0] >= width || rect[2] >= width)
-            return;
-        if (rect[0] < 0 || rect[2] < 0 || rect[1] < 0 || rect[3] < 0)
+        if (!ProjectWindowRect(placed, rect))
             return;
 
         // The instance moved in front of the window camera, fitted to the rect with the Win3D
@@ -477,36 +441,8 @@ void CNNStaticControl::Draw()
         viewCamera = &m_Camera;
     }
 
-    // The mesh pass.
     if (!m_NoMeshRender)
-    {
-        m_MeshHolder.SetColor(mesh);
-        if (m_NoZEnable)
-        {
-            Win3DEnable(WIN3D_DEPTH_TEST);
-            if (m_ZClear)
-            {
-                // Drawn straight through the renderer with a scaled identity.
-                IRenderPipeline* const pipe = DALib::g_Pipeline;
-                pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-                pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-                Transform scaled;
-                TransformSetIdentity(scaled);
-                StaticMathEngine()->Scale(scaled.rotation, scaled.rotation, scale);
-                DALib::g_Renderer->RenderInstance(viewCamera, m_MeshHolder.EngineInstance, 1.0f, DRAW_ROTATE_OFFSET | DRAW_CONJUGATE,
-                                       &scaled, nullptr);
-            }
-            else
-            {
-                m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, true, scale, 0);
-            }
-        }
-        else
-        {
-            Win3DDisable(WIN3D_DEPTH_TEST);
-            m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, false, scale, 0);
-        }
-    }
+        DrawMesh(viewCamera, mesh, scale);
 
     // The wire pass.
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -534,6 +470,79 @@ void CNNStaticControl::Draw()
     }
     Win3DDisable(WIN3D_DEPTH_TEST);
     PostDraw();
+}
+
+// The box is projected by the Win3D camera, truncated to pixels, flipped in y and shrunk by
+// WINDOW_INSET_PIXELS.
+bool CNNStaticControl::ProjectWindowRect(Vector const& centre, int (&outRect)[4]) const
+{
+    ICamera* const winCamera = AsCamera(Win3DGetCamera());
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    Vector corner;
+    corner.x = centre.x - HalfExtents.x;
+    corner.y = centre.y - HalfExtents.y;
+    corner.z = centre.z - HalfExtents.z;
+    winCamera->Project(&x, &y, &z, &corner);
+    int left = (int)x;
+    int bottom = (int)y;
+    corner.x = centre.x + HalfExtents.x;
+    corner.y = centre.y + HalfExtents.y;
+    corner.z = centre.z + HalfExtents.z;
+    winCamera->Project(&x, &y, &z, &corner);
+    int right = (int)x;
+    int top = (int)y;
+    if (left < 0 || top < 0 || right < 0 || bottom < 0)
+    {
+        bottom = 0;
+        right = 0;
+        top = 0;
+        left = 0;
+    }
+    outRect[0] = left + WINDOW_INSET_PIXELS;
+    outRect[1] = top + WINDOW_INSET_PIXELS;
+    outRect[2] = right - WINDOW_INSET_PIXELS;
+    outRect[3] = bottom - WINDOW_INSET_PIXELS;
+    int const height = (int)g_RenderSurfaceHeight;
+    if (outRect[1] >= height || outRect[3] >= height)
+        return false;
+    int const width = (int)g_RenderSurfaceWidth;
+    if (outRect[0] >= width || outRect[2] >= width)
+        return false;
+    if (outRect[0] < 0 || outRect[2] < 0 || outRect[1] < 0 || outRect[3] < 0)
+        return false;
+    return true;
+}
+
+void CNNStaticControl::DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colour, float scale)
+{
+    m_MeshHolder.SetColor(colour);
+    if (m_NoZEnable)
+    {
+        Win3DEnable(WIN3D_DEPTH_TEST);
+        if (m_ZClear)
+        {
+            // Drawn straight through the renderer with a scaled identity.
+            IRenderPipeline* const pipe = DALib::g_Pipeline;
+            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+            Transform scaled;
+            TransformSetIdentity(scaled);
+            StaticMathEngine()->Scale(scaled.rotation, scaled.rotation, scale);
+            DALib::g_Renderer->RenderInstance(viewCamera, m_MeshHolder.EngineInstance, 1.0f, DRAW_ROTATE_OFFSET | DRAW_CONJUGATE,
+                                   &scaled, nullptr);
+        }
+        else
+        {
+            m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, true, scale, 0);
+        }
+    }
+    else
+    {
+        Win3DDisable(WIN3D_DEPTH_TEST);
+        m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, false, scale, 0);
+    }
 }
 
 // Retail: 0x00588fe0

@@ -104,6 +104,19 @@ public:
     void SetMaxLines(int value) { m_FontString->SetMaxLines(value); }
 
 private:
+    // One frame of the typewriter: m_TypedCount grows with the time, up to the pending text's
+    // length.
+    void AdvanceTypewriter();
+    // A running typewriter (m_Typing) ends: its sound stops with the last run, and the whole
+    // pending text is shown.
+    void EndTyping();
+    // One frame of the m_Blink blink into m_OverrideColour.
+    void UpdateBlink();
+    // The first m_TypedCount characters of the pending text into the FontString.
+    void ShowTypedText();
+    // The glyph colour for the control's present state.
+    void SetDrawColour();
+
     float m_Width;
     float m_Height;
 
@@ -194,6 +207,9 @@ private:
     bool m_DigitsOnly;  // ctor false; EDIT_PROP_DIGITS_ONLY a & 1
 
 private:
+    // Backspace: the text without its last character, and the parent told.
+    void EraseLastCharacter();
+
     CNNEditControl(CNNEditControl const&) = delete;
     CNNEditControl& operator=(CNNEditControl const&) = delete;
 };

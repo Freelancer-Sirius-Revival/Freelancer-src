@@ -68,6 +68,23 @@ namespace
         g_ImmedBatchA.AddLine(from, to, argb, rgb, width);
     }
 
+    // Queue the line between two corners, given relative to centre.
+    void AddWireEdge(Vector const& centre, Vector const& fromCorner, Vector const& toCorner,
+                     ColorRGBA8 const& colour)
+    {
+        Vector const to = {centre.x + toCorner.x, centre.y + toCorner.y, centre.z + toCorner.z};
+        Vector const from = {centre.x + fromCorner.x, centre.y + fromCorner.y,
+                             centre.z + fromCorner.z};
+        unsigned long const argb = ((unsigned long)colour.a << 24) |
+                                   ((unsigned long)colour.r << 16) |
+                                   ((unsigned long)colour.g << 8) |
+                                   (unsigned long)colour.b;
+        unsigned long const rgb = ((unsigned long)colour.r << 16) |
+                                  ((unsigned long)colour.g << 8) |
+                                  (unsigned long)colour.b;
+        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
+    }
+
     void SetIdentity9(Matrix* out)
     {
         MatrixSetIdentity(*out);
@@ -282,62 +299,31 @@ void CWireStaticControl::Draw()
     if (m_UseColour)
         colour = m_Colour;
 
-    float const center[3] = {Placement.translation.x + Offset.x, Placement.translation.y + Offset.y,
-                             Placement.translation.z + Offset.z};
-    m_WireCenter = {center[0], center[1], center[2]};
+    Vector const centre = {Placement.translation.x + Offset.x, Placement.translation.y + Offset.y,
+                           Placement.translation.z + Offset.z};
+    m_WireCenter = centre;
     Vector cornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
     Vector cornerB = {-cornerA.x, cornerA.y, cornerA.z};
-    unsigned long const argb = ((unsigned long)colour.a << 24) |
-                               ((unsigned long)colour.r << 16) |
-                               ((unsigned long)colour.g << 8) |
-                               (unsigned long)colour.b;
-    unsigned long const rgb = ((unsigned long)colour.r << 16) |
-                              ((unsigned long)colour.g << 8) |
-                              (unsigned long)colour.b;
 
     // Bit 2, the bottom edge, (-hx, -hy) -> (hx, -hy).
     if ((m_EdgeMask & WIRE_EDGE_BOTTOM) != 0)
-    {
-        Vector const to = {center[0] + cornerB.x, center[1] + cornerB.y,
-                           center[2] + cornerB.z};
-        Vector const from = {center[0] + cornerA.x, center[1] + cornerA.y,
-                             center[2] + cornerA.z};
-        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
-    }
+        AddWireEdge(centre, cornerA, cornerB, colour);
     // Bit 1, the right edge, (hx, -hy) -> (hx, hy).
     cornerA.x = -cornerA.x;
     cornerA.y = -cornerA.y;
     if ((m_EdgeMask & WIRE_EDGE_RIGHT) != 0)
-    {
-        Vector const to = {center[0] + cornerA.x, center[1] + cornerA.y,
-                           center[2] + cornerA.z};
-        Vector const from = {center[0] + cornerB.x, center[1] + cornerB.y,
-                             center[2] + cornerB.z};
-        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
-    }
+        AddWireEdge(centre, cornerB, cornerA, colour);
     // Bit 0, the top edge, (hx, hy) -> (-hx, hy).
     cornerB.x = -cornerB.x;
     cornerB.y = -cornerB.y;
     if ((m_EdgeMask & WIRE_EDGE_TOP) != 0)
-    {
-        Vector const to = {center[0] + cornerB.x, center[1] + cornerB.y,
-                           center[2] + cornerB.z};
-        Vector const from = {center[0] + cornerA.x, center[1] + cornerA.y,
-                             cornerA.z + center[2]};
-        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
-    }
+        AddWireEdge(centre, cornerA, cornerB, colour);
     // Bit 3, the left edge, (-hx, hy) -> (-hx, -hy).
     cornerA.x = -HalfExtents.x;
     cornerA.y = -HalfExtents.y;
     cornerA.z = -HalfExtents.z;
     if ((m_EdgeMask & WIRE_EDGE_LEFT) != 0)
-    {
-        Vector const to = {cornerA.x + center[0], cornerA.y + center[1],
-                           cornerA.z + center[2]};
-        Vector const from = {center[0] + cornerB.x, center[1] + cornerB.y,
-                             center[2] + cornerB.z};
-        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
-    }
+        AddWireEdge(centre, cornerB, cornerA, colour);
 
     // WIRE_LIT goes back to what it was before the inactive branch could clear it.
     m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit ? WIRE_LIT : 0));

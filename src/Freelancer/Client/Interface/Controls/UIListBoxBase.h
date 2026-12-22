@@ -62,6 +62,8 @@ public:
 private:
     // The shared body of SetItemText / AddItem.
     void SetRowText(int index, wchar_t const* text);
+    // One row's text at origin (x, y in pixels), at most boxWidth pixels wide.
+    void DrawRow(int index, float* origin, int boxWidth);
 
     CUIListBoxBase(CUIListBoxBase const&) = delete;
     CUIListBoxBase& operator=(CUIListBoxBase const&) = delete;

@@ -133,6 +133,13 @@ protected:
     void FeedToolTipIfHovered();
 
 private:
+    // The text laid out, drawn into m_Surface's bitmap and copied to m_Image.
+    void RedrawSurface();
+    // m_FrameColor's line around the window.
+    void DrawFrameLines();
+    // A new DC, bitmap and image of width x height pixels.
+    void RebuildSurface(int width, int height);
+
     CBaseRichTextWin(CBaseRichTextWin const&) = delete;
     CBaseRichTextWin& operator=(CBaseRichTextWin const&) = delete;
 };
@@ -315,6 +322,15 @@ protected:
     void EraseCells(int first, int last);
 
 private:
+    // m_IMEBox takes the input size and the screen rectangle.
+    void UpdateIMEBox();
+    // The caret line at m_Caret, clipped to the window, in the orthographic projection the
+    // caller has set.
+    void DrawCaret();
+    // Whether the key comes with Control and the box lets the player change these attributes
+    // (TEXT_ATTR_...).
+    bool AllowsFormatKey(HUDCmdRecord const* record, unsigned attributes) const;
+
     CRichTextEditWin(CRichTextEditWin const&) = delete;
     CRichTextEditWin& operator=(CRichTextEditWin const&) = delete;
 };
