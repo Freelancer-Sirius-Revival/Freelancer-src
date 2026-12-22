@@ -314,40 +314,40 @@ ServerInfo::ServerInfo()
 {
 }
 
-FLoginHistory::FLoginHistory()
+LoginHistory::LoginHistory()
     : CurrentID(0)
 {
 }
 
 // Retail: 0x005b6be0
-bool FLoginHistory::Contains(unsigned int id) const
+bool LoginHistory::Contains(unsigned int id) const
 {
     return Records.find(id) != Records.end();
 }
 
 // Retail: 0x005b6bd0
-FLoginRecord& FLoginHistory::GetRecord(unsigned int id)
+LoginRecord& LoginHistory::GetRecord(unsigned int id)
 {
     return Records[id];
 }
 
 // The key is CurrentID.
 // Retail: 0x005b6c40
-void FLoginHistory::SetTime(unsigned int timeValue)
+void LoginHistory::SetTime(unsigned int timeValue)
 {
     Records[CurrentID].Time = timeValue;
 }
 
 // The same key as SetTime; the argument is never read.
 // Retail: 0x005b6c60
-unsigned int FLoginHistory::GetTime(unsigned int)
+unsigned int LoginHistory::GetTime(unsigned int)
 {
     return Records[CurrentID].Time;
 }
 
 // Called from the CLoginMgr constructor.
 // Retail: 0x005b62a0
-bool FLoginHistory::Load()
+bool LoginHistory::Load()
 {
     Records.clear();
 
@@ -387,7 +387,7 @@ bool FLoginHistory::Load()
         }
 
         // The record of id, inserted when it is not there yet.
-        FLoginRecord& record = Records.insert(std::make_pair(id, FLoginRecord())).first->second;
+        LoginRecord& record = Records.insert(std::make_pair(id, LoginRecord())).first->second;
         ReadRegHexString(keys, record.Account, "account");
         ReadRegHexString(keys, record.Password, "password");
 
@@ -414,7 +414,7 @@ bool FLoginHistory::Load()
 
 // Called by CLoginMgr::SaveLogin.
 // Retail: 0x005b67e0
-bool FLoginHistory::Save()
+bool LoginHistory::Save()
 {
     RegKeyStack keys;
     if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr ||
@@ -425,7 +425,7 @@ bool FLoginHistory::Save()
 
     char name[0x2000];
     int index = 1;
-    for (std::map<unsigned int, FLoginRecord>::iterator it = Records.begin(); it != Records.end();
+    for (std::map<unsigned int, LoginRecord>::iterator it = Records.begin(); it != Records.end();
          ++it, ++index)
     {
         _snprintf(name, sizeof(name), "Login%d", index);

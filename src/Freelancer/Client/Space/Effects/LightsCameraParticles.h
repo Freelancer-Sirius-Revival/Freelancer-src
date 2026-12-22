@@ -1,4 +1,4 @@
-// FLightsCameraParticles, the holder of an Alchemy particle effect: the two words (visual
+// LightsCameraParticles, the holder of an Alchemy particle effect: the two words (visual
 // effect archetype and effect) that the Thorn_Psys script object and the engine effects of a
 // Gf ship keep. Its three functions are the whole interface.
 //
@@ -10,7 +10,7 @@ struct VisEffectArch;
 struct ICamera;
 struct IFxEffect;
 
-struct FLightsCameraParticles
+struct LightsCameraParticles
 {
     // Without DALib::g_Alchemy: false, nothing touched. Otherwise vis is kept and AddRef'd,
     // an "FxNode" is created through DALib::g_Dacom, DALib::g_FxEffectLibrary's CreateEffect

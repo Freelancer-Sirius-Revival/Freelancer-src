@@ -211,9 +211,9 @@ void GameLightHeapShrink();
 
 // An XZ quadtree of the enabled game lights: each node covers a square cell, each payload
 // holds one light and its reach.
-struct FLightGridPayload
+struct LightGridPayload
 {
-    FLightGridPayload* Next;
+    LightGridPayload* Next;
     CEngineLight* Light;
     int Ix;
     int Iz;
@@ -230,16 +230,16 @@ enum LightGridQuadrant
     LIGHT_GRID_QUADRANT_COUNT = 4
 };
 
-struct FLightGridNode
+struct LightGridNode
 {
-    FLightGridNode* Child[LIGHT_GRID_QUADRANT_COUNT];
-    FLightGridPayload* Payload;
+    LightGridNode* Child[LIGHT_GRID_QUADRANT_COUNT];
+    LightGridPayload* Payload;
     int CellX;
     int CellZ;
     int HalfSize;
 };
 
-extern FLightGridNode g_LightGridRoot;
+extern LightGridNode g_LightGridRoot;
 
 // The static initializer: extent 0x8ca0, halfSize 0x4650, pools threaded.
 bool LightGridStaticInit();

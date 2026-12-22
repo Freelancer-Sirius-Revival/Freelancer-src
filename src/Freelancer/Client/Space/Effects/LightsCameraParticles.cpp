@@ -1,11 +1,11 @@
 // Creation, destruction and camera-relative drawing of the Alchemy particle effect that a
 // LightsCamera holder keeps.
 //
-// The holder is described in FLightsCameraParticles.h.
+// The holder is described in LightsCameraParticles.h.
 //
 // Retail: freelancer.exe, Client\supt\LightsCamera.cpp.
 
-#include "FLightsCameraParticles.h"
+#include "LightsCameraParticles.h"
 
 #include "DALib/DALib.h"
 #include "Alchemy/Alchemy.h"
@@ -16,7 +16,7 @@
 
 // Attach the effect under the Alchemy root and retain its visual archetype until Destroy.
 // Retail: 0x00557360
-bool FLightsCameraParticles::Create(VisEffectArch* vis)
+bool LightsCameraParticles::Create(VisEffectArch* vis)
 {
     if (DALib::g_Alchemy == nullptr)
         return false;
@@ -52,7 +52,7 @@ bool FLightsCameraParticles::Create(VisEffectArch* vis)
 }
 
 // Retail: 0x005574a0
-void FLightsCameraParticles::Destroy()
+void LightsCameraParticles::Destroy()
 {
     if (m_Effect == nullptr)
         return;
@@ -65,7 +65,7 @@ void FLightsCameraParticles::Destroy()
 
 // The transform pointer GetTransform returns is not read.
 // Retail: 0x005574d0
-void FLightsCameraParticles::Draw(ICamera* camera)
+void LightsCameraParticles::Draw(ICamera* camera)
 {
     if (m_Effect == nullptr)
         return;

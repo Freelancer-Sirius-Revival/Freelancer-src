@@ -203,11 +203,11 @@ float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3
 EngineLightType EngineLightParseType(char const* text);
 
 // The text buffer Init fills from a C string (at most 0x7F characters).
-struct FLightCurveName
+struct LightCurveName
 {
     char Text[0x80];
 
-    FLightCurveName* Init(char const* source);
+    LightCurveName* Init(char const* source);
 };
 
 // The light part of the Thorn light creation. frame12 is a position followed by a 3x3

@@ -8,7 +8,7 @@
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
 #include "Space/Effects/EquipVisualSet.h"
-#include "Space/Effects/FLightsCameraParticles.h"
+#include "Space/Effects/LightsCameraParticles.h"
 #include "RoomControl.h"
 
 class EquipDescList;
@@ -61,7 +61,7 @@ struct ObjectShipEngineFX
     // count-down (a negative Lifetime never ends) or, once stopping, destroyed when finished.
     void Update(float delta);
 
-    FLightsCameraParticles Particles;
+    LightsCameraParticles Particles;
     InstanceIndex Instance;            // the hardpoint's engine instance
     Vector Pos;                        // the hardpoint's local position
     Matrix Orient;                     // the hardpoint's local orientation

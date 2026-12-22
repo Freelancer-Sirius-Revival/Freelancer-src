@@ -1,4 +1,4 @@
-// The level-of-detail ranges of the client archetypes: the FLODNode list an archetype's [LOD]
+// The level-of-detail ranges of the client archetypes: the LODNode list an archetype's [LOD]
 // sections build, its copy, the pick of the farthest range and the two level_of_detail globals.
 //
 // Retail: freelancer.exe, Client\cmn\ArchLod.cpp.
@@ -19,22 +19,22 @@ namespace Archetype
 
     // The ranges of one [LOD] section for one part (ObjCRC 0 for any part), linked into the
     // archetype's list.
-    struct FLODNode
+    struct LODNode
     {
         float Ranges[MAX_LOD_RANGES + 1];  // LOD_RANGES_END in the slot after the last range
         unsigned ObjCRC;
         int MinSpecLOD;
-        FLODNode* Next;
+        LODNode* Next;
     };
 
     // Frees every node of the list from head on.
-    void FreeLODList(FLODNode* head);
+    void FreeLODList(LODNode* head);
 
     // LODranges creates a missing node. MinSpecLOD is accepted but ignored without a node.
-    bool ReadLODValue(INIReader* reader, FLODNode** nodeSlot);
+    bool ReadLODValue(INIReader* reader, LODNode** nodeSlot);
 
     // One [LOD] section into a new node at the front of *head.
-    void ApplyLODSection(FLODNode** head, INIReader* reader);
+    void ApplyLODSection(LODNode** head, INIReader* reader);
 
     // Stores the two level_of_detail globals: the mute flag and the LOD distance scale. The
     // level_of_detail option calls it.
@@ -46,8 +46,8 @@ namespace Archetype
     // The LOD ranges of the list applied to the engine archetype (blended
     // from blendSource first when it is not null); returns the farthest range, NO_LOD_PICK for
     // no archetype.
-    float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource, bool solarOrShip);
+    float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource, bool solarOrShip);
 
     // Frees *destSlot's list and leaves the slot empty (see the definition).
-    void CopyLODChain(FLODNode** destSlot, FLODNode* source);
+    void CopyLODChain(LODNode** destSlot, LODNode* source);
 }

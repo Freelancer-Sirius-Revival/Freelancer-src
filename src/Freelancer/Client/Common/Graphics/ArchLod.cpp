@@ -1,5 +1,5 @@
 // The level-of-detail ranges of the client archetypes: the [LOD] sections of an archetype's
-// ini (a list of FLODNode, one per part), their copy, and their application to the renderer's
+// ini (a list of LODNode, one per part), their copy, and their application to the renderer's
 // LOD levels with the two level_of_detail globals.
 //
 // Retail: freelancer.exe, Client\cmn\ArchLod.cpp.
@@ -22,9 +22,9 @@ namespace Archetype
     // Types and helpers local to this file.
     namespace
     {
-        FLODNode* MakeLODNode()
+        LODNode* MakeLODNode()
         {
-            FLODNode* node = new FLODNode();
+            LODNode* node = new LODNode();
             node->Ranges[0] = LOD_RANGES_END;
             node->MinSpecLOD = 1;
             return node;
@@ -33,7 +33,7 @@ namespace Archetype
         // The state ComputeLODPickThis hands to ApplyArchLODRanges for each mesh.
         struct ArchLODContext
         {
-            FLODNode* Head;
+            LODNode* Head;
             float MaxDistance;    // written by the apply; returned as m_LODPick
             int SolarOrShip;      // 1 for a solar or ship; the root LOD selection of each level
             int MinSpecCap;       // the head's MinSpecLOD when the mute global is set
@@ -76,9 +76,9 @@ namespace Archetype
         const unsigned MIN_RANGES_FOR_MIN_SPEC_LOD = 3;
 
         // The first node whose part CRC is 0 or partCRC; null without one.
-        FLODNode const* FindLODNode(FLODNode const* head, unsigned long partCRC)
+        LODNode const* FindLODNode(LODNode const* head, unsigned long partCRC)
         {
-            FLODNode const* node = head;
+            LODNode const* node = head;
             while (node != nullptr && node->ObjCRC != 0 && node->ObjCRC != partCRC)
                 node = node->Next;
             return node;
@@ -137,7 +137,7 @@ namespace Archetype
             }
 
             unsigned long const partCRC = DACOM_CRC::GetCRC32(partName);
-            FLODNode const* const match = FindLODNode(ctx->Head, partCRC);
+            LODNode const* const match = FindLODNode(ctx->Head, partCRC);
             if (match == nullptr)
                 return 1;
             float const* const raw = match->Ranges;
@@ -198,7 +198,7 @@ namespace Archetype
         // Blends the optional source into every node, then applies the ranges with
         // ApplyArchLODRanges.
         // Retail: 0x004021b0
-        float ComputeLODPickThis(FLODNode* lodHead, long engineIndex, float const* blendSource,
+        float ComputeLODPickThis(LODNode* lodHead, long engineIndex, float const* blendSource,
                                  bool solarOrShip)
         {
             float const result = NO_LOD_PICK;
@@ -208,7 +208,7 @@ namespace Archetype
             // eight, copied as dwords, then LOD_RANGES_END in the slot after the last copied one.
             if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
             {
-                FLODNode* node = lodHead;
+                LODNode* node = lodHead;
                 while (node != nullptr)
                 {
                     int i = 0;
@@ -250,12 +250,12 @@ namespace Archetype
         }
     } // namespace
 
-    void FreeLODList(FLODNode* head)
+    void FreeLODList(LODNode* head)
     {
-        FLODNode* node = head;
+        LODNode* node = head;
         while (node != nullptr)
         {
-            FLODNode* next = node->Next;
+            LODNode* next = node->Next;
             delete node;
             node = next;
         }
@@ -263,14 +263,14 @@ namespace Archetype
 
     // Only LODranges creates a node. Fewer than three ranges reset an earlier MinSpecLOD.
     // Retail: 0x00402310
-    bool ReadLODValue(INIReader* reader, FLODNode** nodeSlot)
+    bool ReadLODValue(INIReader* reader, LODNode** nodeSlot)
     {
         if (reader->IsValue("LODranges"))
         {
             if (*nodeSlot == nullptr)
                 *nodeSlot = MakeLODNode();
 
-            FLODNode* node = *nodeSlot;
+            LODNode* node = *nodeSlot;
             unsigned index = 0;
             while (!reader->IsValueEmpty(index) && index < MAX_LOD_RANGES)
             {
@@ -295,9 +295,9 @@ namespace Archetype
 
     // The values of one [LOD] section into a new node at the front of *head.
     // Retail: 0x004023f0
-    void ApplyLODSection(FLODNode** head, INIReader* reader)
+    void ApplyLODSection(LODNode** head, INIReader* reader)
     {
-        FLODNode* node = nullptr;
+        LODNode* node = nullptr;
         if (!reader->ReadValue())
             return;
 
@@ -343,7 +343,7 @@ namespace Archetype
 
     // Forwards to ComputeLODPickThis.
     // Retail: 0x004022f0
-    float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource,
+    float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource,
                          bool solarOrShip)
     {
         return ComputeLODPickThis(lodHead, engineIndex, blendSource, solarOrShip);
@@ -357,7 +357,7 @@ namespace Archetype
     // of the source list, so the copy is freed and the slot left empty. A list that is also
     // the source (a companion that inherits from itself) is not freed.
     // Retail: 0x00402500
-    void CopyLODChain(FLODNode** destSlot, FLODNode* source)
+    void CopyLODChain(LODNode** destSlot, LODNode* source)
     {
         if (*destSlot != source)
             FreeLODList(*destSlot);

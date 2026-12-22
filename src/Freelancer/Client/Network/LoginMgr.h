@@ -2,7 +2,7 @@
 // the login and character state, and the network message reader.
 //
 // It derives from Gun2::IGUNQueueRead and CDPClient, and one static instance, g_LoginMgr, serves
-// the whole client. ServerInfo is one server entry; FLoginHistory keeps the per-server login
+// the whole client. ServerInfo is one server entry; LoginHistory keeps the per-server login
 // times in the registry. The implementation is in LoginMgr.cpp.
 //
 // Retail: freelancer.exe, Client\LoginMgr.cpp (class CLoginMgr).
@@ -68,8 +68,8 @@ struct ServerInfo
 };
 
 // One account the player logged in with before, loaded from HKCU\...\MP\Logins\Login%d by
-// FLoginHistory::Load. The payload of FLoginHistory::Records.
-struct FLoginRecord
+// LoginHistory::Load. The payload of LoginHistory::Records.
+struct LoginRecord
 {
     std::wstring Account;           // "account" (hex-encoded in the registry)
     std::wstring Password;          // "password" (hex-encoded in the registry)
@@ -77,9 +77,9 @@ struct FLoginRecord
 };
 
 // The login history of CLoginMgr: the last login's server id and one record per server.
-struct FLoginHistory
+struct LoginHistory
 {
-    FLoginHistory();
+    LoginHistory();
 
     // True on every path: the map cleared, then HKCU\<Freelancer>\MP\Logins\Login1, Login2, ...
     // read until one fails to open.
@@ -90,7 +90,7 @@ struct FLoginHistory
     // Whether this server has a login record.
     bool Contains(unsigned int id) const;
     // Records[id]: inserts a default record when id is absent.
-    FLoginRecord& GetRecord(unsigned int id);
+    LoginRecord& GetRecord(unsigned int id);
     // Records[CurrentID].Time = time.
     void SetTime(unsigned int timeValue);
     // Records[CurrentID].Time. The argument is not read: the key is CurrentID whatever id is
@@ -98,7 +98,7 @@ struct FLoginHistory
     unsigned int GetTime(unsigned int serverID);
 
     unsigned int CurrentID;         // the last login's server id (set by CLoginMgr::SaveLogin)
-    std::map<unsigned int, FLoginRecord> Records;
+    std::map<unsigned int, LoginRecord> Records;
 };
 
 
@@ -277,7 +277,7 @@ private:
     CGunWrapper* m_Gun;
     bool m_ServerListChanged;
     unsigned int m_ServerListPage;
-    FLoginHistory m_Logins;
+    LoginHistory m_Logins;
     unsigned int m_InFlightDirectEnums;
 };
 

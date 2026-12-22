@@ -556,13 +556,13 @@ namespace Archetype
         }
 
         // A copy of the LOD list from head on, node by node; null for an empty list.
-        FLODNode* CloneLODList(FLODNode const* head)
+        LODNode* CloneLODList(LODNode const* head)
         {
-            FLODNode* first = nullptr;
-            FLODNode** tail = &first;
-            for (FLODNode const* node = head; node != nullptr; node = node->Next)
+            LODNode* first = nullptr;
+            LODNode** tail = &first;
+            for (LODNode const* node = head; node != nullptr; node = node->Next)
             {
-                FLODNode* copy = new FLODNode(*node);
+                LODNode* copy = new LODNode(*node);
                 copy->Next = nullptr;
                 *tail = copy;
                 tail = &copy->Next;

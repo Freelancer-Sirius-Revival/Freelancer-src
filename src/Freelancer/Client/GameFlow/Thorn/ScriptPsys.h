@@ -6,7 +6,7 @@
 #pragma once
 
 // A CThornPsys plays one [VisEffect] through a LightsCamera particle holder
-// (FLightsCameraParticles.h): Thorn starts it (Start), ticks it with the frame the entity sits
+// (LightsCameraParticles.h): Thorn starts it (Start), ticks it with the frame the entity sits
 // at, and ends it; the room draw hands it the camera (DrawEffects, through
 // GFScript::DrawEffects). A CThornPlayerEnginePsys drives the Gf CObjectShip's engine effects
 // instead ("PlayerShipEngines").
@@ -14,7 +14,7 @@
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
 #include "ThornComponent.h"
-#include "Space/Effects/FLightsCameraParticles.h"
+#include "Space/Effects/LightsCameraParticles.h"
 
 struct VisEffectArch;
 
@@ -48,7 +48,7 @@ struct CThornPsys : CThornComponent
     void DrawEffects(ICamera* camera) override;
 
 private:
-    FLightsCameraParticles m_Particles; // the live effect and its VisEffect reference
+    LightsCameraParticles m_Particles; // the live effect and its VisEffect reference
     VisEffectArch* m_Vis;              // the bound [VisEffect], own reference
     Csys m_Local;                       // the entity frame Thorn set (no script-frame transform)
     float m_Sparam;

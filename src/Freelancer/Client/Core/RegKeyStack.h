@@ -12,7 +12,7 @@
 #include <windows.h>
 
 // The users' functions: PageCharacterSelect's CharacterTable, PageServerSelect's ServerTable, the
-// login history (FLoginHistory::Load), and the UIFastTable edge persistence it is handed to
+// login history (LoginHistory::Load), and the UIFastTable edge persistence it is handed to
 // (UIFastTableEdges::SaveToRegistry / LoadFromRegistry).
 
 struct RegKeyStack

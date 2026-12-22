@@ -534,7 +534,7 @@
     <ClCompile Include="Client\GameFlow\ObjectShip.cpp">
       <Filter>GameFlow</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\Effects\FLightsCameraParticles.cpp">
+    <ClCompile Include="Client\Space\Effects\LightsCameraParticles.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\Audio\ClientSoundArch.cpp">
@@ -1334,7 +1334,7 @@
     <ClInclude Include="Client\GameFlow\ObjectShip.h">
       <Filter>GameFlow</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\Effects\FLightsCameraParticles.h">
+    <ClInclude Include="Client\Space\Effects\LightsCameraParticles.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Audio\ClientSoundArch.h">

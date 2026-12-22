@@ -119,7 +119,7 @@ namespace Archetype
         CliVc6Vector<CliMaterialPathPair> const& GetMaterialPaths() const { return m_MaterialPaths; }
 
     protected:
-        FLODNode* m_LODHead;
+        LODNode* m_LODHead;
         float m_DistanceRender;           // default -1
 
     private:

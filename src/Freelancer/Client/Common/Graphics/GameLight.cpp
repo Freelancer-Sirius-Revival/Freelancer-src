@@ -659,7 +659,7 @@ void CGameLight::operator delete(void* memory)
 }
 
 // The grid's root node.
-FLightGridNode g_LightGridRoot = {};
+LightGridNode g_LightGridRoot = {};
 
 // Variables and helpers local to this file.
 namespace
@@ -667,12 +667,12 @@ namespace
     int const LIGHT_GRID_POOL_SIZE = 256;
 
     // Payload pool and free list.
-    FLightGridPayload s_LightPayloadPool[LIGHT_GRID_POOL_SIZE] = {};
-    FLightGridPayload* s_LightPayloadFree = nullptr;
+    LightGridPayload s_LightPayloadPool[LIGHT_GRID_POOL_SIZE] = {};
+    LightGridPayload* s_LightPayloadFree = nullptr;
 
     // Tree node pool and free list.
-    FLightGridNode s_LightTreePool[LIGHT_GRID_POOL_SIZE] = {};
-    FLightGridNode* s_LightTreeFree = nullptr;
+    LightGridNode s_LightTreePool[LIGHT_GRID_POOL_SIZE] = {};
+    LightGridNode* s_LightTreeFree = nullptr;
 
     // The body shared by LightGridStaticInit, LightGridRebuild and LightGridReset: the root's
     // children, payload and cell zeroed, HalfSize set, and each pool rethreaded through its
@@ -688,7 +688,7 @@ namespace
         g_LightGridRoot.CellZ = 0;
         g_LightGridRoot.HalfSize = rootHalfSize;
 
-        FLightGridPayload* payloadPrev = nullptr;
+        LightGridPayload* payloadPrev = nullptr;
         for (int i = 0; i < LIGHT_GRID_POOL_SIZE; ++i)
         {
             s_LightPayloadPool[i].Next = payloadPrev;
@@ -696,7 +696,7 @@ namespace
         }
         s_LightPayloadFree = payloadPrev;
 
-        FLightGridNode* treePrev = nullptr;
+        LightGridNode* treePrev = nullptr;
         for (int i = 0; i < LIGHT_GRID_POOL_SIZE; ++i)
         {
             s_LightTreePool[i].Child[0] = treePrev;
@@ -714,9 +714,9 @@ namespace
     // once LightGridRebuild has run. LightGridReset halves it into the root's HalfSize.
     int s_LightGridExtent = 0;
 
-    FLightGridNode* LightGridAllocTreeNode()
+    LightGridNode* LightGridAllocTreeNode()
     {
-        FLightGridNode* node = s_LightTreeFree;
+        LightGridNode* node = s_LightTreeFree;
         if (node == nullptr)
             return nullptr;
         s_LightTreeFree = node->Child[0];
@@ -728,9 +728,9 @@ namespace
         return node;
     }
 
-    FLightGridPayload* LightGridAllocPayload()
+    LightGridPayload* LightGridAllocPayload()
     {
-        FLightGridPayload* node = s_LightPayloadFree;
+        LightGridPayload* node = s_LightPayloadFree;
         if (node == nullptr)
             return nullptr;
         s_LightPayloadFree = node->Next;
@@ -739,13 +739,13 @@ namespace
 
     // A light can reach several quadrants. SceneObjDraw removes duplicates by light pointer.
     // Retail: 0x00537d20
-    void LightGridInsert(FLightGridNode* node, FLightGridPayload const* record)
+    void LightGridInsert(LightGridNode* node, LightGridPayload const* record)
     {
         if (node == nullptr || record == nullptr)
             return;
 
         int radius = record->Range;
-        FLightGridNode* cur = node;
+        LightGridNode* cur = node;
         while (radius <= cur->HalfSize)
         {
             int relX = record->Ix - cur->CellX;
@@ -755,7 +755,7 @@ namespace
             {
                 if (relZ < radius)
                 {
-                    FLightGridNode* child = cur->Child[LIGHT_GRID_MINUS_X_MINUS_Z];
+                    LightGridNode* child = cur->Child[LIGHT_GRID_MINUS_X_MINUS_Z];
                     if (child == nullptr)
                     {
                         child = LightGridAllocTreeNode();
@@ -772,7 +772,7 @@ namespace
             AfterChild1:
                 if (-relZ < radius)
                 {
-                    FLightGridNode* child = cur->Child[LIGHT_GRID_MINUS_X_PLUS_Z];
+                    LightGridNode* child = cur->Child[LIGHT_GRID_MINUS_X_PLUS_Z];
                     if (child == nullptr)
                     {
                         child = LightGridAllocTreeNode();
@@ -792,7 +792,7 @@ namespace
                 return;
             if (relZ < radius)
             {
-                FLightGridNode* child = cur->Child[LIGHT_GRID_PLUS_X_MINUS_Z];
+                LightGridNode* child = cur->Child[LIGHT_GRID_PLUS_X_MINUS_Z];
                 if (child == nullptr)
                 {
                     child = LightGridAllocTreeNode();
@@ -810,7 +810,7 @@ namespace
             if (radius <= -relZ)
                 return;
             {
-                FLightGridNode* child = cur->Child[LIGHT_GRID_PLUS_X_PLUS_Z];
+                LightGridNode* child = cur->Child[LIGHT_GRID_PLUS_X_PLUS_Z];
                 if (child == nullptr)
                 {
                     child = LightGridAllocTreeNode();
@@ -827,7 +827,7 @@ namespace
             }
         }
 
-        FLightGridPayload* payload = LightGridAllocPayload();
+        LightGridPayload* payload = LightGridAllocPayload();
         if (payload == nullptr)
             return;
         payload->Next = cur->Payload;
@@ -850,7 +850,7 @@ namespace
         {
             if ((light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
                 continue;
-            FLightGridPayload record;
+            LightGridPayload record;
             record.Light = light;
             record.Ix = (int)light->GetPosition().x;
             record.Iz = (int)light->GetPosition().z;

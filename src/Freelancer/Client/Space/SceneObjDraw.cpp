@@ -531,7 +531,7 @@ namespace
     // A null node returns 0. The node itself goes first when it holds a payload, then the
     // children in order (signed compares); each writes after what is already collected.
     // Retail: 0x00538200
-    int LightTreeCollect(FLightGridNode** outSlot, FLightGridNode* node, int const* query)
+    int LightTreeCollect(LightGridNode** outSlot, LightGridNode* node, int const* query)
     {
         if (node == nullptr)
             return 0;
@@ -564,7 +564,7 @@ namespace
     // Insert the payload by binary search on the range (descending), unless a payload of the same
     // light is already listed. The count stops at MAX_SORTED_LIGHTS; an insertion point at the full
     // count is dropped.
-    void InsertLightByRange(FLightGridPayload** sorted, int& sortedCount, FLightGridPayload* pay)
+    void InsertLightByRange(LightGridPayload** sorted, int& sortedCount, LightGridPayload* pay)
     {
         for (int j = 0; j < sortedCount; ++j)
         {
@@ -584,10 +584,10 @@ namespace
         }
         if (sortedCount < MAX_SORTED_LIGHTS)
             ++sortedCount;
-        FLightGridPayload* carry = pay;
+        LightGridPayload* carry = pay;
         for (int k = hi; k < sortedCount; ++k)
         {
-            FLightGridPayload* const next = sorted[k];
+            LightGridPayload* const next = sorted[k];
             sorted[k] = carry;
             carry = next;
         }
@@ -610,7 +610,7 @@ namespace
         // The root first when it holds a payload, then LightTreeCollect into its children in the
         // same order as the recursion. The scratch array holds MAX_COLLECTED_LIGHT_NODES slots
         // and none of the appends is bounded.
-        FLightGridNode* scratch[MAX_COLLECTED_LIGHT_NODES];
+        LightGridNode* scratch[MAX_COLLECTED_LIGHT_NODES];
         int collected = 0;
         if (g_LightGridRoot.Payload != nullptr)
         {
@@ -635,11 +635,11 @@ namespace
         }
 
         // Every payload of every collected node.
-        FLightGridPayload* sorted[MAX_SORTED_LIGHTS];
+        LightGridPayload* sorted[MAX_SORTED_LIGHTS];
         int sortedCount = 0;
         for (int i = 0; i < collected; ++i)
         {
-            for (FLightGridPayload* pay = scratch[i]->Payload; pay != nullptr; pay = pay->Next)
+            for (LightGridPayload* pay = scratch[i]->Payload; pay != nullptr; pay = pay->Next)
                 InsertLightByRange(sorted, sortedCount, pay);
         }
 
@@ -650,7 +650,7 @@ namespace
         {
             if (filterCount >= maxSlots)
                 break;
-            FLightGridPayload* const pay = sorted[i];
+            LightGridPayload* const pay = sorted[i];
             if (!includeDynamicLights && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
                 continue;
             double const dx = (double)pos3[0] - (double)pay->Ix;

@@ -440,7 +440,7 @@ void CCliLauncherFX::PlayMuzzleFX()
 }
 
 // Retail: 0x0052ca50
-FLauncherAnimHandle::~FLauncherAnimHandle()
+LauncherAnimHandle::~LauncherAnimHandle()
 {
     // Reached from the constructor and destructor unwinding, and repeated at the end of
     // ~CCliLauncherFX.
@@ -452,7 +452,7 @@ FLauncherAnimHandle::~FLauncherAnimHandle()
     Value = LAUNCHER_ANIM_HANDLE_NONE;
 }
 
-FLauncherEffectCompanion::~FLauncherEffectCompanion()
+LauncherEffectCompanion::~LauncherEffectCompanion()
 {
     // EffectCompanion::Clear, reached from the constructor and destructor unwinding, and a
     // second time at the end of ~CCliLauncherFX.

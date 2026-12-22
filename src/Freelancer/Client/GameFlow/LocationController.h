@@ -22,7 +22,7 @@ BaseData* LookupClientLocationBase(unsigned baseID);
 
 // LocationController field accessors (GetClientLocationBaseMarket and
 // GetClientCurrentLocationBaseData are declared in BaseMarket.h). Runtime / state pointers are
-// opaque (FLocationBaseRuntime / FLocationRoomState are file-local types); they are null until
+// opaque (LocationBaseRuntime / LocationRoomState are file-local types); they are null until
 // the base / room is loaded.
 void* GetClientLocationBaseRuntime(unsigned baseID);
 // The base runtime's MissionVendorProperties cache (MirrorPropertyBucket.h), which

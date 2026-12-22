@@ -43,24 +43,24 @@ namespace Archetype
 // constructed in that order after the CClientEquip base and destroyed in reverse after the
 // class body.
 
-// FLauncherAnimHandle::Value with no playback.
+// LauncherAnimHandle::Value with no playback.
 constexpr int LAUNCHER_ANIM_HANDLE_NONE = -1;
 
 // The use-animation playback handle, LAUNCHER_ANIM_HANDLE_NONE for none.
-struct FLauncherAnimHandle
+struct LauncherAnimHandle
 {
     int Value; // IAnimation PlayScript handle
     // A handle other than LAUNCHER_ANIM_HANDLE_NONE is stopped (StopPlayback) and destroyed
     // (DestroyScript), then set to LAUNCHER_ANIM_HANDLE_NONE. No AnimDB::Rem, unlike the class
     // body's release.
-    ~FLauncherAnimHandle();
+    ~LauncherAnimHandle();
 };
 
 // The launcher's effect companion {arch, sound source, effect, light}.
-struct FLauncherEffectCompanion : EffectCompanion
+struct LauncherEffectCompanion : EffectCompanion
 {
     // EffectCompanion::Clear.
-    ~FLauncherEffectCompanion();
+    ~LauncherEffectCompanion();
 };
 
 struct CCliLauncherFX : CClientEquip
@@ -70,7 +70,7 @@ struct CCliLauncherFX : CClientEquip
 
 private:
     // Fields as Fill sets them and the destructor releases them.
-    FLauncherAnimHandle m_AnimJointIndex;        // use_animation PlayScript handle
+    LauncherAnimHandle m_AnimJointIndex;        // use_animation PlayScript handle
     Archetype::ISound* m_DryFireSoundArch;       // launcher companion's dry-fire sound, acquired
     Archetype::ISound* m_OneShotSoundArch;       // munition companion's one-shot sound, acquired
     ISoundSource* m_FireVoice;                   // made on first shot by PlayFireSound
@@ -83,7 +83,7 @@ private:
     EffectArch* m_DefaultEffectArch;            // "multi_sparks02"
     // The effect companion {arch, sound source, effect, light} the Update fills with
     // "multi_sparks02" (CliCreateEffectOneShot).
-    FLauncherEffectCompanion m_Companion;
+    LauncherEffectCompanion m_Companion;
 
 public:
     CCliLauncherFX();

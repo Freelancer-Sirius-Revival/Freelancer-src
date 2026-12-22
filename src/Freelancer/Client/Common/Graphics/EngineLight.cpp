@@ -570,7 +570,7 @@ void MatrixSetColumn2(Matrix* matrix9, Vector const* vec3)
 }
 
 // Retail: 0x00411f00
-FLightCurveName* FLightCurveName::Init(char const* source)
+LightCurveName* LightCurveName::Init(char const* source)
 {
     Text[0] = '\0';
     if (source == nullptr)
@@ -768,7 +768,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
     if (_stricmp(name, "color_curve") != 0)
         return false;
 
-    FLightCurveName curveName;
+    LightCurveName curveName;
     curveName.Init(StringIndex(value, 0));
     float const period = (float)ValueNum(value, 1);
     SetColorCurve(curveName.Text, period);
