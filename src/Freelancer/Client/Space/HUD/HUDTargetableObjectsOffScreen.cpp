@@ -168,6 +168,25 @@ namespace
         }
         return arrowPos;
     }
+
+    // The alpha of an arrow. A non-target fades from 500 (loot) or s_OffScreenFadeStart out by
+    // 0.001 per unit (NaN keeps 1); clamped to [0, 1], times 255 truncated.
+    int EdgeArrowAlpha(HUDContactRecord const* record, bool isTarget)
+    {
+        double fade = 1.0;
+        if (!isTarget)
+        {
+            bool const loot = (record->TypeFlags & OBJ_LOOT) != 0;
+            float const start = loot ? LOOT_ARROW_FADE_START : s_OffScreenFadeStart;
+            if (record->Distance > start)
+                fade = 1.0 - ((double)record->Distance - (double)start) * ARROW_FADE_PER_METRE;
+        }
+        if (fade < 0.0)
+            fade = 0.0;
+        if (fade > 1.0)
+            fade = 1.0;
+        return (int)(fade * (double)255.0f);
+    }
 } // namespace
 
 // Draw a contact at the screen edge and record cursor hits for the next pick.
@@ -177,18 +196,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
                                                 bool isTarget)
 {
     // A ship-typed record (OBJ_SHIP_MASK) needs a ship CObject whose vibe has an affiliation.
-    unsigned affiliation = 0;
-    if ((record->TypeFlags & OBJ_SHIP_MASK) != 0)
-    {
-        CObject const* const shipObject = object->Cobject();
-        if (shipObject == nullptr)
-            return;
-        if (!IsObjectClass(shipObject, CObject::CLASS_SHIP))
-            return;
-        int const vibe = (int)static_cast<CEqObj const*>(shipObject)->GetVibe();
-        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != VIBE_RESULT_OK)
-            return;
-    }
+    if ((record->TypeFlags & OBJ_SHIP_MASK) != 0 && !IsShipWithAffiliation(object))
+        return;
 
     // The type bits the arrow depends on.
     unsigned const typeFlags = record->TypeFlags;
@@ -228,20 +237,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         m_SelectPulse = 0.0f;
     }
 
-    // The alpha. A non-target fades from 500 (loot) or s_OffScreenFadeStart out by 0.001 per unit
-    // (NaN keeps 1); clamped to [0, 1], times 255 truncated.
-    double fade = 1.0;
-    if (!isTarget)
-    {
-        float const start = loot ? LOOT_ARROW_FADE_START : s_OffScreenFadeStart;
-        if (record->Distance > start)
-            fade = 1.0 - ((double)record->Distance - (double)start) * ARROW_FADE_PER_METRE;
-    }
-    if (fade < 0.0)
-        fade = 0.0;
-    if (fade > 1.0)
-        fade = 1.0;
-    int const alpha = (int)(fade * (double)255.0f);
+    int const alpha = EdgeArrowAlpha(record, isTarget);
     ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, (unsigned char)alpha};
 
     Win3DEnable(WIN3D_BLEND);

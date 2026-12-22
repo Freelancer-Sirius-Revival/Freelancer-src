@@ -99,6 +99,24 @@ namespace
     DecompExtended::Registration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);
 } // namespace
 
+// Helpers local to this file.
+namespace
+{
+    // The direction of the camera ray through the cursor, normalised (summed y, z, x).
+    Vector CursorRayDirection(ICamera* camera, int cursorX, int cursorY)
+    {
+        Vector direction;
+        camera->Unproject(&direction, (float)cursorX, (float)cursorY);
+        double const invLength = 1.0 / std::sqrt((double)direction.y * direction.y +
+                                                 (double)direction.z * direction.z +
+                                                 (double)direction.x * direction.x);
+        direction.x = (float)(direction.x * invLength);
+        direction.y = (float)(direction.y * invLength);
+        direction.z = (float)(direction.z * invLength);
+        return direction;
+    }
+} // namespace
+
 // Add visible dynamic asteroids with collision enabled to the scanner's lead markers.
 // Retail: 0x004f1dd0
 void CHUDTargetableObjects::CollectLeadMarkers()
@@ -237,29 +255,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     if (playerTarget != nullptr)
         playerTargetID = playerTarget->GetID();
 
-    // A simple under the camera ray moving slower than 5 (|v|^2 < 25, summed x, y, z) that is a
-    // ship, a solar or loot counts; its client object's attitude towards the player becomes the
-    // fire attitude.
-    bool rayUsed = false;
-    CObject* const rayTarget = m_RayHit.Object;
-    if (rayTarget != nullptr && IsObjectClass(rayTarget, CObject::CLASS_SIMPLE))
-    {
-        Vector const velocity = rayTarget->GetVelocity();
-        double const speedSq = (double)velocity.x * velocity.x +
-                               (double)velocity.y * velocity.y +
-                               (double)velocity.z * velocity.z;
-        CSimple const* const simple = static_cast<CSimple const*>(rayTarget);
-        if (speedSq < SLOW_RAY_TARGET_SPEED_SQ && (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) != 0)
-        {
-            rayUsed = true;
-            CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
-            if (gameobj != nullptr)
-            {
-                m_FireAttitude = GetAttitudeClass(player, gameobj);
-                m_FireAttitudeID = gameobj->GetID();
-            }
-        }
-    }
+    bool const rayUsed = LatchRayTargetAttitude(player);
 
     // The cursor as a fraction of the surface from its centre (as FindHostileContactNearCursor),
     // and the depth to beat: FLT_MAX, or the ray hit's distance squared when the ray object
@@ -334,16 +330,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
             return;
         }
 
-        // Otherwise the cursor ray (normalised: summed y, z, x) out to the marker's distance from
-        // the camera (summed z, y, x).
-        Vector direction;
-        camera->Unproject(&direction, (float)cursorX, (float)cursorY);
-        double const invLength = 1.0 / std::sqrt((double)direction.y * direction.y +
-                                                 (double)direction.z * direction.z +
-                                                 (double)direction.x * direction.x);
-        direction.x = (float)(direction.x * invLength);
-        direction.y = (float)(direction.y * invLength);
-        direction.z = (float)(direction.z * invLength);
+        // Otherwise the cursor ray out to the marker's distance from the camera (summed z, y, x).
+        Vector const direction = CursorRayDirection(camera, cursorX, cursorY);
         Vector const* const cameraPos = camera->GetPosition();
         double const dx = (double)best->LeadWorld.x - (double)cameraPos->x;
         double const dy = (double)best->LeadWorld.y - (double)cameraPos->y;
@@ -360,16 +348,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
         return;
     }
 
-    // No marker -- the cursor ray (summed y, z, x) out to the farthest active gun's range, or 1e10
-    // when that fails.
-    Vector direction;
-    camera->Unproject(&direction, (float)cursorX, (float)cursorY);
-    double const invLength = 1.0 / std::sqrt((double)direction.y * direction.y +
-                                             (double)direction.z * direction.z +
-                                             (double)direction.x * direction.x);
-    direction.x = (float)(direction.x * invLength);
-    direction.y = (float)(direction.y * invLength);
-    direction.z = (float)(direction.z * invLength);
+    // No marker -- the cursor ray out to the farthest active gun's range, or 1e10 when that fails.
+    Vector const direction = CursorRayDirection(camera, cursorX, cursorY);
     float gunRange = 0.0f;
     CShip* const playerShip = HUDShipOfObjRw(player);
     if (!playerShip->GetFarthestActiveGunRange(gunRange))
@@ -388,6 +368,33 @@ void CHUDTargetableObjects::UpdateAimPoint()
     m_AimPoint.x = scaled.x + origin->x;
     m_AimPoint.y = scaled.y + origin->y;
     m_AimPoint.z = scaled.z + origin->z;
+}
+
+// A simple under the camera ray moving slower than 5 (|v|^2 < 25, summed x, y, z) that is a ship,
+// a solar or loot counts: true, and its client object's attitude towards the player becomes the
+// fire attitude.
+bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW* player)
+{
+    CObject* const rayTarget = m_RayHit.Object;
+    if (rayTarget == nullptr || !IsObjectClass(rayTarget, CObject::CLASS_SIMPLE))
+        return false;
+    Vector const velocity = rayTarget->GetVelocity();
+    double const speedSq = (double)velocity.x * velocity.x +
+                           (double)velocity.y * velocity.y +
+                           (double)velocity.z * velocity.z;
+    CSimple const* const simple = static_cast<CSimple const*>(rayTarget);
+    if (!(speedSq < SLOW_RAY_TARGET_SPEED_SQ) ||
+        (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) == 0)
+    {
+        return false;
+    }
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
+    if (gameobj != nullptr)
+    {
+        m_FireAttitude = GetAttitudeClass(player, gameobj);
+        m_FireAttitudeID = gameobj->GetID();
+    }
+    return true;
 }
 
 // The first incoming missile determines the voice warning. The closest sets the blink period.

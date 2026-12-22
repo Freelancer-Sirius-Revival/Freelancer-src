@@ -151,6 +151,7 @@ private:
     static bool ProjectContact(Vector const* world, float radius, Vector* outScreen,
                                float* outScreenRadius, float* outDistance);
     void RebuildContacts();
+    void PickRayContact(IObjRW* player);
     // RebuildContacts' first steps: m_WaypointRecord and m_BestPathRecord.
     void UpdateNavWaypointRecord();
     void UpdateBestPathRecord();
@@ -171,8 +172,14 @@ private:
     // The nearest on-screen fighter contact that is hostile to the player
     // (ATTITUDE_HOSTILE) and whose bracket circle holds the cursor.
     IObjRW* FindHostileContactNearCursor();
+    bool PickHotContact();
 
     // --- the Render tree ---
+    void UpdateRadiationAlert();
+    void UpdateCursor(IObjRW* player);
+    IObjInspect const* FindCursorObject(IObjRW* player, AttitudeClass& outAttitude);
+    bool IsRayObjectOutOfRange(IObjRW* player);
+    void FeedToolTipUnderCursor(IObjRW* player);
     // The contact brackets (DrawContactBracket) in each contact's colour, and a lead marker for
     // each contact the player's ship can lead-fire at.
     void DrawContactMarkers();
@@ -186,6 +193,8 @@ private:
     // contact's reticle / off-screen arrow and player-ship name label, then the ship's target
     // when the scan did not already draw it.
     void DrawTargetReticle();
+    void DrawWaypoint(HUDContactRecord const* record, FontString* label);
+    void DrawUnscannedTarget(IObjRW* shipTarget);
     // DrawTargetReticle's name label of a player ship.
     void DrawPlayerNameLabel(CShip const* ship, Vector const& point);
     // A diamond of 2-wide lines through the four edge midpoints of record's screen square, in
@@ -198,6 +207,8 @@ private:
     // corner tiles (or the waypoint tile), the hat, the health / shield bars, the caption, the
     // range and toughness read-outs, and the lead-fire marker.
     void DrawOnScreenTarget(IObjRW* object, HUDContactRecord const* record);
+    void DrawReticleCorners(Vector const& p, Vector const& corner, float scale, ColorRGBA8 const& color);
+    void DrawWaypointTile(Vector const& p, float scale, ColorRGBA8 const& color);
     // DrawOnScreenTarget's phases: the bars, the name caption, a ship's toughness, the
     // lead-fire marker.
     void DrawReticleBars(Transform const& reticle, bool healthBar, bool shieldActive, float health,
@@ -224,6 +235,7 @@ private:
     void DrawLeadMarkers();
     // The aim point m_AimPoint.
     void UpdateAimPoint();
+    bool LatchRayTargetAttitude(IObjRW* player);
     // The missile alert: blinks while a missile targets the player's ship, faster the nearer it
     // is; the first sighting queues "incoming_missile" / "incoming_torpedo".
     void UpdateMissileAlert();

@@ -363,6 +363,22 @@ CObject* CObjectOfObjRW(IObjRW* objRW)
     return base != nullptr ? base->Cobject() : nullptr;
 }
 
+CClientGameobj* ParentSolarObject(CSolar const* solar)
+{
+    IDString const& parent = solar->GetParentNickname();
+    return parent.IsEmpty() ? nullptr : ClientObjDB_FindObject(parent.ID, ClientGameobjKind::SOLAR);
+}
+
+bool IsShipWithAffiliation(IObjRW* object)
+{
+    CObject const* const shipObject = object->Cobject();
+    if (shipObject == nullptr || !IsObjectClass(shipObject, CObject::CLASS_SHIP))
+        return false;
+    int const vibe = (int)(static_cast<CEqObj const*>(shipObject)->GetVibe());
+    unsigned affiliation = 0;
+    return Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == VIBE_RESULT_OK;
+}
+
 CHUDTargetableObjects* g_HUDTargetableObjects = nullptr;
 
 // Retail: 0x004e8fe0
@@ -833,7 +849,6 @@ void CHUDTargetableObjects::RebuildContacts()
     m_ScanEntries = m_Scanner != nullptr ? &m_Scanner->Scans : &s_NoScans;
     m_Contacts.clear();
 
-    // The player (kept for the tail) and its ship.
     IObjRW* const player = GetPlayerObjRW();
     CShip* const playerShip = HUDShipOfObjRw(player);
 
@@ -980,10 +995,14 @@ void CHUDTargetableObjects::RebuildContacts()
         return;
     }
 
-    // Nothing bracketed under the cursor -- fall back to the object the camera ray hit, when it
-    // is a simple, neither non-targetable nor an asteroid, and closer than 45 of its radii.
-    if (playerShip == nullptr)
-        return;
+    if (playerShip != nullptr)
+        PickRayContact(player);
+}
+
+// With nothing bracketed under the cursor, take the object the camera ray hit when it is a simple,
+// neither non-targetable nor an asteroid, and closer than RAY_PICK_MAX_RADII of its radii.
+void CHUDTargetableObjects::PickRayContact(IObjRW* player)
+{
     CObject* const rayTarget = m_RayHit.Object;
     if (rayTarget == nullptr)
         return;
@@ -1007,19 +1026,15 @@ void CHUDTargetableObjects::RebuildContacts()
     // parent that is not a solar ends the pick.
     if (IsObjectClass(rayTarget, CObject::CLASS_SOLAR))
     {
-        IDString const& parent = static_cast<CSolar*>(rayTarget)->GetParentNickname();
-        if (!parent.IsEmpty())
+        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar*>(rayTarget));
+        if (parent != nullptr)
         {
-            CClientGameobj* const gameobj = ClientObjDB_FindObject(parent.ID, ClientGameobjKind::SOLAR);
-            if (gameobj != nullptr)
-            {
-                CObject* const parentObject = CObjectOfObjRW(gameobj);
-                if (parentObject == nullptr)
-                    return;
-                if (!IsObjectClass(parentObject, CObject::CLASS_SOLAR))
-                    return;
-                pick = static_cast<CSimple*>(parentObject);
-            }
+            CObject* const parentObject = CObjectOfObjRW(parent);
+            if (parentObject == nullptr)
+                return;
+            if (!IsObjectClass(parentObject, CObject::CLASS_SOLAR))
+                return;
+            pick = static_cast<CSimple*>(parentObject);
         }
     }
 
@@ -1083,6 +1098,25 @@ namespace
         info->IDsAlt = (int)GetObjectIDsName(object);
         NNToolTipFeedHover(info);
     }
+
+    // An equipped object with a cloak percentage of at least 1.0 (ordered).
+    bool IsFullyCloaked(CObject const* object)
+    {
+        return IsObjectClass(object, CObject::CLASS_EQ_OBJ) &&
+               static_cast<CEqObj const*>(object)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
+    }
+
+    // Set the cursor named for the attitude.
+    void SetAttitudeCursor(AttitudeClass attitude, char const* hostile, char const* neutral,
+                           char const* friendly)
+    {
+        if (attitude == ATTITUDE_HOSTILE)
+            MouseSetCursor(hostile, false);
+        else if (attitude == ATTITUDE_NEUTRAL)
+            MouseSetCursor(neutral, false);
+        else if (attitude == ATTITUDE_FRIENDLY)
+            MouseSetCursor(friendly, false);
+    }
 } // namespace
 
 // The test every alert timer uses: only an ordered "below" stops; above, equal or unordered
@@ -1137,9 +1171,35 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     UpdateAimPoint();
     UpdateMissileAlert();
     UpdateTrailAlert();
+    UpdateRadiationAlert();
+    UpdateLagAlert();
 
-    // The radiation alert blinks every 0.7 s while the zone warning is on
-    // (IsHUDRadiationZoneWarningOn): shown when the warning is on and the phase is off.
+    // Over a Win3D control the cursor is the arrow.
+    bool const overControl = Win3DGetHover() != nullptr;
+    if (overControl)
+        MouseSetCursor("Arrow", false);
+    else
+        UpdateCursor(player);
+
+    // The object tooltip -- not over a fed tooltip or a control, not while picking is blocked,
+    // only with mouse-flight unlocked and before its hold engages.
+    if (NNToolTipWasFedThisFrame())
+        return;
+    if (overControl)
+        return;
+    if (HUDIsMousePickBlocked())
+        return;
+    if (!IsMouseFlightUnlocked())
+        return;
+    if (IsMouseFlightHoldThresholdReached())
+        return;
+    FeedToolTipUnderCursor(player);
+}
+
+// The radiation alert blinks every 0.7 s while the zone warning is on
+// (IsHUDRadiationZoneWarningOn): shown when the warning is on and the phase is off.
+void CHUDTargetableObjects::UpdateRadiationAlert()
+{
     double const radiationTimer =
         GetClientFrameTimeCapped() + (double)m_RadiationBlinkTimer;
     m_RadiationBlinkTimer = (float)radiationTimer;
@@ -1151,250 +1211,127 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
             (IsHUDRadiationZoneWarningOn() && !m_RadiationBlinkOn) ? 0u : 1u;
         m_RadiationAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
     }
+}
 
-    UpdateLagAlert();
-
-    // The radar range, when it is under g_DefaultRadarRange, limits the ray object's cursor and
-    // tooltip below; otherwise the limit (1e30) is never read.
-    float range = g_DefaultRadarRange;
-    if (m_Scanner != nullptr && player != nullptr)
-        range = m_Scanner->GetRadarRange();
-    bool rangeLimited = false;
-    float rangeLimit = 1.0e30f;
-    if (range < g_DefaultRadarRange)
-    {
-        rangeLimit = range;
-        rangeLimited = true;
-    }
-
-    // The cursor. Over a Win3D control it is the arrow; over the ray object or the bracketed
-    // contact it shows the attitude towards it; otherwise the cross -- and with the fire attitude
-    // latched the fire cursor of m_FireAttitude instead.
-    CWin3D* const hover = Win3DGetHover();
+// Over the ray object or the bracketed contact the cursor shows the attitude towards it, otherwise
+// the cross. With the fire attitude latched it is the fire cursor of m_FireAttitude instead.
+void CHUDTargetableObjects::UpdateCursor(IObjRW* player)
+{
     AttitudeClass attitude = ATTITUDE_NEUTRAL;
-    bool useAttitude = false;
-    IObjInspect const* attitudeObject = nullptr;
-    if (player == nullptr || hover != nullptr)
+    IObjInspect const* const cursorObject = FindCursorObject(player, attitude);
+    if (cursorObject != nullptr)
+        SetAttitudeCursor(attitude, "hostile", "neutral", "friendly");
+    else if (!m_FireAttitudeFlag)
+        MouseSetCursor("Cross", false);
+
+    if (m_FireAttitudeFlag)
     {
-        if (hover != nullptr)
-            MouseSetCursor("Arrow", false);
+        SetAttitudeCursor(m_FireAttitude, "fire", "fire_neutral", "fire_friendly");
+        ApplyPlayerCursorColour(player, ClientObjDB_FindObject(m_FireAttitudeID, ANY_GAMEOBJ_KIND));
     }
-    else if (m_HotIndex < 0)
+    else if (cursorObject != nullptr)
     {
-        // The ray object.
-        CSimple* const ray = m_RayObject;
-        if (ray != nullptr)
-        {
-            bool noAttitude = true;
-            CClientGameobj* const rayGameobj = ClientObjDB_FindObject(ray->GetID(), ANY_GAMEOBJ_KIND);
-            if (rayGameobj != nullptr)
-            {
-                // GetAttitudeClass: the object's attitude towards the player, the player passed
-                // only when its gameobj sits in ObjDB bucket 1.
-                IObjRW* const playerOrNull =
-                    (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
-                attitude = GetAttitudeClass(playerOrNull, rayGameobj);
-                attitudeObject = rayGameobj;
-                noAttitude = false;
-            }
-            if (rangeLimited)
-            {
-                // The surface out of radar range (summed x, y, z).
-                Vector center;
-                float const radius = ray->GetPhysicalRadiusR(center);
-                Vector const& playerPos = player->GetPosition();
-                Vector offset;
-                offset.x = center.x - playerPos.x;
-                offset.y = center.y - playerPos.y;
-                offset.z = center.z - playerPos.z;
-                double const length = std::sqrt((double)offset.x * offset.x +
-                                                (double)offset.y * offset.y +
-                                                (double)offset.z * offset.z);
-                if (std::fabs(length - (double)radius) > (double)rangeLimit)
-                    noAttitude = true;
-            }
-            // A fully cloaked equipped object (>= 1.0, ordered) shows no attitude.
-            bool const fullyCloaked =
-                IsObjectClass(ray, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
-            if (!fullyCloaked && !noAttitude)
-                useAttitude = true;
-        }
+        ApplyPlayerCursorColour(player, cursorObject);
     }
-    else
+}
+
+// The object under the cursor whose attitude the cursor shows, and that attitude: the bracketed
+// contact (a solar's known parent stands in), else the ray object within radar range. Null
+// without one and for a fully cloaked object.
+IObjInspect const* CHUDTargetableObjects::FindCursorObject(IObjRW* player, AttitudeClass& outAttitude)
+{
+    // GetAttitudeClass: the object's attitude towards the player, the player passed only when
+    // its gameobj sits in ObjDB bucket 1.
+    IObjRW* const playerOrNull =
+        (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
+    if (m_HotIndex < 0)
     {
-        // The bracketed contact (a solar's known parent stands in).
-        IObjRW* contact =
-            WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
-        if (contact != nullptr)
-        {
-            CObject const* const contactObject = contact->Cobject();
-            if (contactObject != nullptr &&
-                IsObjectClass(contactObject, CObject::CLASS_SOLAR))
-            {
-                CSolar const* const solar = static_cast<CSolar const*>(contactObject);
-                if (!solar->GetParentNickname().IsEmpty())
-                {
-                    CClientGameobj* const parent =
-                        ClientObjDB_FindObject(solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
-                    if (parent != nullptr)
-                        contact = parent;
-                }
-            }
-            // As above, the player only from ObjDB bucket 1.
-            IObjRW* const playerOrNull =
-                (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
-            attitude = GetAttitudeClass(playerOrNull, contact);
-            attitudeObject = contact;
-            CObject const* const target = contact->Cobject();
-            bool const fullyCloaked =
-                target != nullptr && IsObjectClass(target, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(target)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
-            if (!fullyCloaked)
-                useAttitude = true;
-        }
-    }
-    if (player != nullptr && hover == nullptr)
-    {
-        bool fireCursor = false;
-        if (useAttitude)
-        {
-            if (attitude == ATTITUDE_HOSTILE)
-                MouseSetCursor("hostile", false);
-            else if (attitude == ATTITUDE_NEUTRAL)
-                MouseSetCursor("neutral", false);
-            else if (attitude == ATTITUDE_FRIENDLY)
-                MouseSetCursor("friendly", false);
-            fireCursor = m_FireAttitudeFlag;
-        }
-        else if (m_FireAttitudeFlag)
-        {
-            fireCursor = true;
-        }
-        else
-        {
-            MouseSetCursor("Cross", false);
-        }
-        if (fireCursor)
-        {
-            if (m_FireAttitude == ATTITUDE_HOSTILE)
-                MouseSetCursor("fire", false);
-            else if (m_FireAttitude == ATTITUDE_NEUTRAL)
-                MouseSetCursor("fire_neutral", false);
-            else if (m_FireAttitude == ATTITUDE_FRIENDLY)
-                MouseSetCursor("fire_friendly", false);
-        }
-        if (fireCursor)
-            ApplyPlayerCursorColour(player, ClientObjDB_FindObject(m_FireAttitudeID, ANY_GAMEOBJ_KIND));
-        else if (useAttitude)
-            ApplyPlayerCursorColour(player, attitudeObject);
-    }
-    else if (player == nullptr && hover == nullptr)
-    {
-        // No player and no control under the cursor.
-        if (m_FireAttitudeFlag)
-        {
-            if (m_FireAttitude == ATTITUDE_HOSTILE)
-                MouseSetCursor("fire", false);
-            else if (m_FireAttitude == ATTITUDE_NEUTRAL)
-                MouseSetCursor("fire_neutral", false);
-            else if (m_FireAttitude == ATTITUDE_FRIENDLY)
-                MouseSetCursor("fire_friendly", false);
-        }
-        else
-        {
-            MouseSetCursor("Cross", false);
-        }
+        if (m_RayObject == nullptr)
+            return nullptr;
+        CClientGameobj* const rayGameobj = ClientObjDB_FindObject(m_RayObject->GetID(), ANY_GAMEOBJ_KIND);
+        if (rayGameobj == nullptr)
+            return nullptr;
+        outAttitude = GetAttitudeClass(playerOrNull, rayGameobj);
+        if (IsRayObjectOutOfRange(player) || IsFullyCloaked(m_RayObject))
+            return nullptr;
+        return rayGameobj;
     }
 
-    // The object tooltip -- not over a fed tooltip or a control, not while picking is blocked,
-    // only with mouse-flight unlocked and before its hold engages.
-    if (NNToolTipWasFedThisFrame())
-        return;
-    if (hover != nullptr)
-        return;
-    if (HUDIsMousePickBlocked())
-        return;
-    if (!IsMouseFlightUnlocked())
-        return;
-    if (IsMouseFlightHoldThresholdReached())
-        return;
+    IObjRW* contact = WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
+    if (contact == nullptr)
+        return nullptr;
+    CObject const* const contactObject = contact->Cobject();
+    if (contactObject != nullptr &&
+        IsObjectClass(contactObject, CObject::CLASS_SOLAR))
+    {
+        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(contactObject));
+        if (parent != nullptr)
+            contact = parent;
+    }
+    outAttitude = GetAttitudeClass(playerOrNull, contact);
+    CObject const* const target = contact->Cobject();
+    if (target != nullptr && IsFullyCloaked(target))
+        return nullptr;
+    return contact;
+}
 
+// The surface of m_RayObject lies beyond the radar range, when that is under g_DefaultRadarRange.
+bool CHUDTargetableObjects::IsRayObjectOutOfRange(IObjRW* player)
+{
+    if (m_Scanner == nullptr)
+        return false;
+    float const rangeLimit = m_Scanner->GetRadarRange();
+    if (!(rangeLimit < g_DefaultRadarRange))
+        return false;
+    // Summed x, y, z.
+    Vector center;
+    float const radius = m_RayObject->GetPhysicalRadiusR(center);
+    Vector const& playerPos = player->GetPosition();
+    Vector offset;
+    offset.x = center.x - playerPos.x;
+    offset.y = center.y - playerPos.y;
+    offset.z = center.z - playerPos.z;
+    double const length = std::sqrt((double)offset.x * offset.x +
+                                    (double)offset.y * offset.y +
+                                    (double)offset.z * offset.z);
+    return std::fabs(length - (double)radius) > (double)rangeLimit;
+}
+
+// The tooltip of the bracketed contact, else of the ray object within radar range. None for a
+// fully cloaked object.
+void CHUDTargetableObjects::FeedToolTipUnderCursor(IObjRW* player)
+{
     ToolTipHoverInfo info;
     ToolTipHoverInit(&info);
     if (m_HotIndex < 0)
     {
-        // The ray object, within radar range, not cloaked; unvisited solars under ~id.
-        CSimple* const ray = m_RayObject;
-        if (ray != nullptr)
-        {
-            bool show = true;
-            if (rangeLimited && player != nullptr)
-            {
-                Vector center;
-                float const radius = ray->GetPhysicalRadiusR(center);
-                Vector const& playerPos = player->GetPosition();
-                Vector offset;
-                offset.x = center.x - playerPos.x;
-                offset.y = center.y - playerPos.y;
-                offset.z = center.z - playerPos.z;
-                double const length = std::sqrt((double)offset.x * offset.x +
-                                                (double)offset.y * offset.y +
-                                                (double)offset.z * offset.z);
-                if (std::fabs(length - (double)radius) > (double)rangeLimit)
-                    show = false;
-            }
-            if (!show)
-                return;
+        // Unvisited solars under ~id.
+        if (m_RayObject != nullptr && !IsRayObjectOutOfRange(player) && !IsFullyCloaked(m_RayObject))
+            FeedObjectToolTip(&info, m_RayObject, (int)(~m_RayObject->GetID()));
+        return;
+    }
 
-            bool const fullyCloaked =
-                IsObjectClass(ray, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
-            if (!fullyCloaked)
-                FeedObjectToolTip(&info, ray, (int)(~ray->GetID()));
+    // A solar's known parent stands in, and must itself be a solar; unvisited solars under their
+    // id.
+    IObjRW* const contact =
+        WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
+    CObject const* target = (contact != nullptr) ? contact->Cobject() : nullptr;
+    if (target == nullptr || !IsObjectClass(target, CObject::CLASS_SIMPLE))
+        return;
+    if (IsObjectClass(target, CObject::CLASS_SOLAR))
+    {
+        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(target));
+        if (parent != nullptr)
+        {
+            target = CObjectOfObjRW(parent);
+            if (target == nullptr || !IsObjectClass(target, CObject::CLASS_SOLAR))
+                return;
         }
     }
-    else
+    if (!IsFullyCloaked(target))
     {
-        // The bracketed contact (a simple); a solar's known parent stands in, and must itself be
-        // a solar; not cloaked; unvisited solars under their id.
-        IObjRW* const contact =
-            WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
-        CObject const* target = (contact != nullptr) ? contact->Cobject() : nullptr;
-        bool show = target != nullptr && IsObjectClass(target, CObject::CLASS_SIMPLE);
-        if (show && IsObjectClass(target, CObject::CLASS_SOLAR))
-        {
-            CSolar const* const solar = static_cast<CSolar const*>(target);
-            if (!solar->GetParentNickname().IsEmpty())
-            {
-                CClientGameobj* const parent =
-                    ClientObjDB_FindObject(solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
-                if (parent != nullptr)
-                {
-                    CObject* const parentObject = CObjectOfObjRW(parent);
-                    if (parentObject == nullptr ||
-                        !IsObjectClass(parentObject, CObject::CLASS_SOLAR))
-                    {
-                        show = false;
-                    }
-                    else
-                    {
-                        target = parentObject;
-                    }
-                }
-            }
-        }
-        if (show)
-        {
-            bool const fullyCloaked =
-                IsObjectClass(target, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(target)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
-            if (!fullyCloaked)
-            {
-                CSimple const* const simple = static_cast<CSimple const*>(target);
-                FeedObjectToolTip(&info, simple, (int)simple->GetID());
-            }
-        }
+        CSimple const* const simple = static_cast<CSimple const*>(target);
+        FeedObjectToolTip(&info, simple, (int)simple->GetID());
     }
 }
 
@@ -1447,6 +1384,28 @@ namespace
                          unsigned long edgeColor)
     {
         Win3DImmedDrawLine(&a, &b, color, edgeColor, BRACKET_LINE_WIDTH);
+    }
+
+    // Whether a contact may get a lead mark: a ship only when hostile, a guided munition only when
+    // its own target is the player, a mine always. CONTACT_LEAD_MARKS_ALL also takes the other
+    // ships and every other object, CONTACT_LEAD_MARKS_MISSILES_ONLY no ship and no mine.
+    bool TakesLeadMark(IObjRW* contact, IObjRW* player, unsigned typeFlags, bool hostile)
+    {
+        if ((typeFlags & OBJ_SHIP_MASK) != 0)
+        {
+            if (s_ContactLeadMarks == CONTACT_LEAD_MARKS_MISSILES_ONLY)
+                return false;
+            return hostile || s_ContactLeadMarks == CONTACT_LEAD_MARKS_ALL;
+        }
+        if ((typeFlags & OBJ_GUIDED) != 0)
+        {
+            IObjRW* contactTarget = nullptr;
+            contact->GetTarget(contactTarget);
+            return contactTarget != nullptr && contactTarget->GetID() == player->GetID();
+        }
+        if (s_ContactLeadMarks == CONTACT_LEAD_MARKS_MISSILES_ONLY)
+            return false;
+        return (typeFlags & OBJ_MINE) != 0 || s_ContactLeadMarks == CONTACT_LEAD_MARKS_ALL;
     }
 } // namespace
 
@@ -1693,36 +1652,8 @@ void CHUDTargetableObjects::DrawContactMarkers()
         if ((typeFlags & (OBJ_SHIP_MASK | OBJ_LOOT)) != 0 || record.IsBestPath || record.WatchListed)
             DrawContactBracket(&record, color, hostile, record.WatchListed);
 
-        // An on-screen contact the ship may lead: a ship only when hostile; a guided munition
-        // only when its own target is the player; a mine always; and only when
-        // CShip::GetTgtLeadFirePos finds a position. CONTACT_LEAD_MARKS_ALL also takes the other
-        // ships and every other object, CONTACT_LEAD_MARKS_MISSILES_ONLY no ship and no mine.
-        if (!record.OnScreen)
+        if (!record.OnScreen || !TakesLeadMark(contact, player, typeFlags, hostile))
             continue;
-        if ((typeFlags & OBJ_SHIP_MASK) != 0)
-        {
-            if (s_ContactLeadMarks == CONTACT_LEAD_MARKS_MISSILES_ONLY)
-                continue;
-            if (!hostile && s_ContactLeadMarks != CONTACT_LEAD_MARKS_ALL)
-                continue;
-        }
-        else if ((typeFlags & OBJ_GUIDED) != 0)
-        {
-            IObjRW* contactTarget = nullptr;
-            contact->GetTarget(contactTarget);
-            if (contactTarget == nullptr)
-                continue;
-            if (contactTarget->GetID() != player->GetID())
-                continue;
-        }
-        else if (s_ContactLeadMarks == CONTACT_LEAD_MARKS_MISSILES_ONLY)
-        {
-            continue;
-        }
-        else if ((typeFlags & OBJ_MINE) == 0 && s_ContactLeadMarks != CONTACT_LEAD_MARKS_ALL)
-        {
-            continue;
-        }
         Vector lead;
         if (!playerShip->GetTgtLeadFirePos(contact, lead))
             continue;
@@ -1781,6 +1712,31 @@ namespace
     {
         return a.x == b.x && a.y == b.y && a.z == b.z;
     }
+
+    // Append "<faction short name> - " of the ship's vibe to text. Nothing when the affiliation
+    // query fails, the ids is 0, -1, IDS_SHORT_NAME_BLANK or IDS_SHORT_NAME_BLANK_2, or the name
+    // is a lone space.
+    void AppendFactionPrefix(CShip const* ship, wchar_t* text)
+    {
+        int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
+        unsigned affiliation = 0;
+        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != VIBE_RESULT_OK)
+            return;
+        unsigned const shortNameIDs = Reputation::GetShortName(affiliation);
+        if (shortNameIDs == 0 || shortNameIDs == 0xffffffff || shortNameIDs == IDS_SHORT_NAME_BLANK ||
+            shortNameIDs == IDS_SHORT_NAME_BLANK_2)
+        {
+            return;
+        }
+        wchar_t faction[0x80];
+        if (GetIDsStringWWithRawFallback(shortNameIDs, faction, _countof(faction)) == 0)
+            faction[0] = 0;
+        if (wcslen(faction) > 1 || faction[0] != L' ')
+        {
+            wcscat(text, faction);
+            wcscat(text, L" - ");
+        }
+    }
 } // namespace
 
 // Retail: 0x004ebde0
@@ -1820,28 +1776,9 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
                                   std::forward_as_tuple()).first;
         FontString* const label = &it->second.Text;
 
-        // The faction short name of the ship's vibe, unless the affiliation query fails or
-        // the ids is 0, -1, IDS_SHORT_NAME_BLANK or IDS_SHORT_NAME_BLANK_2; a lone space is dropped, anything else is
-        // followed by " - ".
-        unsigned shortNameIDs = 0;
-        int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
-        unsigned affiliation = 0;
-        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == VIBE_RESULT_OK)
-            shortNameIDs = Reputation::GetShortName(affiliation);
         wchar_t text[0x100];
         text[0] = 0;
-        if (shortNameIDs != 0 && shortNameIDs != 0xffffffff && shortNameIDs != IDS_SHORT_NAME_BLANK &&
-            shortNameIDs != IDS_SHORT_NAME_BLANK_2)
-        {
-            wchar_t faction[0x80];
-            if (GetIDsStringWWithRawFallback(shortNameIDs, faction, _countof(faction)) == 0)
-                faction[0] = 0;
-            if (wcslen(faction) > 1 || faction[0] != L' ')
-            {
-                wcscat(text, faction);
-                wcscat(text, L" - ");
-            }
-        }
+        AppendFactionPrefix(ship, text);
         wcscat(text, ship->GetPilotName());
 
         label->SetFont(m_PlayerNameFont);
@@ -1911,42 +1848,11 @@ void CHUDTargetableObjects::DrawTargetReticle()
         m_LastTargetID = 0;
     }
 
-    // The nav waypoint (unless it is the target): on screen its violet diamond and label 1.1
-    // radii above, else its edge arrow.
+    // The nav waypoint and the best-path waypoint, unless they are the target.
     if (!waypointDone && m_WaypointRecord.Valid)
-    {
-        if (m_WaypointRecord.OnScreen)
-        {
-            DrawWaypointMarker(&m_WaypointRecord, g_NNPaletteViolet);
-            double const labelY = (double)m_WaypointRecord.Screen.y -
-                                  (double)m_WaypointRecord.ScreenRadius * WAYPOINT_LABEL_RADII;
-            Vector const point =
-                ReticleLabelPoint((double)m_WaypointRecord.Screen.x, labelY);
-            DrawReticleLabel(m_ReticleRangeText, &m_WaypointLabel, point);
-        }
-        else
-        {
-            DrawWaypointArrow(&m_WaypointRecord);
-        }
-    }
-
-    // The best-path waypoint the same way (unless it is the target).
+        DrawWaypoint(&m_WaypointRecord, &m_WaypointLabel);
     if (!targetIsBestPath && m_BestPathRecord.Valid)
-    {
-        if (m_BestPathRecord.OnScreen)
-        {
-            DrawWaypointMarker(&m_BestPathRecord, g_NNPaletteViolet);
-            double const labelY = (double)m_BestPathRecord.Screen.y -
-                                  (double)m_BestPathRecord.ScreenRadius * WAYPOINT_LABEL_RADII;
-            Vector const point =
-                ReticleLabelPoint((double)m_BestPathRecord.Screen.x, labelY);
-            DrawReticleLabel(m_ReticleRangeText, &m_BestPathLabel, point);
-        }
-        else
-        {
-            DrawWaypointArrow(&m_BestPathRecord);
-        }
-    }
+        DrawWaypoint(&m_BestPathRecord, &m_BestPathLabel);
 
     // Every scanner entry (the count re-read each pass).
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
@@ -1994,19 +1900,33 @@ void CHUDTargetableObjects::DrawTargetReticle()
     }
 
     // The target is drawn here unless the scan already drew it (seen and not a waypoint).
-    if (targetSeen && !targetIsWaypoint)
-    {
-        m_ReticleRangeText->Hide();
-        return;
-    }
-
-    // A fresh record for the ship's target; WatchListed only for solars, ships and loot.
     IObjRW* const shipTarget = playerShip->GetTarget();
-    if (shipTarget == nullptr)
+    if ((!targetSeen || targetIsWaypoint) && shipTarget != nullptr)
+        DrawUnscannedTarget(shipTarget);
+
+    m_ReticleRangeText->Hide();
+}
+
+// A waypoint on screen: its violet diamond and the label 1.1 radii above. Off screen: its edge
+// arrow.
+void CHUDTargetableObjects::DrawWaypoint(HUDContactRecord const* record, FontString* label)
+{
+    if (!record->OnScreen)
     {
-        m_ReticleRangeText->Hide();
+        DrawWaypointArrow(record);
         return;
     }
+    DrawWaypointMarker(record, g_NNPaletteViolet);
+    double const labelY = (double)record->Screen.y -
+                          (double)record->ScreenRadius * WAYPOINT_LABEL_RADII;
+    Vector const point = ReticleLabelPoint((double)record->Screen.x, labelY);
+    DrawReticleLabel(m_ReticleRangeText, label, point);
+}
+
+// Draw the ship's target from a record built here instead of one of the scan's. WatchListed is
+// set only for solars, ships and loot.
+void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW* shipTarget)
+{
     HUDContactRecord targetRecord;
     std::memset(&targetRecord, 0, sizeof(targetRecord));
     targetRecord.Valid = true;
@@ -2054,8 +1974,6 @@ void CHUDTargetableObjects::DrawTargetReticle()
         DrawOnScreenTarget(shipTarget, &targetRecord);
     else
         DrawOffScreenContact(shipTarget, &targetRecord, true);
-
-    m_ReticleRangeText->Hide();
 }
 
 // Place an off-screen waypoint at the view edge and test the cursor against its projected arrow.
@@ -2252,18 +2170,8 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 {
     // A ship-typed record (OBJ_SHIP_MASK) needs a ship CObject whose vibe has an affiliation.
     unsigned typeBits = record->TypeFlags;
-    if ((typeBits & OBJ_SHIP_MASK) != 0)
-    {
-        CObject const* const shipObject = object->Cobject();
-        if (shipObject == nullptr)
-            return;
-        if (!IsObjectClass(shipObject, CObject::CLASS_SHIP))
-            return;
-        int const vibe = (int)(static_cast<CEqObj const*>(shipObject)->GetVibe());
-        unsigned affiliation = 0;
-        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != VIBE_RESULT_OK)
-            return;
-    }
+    if ((typeBits & OBJ_SHIP_MASK) != 0 && !IsShipWithAffiliation(object))
+        return;
 
     // The HUD waypoint's object counts as a waypoint (OBJ_WAYPOINT).
     bool waypointObject = false;
@@ -2279,9 +2187,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     // The reticle scale from the bracket size; the corner and hat offsets at rest.
     float scale = (float)(
         1.0 - (1.0 - (double)record->ScreenRadius / (double)PROJECT_RADIUS_MAX) * RETICLE_SHRINK);
-    float cornerX = RETICLE_CORNER_X;
-    float cornerY = RETICLE_CORNER_Y;
-    float cornerZ = 0.0f;
+    Vector corner = {RETICLE_CORNER_X, RETICLE_CORNER_Y, 0.0f};
     float hatX = RETICLE_HAT_X;
     float hatY = 0.0f;
     float hatZ = 0.0f;
@@ -2303,10 +2209,10 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
                 scale = (float)(((double)scale - (double)SELECT_PULSE_START_SCALE) *
                                                fraction +
                                            (double)SELECT_PULSE_START_SCALE);
-            cornerX = (float)((double)RETICLE_CORNER_X * fraction);
-            cornerY = (float)((double)RETICLE_CORNER_Y * fraction);
+            corner.x = (float)((double)RETICLE_CORNER_X * fraction);
+            corner.y = (float)((double)RETICLE_CORNER_Y * fraction);
             float const zero = (float)((double)0.0f * fraction);
-            cornerZ = zero;
+            corner.z = zero;
             hatX = (float)(fraction * (double)RETICLE_HAT_X);
             hatY = zero;
             hatZ = zero;
@@ -2345,44 +2251,12 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 
     if (!waypoint)
     {
-        // The four corners at scale * 0.04, unturned: +x+y mirrored horizontally, -x-y
-        // vertically, -x+y plain, +x-y both.
         if (m_CurrentTargetCorner != nullptr)
-        {
-            float const size = (float)((double)scale * (double)RETICLE_CORNER_TILE_SIZE);
-            float const negCornerX = -cornerX;
-            Vector const topRight = MakeVector(cornerX + p.x, cornerY + p.y, cornerZ + p.z);
-            if (s_ShowTopRightCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight, color, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
-            Vector const bottomLeft = MakeVector(p.x - cornerX, p.y - cornerY, p.z - cornerZ);
-            if (s_ShowBottomLeftCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft, color, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
-            Vector const topLeft = MakeVector(p.x + negCornerX, p.y + cornerY, p.z + cornerZ);
-            if (s_ShowTopLeftCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft, color, size, MONTAGE_MIRROR_NONE, 0.0f);
-            Vector const bottomRight = MakeVector(p.x - negCornerX, p.y - cornerY, p.z - cornerZ);
-            if (s_ShowBottomRightCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight, color, size, MONTAGE_MIRROR_BOTH, 0.0f);
-        }
+            DrawReticleCorners(p, corner, scale, color);
     }
     else if (m_WaypointTarget != nullptr)
     {
-        // The waypoint tile at scale * 0.25, its alpha from the centre distance; the fade is
-        // clamped to [0, 1] with NaN left as is, and the alpha truncated.
-        float const size = (float)((double)scale * (double)WAYPOINT_TILE_SIZE);
-        double fade = ((double)p.y * (double)p.y +
-                       (double)p.x * (double)p.x) *
-                          (double)WAYPOINT_FADE_FACTOR -
-                      (double)WAYPOINT_FADE_START;
-        fade = fade * (double)WAYPOINT_FADE_RATE;
-        if (fade > 1.0)
-            fade = 1.0;
-        else if (fade < 0.0)
-            fade = 0.0;
-        int const alpha = (int)((1.0 - fade) * WAYPOINT_TILE_CENTRE_ALPHA + fade * (double)255.0f);
-        ColorRGBA8 waypointColor = color;
-        waypointColor.a = (unsigned char)alpha;
-        NNMontageDrawTileAt(m_WaypointTarget, &p, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
+        DrawWaypointTile(p, scale, color);
     }
 
     // The hat for a watch-listed / best-path non-waypoint: p - hat plain, hat + p mirrored. A
@@ -2501,6 +2375,47 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         free(caption.Text);
 }
 
+// The four corners at scale * 0.04, unturned: +x+y mirrored horizontally, -x-y vertically, -x+y
+// plain, +x-y both. corner is their offset from the reticle's centre p.
+void CHUDTargetableObjects::DrawReticleCorners(Vector const& p, Vector const& corner, float scale,
+                                               ColorRGBA8 const& color)
+{
+    float const size = (float)((double)scale * (double)RETICLE_CORNER_TILE_SIZE);
+    float const negCornerX = -corner.x;
+    Vector const topRight = MakeVector(corner.x + p.x, corner.y + p.y, corner.z + p.z);
+    if (s_ShowTopRightCorner)
+        NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight, color, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
+    Vector const bottomLeft = MakeVector(p.x - corner.x, p.y - corner.y, p.z - corner.z);
+    if (s_ShowBottomLeftCorner)
+        NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft, color, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
+    Vector const topLeft = MakeVector(p.x + negCornerX, p.y + corner.y, p.z + corner.z);
+    if (s_ShowTopLeftCorner)
+        NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft, color, size, MONTAGE_MIRROR_NONE, 0.0f);
+    Vector const bottomRight = MakeVector(p.x - negCornerX, p.y - corner.y, p.z - corner.z);
+    if (s_ShowBottomRightCorner)
+        NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight, color, size, MONTAGE_MIRROR_BOTH, 0.0f);
+}
+
+// The waypoint tile at scale * 0.25, its alpha from the centre distance; the fade is clamped to
+// [0, 1] with NaN left as is, and the alpha truncated.
+void CHUDTargetableObjects::DrawWaypointTile(Vector const& p, float scale, ColorRGBA8 const& color)
+{
+    float const size = (float)((double)scale * (double)WAYPOINT_TILE_SIZE);
+    double fade = ((double)p.y * (double)p.y +
+                   (double)p.x * (double)p.x) *
+                      (double)WAYPOINT_FADE_FACTOR -
+                  (double)WAYPOINT_FADE_START;
+    fade = fade * (double)WAYPOINT_FADE_RATE;
+    if (fade > 1.0)
+        fade = 1.0;
+    else if (fade < 0.0)
+        fade = 0.0;
+    int const alpha = (int)((1.0 - fade) * WAYPOINT_TILE_CENTRE_ALPHA + fade * (double)255.0f);
+    ColorRGBA8 waypointColor = color;
+    waypointColor.a = (unsigned char)alpha;
+    NNMontageDrawTileAt(m_WaypointTarget, &p, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
+}
+
 void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healthBar, bool shieldActive, float health,
                                             float shieldFraction)
 {
@@ -2603,24 +2518,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             }
             else
             {
-                int const vibe = (int)(static_cast<CEqObj const*>(ship)->GetVibe());
-                unsigned affiliation = 0;
-                if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == VIBE_RESULT_OK)
-                {
-                    unsigned const shortNameIDs = Reputation::GetShortName(affiliation);
-                    if (shortNameIDs != 0 && shortNameIDs != 0xffffffff &&
-                        shortNameIDs != IDS_SHORT_NAME_BLANK && shortNameIDs != IDS_SHORT_NAME_BLANK_2)
-                    {
-                        wchar_t faction[0x80];
-                        if (GetIDsStringWWithRawFallback(shortNameIDs, faction, _countof(faction)) == 0)
-                            faction[0] = 0;
-                        if (wcslen(faction) > 1 || faction[0] != L' ')
-                        {
-                            wcscat(text, faction);
-                            wcscat(text, L" - ");
-                        }
-                    }
-                }
+                AppendFactionPrefix(ship, text);
                 wcscat(text, caption.Text);
             }
 

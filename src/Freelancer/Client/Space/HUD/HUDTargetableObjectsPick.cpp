@@ -251,31 +251,8 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         return !quiet;
     }
 
-    // The bracketed contact; a solar with a known parent picks the parent's id.
-    if (m_HotIndex >= 0)
-    {
-        IObjRW* const hot =
-            WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
-        if (hot != nullptr)
-        {
-            m_PickID = hot->GetID();
-            m_PickSubObjID = SUBOBJ_ID_NONE;
-            CObject const* const hotObject = hot->Cobject();
-            if (hotObject == nullptr ||
-                !IsObjectClass(hotObject, CObject::CLASS_SOLAR))
-                return m_PickID != 0;
-
-            CSolar const* const solar = static_cast<CSolar const*>(hotObject);
-            if (!solar->GetParentNickname().IsEmpty())
-            {
-                CClientGameobj* const parent =
-                    ClientObjDB_FindObject(solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
-                if (parent != nullptr)
-                    m_PickID = static_cast<IObjRW*>(parent)->GetID();
-            }
-            return m_PickID != 0;
-        }
-    }
+    if (m_HotIndex >= 0 && PickHotContact())
+        return m_PickID != 0;
 
     // The camera ray from the cursor, past the player's ship and over fully cloaked ships.
     ICamera* const camera = GetClientSoundListenerObject();
@@ -330,6 +307,25 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
               "Used Hostile Pick Assistance!");
     }
     return m_PickID != 0;
+}
+
+// Pick the bracketed contact; a solar with a known parent picks the parent's id. False when the
+// contact is gone.
+bool CHUDTargetableObjects::PickHotContact()
+{
+    IObjRW* const hot = WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
+    if (hot == nullptr)
+        return false;
+    m_PickID = hot->GetID();
+    m_PickSubObjID = SUBOBJ_ID_NONE;
+    CObject const* const hotObject = hot->Cobject();
+    if (hotObject != nullptr && IsObjectClass(hotObject, CObject::CLASS_SOLAR))
+    {
+        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(hotObject));
+        if (parent != nullptr)
+            m_PickID = static_cast<IObjRW*>(parent)->GetID();
+    }
+    return true;
 }
 
 // The parent solar can supply the object ID while the struck object supplies the sub-target.
@@ -420,16 +416,11 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     // A solar with a known parent picks the parent, whole.
     if (IsObjectClass(equipped, CObject::CLASS_SOLAR))
     {
-        CSolar const* const solar = static_cast<CSolar const*>(equipped);
-        if (!solar->GetParentNickname().IsEmpty())
+        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(equipped));
+        if (parent != nullptr)
         {
-            CClientGameobj* const parent =
-                ClientObjDB_FindObject(solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
-            if (parent != nullptr)
-            {
-                *outID = static_cast<IObjRW*>(parent)->GetID();
-                *outSubObjID = SUBOBJ_ID_NONE;
-            }
+            *outID = static_cast<IObjRW*>(parent)->GetID();
+            *outSubObjID = SUBOBJ_ID_NONE;
         }
     }
 

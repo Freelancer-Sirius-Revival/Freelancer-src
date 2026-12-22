@@ -5,7 +5,9 @@
 
 #pragma once
 
+class CClientGameobj;
 struct CObject;
+struct CSolar;
 struct HUDContactRecord;
 struct IObjRW;
 
@@ -34,6 +36,12 @@ constexpr float LAG_CHECK_SECONDS = 1.0f;
 
 // Return the object behind a handle, or null if the handle is empty.
 CObject* CObjectOfObjRW(IObjRW* objRW);
+
+// The client object of the solar's parent; null without a parent or when it is not known.
+CClientGameobj* ParentSolarObject(CSolar const* solar);
+
+// The object is a ship whose vibe has an affiliation.
+bool IsShipWithAffiliation(IObjRW* object);
 
 // An object id the Render tree forces as the pick (written by DrawOffScreenContact; cleared
 // by DrawTargetReticle, DrawWaypointArrow and DrawOffScreenContact). Read by PickUnderCursor
