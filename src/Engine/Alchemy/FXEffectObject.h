@@ -52,14 +52,9 @@ namespace AlchemyImpl
         // two-sphere merge). See MergeNodeBoundsSphere.
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
         Genresult DACOM_API GetBoundComponent(void** out) override;
-        // Only unbinds, whatever the flag; the lifetime stays with Release (factory fail
-        // path).
-        Genresult DACOM_API DestructorSlot() override;
-
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
         void BindArchetype(IFxEffectArchetype* archetype);
-        void Unbind();
 
     private:
         // WalkNodes: an empty list returns GR_OK, else every node's method gets the value
@@ -126,7 +121,6 @@ namespace AlchemyImpl
         // and the node list.
         void BindRec8Associates(IFxEffectArchetype* initialArchetype);
 
-        void ClearNodes();
         void DestroyNodeRecords();
 
         unsigned long m_RefCount;

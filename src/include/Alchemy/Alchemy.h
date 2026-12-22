@@ -252,7 +252,5 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API SetLODInput(float lodInput) = 0;
     virtual Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) = 0;
     virtual Genresult DACOM_API GetBoundComponent(void** out) = 0;
-    // The scalar deleting destructor's slot.
-    virtual Genresult DACOM_API DestructorSlot() = 0;
     virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
 };

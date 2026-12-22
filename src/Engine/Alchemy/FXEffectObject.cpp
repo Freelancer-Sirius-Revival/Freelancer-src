@@ -298,13 +298,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Retail: 0x06220d70
-    Genresult DACOM_API CFXEffectObject::DestructorSlot()
-    {
-        Unbind();
-        return GR_OK;
-    }
-
     // Retail: 0x0621eed0
     Genresult DACOM_API CFXEffectObject::Initialize(ComponentDesc* desc)
     {
@@ -326,16 +319,6 @@ namespace AlchemyImpl
         m_Archetype = archetype;
         if (m_Archetype != nullptr)
             m_Archetype->AddRef();
-    }
-
-    void CFXEffectObject::Unbind()
-    {
-        ClearNodes();
-        if (m_Archetype != nullptr)
-        {
-            m_Archetype->Release();
-            m_Archetype = nullptr;
-        }
     }
 
     Genresult CFXEffectObject::WalkNodesAlchemy(
@@ -803,14 +786,6 @@ namespace AlchemyImpl
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                   __FILE__, __LINE__, "Unknown associate combination\n");
         }
-    }
-
-    void CFXEffectObject::ClearNodes()
-    {
-        DestroyNodeRecords();
-        ::operator delete(m_Nodes);
-        m_Nodes = nullptr;
-        m_NodeCapacity = 0;
     }
 
     // Release node references in list order and retain the array for reuse.
