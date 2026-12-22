@@ -156,7 +156,7 @@ void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
 
 // Search for a threshold crossing on a 1/200 s grid, then refine the time
 // between the last two samples. Return 1 and write OutTime for a hit within
-// the interval. The caller must keep the search within the 21 cached slots.
+// the interval. A search that leaves the 21 cached slots finds no hit.
 // The last-slot test runs after the lookup.
 // Retail: 0x063694a0
 int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
@@ -239,6 +239,13 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
         }
 
         Slot = Slot + StepCount;
+
+        // A time that is not a number passes the end tests above and moves the search past the
+        // cached slots. The interval then counts as free of contact.
+        if (Slot > IVP_Sweep_Frame_Cache::LAST_SLOT)
+        {
+            return 0;
+        }
 
         // The offset sum is rounded when stored but compared unrounded.
         float NewTimeBase = PrevTimeBase;
@@ -406,6 +413,13 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, flo
         // This path relies on the caller's interval fitting in the cache. Rounding
         // up to the next grid slot can carry the sample past the interval end.
         Slot = Slot + StepCount;
+
+        // A time that is not a number passes the end tests above and moves the search past the
+        // cached slots. The interval then counts as free of contact.
+        if (Slot > IVP_Sweep_Frame_Cache::LAST_SLOT)
+        {
+            return 0;
+        }
 
         IVP_Time SlotTime;
         SlotTime.time_base = WorkTimeBase;

@@ -416,6 +416,9 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     float excess = (float)excessExact;
     while (!(excessExact >= 0.0))
     {
+        // An empty pool has no listener to call.
+        if (hull.Pool.PoolLiveIndex == 0xffff)
+            break;
         IVP_Hull_Manager::Entry& e = hull.Pool.PoolEntries[hull.Pool.PoolLiveIndex];
         static_cast<IVP_Listener_Hull*>(e.Payload)->hull_limit_exceeded_event(&hull, excess);
 
