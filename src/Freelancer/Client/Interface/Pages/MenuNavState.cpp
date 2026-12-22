@@ -1007,7 +1007,7 @@ namespace
 
         // The environment type the client state code tests for.
         // Retail: 0x00517320
-        int GetEnvironmentType() override
+        EnvironmentType GetEnvironmentType() override
         {
             return ENVIRONMENT_INTRO;
         }

@@ -667,7 +667,7 @@ namespace
 
 // Success means the flare passed both culls, even if neither quad reaches the batch.
 // Retail: 0x004038f0
-unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
+bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize)
 {
     // Draw the axis-aligned records first and the rotated vertices last.
@@ -943,7 +943,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 
 // Starts at 1, never written; sole reader ScreenQuadDrawBigImageTile. Set: the big-image tiles
 // are drawn with stage 0 MAGFILTER / MINFILTER forced to point.
-unsigned char g_BigImageTilePointFilter = 1;
+bool g_BigImageTilePointFilter = true;
 
 // Flush each visible tile immediately and restore the saved filters even after clipping.
 // Retail: 0x00404720
@@ -986,7 +986,7 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedMagFilter);
     DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MINFILTER, &savedMinFilter);
 
-    if (g_BigImageTilePointFilter != 0)
+    if (g_BigImageTilePointFilter)
     {
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
@@ -1061,7 +1061,7 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
 
 // A subpixel half-width rejects the icon after writing the extents but before its centre.
 // Retail: 0x00403350
-unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
+bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
                                             float* outScreenX, float* outScreenY,
                                             float* outHalfW, float* outHalfH,
                                             float* outInvDepth)

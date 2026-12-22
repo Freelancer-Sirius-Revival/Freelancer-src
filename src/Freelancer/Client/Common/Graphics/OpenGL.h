@@ -136,7 +136,7 @@ void Win3DSetDepthFunc(int compareFunc);
 void Win3DSetBlendFunc(int sourceFactor, int destFactor);
 
 // D3DRS_ZWRITEENABLE, plus a re-apply of the cached ZFUNC and ZENABLE.
-void Win3DSetDepthWrite(int enabled);
+void Win3DSetDepthWrite(bool enabled);
 
 // Sets the pipeline viewport from a camera's viewport rect, or to the whole surface when cam
 // is null. The caller supplies its location for viewport errors.
@@ -242,7 +242,7 @@ void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b);
 // The argument of the fuzzy-line drawers.
 struct Win3DFuzzyLine
 {
-    unsigned char Curved;   // 0 = a straight line, else the arc
+    bool Curved;            // false = a straight line, true = the arc
     // ITextureLibrary2 record (a shape's TextureRef::Texture); null = an untextured line strip.
     void* Texture;
     Vector Start;

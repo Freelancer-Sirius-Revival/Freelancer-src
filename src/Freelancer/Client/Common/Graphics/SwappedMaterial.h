@@ -53,5 +53,5 @@ struct SwappedMaterial
     char* OriginalTexture;     // MallocStrcpy copy of the captured Dt_name
     void* OriginalTexRecord;   // DALib::g_TextureLib record of OriginalTexture
     void* SwapTexRecord;       // DALib::g_TextureLib record of the swapped-in texture
-    unsigned char Swapped;
+    bool Swapped;
 };

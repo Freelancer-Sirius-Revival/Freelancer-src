@@ -52,7 +52,7 @@ struct IEnvironment : public IInputEvent
     // Empty in all four classes.
     virtual void Slot06(unsigned param1) = 0;
     // The environment type (EnvironmentType).
-    virtual int GetEnvironmentType() = 0;
+    virtual EnvironmentType GetEnvironmentType() = 0;
     // Once, from InitializeEngine. Empty in CSpaceApp and CIntroFocus.
     virtual void PreInit() = 0;
     // Once, from the atexit teardown. Empty in CIntroFocus.

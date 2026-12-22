@@ -104,16 +104,16 @@ namespace
             g_NNScreenUp = false;
 
         // The flag drops to 0 when there is a previous state other than CIntroFocus.
-        int fromIntro = 1;
+        bool fromIntro = true;
         if (previousState != nullptr)
         {
             if (previousState->GetEnvironmentType() != ENVIRONMENT_INTRO)
-                fromIntro = 0;
+                fromIntro = false;
             previousState->Destroy();
         }
         // CGF's Init always answers true.
         IEnvironment* const gameflow = GetGameflowState();
-        if (!gameflow->Init(fromIntro))
+        if (!gameflow->Init(fromIntro ? 1 : 0))
             return nullptr;
         return gameflow;
     }

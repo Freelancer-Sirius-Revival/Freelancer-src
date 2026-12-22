@@ -42,9 +42,9 @@ namespace Archetype
 
         // The level_of_detail globals (mute flag and distance scale) and the latch of the
         // too-many-levels error.
-        unsigned char s_ArchLODMute = 0;
+        bool s_ArchLODMute = false;
         float s_ArchLODScale = 1.0f;
-        unsigned char s_ArchLODWarned = 0;
+        bool s_ArchLODWarned = false;
 
         // The factor ReadLODValue multiplies each LODranges value with ([Graphics]
         // lod_range_scale of decomp_extended.ini).
@@ -101,9 +101,9 @@ namespace Archetype
                 _snprintf(message, sizeof(message),
                           "number of lods(%d) in mesh exceeded max lods(%d) for %s",
                           lodCount, MAX_LOD_RANGES, partName);
-                if (s_ArchLODWarned == 0)
+                if (!s_ArchLODWarned)
                 {
-                    s_ArchLODWarned = 1;
+                    s_ArchLODWarned = true;
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                           __FILE__, __LINE__, message);
                 }
@@ -232,7 +232,7 @@ namespace Archetype
             ctx.SolarOrShip = solarOrShip ? 1 : 0;
             ctx.MinSpecCap = 0;
             ctx.DistanceScale = s_ArchLODScale;
-            if (s_ArchLODMute != 0)
+            if (s_ArchLODMute)
                 ctx.MinSpecCap = lodHead->MinSpecLOD;
 
             // A compound archetype runs ApplyArchLODRanges over its children; otherwise on itself. The
@@ -325,14 +325,14 @@ namespace Archetype
     }
 
     // Retail: 0x004022b0
-    void SetArchLODGlobals(unsigned char mute, float scale)
+    void SetArchLODGlobals(bool mute, float scale)
     {
         s_ArchLODMute = mute;
         s_ArchLODScale = scale;
     }
 
     // Retail: 0x004022d0
-    unsigned char GetArchLODGlobals(float* outScale)
+    bool GetArchLODGlobals(float* outScale)
     {
         if (outScale != nullptr)
             *outScale = s_ArchLODScale;

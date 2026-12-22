@@ -205,7 +205,7 @@ namespace Archetype
         unsigned m_ShapeNameLen;
         char m_ShapeNameText[32];     // shape_name
         unsigned m_IDsInfo;           // infocard_ids / ids_info
-        unsigned char m_AnimatedTextures; // animated_textures
+        bool m_AnimatedTextures; // animated_textures
     };
 
     // The projectile companion of mines and countermeasures, and the base of

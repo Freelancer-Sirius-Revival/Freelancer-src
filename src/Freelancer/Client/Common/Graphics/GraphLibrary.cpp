@@ -29,7 +29,7 @@ namespace
 
     // Initialised to 1 and only ever read: non-zero interpolates between the bracketing keys,
     // zero snaps to the nearer one.
-    unsigned char s_GraphInterpolate = 1;
+    bool s_GraphInterpolate = true;
 
     std::list<CGraphData> s_GraphLibrary;
 

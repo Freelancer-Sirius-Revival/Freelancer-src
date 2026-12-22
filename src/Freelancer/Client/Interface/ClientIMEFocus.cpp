@@ -116,7 +116,7 @@ CClientIMEFocus::CClientIMEFocus(HWND hwnd)
 {
     m_ConfirmText = new CFontStringChild();
     m_ConfirmText->BindFont(ClientConfirmPlayerFont());
-    m_ConfirmText->SetShadow(0);
+    m_ConfirmText->SetShadow(false);
 }
 
 // Retail: 0x00564170

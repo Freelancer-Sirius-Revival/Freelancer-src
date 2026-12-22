@@ -15,7 +15,7 @@
 #include <string.h>
 
 unsigned char g_DevNavMapTeleport = 0;
-unsigned char g_DevNavMapZoneOutlines = 0;
+bool g_DevNavMapZoneOutlines = false;
 
 // Helpers local to this file.
 namespace
@@ -38,15 +38,15 @@ namespace
         return found;
     }
 
-    unsigned char ReadSwitch(INIReader& reader)
+    bool ReadSwitch(INIReader& reader)
     {
-        return reader.GetValueBool(0) ? 1 : 0;
+        return reader.GetValueBool(0);
     }
 
     // One notice per switch that is on.
-    void LogSwitchOn(unsigned char on, const char* key)
+    void LogSwitchOn(bool on, const char* key)
     {
-        if (on != 0)
+        if (on)
         {
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: %s is on\n",
                   __FILE__, __LINE__, key);

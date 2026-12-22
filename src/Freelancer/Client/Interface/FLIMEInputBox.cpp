@@ -24,10 +24,10 @@ CFLIMEInputBox::CFLIMEInputBox(CRichTextEditWin* owner)
 {
     m_TextString = new CFontStringChild();
     m_TextString->BindFont(ClientConfirmPlayerFont());
-    m_TextString->SetShadow(0);
+    m_TextString->SetShadow(false);
     m_CompositionString = new CFontStringChild();
     m_CompositionString->BindFont(ClientConfirmPlayerFont());
-    m_CompositionString->SetShadow(0);
+    m_CompositionString->SetShadow(false);
 }
 
 // Retail: 0x005641f0

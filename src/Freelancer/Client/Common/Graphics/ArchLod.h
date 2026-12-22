@@ -37,12 +37,12 @@ namespace Archetype
     // One [LOD] section into a new node at the front of *head.
     void ApplyLODSection(FLODNode** head, INIReader* reader);
 
-    // Stores the two level_of_detail globals: the mute byte and the LOD distance scale. The
+    // Stores the two level_of_detail globals: the mute flag and the LOD distance scale. The
     // level_of_detail option calls it.
-    void SetArchLODGlobals(unsigned char mute, float scale);
-    // *outScale = the LOD distance scale when outScale is not null; returns the mute byte. The
+    void SetArchLODGlobals(bool mute, float scale);
+    // *outScale = the LOD distance scale when outScale is not null; returns the mute flag. The
     // game object draw submit calls it.
-    unsigned char GetArchLODGlobals(float* outScale);
+    bool GetArchLODGlobals(float* outScale);
 
     // The LOD ranges of the list applied to the engine archetype (blended
     // from blendSource first when it is not null); returns the farthest range, NO_LOD_PICK for

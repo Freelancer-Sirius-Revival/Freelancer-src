@@ -374,7 +374,7 @@ namespace
         bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override;
         void Slot05() override;
         void Slot06(unsigned param1) override;
-        int GetEnvironmentType() override;
+        EnvironmentType GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
         void OnEntryAnnounced() override;
@@ -466,7 +466,7 @@ namespace
     // The environment type the client and the sound frame read (CIntroFocus answers
     // ENVIRONMENT_INTRO).
     // Retail: 0x0051ca40
-    int CGF::GetEnvironmentType()
+    EnvironmentType CGF::GetEnvironmentType()
     {
         return ENVIRONMENT_GAMEFLOW;
     }

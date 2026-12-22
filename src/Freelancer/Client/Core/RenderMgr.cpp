@@ -69,7 +69,7 @@ bool g_RenderMgrShuttingDown = false;     // ShutdownRenderMgr's re-entry latch
 bool g_RenderPostCreate = true;
 bool g_RenderFrameBegun = false;
 float g_RenderGamma = 1.3f;
-int g_RenderDither = 1;
+bool g_RenderDither = true;
 int g_RenderMipFilter = D3DTEXF_LINEAR;
 int g_GameWindowedStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 
@@ -348,7 +348,7 @@ namespace
                 return false;
         }
 
-        const int ditherEnable = (g_Display.ColorBpp == 16 && g_RenderDither != 0) ? 1 : 0;
+        const int ditherEnable = (g_Display.ColorBpp == 16 && g_RenderDither) ? 1 : 0;
         FramePipeline()->SetRenderState(D3DRS_DITHERENABLE, ditherEnable);
         FramePipeline()->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter);
 
@@ -436,9 +436,9 @@ void ApplyGammaRampOption(float value)
 void ApplyDitherControlOption(float value)
 {
     // Below DITHER_OPTION_ON (or unordered) stores 0; the compare is in double.
-    g_RenderDither = 1;
+    g_RenderDither = true;
     if (!((double)value >= DITHER_OPTION_ON))
-        g_RenderDither = 0;
+        g_RenderDither = false;
 }
 
 // Retail: 0x004246d0

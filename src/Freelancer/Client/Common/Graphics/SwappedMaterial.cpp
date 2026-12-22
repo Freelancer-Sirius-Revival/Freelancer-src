@@ -70,7 +70,7 @@ SwappedMaterial::SwappedMaterial()
     OriginalTexture = nullptr;
     OriginalTexRecord = nullptr;
     SwapTexRecord = nullptr;
-    Swapped = 0;
+    Swapped = false;
 }
 
 // Clear the fields without releasing any resources.
@@ -81,14 +81,14 @@ void SwappedMaterial::Reset()
     OriginalTexture = nullptr;
     OriginalTexRecord = nullptr;
     SwapTexRecord = nullptr;
-    Swapped = 0;
+    Swapped = false;
 }
 
 // Retail: 0x0042cc50
 void SwappedMaterial::Release()
 {
     // A swap is undone first.
-    if (Swapped != 0)
+    if (Swapped)
     {
         SetDtName(OriginalTexture);
         if (OriginalTexRecord != nullptr)
@@ -101,7 +101,7 @@ void SwappedMaterial::Release()
             DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
             SwapTexRecord = nullptr;
         }
-        Swapped = 0;
+        Swapped = false;
     }
 
     MallocStrfree(&MaterialName);
@@ -213,7 +213,7 @@ bool SwappedMaterial::Init(char const* newMaterialName)
 {
     MallocStrcpy(&MaterialName, newMaterialName);
     bool const result = CaptureOriginal();
-    Swapped = 0;
+    Swapped = false;
     return result;
 }
 
@@ -222,7 +222,7 @@ bool SwappedMaterial::Init(char const* newMaterialName)
 void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
 {
     // Undo an earlier swap first.
-    if (Swapped != 0)
+    if (Swapped)
     {
         SetDtName(OriginalTexture);
         if (OriginalTexRecord != nullptr)
@@ -235,7 +235,7 @@ void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
             DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
             SwapTexRecord = nullptr;
         }
-        Swapped = 0;
+        Swapped = false;
     }
 
     // When the named child does not load, the whole "Texture library" is loaded as a group,
@@ -256,5 +256,5 @@ void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
     DAEngineReleaseFilesystem(&fileSystem);
 
     SetDtName(textureName);
-    Swapped = 1;
+    Swapped = true;
 }

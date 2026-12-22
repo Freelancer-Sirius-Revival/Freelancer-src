@@ -66,10 +66,10 @@ public:
     virtual void SetText(wchar_t const* text) = 0;
     // Returns outWH.
     virtual int* GetSize(int* outWH) = 0;
-    // The shadow colour, then SetShadow(1).
+    // The shadow colour, then SetShadow(true).
     virtual void SetColor(unsigned const* argb) = 0;
     // The shadow flag.
-    virtual void SetShadow(unsigned char value) = 0;
+    virtual void SetShadow(bool value) = 0;
     // Trims are in pixels. Number strings ignore them.
     virtual void Paint(void* origin, float trimLeft, float trimRight) = 0;
 
@@ -90,7 +90,7 @@ struct FontStringChildSlot
     // FontChildKind. Written only when a slot is appended
     // (FontString::EnsureChild, ChildSlotCopyConstruct) and read only by EnsureChild's reuse
     // test; an in-range replacement leaves it as it was.
-    unsigned char Kind;
+    FontChildKind Kind;
 };
 
 // One line of text, drawn from its own grid of atlas pages.
@@ -111,9 +111,9 @@ public:
     void SetText(wchar_t const* text) override;
     // outWH[0] = width, outWH[1] = height (IFont::MeasureString); returns outWH.
     int* GetSize(int* outWH) override;
-    // m_Color = *argb, then SetShadow(1).
+    // m_Color = *argb, then SetShadow(true).
     void SetColor(unsigned const* argb) override;
-    void SetShadow(unsigned char value) override;
+    void SetShadow(bool value) override;
     // The atlas pages as screen quads. The second and third arguments are the left / right
     // trim of the string box.
     void Paint(void* origin, float trimLeft, float trimRight) override;
@@ -137,13 +137,13 @@ private:
     int m_CachedH;
     int m_LayoutGen;     // vs g_FontLayoutGeneration
     unsigned m_Color;    // shadow colour, FONT_SHADOW_COLOR
-    unsigned char m_Shadow; // draw the shadow quad
+    bool m_Shadow; // draw the shadow quad
 
 public:
-    unsigned char Rasterize(unsigned char skipSizeCheck);
+    bool Rasterize(bool skipSizeCheck);
 
     // Defined in FontString.cpp.
-    FontAtlasPage* EnsurePages(unsigned char skipSizeCheck);
+    FontAtlasPage* EnsurePages(bool skipSizeCheck);
 };
 
 // A formatted number (FormatFloat, FormatInt and Printf below). The text is a vector<char> of
@@ -173,7 +173,7 @@ public:
     // m_Color = *argb, then SetShadow(1).
     void SetColor(unsigned const* argb) override;
     // The shadow starts on.
-    void SetShadow(unsigned char value) override;
+    void SetShadow(bool value) override;
     // Per-glyph quads into the screen-quad batcher.
     void Paint(void* origin, float trimLeft, float trimRight) override;
     // _snprintf("%%.%df%c") then Printf with (double)value.
@@ -196,7 +196,7 @@ private:
     IFont* m_Font;                // the face key
     int m_RefCount;
     unsigned m_Color;             // shadow colour, FONT_SHADOW_COLOR
-    unsigned char m_Shadow;      // draw the shadow quad
+    bool m_Shadow;      // draw the shadow quad
     int m_LayoutGen;              // vs g_FontLayoutGeneration (GetSize cache)
     int m_Width;                  // sum of advances
     int m_Height;                 // face glyph height
@@ -263,7 +263,7 @@ private:
     int m_ExtentH;
     int m_LayoutGen;
     int m_ScaleKey;
-    unsigned char m_MultiLine;
+    bool m_MultiLine;
 
     // The draw origin lays the children out and draws them (wrap key, layout rebuild, child walk).
     friend struct FontStringDrawOrigin;
@@ -283,9 +283,9 @@ public:
     // Multi-line layout on; a change drops the layout.
     void EnableMultiLine()
     {
-        if (m_MultiLine != 1)
+        if (!m_MultiLine)
         {
-            m_MultiLine = 1;
+            m_MultiLine = true;
             m_LayoutGen = 0;
         }
     }
@@ -320,8 +320,8 @@ public:
     // The child (line) count after a stale layout is rebuilt; 0 without children.
     int ChildCount();
 
-    // Find-or-create child at index (kind is a FontChildKind).
-    CFontStringElement* EnsureChild(unsigned index, unsigned char kind);
+    // Find-or-create child at index.
+    CFontStringElement* EnsureChild(unsigned index, FontChildKind kind);
 
     void Rebuild();
 

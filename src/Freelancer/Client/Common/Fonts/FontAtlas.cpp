@@ -269,11 +269,11 @@ void FontAtlasSetDrawColor(unsigned packedRGBA)
 // Draw into the shared bitmap one tile at a time. Number faces require a single page.
 // After a failed draw or lock, continue drawing but skip further uploads.
 // Retail: 0x004127d0
-unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
+bool CFontStringChild::Rasterize(bool skipSizeCheck)
 {
     if (m_Font == nullptr)
     {
-        return 0;
+        return false;
     }
 
     // GetSize may itself send a stale grid back to the pool before m_GlyphHead is read below.
@@ -287,7 +287,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
 
     // With a zero argument both extents go to a power of two and must fit the scratch. The
     // original also sets a flag on a miss that nothing reads; it is left out.
-    if (skipSizeCheck == 0)
+    if (!skipSizeCheck)
     {
         checkW = RoundUpPow2(checkW);
         checkH = RoundUpPow2(checkH);
@@ -376,12 +376,12 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
         m_GlyphHead = head;
         if (head == nullptr)
         {
-            return 0;
+            return false;
         }
     }
 
     // The HFONT from GetHFont is selected without a test.
-    unsigned char ok = 1;
+    bool ok = true;
     FontAtlasPage* row = m_GlyphHead;
     HFONT const font = m_Font->GetHFont();
     AtlasFontSelection const selection(s_AtlasDc, font);
@@ -420,9 +420,9 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                       __FILE__, __LINE__,
                       "FontString - ExtTextOutW failed.\n");
-                ok = 0;
+                ok = false;
             }
-            else if (ok != 0)
+            else if (ok)
             {
                 // GetDIBits over the full scratch height.
                 SelectObject(s_AtlasDc, s_AtlasPrevObj);
@@ -441,7 +441,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                           __FILE__, __LINE__,
                           "FontString - Could not lock texture.");
-                    ok = 0;
+                    ok = false;
                 }
                 else
                 {
@@ -470,7 +470,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
         row = row->NextY;
     }
 
-    if (ok != 0)
+    if (ok)
     {
         m_GlyphHead->ContentH = (unsigned)rawH;
     }

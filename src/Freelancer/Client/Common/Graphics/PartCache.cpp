@@ -111,8 +111,8 @@ PartCacheEntry::PartCacheEntry()
     m_Indices = nullptr;
     m_InstanceID = INVALID_INSTANCE_INDEX;
     m_Tag = OPAQUE_WHITE;
-    m_Hidden = 0;
-    m_Active = 1;
+    m_Hidden = false;
+    m_Active = true;
 }
 
 // Release each part's buffers in hierarchy order before freeing the shared index buffer.
@@ -368,7 +368,7 @@ PartCacheEntry* PartCache::FindRecord(InstanceIndex instance)
 
 void PartCacheEntry::Activate(unsigned tag)
 {
-    m_Active = 1;
+    m_Active = true;
     if (tag == m_Tag)
         return;
     m_Tag = tag;
@@ -381,7 +381,7 @@ void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
 {
     PartCacheEntry* found = FindRecord(instance);
     if (found != nullptr)
-        found->m_Hidden = 1;
+        found->m_Hidden = true;
 
     if (!recurseChildren)
         return;
@@ -392,7 +392,7 @@ void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
     {
         found = FindRecord(child);
         if (found != nullptr)
-            found->m_Hidden = 1;
+            found->m_Hidden = true;
         child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
 }
@@ -405,8 +405,8 @@ void PartCache::ClearHiddenActive()
     for (int partIndex = 1; partIndex < (int)m_PartCount; ++partIndex)
     {
         PartCacheEntry* entry = m_Entries + partIndex;
-        if (entry->m_Hidden != 0)
-            entry->m_Active = 0;
+        if (entry->m_Hidden)
+            entry->m_Active = false;
     }
 }
 
@@ -568,7 +568,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     PartCacheEntry* entry = m_Entries;
     for (int partIndex = 0; partIndex < (int)m_PartCount; ++partIndex, ++entry)
     {
-        if (entry->m_Active == 0)
+        if (!entry->m_Active)
         {
             continue;
         }

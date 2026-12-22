@@ -39,8 +39,8 @@ private:
     unsigned short* m_Indices;
     InstanceIndex m_InstanceID;  // borrowed from the target hierarchy
     unsigned m_Tag;              // packed colour copied to each vertex
-    unsigned char m_Hidden;
-    unsigned char m_Active;
+    bool m_Hidden;
+    bool m_Active;
     // A flag that skipped the wire edge weight test is removed: it was never set.
 
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);

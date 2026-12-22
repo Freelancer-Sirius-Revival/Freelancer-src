@@ -546,7 +546,7 @@ float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3
 }
 
 // Retail: 0x00411cd0
-int EngineLightParseType(char const* text)
+EngineLightType EngineLightParseType(char const* text)
 {
     if (_stricmp(text, "AMBIENT") == 0)
         return LIGHT_AMBIENT;

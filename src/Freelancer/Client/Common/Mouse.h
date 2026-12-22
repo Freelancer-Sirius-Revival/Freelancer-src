@@ -41,7 +41,7 @@ struct MouseEvent
 {
     // Key (-1 - button, -9 wheel), KeyDown, Repeat (always 0) and DoubleClick.
     HUDCmdRecord Record;
-    unsigned char Move;        // a cursor-move event (QueueMoveEvent)
+    bool Move;                 // a cursor-move event (QueueMoveEvent)
     unsigned ButtonIndex;       // 0..7 buttons, 8 wheel
 };
 

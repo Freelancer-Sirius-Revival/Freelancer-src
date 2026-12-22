@@ -200,7 +200,7 @@ unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rg
 float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3);
 // Parse a [LightSource] type string. "AMBIENT"->-2, "POINT"->1, "CONE"->2,
 // "DIRECTIONAL"->3, anything else logs an FDUMP error and returns -1.
-int EngineLightParseType(char const* text);
+EngineLightType EngineLightParseType(char const* text);
 
 // The {length, text} buffer Init fills from a C string (at most 0x7F characters).
 struct FLightCurveName

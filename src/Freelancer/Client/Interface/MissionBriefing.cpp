@@ -46,7 +46,7 @@ namespace
         bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override;
         void Slot05() override;
         void Slot06(unsigned param1) override;
-        int GetEnvironmentType() override;
+        EnvironmentType GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
         void OnEntryAnnounced() override;
@@ -162,7 +162,7 @@ namespace
 
     // CGF answers ENVIRONMENT_GAMEFLOW, CIntroFocus ENVIRONMENT_INTRO.
     // Retail: 0x0043d2e0
-    int CMissionBriefing::GetEnvironmentType()
+    EnvironmentType CMissionBriefing::GetEnvironmentType()
     {
         return ENVIRONMENT_MISSION_BRIEFING;
     }

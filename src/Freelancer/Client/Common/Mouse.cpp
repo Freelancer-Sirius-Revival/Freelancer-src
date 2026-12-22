@@ -359,7 +359,7 @@ namespace
     {
         MouseEvent event;
         memset(&event, 0, sizeof(event));
-        event.Move = 1;
+        event.Move = true;
         s_Mouse.Events.push_back(event);
     }
 
@@ -1157,7 +1157,7 @@ namespace
     }
 
     // Group the attitude and fire cursors by the neutral shape each variant uses.
-    int TargetCursorForm(char const* name)
+    CursorForm TargetCursorForm(char const* name)
     {
         if (_stricmp(name, "friendly") == 0 || _stricmp(name, "neutral") == 0 ||
             _stricmp(name, "hostile") == 0)
@@ -1242,7 +1242,7 @@ void MouseDispatchEvents()
         MouseEvent event = s_Mouse.Events.front();
         s_Mouse.Events.pop_front();
 
-        if (event.Move != 0)
+        if (event.Move)
         {
             HUDPostCommand(USER_MOVE, 0);
             continue;
@@ -1482,7 +1482,7 @@ void MouseUseTargetCursorVariant(TargetCursorVariant variant, ColorRGBA8 const& 
 {
     if (!s_CursorsReady || s_CurrentCursor == nullptr)
         return;
-    int const form = TargetCursorForm(s_CurrentCursor->GetName().Data);
+    CursorForm const form = TargetCursorForm(s_CurrentCursor->GetName().Data);
     if (form == CURSOR_FORM_NONE)
         return;
     if (!s_TargetCursorVariantsBuilt)

@@ -16,7 +16,7 @@ extern unsigned char g_DevNavMapTeleport;
 
 // nav_map_zone_outlines -- what the CNNNavMap constructor stores to m_DrawZoneOutlines, where
 // the original stores 0.
-extern unsigned char g_DevNavMapZoneOutlines;
+extern bool g_DevNavMapZoneOutlines;
 
 // Reads [Developer] of iniPath: nav_map_teleport and nav_map_zone_outlines into the two bytes
 // above, run_when_inactive into g_Display.PresentWhenInactive, menu_layout_frames into

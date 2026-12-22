@@ -279,7 +279,7 @@ void ReleaseChildSlot(FontStringChildSlot& slot)
 // child on both the normal and the unwind path (EnsureChild, Rebuild).
 struct FontStringChildTemp
 {
-    FontStringChildTemp(CFontStringElement* child, unsigned char kind)
+    FontStringChildTemp(CFontStringElement* child, FontChildKind kind)
     {
         Slot.Child = child;
         Slot.Kind = kind;
@@ -355,7 +355,7 @@ CFontStringChild::CFontStringChild()
     , m_CachedH(0)
     , m_LayoutGen(0)
     , m_Color(FONT_SHADOW_COLOR)
-    , m_Shadow(1)
+    , m_Shadow(true)
 {
 }
 
@@ -488,11 +488,11 @@ int* CFontStringChild::GetSize(int* outWH)
 void CFontStringChild::SetColor(unsigned const* argb)
 {
     m_Color = *argb;
-    SetShadow(1);
+    SetShadow(true);
 }
 
 // Retail: 0x00414850
-void CFontStringChild::SetShadow(unsigned char value)
+void CFontStringChild::SetShadow(bool value)
 {
     m_Shadow = value;
 }
@@ -545,7 +545,7 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
     }
 
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
-    FontAtlasPage* row = EnsurePages(1);
+    FontAtlasPage* row = EnsurePages(true);
     if (row == nullptr)
         return;
 
@@ -592,7 +592,7 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
 
             // The shadow quad first, with its own UVs; colour = the tint's alpha over this
             // string's colour.
-            if (m_Shadow != 0)
+            if (m_Shadow)
             {
                 float shadowU0 = 0.0f;
                 float shadowV0 = 0.0f;
@@ -667,7 +667,7 @@ void FontString::Construct()
     m_ExtentH = 0;
     m_LayoutGen = 0;
     m_ScaleKey = FONT_NO_SCALE_KEY;
-    m_MultiLine = 0;
+    m_MultiLine = false;
 }
 
 // Release text and child references while retaining the slot buffer and cached extent.
@@ -842,7 +842,7 @@ void FontString::SetScale(float worldSize, float viewDepth)
 
 // The child at index of the requested kind, created when missing. Returns the element.
 // Retail: 0x00414640
-CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
+CFontStringElement* FontString::EnsureChild(unsigned index, FontChildKind kind)
 {
     CFontStringElement* result = nullptr;
     bool reuse = false;
@@ -1188,7 +1188,7 @@ char const NUMBER_GLYPH_CHARS[NUMBER_GLYPH_COUNT] = "-.0123456789MK%/";
 
 // Printf maps the terminator to the last slot and unknown bytes to slot 0 ('-').
 unsigned char s_NumberGlyphMap[0x100];
-unsigned char s_NumberGlyphMapBuilt = 0;
+bool s_NumberGlyphMapBuilt = false;
 
 // A null source clears a non-empty string; otherwise len (-1: wcslen) characters are copied
 // after growing the buffer to len + 1 (realloc, or malloc with the first character zeroed), and
@@ -1231,7 +1231,7 @@ void AssignWideCount(wchar_t*& text, unsigned& capacity, wchar_t const* source, 
 // A stale grid goes back to the pool, an empty one is rasterised (Rasterize with the argument).
 // The generation is not stamped here.
 // Retail: 0x004152e0
-FontAtlasPage* CFontStringChild::EnsurePages(unsigned char skipSizeCheck)
+FontAtlasPage* CFontStringChild::EnsurePages(bool skipSizeCheck)
 {
     if (m_LayoutGen != g_FontLayoutGeneration && m_GlyphHead != nullptr)
     {
@@ -1398,7 +1398,7 @@ CNumberStringChild::CNumberStringChild()
     , m_Font(nullptr)
     , m_RefCount(1)
     , m_Color(FONT_SHADOW_COLOR)
-    , m_Shadow(1)
+    , m_Shadow(true)
     , m_LayoutGen(0)
     , m_Width(0)
     , m_Height(0)
@@ -1532,11 +1532,11 @@ int* CNumberStringChild::GetSize(int* outWH)
 void CNumberStringChild::SetColor(unsigned const* argb)
 {
     m_Color = *argb;
-    SetShadow(1);
+    SetShadow(true);
 }
 
 // Retail: 0x004154e0
-void CNumberStringChild::SetShadow(unsigned char value)
+void CNumberStringChild::SetShadow(bool value)
 {
     m_Shadow = value;
 }
@@ -1595,9 +1595,9 @@ void CNumberStringChild::Printf(char const* format, ...)
         m_GlyphLast = m_GlyphFirst;
     }
 
-    if (s_NumberGlyphMapBuilt == 0)
+    if (!s_NumberGlyphMapBuilt)
     {
-        s_NumberGlyphMapBuilt = 1;
+        s_NumberGlyphMapBuilt = true;
         std::memset(s_NumberGlyphMap, 0, sizeof(s_NumberGlyphMap));
         for (unsigned index = 0; index < NUMBER_GLYPH_COUNT; ++index)
         {
@@ -1645,7 +1645,7 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
         return;
     }
     // No release of the glyph on failure here.
-    FontAtlasPage* const page = glyph->EnsurePages(0);
+    FontAtlasPage* const page = glyph->EnsurePages(false);
     if (page == nullptr)
     {
         return;
@@ -1730,7 +1730,7 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
 
         // The shadow quad: y from the clipped box top + scale down to the clipped box bottom,
         // clipped on x again; colour = the tint's alpha over this string's colour.
-        if (m_Shadow != 0)
+        if (m_Shadow)
         {
             float shadowX0 = (float)((double)glyphX0 + scale);
             float const shadowY0 = (float)((double)clipY0 + scale);

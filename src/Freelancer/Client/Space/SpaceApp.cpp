@@ -335,7 +335,7 @@ void CSpaceApp::Slot06(unsigned param1)
 
 // Environment type ENVIRONMENT_SPACE.
 // Retail: 0x004b5010
-int CSpaceApp::GetEnvironmentType()
+EnvironmentType CSpaceApp::GetEnvironmentType()
 {
     return ENVIRONMENT_SPACE;
 }

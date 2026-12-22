@@ -80,7 +80,7 @@ extern TextureFrame const SCREEN_QUAD_DEFAULT_FRAME;
 struct ICamera;
 struct ColorRGB;
 class Vector;
-unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
+bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize);
 
 // Screen-quad batch blend mode.
@@ -114,7 +114,7 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
 // extents are size * near * x-/y-scale-over-near * invDepth / 2 (the vertical one made
 // positive), culled again when the horizontal one is below 1; the centre is the viewport's
 // plus the scaled camera-space x / y.
-unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
+bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
                                             float* outScreenX, float* outScreenY,
                                             float* outHalfW, float* outHalfH,
                                             float* outInvDepth);
@@ -131,7 +131,7 @@ extern unsigned long g_ScreenQuadCurrentListKey;
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key);
 
 // 1, never written: ScreenQuadDrawBigImageTile forces point filtering when set.
-extern unsigned char g_BigImageTilePointFilter;
+extern bool g_BigImageTilePointFilter;
 
 // The BigImageDrawTileFn callback the exe hands to ximage's BigImage (BigImageDesc::DrawTile,
 // XImage.h): projection pushed and made 2D, the 2D screen-quad render states (five

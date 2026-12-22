@@ -342,7 +342,7 @@ namespace
             scale = ((double)value - LOW_LEVEL_OF_DETAIL) * 4.0 + 1.0;
         s_LevelOfDetailScale = (float)scale;
 
-        Archetype::SetArchLODGlobals(low ? 1 : 0, s_LevelOfDetailScale);
+        Archetype::SetArchLODGlobals(low, s_LevelOfDetailScale);
 
         Archetype::EnumSimples(&s_LevelOfDetailEnumerator);
         Archetype::EnumShips(&s_LevelOfDetailEnumerator);

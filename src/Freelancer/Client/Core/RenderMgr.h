@@ -33,7 +33,7 @@ extern unsigned g_RenderSurfaceHeight;
 extern bool g_RenderSurfaceFullscreen;
 extern bool g_RenderMgrShuttingDown;   // ShutdownRenderMgr's re-entry latch
 extern float g_RenderGamma;             // starts 1.3f; "gamma_ramp" option + [Graphics] gamma_min
-extern int g_RenderDither;             // starts 1; "DitherControl" option >= 0.3
+extern bool g_RenderDither;            // starts true; "DitherControl" option >= 0.3
 // The mip filter of the first texture stage, set at each frame start; a D3DTEXTUREFILTERTYPE
 // ([Graphics] texture_mip_filter, which also sets the other stages' default).
 extern int g_RenderMipFilter;

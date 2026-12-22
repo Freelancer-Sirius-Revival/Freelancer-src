@@ -97,7 +97,7 @@ namespace
     int           s_PrimitiveMode = NO_PRIMITIVE_MODE;
     int           s_VertexCount = 0;
     int           s_IndexCount = 0;
-    unsigned char s_BufferLocked = 0;
+    bool          s_BufferLocked = false;
 
     // The current vertex attributes. Only the colour setters write the colour.
     unsigned long s_CurrentColour = 0;
@@ -117,7 +117,7 @@ namespace
     int           s_SrcBlend = WIN3D_BLEND_ONE;
     int           s_DestBlend = WIN3D_BLEND_ONE;
     unsigned char s_DepthTest = 1;
-    int           s_DepthWrite = 1;
+    bool          s_DepthWrite = true;
     int           s_DepthFunc = D3DCMP_LESSEQUAL;
 
     // The pipeline-state id the projection setter asks about. Non-zero means the pipeline wants
@@ -138,7 +138,7 @@ namespace
     const float ORTHO_2D_FAR = 1.0f;
 
     // Starts at 1, so the cache is on from the start.
-    unsigned char s_ProjectionCacheEnabled = 1;
+    bool          s_ProjectionCacheEnabled = true;
 
     int   s_ProjectionKind = PROJECTION_KIND_NONE;
     float s_ProjectionParams[PROJECTION_PARAM_COUNT] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
@@ -253,12 +253,12 @@ void Win3DResetState()
     s_DestBlend = WIN3D_BLEND_ONE;
     s_PrimitiveMode = NO_PRIMITIVE_MODE;
     s_VertexCount = 0;
-    s_BufferLocked = 0;
+    s_BufferLocked = false;
     s_IndexCount = 0;
     TransformSetIdentity(g_Win3DModelview);
     s_AlphaBlendEnable = 0;
     s_DepthTest = 1;
-    s_DepthWrite = 1;
+    s_DepthWrite = true;
     s_DepthFunc = D3DCMP_LESSEQUAL;
     s_TextureBound = 0;
     s_BoundTexture = nullptr;
@@ -299,7 +299,7 @@ void Win3DBegin(int primitiveMode)
 
     // The vertex counter survives a begin while the buffer is locked, so a caller can build one
     // vertex pool and issue several index runs against it.
-    if (s_BufferLocked == 0)
+    if (!s_BufferLocked)
         s_VertexCount = 0;
 }
 
@@ -445,7 +445,7 @@ void Win3DEnable(int capability)
         s_DepthTest = 1;
         pipe->SetRenderState(RS_Z_FUNC, s_DepthFunc);
         pipe->SetRenderState(RS_Z_ENABLE, D3DZB_TRUE);
-        pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite);
+        pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite ? 1u : 0u);
         return;
 
     case WIN3D_CULL_FACE:
@@ -489,7 +489,7 @@ void Win3DDisable(int capability)
         // does not disable the write.
         pipe->SetRenderState(RS_Z_FUNC, s_DepthFunc);
         pipe->SetRenderState(RS_Z_ENABLE, D3DZB_FALSE);
-        pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite);
+        pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite ? 1u : 0u);
         return;
 
     case WIN3D_CULL_FACE:
@@ -554,7 +554,7 @@ void Win3DSetDepthFunc(int compareFunc)
 
     pipe->SetRenderState(RS_Z_FUNC, compareFunc);
     pipe->SetRenderState(RS_Z_ENABLE, s_DepthTest != 0 ? D3DZB_TRUE : D3DZB_FALSE);
-    pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite);
+    pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite ? 1u : 0u);
 }
 
 // Retail: 0x004220c0
@@ -572,7 +572,7 @@ void Win3DSetBlendFunc(int sourceFactor, int destFactor)
 }
 
 // Retail: 0x00422190
-void Win3DSetDepthWrite(int enabled)
+void Win3DSetDepthWrite(bool enabled)
 {
     s_DepthWrite = enabled;
 
@@ -580,7 +580,7 @@ void Win3DSetDepthWrite(int enabled)
 
     pipe->SetRenderState(RS_Z_FUNC, s_DepthFunc);
     pipe->SetRenderState(RS_Z_ENABLE, s_DepthTest != 0 ? D3DZB_TRUE : D3DZB_FALSE);
-    pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite);
+    pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite ? 1u : 0u);
 }
 
 // Retail: 0x00422610
@@ -678,7 +678,7 @@ void Win3DSetProjection(float left, float right, float bottom, float top, float 
         pipe->SetView(&g_Win3DModelview);
     }
 
-    if (s_ProjectionCacheEnabled != 0)
+    if (s_ProjectionCacheEnabled)
     {
         const float args[PROJECTION_PARAM_COUNT] = {left, right, bottom, top, nearPlane, farPlane};
 
@@ -776,7 +776,7 @@ void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farP
     // No modelview reset here, unlike the ortho setter.
     IRenderPipeline* const pipe = GetPipeline();
 
-    if (s_ProjectionCacheEnabled != 0)
+    if (s_ProjectionCacheEnabled)
     {
         const float args[4] = {fovDeg, aspect, nearPlane, farPlane};
 
@@ -841,7 +841,7 @@ void Win3DPushProjection()
 {
     // With the cache on, the cache's kind and params; with it off, the pipeline's
     // 4x4 projection matrix.
-    if (s_ProjectionCacheEnabled != 0)
+    if (s_ProjectionCacheEnabled)
     {
         s_SavedProjectionKind = s_ProjectionKind;
         for (int i = 0; i < PROJECTION_PARAM_COUNT; ++i)
@@ -855,7 +855,7 @@ void Win3DPushProjection()
 // Retail: 0x00422ab0
 void Win3DPopProjection()
 {
-    if (s_ProjectionCacheEnabled == 0)
+    if (!s_ProjectionCacheEnabled)
     {
         GetPipeline()->SetProjection(s_SavedProjectionMatrix);
         return;
@@ -879,7 +879,7 @@ void Win3DPopProjection()
 // Retail: 0x004214a0
 void Win3DOnPresentFrame()
 {
-    s_ProjectionCacheEnabled = (unsigned char)(GetGameOption(GAME_OPT_LIKE_PETAL) == 0 ? 1 : 0);
+    s_ProjectionCacheEnabled = (GetGameOption(GAME_OPT_LIKE_PETAL) == 0);
 }
 
 // Submit the accumulated primitive and clear the vertex, index and texture bindings.
@@ -916,7 +916,7 @@ void Win3DEnd()
         case WIN3D_LINES:
             // The locked path draws through the index buffer, since a locked pool's vertices
             // are not in draw order.
-            if (s_BufferLocked == 0)
+            if (!s_BufferLocked)
                 pipe->DrawPrimitive(D3DPT_LINELIST, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
             else
                 pipe->DrawIndexedPrimitiveUp(D3DPT_LINELIST, WIN3D_FVF, s_Vertices, vertexCount, s_Indices,
@@ -928,7 +928,7 @@ void Win3DEnd()
             break;
 
         case WIN3D_TRIANGLES:
-            if (s_BufferLocked == 0)
+            if (!s_BufferLocked)
                 pipe->DrawPrimitive(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
             else
                 pipe->DrawIndexedPrimitiveUp(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, s_Indices,
@@ -999,7 +999,7 @@ void Win3DEnd()
     s_PrimitiveMode = NO_PRIMITIVE_MODE;
     s_VertexCount = 0;
     s_IndexCount = 0;
-    s_BufferLocked = 0;
+    s_BufferLocked = false;
     s_TextureBound = 0;
     s_BoundTexture = nullptr;
 
@@ -1220,7 +1220,7 @@ namespace
 // Retail: 0x00423be0
 void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 {
-    if (line->Curved != 0)
+    if (line->Curved)
     {
         Win3DDrawFuzzyArc(line);
         return;
