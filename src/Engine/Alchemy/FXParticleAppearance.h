@@ -16,8 +16,6 @@ namespace AlchemyImpl
     // BlendQuat..Blend on the list tail.
     struct ParticleAppRecord : PooledParticle
     {
-        // The original has two unit vectors (0, 1, 0) and (1, 0, 0) here, around BlendQuat,
-        // that the spawn writes and nothing reads.
         Quaternion BlendQuat;   // w x y z: the SmoothRotation slerp state
         Quaternion VelQuat;     // w x y z: orientation from the velocity
         float Blend;

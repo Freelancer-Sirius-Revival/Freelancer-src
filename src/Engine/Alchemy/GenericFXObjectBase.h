@@ -69,7 +69,6 @@ namespace AlchemyImpl
         // The texture library's GetFrame output.
         TextureFrame m_Frame;
         int m_FrameCount;           // the texture library's frame count
-        // The original has a flags dword here, zeroed at construction; nothing reads it.
     };
 
     // One case of a billboard descriptor's bool setter: the hash and the Flags bit it sets

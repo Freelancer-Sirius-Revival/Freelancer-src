@@ -180,7 +180,6 @@ namespace AlchemyImpl
         }
 
         CFXAirFieldPropertySet* m_AirPropertySet; // non-owning cache of the adopted set
-        // The original kept the approach rate of the last update here; only UpdateNode used it.
         float m_Magnitude;
         float m_Blend;     // min(dt * approach * APPROACH_BLEND_RATE, 1)
         Vector m_WindVelocity;    // the wind vector in the appearance's space, from BeginField
@@ -256,7 +255,6 @@ namespace AlchemyImpl
         }
 
         CFXTurbulenceFieldPropertySet* m_TurbulencePropertySet; // non-owning cache of the adopted set
-        // The original kept the approach rate of the last update here; only UpdateNode used it.
         float m_Blend;     // min(dt * approach * APPROACH_BLEND_RATE, 1)
         float m_Magnitude;
     };
@@ -302,8 +300,6 @@ namespace AlchemyImpl
         Vector m_Normal;         // unit plane normal
         Vector m_Corner;         // the field's local point (1, 0, 1) in the appearance's space
         Vector m_ScaledNormal;   // m_Normal * COLLIDE_NORMAL_SCALE
-        // The original kept the field's transform in the appearance's space here; only
-        // BeginField used it.
     };
 
     // Beam field: no field behaviour. BeginField and ApplyFieldToVel are the inherited

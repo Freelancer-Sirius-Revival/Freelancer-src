@@ -42,7 +42,6 @@ namespace AlchemyImpl
     const char MSG_END_BEFORE_DRAW[] =
         "ALDrawContext::End() must be called before ALDrawContext::Draw()";
     unsigned long g_MaxVertices = 4096;
-    // The original keeps an index count hint next to g_DrawMaxIndices; nothing reads it.
     unsigned long g_DrawMaxVertices = 0;
     unsigned long g_DrawMaxIndices = 0;
 

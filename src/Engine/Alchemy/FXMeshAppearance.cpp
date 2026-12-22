@@ -235,16 +235,8 @@ namespace AlchemyImpl
         Transform* world = nullptr;
         GetNodeTransform(FX_TRANSFORM_WORLD, &world);
 
-        // Both halves of spawn are transformed as points -- the velocity picks up the
-        // translation too.
-        CI3DMathEngine* const math = Shared3DMath();
-        ParticleSpawn worldSpawn;
-        math->TransformXform(worldSpawn.Pos,
-                             *world,
-                             spawn->Pos);
-        math->TransformXform(worldSpawn.Vel,
-                             *world,
-                             spawn->Vel);
+        Vector worldPosition;
+        Shared3DMath()->TransformXform(worldPosition, *world, spawn->Pos);
 
         // CreateMesh with the set's MeshID and MeshName buffer (never null: assigned "" at
         // construction). The client factory loads the named mesh (CB-176).
@@ -254,7 +246,7 @@ namespace AlchemyImpl
         IFxMeshFactory* const factory = g_FXMeshFactory;
         // The factory returns success without a mesh when the mesh file does not load; such a
         // particle emits nothing, as a failed creation does.
-        if (factory->CreateMesh(meshIDArg, meshNameArg, &worldSpawn.Pos, &mesh) != 0 ||
+        if (factory->CreateMesh(meshIDArg, meshNameArg, &worldPosition, &mesh) != 0 ||
             mesh == nullptr)
         {
             if (mesh != nullptr)
