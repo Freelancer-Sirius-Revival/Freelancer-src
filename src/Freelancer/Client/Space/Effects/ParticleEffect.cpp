@@ -7,8 +7,6 @@
 
 #include "ParticleEffect.h"
 
-#include "Common/Graphics/AlchemyFloatForward.h"
-
 #include "CliLauncher.h"
 #include "Space/Objects/GameObj.h"
 #include "EffectBase.h"
@@ -34,6 +32,7 @@
 #include "SoundManager/SoundManager.h"
 #include "Decomp/BitCast.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <new>
@@ -46,12 +45,6 @@ namespace
     {
         return MathEngineCached(g_EffectMathEngine);
     }
-
-    // The clamp bounds of the setters; a NaN fails both comparisons and passes through
-    // unchanged.
-    constexpr float EFFECT_FLOAT_ZERO = 0.0f;
-    constexpr float EFFECT_FLOAT_ONE = 1.0f;
-
 
     // The longest remaining run time Kill() leaves a particle effect for its live particles.
     float s_KillRunTime = 1.0f;
@@ -309,18 +302,8 @@ void CParticleEffect::Kill()
 // Retail: 0x004f8c20
 void CParticleEffect::SetIntensity(float intensity)
 {
-    // Nothing without the IFxEffect; otherwise the value is clamped to [0, 1]
-    // (NaN passes through) and handed on as the raw float dword.
-    IFxEffect* const fx = m_FXEffect;
-    if (fx == nullptr)
-        return;
-    float value;
-    value = intensity;
-    if (value < 0.0f)
-        value = EFFECT_FLOAT_ZERO;
-    else if (value > 1.0f)
-        value = EFFECT_FLOAT_ONE;
-    ForwardAlchemyEffectFloat(fx, &IFxEffect::SetOuterTime, value);
+    if (m_FXEffect != nullptr)
+        m_FXEffect->SetOuterTime(std::clamp(intensity, 0.0f, 1.0f));
 }
 
 // Whether the watched ship or solar hides the effect: it is fully cloaked, or another nebula
@@ -525,21 +508,13 @@ bool CParticleEffect::BuildGeometry(CSpaceCamera* cam)
 // Retail: 0x004f8c80
 void CParticleEffect::SetLOD(float lod)
 {
-    // The same [0, 1] clamp as SetIntensity (NaN passes through).
-    IFxEffect* const fx = m_FXEffect;
-    if (fx == nullptr)
+    if (m_FXEffect == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "Trying to set LOD on effect that does not exist - ADO");
         return;
     }
-    float value;
-    value = lod;
-    if (value < 0.0f)
-        value = EFFECT_FLOAT_ZERO;
-    else if (value > 1.0f)
-        value = EFFECT_FLOAT_ONE;
-    ForwardAlchemyEffectFloat(fx, &IFxEffect::SetLODInput, value);
+    m_FXEffect->SetLODInput(std::clamp(lod, 0.0f, 1.0f));
 }
 
 // Retail: 0x004f91c0
@@ -562,16 +537,8 @@ void CParticleEffectCruise::SetIntensity(float scale)
 {
     // The scale is stored unclamped; the effect gets SetIntensity's clamp.
     m_CruiseScale = scale;
-    IFxEffect* const fx = m_FXEffect;
-    if (fx == nullptr)
-        return;
-    float value;
-    value = scale;
-    if (value < 0.0f)
-        value = EFFECT_FLOAT_ZERO;
-    else if (value > 1.0f)
-        value = EFFECT_FLOAT_ONE;
-    ForwardAlchemyEffectFloat(fx, &IFxEffect::SetOuterTime, value);
+    if (m_FXEffect != nullptr)
+        m_FXEffect->SetOuterTime(std::clamp(scale, 0.0f, 1.0f));
 }
 
 // Keep hidden exhaust visible for the fade, losing half a level of detail per second.

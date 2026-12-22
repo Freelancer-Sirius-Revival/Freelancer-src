@@ -524,6 +524,18 @@ void CObjectShip::StopEngineEffects()
     }
 }
 
+// Each engine effect takes the value as its outer time.
+// Retail: 0x00447f50
+void CObjectShip::SetEngineSparam(float sparam)
+{
+    for (int index = 0; index < m_Visuals.GetCount(); ++index)
+    {
+        IFxEffect* const effect = m_EngineFX[index].Particles.GetEffect();
+        if (effect != nullptr)
+            effect->SetOuterTime(sparam);
+    }
+}
+
 // Retail: 0x00447f90
 void CObjectShip::StartEngineSound()
 {

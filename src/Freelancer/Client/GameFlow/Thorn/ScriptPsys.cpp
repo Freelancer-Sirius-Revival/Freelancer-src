@@ -5,7 +5,6 @@
 
 #include "ScriptPsys.h"
 
-#include "Common/Graphics/AlchemyFloatForward.h"
 #include "Alchemy/Alchemy.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
@@ -129,7 +128,7 @@ Genresult DACOM_API CThornPsys::SetSparam(float value)
 {
     m_Sparam = value;
     if (m_Particles.GetEffect() != nullptr)
-        ForwardAlchemyEffectFloat(m_Particles.GetEffect(), &IFxEffect::SetOuterTime, value);
+        m_Particles.GetEffect()->SetOuterTime(value);
     return GR_OK;
 }
 

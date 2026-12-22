@@ -158,7 +158,6 @@
     <ClInclude Include="Client\Space\Effects\Action_Explode.h" />
     <ClInclude Include="Client\Space\ActionLand.h" />
     <ClInclude Include="Client\Space\Effects\ParticleEffect.h" />
-    <ClInclude Include="Client\Common\Graphics\AlchemyFloatForward.h" />
     <ClInclude Include="Client\Space\Effects\EffectTypes.h" />
     <ClInclude Include="Client\Space\Effects\EffectTypeBucket.h" />
     <ClInclude Include="Client\Space\Effects\TradeLaneRingRuntime.h" />
@@ -403,13 +402,6 @@
     <ClCompile Include="Client\Space\Effects\CliTractorBeam.cpp" />
     <ClCompile Include="Client\Common\Graphics\FLFXMesh.cpp" />
     <ClCompile Include="Client\Space\Effects\ParticleEffect.cpp" />
-    <ClCompile Include="Client\Common\Graphics\AlchemyFloatForward.cpp">
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
-      <Optimization>MaxSpeed</Optimization>
-      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <SupportJustMyCode>false</SupportJustMyCode>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
-    </ClCompile>
     <ClCompile Include="Client\Space\Effects\EffectTypes.cpp" />
     <ClCompile Include="Client\Space\Effects\EffectTypeBucket.cpp" />
     <ClCompile Include="Client\Space\Cameras\SpaceCamera.cpp" />

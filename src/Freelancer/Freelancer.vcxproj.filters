@@ -357,9 +357,6 @@
     <ClCompile Include="Client\Space\Effects\ParticleEffect.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\Graphics\AlchemyFloatForward.cpp">
-      <Filter>Common\Graphics</Filter>
-    </ClCompile>
     <ClCompile Include="Client\Space\Effects\EffectTypes.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
@@ -1135,9 +1132,6 @@
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\ParticleEffect.h">
       <Filter>Space\Effects</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Common\Graphics\AlchemyFloatForward.h">
-      <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\EffectTypes.h">
       <Filter>Space\Effects</Filter>
