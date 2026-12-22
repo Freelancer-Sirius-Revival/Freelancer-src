@@ -361,7 +361,7 @@ namespace
     // Retail: 0x00425080
     void EndSceneHalf()
     {
-        DALib::g_MaterialBatcher->FlushAll(1);
+        DALib::g_MaterialBatcher->FlushAll(true);
 
         FramePipeline()->EndScene(); // result not read
 

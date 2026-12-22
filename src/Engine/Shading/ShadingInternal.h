@@ -258,7 +258,7 @@ struct CRCSlot : MaterialLibraryRecord
 
 struct BatchRule
 {
-    unsigned long Kind = 0;
+    BatchRuleKind Kind = BATCH_RULE_TYPE;
     std::string Pattern;
     // Expression is destroyed before Pattern.
     std::unique_ptr<MaterialRegex> Expression;

@@ -1048,7 +1048,7 @@ namespace
                 engine->ReleaseHandle(archetype);
                 float extents[6];
                 bool usedFallback = true;
-                if (useBounds != 0 && archetype != INVALID_ARCHETYPE_INDEX)
+                if (useBounds && archetype != INVALID_ARCHETYPE_INDEX)
                     usedFallback = m_Renderer->GetBounds(archetype, 1.0f, extents) < 0;
                 if (usedFallback)
                 {
@@ -1066,7 +1066,7 @@ namespace
                     posZ = (float)((double)offsetZ + posZ);
                 }
                 float radius = instances[index].Radius;
-                if (addExtent != 0)
+                if (addExtent)
                     radius = (float)((double)radius + extents[3]);
                 double fade = (double)posY - radius;
                 // Unordered is kept; only negative becomes zero.
@@ -1076,10 +1076,10 @@ namespace
                 if (fade > SHADOW_FADE_RANGE)
                     continue;
                 fade /= SHADOW_FADE_RANGE;
-                if (scaleQuad != 0)
+                if (scaleQuad)
                     s_ShadowQuadScale = (float)((fade * fade) * SHADOW_FADE_QUAD + SHADOW_SCALE_BIAS);
                 double alpha = SHADOW_ALPHA_CONST;
-                if (fadeAlpha != 0)
+                if (fadeAlpha)
                 {
                     alpha = (double)SHADOW_ALPHA_SUB - fade;
                     // Negative skips; <= 1 and unordered are kept.

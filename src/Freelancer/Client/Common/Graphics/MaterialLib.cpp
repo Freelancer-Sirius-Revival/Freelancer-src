@@ -452,12 +452,12 @@ namespace
         }
 
         // Retail: 0x00451370
-        void DACOM_API BeginFlush(unsigned char /*Clear*/) override
+        void DACOM_API BeginFlush(bool /*Clear*/) override
         {
         }
 
         // Retail: 0x00451370
-        void DACOM_API EndFlush(unsigned char /*Clear*/) override
+        void DACOM_API EndFlush(bool /*Clear*/) override
         {
         }
 
@@ -501,7 +501,7 @@ void RoomBatcherEnd()
     IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
     if (batcher == nullptr)
         return;
-    batcher->FlushAll(1);
+    batcher->FlushAll(true);
     batcher->SetEvents(nullptr);
     batcher->SetBinOrder(1, -1);
 }

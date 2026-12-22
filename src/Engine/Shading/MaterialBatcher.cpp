@@ -542,7 +542,7 @@ namespace
 } // namespace
 
 // Retail: 0x06ec9d20
-void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
+void CMaterialBatcher::FlushOne(BatchBin* bin, bool clear)
 {
     // Both callbacks run even for an empty bin.
     if (m_Events != nullptr)
@@ -690,7 +690,7 @@ Genresult DACOM_API CMaterialBatcher::ClearRules()
 }
 
 // Retail: 0x06ec8fa0
-Genresult DACOM_API CMaterialBatcher::AddRule(unsigned long kind, const char* pattern)
+Genresult DACOM_API CMaterialBatcher::AddRule(BatchRuleKind kind, const char* pattern)
 {
     BatchRule rule;
     rule.Kind = kind;
@@ -701,7 +701,7 @@ Genresult DACOM_API CMaterialBatcher::AddRule(unsigned long kind, const char* pa
 }
 
 // Retail: 0x06ec9080
-Genresult DACOM_API CMaterialBatcher::RemoveRule(unsigned long kind, const char* pattern)
+Genresult DACOM_API CMaterialBatcher::RemoveRule(BatchRuleKind kind, const char* pattern)
 {
     // Only the first exact match is removed; duplicates stay.
     for (size_t index = 0; index < m_RuleList.size(); ++index)
@@ -773,7 +773,7 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
 }
 
 // Retail: 0x06ec9270
-Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned char clear)
+Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, bool clear)
 {
     if (index >= BATCH_BIN_COUNT)
         return GR_GENERIC;
@@ -791,7 +791,7 @@ Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned cha
 
 // Rewind scratch storage only after the last bin when clearing the queues.
 // Retail: 0x06ec9350
-Genresult DACOM_API CMaterialBatcher::FlushAll(unsigned char clear)
+Genresult DACOM_API CMaterialBatcher::FlushAll(bool clear)
 {
     // The order slots hold bin indices; NO_BATCH_BIN marks an unused slot.
     for (unsigned long position = 0; position < BATCH_BIN_COUNT; ++position)

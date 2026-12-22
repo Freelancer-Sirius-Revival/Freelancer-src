@@ -36,13 +36,13 @@ namespace AlchemyImpl
     }
 
     // Writing replaces the chunk and opens it for exclusive access.
-    bool ALEChunk::OpenChunk(IFileSystem* fs, const char* name, unsigned char write)
+    bool ALEChunk::OpenChunk(IFileSystem* fs, const char* name, bool write)
     {
         m_Filesys = fs;
         m_Handle = NO_FILE_HANDLE;
         FileSystemDesc desc;
         desc.Init(name, ALE_FILE_SYSTEM_NAME);
-        if (write != 0)
+        if (write)
         {
             desc.Access = GENERIC_READ | GENERIC_WRITE;
             desc.ShareMode = 0;

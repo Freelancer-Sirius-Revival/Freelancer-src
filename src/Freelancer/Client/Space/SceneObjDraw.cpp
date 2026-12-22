@@ -1422,7 +1422,7 @@ namespace
                 DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             }
             nodes[i]->Draw(cam);
-            DALib::g_MaterialBatcher->FlushAll(1);
+            DALib::g_MaterialBatcher->FlushAll(true);
         }
         if (toggleDepthRs)
         {

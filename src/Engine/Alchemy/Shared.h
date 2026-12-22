@@ -52,7 +52,7 @@ namespace AlchemyImpl
     // The name CRC table (the same table as dacom.dll's), case-preserving. Not the IEEE
     // 0xEDB88320 table, and not DACOM_CRC::GetCRC32, which lowercases.
     extern unsigned long g_CRC32Table[256];
-    extern unsigned char g_CRC32Ready;
+    extern bool g_CRC32Ready;
     extern char g_ResolvedName[0x100];
     extern char g_NodeLibraryResolvedName[0x100];
     extern char g_EffectResolvedName[0x100];

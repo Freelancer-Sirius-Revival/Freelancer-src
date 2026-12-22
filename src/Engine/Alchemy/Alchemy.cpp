@@ -623,7 +623,7 @@ namespace AlchemyImpl
         }
         const bool useMaterialBatcher = g_Defaults.UseMaterialBatcher;
         g_InDraw = false;
-        if (useMaterialBatcher != 0)
+        if (useMaterialBatcher)
             FlushAppearanceBatches();
         g_RenderPipeline->SetRenderState(D3DRS_CULLMODE, m_SavedRsCullMode);
         g_RenderPipeline->SetRenderState(D3DRS_LIGHTING, m_SavedRsLighting);

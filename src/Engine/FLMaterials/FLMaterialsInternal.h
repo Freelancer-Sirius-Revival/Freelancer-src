@@ -78,7 +78,7 @@ struct FlmTextureRecord
     unsigned long AddressU;      // D3DTSS_ADDRESSU minus 1; initially 0
     unsigned long AddressV;      // D3DTSS_ADDRESSV minus 1; initially 0
     // The texture has one frame: Setup fetches its handle once and ResolveTextures leaves it.
-    unsigned char SingleFrame;
+    bool SingleFrame;
 };
 
 
@@ -167,9 +167,9 @@ protected:
     D3DMATERIAL8 m_Material;
     // Alpha-blended draw (diffuse alpha below the threshold, or a texture with more than one
     // alpha bit); selects the blend render-state tables and render flag 2.
-    unsigned char m_AlphaBlend;
+    bool m_AlphaBlend;
     // The texture's format has a 1-bit alpha.
-    unsigned char m_OneBitAlpha;
+    bool m_OneBitAlpha;
 };
 
 // CGenericPropertyMaterial parameter ids (the rows of its property schema).
@@ -212,7 +212,7 @@ protected:
     Genresult DrawBackdrop(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
-    unsigned char m_Backdrop;              // 1 for "BackdropMaterial", 0 for "StarsphereMaterial"
+    bool m_Backdrop;                       // true for "BackdropMaterial", false for "StarsphereMaterial"
     // The original stores the same predicate a second time here; nothing reads it, so it is left out.
 };
 
@@ -308,7 +308,7 @@ private:
     void ResolveEnvMapTexture(const char* name);
 
     void* m_EnvMapTextureRecord;  // Retained until the texture name changes or the material is destroyed.
-    unsigned long m_EnvMapGlass;
+    bool m_EnvMapGlass;
     RpTextureHandle* m_EnvMapResolvedHandle;  // Frame zero of the retained record for this draw.
     unsigned long m_EnvMapTexNameCRC;
 };
@@ -397,7 +397,7 @@ protected:
     // accumulation above; it is left out.
     // The second texture is used (set by InitializeFromDescriptor and ApplyVerify, read by Bind
     // and Submit).
-    unsigned char m_SecondTexture;
+    bool m_SecondTexture;
     D3DCOLORVALUE m_NomadDiffuseColor; // property 0, "Diffuse Color" (r, g, b)
     // The original has a dword here that nothing reads or writes; it is left out.
     unsigned long m_StageCounter;
@@ -540,7 +540,7 @@ protected:
     ~CHUDAnimMaterial() noexcept(false);
 
     IImaInstance* m_MatAnim;
-    unsigned long m_HUDAnimEnabled;
+    bool m_HUDAnimEnabled;
     IMaterialLibrary* m_MaterialLibrary; // borrowed from the outer container
 };
 

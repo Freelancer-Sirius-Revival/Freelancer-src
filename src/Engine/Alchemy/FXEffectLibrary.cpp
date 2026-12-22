@@ -176,7 +176,7 @@ namespace AlchemyImpl
         chunk.SetFilesys(filesys);
         chunk.CreateNode(ALE_NODE_NAME);
         chunk.OpenNode(ALE_NODE_NAME);
-        chunk.OpenChunk(filesys, ALE_NODE_NAME, 1);
+        chunk.OpenChunk(filesys, ALE_NODE_NAME, true);
         const unsigned long versionBits = ALE_VERSION11_BITS;
         chunk.WriteBytes(&versionBits, sizeof(versionBits));
         chunk.WriteBytes(&m_EntryCount, sizeof(m_EntryCount));
@@ -222,7 +222,7 @@ namespace AlchemyImpl
             return GR_ALE_LOAD_FAIL;
 
         ALEChunk chunk;
-        chunk.OpenChunk(filesys, ALE_NODE_NAME, 0);
+        chunk.OpenChunk(filesys, ALE_NODE_NAME, false);
         unsigned long versionBits = 0;
         long count = 0;
         if (chunk.ReadBytes(&versionBits, sizeof(versionBits)) < 0 || chunk.ReadBytes(&count, sizeof(count)) < 0)

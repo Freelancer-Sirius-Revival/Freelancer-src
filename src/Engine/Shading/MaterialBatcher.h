@@ -72,13 +72,13 @@ public:
     unsigned long DACOM_API Release() override;
 
     Genresult DACOM_API ClearRules() override;
-    Genresult DACOM_API AddRule(unsigned long kind, const char* pattern) override;
-    Genresult DACOM_API RemoveRule(unsigned long kind, const char* pattern) override;
+    Genresult DACOM_API AddRule(BatchRuleKind kind, const char* pattern) override;
+    Genresult DACOM_API RemoveRule(BatchRuleKind kind, const char* pattern) override;
     Genresult DACOM_API SelectBin(unsigned long index) override;
     Genresult DACOM_API SetBinSortKind(unsigned long index, void* value) override;
     Genresult DACOM_API SetBinOrder(unsigned long index, long key) override;
-    Genresult DACOM_API FlushBin(unsigned long index, unsigned char clear) override;
-    Genresult DACOM_API FlushAll(unsigned char clear) override;
+    Genresult DACOM_API FlushBin(unsigned long index, bool clear) override;
+    Genresult DACOM_API FlushAll(bool clear) override;
     Genresult DACOM_API Submit(IMaterial* material, MaterialSubmitContext* context, unsigned long primType,
                                unsigned long start, unsigned long count,
                                unsigned long ibStart, unsigned long indexSpan,
@@ -132,7 +132,7 @@ public:
     void CopyVertexSource(const RpVertexSrcDesc& source, RpVertexSrcDesc& dest);
     RpVertexSrcDesc* CloneVertexSource(const RpVertexSrcDesc& source);
     void ParseBatchedMaterials();
-    void FlushOne(BatchBin* bin, unsigned char clear);
+    void FlushOne(BatchBin* bin, bool clear);
     void ProcessQueuedBin(BatchBin* bin);
     void BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch);
     void ClearBin(BatchBin* bin);

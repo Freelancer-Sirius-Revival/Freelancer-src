@@ -40,7 +40,7 @@ struct Rp9Property
     int ID;
     unsigned long DefaultValue;
     unsigned long Value;
-    unsigned char Enabled;
+    bool Enabled;
 };
 
 typedef std::map<int, Rp9Property> Rp9PropertyMap;
@@ -93,7 +93,7 @@ struct Rp9VB
 struct Rp9IB
 {
     HRESULT LockRange(unsigned int start, unsigned int count, void** outBits,
-                      unsigned int* outStart, unsigned char sysLock);
+                      unsigned int* outStart, bool sysLock);
 
     unsigned long Flags;
     IDirect3DIndexBuffer9* GPU;
@@ -170,13 +170,13 @@ struct Rp9StreamCache
 struct Rp9TextureStageState
 {
     unsigned long Value;
-    unsigned char Valid;
+    bool Valid;
 };
 
 struct Rp9TextureBinding
 {
     RpTextureHandle* Handle;
-    unsigned char Valid;
+    bool Valid;
 };
 
 struct Rp9TransformCache
@@ -256,7 +256,7 @@ struct Rp9RenderStateEntry
     unsigned long Cached;
     unsigned long Pending;
     unsigned long Generation;
-    unsigned long Enabled;
+    bool Enabled;
 };
 
 // Indexed by D3D8 D3DRENDERSTATETYPE; Apply translates a state to its D3D9 call.
@@ -273,7 +273,7 @@ struct Rp9RenderStateCache
 
     Rp9RenderStateEntry const* GetEntries() const { return m_Entries; }
     // Clears the entry's enabled word.
-    void DisableEntry(unsigned int stateID) { m_Entries[stateID].Enabled = 0; }
+    void DisableEntry(unsigned int stateID) { m_Entries[stateID].Enabled = false; }
     void SetDepthBiasZBits(int value) { m_DepthBiasZBits = value; }
 
 private:

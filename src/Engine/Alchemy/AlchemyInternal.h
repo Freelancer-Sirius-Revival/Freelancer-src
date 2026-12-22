@@ -312,7 +312,7 @@ namespace AlchemyImpl
 
         void CreateNode(const char* name);
 
-        bool OpenChunk(IFileSystem* fs, const char* name, unsigned char write);
+        bool OpenChunk(IFileSystem* fs, const char* name, bool write);
 
         void CloseChunk();
 

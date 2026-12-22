@@ -460,8 +460,8 @@ struct IMaterialLibrary : IDAComponent
 // Flush callbacks; fieldA and fieldB are the borrowed tags stored with the queued record.
 struct IMaterialBatcherEvents : IDAComponent
 {
-    virtual void DACOM_API BeginFlush(unsigned char clear) = 0;
-    virtual void DACOM_API EndFlush(unsigned char clear) = 0;
+    virtual void DACOM_API BeginFlush(bool clear) = 0;
+    virtual void DACOM_API EndFlush(bool clear) = 0;
     virtual void DACOM_API BeginRecord(void* material, void* fieldA, void* fieldB) = 0;
     virtual void DACOM_API EndRecord(void* material, void* fieldA, void* fieldB) = 0;
 };
@@ -494,9 +494,9 @@ struct IMaterialBatcher2 : IDAComponent
     // Clear the compiled name/type rules.
     virtual Genresult DACOM_API ClearRules() = 0;
     // Append a kind/pattern rule.
-    virtual Genresult DACOM_API AddRule(unsigned long kind, const char* pattern) = 0;
+    virtual Genresult DACOM_API AddRule(BatchRuleKind kind, const char* pattern) = 0;
     // Remove the first exact kind/pattern rule.
-    virtual Genresult DACOM_API RemoveRule(unsigned long kind, const char* pattern) = 0;
+    virtual Genresult DACOM_API RemoveRule(BatchRuleKind kind, const char* pattern) = 0;
     // Select one of the two queue bins.
     virtual Genresult DACOM_API SelectBin(unsigned long index) = 0;
     // Set the sort order of a bin (BatchSortOrder).
@@ -504,9 +504,9 @@ struct IMaterialBatcher2 : IDAComponent
     // Set the signed bin ordering key; a negative key disables batching.
     virtual Genresult DACOM_API SetBinOrder(unsigned long index, long key) = 0;
     // Flush one indexed bin.
-    virtual Genresult DACOM_API FlushBin(unsigned long index, unsigned char clear) = 0;
+    virtual Genresult DACOM_API FlushBin(unsigned long index, bool clear) = 0;
     // Flush the bins in the configured order.
-    virtual Genresult DACOM_API FlushAll(unsigned char clear) = 0;
+    virtual Genresult DACOM_API FlushAll(bool clear) = 0;
     // A queued draw borrows both materials until flush. KEEP_VERTICES and KEEP_INDICES
     // also require the corresponding buffers to remain valid until then.
     virtual Genresult DACOM_API Submit(IMaterial* material, MaterialSubmitContext* context,

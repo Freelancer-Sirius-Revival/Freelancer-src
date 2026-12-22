@@ -353,12 +353,12 @@ namespace AlchemyImpl
         return result;
     }
 
-    unsigned char CFXEffectObject::CallNodeFlagSlot(
+    bool CFXEffectObject::CallNodeFlagSlot(
         IDAComponent* node, Genresult (DACOM_API IGenericFx::*query)(unsigned char*))
     {
         unsigned char outFlag = 0;
         (AsFX(node)->*query)(&outFlag);
-        return outFlag;
+        return outFlag != 0;
     }
 
     bool CFXEffectObject::MatchesNodeClass(IDAComponent* node, unsigned long nodeClasses)

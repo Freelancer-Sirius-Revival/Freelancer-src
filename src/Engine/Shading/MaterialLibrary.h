@@ -84,7 +84,7 @@ public:
     MaterialLibraryRecord* DACOM_API CreateAfterMap(const char* name, const char* type,
                                        bool remap, IDAComponent* aggregateOuter) override;
     MaterialLibraryRecord* CreateGenericRecord(const char* name, const char* type,
-                                       unsigned char remap, IDAComponent* aggregateOuter);
+                                       bool remap, IDAComponent* aggregateOuter);
 
     // The batcher that embeds the library hands out its aggregate face.
     CFLibraryAggregate const& GetAggregate() const { return m_Aggregate; }

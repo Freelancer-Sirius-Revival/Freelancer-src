@@ -81,13 +81,13 @@ void CDirectX9::ReleasePoolVbs()
 
 // Ring-buffer offsets count 16-bit indices; outBits is required.
 HRESULT Rp9IB::LockRange(unsigned int start, unsigned int count, void** outBits,
-                           unsigned int* outStart, unsigned char sysLock)
+                           unsigned int* outStart, bool sysLock)
 {
     if (GPU == nullptr)
         return E_FAIL;
     if (count > Capacity)
         return E_FAIL;
-    unsigned long lockFlags = sysLock != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
+    unsigned long lockFlags = sysLock ? 0ul : D3DLOCK_NOSYSLOCK;
     if ((Flags & D3DUSAGE_DYNAMIC) != 0)
     {
         if (Cursor + count > Capacity)
@@ -246,7 +246,7 @@ Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset
     unsigned int start = 0;
     // SWAP_FLAG_USE_SYSLOCK in m_SwapFlags lets the lock take the system lock.
     const HRESULT hr = wrapper->LockRange(*inOutStart, count, &lockedBits, &start,
-                                   (unsigned char)((m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0));
+                                   (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0);
     if (hr >= 0)
     {
         memcpy(lockedBits, srcData, count * sizeof(unsigned short));
@@ -280,7 +280,7 @@ Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void**
     if (offset != nullptr)
         start = *offset;
     const HRESULT hr = wrapper->LockRange(start, count, out, offset,
-                                   (unsigned char)((m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0));
+                                   (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0);
     if (hr < 0)
         FdumpHr("ib_lock: %s", hr, __LINE__, __FILE__);
     return (Genresult)hr;

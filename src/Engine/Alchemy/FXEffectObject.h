@@ -92,7 +92,7 @@ namespace AlchemyImpl
         // The per-node class query of IsFinished and DestroyNodes: calls the query with the
         // out flag zeroed first and returns whatever the callee set. The call's own
         // Genresult is ignored.
-        static unsigned char CallNodeFlagSlot(
+        static bool CallNodeFlagSlot(
             IDAComponent* node, Genresult (DACOM_API IGenericFx::*query)(unsigned char*));
 
         // The enumeration record built per node for EnumerateNodes' callback.

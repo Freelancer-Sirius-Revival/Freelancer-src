@@ -505,7 +505,7 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
 
     // The renderer answers a sphere class. Signed compare.
     if (result >= SPHERE_STRADDLING)
-        DALib::g_MaterialBatcher->FlushAll(1);
+        DALib::g_MaterialBatcher->FlushAll(true);
 
     *outLOD = MakeLodWord((unsigned short)result, LOD_GROUP_NONE);
     return outLOD;

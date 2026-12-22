@@ -75,18 +75,18 @@ namespace AlchemyImpl
 
     // Kept for any reader of g_CRC32Table / g_CRC32Ready (Shared.h).
     unsigned long g_CRC32Table[256];
-    unsigned char g_CRC32Ready = 0;
+    bool g_CRC32Ready = false;
     char g_ResolvedName[0x100];
     char g_NodeLibraryResolvedName[0x100];
     char g_EffectResolvedName[0x100];
 
     void EnsureCRC32Table()
     {
-        if (g_CRC32Ready != 0)
+        if (g_CRC32Ready)
             return;
         for (unsigned long index = 0; index < 256; ++index)
             g_CRC32Table[index] = ALCHEMY_CRC32_TABLE[index];
-        g_CRC32Ready = 1;
+        g_CRC32Ready = true;
     }
 
     // Hash the original spelling. Effect and node lookups are case-sensitive.

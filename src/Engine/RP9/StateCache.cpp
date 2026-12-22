@@ -291,7 +291,7 @@ void Rp9LightManager::Reset()
             record->DataDirty = true;
         if (record->WantEnabled)
         {
-            record->Enabled = 0;
+            record->Enabled = false;
             LightQueueDirty(this, record);
         }
     }
@@ -307,7 +307,7 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
         Rp9LightRecord* record = s_DirtyLights[index];
         if (record == nullptr)
             continue;
-        const unsigned char wasEnabled = record->Enabled;
+        const bool wasEnabled = record->Enabled;
         HRESULT hr = D3D_OK;
         if (record->DataDirty && record->WantEnabled)
         {
@@ -327,7 +327,7 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
         if (wasEnabled == record->Enabled)
             continue;
 
-        if (record->Enabled != 0)
+        if (record->Enabled)
             ++m_EnabledCount;
         else
             --m_EnabledCount;
@@ -346,7 +346,7 @@ void Rp9RenderStateCache::Initialize()
         entry.Cached = 0;
         entry.Pending = 0;
         entry.Generation = RENDER_STATE_NEVER_QUEUED;
-        entry.Enabled = 1;
+        entry.Enabled = true;
     }
     m_Generation = 0;
 }
@@ -387,7 +387,7 @@ namespace
 bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
 {
     Rp9RenderStateEntry& entry = m_Entries[stateID];
-    if (entry.Enabled == 0)
+    if (!entry.Enabled)
         return entry.Generation == m_Generation;
 
     if (entry.Generation != m_Generation && entry.Cached != value)
@@ -439,12 +439,12 @@ unsigned long Rp9DeviceStateCaches::ReadTextureStageState(IDirect3DDevice9* devi
                                                          unsigned long type)
 {
     Rp9TextureStageState& entry = TextureStates[stage][type];
-    if (entry.Valid != 0)
+    if (entry.Valid)
         return entry.Value;
 
     const HRESULT hr = Rp9GetStageState(device, stage, type, &entry.Value);
-    entry.Valid = hr >= 0 ? 1 : 0;
-    if (entry.Valid == 0)
+    entry.Valid = hr >= 0;
+    if (!entry.Valid)
         entry.Value = 0;
     return entry.Value;
 }

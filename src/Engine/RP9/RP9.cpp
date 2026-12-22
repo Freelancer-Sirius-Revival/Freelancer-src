@@ -106,7 +106,7 @@ namespace
         int ID;
         const char* Name;
         unsigned long DefaultValue;
-        unsigned char Enabled;
+        bool Enabled;
     };
 
     // The pipeline-state properties (m_PropertyMap).
@@ -1103,19 +1103,19 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
         alphaTest.ID = D3DRS_ALPHATESTENABLE;
         alphaTest.DefaultValue = 0;
         alphaTest.Value = 0;
-        alphaTest.Enabled = 1;
+        alphaTest.Enabled = true;
         Rp9Property& alphaRef = states[D3DRS_ALPHAREF];
         alphaRef.Name = "ALPHAREF";
         alphaRef.ID = D3DRS_ALPHAREF;
         alphaRef.DefaultValue = 0;
         alphaRef.Value = 0;
-        alphaRef.Enabled = 1;
+        alphaRef.Enabled = true;
         Rp9Property& alphaFunc = states[D3DRS_ALPHAFUNC];
         alphaFunc.Name = "ALPHAFUNC";
         alphaFunc.ID = D3DRS_ALPHAFUNC;
         alphaFunc.DefaultValue = D3DCMP_ALWAYS;
         alphaFunc.Value = 0;
-        alphaFunc.Enabled = 1;
+        alphaFunc.Enabled = true;
         m_RenderStates.DisableEntry(D3DRS_ALPHATESTENABLE);
         m_RenderStates.DisableEntry(D3DRS_ALPHAREF);
         m_RenderStates.DisableEntry(D3DRS_ALPHAFUNC);
@@ -1231,7 +1231,7 @@ void CDirectX9::ApplyAbilityOverrides()
     Rp9PropertyMap& map = m_AbilityMap;
     for (Rp9PropertyMap::iterator it = map.begin(); it != map.end(); ++it)
     {
-        if (it->second.Enabled != 0)
+        if (it->second.Enabled)
             m_Ability[it->second.ID] = it->second.Value;
     }
 }
@@ -1868,7 +1868,7 @@ void CDirectX9::ApplyDefaultRenderStates()
     Rp9PropertyMap& states = m_RenderStateMap;
     for (Rp9PropertyMap::iterator it = states.begin(); it != states.end(); ++it)
     {
-        if (it->second.Enabled != 0)
+        if (it->second.Enabled)
             m_RenderStates.Apply(m_Device, (unsigned int)it->second.ID,
                          it->second.Value);
     }
@@ -1889,13 +1889,13 @@ void CDirectX9::ApplyDefaultTextureStages()
     for (unsigned long stage = 0; stage <= stages; ++stage)
     {
         Rp9TextureBinding& cache = m_DeviceStates.TextureBindings[stage];
-        cache.Valid = 0;
+        cache.Valid = false;
         cache.Handle = nullptr;
         const HRESULT textureHr = m_Device->SetTexture(stage, nullptr);
         if (textureHr >= 0)
         {
             cache.Handle = nullptr;
-            cache.Valid = 1;
+            cache.Valid = true;
         }
 
         Rp9TransformCache& textureTransform = m_DeviceStates.TextureTransforms[stage];
@@ -1908,14 +1908,14 @@ void CDirectX9::ApplyDefaultTextureStages()
         for (Rp9PropertyMap::iterator it = states.begin(); it != states.end(); ++it)
         {
             const Rp9Property& state = it->second;
-            if (state.Enabled == 0)
+            if (!state.Enabled)
                 continue;
             Rp9TextureStageState& tss = m_DeviceStates.TextureStates[stage][state.ID];
-            tss.Valid = 0;
+            tss.Valid = false;
             const unsigned long value = StageStateDefault(state);
             const HRESULT hr = Rp9SetStageState(m_Device, stage, (unsigned long)state.ID, value);
-            tss.Valid = hr >= 0 ? 1 : 0;
-            if (tss.Valid != 0)
+            tss.Valid = hr >= 0;
+            if (tss.Valid)
                 tss.Value = value;
         }
     }
@@ -1945,21 +1945,21 @@ void CDirectX9::UnbindTextureHandle(RpTextureHandle* handle)
     for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
     {
         Rp9TextureBinding& cache = m_DeviceStates.TextureBindings[stage];
-        if (cache.Valid == 0)
+        if (!cache.Valid)
         {
-            cache.Valid = 1;
+            cache.Valid = true;
             cache.Handle = nullptr;
         }
         if (cache.Handle != handle)
             continue;
 
-        if (cache.Valid != 0 && cache.Handle == nullptr)
+        if (cache.Valid && cache.Handle == nullptr)
             continue;
         const HRESULT hr = m_Device->SetTexture(stage, nullptr);
         if (hr >= 0)
         {
             cache.Handle = nullptr;
-            cache.Valid = 1;
+            cache.Valid = true;
         }
     }
 }
@@ -2121,7 +2121,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     for (Rp9PropertyMap::iterator it = properties.begin(); it != properties.end(); ++it)
     {
         Rp9Property& property = it->second;
-        if (property.Enabled == 0)
+        if (!property.Enabled)
             continue;
         ReadProfileNumber(dacom, m_Parser, sectionName, property.Name, property.DefaultValue,
                           &property.Value);
@@ -2154,7 +2154,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         ReleaseStartupParser(&parser);
         if (found >= 0)
         {
-            ability.Enabled = 1;
+            ability.Enabled = true;
             ReadProfileNumber(dacom, m_Parser, m_LastSection, ability.Name, ability.DefaultValue,
                               &ability.Value);
         }
@@ -2165,7 +2165,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     for (Rp9PropertyMap::iterator it = renderStates.begin(); it != renderStates.end(); ++it)
     {
         Rp9Property& state = it->second;
-        if (state.Enabled != 0)
+        if (state.Enabled)
             ReadProfileNumber(dacom, m_Parser, sectionName, state.Name, state.DefaultValue, &state.Value);
     }
 
@@ -3672,7 +3672,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* 
     void* lockedBits = nullptr;
     unsigned int lockOffset = 0;
     const HRESULT lockHr = scratch->LockRange(0, indexCount, &lockedBits, &lockOffset,
-                                       (unsigned char)((m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0));
+                                       (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0);
     if (lockHr >= 0)
     {
         memcpy(lockedBits, indices, indexCount * sizeof(unsigned short));

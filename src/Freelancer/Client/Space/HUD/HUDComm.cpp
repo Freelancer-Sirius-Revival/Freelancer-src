@@ -1416,7 +1416,7 @@ void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, RpTextureH
         int outLOD = 0;
         DALib::g_Deform->SetLOD(m_Body->GetDeformable(), 0.0f, zeros);
         DALib::g_Deform->Draw(m_Body->GetDeformable(), cam, zeros, nullptr, &outLOD, 0);
-        DALib::g_MaterialBatcher->FlushAll(1);
+        DALib::g_MaterialBatcher->FlushAll(true);
     }
     CEngineLight::ClearRegisteredList();
 }

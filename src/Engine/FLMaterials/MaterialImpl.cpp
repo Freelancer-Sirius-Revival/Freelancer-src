@@ -525,8 +525,8 @@ CMaterialImpl::CMaterialImpl()
       m_InstanceName(nullptr),
       m_TextureBlock(nullptr),
       m_TextureVerifyCount(0),
-      m_AlphaBlend(0),
-      m_OneBitAlpha(0)
+      m_AlphaBlend(false),
+      m_OneBitAlpha(false)
 {
     m_Material = {};
     m_Material.Diffuse.r = 1.0f;
@@ -664,7 +664,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
             record->Wrap = TEXTURE_WRAP_FIRST_COORD_SET;
             record->AddressU = 0;
             record->AddressV = 0;
-            record->SingleFrame = 0;
+            record->SingleFrame = false;
         }
     }
     for (unsigned long index = 0; index < paramCount; ++index)
@@ -753,7 +753,7 @@ Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
         FlmTextureRecord* record = &m_TextureBlock[index];
         if (record->PlaybackGroupID == NO_PLAYBACK_GROUP)
             record->Frame.Handle = nullptr;
-        else if (record->SingleFrame == 0)
+        else if (!record->SingleFrame)
             m_TextureLibrary->GetFrame(record->PlaybackGroupID, TEXTURE_FRAME_CURRENT, &record->Frame);
     }
     return GR_OK;
@@ -928,7 +928,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         const char* name = record->Name;
         record->Frame.Handle = nullptr;
         record->PlaybackGroupID = NO_PLAYBACK_GROUP;
-        record->SingleFrame = 1;
+        record->SingleFrame = true;
         bool verified = true;
         if (name != nullptr)
         {
@@ -937,9 +937,9 @@ Genresult __thiscall CMaterialImpl::Setup()
             {
                 int frameCount;
                 library->GetFrameCount(resolvedRecord, &frameCount);
-                record->SingleFrame = frameCount == 1 ? 1 : 0;
+                record->SingleFrame = frameCount == 1;
                 if (library->CreatePlaybackGroup(resolvedRecord, &record->PlaybackGroupID) >= 0 &&
-                    record->SingleFrame != 0)
+                    record->SingleFrame)
                     library->GetFrame(record->PlaybackGroupID, 0, &record->Frame);
                 library->ReleaseTextureRecord(resolvedRecord);
             }
@@ -1012,9 +1012,9 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index,
 void CMaterialImpl::RecomputeOpacityFlags()
 {
     // Equal, greater or unordered alpha clears m_AlphaBlend.
-    m_AlphaBlend = m_Material.Diffuse.a < (float)OPAQUE_ALPHA ? 1 : 0;
-    m_OneBitAlpha = 0;
-    if (m_AlphaBlend != 0)
+    m_AlphaBlend = m_Material.Diffuse.a < (float)OPAQUE_ALPHA;
+    m_OneBitAlpha = false;
+    if (m_AlphaBlend)
         return;
     int actualFormat = PixelFormatFromD3D(D3DFMT_UNKNOWN);
     RpTextureHandle* const handle = m_TextureBlock->Frame.Handle;
@@ -1023,12 +1023,12 @@ void CMaterialImpl::RecomputeOpacityFlags()
     if (m_Pipeline->GetTextureFormat(handle, &actualFormat) < 0)
         return;
     const PixelFormatDesc* actualDescriptor = PixelFormatGetDesc(actualFormat);
-    m_OneBitAlpha = actualDescriptor->Alpha.Bits == 1 ? 1 : 0;
+    m_OneBitAlpha = actualDescriptor->Alpha.Bits == 1;
     if ((actualFormat >= TEXTURE_FORMAT_DXT1 && actualFormat <= TEXTURE_FORMAT_DXT5) ||
         (actualDescriptor->HasAlpha & 0xff) != 0)
-        m_AlphaBlend = m_OneBitAlpha == 0 ? 1 : 0;
+        m_AlphaBlend = !m_OneBitAlpha;
     else
-        m_AlphaBlend = 0;
+        m_AlphaBlend = false;
 }
 
 // The base has no properties.

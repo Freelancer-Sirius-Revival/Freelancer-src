@@ -688,7 +688,7 @@ Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, u
 
 struct GlobalMaterialRecord
 {
-    unsigned char Active;
+    bool Active;
     unsigned long Value;
 };
 
@@ -700,7 +700,7 @@ namespace
     std::vector<GlobalMaterialRecord>& GlobalMaterialRecords()
     {
         static std::vector<GlobalMaterialRecord> s_Records(GLOBAL_RECORD_INITIAL_COUNT,
-                                                           GlobalMaterialRecord{0, GLOBAL_RECORD_UNSET});
+                                                           GlobalMaterialRecord{false, GLOBAL_RECORD_UNSET});
         return s_Records;
     }
 
@@ -713,7 +713,7 @@ namespace
         {
             if (records.capacity() <= index)
                 records.reserve(index + GLOBAL_RECORD_RESERVE_EXTRA);
-            records.resize(index + 1, GlobalMaterialRecord{0, GLOBAL_RECORD_UNSET});
+            records.resize(index + 1, GlobalMaterialRecord{false, GLOBAL_RECORD_UNSET});
         }
         return records[index];
     }
@@ -723,7 +723,7 @@ void ActivateMaterialGlobalRecord(unsigned long index)
 {
     GlobalMaterialRecord& record = GrowGlobalMaterialRecords(index);
     record.Value = 1;
-    record.Active = 1;
+    record.Active = true;
 }
 
 unsigned long GetMaterialGlobalRecordValue(unsigned long index)
@@ -739,7 +739,7 @@ Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
     // No range or input check.
     GlobalMaterialRecord& record = GrowGlobalMaterialRecords(index);
     record.Value = *value;
-    record.Active = 1;
+    record.Active = true;
     return GR_OK;
 }
 
@@ -764,7 +764,7 @@ Genresult DACOM_API CMaterialLibrary::GetGlobalRecordValue(unsigned long index,
 
 // Retail: 0x06ecc2d0
 MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, const char* type,
-                                                               unsigned char remap,
+                                                               bool remap,
                                                                IDAComponent* aggregateOuter)
 {
     // The CRC is taken before the name is truncated and lowercased.
@@ -824,7 +824,7 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
                                                                 IDAComponent* aggregateOuter)
 {
     if (m_OwnerBatcher == nullptr)
-        return CreateGenericRecord(name, type, remap ? 1 : 0, aggregateOuter);
+        return CreateGenericRecord(name, type, remap, aggregateOuter);
 
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
     char nameCopy[MATERIAL_NAME_SIZE];
@@ -855,7 +855,7 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
         }
     }
     if (!wrap)
-        return CreateGenericRecord(nameCopy, selectedType, 0, aggregateOuter);
+        return CreateGenericRecord(nameCopy, selectedType, false, aggregateOuter);
 
     AggregatedComponentDesc desc = {};
     IDAComponent* inner;

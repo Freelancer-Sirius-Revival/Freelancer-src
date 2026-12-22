@@ -496,12 +496,12 @@ Genresult DACOM_API CDirectX9::SetTextureStageState(int stage, int type, int val
     if (ready != GR_OK)
         return ready;
     Rp9TextureStageState& cache = m_DeviceStates.TextureStates[stage][type];
-    if (cache.Valid != 0 && cache.Value == (unsigned long)value)
+    if (cache.Valid && cache.Value == (unsigned long)value)
         return GR_OK;
     const HRESULT hr = Rp9SetStageState(m_Device, (DWORD)stage, (unsigned long)type,
                                         (DWORD)value);
-    cache.Valid = hr >= 0 ? 1 : 0;
-    if (cache.Valid != 0)
+    cache.Valid = hr >= 0;
+    if (cache.Valid)
         cache.Value = (unsigned long)value;
     return GR_OK;
 }
@@ -555,7 +555,7 @@ Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, RpTextureHandle
     if (PipelineStateValue(Render::PIPELINE_STATE_TEXTURE) == 0)
         return GR_OK;
     Rp9TextureBinding& cache = m_DeviceStates.TextureBindings[(unsigned int)stage];
-    if (cache.Valid != 0 && cache.Handle == handle)
+    if (cache.Valid && cache.Handle == handle)
         return GR_OK;
     IDirect3DTexture9* texture = nullptr;
     if (handle != nullptr)
@@ -568,7 +568,7 @@ Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, RpTextureHandle
     if (hr >= 0)
     {
         cache.Handle = handle;
-        cache.Valid = 1;
+        cache.Valid = true;
     }
     return GR_OK;
 }
@@ -585,9 +585,9 @@ Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, RpTextureHandle
     if (PipelineStateValue(Render::PIPELINE_STATE_TEXTURE) != 0)
     {
         Rp9TextureBinding& cache = m_DeviceStates.TextureBindings[(unsigned int)stage];
-        if (cache.Valid == 0)
+        if (!cache.Valid)
         {
-            cache.Valid = 1;
+            cache.Valid = true;
             cache.Handle = nullptr;
         }
         result = cache.Handle;
