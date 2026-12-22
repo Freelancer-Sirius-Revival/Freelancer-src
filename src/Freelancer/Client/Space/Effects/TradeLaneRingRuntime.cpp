@@ -33,6 +33,7 @@
 #include "Common/UtilityEquip.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -48,7 +49,7 @@ namespace
     constexpr double TRADE_LANE_MIN_ETA_SPEED = 1.0;
     // UpdateShips starts the nearest approach beyond every ship it compares.
     constexpr float TRADE_LANE_NO_APPROACH_DIST = 1.0e7f;
-    // A shipless ring node lives on while its glow is above this.
+    // A shipless ring record lives on while its glow is above this.
     constexpr double TRADE_LANE_GLOW_ALIVE = 0.001;
 
     // Effects already played for this ship. Entering and leaving also suppress a splash.
@@ -59,18 +60,9 @@ namespace
         TRADE_LANE_PLAYED_EXIT = 4
     };
 
-    // {head, tail, count} -- the live nodes and the free list.
-    struct TlRingList
-    {
-        TradeLaneRingRuntime* Head;
-        TradeLaneRingRuntime* Tail;
-        int Count;
-
-        void Insert(TradeLaneRingRuntime* node, TradeLaneRingRuntime* before);
-        void Remove(TradeLaneRingRuntime* node);
-    };
-    TlRingList s_TlLiveRings = {nullptr, nullptr, 0};
-    TlRingList s_TlFreeRings = {nullptr, nullptr, 0};
+    // The records of the rings that ships use, the newest first, and the records to use again.
+    std::list<TradeLaneRingRuntime*> s_LiveRings;
+    std::list<TradeLaneRingRuntime*> s_FreeRings;
 
     // TradeLaneRingLaneHardpoint's cache: the HpRightLane and HpLeftLane positions, looked up
     // once.
@@ -80,92 +72,6 @@ namespace
 
     // Feature of the original that nothing switches on: a flag that starts the travel effect with
     // the enter effect. Only AssignShipToRing and TradeLaneStartCommand start the travel effect.
-
-    // A new list node, next / prev as given, a null one pointing back at the node itself.
-    // Retail: 0x0042a7e0
-    TlShipListNode* TlNewShipListNode(TlShipListNode* next, TlShipListNode* prev)
-    {
-        TlShipListNode* const node = static_cast<TlShipListNode*>(operator new(sizeof(TlShipListNode)));
-        node->Next = (next != nullptr) ? next : node;
-        node->Prev = (prev != nullptr) ? prev : node;
-        return node;
-    }
-} // namespace
-
-// Appends a ship id at the list's tail.
-void TradeLaneRingRuntime::PushShipID(unsigned shipID)
-{
-    TlShipListNode* const head = ShipListSentinel;
-    TlShipListNode* const node = TlNewShipListNode(head, head->Prev);
-    head->Prev = node;
-    node->Prev->Next = node;
-    node->ShipID = shipID;
-    ++ShipListCount;
-}
-
-// Erase: unlink, free, size - 1.
-// Retail: 0x00516f70
-void TradeLaneRingRuntime::EraseShipNode(TlShipListNode* node)
-{
-    node->Prev->Next = node->Next;
-    node->Next->Prev = node->Prev;
-    operator delete(node);
-    --ShipListCount;
-}
-
-// The find loop every leave path runs: the node holding shipID, or null.
-TlShipListNode* TradeLaneRingRuntime::FindShipNode(unsigned shipID)
-{
-    TlShipListNode* const head = ShipListSentinel;
-    for (TlShipListNode* node = head->Next; node != head; node = node->Next)
-    {
-        if (node->ShipID == shipID)
-            return node;
-    }
-    return nullptr;
-}
-
-// Helpers local to this file.
-namespace
-{
-    // Inserts node in front of before (null: at the tail).
-    // Retail: 0x00404d50
-    void TlRingList::Insert(TradeLaneRingRuntime* node, TradeLaneRingRuntime* before)
-    {
-        TradeLaneRingRuntime* prev = nullptr;
-        if (before == nullptr)
-        {
-            prev = Tail;
-            Tail = node;
-        }
-        else
-        {
-            prev = before->LivePrev;
-            before->LivePrev = node;
-        }
-        if (prev == nullptr)
-            Head = node;
-        else
-            prev->LiveNext = node;
-        node->LiveNext = before;
-        node->LivePrev = prev;
-        ++Count;
-    }
-
-    // Unlinks node; its own links are left as they are.
-    // Retail: 0x00404d90
-    void TlRingList::Remove(TradeLaneRingRuntime* node)
-    {
-        if (node->LivePrev == nullptr)
-            Head = node->LiveNext;
-        else
-            node->LivePrev->LiveNext = node->LiveNext;
-        if (node->LiveNext == nullptr)
-            Tail = node->LivePrev;
-        else
-            node->LiveNext->LivePrev = node->LivePrev;
-        --Count;
-    }
 } // namespace
 
 // The watched ring gameobj, or null.
@@ -370,7 +276,7 @@ void TradeLaneRingRuntime::NotifyGlowScale(float glow)
     effect->SetIntensity(glow);
 }
 
-// The next ring of the lane in the node's direction (TraverseRings with the travel direction) while the
+// The next ring of the lane in the record's direction (TraverseRings with the travel direction) while the
 // current ring's health is not exactly 0.0f (NaN goes on), from the ObjDB solar bucket.
 // Retail: 0x00514260
 CClientGameobj* TradeLaneRingRuntime::NextRingGameobj()
@@ -385,9 +291,9 @@ CClientGameobj* TradeLaneRingRuntime::NextRingGameobj()
     return ClientObjDB_FindObject(nextID, ClientGameobjKind::SOLAR);
 }
 
-// The node is never read: the player's tunnel companion stopped and cleared
+// The record is never read: the player's tunnel companion stopped and cleared
 // (TRADE_LANE_FLAG_TUNNEL_FX dropped), a live lane companion taken off the ship's effect list,
-// then flags and the node pointer zeroed.
+// then flags and the record pointer zeroed.
 // Retail: 0x005139d0
 void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
 {
@@ -544,7 +450,7 @@ void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
 
 // Leaving a lane early, unless the exit already ran. The player's tunnel
 // companion stopped and cleared (TRADE_LANE_FLAG_TUNNEL_FX dropped first), a live lane
-// companion off the effect list. When the ring gameobj of the ship's node has TradeLaneActive
+// companion off the effect list. When the ring gameobj of the ship's record has TradeLaneActive
 // set (no disruption, TradeLaneSolarLaneSwitch) it is a normal exit:
 // PlayExitEffects with no announcement. Otherwise the disrupt effect: tl_player_disrupt in
 // camera space for the player when it names one, else tl_ship_disrupt at the ship. One-shot
@@ -556,7 +462,7 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
     if ((shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_EXIT) != 0)
         return;
     // When the ring's gameobj is gone (a DESTROYOBJECT before the next detach tick recycles the
-    // node) the effect is left out, as that tick does for the ships of such a node. The original
+    // record) the effect is left out, as that tick does for the ships of such a record. The original
     // reads the TradeLane equipment of the ring through a null pointer here.
     if (GetRingGameobj() == nullptr)
         return;
@@ -594,15 +500,21 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
     shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
 }
 
-// Helpers local to this file.
-namespace
+bool TradeLaneRingRuntime::RemoveShip(CClientGameobj* ship)
 {
-    void ReportShipNotOnRingList()
+    std::list<unsigned>::iterator const it = std::find(ShipIDs.begin(), ShipIDs.end(), ship->GetID());
+    if (it == ShipIDs.end())
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__, "bad things (tm)");
+        return false;
     }
 
-} // namespace
+    if ((static_cast<CClientShipGameobj*>(ship)->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
+        PlayLeaveEffects(ship);
+    ShipLeaveRingEffects(ship);
+    ShipIDs.erase(it);
+    return true;
+}
 
 // A new ring resets splash and exit cues. The travel effect continues between rings.
 // Retail: 0x005142e0
@@ -618,27 +530,16 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
                 PlayTravelEffect(ship);
             return;
         }
-        TlShipListNode* const node = old->FindShipNode(ship->GetID());
-        if (node == nullptr)
-        {
-            ReportShipNotOnRingList();
-        }
-        else
-        {
-            if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                old->PlayLeaveEffects(ship);
-            old->ShipLeaveRingEffects(ship);
-            old->EraseShipNode(node);
-        }
+        old->RemoveShip(ship);
     }
     shipGameobj->TradeLaneRing = this;
     shipGameobj->ClearTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
     if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
         PlayTravelEffect(ship);
-    PushShipID(ship->GetID());
+    ShipIDs.push_back(ship->GetID());
 }
 
-// Hand a rider that passed this ring to the node of nextRing, or end its ride. nextRing is null at
+// Hand a rider that passed this ring to the record of nextRing, or end its ride. nextRing is null at
 // the end of the lane.
 void TradeLaneRingRuntime::MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj* nextRing)
 {
@@ -664,30 +565,27 @@ void TradeLaneRingRuntime::MoveShipToNextRing(CClientShipGameobj* ship, CClientG
 }
 
 // Approaching ships light the ring. Riders trigger splash or exit cues and change
-// nodes when they cross the ring plane.
+// records when they cross the ring plane.
 // Retail: 0x005163e0
 CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 {
     CClientGameobj* nearestApproach = nullptr;
     float nearestDist = TRADE_LANE_NO_APPROACH_DIST;
-    TlShipListNode* const head = ShipListSentinel;
-    TlShipListNode* node = head->Next;
-    while (node != head)
+    std::list<unsigned>::iterator next = ShipIDs.begin();
+    while (next != ShipIDs.end())
     {
-        TlShipListNode* const next = node->Next;
+        std::list<unsigned>::iterator const it = next++;
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
-            ClientObjDB_FindObject(node->ShipID, ClientGameobjKind::SHIP));
+            ClientObjDB_FindObject(*it, ClientGameobjKind::SHIP));
         if (ship == nullptr)
         {
-            EraseShipNode(node);
-            node = next;
+            ShipIDs.erase(it);
             continue;
         }
         Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
         if (ship->TradeLaneRing != this)
         {
-            EraseShipNode(node);
-            node = next;
+            ShipIDs.erase(it);
             continue;
         }
 
@@ -725,7 +623,6 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
                 nearestDist = dist;
                 nearestApproach = ship;
             }
-            node = next;
             continue;
         }
 
@@ -747,15 +644,14 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         bool const approachPositiveZ = (ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_APPROACH_POSITIVE_Z) != 0;
         if (positiveZ != approachPositiveZ)
         {
-            EraseShipNode(node);
+            ShipIDs.erase(it);
             MoveShipToNextRing(ship, nextRing);
         }
-        node = next;
     }
     return nearestApproach;
 }
 
-// Only approaching ships can restart the ring glow. Keep an empty node
+// Only approaching ships can restart the ring glow. Keep an empty record
 // alive while its existing effect fades.
 bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float dt)
 {
@@ -783,13 +679,13 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
     }
 
     float const glow = UpdateGlow(dt, &probe.translation, probeShip);
-    if (ShipListCount == 0 && !((double)glow > TRADE_LANE_GLOW_ALIVE))
+    if (ShipIDs.empty() && !((double)glow > TRADE_LANE_GLOW_ALIVE))
         return false;
     NotifyGlowScale(glow);
     return true;
 }
 
-// Release the node when its solar disappears or its last effect fades.
+// Release the record when its solar disappears or its last effect fades.
 // Retail: 0x00513b40
 bool TradeLaneRingRuntime::KeepAlive(float dt)
 {
@@ -799,77 +695,28 @@ bool TradeLaneRingRuntime::KeepAlive(float dt)
     return UpdateRingGlow(nearestApproach, dt);
 }
 
-// Stop the effects and empty the ship list without freeing its sentinel.
 // Retail: 0x005137c0
 void TradeLaneRingRuntime::ResetForReuse()
 {
-    if (ShipListCount != 0)
+    for (unsigned const shipID : ShipIDs)
     {
-        TlShipListNode* const head = ShipListSentinel;
-        TlShipListNode* node = head->Next;
-        while (node != head)
-        {
-            CClientGameobj* const ship = ClientObjDB_FindObject(node->ShipID, ClientGameobjKind::SHIP);
-            if (ship != nullptr)
-                ShipLeaveRingEffects(ship);
-            EraseShipNode(node);
-            node = head->Next;
-        }
+        CClientGameobj* const ship = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
+        if (ship != nullptr)
+            ShipLeaveRingEffects(ship);
     }
+    ShipIDs.clear();
     Companion.StopAndClear();
 }
 
-// Shutdown also releases the watcher and the list sentinel.
 // Retail: 0x00515730
-void TradeLaneRingRuntime::Destruct()
+TradeLaneRingRuntime::~TradeLaneRingRuntime()
 {
-    if (ShipListCount != 0)
-    {
-        TlShipListNode* const head = ShipListSentinel;
-        TlShipListNode* node = head->Next;
-        while (node != head)
-        {
-            CClientGameobj* const ship = ClientObjDB_FindObject(node->ShipID, ClientGameobjKind::SHIP);
-            if (ship != nullptr)
-                ShipLeaveRingEffects(ship);
-            EraseShipNode(node);
-            node = head->Next;
-        }
-    }
-    Companion.StopAndClear();
-    RingWatcher.Set(nullptr);
-    // The list is empty now.
-    operator delete(ShipListSentinel);
-    ShipListSentinel = nullptr;
-    ShipListCount = 0;
+    ResetForReuse();
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The ship leaves its node: no node, nothing; not listed there, FDUMP "bad things (tm)";
-    // listed, PlayLeaveEffects when riding and the exit has not run, ShipLeaveRingEffects,
-    // erase.
-    // Retail: 0x00515b60
-    void TlShipLeaveCurrentRing(CClientGameobj* ship)
-    {
-        CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
-        TradeLaneRingRuntime* const ring = shipGameobj->TradeLaneRing;
-        if (ring == nullptr)
-            return;
-        TlShipListNode* const node = ring->FindShipNode(ship->GetID());
-        if (node == nullptr)
-        {
-            ReportShipNotOnRingList();
-            return;
-        }
-        if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0 &&
-            (shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_EXIT) == 0)
-            ring->PlayLeaveEffects(ship);
-        ring->ShipLeaveRingEffects(ship);
-        ring->EraseShipNode(node);
-    }
-
     // The trade lane event (EVENT_TRADELANE) to the player's CEqObj behavior manager, when the
     // player has one.
     void TlNotifyPlayerBehavior(BehaviorTradelaneEvent* block)
@@ -926,7 +773,7 @@ void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, bool f
         *out = s_TlHPLeft;
 }
 
-// Look up one side of the ring and reuse a free node before allocating a new one.
+// Look up one side of the ring and reuse a free record before allocating a new one.
 // Retail: 0x00515200
 TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGameobj,
                                                          bool forward,
@@ -936,37 +783,29 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     if (!TlNarrowSolar(ringGameobj)->IsLaneRing())
         return nullptr;
 
-    for (TradeLaneRingRuntime* node = s_TlLiveRings.Head; node != nullptr; node = node->LiveNext)
+    for (TradeLaneRingRuntime* const liveRing : s_LiveRings)
     {
-        if (node->GetRingGameobj() == ringGameobj && node->Forward == forward)
-            return node;
+        if (liveRing->GetRingGameobj() == ringGameobj && liveRing->Forward == forward)
+            return liveRing;
     }
     if (!create)
         return nullptr;
 
-    // A lane ring without TradeLane equipment gets no node, and the answer is as for a solar
+    // A lane ring without TradeLane equipment gets no record, and the answer is as for a solar
     // that is no lane ring. The original reads the missing equipment's companion through a
     // null pointer.
     if (TlTradeLaneCompanion(ringGameobj) == nullptr)
         return nullptr;
 
     TradeLaneRingRuntime* ring = nullptr;
-    if (s_TlFreeRings.Count == 0)
+    if (s_FreeRings.empty())
     {
-        // A new node and its construction.
         ring = new TradeLaneRingRuntime;
-        ring->LiveNext = nullptr;
-        ring->LivePrev = nullptr;
-        ring->ShipListSentinel = TlNewShipListNode(nullptr, nullptr);
-        ring->ShipListCount = 0;
-        ring->RingWatcher.Set(nullptr);
-        ring->Companion.Init(nullptr, nullptr, nullptr, nullptr);
     }
     else
     {
-        // The free list's head, unlinked inline.
-        ring = s_TlFreeRings.Head;
-        s_TlFreeRings.Remove(ring);
+        ring = s_FreeRings.front();
+        s_FreeRings.pop_front();
     }
 
     ring->Active = true;
@@ -988,8 +827,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     ring->GlowScale = 0.0f;
     ring->SetGlowRange(0.0f, companion->ActivationEnd, companion->ActivationStart);
 
-    // Pushed in front of the live head.
-    s_TlLiveRings.Insert(ring, s_TlLiveRings.Head);
+    s_LiveRings.push_front(ring);
     return ring;
 }
 
@@ -1021,18 +859,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondR
     TradeLaneRingRuntime* old = shipGameobj->TradeLaneRing;
     if (old != nullptr && old != newRing)
     {
-        TlShipListNode* const node = old->FindShipNode(ship->GetID());
-        if (node == nullptr)
-        {
-            ReportShipNotOnRingList();
-        }
-        else
-        {
-            if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                old->PlayLeaveEffects(ship);
-            old->ShipLeaveRingEffects(ship);
-            old->EraseShipNode(node);
-        }
+        old->RemoveShip(ship);
     }
 
     // Direction picks a hardpoint. The ship's side of the second ring supplies
@@ -1059,23 +886,23 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondR
                 newRing->PlayTravelEffect(ship);
             return true;
         }
-        TlShipLeaveCurrentRing(ship);
+        current->RemoveShip(ship);
     }
 
     shipGameobj->TradeLaneRing = newRing;
     shipGameobj->ClearTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
     if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
         newRing->PlayTravelEffect(ship);
-    newRing->PushShipID(ship->GetID());
+    newRing->ShipIDs.push_back(ship->GetID());
     return true;
 }
 
 // Retail: 0x00515e20
 void TradeLaneShipStop(CClientGameobj* ship)
 {
-    // The TlShipLeaveCurrentRing body again (no node: nothing; not listed: FDUMP; listed:
-    // PlayLeaveEffects when riding and the exit has not run, ShipLeaveRingEffects, erase).
-    TlShipLeaveCurrentRing(ship);
+    TradeLaneRingRuntime* const ring = static_cast<CClientShipGameobj*>(ship)->TradeLaneRing;
+    if (ring != nullptr)
+        ring->RemoveShip(ship);
 }
 
 bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
@@ -1085,7 +912,7 @@ bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
     return TradeLaneStartCommand(ringA, ringB, ship, false);
 }
 
-// Detach the player after leaving the lane and recycle ring nodes as their glow expires.
+// Detach the player after leaving the lane and recycle ring records as their glow expires.
 // Retail: 0x005135b0
 void TradeLaneDetachTick(float dt)
 {
@@ -1098,87 +925,34 @@ void TradeLaneDetachTick(float dt)
         {
             TradeLaneRingRuntime* const ring = player->TradeLaneRing;
             if (ring != nullptr)
-            {
-                TlShipListNode* const node = ring->FindShipNode(player->GetID());
-                if (node == nullptr)
-                {
-                    ReportShipNotOnRingList();
-                }
-                else
-                {
-                    ring->PlayLeaveEffects(player);
-                    ring->ShipLeaveRingEffects(player);
-                    ring->EraseShipNode(node);
-                }
-            }
+                ring->RemoveShip(player);
             player->TradeLaneShipCompanion.StopAndClear();
             player->TradeLaneTunnelCompanion.StopAndClear();
         }
     }
 
-    // Removing a node skips its successor. Removing the tail restarts at the head.
-    TradeLaneRingRuntime* cursor = nullptr;
-    for (;;)
+    std::list<TradeLaneRingRuntime*>::iterator it = s_LiveRings.begin();
+    while (it != s_LiveRings.end())
     {
-        TradeLaneRingRuntime* const node = (cursor == nullptr) ? s_TlLiveRings.Head : cursor->LiveNext;
-        if (node == nullptr)
-            break;
-        if (node->KeepAlive(dt))
+        TradeLaneRingRuntime* const ring = *it;
+        if (ring->KeepAlive(dt))
         {
-            cursor = node;
+            ++it;
             continue;
         }
-        cursor = node->LiveNext;
-        s_TlLiveRings.Remove(node);
-        s_TlFreeRings.Insert(node, nullptr);
-        node->ResetForReuse();
+        it = s_LiveRings.erase(it);
+        s_FreeRings.push_back(ring);
+        ring->ResetForReuse();
     }
 }
 
-// Recycle live rings before destroying free nodes. Both passes can skip successors.
 // Retail: 0x00515500
 void TradeLaneShutdown()
 {
-    // Both walks use the same cursor: after a node
-    // is handled the next one looked at is the successor of the handled node's successor (the
-    // head again once that successor is null), so they stop as soon as that lookup is null.
-    TradeLaneRingRuntime* after = nullptr;
-    for (;;)
-    {
-        TradeLaneRingRuntime* const node = (after == nullptr) ? s_TlLiveRings.Head : after->LiveNext;
-        if (node == nullptr)
-            break;
-        after = node->LiveNext;
-        s_TlLiveRings.Remove(node);
-        s_TlFreeRings.Insert(node, nullptr);
-        if (node->ShipListCount != 0)
-        {
-            TlShipListNode* const head = node->ShipListSentinel;
-            TlShipListNode* entry = head->Next;
-            while (entry != head)
-            {
-                CClientGameobj* const ship = ClientObjDB_FindObject(entry->ShipID, ClientGameobjKind::SHIP);
-                if (ship != nullptr)
-                    node->ShipLeaveRingEffects(ship);
-                node->EraseShipNode(entry);
-                entry = head->Next;
-            }
-        }
-        node->Companion.StopAndClear();
-    }
-
-    TradeLaneRingRuntime* freeAfter = nullptr;
-    for (;;)
-    {
-        TradeLaneRingRuntime* const node =
-            (freeAfter == nullptr) ? s_TlFreeRings.Head : freeAfter->LiveNext;
-        if (node == nullptr)
-            break;
-        freeAfter = node->LiveNext;
-        s_TlFreeRings.Remove(node);
-        node->Destruct();
-        delete node;
-    }
+    s_FreeRings.splice(s_FreeRings.begin(), s_LiveRings);
+    for (TradeLaneRingRuntime* const ring : s_FreeRings)
+        delete ring;
+    s_FreeRings.clear();
 }
 
 // Assign the ship by direction on activation. On release, refresh the old ring without advancing time.
@@ -1195,17 +969,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
         TradeLaneRingRuntime* const ring = ship->TradeLaneRing;
         if (ring == nullptr)
             return;
-        TlShipListNode* const node = ring->FindShipNode(ship->GetID());
-        if (node == nullptr)
-        {
-            ReportShipNotOnRingList();
-            return;
-        }
-        if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-            ring->PlayLeaveEffects(ship);
-        ring->ShipLeaveRingEffects(ship);
-        ring->EraseShipNode(node);
-        if (ring->GetRingGameobj() == nullptr)
+        if (!ring->RemoveShip(ship) || ring->GetRingGameobj() == nullptr)
             return;
         CClientGameobj* const nearestApproach = ring->UpdateShips();
         ring->UpdateRingGlow(nearestApproach, 0.0f);
@@ -1217,19 +981,8 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "tradelane activate: server activating a tradelane twice for the same ship. ignoring. ");
         TradeLaneRingRuntime* const old = ship->TradeLaneRing;
-        TlShipListNode* const node = old->FindShipNode(ship->GetID());
-        if (node == nullptr)
-        {
-            ReportShipNotOnRingList();
-        }
-        else
-        {
-            if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                old->PlayLeaveEffects(ship);
-            old->ShipLeaveRingEffects(ship);
-            old->EraseShipNode(node);
+        if (old->RemoveShip(ship))
             old->KeepAlive(0.0f); // the answer is not used
-        }
     }
 
     bool direction = false;
@@ -1305,7 +1058,7 @@ bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
     // permanently).
     SetLaneRingLights(solarGo, CliTradeLaneEquipFXDisruptionCount(wrapper) == 0);
 
-    // Check existing forward and reverse nodes without creating either.
+    // Check existing forward and reverse records without creating either.
     bool const laneActive = CliTradeLaneEquipFXDisruptionCount(wrapper) == 0;
     bool const directions[2] = {true, false};
     for (int index = 0; index < 2; ++index)

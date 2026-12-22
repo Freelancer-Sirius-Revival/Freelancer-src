@@ -9,38 +9,34 @@
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
+#include <list>
 
 class CClientShipGameobj; // ClientShipGameobj.h
 struct GoTradelaneInfo;
 
-// One node per ring and travel direction. Approaching ships drive the glow.
-// Riders transfer to the next node on crossing the ring plane.
-struct TlShipListNode
-{
-    TlShipListNode* Next;
-    TlShipListNode* Prev;
-    unsigned ShipID;
-};
-
-// Live and reusable nodes share the same list links. The watcher borrows
-// the solar, while the node owns its ship ID list and active effect.
+// One record per ring and travel direction. Approaching ships drive the glow.
+// Riders transfer to the next ring's record on crossing the ring plane. The watcher borrows
+// the solar.
 struct TradeLaneRingRuntime
 {
-    TradeLaneRingRuntime* LiveNext;
-    TradeLaneRingRuntime* LivePrev;
-    TlShipListNode* ShipListSentinel;
-    int ShipListCount;
+    TradeLaneRingRuntime() = default;
+    // Takes every ship off the ring and stops the ring's effect.
+    ~TradeLaneRingRuntime();
+    TradeLaneRingRuntime(TradeLaneRingRuntime const&) = delete;
+    TradeLaneRingRuntime& operator=(TradeLaneRingRuntime const&) = delete;
+
+    std::list<unsigned> ShipIDs;     // the ships that approach or ride, in the order they came
     BaseWatcher RingWatcher;         // the ring gameobj's watchable
-    bool Forward;                    // next_ring when set, prev_ring otherwise
+    bool Forward = false;            // next_ring when set, prev_ring otherwise
     // A disruption prevents the ring from restarting tl_ring_active.
-    bool Active;
+    bool Active = false;
     // The glow fade block SetGlowRange / UpdateGlow run on.
-    float GlowMax;                   // the larger of ActivationStart / ActivationEnd
-    float GlowMin;                   // the smaller
-    float GlowScale;                 // the current value; FindOrCreate sets 0
-    float GlowRate;                 // the fade rate (per second)
+    float GlowMax = 0.0f;            // the larger of ActivationStart / ActivationEnd
+    float GlowMin = 0.0f;            // the smaller
+    float GlowScale = 0.0f;          // the current value
+    float GlowRate = 0.0f;           // the fade rate (per second)
     // The ring's tl_ring_active effect.
-    EffectCompanion Companion;
+    EffectCompanion Companion = {};
 
 private:
     void SetGlowRange(float rate, float a, float b);
@@ -49,9 +45,9 @@ private:
     void NotifyGlowScale(float glow);
 
 public:
-    void PushShipID(unsigned shipID);
-    void EraseShipNode(TlShipListNode* node);
-    TlShipListNode* FindShipNode(unsigned shipID);
+    // Take ship off the ring: the leave effects when it rides, then the travel effects end. A
+    // ship that is not listed is reported and left as it is; false then.
+    bool RemoveShip(CClientGameobj* ship);
     CClientGameobj* GetRingGameobj() const;
 
     // False once the last ship has left and the glow has faded.
@@ -67,9 +63,8 @@ public:
     // Advance riders and return the nearest ship still approaching the ring.
     CClientGameobj* UpdateShips();
     bool KeepAlive(float dt);
-    // Recycling keeps the watcher and list sentinel. Shutdown releases both.
+    // Take every ship off the ring and stop the ring's effect.
     void ResetForReuse();
-    void Destruct();
 
 private:
     void PlayEnterEffect(CClientGameobj* ship);
@@ -77,7 +72,7 @@ private:
     void PlaySplashEffect(CClientGameobj* ship);
     // The exit effect, once.
     void PlayExitEffects(CClientGameobj* ship, bool announce);
-    // The next ring of the lane in the node's direction, or null.
+    // The next ring of the lane in the record's direction, or null.
     CClientGameobj* NextRingGameobj();
     void MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj* nextRing);
 };
@@ -93,16 +88,15 @@ void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation
 bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondRing,
                            CClientGameobj* ship, bool midLane);
 
-// Per frame: a player ship that stopped using the lane leaves its node; then every live node
+// Per frame: a player ship that stopped using the lane leaves its record; then every live record
 // runs KeepAlive and the ones it rejects go to the free list.
 void TradeLaneDetachTick(float dt);
 
-// The ship leaves its node (exit or disrupt effect when it was riding the lane). The entry the
+// The ship leaves its record (exit or disrupt effect when it was riding the lane). The entry the
 // stop-tradelane paths call (TradeLaneIClientStopTradelane and the CShip client's stop).
 void TradeLaneShipStop(CClientGameobj* ship);
 
-// The star system unload: live nodes to the free list with their ships detached, then
-// free-list nodes destroyed (Destruct) and freed.
+// The star system unload: every ship leaves its ring and every ring record is deleted.
 void TradeLaneShutdown();
 
 // IClient GoTradelane: the player's behavior manager hears the trade lane event, then the ship
@@ -118,7 +112,7 @@ bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
                             CClientGameobj* ringB);
 
 // A lane ring (de)activated for a ship: leave (activate false) or join
-// the node of the ring's lane direction.
+// the record of the ring's lane direction.
 void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool activate);
 
 // IClient SPObjActivate: the object by objectID; a solar gets TradeLaneSolarActivate.

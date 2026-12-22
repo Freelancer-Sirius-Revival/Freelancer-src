@@ -195,7 +195,7 @@ private:
     bool m_JumpInReady;                  // BeginJumpIn sets it
 public:
     // The tradelane ring the ship is on and the two tradelane ring effect companions.
-    TradeLaneRingRuntime* TradeLaneRing; // the ring node the ship is on (TradeLaneRingRuntime.cpp)
+    TradeLaneRingRuntime* TradeLaneRing; // the ring record the ship is on (TradeLaneRingRuntime.cpp)
     EffectCompanion TradeLaneShipCompanion;   // companion (arch, sound, particle, light)
     EffectCompanion TradeLaneTunnelCompanion; // companion
 private:
