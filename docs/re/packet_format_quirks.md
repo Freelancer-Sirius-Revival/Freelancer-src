@@ -34,6 +34,10 @@ The codecs also have a form for single player, named in some entries below. Sing
 | PLAYERLIST | Characters of the name, with the terminator | 8 bits |
 | CREATESHIP, CREATESOLAR | Characters of the display name, bytes of a hardpoint name | 8 bits |
 
+The decomp's server sends at most 255 items of a character in CHARACTERINFO, the mounted ones first.
+If the selected character has more, a SETEQUIPMENT with the complete list follows when it enters its
+base or space ([GA-233](../retail_bugs_fixed.md#ga-233)).
+
 ### Undefined bytes
 
 Freelancer 1.1 sends what the memory held before in these fields, so do not read a meaning into them.

@@ -81,8 +81,8 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 | `crash` | 13 | 72 s |
 | `missions` | 16 | 106 s |
 | `settings` | 17 | 192 s |
-| `mp` | 18 | 809 s |
-| `full` | 64 | about 1,100 s |
+| `mp` | 19 | 840 s |
+| `full` | 65 | about 1,200 s |
 | `engine` | 4 | 18 s |
 | `compat` | 1 | 55 to 66 s; the first run also copies the original installation |
 
@@ -322,7 +322,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `trace_npc_comm` | `pdb`, or the two offsets of the comm fields for the staged `Content.dll` (off). |
 | `fault_log` | Logs exceptions with the call stack (`false`). |
 | `heap_check` | Frames between two checks of all heaps, also at the quit (0, off). |
-| `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
+| `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `<symbol>+4` reads 4 bytes behind its start; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
 | `watch_object = <label>, <object>` | Logs hull, shield and position as `watch` at a change. The object is `player`, `id:<nickname>` or an id. Server or single player. Can repeat. |
 | `group_feeling = <label>, <group>, <group>` | Logs the feeling of the first faction towards the second once. Needs `trace`. Can repeat. |
 | `light_count` | Most lights on one object, as `light_count` every second (`false`). |

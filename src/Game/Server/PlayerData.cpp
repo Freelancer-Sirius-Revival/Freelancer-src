@@ -178,6 +178,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
     SystemID = 0;
     ShipObjectID = 0;
     CreatedShipID = 0;
+    LongEquipmentListPending = false;
     CurrentBase = 0;
     EnteredBaseID = 0;
     LastBaseID = 0;
@@ -268,6 +269,7 @@ void PlayerData::Teardown()
     SystemID = 0;
     ShipObjectID = 0;
     CreatedShipID = 0;
+    LongEquipmentListPending = false;
     CurrentBase = 0;
     EnteredBaseID = 0;
     LastBaseID = 0;
@@ -297,7 +299,7 @@ PlayerData::PlayerData()
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
       TradeRequestPartner(0), InboundTradeRequests(), ShipObjectID(0),
-      LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(0),
+      LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(0), LongEquipmentListPending(false),
       CharID(0), ExitedBaseID(0)
 {
     for (int part = 0; part < COSTUME_PART_COUNT; ++part)
@@ -1251,6 +1253,14 @@ void PlayerData::LoadEquipment(EquipDescList const& newList)
     EquipDescVector wire(Equipment);
     g_ClientInterface->SendServerSetEquipment(ClientID, wire);
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+}
+
+void PlayerData::SendLongEquipmentList()
+{
+    if (!LongEquipmentListPending)
+        return;
+    LongEquipmentListPending = false;
+    g_ClientInterface->SendServerSetEquipment(ClientID, EquipDescVector(Equipment));
 }
 
 // The first id is 0x22.

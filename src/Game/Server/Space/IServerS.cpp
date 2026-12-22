@@ -254,6 +254,7 @@ void IServerImpl::RequestCreateShip(unsigned int sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
+    player->SendLongEquipmentList();
     if (IsSetID(player->CreatedShipID))
     {
         g_ClientInterface->SendServerRequestCreateShipResp(sessionID, true, player->CreatedShipID);

@@ -170,6 +170,11 @@ struct PlayerData
     // Replaces the equipment. Items without an id get a new one.
     void LoadEquipment(EquipDescList const& newList);
 
+    // Sends the whole equipment once after the selection of a character with more items than the
+    // character info packet can hold. The client must have applied that packet already, which it
+    // has when it enters a base or requests its ship.
+    void SendLongEquipmentList();
+
     // true when the player has cheated; the character is then not saved.
     bool CheckForCheats();
 
@@ -408,6 +413,7 @@ public:
 
     unsigned int CreatedShipID;      // the ship id reserved by RequestCreateShip, 0 for none; PlayerLaunch
                                      // accepts no other
+    bool LongEquipmentListPending;   // see SendLongEquipmentList
     unsigned int CharID;         // 0; the meaning is unknown
 
     unsigned int ExitedBaseID;       // the base that the player left last; landing on another one counts as

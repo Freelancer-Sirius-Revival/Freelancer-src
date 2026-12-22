@@ -23,6 +23,7 @@
 #include "Server/IServerTypes.h"
 #include "DACOM/DACOM.h"
 #include "RPC/IClient.h"
+#include "RPC/Packet.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "ServerInternal.h"
 #include "Space/SrvGameObject.h"
@@ -1382,6 +1383,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     CharID = 0;
     ShipObjectID = 0;
     CreatedShipID = 0;
+    LongEquipmentListPending = !SinglePlayer() && Equipment.Count() > CHARACTER_INFO_MAX_ITEMS;
     ExitedBaseID = 0;
     AutosaveSkipPending = false;
     StartingRing.ID = record.StartingRing;

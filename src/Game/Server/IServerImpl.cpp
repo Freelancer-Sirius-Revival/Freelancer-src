@@ -452,6 +452,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
     // Without a character Content has no state for the player.
+    slot.SendLongEquipmentList();
     if (!slot.HasSelectedCharacter()) return;
     if (IsSetID(slot.EnteredBaseID)) return;
 

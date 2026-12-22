@@ -6,9 +6,11 @@
 #include "ServerChannelCodecs01To1F.h"
 #include "Common/EquipDesc.h"
 #include "Decomp/BitCast.h"
+#include <algorithm>
 #include <cstring>
 #include <new>
 #include <string>
+#include <vector>
 
 void CConnectResponsePacket::Dump(std::ostream& out) const
 {
@@ -375,9 +377,21 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     NumMissionSuccesses = (unsigned int)source->NumMissionSuccesses;
     ComCostume = ToRecordCostume(source->ComCostume);
     BaseCostume = ToRecordCostume(source->BaseCostume);
+    std::vector<const EquipDesc*> items;
     for (const EquipDesc& item : source->Equipment)
     {
-        Equipment.push_back(RPCMakeEquipWireRecord(item, HardpointRule::ALWAYS, true));
+        items.push_back(&item);
+    }
+    if (items.size() > CHARACTER_INFO_MAX_ITEMS)
+    {
+        // Only cargo is left out as long as the mounted items fit.
+        std::stable_partition(items.begin(), items.end(),
+            [](const EquipDesc* item) { return item->Equipped; });
+        items.resize(CHARACTER_INFO_MAX_ITEMS);
+    }
+    for (const EquipDesc* item : items)
+    {
+        Equipment.push_back(RPCMakeEquipWireRecord(*item, HardpointRule::ALWAYS, true));
     }
     CollisionGroups = source->CollisionGroups;
 }
@@ -480,7 +494,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
             if (!stream.Put(&record.NumMissionSuccesses, sizeof(record.NumMissionSuccesses))) return PACKET_ENCODE_OVERFLOW;
             if (!RPCServerPutCostume(stream, record.ComCostume)) return PACKET_ENCODE_OVERFLOW;
             if (!RPCServerPutCostume(stream, record.BaseCostume)) return PACKET_ENCODE_OVERFLOW;
-            // Cut to 8 bits like the number of characters.
+            // FillFromInfo takes at most CHARACTER_INFO_MAX_ITEMS items.
             const unsigned char equipmentCount = (unsigned char)record.Equipment.size();
             if (!stream.Put(&equipmentCount, sizeof(equipmentCount))) return PACKET_ENCODE_OVERFLOW;
             for (const RPCEquipWireRecord& equipRecord : record.Equipment)

@@ -352,7 +352,12 @@ void ReadValuesTick() {
         }
         if (mod != state.module) {
             state.module = mod;
-            state.address = reinterpret_cast<const void*>(ResolvePdbGlobalAddress(mod, spec.symbol));
+            // `symbol+4` reads 4 bytes behind the start of the symbol.
+            const size_t plus = spec.symbol.find('+');
+            const uintptr_t base = ResolvePdbGlobalAddress(mod, spec.symbol.substr(0, plus));
+            const unsigned long offset =
+                plus == std::string::npos ? 0 : std::strtoul(spec.symbol.c_str() + plus + 1, nullptr, 0);
+            state.address = base != 0 ? reinterpret_cast<const void*>(base + offset) : nullptr;
             state.logged = false;
             WriteLogLine("\"event\":\"read_value_access\",\"kind\":\"" + JsonEscape(spec.label) + "\",\"module\":\"" +
                          JsonEscape(spec.module) + "\",\"symbol\":\"" + JsonEscape(spec.symbol) + "\",\"ok\":" +
