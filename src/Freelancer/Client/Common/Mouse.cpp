@@ -5,9 +5,6 @@
 //
 // Retail: freelancer.exe, Client\cmn\mouse.cpp.
 
-// x87 note: every axis and quad formula is evaluated in double and rounded only where it stores
-// to a float.
-
 #include "Mouse.h"
 
 #include "Core/GameOptions.h"
@@ -36,6 +33,7 @@
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
 
+#include <algorithm>
 #include <list>
 #include <vector>
 #include <math.h>
@@ -584,10 +582,10 @@ namespace
         return (s_Mouse.Flags & MOUSE_ACQUIRED) != 0;
     }
 
-    // Surface width * s_MouseAxisScale * s_MouseSpeed, kept unrounded in double (x87).
+    // Surface width * s_MouseAxisScale * s_MouseSpeed.
     double AxisScale()
     {
-        return (double)(int)g_RenderSurfaceWidth * s_MouseAxisScale * (double)s_MouseSpeed;
+        return (int)g_RenderSurfaceWidth * s_MouseAxisScale * s_MouseSpeed;
     }
 
     // One X / Y / Z step. Absolute mode: the position is (value - base) * scale, truncated.
@@ -597,12 +595,12 @@ namespace
     {
         if (absolute)
         {
-            *pos = (int)((double)(value - base) * scale);
+            *pos = (int)((value - base) * scale);
             return;
         }
-        double const moved = scale * (double)value + (double)(*remainder);
+        double const moved = scale * value + *remainder;
         int const whole = (int)moved;
-        *remainder = (float)(moved - (double)whole);
+        *remainder = (float)(moved - whole);
         *pos += whole;
     }
 
@@ -678,7 +676,7 @@ namespace
                 if ((s_Mouse.Flags & MOUSE_BUFFERED) == 0)
                 {
                     ApplyAxis((int)entry->dwData, absolute, s_Mouse.AbsoluteBase[2],
-                              (double)WHEEL_SCALE, &s_Mouse.Remainder[2],
+                              WHEEL_SCALE, &s_Mouse.Remainder[2],
                               &s_CursorZ);
                 }
                 break;
@@ -714,7 +712,7 @@ namespace
         ApplyAxis(s_Mouse.State.lY, (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
                   s_Mouse.AbsoluteBase[1], AxisScale(), &s_Mouse.Remainder[1], &s_CursorY);
         ApplyAxis(s_Mouse.State.lZ, (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
-                  s_Mouse.AbsoluteBase[2], (double)WHEEL_SCALE,
+                  s_Mouse.AbsoluteBase[2], WHEEL_SCALE,
                   &s_Mouse.Remainder[2], &s_CursorZ);
 
         unsigned const timestamp = (unsigned)GetClientFrameTimestampMs();
@@ -784,14 +782,8 @@ namespace
         if (m_AnimName.Length != 0 &&
             (m_FrameCount > 1 || m_ShapeName.Length == 0))
         {
-            // x87 equality test: skipped only when m_Fps equals 0 (a NaN does not skip).
-            if (!(m_Fps == 0.0f))
-            {
-                unsigned const tick =
-                    (unsigned)(int)((double)time *
-                                                           (double)m_Fps);
-                m_Frame = tick % m_FrameCount;
-            }
+            if (m_Fps != 0.0f)
+                m_Frame = (unsigned)(int)(time * m_Fps) % m_FrameCount;
             FormatShapeName(&m_ShapeName, m_AnimName.Data, m_Frame);
             m_Shape = nullptr;
         }
@@ -807,8 +799,7 @@ namespace
             }
         }
 
-        // The same equality test on m_Spin.
-        if (!(m_Spin == 0.0f))
+        if (m_Spin != 0.0f)
             m_Angle = time * m_Spin;
     }
 
@@ -818,8 +809,7 @@ namespace
     bool MouseCursor::ComputeQuad(float* out, int x, int y) const
     {
         // Decomp-only Hor+: the cursor keeps its size relative to the height-scaled interface.
-        float const surfaceScale = (float)(
-            WidescreenEquivalentSurfaceWidth() * (double)CURSOR_QUAD_SCALE);
+        float const surfaceScale = (float)WidescreenEquivalentSurfaceWidth() * CURSOR_QUAD_SCALE;
         if (m_Shape == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", __FILE__, __LINE__,
@@ -827,36 +817,21 @@ namespace
             return false;
         }
 
-        double const width = (double)m_Shape->PixelW;
-        double const height = (double)m_Shape->PixelH;
-        // The sine stays in double (x87); the cosine is rounded to float first.
-        double const sine = sin((double)m_Angle) *
-                            (double)m_Scale *
-                            (double)surfaceScale;
-        float const cosine = (float)(cos((double)m_Angle) *
-                                                (double)m_Scale *
-                                                (double)surfaceScale);
+        float const width = m_Shape->PixelW;
+        float const height = m_Shape->PixelH;
+        float const sine = sinf(m_Angle) * m_Scale * surfaceScale;
+        float const cosine = cosf(m_Angle) * m_Scale * surfaceScale;
 
-        float const ax = (float)((double)x -
-                                            (double)cosine * m_HotspotX +
-                                            sine * m_HotspotY);
-        float const ay = (float)((double)y - sine * m_HotspotX -
-                                            (double)cosine * m_HotspotY);
-
-        double const rightX = (double)ax + (double)cosine * width;
-        float const sineWidth = (float)(sine * width);
-        float const sineHeight = (float)(sine * height);
-        double const cosineHeight = (double)cosine * height;
-
-        out[0] = ax;
-        out[1] = ay;
-        out[2] = (float)rightX;
-        out[3] = (float)(sine * width + (double)ay);
-        out[4] = (float)(rightX - (double)sineHeight);
-        out[5] = (float)((double)sineWidth + cosineHeight +
-                                    (double)ay);
-        out[6] = (float)((double)ax - (double)sineHeight);
-        out[7] = (float)(cosineHeight + (double)ay);
+        float const left = x - cosine * m_HotspotX + sine * m_HotspotY;
+        float const top = y - sine * m_HotspotX - cosine * m_HotspotY;
+        out[0] = left;
+        out[1] = top;
+        out[2] = left + cosine * width;
+        out[3] = top + sine * width;
+        out[4] = left + cosine * width - sine * height;
+        out[5] = top + sine * width + cosine * height;
+        out[6] = left - sine * height;
+        out[7] = top + cosine * height;
         return true;
     }
 
@@ -1033,11 +1008,9 @@ namespace
                 char const* const text = reader.GetValueString(0);
                 if (text != nullptr)
                     format.Length = CopyBoundedString(format.Data, sizeof(format.Data), text);
-                double const frames = (double)reader.GetValueFloat(1);
-                float const fps = reader.GetValueFloat(2);
+                m_FrameCount = (unsigned)(int)reader.GetValueFloat(1);
+                m_Fps = reader.GetValueFloat(2);
                 m_AnimName = format.Data;
-                m_FrameCount = (unsigned)(int)frames;
-                m_Fps = fps;
             }
             else if (reader.IsValue("angle"))
             {
@@ -1293,7 +1266,7 @@ void MouseFrameUpdate()
         // counted once.
         bool const deviceWheel = s_CursorZ != startZ;
         if (s_WindowWheelDelta != 0 && !deviceWheel && !s_DeviceWheelLastFrame)
-            ApplyAxis(s_WindowWheelDelta, false, 0, (double)WHEEL_SCALE, &s_Mouse.Remainder[2],
+            ApplyAxis(s_WindowWheelDelta, false, 0, WHEEL_SCALE, &s_Mouse.Remainder[2],
                       &s_CursorZ);
         s_DeviceWheelLastFrame = deviceWheel;
 
@@ -1433,17 +1406,11 @@ unsigned GetClientMouseButtons()
 }
 
 // Apply of the perf option "mouse_speed": clamp to [0.0, 1.0], then * s_MouseSpeedSpan +
-// s_MouseSpeedMin (1.75 and 0.25) into s_MouseSpeed, rounded once to float (x87). A NaN fails
-// both compares and passes through.
+// s_MouseSpeedMin (1.75 and 0.25) into s_MouseSpeed.
 // Retail: 0x0041d970
 void ApplyMouseSpeedOption(float value)
 {
-    float clamped = value;
-    if (value < 0.0f)
-        clamped = 0.0f;
-    else if (value > 1.0f)
-        clamped = 1.0f;
-    s_MouseSpeed = (float)((double)clamped * (double)s_MouseSpeedSpan + (double)s_MouseSpeedMin);
+    s_MouseSpeed = std::clamp(value, 0.0f, 1.0f) * s_MouseSpeedSpan + s_MouseSpeedMin;
 }
 
 void GetClientSoftwareCursor(int* outX, int* outY, int* outZ)

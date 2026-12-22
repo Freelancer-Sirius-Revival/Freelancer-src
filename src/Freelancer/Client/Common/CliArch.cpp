@@ -1187,11 +1187,11 @@ namespace Archetype
         if (reader->IsValue("flare_cone"))
         {
             // Value 0 read first; note the swap: cos(v1) -> FlareConeCos[0], cos(v0) ->
-            // FlareConeCos[1]. Computed in double and rounded to float once (x87).
+            // FlareConeCos[1].
             float v0 = reader->GetValueFloat(0);
             float v1 = reader->GetValueFloat(1);
-            FlareConeCos[0] = (float)(cos((double)v1 * (double)DEGREES_TO_RADIANS_FLOAT));
-            FlareConeCos[1] = (float)(cos((double)v0 * (double)DEGREES_TO_RADIANS_FLOAT));
+            FlareConeCos[0] = cosf(v1 * DEGREES_TO_RADIANS_FLOAT);
+            FlareConeCos[1] = cosf(v0 * DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
 
@@ -2099,34 +2099,31 @@ namespace Archetype
         CCliTradeLaneArchetype* src = static_cast<CCliTradeLaneArchetype*>(donor);
         if (!(src->SpinMax == SpinMax))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_max' changed to %f.", __FILE__, __LINE__, (double)SpinMax, (double)src->SpinMax);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_max' changed to %f.", __FILE__, __LINE__, SpinMax, src->SpinMax);
             SpinMax = src->SpinMax;
         }
         if (!(src->SpinAccel == SpinAccel))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_accel' changed to %f.", __FILE__, __LINE__, (double)SpinAccel, (double)src->SpinAccel);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_accel' changed to %f.", __FILE__, __LINE__, SpinAccel, src->SpinAccel);
             SpinAccel = src->SpinAccel;
         }
         if (!(src->SecsBeforeEnter == SecsBeforeEnter))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_enter' changed to %f.",
-                  __FILE__, __LINE__, (double)SecsBeforeEnter,
-                  (double)src->SecsBeforeEnter);
+                  __FILE__, __LINE__, SecsBeforeEnter, src->SecsBeforeEnter);
             SecsBeforeEnter = src->SecsBeforeEnter;
         }
         if (!(src->SecsBeforeSplash == SecsBeforeSplash))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_splash' changed to %f.",
-                  __FILE__, __LINE__, (double)SecsBeforeSplash,
-                  (double)src->SecsBeforeSplash);
+                  __FILE__, __LINE__, SecsBeforeSplash, src->SecsBeforeSplash);
             SecsBeforeSplash = src->SecsBeforeSplash;
         }
         if (src->SecsBeforeExit == SecsBeforeExit)
             return;
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_exit' changed to %f.",
-              __FILE__, __LINE__, (double)SecsBeforeExit,
-              (double)src->SecsBeforeExit);
+              __FILE__, __LINE__, SecsBeforeExit, src->SecsBeforeExit);
         SecsBeforeExit = src->SecsBeforeExit;
     }
 
