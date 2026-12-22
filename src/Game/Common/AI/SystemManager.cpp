@@ -202,7 +202,7 @@ void SystemManager::Update(float dt)
         SelfTarget.Init(timersOwnerObject, own);
     }
 
-    Timers.ClearAITargetList();
+    Timers.ResetAITargetList();
 
     Targeting.UpdateCommitTimer(dt);
     GunGroups.UpdateTimers(dt);

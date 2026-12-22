@@ -363,11 +363,10 @@ double CTargetManager::GetHostilePowerRatio()
 
     m_Owner->SelfTarget.RefreshPos();
 
-    // End is re-read on every pass.
-    AITargetVector* const list = GetAITargetList(m_Owner)->BuildAITargetList();
-    for (AITarget* elem = list->Begin; elem != list->End; ++elem)
+    std::vector<AITarget>& list = GetAITargetList(m_Owner)->BuildAITargetList();
+    for (AITarget& target : list)
     {
-        if ((elem->GetFlags() & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
+        if ((target.GetFlags() & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
             continue;
 
         // Three GetCachedAttitudes calls: reverse attitude, then attitude, <= HOSTILE_ATTITUDE
@@ -375,25 +374,25 @@ double CTargetManager::GetHostilePowerRatio()
         // (ordered) adds to our own.
         float attitude = 0.0f;
         float reverse = 0.0f;
-        elem->GetCachedAttitudes(&attitude, &reverse);
+        target.GetCachedAttitudes(&attitude, &reverse);
         bool hostileFlag = (reverse <= HOSTILE_ATTITUDE);
         if (!hostileFlag)
         {
-            elem->GetCachedAttitudes(&attitude, &reverse);
+            target.GetCachedAttitudes(&attitude, &reverse);
             hostileFlag = (attitude <= HOSTILE_ATTITUDE);
         }
 
         if (hostileFlag)
         {
-            hostile = (float)((double)(elem->Iface->GetToughness())
+            hostile = (float)((double)(target.Iface->GetToughness())
                                          + (double)hostile);
             continue;
         }
 
-        elem->GetCachedAttitudes(&attitude, &reverse);
+        target.GetCachedAttitudes(&attitude, &reverse);
         if (reverse >= FRIENDLY_ATTITUDE)
         {
-            own = (float)((double)(elem->Iface->GetToughness())
+            own = (float)((double)(target.Iface->GetToughness())
                                      + (double)own);
         }
     }
@@ -690,7 +689,7 @@ void CTargetManager::UpdateAttackTargetOverride()
 
     bool const useAmbientTier = IsInTargetableZoneTier(sys->SelfTarget.Iface);
 
-    AITargetVector const* const targets = GetAITargetList(sys)->BuildAITargetList();
+    std::vector<AITarget>& targets = GetAITargetList(sys)->BuildAITargetList();
     float const hostileThreshold = CountHostileNeighbours(targets, selfPos);
 
     if (IsAggressionAboveThreshold())
@@ -768,16 +767,16 @@ bool CTargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 
 // Walks the owner's AI target list: every hostile entry bumps the counters, and anything
 // maximally hostile and close tightens the hostility threshold the candidate scan uses.
-float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vector const& selfPos)
+float CTargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vector const& selfPos)
 {
     float hostileThreshold = HOSTILE_ATTITUDE;
     double const proximityLimit = TargetingRangeLimit(m_Owner->PersonalityData.JobParams.RangeThreshold);
 
-    for (AITarget* elem = targets->Begin; elem != targets->End; ++elem)
+    for (AITarget& target : targets)
     {
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
-        elem->GetCachedAttitudes(&attitude, &reverseAttitude);
+        target.GetCachedAttitudes(&attitude, &reverseAttitude);
 
         if (!(attitude <= HOSTILE_ATTITUDE))
         {
@@ -790,7 +789,7 @@ float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vect
             continue;
         }
 
-        Vector const& elemPos = elem->Iface->GetTransform().translation;
+        Vector const& elemPos = target.Iface->GetTransform().translation;
 
         // selfPos is the owner position taken at the start of the tick. The differences are
         // rounded to float; the length runs unrounded.
@@ -825,7 +824,7 @@ bool CTargetManager::IsAggressionAboveThreshold()
 // The candidate scan: forced targets are admitted at once, every entry that passes
 // IsAttackCandidate is added. ATTACK_CANDIDATE_CAPACITY slots; a candidate beyond them is
 // dropped.
-int CTargetManager::GatherAttackCandidates(AITargetVector const* targets, CandidateScan const& scan,
+int CTargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, CandidateScan const& scan,
                                            AITarget** slots)
 {
     // One up-front probe query whose direction is discarded; only "did it answer" is kept.
@@ -834,32 +833,32 @@ int CTargetManager::GatherAttackCandidates(AITargetVector const* targets, Candid
         (scan.Probe->GetUserZoneApproachDirection(&probeDirScratch) == 0);
 
     int matchCount = 0;
-    for (AITarget* cand = targets->Begin; cand != targets->End; ++cand)
+    for (AITarget& candidate : targets)
     {
         // Forced targets are admitted immediately -- and the whole filter chain still runs on
         // them, so one that also passes is inserted twice. No early break, count re-read each
         // pass.
         for (int pinned = 0; pinned < m_NumForcedTargets; ++pinned)
         {
-            if (cand->Iface->GetID() != m_ForcedTargets[pinned])
+            if (candidate.Iface->GetID() != m_ForcedTargets[pinned])
             {
                 continue;
             }
             if (matchCount < ATTACK_CANDIDATE_CAPACITY)
             {
-                slots[matchCount] = cand;
+                slots[matchCount] = &candidate;
                 ++matchCount;
             }
         }
 
-        if (!IsAttackCandidate(cand, scan, skipContainmentTest))
+        if (!IsAttackCandidate(&candidate, scan, skipContainmentTest))
         {
             continue;
         }
 
         if (matchCount < ATTACK_CANDIDATE_CAPACITY)
         {
-            slots[matchCount] = cand;
+            slots[matchCount] = &candidate;
             ++matchCount;
         }
     }

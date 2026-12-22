@@ -107,19 +107,19 @@ namespace
     float const AVOIDANCE_GOAL_ARRIVAL_RANGE = 250.0f;
     float const LARGE_TARGET_ARRIVAL_RANGE = 500.0f;
 
-    bool FindHostileCentre(AITargetVector* list, Vector& hostileCentre)
+    bool FindHostileCentre(std::vector<AITarget>& list, Vector& hostileCentre)
     {
         int hostileCount = 0;
-        for (AITarget* candidate = list->Begin; candidate != list->End; ++candidate)
+        for (AITarget& candidate : list)
         {
             float attitude = 0.0f;
             float reverseAttitude = 0.0f;
-            candidate->GetCachedAttitudes(&attitude, &reverseAttitude);
+            candidate.GetCachedAttitudes(&attitude, &reverseAttitude);
 
             if (!(attitude <= g_BehaviorHostileAttitude))
                 continue;
 
-            Vector const& pos = candidate->Iface->GetTransform().translation;
+            Vector const& pos = candidate.Iface->GetTransform().translation;
             hostileCentre.x += pos.x;
             hostileCentre.y += pos.y;
             hostileCentre.z += pos.z;
@@ -137,26 +137,26 @@ namespace
 } // namespace
 
 // Aim away from groups of two or more nearby large ships.
-void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, AITargetVector* list,
+void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AITarget>& list,
                                              Vector const& selfPos, Vector const& hostileCentre)
 {
     Vector nearbyCentre = {0.0f, 0.0f, 0.0f};
     int nearbyCount = 0;
-    for (AITarget* candidate = list->Begin; candidate != list->End; ++candidate)
+    for (AITarget& candidate : list)
     {
         IObjInspect const* const owner = sys->OwnerObject();
-        unsigned const candidateID = candidate->Iface->GetID();
+        unsigned const candidateID = candidate.Iface->GetID();
         unsigned const selfID = owner->GetID();
         if (candidateID == selfID)
             continue;
 
         // This scan requires an exact object type. The obstacle scan below accepts a mask.
-        if (candidate->GetFlags() != OBJ_CRUISER &&
-            candidate->GetFlags() != OBJ_TRANSPORT &&
-            candidate->GetFlags() != OBJ_CAPITAL)
+        if (candidate.GetFlags() != OBJ_CRUISER &&
+            candidate.GetFlags() != OBJ_TRANSPORT &&
+            candidate.GetFlags() != OBJ_CAPITAL)
             continue;
 
-        Vector const& pos = candidate->Iface->GetTransform().translation;
+        Vector const& pos = candidate.Iface->GetTransform().translation;
         Vector delta = {};
         Vec3Assign(&delta, pos.x - selfPos.x, pos.y - selfPos.y, pos.z - selfPos.z);
         double const distSq = ((double)delta.x * delta.x
@@ -166,10 +166,10 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, AITargetVector*
             continue;
 
         ++nearbyCount;  // counted before the refresh
-        candidate->RefreshPos();
-        nearbyCentre.x += candidate->CachedPos.x;
-        nearbyCentre.y += candidate->CachedPos.y;
-        nearbyCentre.z += candidate->CachedPos.z;
+        candidate.RefreshPos();
+        nearbyCentre.x += candidate.CachedPos.x;
+        nearbyCentre.y += candidate.CachedPos.y;
+        nearbyCentre.z += candidate.CachedPos.z;
     }
 
     if (nearbyCount > 1)
@@ -216,7 +216,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, AITargetVector*
 }
 
 // Shorten the path at the nearest obstacle. Starting inside any clearance sphere blocks the move.
-bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* list, Vector const& selfPos)
+bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, std::vector<AITarget>& list, Vector const& selfPos)
 {
     bool blocked = false;
     Vector rayDir = {};
@@ -225,14 +225,14 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* 
                m_AvoidanceGoalPos.y - selfPos.y,
                m_AvoidanceGoalPos.z - selfPos.z);
     float bestHit = 0.0f;
-    for (AITarget* candidate = list->Begin; candidate != list->End; ++candidate)
+    for (AITarget& candidate : list)
     {
         IObjInspect const* const owner = sys->OwnerObject();
         unsigned const selfID = owner->GetID();
-        unsigned const candidateID = candidate->Iface->GetID();
+        unsigned const candidateID = candidate.Iface->GetID();
         if (candidateID == selfID)
             continue;
-        if ((candidate->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0 && candidate->GetFlags() != OBJ_CAPITAL)
+        if ((candidate.GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0 && candidate.GetFlags() != OBJ_CAPITAL)
             continue;
 
         // The ray is normalised again for each obstacle, each component rounded.
@@ -243,20 +243,20 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* 
         rayDir.y = (float)(rayDir.y * rayInv);
         rayDir.z = (float)(rayDir.z * rayInv);
 
-        candidate->RefreshPos();
-        float const limit = candidate->CachedRadius + OBSTACLE_CLEARANCE;
+        candidate.RefreshPos();
+        float const limit = candidate.CachedRadius + OBSTACLE_CLEARANCE;
         float hit = 0.0f;
 
-        double const dx = (double)selfPos.x - candidate->CachedPos.x;
-        double const dy = (double)selfPos.y - candidate->CachedPos.y;
-        double const dz = (double)selfPos.z - candidate->CachedPos.z;
+        double const dx = (double)selfPos.x - candidate.CachedPos.x;
+        double const dy = (double)selfPos.y - candidate.CachedPos.y;
+        double const dz = (double)selfPos.z - candidate.CachedPos.z;
         if (CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx) < limit)
         {
             blocked = true;
             continue;
         }
 
-        if (!RaySphereIntersect(selfPos, rayDir, candidate->CachedPos, limit, &hit))
+        if (!RaySphereIntersect(selfPos, rayDir, candidate.CachedPos, limit, &hit))
             continue;
         if (bestHit == 0.0f || hit < bestHit)
             bestHit = hit;
@@ -289,7 +289,7 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
     SystemManager* const sys = m_SysMgr;
     Vector const selfPos = sys->OwnerObject()->GetPosition();
     Vector hostileCentre = {};
-    AITargetVector* const list = GetAITargetList(sys)->BuildAITargetList();
+    std::vector<AITarget>& list = GetAITargetList(sys)->BuildAITargetList();
     if (FindHostileCentre(list, hostileCentre) && canChangeGoal)
     {
         ChooseAvoidanceGoal(sys, list, selfPos, hostileCentre);

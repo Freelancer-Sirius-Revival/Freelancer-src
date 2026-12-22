@@ -10,6 +10,7 @@
 #include "IObjInspect.h"
 
 #include <cstddef>
+#include <vector>
 
 class SystemManager;
 
@@ -18,7 +19,6 @@ class SystemManager;
 // and enemy-clamp functions call them on the ship's target manager.
 // Members are defined in TargetManager.cpp.
 struct AITarget; // Common/SystemManager.h -- CTargetManager::MatchesAttackOrder's argument
-struct AITargetVector; // Common/SystemManager.h -- the AI target list UpdateAttackTargetOverride scans
 class PathfindManager; // Common/PathfindManager.h -- the user-zone probes of the candidate scan
 
 class CTargetManager  // retail: TargetManager
@@ -135,11 +135,11 @@ private:
     bool IsInTargetableZoneTier(IObjInspect const* object);
     // Counts the hostile entries of the list; returns the attitude threshold of the candidate
     // scan (-1.0f when a maximally hostile entry is close, else -0.6f).
-    float CountHostileNeighbours(AITargetVector const* targets, Vector const& selfPos);
+    float CountHostileNeighbours(std::vector<AITarget>& targets, Vector const& selfPos);
     // Stores the hostile power ratio; true when it is above the personality's threshold.
     bool IsAggressionAboveThreshold();
     // Collects up to 16 attack candidates into slots; returns their number.
-    int GatherAttackCandidates(AITargetVector const* targets, CandidateScan const& scan,
+    int GatherAttackCandidates(std::vector<AITarget>& targets, CandidateScan const& scan,
                                AITarget** slots);
     // The filter chain a non-forced candidate must pass.
     bool IsAttackCandidate(AITarget* candidate, CandidateScan const& scan, bool skipContainmentTest);

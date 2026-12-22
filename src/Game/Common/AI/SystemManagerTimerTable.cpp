@@ -201,12 +201,9 @@ bool SystemManagerTimerTable::IsMissileWithinEvadeAfterburnTime() const
 // Retail: 0x062e6af0
 void SystemManagerTimerTable::Construct()
 {
-    // Every member starts at zero: m_BestCandidateWatcher through its constructor, the others
-    // here or in the steps below.
     m_ObjectDB = nullptr;
     m_Owner = nullptr;
     m_ScannerEquipID = 0;
-    m_Targets = AITargetVector{};
     m_Built = 0;
     m_KeepCache = 0;
     m_MaxCombinedHealth = 0.0f;
@@ -223,47 +220,7 @@ void SystemManagerTimerTable::Construct()
 
     m_DecayScale = 0.5f;
 
-    // An empty, self-referential circular-list sentinel head (raw storage, no constructor runs).
-    SystemManagerTimerListNode* const node =
-        static_cast<SystemManagerTimerListNode*>(::operator new(sizeof(SystemManagerTimerListNode)));
-    node->Next = node;
-    node->Prev = node;
-    m_ListHeadNode = node;
-    m_ListCount = 0;
-
     m_MinMissileImpactTime = NO_MISSILE_IMPACT_TIME;
-}
-
-// Frees the timer list, a std::list whose node is {Next, Prev, BaseWatcher}.
-// Retail: 0x062d4c90
-void SystemManagerTimerTable::DestroyTimerList()
-{
-    SystemManagerTimerListNode* const head = m_ListHeadNode;
-    SystemManagerTimerListNode* node = head->Next;
-    while (node != head)
-    {
-        SystemManagerTimerListNode* const next = node->Next;
-        SystemManagerTimerListNode* const prev = node->Prev;
-        prev->Next = next;
-        next->Prev = prev;
-        node->Watcher.~BaseWatcher();
-        ::operator delete(node);
-        --m_ListCount;
-        node = next;
-    }
-    ::operator delete(head);
-    m_ListHeadNode = nullptr;
-    m_ListCount = 0;
-}
-
-// Retail: 0x062d2700
-SystemManagerTimerTable::~SystemManagerTimerTable()
-{
-    DestroyTimerList();
-    ::operator delete(m_Targets.Begin);
-    m_Targets.Begin = nullptr;
-    m_Targets.End = nullptr;
-    m_Targets.Cap = nullptr;
 }
 
 // source is the {owner id, missile id} block Server's StarSystem::CreateGuided sends. The data
@@ -278,30 +235,9 @@ void SystemManagerTimerTable::AppendTimerListEntry(void* source)
     BehaviorMissileLaunchedEvent const* const launch = static_cast<BehaviorMissileLaunchedEvent const*>(source);
     IObjRW* const candidate = m_ObjectDB->FindByID(&launch->MissileID);
 
-    BaseWatcher scratch;
+    BaseWatcher& missile = m_LaunchedMissiles.emplace_back();
     if (candidate != nullptr)
-        scratch.Set(candidate);
-
-    // std::list _Buynode(Head, Head->Prev): a null Prev means the new node itself.
-    SystemManagerTimerListNode* const head = m_ListHeadNode;
-    SystemManagerTimerListNode* prev = head->Prev;
-
-    SystemManagerTimerListNode* const newNode =
-        static_cast<SystemManagerTimerListNode*>(::operator new(sizeof(SystemManagerTimerListNode)));
-    newNode->Next = head;
-    if (prev == nullptr)
-        prev = newNode;
-    newNode->Prev = prev;
-    head->Prev = newNode;
-    newNode->Prev->Next = newNode;
-
-    // The watcher constructor overload that takes scratch's watched pointer.
-    CWatchable* scratchTarget = const_cast<CWatchable*>(scratch.Target());
-    new (&newNode->Watcher) BaseWatcher(&scratchTarget);
-
-    ++m_ListCount;
-
-    scratch.Set(nullptr);
+        missile.Set(candidate);
 }
 
 // Collisions and zone damage do not trigger damage reactions.
@@ -435,88 +371,54 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
 {
     m_BestCandidateWatcher.Set(nullptr);
 
-    // Only m_ListCount is tested.
-    if (m_ListCount == 0)
-    {
-        m_MinMissileImpactTime = NO_MISSILE_IMPACT_TIME;
-        return;
-    }
-
-    SystemManagerTimerListNode* const head = m_ListHeadNode;
-    SystemManagerTimerListNode* cur = head->Next;
-    if (cur == head)
-    {
-        m_MinMissileImpactTime = NO_MISSILE_IMPACT_TIME;
-        return;
-    }
+    // Missiles that no longer exist leave the list.
+    m_LaunchedMissiles.remove_if([](BaseWatcher const& missile) { return !IsLiveWatchable(missile.Target()); });
 
     bool found = false;
     float bestDistance = FLT_MAX;
     Vector bestCandidateVelocity = { 0.0f, 0.0f, 0.0f };
 
-    while (true)
+    for (BaseWatcher const& missile : m_LaunchedMissiles)
     {
-        CWatchable const* const watched = cur->Watcher.Target();
+        CWatchable const* const watched = missile.Target();
+        IObjRW* const candidate =
+            ObjRwFromWatchable(watched);
 
-        // A dead watcher target is gone: unlink, destroy, free and keep walking -- the list's
-        // garbage collector.
-        if (!IsLiveWatchable(watched))
+        SystemManager* const owner = this->m_Owner;
+
+        // Lazily cached centre/radius.
+        owner->SelfTarget.RefreshPos();
+
+        Vector const& candidatePos = candidate->GetPosition();
+        Vector delta;
+        Vec3Assign(&delta,
+            owner->SelfTarget.CachedPos.x - candidatePos.x,
+            owner->SelfTarget.CachedPos.y - candidatePos.y,
+            owner->SelfTarget.CachedPos.z - candidatePos.z);
+
+        // Keep only candidates closing on the owner (strictly positive, unrounded dot).
+        Vector const candidateVelocity = candidate->GetVelocity();
+        double const along = ((double)delta.z * candidateVelocity.z +
+                              (double)delta.y * candidateVelocity.y) +
+                             (double)delta.x * candidateVelocity.x;
+
+        if (along > 0.0)
         {
-            SystemManagerTimerListNode* const next = cur->Next;
-            SystemManagerTimerListNode* const prev = cur->Prev;
-            prev->Next = next;
-            next->Prev = prev;
-            cur->Watcher.~BaseWatcher();
-            ::operator delete(cur);
-            --m_ListCount;
-            cur = next;
-        }
-        else
-        {
-            IObjRW* const candidate =
-                ObjRwFromWatchable(watched);
+            // Unrounded for both strict compares.
+            double const distance = std::sqrt(
+                ((double)delta.z * delta.z + (double)delta.y * delta.y) +
+                (double)delta.x * delta.x);
 
-            SystemManager* const owner = this->m_Owner;
+            float const maxRange = owner->PersonalityData.MissileReaction.EvadeMissileDistance;
 
-            // Lazily cached centre/radius.
-            owner->SelfTarget.RefreshPos();
-
-            Vector const& candidatePos = candidate->GetPosition();
-            Vector delta;
-            Vec3Assign(&delta,
-                owner->SelfTarget.CachedPos.x - candidatePos.x,
-                owner->SelfTarget.CachedPos.y - candidatePos.y,
-                owner->SelfTarget.CachedPos.z - candidatePos.z);
-
-            // Keep only candidates closing on the owner (strictly positive, unrounded dot).
-            Vector const candidateVelocity = candidate->GetVelocity();
-            double const along = ((double)delta.z * candidateVelocity.z +
-                                  (double)delta.y * candidateVelocity.y) +
-                                 (double)delta.x * candidateVelocity.x;
-
-            if (along > 0.0)
+            if (distance < maxRange && distance < bestDistance)
             {
-                // Unrounded for both strict compares.
-                double const distance = std::sqrt(
-                    ((double)delta.z * delta.z + (double)delta.y * delta.y) +
-                    (double)delta.x * delta.x);
-
-                float const maxRange = owner->PersonalityData.MissileReaction.EvadeMissileDistance;
-
-                if (distance < maxRange && distance < bestDistance)
-                {
-                    bestDistance = (float)distance;
-                    bestCandidateVelocity = candidate->GetVelocity();
-                    m_BestCandidateWatcher.Set(watched);
-                    found = true;
-                }
+                bestDistance = (float)distance;
+                bestCandidateVelocity = candidate->GetVelocity();
+                m_BestCandidateWatcher.Set(watched);
+                found = true;
             }
-
-            cur = cur->Next;
         }
-
-        if (m_ListCount == 0 || cur == head)
-            break;
     }
 
     if (!found)
@@ -864,22 +766,21 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
 // Retail: 0x062e8400
 bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRange)
 {
-    // The loop re-reads End on every pass.
-    AITargetVector* const list = BuildAITargetList();
-    for (AITarget* elem = list->Begin; elem != list->End; ++elem)
+    std::vector<AITarget>& list = BuildAITargetList();
+    for (AITarget& target : list)
     {
-        if ((elem->GetFlags() & OBJ_SHIP_MASK) == 0)
+        if ((target.GetFlags() & OBJ_SHIP_MASK) == 0)
             continue;
 
-        elem->RefreshPos();
+        target.RefreshPos();
         AITarget* const own = &m_Owner->SelfTarget;
         own->RefreshPos();
 
         // The vector points from the contact to us. A positive dot puts it behind us.
         Vector d;
-        d.x = own->CachedPos.x - elem->CachedPos.x;
-        d.y = own->CachedPos.y - elem->CachedPos.y;
-        d.z = own->CachedPos.z - elem->CachedPos.z;
+        d.x = own->CachedPos.x - target.CachedPos.x;
+        d.y = own->CachedPos.y - target.CachedPos.y;
+        d.z = own->CachedPos.z - target.CachedPos.z;
 
         // The rounded dot is kept for the cosine below; the unrounded one must be
         // strictly positive.
@@ -894,7 +795,7 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         if (!((double)maxRange * maxRange > distSq))
             continue;
 
-        Vector const velocity = elem->Iface->GetVelocity();
+        Vector const velocity = target.Iface->GetVelocity();
         double const speedSq = ((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
                                (double)velocity.x * velocity.x;
         if (!(speedSq > MINE_TARGET_MIN_SPEED_SQUARED))
@@ -903,7 +804,7 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         // Headings nearly parallel: dot strictly above MINE_TARGET_PARALLEL_COSINE.
         Matrix const& ownRotB = own->Iface->GetTransform().rotation;
         Vector const ownFwdB{ -ownRotB.e[0][2], -ownRotB.e[1][2], -ownRotB.e[2][2] };
-        Matrix const& tgtRot = elem->Iface->GetTransform().rotation;
+        Matrix const& tgtRot = target.Iface->GetTransform().rotation;
         Vector const tgtFwd{ -tgtRot.e[0][2], -tgtRot.e[1][2], -tgtRot.e[2][2] };
         double const heading = ((double)ownFwdB.z * tgtFwd.z + (double)ownFwdB.y * tgtFwd.y) +
                                (double)tgtFwd.x * ownFwdB.x;
@@ -913,7 +814,7 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         // Only a hostile attitude (<= HOSTILE_ATTITUDE) goes on.
         float attitude;
         float reverseAttitude;
-        elem->GetCachedAttitudes(&attitude, &reverseAttitude);
+        target.GetCachedAttitudes(&attitude, &reverseAttitude);
         if (!(attitude <= HOSTILE_ATTITUDE))
             continue;
 

@@ -423,11 +423,11 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         float bestDistSq = FLT_MAX;
         IObjInspect* bestIface = nullptr;
 
-        AITargetVector* const list = GetAITargetList(sys)->BuildAITargetList();
-        for (AITarget* elem = list->Begin; elem != list->End; ++elem)
+        std::vector<AITarget>& list = GetAITargetList(sys)->BuildAITargetList();
+        for (AITarget& target : list)
         {
             // The candidate must match the job attack order.
-            if (!sys->Targeting.MatchesAttackOrder(elem))
+            if (!sys->Targeting.MatchesAttackOrder(&target))
                 continue;
 
             CObject const* const ownerCObj = m_Owner->OwnerObject()->Cobject();
@@ -438,7 +438,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
 
             // Squared distance from barrel 0, rounded to float once.
             Vector const barrelPos = launcher->GetBarrelPosWS(0);
-            Vector const& elemPos = elem->Iface->GetPosition();
+            Vector const& elemPos = target.Iface->GetPosition();
             double const dx = (double)elemPos.x - (double)barrelPos.x;
             double const dy = (double)elemPos.y - (double)barrelPos.y;
             double const dz = (double)elemPos.z - (double)barrelPos.z;
@@ -446,7 +446,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
 
             // A ship-class candidate whose behavior manager was created with
             // CContentCallback::CREATION_MISSION is skipped unless selfMayEngage.
-            CObject const* const elemCObj = elem->Iface->Cobject();
+            CObject const* const elemCObj = target.Iface->Cobject();
             if (elemCObj != nullptr && IsObjectClass(elemCObj, CObject::CLASS_SHIP))
             {
                 IBehaviorManager* const elemMgr = ((CEqObj*)elemCObj)->GetBehaviorInterface();
@@ -457,7 +457,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             // Only an ordered attitude <= HOSTILE_ATTITUDE counts as hostile.
             float attitude = 0.0f;
             float reverse = 0.0f;
-            elem->GetCachedAttitudes(&attitude, &reverse);
+            target.GetCachedAttitudes(&attitude, &reverse);
             if (!(attitude <= HOSTILE_ATTITUDE))
                 continue;
 
@@ -467,14 +467,14 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
                 continue;
 
             bool canPoint = false;
-            m_Owner->OwnerObject()->CanPointAt(canPoint, slot.HardpointID, elem->Iface->GetPosition(),
+            m_Owner->OwnerObject()->CanPointAt(canPoint, slot.HardpointID, target.Iface->GetPosition(),
                                             AUTO_TURRET_JOINT_MARGIN);
 
             // Strictly nearer, ordered.
             if (canPoint && distSq < bestDistSq)
             {
                 bestDistSq = distSq;
-                bestIface = elem->Iface;
+                bestIface = target.Iface;
             }
         }
 

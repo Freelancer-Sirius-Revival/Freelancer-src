@@ -20,6 +20,8 @@
 #include "Common/TargetManager.h"
 
 #include <cstddef>
+#include <list>
+#include <vector>
 
 class SystemManager;    // forward decl: SystemManagerTimerTable::m_Owner back-pointer
 class IBehaviorManager; // forward decl: SystemManager::Owner back-pointer (pointer-only use here)
@@ -189,25 +191,6 @@ struct ThrustManager
 };
 
 // ---------------------------------------------------------------------------
-// AITargetVector -- a growable array of AITarget held by the timer table as
-// m_Targets. Defined here so the timer table can hold it by value; AITargetList.h's
-// AITargetList aliases the table.
-// ---------------------------------------------------------------------------
-struct AITargetVector
-{
-    AITarget* Begin;   // _First
-    AITarget* End;     // _Last  (one past the live range)
-    AITarget* Cap;     // _End   (one past the allocated range)
-
-    // MSVC 7.0's `std::vector<AITarget>::insert(iterator where, size_type count, const
-    // AITarget& value)` / `_Insert_n`, all three branches. Growth, when needed, is
-    // `newCapacity = size() + max(size(), count)`, allocated with a raw `operator new` and
-    // released with `operator delete` -- no element destructors run because the element type
-    // has none.
-    void InsertAITargets(AITarget* where, unsigned count, AITarget const& value);
-};
-
-// ---------------------------------------------------------------------------
 // SustainedThresholdTimer -- a latch that holds for a while once a level passes its
 // threshold. Eleven of them sit in SystemManagerTimerTable::m_Timers (the table's constructor
 // writes {0, 100.0f, 1.0f, 0.0f} into each).
@@ -227,21 +210,8 @@ struct SustainedThresholdTimer
 
 // ---------------------------------------------------------------------------
 // SystemManagerTimerTable -- SystemManager::Timers. Also the AI "hostile candidate" target
-// list (AITargetList.{h,cpp}; its AITargetList is an alias of this struct). The constructor
-// builds an empty m_Targets vector and clears m_KeepCache.
+// list (AITargetList.{h,cpp}; its AITargetList is an alias of this struct).
 // ---------------------------------------------------------------------------
-// Doubly-linked circular list node: {Next, Prev, embedded BaseWatcher}. The sentinel and
-// the nodes are allocated at this size.
-struct SystemManagerTimerListNode
-{
-    SystemManagerTimerListNode* Next;
-    SystemManagerTimerListNode* Prev;
-    // Watches the launched missile. Nodes are allocated raw: AppendTimerListEntry
-    // constructs the watcher in place and the list's teardown destroys it explicitly; the
-    // sentinel's watcher is never constructed.
-    BaseWatcher Watcher;
-};
-
 struct SystemManagerTimerTable
 {
 private:
@@ -260,7 +230,7 @@ private:
     unsigned short m_ScannerEquipID;
 
     // The target list itself.
-    AITargetVector m_Targets;
+    std::vector<AITarget> m_Targets;
 
     // Set once the list has been built at least once. Not written by the ctor;
     // cleared by SystemManager::SetObjectDB and SystemManagerTimerTable::Arm.
@@ -299,17 +269,12 @@ private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
     float m_DecayScale;              // 0.5f, the second factor of m_DamageLevel's decay
-    // The heap-allocated sentinel of the circular candidate list; it starts out
-    // pointing at itself.
-    SystemManagerTimerListNode* m_ListHeadNode;
-    int m_ListCount;                 // 0
+    // The missiles launched at the owner, in launch order. AppendTimerListEntry adds them,
+    // UpdateCandidateScan drops those that no longer exist.
+    std::list<BaseWatcher> m_LaunchedMissiles;
     // The current best missile-reaction candidate (UpdateCandidateScan sets it).
     BaseWatcher m_BestCandidateWatcher;
     float m_MinMissileImpactTime;          // FLT_MAX sentinel
-
-    // Tears down the candidate list (nodes, sentinel, m_ListHeadNode,
-    // m_ListCount). Run by the destructor.
-    void DestroyTimerList();
 
 public:
     IObjDB* GetObjectDB() const { return m_ObjectDB; }
@@ -320,13 +285,6 @@ public:
     // The watched best candidate, or null.
     IObjRW* GetBestCandidate() const { return WatchedObject(m_BestCandidateWatcher); }
     float GetMinMissileImpactTime() const { return m_MinMissileImpactTime; }
-
-    // The table's out-of-line destructor (reached from the SystemManager
-    // ctor's EH unwind; IBehaviorManager's dtor inlines the same steps). Tears down the
-    // candidate list (nodes, sentinel, m_ListHeadNode / m_ListCount), then frees the m_Targets
-    // buffer and zeroes its pointers; the best-candidate watcher unlinks itself as a member
-    // afterwards.
-    ~SystemManagerTimerTable();
 
     // The Active byte of m_Timers[0..5]. SystemManagerTimerTable.cpp.
     bool IsEvadeBreakDamageTimerActive() const;
@@ -360,8 +318,7 @@ public:
     // source is an id block {owner id, missile id}
     // (IBehaviorManager::OnEvent event 6, sent by Server StarSystem::CreateGuided).
     // Looks the missile up with m_ObjectDB->FindByID(&source[1]) and appends a
-    // node watching it onto the circular sentinel list at
-    // m_ListHeadNode / m_ListCount.
+    // watcher of it to m_LaunchedMissiles.
     void AppendTimerListEntry(void* source);
 
     // Add damage to the owner from a gun hit through a mine blast.
@@ -410,20 +367,14 @@ public:
     bool IsMissileWithinEvadeSlideTime() const;
     bool IsMissileWithinEvadeAfterburnTime() const;
 
-    // `m_Built = 0; m_Targets.End = m_Targets.Begin` -- the same inlined, never-iterating
-    // erase(begin(), end()) shape, but without ClearAITargetVector's destroy-range call. Called
-    // by CTargetManager::GetScanResponse and SystemManager::SetObjectDB.
+    // Empties the list; the next BuildAITargetList builds it again.
     void ResetAITargetList();
 
-    // m_Built = 0, then ClearAITargetVector on the list. Defined in AITargetList.cpp.
-    void ClearAITargetList();
-
-    // Returns a pointer to m_Targets.
+    // Returns m_Targets.
     //
     // Rebuilds the list of nearby objects the owner's scanner can see, unless a
     // cached list is still considered good:
-    //   1. If m_KeepCache is clear, ClearAITargetVector first (its shift loop starts at
-    //      End, so it never runs).
+    //   1. If m_KeepCache is clear, empty the list first.
     //   2. If m_Built AND m_KeepCache are both set, return the cached vector
     //      untouched.
     //   3. Set m_Built, then recover the owner's own IObjRW from SystemManager::Watcher,
@@ -434,16 +385,13 @@ public:
     //      status.Flags has EQUIP_STATUS_FLAG_DESTROYED.
     //   5. IObjInspect::GetScanlist(list, 0x7FFDFF, m_KeepCache) -- bail unless
     //      it returns 0. The 0x7FFDFF mask is the object-type set to scan for.
-    //   6. Reserve exactly list->Count elements if the CURRENT CAPACITY (not the
-    //      size) is smaller, by hand: operator new, CopyElemRange the live range
-    //      into the new buffer, operator delete the old buffer, then
-    //      Cap/End/Begin.
+    //   6. Reserve room for list->Count elements.
     //   7. For each of list->Count entries, take the watched Watchable, recover the
     //      IObjRW the same way, build a fresh AITarget whose AttitudeRefIface is
     //      the OWNER's object and whose Iface is the candidate, prime
     //      CachedFlags via GetType, and append it if
     //      `(CachedFlags & 0x7FFDFF) != 0`.
-    AITargetVector* BuildAITargetList();
+    std::vector<AITarget>& BuildAITargetList();
 
     // The body of the exported IBehaviorManager::GetClosestTrailingShip.
     //

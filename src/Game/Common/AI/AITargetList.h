@@ -1,5 +1,5 @@
 // The AI hostile-candidate target list of Common.dll: the list of AITarget records the AI picks
-// its next enemy from, with its vector mechanics.
+// its next enemy from.
 //
 // The owner is always the SystemManagerTimerTable of a SystemManager.
 //
@@ -10,7 +10,7 @@
 #include "Common/Exports.h"
 #include "Common/AISteer.h"
 #include "Common/IObjInspectImpl.h"
-// SystemManagerTimerTable and AITargetVector. SystemManager.h does not include this header,
+// SystemManagerTimerTable. SystemManager.h does not include this header,
 // so the dependency runs one way only.
 #include "Common/SystemManager.h"
 
@@ -29,16 +29,6 @@ using AITargetList = SystemManagerTimerTable;
 
 // Returns the AITargetList of a SystemManager.
 AITargetList* GetAITargetList(SystemManager* sys);
-
-// ----------------------------------------------------------------------------
-// Vector mechanics
-// ----------------------------------------------------------------------------
-
-// Element-wise copy of the AITarget records in [srcBegin, srcEnd) into destBegin.
-void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin);
-
-// The `erase(begin(), end())` at the start of BuildAITargetList: `End = Begin`.
-void ClearAITargetVector(AITargetVector* self);
 
 // ----------------------------------------------------------------------------
 // The three methods of AITargetList (BuildAITargetList, GetClosestTrailingShipDistance,
