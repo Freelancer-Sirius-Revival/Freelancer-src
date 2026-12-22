@@ -215,9 +215,9 @@ private:
                          float shieldFraction);
     void DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
                            bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
-                           double reticleHeight, bool waypointObject);
-    void DrawShipToughness(IObjRW* object, Vector const& p, float scale, double reticleHeight,
-                           double reticleWidth);
+                           float reticleHeight, bool waypointObject);
+    void DrawShipToughness(IObjRW* object, Vector const& p, float scale, float reticleHeight,
+                           float reticleWidth);
     void AddLeadMarker(IObjRW* object, IObjRW* player);
     // The range read-out at point: distance less radius
     // (when radius > 0, not below 0) as "%d M" up to 2000, else "%d.%d K"; m_ReticleRangeText

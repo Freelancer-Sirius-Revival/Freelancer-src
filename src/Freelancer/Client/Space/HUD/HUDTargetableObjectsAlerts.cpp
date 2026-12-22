@@ -27,6 +27,9 @@
 #include "Interface/Win3DRenderables.h"
 #include "HUDTargetableObjectsInternal.h"
 
+#include "Math/VectorX87.h"
+
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -53,7 +56,7 @@ namespace
     // A lead mark's size unit, one 640th of the surface width; the target's cross is
     // TARGET_LEAD_MARK_UNITS of them, other ships' two.
     constexpr float LEAD_MARK_UNIT = 0.0015625f;
-    constexpr double TARGET_LEAD_MARK_UNITS = 6.0;
+    constexpr float TARGET_LEAD_MARK_UNITS = 6.0f;
 
     // A ray-hit object slower than 5 m/s (squared) is a lead mark of its own.
     constexpr double SLOW_RAY_TARGET_SPEED_SQ = 25.0;
@@ -71,7 +74,7 @@ namespace
     constexpr float NO_MISSILE_DISTANCE_SQ = 1.0e12f;
 
     // The missile alert's blink period per metre of distance to the nearest missile.
-    constexpr double MISSILE_BLINK_SECONDS_PER_METRE = 0.001;
+    constexpr float MISSILE_BLINK_SECONDS_PER_METRE = 0.001f;
 
     // The trailing-ship alert shows while the closest trailing ship is nearer than this.
     constexpr float TRAIL_ALERT_RANGE = 500.0f;
@@ -153,7 +156,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
             screen.x = 0.0f;
             clamped = true;
         }
-        else if ((double)screen.x > (double)lastColumn)
+        else if (screen.x > (double)lastColumn)
         {
             screen.x = (float)lastColumn;
             clamped = true;
@@ -163,7 +166,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
             screen.y = 0.0f;
             clamped = true;
         }
-        else if ((double)screen.y > (double)lastRow)
+        else if (screen.y > (double)lastRow)
         {
             screen.y = (float)lastRow;
             clamped = true;
@@ -215,11 +218,11 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         float size = 0.0f;
         // Decomp-only Hor+: marker size follows the height-scaled interface; the original uses the
         // surface width.
-        double const unit = WidescreenEquivalentSurfaceWidth() * (double)LEAD_MARK_UNIT;
+        float const unit = (float)(WidescreenEquivalentSurfaceWidth() * LEAD_MARK_UNIT);
         if (object == playerTarget)
-            size = (float)(unit * TARGET_LEAD_MARK_UNITS);
+            size = unit * TARGET_LEAD_MARK_UNITS;
         else if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT | OBJ_CRUISER | OBJ_TRANSPORT | OBJ_MINING | OBJ_GUIDED | OBJ_MINE)) != 0)
-            size = (float)(unit + unit);
+            size = unit * 2.0f;
         else
             continue;
         if (size == 0.0f)
@@ -228,10 +231,10 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         float const x = marker.LeadScreen.x;
         float const y = marker.LeadScreen.y;
         Vector const leftEnd = {x - size, y, 0.0f};
-        Vector const rightEnd = {size + x, y, 0.0f};
+        Vector const rightEnd = {x + size, y, 0.0f};
         Win3DImmedDrawLine(&leftEnd, &rightEnd, color, edgeColor, s_LeadMarkLineWidth);
         Vector const topEnd = {x, y - size, 0.0f};
-        Vector const bottomEnd = {x, size + y, 0.0f};
+        Vector const bottomEnd = {x, y + size, 0.0f};
         Win3DImmedDrawLine(&topEnd, &bottomEnd, color, edgeColor, s_LeadMarkLineWidth);
     }
 }
@@ -262,19 +265,17 @@ void CHUDTargetableObjects::UpdateAimPoint()
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    double const width = (double)(int)g_RenderSurfaceWidth;
-    double const height = (double)(int)g_RenderSurfaceHeight;
+    double const width = (int)g_RenderSurfaceWidth;
+    double const height = (int)g_RenderSurfaceHeight;
     float bestScreenDistSq = FLT_MAX;
     float bestDepthSq = FLT_MAX;
     AttitudeClass bestAttitude = ATTITUDE_NEUTRAL;
     float const halfWidth = (float)(width * 0.5);
-    float const cursorFracX =
-        (float)(((double)cursorX - (double)halfWidth) / width);
+    float const cursorFracX = (float)((cursorX - halfWidth) / width);
     float const halfHeight = (float)(height * 0.5);
-    float const cursorFracY =
-        (float)(((double)cursorY - (double)halfHeight) / height);
+    float const cursorFracY = (float)((cursorY - halfHeight) / height);
     if (rayUsed)
-        bestDepthSq = (float)((double)m_RayHit.Distance * m_RayHit.Distance);
+        bestDepthSq = m_RayHit.Distance * m_RayHit.Distance;
 
     // The lead marker nearest the camera among those whose screen position lies within a radius
     // of the cursor (0.003 for the player's target, else 0.002 -- compared against the squared
@@ -285,22 +286,16 @@ void CHUDTargetableObjects::UpdateAimPoint()
         IObjRW* const object = WatchedObject(marker.Target);
         float const screenLimitSq = (object->GetID() == playerTargetID) ? TARGET_LEAD_MARK_PICK_SQ
                                                                            : LEAD_MARK_PICK_SQ;
-        double const dx = (double)cursorFracX -
-                          ((double)marker.LeadScreen.x - (double)halfWidth) / width;
-        double const dy = (double)cursorFracY -
-                          ((double)marker.LeadScreen.y - (double)halfHeight) / height;
+        double const dx = cursorFracX - ((double)marker.LeadScreen.x - halfWidth) / width;
+        double const dy = cursorFracY - ((double)marker.LeadScreen.y - halfHeight) / height;
         double const screenDistSq = dy * dy + dx * dx;
-        if (!(screenDistSq < (double)screenLimitSq))
+        if (!(screenDistSq < screenLimitSq))
             continue;
-        Vector const* const cameraPos = camera->GetPosition();
-        Vector offset;   // rounded to float
-        offset.x = marker.LeadWorld.x - cameraPos->x;
-        offset.y = marker.LeadWorld.y - cameraPos->y;
-        offset.z = marker.LeadWorld.z - cameraPos->z;
+        Vector const offset = marker.LeadWorld - *camera->GetPosition();
         double const depthSq = (double)offset.z * offset.z +
                                (double)offset.y * offset.y +
                                (double)offset.x * offset.x;
-        if (!(depthSq < (double)bestDepthSq))
+        if (!(depthSq < bestDepthSq))
             continue;
         bestScreenDistSq = (float)screenDistSq;
         bestDepthSq = (float)depthSq;
@@ -328,18 +323,15 @@ void CHUDTargetableObjects::UpdateAimPoint()
         // Otherwise the cursor ray out to the marker's distance from the camera (summed z, y, x).
         Vector const direction = CursorRayDirection(camera, cursorX, cursorY);
         Vector const* const cameraPos = camera->GetPosition();
-        double const dx = (double)best->LeadWorld.x - (double)cameraPos->x;
-        double const dy = (double)best->LeadWorld.y - (double)cameraPos->y;
-        double const dz = (double)best->LeadWorld.z - (double)cameraPos->z;
+        double const dx = (double)best->LeadWorld.x - cameraPos->x;
+        double const dy = (double)best->LeadWorld.y - cameraPos->y;
+        double const dz = (double)best->LeadWorld.z - cameraPos->z;
         double const distance = std::sqrt(dz * dz + dy * dy + dx * dx);
         Vector reach;
         reach.x = (float)(direction.x * distance);
         reach.y = (float)(direction.y * distance);
         reach.z = (float)(direction.z * distance);
-        Vector const* const origin = camera->GetPosition();
-        m_AimPoint.x = reach.x + origin->x;
-        m_AimPoint.y = reach.y + origin->y;
-        m_AimPoint.z = reach.z + origin->z;
+        m_AimPoint = reach + *camera->GetPosition();
         return;
     }
 
@@ -355,17 +347,10 @@ void CHUDTargetableObjects::UpdateAimPoint()
     float reach = gunRange;
     if (rayUsed && m_RayHit.Distance < gunRange)
         reach = m_RayHit.Distance;
-    Vector scaled;
-    scaled.x = (float)((double)direction.x * reach);
-    scaled.y = (float)((double)direction.y * reach);
-    scaled.z = (float)((double)direction.z * reach);
-    Vector const* const origin = camera->GetPosition();
-    m_AimPoint.x = scaled.x + origin->x;
-    m_AimPoint.y = scaled.y + origin->y;
-    m_AimPoint.z = scaled.z + origin->z;
+    m_AimPoint = direction * reach + *camera->GetPosition();
 }
 
-// A simple under the camera ray moving slower than 5 (|v|^2 < 25, summed x, y, z) that is a ship,
+// A simple under the camera ray moving slower than 5 (|v|^2 < 25) that is a ship,
 // a solar or loot counts: true, and its client object's attitude towards the player becomes the
 // fire attitude.
 bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW* player)
@@ -373,10 +358,7 @@ bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW* player)
     CObject* const rayTarget = m_RayHit.Object;
     if (rayTarget == nullptr || !IsObjectClass(rayTarget, CObject::CLASS_SIMPLE))
         return false;
-    Vector const velocity = rayTarget->GetVelocity();
-    double const speedSq = (double)velocity.x * velocity.x +
-                           (double)velocity.y * velocity.y +
-                           (double)velocity.z * velocity.z;
+    double const speedSq = LengthSquaredX87(rayTarget->GetVelocity());
     CSimple const* const simple = static_cast<CSimple const*>(rayTarget);
     if (!(speedSq < SLOW_RAY_TARGET_SPEED_SQ) ||
         (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) == 0)
@@ -399,12 +381,11 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // The blink timer (0.1) -- below it nothing happens; at or past
     // the period the phase flips and the timer restarts.
     bool toggled = false;
-    double const timer =
-        GetClientFrameTimeCapped() + (double)m_MissileBlinkTimer;
+    double const timer = GetClientFrameTimeCapped() + m_MissileBlinkTimer;
     m_MissileBlinkTimer = (float)timer;
     if (!NotBelow(timer, MISSILE_BLINK_MIN_PERIOD))
         return;
-    if (!(timer < (double)m_MissileBlinkPeriod))   // NaN also flips the phase
+    if (!(timer < m_MissileBlinkPeriod))   // NaN also flips the phase
     {
         m_MissileBlinkOn = !m_MissileBlinkOn;
         m_MissileBlinkTimer = 0.0f;
@@ -437,11 +418,11 @@ void CHUDTargetableObjects::UpdateMissileAlert()
                 continue;
             Vector const& missilePos = missile->GetPosition();
             Vector const& playerPos = player->GetPosition();
-            double const dx = (double)playerPos.x - (double)missilePos.x;
-            double const dy = (double)playerPos.y - (double)missilePos.y;
-            double const dz = (double)playerPos.z - (double)missilePos.z;
+            double const dx = (double)playerPos.x - missilePos.x;
+            double const dy = (double)playerPos.y - missilePos.y;
+            double const dz = (double)playerPos.z - missilePos.z;
             double const distanceSq = dz * dz + dy * dy + dx * dx;
-            if (!(distanceSq < (double)nearestSq))
+            if (!(distanceSq < nearestSq))
                 continue;
             nearestSq = (float)distanceSq;
             any = true;
@@ -463,8 +444,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
 
     // Shown while a missile is there and the phase is off; the warned latch follows "any". With
     // none, the period drops back to 0.1; with one, a flip rings UI_SOUND_INCOMING_MISSILE
-    // ("ui_incoming_missile") and the period becomes sqrt(nearestSq) * 0.001, at least 0.1; the
-    // unrounded double is compared.
+    // ("ui_incoming_missile") and the period becomes sqrt(nearestSq) * 0.001, at least 0.1.
     m_MissileAlert->SetVisible(any && !m_MissileBlinkOn);
     m_MissileWarned = any;
     if (!any)
@@ -474,10 +454,8 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     }
     if (toggled)
         PlayOrRewindUISoundSlot(UI_SOUND_INCOMING_MISSILE);
-    double const period = std::sqrt((double)nearestSq) * MISSILE_BLINK_SECONDS_PER_METRE;
-    m_MissileBlinkPeriod = (float)period;
-    if (period < (double)MISSILE_BLINK_MIN_PERIOD)
-        m_MissileBlinkPeriod = MISSILE_BLINK_MIN_PERIOD;
+    m_MissileBlinkPeriod = std::max<float>(
+        std::sqrt(nearestSq) * MISSILE_BLINK_SECONDS_PER_METRE, MISSILE_BLINK_MIN_PERIOD);
 }
 
 // Blink while the closest trailing ship is within 500 metres.
@@ -486,12 +464,11 @@ void CHUDTargetableObjects::UpdateTrailAlert()
 {
     // The blink timer (0.5) -- below it nothing happens; at or past
     // the period (or for NaN) it restarts with the period 0.5 and the phase flips.
-    double const timer =
-        GetClientFrameTimeCapped() + (double)m_TrailBlinkTimer;
+    double const timer = GetClientFrameTimeCapped() + m_TrailBlinkTimer;
     m_TrailBlinkTimer = (float)timer;
     if (!NotBelow(timer, TRAIL_BLINK_PERIOD))
         return;
-    if (!(timer < (double)m_TrailBlinkPeriod))
+    if (!(timer < m_TrailBlinkPeriod))
     {
         m_TrailBlinkTimer = 0.0f;
         m_TrailBlinkPeriod = TRAIL_BLINK_PERIOD;
@@ -521,12 +498,11 @@ void CHUDTargetableObjects::UpdateLagAlert()
     // Single player: nothing. Once a second the timer loses a second.
     if (SinglePlayer())
         return;
-    double const timer =
-        GetClientFrameTimeCapped() + (double)m_LagTimer;
+    double const timer = GetClientFrameTimeCapped() + m_LagTimer;
     m_LagTimer = (float)timer;
     if (!NotBelow(timer, LAG_CHECK_SECONDS))
         return;
-    m_LagTimer = (float)(timer - (double)LAG_CHECK_SECONDS);
+    m_LagTimer = (float)(timer - LAG_CHECK_SECONDS);
 
     // Lit above 600 ms; above 1200 ms red and blinking, otherwise amber and steady.
     bool const slow = CDPClient::GetPingDelay() > LAG_ALERT_PING_MS;

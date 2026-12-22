@@ -24,6 +24,7 @@
 #include "HUDTargetableObjectsInternal.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -45,7 +46,7 @@ namespace
     // Loot's off-screen arrow starts to fade beyond this distance; every fading arrow loses
     // this much alpha per metre.
     constexpr float LOOT_ARROW_FADE_START = 500.0f;
-    constexpr double ARROW_FADE_PER_METRE = 0.001;
+    constexpr float ARROW_FADE_PER_METRE = 0.001f;
 
     // The arrow tiles' artwork points 45 degrees (pi/4) off the arrow's direction.
     constexpr float ARROW_TILE_ANGLE_OFFSET = 0.7853982f;
@@ -74,49 +75,40 @@ namespace
     };
 
     DecompExtended::Registration s_OffScreenKeysRegistration(OFFSCREEN_KEYS);
+} // namespace
 
-    // DrawOffScreenContact's cursor test, the same shape as DrawWaypointArrow's: arrowPos
-    // through the Win3D camera (a failure is "not under the cursor"), then its distance to the
-    // cursor compared with the pick radius. An unordered or "radius below distance" compare is a
-    // miss.
-    bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale)
-    {
-        float screenX = 0.0f;
-        float screenY = 0.0f;
-        float screenZ = 0.0f;
-        Vector point = arrowPos;
-        if (!AsCamera(Win3DGetCamera())->Project(&screenX, &screenY, &screenZ, &point))
-            return false;
-        int cursorX = 0;
-        int cursorY = 0;
-        int cursorZ = 0;
-        GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-        float const screenZCopy = screenZ;
-        float const deltaX = (float)((double)screenX - cursorX);
-        double const deltaY = (double)screenY - cursorY;
-        double const deltaZ = (double)screenZ - (double)screenZCopy;
-        double const cursorDistance =
-            std::sqrt(deltaZ * deltaZ + deltaY * deltaY +
-                      (double)deltaX * (double)deltaX);
-        CSpaceCamera const* const ui = Win3DGetCamera();
-        double const pickRadius = (double)HUD_PLANE_DEPTH / (double)EDGE_ARROW_DEPTH *
-                                  (double)scale / (double)ui->ZNear *
-                                  (double)ui->ZNear * (double)ui->XScale;
-        return pickRadius >= cursorDistance;
-    }
+// arrowPos through the Win3D camera (a failure is "not under the cursor"), then its distance to
+// the cursor compared with the pick radius.
+bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale)
+{
+    float screenX = 0.0f;
+    float screenY = 0.0f;
+    float screenZ = 0.0f;
+    CSpaceCamera* const ui = Win3DGetCamera();
+    Vector point = arrowPos;
+    if (!AsCamera(ui)->Project(&screenX, &screenY, &screenZ, &point))
+        return false;
+    int cursorX = 0;
+    int cursorY = 0;
+    int cursorZ = 0;
+    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
+    double const deltaX = screenX - (float)cursorX;
+    double const deltaY = (double)screenY - cursorY;
+    double const cursorDistance = std::sqrt(deltaY * deltaY + deltaX * deltaX);
+    double const pickRadius =
+        (double)HUD_PLANE_DEPTH / EDGE_ARROW_DEPTH * scale / ui->ZNear * ui->ZNear * ui->XScale;
+    return pickRadius >= cursorDistance;
+}
 
+// Helpers local to this file.
+namespace
+{
     // One bar of the off-screen target: four vertices Left/Bottom, right/Bottom, right/Top,
     // Left/Top at y = 0, right being fraction * Width + Left for a fill, else Left + Width
     // (fraction not read).
     void EmitBarQuad(HUDMeshRect const& rect, float fraction, bool fill)
     {
-        float right;
-        if (fill)
-            right = (float)((double)fraction * (double)rect.Width +
-                                       (double)rect.Left);
-        else
-            right = (float)((double)rect.Left +
-                                       (double)rect.Width);
+        float const right = rect.Left + (fill ? fraction * rect.Width : rect.Width);
         Win3DVertex3f(rect.Left, 0.0f, rect.Bottom);
         Win3DVertex3f(right, 0.0f, rect.Bottom);
         Win3DVertex3f(right, 0.0f, rect.Top);
@@ -132,61 +124,55 @@ namespace
                       (unsigned char)(((int)colour.b * 3) / 4));
     }
 
-    Vector EdgeArrowPoint(Vector const& local)
-    {
-        // The arrow point at depth -1.3, as in DrawWaypointArrow but at 0.89 of the side edge or
-        // 0.855 of the top / bottom.
-        CSpaceCamera const* const ui = Win3DGetCamera();
-        double const absX = std::fabs((double)local.x);
-        double const absYAspect =
-            std::fabs((double)local.y) * (double)ui->Aspect;
-        Vector arrowPos;
-        arrowPos.z = EDGE_ARROW_DEPTH;
-        if (absYAspect < absX)
-        {
-            double edge = std::tan((double)ui->HalfFovXDeg *
-                                   (double)HUD_DEGREES_TO_RADIANS) *
-                          (double)(-EDGE_ARROW_DEPTH) * (double)SIDE_EDGE_FRACTION;
-            // Decomp-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
-            edge *= SpaceCameraHorPlusScale(ui);
-            if (!(local.x > 0.0f))
-                edge = -edge;
-            arrowPos.y = (float)(
-                ((double)local.y / (double)local.x) * edge);
-            arrowPos.x = (float)edge;
-        }
-        else
-        {
-            double edge = std::tan((double)ui->FovYDeg *
-                                   (double)HUD_DEGREES_TO_RADIANS) *
-                          (double)(-EDGE_ARROW_DEPTH) * (double)TOP_EDGE_FRACTION;
-            if (!(local.y > 0.0f))
-                edge = -edge;
-            arrowPos.y = (float)edge;
-            arrowPos.x = (float)(
-                (double)arrowPos.y /
-                ((double)local.y / (double)local.x));
-        }
-        return arrowPos;
-    }
+} // namespace
 
-    // The alpha of an arrow. A non-target fades from 500 (loot) or s_OffScreenFadeStart out by
-    // 0.001 per unit (NaN keeps 1); clamped to [0, 1], times 255 truncated.
-    int EdgeArrowAlpha(HUDContactRecord const* record, bool isTarget)
+// Through a side edge when |y| * aspect is below |x|, otherwise through the top or bottom. The
+// side is the negative one unless the coordinate is above 0.
+Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction)
+{
+    CSpaceCamera const* const ui = Win3DGetCamera();
+    double const slope = (double)local.y / local.x;
+    Vector arrowPos;
+    arrowPos.z = EDGE_ARROW_DEPTH;
+    if (std::fabs(local.y) * (double)ui->Aspect < std::fabs(local.x))
     {
-        double fade = 1.0;
+        double edge = std::tan((double)ui->HalfFovXDeg * HUD_DEGREES_TO_RADIANS) *
+                      -EDGE_ARROW_DEPTH * sideFraction;
+        // Decomp-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
+        edge *= SpaceCameraHorPlusScale(ui);
+        if (!(local.x > 0.0f))
+            edge = -edge;
+        arrowPos.x = (float)edge;
+        arrowPos.y = (float)(slope * edge);
+    }
+    else
+    {
+        double edge = std::tan((double)ui->FovYDeg * HUD_DEGREES_TO_RADIANS) *
+                      -EDGE_ARROW_DEPTH * topFraction;
+        if (!(local.y > 0.0f))
+            edge = -edge;
+        arrowPos.y = (float)edge;
+        arrowPos.x = (float)(arrowPos.y / slope);
+    }
+    return arrowPos;
+}
+
+// Helpers local to this file.
+namespace
+{
+    // The alpha of an arrow. A non-target fades from 500 (loot) or s_OffScreenFadeStart out by
+    // 0.001 per unit.
+    unsigned char EdgeArrowAlpha(HUDContactRecord const* record, bool isTarget)
+    {
+        float fade = 1.0f;
         if (!isTarget)
         {
             bool const loot = (record->TypeFlags & OBJ_LOOT) != 0;
             float const start = loot ? LOOT_ARROW_FADE_START : s_OffScreenFadeStart;
             if (record->Distance > start)
-                fade = 1.0 - ((double)record->Distance - (double)start) * ARROW_FADE_PER_METRE;
+                fade = std::max<float>(1.0f - (record->Distance - start) * ARROW_FADE_PER_METRE, 0.0f);
         }
-        if (fade < 0.0)
-            fade = 0.0;
-        if (fade > 1.0)
-            fade = 1.0;
-        return (int)(fade * (double)255.0f);
+        return (unsigned char)(fade * 255.0f);
     }
 } // namespace
 
@@ -238,8 +224,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         m_SelectPulse = 0.0f;
     }
 
-    int const alpha = EdgeArrowAlpha(record, isTarget);
-    ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, (unsigned char)alpha};
+    unsigned char const alpha = EdgeArrowAlpha(record, isTarget);
+    ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, alpha};
 
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
@@ -259,7 +245,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     }
     if (watched)
         color = g_NNPaletteAmber;
-    color.a = (unsigned char)alpha;
+    color.a = alpha;
 
     // The contact's centre in the listener camera's frame.
     ICamera* const listener = GetClientSoundListenerObject();
@@ -279,7 +265,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     Transform arrowXform;
     arrowXform.rotation = MultiplyMatrices(look, rotation);
 
-    Vector const arrowPos = EdgeArrowPoint(local);
+    Vector const arrowPos = EdgeArrowPoint(local, SIDE_EDGE_FRACTION, TOP_EDGE_FRACTION);
     arrowXform.translation = arrowPos;
 
     // The arrow's roll -- 0 for a waypoint, else HUDVectorAngle of the orientation's third
@@ -288,7 +274,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     float roll = 0.0f;
     if (!waypoint)
         roll = HUDVectorAngle(arrowXform.rotation.e[0][2], arrowXform.rotation.e[1][2]);
-    float const angle = (float)((double)roll + (double)PI_FLOAT - (double)ARROW_TILE_ANGLE_OFFSET);
+    float const angle = roll + PI_FLOAT - ARROW_TILE_ANGLE_OFFSET;
     Vector const* const point = &arrowPos;
 
     // A non-target's arrow at 0.05, unmirrored: the background then the arrow in color -- loot tiles
@@ -433,8 +419,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
                 const_cast<CEqObj*>(static_cast<CEqObj const*>(healthObject)), &shieldMax,
                 &shieldCur, &shieldActive);
             if (shieldMax > 0.0f)
-                shieldFraction = (float)((double)shieldCur /
-                                                    (double)shieldMax);
+                shieldFraction = shieldCur / shieldMax;
         }
     }
 

@@ -65,24 +65,13 @@ namespace
     };
 
     DecompExtended::Registration s_PickKeysRegistration(PICK_KEYS);
-
-    // The bracket test of PickUnderCursor and FindPickableNearCursor: the edges are computed in
-    // double, and each edge fails when unordered.
-    bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY)
-    {
-        double const mouseX = (double)cursorX;
-        double const mouseY = (double)cursorY;
-        if (!(mouseX >= (double)screen.x - (double)radius))
-            return false;
-        if (!(mouseX <= (double)radius + (double)screen.x))
-            return false;
-        if (!(mouseY >= (double)screen.y - (double)radius))
-            return false;
-        if (!(mouseY <= (double)radius + (double)screen.y))
-            return false;
-        return true;
-    }
 } // namespace
+
+bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY)
+{
+    return cursorX >= (double)screen.x - radius && cursorX <= (double)screen.x + radius &&
+           cursorY >= (double)screen.y - radius && cursorY <= (double)screen.y + radius;
+}
 
 // Keep the first eligible hit's root object together with the struck part's instance.
 // Retail: 0x0051ddd0
@@ -131,9 +120,9 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
         result.Instance = instance;
         Vector const* const cameraPos = camera->GetPosition();
         result.Point = hit.Point;
-        double const dx = (double)hit.Point.x - (double)cameraPos->x;
-        double const dy = (double)hit.Point.y - (double)cameraPos->y;
-        double const dz = (double)hit.Point.z - (double)cameraPos->z;
+        double const dx = (double)hit.Point.x - cameraPos->x;
+        double const dy = (double)hit.Point.y - cameraPos->y;
+        double const dz = (double)hit.Point.z - cameraPos->z;
         result.Distance = (float)std::sqrt(dz * dz + dy * dy + dx * dx);
         break;
     }
@@ -153,16 +142,12 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     double const length = std::sqrt((double)direction.y * direction.y +
                                     (double)direction.z * direction.z +
                                     (double)direction.x * direction.x);
-    double const scale = (double)s_PickRayLength / length;
-    direction.x = (float)((double)direction.x * scale);
-    direction.y = (float)((double)direction.y * scale);
-    direction.z = (float)((double)direction.z * scale);
+    double const scale = s_PickRayLength / length;
+    direction.x = (float)(direction.x * scale);
+    direction.y = (float)(direction.y * scale);
+    direction.z = (float)(direction.z * scale);
 
-    const Vector* const from = camera->GetPosition();
-    Vector to;
-    to.x = direction.x + from->x;
-    to.y = direction.y + from->y;
-    to.z = direction.z + from->z;
+    Vector const to = direction + *camera->GetPosition();
     CameraRayPickTo(out, camera, &to, ignore, skipCloaked);
     return out;
 }
@@ -281,9 +266,9 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
             m_PickID = nearObject->GetID();
             Vector const* const cameraPos = camera->GetPosition();
             Vector const& nearPos = nearObject->GetPosition();
-            double const dx = (double)nearPos.x - (double)cameraPos->x;
-            double const dy = (double)nearPos.y - (double)cameraPos->y;
-            double const dz = (double)nearPos.z - (double)cameraPos->z;
+            double const dx = (double)nearPos.x - cameraPos->x;
+            double const dy = (double)nearPos.y - cameraPos->y;
+            double const dz = (double)nearPos.z - cameraPos->z;
             hostileLimitSq = (float)(dz * dz + dx * dx + dy * dy);
         }
     }
@@ -296,10 +281,10 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 
     Vector const* const cameraPos = camera->GetPosition();
     Vector const& hostilePos = hostile->GetPosition();
-    double const dx = (double)hostilePos.x - (double)cameraPos->x;
-    double const dy = (double)hostilePos.y - (double)cameraPos->y;
-    double const dz = (double)hostilePos.z - (double)cameraPos->z;
-    if (dz * dz + dy * dy + dx * dx < (double)hostileLimitSq)
+    double const dx = (double)hostilePos.x - cameraPos->x;
+    double const dy = (double)hostilePos.y - cameraPos->y;
+    double const dz = (double)hostilePos.z - cameraPos->z;
+    if (dz * dz + dy * dy + dx * dx < hostileLimitSq)
     {
         m_PickID = hostile->GetID();
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -363,14 +348,11 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     {
         Vector center;
         float const radius = object->GetPhysicalRadiusR(center);
-        Vector offset;
-        offset.x = center.x - playerShip->GetPosition().x;
-        offset.y = center.y - playerShip->GetPosition().y;
-        offset.z = center.z - playerShip->GetPosition().z;
+        Vector const offset = center - playerShip->GetPosition();
         double const length = std::sqrt((double)offset.y * offset.y +
                                         (double)offset.z * offset.z +
                                         (double)offset.x * offset.x);
-        if (std::fabs(length - (double)radius) > (double)range)
+        if (std::fabs(length - radius) > range)
             outOfRange = true;
     }
 
@@ -390,14 +372,11 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
             {
                 Vector center;
                 float const radius = object->GetPhysicalRadiusR(center);
-                double const dx = (double)center.x -
-                                  (double)playerShip->GetPosition().x;
-                double const dy = (double)center.y -
-                                  (double)playerShip->GetPosition().y;
-                double const dz = (double)center.z -
-                                  (double)playerShip->GetPosition().z;
-                double const ratio =
-                    std::sqrt(dz * dz + dy * dy + dx * dx) / (double)radius;
+                Vector const& shipPos = playerShip->GetPosition();
+                double const dx = (double)center.x - shipPos.x;
+                double const dy = (double)center.y - shipPos.y;
+                double const dz = (double)center.z - shipPos.z;
+                double const ratio = std::sqrt(dz * dz + dy * dy + dx * dx) / radius;
                 if (ratio < RAY_PICK_MAX_RADII)
                     *outID = simple->GetID();
             }
@@ -501,14 +480,12 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    double const width = (double)(int)g_RenderSurfaceWidth;
-    double const height = (double)(int)g_RenderSurfaceHeight;
+    double const width = (int)g_RenderSurfaceWidth;
+    double const height = (int)g_RenderSurfaceHeight;
     float const halfWidth = (float)(width * 0.5);
-    float const cursorFracX =
-        (float)(((double)cursorX - (double)halfWidth) / width);
+    float const cursorFracX = (float)((cursorX - halfWidth) / width);
     float const halfHeight = (float)(height * 0.5);
-    float const cursorFracY =
-        (float)(((double)cursorY - (double)halfHeight) / height);
+    float const cursorFracY = (float)((cursorY - halfHeight) / height);
 
     // The scan list and the contact vector walked by one index.
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
@@ -528,12 +505,10 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
 
         // The contact's circle, in the same units and widened by 0.003, holds the cursor (NaN
         // fails).
-        double const dx = (double)cursorFracX -
-                          ((double)record.Screen.x - (double)halfWidth) / width;
-        double const dy = (double)cursorFracY -
-                          ((double)record.Screen.y - (double)halfHeight) / height;
-        double const r = (double)record.ScreenRadius / width;
-        if (!(r * r + (double)HOSTILE_PICK_SLACK_SQ > dy * dy + dx * dx))
+        double const dx = cursorFracX - ((double)record.Screen.x - halfWidth) / width;
+        double const dy = cursorFracY - ((double)record.Screen.y - halfHeight) / height;
+        double const r = record.ScreenRadius / width;
+        if (!(r * r + HOSTILE_PICK_SLACK_SQ > dy * dy + dx * dx))
             continue;
 
         // The nearest (ordered <).

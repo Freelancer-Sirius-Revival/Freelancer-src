@@ -10,6 +10,7 @@ struct CObject;
 struct CSolar;
 struct HUDContactRecord;
 struct IObjRW;
+struct Vector;
 
 // The depth of the HUD plane the labels and tiles are drawn on.
 constexpr float HUD_PLANE_DEPTH = -1.0f;
@@ -56,6 +57,16 @@ extern HUDContactRecord const* g_HUDHoverRecord;
 // The test every alert timer uses: only an ordered "below" stops; above, equal or unordered
 // goes on.
 bool NotBelow(double value, float limit);
+
+// The cursor lies inside the square of half size radius around screen, edges included.
+bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY);
+
+// Where the direction to local, a point in the listener camera's frame, leaves the view at depth
+// EDGE_ARROW_DEPTH, at the given fraction of the side edge or of the top / bottom edge.
+Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction);
+
+// The cursor lies within scale arrow-plane units of an edge arrow's point on the screen.
+bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale);
 
 // Queues a hazard voice line (NNVoiceEnqueue).
 void QueueHazardVoiceLine(unsigned voiceID);

@@ -22,7 +22,6 @@
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Common/ClientMath.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -46,8 +45,10 @@
 #include "Resources/StringIDs.h"
 #include "Space/HUD/HUD_Waypoint.h"
 #include "Common/FLIDMaker.h"
+#include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -204,25 +205,9 @@ namespace
         return base->Cobject();
     }
 
-    // Clamp to 0..255.
-    // Retail: 0x004104c0
-    int ClampByte(int value)
+    unsigned char DimChromeByte(unsigned char byte)
     {
-        if (value < 0)
-        {
-            return 0;
-        }
-        if (value > 0xff)
-        {
-            return 0xff;
-        }
-        return value;
-    }
-
-    // The product of an 8-bit integer and a float is exact in double, and ftol truncates.
-    int DimChromeByte(unsigned char byte)
-    {
-        return (int)((double)byte * (double)VIEW_WIRE_DIM);
+        return (unsigned char)(byte * VIEW_WIRE_DIM);
     }
 } // namespace
 
@@ -355,17 +340,9 @@ HUDSpherePick::HUDSpherePick()
 // Retail: 0x00422bc0
 void HUDSpherePick::Setup(Vector const* from, Vector const* to)
 {
-    // One reciprocal of the double-precision length, then each component scaled.
     Origin = *from;
-    Dir.x = to->x - Origin.x;
-    Dir.y = to->y - Origin.y;
-    Dir.z = to->z - Origin.z;
-    double const inverse = 1.0 / sqrt((double)Dir.x * Dir.x +
-                                      (double)Dir.y * Dir.y +
-                                      (double)Dir.z * Dir.z);
-    Dir.x = (float)(inverse * Dir.x);
-    Dir.y = (float)(inverse * Dir.y);
-    Dir.z = (float)(inverse * Dir.z);
+    Dir = *to - *from;
+    NormalizeX87(Dir);
     HitCount = 0;
     BestKey = 0.0f;
 }
@@ -536,14 +513,11 @@ ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage)
         return outColour;
     }
 
-    // The pulse phase is rounded to float, then flipped by the direction flag; R = ftol(255 * t)
-    // and G = ftol(R * t) are computed in double.
+    // The pulse phase, flipped by the direction flag.
     float const phase = NNUIPulsePhaseNorm();
-    double const level = NNUIPulseDirection() ? 1.0 - (double)phase
-                                               : (double)phase;
-    unsigned char const red = (unsigned char)(int)(255.0 * level);
-    unsigned char const green =
-        (unsigned char)(int)((double)red * level);
+    float const level = NNUIPulseDirection() ? 1.0f - phase : phase;
+    unsigned char const red = (unsigned char)(255.0f * level);
+    unsigned char const green = (unsigned char)(red * level);
     *outColour = {red, green, green, 0xff};
     return outColour;
 }
@@ -997,9 +971,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     Vector const axis = RotateVector(orientation, back);
     // Normalised inline: the reciprocal stays in double. X and Y are rounded to float;
     // Z is too, but the unrounded product feeds the plane offset.
-    double const inverse = 1.0 / sqrt((double)axis.x * axis.x +
-                                      (double)axis.y * axis.y +
-                                      (double)axis.z * axis.z);
+    double const inverse = 1.0 / LengthX87(axis);
     float const normalX = (float)(axis.x * inverse);
     float const normalY = (float)(axis.y * inverse);
     double const normalZExact = inverse * axis.z;
@@ -1421,18 +1393,16 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     Vector center;
     m_ViewCenter = *bounds.GetCenter(&center);
 
-    // The X span wins only when strictly larger (NaN takes Z); halved in double.
     float const spanX = bounds.Max.x - bounds.Min.x;
     float const spanZ = bounds.Max.z - bounds.Min.z;
-    float const span = (spanX > spanZ) ? spanX : spanZ;
-    m_ViewRadius = (float)((double)span * 0.5);
+    m_ViewRadius = std::max<float>(spanX, spanZ) * 0.5f;
 
-    // The chrome colour dimmed to 70 % per byte and clamped, packed as byte3 << 24 | byte0 << 16 | byte1 << 8 | byte2.
+    // The chrome colour dimmed to 70 % per byte, packed as byte3 << 24 | byte0 << 16 | byte1 << 8 | byte2.
     ColorRGBA8 const& chrome = g_HUDChromeColorRGBA;
-    unsigned const byte0 = (unsigned)ClampByte(DimChromeByte(chrome.r));
-    unsigned const byte1 = (unsigned)ClampByte(DimChromeByte(chrome.g));
-    unsigned const byte2 = (unsigned)ClampByte(DimChromeByte(chrome.b));
-    unsigned const byte3 = (unsigned)ClampByte(DimChromeByte(chrome.a));
+    unsigned const byte0 = DimChromeByte(chrome.r);
+    unsigned const byte1 = DimChromeByte(chrome.g);
+    unsigned const byte2 = DimChromeByte(chrome.b);
+    unsigned const byte3 = DimChromeByte(chrome.a);
     unsigned const tag = (byte3 << 24) | (byte0 << 16) | (byte1 << 8) | byte2;
 
     // Build the wireframe at a fixed detail level regardless of the target distance.
@@ -1535,83 +1505,43 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     SetViewportToHitBox(screenShift);
 
     // 1 / tan(35 degrees), computed once.
-    static float const invTanHalfFov = (float)(
-        1.0 / tan((double)VIEW_HALF_FOV_X * (double)HUD_DEGREES_TO_RADIANS));
+    static float const invTanHalfFov = 1.0f / tanf(VIEW_HALF_FOV_X * HUD_DEGREES_TO_RADIANS);
     m_ViewCamera.SetHalfFovX(VIEW_HALF_FOV_X);
 
     IObjRW* const viewed = WatchedObject(m_ViewObject);
-    Transform xform;
+    Transform const& viewedXform = viewed->GetTransform();
+
+    // m_ViewRadius * 1.1 / tan(35) away from the object's centre.
+    float distance = invTanHalfFov * m_ViewRadius * VIEW_DISTANCE_MARGIN;
+    Matrix rotation;
     if (!fixedOrbit)
     {
-        // m_ViewRadius * 1.1 / tan(35) away from the object's centre.
-        float const distance = (float)((double)invTanHalfFov *
-                                                  (double)m_ViewRadius *
-                                                  (double)VIEW_DISTANCE_MARGIN);
-        TransformSetIdentity(xform);
-
         // The CHUDItem target when it is a ship, else null. A null ship is dereferenced below.
         CObject* ship = CObjectOfWatcher(CHUDItem::m_Target);
         if (ship != nullptr && !IsObjectClass(ship, CObject::CLASS_SHIP))
         {
             ship = nullptr;
         }
-        Matrix const facing = GetDirectionMatrix(ship->GetTransform(), viewed->GetPosition());
-        xform.rotation = facing;
+        rotation = GetDirectionMatrix(ship->GetTransform(), viewed->GetPosition());
 
-        Transform const* const viewXform = &viewed->GetTransform();
-        Vector const center = TransformPoint(*viewXform, m_ViewCenter);
-        float const axis[3] = {xform.rotation.e[0][2], xform.rotation.e[1][2],
-                               xform.rotation.e[2][2]};
-        Vector offset;
-        ScaleVec3(&offset.x, axis, distance);
         // Loot stands four times as far.
         CObject* const viewedObject = GetViewCObject();
         if (viewedObject != nullptr &&
             IsObjectClass(viewedObject, CObject::CLASS_LOOT))
         {
-            offset.x = offset.x * LOOT_VIEW_DISTANCE_FACTOR;
-            offset.y = offset.y * LOOT_VIEW_DISTANCE_FACTOR;
-            offset.z = offset.z * LOOT_VIEW_DISTANCE_FACTOR;
+            distance *= LOOT_VIEW_DISTANCE_FACTOR;
         }
-        xform.translation.x = center.x + offset.x;
-        xform.translation.y = center.y + offset.y;
-        xform.translation.z = center.z + offset.z;
     }
     else
     {
-        // The object's own orientation with its y / z columns turned by -90 degrees (the
-        // float -pi/2 widened to double): per row,
-        // m1' = m1 cos + sin m2 and m2' = cos m2 - m1 sin.
-        Transform const* const objectXform = &viewed->GetTransform();
-        xform.rotation = objectXform->rotation;
-        xform.translation = {0.0f, 0.0f, 0.0f};
-        double const angle = (double)-HALF_PI_FLOAT;
-        double const cosValue = cos(angle);
-        double const sinValue = sin(angle);
-        for (int row = 0; row < 3; ++row)
-        {
-            double const m1 = (double)xform.rotation.e[row][1];
-            double const m2 = (double)xform.rotation.e[row][2];
-            xform.rotation.e[row][1] = (float)(m1 * cosValue + sinValue * m2);
-            xform.rotation.e[row][2] = (float)(cosValue * m2 - m1 * sinValue);
-        }
-
-        float const distance = (float)((double)invTanHalfFov *
-                                                  (double)m_ViewRadius *
-                                                  (double)VIEW_DISTANCE_MARGIN);
-        Transform const* const viewXform = &viewed->GetTransform();
-        Vector const center = TransformPoint(*viewXform, m_ViewCenter);
-        float const offsetX = xform.rotation.e[0][2] * distance;
-        float const offsetY = xform.rotation.e[1][2] * distance;
-        float const offsetZ = xform.rotation.e[2][2] * distance;
-        xform.translation.x = center.x + offsetX;
-        xform.translation.y = center.y + offsetY;
-        xform.translation.z = center.z + offsetZ;
+        // The object's own orientation turned by -90 degrees about its x axis.
+        rotation = MultiplyMatrices(viewedXform.rotation, RotationX(-HALF_PI_FLOAT));
     }
 
     m_ViewCamera.MarkViewDirty();
-    m_ViewCamera.WorldXform.rotation = xform.rotation;
-    m_ViewCamera.WorldXform.translation = xform.translation;
+    m_ViewCamera.WorldXform.rotation = rotation;
+    m_ViewCamera.WorldXform.translation =
+        TransformPoint(viewedXform, m_ViewCenter) + GetMatrixColumn(rotation, 2) * distance;
     Win3DSetViewport(AsCamera(&m_ViewCamera),
                      __FILE__, __LINE__);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
@@ -1641,18 +1571,16 @@ void CHUDTargetBase::SetViewportToHitBox(float screenShift)
     // Inset by an eighth of the box: its width on the left and the right, its height at the
     // top -- and its WIDTH again at the bottom. The products and sums stay in double.
     int const* const screen = Win3DGetCamera()->Viewport;
-    double const screenWidth = (double)(screen[2] - screen[0] + 1);
-    double const widthInset = (double)(right - left) * 0.125;
-    double const heightInset = (double)(bottom - top) * 0.125;
-    int const shiftedLeft =
-        (int)(screenWidth * (double)screenShift + (double)left);
-    int const shiftedRight =
-        (int)(screenWidth * (double)screenShift + (double)right);
+    double const screenWidth = screen[2] - screen[0] + 1;
+    double const widthInset = (right - left) * 0.125;
+    double const heightInset = (bottom - top) * 0.125;
+    int const shiftedLeft = (int)(screenWidth * screenShift + left);
+    int const shiftedRight = (int)(screenWidth * screenShift + right);
     int viewport[4];
-    viewport[0] = (int)((double)shiftedLeft + widthInset);
-    viewport[1] = (int)(heightInset + (double)top);
-    viewport[2] = (int)((double)shiftedRight - widthInset);
-    viewport[3] = (int)((double)bottom - widthInset);
+    viewport[0] = (int)(shiftedLeft + widthInset);
+    viewport[1] = (int)(top + heightInset);
+    viewport[2] = (int)(shiftedRight - widthInset);
+    viewport[3] = (int)(bottom - widthInset);
     m_ViewCamera.SetViewportEx(viewport, 1);
 }
 
@@ -1693,10 +1621,10 @@ void CHUDTargetBase::ColourGroupParts()
             colour = *HUDDamageColor(&damaged, damage);
         }
 
-        colour.r = (unsigned char)ClampByte(DimChromeByte(colour.r));
-        colour.g = (unsigned char)ClampByte(DimChromeByte(colour.g));
-        colour.b = (unsigned char)ClampByte(DimChromeByte(colour.b));
-        colour.a = (unsigned char)ClampByte(DimChromeByte(colour.a));
+        colour.r = DimChromeByte(colour.r);
+        colour.g = DimChromeByte(colour.g);
+        colour.b = DimChromeByte(colour.b);
+        colour.a = DimChromeByte(colour.a);
 
         // The sub-target pulses unless the mouse may not pick.
         if (m_SubTargetID == group->GetID() && !HUDIsMousePickBlocked())

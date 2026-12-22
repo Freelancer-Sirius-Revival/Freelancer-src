@@ -64,10 +64,12 @@
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3DRenderables.h"
+#include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 #include "HUDTargetableObjectsInternal.h"
 
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -113,7 +115,7 @@ namespace
 
     // A waypoint's label sits this many bracket radii above the bracket's centre; a player
     // ship's name this many pixels above its bracket.
-    constexpr double WAYPOINT_LABEL_RADII = 1.1;
+    constexpr float WAYPOINT_LABEL_RADII = 1.1f;
     constexpr float PLAYER_NAME_GAP = 2.0f;
 
     // The waypoint arrow sits at this fraction of the screen edge.
@@ -128,7 +130,7 @@ namespace
     // A target bracket of radius 0 shrinks the reticle by this fraction, one of
     // PROJECT_RADIUS_MAX keeps it whole; the select pulse grows the reticle from
     // SELECT_PULSE_START_SCALE.
-    constexpr double RETICLE_SHRINK = 0.25;
+    constexpr float RETICLE_SHRINK = 0.25f;
     constexpr float SELECT_PULSE_START_SCALE = 0.25f;
 
     // The reticle's corner and hat tile offsets from its centre at rest.
@@ -146,7 +148,7 @@ namespace
     constexpr float WAYPOINT_FADE_FACTOR = 4.0f;
     constexpr float WAYPOINT_FADE_START = 0.01f;
     constexpr float WAYPOINT_FADE_RATE = 3.44828f;
-    constexpr double WAYPOINT_TILE_CENTRE_ALPHA = 150.0;
+    constexpr float WAYPOINT_TILE_CENTRE_ALPHA = 150.0f;
 
     // A waypoint's bars sit this much right of and below the reticle centre.
     constexpr float WAYPOINT_BARS_OFFSET_X = 0.003f;
@@ -746,25 +748,25 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     // The distance to the player, summed as x*x + z*z + y*y in double and stored every time.
     IObjRW* const player = GetPlayerObjRW();
     Vector const& playerPos = player->GetPosition();
-    double const dx = (double)playerPos.x - (double)world->x;
-    double const dy = (double)playerPos.y - (double)world->y;
-    double const dz = (double)playerPos.z - (double)world->z;
+    double const dx = (double)playerPos.x - world->x;
+    double const dy = (double)playerPos.y - world->y;
+    double const dz = (double)playerPos.z - world->z;
     double const distance = std::sqrt(dx * dx + dz * dz + dy * dy);
     *outDistance = (float)distance;
     if (!onScreen)
         return false;
 
     // A NaN scale takes the far branch; the radius is stored rounded.
-    double const scale = distance / (double)radius * (double)PROJECT_SCALE_MUL;
-    double numer = (double)s_ProjectNumerFar;
-    if (scale < (double)PROJECT_SCALE_GATE)
+    double const scale = distance / radius * PROJECT_SCALE_MUL;
+    double numer = s_ProjectNumerFar;
+    if (scale < PROJECT_SCALE_GATE)
         numer = PROJECT_NUMER_NEAR_MUL * scale + PROJECT_NUMER_NEAR_ADD;
     double const screenRadius = numer / scale;
     *outScreenRadius = (float)screenRadius;
     // The unrounded double is what gets compared for the [s_BracketRadiusMin, 100] clamp.
-    if (screenRadius < (double)s_BracketRadiusMin)
+    if (screenRadius < s_BracketRadiusMin)
         *outScreenRadius = s_BracketRadiusMin;
-    else if (screenRadius > (double)PROJECT_RADIUS_MAX)
+    else if (screenRadius > PROJECT_RADIUS_MAX)
         *outScreenRadius = PROJECT_RADIUS_MAX;
     return true;
 }
@@ -944,16 +946,7 @@ void CHUDTargetableObjects::RebuildContacts()
         record.Distance = distance;
         record.OnScreen = true;
 
-        // The cursor inside the bracket box, edges included; the edges are computed in double.
-        double const mouseX = (double)cursorX;
-        double const mouseY = (double)cursorY;
-        if (!(mouseX >= (double)screen.x - (double)screenRadius))
-            continue;
-        if (!(mouseX <= (double)screen.x + (double)screenRadius))
-            continue;
-        if (!(mouseY >= (double)screen.y - (double)screenRadius))
-            continue;
-        if (!(mouseY <= (double)screen.y + (double)screenRadius))
+        if (!CursorInBracket(screen, screenRadius, cursorX, cursorY))
             continue;
 
         // With a candidate, a larger (or unordered) radius takes it; then any radius but an equal
@@ -1008,10 +1001,10 @@ void CHUDTargetableObjects::PickRayContact(IObjRW* player)
     Vector rayCenter;
     float const rayRadius = rayTarget->GetPhysicalRadiusR(rayCenter);
     Vector const& playerPos = player->GetPosition();
-    double const dx = (double)rayCenter.x - (double)playerPos.x;
-    double const dy = (double)rayCenter.y - (double)playerPos.y;
-    double const dz = (double)rayCenter.z - (double)playerPos.z;
-    double const ratio = std::sqrt(dx * dx + dz * dz + dy * dy) / (double)rayRadius;
+    double const dx = (double)rayCenter.x - playerPos.x;
+    double const dy = (double)rayCenter.y - playerPos.y;
+    double const dz = (double)rayCenter.z - playerPos.z;
+    double const ratio = std::sqrt(dx * dx + dz * dz + dy * dy) / rayRadius;
     // Only an ordered ratio < RAY_PICK_MAX_RADII goes on; NaN stops.
     if (!(ratio < RAY_PICK_MAX_RADII))
         return;
@@ -1114,7 +1107,7 @@ namespace
 // goes on.
 bool NotBelow(double value, float limit)
 {
-    return !(value < (double)limit);
+    return !(value < limit);
 }
 
 // Rebuild contacts from the cursor ray and scanner before drawing the overlay.
@@ -1191,12 +1184,11 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
 // (IsHUDRadiationZoneWarningOn): shown when the warning is on and the phase is off.
 void CHUDTargetableObjects::UpdateRadiationAlert()
 {
-    double const radiationTimer =
-        GetClientFrameTimeCapped() + (double)m_RadiationBlinkTimer;
+    double const radiationTimer = GetClientFrameTimeCapped() + m_RadiationBlinkTimer;
     m_RadiationBlinkTimer = (float)radiationTimer;
     if (NotBelow(radiationTimer, RADIATION_BLINK_SECONDS))
     {
-        m_RadiationBlinkTimer = (float)(radiationTimer - (double)RADIATION_BLINK_SECONDS);
+        m_RadiationBlinkTimer = (float)(radiationTimer - RADIATION_BLINK_SECONDS);
         m_RadiationBlinkOn = !m_RadiationBlinkOn;
         m_RadiationAlert->SetVisible(IsHUDRadiationZoneWarningOn() && !m_RadiationBlinkOn);
     }
@@ -1272,18 +1264,9 @@ bool CHUDTargetableObjects::IsRayObjectOutOfRange(IObjRW* player)
     float const rangeLimit = m_Scanner->GetRadarRange();
     if (!(rangeLimit < g_DefaultRadarRange))
         return false;
-    // Summed x, y, z.
     Vector center;
     float const radius = m_RayObject->GetPhysicalRadiusR(center);
-    Vector const& playerPos = player->GetPosition();
-    Vector offset;
-    offset.x = center.x - playerPos.x;
-    offset.y = center.y - playerPos.y;
-    offset.z = center.z - playerPos.z;
-    double const length = std::sqrt((double)offset.x * offset.x +
-                                    (double)offset.y * offset.y +
-                                    (double)offset.z * offset.z);
-    return std::fabs(length - (double)radius) > (double)rangeLimit;
+    return std::fabs(LengthX87(center - player->GetPosition()) - radius) > rangeLimit;
 }
 
 // The tooltip of the bracketed contact, else of the ray object within radar range. None for a
@@ -1327,39 +1310,10 @@ void CHUDTargetableObjects::FeedToolTipUnderCursor(IObjRW* player)
 // Helpers local to this file.
 namespace
 {
-    // DrawContactBracket's corner cut: corner + (toward - corner) * scale. The difference is rounded to
-    // floats; x and y are scaled and added in double with one rounding at the store, z is
-    // rounded to float after the scale and then added.
+    // DrawContactBracket's corner cut.
     Vector BracketCutPoint(Vector const& corner, Vector const& toward, float scale)
     {
-        float const deltaX = toward.x - corner.x;
-        float const deltaY = toward.y - corner.y;
-        float const deltaZ = toward.z - corner.z;
-        Vector out;
-        out.x = (float)((double)corner.x +
-                                   (double)deltaX * (double)scale);
-        out.y = (float)((double)corner.y +
-                                   (double)deltaY * (double)scale);
-        float const scaledZ = (float)((double)deltaZ * (double)scale);
-        out.z = corner.z + scaledZ;
-        return out;
-    }
-
-    // The one cut (the hostile bracket's first) that rounds all three scaled components to float
-    // and adds the corner afterwards (Vector::operator+=).
-    Vector BracketCutPointRounded(Vector const& corner, Vector const& toward, float scale)
-    {
-        float const deltaX = toward.x - corner.x;
-        float const deltaY = toward.y - corner.y;
-        float const deltaZ = toward.z - corner.z;
-        Vector out;
-        out.x = (float)((double)deltaX * (double)scale);
-        out.y = (float)((double)deltaY * (double)scale);
-        out.z = (float)((double)deltaZ * (double)scale);
-        out.x = corner.x + out.x;
-        out.y = corner.y + out.y;
-        out.z = corner.z + out.z;
-        return out;
+        return corner + (toward - corner) * scale;
     }
 
     Vector MakeVector(float x, float y, float z)
@@ -1373,6 +1327,22 @@ namespace
                          unsigned long edgeColor)
     {
         Win3DImmedDrawLine(&a, &b, color, edgeColor, BRACKET_LINE_WIDTH);
+    }
+
+    // The two side marks of a bracket: a bar of half height arm on each side and a slant from each
+    // bar end, two arms across and inset towards the middle.
+    void DrawBracketSideMarks(Vector const& screen, float radius, float arm, float inset,
+                              unsigned long color, unsigned long edgeColor)
+    {
+        for (float const side : {-1.0f, 1.0f})
+        {
+            Vector const top = screen + Vector{side * radius, arm, 0.0f};
+            Vector const bottom = screen + Vector{side * radius, -arm, 0.0f};
+            float const across = -side * 2.0f * arm;
+            DrawBracketLine(bottom, top, color, edgeColor);
+            DrawBracketLine(bottom, bottom + Vector{across, inset, 0.0f}, color, edgeColor);
+            DrawBracketLine(top, top + Vector{across, -inset, 0.0f}, color, edgeColor);
+        }
     }
 
     // Whether a contact may get a lead mark: a ship only when hostile, a guided munition only when
@@ -1404,24 +1374,20 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
                                               ColorRGBA8 const& colour, bool hostile,
                                               bool watchListed)
 {
-    // Nothing for a radius that equals 0.0 (NaN goes on).
     float const radius = record->ScreenRadius;
-    if ((double)radius == 0.0)
+    if (radius == 0.0f)
         return;
 
     // The four corners, Screen + (+-R, +-R, 0), named by the signs of their x and y offsets.
-    float const negRadius = -radius;
     Vector const& screen = record->Screen;
-    Vector const cornerNP = MakeVector(screen.x + negRadius, screen.y + radius, screen.z + 0.0f);
-    Vector const cornerPP = MakeVector(screen.x + radius, screen.y + radius, screen.z + 0.0f);
-    Vector const cornerPN = MakeVector(screen.x + radius, screen.y + negRadius, screen.z + 0.0f);
-    Vector const cornerNN = MakeVector(screen.x + negRadius, screen.y + negRadius, screen.z + 0.0f);
+    Vector const cornerNP = screen + Vector{-radius, radius, 0.0f};
+    Vector const cornerPP = screen + Vector{radius, radius, 0.0f};
+    Vector const cornerPN = screen + Vector{radius, -radius, 0.0f};
+    Vector const cornerNN = screen + Vector{-radius, -radius, 0.0f};
 
     // The arm fraction, 0.2 at the smallest radius falling by 0.15 up to 100.
-    double const falloff = ((double)radius - (double)s_BracketRadiusMin) *
-                           (double)BRACKET_ARM_FRACTION_DROP /
-                           ((double)PROJECT_RADIUS_MAX - (double)s_BracketRadiusMin);
-    float scale = (float)((double)BRACKET_ARM_FRACTION - falloff);
+    float const scale = BRACKET_ARM_FRACTION - (radius - s_BracketRadiusMin) * BRACKET_ARM_FRACTION_DROP /
+                                                   (PROJECT_RADIUS_MAX - s_BracketRadiusMin);
 
     // The colour as A:R:G:B and the same with alpha 0.
     unsigned long edgeColor = ((unsigned long)colour.r << 16) |
@@ -1432,7 +1398,7 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     if (hostile)
     {
         // The four corners cut off diagonally.
-        Vector const cutA = BracketCutPointRounded(cornerNN, cornerPN, scale);
+        Vector const cutA = BracketCutPoint(cornerNN, cornerPN, scale);
         Vector const cutB = BracketCutPoint(cornerNN, cornerNP, scale);
         DrawBracketLine(cutA, cutB, lineColor, edgeColor);
         Vector const leftLow = cutB;
@@ -1483,59 +1449,15 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
             edgeColor = WATCH_LISTED_BLUE;
         }
 
-        // arm = scale * radius; the mark is 2 * arm wide and its inner ends close in by a quarter
-        // of that. width and inset come from the unrounded double.
-        double const armExact = (double)scale * (double)radius;
-        scale = (float)armExact;
-        float width = (float)(armExact + armExact);
-        float const inset = (float)((armExact + armExact) * 0.25);
-        float const negArm = -scale;
-
-        // The left mark, bar then its two slants.
-        Vector const leftBottom = MakeVector(screen.x + negRadius, negArm + screen.y, screen.z);
-        Vector const leftTop = MakeVector(screen.x + negRadius, screen.y + scale, screen.z);
-        DrawBracketLine(leftBottom, leftTop, lineColor, edgeColor);
-        DrawBracketLine(leftBottom, MakeVector(leftBottom.x + width, leftBottom.y + inset, screen.z),
-                        lineColor, edgeColor);
-        float const negInset = -inset;
-        DrawBracketLine(leftTop, MakeVector(leftTop.x + width, leftTop.y + negInset, screen.z),
-                        lineColor, edgeColor);
-
-        // The right mark, mirrored.
-        Vector const rightTop = MakeVector(screen.x + radius, screen.y + scale, screen.z);
-        Vector const rightBottom = MakeVector(screen.x + radius, negArm + screen.y, screen.z);
-        DrawBracketLine(rightBottom, rightTop, lineColor, edgeColor);
-        width = -width;
-        DrawBracketLine(rightBottom, MakeVector(width + rightBottom.x, rightBottom.y + inset, screen.z),
-                        lineColor, edgeColor);
-        DrawBracketLine(rightTop, MakeVector(width + rightTop.x, rightTop.y + negInset, screen.z),
-                        lineColor, edgeColor);
+        // The slants close in by half an arm.
+        float const arm = scale * radius;
+        DrawBracketSideMarks(screen, radius, arm, arm * 0.5f, lineColor, edgeColor);
     }
     else if (watchListed)
     {
-        // A watch-listed object's marks close to a point: the slants end arm in from each bar
-        // end, 2 * arm across (the colours are rebuilt from color, the same values as above).
-        double const armExact = (double)scale * (double)radius;
-        scale = (float)armExact;
-        float const width = (float)(armExact + armExact);
-        float const negArm = -scale;
-
-        Vector const leftTop = MakeVector(negRadius + screen.x, screen.y + scale, screen.z);
-        Vector const leftBottom = MakeVector(negRadius + screen.x, negArm + screen.y, screen.z);
-        DrawBracketLine(leftBottom, leftTop, lineColor, edgeColor);
-        DrawBracketLine(leftBottom, MakeVector(leftBottom.x + width, leftBottom.y + scale, screen.z),
-                        lineColor, edgeColor);
-        DrawBracketLine(leftTop, MakeVector(leftTop.x + width, leftTop.y + negArm, screen.z),
-                        lineColor, edgeColor);
-
-        Vector const rightTop = MakeVector(screen.x + radius, screen.y + scale, screen.z);
-        Vector const rightBottom = MakeVector(screen.x + radius, negArm + screen.y, screen.z);
-        DrawBracketLine(rightBottom, rightTop, lineColor, edgeColor);
-        float const negWidth = -width;
-        DrawBracketLine(rightBottom, MakeVector(negWidth + rightBottom.x, rightBottom.y + scale, screen.z),
-                        lineColor, edgeColor);
-        DrawBracketLine(rightTop, MakeVector(negWidth + rightTop.x, rightTop.y + negArm, screen.z),
-                        lineColor, edgeColor);
+        // A watch-listed object's marks close to a point.
+        float const arm = scale * radius;
+        DrawBracketSideMarks(screen, radius, arm, arm, lineColor, edgeColor);
     }
 }
 
@@ -1623,18 +1545,13 @@ void CHUDTargetableObjects::DrawContactMarkers()
                 color = g_NNPaletteAmber;
 
             // The alpha fades with distance (1.25 - 0.0004 * distance), halved for loot, clamped
-            // to [0, 1] with NaN left as is, and the alpha byte scaled by it (truncated). Without
-            // s_ShowUnhoveredMarkers the fade is 0.
-            double fade = (double)s_MarkerFadeIntercept -
-                          (double)record.Distance * (double)s_MarkerFadeSlope;
+            // to [0, 1]. Without s_ShowUnhoveredMarkers it is 0.
+            float fade = s_MarkerFadeIntercept - record.Distance * s_MarkerFadeSlope;
             if (lootFlag != 0)
-                fade *= (double)0.5f;
-            if (fade < 0.0 || !s_ShowUnhoveredMarkers)
-                fade = 0.0;
-            else if (fade > 1.0)
-                fade = 1.0;
-            color.a = (unsigned char)(
-                (int)((double)(int)color.a * fade));
+                fade *= 0.5f;
+            if (!s_ShowUnhoveredMarkers)
+                fade = 0.0f;
+            color.a = (unsigned char)(color.a * std::clamp(fade, 0.0f, 1.0f));
         }
 
         // The bracket for ships and loot, the best-path object and watch-listed objects.
@@ -1663,25 +1580,12 @@ void CHUDTargetableObjects::DrawContactMarkers()
 // Helpers local to this file.
 namespace
 {
-    // The reticle label point: a screen point onto the Win3D camera's near plane (each
-    // coordinate rounded to float), then scaled by -1.0 / z to depth 1. screenY arrives as an
-    // unrounded double.
-    Vector ReticleLabelPoint(double screenX, double screenY)
+    // The reticle label point: a screen point on the HUD plane of the Win3D camera.
+    Vector ReticleLabelPoint(float screenX, float screenY)
     {
         CSpaceCamera const* const ui = Win3DGetCamera();
-        float const x = (float)(
-            (screenX - (double)ui->ScreenCenterX) *
-            ((double)ui->ZNear / (double)ui->XScale));
-        float const y = (float)(
-            (screenY - (double)ui->ScreenCenterY) *
-            ((double)ui->ZNear / (double)ui->YScale));
-        float const z = -ui->ZNear;
-        double const scale = (double)HUD_PLANE_DEPTH / (double)z;
-        Vector out;
-        out.x = (float)((double)x * scale);
-        out.y = (float)((double)y * scale);
-        out.z = (float)(scale * (double)z);
-        return out;
+        return {(screenX - ui->ScreenCenterX) / ui->XScale,
+                (screenY - ui->ScreenCenterY) / ui->YScale, HUD_PLANE_DEPTH};
     }
 
     // The reticle label draw: the range text control's FontString is swapped for label for one
@@ -1876,10 +1780,8 @@ void CHUDTargetableObjects::DrawTargetReticle()
             continue;
         if (!(record.Distance < s_PlayerNameDistance))
             continue;
-        double const labelY = (double)record.Screen.y -
-                              (double)record.ScreenRadius -
-                              (double)PLAYER_NAME_GAP;
-        Vector const point = ReticleLabelPoint((double)record.Screen.x, labelY);
+        Vector const point = ReticleLabelPoint(
+            record.Screen.x, record.Screen.y - record.ScreenRadius - PLAYER_NAME_GAP);
         CObject const* const object = contact->Cobject();
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
             continue;
@@ -1906,9 +1808,8 @@ void CHUDTargetableObjects::DrawWaypoint(HUDContactRecord const* record, FontStr
         return;
     }
     DrawWaypointMarker(record, g_NNPaletteViolet);
-    double const labelY = (double)record->Screen.y -
-                          (double)record->ScreenRadius * WAYPOINT_LABEL_RADII;
-    Vector const point = ReticleLabelPoint((double)record->Screen.x, labelY);
+    Vector const point = ReticleLabelPoint(
+        record->Screen.x, record->Screen.y - record->ScreenRadius * WAYPOINT_LABEL_RADII);
     DrawReticleLabel(m_ReticleRangeText, label, point);
 }
 
@@ -1974,41 +1875,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     const Transform frame = listener->GetTransform();
     Vector const local = InverseTransformPoint(frame, record->World);
 
-    // The arrow sits where the direction leaves the view, at depth -1.3: through a side edge
-    // when |y| * aspect is below |x| (ordered), at x = +-tan(HalfFovXDeg) * 1.3 * 0.945 with y
-    // on the line (negative unless x > 0, NaN included); otherwise through the top or bottom at
-    // y = +-tan(FovYDeg) * 1.3 * 0.945 with x on the line.
-    CSpaceCamera const* const ui = Win3DGetCamera();
-    double const absX = std::fabs((double)local.x);
-    double const absYAspect =
-        std::fabs((double)local.y) * (double)ui->Aspect;
-    Vector arrowPos;
-    arrowPos.z = EDGE_ARROW_DEPTH;
-    if (absYAspect < absX)
-    {
-        double edge = std::tan((double)ui->HalfFovXDeg *
-                               (double)HUD_DEGREES_TO_RADIANS) *
-                      (double)(-EDGE_ARROW_DEPTH) * (double)WAYPOINT_ARROW_EDGE_FRACTION;
-        // Decomp-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
-        edge *= SpaceCameraHorPlusScale(ui);
-        if (!(local.x > 0.0f))
-            edge = -edge;
-        arrowPos.y = (float)(
-            ((double)local.y / (double)local.x) * edge);
-        arrowPos.x = (float)edge;
-    }
-    else
-    {
-        double edge = std::tan((double)ui->FovYDeg *
-                               (double)HUD_DEGREES_TO_RADIANS) *
-                      (double)(-EDGE_ARROW_DEPTH) * (double)WAYPOINT_ARROW_EDGE_FRACTION;
-        if (!(local.y > 0.0f))
-            edge = -edge;
-        arrowPos.y = (float)edge;
-        arrowPos.x = (float)(
-            (double)arrowPos.y /
-            ((double)local.y / (double)local.x));
-    }
+    Vector const arrowPos =
+        EdgeArrowPoint(local, WAYPOINT_ARROW_EDGE_FRACTION, WAYPOINT_ARROW_EDGE_FRACTION);
 
     // With both waypoint tiles, the background and the arrow.
     if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
@@ -2018,29 +1886,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
         NNMontageDrawTileAt(m_WaypointArrow, &arrowPos, g_NNPaletteViolet, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
-    // The arrow's point through the Win3D camera; when the cursor lies within the pick radius of
-    // it ("farther" or NaN leaves), the record becomes the hover pick
-    // and the forced pick is cleared.
-    float screenX = 0.0f;
-    float screenY = 0.0f;
-    float screenZ = 0.0f;
-    if (!AsCamera(Win3DGetCamera())->Project(&screenX, &screenY, &screenZ, &arrowPos))
-        return;
-    int cursorX = 0;
-    int cursorY = 0;
-    int cursorZ = 0;
-    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    float const screenZCopy = screenZ;
-    float const deltaX = (float)((double)screenX - cursorX);
-    double const deltaY = (double)screenY - cursorY;
-    double const deltaZ = (double)screenZ - (double)screenZCopy;
-    double const cursorDistance =
-        std::sqrt(deltaZ * deltaZ + deltaY * deltaY +
-                  (double)deltaX * (double)deltaX);
-    double const pickRadius = (double)HUD_PLANE_DEPTH / (double)EDGE_ARROW_DEPTH *
-                              (double)WAYPOINT_ARROW_PICK_SCALE / (double)ui->ZNear *
-                              (double)ui->ZNear * (double)ui->XScale;
-    if (!(pickRadius >= cursorDistance))
+    // The cursor over the arrow makes the record the hover pick and clears the forced pick.
+    if (!IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
         return;
     g_HUDHoverRecord = record;
     g_HUDPickOverrideID = 0;
@@ -2054,13 +1901,7 @@ namespace
     // Left + Width.
     void EmitReticleBarQuad(HUDMeshRect const& rect, float fraction, bool fill)
     {
-        float right;
-        if (fill)
-            right = (float)((double)fraction * (double)rect.Width +
-                                       (double)rect.Left);
-        else
-            right = (float)((double)rect.Left +
-                                       (double)rect.Width);
+        float const right = rect.Left + (fill ? fraction * rect.Width : rect.Width);
         Win3DVertex3f(rect.Left, rect.Bottom, 0.0f);
         Win3DVertex3f(right, rect.Bottom, 0.0f);
         Win3DVertex3f(right, rect.Top, 0.0f);
@@ -2099,7 +1940,7 @@ void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector co
     int range = distance;
     if (radius > 0.0f)
     {
-        range = (int)((double)distance - (double)radius);
+        range = (int)((double)distance - radius);
         if (range < 0)
             range = 0;
     }
@@ -2162,51 +2003,34 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     bool const hat = record->WatchListed || record->IsBestPath;
 
     // The reticle scale from the bracket size; the corner and hat offsets at rest.
-    float scale = (float)(
-        1.0 - (1.0 - (double)record->ScreenRadius / (double)PROJECT_RADIUS_MAX) * RETICLE_SHRINK);
+    float scale = 1.0f - (1.0f - record->ScreenRadius / PROJECT_RADIUS_MAX) * RETICLE_SHRINK;
     Vector corner = {RETICLE_CORNER_X, RETICLE_CORNER_Y, 0.0f};
-    float hatX = RETICLE_HAT_X;
-    float hatY = 0.0f;
-    float hatZ = 0.0f;
+    Vector hatOffset = {RETICLE_HAT_X, 0.0f, 0.0f};
 
-    // For s_SelectPulseSeconds after a target change (ordered "below") the select pulse: the lock
-    // sound on its first frame, the pulse advanced by the frame time; while the unrounded fraction
-    // is below 1 the scale eases in from 0.25 (only when above it) and both offsets grow with the
-    // fraction (the zero components become 0 * fraction).
+    // For s_SelectPulseSeconds after a target change the select pulse: the lock sound on its first
+    // frame, the pulse advanced by the frame time; while the fraction is below 1 the scale eases in
+    // from 0.25 (only when above it) and both offsets grow with the fraction.
     if (m_SelectPulse < s_SelectPulseSeconds)
     {
         if (m_SelectPulse == 0.0f)
             PlayOrRewindUISoundSlot(UI_SOUND_TARGET_EXPAND_BRACKETS);
-        double const pulse = GetClientFrameTimeCapped() + (double)m_SelectPulse;
-        m_SelectPulse = (float)pulse;
-        double const fraction = pulse / (double)s_SelectPulseSeconds;
-        if (fraction < 1.0)
+        m_SelectPulse = (float)(GetClientFrameTimeCapped() + m_SelectPulse);
+        float const fraction = m_SelectPulse / s_SelectPulseSeconds;
+        if (fraction < 1.0f)
         {
             if (scale > SELECT_PULSE_START_SCALE)
-                scale = (float)(((double)scale - (double)SELECT_PULSE_START_SCALE) *
-                                               fraction +
-                                           (double)SELECT_PULSE_START_SCALE);
-            corner.x = (float)((double)RETICLE_CORNER_X * fraction);
-            corner.y = (float)((double)RETICLE_CORNER_Y * fraction);
-            float const zero = (float)((double)0.0f * fraction);
-            corner.z = zero;
-            hatX = (float)(fraction * (double)RETICLE_HAT_X);
-            hatY = zero;
-            hatZ = zero;
+                scale = SELECT_PULSE_START_SCALE + (scale - SELECT_PULSE_START_SCALE) * fraction;
+            corner *= fraction;
+            hatOffset *= fraction;
         }
     }
 
-    // The bracket centre on the Win3D camera's near plane, scaled to depth 1.
-    Vector const p = ReticleLabelPoint((double)record->Screen.x,
-                                       (double)record->Screen.y);
+    // The bracket centre on the HUD plane.
+    Vector const p = ReticleLabelPoint(record->Screen.x, record->Screen.y);
 
     // The reticle transform -- the identity scaled by scale at p.
     Transform reticle;
-    for (int row = 0; row < 3; ++row)
-    {
-        for (int column = 0; column < 3; ++column)
-            reticle.rotation.e[row][column] = (row == column) ? 1.0f : 0.0f;
-    }
+    MatrixSetIdentity(reticle.rotation);
     reticle.rotation = ScaleMatrix(reticle.rotation, scale);
     reticle.translation = p;
 
@@ -2240,9 +2064,9 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     // null tile draws nothing (NNMontageDrawTileAt answers false).
     if (hat && !waypoint)
     {
-        Vector const hatLeft = MakeVector(p.x - hatX, p.y - hatY, p.z - hatZ);
+        Vector const hatLeft = p - hatOffset;
         NNMontageDrawTileAt(m_CurrentTargetHat, &hatLeft, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
-        Vector const hatRight = MakeVector(hatX + p.x, hatY + p.y, hatZ + p.z);
+        Vector const hatRight = p + hatOffset;
         NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
     }
 
@@ -2266,18 +2090,14 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(simple)),
                                      &shieldMax, &shieldCur, &shieldActive);
             if (shieldMax > 0.0f)
-                shieldFraction = (float)((double)shieldCur /
-                                                    (double)shieldMax);
+                shieldFraction = shieldCur / shieldMax;
         }
     }
 
     // A waypoint's bars sit 0.003 right and 0.04 down.
     if (waypoint)
     {
-        reticle.translation.x = (float)((double)reticle.translation.x +
-                                                   (double)WAYPOINT_BARS_OFFSET_X);
-        reticle.translation.y = (float)((double)reticle.translation.y -
-                                                   (double)WAYPOINT_BARS_OFFSET_Y);
+        reticle.translation += Vector{WAYPOINT_BARS_OFFSET_X, -WAYPOINT_BARS_OFFSET_Y, 0.0f};
     }
 
     DrawReticleBars(reticle, healthBar, shieldActive, health, shieldFraction);
@@ -2286,17 +2106,13 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     // reticle height and the waypoint / best-path caption at 0.8, both scaled, above p -- and
     // nothing else.
     unsigned const recordType = record->TypeFlags;
-    double const reticleHeight = (double)m_ReticleRect.Top;
-    double const reticleWidth = (double)m_ReticleRect.Width;
+    float const reticleHeight = m_ReticleRect.Top;
+    float const reticleWidth = m_ReticleRect.Width;
     if ((recordType & OBJ_WAYPOINT) != 0)
     {
-        Vector const rangePoint = WithY(
-            p, (float)(reticleHeight * (double)0.4f * (double)scale +
-                                  (double)p.y));
+        Vector const rangePoint = WithY(p, p.y + reticleHeight * 0.4f * scale);
         DrawRangeLabel(0.0f, (int)record->Distance, &rangePoint);
-        Vector const captionPoint = WithY(
-            p, (float)(reticleHeight * (double)0.8f * (double)scale +
-                                  (double)p.y));
+        Vector const captionPoint = WithY(p, p.y + reticleHeight * 0.8f * scale);
         DrawReticleLabel(m_ReticleRangeText,
                          record->IsWaypoint ? &m_WaypointLabel : &m_BestPathLabel, captionPoint);
         return;
@@ -2304,10 +2120,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 
     // The range at (0.5 - 0.1) of the height, measured to the surface (radius 0 without a
     // CObject).
-    Vector const rangePoint = WithY(
-        p, (float)((reticleHeight * (double)0.5f - reticleHeight * 0.1) *
-                                  (double)scale +
-                              (double)p.y));
+    Vector const rangePoint = WithY(p, p.y + reticleHeight * (0.5f - 0.1f) * scale);
     float radius = 0.0f;
     if (object->Cobject() != nullptr)
     {
@@ -2357,39 +2170,30 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 void CHUDTargetableObjects::DrawReticleCorners(Vector const& p, Vector const& corner, float scale,
                                                ColorRGBA8 const& color)
 {
-    float const size = (float)((double)scale * (double)RETICLE_CORNER_TILE_SIZE);
-    float const negCornerX = -corner.x;
-    Vector const topRight = MakeVector(corner.x + p.x, corner.y + p.y, corner.z + p.z);
+    float const size = scale * RETICLE_CORNER_TILE_SIZE;
+    Vector const topRight = p + corner;
     if (s_ShowTopRightCorner)
         NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight, color, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
-    Vector const bottomLeft = MakeVector(p.x - corner.x, p.y - corner.y, p.z - corner.z);
+    Vector const bottomLeft = p - corner;
     if (s_ShowBottomLeftCorner)
         NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft, color, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
-    Vector const topLeft = MakeVector(p.x + negCornerX, p.y + corner.y, p.z + corner.z);
+    Vector const topLeft = p + Vector{-corner.x, corner.y, 0.0f};
     if (s_ShowTopLeftCorner)
         NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft, color, size, MONTAGE_MIRROR_NONE, 0.0f);
-    Vector const bottomRight = MakeVector(p.x - negCornerX, p.y - corner.y, p.z - corner.z);
+    Vector const bottomRight = p + Vector{corner.x, -corner.y, 0.0f};
     if (s_ShowBottomRightCorner)
         NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight, color, size, MONTAGE_MIRROR_BOTH, 0.0f);
 }
 
-// The waypoint tile at scale * 0.25, its alpha from the centre distance; the fade is clamped to
-// [0, 1] with NaN left as is, and the alpha truncated.
+// The waypoint tile at scale * 0.25, its alpha from the centre distance.
 void CHUDTargetableObjects::DrawWaypointTile(Vector const& p, float scale, ColorRGBA8 const& color)
 {
-    float const size = (float)((double)scale * (double)WAYPOINT_TILE_SIZE);
-    double fade = ((double)p.y * (double)p.y +
-                   (double)p.x * (double)p.x) *
-                      (double)WAYPOINT_FADE_FACTOR -
-                  (double)WAYPOINT_FADE_START;
-    fade = fade * (double)WAYPOINT_FADE_RATE;
-    if (fade > 1.0)
-        fade = 1.0;
-    else if (fade < 0.0)
-        fade = 0.0;
-    int const alpha = (int)((1.0 - fade) * WAYPOINT_TILE_CENTRE_ALPHA + fade * (double)255.0f);
+    float const size = scale * WAYPOINT_TILE_SIZE;
+    float const centreDistanceSq = p.x * p.x + p.y * p.y;
+    float const fade = std::clamp(
+        (centreDistanceSq * WAYPOINT_FADE_FACTOR - WAYPOINT_FADE_START) * WAYPOINT_FADE_RATE, 0.0f, 1.0f);
     ColorRGBA8 waypointColor = color;
-    waypointColor.a = (unsigned char)alpha;
+    waypointColor.a = (unsigned char)((1.0f - fade) * WAYPOINT_TILE_CENTRE_ALPHA + fade * 255.0f);
     NNMontageDrawTileAt(m_WaypointTarget, &p, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
 }
 
@@ -2443,7 +2247,7 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
 // as the player can cross the ring plane and reverse the displayed direction.
 void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
                                               bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
-                                              double reticleHeight, bool waypointObject)
+                                              float reticleHeight, bool waypointObject)
 {
     // The name caption (caption is the buffer passed in), its cache, and the best-path caption.
     FontString* const captionText = playerOwned ? &m_TargetInfoText : &m_TargetNameText;
@@ -2522,42 +2326,32 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     {
         for (int pass = 0; pass < 2; ++pass)
         {
-            double const timer = GetClientFrameTimeCapped() + (double)m_NameCacheTimer;
+            double const timer = GetClientFrameTimeCapped() + m_NameCacheTimer;
             m_NameCacheTimer = (float)timer;
-            if (timer > (double)TRADELANE_CAPTION_SECONDS)
+            if (timer > TRADELANE_CAPTION_SECONDS)
                 m_NameCacheSimpleID = 0;
         }
     }
 
     // The caption at (0.05 + 0.5) of the height, 0.03 higher for the waypoint's object.
-    float captionY = (float)(
-        (reticleHeight * 0.05 + reticleHeight * (double)0.5f) *
-            (double)scale +
-        (double)p.y);
+    float captionY = p.y + reticleHeight * (0.05f + 0.5f) * scale;
     if (waypointObject)
-        captionY = (float)((double)captionY + (double)0.03f);
+        captionY += 0.03f;
     DrawReticleLabel(m_ReticleRangeText, captionText, WithY(p, captionY));
 
     // The best-path object also gets the best-path caption, at (0.2 + 0.5) of the height or,
     // for the waypoint's object, at the height.
     if (record->IsBestPath)
     {
-        float bestPathY;
-        if (!waypointObject)
-            bestPathY = (float)(
-                (reticleHeight * 0.2 + reticleHeight * (double)0.5f) *
-                    (double)scale +
-                (double)p.y);
-        else
-            bestPathY = (float)(reticleHeight * (double)scale +
-                                           (double)p.y);
-        DrawReticleLabel(m_ReticleRangeText, &m_BestPathLabel, WithY(p, bestPathY));
+        float const heightFraction = waypointObject ? 1.0f : 0.2f + 0.5f;
+        DrawReticleLabel(m_ReticleRangeText, &m_BestPathLabel,
+                         WithY(p, p.y + reticleHeight * heightFraction * scale));
     }
 }
 
 // An out-of-range value clears the text but leaves the previous cache key in place.
-void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, float scale, double reticleHeight,
-                                              double reticleWidth)
+void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, float scale, float reticleHeight,
+                                              float reticleWidth)
 {
     int const toughness = object->GetToughness();
     if (toughness != m_CachedToughness)
@@ -2573,15 +2367,9 @@ void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, f
         m_ToughnessText.SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
         m_ToughnessText.SetText(toughnessText);
     }
-    float const toughnessY = (float)(
-        (reticleHeight * (double)0.5f - reticleHeight * 0.16) *
-            (double)scale +
-        (double)p.y);
-    float const toughnessX = (float)(
-        (reticleWidth * (double)0.5f - reticleWidth * 0.13) *
-            (double)scale +
-        (double)p.x);
-    DrawReticleLabel(m_ReticleRangeText, &m_ToughnessText, MakeVector(toughnessX, toughnessY, p.z));
+    Vector const offset = {reticleWidth * (0.5f - 0.13f) * scale,
+                           reticleHeight * (0.5f - 0.16f) * scale, 0.0f};
+    DrawReticleLabel(m_ReticleRangeText, &m_ToughnessText, p + offset);
 }
 
 // Keep the target and both world and screen positions for the aim and draw passes.
