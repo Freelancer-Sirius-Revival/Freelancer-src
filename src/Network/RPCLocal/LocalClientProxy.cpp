@@ -26,9 +26,8 @@
 // with rpclocal's own module path. The caller's original path (freelancer.exe) is kept in
 // the session's CallerModulePath, and Startup loads that one to reach the real client interface.
 //
-// Every sender allocates a packet from m_PacketFactory for its channel and opcode, fills the
-// payload, then hands the packet to PushToClient. Opcodes and arities are listed in
-// docs/re/rpclocal.md.
+// Every sender creates its packet, fills the payload and hands the packet to PushToClient. Opcodes
+// and arities are listed in docs/re/rpclocal.md.
 
 // IClient's special members are declared out of line (rpclocal exports its constructor and
 // assignment operator), so every module that derives from IClient defines
@@ -69,17 +68,12 @@ public:
     {
     }
 
-    // Allocates the packet class PacketType registered for id, fills it with the sender's
-    // arguments through the Fill overload of that class (PayloadChannel1Internal.h, PayloadChannel2Internal.h)
-    // and pushes it. A missing factory or an unregistered packet id drops the call.
+    // Creates a PacketType, fills it with the sender's arguments through the Fill overload of that
+    // class (PayloadChannel1Internal.h, PayloadChannel2Internal.h) and pushes it.
     template<typename PacketType, typename... ArgType>
-    void SendToClient(unsigned int clientID, FLPacket id, const ArgType&... args)
+    void SendToClient(unsigned int clientID, const ArgType&... args)
     {
-        PacketType* packet = nullptr;
-        if (m_PacketFactory == nullptr || m_PacketFactory->AllocateAs(id, &packet) != PACKET_FACTORY_OK)
-        {
-            return;
-        }
+        PacketType* packet = new PacketType;
         Fill(*packet, args...);
         PushToClient(clientID, packet);
     }
@@ -87,43 +81,43 @@ public:
     // Retail: 0x06d8b310
     void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override
     {
-        SendToClient<CCommonFireWeaponPacket>(clientID, FLPACKET_COMMON_FIREWEAPON, info);
+        SendToClient<CCommonFireWeaponPacket>(clientID, info);
     }
 
     // Retail: 0x06d8bbb0
     void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) override
     {
-        SendToClient<CCommonActivateEquipPacket>(clientID, FLPACKET_COMMON_ACTIVATEEQUIP, info);
+        SendToClient<CCommonActivateEquipPacket>(clientID, info);
     }
 
     // Retail: 0x06d8bc10
     void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) override
     {
-        SendToClient<CCommonActivateCruisePacket>(clientID, FLPACKET_COMMON_ACTIVATECRUISE, info);
+        SendToClient<CCommonActivateCruisePacket>(clientID, info);
     }
 
     // Retail: 0x06d8bc60
     void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) override
     {
-        SendToClient<CCommonActivateThrustersPacket>(clientID, FLPACKET_COMMON_ACTIVATETHRUSTERS, info);
+        SendToClient<CCommonActivateThrustersPacket>(clientID, info);
     }
 
     // Retail: 0x06d8bd50
     void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) override
     {
-        SendToClient<CCommonSetTargetPacket>(clientID, FLPACKET_COMMON_SETTARGET, info);
+        SendToClient<CCommonSetTargetPacket>(clientID, info);
     }
 
     // Retail: 0x06d8be10
     void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) override
     {
-        SendToClient<CCommonTractorObjectsPacket>(clientID, FLPACKET_COMMON_TRACTOROBJECTS, info);
+        SendToClient<CCommonTractorObjectsPacket>(clientID, info);
     }
 
     // Retail: 0x06d8bcb0
     void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) override
     {
-        SendToClient<CCommonGoTradeLanePacket>(clientID, FLPACKET_COMMON_GOTRADELANE, info);
+        SendToClient<CCommonGoTradeLanePacket>(clientID, info);
     }
 
     // Only the ship id is sent; the two rings are not read, and the receiver gets 0 for both.
@@ -133,13 +127,13 @@ public:
     {
         (void)tradelaneRing1;
         (void)tradelaneRing2;
-        SendToClient<CCommonStopTradeLanePacket>(clientID, FLPACKET_COMMON_STOPTRADELANE, ClientBound{}, shipID);
+        SendToClient<CCommonStopTradeLanePacket>(clientID, ClientBound{}, shipID);
     }
 
     // Retail: 0x06d8bdb0
     void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override
     {
-        SendToClient<CCommonJettisonCargoPacket>(clientID, FLPACKET_COMMON_JETTISONCARGO, info);
+        SendToClient<CCommonJettisonCargoPacket>(clientID, info);
     }
 
     // The single outbound enqueue point: pushes the packet onto the connection's client-bound
@@ -215,20 +209,20 @@ public:
     // Retail: 0x06d883a0
     void SendServerLoginResponse(unsigned int clientID, const unsigned char& status) override
     {
-        SendToClient<CServerLoginResponsePacket>(clientID, FLPACKET_SERVER_LOGINRESPONSE, status);
+        SendToClient<CServerLoginResponsePacket>(clientID, status);
     }
 
     // Retail: 0x06d89890
     void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) override
     {
-        SendToClient<CDAPCharacterInfo>(clientID, FLPACKET_SERVER_CHARACTERINFO, characters);
+        SendToClient<CDAPCharacterInfo>(clientID, characters);
     }
 
     // Retail: 0x06d8a030
     void SendServerCharSelectVerified(unsigned int clientID,
                                       const ServerCharSelectVerifiedInfo& info) override
     {
-        SendToClient<CServerCharSelectVerifiedPacket>(clientID, FLPACKET_SERVER_CHARSELECTVERIFIED, info);
+        SendToClient<CServerCharSelectVerifiedPacket>(clientID, info);
     }
 
     // The interfaces published in the session and the pump flags are not touched;
@@ -265,7 +259,7 @@ public:
             // when it made one.
             session.ClientAttached = true;
             session.PumpStarted = true;
-            SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID, FLPACKET_SERVER_CONNECTRESPONSE);
+            SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID);
         }
         if (!session.Connected)
         {
@@ -318,202 +312,188 @@ public:
     // Retail: 0x06d883e0
     void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) override
     {
-        SendToClient<CServerSetShipArchPacket>(clientID, FLPACKET_SERVER_SETSHIPARCH, shipArchID);
+        SendToClient<CServerSetShipArchPacket>(clientID, shipArchID);
     }
 
     // Retail: 0x06d88420
     void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override
     {
-        SendToClient<CServerSetHullStatusPacket>(clientID, FLPACKET_SERVER_SETHULLSTATUS, hullStatus);
+        SendToClient<CServerSetHullStatusPacket>(clientID, hullStatus);
     }
 
     // Retail: 0x06d88460
     void SendServerSetCollisionGroups(unsigned int clientID,
                                       const std::list<CollisionGroupDesc>& groups) override
     {
-        SendToClient<CServerSetCollisionGroupsPacket>(clientID, FLPACKET_SERVER_SETCOLLISIONGROUPS, groups);
+        SendToClient<CServerSetCollisionGroupsPacket>(clientID, groups);
     }
 
     // Retail: 0x06d884a0
     void SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) override
     {
-        SendToClient<CServerSetEquipmentPacket>(clientID, FLPACKET_SERVER_SETEQUIPMENT, equipment);
+        SendToClient<CServerSetEquipmentPacket>(clientID, equipment);
     }
 
     // Retail: 0x06d88530
     void SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo) override
     {
-        SendToClient<CServerSetCargoPacket>(clientID, FLPACKET_SERVER_SETCARGO, cargo);
+        SendToClient<CServerSetCargoPacket>(clientID, cargo);
     }
 
     // Retail: 0x06d885c0
     void SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item) override
     {
-        SendToClient<CServerSetAddItemPacket>(clientID, FLPACKET_SERVER_SETADDITEM, addResult, item);
+        SendToClient<CServerSetAddItemPacket>(clientID, addResult, item);
     }
 
     // Retail: 0x06d88670
     void SendServerSetRemoveItem(unsigned int clientID, int removeResult, unsigned short itemID,
                                  int count) override
     {
-        SendToClient<CServerSetRemoveItemPacket>(clientID, FLPACKET_SERVER_SETREMOVEITEM, removeResult, itemID,
-                                                         count);
+        SendToClient<CServerSetRemoveItemPacket>(clientID, removeResult, itemID, count);
     }
 
     // Retail: 0x06d886d0
     void SendServerSetStartRoom(unsigned int clientID, unsigned int baseID, unsigned int roomID) override
     {
-        SendToClient<CServerSetStartRoomPacket>(clientID, FLPACKET_SERVER_SETSTARTROOM, baseID, roomID);
+        SendToClient<CServerSetStartRoomPacket>(clientID, baseID, roomID);
     }
 
     // Retail: 0x06d88720
     void SendServerGFDestroyCharacter(unsigned int clientID, unsigned int roomID, unsigned int key) override
     {
-        SendToClient<CServerGFDestroyCharacterPacket>(clientID, FLPACKET_SERVER_GFDESTROYCHARACTER, roomID, key);
+        SendToClient<CServerGFDestroyCharacterPacket>(clientID, roomID, key);
     }
 
     // Retail: 0x06d88770
     void SendServerGFUpdateChar(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CServerGFUpdateCharPacket>(clientID, FLPACKET_SERVER_GFUPDATECHAR, data, size);
+        SendToClient<CServerGFUpdateCharPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d887c0
     void SendServerGFCompleteCharList(unsigned int clientID, unsigned int roomID) override
     {
-        SendToClient<CServerGFCompleteCharListPacket>(clientID, FLPACKET_SERVER_GFCOMPLETECHARLIST, roomID);
+        SendToClient<CServerGFCompleteCharListPacket>(clientID, roomID);
     }
 
     // Retail: 0x06d88800
     void SendServerGFScriptBehavior(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CServerGFScriptBehaviorPacket>(clientID, FLPACKET_SERVER_GFSCRIPTBEHAVIOR, data, size);
+        SendToClient<CServerGFScriptBehaviorPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88850
     void SendServerGFDestroyScriptBehavior(unsigned int clientID, unsigned int roomID,
                                            unsigned int behaviorID) override
     {
-        SendToClient<CServerGFDestroyScriptBehaviorPacket>(clientID, FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR,
-                                                                  roomID, behaviorID);
+        SendToClient<CServerGFDestroyScriptBehaviorPacket>(clientID, roomID, behaviorID);
     }
 
     // Retail: 0x06d888a0
     void SendServerGFCompleteScriptBehaviorList(unsigned int clientID, unsigned int roomID) override
     {
-        SendToClient<CServerGFCompleteScriptBehaviorListPacket>(clientID,
-                                                                      FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, roomID);
+        SendToClient<CServerGFCompleteScriptBehaviorListPacket>(clientID, roomID);
     }
 
     // Retail: 0x06d888e0
     void SendServerGFUpdateAmbientScript(unsigned int clientID, const unsigned char* data,
                                          unsigned int size) override
     {
-        SendToClient<CServerGFUpdateAmbientScriptPacket>(clientID, FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, data,
-                                                                size);
+        SendToClient<CServerGFUpdateAmbientScriptPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88930
     void SendServerGFDestroyAmbientScript(unsigned int clientID, unsigned int roomID, unsigned int key) override
     {
-        SendToClient<CServerGFDestroyAmbientScriptPacket>(clientID, FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, roomID,
-                                                                 key);
+        SendToClient<CServerGFDestroyAmbientScriptPacket>(clientID, roomID, key);
     }
 
     // Retail: 0x06d88980
     void SendServerGFCompleteAmbientScriptList(unsigned int clientID, unsigned int roomID) override
     {
-        SendToClient<CServerGFCompleteAmbientScriptListPacket>(clientID,
-                                                                     FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, roomID);
+        SendToClient<CServerGFCompleteAmbientScriptListPacket>(clientID, roomID);
     }
 
     // Retail: 0x06d889c0
     void SendServerGFDestroyMissionComputer(unsigned int clientID, unsigned int baseID, unsigned int key) override
     {
-        SendToClient<CServerGFDestroyMissionComputerPacket>(clientID, FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER,
-                                                                   baseID, key);
+        SendToClient<CServerGFDestroyMissionComputerPacket>(clientID, baseID, key);
     }
 
     // Retail: 0x06d88a10
     void SendServerGFUpdateMissionComputer(unsigned int clientID, const unsigned char* data,
                                            unsigned int size) override
     {
-        SendToClient<CServerGFUpdateMissionComputerPacket>(clientID, FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER,
-                                                                  data, size);
+        SendToClient<CServerGFUpdateMissionComputerPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88a60
     void SendServerGFCompleteMissionComputerList(unsigned int clientID, unsigned int baseID) override
     {
-        SendToClient<CServerGFCompleteMissionComputerListPacket>(clientID,
-                                                                       FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, baseID);
+        SendToClient<CServerGFCompleteMissionComputerListPacket>(clientID, baseID);
     }
 
     // Retail: 0x06d88aa0
     void SendServerGFMissionVendorAcceptance(unsigned int clientID, const unsigned char* data,
                                              unsigned int size) override
     {
-        SendToClient<CServerGFMissionVendorAcceptancePacket>(clientID,
-                                                                    FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE, data, size);
+        SendToClient<CServerGFMissionVendorAcceptancePacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88af0
     void SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsigned int reason) override
     {
-        SendToClient<CServerGFMissionVendorWhyEmptyPacket>(clientID, FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY,
-                                                                  reason);
+        SendToClient<CServerGFMissionVendorWhyEmptyPacket>(clientID, reason);
     }
 
     // Retail: 0x06d88b30
     void SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsigned int baseID, unsigned int key) override
     {
-        SendToClient<CServerGFDestroyNewsBroadcastPacket>(clientID, FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, baseID,
-                                                                 key);
+        SendToClient<CServerGFDestroyNewsBroadcastPacket>(clientID, baseID, key);
     }
 
     // Retail: 0x06d88b80
     void SendServerGFUpdateNewsBroadcast(unsigned int clientID, const unsigned char* data,
                                          unsigned int size) override
     {
-        SendToClient<CServerGFUpdateNewsBroadcastPacket>(clientID, FLPACKET_SERVER_GFUPDATENEWSBROADCAST, data,
-                                                                size);
+        SendToClient<CServerGFUpdateNewsBroadcastPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88bd0
     void SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) override
     {
-        SendToClient<CServerGFCompleteNewsBroadcastListPacket>(clientID,
-                                                                     FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, baseID);
+        SendToClient<CServerGFCompleteNewsBroadcastListPacket>(clientID, baseID);
     }
 
     // Retail: 0x06d89190
     void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) override
     {
-        SendToClient<CServerCreateSolarPacket>(clientID, FLPACKET_SERVER_CREATESOLAR, info);
+        SendToClient<CServerCreateSolarPacket>(clientID, info);
     }
 
     // Retail: 0x06d89410
     void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) override
     {
-        SendToClient<CServerCreateShipPacket>(clientID, FLPACKET_SERVER_CREATESHIP, info);
+        SendToClient<CServerCreateShipPacket>(clientID, info);
     }
 
     // Retail: 0x06d8aae0
     void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) override
     {
-        SendToClient<CServerCreateLootPacket>(clientID, FLPACKET_SERVER_CREATELOOT, info);
+        SendToClient<CServerCreateLootPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a180
     void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) override
     {
-        SendToClient<CServerCreateMinePacket>(clientID, FLPACKET_SERVER_CREATEMINE, info);
+        SendToClient<CServerCreateMinePacket>(clientID, info);
     }
 
     // Retail: 0x06d8a730
     void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) override
     {
-        SendToClient<CServerCreateGuidedPacket>(clientID, FLPACKET_SERVER_CREATEGUIDED, info);
+        SendToClient<CServerCreateGuidedPacket>(clientID, info);
     }
 
     // clientID by reference.
@@ -521,106 +501,104 @@ public:
     void SendServerCreateCounter(const unsigned int& clientID,
                                  const ServerCreateProjectileInfo& info) override
     {
-        SendToClient<CServerCreateCounterPacket>(clientID, FLPACKET_SERVER_CREATECOUNTER, info);
+        SendToClient<CServerCreateCounterPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a360
     void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) override
     {
-        SendToClient<CServerExplodeAsteroidMinePacket>(clientID, FLPACKET_SERVER_EXPLODEASTEROIDMINE, info);
+        SendToClient<CServerExplodeAsteroidMinePacket>(clientID, info);
     }
 
     // Retail: 0x06d8a800
     void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                    unsigned short targetSubObjID) override
     {
-        SendToClient<CServerSetGuidedTargetPacket>(clientID, FLPACKET_SERVER_SETGUIDEDTARGET, guidedID, targetID,
-                                                           targetSubObjID);
+        SendToClient<CServerSetGuidedTargetPacket>(clientID, guidedID, targetID, targetSubObjID);
     }
 
     // Retail: 0x06d897c0
     void SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) override
     {
-        SendToClient<CCommonUpdateObjectPacket>(clientID, FLPACKET_COMMON_UPDATEOBJECT, info);
+        SendToClient<CCommonUpdateObjectPacket>(clientID, info);
     }
 
     // Retail: 0x06d89140
     void SendServerDestroyObject(unsigned int clientID, const ServerDestroyObjectInfo& info) override
     {
-        SendToClient<CServerDestroyObjectPacket>(clientID, FLPACKET_SERVER_DESTROYOBJECT, info);
+        SendToClient<CServerDestroyObjectPacket>(clientID, info);
     }
 
     // Retail: 0x06d89770
     void SendServerActivateObject(unsigned int clientID, const PayloadServerActivateObject& info) override
     {
-        SendToClient<CServerActivateObjectPacket>(clientID, FLPACKET_SERVER_ACTIVATEOBJECT, info);
+        SendToClient<CServerActivateObjectPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a860
     void SendServerSystemSwitchOut(unsigned int clientID, const ServerSystemSwitchOutInfo& info) override
     {
-        SendToClient<CServerSystemSwitchOutPacket>(clientID, FLPACKET_SERVER_SYSTEM_SWITCH_OUT, info);
+        SendToClient<CServerSystemSwitchOutPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a8b0
     void SendServerSystemSwitchIn(unsigned int clientID, const PayloadServerSystemSwitchIn& info) override
     {
-        SendToClient<CServerSystemSwitchInPacket>(clientID, FLPACKET_SERVER_SYSTEM_SWITCH_IN, info);
+        SendToClient<CServerSystemSwitchInPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a990
     void SendServerLand(unsigned int clientID, const ServerLandInfo& info) override
     {
-        SendToClient<CServerLandPacket>(clientID, FLPACKET_SERVER_LAND, info);
+        SendToClient<CServerLandPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a080
     void SendServerLaunch(unsigned int clientID, const ServerLaunchInfo& info) override
     {
-        SendToClient<CServerLaunchPacket>(clientID, FLPACKET_SERVER_LAUNCH, info);
+        SendToClient<CServerLaunchPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a130
     void SendServerRequestCreateShipResp(unsigned int clientID, bool success, unsigned int shipID) override
     {
-        SendToClient<CServerRequestCreateShipRespPacket>(clientID, FLPACKET_SERVER_REQUESTCREATESHIPRESP, success,
-                                                                shipID);
+        SendToClient<CServerRequestCreateShipRespPacket>(clientID, success, shipID);
     }
 
     // Retail: 0x06d8aa40
     void SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info) override
     {
-        SendToClient<CServerRequestSpaceScriptPacket>(clientID, FLPACKET_SERVER_REQUESTSPACESCRIPT, info);
+        SendToClient<CServerRequestSpaceScriptPacket>(clientID, info);
     }
 
     // Retail: 0x06d88c10
     void SendServerDamageObject(unsigned int clientID, unsigned int objectID, const DamageList& damage) override
     {
-        SendToClient<CDAPDamageSpaceObj>(clientID, FLPACKET_SERVER_DAMAGEOBJECT, objectID, damage);
+        SendToClient<CDAPDamageSpaceObj>(clientID, objectID, damage);
     }
 
     // Retail: 0x06d88c60
     void SendServerItemTractored(unsigned int clientID, const PayloadServerItemTractored& info) override
     {
-        SendToClient<CServerItemTractoredPacket>(clientID, FLPACKET_SERVER_ITEMTRACTORED, info);
+        SendToClient<CServerItemTractoredPacket>(clientID, info);
     }
 
     // Retail: 0x06d88cc0
     void SendServerUseItem(unsigned int clientID, const PayloadServerUseItem& info) override
     {
-        SendToClient<CServerUseItemPacket>(clientID, FLPACKET_SERVER_USE_ITEM, info);
+        SendToClient<CServerUseItemPacket>(clientID, info);
     }
 
     // Retail: 0x06d88d70
     void SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) override
     {
-        SendToClient<CServerSetReputationPacket>(clientID, FLPACKET_SERVER_SETREPUTATION, info);
+        SendToClient<CServerSetReputationPacket>(clientID, info);
     }
 
     // Retail: 0x06d88f70
     void SendServerAdjustAttitude(unsigned int clientID, const PayloadServerAdjustAttitude& info) override
     {
-        SendToClient<CServerAdjustAttitudePacket>(clientID, FLPACKET_SERVER_ADJUSTATTITUDE, info);
+        SendToClient<CServerAdjustAttitudePacket>(clientID, info);
     }
 
     // Retail: 0x06d88fc0
@@ -629,7 +607,7 @@ public:
                             const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                             float duration, bool receiverIsOwnShip) override
     {
-        SendToClient<CServerSendCommPacket>(clientID, FLPACKET_SERVER_SENDCOMM, senderID, receiverID, voiceID,
+        SendToClient<CServerSendCommPacket>(clientID, senderID, receiverID, voiceID,
                                              commCostume, captionIDs, textIDs, textCount, permutationIDs,
                                              duration, receiverIsOwnShip);
     }
@@ -637,21 +615,20 @@ public:
     // Retail: 0x06d89100
     void SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) override
     {
-        SendToClient<CServerSendNNMessagePacket>(clientID, FLPACKET_SERVER_SENDNNMESSAGE, messageID);
+        SendToClient<CServerSendNNMessagePacket>(clientID, messageID);
     }
 
     // Retail: 0x06d8af60
     void SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message) override
     {
-        SendToClient<CServerSetMissionMessagePacket>(clientID, FLPACKET_SERVER_SET_MISSION_MESSAGE, message);
+        SendToClient<CServerSetMissionMessagePacket>(clientID, message);
     }
 
     // Retail: 0x06d8ad90
     void SendServerReplaceMissionObjective(const unsigned int& clientID,
                                            const ServerReplaceMissionObjectiveInfo& info) override
     {
-        SendToClient<CServerReplaceMissionObjectivePacket>(clientID, FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE,
-                                                                  info);
+        SendToClient<CServerReplaceMissionObjectivePacket>(clientID, info);
     }
 
     // The client id is read through its reference.
@@ -659,87 +636,82 @@ public:
     void SendServerSetMissionObjectives(const unsigned int& clientID,
                                         const ServerSetMissionObjectivesInfo& info) override
     {
-        SendToClient<CServerSetMissionObjectivesPacket>(clientID, FLPACKET_SERVER_SETMISSIONOBJECTIVES, info);
+        SendToClient<CServerSetMissionObjectivesPacket>(clientID, info);
     }
 
     // Retail: 0x06d8ac40
     void SendServerSetMissionObjectiveState(const unsigned int& clientID,
                                             const ServerMissionObjectiveStateInfo& info) override
     {
-        SendToClient<CServerSetMissionObjectiveStatePacket>(clientID, FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE,
-                                                                   info);
+        SendToClient<CServerSetMissionObjectiveStatePacket>(clientID, info);
     }
 
     // Retail: 0x06d8aca0
     void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override
     {
-        SendToClient<CServerMissionSaveAPacket>(clientID, FLPACKET_SERVER_MISSIONSAVEA, (unsigned int)missionID);
+        SendToClient<CServerMissionSaveAPacket>(clientID, (unsigned int)missionID);
     }
 
     // Retail: 0x06d8ace0
     void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType) override
     {
-        SendToClient<CServerMarkObjPacket>(clientID, FLPACKET_SERVER_MARKOBJ, objectID, markType);
+        SendToClient<CServerMarkObjPacket>(clientID, objectID, markType);
     }
 
     // Retail: 0x06d8ad30
     void SendServerCfgInterfaceNotification(const unsigned int& clientID,
                                             const PayloadServerCfgInterfaceNotification& info) override
     {
-        SendToClient<CServerCfgInterfaceNotificationPacket>(clientID, FLPACKET_SERVER_CFGINTERFACENOTIFICATION,
-                                                                   info);
+        SendToClient<CServerCfgInterfaceNotificationPacket>(clientID, info);
     }
 
     // Retail: 0x06d8b210
     void SendServerSetCash(const unsigned int& clientID, int cash) override
     {
-        SendToClient<CServerSetCashPacket>(clientID, FLPACKET_SERVER_SETCASH, (unsigned int)cash);
+        SendToClient<CServerSetCashPacket>(clientID, (unsigned int)cash);
     }
 
     // Retail: 0x06d8b250
     void SendServerSetNumKills(const unsigned int& clientID, int numKills) override
     {
-        SendToClient<CServerSetNumKillsPacket>(clientID, FLPACKET_SERVER_SETNUMKILLS, (unsigned int)numKills);
+        SendToClient<CServerSetNumKillsPacket>(clientID, (unsigned int)numKills);
     }
 
     // Retail: 0x06d8b290
     void SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) override
     {
-        SendToClient<CServerSetMissionSuccessesPacket>(clientID, FLPACKET_SERVER_SETMISSIONSUCCESSES,
-                                                               (unsigned int)numSuccesses);
+        SendToClient<CServerSetMissionSuccessesPacket>(clientID, (unsigned int)numSuccesses);
     }
 
     // Retail: 0x06d8b2d0
     void SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) override
     {
-        SendToClient<CServerSetMissionFailuresPacket>(clientID, FLPACKET_SERVER_SETMISSIONFAILURES,
-                                                              (unsigned int)numFailures);
+        SendToClient<CServerSetMissionFailuresPacket>(clientID, (unsigned int)numFailures);
     }
 
     // Retail: 0x06d8a3c0
     void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) override
     {
-        SendToClient<CServerLoadHintPacket>(clientID, FLPACKET_SERVER_LOADHINT, hint);
+        SendToClient<CServerLoadHintPacket>(clientID, hint);
     }
 
     // Retail: 0x06d8a5c0
     void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) override
     {
-        SendToClient<CServerSetGroupFeelingsPacket>(clientID, FLPACKET_SERVER_SETGROUPFEELINGS, info);
+        SendToClient<CServerSetGroupFeelingsPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a9e0
     void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
                                    int response, int extra) override
     {
-        SendToClient<CServerRequestReturnedPacket>(clientID, FLPACKET_SERVER_REQUEST_RETURNED, shipID, requestType,
-                                                          response, extra);
+        SendToClient<CServerRequestReturnedPacket>(clientID, shipID, requestType, response, extra);
     }
 
     // Retail: 0x06d8bfe0
     void SendServerRepairObject(unsigned int clientID, const ServerRepairObjectInfo& info) override
     {
-        SendToClient<CServerRepairObjectPacket>(clientID, FLPACKET_SERVER_REPAIROBJECT, info);
+        SendToClient<CServerRepairObjectPacket>(clientID, info);
     }
 
     // The packet includes only unequipped items from the supplied vector.
@@ -747,46 +719,45 @@ public:
     void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override
     {
-        SendToClient<CServerRemoteObjectCargoUpdatePacket>(clientID, FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE,
-                                                                  objectID, cargo, flag);
+        SendToClient<CServerRemoteObjectCargoUpdatePacket>(clientID, objectID, cargo, flag);
     }
 
     // Retail: 0x06d8c0f0
     void SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                      const EquipDesc& item) override
     {
-        SendToClient<CServerObjectCargoUpdatePacket>(clientID, FLPACKET_SERVER_OBJECTCARGOUPDATE, objectID, item);
+        SendToClient<CServerObjectCargoUpdatePacket>(clientID, objectID, item);
     }
 
     // Retail: 0x06d8c170
     void SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info) override
     {
-        SendToClient<CServerBurnFusePacket>(clientID, FLPACKET_SERVER_BURNFUSE, info);
+        SendToClient<CServerBurnFusePacket>(clientID, info);
     }
 
     // Retail: 0x06d8ae90
     void SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info) override
     {
-        SendToClient<CServerSetCameraPacket>(clientID, FLPACKET_SERVER_SET_CAMERA, info);
+        SendToClient<CServerSetCameraPacket>(clientID, info);
     }
 
     // Retail: 0x06d8af20
     void SendServerRevertCamera(const unsigned int& clientID) override
     {
-        SendToClient<CServerRevertCameraPacket>(clientID, FLPACKET_SERVER_REVERT_CAMERA);
+        SendToClient<CServerRevertCameraPacket>(clientID);
     }
 
     // Retail: 0x06d8ae50
     void SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID) override
     {
-        SendToClient<CServerSetStoryCuePacket>(clientID, FLPACKET_SERVER_SET_STORY_CUE, cueID);
+        SendToClient<CServerSetStoryCuePacket>(clientID, cueID);
     }
 
     // The packet borrows data until the client processes it.
     // Retail: 0x06d8b4f0
     void SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetWeaponGroupPacket>(clientID, FLPACKET_COMMON_SET_WEAPON_GROUP, BufferBorrowed{}, data, size);
+        SendToClient<CCommonSetWeaponGroupPacket>(clientID, BufferBorrowed{}, data, size);
     }
 
     // The packet takes the caller's block over and frees it; the same for REQUEST_GROUP_POSITIONS,
@@ -794,208 +765,194 @@ public:
     // Retail: 0x06d8b540
     void SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetVisitedStatePacket>(clientID, FLPACKET_COMMON_SET_VISITED_STATE, BufferTakenOver{}, data, size);
+        SendToClient<CCommonSetVisitedStatePacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // The packet copies the bytes; the same for REQUEST_PLAYER_STATS.
     // Retail: 0x06d8b590
     void SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonRequestBestPathPacket>(clientID, FLPACKET_COMMON_REQUEST_BEST_PATH, BufferCopied{}, data, size);
+        SendToClient<CCommonRequestBestPathPacket>(clientID, BufferCopied{}, data, size);
     }
 
     // Retail: 0x06d8b610
     void SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonRequestPlayerStatsPacket>(clientID, FLPACKET_COMMON_REQUEST_PLAYER_STATS, BufferCopied{}, data, size);
+        SendToClient<CCommonRequestPlayerStatsPacket>(clientID, BufferCopied{}, data, size);
     }
 
     // Retail: 0x06d8b690
     void SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
                                unsigned int buttons) override
     {
-        SendToClient<CCommonPopUpDialogPacket>(clientID, FLPACKET_COMMON_POP_UP_DIALOG, ClientBound{}, title, text,
-                                               buttons);
+        SendToClient<CCommonPopUpDialogPacket>(clientID, ClientBound{}, title, text, buttons);
     }
 
     // Retail: 0x06d8b7a0
     void SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonRequestGroupPositionsPacket>(clientID, FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, BufferTakenOver{}, data, size);
+        SendToClient<CCommonRequestGroupPositionsPacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b7f0
     void SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetMissionLogPacket>(clientID, FLPACKET_COMMON_SET_MISSION_LOG, BufferTakenOver{}, data, size);
+        SendToClient<CCommonSetMissionLogPacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b840
     void SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetInterfaceStatePacket>(clientID, FLPACKET_COMMON_SET_INTERFACE_STATE, BufferTakenOver{}, data, size);
+        SendToClient<CCommonSetInterfaceStatePacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b890
     void SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonRequestRankLevelPacket>(clientID, FLPACKET_COMMON_REQUEST_RANK_LEVEL, BufferTakenOver{}, data, size);
+        SendToClient<CCommonRequestRankLevelPacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // clientID by reference.
     // Retail: 0x06d8a480
     void SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info) override
     {
-        SendToClient<CServerSetDirectivePacket>(clientID, FLPACKET_SERVER_SETDIRECTIVE, info);
+        SendToClient<CServerSetDirectivePacket>(clientID, info);
     }
 
     // Retail: 0x06d8b8e0
     void SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeInitiate{}, shipID);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeInitiate{}, shipID);
     }
 
     // Retail: 0x06d8b980
     void SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeTerminate{}, reason);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeTerminate{}, reason);
     }
 
     // Retail: 0x06d8b930
     void SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAccept{}, shipID,
-                                               accepted);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeAccept{}, shipID, accepted);
     }
 
     // Retail: 0x06d8b9d0
     void SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID,
                                             unsigned long money) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeSetMoney{}, shipID,
-                                               (unsigned int)money);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeSetMoney{}, shipID, (unsigned int)money);
     }
 
     // Retail: 0x06d8ba20
     void SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID,
                                             const EquipDesc& item) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAddEquip{}, shipID,
-                                               item);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeAddEquip{}, shipID, item);
     }
 
     // Retail: 0x06d8baa0
     void SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID,
                                             const EquipDesc& item) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeDelEquip{}, shipID,
-                                               item);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeDelEquip{}, shipID, item);
     }
 
     // Retail: 0x06d8bb10
     void SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeRequest{}, shipID);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeRequest{}, shipID);
     }
 
     // Retail: 0x06d8bb60
     void SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeStopRequest{},
-                                               shipID);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeStopRequest{}, shipID);
     }
 
     // Retail: 0x06d8a430
     void SendServerScanNotify(unsigned int clientID, unsigned int scannerID, unsigned int goodID) override
     {
-        SendToClient<CServerScanNotifyPacket>(clientID, FLPACKET_SERVER_SCANNOTIFY, scannerID, goodID);
+        SendToClient<CServerScanNotifyPacket>(clientID, scannerID, goodID);
     }
 
     // Retail: 0x06d8c500
     void SendServerPlayerListAdd(unsigned int clientID, const wchar_t* name, unsigned int playerID,
                                  bool alreadyPresent) override
     {
-        SendToClient<CServerPlayerListPacket>(clientID, FLPACKET_SERVER_PLAYERLIST, PlayerListAdd(), name, playerID,
-                                               alreadyPresent);
+        SendToClient<CServerPlayerListPacket>(clientID, PlayerListAdd(), name, playerID, alreadyPresent);
     }
 
     // Retail: 0x06d8c560
     void SendServerPlayerListRemove(unsigned int clientID, unsigned int playerID) override
     {
-        SendToClient<CServerPlayerListPacket>(clientID, FLPACKET_SERVER_PLAYERLIST, PlayerListRemove(), playerID);
+        SendToClient<CServerPlayerListPacket>(clientID, PlayerListRemove(), playerID);
     }
 
     // Retail: 0x06d8c5b0
     void SendServerPlayerListClear(unsigned int clientID) override
     {
-        SendToClient<CServerPlayerListPacket>(clientID, FLPACKET_SERVER_PLAYERLIST, PlayerListClear());
+        SendToClient<CServerPlayerListPacket>(clientID, PlayerListClear());
     }
 
     // Retail: 0x06d8c1f0
     void SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID,
                                             unsigned int groupID) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateObjectGroup(),
-                                                       objectID, groupID);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateObjectGroup(), objectID, groupID);
     }
 
     // Retail: 0x06d8c290
     void SendServerMiscObjUpdateMission(unsigned int clientID, unsigned int missionID,
                                         unsigned int missionSetBy) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateMission(),
-                                                       missionID, missionSetBy);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateMission(), missionID, missionSetBy);
     }
 
     // Retail: 0x06d8c430
     void SendServerMiscObjUpdateMotd(unsigned int clientID, const std::wstring& motd) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateMotd(), motd);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateMotd(), motd);
     }
 
     // Retail: 0x06d8c240
     void SendServerMiscObjUpdateAffiliation(unsigned int clientID, unsigned int objectID,
                                             unsigned int affiliation) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateAffiliation(),
-                                                       objectID, affiliation);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateAffiliation(), objectID, affiliation);
     }
 
     // Retail: 0x06d8c2e0
     void SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateRank(),
-                                                       playerID, rank);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateRank(), playerID, rank);
     }
 
     // Retail: 0x06d8c390
     void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID,
                                             unsigned int groupID) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdatePlayerGroup(),
-                                                       playerID, groupID);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdatePlayerGroup(), playerID, groupID);
     }
 
     // Retail: 0x06d8c3e0
     void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID,
                                        unsigned int systemID) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateSystem(),
-                                                       playerID, systemID);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateSystem(), playerID, systemID);
     }
 
     // Retail: 0x06d8c330
     void SendServerMiscObjUpdateFormation(unsigned int clientID,
                                           const std::vector<unsigned int>& memberIDs) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateFormation(),
-                                                       memberIDs);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateFormation(), memberIDs);
     }
 
     // Retail: 0x06d8c600
     void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) override
     {
-        SendToClient<CServerFormationUpdatePacket>(clientID, FLPACKET_SERVER_FORMATION_UPDATE, leaderID, offset);
+        SendToClient<CServerFormationUpdatePacket>(clientID, leaderID, offset);
     }
 
     // Retail: 0x06d8c660
@@ -1003,20 +960,19 @@ public:
                             unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                             float fade) override
     {
-        SendToClient<CServerSetMusicPacket>(clientID, FLPACKET_SERVER_SET_MUSIC, spaceMusic, dangerMusic, battleMusic,
-                                             overrideMusic, flag, fade);
+        SendToClient<CServerSetMusicPacket>(clientID, spaceMusic, dangerMusic, battleMusic, overrideMusic, flag, fade);
     }
 
     // Retail: 0x06d8c6e0
     void SendServerCancelMusic(unsigned int clientID) override
     {
-        SendToClient<CServerCancelMusicPacket>(clientID, FLPACKET_SERVER_CANCEL_MUSIC);
+        SendToClient<CServerCancelMusicPacket>(clientID);
     }
 
     // Retail: 0x06d8c710
     void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) override
     {
-        SendToClient<CServerPlaySoundEffectPacket>(clientID, FLPACKET_SERVER_PLAY_SOUND_EFFECT, soundID);
+        SendToClient<CServerPlaySoundEffectPacket>(clientID, soundID);
     }
 
     // Asks the packet factory singleton afresh rather than m_PacketFactory, as
@@ -1036,7 +992,7 @@ public:
     void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
                            const void* data) override
     {
-        SendToClient<CCommonChatMsgPacket>((unsigned int)targetID.GetPlayerID(), FLPACKET_COMMON_CHATMSG, ClientBound{},
+        SendToClient<CCommonChatMsgPacket>((unsigned int)targetID.GetPlayerID(), ClientBound{},
                                            targetID, senderID, (unsigned int)size, data);
     }
 
