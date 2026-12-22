@@ -322,9 +322,11 @@ namespace AlchemyImpl
                 return;
             const PooledParticle* const next = head->Next;
             const Vector segment = next->Pos - head->Pos;
-            if ((flags & APP_FLAG_BEAM_DISABLE_PLACE_HOLDER) == 0 && IsLongSegment(segment))
+            const float ageStep = next->Age - head->Age;
+            // Two particles of the same age give no speed, so the tip is not extrapolated.
+            if ((flags & APP_FLAG_BEAM_DISABLE_PLACE_HOLDER) == 0 && IsLongSegment(segment) && ageStep != 0.0f)
             {
-                tip = head->Pos - segment * (head->Age / (next->Age - head->Age));
+                tip = head->Pos - segment * (head->Age / ageStep);
                 haveTip = true;
             }
         }
