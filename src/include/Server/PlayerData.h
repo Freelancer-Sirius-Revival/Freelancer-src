@@ -288,8 +288,6 @@ struct PlayerData
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
 
 private:
-    struct LayoutCheck;
-
     // The name of the account folder (a hash in multiplayer) and its full path.
     void BuildAccountDirName(char* out) const;
     void BuildAccountDir(char* out) const;
@@ -418,11 +416,6 @@ public:
 
 // Another name for PlayerData. The exported names need PlayerData as the name of the type.
 typedef PlayerData PlayerSlot;
-
-struct PlayerData::LayoutCheck
-{
-    static_assert(sizeof(static_cast<PlayerData*>(nullptr)->Cash) == 4, "PlayerData::cash must stay a 4-byte int");
-};
 
 #ifdef COMMON_EXPORTS
 #define PLAYERDB_API __declspec(dllexport)

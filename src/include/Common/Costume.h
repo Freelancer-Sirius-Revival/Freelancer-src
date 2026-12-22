@@ -192,6 +192,7 @@ struct Costume
         }
     }
 };
+static_assert(sizeof(Costume) == 0x34, "Costume size");
 
 class COMMON_API CostumeDescriptions
 {

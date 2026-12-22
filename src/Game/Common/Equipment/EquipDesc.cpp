@@ -257,6 +257,7 @@ EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const
     return nullptr;
 }
 
+// The probe in tools/harnesses/fl_probe has a copy of the record.
 static_assert(offsetof(EquipDesc, ID) == 2, "EquipDesc+2 id");
 static_assert(offsetof(EquipDesc, ArchID) == 4, "EquipDesc+4 arch");
 static_assert(offsetof(EquipDesc, Hardpoint) == 8, "EquipDesc+8 hp");

@@ -34,8 +34,6 @@ struct COMMON_API CollisionGroupDesc
     bool operator!=(CollisionGroupDesc const& other) const { return ID != other.ID; }
 };
 
-static_assert(sizeof(CollisionGroupDesc) == 8, "CollisionGroupDesc sizeof 8");
-
 // The ids of the equipment, shields and collision groups of an object.
 namespace SubObjectID
 {

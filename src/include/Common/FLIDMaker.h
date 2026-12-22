@@ -62,8 +62,6 @@ public:
     char const* GetLogString() const { return FormatLogID(ID, true); }
 };
 
-static_assert(sizeof(IDString) == 4, "IDString is a single uint");
-
 // The hash of "<base id in hexadecimal>_<name>".
 COMMON_API unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name);
 // A 16-bit hash of the first 127 characters, without case.

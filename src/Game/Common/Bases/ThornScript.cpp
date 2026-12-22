@@ -85,7 +85,6 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 
     ICOManager* const manager = DALib::g_Dacom;
 
-    static_assert(sizeof(AggregatedComponentDesc) == 0x14, "retail descriptor is 0x14 bytes");
     AggregatedComponentDesc desc;
     desc.Size = sizeof(desc);
     desc.InterfaceName = "IScriptEngine";

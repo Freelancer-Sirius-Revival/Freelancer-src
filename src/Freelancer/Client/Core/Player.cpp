@@ -78,7 +78,6 @@ namespace
         Costume Com;
         Costume Base;
     };
-    static_assert(sizeof(Costume) == 0x34, "Costume 0x34");
     PlayerCostumes s_PlayerCostumes = {};
 
     // Go up with every change, so that a reader can tell whether its copy is old.

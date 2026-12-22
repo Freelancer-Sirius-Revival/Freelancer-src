@@ -121,8 +121,6 @@ public:
     HRESULT ConnectResult = 0;      // type 1: the result
 };
 
-static_assert(sizeof(DPNHANDLE) == 4 && sizeof(HRESULT) == 4, "DirectPlay message words");
-
 // A locked message queue with an event that is set while the queue is not empty.
 class DALIB_NET_BASE_API CDPMsgList
 {

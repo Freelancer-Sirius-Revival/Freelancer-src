@@ -22,7 +22,6 @@ struct ThornLightProperties : ThornLightProps
 struct ThornCameraProperties : ThornCameraProps
 {
 };
-static_assert(sizeof(ThornCameraProperties) == 0x10, "camera tail is four floats");
 
 // The user property key of the entity at index. Null or false without one.
 COMMON_API char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key);

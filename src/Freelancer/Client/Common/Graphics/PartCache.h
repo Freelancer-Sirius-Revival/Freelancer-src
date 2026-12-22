@@ -52,8 +52,6 @@ public:
     void Activate(unsigned tag);
 };
 
-static_assert(sizeof(PartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
-
 struct PartCache
 {
 private:

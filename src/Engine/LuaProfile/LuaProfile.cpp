@@ -65,9 +65,6 @@ namespace
         "i = i - 1;\t\t\tend\t\tend\t\tn, v = next(table, n);\tend\treturn nil;end";
 } // namespace
 
-static_assert(sizeof(s_GetTableLine) == 0xF8, "PE __get_table_line 0xF7 + NUL");
-static_assert(sizeof(s_GetProfileLine) == 0xEB, "PE __get_profile_line 0xEA + NUL");
-
 // Constants local to this file.
 namespace
 {

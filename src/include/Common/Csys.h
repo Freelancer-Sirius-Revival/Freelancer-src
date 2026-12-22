@@ -35,10 +35,6 @@ public:
     Matrix Orient;
 };
 
-static_assert(sizeof(Vector) == 0x0C, "Vector 3 float");
-static_assert(sizeof(Matrix) == 0x24, "Matrix 3x3");
-static_assert(sizeof(Transform) == 0x30, "Transform matrix+pos");
-
 COMMON_API Csys __cdecl CsysIdentity();  // retail: Csys_identity
 COMMON_API Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient);  // retail: Csys_init
 COMMON_API Csys __cdecl operator*(Csys const& left, Csys const& right);

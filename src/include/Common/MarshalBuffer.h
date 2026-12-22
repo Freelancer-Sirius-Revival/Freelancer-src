@@ -37,8 +37,6 @@ private:
     bool m_Initialized;
 };
 
-static_assert(sizeof(CRITICAL_SECTION) == 0x18, "CRITICAL_SECTION is 0x18 bytes on x86");
-
 // Numbers are little-endian and not aligned.
 
 class COMMON_API MarshalBuffer

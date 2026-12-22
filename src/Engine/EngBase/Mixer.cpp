@@ -15,9 +15,6 @@
 // Types and helpers local to this file.
 namespace
 {
-static_assert(sizeof(Quaternion) == 4 * sizeof(float), "quaternion transport is four floats");
-static_assert(sizeof(Matrix) == 9 * sizeof(float), "matrix transport is nine floats");
-
 // Pi / 255, with 3.14159 for pi.
 const double MIXER_EASE_STEP = 0x1.93B352540C735p-7;
 

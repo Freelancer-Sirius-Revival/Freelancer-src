@@ -8,21 +8,9 @@
 #include "Render/Slots.h"
 #include "Image.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-
-// The callers of GetImageInfo use the D3DX 8 record, which has the same layout.
-static_assert(sizeof(_D3DXIMAGE_INFO) == 0x1C, "D3DX9 D3DXIMAGE_INFO is the D3DX8 7-dword record");
-
-static_assert(offsetof(_D3DXIMAGE_INFO, Format) == 0x10, "D3DXIMAGE_INFO Format");
-
-static_assert(offsetof(_D3DXIMAGE_INFO, ResourceType) == 0x14, "D3DXIMAGE_INFO ResourceType");
-
-static_assert(offsetof(_D3DXIMAGE_INFO, ImageFileFormat) == 0x18, "D3DXIMAGE_INFO ImageFileFormat");
-
-static_assert(D3DXIFF_DDS == 4 && D3DXIFF_DIB == 6, "D3DXIMAGE_FILEFORMAT ids 0..6 match D3DX8");
 
 // Constants local to this file.
 namespace

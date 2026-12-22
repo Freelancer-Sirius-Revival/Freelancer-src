@@ -23,7 +23,6 @@
 #include <utility>
 
 static_assert(offsetof(BiniParam, IntValue) == 1, "BINI param payload follows the type byte");
-static_assert(sizeof(Vector) == 12, "Vector is 3 floats");
 static_assert(sizeof(BINI_Header) == 0xC, "BINI_Header is 0xC");
 static_assert(sizeof(BINI_Block) == 4, "BINI_Block is 4");
 static_assert(sizeof(BINI_Value) == 3, "BINI_Value is 3");

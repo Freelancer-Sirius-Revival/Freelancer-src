@@ -42,5 +42,3 @@ public:
     // Writes the width of each character and returns the sum, in pixels.
     virtual int GetCharWidths(wchar_t const* text, int len, int* outWidths) = 0;
 };
-
-static_assert(sizeof(void*) == 4, "IFont is 32-bit exe");

@@ -513,7 +513,6 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
 
     bool const receiverIsOwnShip =
         receiverID == g_Players[m_PlayerID].ShipObjectID;
-    static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dwords");
     g_ClientInterface->SendServerSendComm(m_PlayerID, senderID, receiverID, voiceID,
                                            cost, captionIDs, textIDs, textCount, permutationIDs, duration,
                                            receiverIsOwnShip);

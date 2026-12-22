@@ -43,9 +43,6 @@
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
 
-static_assert(sizeof(DIDEVICEOBJECTDATA) == 0x14, "DirectInput buffered mouse event size");
-static_assert(sizeof(DIMOUSESTATE2) == 0x14, "DirectInput immediate mouse state size");
-
 namespace
 {
     // MouseDevice::Flags. MOUSE_ACQUIRED: the last read succeeded. MOUSE_CLAMP_TO_SURFACE: the

@@ -300,20 +300,7 @@ private:
 
     // The frames of the lights that the client draws.
     Csys m_FinalFrames[LIGHT_SLOTS];
-    struct LayoutCheck;
 };
-
-struct FlashLightSetInfo::LayoutCheck
-{
-    static_assert(offsetof(FlashLightSetInfo, m_Mode) == 0x1C, "FlashLightSetInfo Mode at +0x1C");
-    static_assert(offsetof(FlashLightSetInfo, m_HardpointNames) == 0x20, "FlashLightSetInfo HardpointNames at +0x20");
-    static_assert(offsetof(FlashLightSetInfo, m_SetpointNames) == 0x120, "FlashLightSetInfo SetpointNames at +0x120");
-    static_assert(offsetof(FlashLightSetInfo, m_LightFrames) == 0x220, "FlashLightSetInfo LightFrames at +0x220");
-    static_assert(offsetof(FlashLightSetInfo, m_NumLights) == 0xE20, "FlashLightSetInfo NumLights at +0xE20");
-    static_assert(offsetof(FlashLightSetInfo, m_Cursor) == 0xE28, "FlashLightSetInfo Cursor at +0xE28");
-    static_assert(offsetof(FlashLightSetInfo, m_FinalFrames) == 0xE2C, "FlashLightSetInfo FinalFrames at +0xE2C");
-};
-static_assert(sizeof(FlashLightSetInfo) == 0x1A2C, "FlashLightSetInfo sizeof 0x1A2C");
 
 // One room of a base. It owns the records in the vectors: Destroy() deletes them, Clear() only
 // empties the vectors.

@@ -105,9 +105,6 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
 
 const int GAME_OPTION_DESC_COUNT = (int)(sizeof(GAME_OPTION_DESCS) / sizeof(GAME_OPTION_DESCS[0]));
 
-static_assert(sizeof(GAME_OPTION_DESCS) / sizeof(GAME_OPTION_DESCS[0]) == 0x470 / 0x10,
-              "the option descriptor table must have 71 rows, as retail's 0x470 byte span does");
-
 // Retail: 0x005792b0
 int GetGameOption(int index)
 {

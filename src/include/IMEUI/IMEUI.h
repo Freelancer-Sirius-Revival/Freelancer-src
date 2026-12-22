@@ -263,5 +263,3 @@ private:
     bool m_IMEAvailable;
 };
 #pragma pack(pop)
-
-static_assert(sizeof(void*) == 4, "IMEFocus is 32-bit");

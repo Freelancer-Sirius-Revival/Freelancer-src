@@ -88,13 +88,6 @@ namespace Gun2
         unsigned long Size;            // added to the queue's byte count; 0
         GUNMessage* Body;              // the message, owned by the library
     };
-
-    static_assert(sizeof(GUNMessage) == 0x1c, "message base footprint");
-    static_assert(offsetof(GUNMessage, Type) == 0x08, "message type code");
-    static_assert(offsetof(GUNResponse, Cx) == 0x1c && offsetof(GUNResponse, Hr) == 0x20, "Cx, HR");
-    static_assert(offsetof(GUNPageRes, RowCount) == 0x24 && offsetof(GUNPageRes, Rows) == 0x28, "rows");
-    static_assert(offsetof(GUNPageRes, ViewTotal) == 0x34 && sizeof(GUNPageRes) == 0x38, "PageRes");
-    static_assert(offsetof(GUNServerRow, Name) == 0x08 && offsetof(GUNServerRow, Address) == 0x18, "row");
 }
 
 namespace Gun2

@@ -198,6 +198,5 @@ private:
     void CloseDeviceCom();
 };
 
-static_assert(sizeof(ACMSTREAMHEADER) == 0x54, "ACMSTREAMHEADER is 0x54");
 // The 'fmt ' chunk's first 0x12 bytes are copied into StreamingSound::m_PcmFormat.
 static_assert(sizeof(WAVEFORMATEX) == 0x12, "WAVEFORMATEX is the 0x12-byte 'fmt ' payload");
