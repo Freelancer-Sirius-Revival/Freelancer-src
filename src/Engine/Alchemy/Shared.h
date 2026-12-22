@@ -11,7 +11,6 @@
 
 #include "AlchemyInternal.h"
 #include "NodeLibraryFile.h"
-#include "Decomp/BitCast.h"
 
 
 namespace AlchemyImpl
@@ -96,9 +95,6 @@ namespace AlchemyImpl
     }
 
     // ---- Particle / math helpers -------------------------------------------
-    // Subtract half the float's signed bit pattern to seed the Newton step.
-    constexpr int INV_SQRT_SEED = 0x5f3759df;
-
     // Fades a quad out while its view changes from 30 to 10 degrees off edge-on; facing is 1 when
     // it is seen edge-on. False when it is not drawn at all.
     inline bool FadeByViewingAngle(float facing, float& alpha)
@@ -126,8 +122,6 @@ namespace AlchemyImpl
     void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other);
 
     void FillIdentity3X3(Matrix* out);
-    void LerpVel3(Vector& vel, const Vector& target, float alpha);
-    void LerpVel3(Vector& vel, double targetX, float targetY, float targetZ, float alpha);
     // ---- 3D-math / mesh-pose helpers ---------------------------------------
     // The module's one lazily created engine.
     CI3DMathEngine* Shared3DMath();

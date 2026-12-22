@@ -137,23 +137,6 @@ namespace AlchemyImpl
         sphere.Radius = radius;
     }
 
-    // The lerp every field's ApplyFieldToVel repeats in place: one rounding per axis, at
-    // the float store.
-    void LerpVel3(Vector& vel, const Vector& target, float alpha)
-    {
-        LerpVel3(vel, (double)target.x, target.y, target.z, alpha);
-    }
-
-    // The same lerp when the x target never left the x87 stack (the radial and turbulence
-    // fields): x stays double; y and z were rounded to float.
-    void LerpVel3(Vector& vel, double targetX, float targetY, float targetZ, float alpha)
-    {
-        vel.x = (float)((targetX - vel.x) * alpha + vel.x);
-        vel.y = (float)(((double)targetY - vel.y) * alpha + vel.y);
-        vel.z = (float)(((double)targetZ - vel.z) * alpha + vel.z);
-    }
-
-
     // The module's one lazily created engine.
     CI3DMathEngine* Shared3DMath()
     {

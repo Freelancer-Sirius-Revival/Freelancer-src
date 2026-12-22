@@ -6,10 +6,9 @@
 #include "Fields.h"
 
 #include "Shared.h"
-#include "MathKernels.h"
 #include "Ramp.h"
-#include "Decomp/BitCast.h"
 
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstring>
@@ -38,9 +37,7 @@ namespace AlchemyImpl
         // dt * approach * APPROACH_BLEND_RATE per update, at most all the way.
         constexpr float APPROACH_BLEND_RATE = 4.0f;
 
-        // CFXRadialField::UpdateNode: a radius below RADIAL_MIN_RADIUS_TEST (compared in
-        // double) is replaced by RADIAL_MIN_RADIUS, the same value rounded to float.
-        constexpr double RADIAL_MIN_RADIUS_TEST = 0.001;
+        // CFXRadialField::UpdateNode: the smallest radius.
         constexpr float RADIAL_MIN_RADIUS = 0.001f;
 
         // CFXDustField::ApplyFieldToVel: below the plane, the part of the squared radius
@@ -52,7 +49,7 @@ namespace AlchemyImpl
 
         // CFXCollideField::ApplyFieldToVel's post-impact speed gate -- below it only the
         // impact position is written, the velocity is not reflected.
-        const double COLLIDE_SPEED_EPSILON = 0.001;
+        const float COLLIDE_SPEED_EPSILON = 0.001f;
 
         // Field property-name hashes (the names of the rows below).
         const unsigned long GRAVITY_FIELD_GRAVITY_HASH = 0xE02B8BD4;
@@ -327,19 +324,13 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        const Vector source = { 0.0f, -m_Gravity, 0.0f };
-        CI3DMathEngine* math = Shared3DMath();
-        Vector result;
-        math->Rotate(result, xform, source);
-        m_GravityStep = result;
+        Shared3DMath()->Rotate(m_GravityStep, xform, Vector{0.0f, -m_Gravity, 0.0f});
     }
 
     // Retail: 0x06224160
     void DACOM_API CFXGravityField::ApplyFieldToVel(Vector* /*pos*/, Vector* vel, float* /*age*/)
     {
-        vel->x += m_GravityStep.x;
-        vel->y += m_GravityStep.y;
-        vel->z += m_GravityStep.z;
+        *vel += m_GravityStep;
     }
 
     // ---- CFXAirField -------------------------------------------------------
@@ -396,7 +387,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(AIR_PROPERTY_ROWS, callback, context);
     }
 
-    // m_Blend is kept when <= 1 or unordered.
     // Retail: 0x062147b0
     Genresult DACOM_API CFXAirField::UpdateNode(float dt)
     {
@@ -404,9 +394,7 @@ namespace AlchemyImpl
         CFXAirFieldPropertySet* const set = AirProps();
         const float approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        m_Blend = dt * approach * APPROACH_BLEND_RATE;
-        if (m_Blend > 1.0f)
-            m_Blend = 1.0f;
+        m_Blend = std::min<float>(dt * approach * APPROACH_BLEND_RATE, 1.0f);
         return GR_OK;
     }
 
@@ -416,17 +404,13 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        const Vector source = { 0.0f, m_Magnitude, 0.0f };
-        CI3DMathEngine* math = Shared3DMath();
-        Vector result;
-        math->Rotate(result, xform, source);
-        m_WindVelocity = result;
+        Shared3DMath()->Rotate(m_WindVelocity, xform, Vector{0.0f, m_Magnitude, 0.0f});
     }
 
     // Retail: 0x06214b80
     void DACOM_API CFXAirField::ApplyFieldToVel(Vector* /*pos*/, Vector* vel, float* /*age*/)
     {
-        LerpVel3(*vel, m_WindVelocity, m_Blend);
+        *vel += (m_WindVelocity - *vel) * m_Blend;
     }
 
     // ---- CFXRadialField ------------------------------------------------------
@@ -492,23 +476,17 @@ namespace AlchemyImpl
         return WalkPropertyRows(RADIAL_PROPERTY_ROWS, callback, context);
     }
 
-    // An ordered radius < RADIAL_MIN_RADIUS_TEST becomes RADIAL_MIN_RADIUS before 1 / R.
     // ApplyFieldToVel negates the magnitude at its one use.
     // Retail: 0x06236450
     Genresult DACOM_API CFXRadialField::UpdateNode(float dt)
     {
         TickLifetime(dt);
         CFXRadialFieldPropertySet* const set = RadialProps();
-        const double radius = set->RadiusRamp->Eval(m_AppearanceOuterTime, m_Age);
-        if (radius < RADIAL_MIN_RADIUS_TEST)
-            m_DistScale = (float)(1.0 / (double)RADIAL_MIN_RADIUS);
-        else
-            m_DistScale = (float)(1.0 / radius);
+        const float radius = (float)set->RadiusRamp->Eval(m_AppearanceOuterTime, m_Age);
+        m_DistScale = 1.0f / std::max<float>(radius, RADIAL_MIN_RADIUS);
         const float approach = (float)set->ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->MagnitudeRamp->Eval(m_AppearanceOuterTime, m_Age);
-        m_Blend = dt * approach * APPROACH_BLEND_RATE;
-        if (m_Blend > 1.0f)
-            m_Blend = 1.0f;
+        m_Blend = std::min<float>(dt * approach * APPROACH_BLEND_RATE, 1.0f);
         return GR_OK;
     }
 
@@ -518,41 +496,18 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        const Vector origin = { 0.0f, 0.0f, 0.0f };
-        CI3DMathEngine* math = Shared3DMath();
-        Vector transformedOrigin;
-        math->TransformXform(transformedOrigin,
-            xform, origin);
-        m_FieldOrigin = transformedOrigin;
+        Shared3DMath()->TransformXform(m_FieldOrigin, xform, Vector{0.0f, 0.0f, 0.0f});
     }
 
     // Blend toward a radial velocity. The attenuation ramp takes the distance in units of radius.
     // Retail: 0x06236d90
     void DACOM_API CFXRadialField::ApplyFieldToVel(Vector* pos, Vector* vel, float* /*age*/)
     {
-        // dx, dy are stored as float; dz is stored too, but the unrounded difference stays
-        // in double and multiplies the stored float.
-        const float dx = m_FieldOrigin.x - pos->x;
-        const float dy = m_FieldOrigin.y - pos->y;
-        const double dzExt = (double)m_FieldOrigin.z - pos->z;
-        const float dz = (float)dzExt;
-        // Summed in the order z, x, y, all in the FPU.
-        const double distExt =
-            std::sqrt(dzExt * dz + (double)dx * dx + (double)dy * dy) *
-            m_DistScale;
-        // Kept when <= 1 or unordered.
-        float dist = (float)distExt;
-        if (distExt > 1.0)
-            dist = 1.0f;
-        // The falloff ramp is not null-checked.
-        const double scale =
-            RadialProps()->FalloffRamp->Eval(m_AppearanceOuterTime, dist) * -m_Magnitude;
-        // targetX stays in double; targetY and targetZ are stored as float.
-        const double targetX = (double)dx * scale;
-        const float targetY = (float)((double)dy * scale);
-        const float targetZ = (float)((double)dz * scale);
-        // m_Blend: min(dt * approach * APPROACH_BLEND_RATE, 1.0f) from UpdateNode.
-        LerpVel3(*vel, targetX, targetY, targetZ, m_Blend);
+        const Vector offset = m_FieldOrigin - *pos;
+        const float distance = std::min<float>(Length(offset) * m_DistScale, 1.0f);
+        const float scale =
+            (float)(RadialProps()->FalloffRamp->Eval(m_AppearanceOuterTime, distance) * -m_Magnitude);
+        *vel += (offset * scale - *vel) * m_Blend;
     }
 
     // ---- CFXTurbulenceField --------------------------------------------------
@@ -604,7 +559,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(TURBULENCE_PROPERTY_ROWS, callback, context);
     }
 
-    // m_Blend is computed in double and kept when <= 1 or unordered.
     // Retail: 0x0623dfa0
     Genresult DACOM_API CFXTurbulenceField::UpdateNode(float dt)
     {
@@ -612,40 +566,21 @@ namespace AlchemyImpl
         CFXTurbulenceFieldPropertySet* const set = TurbulenceProps();
         const float approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        const double blend = (double)dt * approach * (double)APPROACH_BLEND_RATE;
-        m_Blend = (float)blend;
-        if (blend > 1.0)
-            m_Blend = 1.0f;
+        m_Blend = std::min<float>(dt * approach * APPROACH_BLEND_RATE, 1.0f);
         return GR_OK;
     }
 
-    // A random unit direction (fast inverse square root) -- the second draw is x, the
-    // first is y -- scaled by rand * m_Magnitude and blended into the velocity. No
-    // zero-length guard.
+    // Blends the velocity towards a random direction with a random speed up to m_Magnitude. The
+    // first draw is y, the second x.
     // Retail: 0x0623e370
     void DACOM_API CFXTurbulenceField::ApplyFieldToVel(Vector* /*pos*/, Vector* vel, float* /*age*/)
     {
-        // Each draw stays in double; r1 and r2 are stored as float, r3 stays in double.
-        const float r1 = (float)((AlchemyRand01() - 0.5) * 2.0);
-        const float r2 = (float)((AlchemyRand01() - 0.5) * 2.0);
-        const double r3 = (AlchemyRand01() - 0.5) * 2.0;
-        const float lengthSq = (float)(r3 * r3 + (double)r2 * r2 +
-                                                  (double)r1 * r1);
-        const long bits = BitCast<long>(lengthSq);
-        const long guessBits = INV_SQRT_SEED - (bits >> 1);
-        const float guess = BitCast<float>(guessBits);
-        const double scale =
-            (1.5 - (double)guess * guess * lengthSq * 0.5) * guess;
-        float dir[3];
-        dir[0] = (float)(r2 * scale);
-        dir[1] = (float)(r1 * scale);
-        dir[2] = (float)(r3 * scale);
-        // The push and the x product stay in the FPU; y and z are stored as float.
-        const double push = AlchemyRand01() * m_Magnitude;
-        const double targetX = (double)dir[0] * push;
-        const float targetY = (float)((double)dir[1] * push);
-        const float targetZ = (float)((double)dir[2] * push);
-        LerpVel3(*vel, targetX, targetY, targetZ, m_Blend);
+        Vector direction;
+        direction.y = (float)((AlchemyRand01() - 0.5) * 2.0);
+        direction.x = (float)((AlchemyRand01() - 0.5) * 2.0);
+        direction.z = (float)((AlchemyRand01() - 0.5) * 2.0);
+        const float speed = (float)(AlchemyRand01() * m_Magnitude);
+        *vel += (Normalize(direction) * speed - *vel) * m_Blend;
     }
 
     // ---- CFXCollideField -----------------------------------------------------
@@ -733,28 +668,11 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        const Vector normalSource = { 0.0f, 1.0f, 0.0f };
-        CI3DMathEngine* const math = Shared3DMath();
-        Vector rotatedNormal;
-        math->Rotate(rotatedNormal, xform,
-                     normalSource);
-        m_Normal = rotatedNormal;
-        // The length stays in the FPU. No zero-length guard.
-        const double lengthSq = (double)m_Normal.x * m_Normal.x +
-                                (double)m_Normal.y * m_Normal.y +
-                                (double)m_Normal.z * m_Normal.z;
-        const double invLength = 1.0 / ComputeAlchemyFpuSquareRoot(lengthSq);
-        StoreAlchemyFpuFloat(m_Normal.x, invLength * m_Normal.x);
-        StoreAlchemyFpuFloat(m_Normal.y, invLength * m_Normal.y);
-        StoreAlchemyFpuFloat(m_Normal.z, invLength * m_Normal.z);
-        const Vector cornerSource = { 1.0f, 0.0f, 1.0f };
-        Vector transformedCorner;
-        math->TransformXform(transformedCorner, xform,
-                             cornerSource);
-        m_Corner = transformedCorner;
-        m_ScaledNormal.x = m_Normal.x * COLLIDE_NORMAL_SCALE;
-        m_ScaledNormal.y = m_Normal.y * COLLIDE_NORMAL_SCALE;
-        m_ScaledNormal.z = m_Normal.z * COLLIDE_NORMAL_SCALE;
+        Vector normal;
+        Shared3DMath()->Rotate(normal, xform, Vector{0.0f, 1.0f, 0.0f});
+        m_Normal = Normalize(normal);
+        Shared3DMath()->TransformXform(m_Corner, xform, Vector{1.0f, 0.0f, 1.0f});
+        m_ScaledNormal = m_Normal * COLLIDE_NORMAL_SCALE;
     }
 
     // Sweep from a point five units along the normal to the particle's predicted position.
@@ -762,80 +680,33 @@ namespace AlchemyImpl
     // Retail: 0x0621a0e0
     void DACOM_API CFXCollideField::ApplyFieldToVel(Vector* pos, Vector* vel, float* /*age*/)
     {
-        // Every 3-vector temporary is stored as float per component; dot products and
-        // scalars stay in double and are summed in z, y, x order.
-        const Vector& n = m_Normal;
-
-        const float start[3] = { pos->x + m_ScaledNormal.x, pos->y + m_ScaledNormal.y,
-                                 pos->z + m_ScaledNormal.z };
-        const float startOffset[3] = { start[0] - m_Corner.x, start[1] - m_Corner.y,
-                                       start[2] - m_Corner.z };
-        // An ordered startDistance < 0 exits; equal and unordered go on.
-        const double startDistance = ((double)startOffset[2] * n.z + (double)startOffset[1] * n.y) +
-                                     (double)startOffset[0] * n.x;
-        if (startDistance < 0.0)
-            return;
-        const float roundedStart = (float)startDistance;
-
-        const float dt = m_UpdateDt;
-        const float step[3] = { dt * vel->x, dt * vel->y, dt * vel->z };
-        const double normalStep = ((double)step[2] * n.z + (double)step[1] * n.y) +
-                                  (double)step[0] * n.x;
-        if (normalStep < 0.0)
+        const Vector start = *pos + m_ScaledNormal;
+        const float startDistance = Dot(start - m_Corner, m_Normal);
+        if (startDistance < 0.0f)
             return;
 
-        const float sweep[3] = { step[0] - m_ScaledNormal.x, step[1] - m_ScaledNormal.y,
-                                 step[2] - m_ScaledNormal.z };
-        const float end[3] = { sweep[0] + start[0], sweep[1] + start[1], sweep[2] + start[2] };
-        const float endOffset[3] = { end[0] - m_Corner.x, end[1] - m_Corner.y,
-                                     end[2] - m_Corner.z };
-        // <= 0 or unordered goes on.
-        const double endDistance = ((double)endOffset[2] * n.z + (double)endOffset[1] * n.y) +
-                                   (double)endOffset[0] * n.x;
-        if (endDistance > 0.0)
+        const Vector step = *vel * m_UpdateDt;
+        if (Dot(step, m_Normal) < 0.0f)
             return;
 
-        // Uses the float-stored startDistance.
-        const float t = (float)((double)roundedStart /
-                               ((double)roundedStart - endDistance));
-        const float toImpact[3] = { sweep[0] * t, sweep[1] * t, sweep[2] * t };
-        pos->x = toImpact[0] + start[0];
-        pos->y = toImpact[1] + start[1];
-        pos->z = toImpact[2] + start[2];
-
-        // Speed <= 0.001 or unordered returns with the position already written.
-        const float speed = (float)(
-            std::sqrt((double)vel->x * vel->x + (double)vel->y * vel->y +
-                      (double)vel->z * vel->z));
-        if (!((double)speed > COLLIDE_SPEED_EPSILON))
+        const Vector sweep = step - m_ScaledNormal;
+        const float endDistance = Dot(start + sweep - m_Corner, m_Normal);
+        if (endDistance > 0.0f)
             return;
 
-        const double invSpeed = 1.0 / (double)speed;
-        const float dir[3] = { (float)(invSpeed * vel->x),
-                               (float)(invSpeed * vel->y),
-                               (float)(invSpeed * vel->z) };
-        // Reflection: a copy of n scaled by k, minus dir.
-        const double dotDirN =
-            ((double)dir[2] * n.z + (double)dir[1] * n.y) +
-            (double)dir[0] * n.x;
-        const float k = (float)(dotDirN + dotDirN);
-        float reflected[3] = { k * n.x, k * n.y, k * n.z };
-        reflected[0] = reflected[0] - dir[0];
-        reflected[1] = reflected[1] - dir[1];
-        reflected[2] = reflected[2] - dir[2];
-        const double velScale = -((double)speed * m_Reflect);
-        vel->x = (float)(velScale * reflected[0]);
-        vel->y = (float)(velScale * reflected[1]);
-        vel->z = (float)(velScale * reflected[2]);
+        const float hitTime = startDistance / (startDistance - endDistance);
+        *pos = start + sweep * hitTime;
+
+        const float speed = Length(*vel);
+        if (speed <= COLLIDE_SPEED_EPSILON)
+            return;
+
+        const Vector direction = *vel * (1.0f / speed);
+        const Vector reflected = m_Normal * (2.0f * Dot(direction, m_Normal)) - direction;
+        *vel = reflected * -(speed * m_Reflect);
 
         // Back up along the reflected velocity for the remaining fraction of the step.
-        const double residual = (1.0 - (double)t) * dt;
-        const float remainingStep[3] = { (float)(residual * vel->x),
-                                         (float)(residual * vel->y),
-                                         (float)(residual * vel->z) };
-        pos->x = pos->x - remainingStep[0];
-        pos->y = pos->y - remainingStep[1];
-        pos->z = pos->z - remainingStep[2];
+        *pos -= *vel * ((1.0f - hitTime) * m_UpdateDt);
     }
 
     // ---- CFLBeamField --------------------------------------------------------
@@ -888,49 +759,34 @@ namespace AlchemyImpl
         return WalkPropertyRows(DUST_FIELD_PROPERTY_ROWS, callback, context);
     }
 
-    // m_RadiusSq uses the unrounded radius.
     // Retail: 0x06212c20
     Genresult DACOM_API CFLDustField::UpdateNode(float dt)
     {
         TickLifetime(dt);
-        const double radius = DustProps()->GetRadiusRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        m_Radius = (float)radius;
-        m_RadiusSq = (float)(radius * radius);
+        m_Radius = (float)DustProps()->GetRadiusRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        m_RadiusSq = m_Radius * m_Radius;
         return GR_OK;
     }
 
-    // The particle position in the field's space; outside the radius the age becomes
-    // FLT_MAX and the function returns (<= or unordered goes on). Otherwise the age is
-    // rewritten from the height and a bottom fade band.
+    // Outside the radius a particle's age becomes FLT_MAX, which ends it. Inside, its age follows
+    // its height in the field and fades towards the edge of the lower half.
     // Retail: 0x06212c90
     void DACOM_API CFLDustField::ApplyFieldToVel(Vector* pos, Vector* /*vel*/, float* age)
     {
-        CI3DMathEngine* math = Shared3DMath();
-        Vector local = { 0.0f, 0.0f, 0.0f };
-        math->InverseTransform(local, m_NodeWorldXform, *pos);
-        const double distSqExt = ((double)local.y * local.y +
-                                  (double)local.x * local.x) +
-                                 (double)local.z * local.z;
-        float distSq;
-        StoreAlchemyFpuFloat(distSq, distSqExt);
-        if (distSqExt > m_RadiusSq)
+        Vector local;
+        Shared3DMath()->InverseTransform(local, m_NodeWorldXform, *pos);
+        const float distanceSquared = Dot(local, local);
+        if (distanceSquared > m_RadiusSq)
         {
             *age = FLT_MAX;
             return;
         }
-        const double height =
-            1.0 - ((double)m_Radius - local.z) /
-                      ((double)m_Radius + (double)m_Radius);
-        double fade = 1.0;
-        if (local.z < 0.0f)
-        {
-            const float band = m_RadiusSq * DUST_FADE_START;
-            if (distSq > band)
-                fade = 1.0 - ((double)distSq - band) /
-                                 ((double)m_RadiusSq - band);
-        }
-        const double newAge = height * fade * 10.0f;
-        *age = (float)newAge;
+        const float height = 1.0f - (m_Radius - local.z) / (m_Radius * 2.0f);
+        float fade = 1.0f;
+        const float fadeStart = m_RadiusSq * DUST_FADE_START;
+        if (local.z < 0.0f && distanceSquared > fadeStart)
+            fade = 1.0f - (distanceSquared - fadeStart) / (m_RadiusSq - fadeStart);
+        *age = height * fade * 10.0f;
     }
 
 } // namespace AlchemyImpl
