@@ -95,7 +95,6 @@ public:
     void RebuildLayoutIfDirty();
 
 protected:
-    // The original holds a debug window pointer here that is only ever null.
     float m_NormWidth;
     float m_NormHeight;
     float m_WorldRect[4];
@@ -104,7 +103,6 @@ protected:
     int m_PixelHeight;
     int m_ScrollX;
     int m_ScrollY;
-    // The original holds a second display list here that nothing fills or reads.
     RenderDisplayList m_LayoutList;
     int m_LayoutHeight;
     CDeviceTRC m_Trc;
@@ -282,7 +280,6 @@ protected:
     // run only when it is empty (m_SelectionStart == m_SelectionEnd).
     int m_SelectionStart;
     int m_SelectionEnd;
-    // The original has an int here that the constructor sets to 4; nothing reads it.
     bool m_CaretVisible;
     float m_CaretTimer;
     float m_CaretPeriod;

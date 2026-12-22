@@ -28,7 +28,6 @@ public:
     // posed; a failed build FDUMPs a notice.
     void SetCostume(char const* name);
 
-    // The original has a std::string here that is constructed and destroyed only.
     EngineCharacterBody Body;
     CSpaceCamera Camera;
     float Width;

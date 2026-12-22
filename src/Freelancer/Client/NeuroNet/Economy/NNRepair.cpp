@@ -99,9 +99,6 @@ namespace
 
     DecompExtended::Registration s_RepairKeysRegistration(REPAIR_KEYS);
 
-    // The original has three floats here (-0.6, -0.6, 0.6), this file's copies of a header
-    // constant that nothing reads.
-
     uintptr_t PointerArg(void const* pointer)
     {
         return reinterpret_cast<uintptr_t>(pointer);

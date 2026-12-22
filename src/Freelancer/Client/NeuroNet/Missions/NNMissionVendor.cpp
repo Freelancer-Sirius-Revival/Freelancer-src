@@ -70,9 +70,6 @@ namespace
         "Interface\\NeuroNet\\MissionVendor\\MV_missionretrieve.3db",
     };
 
-    // The original has three copies of a header float constant here (-0.6f, -0.6f, 0.6f) that
-    // nothing reads.
-
     // The length of the text buffers the offer texts are formatted into.
     constexpr int TEXT_BUFFER_CHARS = 0x400;
     // The controls of one offer row: icon, icon frame, summary box, destination, title, reward.

@@ -41,23 +41,13 @@ protected:
     float m_TextScale;
     float m_Width;                    // the text box, in world units at this depth
     float m_Height;
-    // The original has four floats here that Draw sets to {0, 0, width, -height}; nothing
-    // reads them.
     ColorRGBA8 m_ColorIdle;
     ColorRGBA8 m_ColorPulse;          // pulse base, g_NNPaletteAmber
-    // The original has a colour here that the constructor zeroes and the tool tip's ApplyHover()
-    // sets; nothing reads it.
     ColorRGBA8 m_BackgroundColor;     // the box the rollover / tool tip Draw fills
     ColorRGBA8 m_ColorInactive;
 
-    // The original has a byte here that InitTextDefaults() and the rollover's Create() zero and
-    // the tool tip's ApplyHover() sets to 1; nothing reads it.
     // Rollover / tool tip Draw: the filled, outlined box.
     bool m_DrawBackground;
-    // The original has a byte here that InitTextDefaults() sets to 1; nothing reads it.
-    // The original has a byte here that InitTextDefaults() zeroes and the main menu buttons set
-    // to 1; nothing reads it.
-    // The original has two bytes here that the main menu buttons set to 1; nothing reads them.
     bool m_Enabled;         // Draw: idle / pulse colour, else m_ColorInactive
     FontAlign m_HorizontalAlign;      // of the FontString draw origin
 

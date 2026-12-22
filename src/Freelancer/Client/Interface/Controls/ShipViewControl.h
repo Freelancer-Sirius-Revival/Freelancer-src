@@ -169,31 +169,15 @@ private:
     Vector m_Center;                           // bounds centre
     float m_FovY;
     long m_Instance;                             // the framed engine instance (-1)
-    // The original stores the wireframe and rectangle colours here.
-    // The original has four colour bytes here that the constructor sets to
-    // {0xc3, 0xb8, 0x20, 0xff}; nothing reads them.
     EquipDescList m_Equipment;
     EquipVisualSet* m_Visuals;
     Vector m_RotAccum;
     Vector m_RotSpeed;
-    // The original has an int here that Reset() sets to -1; nothing reads it.
-    // The original has an int here that Reset() zeroes; nothing reads it.
-    // The original has an int here that Reset() zeroes; nothing reads it.
-    // The original stores the selected hardpoint class here.
-    // The original stores the selected weapon archetype here.
-    // The original stores the selected shield archetype here.
     long m_SelInstance;
-    // The original stores the selection radius here.
-    // The original stores the extent of the selected instance here.
-    // The original has an int here that nothing writes or reads.
-    // The original stores the preview and selection flags here.
-    // The original stores the inventory filter's preview mode here.
     Vector m_DragYpr;
     Vector m_DragLast;                         // the last drag angles
     std::vector<CClientMeshHolder*> m_MountHolders; // a marker per hardpoint
-    // The original has an int here that nothing writes or reads.
     std::vector<int> m_HPTypes;                  // the hp types of one hardpoint
-    // The original has a byte here that the constructor zeroes; nothing reads it.
     std::vector<ShipViewHPEntry> m_HPList;
 
 private:

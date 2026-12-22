@@ -76,8 +76,6 @@ private:
     bool m_Horizontal;
     bool m_Hovered;
     bool m_ToolTip;
-    // The original has a byte here that WIN_NOTIFY_HIGHLIGHT sets and WIN_NOTIFY_UNHIGHLIGHT
-    // clears; nothing reads it.
     bool m_Border;
     bool m_Show;
 

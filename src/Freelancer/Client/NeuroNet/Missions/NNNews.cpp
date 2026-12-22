@@ -83,9 +83,6 @@ namespace
     // The tooltip of an unknown category.
     int const NEWS_DEFAULT_ICON_IDS = 0x42b;
 
-    // The original has three copies of a header float constant here (-0.6f, -0.6f, 0.6f) that
-    // nothing reads.
-
     // The controls of one headline row: icon, icon frame, headline box, headline.
     constexpr int ROW_CONTROL_COUNT = 4;
     // LoadNews's passes: Autoselect, critical, breaking, the rest.

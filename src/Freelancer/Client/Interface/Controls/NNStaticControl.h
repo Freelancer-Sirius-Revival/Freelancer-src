@@ -64,8 +64,6 @@ private:
     bool m_NoColoring;
     bool m_UseColours;    // draw in m_MeshColour / m_WireColour (STATIC_PROP_COLOURS)
     bool m_EnableRotation;
-    // The original has a byte here that the constructor sets to 1 and Init and the INI key
-    // no_clear_render set; nothing reads it.
     bool m_RenderToWindow;
     bool m_ZClear;
     CSpaceCamera m_Camera;         // the render-to-window camera

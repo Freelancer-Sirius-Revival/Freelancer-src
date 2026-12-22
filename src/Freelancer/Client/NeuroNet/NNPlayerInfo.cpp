@@ -52,9 +52,6 @@ CWinfactory<CNNPlayerInfo> g_NNPlayerInfoFactory("NN_PlayerInfo");
 
 CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 
-// The original also keeps this file's own copies of a header float constant (-0.6f / 0.6f)
-// that nothing reads; they are left out.
-
 // Helpers local to this file.
 namespace
 {

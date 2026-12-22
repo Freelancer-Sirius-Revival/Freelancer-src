@@ -47,9 +47,6 @@ public:
 
     int FirstVisible;
 
-    // The original has two floats here that the constructor zeroes, Update() advances by the
-    // frame time and MouseOver() sets to 10.0f; nothing else reads them.
-
     float Width;                            // world units
     float Height;
     bool DrawFrame;

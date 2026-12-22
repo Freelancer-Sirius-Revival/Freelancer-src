@@ -48,7 +48,6 @@ private:
     CWinControl* m_CloseButton;  // "PlayerInfoCloseButton"
     CRichTextWin* m_Text;        // "PlayerInfoText"
     CWinControl* m_Title;        // "PlayerInfoTitle"
-    // The original has a dword here that nothing writes or reads.
 
 private:
     CNNHelp(CNNHelp const&) = delete;

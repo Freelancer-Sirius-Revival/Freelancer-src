@@ -122,14 +122,12 @@ private:
     // The key list's command groups (keylist.ini group_num 0 to 2), one tab each.
     static constexpr int KEY_GROUP_COUNT = 3;
 
-    // The unused members of the original are left out, as noted below.
     bool m_Closed;
     bool m_InGame;
     bool m_SeedMode;
     int m_SelWidth;
     bool m_SelColor32;               // the chosen mode is 32-bit colour
     CWinControl* m_BigBox;             // "big box" (main menu only)
-    // The original has two pointers here that nothing writes or reads.
     CNNTextControl* m_Title;           // "Screen Title"
     CWinControl* m_CloseButton;        // "PreferencesCloseButton" (in game only)
     CNNButtonControl* m_PageButtons[PREF_PAGE_BUTTON_COUNT]; // keymap, interface, Video, Audio, Credits, MainMenu
@@ -152,11 +150,8 @@ private:
     CWireButtonControl* m_DialogCancelButton;
     CNNTextControl* m_DialogButtonText[2];
     std::vector<PrefOption> m_InterfaceOptions;  // PREF_PAGE_INTERFACE
-    // The original has a vector here that is constructed and destroyed only.
     std::vector<PrefOption> m_AudioOptions;  // PREF_PAGE_AUDIO
-    // The original has a vector here that is constructed and destroyed only.
     std::vector<PrefOption> m_VideoOptions;  // PREF_PAGE_VIDEO
-    // The original has a vector here that is constructed and destroyed only.
     CUIScroll* m_VideoModeCycle;       // "video_mode_cycle"
     CWireStaticControl* m_VideoTextFrame;
     CWireStaticControl* m_VideoCycleFrame;   // "video_mode_box2"

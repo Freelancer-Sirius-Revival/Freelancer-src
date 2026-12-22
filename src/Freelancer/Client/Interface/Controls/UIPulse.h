@@ -42,7 +42,6 @@ bool NNUIPulseDirection();
 extern ColorRGBA8 g_HUDChromeColorRGBA;
 
 // NeuroNet palette defaults, R,G,B,A. The Interface settings can change cyan, amber and grey.
-// The original seeds two more slots that nothing reads; they are not declared.
 extern ColorRGBA8 g_NNPaletteCyan;      // 87,C3,E0,FF  idle
 extern ColorRGBA8 g_NNPaletteGreen;     // 3B,BF,1D,FF  friendly attitude
 extern ColorRGBA8 g_NNPaletteRed;       // BF,1D,1D,FF  hostile attitude

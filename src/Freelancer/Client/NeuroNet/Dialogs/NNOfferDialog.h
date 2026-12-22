@@ -62,7 +62,6 @@ private:
     CWinControl* m_CornerCloseButton;
     CWinControl* m_Title;
     CRichTextWin* m_OfferText;
-    // The original has a dword here that nothing writes or reads.
     CWinControl* m_DeclineButton;
     CWinControl* m_DeclineText;
     CWinControl* m_CloseButton;

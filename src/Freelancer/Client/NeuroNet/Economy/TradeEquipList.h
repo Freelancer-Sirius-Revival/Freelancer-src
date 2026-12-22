@@ -120,14 +120,12 @@ public:
 
     bool HasInfoCard() const { return InfoCard; }
 
-    // The original has a dword here that nothing writes or reads.
     CWinControl* ScrollBar;       // "ScrollBar" -- scroll control in the parent window tree
     CWinControl* Parent;
     std::vector<CTradeEquipListLine*> Lines;
     EquipDescList Items;
     int TopIndex;                 // the first list item shown; CNNTrade sets it
     int VisibleRows;
-    // The original has a dword here that nothing writes or reads.
     EquipDesc CreditsTemplate;    // the credits entry SetMoney adds (count = credits)
     EquipDesc* SelectedItem;      // CNNTrade's selection (it clears the item's selection byte)
     bool InfoCard;               // rows get an InfoCard button

@@ -204,16 +204,11 @@ public:
     bool IsPreviewingShip() const { return m_PreviewingShip; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
 
-    // The original's members that nothing uses are left out; notes mark where they sat.
     CNNInventory* Inventory;         // the inventory this dealer sits next to
     // Initially TRADE_MODE_COMMODITY. ProcessMessage WIN_MSG_HIDE resets it to TRADE_MODE_NONE.
     NNTradeMode TradeMode;
 private:
     int m_ShipPackageGoodID;
-    // The original has an int here that the constructor and the inventory's trade mode
-    // property set to 1; nothing reads it.
-    // The original has a byte here that the constructor and a click on a row's item
-    // button zero; nothing reads it.
 public:
     int Quantity;
 private:
@@ -239,7 +234,6 @@ private:
     CWinControl* m_TransferItemQuantity;
     CWinControl* m_ErrorHelp;
     CWinControl* m_PlusMinus;
-    // The original has an int here that nothing writes or reads.
     CWinControl* m_ContinueButton;      // ship dealer only
     CWinControl* m_ContinueText;        // ship dealer only
     CWinControl* m_ShipBuyProblem;      // ship dealer with a ship

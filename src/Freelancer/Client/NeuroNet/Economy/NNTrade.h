@@ -90,7 +90,6 @@ private:
     CTradeEquipList* m_PlayerList;       // "hp_player_inventory_list" (5 rows, card, hl)
     CTradeEquipListLine* m_QuantityLine; // the item row of the quantity panel (no owner)
     CWinControl* m_TradeClose;            // "TradeClose" -- TRADE_closeinterfacex, hp_tradecancel
-    // The original has a dword here that the constructor zeroes; nothing reads it.
     CWinControl* m_QuantityTitle;         // "QuantTitTxt"
     CScrollControl* m_QuantityBar;        // "QuantScrollBar"
     CWinControl* m_QuantityFrame;         // "QuantFrame"
@@ -110,26 +109,16 @@ private:
     CWinControl* m_TargetCardTitle;       // "TICTitle"
     CRichTextWin* m_TargetCardInfo;       // "TICInfo"
     NNTradePanel m_Mode;
-    // The original has a dword here that nothing writes or reads.
     CWinControl* m_PlayerName;            // "PlayerName"
     CWinControl* m_TargetName;            // "TargetName"
     CWinControl* m_TitleFrame;            // "TitleFrame"
     CWinControl* m_TitleArrow;            // "TitleArrow"
     CWinControl* m_TitleText;             // "TitleText"
-    // The original has two dwords here that the constructor zeroes; nothing reads them.
-    // The original has a pointer here: the "PlayerCargoText" control.
     CNNStaticControl* m_PlayerCargoFull;  // "PlayerCargoBarFull" -- TRADE_cargofull
-    // The original has a pointer here: the second "PlayerCargoBarFull" (TRADE_cargoempty).
     double m_PlayerCargoUsed;
-    // The original has an int here: the player's nanobot count.
     int m_PlayerNanobotLimit;
-    // The original has an int here: the player's shield battery count.
     int m_PlayerBatteryLimit;
-    // The original has a pointer here: the "TargetCargoText" control.
     CNNStaticControl* m_TargetCargoFull;  // "TargetCargoBarFull" -- TRADE_cargofull
-    // The original has a pointer here: the second "TargetCargoBarFull" (TRADE_cargoempty).
-    // The original has a dword here, the alignment gap before the double; nothing writes or
-    // reads it.
     double m_TargetCargoUsed;
     double m_TargetHoldSize;
     int m_TargetNanobots;
@@ -140,13 +129,11 @@ private:
     int m_BatteriesOffered;
     CNNTextControl* m_PlayerAcceptedText; // "PlayerAcceptedText"
     CNNTextControl* m_TargetAcceptedText; // "TargetAcceptedText"
-    // The original has two bytes here that the constructor zeroes; nothing reads them.
     CWinControl* m_AcceptTradeFrame;      // "AcceptTradeFrame"
     CWinControl* m_AcceptTradeText;       // "AcceptTradeText"
     CTradeEquipListLine* m_SelectedLine; // the row the quantity panel was opened from
     EquipDesc* m_SelectedItem;           // its item (a node of that row's list)
     unsigned m_TargetObjectID;           // -1 until SetTarget
-    // The original has an unsigned here: the other ship's GetOwnerPlayer().
     bool m_HUDTargetWasExpanded;        // the HUD target panel was expanded when the window opened
     bool m_HUDStatusWasExpanded;        // the HUD status panel was expanded when the window opened
     CShip* m_PlayerShip;                 // set by Create; SetMode looks it up again

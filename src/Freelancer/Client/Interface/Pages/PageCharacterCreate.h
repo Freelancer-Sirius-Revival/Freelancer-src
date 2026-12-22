@@ -74,14 +74,10 @@ private:
     // MENU_STATE_BACK_TO_CHARACTER_SELECT).
     MenuState m_Result;
     CreateCharacterInfo* m_Selection;
-    // The original holds a pointer to g_CharacterCreateSelection.FactionIndex here that nothing
-    // reads.
     RenderDisplayList m_BackText;          // IDS_MP_CANCEL, Back's text
-    // The original loads IDS_SELECT_ANOTHER_ACCOUNT into a display list here; nothing reads it.
     double m_SlideT;                       // Create -1.0, 0..2 in; Leave 0, down to -0.9
     bool m_Leaving;
     CharacterCreateLeave m_LeaveDirection;
-    // The original has 12 bytes here that nothing reads or writes.
     Vector m_DataFrameHome;                // m_DataFrame's position at Create
     CUIWinObject* m_DataFrame;              // "DataFrame"
     CUIWinDeform* m_BaseCostume;            // "BaseCostume"
@@ -91,11 +87,9 @@ private:
     CUIRichTextWin* m_StartingDesc;         // "StartingDesc"
     CUIRichTextWin* m_Title;                // "Title"
     CUIRichTextWin* m_NameLabel;            // "NameLabel"
-    // The original holds one more display list here that nothing fills or reads.
     RenderDisplayList m_NameLabelText;     // IDS_ENTER_NAME
     RenderDisplayList m_BaseLabelText;     // IDS_STARTING_LOCATION
     RenderDisplayList m_ShipLabelText;     // IDS_MP_SHIP_COLON
-    // The original loads IDS_LOADOUT into a display list here; nothing reads it.
     RenderDisplayList m_MoneyLabelText;    // IDS_STARTING_FUNDS
     RenderDisplayList m_PackageDescText;   // the package's strid_desc
     RenderDisplayList m_TitleText;         // IDS_CREATE_A_NEW_CHARACTER

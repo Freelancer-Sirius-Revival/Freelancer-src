@@ -97,7 +97,6 @@ private:
     ChatID m_ShownFrom;
     // Its ship id (0: a group invitation, else a trade request).
     unsigned m_ShownShipID;
-    // The original has an int here that the constructor zeroes; nothing reads it.
     // The local player's group, keyed by ChatID::ID.
     std::set<unsigned> m_GroupMembers;
     // Pending requests, oldest first.

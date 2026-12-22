@@ -270,7 +270,6 @@ void CUIListBoxBase::Draw()
 // Retail: 0x0059c8b0
 void CUIListBoxBase::MouseOver(Vector const* /*Ray*/)
 {
-    // The original sets two timers that nothing reads to 10.0f.
 }
 
 // Select the hovered item before notifying the parent, including an empty selection when no row

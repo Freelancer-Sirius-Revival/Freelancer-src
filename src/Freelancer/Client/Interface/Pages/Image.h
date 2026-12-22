@@ -38,7 +38,6 @@ struct CUIImage : public IImage  // retail: Image
     bool LoadTGA(char const* path);
 
 private:
-    // The original has 16 bytes here that nothing writes or reads.
     IBigImage2* m_BigImage;
 
     CUIImage(CUIImage const&) = delete;

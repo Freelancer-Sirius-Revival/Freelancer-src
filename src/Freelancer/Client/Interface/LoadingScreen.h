@@ -27,7 +27,6 @@ public:
     // two children itself.
     void Draw() override;
 
-    // The original has a byte here that the constructor zeroes; nothing reads it.
     float Phase;             // advanced by dt modulo Period
     float Fraction;           // min(dt, 1.0), the material animation tick
     float Period;             // ctor 3.0f
@@ -72,9 +71,7 @@ private:
     CLoadingProgressBar* m_ProgressBar;
     long long m_ResetTicks;
     long long m_LastUpdateTicks;
-    // The original has a byte here, always 1, that made Update bracket its own scene.
     bool m_Clear;            // clear when there is no m_Screen
-    // The original has a byte here, always 1, that let Update draw the bar.
     bool m_Disabled;         // set at shutdown
 
 private:

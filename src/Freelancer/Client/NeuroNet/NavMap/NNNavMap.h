@@ -96,8 +96,8 @@ struct NavMapItem
     static constexpr int UNLISTED_STOP = -1;
     int Ordinal;                // 0; a waypoint marker's slot + 1, then the waypoint's autoID
                                 // (RefreshWaypointItems)
-    // The original has a wide string here that nothing writes; Update showed it as a best-path
-    // marker's tool tip when not empty.
+    // Feature of the original that nothing uses: a text of its own for each best-path marker,
+    // which Update shows as the marker's tool tip.
     Universe::ISystem const* System; // the universe view's system
     float PulseRate;            // universe view: (rand() * 100 >> 15 + 1) * 0.01
     float PulsePhase;           // universe view: (rand() * 900 >> 15 + 100) * 0.001;
@@ -164,7 +164,6 @@ struct NavMapJumpLink
 {
     NavMapItem* From;
     NavMapItem* To;
-    // The original has a byte here, set to 1 at creation and never read.
     bool BothWays;             // set when the reverse pair is added
     NavMapLinkKind Kind;
 };
@@ -564,7 +563,6 @@ private:
     // nav_map_zone_outlines.
     bool m_DrawZoneOutlines;
     CClientMeshHolder m_GroupMarkerMesh;    // NAV_playership.3db, loaded by DrawGroupMarkers
-    // The original has a byte here that the constructor zeroes; nothing reads it.
     CWinControl* m_SystemNameText;          // "NavMapSystemName"
     CWinControl* m_DebugText;               // "NavMapDebugText"
     // The teleport button and its label, created hidden; RefreshTeleportButton shows them
@@ -582,7 +580,6 @@ private:
     CWinControl* m_ClearWaypointButton;     // "NavMapClearWaypointButton"
     CWinControl* m_InfoTitle;               // "NavMapInfoTitle"
     CRichTextWin* m_InfoText;               // "NavMapInfoText"
-    // The original has an int here that nothing writes or reads.
     CWinControl* m_ClearAllWaypointsButton; // "NavMapClearAllWaypointsButton"
     CWinControl* m_ClearAllWaypointsText;   // "NavMapClearAllWaypointsText"
     CWinControl* m_AbortMissionButton;      // "NavMapAbortMissionButton"
@@ -619,8 +616,8 @@ private:
     static constexpr int GRID_LABELS = 8;
     CWinControl* m_GridLetters[GRID_LABELS]; // "NavMapGridLetter%c" A..H
     CWinControl* m_GridNumbers[GRID_LABELS]; // "NavMapGridNumber%d" 1..8
-    // The original has a byte here that the constructor zeroes and nothing sets; with it set,
-    // DrawZoneOutlines would skip zones without an object-zone or nebula property bit.
+    // Feature of the original that nothing switches on: a flag with which DrawZoneOutlines skips
+    // zones without an object-zone or nebula property bit.
     CWinControl* m_PatrolFilter;            // "NavMapPatrolFilter"
     CWinControl* m_MissionFilter;           // "NavMapMissionFilter"
     CWinControl* m_FilterTitle;             // "NavMapFilterTitle"

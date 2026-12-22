@@ -74,7 +74,6 @@ namespace UIPage
         bool Instantiate(UIWidgetEntry** entries, CWin3D* parent, Transform const* mat);
 
     private:
-        // The original has the page's aspect here, copied from UIPageData and never read.
         std::map<std::string, CWin3D*> m_Widgets;
 
         CPage(CPage const&) = delete;

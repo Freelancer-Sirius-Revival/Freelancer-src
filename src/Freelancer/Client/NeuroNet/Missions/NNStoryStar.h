@@ -108,7 +108,6 @@ public:
     void LoadAutosave();
 
 private:
-    // The original has an int here that nothing writes or reads.
     CWinControl* m_CloseButton;       // "StoryStarCloseButton"
     CRichTextWin* m_HistoryText;       // "StoryStarHistoryText"
     int m_HistoryShownCount;          // the history's size when the text was built

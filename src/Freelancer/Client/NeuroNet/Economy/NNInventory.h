@@ -205,7 +205,6 @@ public:
     void ClearSelectedItem() { m_SelectedItem = nullptr; }
 
 protected:
-    // The original's members in order; the unused ones are left out as noted below.
     NNItemFilter m_Mode;               // the filter shown
     InventoryShipModel m_Ship;
     bool m_DealerMode;                 // CNNDealer's ctor sets it
@@ -268,45 +267,29 @@ protected:
     CWinControl* m_EquipToggle[NN_INVENTORY_ROWS];   // "EquipToggle%d"
     CWinControl* m_CargoMissionText[NN_INVENTORY_ROWS]; // "CargoMissionText%d" (CreateControls stores it)
     CWinControl* m_JettisonButton;       // "JettisonButton"
-    // The original has two control pointers here ("InfoCard_Background", "InfoCard_Name").
     CRichTextWin* m_InfoCardInfo;        // "InfoCard_Info"
-    // The original has three control pointers here ("InfoCard_Close", "InfoCard_View",
-    // "InfoCard_Scroll").
     CWinControl* m_EmptyCargoBar;        // "Empty_Cargobar" -- Draw's bar controls
     CWinControl* m_FullCargoBar;         // "Full_Cargobar"
     CWinControl* m_SelectedCargoBar;     // "SelectedCargobar"
     CWinControl* m_CloseButton;          // "Inventory_Close" (CreateControls)
     CWinControl* m_CargoLabel;           // "CargoLabel" (CreateControls stores it)
     bool m_ShowShipInfoCard;
-    // The original has a byte here that ResetFields() and ShowInfoCard() zero; nothing reads
-    // it.
-    // The original has a byte here that ResetFields() and the dealer's refreshes zero; nothing
-    // reads it.
-    // The original has a byte here that ResetFields() and Close() zero and nothing sets; the
-    // jettison paths refuse while it is set, which never happens.
-    // The original has a byte here that ResetFields() zeroes and opening the window with a
-    // dealer sets to 1; nothing reads it.
     // Set on open (INV_PROP_OPEN), cleared after a buy or sale; the result callback's first
     // argument.
     bool m_NoTransaction;
-    // The original has a byte here: the selected item is sellable at this base.
     bool m_NeedBind;                   // Create sets it; BindControls clears it
     unsigned m_ShownInfoArchID;
     unsigned m_ShownInfoIDs;
-    // The original has an int here that ResetFields() zeroes; nothing reads it.
     EquipDesc* m_SelectedItem;          // GetSelectedItem's cache
-    // The original has two ints here that nothing writes or reads.
     NNInventoryResultFn m_ResultFn;
     void* m_ResultArg;
     // The text of the number, price and cargo-space controls, built here before it is passed on.
     wchar_t m_TextScratch[0xff];
     wchar_t m_ToolTipFormat[0xff];      // IDS_CARGO_SPACE_AVAILABLE_FORMAT
-    // The original has an int here that ResetFields() zeroes; nothing reads it.
     int m_LastEquipRevision;
     int m_LastCollisionRevision;
     int m_HoveredCargoVolume;
     float m_JettisonCooldown;           // counted down by Update
-    // The original has an int here that ResetFields() zeroes; nothing reads it.
     enum JettisonControl : int
     {
         JETTISON_TITLE,

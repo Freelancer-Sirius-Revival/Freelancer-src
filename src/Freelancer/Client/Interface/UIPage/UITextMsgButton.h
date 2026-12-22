@@ -42,8 +42,6 @@ private:
     RenderDisplayList m_CaptionBodyList;
     RenderDisplayList m_TextBodyList;
     TextRenderAttributes m_CaptionAttrs;
-    // The original has a dword here, the upper half of an 8-byte caption attribute
-    // record; nothing writes or reads it.
 
 private:
     CUITextMsgButton(CUITextMsgButton const&) = delete;

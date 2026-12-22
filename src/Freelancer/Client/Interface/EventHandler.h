@@ -237,7 +237,6 @@ struct HUDCmdRecord
     bool KeyDown;            // key down; also set by HUDPostCommand
     bool Repeat;             // auto-repeat key event
     bool DoubleClick;        // mouse events: double click
-    // The original has one more byte here that nothing reads or writes.
 };
 
 // The record of the event being dispatched.

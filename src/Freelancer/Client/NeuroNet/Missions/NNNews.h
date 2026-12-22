@@ -68,15 +68,12 @@ private:
     char* m_VideoTexture;                   // MallocStrcpy of the swapped-in texture name
     SwappedMaterial m_VideoMaterial;        // "MV_vidmaterial"
     int m_ScrollOffset;                     // first item in row 0
-    // The original has an int here that the constructor, LoadNews(), Create() and
-    // SetProperty WIN_NOTIFY_CLICK zero; nothing reads it.
     int m_Selected;                         // item index, -1 none
     NewsBroadcastProperties* m_News;        // new[] sorted copy of the bucket
     int m_NewsCount;
     char const** m_IconPaths;               // mesh paths indexed by news category
     unsigned m_IconPathCount;               // 7
     int m_IconIDs[NEWS_ICON_COUNT];                       // the icons' tooltip ids
-    // The original has a dword here that nothing writes or reads.
     CNNButtonControl* m_CloseButton;        // "NewsCloseButton"
     CNNTextControl* m_Ticker;               // "NewsTicker"
     CNNStaticControl* m_HeadlineIcons[NEWS_ROWS];   // "NewsHeadlineIcon%d"
@@ -87,9 +84,7 @@ private:
     CUIScroll* m_Scroll;                    // "NewsHeadlineScroll"
     CNNTextControl* m_StoryHeadline;        // "NewsStoryHeadline"
     CRichTextWin* m_StoryText;              // "NewsStoryText"
-    // The original has a dword here that nothing writes or reads.
     CNNStaticControl* m_StoryIcon;          // "NewsStoryIcon"
-    // The original has a dword here that nothing writes or reads.
     int m_Hovered;                          // item index under the mouse, -1 none
     int m_Clicked;                          // row last clicked, -1 none
     IDString m_OpenSound;                   // "news_vendor_open"

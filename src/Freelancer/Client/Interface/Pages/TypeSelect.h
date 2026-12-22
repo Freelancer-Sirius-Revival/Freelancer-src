@@ -75,7 +75,6 @@ private:
     CTextMsgButton m_Buttons[BUTTON_COUNT];
     CWin3D* m_Statics[BUTTON_COUNT];     // the "bImg" StaticControls
     CWin3D* m_Version;                   // the "Version" TextControl
-    // The original has sensapi.dll and its IsNetworkAlive here; nothing calls the function.
     unsigned m_PollIntervalMs;          // 1000 (Create)
     unsigned m_LastPollMs;              // timeGetTime of the last probe
     double m_AnimTime;

@@ -55,7 +55,6 @@ private:
     CWinControl* m_CloseButton;        // "MissionCloseButton"
     CWinControl* m_Title;              // "MissionMessageTitle"
     CRichTextWin* m_Text;              // "MissionMessageText"
-    // The original has an int here that nothing writes or reads.
     CWinControl* m_DropCargoButton;    // "DropCargoButton" (scan notice)
     CWinControl* m_DropCargoText;      // "DropCargoText"
     CWinControl* m_CancelButton;       // "DCCancelButton"

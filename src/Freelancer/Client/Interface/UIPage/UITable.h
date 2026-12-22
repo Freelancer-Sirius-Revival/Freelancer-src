@@ -65,7 +65,6 @@ private:
     std::vector<float> m_RowEdges;
     std::vector<float> m_ColumnEdges;
     std::vector<UITableRow> m_Rows;
-    // The original has a byte here that the constructor sets to 1; nothing reads it.
     bool m_Selected;
     unsigned m_SelectedRow;
     bool m_Hovered;

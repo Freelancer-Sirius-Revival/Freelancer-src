@@ -134,8 +134,6 @@ private:
     RenderDisplayList m_DetailsNoNewPlayers;
     RenderDisplayList m_DetailsRestricted;     // IDS_OTHER_INFORMATION, trailing paragraph cut
     RenderDisplayList m_MotdHeader;            // IDS_SERVER_NEWS, trailing paragraph cut
-    // The original has text attributes here that the constructor sets to flags 0 and colour
-    // 0x52eaf5; nothing reads them.
     CTextRenderContext::CTextImage* m_UpPip;         // interface\intro\images\uppip.bmp
     CTextRenderContext::CTextImage* m_DownPip;       // interface\intro\images\DownPip.bmp
     unsigned m_SortColumn;

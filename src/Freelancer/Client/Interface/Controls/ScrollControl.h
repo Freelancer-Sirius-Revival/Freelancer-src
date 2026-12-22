@@ -141,5 +141,3 @@ private:
     CScrollControl& operator=(CScrollControl const&) = delete;
 };
 
-// The original has a global byte here that a CScrollControl sets while it drags its thumb;
-// nothing reads it.

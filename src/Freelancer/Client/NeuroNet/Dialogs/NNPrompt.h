@@ -106,8 +106,6 @@ public:
                           int* outChoice, bool updateServer);
 
 private:
-    // The original has a byte here that nothing writes or reads.
-    // The original has a byte here that the constructor zeroes; nothing reads it.
     PromptAnswer* m_Result;
     std::wstring* m_EditText;
     PromptMode m_Mode;

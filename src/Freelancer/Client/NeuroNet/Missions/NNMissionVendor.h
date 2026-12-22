@@ -67,7 +67,6 @@ private:
     std::string m_VideoTexture;             // the swapped-in texture name
     SwappedMaterial m_VideoMaterial;        // "MV_vidmaterial"
     int m_ScrollOffset;                     // first offer in row 0
-    // The original has an int here that the constructor and LoadOffers() zero; nothing reads it.
     int m_Selected;                         // offer index, -1 none
     FmtStr m_StatusText;                    // the full text without a selection
     MissionVendorProperties* m_Offers;      // new[] copy of the bucket
@@ -88,9 +87,7 @@ private:
     CWinControl* m_MissionTitle;            // "MissionVendorMissionTitle"
     CWinControl* m_MissionReward;           // "MissionVendorMissionReward"
     CRichTextWin* m_FullText;               // "MissionVendorMissionFullText"
-    // The original has a dword here that nothing writes or reads.
     CWinControl* m_MissionReject;           // "MissionVendorMissionReject"
-    // The original has a dword here that nothing writes or reads.
     int m_Hovered;                          // offer index under the mouse, -1 none
     int m_Clicked;                          // row last clicked, -1 none
     CWinControl* m_MissionIcon;             // "MissionVendorIcon"

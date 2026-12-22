@@ -174,10 +174,6 @@ class CNNRichTextButtonControl : public CNNButtonControl
 public:
     CNNRichTextButtonControl() {}
 
-    // The original has a pointer here that the constructor sets to null; nothing reads it.
-    // The original has a second pointer here that the constructor sets to the address of the
-    // first; nothing reads it.
-
 private:
     CNNRichTextButtonControl(CNNRichTextButtonControl const&) = delete;
     CNNRichTextButtonControl& operator=(CNNRichTextButtonControl const&) = delete;

@@ -108,8 +108,7 @@ namespace
     // The button body: the ButtonMontage icon at the instance's position (or
     // Placement.translation + Offset) through NNMontageDrawTileAt, sized by the tile's scale
     // (the instance's extent when the scale is 0; 0.022 without a tile), times sqrt(2); when no
-    // icon was drawn and an instance is bound, the instance tinted by colour. The original also
-    // takes m_MontageMode as a third argument and never reads it.
+    // icon was drawn and an instance is bound, the instance tinted by colour.
     // Retail: 0x00559aa0
     void ButtonDrawBody(CNNButtonControl* button, ColorRGBA8 const& colour)
     {
