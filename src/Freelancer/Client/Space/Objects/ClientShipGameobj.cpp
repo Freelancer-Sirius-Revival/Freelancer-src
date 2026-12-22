@@ -2000,8 +2000,12 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 // Retail: 0x00549e30
 void CloseRearAndTurretViewsForDocking()
 {
-    if (GetHUDStatus()->RearView)
+    // The server can launch the ship before the HUD is loaded. Neither view is on then.
+    CHUD_Status const* const status = GetHUDStatus();
+    if (status == nullptr)
+        return;
+    if (status->RearView)
         HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
-    if (GetHUDStatus()->TurretView)
+    if (status->TurretView)
         HUDPostCommand(USER_AUTO_TURRET, false);
 }

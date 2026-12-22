@@ -702,6 +702,18 @@ bool CSpaceApp::Init(int)
         return true;
     }
 
+    // The same for the system, which a base of universe.ini can name wrongly.
+    if (Universe::GetSystem(GetPlayerStarSystemID()) == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: launch into system %u, which this client does not have; "
+              "leaving space\n",
+              __FILE__, __LINE__, GetPlayerStarSystemID());
+        QuitOrDisconnect();
+        s_SpaceNextState = CLIENT_STATE_STAY;
+        return true;
+    }
+
     RefreshLoadingProgress();
     LoadSpaceSceneSlice();
 

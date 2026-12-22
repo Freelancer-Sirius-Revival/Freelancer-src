@@ -1247,8 +1247,18 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     fprintf(out, "\n");
 
     {
+        // A base of universe.ini can name a system that does not exist.
         Universe::ISystem const* sys = Universe::GetSystem(SystemID);
-        fprintf(out, "%s = %s\n", "system", sys->Nickname.Value);
+        if (sys != nullptr)
+        {
+            fprintf(out, "%s = %s\n", "system", sys->Nickname.Value);
+        }
+        else
+        {
+            g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: system %u of a character does not exist; the save gets no system line\n",
+                __FILE__, __LINE__, SystemID);
+        }
     }
 
     // Stay 0 on a base.
