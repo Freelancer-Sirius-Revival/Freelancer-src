@@ -79,7 +79,6 @@ namespace ThornMath
     }
 
     // A zero vector gives NaNs.
-    // Retail: 0x06f2ec80
     inline void Normalize(Vector& v)
     {
         const double reciprocal =
@@ -122,7 +121,6 @@ namespace ThornMath
     }
 
     // The value between p1 and p2 at u.
-    // Retail: 0x06f2f2f0
     inline float CatmullRomValue(float p0, float p1, float p2, float p3, float u)
     {
         const double u2 = (double)u * u;
@@ -151,7 +149,6 @@ namespace ThornMath
     const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFF;
 
     // The value between the knots a and b at t. A step knot holds its value up to the next knot.
-    // Retail: 0x06f30480
     inline float HermiteValue(const HermiteKnot& a, const HermiteKnot& b, float t)
     {
         if (a.t == t)

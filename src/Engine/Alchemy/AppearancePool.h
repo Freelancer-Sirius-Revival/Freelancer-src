@@ -122,7 +122,6 @@ namespace AlchemyImpl
     AppearancePool* PoolForAppearanceFactory(const char* factory);
 
     // Stores value with a reference. Does not release what the slot held.
-    // Retail: 0x062257b0
     template <typename InterfaceType>
     InterfaceType** AssignComPtr(InterfaceType** slot, InterfaceType* value)
     {

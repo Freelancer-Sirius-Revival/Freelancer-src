@@ -141,7 +141,6 @@ struct ShadingPropertyValue
         }
     }
 
-    // Retail: 0x06eb1d40
     void CopyFrom(const ShadingPropertyValue* source)
     {
         const unsigned long sourceType = source->Type;
