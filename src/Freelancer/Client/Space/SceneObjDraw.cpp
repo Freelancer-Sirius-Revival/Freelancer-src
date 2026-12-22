@@ -6,7 +6,6 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp (scene draw) and Gameobj.cpp (object draw).
 
 #include "SceneObjDraw.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/EngineSettings.h"
 
 #include "Alchemy/Alchemy.h"
@@ -62,6 +61,7 @@
 #include "Shading/Shading.h"
 #include "SoundManager/SoundManager.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstdint>
@@ -106,12 +106,12 @@ namespace
 
     // An asteroid field nearer than this fraction of the draw range scores as that distance;
     // a piece within it is pushed out by ASTEROID_NEAR_SCORE_SCALE of the remainder.
-    constexpr double ASTEROID_NEAR_RANGE_FRACTION = 0.25;
+    constexpr float ASTEROID_NEAR_RANGE_FRACTION = 0.25f;
     constexpr float ASTEROID_NEAR_SCORE_SCALE = 0.05f;
 
     // A planet ring is near within the draw range less this margin; a one-piece ring scores
     // at least PLANET_RING_MIN_SCORE.
-    constexpr double PLANET_RING_NEAR_MARGIN = 5000.0;
+    constexpr float PLANET_RING_NEAR_MARGIN = 5000.0f;
     constexpr float PLANET_RING_MIN_SCORE = 1.0f;
 
     // The longest effect step of one frame, in seconds.
@@ -315,42 +315,14 @@ namespace
         s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemNebula(score, nebula));
     }
 
-    // The square of the distance from the camera to the surface of the nebula's zone; 0 inside.
-    float NebulaDistanceScore(CNebulaEffect* field, ICamera* camera)
+    // The square of the distance from the camera to the zone's surface, at least minScore, which is
+    // also the score inside the zone.
+    float ZoneSurfaceScore(Universe::IZone const* zone, Vector const& camPos, float minScore)
     {
-        // d = zone - camera, kept unrounded.
-        Universe::IZone* const zone = field->GetZone();
-        const Vector* const camPos = camera->GetPosition();
-        Vector const& zonePos = zone->GetPos();
-        const double dz = (double)zonePos.z - camPos->z;
-        const double dy = (double)zonePos.y - camPos->y;
-        const double dx = (double)zonePos.x - camPos->x;
-
-        // |d| by one Newton step of the fast inverse square root estimate; the sum and dist are
-        // stored as floats.
-        const double sumSq = dx * dx + dy * dy + dz * dz;
-        const float sumSqF = (float)sumSq;
-        int sumBits = BitCast<int>(sumSqF);
-        const int estimateBits = FAST_INV_SQRT_SEED - (sumBits >> 1);
-        float estimate = BitCast<float>(estimateBits);
-        const double newton =
-            (1.5f - (double)estimate * estimate * sumSq * 0.5f) * estimate;
-        const float dist = (float)(newton * sumSq);
-
-        // Each intermediate is stored as a float.
-        const float invDist = (float)(1.0 / dist);
-        Vector dir;
-        dir.x = (float)(invDist * dx);
-        dir.y = (float)(invDist * dy);
-        dir.z = (float)(invDist * dz);
-
-        // Dist beyond the zone's extent along that direction (greater or unordered) scores
-        // (Dist - hit)^2, otherwise 0.
-        const float zoneHit = (float)zone->GetRadiusAlong(dir);
-        if (dist <= zoneHit)
-            return 0.0f;
-        const double beyond = (double)dist - zoneHit;
-        return (float)(beyond * beyond);
+        Vector const toZone = zone->GetPos() - camPos;
+        float const surface = (float)zone->GetRadiusAlong(Normalize(toZone));
+        float const beyond = std::max<float>(0.0f, Length(toZone) - surface);
+        return std::max<float>(minScore, beyond * beyond);
     }
 } // namespace
 
@@ -360,7 +332,7 @@ namespace
 void CGameCamera::SelectFieldControllers()
 {
     // Best score = the draw range squared (stored float).
-    s_FieldBestScore = (float)((double)s_SpaceDrawRange * s_SpaceDrawRange);
+    s_FieldBestScore = s_SpaceDrawRange * s_SpaceDrawRange;
     s_FieldController = nullptr;
     s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
     s_FieldRadiusSq = 0.0f;
@@ -376,7 +348,7 @@ void CGameCamera::SelectFieldControllers()
     // The StarSys nebula list.
     for (CNebulaEffect* const field : StarSysNebulaList())
     {
-        float const score = NebulaDistanceScore(field, camera);
+        float const score = ZoneSurfaceScore(field->GetZone(), *camera->GetPosition(), 0.0f);
 
         // Once a controller level is set, every further nebula is deferred with its score.
         if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
@@ -469,7 +441,7 @@ namespace
     // Retail: 0x004f70c0
     double EffectPerfOneMinus()
     {
-        return 1.0 - (double)GetPerfGenericEffectPerf();
+        return 1.0 - GetPerfGenericEffectPerf();
     }
 
     // The light grid's static initialiser; LightGridStaticInit is in GameLight.cpp with the
@@ -611,10 +583,10 @@ namespace
             LightGridPayload* const pay = sorted[i];
             if (!includeDynamicLights && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
                 continue;
-            double const dx = (double)pos3[0] - (double)pay->Ix;
-            double const dz = (double)pos3[2] - (double)pay->Iz;
-            double const reach = (double)pay->Range + (double)radius;
-            if (reach * reach > dz * dz + dx * dx)
+            float const dx = pos3[0] - pay->Ix;
+            float const dz = pos3[2] - pay->Iz;
+            float const reach = pay->Range + radius;
+            if (reach * reach > dx * dx + dz * dz)
             {
                 outSlots[filterCount] = pay->Light;
                 ++filterCount;
@@ -724,17 +696,13 @@ namespace
             unsigned char const* const src = nebula->GetAmbientBytes();
             if (src != nullptr)
             {
-                // Per channel: (src - work) * T + work + 0.5, truncated. No clamp: the low byte
-                // of the truncated int is kept. The product of a 9-bit int and a float is exact
-                // in double, as in the x87 register.
-                float const t = fogFactor;
+                // Per channel: (src - work) * fogFactor + work + 0.5, truncated. No clamp: the low
+                // byte of the truncated int is kept.
                 for (int c = 0; c < 3; ++c)
                 {
                     int const work = (int)g_AmbientWorkRGB[c];
                     int const diff = (int)src[c] - work;
-                    double const v = (double)diff * (double)t +
-                                     (double)work + 0.5;
-                    s_AmbientLerpRGB[c] = (unsigned char)(int)v;
+                    s_AmbientLerpRGB[c] = (unsigned char)(int)(diff * fogFactor + work + 0.5f);
                 }
                 ambientPtr = s_AmbientLerpRGB;
             }
@@ -794,24 +762,9 @@ namespace
     {
         ICamera* const camera = AsCamera(cam);
 
-        // The difference built from three float-rounded components (z, y, x in that order).
-        const Vector* const camPosPtr = camera->GetPosition();
-        const float camX = camPosPtr->x;
-        const float camY = camPosPtr->y;
-        const float camZ = camPosPtr->z;
-        Vector const& objPos = go->GetPosition();
-        const float dz = (float)((double)objPos.z - camZ);
-        const float dy = (float)((double)objPos.y - camY);
-        const float dx = (float)((double)objPos.x - camX);
-
-        // x87: the unrounded sum is compared with the draw range squared; below (or unordered)
-        // is near.
-        const double distSqRaw = (double)dy * dy + (double)dz * dz +
-                                 (double)dx * dx;
-        float distSq = (float)distSqRaw;
-        const double rangeSq = (double)s_SpaceDrawRange * s_SpaceDrawRange;
-
-        if (distSqRaw >= rangeSq)
+        Vector const offset = go->GetPosition() - *camera->GetPosition();
+        float distSq = Dot(offset, offset);
+        if (distSq >= s_SpaceDrawRange * s_SpaceDrawRange)
         {
             EnqueueDistantSolar(go, cam, distSq);
             return;
@@ -828,7 +781,7 @@ namespace
             {
                 Vector center;
                 const double radius = go->GetPhysicalRadiusAndCenter(center);
-                distSq = (float)((double)distSq - radius * radius);
+                distSq = (float)(distSq - radius * radius);
             }
         }
 
@@ -842,9 +795,8 @@ namespace
             float controllerFogFactor;
             if (nebula != s_FieldController)
             {
-                // Another nebula -- above OTHER_NEBULA_MAX_FOG_FACTOR (compared as double) is
-                // dropped.
-                if ((double)enclose > OTHER_NEBULA_MAX_FOG_FACTOR)
+                // Another nebula -- above OTHER_NEBULA_MAX_FOG_FACTOR is dropped.
+                if (enclose > OTHER_NEBULA_MAX_FOG_FACTOR)
                     return;
                 controllerFogFactor = 0.0f;
             }
@@ -1413,8 +1365,7 @@ namespace
             float const burnthroughScale = s_FieldController->GetSunBurnthroughScaler();
             float const burnthroughIntensity = s_FieldController->GetSunBurnthroughIntensity();
             float const insideFade = s_FieldController->GetInsideFade();
-            float const intensity = (float)((double)insideFade * burnthroughIntensity);
-            star->DrawBillboard(cam, intensity, burnthroughScale);
+            star->DrawBillboard(cam, insideFade * burnthroughIntensity, burnthroughScale);
         }
 
         if (s_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
@@ -1430,41 +1381,6 @@ namespace
         DrainBucket(cam, DRAW_BUCKET_IN_FIELD + DRAW_BUCKET_NOMAD_OFFSET, false);
         s_FieldController->DrawCloudsPanels(cam);
     }
-
-    // The square of the distance from the camera to the zone's surface, at least minScore, which is
-    // also the score inside the zone. Unordered distances stay NaN.
-    float ZoneSurfaceScore(Universe::IZone const* zone, Vector const& camPos, float minScore)
-    {
-        // The difference built as a float Vector.
-        Vector const& zonePos = zone->GetPos();
-        float const dx = zonePos.x - camPos.x;
-        float const dy = zonePos.y - camPos.y;
-        float const dz = zonePos.z - camPos.z;
-
-        // The sum stays unrounded (stored as a float only for the bits); one Newton step of the
-        // fast inverse square root estimate times the sum gives the length.
-        double const sumSq = (double)dz * dz + (double)dy * dy + (double)dx * dx;
-        float const sumSqF = (float)sumSq;
-        int bits = BitCast<int>(sumSqF);
-        bits = FAST_INV_SQRT_SEED - (bits >> 1);
-        float const estimate = BitCast<float>(bits);
-        float const length =
-            (float)((1.5 - (double)estimate * estimate * sumSq * 0.5) * estimate * sumSq);
-
-        // 1 / length stays unrounded; each component is stored as a float.
-        double const invLength = 1.0 / (double)length;
-        Vector dir;
-        dir.x = (float)(dx * invLength);
-        dir.y = (float)(dy * invLength);
-        dir.z = (float)(dz * invLength);
-
-        float const surface = zone->GetRadiusAlong(dir);
-        if (length <= surface)
-            return minScore;
-        double const over = (double)length - surface;
-        float const score = (float)(over * over);
-        return score < minScore ? minScore : score;
-    }
 } // namespace
 
 // Every CliAsteroid field of the registry becomes asteroid field nodes. A one-piece field is
@@ -1474,10 +1390,9 @@ namespace
 // Retail: 0x0051ba20
 void CGameCamera::EnqueueAsteroidFarHelpers()
 {
-    // ASTEROID_NEAR_RANGE_FRACTION is a double; both are computed before the option tests.
-    float const rangeSq = (float)((double)s_SpaceDrawRange * s_SpaceDrawRange);
-    double const nearRange = (double)s_SpaceDrawRange * ASTEROID_NEAR_RANGE_FRACTION;
-    float const nearThresh = (float)(nearRange * nearRange);
+    float const rangeSq = s_SpaceDrawRange * s_SpaceDrawRange;
+    float const nearRange = s_SpaceDrawRange * ASTEROID_NEAR_RANGE_FRACTION;
+    float const nearThresh = nearRange * nearRange;
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
@@ -1523,38 +1438,31 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 Vector piecePos = {};
                 field->GetPiecePos(piece, &piecePos.x);
 
-                Vector const viewPoint = TransformPoint(*viewXform, piecePos);
-                Vector viewPoint3 = {viewPoint.x, viewPoint.y, viewPoint.z};
+                Vector viewPoint = TransformPoint(*viewXform, piecePos);
 
                 // The piece radius; a sphere class below 3 skips the piece.
                 float const radius = field->GetPieceRadius(piece);
                 unsigned short const classValue =
-                    (unsigned short)localCam->ClassifySphere(&viewPoint3, radius);
+                    (unsigned short)localCam->ClassifySphere(&viewPoint, radius);
                 if (classValue < SPHERE_STRADDLING)
                     continue;
 
-                // Kept as a double.
-                double const px = (double)piecePos.x - camPos->x;
-                double const py = (double)piecePos.y - camPos->y;
-                double const pz = (double)piecePos.z - camPos->z;
-                double distSq = (pz * pz + px * px) + py * py;
+                Vector const offset = piecePos - *camPos;
+                float distSq = Dot(offset, offset);
 
                 // RangeSq strictly below DistSq -> DRAW_BUCKET_DISTANT.
-                if ((double)c->RangeSq < distSq)
+                if (c->RangeSq < distSq)
                 {
                     s_Buckets[DRAW_BUCKET_DISTANT].push_back(
-                        new CFZItemAsteroidField((float)distSq, field, (unsigned)piece));
+                        new CFZItemAsteroidField(distSq, field, (unsigned)piece));
                     continue;
                 }
 
-                // Only NearThresh strictly above distSq rescales. The factor is a float widened
-                // to a double, not the double 0.05. Then DRAW_BUCKET_NEAR.
-                if ((double)c->NearThresh > distSq)
-                    distSq = ((double)c->NearThresh - distSq) *
-                                 (double)ASTEROID_NEAR_SCORE_SCALE +
-                             c->NearThresh;
+                // Only NearThresh strictly above distSq rescales. Then DRAW_BUCKET_NEAR.
+                if (c->NearThresh > distSq)
+                    distSq = c->NearThresh + (c->NearThresh - distSq) * ASTEROID_NEAR_SCORE_SCALE;
                 s_Buckets[DRAW_BUCKET_NEAR].push_back(
-                    new CFZItemAsteroidField((float)distSq, field, (unsigned)piece));
+                    new CFZItemAsteroidField(distSq, field, (unsigned)piece));
             }
         },
         &ctx);
@@ -1568,9 +1476,8 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 // Retail: 0x0051be10
 void CGameCamera::EnqueueTexturePanelPieces()
 {
-    // The difference of two floats squared is exact in a double.
-    double const rangeDiff = (double)s_SpaceDrawRange - PLANET_RING_NEAR_MARGIN;
-    float const thresh = (float)(rangeDiff * rangeDiff);
+    float const nearRange = s_SpaceDrawRange - PLANET_RING_NEAR_MARGIN;
+    float const thresh = nearRange * nearRange;
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
@@ -1607,35 +1514,28 @@ void CGameCamera::EnqueueTexturePanelPieces()
             }
 
             // A sphere class below 3 (unsigned) skips the piece.
-            Vector const viewCenter = TransformPoint(*viewXform, *center);
-            Vector viewCenter3 = {viewCenter.x, viewCenter.y, viewCenter.z};
+            Vector viewCenter = TransformPoint(*viewXform, *center);
             unsigned short const classValue =
-                (unsigned short)ClassifySphere(&viewCenter3, radius);
+                (unsigned short)ClassifySphere(&viewCenter, radius);
             if (classValue < SPHERE_STRADDLING)
                 continue;
 
-            // Kept as a double.
-            double const px = (double)center->x - camPos->x;
-            double const py = (double)center->y - camPos->y;
-            double const pz = (double)center->z - camPos->z;
-            double const distSq = px * px + pz * pz + py * py;
+            Vector const offset = *center - *camPos;
+            float const distSq = Dot(offset, offset);
 
             // Strictly past the threshold -> DRAW_BUCKET_DISTANT.
-            if (distSq > (double)thresh)
+            if (distSq > thresh)
             {
                 s_Buckets[DRAW_BUCKET_DISTANT].push_back(
-                    new CFZItemPlanetRing((float)distSq, panels, (unsigned)piece));
+                    new CFZItemPlanetRing(distSq, panels, (unsigned)piece));
                 continue;
             }
 
             // Otherwise DRAW_BUCKET_NEAR with the distance past the piece
             // radius (radius^2 subtracted), 0 when inside it.
-            double const radiusSq = (double)radius * radius;
-            double nearValue = 0.0;
-            if (!(distSq < radiusSq))
-                nearValue = distSq - radiusSq;
+            float const nearValue = std::max<float>(distSq - radius * radius, 0.0f);
             s_Buckets[DRAW_BUCKET_NEAR].push_back(
-                new CFZItemPlanetRing((float)nearValue, panels, (unsigned)piece));
+                new CFZItemPlanetRing(nearValue, panels, (unsigned)piece));
         }
     }
 }
@@ -1840,9 +1740,9 @@ void CGameCamera::UpdateClearColor()
     {
         ColorRGB fog;
         s_FieldController->FillFogRGB(&fog);
-        clearColor[0] = (unsigned char)(long)((double)fog.r * 255.0f);
-        clearColor[1] = (unsigned char)(long)((double)fog.g * 255.0f);
-        clearColor[2] = (unsigned char)(long)((double)fog.b * 255.0f);
+        clearColor[0] = (unsigned char)(long)(fog.r * 255.0f);
+        clearColor[1] = (unsigned char)(long)(fog.g * 255.0f);
+        clearColor[2] = (unsigned char)(long)(fog.b * 255.0f);
     }
     SetFlags(GAME_CAMERA_CLEAR_COLOUR);
     SetClearColor(clearColor);
