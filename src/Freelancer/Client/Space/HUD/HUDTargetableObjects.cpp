@@ -640,12 +640,12 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
         return false;
 
     // A key-down record re-picks quietly and remembers the result.
-    if (HUDCommandRecord()->KeyDown != 0)
+    if (HUDCommandRecord()->KeyDown)
     {
         m_PickPending = PickUnderCursor(true);
         return false;
     }
-    if (HUDCommandRecord()->DoubleClick != 0)
+    if (HUDCommandRecord()->DoubleClick)
         return false;
 
     if (m_PickID == 0 && !m_PickPending)

@@ -76,7 +76,7 @@ int LoadKeyMapINI(char const* relPath, bool fatal);
 int LoadUserKeyMapINI(char const* fullPath);
 
 // Write the live bindings to UserKeyMap.ini (options Controls OK/Apply).
-int SaveUserKeyMapINI(char const* fullPath);
+bool SaveUserKeyMapINI(char const* fullPath);
 
 // "interface/KeyMap.ini".
 char const* GetKeyMapINIRelPath();
@@ -108,8 +108,8 @@ void UnregisterAcceleratorGroup(char const* groupNickname);
 bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam);
 
 // Route one queued mouse event: the event kind (MOUSE_KEY_BUTTON0..7 -> USER_BUTTON0..7,
-// MOUSE_KEY_WHEEL -> USER_WHEEL, else USER_NONE) in mode 2, then the active accelerator
-// groups' bindings on that key. True = consumed.
+// MOUSE_KEY_WHEEL -> USER_WHEEL, else USER_NONE) as HUD_DISPATCH_MOUSE, then the active
+// accelerator groups' bindings on that key. True = consumed.
 bool KeyMapRouteMouseEvent(HUDCmdRecord const* event);
 
 // Filled by the binding lookups below (NicknameID + one binding).

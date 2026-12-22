@@ -227,7 +227,7 @@ namespace
         bool OnButton(int const* point)
         {
             // Only a button-down record, and not while locked.
-            if (HUDCommandRecord()->KeyDown == 0)
+            if (!HUDCommandRecord()->KeyDown)
                 return false;
             if (s_HotspotInputLock)
                 return false;

@@ -69,10 +69,10 @@ namespace
         MathEngineCached(cache)->Scale(rotation, rotation, scale);
     }
 
-    void ApplyDepthStates(IRenderPipeline* pipe, unsigned char depthTested)
+    void ApplyDepthStates(IRenderPipeline* pipe, bool depthTested)
     {
-        // Non-zero: D3DCMP_LESSEQUAL, no z write; else D3DCMP_ALWAYS, z write on.
-        if (depthTested != 0)
+        // Set: D3DCMP_LESSEQUAL, no z write; else D3DCMP_ALWAYS, z write on.
+        if (depthTested)
         {
             pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
             pipe->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
@@ -105,7 +105,7 @@ namespace
 
 // The plain draw leaves both depth states in effect for the next submission.
 // Retail: 0x0059efa0
-void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested,
+void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, bool depthTested,
                                                   float scale, unsigned long flags)
 {
     // The depth states are not restored.
@@ -131,7 +131,7 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned cha
 // Retail: 0x00434310
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
-                                     ColorRGBA8 const& colour, unsigned char depthTested,
+                                     ColorRGBA8 const& colour, bool depthTested,
                                      float scale)
 {
     if (GetGameOption(GAME_OPT_SHIP_WIRES) == 0)
@@ -187,14 +187,14 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
 
 // Retail: 0x00434630
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
-                                            unsigned char drawChildren,
+                                            bool drawChildren,
                                             ColorRGBA8 const& colour,
-                                            unsigned char depthTested, float scale,
+                                            bool depthTested, float scale,
                                             unsigned long flags)
 {
     // 0x200 has no reader in RendComp.
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | 0x200;
-    if (drawChildren == 0)
+    if (!drawChildren)
         orFlags |= DRAW_NO_CHILDREN;
     // The material selector is the constant 1.
     SubmitWin3DTintedEngineInstance(archAnchor, engineInstance, WIRE_MATERIAL, orFlags, colour,
@@ -204,10 +204,10 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
 // Colorize the instance and optionally its children. The options bit selects the override's
 // own texture instead of binding the replaced material.
 // Retail: 0x00433f40
-int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char drawChildren,
+int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, bool drawChildren,
                                       ColorRGBA8 const& colour,
-                                      unsigned char depthTested, float scale,
-                                      unsigned char useColorizeTexture, unsigned long flags)
+                                      bool depthTested, float scale,
+                                      bool useColorizeTexture, unsigned long flags)
 {
     if (engineInstance == INVALID_INSTANCE_INDEX)
         return 1;
@@ -242,11 +242,11 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     material->SetParameterValue(COLORIZE_AMBIENT, &ambient);
     ShadingPropertyValue options = {};
     options.Type = MATERIAL_PARAM_INTEGER;
-    options.Integer = (useColorizeTexture != 0) ? 1u : 0u;
+    options.Integer = useColorizeTexture ? 1u : 0u;
     material->SetParameterValue(COLORIZE_OPTIONS, &options);
 
     unsigned long slotFlags = flags | DRAW_NO_CULL;
-    if (drawChildren == 0)
+    if (!drawChildren)
         slotFlags |= DRAW_NO_CHILDREN;
     Transform const* xform = nullptr;
     Transform scaleMtx;
@@ -268,16 +268,16 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
 // Write depth with the black pass before drawing the depth-tested wire outline.
 // Retail: 0x00434670
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
-                                       unsigned char drawChildren, ColorRGBA8 const& colour,
+                                       bool drawChildren, ColorRGBA8 const& colour,
                                        float scale, unsigned long flags)
 {
     ColorRGBA8 const black = {0, 0, 0, 0};
-    SubmitWin3DMaterialEngineInstance(camera, engineInstance, drawChildren, black, 0, scale, 0,
+    SubmitWin3DMaterialEngineInstance(camera, engineInstance, drawChildren, black, false, scale, false,
                                       flags);
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL;
-    if (drawChildren == 0)
+    if (!drawChildren)
         orFlags |= DRAW_NO_CHILDREN;
-    SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colour, 1, scale);
+    SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colour, true, scale);
 }
 
 // A hit on any of the three centre planes counts. The rectangle edges are excluded.

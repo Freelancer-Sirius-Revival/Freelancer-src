@@ -1844,7 +1844,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     }
     if (HUDIsMousePickBlocked())
     {
-        if (msgID == USER_AFTERBURN && HUDCommandRecord()->KeyDown == 0)
+        if (msgID == USER_AFTERBURN && !HUDCommandRecord()->KeyDown)
         {
             SetPlayerAfterburner(false);
         }
@@ -1874,8 +1874,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     {
     case USER_AFTERBURN:
         // Afterburner key -- post AFTERBURN_ON while it is down, AFTERBURN_OFF once it is up.
-        HUDPostCommand(HUDCommandRecord()->KeyDown != 0 ? USER_AFTERBURN_ON : USER_AFTERBURN_OFF,
-                       0);
+        HUDPostCommand(HUDCommandRecord()->KeyDown ? USER_AFTERBURN_ON : USER_AFTERBURN_OFF,
+                       false);
         return true;
 
     case USER_AFTERBURN_OFF:
@@ -2078,7 +2078,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         }
         unsigned const slot = msgID - USER_REMAPPABLE_LEFT;
         bool const turnCamera = TurretView && g_TurretViewKeysTurnCamera;
-        HUDPostCommand(turnCamera ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], 1);
+        HUDPostCommand(turnCamera ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], true);
         return true;
     }
 

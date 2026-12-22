@@ -498,13 +498,13 @@ void CNNStaticControl::Draw()
             }
             else
             {
-                m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, 1, scale, 0);
+                m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, true, scale, 0);
             }
         }
         else
         {
             Win3DDisable(WIN3D_DEPTH_TEST);
-            m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, 0, scale, 0);
+            m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, false, scale, 0);
         }
     }
 
@@ -514,12 +514,12 @@ void CNNStaticControl::Draw()
     {
         if (m_NoZEnable)
         {
-            SubmitWin3DTintedEngineInstanceWrapped(viewCamera, m_MeshHolder.EngineInstance, 1, wire,
-                                                   0, scale, 0);
+            SubmitWin3DTintedEngineInstanceWrapped(viewCamera, m_MeshHolder.EngineInstance, true,
+                                                   wire, false, scale, 0);
         }
         else
         {
-            SubmitWin3DOutlinedEngineInstance(viewCamera, m_MeshHolder.EngineInstance, 1, wire,
+            SubmitWin3DOutlinedEngineInstance(viewCamera, m_MeshHolder.EngineInstance, true, wire,
                                               scale, 0);
         }
     }

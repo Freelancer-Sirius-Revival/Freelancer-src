@@ -625,7 +625,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
     if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
         Close();
-        HUDPostCommand(USER_INVENTORY, 0);
+        HUDPostCommand(USER_INVENTORY, false);
         return 1;
     }
 

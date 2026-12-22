@@ -1574,7 +1574,7 @@ NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, 
 void NavMapPostPendingOpen()
 {
     if (g_NavMapRequestedSystem != 0)
-        HUDPostCommand(USER_NAV_MAP, 0);
+        HUDPostCommand(USER_NAV_MAP, false);
 }
 
 // Save the focus for the next map opening. A system match only changes the system ID.

@@ -1532,7 +1532,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
     if (local)
     {
         if (target != nullptr)
-            HUDPostCommand(USER_TARGET_CHANGED, 0);
+            HUDPostCommand(USER_TARGET_CHANGED, false);
         IObjRW* current = ship->GetTarget();
         if (current != target)
             effectiveSub = SUBOBJ_ID_NONE;
@@ -2156,7 +2156,7 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 void CloseRearAndTurretViewsForDocking()
 {
     if (GetHUDStatus()->RearView)
-        HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
+        HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
     if (GetHUDStatus()->TurretView)
-        HUDPostCommand(USER_AUTO_TURRET, 0);
+        HUDPostCommand(USER_AUTO_TURRET, false);
 }

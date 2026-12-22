@@ -219,9 +219,9 @@ namespace
     }
 
     // The body is in EventHandler.cpp (KeyMap handler registry).
-    bool DispatchKeyCommand(unsigned nicknameID, int eventKind)
+    bool DispatchKeyCommand(unsigned nicknameID, HUDDispatchMode mode)
     {
-        return HUDDispatchCommand(nicknameID, eventKind) != 0;
+        return HUDDispatchCommand(nicknameID, mode);
     }
 } // namespace
 
@@ -231,12 +231,12 @@ bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* 
 {
     // KeyDown selects the keydown bit, else keyup.
     unsigned const needBit =
-        record->KeyDown != 0 ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
+        record->KeyDown ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
     if ((StateMask & needBit) == 0)
         return false;
 
     // An auto-repeat key-down (Repeat) needs the `repeat` bit.
-    if (record->Repeat != 0 && (StateMask & KEY_CMD_STATE_REPEAT) == 0)
+    if (record->Repeat && (StateMask & KEY_CMD_STATE_REPEAT) == 0)
         return false;
 
     if ((StateMask & KEY_CMD_STATE_SHIFT_IGNORE) != 0)
@@ -354,13 +354,13 @@ int LoadUserKeyMapINI(char const* path)
 }
 
 // Retail: 0x005772d0
-int SaveUserKeyMapINI(char const* fullPath)
+bool SaveUserKeyMapINI(char const* fullPath)
 {
     // Writes only KeyCmds that still have at least one binding; nickname 0 (USER_NONE) is
     // skipped.
     FILE* file = fopen(fullPath, "w");
     if (file == nullptr)
-        return 0;
+        return false;
 
     fprintf(file, "; Freelancer - User Key Commands\n");
     fprintf(file, "\n[KeyMap=1.1]\n");
@@ -396,7 +396,7 @@ int SaveUserKeyMapINI(char const* fullPath)
     }
 
     fclose(file);
-    return 1;
+    return true;
 }
 
 // Retail: 0x00575d60
@@ -710,8 +710,8 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
 
     // Every message clears the auto-repeat flag (Repeat), including the ones that fall out
     // below.
-    int mode = 1;
-    record->Repeat = 0;
+    HUDDispatchMode mode = HUD_DISPATCH_KEY;
+    record->Repeat = false;
 
     // Only WM_KEYDOWN through WM_SYSKEYUP; WM_DEADCHAR shares the "false" arm.
     unsigned kind = USER_NONE;
@@ -721,22 +721,22 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     case WM_SYSKEYDOWN:
         // Repeat = previous state down, transition 0, no context bit.
         record->Key = wparam;
-        record->Repeat = (lparam & KEY_DATA_STATE_FLAGS) == KEY_DATA_REPEAT ? 1 : 0;
+        record->Repeat = (lparam & KEY_DATA_STATE_FLAGS) == KEY_DATA_REPEAT;
         kind = USER_KEY;
-        record->KeyDown = 1;
+        record->KeyDown = true;
         break;
     case WM_KEYUP:
     case WM_SYSKEYUP:
         record->Key = wparam;
-        record->KeyDown = 0;
-        record->Repeat = (lparam & KEY_DATA_STATE_FLAGS) == KEY_DATA_REPEAT ? 1 : 0;
+        record->KeyDown = false;
+        record->Repeat = (lparam & KEY_DATA_STATE_FLAGS) == KEY_DATA_REPEAT;
         kind = USER_KEY;
         break;
     case WM_CHAR:
         wparam = WideCharOfTypedByte(wparam, lparam);
         record->Key = 0;
         kind = USER_CHAR;
-        record->KeyDown = 1;
+        record->KeyDown = true;
         break;
     default:
         return false;
@@ -755,20 +755,20 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
         modifiers = modifiers | KEY_MOD_ALT;
     record->Modifiers = modifiers;
 
-    // USER_NONE cannot reach here; USER_KEY and USER_CHAR dispatch in mode 1, anything else in
-    // mode 2.
+    // USER_NONE cannot reach here; USER_KEY and USER_CHAR dispatch as HUD_DISPATCH_KEY, anything
+    // else as HUD_DISPATCH_MOUSE.
     if (kind == USER_NONE)
         return false;
     if (kind > USER_CHAR)
-        mode = 2;
+        mode = HUD_DISPATCH_MOUSE;
 
     // The raw kind (USER_KEY or USER_CHAR) goes to the handler registry first.
-    if (HUDDispatchCommand(kind, mode) != 0)
+    if (HUDDispatchCommand(kind, mode))
         return true;
 
     // [Hud] hide_key, before the key bindings; not while a text box or a modal dialog holds
     // the input focus, where the key bindings do not reach either.
-    if (s_HudHideKey != 0 && kind == USER_KEY && record->KeyDown != 0 && record->Repeat == 0 &&
+    if (s_HudHideKey != 0 && kind == USER_KEY && record->KeyDown && !record->Repeat &&
         record->Modifiers == 0 && record->Key == (unsigned)s_HudHideKey &&
         HUDGetInputFocus() == nullptr)
     {
@@ -786,9 +786,9 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
         // Key events that are not Shift/Ctrl/Alt themselves and not an auto-repeat.
         unsigned const key = record->Key;
         if (kind == USER_KEY && key != VK_SHIFT && key != VK_CONTROL && key != VK_MENU &&
-            record->Repeat == 0)
+            !record->Repeat)
         {
-            if (record->KeyDown != 0)
+            if (record->KeyDown)
             {
                 KeyMapHeldKey held;
                 held.Key = key;
@@ -910,11 +910,11 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
         modifiers = modifiers | KEY_MOD_ALT;
     record->Modifiers = modifiers;
 
-    if (DispatchKeyCommand(kind, 2))
+    if (DispatchKeyCommand(kind, HUD_DISPATCH_MOUSE))
         return true;
 
-    // Every binding on the key in the active groups dispatches its KeyCmd in mode 2. The
-    // record's flags are re-read after every dispatch.
+    // Every binding on the key in the active groups dispatches its KeyCmd as HUD_DISPATCH_MOUSE.
+    // The record's flags are re-read after every dispatch.
     if (record->Key == 0)
         return false;
 
@@ -934,7 +934,7 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
                     continue;
                 if (!cmd->BindingMatchesState(binding, record))
                     continue;
-                if (DispatchKeyCommand(cmd->NicknameID, 2))
+                if (DispatchKeyCommand(cmd->NicknameID, HUD_DISPATCH_MOUSE))
                     return true;
             }
         }

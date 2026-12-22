@@ -263,7 +263,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         (long)((double)color.a * fade));
     long const inst = GetIndex();
     int const answer = SubmitWin3DMaterialEngineInstance(
-        camera, (intptr_t)inst, 1, color, 0, size, 0,
+        camera, (intptr_t)inst, true, color, false, size, false,
         0);
     lod = MakeLodWord((unsigned short)answer, LOD_GROUP_NONE);
 
@@ -279,7 +279,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     ColorRGBA8 const outline = {0xff, 0x80, 0xff, (unsigned char)(long)((double)fade * 255.0f)};
     long const outlineInst = GetIndex();
     SubmitWin3DTintedEngineInstanceWrapped(
-        camera, (intptr_t)outlineInst, 1, outline, 0, size,
+        camera, (intptr_t)outlineInst, true, outline, false, size,
         0);
     *outLOD = lod;
     return outLOD;

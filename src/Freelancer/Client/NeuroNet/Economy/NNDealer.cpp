@@ -1554,7 +1554,7 @@ void CNNDealer::BuyShip()
     CNavBar::RefreshBarRepairTab(true);
 
     g_WeaponGroups.Clear();
-    HUDPostCommand(USER_INVENTORY_CLOSE, 0);
+    HUDPostCommand(USER_INVENTORY_CLOSE, false);
 
     // The "ship_purchase_complete" voice.
     NNVoiceEnqueue(g_NNVoiceShipPurchaseCompleteID, false);

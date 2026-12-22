@@ -220,7 +220,7 @@ void CWinControl::DrawStaticMesh()
 
     Win3DDisable(WIN3D_DEPTH_TEST);
     m_MeshHolder.SetColor(g_HUDChromeColorRGBA);
-    m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+    m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
     Win3DDisable(WIN3D_DEPTH_TEST);
 }
 

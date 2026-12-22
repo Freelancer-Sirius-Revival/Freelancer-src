@@ -1534,7 +1534,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     default:
     {
         if (IsShownAndParented(Win3DFindByName("NN_Inventory")))
-            HUDPostCommand(USER_INVENTORY_CLOSE, 0);
+            HUDPostCommand(USER_INVENTORY_CLOSE, false);
         room->NotifyControllers(-1, 3, (int)button->Type);
         return;
     }
@@ -1634,7 +1634,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         }
         if (IsShownAndParented(Win3DFindByName("NN_Dealer")) &&
             IsShownAndParented(Win3DFindByName("NN_Inventory")))
-            HUDPostCommand(USER_INVENTORY_CLOSE, 0);
+            HUDPostCommand(USER_INVENTORY_CLOSE, false);
         NotifyServiceWindow("NN_ShipTrader");
         room->SetCameraMoveSkippable(true);
         room->ClearCameraMoving();

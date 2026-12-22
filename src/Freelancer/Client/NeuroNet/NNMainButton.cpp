@@ -337,7 +337,7 @@ void CNNMainButton::Update()
         !CButtonScaler::IsActive())
     {
         m_InventoryAfterDealer = false;
-        HUDPostCommand(USER_INVENTORY, 0);
+        HUDPostCommand(USER_INVENTORY, false);
     }
 
     // The same while the dealer window is still there.
@@ -346,7 +346,7 @@ void CNNMainButton::Update()
         !CButtonScaler::IsActive())
     {
         m_InventoryWithDealer = false;
-        HUDPostCommand(USER_INVENTORY, 0);
+        HUDPostCommand(USER_INVENTORY, false);
     }
 }
 

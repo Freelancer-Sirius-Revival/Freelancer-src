@@ -21,7 +21,7 @@ namespace
     // The record of the event being dispatched.
     HUDCmdRecord s_HUDCmdRecord = {};
 
-    // The optional filter for mode 1 (only the matching handler is called). Set by
+    // The optional filter for HUD_DISPATCH_KEY (only the matching handler is called). Set by
     // HUDPushInputFocus, restored by HUDPopInputFocus.
     CEventHandler* s_HUDCmdMode1Filter = nullptr;
 
@@ -29,7 +29,8 @@ namespace
     // freed by HUDPopInputFocus as soon as it runs empty.
     std::list<CEventHandler*>* s_HUDCmdFocusStack = nullptr;
 
-    // The cancel stack: handlers that PushCancelHandler pushed to receive USER_CANCEL in mode 1.
+    // The cancel stack: handlers that PushCancelHandler pushed to receive a USER_CANCEL of
+    // HUD_DISPATCH_KEY.
     // The list is built at static initialization and freed at exit, which also zeroes the
     // count, so a handler destroyed later at exit finds RemoveCancelHandler's count test at 0
     // and touches nothing. That is why the node list lives behind a pointer and
@@ -192,16 +193,16 @@ CEventHandler::~CEventHandler()
 // Collect handlers before callbacks can change the registry. The newest registration gets
 // first chance to consume the command.
 // Retail: 0x00576410
-int HUDDispatchCommand(unsigned msgID, int mode)
+bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode)
 {
     // No registry -> false, before the record is touched.
     if (s_HUDCmdRegistryPtr == nullptr)
-        return 0;
+        return false;
     std::vector<HUDCmdRegEntry>& registry = *s_HUDCmdRegistryPtr;
 
     s_HUDCmdRecord.MsgID = msgID;
 
-    // equal_range on msgID, with the mode-1 filter. The handlers go into a 32-slot stack
+    // equal_range on msgID, with the focus filter. The handlers go into a 32-slot stack
     // buffer; handlers past the 32nd of an id are left out.
     CEventHandler* collected[32];
     int count = 0;
@@ -210,7 +211,8 @@ int HUDDispatchCommand(unsigned msgID, int mode)
         HUDCmdRegEntry const& entry = registry[index];
         if (entry.MsgID != msgID)
             continue;
-        if (mode == 1 && s_HUDCmdMode1Filter != nullptr && entry.Handler != s_HUDCmdMode1Filter)
+        if (mode == HUD_DISPATCH_KEY && s_HUDCmdMode1Filter != nullptr &&
+            entry.Handler != s_HUDCmdMode1Filter)
             continue;
         if (count >= (int)_countof(collected))
             break;
@@ -218,22 +220,22 @@ int HUDDispatchCommand(unsigned msgID, int mode)
         ++count;
     }
 
-    // Called in reverse order; non-zero consumes.
+    // Called in reverse order; true consumes.
     for (int index = count - 1; index >= 0; --index)
     {
         CEventHandler* handler = collected[index];
         bool const handled = handler->OnEvent(msgID);
-        if (handled != 0)
-            return 1;
+        if (handled)
+            return true;
     }
 
-    // Mode 1, USER_CANCEL, a key-down event and a non-empty cancel stack.
-    if (mode != 1 || msgID != USER_CANCEL)
-        return 0;
-    if (s_HUDCmdRecord.KeyDown == 0)
-        return 0;
+    // HUD_DISPATCH_KEY, USER_CANCEL, a key-down event and a non-empty cancel stack.
+    if (mode != HUD_DISPATCH_KEY || msgID != USER_CANCEL)
+        return false;
+    if (!s_HUDCmdRecord.KeyDown)
+        return false;
     if (s_HUDCmdCancelCount <= 0)
-        return 0;
+        return false;
 
     // The last pushed handler is unlinked and called with USER_STACKABLE_CANCEL; its answer is ignored and the
     // event counts as consumed.
@@ -241,14 +243,14 @@ int HUDDispatchCommand(unsigned msgID, int mode)
     s_HUDCmdCancelNodes->pop_back();
     --s_HUDCmdCancelCount;
     cancelled->OnEvent(USER_STACKABLE_CANCEL);
-    return 1;
+    return true;
 }
 
 // A post bypasses the focus filter. With skipMods set it reuses the current key state.
 // Retail: 0x005763b0
-int HUDPostCommand(unsigned msgID, int skipMods)
+bool HUDPostCommand(unsigned msgID, bool skipMods)
 {
-    if (skipMods == 0)
+    if (!skipMods)
     {
         memset(&s_HUDCmdRecord, 0, sizeof(s_HUDCmdRecord));
 
@@ -261,10 +263,10 @@ int HUDPostCommand(unsigned msgID, int skipMods)
             mods = mods | KEY_MOD_ALT;
 
         s_HUDCmdRecord.Modifiers = mods;
-        s_HUDCmdRecord.KeyDown = 1;
+        s_HUDCmdRecord.KeyDown = true;
     }
 
-    return HUDDispatchCommand(msgID, 0);
+    return HUDDispatchCommand(msgID, HUD_DISPATCH_POSTED);
 }
 
 // Retail: 0x00577b40

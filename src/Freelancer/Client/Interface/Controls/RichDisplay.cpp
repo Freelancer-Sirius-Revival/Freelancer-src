@@ -1300,7 +1300,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 
     // A key-up leaves at once, without the IME forward.
     bool result = false;
-    if (record->KeyDown == 0)
+    if (!record->KeyDown)
         return result;
 
     // Nothing is edited unless m_SelectionStart == m_SelectionEnd.
@@ -1637,7 +1637,7 @@ bool CRichTextEditWin::OnEvent(unsigned msgID)
         // consumed.
         if (HUDCommandRecord()->WindowMessage != 0)
         {
-            HUDPostCommand(USER_CANCEL, 0);
+            HUDPostCommand(USER_CANCEL, false);
             return true;
         }
     }

@@ -874,10 +874,8 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
 {
     // The modifier byte starts from zero. Only bits 0..4 are defined.
     unsigned char modifiers = 0;
-    unsigned char const keyDown = record->KeyDown;
-    modifiers = (unsigned char)(modifiers | ((keyDown & 1) * WIN3D_KEY_PRESSED));
-    if (keyDown == 0)
-        modifiers = (unsigned char)(modifiers | WIN3D_KEY_RELEASED);
+    bool const keyDown = record->KeyDown;
+    modifiers = (unsigned char)(modifiers | (keyDown ? WIN3D_KEY_PRESSED : WIN3D_KEY_RELEASED));
     unsigned const modifierMask = record->Modifiers;
     if ((modifierMask & RECORD_SHIFT_BITS) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_SHIFT);
@@ -1470,9 +1468,9 @@ namespace
             event.Button = WIN3D_MOUSE_LEFT - (int)buttonIndex;
         else
             event.Button = 0;
-        unsigned char const doubleClick = HUDCommandRecord()->DoubleClick;
-        if (HUDCommandRecord()->KeyDown != 0)
-            event.Action = WIN3D_MOUSE_PRESS + (doubleClick != 0 ? 1 : 0);
+        bool const doubleClick = HUDCommandRecord()->DoubleClick;
+        if (HUDCommandRecord()->KeyDown)
+            event.Action = doubleClick ? WIN3D_MOUSE_DOUBLE_CLICK : WIN3D_MOUSE_PRESS;
         else
             event.Action = WIN3D_MOUSE_RELEASE;
 

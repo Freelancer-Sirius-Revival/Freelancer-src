@@ -159,7 +159,7 @@ namespace
         if (!HasInstance(button))
             return;
         button->GetMeshHolder().SetColor(colour);
-        button->GetMeshHolder().SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+        button->GetMeshHolder().SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
     }
 } // namespace
 
@@ -591,7 +591,7 @@ void CNNButtonControl::Draw()
             if (HasInstance(this))
             {
                 m_MeshHolder.SetColor(body);
-                m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+                m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
             }
         }
         else
@@ -608,7 +608,7 @@ void CNNButtonControl::Draw()
                    ((unsigned long)glow.g << 8) |
                    (unsigned long)glow.b;
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance,
-                                              1, glow, 1, 1.0f, 0);
+                                              true, glow, true, 1.0f, 0);
     }
     Win3DDisable(WIN3D_DEPTH_TEST);
 
@@ -803,7 +803,7 @@ void CNNButtonControl::Activate()
 {
     if (m_CommandID != 0)
     {
-        HUDPostCommand((unsigned)m_CommandID, 0);
+        HUDPostCommand((unsigned)m_CommandID, false);
         return;
     }
     TellParent(this, WIN_NOTIFY_CLICK);
@@ -1187,7 +1187,7 @@ void CNNToggleButtonControl::Draw()
         DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
         ColorRGBA8 const glow = {(unsigned char)(m_GlowARGB >> 16), (unsigned char)(m_GlowARGB >> 8),
                                  (unsigned char)m_GlowARGB, (unsigned char)(m_GlowARGB >> 24)};
-        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), instance, 1, glow, 1, 1.0f,
+        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), instance, true, glow, true, 1.0f,
                                                0);
         DALib::g_Engine->SetInstanceOrientation(instance, &saved);
     }

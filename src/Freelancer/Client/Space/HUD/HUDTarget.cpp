@@ -1156,7 +1156,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
                     static_cast<CSimple*>(object)->GetOwnerPlayer() != 0)
                 {
                     // Only the low byte of the result is returned.
-                    return (unsigned char)HUDPostCommand(USER_GROUP_INVITE, 0);
+                    return HUDPostCommand(USER_GROUP_INVITE, false) ? 1 : 0;
                 }
                 return 1;
             }
@@ -1175,7 +1175,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
             }
             if (control == reinterpret_cast<uintptr_t>(m_TradeButton))
             {
-                return (unsigned char)HUDPostCommand(USER_TRADE_REQUEST, 0);
+                return HUDPostCommand(USER_TRADE_REQUEST, false) ? 1 : 0;
             }
         }
     }
@@ -1380,7 +1380,7 @@ void CHUDTarget::Update()
     if (WatchedObject(m_ViewObject) == nullptr && m_ClearPlayerTarget)
     {
         m_ClearPlayerTarget = false;
-        HUDPostCommand(USER_CLOSEST_ENEMY, 0);
+        HUDPostCommand(USER_CLOSEST_ENEMY, false);
         if (SyncPlayerTarget() != nullptr)
         {
             PlayOrRewindUISoundSlot(UI_SOUND_TARGET_CHANGE);

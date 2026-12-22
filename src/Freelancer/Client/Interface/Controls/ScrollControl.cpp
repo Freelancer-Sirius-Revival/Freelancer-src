@@ -181,7 +181,7 @@ namespace
     void DrawPartMesh(CClientMeshHolder* holder, ColorRGBA8 const& colour)
     {
         holder->SetColor(colour);
-        holder->SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+        holder->SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
         Win3DDisable(WIN3D_DEPTH_TEST);
     }
 
@@ -949,8 +949,8 @@ void CScrollControl::Draw()
         if (!m_Back.NoMeshRender)
             DrawPartMesh(&m_Back.Holder, idle);
         Win3DDisable(WIN3D_DEPTH_TEST);
-        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.Holder.EngineInstance, 1, idle, 1,
-                                               1.0f, 0);
+        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.Holder.EngineInstance, true, idle,
+                                               true, 1.0f, 0);
     }
 
     // Next: hot while pressed or hovered; no tinted pass.
@@ -977,8 +977,8 @@ void CScrollControl::Draw()
     if (!m_ThumbNoMeshRender)
         DrawPartMesh(&m_ThumbHolder, idle);
     ColorRGBA8 const& tint = (m_Dragging || m_ThumbHover) ? hot : idle;
-    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.EngineInstance, 1, tint, 1, 1.0f,
-                                           0);
+    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.EngineInstance, true, tint, true,
+                                           1.0f, 0);
     Win3DDisable(WIN3D_DEPTH_TEST);
 }
 

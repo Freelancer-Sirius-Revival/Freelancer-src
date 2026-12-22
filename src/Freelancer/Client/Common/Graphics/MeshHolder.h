@@ -131,9 +131,9 @@ public:
     // whatever it answered. outAABB is not cleared on the false path.
     bool QueryAABB(ClientMeshAABB* outAABB);
 
-    // depthTested non-zero: ZFUNC LESSEQUAL with z write off; zero: ZFUNC ALWAYS with z write
+    // depthTested set: ZFUNC LESSEQUAL with z write off; else ZFUNC ALWAYS with z write
     // on (not restored).
-    void SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested, float scale,
+    void SubmitWin3DEngineInstance(void* archAnchor, bool depthTested, float scale,
                                    unsigned long flags);
 };
 

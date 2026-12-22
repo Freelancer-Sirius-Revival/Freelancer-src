@@ -534,7 +534,7 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
     }
     g_NNMainButton->SetForceMissionLog(true);
     g_NNScreenUp = false;
-    HUDPostCommand(USER_STORY_STAR, 0);
+    HUDPostCommand(USER_STORY_STAR, false);
     g_NNScreenUp = true;
 }
 
@@ -1363,7 +1363,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t param3)
         CNavBar::CloseBarService(true);
         g_NNStoryStarKeepPending = true;
         MenuNavSetIntroModeRequest(INTRO_MODE_RELOAD_CHARACTER);
-        HUDPostCommand(USER_EXIT_GAME, 0);
+        HUDPostCommand(USER_EXIT_GAME, false);
         return 1;
     }
     if (clicked == m_NewPlayerButton)
@@ -1371,7 +1371,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t param3)
         NNMainButtonOnModalOpen();
         CNavBar::CloseBarService(true);
         MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT);
-        HUDPostCommand(USER_EXIT_GAME, 0);
+        HUDPostCommand(USER_EXIT_GAME, false);
         return 1;
     }
     if (clicked != m_NewServerButton)
@@ -1382,7 +1382,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t param3)
     CNavBar::CloseBarService(true);
     ShutdownServerConnection();
     MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
-    HUDPostCommand(USER_EXIT_GAME, 0);
+    HUDPostCommand(USER_EXIT_GAME, false);
     return 1;
 }
 
@@ -1520,7 +1520,7 @@ void CNNStoryStar::LoadAutosave()
     {
         // Multiplayer: reload the character and USER_EXIT_GAME.
         MenuNavSetIntroModeRequest(INTRO_MODE_RELOAD_CHARACTER);
-        HUDPostCommand(USER_EXIT_GAME, 0);
+        HUDPostCommand(USER_EXIT_GAME, false);
         return;
     }
 

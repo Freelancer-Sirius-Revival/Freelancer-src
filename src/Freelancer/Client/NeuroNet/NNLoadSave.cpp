@@ -1068,7 +1068,7 @@ void CNNLoadSave::Update()
     if (!m_ExitToMainMenu)
         return;
     m_ExitToMainMenu = false;
-    HUDPostCommand(USER_EXIT_GAME, 0);
+    HUDPostCommand(USER_EXIT_GAME, false);
     ResumeAndDelete();
 }
 

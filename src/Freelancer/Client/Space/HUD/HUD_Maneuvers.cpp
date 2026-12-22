@@ -395,7 +395,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
 bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 {
     // Brake key up.
-    if (msgID == USER_MANEUVER_BRAKE_REVERSE && HUDCommandRecord()->KeyDown == 0)
+    if (msgID == USER_MANEUVER_BRAKE_REVERSE && !HUDCommandRecord()->KeyDown)
     {
         SetPlayerBrakeReverse(false);
         return true;
@@ -407,7 +407,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         if (msgID != USER_MANEUVER_SLIDE_EVADE_LEFT && msgID != USER_MANEUVER_SLIDE_EVADE_RIGHT &&
             msgID != USER_MANEUVER_SLIDE_EVADE_UP && msgID != USER_MANEUVER_SLIDE_EVADE_DOWN)
             return false;
-        if (HUDCommandRecord()->KeyDown != 0)
+        if (HUDCommandRecord()->KeyDown)
             return false;
         SetPlayerStrafeBurst(STRAFE_NONE);
         return true;
@@ -458,12 +458,12 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         // With diagonal_strafe the held keys of both axes combine.
         if (s_DiagonalStrafe)
         {
-            SetPlayerStrafeBurst(HeldDiagonalStrafe(msgID, HUDCommandRecord()->KeyDown != 0));
+            SetPlayerStrafeBurst(HeldDiagonalStrafe(msgID, HUDCommandRecord()->KeyDown));
             return true;
         }
         // Key down -- the direction of the key; key up -- the first strafe key still held,
         // else none.
-        if (HUDCommandRecord()->KeyDown != 0)
+        if (HUDCommandRecord()->KeyDown)
         {
             SetPlayerStrafeBurst((StrafeDir)(msgID - USER_MANEUVER_SLIDE_EVADE));
             return true;
@@ -501,7 +501,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
             return false;
         if (!HUDStatusIsRearView() && HUDStatusIsTurretView())
         {
-            HUDPostCommand(USER_AUTO_TURRET, 0);
+            HUDPostCommand(USER_AUTO_TURRET, false);
             return true;
         }
         IObjRW* const player = GetPlayerObjRW();
@@ -537,7 +537,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 
     case USER_MANEUVER_BRAKE_REVERSE:
         // Key up was handled above; the record is read again here.
-        if (HUDCommandRecord()->KeyDown == 0)
+        if (!HUDCommandRecord()->KeyDown)
         {
             SetPlayerBrakeReverse(false);
             return true;
@@ -546,13 +546,13 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         return true;
 
     case USER_INC_THROTTLE:
-        m_ThrottleRate = HUDCommandRecord()->KeyDown != 0 ? 1.0f : 0.0f;
+        m_ThrottleRate = HUDCommandRecord()->KeyDown ? 1.0f : 0.0f;
         return true;
 
     case USER_DEC_THROTTLE:
         if (GetPlayerEngineCruiseActive())
             SetPlayerCruise(false);
-        m_ThrottleRate = HUDCommandRecord()->KeyDown != 0 ? -1.0f : 0.0f;
+        m_ThrottleRate = HUDCommandRecord()->KeyDown ? -1.0f : 0.0f;
         return true;
 
     case USER_WHEEL:

@@ -1768,7 +1768,7 @@ void CNNInventory::Open(void* resultArg, NNInventoryResultFn resultFn)
     }
     RefreshItemList(true);
     if (GetParent() != nullptr)
-        HUDPostCommand(USER_INVENTORY, 0);
+        HUDPostCommand(USER_INVENTORY, false);
 }
 
 // The quantity panel's accept: the panel hidden, then the chosen quantity of the selected item

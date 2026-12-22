@@ -601,7 +601,7 @@ void CWireButtonControl::Activate()
 {
     if (m_CommandID != 0)
     {
-        HUDPostCommand((unsigned)m_CommandID, 0);
+        HUDPostCommand((unsigned)m_CommandID, false);
         return;
     }
     TellParent(this, WIN_NOTIFY_CLICK);

@@ -340,8 +340,8 @@ namespace
         }
         // The nine-entry table on the stack: -1, -2, ... -9.
         event->Record.Key = (unsigned)(-1 - (int)buttonIndex);
-        event->Record.KeyDown = down ? 1 : 0;
-        event->Record.DoubleClick = doubleFlag ? 1 : 0;
+        event->Record.KeyDown = down;
+        event->Record.DoubleClick = doubleFlag;
     }
 
     // Build and queue a button / wheel event.
@@ -1244,14 +1244,14 @@ void MouseDispatchEvents()
 
         if (event.Move)
         {
-            HUDPostCommand(USER_MOVE, 0);
+            HUDPostCommand(USER_MOVE, false);
             continue;
         }
         if (event.Record.Key == 0)
             continue;
         // An unclaimed left press goes to NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN, 0, 0).
         if (!KeyMapRouteMouseEvent(&event.Record) && event.ButtonIndex == 0 &&
-            event.Record.KeyDown != 0)
+            event.Record.KeyDown)
         {
             NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN, 0, 0);
         }

@@ -89,5 +89,5 @@ void CWinObject::Draw()
     // The plain pass. Nothing sets the m_DrawFlags bits that skip it or add the tinted pass.
     DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-    m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+    m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
 }

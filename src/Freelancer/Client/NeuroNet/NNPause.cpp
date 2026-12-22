@@ -301,7 +301,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 0;
 
     // The confirm dialog said yes: USER_EXIT_GAME; the window goes at the next Update.
-    HUDPostCommand(USER_EXIT_GAME, 0);
+    HUDPostCommand(USER_EXIT_GAME, false);
     NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
     m_ClosePending = true;
@@ -366,7 +366,7 @@ void CNNPause::DoAction(PauseAction action)
         return;
     case PAUSE_ACTION_SELECT_CHARACTER:
         MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT);
-        HUDPostCommand(USER_EXIT_GAME, 0);
+        HUDPostCommand(USER_EXIT_GAME, false);
         ResumeAndDelete();
         return;
     case PAUSE_ACTION_LEAVE_SERVER:

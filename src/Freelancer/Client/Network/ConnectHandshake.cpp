@@ -141,7 +141,7 @@ ServerWaitResult WaitForServerResponse(bool* response, float mpTimeout, float sp
         {
             ShutdownServerConnection();
             MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
-            HUDPostCommand(USER_EXIT_GAME, 0);
+            HUDPostCommand(USER_EXIT_GAME, false);
         }
     }
 

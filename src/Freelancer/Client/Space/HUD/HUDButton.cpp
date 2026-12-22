@@ -210,12 +210,12 @@ void CWinButton::Draw()
 
     if (HasFlag(WIN3D_VISIBLE))
     {
-        m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+        m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
         // With bit 0 of m_DrawFlags the tinted pass.
         if ((m_DrawFlags & 1) != 0)
         {
-            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1,
-                                                   m_TintRGBA, 1, 1.0f, 0);
+            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance, true,
+                                                   m_TintRGBA, true, 1.0f, 0);
         }
     }
 

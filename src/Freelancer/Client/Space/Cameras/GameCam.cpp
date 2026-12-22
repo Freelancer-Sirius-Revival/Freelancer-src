@@ -440,28 +440,28 @@ bool CHUDCamera::OnEvent(unsigned msgID)
         record.ID = (int)msgID;
         break;
     case USER_X_ROTATE:
-        s_HUDKeySteerPosX = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
+        s_HUDKeySteerPosX = HUDCommandRecord()->KeyDown ? 1.0f : 0.0f;
         break;
     case USER_X_UNROTATE:
-        s_HUDKeySteerNegX = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
+        s_HUDKeySteerNegX = HUDCommandRecord()->KeyDown ? -1.0f : 0.0f;
         break;
     case USER_Y_ROTATE:
-        s_HUDKeySteerPosY = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
+        s_HUDKeySteerPosY = HUDCommandRecord()->KeyDown ? 1.0f : 0.0f;
         break;
     case USER_Y_UNROTATE:
-        s_HUDKeySteerNegY = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
+        s_HUDKeySteerNegY = HUDCommandRecord()->KeyDown ? -1.0f : 0.0f;
         break;
     case USER_Z_ROTATE:
-        s_HUDKeySteerPosZ = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
+        s_HUDKeySteerPosZ = HUDCommandRecord()->KeyDown ? 1.0f : 0.0f;
         break;
     case USER_Z_UNROTATE:
-        s_HUDKeySteerNegZ = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
+        s_HUDKeySteerNegZ = HUDCommandRecord()->KeyDown ? -1.0f : 0.0f;
         break;
     case USER_FIRE_WEAPONS:
         // Ignored while the arrow cursor is up.
         if (!MouseIsArrowCursor())
         {
-            s_HUDFireHeld = HUDCommandRecord()->KeyDown != 0;
+            s_HUDFireHeld = HUDCommandRecord()->KeyDown;
             s_HUDFireChanged = true;
         }
         break;

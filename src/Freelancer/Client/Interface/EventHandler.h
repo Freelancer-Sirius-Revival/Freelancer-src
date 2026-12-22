@@ -234,25 +234,33 @@ struct HUDCmdRecord
     unsigned WindowMessage;  // raw window message
     unsigned WParam;         // wParam (event 2 first argument)
     unsigned LParam;         // lParam (event 2 second argument)
-    unsigned char KeyDown;  // key down; also set by HUDPostCommand
-    unsigned char Repeat;   // auto-repeat key event
-    unsigned char DoubleClick; // mouse events: double click
+    bool KeyDown;            // key down; also set by HUDPostCommand
+    bool Repeat;             // auto-repeat key event
+    bool DoubleClick;        // mouse events: double click
     // The original has one more byte here that nothing reads or writes.
 };
 
 // The record of the event being dispatched.
 HUDCmdRecord* HUDCommandRecord();
 
-// If skipMods is 0, capture Shift/Ctrl/Alt into Modifiers and set KeyDown; then
-// HUDDispatchCommand(msgID, 0), so the result is HUDDispatchCommand's (CHUDTarget's
-// SetProperty returns its low byte).
-int HUDPostCommand(unsigned msgID, int skipMods);
+// Where a dispatched command comes from. HUD_DISPATCH_KEY is the only one that applies the
+// focus filter and the cancel stack.
+enum HUDDispatchMode : int
+{
+    HUD_DISPATCH_POSTED = 0, // HUDPostCommand
+    HUD_DISPATCH_KEY = 1,    // KeyMapRouteInputMessage
+    HUD_DISPATCH_MOUSE = 2,  // KeyMapRouteMouseEvent
+};
 
-// Try matching handlers newest first until one consumes the command. Mode 1 also applies
-// the focus filter and gives an unhandled cancel key press to the cancel stack.
-int HUDDispatchCommand(unsigned msgID, int mode);
+// Unless skipMods is set, capture Shift/Ctrl/Alt into Modifiers and set KeyDown; then
+// dispatch as HUD_DISPATCH_POSTED. The result is HUDDispatchCommand's.
+bool HUDPostCommand(unsigned msgID, bool skipMods);
 
-// Make handler the mode-1 filter; a filter already in place is pushed onto the focus stack.
+// Try matching handlers newest first until one consumes the command. HUD_DISPATCH_KEY also
+// applies the focus filter and gives an unhandled cancel key press to the cancel stack.
+bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode);
+
+// Make handler the focus filter; a filter already in place is pushed onto the focus stack.
 // Modal NeuroNet dialogs call it when they open.
 void HUDPushInputFocus(CEventHandler* handler);
 
@@ -260,7 +268,7 @@ void HUDPushInputFocus(CEventHandler* handler);
 // otherwise it is unlinked from the stack. An emptied stack is freed.
 void HUDPopInputFocus(CEventHandler* handler);
 
-// The active mode-1 filter.
+// The active focus filter.
 CEventHandler* HUDGetInputFocus();
 
 // CEventHandler (retail Event::Handler), the base a class inherits to receive KeyMap command ids
@@ -305,6 +313,7 @@ public:
     void RemoveCancelHandler(int skip);
 
     // RemoveCancelHandler(skip), then push this handler on the cancel stack; USER_CANCEL in
-    // mode 1 pops it and calls its OnEvent with USER_STACKABLE_CANCEL (HUDDispatchCommand).
+    // HUD_DISPATCH_KEY pops it and calls its OnEvent with USER_STACKABLE_CANCEL
+    // (HUDDispatchCommand).
     void PushCancelHandler(int skip);
 };

@@ -598,7 +598,7 @@ void CChatTextInputDisplay::Draw()
 bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
 {
     // Key-downs of an active line only.
-    if (record->KeyDown != 0 && HasFlag(WIN3D_ACTIVE))
+    if (record->KeyDown && HasFlag(WIN3D_ACTIVE))
     {
         switch (record->Key)
         {
@@ -709,6 +709,6 @@ bool CChatTextInputDisplay::OnEvent(unsigned msgID)
         return CRichTextEditWin::OnEvent(msgID);
     ClearText();
     ChatSetInputOpen(false);
-    HUDPostCommand(USER_PAUSE, 0);
+    HUDPostCommand(USER_PAUSE, false);
     return true;
 }

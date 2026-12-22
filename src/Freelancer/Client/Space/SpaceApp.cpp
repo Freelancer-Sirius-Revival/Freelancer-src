@@ -182,9 +182,9 @@ void CSpaceApp::UpdateSpaceDocking()
                 }
                 // HUD_Status is not null-tested.
                 if (GetHUDStatus()->RearView)
-                    HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
+                    HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
                 if (GetHUDStatus()->TurretView)
-                    HUDPostCommand(USER_AUTO_TURRET, 0);
+                    HUDPostCommand(USER_AUTO_TURRET, false);
                 if (!IsLetterboxVisible())
                 {
                     SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
@@ -440,7 +440,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
             if (s_TurretViewSuspendsAutoLevel)
                 SetPlayerAutoLevel(PlayerStart::g_AutoLevel);
             // The look-rotate camera reset, then "player".
-            HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, 0);
+            HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, false);
             if (m_CameraReady)
                 SwitchCameraMode("player", nullptr);
         }
@@ -452,7 +452,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         // pick blocked only a rear view already up gets through (to be released).
         if (HUDIsMousePickBlocked() && !GetHUDStatus()->RearView)
             return false;
-        GetHUDStatus()->RearView = HUDCommandRecord()->KeyDown != 0;
+        GetHUDStatus()->RearView = HUDCommandRecord()->KeyDown;
         if (GetHUDStatus()->RearView)
         {
             if (m_CameraReady)
@@ -586,9 +586,9 @@ void CSpaceApp::ArmDeathCamera()
             // Something close -- the rear view and the turret view closed when up, and the
             // drift limited.
             if (GetHUDStatus()->RearView)
-                HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
+                HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
             if (GetHUDStatus()->TurretView)
-                HUDPostCommand(USER_AUTO_TURRET, 0);
+                HUDPostCommand(USER_AUTO_TURRET, false);
             death->MaxDriftSpeed = DEATH_CROWDED_MAX_DRIFT_SPEED;
             crowded = true;
         }
@@ -596,7 +596,7 @@ void CSpaceApp::ArmDeathCamera()
         {
             // Nothing close -- only the rear view is closed.
             if (GetHUDStatus()->RearView)
-                HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
+                HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
         }
     }
     if (!crowded)
