@@ -40,13 +40,6 @@ namespace
     // The script engine is ticked in whole MILLISECONDS.
     const double SECONDS_TO_MILLISECONDS = 1000.0;
 
-    void Transpose3X3(Matrix& dst, const Matrix& src)
-    {
-        dst.e[0][0] = src.e[0][0]; dst.e[0][1] = src.e[1][0]; dst.e[0][2] = src.e[2][0];
-        dst.e[1][0] = src.e[0][1]; dst.e[1][1] = src.e[1][1]; dst.e[1][2] = src.e[2][1];
-        dst.e[2][0] = src.e[0][2]; dst.e[2][1] = src.e[1][2]; dst.e[2][2] = src.e[2][2];
-    }
-
     void SetIdentity(Matrix& orientation9, Vector* position3)
     {
         MatrixSetIdentity(orientation9);
@@ -201,9 +194,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
     }
 
     // transpose(reference orientation) x cached one.
-    Matrix transposed;
-    Transpose3X3(transposed, m_ReferenceFrame.rotation);
-    *outOrientation9 = MultiplyMatrices(transposed, m_ObjectOrientation);
+    *outOrientation9 = MultiplyMatrices(Transpose(m_ReferenceFrame.rotation), m_ObjectOrientation);
     return GR_OK;
 }
 

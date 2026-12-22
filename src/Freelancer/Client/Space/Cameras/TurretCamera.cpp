@@ -23,8 +23,8 @@
 #include "Space/PlayerBehavior.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <cstddef>
-#include <math.h>
 #include <string.h>
 
 // Helpers local to this file.
@@ -55,8 +55,8 @@ namespace
     // Derives the radian limits again after decomp_extended.ini has set a pitch key.
     void UpdatePitchLimits()
     {
-        s_PitchMax = (float)((double)s_PitchMaxDegrees * DEGREES_TO_RADIANS_DOUBLE);
-        s_PitchMin = (float)((double)s_PitchMinDegrees * DEGREES_TO_RADIANS_DOUBLE);
+        s_PitchMax = s_PitchMaxDegrees * DEGREES_TO_RADIANS_FLOAT;
+        s_PitchMin = s_PitchMinDegrees * DEGREES_TO_RADIANS_FLOAT;
     }
 
     const DecompExtended::Key TURRET_CAMERA_KEYS[] = {
@@ -192,69 +192,57 @@ bool CTurretCamera::Activate(int const* viewRect4)
 
 // This frame's yaw and pitch from the keys, or from the cursor while the left button is held or
 // mouse flight is locked. False while the mouse does not steer the turret view.
-bool CTurretCamera::ReadSteering(float deltaSeconds, float& outYaw, double& outPitch)
+bool CTurretCamera::ReadSteering(float deltaSeconds, float& outYaw, float& outPitch)
 {
     outYaw = 0.0f;
-    outPitch = 0.0;
+    outPitch = 0.0f;
     if ((GetClientMouseButtons() & MOUSE_BUTTON_LEFT) == 0 && !IsMouseFlightLocked())
     {
-        // Keys: the clock resets; each non-zero key rate (only an ordered zero skips) times its
-        // speed and dt.
+        // Keys: the clock resets.
         m_MouseAimTime = 0.0f;
-        if (m_YawKeyRate != 0.0f)
-            outYaw = (float)((double)m_YawRotateSpeed * m_YawKeyRate * deltaSeconds);
-        if (m_PitchKeyRate != 0.0f)
-            outPitch = (double)m_PitchRotateSpeed * m_PitchKeyRate * deltaSeconds;
+        outYaw = m_YawKeyRate * m_YawRotateSpeed * deltaSeconds;
+        outPitch = m_PitchKeyRate * m_PitchRotateSpeed * deltaSeconds;
         return true;
     }
 
-    // Left button held or mouse flight locked: the clock runs (compared unrounded); under
-    // 0.25s (or unordered) nothing steers yet, and nothing ever while mouse flight flies
-    // the ship in the turret view.
-    const double clock = GetClientFrameTimeCapped() + m_MouseAimTime;
-    m_MouseAimTime = (float)clock;
-    if (!(clock >= TURRET_MOUSE_AIM_DELAY) || g_TurretViewMouseFliesShip)
+    // Left button held or mouse flight locked: the clock runs; under 0.25s nothing steers yet,
+    // and nothing ever while mouse flight flies the ship in the turret view.
+    m_MouseAimTime += (float)GetClientFrameTimeCapped();
+    if (m_MouseAimTime < TURRET_MOUSE_AIM_DELAY || g_TurretViewMouseFliesShip)
         return false;
 
     // The cursor's offset from the surface centre, normalised, times speed and dt.
-    const double halfW = (double)(int)g_RenderSurfaceWidth * 0.5f;
-    const double halfH = (double)(int)g_RenderSurfaceHeight * 0.5f;
+    float const halfWidth = (float)g_RenderSurfaceWidth * 0.5f;
+    float const halfHeight = (float)g_RenderSurfaceHeight * 0.5f;
     int cursorX = 0;
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    outYaw = (float)(((double)cursorX - halfW) / halfW * m_YawRotateSpeed * deltaSeconds);
-    outPitch = ((double)cursorY - halfH) / halfH * m_PitchRotateSpeed * deltaSeconds;
+    outYaw = ((float)cursorX - halfWidth) / halfWidth * m_YawRotateSpeed * deltaSeconds;
+    outPitch = ((float)cursorY - halfHeight) / halfHeight * m_PitchRotateSpeed * deltaSeconds;
     return true;
 }
 
-// Move the target angles by this frame's yaw and pitch, unless both are an ordered zero.
-void CTurretCamera::MoveTargetAngles(float yaw, double pitch)
+// Move the target angles by this frame's yaw and pitch, unless both are zero.
+void CTurretCamera::MoveTargetAngles(float yaw, float pitch)
 {
-    if (!(yaw != 0.0f || pitch != 0.0))
+    if (yaw == 0.0f && pitch == 0.0f)
         return;
 
     // Yaw target, wrapped into [0, 2*pi] by moving the current yaw along.
-    const double yawTarget = (double)yaw + m_TargetYaw;
-    m_TargetYaw = (float)yawTarget;
-    if (yawTarget > TURRET_YAW_WRAP)
+    m_TargetYaw += yaw;
+    if (m_TargetYaw > TURRET_YAW_WRAP)
     {
-        m_TargetYaw = (float)(yawTarget - TURRET_YAW_WRAP);
-        m_Yaw = (float)((double)m_Yaw - TURRET_YAW_WRAP);
+        m_TargetYaw -= TURRET_YAW_WRAP;
+        m_Yaw -= TURRET_YAW_WRAP;
     }
-    else if (yawTarget < 0.0)
+    else if (m_TargetYaw < 0.0f)
     {
-        m_TargetYaw = (float)(yawTarget + TURRET_YAW_WRAP);
-        m_Yaw = (float)((double)m_Yaw + TURRET_YAW_WRAP);
+        m_TargetYaw += TURRET_YAW_WRAP;
+        m_Yaw += TURRET_YAW_WRAP;
     }
 
-    // Pitch target, clamped to [s_PitchMin, s_PitchMax].
-    const double pitchTarget = pitch + m_TargetPitch;
-    m_TargetPitch = (float)pitchTarget;
-    if (pitchTarget > s_PitchMax)
-        m_TargetPitch = s_PitchMax;
-    else if (pitchTarget < s_PitchMin)
-        m_TargetPitch = s_PitchMin;
+    m_TargetPitch = std::clamp(m_TargetPitch + pitch, s_PitchMin, s_PitchMax);
 }
 
 // A missing ship returns true and leaves the caller's identity transform intact.
@@ -271,66 +259,22 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
     Matrix const* const shipRot = &object->GetTransform().rotation;
 
     float yaw = 0.0f;
-    double pitch = 0.0;
+    float pitch = 0.0f;
     if (ReadSteering(deltaSeconds, yaw, pitch))
         MoveTargetAngles(yaw, pitch);
 
-    // Ease the current angles towards the targets by dt * accel_speed; over 1.0f they snap.
-    {
-        const double ease = (double)deltaSeconds * m_AccelSpeed;
-        if (ease > 1.0f)
-        {
-            this->m_Yaw = m_TargetYaw;
-            this->m_Pitch = m_TargetPitch;
-        }
-        else
-        {
-            this->m_Yaw = (float)(
-                ((double)m_TargetYaw - this->m_Yaw) * ease + this->m_Yaw);
-            this->m_Pitch = (float)(
-                ((double)m_TargetPitch - this->m_Pitch) * ease + this->m_Pitch);
-        }
-    }
+    // Ease the current angles towards the targets by dt * accel_speed, at most all the way.
+    float const ease = std::min<float>(deltaSeconds * m_AccelSpeed, 1.0f);
+    m_Yaw += (m_TargetYaw - m_Yaw) * ease;
+    m_Pitch += (m_TargetPitch - m_Pitch) * ease;
 
-    // The ship's rotation turned by -yaw (columns 0 and 2; cos rounded to float, sin kept double).
-    Matrix m = *shipRot;
-    {
-        const double angle = -(double)this->m_Yaw;
-        const float cosA = (float)cos(angle);
-        const double sinA = sin(angle);
-        for (int row = 0; row < 3; ++row)
-        {
-            const double a = m.e[row][0];
-            const double c = m.e[row][2];
-            m.e[row][0] = (float)((double)cosA * a - sinA * c);
-            m.e[row][2] = (float)(a * sinA + (double)cosA * c);
-        }
-    }
-    // Then by -pitch (columns 1 and 2).
-    {
-        const double angle = -(double)this->m_Pitch;
-        const float cosB = (float)cos(angle);
-        const double sinB = sin(angle);
-        for (int row = 0; row < 3; ++row)
-        {
-            const double b = m.e[row][1];
-            const double c = m.e[row][2];
-            m.e[row][1] = (float)((double)cosB * b + sinB * c);
-            m.e[row][2] = (float)((double)cosB * c - b * sinB);
-        }
-    }
+    Matrix m = MultiplyMatrices(MultiplyMatrices(*shipRot, RotationY(-m_Yaw)), RotationX(-m_Pitch));
 
     hud->ApplyShake(&m);
 
     // The tether through the orientation.
-    Vector const offset = RotateVector(m, m_Tether);
-
-    Vector const& shipPos = object->GetPosition();
-
     outView->rotation = m;
-    outView->translation.x = offset.x + shipPos.x;
-    outView->translation.y = offset.y + shipPos.y;
-    outView->translation.z = offset.z + shipPos.z;
+    outView->translation = object->GetPosition() + RotateVector(m, m_Tether);
     return false;
 }
 

@@ -10,9 +10,9 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/Solar.h"
 
-#include <math.h>
-#include <stdlib.h>
-#include <string.h>
+#include "X86Math/X86Math.h"
+
+#include <algorithm>
 
 // Helpers local to this file.
 namespace
@@ -35,58 +35,11 @@ namespace
 
     const float SHAKE_TIME_SCALE = 0.5f;
 
-    // A double. The amplitude is quadratic in the time left.
-    const double SHAKE_AMPLITUDE_SCALE = 0.03;
-
-    // 1/32768, one over RAND_MAX+1. rand() is scaled by this rather than by 1/RAND_MAX; on this
-    // CRT they differ by one.
-    const float RAND_TO_UNIT = 3.0517578125e-05f;
+    // The amplitude is quadratic in the time left.
+    const float SHAKE_AMPLITUDE_SCALE = 0.03f;
 
     // The object class mask Attach() tests. All of its bits must be set.
     const unsigned EQ_OBJ_SHIP_TYPE_MASK = CObject::CLASS_SHIP;
-
-    // An angle uniformly in [-amplitude, +amplitude), spelled `frac * (hi - lo) + lo` with
-    // lo = -hi held as a float. The angle itself is never stored: it stays double for cos and
-    // sin.
-    double RandomShakeAngle(float amplitude)
-    {
-        const float low = -amplitude;
-        const double fraction = (double)rand() * (double)RAND_TO_UNIT;
-        return fraction * ((double)amplitude - (double)low) +
-               (double)low;
-    }
-
-    // The two shake loops: the same three-iteration rotation over a different pair of rows. The
-    // cosine is rounded to a float temporary; the sine stays double.
-    //
-    // Rows 0 and 2 -- a rotation about Y: row0 = sin*B + A*cos, row2 = cos*B - A*sin.
-    void RotateRowsAboutY(Matrix& m, float cosine, double sine)
-    {
-        for (int i = 0; i < 3; ++i)
-        {
-            const float a = m.e[0][i];
-            const float b = m.e[2][i];
-            m.e[0][i] = (float)(sine * (double)b +
-                                           (double)a * (double)cosine);
-            m.e[2][i] = (float)((double)cosine * (double)b -
-                                           (double)a * sine);
-        }
-    }
-
-    // Rows 0 and 1 -- a rotation about Z, signs mirrored from the loop above:
-    // row0 = cos*A - sin*B, row1 = cos*B + A*sin.
-    void RotateRowsAboutZ(Matrix& m, float cosine, double sine)
-    {
-        for (int i = 0; i < 3; ++i)
-        {
-            const float a = m.e[0][i];
-            const float b = m.e[1][i];
-            m.e[0][i] = (float)((double)cosine * (double)a -
-                                           sine * (double)b);
-            m.e[1][i] = (float)((double)cosine * (double)b +
-                                           (double)a * sine);
-        }
-    }
 } // namespace
 
 CDeathCamera::CDeathCamera()
@@ -130,22 +83,9 @@ void CDeathCamera::Attach(IObjRW* object)
     DriftDirection = velocity;
 
     // The drift is CLAMPED, not normalised: a slow wreck drifts slowly, a fast one is capped.
-    // The length stays double; only strictly above the cap is clamped (equal/unordered are not).
-    const double x = DriftDirection.x;
-    const double y = DriftDirection.y;
-    const double z = DriftDirection.z;
-    const double length = sqrt((x * x + y * y) + z * z);
-    if (!(length > (double)MaxDriftSpeed))
-        return;
-
-    // inv*y and inv*z are rounded through float temporaries; inv*x is not.
-    const double inv = 1.0 / length;
-    const double cap = MaxDriftSpeed;
-    const float invY = (float)(inv * y);
-    const float invZ = (float)(inv * z);
-    DriftDirection.x = (float)(inv * x * cap);
-    DriftDirection.y = (float)((double)invY * cap);
-    DriftDirection.z = (float)((double)invZ * cap);
+    float const length = Length(DriftDirection);
+    if (length > MaxDriftSpeed)
+        DriftDirection *= MaxDriftSpeed / length;
 }
 
 // Retail: 0x00549450
@@ -165,57 +105,26 @@ void CDeathCamera::Update(float deltaSeconds)
         return;
 
     // The timer runs down and is clamped at zero, which keeps the equality test above
-    // reachable. The UNROUNDED difference is what is compared with zero.
-    if (ShakeTimer > 0.0f)
+    // reachable.
+    ShakeTimer = std::max<float>(ShakeTimer - deltaSeconds, 0.0f);
+
+    // The shake only happens during the first two seconds.
+    float const elapsed = ShakeDuration - ShakeTimer;
+    if (elapsed < SHAKE_WINDOW_SECONDS)
     {
-        const double left = (double)ShakeTimer - (double)deltaSeconds;
-        ShakeTimer = (float)left;
-        if (left < 0.0)
-            ShakeTimer = 0.0f;
-    }
-
-    // Elapsed death time, kept double. The shake only happens while it is strictly below 2s.
-    const double elapsed =
-        (double)ShakeDuration - (double)ShakeTimer;
-    if (elapsed < (double)SHAKE_WINDOW_SECONDS)
-    {
-        // Amplitude falls off with the SQUARE of the time left in the window; rounded to float
-        // only at the end.
-        const double scaled = ((double)SHAKE_WINDOW_SECONDS - elapsed) *
-                              (double)SHAKE_TIME_SCALE;
-        const float amplitude = (float)(scaled * scaled * SHAKE_AMPLITUDE_SCALE);
-
-        // Two rand() draws in this order: the second happens after the first rotation is applied.
-        const double angleY = RandomShakeAngle(amplitude);
-        RotateRowsAboutY(ShakeOrientation, (float)cos(angleY), sin(angleY));
-
-        const double angleZ = RandomShakeAngle(amplitude);
-        RotateRowsAboutZ(ShakeOrientation, (float)cos(angleZ), sin(angleZ));
+        // Amplitude falls off with the SQUARE of the time left in the window.
+        float const timeLeft = (SHAKE_WINDOW_SECONDS - elapsed) * SHAKE_TIME_SCALE;
+        float const amplitude = timeLeft * timeLeft * SHAKE_AMPLITUDE_SCALE;
+        ShakeOrientation = MultiplyMatrices(RandomShakeRotation(amplitude), ShakeOrientation);
     }
 
     CSpaceCamera* const base = this;
 
     base->WorldXform.rotation = ShakeOrientation;
 
-    // The drift decays; the UNROUNDED result is compared with zero.
-    const double speed = (double)DriftSpeed -
-                         (double)deltaSeconds * (double)DriftDamping;
-    DriftSpeed = (float)speed;
-    if (speed < 0.0)
-        DriftSpeed = 0.0f;
-
-    // One step along the drift direction with the speed AFTER the decay and the clamp.
-    // step*dir.y and step*dir.z are rounded through float temporaries, step*dir.x is not. The
-    // accumulator -- not the base position -- becomes the world position.
-    const double step = (double)deltaSeconds * (double)DriftSpeed;
-    const float stepY = (float)(step * (double)DriftDirection.y);
-    const float stepZ = (float)(step * (double)DriftDirection.z);
-    DriftPosition.x = (float)(step * (double)DriftDirection.x +
-                                               (double)DriftPosition.x);
-    DriftPosition.y = (float)((double)stepY +
-                                               (double)DriftPosition.y);
-    DriftPosition.z = (float)((double)stepZ +
-                                               (double)DriftPosition.z);
+    // The drift decays, then moves the camera one step along the drift direction.
+    DriftSpeed = std::max<float>(DriftSpeed - deltaSeconds * DriftDamping, 0.0f);
+    DriftPosition += DriftDirection * (deltaSeconds * DriftSpeed);
 
     base->WorldXform.translation = DriftPosition;
     base->MarkViewDirty();

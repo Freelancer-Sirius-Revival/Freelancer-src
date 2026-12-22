@@ -29,28 +29,28 @@
 #include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
-
-#include <math.h>
 #include <string.h>
 
 // Helpers local to this file.
 namespace
 {
-    const double EXPECTED_ASPECT = 1.333;
-    const double ASPECT_TOLERANCE = 0.05;
+    const float EXPECTED_ASPECT = 1.333f;
+    const float ASPECT_TOLERANCE = 0.05f;
 
     // The capacity of both strings the loader collects.
     const unsigned INI_STRING_CAPACITY = 0x104;
 
     // A perf option value above this counts as on: the "cockpit" option draws the cockpit mesh
     // and keeps the head lag and roll, the effect option admits dynamic lights.
-    constexpr double PERF_OPTION_ON = 0.999;
+    constexpr float PERF_OPTION_ON = 0.999f;
 
     // The head lag moves this fraction of the way to its target per update, by at most
     // HEAD_LAG_MAX_RATE per second.
-    constexpr double HEAD_LAG_EASE = 0.01;
-    constexpr double HEAD_LAG_MAX_RATE = 3.0;
+    constexpr float HEAD_LAG_EASE = 0.01f;
+    constexpr float HEAD_LAG_MAX_RATE = 3.0f;
 
     // The cockpit mesh pass: its near and far planes, and the depth range split between the
     // world [0, COCKPIT_DEPTH_SPLIT] and the cockpit [COCKPIT_DEPTH_SPLIT, 1].
@@ -90,28 +90,17 @@ namespace
     {
         // Forward acceleration, 0 unless dt > 0.
         float accel = 0.0f;
-        if (deltaSeconds > 0.0)
-        {
-            accel = (float)(((double)forwardSpeed - s_CockpitLastForwardSpeed) / deltaSeconds);
-        }
-
-        // The lag the head wants, (1 - 1/(|a| + 1)) * 0.3f with a's sign, less the current lag,
-        // times HEAD_LAG_EASE.
-        double step = (1.0 - 1.0 / (fabs((double)accel) + 1.0)) * s_CockpitLagScale;
-        if (accel < 0.0f)
-            step = -step;
-        step = step - s_CockpitHeadLag;
+        if (deltaSeconds > 0.0f)
+            accel = (forwardSpeed - s_CockpitLastForwardSpeed) / deltaSeconds;
         s_CockpitLastForwardSpeed = forwardSpeed;
-        step = step * HEAD_LAG_EASE;
 
-        // At most HEAD_LAG_MAX_RATE * dt either way.
-        const float limit = (float)(deltaSeconds * HEAD_LAG_MAX_RATE);
-        const float negLimit = -limit;
-        if (step < negLimit)
-            step = negLimit;
-        else if (step > limit)
-            step = limit;
-        s_CockpitHeadLag = (float)(step + s_CockpitHeadLag);
+        // The lag the head wants: 0 without acceleration, towards s_CockpitLagScale with a's sign.
+        float const wantedLag =
+            std::copysign((1.0f - 1.0f / (std::abs(accel) + 1.0f)) * s_CockpitLagScale, accel);
+
+        float const maxStep = deltaSeconds * HEAD_LAG_MAX_RATE;
+        s_CockpitHeadLag +=
+            std::clamp((wantedLag - s_CockpitHeadLag) * HEAD_LAG_EASE, -maxStep, maxStep);
         return s_CockpitHeadLag;
     }
 } // namespace
@@ -166,9 +155,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         HardpointInfo info;
         if (FindHardpointPS(inspect->GetIndex(), "HpCockpit", handle, info))
         {
-            m_CockpitHPPosition.x = info.Position.x;
-            m_CockpitHPPosition.y = info.Position.y;
-            m_CockpitHPPosition.z = info.Position.z;
+            m_CockpitHPPosition = info.Position;
             m_CockpitHPOrientation = info.Orient;
         }
         else
@@ -181,26 +168,16 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         // The head's base orientation in world space.
         Matrix const head = MultiplyMatrices(space->WorldXform.rotation, m_CockpitHPOrientation);
 
-        Vector const& objectPosition = inspect->GetPosition();
-        Vector position = {objectPosition.x, objectPosition.y, objectPosition.z};
-
-        // + world rotation x hardpoint position.
-        Vector offset = RotateVector(space->WorldXform.rotation, m_CockpitHPPosition);
-        position.x = offset.x + position.x;
-        position.y = offset.y + position.y;
-        position.z = offset.z + position.z;
-
-        // + head orientation x the cockpit mesh's camera-part position.
-        offset = RotateVector(head, m_HeadPosition);
-        position.x = offset.x + position.x;
-        position.y = offset.y + position.y;
-        position.z = offset.z + position.z;
+        // The hardpoint position in the ship's frame, then the position of the mesh's camera part
+        // in the head's.
+        Vector const eyeOffset = RotateVector(space->WorldXform.rotation, m_CockpitHPPosition) +
+                                 RotateVector(head, m_HeadPosition);
 
         // m_EyePosition keeps the eye point; world = {head orientation, eye point}.
-        m_EyePosition = position;
+        m_EyePosition = inspect->GetPosition() + eyeOffset;
         space->MarkViewDirty();
         space->WorldXform.rotation = head;
-        space->WorldXform.translation = position;
+        space->WorldXform.translation = m_EyePosition;
     }
 
     m_JustAttached = true;
@@ -224,112 +201,55 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         // Ship rotation x cockpit hardpoint orientation -> this frame's mesh rotation.
         Matrix meshRot = MultiplyMatrices(shipRot, m_CockpitHPOrientation);
 
-        Vector const& shipPos = object->GetPosition();
-        Vector eye = {shipPos.x, shipPos.y, shipPos.z};
-
         // On the first update after an attach, back to the normal camera mode.
         IBehaviorManager* const manager = GetBehaviorManager(object);
         if (m_JustAttached && manager != nullptr)
             manager->SetCameraMode(IBehaviorManager::CAMERA_MODE_NORMAL);
 
-        // + ship rotation x cockpit hardpoint position.
-        Vector const offset = RotateVector(shipRot, m_CockpitHPPosition);
-        eye.x = offset.x + eye.x;
-        eye.y = offset.y + eye.y;
-        eye.z = offset.z + eye.z;
-
         // The cockpit mesh follows.
-        m_Mesh.SetPosition(&eye);
+        Vector const cockpitPosition =
+            object->GetPosition() + RotateVector(shipRot, m_CockpitHPPosition);
+        m_Mesh.SetPosition(&cockpitPosition);
         m_Mesh.SetOrientation(&meshRot);
         m_Mesh.Update();
 
-        // Velocity into ship space.
-        const Vector velocity = object->GetVelocity();
-        Vector const localVelocity = InverseRotateVector(shipRot, velocity);
+        // The lag follows the ship's forward speed.
+        float const lag =
+            EaseHeadLag(InverseRotateVector(shipRot, object->GetVelocity()).z, deltaSeconds);
 
-        const float lag = EaseHeadLag(localVelocity.z, deltaSeconds);
-
-        // The mesh's orientation back from the engine.
+        // The mesh's placement back from the engine.
         meshRot = *m_Mesh.GetOrientation();
+        Vector const meshPosition = *m_Mesh.GetPosition();
 
-        // The rigid eye: mesh position + mesh rotation x the camera part's position.
-        Vector const headOffset = RotateVector(meshRot, m_HeadPosition);
-        {
-            const Vector* const meshPos = m_Mesh.GetPosition();
-            eye.x = meshPos->x + headOffset.x;
-            eye.y = meshPos->y + headOffset.y;
-            eye.z = meshPos->z + headOffset.z;
-        }
+        Matrix eyeOrientation =
+            MultiplyMatrices(MultiplyMatrices(meshRot, m_HeadOrientation), m_EyeOrientation);
 
-        // A function-local static takes the angular velocity, then its ship-space version.
-        static Vector s_LocalSpin = {0.0f, 0.0f, 0.0f};
-        s_LocalSpin = object->GetAngularVelocity();
-        s_LocalSpin = InverseRotateVector(shipRot, s_LocalSpin);
-
-        // Roll from the ship-space spin about Y, clamped.
-        double roll = (double)s_LocalSpin.y * s_CockpitRollPerSpin;
-        const float negRollLimit = -s_CockpitRollLimit;
-        if (roll < negRollLimit)
-            roll = negRollLimit;
-        else if (roll > s_CockpitRollLimit)
-            roll = s_CockpitRollLimit;
-        Vector rollAngles;
-        rollAngles.z = (float)roll;
-        rollAngles.x = 0.0f;
-        rollAngles.y = 0.0f;
-        const Matrix rollMatrix = RotateMatrix(rollAngles);
-
-        // The head pivot (0, pivot, 0) through the camera part's orientation, taken off the
-        // part's position.
-        Vector pivot;
-        pivot = {0.0f, s_CockpitHeadPivot, 0.0f};
-        Vector const pivotOffset = RotateVector(m_HeadOrientation, pivot);
-        Vector base;
-        base.x = m_HeadPosition.x - pivotOffset.x;
-        base.y = m_HeadPosition.y - pivotOffset.y;
-        base.z = m_HeadPosition.z - pivotOffset.z;
-
-        // The pivot pushed back by the lag, rolled, put back on the base.
-        Vector swing;
-        swing.x = pivot.x;
-        swing.y = pivot.y;
-        swing.z = (float)((double)pivot.z + -(double)lag);
-        Vector const swung = RotateVector(rollMatrix, swing);
-        Vector local;
-        local.x = swung.x + base.x;
-        local.y = swung.y + base.y;
-        local.z = swung.z + base.z;
-
-        // Into the mesh's frame, onto the mesh position -> m_EyePosition.
-        Vector const moved = RotateVector(meshRot, local);
-        {
-            const Vector* const meshPos = m_Mesh.GetPosition();
-            m_EyePosition.x = moved.x + meshPos->x;
-            m_EyePosition.y = moved.y + meshPos->y;
-            m_EyePosition.z = moved.z + meshPos->z;
-        }
-
-        // The "cockpit" perf option under PERF_OPTION_ON keeps the head rigid; otherwise the lag
-        // and roll stay.
-        Matrix final;
+        // The "cockpit" perf option under PERF_OPTION_ON keeps the head rigid; otherwise it lags
+        // and rolls.
         if (FindPerfOption("cockpit")->Applied < PERF_OPTION_ON)
         {
-            // The eye back to the rigid point; mesh x m_HeadOrientation x m_EyeOrientation.
-            m_EyePosition = eye;
-            Matrix const head = MultiplyMatrices(meshRot, m_HeadOrientation);
-            final = MultiplyMatrices(head, m_EyeOrientation);
+            m_EyePosition = meshPosition + RotateVector(meshRot, m_HeadPosition);
         }
         else
         {
-            // The same product, then x the roll.
-            Matrix const head = MultiplyMatrices(meshRot, m_HeadOrientation);
-            Matrix const offsetted = MultiplyMatrices(head, m_EyeOrientation);
-            final = MultiplyMatrices(offsetted, rollMatrix);
+            // Roll from the ship-space spin about Y, in degrees.
+            float const spin = InverseRotateVector(shipRot, object->GetAngularVelocity()).y;
+            float const roll =
+                std::clamp(spin * s_CockpitRollPerSpin, -s_CockpitRollLimit, s_CockpitRollLimit);
+            Matrix const rollMatrix = RotateMatrix({0.0f, 0.0f, roll});
+
+            // The head turns about a pivot above the camera part, pushed back by the lag.
+            Vector const pivot = {0.0f, s_CockpitHeadPivot, 0.0f};
+            Vector const pivotBase = m_HeadPosition - RotateVector(m_HeadOrientation, pivot);
+            Vector const swungPivot = RotateVector(rollMatrix, {0.0f, s_CockpitHeadPivot, -lag});
+
+            m_EyePosition = meshPosition + RotateVector(meshRot, pivotBase + swungPivot);
+            eyeOrientation = MultiplyMatrices(eyeOrientation, rollMatrix);
         }
 
-        ApplyShake(&final);
+        ApplyShake(&eyeOrientation);
 
-        space->WorldXform.rotation = final;
+        space->WorldXform.rotation = eyeOrientation;
         space->WorldXform.translation = m_EyePosition;
         space->MarkViewDirty();
     }
@@ -354,12 +274,12 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
     const float applied = FindPerfOption("cockpit")->Applied;
 
     // Strictly greater (ordered) clears depth outright; otherwise only with the HUD option on.
-    if ((double)applied > PERF_OPTION_ON || GetGameOption(GAME_OPT_HUD) != 0)
+    if (applied > PERF_OPTION_ON || GetGameOption(GAME_OPT_HUD) != 0)
         ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
 
     space->EnvFXBeginCockpitPass();
 
-    if ((double)applied > PERF_OPTION_ON)
+    if (applied > PERF_OPTION_ON)
     {
         // The cockpit mesh pass, under its own near and far planes.
         ICamera* const camera = AsCamera(space);
@@ -497,12 +417,10 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     // does.
     ICamera* const space = AsCamera(SpaceCameraOf(this));
 
-    const double tanX = tan((double)space->GetHalfFovXDeg() * (double)DEGREES_TO_RADIANS_FLOAT);
-    const double tanY = tan((double)space->GetFovYDeg() * (double)DEGREES_TO_RADIANS_FLOAT);
-    const double aspect = tanX / tanY;
+    float const aspect = std::tan(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS_FLOAT) /
+                         std::tan(space->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT);
 
-    // Warns only for an ordered >= (a NaN ratio stays silent).
-    if (fabs(aspect - EXPECTED_ASPECT) >= ASPECT_TOLERANCE)
+    if (std::abs(aspect - EXPECTED_ASPECT) >= ASPECT_TOLERANCE)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit aspect (%f) is not PC-compatible?\n",
               __FILE__, __LINE__, aspect);

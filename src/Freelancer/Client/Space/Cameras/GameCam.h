@@ -73,8 +73,8 @@ struct CGameCamera : CSpaceCamera
 protected:
     BaseWatcher    m_Watched;          // the watched object
     float          m_BaseHalfFovXDeg;  // 35.0f; re-cached whenever fovx/fovy is set
-    float          m_LastPosition[3];  // zeroed; the position as of the last update
-    float          m_Velocity[3];      // zeroed; GetVelocity() hands this out
+    Vector         m_LastPosition;     // zeroed; the position as of the last update
+    Vector         m_Velocity;         // zeroed; GetVelocity() hands this out
 
     // The constructor clears its low two bits; bit 0 = clear the colour buffer, bit 1 = clear
     // depth (see Clear()).
@@ -142,9 +142,8 @@ public:
     // ship's hit flags and jump effect.
     void UpdateShake();
 
-    // CHUDCamera::UpdateShake, then with a positive amplitude two random rotations of the
-    // 3x3 orientation (rows 0/2, then rows 0/1) by angles in [-amp, amp). Called by the cockpit
-    // camera updates.
+    // CHUDCamera::UpdateShake, then with a positive amplitude RandomShakeRotation on the
+    // orientation. Called by the cockpit camera updates.
     void ApplyShake(Matrix* orientation);
 
 protected:
@@ -173,6 +172,9 @@ const char* HUDCameraGetName();
 
 // Sets the cockpit shake amplitude to zero; the space init calls it.
 void ResetCameraShakeAmount();
+
+// A turn by a random angle of at most `amplitude` radians about y, then by another one about z.
+Matrix RandomShakeRotation(float amplitude);
 
 // Called by the third-person solver and the turret view. Keeps `m`'s forward column (column 2)
 // and rebuilds the other two around `up`: right = normalise(up x F) unless |F . up| >= 0.999,

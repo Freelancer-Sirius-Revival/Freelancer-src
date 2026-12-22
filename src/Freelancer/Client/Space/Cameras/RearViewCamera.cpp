@@ -14,15 +14,7 @@
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 
-#include <math.h>
 #include <string.h>
-
-// Constants local to this file.
-namespace
-{
-    // (double)(float)pi -- the yaw the rear view turns the ship's orientation by.
-    const double REAR_VIEW_YAW = PI_FLOAT;
-} // namespace
 
 // Retail: 0x0051ad30
 CRearViewCamera::CRearViewCamera()
@@ -47,34 +39,15 @@ void CRearViewCamera::Update(float deltaSeconds)
     {
         IObjRW* const object = GameCameraGetTarget(this);
 
-        Matrix orientation = object->GetTransform().rotation;
-
-        // cos/sin kept double; per row, x' and z' both from the row's original x and z.
-        // Column 1 is untouched.
-        const double cosValue = cos(REAR_VIEW_YAW);
-        const double sinValue = sin(REAR_VIEW_YAW);
-        for (int row = 0; row < 3; ++row)
-        {
-            const double x = orientation.e[row][0];
-            orientation.e[row][0] =
-                (float)(x * cosValue - sinValue * (double)orientation.e[row][2]);
-            orientation.e[row][2] =
-                (float)(x * sinValue + cosValue * (double)orientation.e[row][2]);
-        }
+        // The ship's orientation turned by half a turn.
+        Matrix orientation = MultiplyMatrices(object->GetTransform().rotation, RotationY(PI_FLOAT));
 
         ApplyShake(&orientation);
 
         // The view position through the shaken orientation.
-        Vector const offset = RotateVector(orientation, m_ViewPosition);
-
-        Vector const& shipPos = object->GetPosition();
-        Vector position;
-        position.x = offset.x + shipPos.x;
-        position.y = offset.y + shipPos.y;
-        position.z = offset.z + shipPos.z;
-
         space->WorldXform.rotation = orientation;
-        space->WorldXform.translation = position;
+        space->WorldXform.translation =
+            object->GetPosition() + RotateVector(orientation, m_ViewPosition);
         space->MarkViewDirty();
     }
 

@@ -88,37 +88,20 @@ void CDockingCamera::Update(float deltaSeconds)
     IObjRW* const ship = GetPlayerShipObjRW();
     if (ship != nullptr)
     {
-        const Vector& shipPosition = ship->GetPosition();
-
-        const Vector targetPosition = {shipPosition.x, shipPosition.y, shipPosition.z};
-
-        // The camera's position comes through the virtual GetPosition(), not off the field.
-        CSpaceCamera* const base = this;
-        const Vector* const cameraPosition = AsCamera(base)->GetPosition();
-
-        Vector direction;
-        direction.x = targetPosition.x - cameraPosition->x;
-        direction.y = targetPosition.y - cameraPosition->y;
-        direction.z = targetPosition.z - cameraPosition->z;
-
         // The docking camera only turns, never moves.
-        base->WorldXform.rotation = LookMatrixYup(direction);
-        base->MarkViewDirty();
+        WorldXform.rotation = LookMatrixYup(ship->GetPosition() - WorldXform.translation);
+        MarkViewDirty();
     }
 
     // The docking fade, once armed.
     if (!m_FadePending)
         return;
 
-    // The subtraction below uses the unrounded sum.
-    const double elapsedSum =
-        (double)deltaSeconds + (double)m_ElapsedSeconds;
-    m_ElapsedSeconds = (float)elapsedSum;
+    m_ElapsedSeconds += deltaSeconds;
 
     // Once the REMAINING time drops below the fade's own duration the fade starts, so it ends
-    // with the docking sequence. Ordered "less" only.
-    const double remaining = (double)m_TotalSeconds - elapsedSum;
-    if (!(remaining < (double)GetFadeDuration()))
+    // with the docking sequence.
+    if (m_TotalSeconds - m_ElapsedSeconds >= GetFadeDuration())
         return;
 
     // Disarmed first, so the fade is started exactly once.

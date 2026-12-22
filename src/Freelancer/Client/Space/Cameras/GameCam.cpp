@@ -40,7 +40,9 @@
 #include "NeuroNet/NNArrivalText.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Decomp/DecompStrings.h"
+#include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <math.h>
 #include <memory>
@@ -151,15 +153,10 @@ namespace
 // Retail: 0x0051b2f0
 CGameCamera::CGameCamera()
     : m_BaseHalfFovXDeg(GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG)
+    , m_LastPosition{0.0f, 0.0f, 0.0f}
+    , m_Velocity{0.0f, 0.0f, 0.0f}
     , m_Flags(0)
 {
-    SetHalfFovX(GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG);
-
-    for (int i = 0; i < 3; ++i)
-    {
-        m_Velocity[i] = 0.0f;
-        m_LastPosition[i] = 0.0f;
-    }
 }
 
 // Retail: 0x0051b3b0
@@ -178,26 +175,10 @@ const char* HUDCameraGetName()
 // Retail: 0x0051b650
 void CGameCamera::Update(float deltaSeconds)
 {
-    // The position comes through the virtual GetPosition().
-    CSpaceCamera* const space = SpaceCameraOf(this);
-    const Vector* const position =
-        space->GetPosition();
+    if (deltaSeconds != 0.0f)
+        m_Velocity = (WorldXform.translation - m_LastPosition) * (1.0f / deltaSeconds);
 
-    // Only an exact zero dt skips (a NaN does not). The reciprocal is taken once.
-    if (!(deltaSeconds == 0.0f))
-    {
-        const float diffZ = position->z - m_LastPosition[2];
-        const float diffX = position->x - m_LastPosition[0];
-        const float diffY = position->y - m_LastPosition[1];
-        const float invDt = 1.0f / deltaSeconds;
-        m_Velocity[0] = invDt * diffX;
-        m_Velocity[1] = invDt * diffY;
-        m_Velocity[2] = invDt * diffZ;
-    }
-
-    m_LastPosition[0] = position->x;
-    m_LastPosition[1] = position->y;
-    m_LastPosition[2] = position->z;
+    m_LastPosition = WorldXform.translation;
 }
 
 // Advance the letterbox before clearing and applying the viewport.
@@ -228,10 +209,9 @@ void CGameCamera::Clear()
 
     if ((m_Flags & GAME_CAMERA_CLEAR_COLOUR) != 0)
     {
-        // The colour bytes scaled by 1/255 in double.
-        red = (float)(m_ClearColor[0] * (1.0 / 255.0));
-        green = (float)(m_ClearColor[1] * (1.0 / 255.0));
-        blue = (float)(m_ClearColor[2] * (1.0 / 255.0));
+        red = (float)m_ClearColor[0] / 255.0f;
+        green = (float)m_ClearColor[1] / 255.0f;
+        blue = (float)m_ClearColor[2] / 255.0f;
 
         // With the letterbox showing and any colour byte non-zero, the whole surface is cleared
         // black first and the colour goes into the camera's own viewport afterwards.
@@ -271,7 +251,7 @@ void CGameCamera::Clear()
 void CGameCamera::GetVelocity(Vector* outVelocity)
 {
     // The last velocity measured by CGameCamera::Update.
-    *outVelocity = {m_Velocity[0], m_Velocity[1], m_Velocity[2]};
+    *outVelocity = m_Velocity;
 }
 
 // Retail: 0x005172f0
@@ -593,11 +573,9 @@ namespace
                 continue;
 
             // Discovery range starts at the surface of the solar.
-            const float dx = (float)((double)solar->GetPosition().x - playerPos.x);
-            const float dy = (float)((double)solar->GetPosition().y - playerPos.y);
-            const float dz = (float)((double)solar->GetPosition().z - playerPos.z);
-            double sumSq = (double)dy * dy + (double)dz * dz;
-            sumSq = sumSq + (double)dx * dx;
+            Vector const offset = solar->GetPosition() - playerPos;
+            double const sumSq = (double)offset.y * offset.y + (double)offset.z * offset.z +
+                                 (double)offset.x * offset.x;
             const float radius = solar->GetRadius();
             const double gap = sqrt(sumSq) - radius;
 
@@ -812,11 +790,7 @@ namespace
         dir.y = (float)(dy * invLen);
         dir.z = dzF * invLen;
 
-        const Matrix& rot = object->GetTransform().rotation;
-        Vector nose;
-        nose.x = -rot.e[0][2];
-        nose.y = -rot.e[1][2];
-        nose.z = -rot.e[2][2];
+        Vector const nose = -GetMatrixColumn(object->GetTransform().rotation, 2);
         const double dot = (double)nose.z * dir.z +
                            (double)nose.y * dir.y +
                            (double)nose.x * dir.x;
@@ -846,10 +820,7 @@ namespace
         // The change since last frame; its length (the FAST_INV_SQRT_SEED estimate with one Newton
         // step, times the squared length) over STEER_CHANGE_RESET_LENGTH drops the ramp.
         {
-            Vector delta;
-            delta.x = steer.x - s_PreviousSteer.x;
-            delta.y = steer.y - s_PreviousSteer.y;
-            delta.z = steer.z - s_PreviousSteer.z;
+            Vector const delta = steer - s_PreviousSteer;
             const double lenSq = (double)delta.z * delta.z +
                                  (double)delta.y * delta.y +
                                  (double)delta.x * delta.x;
@@ -866,19 +837,9 @@ namespace
         // Remembered before the clamp.
         s_PreviousSteer = steer;
 
-        // A NaN passes both tests.
-        if (steer.x < -1.0)
-            steer.x = -1.0f;
-        else if (steer.x > 1.0)
-            steer.x = 1.0f;
-        if (steer.y < -1.0)
-            steer.y = -1.0f;
-        else if (steer.y > 1.0)
-            steer.y = 1.0f;
-        if (steer.z < -1.0)
-            steer.z = -1.0f;
-        else if (steer.z > 1.0)
-            steer.z = 1.0f;
+        steer.x = std::clamp(steer.x, -1.0f, 1.0f);
+        steer.y = std::clamp(steer.y, -1.0f, 1.0f);
+        steer.z = std::clamp(steer.z, -1.0f, 1.0f);
 
         // No steering drops the ramp; otherwise it grows by rate * dt, capped at 1.
         {
@@ -905,9 +866,7 @@ namespace
         }
         else
         {
-            steer.x = steer.x * s_HUDSteerRamp;
-            steer.y = steer.y * s_HUDSteerRamp;
-            steer.z = s_HUDSteerRamp * steer.z;
+            steer *= s_HUDSteerRamp;
         }
 
         // Any axis moved by more than 1e-6 squared since the last send (a NaN counts as moved) ->
@@ -979,13 +938,11 @@ void ResetCameraShakeAmount()
 // Retail: 0x0051db00
 void CHUDCamera::UpdateShake()
 {
-    // A positive amplitude decays per call and snaps to zero once under SHAKE_CUTOFF (compared
-    // unrounded).
+    // A positive amplitude decays per call and snaps to zero once under SHAKE_CUTOFF.
     if (s_CameraShakeAmount > 0.0f)
     {
-        const double decayed = (double)s_CameraShakeAmount - s_CameraShakeDecay;
-        s_CameraShakeAmount = (float)decayed;
-        if (decayed < SHAKE_CUTOFF)
+        s_CameraShakeAmount -= s_CameraShakeDecay;
+        if (s_CameraShakeAmount < SHAKE_CUTOFF)
             s_CameraShakeAmount = 0.0f;
     }
 
@@ -1009,72 +966,36 @@ void CHUDCamera::UpdateShake()
     // A shield hit: raises the amplitude to s_ShieldHitShake unless already strictly greater.
     if ((ship->GetShipFlags() & SHIP_FLAG_SHIELD_HIT) != 0)
     {
-        if (!(s_CameraShakeAmount > s_ShieldHitShake))
-            s_CameraShakeAmount = s_ShieldHitShake;
+        s_CameraShakeAmount = std::max<float>(s_CameraShakeAmount, s_ShieldHitShake);
         ship->ClearShipFlags(SHIP_FLAG_SHIELD_HIT);
     }
 
-    // In a jump with a jump effect: the effect's amplitude unless the current one is strictly
-    // greater (NaN takes the effect's).
+    // In a jump with a jump effect: at least the effect's amplitude.
     if (ship->GetJumpState() != JUMP_STATE_NONE && ship->GetJumpEffect() != nullptr)
     {
-        double const jump = ship->GetJumpEffect()->ShakeAmplitude();
-        if (!((double)s_CameraShakeAmount > jump))
-            s_CameraShakeAmount = (float)jump;
+        s_CameraShakeAmount =
+            std::max<float>(s_CameraShakeAmount, (float)ship->GetJumpEffect()->ShakeAmplitude());
     }
+}
+
+Matrix RandomShakeRotation(float amplitude)
+{
+    auto const randomAngle = [amplitude]()
+    {
+        return ((float)rand() * RAND_UNIT * 2.0f - 1.0f) * amplitude;
+    };
+    Matrix const turnY = RotationY(randomAngle());
+    Matrix const turnZ = RotationZ(randomAngle());
+    return MultiplyMatrices(turnZ, turnY);
 }
 
 // Retail: 0x0051dbd0
 void CHUDCamera::ApplyShake(Matrix* orientation)
 {
-    // On a 3x3 row-major orientation. The same two-rotation shake as the death
-    // camera.
     UpdateShake();
 
-    if (!(s_CameraShakeAmount > 0.0f))
-        return;
-
-    // a = rand() * RAND_UNIT * (amp - -amp) + -amp; cos rounded to float, sin kept unrounded.
-    {
-        const float amp = s_CameraShakeAmount;
-        const float negAmp = -s_CameraShakeAmount;
-        const int random = rand();
-        const double angle = (double)random * RAND_UNIT *
-                                 ((double)amp - negAmp) + negAmp;
-        const float cosA = (float)cos(angle);
-        const double sinA = sin(angle);
-
-        // Rows 0 and 2.
-        for (int column = 0; column < 3; ++column)
-        {
-            const float row0 = orientation->e[0][column];
-            const float row2 = orientation->e[2][column];
-            orientation->e[0][column] = (float)(sinA * row2 + (double)row0 * cosA);
-            orientation->e[2][column] =
-                (float)((double)cosA * row2 - row0 * sinA);
-        }
-    }
-
-    // A second draw, rows 0 and 1.
-    {
-        const float amp = s_CameraShakeAmount;
-        const float negAmp = -s_CameraShakeAmount;
-        const int random = rand();
-        const double angle = (double)random * RAND_UNIT *
-                                 ((double)amp - negAmp) + negAmp;
-        const float cosB = (float)cos(angle);
-        const double sinB = sin(angle);
-
-        for (int column = 0; column < 3; ++column)
-        {
-            const float row0 = orientation->e[0][column];
-            const float row1 = orientation->e[1][column];
-            orientation->e[0][column] =
-                (float)((double)cosB * row0 - sinB * row1);
-            orientation->e[1][column] =
-                (float)((double)cosB * row1 + row0 * sinB);
-        }
-    }
+    if (s_CameraShakeAmount > 0.0f)
+        *orientation = MultiplyMatrices(RandomShakeRotation(s_CameraShakeAmount), *orientation);
 }
 
 // Keep the original right axis when forward and up are nearly parallel or opposite.

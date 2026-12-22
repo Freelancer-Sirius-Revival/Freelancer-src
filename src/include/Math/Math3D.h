@@ -152,6 +152,54 @@ inline void MatrixSetIdentity(Matrix& out)
     out.e[2][2] = 1.0f;
 }
 
+// The rotation by an angle in radians about the x, y or z axis.
+inline Matrix RotationX(float angle)
+{
+    float const c = std::cos(angle);
+    float const s = std::sin(angle);
+    return Matrix(1.0f, 0.0f, 0.0f,
+                  0.0f, c, -s,
+                  0.0f, s, c);
+}
+
+inline Matrix RotationY(float angle)
+{
+    float const c = std::cos(angle);
+    float const s = std::sin(angle);
+    return Matrix(c, 0.0f, s,
+                  0.0f, 1.0f, 0.0f,
+                  -s, 0.0f, c);
+}
+
+inline Matrix RotationZ(float angle)
+{
+    float const c = std::cos(angle);
+    float const s = std::sin(angle);
+    return Matrix(c, -s, 0.0f,
+                  s, c, 0.0f,
+                  0.0f, 0.0f, 1.0f);
+}
+
+inline Matrix Transpose(Matrix const& m)
+{
+    return Matrix(m.e[0][0], m.e[1][0], m.e[2][0],
+                  m.e[0][1], m.e[1][1], m.e[2][1],
+                  m.e[0][2], m.e[1][2], m.e[2][2]);
+}
+
+// Column 0, 1 or 2: the x, y or z axis of the rotated frame.
+inline Vector GetMatrixColumn(Matrix const& m, int column)
+{
+    return {m.e[0][column], m.e[1][column], m.e[2][column]};
+}
+
+inline void SetMatrixColumn(Matrix& m, int column, Vector const& v)
+{
+    m.e[0][column] = v.x;
+    m.e[1][column] = v.y;
+    m.e[2][column] = v.z;
+}
+
 class Transform
 {
 public:

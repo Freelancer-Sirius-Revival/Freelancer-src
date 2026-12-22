@@ -42,8 +42,8 @@ private:
     float m_MouseAimTime;
 
     // ComputeView()'s steps.
-    bool ReadSteering(float deltaSeconds, float& outYaw, double& outPitch);
-    void MoveTargetAngles(float yaw, double pitch);
+    bool ReadSteering(float deltaSeconds, float& outYaw, float& outPitch);
+    void MoveTargetAngles(float yaw, float pitch);
 
 public:
 

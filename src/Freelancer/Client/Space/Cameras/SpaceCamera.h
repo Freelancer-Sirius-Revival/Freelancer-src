@@ -127,8 +127,10 @@ struct CSpaceCamera : ICamera
     void ScreenToNearPlane(Vector& out, float screenX, float screenY) const;
 
 private:
-    // The X frustum plane and XScale, and the Y plane and YScale, as every projection
-    // rebuild inlines them.
+    // FovYDeg, both frustum planes and both screen scales from HalfFovXDeg, Aspect and the
+    // half-extents.
+    void RebuildProjection();
+    // The X frustum plane and XScale, and the Y plane and YScale.
     void RebuildPlaneX(double tanX);
     void RebuildPlaneY(double tanY);
 };
@@ -233,5 +235,5 @@ extern const float SPACE_CAMERA_CUT_COSINE;
 // axis compared is COLUMN 2 -- elements 2, 5 and 8. Only a strict, ordered "less than" cuts: a
 // NaN anywhere does NOT count as a cut on its own. Having had no previous camera does count,
 // unconditionally.
-bool SpaceCameraIsHardCut(const float* oldOrientation, const float* newOrientation,
+bool SpaceCameraIsHardCut(Matrix const& oldOrientation, Matrix const& newOrientation,
                           bool hadNoPreviousCamera);
