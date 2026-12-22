@@ -120,25 +120,8 @@ namespace
     DecompExtended::Registration s_NebulaCloudFixKeysRegistration(NEBULA_CLOUD_FIX_KEYS);
 } // namespace
 
-// Only these fields; the rest of the block keeps what operator new left there until the
-// [Clouds] parse. The puff shapes start empty: a [Clouds] section with no puff_shape fills none
-// of them, and DrawClouds then finds no first shape.
 // Retail: 0x00550180
-void NebulaClouds::Construct()
-{
-    for (int i = 0; i < NEBULA_SHAPE_CAPACITY; ++i)
-        m_PuffShapes[i] = nullptr;
-    m_DetailCountScale = 1.0f;
-    m_DetailRadiusScale = 1.0f;
-    m_Centre[0] = 0.0f;
-    m_Centre[1] = 0.0f;
-    m_Centre[2] = 0.0f;
-    m_PuffTable = nullptr;
-    m_PuffCountINI = 0;
-    m_PuffCount = 0;
-    m_Owner = nullptr;
-    m_Loaded = false;
-}
+NebulaClouds::NebulaClouds() = default;
 
 // On the FPU: a = 1.0f - d; m_DetailCountScale = float(CLOUDS_MIN_DETAIL_COUNT_SCALE * a + d);
 // m_DetailRadiusScale = float((1.0f - e) * CLOUDS_MIN_DETAIL_RADIUS_SCALE + e), e = 1.0f - a * a.
@@ -150,32 +133,6 @@ void NebulaClouds::SetDetail(float detail)
     m_DetailCountScale = (float)(CLOUDS_MIN_DETAIL_COUNT_SCALE * a + detail);
     double const ease = 1.0f - a * a;
     m_DetailRadiusScale = (float)((1.0f - ease) * CLOUDS_MIN_DETAIL_RADIUS_SCALE + ease);
-}
-
-// Free every non-null puff of m_PuffTable (m_PuffCount re-read each step) and null its slot,
-// then free the table. No test of the table pointer; m_PuffCountINI / m_Loaded are left alone.
-// Retail: 0x00550cf0
-void NebulaClouds::FreePuffTable()
-{
-    for (int i = 0; i < m_PuffCount; ++i)
-    {
-        if (m_PuffTable[i] != nullptr)
-            operator delete(m_PuffTable[i]);
-        m_PuffTable[i] = nullptr;
-    }
-    operator delete(m_PuffTable);
-    m_PuffTable = nullptr;
-}
-
-// Drop the puffs and reset the configured count so the next section starts empty.
-// Retail: 0x005501e0
-void NebulaClouds::ReleaseBits()
-{
-    if (!m_Loaded)
-        return;
-    FreePuffTable();
-    m_PuffCountINI = 0;
-    m_Loaded = false;
 }
 
 // Pick a fallback shape uniformly before the weighted draw, which may leave that choice intact.
@@ -225,70 +182,52 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, ColorRGB const& co
     LightningTimer = PUFF_LIGHTNING_OFF;
 }
 
-// Rebuild the puff table while m_Loaded is set.
+// Rebuild the puffs while m_Loaded is set.
 // Retail: 0x00550b60
 void NebulaClouds::RebuildBits()
 {
     if (!m_Loaded)
         return;
 
-    // The table is the one pointer tested here.
-    if (m_PuffTable != nullptr)
-        FreePuffTable();
-
     int const count = (int)(
         (double)m_PuffCountINI * m_DetailCountScale +
         0.5f);
-    m_PuffCount = count;
-    NebulaCloudPuff** const table =
-        static_cast<NebulaCloudPuff**>(operator new((unsigned)count * sizeof(NebulaCloudPuff*)));
-    m_PuffTable = table;
+    m_Puffs.assign((size_t)(count > 0 ? count : 0), NebulaCloudPuff());
 
-    for (int i = 0; i < m_PuffCount; ++i)
+    for (NebulaCloudPuff& puff : m_Puffs)
     {
-        NebulaCloudPuff* puff = static_cast<NebulaCloudPuff*>(operator new(sizeof(NebulaCloudPuff)));
-        if (puff != nullptr)
-        {
-            puff->Active = false;
-            puff->Hidden = false;
-        }
-        table[i] = puff;
-
         Vector const sample = RandomInsideSphere(m_CloudRadius);
         float const scale = m_PuffRadius * m_DetailRadiusScale;
-        puff->Fill(sample, scale,
+        puff.Fill(sample, scale,
                    m_PuffColorA,
                    m_PuffColorB,
                    m_PuffWeights, m_PuffShapeCount);
 
         Vector const drift = RandomInsideSphere(m_PuffDrift);
-        puff->Velocity[0] = drift.x;
-        puff->Velocity[1] = drift.y;
-        puff->Velocity[2] = drift.z;
+        puff.Velocity[0] = drift.x;
+        puff.Velocity[1] = drift.y;
+        puff.Velocity[2] = drift.z;
 
         // A lightning duration <= 0 or unordered gives PUFF_LIGHTNING_OFF.
         if (!(m_LightningDuration > 0.0f))
         {
-            puff->LightningTimer = PUFF_LIGHTNING_OFF;
+            puff.LightningTimer = PUFF_LIGHTNING_OFF;
         }
         else
         {
             int const rPhase = rand();
-            puff->LightningTimer = (float)(
+            puff.LightningTimer = (float)(
                 (LIGHTNING_REARM_BASE -
                  (double)rPhase * RAND_SCALE * LIGHTNING_REARM_SPAN) *
                 m_LightningGap);
         }
-        puff->Active = true;
+        puff.Active = true;
     }
 }
 
-// Frees the table without the m_Loaded test, then the SetDetail factors and RebuildBits
-// (which tests m_Loaded itself). No test of `this`.
 // Retail: 0x005524a0
 void NebulaClouds::ApplyDetail(float detail)
 {
-    FreePuffTable();
     SetDetail(detail);
     RebuildBits();
 }
@@ -296,27 +235,18 @@ void NebulaClouds::ApplyDetail(float detail)
 // Bubble sort by descending ViewDepth until a pass makes no swap; unordered pairs never swap.
 void NebulaClouds::SortPuffsByDepth()
 {
-    NebulaCloudPuff** const table = m_PuffTable;
-    for (;;)
+    bool swapped = true;
+    while (swapped)
     {
-        if (m_PuffCount <= 1)
-            break;
-        int swaps = 0;
-        for (int j = 1; j < m_PuffCount; ++j)
+        swapped = false;
+        for (size_t j = 1; j < m_Puffs.size(); ++j)
         {
-            NebulaCloudPuff* const left = table[j - 1];
-            NebulaCloudPuff* const right = table[j];
-            float const l = left->ViewDepth;
-            float const r = right->ViewDepth;
-            if (l < r)
+            if (m_Puffs[j - 1].ViewDepth < m_Puffs[j].ViewDepth)
             {
-                table[j - 1] = right;
-                ++swaps;
-                table[j] = left;
+                std::swap(m_Puffs[j - 1], m_Puffs[j]);
+                swapped = true;
             }
         }
-        if (swaps <= 0)
-            break;
     }
 }
 
@@ -454,7 +384,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     if (!m_Loaded)
         return;
 
-    int const puffCount = m_PuffCount;
+    int const puffCount = (int)m_Puffs.size();
     int budget = (int)((double)visibility /
                                   (double)m_BudgetVisibility *
                                   (double)puffCount);
@@ -489,30 +419,27 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     m_Centre[1] = centre.y;
     m_Centre[2] = centre.z;
 
-    NebulaCloudPuff** const table = m_PuffTable;
-
     // Pass 1: cull.
     int active = 0;
-    for (int i = 0; i < m_PuffCount; ++i)
+    for (NebulaCloudPuff& puff : m_Puffs)
     {
-        NebulaCloudPuff* const puff = table[i];
         // An ordered fade <= 0 deactivates every puff.
         if (m_Fade <= 0.0f)
         {
-            puff->Active = false;
-            puff->Hidden = true;
+            puff.Active = false;
+            puff.Hidden = true;
         }
-        if (!puff->Active)
+        if (!puff.Active)
             continue;
         // <= and unordered distances stay active.
-        double const dx = (double)m_Centre[0] - puff->Position.x;
-        double const dy = (double)m_Centre[1] - puff->Position.y;
-        double const dz = (double)m_Centre[2] - puff->Position.z;
+        double const dx = (double)m_Centre[0] - puff.Position.x;
+        double const dy = (double)m_Centre[1] - puff.Position.y;
+        double const dz = (double)m_Centre[2] - puff.Position.z;
         double const distSq = dz * dz + dy * dy + dx * dx;
         if (distSq > cullDistSq)
         {
-            puff->Active = false;
-            puff->Hidden = true;
+            puff.Active = false;
+            puff.Hidden = true;
         }
         else
             ++active;
@@ -521,40 +448,38 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     SortPuffsByDepth();
 
     // Pass 2: respawn, lightning, move.
-    for (int i = 0; i < m_PuffCount; ++i)
+    for (NebulaCloudPuff& puff : m_Puffs)
     {
         // An inactive puff respawns while fewer than the budget are active.
-        if (!table[i]->Active && active < m_PuffBudget && RespawnPuff(table[i], visibility, exclusionMgr))
+        if (!puff.Active && active < m_PuffBudget && RespawnPuff(&puff, visibility, exclusionMgr))
             ++active;
 
         // Only active, visible puffs flash and move.
-        NebulaCloudPuff* const puff = table[i];
-        if (!puff->Active || puff->Hidden)
+        if (!puff.Active || puff.Hidden)
             continue;
 
         if (m_LightningDuration > 0.0f)
-            UpdatePuffLightning(puff, cam, dt);
+            UpdatePuffLightning(&puff, cam, dt);
 
-        Vector& pos = puff->Position;
-        float const stepZ = (float)((double)dt * puff->Velocity[2]);
-        pos.x = (float)((double)dt * puff->Velocity[0] + pos.x);
-        pos.y = (float)((double)dt * puff->Velocity[1] + pos.y);
+        Vector& pos = puff.Position;
+        float const stepZ = (float)((double)dt * puff.Velocity[2]);
+        pos.x = (float)((double)dt * puff.Velocity[0] + pos.x);
+        pos.y = (float)((double)dt * puff.Velocity[1] + pos.y);
         pos.z = (float)((double)stepZ + pos.z);
     }
 
     m_ActiveCount = active;
 }
 
-// exclusionCtx is the nebula's exclusion manager: re-seed every puff of the table around
-// m_Centre. No test of `this`, the table or a puff.
+// exclusionCtx is the nebula's exclusion manager: re-seed every puff around m_Centre.
 // Retail: 0x005513b0
 void NebulaClouds::RegenExcluded(void* exclusionCtx)
 {
     Exclusion::CNebulaExclusionZoneMgr* const exclMgr =
         static_cast<Exclusion::CNebulaExclusionZoneMgr*>(exclusionCtx);
-    for (int i = 0; i < m_PuffCount; ++i)
+    for (int i = 0; i < (int)m_Puffs.size(); ++i)
     {
-        NebulaCloudPuff* const puff = m_PuffTable[i];
+        NebulaCloudPuff* const puff = &m_Puffs[i];
         // Past m_PuffBudget -> hidden.
         if (i >= m_PuffBudget)
         {
@@ -599,15 +524,6 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
     }
 }
 
-// Release puff storage first. DESTROY_FREE also frees the cloud layer itself.
-// Retail: 0x00506f00
-void NebulaClouds::Destroy(unsigned char flags)
-{
-    ReleaseBits();
-    if ((flags & DESTROY_FREE) != 0)
-        operator delete(this);
-}
-
 // m_NearFadeReach from the near fade, the cloud radius and the puff radius.
 void NebulaClouds::ComputeNearFadeReach()
 {
@@ -644,12 +560,12 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
     if (m_Loaded)
     {
-        FreePuffTable();
+        m_Puffs.clear();
         m_PuffCountINI = 0;
         m_Loaded = false;
     }
 
-    // Defaults; m_LightningColor and m_PuffShapes are left as they are.
+    // Defaults; the colours and m_PuffShapes are left as they are.
     m_DisableLightningFlash = false;
     m_Up.z = 0.0f;
     m_Up.x = 1.0f;
@@ -796,7 +712,6 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     m_Loaded = true;
     NormalizeWeights(m_PuffWeights, m_PuffShapeCount);
 
-    m_PuffCount = m_PuffCountINI;
     m_PuffBudget = m_PuffCountINI;
     m_CloudRadius =
         (float)((double)m_MaxDistance * 0.5f + m_PuffRadius);
@@ -895,7 +810,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
     float const radius = m_CloudRadius;
     float const aheadThreshold = static_cast<float>((double)m_CentreAhead * CLOUDS_FAR_FADE_DEPTH_SHARE);
-    int const vertTotal = m_PuffCount * VERTICES_PER_PUFF;
+    int const vertTotal = (int)m_Puffs.size() * VERTICES_PER_PUFF;
     float const innerRadius = static_cast<float>((double)radius * CLOUDS_EDGE_FADE_RADIUS_SHARE);
     int vertCount = 0;
 
@@ -997,19 +912,16 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     float const invNear = static_cast<float>(1.0f / ((double)nearHi - nearLo));
 
     VertexMemoryLock desc = {};
-    NebulaCloudPuff** const table = m_PuffTable;
-    // m_PuffCount is re-read at every iteration's test; the table pointer is read once.
-    for (int i = 0; i < m_PuffCount; ++i)
+    for (NebulaCloudPuff& puff : m_Puffs)
     {
         // The puff must be active and not hidden.
         float alpha = static_cast<float>((double)m_PuffMaxAlpha * m_Fade);
-        NebulaCloudPuff* const puff = table[i];
-        if (!puff->Active || puff->Hidden)
+        if (!puff.Active || puff.Hidden)
             continue;
 
-        Vector vp = InverseTransformPoint(camXform, puff->Position);
+        Vector vp = InverseTransformPoint(camXform, puff.Position);
         double const depth = -(double)vp.z;
-        puff->ViewDepth = (float)depth;
+        puff.ViewDepth = (float)depth;
 
         if (depth < nearLo)
             continue;
@@ -1030,14 +942,14 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
             continue;
 
         float wisp1[3];
-        ScaleVec3(wisp1, &m_LightningColor.r, puff->LightningFlash);
+        ScaleVec3(wisp1, &m_LightningColor.r, puff.LightningFlash);
         float wisp2[3];
         ScaleVec3(wisp2, wisp1, m_LightningIntensity);
 
         // The stored float depth is tested again here.
-        float const size = puff->Size;
+        float const size = puff.Size;
         float alpha2 = alpha;
-        float const puffDepth = puff->ViewDepth;
+        float const puffDepth = puff.ViewDepth;
         if (puffDepth <= nearLo)
             continue;
         if (puffDepth < nearHi)
@@ -1045,7 +957,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         if (alpha2 < CLOUDS_MIN_ALPHA)
             continue;
 
-        unsigned const diffuse = PuffDiffuse(puff, wisp2, alpha2, alphaFlag);
+        unsigned const diffuse = PuffDiffuse(&puff, wisp2, alpha2, alphaFlag);
 
         // The first puff that gets here locks the vertex buffer. The flag is set before the
         // call, so a failed lock is never retried and the cursors keep their null pointers (and
@@ -1056,7 +968,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
             LockPuffVertices(vertTotal, desc, posCursor, diffCursor, uvCursor);
         }
 
-        TexShape const* const shape = m_PuffShapes[puff->ShapeIndex];
+        TexShape const* const shape = m_PuffShapes[puff.ShapeIndex];
         if (shape == nullptr)
             continue;
 

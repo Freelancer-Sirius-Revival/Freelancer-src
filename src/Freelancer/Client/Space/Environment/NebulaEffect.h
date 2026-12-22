@@ -12,7 +12,9 @@
 #include "Common/ColorRGB.h"
 
 #include <cstddef>
+#include <list>
 #include <map>
+#include <vector>
 
 struct TexShape;
 struct ICamera;
@@ -33,13 +35,13 @@ struct NebulaCloudPuff
     ColorRGB Color;           // lerp of puff_colora / puff_colorb
     float Size;               // puff_radius * detail * [0.8, 1.2)
     int ShapeIndex;           // into m_PuffShapes, by puff_weights
-    float LightningAnchor[3]; // position when the timer crossed zero
-    float LightningDir[3];    // random in-plane direction, length 5
+    float LightningAnchor[3] = {}; // position when the timer crossed zero
+    float LightningDir[3] = {};    // random in-plane direction, length 5
     float LightningTimer;     // negative countdown (lightning_gap), then up to the duration
-    float LightningFlash;     // per-frame flash intensity
+    float LightningFlash = 0.0f; // per-frame flash intensity
     float Velocity[3];        // random within puff_drift
-    bool Active;
-    bool Hidden;
+    bool Active = false;
+    bool Hidden = false;
     float ViewDepth;          // sort key, written by the clouds draw
 
     // A new puff at sample: size, colour between the two corners, shape by
@@ -48,40 +50,40 @@ struct NebulaCloudPuff
               ColorRGB const& colorB, float const* weights, int weightCount);
 };
 
-// A [Clouds] block: the puff table, its shapes and the keys of the [Clouds] parse. Also
-// allocated by TexturePanels::Load for nested [Clouds] / Exterior panels.
+// A [Clouds] block of a nebula or a planet ring: the puffs, their shapes and the keys of the
+// section.
 struct NebulaClouds
 {
 private:
-    NebulaCloudPuff** m_PuffTable;
-    int m_PuffCountINI;                          // puff_count
-    float m_DetailCountScale;                    // from the detail level (SetDetail)
-    int m_PuffCount;                             // table size, m_PuffCountINI * m_DetailCountScale
+    std::vector<NebulaCloudPuff> m_Puffs;        // m_PuffCountINI * m_DetailCountScale puffs, the
+                                                 // deepest first after Update
+    int m_PuffCountINI = 0;                      // puff_count
+    float m_DetailCountScale = 1.0f;             // from the detail level (SetDetail)
     int m_PuffBudget;                            // puffs allowed active at this visibility
-    int m_ActiveCount;
-    TexShape* m_PuffShapes[NEBULA_SHAPE_CAPACITY];            // puff_shape
+    int m_ActiveCount = 0;
+    TexShape* m_PuffShapes[NEBULA_SHAPE_CAPACITY] = {};       // puff_shape
     float m_PuffWeights[NEBULA_SHAPE_CAPACITY];               // puff_weights, normalised
     int m_PuffShapeCount;
     Vector m_Up;                                 // billboard up, re-squared to the camera per draw
-    ColorRGB m_PuffColorA;                       // puff_colora
-    ColorRGB m_PuffColorB;                       // puff_colorb
-    ColorRGB m_LightningColor;                   // lightning_color
-    float m_LightningGap;                        // lightning_gap
+    ColorRGB m_PuffColorA = {1.0f, 1.0f, 1.0f};  // puff_colora
+    ColorRGB m_PuffColorB = {1.0f, 1.0f, 1.0f};  // puff_colorb
+    ColorRGB m_LightningColor = {1.0f, 1.0f, 1.0f}; // lightning_color
+    float m_LightningGap = 0.0f;                 // lightning_gap
     float m_LightningDuration;                   // lightning_duration
     float m_PuffRadius;                          // puff_radius
-    float m_DetailRadiusScale;                   // from the detail level (SetDetail)
+    float m_DetailRadiusScale = 1.0f;            // from the detail level (SetDetail)
     float m_PuffDrift;                           // puff_drift
     float m_PuffMaxAlpha;                        // puff_max_alpha
-    float m_CentreAhead;                         // m_NearFadeReach + m_CloudRadius
+    float m_CentreAhead = 0.0f;                  // m_NearFadeReach + m_CloudRadius
     float m_NearFadeReach;
     float m_MaxDistance;                         // max_distance
-    Universe::IZoneImmersion const* m_Owner;     // the nebula zone or the TexturePanels
+    Universe::IZoneImmersion const* m_Owner = nullptr; // the nebula zone or the TexturePanels
     float m_LightningIntensity;                  // lightning_intensity
-    float m_Fade;                                // visibility / m_FullVisibility, clamped to [0, 1]
+    float m_Fade = 0.0f;                         // visibility / m_FullVisibility, clamped to [0, 1]
     float m_NearFadeStart;                       // near_fade_distance[0]
     float m_NearFadeEnd;                         // near_fade_distance[1]
-    bool m_Loaded;                              // set once the [Clouds] block is parsed
-    float m_Centre[3];                           // camera position + m_CentreAhead along -z
+    bool m_Loaded = false;                      // set once the [Clouds] block is parsed
+    float m_Centre[3] = {};                      // camera position + m_CentreAhead along -z
     float m_CloudRadius;                         // max_distance / 2 + puff_radius
     float m_FullVisibility;                      // visibility at full fade
     float m_BudgetVisibility;                    // visibility at the full puff budget
@@ -96,26 +98,15 @@ public:
     void SetBudgetVisibility(float budgetVisibility) { m_BudgetVisibility = budgetVisibility; }
     void SetAcceptVisibility(float acceptVisibility) { m_AcceptVisibility = acceptVisibility; }
 
-    // The detail factors, centre, table, counts, owner and flags; the rest
-    // keeps what operator new left there until the parse.
-    void Construct();
+    NebulaClouds();
     // The [Clouds] section; shapes is the owner's ShapeDB.
     void ParseINI(class INIReader& reader, ShapeDB* shapes);
-    // With the bits loaded: free the puff table, zero puff_count and m_Loaded.
-    void ReleaseBits();
     // The two detail factors (m_DetailCountScale, m_DetailRadiusScale) from the detail level.
     void SetDetail(float detail);
-    // Free the table, set the detail factors, rebuild the puffs.
+    // Set the detail factors and rebuild the puffs.
     void ApplyDetail(float detail);
     // Re-seed every puff of the table around the centre.
     void RegenExcluded(void* exclusionCtx);
-    // Destroy's flag: free the block after ReleaseBits.
-    enum DestroyFlags : unsigned char
-    {
-        DESTROY_FREE = 0x01
-    };
-    // ReleaseBits, then free this block when DESTROY_FREE is set in flags.
-    void Destroy(unsigned char flags);
 
     // Per-frame puff update: fade, cull, sort, respawn, drift, move; the active count goes to
     // m_ActiveCount.
@@ -136,17 +127,8 @@ private:
     void AlignUp(Vector const& w);
     unsigned PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
                          bool alphaFlag);
-    // Free every puff and the table.
-    void FreePuffTable();
-    // Rebuild the puff table while m_Loaded is set.
+    // Rebuild the puffs while m_Loaded is set.
     void RebuildBits();
-};
-
-struct NebulaCloudsListNode
-{
-    NebulaCloudsListNode* Next;
-    NebulaCloudsListNode* Prev;
-    NebulaClouds* Clouds;
 };
 
 struct NebulaZoneShell;
@@ -157,15 +139,6 @@ struct NebulaEffectCompanion : EffectCompanion
 {
     NebulaEffectCompanion();
     ~NebulaEffectCompanion();
-};
-
-struct NebulaCloudsListStorage
-{
-    NebulaCloudsListStorage();
-    ~NebulaCloudsListStorage();
-    unsigned Allocator; // Never written.
-    NebulaCloudsListNode* Sentinel;
-    unsigned Count;
 };
 
 struct INebula
@@ -292,10 +265,9 @@ private:
     float m_EquatorBias;                               // 1 - [Exterior] equator_bias
     float m_MoveBitPercent;                            // [Exterior] move_bit_percent
     bool m_CullBackBits;                              // true from the ctor; skips bits facing away
-    int m_ExteriorBitCount;
-    NebulaExteriorBit* m_ExteriorBits;
+    std::vector<NebulaExteriorBit> m_ExteriorBits;
     NebulaEffectCompanion m_Companion;
-    NebulaCloudsListStorage m_Clouds;
+    std::list<NebulaClouds> m_Clouds;                  // the [Clouds] sections, in order
     NebulaLightning m_Lightning;
     float m_BackLightningGap;                          // [BackgroundLightning] gap
     float m_BackLightningDuration;                     // [BackgroundLightning] duration
@@ -352,8 +324,7 @@ private:
     float UpdateInsideFade(Vector const& camPos);
     void UpdateActiveExclusionZone(Vector const& camPos);
 
-    // Fragments of Load: the clouds-list insert and the sections.
-    void PushClouds(NebulaClouds* clouds);
+    // Load's sections.
     void ParseExteriorSection(INIReader& reader);
     void ParseFogSection(INIReader& reader);
     void ParseBackgroundLightningSection(INIReader& reader);

@@ -56,10 +56,8 @@ namespace
     // The ring's detail_shape is dropped while the texture-detail option is below this.
     constexpr float MIN_DETAIL_TEXTURE_OPTION = 0.4f;
 
-    // Global TexturePanels instance list (TexturePanelsCreate).
-    TexturePanelsGlobalNode s_PanelsListSentinel = {&s_PanelsListSentinel, &s_PanelsListSentinel,
-                                                     nullptr};
-    int s_PanelsListCount = 0;
+    // The live rings (TexturePanelsCreate appends).
+    std::list<CTexturePanels*> s_PanelsList;
 
     // The panels detail level TexturePanelsApplyDetailAll stores.
     float s_PanelsDetail = 1.0f;
@@ -129,145 +127,43 @@ namespace
         Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Old);
     }
 
+    // The vertices of the piece being drawn.
     struct PanelVertexBatcher
     {
-        unsigned long PrimitiveType; // ctor 1, DrawPiece writes 5 (triangle strip)
-        PanelVertex* Verts;
-        int VertCount;
-        unsigned long Fvf;         // ctor 0x242 (XYZ|DIFFUSE|TEX2, 0x20-byte vertex)
-        unsigned short* Indices;
-        int IndexCount;
-        // The pipeline the batch draws through, AddRef'd while held
-        // (DrawPiece swaps it in and releases it).
-        IRenderPipeline* Pipeline;
-        int VertGrow;
-        unsigned VertCap;
-        unsigned IndexCap;
+        std::vector<PanelVertex> Vertices;
         // DrawPiece stores the ring colour * 255 here; PushVert writes it as a D3DCOLOR (BGRA).
-        unsigned char ColorR;
-        unsigned char ColorG;
-        unsigned char ColorB;
-        unsigned char ColorA;
-        float StageU;
-        float StageV;
-        float StageU1;
-        float StageV1;
+        unsigned char ColorR = 0xff;
+        unsigned char ColorG = 0xff;
+        unsigned char ColorB = 0xff;
+        unsigned char ColorA = 0xff;
+        float StageU = 0.0f;
+        float StageV = 0.0f;
+        float StageU1 = 0.0f;
+        float StageV1 = 0.0f;
 
-        void Destroy();
-        // Reset counters and ensure index capacity for one more slot.
-        void Reset();
         // Push one XYZ vertex from staging color/UV.
         void PushVert(float x, float y, float z);
-
-    private:
-        // Grow vertex buffer when vertCount >= vertCap.
-        void GrowVerts();
     };
 
-    // The static initializer sets the batch up with a vertex growth of 0x80. Its exit cleanup
-    // is s_PanelBatcherAtExit below.
-    PanelVertexBatcher s_PanelBatcher = {
-        D3DPT_POINTLIST, nullptr, 0, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2,
-        nullptr, 0, nullptr, 128, 0u, 0u,
-        0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
-
-    void PanelVertexBatcher::Destroy()
-    {
-        if (Pipeline != nullptr)
-        {
-            Pipeline->Release();
-            Pipeline = nullptr;
-        }
-        operator delete(Verts);
-        Verts = nullptr;
-        operator delete(Indices);
-        Indices = nullptr;
-    }
-
-    // Once-flag of the batch's exit cleanup.
-    bool s_PanelBatcherDtorOnce = false;
-
-    // The exit cleanup, once-guarded by s_PanelBatcherDtorOnce: a file-scope object's
-    // destructor, as for the effect batch.
-    struct PanelBatcherAtExit
-    {
-        // Retail: 0x0050a020
-        ~PanelBatcherAtExit()
-        {
-            if (s_PanelBatcherDtorOnce)
-                return;
-            s_PanelBatcherDtorOnce = true;
-            s_PanelBatcher.Destroy();
-        }
-    };
-
-    PanelBatcherAtExit s_PanelBatcherAtExit;
-
-    // Grow vertex buffer when vertCount >= vertCap.
-    // Retail: 0x0050c120
-    void PanelVertexBatcher::GrowVerts()
-    {
-        if (VertCap > (unsigned)VertCount)
-            return;
-        int const grow = VertGrow;
-        unsigned const newCap = VertCap + (unsigned)grow;
-        PanelVertex* const neu =
-            static_cast<PanelVertex*>(operator new(newCap * sizeof(PanelVertex)));
-        if (neu == nullptr)
-            return;
-        if (Verts != nullptr)
-        {
-            memcpy(neu, Verts, VertCap * sizeof(PanelVertex));
-            operator delete(Verts);
-        }
-        Verts = neu;
-        VertCap = newCap;
-    }
-
-    // Reset counters and ensure index capacity for one more slot.
-    // Retail: 0x0050c190
-    void PanelVertexBatcher::Reset()
-    {
-        VertCount = 0;
-        IndexCount = 0;
-        GrowVerts();
-        if (IndexCap >= (unsigned)IndexCount + 1)
-            return;
-
-        int const grow = VertGrow * 3;
-        unsigned const newCap = IndexCap + (unsigned)grow;
-        unsigned short* const neu =
-            static_cast<unsigned short*>(operator new(newCap * sizeof(unsigned short)));
-        if (neu == nullptr)
-            return;
-
-        if (Indices != nullptr)
-        {
-            memcpy(neu, Indices, IndexCap * sizeof(unsigned short));
-            operator delete(Indices);
-        }
-        Indices = neu;
-        IndexCap = newCap;
-    }
+    PanelVertexBatcher s_PanelBatcher;
 
     // Push one XYZ vertex from staging color/UV.
     // Retail: 0x0050bb60
     void PanelVertexBatcher::PushVert(float x, float y, float z)
     {
-        PanelVertex* const v = &Verts[VertCount];
-        v->b = ColorB;
-        v->g = ColorG;
-        v->r = ColorR;
-        v->a = ColorA;
-        v->u = StageU;
-        v->v = StageV;
-        v->u1 = StageU1;
-        v->v1 = StageV1;
-        v->x = x;
-        v->y = y;
-        v->z = z;
-        VertCount += 1;
-        GrowVerts();
+        PanelVertex vertex;
+        vertex.b = ColorB;
+        vertex.g = ColorG;
+        vertex.r = ColorR;
+        vertex.a = ColorA;
+        vertex.u = StageU;
+        vertex.v = StageV;
+        vertex.u1 = StageU1;
+        vertex.v1 = StageV1;
+        vertex.x = x;
+        vertex.y = y;
+        vertex.z = z;
+        Vertices.push_back(vertex);
     }
 
     // Apply texture stage state and value pairs up to the zero state.
@@ -328,34 +224,6 @@ bool CTexturePanels::SetupPipeline()
     return true;
 }
 
-// Only unlink and free the nodes. Clear releases the cloud layers first.
-void CTexturePanels::UnlinkAndDeleteList(TexturePanelsListNode* sentinel)
-{
-    TexturePanelsListNode* node = sentinel->Next;
-    while (node != sentinel)
-    {
-        TexturePanelsListNode* const next = node->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        operator delete(node);
-        m_ListCount -= 1;
-        node = next;
-    }
-}
-
-void CTexturePanels::PushCloudsNode(NebulaClouds* clouds)
-{
-    TexturePanelsListNode* const sentinel = m_ListSentinel;
-    TexturePanelsListNode* const node =
-        static_cast<TexturePanelsListNode*>(operator new(sizeof(TexturePanelsListNode)));
-    node->Clouds = clouds;
-    node->Next = sentinel;
-    node->Prev = sentinel->Prev;
-    sentinel->Prev->Next = node;
-    sentinel->Prev = node;
-    m_ListCount += 1;
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -371,22 +239,9 @@ namespace
 // Retail: 0x0050a040
 CTexturePanels::CTexturePanels()
 {
-    m_TreeFlag = 0;
-    // List sentinel (Next/Prev self).
-    TexturePanelsListNode* const sentinel =
-        static_cast<TexturePanelsListNode*>(operator new(sizeof(TexturePanelsListNode)));
-    sentinel->Next = sentinel;
-    sentinel->Prev = sentinel;
-    sentinel->Clouds = nullptr;
-    m_ListSentinel = sentinel;
-    m_ListCount = 0;
     m_Loaded = false;
     m_Zone = nullptr;
     m_Visibility = 0.0f;
-    m_MeshBuffer = nullptr;
-    m_PieceCount = 0;
-    m_Pieces = nullptr;
-    m_MeshVertexCount = 0;
     m_NumSegments = DEFAULT_RING_SEGMENTS;
     m_TransitionDist = DEFAULT_RING_TRANSITION_DIST;
     m_DetailTileU = 10.0f;
@@ -403,31 +258,15 @@ IPlanetRing::~IPlanetRing()
 }
 
 
-// Release the ring resources but retain the list sentinel for a reload.
+// Release what Load read and built.
 void CTexturePanels::Clear()
 {
     if (!m_Loaded)
         return;
 
-    // ReleaseBits and delete per clouds object; the node keeps its (now dangling) pointer until
-    // the erase below.
-    TexturePanelsListNode* const sentinel = m_ListSentinel;
-    for (TexturePanelsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
-    {
-        if (n->Clouds != nullptr)
-        {
-            n->Clouds->ReleaseBits();
-            operator delete(n->Clouds);
-        }
-    }
-    UnlinkAndDeleteList(sentinel);
-
-    // The ring mesh and the pieces are freed but neither pointer is cleared, and their counts
-    // keep their values. Clear runs from Load (which reassigns all four unless the zone is
-    // missing) and from the destructor.
-    operator delete(m_MeshBuffer);
-    operator delete(m_Pieces);
-
+    m_Clouds.clear();
+    m_MeshVertices.clear();
+    m_Pieces.clear();
     m_Shapes.Clear();
 
     m_Zone = nullptr;
@@ -438,12 +277,7 @@ void CTexturePanels::Clear()
 // Retail: 0x0050a170
 CTexturePanels::~CTexturePanels()
 {
-    // No test of `this` or of the sentinel.
     Clear();
-    UnlinkAndDeleteList(m_ListSentinel);
-    operator delete(m_ListSentinel);
-    m_ListSentinel = nullptr;
-    m_ListCount = 0;
 }
 
 
@@ -451,17 +285,8 @@ CTexturePanels::~CTexturePanels()
 // Retail: 0x0050bfa0
 CTexturePanels* TexturePanelsCreate()
 {
-    // The node is appended even when the allocation failed.
-    CTexturePanels* panels = new CTexturePanels;
-
-    TexturePanelsGlobalNode* const node =
-        static_cast<TexturePanelsGlobalNode*>(operator new(sizeof(TexturePanelsGlobalNode)));
-    node->Panels = panels;
-    node->Next = &s_PanelsListSentinel;
-    node->Prev = s_PanelsListSentinel.Prev;
-    s_PanelsListSentinel.Prev->Next = node;
-    s_PanelsListSentinel.Prev = node;
-    s_PanelsListCount += 1;
+    CTexturePanels* const panels = new CTexturePanels;
+    s_PanelsList.push_back(panels);
     return panels;
 }
 
@@ -469,9 +294,8 @@ CTexturePanels* TexturePanelsCreate()
 // NebulaClouds::Update.
 void TexturePanelsUpdateAll(ICamera* camera, float dt)
 {
-    for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
-         n = n->Next)
-        n->Panels->Update(camera, dt);
+    for (CTexturePanels* const panels : s_PanelsList)
+        panels->Update(camera, dt);
 }
 
 // Store the panels detail and hand it to ApplyDetail of every live TexturePanels.
@@ -479,46 +303,30 @@ void TexturePanelsUpdateAll(ICamera* camera, float dt)
 void TexturePanelsApplyDetailAll(float detail)
 {
     s_PanelsDetail = detail;
-    for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
-         n = n->Next)
-        n->Panels->ApplyDetail(s_PanelsDetail);
+    for (CTexturePanels* const panels : s_PanelsList)
+        panels->ApplyDetail(s_PanelsDetail);
 }
 
 // DrawPanels with the camera on every live TexturePanels.
 // Retail: 0x00509f30
 void TexturePanelsDrawAll(CSpaceCamera* camera)
 {
-    for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
-         n = n->Next)
-        n->Panels->DrawPanels(camera);
+    for (CTexturePanels* const panels : s_PanelsList)
+        panels->DrawPanels(camera);
 }
 
-// The sentinel node of the live TexturePanels list.
 // Retail: 0x00509f20
-TexturePanelsGlobalNode* TexturePanelsListSentinel()
+std::list<CTexturePanels*> const& TexturePanelsList()
 {
-    return &s_PanelsListSentinel;
+    return s_PanelsList;
 }
 
-// Destroy all rings before unlinking the global list nodes.
 // Retail: 0x0050c040
 void TexturePanelsDestroyAll()
 {
-    for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
-         n = n->Next)
-    {
-        delete n->Panels;
-    }
-    TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next;
-    while (n != &s_PanelsListSentinel)
-    {
-        TexturePanelsGlobalNode* const next = n->Next;
-        n->Prev->Next = n->Next;
-        n->Next->Prev = n->Prev;
-        operator delete(n);
-        s_PanelsListCount -= 1;
-        n = next;
-    }
+    for (CTexturePanels* const panels : s_PanelsList)
+        delete panels;
+    s_PanelsList.clear();
 }
 
 
@@ -536,7 +344,7 @@ float CTexturePanels::GetVisibility()
 
 int CTexturePanels::GetPieceCount()
 {
-    return m_PieceCount;
+    return (int)m_Pieces.size();
 }
 
 // Constants local to this file.
@@ -552,7 +360,7 @@ namespace
 Vector const* CTexturePanels::GetPieceCenter(int index)
 {
     // Signed compare: a negative index is not caught.
-    if (index < m_PieceCount)
+    if (index < (int)m_Pieces.size())
         return &m_Pieces[index].Center;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, PIECE_OUT_OF_RANGE);
     return nullptr;
@@ -563,7 +371,7 @@ Vector const* CTexturePanels::GetPieceCenter(int index)
 float CTexturePanels::GetPieceRadius(int index)
 {
     // Same bounds test.
-    if (index < m_PieceCount)
+    if (index < (int)m_Pieces.size())
         return m_Pieces[index].Radius;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, PIECE_OUT_OF_RANGE);
     return ZERO;
@@ -586,9 +394,8 @@ double CTexturePanels::GetZonePos(float* out3)
 // Retail: 0x0050bf70
 void CTexturePanels::ApplyDetail(float detail)
 {
-    TexturePanelsListNode* const sentinel = m_ListSentinel;
-    for (TexturePanelsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
-        n->Clouds->ApplyDetail(detail);
+    for (NebulaClouds& clouds : m_Clouds)
+        clouds.ApplyDetail(detail);
 }
 
 // Helpers local to this file.
@@ -671,10 +478,8 @@ void CTexturePanels::Update(ICamera* camera, float dt)
 
     m_Visibility = (float)GetImmersion(camPos);
 
-    // Update per clouds object.
-    TexturePanelsListNode* const sentinel = m_ListSentinel;
-    for (TexturePanelsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
-        n->Clouds->Update(camera, dt, m_Visibility, nullptr);
+    for (NebulaClouds& clouds : m_Clouds)
+        clouds.Update(camera, dt, m_Visibility, nullptr);
 }
 
 
@@ -686,7 +491,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         return;
     if (pieceIndex < 0)
         return;
-    if (pieceIndex >= m_PieceCount)
+    if (pieceIndex >= (int)m_Pieces.size())
         return;
 
     // Three render-state savers.
@@ -714,20 +519,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     int const first = piece->FirstSegment;
     int const last = piece->LastSegment;
 
-    IRenderPipeline* const pipe = DALib::g_Pipeline;
-    if (s_PanelBatcher.Pipeline != nullptr)
-    {
-        s_PanelBatcher.Pipeline->Release();
-        s_PanelBatcher.Pipeline = nullptr;
-    }
-    if (pipe != nullptr)
-    {
-        s_PanelBatcher.Pipeline = pipe;
-        pipe->AddRef();
-    }
-
-    s_PanelBatcher.Reset();
-    s_PanelBatcher.PrimitiveType = D3DPT_TRIANGLESTRIP;
+    s_PanelBatcher.Vertices.clear();
     // Truncated, low byte kept.
     s_PanelBatcher.ColorR = (unsigned char)(int)(m_Color.r * BYTE_SCALE);
     s_PanelBatcher.ColorG = (unsigned char)(int)(m_Color.g * BYTE_SCALE);
@@ -738,15 +530,15 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     int twice = first * 2;
     for (int i = first; i <= last; ++i)
     {
-        int const meshCount = m_MeshVertexCount;
+        int const meshCount = (int)m_MeshVertices.size();
         int indexA = twice;
         if (indexA >= meshCount)
             indexA -= meshCount;
         int indexB = twice + 1;
         if (indexB >= meshCount)
             indexB -= meshCount;
-        Vector const* const a = &m_MeshBuffer[indexA];
-        Vector const* const b = &m_MeshBuffer[indexB];
+        Vector const* const a = &m_MeshVertices[indexA];
+        Vector const* const b = &m_MeshVertices[indexB];
         float const ax = a->x;
         float const ay = a->y;
         float const az = a->z;
@@ -778,22 +570,11 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         twice += 2;
     }
 
-    // Flush. The held pipeline is released either way.
-    int const count = s_PanelBatcher.VertCount;
-    if (count != 0)
+    if (!s_PanelBatcher.Vertices.empty())
     {
-        if (s_PanelBatcher.Pipeline != nullptr)
-        {
-            s_PanelBatcher.Pipeline->DrawPrimitive(s_PanelBatcher.PrimitiveType,
-                                                   (unsigned int)s_PanelBatcher.Fvf,
-                                                   s_PanelBatcher.Verts,
-                                                   (unsigned int)count, nullptr);
-        }
-    }
-    if (s_PanelBatcher.Pipeline != nullptr)
-    {
-        s_PanelBatcher.Pipeline->Release();
-        s_PanelBatcher.Pipeline = nullptr;
+        DALib::g_Pipeline->DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2,
+                                         s_PanelBatcher.Vertices.data(),
+                                         (unsigned int)s_PanelBatcher.Vertices.size(), nullptr);
     }
 
     // With a detail shape, stage 1 goes back to TSS_STAGE2.
@@ -812,9 +593,8 @@ void CTexturePanels::DrawPanels(CSpaceCamera* camera)
         return;
     if (!(m_Visibility > ZERO))
         return;
-    TexturePanelsListNode* const sentinel = m_ListSentinel;
-    for (TexturePanelsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
-        n->Clouds->DrawClouds(camera, nullptr);
+    for (NebulaClouds& clouds : m_Clouds)
+        clouds.DrawClouds(camera, nullptr);
 }
 
 
@@ -869,7 +649,8 @@ void CTexturePanels::BuildMesh(float outerRadius, float innerRadius)
     // Segment i puts the ring's two edges at mesh vertices 2i and 2i+1 (the wrap is never taken
     // for i < m_NumSegments). The products are taken in extended precision off the x87 sine and
     // cosine and stored as floats; the angle accumulates in a float.
-    Vector* const mesh = m_MeshBuffer;
+    Vector* const mesh = m_MeshVertices.data();
+    int const meshCount = (int)m_MeshVertices.size();
     float angle = 0.0f;
     int twice = 0;
     for (int segment = 0; segment < m_NumSegments; ++segment)
@@ -877,11 +658,11 @@ void CTexturePanels::BuildMesh(float outerRadius, float innerRadius)
         double const sinValue = sin((double)angle);
         double const cosValue = cos((double)angle);
         int outerIndex = twice;
-        if (outerIndex >= m_MeshVertexCount)
-            outerIndex -= m_MeshVertexCount;
+        if (outerIndex >= meshCount)
+            outerIndex -= meshCount;
         int innerIndex = twice + 1;
-        if (innerIndex >= m_MeshVertexCount)
-            innerIndex -= m_MeshVertexCount;
+        if (innerIndex >= meshCount)
+            innerIndex -= meshCount;
 
         Vector innerPoint;
         innerPoint.x = (float)(sinValue * innerRadius);
@@ -912,8 +693,9 @@ void CTexturePanels::BuildPieces()
     // Keep the running end offset in double precision. Each piece gets the bounding box of mesh
     // vertices 2*FirstSegment .. 2*LastSegment+1.
     float const span = (float)((double)m_NumSegments /
-                                          (double)m_PieceCount);
-    Vector const* const mesh = m_MeshBuffer;
+                                          (double)m_Pieces.size());
+    Vector const* const mesh = m_MeshVertices.data();
+    int const meshCount = (int)m_MeshVertices.size();
     double end = 0.0;
     int prevLast = 0;
     // The box lives across pieces: a piece with FirstSegment > LastSegment reuses the previous
@@ -924,21 +706,20 @@ void CTexturePanels::BuildPieces()
     float maxX = 0.0f;
     float maxY = 0.0f;
     float maxZ = 0.0f;
-    for (int pieceIndex = 0; pieceIndex < m_PieceCount; ++pieceIndex)
+    for (TexturePanelPiece& piece : m_Pieces)
     {
-        TexturePanelPiece* const piece = &m_Pieces[pieceIndex];
         end += span;
-        piece->FirstSegment = prevLast;
-        piece->LastSegment = (int)((double)PIECE_END_BIAS + end); // ftol
-        prevLast = piece->LastSegment;
+        piece.FirstSegment = prevLast;
+        piece.LastSegment = (int)((double)PIECE_END_BIAS + end); // ftol
+        prevLast = piece.LastSegment;
 
-        int const firstVertex = piece->FirstSegment * 2;
-        int const lastVertex = piece->LastSegment * 2 + 1;
+        int const firstVertex = piece.FirstSegment * 2;
+        int const lastVertex = piece.LastSegment * 2 + 1;
         for (int vertex = firstVertex; vertex <= lastVertex; ++vertex)
         {
             int meshIndex = vertex;
-            if (vertex >= m_MeshVertexCount)
-                meshIndex = vertex - m_MeshVertexCount;
+            if (vertex >= meshCount)
+                meshIndex = vertex - meshCount;
             float const x = mesh[meshIndex].x;
             float const y = mesh[meshIndex].y;
             float const z = mesh[meshIndex].z;
@@ -966,13 +747,13 @@ void CTexturePanels::BuildPieces()
                 maxZ = z;
         }
 
-        piece->Center.x = (float)(((double)maxX + minX) * 0.5);
-        piece->Center.y = (float)(((double)maxY + minY) * 0.5);
-        piece->Center.z = (float)(((double)maxZ + minZ) * 0.5);
-        double const dx = (double)maxX - piece->Center.x;
-        double const dy = (double)maxY - piece->Center.y;
-        double const dz = (double)maxZ - piece->Center.z;
-        piece->Radius = (float)sqrt(dx * dx + dy * dy + dz * dz);
+        piece.Center.x = (float)(((double)maxX + minX) * 0.5);
+        piece.Center.y = (float)(((double)maxY + minY) * 0.5);
+        piece.Center.z = (float)(((double)maxZ + minZ) * 0.5);
+        double const dx = (double)maxX - piece.Center.x;
+        double const dy = (double)maxY - piece.Center.y;
+        double const dz = (double)maxZ - piece.Center.z;
+        piece.Radius = (float)sqrt(dx * dx + dy * dy + dz * dz);
     }
 }
 
@@ -1049,16 +830,13 @@ void CTexturePanels::Load(char const* iniPath,
             }
             else if (reader.IsHeader("Clouds"))
             {
-                // Construct and ParseINI against the ring's own ShapeDB; the ring is the owner.
-                NebulaClouds* const clouds =
-                    static_cast<NebulaClouds*>(operator new(sizeof(NebulaClouds)));
-                clouds->Construct();
-                clouds->ParseINI(reader, &m_Shapes);
-                clouds->SetOwner(this);
-                clouds->SetFullVisibility(0.5f);
-                clouds->SetBudgetVisibility(0.9f);
-                clouds->SetAcceptVisibility(1.1f);
-                PushCloudsNode(clouds);
+                // The shapes are the ring's own; the ring is the owner.
+                NebulaClouds& clouds = m_Clouds.emplace_back();
+                clouds.ParseINI(reader, &m_Shapes);
+                clouds.SetOwner(this);
+                clouds.SetFullVisibility(0.5f);
+                clouds.SetBudgetVisibility(0.9f);
+                clouds.SetAcceptVisibility(1.1f);
             }
         } while (reader.ReadHeader());
     }
@@ -1075,15 +853,14 @@ void CTexturePanels::Load(char const* iniPath,
     float const outerRadius = m_Zone->GetSize().x;
     float const innerRadius = m_Zone->GetSize().y;
 
-    // Neither buffer is cleared.
-    m_MeshVertexCount = m_NumSegments * 2;
-    m_MeshBuffer = static_cast<Vector*>(operator new((size_t)(m_NumSegments * 2) * sizeof(Vector)));
-    m_PieceCount = RING_PIECE_COUNT;
-    m_Pieces = static_cast<TexturePanelPiece*>(
-        operator new(RING_PIECE_COUNT * sizeof(TexturePanelPiece)));
-
-    BuildMesh(outerRadius, innerRadius);
-    BuildPieces();
+    // A ring with no segments has no pieces and is not drawn.
+    if (m_NumSegments > 0)
+    {
+        m_MeshVertices.resize((size_t)m_NumSegments * 2);
+        m_Pieces.resize(RING_PIECE_COUNT);
+        BuildMesh(outerRadius, innerRadius);
+        BuildPieces();
+    }
 
     // The perf option with IDS 0x658 (high_detail_textures) drops the detail shape when its
     // applied value is below MIN_DETAIL_TEXTURE_OPTION or unordered.

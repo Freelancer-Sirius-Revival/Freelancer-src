@@ -1,8 +1,7 @@
 // The planetary ring (TexturePanels, an IPlanetRing): a ring of textured segments around a
 // planet, loaded from the file named by the solar's ring key and drawn in pieces.
 //
-// Load creates NebulaClouds objects and links them into the ring's clouds list; DrawPanels and
-// the nebula draw both draw those clouds.
+// Load reads the ring's own NebulaClouds; DrawPanels draws them.
 //
 // Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetaryRings::PlanetRing).
 
@@ -13,6 +12,8 @@
 #include "Common/Graphics/ShapeDB.h"
 
 #include <cstddef>
+#include <list>
+#include <vector>
 
 class INIReader;
 
@@ -21,16 +22,9 @@ class INIReader;
 struct TexturePanelPiece
 {
     int FirstSegment; // the previous piece's LastSegment (0 for piece 0)
-    int LastSegment;  // int(1e-4f + (p + 1) * m_NumSegments / m_PieceCount)
+    int LastSegment;  // int(1e-4f + (p + 1) * m_NumSegments / RING_PIECE_COUNT)
     Vector Center;  // (bbox max + bbox min) * 0.5, returned by GetPieceCenter
     float Radius;     // |bbox max - Center|, returned by GetPieceRadius
-};
-
-struct TexturePanelsListNode
-{
-    TexturePanelsListNode* Next;
-    TexturePanelsListNode* Prev;
-    NebulaClouds* Clouds;
 };
 
 // IPlanetRing : Universe::IZoneImmersion (single primary base).
@@ -76,19 +70,15 @@ private:
     Universe::IZone const* m_Zone;          // Load: Universe::GetZone(nickname)
     int m_NumSegments;                      // default 32
     float m_TransitionDist;
-    int m_MeshVertexCount;                          // ring mesh vertex count, 2 * m_NumSegments (Load)
-    Vector* m_MeshBuffer;                   // ring mesh, m_MeshVertexCount world-space points; freed on Clear
-    int m_PieceCount;                       // Load sets 8; GetPieceCenter bounds
-    TexturePanelPiece* m_Pieces;
+    std::vector<Vector> m_MeshVertices;     // ring mesh, 2 * m_NumSegments points in world space
+    std::vector<TexturePanelPiece> m_Pieces;
     ColorRGB m_Color;
     float m_Opacity;
     TexShape const* m_Shape;               // Exterior shape=
     TexShape const* m_DetailShape;         // detail_shape=
     float m_DetailTileU;                    // detail_tile[0] (ctor default 10.0)
     int m_DetailTileV;                      // int(detail_tile[1]) (ctor default 2)
-    unsigned char m_TreeFlag;               // allocator byte of the clouds list
-    TexturePanelsListNode* m_ListSentinel;
-    int m_ListCount;
+    std::list<NebulaClouds> m_Clouds;       // the [Clouds] sections, in order
     float m_Visibility;                     // written by Update from GetImmersion
     bool m_Loaded;
 
@@ -100,11 +90,6 @@ private:
     void DropUnsupportedShapes();
     // Bind the ring's textures and states; 0 without a shape.
     bool SetupPipeline();
-    // A clouds node at the tail of the clouds list (inlined in Load).
-    void PushCloudsNode(NebulaClouds* clouds);
-    // The list erase Clear and the destructor run: every node after sentinel unlinked and
-    // freed, m_ListCount stepped down per node.
-    void UnlinkAndDeleteList(TexturePanelsListNode* sentinel);
 };
 
 CTexturePanels* TexturePanelsCreate();
@@ -112,17 +97,8 @@ CTexturePanels* TexturePanelsCreate();
 // Destroy all TexturePanels in the global Create list.
 void TexturePanelsDestroyAll();
 
-// Node of the global TexturePanels instance list (TexturePanelsCreate links every new instance
-// at the tail).
-struct TexturePanelsGlobalNode
-{
-    TexturePanelsGlobalNode* Next;
-    TexturePanelsGlobalNode* Prev;
-    CTexturePanels* Panels;
-};
-
-// The sentinel node of the live TexturePanels list.
-TexturePanelsGlobalNode* TexturePanelsListSentinel();
+// The live rings in the order of their creation.
+std::list<CTexturePanels*> const& TexturePanelsList();
 
 // The StarSys tick's walk: Update(camera, dt) on every live TexturePanels.
 void TexturePanelsUpdateAll(ICamera* camera, float dt);

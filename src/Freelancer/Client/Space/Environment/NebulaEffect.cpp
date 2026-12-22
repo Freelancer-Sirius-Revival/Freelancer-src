@@ -357,20 +357,6 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
         light->Enable();
 }
 
-// Load's clouds-list insert: push_back before the sentinel of m_Clouds. No tests.
-void CNebulaEffect::PushClouds(NebulaClouds* clouds)
-{
-    NebulaCloudsListNode* const sentinel = this->m_Clouds.Sentinel;
-    NebulaCloudsListNode* const node =
-        static_cast<NebulaCloudsListNode*>(operator new(sizeof(NebulaCloudsListNode)));
-    node->Next = sentinel;
-    node->Prev = sentinel->Prev;
-    sentinel->Prev = node;
-    node->Prev->Next = node;
-    node->Clouds = clouds;
-    ++this->m_Clouds.Count;
-}
-
 // Load's [Exterior] section.
 void CNebulaEffect::ParseExteriorSection(INIReader& reader)
 {
@@ -763,18 +749,10 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             }
             else if (reader.IsHeader("Clouds"))
             {
-                // Only the ctor is guarded by the null test.
-                void* const mem = operator new(sizeof(NebulaClouds));
-                NebulaClouds* clouds = nullptr;
-                if (mem != nullptr)
-                {
-                    clouds = static_cast<NebulaClouds*>(mem);
-                    clouds->Construct();
-                }
-                clouds->SetDetail(s_NebulaDetail);
-                clouds->ParseINI(reader, &m_Shapes);
-                clouds->SetOwner(m_Zone);
-                PushClouds(clouds);
+                NebulaClouds& clouds = m_Clouds.emplace_back();
+                clouds.SetDetail(s_NebulaDetail);
+                clouds.ParseINI(reader, &m_Shapes);
+                clouds.SetOwner(m_Zone);
             }
             else if (reader.IsHeader("ObjectFog"))
             {
@@ -1254,28 +1232,6 @@ NebulaEffectCompanion::~NebulaEffectCompanion()
     Clear();
 }
 
-NebulaCloudsListStorage::NebulaCloudsListStorage()
-{
-    NebulaCloudsListNode* listSent = static_cast<NebulaCloudsListNode*>(operator new(sizeof(NebulaCloudsListNode)));
-    listSent->Next = listSent;
-    listSent->Prev = listSent;
-    Sentinel = listSent;
-    Count = 0;
-}
-
-// Free the list nodes and sentinel. The layer owner destroys the clouds separately.
-NebulaCloudsListStorage::~NebulaCloudsListStorage()
-{
-    NebulaCloudsListNode* node = Sentinel->Next;
-    while (node != Sentinel)
-    {
-        NebulaCloudsListNode* const next = node->Next;
-        operator delete(node);
-        node = next;
-    }
-    operator delete(Sentinel);
-}
-
 // Retail: 0x00504970
 CNebulaEffect::CNebulaEffect()
     : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(false),
@@ -1285,8 +1241,6 @@ CNebulaEffect::CNebulaEffect()
     m_Lightning.Active = false;
 
     m_ExteriorShapeCount = 0;
-    m_ExteriorBitCount = 0;
-    m_ExteriorBits = nullptr;
     m_Zone = nullptr;
     m_FlagLoaded = false;
     m_HasAmbient = false;
@@ -1357,10 +1311,9 @@ void NebulaDestroy(CNebulaEffect* nebula)
 void CNebulaEffect::Detail(float detail)
 {
     // The global detail is not written here (the options callback NebulaApplyGlobalDetail
-    // does that); no test of `this` or of a node.
-    NebulaCloudsListNode* const sentinel = m_Clouds.Sentinel;
-    for (NebulaCloudsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
-        n->Clouds->ApplyDetail(detail);
+    // does that).
+    for (NebulaClouds& clouds : m_Clouds)
+        clouds.ApplyDetail(detail);
     Rebuild();
 }
 
@@ -1371,13 +1324,8 @@ void NebulaApplyGlobalDetail(float detail)
     // PerfOptions Nebula callback.
     CSpaceApp::RaiseActiveCameraCut(); // before the store
     s_NebulaDetail = detail;
-    std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
-    for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
-    {
-        CNebulaEffect* const nebula = *it;
+    for (CNebulaEffect* const nebula : StarSysNebulaList())
         nebula->Detail(detail);
-
-    }
     TexturePanelsApplyDetailAll(detail);
 }
 
@@ -1390,15 +1338,14 @@ void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
     float const relY = ty - zonePos.y;
     float const relZ = tz - zonePos.z;
 
-    for (int i = 0; i < m_ExteriorBitCount; ++i)
+    for (NebulaExteriorBit& bit : m_ExteriorBits)
     {
-        NebulaExteriorBit* const bit = &m_ExteriorBits[i];
         // D = normalize(Rel - anchor). The z difference is squared as unrounded * float. Dx and
         // Dz are stored as floats, Dy stays on the FPU; the dot below uses the unrounded Dz, the
         // cross the stored one.
-        double const a = (double)relX - bit->Offset.x;
-        double const bv = (double)relY - bit->Offset.y;
-        double const c = (double)relZ - bit->Offset.z;
+        double const a = (double)relX - bit.Offset.x;
+        double const bv = (double)relY - bit.Offset.y;
+        double const c = (double)relZ - bit.Offset.z;
         float const offsetZ = (float)c;
         float const inv = static_cast<float>(1.0f / sqrt((c * offsetZ + bv * bv) + a * a));
         float const dx = static_cast<float>(a * inv);
@@ -1408,23 +1355,23 @@ void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
 
         // Only strictly above the limit re-aims.
         double const dot =
-            fabs((dzExt * bit->Axis.z + dy * bit->Axis.y) + (double)dx * bit->Axis.x);
+            fabs((dzExt * bit.Axis.z + dy * bit.Axis.y) + (double)dx * bit.Axis.x);
         if (!(dot > EXTERIOR_BIT_REAIM_DOT))
             continue;
 
         // N = D x O, on the FPU.
-        double const cx = dy * bit->Axis.z - (double)dzF * bit->Axis.y;
-        double const cy = (double)dzF * bit->Axis.x - (double)dx * bit->Axis.z;
-        double const cz = (double)dx * bit->Axis.y - dy * bit->Axis.x;
+        double const cx = dy * bit.Axis.z - (double)dzF * bit.Axis.y;
+        double const cy = (double)dzF * bit.Axis.x - (double)dx * bit.Axis.z;
+        double const cz = (double)dx * bit.Axis.y - dy * bit.Axis.x;
         float const czF = (float)cz;
         float const cInv = static_cast<float>(1.0f / sqrt((cz * czF + cy * cy) + cx * cx));
         float const ncx = static_cast<float>(cx * cInv);
         double const ncy = cy * cInv;
         double const ncz = (double)czF * cInv;
         // O = N x D.
-        bit->Axis.x = static_cast<float>(ncy * dzF - ncz * dy);
-        bit->Axis.y = static_cast<float>(ncz * dx - (double)dzF * ncx);
-        bit->Axis.z = static_cast<float>(dy * ncx - ncy * dx);
+        bit.Axis.x = static_cast<float>(ncy * dzF - ncz * dy);
+        bit.Axis.y = static_cast<float>(ncz * dx - (double)dzF * ncx);
+        bit.Axis.z = static_cast<float>(dy * ncx - ncy * dx);
     }
 }
 
@@ -1493,9 +1440,7 @@ void CNebulaEffect::RandomizeBit(NebulaExteriorBit* bit, float scale) const
 // Retail: 0x00506600
 void CNebulaEffect::Rebuild()
 {
-    operator delete(m_ExteriorBits);
-    m_ExteriorBits = nullptr;
-    m_ExteriorBitCount = 0;
+    m_ExteriorBits.clear();
 
     // Only an ordered "less" returns. The zone is the one pointer tested.
     if ((double)s_NebulaDetail < MIN_EXTERIOR_DETAIL || m_Zone == nullptr)
@@ -1557,18 +1502,12 @@ void CNebulaEffect::Rebuild()
         }
     }
 
-    // The buffer is neither tested nor cleared.
-    int const bitCount = bitTotal + EXTERIOR_POLE_BIT_COUNT;
-    m_ExteriorBitCount = bitCount;
-    NebulaExteriorBit* const bits =
-        static_cast<NebulaExteriorBit*>(operator new((unsigned)bitCount * sizeof(NebulaExteriorBit)));
-    m_ExteriorBits = bits;
-
-    for (int i = 0; i < m_ExteriorBitCount; ++i)
-        RandomizeBit(&bits[i], scale);
+    m_ExteriorBits.resize((size_t)(bitTotal + EXTERIOR_POLE_BIT_COUNT));
+    for (NebulaExteriorBit& newBit : m_ExteriorBits)
+        RandomizeBit(&newBit, scale);
 
     // The latitude rings. The phase carries over between slices.
-    NebulaExteriorBit* bit = bits;
+    NebulaExteriorBit* bit = m_ExteriorBits.data();
     float phase = 0.0f;
     for (int slice = 0; slice < this->m_PlaneSlices; ++slice)
     {
@@ -1654,12 +1593,10 @@ void CNebulaEffect::Rebuild()
 void CNebulaEffect::UpdateCloudsReach()
 {
     m_MaxCloudsReach = 0.0f;
-    NebulaCloudsListNode* const sentinel = this->m_Clouds.Sentinel;
-    for (NebulaCloudsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
+    for (NebulaClouds const& clouds : m_Clouds)
     {
-        NebulaClouds const* const clouds = n->Clouds;
         double const reach =
-            (double)clouds->GetMaxDistance() * 0.5f + clouds->GetPuffRadius();
+            (double)clouds.GetMaxDistance() * 0.5f + clouds.GetPuffRadius();
         if (reach > m_MaxCloudsReach)
             m_MaxCloudsReach = (float)reach;
     }
@@ -1818,10 +1755,8 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     // Update clouds anywhere inside the zone and less than CLOUDS_UPDATE_OUTSIDE_RANGE outside it.
     if (depth < CLOUDS_UPDATE_OUTSIDE_RANGE)
     {
-        NebulaCloudsListNode* const cloudSent = this->m_Clouds.Sentinel;
-        for (NebulaCloudsListNode* n = cloudSent->Next; n != cloudSent; n = n->Next)
-            n->Clouds->Update(camera, dt, m_InsideFade, m_ExclusionMgr);
-
+        for (NebulaClouds& clouds : m_Clouds)
+            clouds.Update(camera, dt, m_InsideFade, m_ExclusionMgr);
     }
 
     // Fully inside (< and unordered skip).
@@ -2061,11 +1996,9 @@ void CNebulaEffect::SortExteriorBits(Vector const& camPos, Vector const& zonePos
     do
     {
         swapped = 0;
-        if (m_ExteriorBitCount <= 1)
-            break;
         bool prevCached = false;
         double prevDistSq = 0.0;
-        for (int i = 1; i < m_ExteriorBitCount; ++i)
+        for (size_t i = 1; i < m_ExteriorBits.size(); ++i)
         {
             NebulaExteriorBit* const prev = &m_ExteriorBits[i - 1];
             NebulaExteriorBit* const cur = &m_ExteriorBits[i];
@@ -2091,10 +2024,7 @@ void CNebulaEffect::SortExteriorBits(Vector const& camPos, Vector const& zonePos
             if (!(fabs(prevDistSq - curDistSq) > EXTERIOR_SORT_MIN_GAP_SQUARED))
                 continue;
             ++swapped;
-            NebulaExteriorBit const tmp = *prev;
-            *prev = *cur;
-            *cur = tmp;
-
+            std::swap(*prev, *cur);
             prevCached = true;
         }
     } while (swapped > 0);
@@ -2106,7 +2036,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 {
     // The exterior bit billboards. Nothing once m_InsideFade is not below 1.0 (unordered also
     // exits).
-    if (m_ExteriorBitCount <= 0)
+    if (m_ExteriorBits.empty())
         return;
     if (!(m_InsideFade < 1.0))
         return;
@@ -2186,14 +2116,12 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         toCam.z *= invLen;
     }
 
-    // The count is re-read per iteration.
-    NebulaExteriorBit* bit = m_ExteriorBits;
-    for (int i = 0; i < m_ExteriorBitCount; ++i, ++bit)
+    for (NebulaExteriorBit const& bit : m_ExteriorBits)
     {
         float a = baseAlpha;
 
-        float const p[3] = {zonePos.x + bit->Offset.x, zonePos.y + bit->Offset.y,
-                            zonePos.z + bit->Offset.z};
+        float const p[3] = {zonePos.x + bit.Offset.x, zonePos.y + bit.Offset.y,
+                            zonePos.z + bit.Offset.z};
         float const v[3] = { p[0] - camPos.x, p[1] - camPos.y, p[2] - camPos.z };
 
         // A point on or behind the eye plane is skipped.
@@ -2208,9 +2136,9 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         bool const cullBack = m_CullBackBits;
         if (cullBack || edgeFade < 1.0f)
         {
-            float const sx = bit->Offset.x;
-            float const sy = bit->Offset.y;
-            float const sz = bit->Offset.z;
+            float const sx = bit.Offset.x;
+            float const sy = bit.Offset.y;
+            float const sz = bit.Offset.z;
             float const inv = 1.0f / sqrtf(sx * sx + sz * sz + sy * sy);
             float const dot = toCam.x * (sx * inv) + toCam.z * (sz * inv) + toCam.y * (sy * inv);
             if (!cullBack)
@@ -2228,8 +2156,8 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         }
 
         // Q = V x axis and H = Q x V, each scaled to the radius.
-        float const r = bit->Radius;
-        Vector const* const axis = &bit->Axis;
+        float const r = bit.Radius;
+        Vector const* const axis = &bit.Axis;
         float qx = v[1] * axis->z - v[2] * axis->y;
         float qy = v[2] * axis->x - v[0] * axis->z;
         float qz = v[0] * axis->y - v[1] * axis->x;
@@ -2259,7 +2187,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         else
             Win3DColor3f(cr * a, cg * a, cb * a);
 
-        TexShape const* const shape = bit->Shape;
+        TexShape const* const shape = bit.Shape;
 
         Win3DTexCoord2f(shape->u0, shape->v0);
         Win3DVertex3f((p[0] + qx) + hx, (p[1] + qy) + hy, (p[2] + qz) + hz);
@@ -2286,7 +2214,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     }
 }
 
-// Free the cloud layers before their shared shapes. The list sentinel survives a reload.
+// Free the cloud layers before their shared shapes.
 // Retail: 0x00506cc0
 void CNebulaEffect::Shutdown()
 {
@@ -2295,31 +2223,9 @@ void CNebulaEffect::Shutdown()
 
     m_ExteriorShapeCount = 0;
 
-    if (m_ExteriorBits != nullptr)
-        operator delete(m_ExteriorBits);
+    m_ExteriorBits.clear();
 
-    m_ExteriorBits = nullptr;
-    m_ExteriorBitCount = 0;
-
-    // Every Clouds is destroyed, then the list is cleared.
-    NebulaCloudsListNode* const sentinel = m_Clouds.Sentinel;
-    NebulaCloudsListNode* n = sentinel->Next;
-    while (n != sentinel)
-    {
-        if (n->Clouds != nullptr)
-            n->Clouds->Destroy(NebulaClouds::DESTROY_FREE);
-        n = n->Next;
-    }
-    n = sentinel->Next;
-    while (n != sentinel)
-    {
-        NebulaCloudsListNode* const next = n->Next;
-        n->Prev->Next = n->Next;
-        n->Next->Prev = n->Prev;
-        operator delete(n);
-        --m_Clouds.Count;
-        n = next;
-    }
+    m_Clouds.clear();
 
     if (m_ExclusionMgr != nullptr)
     {
@@ -2328,13 +2234,9 @@ void CNebulaEffect::Shutdown()
     }
 
     {
-        NebulaZoneShellMap& shells = m_ZoneShells;
-        for (NebulaZoneShellMap::iterator it = shells.begin(); it != shells.end(); ++it)
-        {
-            NebulaZoneShell* const shell = it->second;
-            delete shell;
-        }
-        shells.clear();
+        for (std::pair<unsigned const, NebulaZoneShell*> const& entry : m_ZoneShells)
+            delete entry.second;
+        m_ZoneShells.clear();
     }
 
     m_Lightning.Disable();
@@ -2386,9 +2288,8 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     FogApplyColorAndRange(&m_FogColor.r, m_FogStart, m_FogEnd);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
-    NebulaCloudsListNode* const sentinel = m_Clouds.Sentinel;
-    for (NebulaCloudsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
-        n->Clouds->DrawClouds(camera, m_ExclusionMgr);
+    for (NebulaClouds& clouds : m_Clouds)
+        clouds.DrawClouds(camera, m_ExclusionMgr);
 
     // Depth writes resume and fog is disabled.
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);

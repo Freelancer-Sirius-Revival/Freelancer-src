@@ -1661,10 +1661,8 @@ void CGameCamera::EnqueueTexturePanelPieces()
         return;
 
     // The TexturePanels list.
-    TexturePanelsGlobalNode* const sentinel = TexturePanelsListSentinel();
-    for (TexturePanelsGlobalNode* node = sentinel->Next; node != sentinel; node = node->Next)
+    for (CTexturePanels* const panels : TexturePanelsList())
     {
-        CTexturePanels* const panels = node->Panels;
         Universe::IZone const* const zone = panels->GetZone();
         int const pieces = panels->GetPieceCount();
 
