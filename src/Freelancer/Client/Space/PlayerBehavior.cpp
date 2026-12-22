@@ -236,8 +236,7 @@ void SetPlayerThrottle(float throttle)
     // The argument is stored first, unclamped.
     s_PlayerThrottle = throttle;
 
-    // The low bound is compared as a double, the high as a float.
-    if ((double)throttle < (double)PLAYER_THROTTLE_MIN)
+    if (throttle < PLAYER_THROTTLE_MIN)
         s_PlayerThrottle = PLAYER_THROTTLE_MIN;
     else if (throttle > PLAYER_THROTTLE_MAX)
         s_PlayerThrottle = PLAYER_THROTTLE_MAX;
@@ -404,22 +403,15 @@ void UpdateMouseFlightDirection()
 
     // The sum is stored as float; the unrounded sum is compared (less or unordered goes to the
     // cancel-radius test).
-    double const holdSum = GetClientFrameTimeCapped() + (double)s_MouseFlightHoldTimer;
+    double const holdSum = GetClientFrameTimeCapped() + s_MouseFlightHoldTimer;
     s_MouseFlightHoldTimer = (float)holdSum;
 
-    if (holdSum >= (double)MOUSE_FLIGHT_HOLD_THRESHOLD)
+    if (holdSum >= MOUSE_FLIGHT_HOLD_THRESHOLD)
     {
-        // The half width stays on the FPU.
-        double const halfW = (double)(int)g_RenderSurfaceWidth * 0.5;
-        float const normX =
-            (float)(((double)cursorX - halfW) / halfW);
-        // The half height is stored as a float first.
-        float const halfH =
-            (float)((double)(int)g_RenderSurfaceHeight * 0.5);
-        int const adjustedY = MouseFlightAdjustedCursorY(cursorY);
-        float const normY = (float)(
-            ((double)adjustedY - (double)halfH) /
-            (double)halfH);
+        float const halfW = (int)g_RenderSurfaceWidth * 0.5f;
+        float const normX = (cursorX - halfW) / halfW;
+        float const halfH = (int)g_RenderSurfaceHeight * 0.5f;
+        float const normY = (MouseFlightAdjustedCursorY(cursorY) - halfH) / halfH;
 
         // The mouse path's own copy of the gate; the turret view blocks it unless mouse flight
         // flies the ship there. The roll is zero, or the roll keys' with roll_in_mouse_flight.
@@ -432,13 +424,11 @@ void UpdateMouseFlightDirection()
 
     // Below the threshold. dx is stored as a float, dy stays on the FPU. Only an ordered
     // r*r < sum forces the timer to the threshold.
-    float const deltaX = (float)((double)cursorX - (double)s_MouseFlightOriginX);
-    int const adjustedY2 = MouseFlightAdjustedCursorY(cursorY);
-    double const deltaY = (double)adjustedY2 - (double)s_MouseFlightOriginY;
+    float const deltaX = cursorX - s_MouseFlightOriginX;
+    float const deltaY = MouseFlightAdjustedCursorY(cursorY) - s_MouseFlightOriginY;
     double const cancelRadius =
-        MOUSE_FLIGHT_REFERENCE_WIDTH / (double)(int)g_RenderSurfaceWidth * MOUSE_FLIGHT_CANCEL_RADIUS;
-    double const distSq =
-        (double)deltaX * (double)deltaX + deltaY * deltaY;
+        MOUSE_FLIGHT_REFERENCE_WIDTH / (int)g_RenderSurfaceWidth * MOUSE_FLIGHT_CANCEL_RADIUS;
+    float const distSq = deltaX * deltaX + deltaY * deltaY;
     if (cancelRadius * cancelRadius < distSq)
         s_MouseFlightHoldTimer = MOUSE_FLIGHT_HOLD_THRESHOLD;
 }

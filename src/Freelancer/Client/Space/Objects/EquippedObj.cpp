@@ -99,16 +99,10 @@ namespace
                     continue;
                 CELauncher* const otherLaunch = other->LaunchEquip();
                 shotCount = shotCount + OneShotSoundShare(otherLaunch);
-                Vector const otherPos = otherLaunch->GetBarrelPosWS(0);
+                pos += otherLaunch->GetBarrelPosWS(0);
                 fired[j] = nullptr;
-                pos.x = pos.x + otherPos.x;
-                pos.y = pos.y + otherPos.y;
-                pos.z = pos.z + otherPos.z;
             }
-            double const scale = 1.0 / (double)shotCount;
-            pos.x = (float)(pos.x * scale);
-            pos.y = (float)(pos.y * scale);
-            pos.z = (float)(pos.z * scale);
+            pos /= (float)shotCount;
             launcher->PlayFireSound(&pos, shotCount);
         }
     }
@@ -326,7 +320,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     if (fade > 0.0f)
     {
         // The opacity goes to the appearance as the float's bits.
-        float const opacity = (float)(1.0 - (double)fade);
+        float const opacity = 1.0f - fade;
         m_CloakOverrideActive = true;
         long const inst = GetIndex();
         SetAppearanceInstanceValue((intptr_t)inst, AsOpaqueDword(opacity));

@@ -214,16 +214,16 @@ void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
     // coreList is never read.
 
     // Past the duration (compared unrounded) the action is done and nothing moves.
-    double const clock = (double)eventSim->delta_time + (double)m_Elapsed;
+    double const clock = (double)eventSim->delta_time + m_Elapsed;
     m_Elapsed = (float)clock;
-    if (clock > (double)m_Duration)
+    if (clock > m_Duration)
     {
         m_Done = true;
         return;
     }
 
     // Eased to t * t, stored as a float.
-    double const fraction = clock / (double)m_Duration;
+    double const fraction = clock / m_Duration;
     float eased = (float)(fraction * fraction);
     if (eased > JUMP_OUT_MAX_FRACTION)
         eased = JUMP_OUT_MAX_FRACTION;

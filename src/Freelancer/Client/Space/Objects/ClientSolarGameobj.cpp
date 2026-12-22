@@ -37,6 +37,7 @@
 #include "CreateEffect.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -51,9 +52,9 @@ namespace
 {
     // The waypoint marker's size: 1 up to WAYPOINT_SCALE_START_DISTANCE from the player, beyond
     // it the distance times WAYPOINT_SCALE_PER_METRE, capped at WAYPOINT_MAX_SCALE.
-    constexpr double WAYPOINT_SCALE_START_DISTANCE = 2500.0;
+    constexpr float WAYPOINT_SCALE_START_DISTANCE = 2500.0f;
     constexpr float WAYPOINT_SCALE_PER_METRE = 0.0005f;
-    constexpr double WAYPOINT_MAX_SCALE = 99.0;
+    constexpr float WAYPOINT_MAX_SCALE = 99.0f;
 
 } // namespace
 
@@ -161,16 +162,10 @@ namespace
         IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
             return 1.0f;
-        Vector const& playerPos = player->GetPosition();
-        Vector const& pos = waypoint->GetPosition();
-        double const dx = (double)pos.x - playerPos.x;
-        double const dy = (double)pos.y - playerPos.y;
-        double const dz = (double)pos.z - playerPos.z;
-        double const distance = std::sqrt((dy * dy + dx * dx) + dz * dz);
+        float const distance = Length(waypoint->GetPosition() - player->GetPosition());
         if (!(distance > WAYPOINT_SCALE_START_DISTANCE))
             return 1.0f;
-        double const scaled = distance * (double)WAYPOINT_SCALE_PER_METRE;
-        return scaled > WAYPOINT_MAX_SCALE ? (float)WAYPOINT_MAX_SCALE : (float)scaled;
+        return std::min<float>(distance * WAYPOINT_SCALE_PER_METRE, WAYPOINT_MAX_SCALE);
     }
 } // namespace
 
@@ -254,8 +249,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
 
     // SubmitWin3DMaterialEngineInstance's answer (a sphere class) is the new LOD
     // {answer, LOD_GROUP_NONE}.
-    color.a = (unsigned char)(
-        (long)((double)color.a * fade));
+    color.a = (unsigned char)(long)(color.a * fade);
     long const inst = GetIndex();
     int const answer = SubmitWin3DMaterialEngineInstance(
         camera, (intptr_t)inst, true, color, false, size, false,
@@ -271,7 +265,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     }
 
     // The outline pass.
-    ColorRGBA8 const outline = {0xff, 0x80, 0xff, (unsigned char)(long)((double)fade * 255.0f)};
+    ColorRGBA8 const outline = {0xff, 0x80, 0xff, (unsigned char)(long)(fade * 255.0f)};
     long const outlineInst = GetIndex();
     SubmitWin3DTintedEngineInstanceWrapped(
         camera, (intptr_t)outlineInst, true, outline, false, size,

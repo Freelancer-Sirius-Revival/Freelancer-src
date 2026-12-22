@@ -62,8 +62,7 @@ namespace
     // arrived. Arriving is NOT a return -- every path falls through to the camera part, which
     // is what re-applies the viewport on every tick of the slide.
     //
-    // x87: the sum/difference stays on the FPU after the store, so the arrival test compares
-    // the UNROUNDED value with the target.
+    // The arrival test compares the unrounded value with the target.
     bool StepLetterboxAmount(float deltaSeconds)
     {
         if (!s_LetterboxAnimating)
@@ -71,20 +70,19 @@ namespace
 
         if (s_LetterboxAmount < s_LetterboxTarget)
         {
-            const double sum = (double)s_LetterboxSpeed * deltaSeconds + (double)s_LetterboxAmount;
+            const double sum = (double)s_LetterboxSpeed * deltaSeconds + s_LetterboxAmount;
             s_LetterboxAmount = (float)sum;
             // Still less, or unordered, keeps the animation going.
-            if (!(sum >= (double)s_LetterboxTarget))
+            if (!(sum >= s_LetterboxTarget))
                 return true;
             s_LetterboxAmount = s_LetterboxTarget;
         }
         else if (s_LetterboxAmount > s_LetterboxTarget)
         {
-            const double difference = (double)s_LetterboxAmount -
-                                      (double)s_LetterboxSpeed * deltaSeconds;
+            const double difference = s_LetterboxAmount - (double)s_LetterboxSpeed * deltaSeconds;
             s_LetterboxAmount = (float)difference;
             // Still greater, or unordered, keeps the animation going.
-            if (!(difference <= (double)s_LetterboxTarget))
+            if (!(difference <= s_LetterboxTarget))
                 return true;
             s_LetterboxAmount = s_LetterboxTarget;
         }
@@ -174,12 +172,9 @@ int GetLetterboxBarHeight(float amount)
     int height = 0;
     GetSurfaceSize(&width, &height);
 
-    // Every intermediate stays on the x87 stack, so nothing is rounded to float on the way.
-    const double surfaceAspect = (double)width / (double)height;
-    const double divisor =
-        ((double)s_CinemaAspect - surfaceAspect) * amount + surfaceAspect;
-    const double bars =
-        ((double)height - (double)width / divisor) * 0.5 + 0.5;
+    const double surfaceAspect = (double)width / height;
+    const double aspect = (s_CinemaAspect - surfaceAspect) * amount + surfaceAspect;
+    const double bars = (height - width / aspect) * 0.5 + 0.5;
 
     // floor then conversion to int, so the +0.5 above makes it round-half-up rather than a
     // truncation. On a surface wider than s_CinemaAspect the formula goes negative and the
@@ -225,8 +220,7 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     cam->m_HalfWidth = (float)(cam->m_Viewport[2] - cam->m_Viewport[0]) * 0.5f;
     cam->m_HalfHeight = (float)(cam->m_Viewport[3] - cam->m_Viewport[1]) * 0.5f;
 
-    const double tanX =
-        tan(((double)halfFovXDeg + (double)halfFovXDeg) * PI_OVER360);
+    const double tanX = tan(halfFovXDeg * 2.0 * PI_OVER360);
     // Hor+ widescreen, as in RoomCamera.cpp: m_HalfFovXDeg keeps the 4:3 angle; the full-width
     // rectangle widens m_TanHalfFovX and the X plane, so the bars only crop height (the
     // original uses tanX itself).
@@ -238,11 +232,11 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     cam->m_XScale = cam->m_HalfWidth / cam->m_TanHalfFovX;
 
     // The aspect is the RECTANGLE's, not the edges'; it stays unrounded for the division below.
-    const double aspect = (double)bounds.RectWidth / (double)bounds.RectHeight;
+    const double aspect = (double)bounds.RectWidth / bounds.RectHeight;
     cam->m_Aspect = (float)aspect;
 
     // tanY from the stored tanX.
-    const double tanY = (double)cam->m_TanHalfFovX / aspect;
+    const double tanY = cam->m_TanHalfFovX / aspect;
     cam->m_TanHalfFovY = (float)tanY;
     cam->m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
     cam->m_PlaneY = Normalize({0.0f, 1.0f, (float)tanY});

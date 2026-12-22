@@ -146,7 +146,7 @@ CClientShipGameobj::CClientShipGameobj()
     m_JumpEffect = nullptr;
     m_ShipFlags = 0;
     m_JumpState = JUMP_STATE_NONE;
-    m_NebulaUpdateTimer = (float)((double)rand() * RAND_SCALE);
+    m_NebulaUpdateTimer = (float)(rand() * RAND_SCALE);
 }
 
 // Release ship resources and disconnect notifications before the equipment teardown.
@@ -458,7 +458,7 @@ void CClientShipGameobj::Notify(Event code, void* param)
     case INotify::ARCH_GROUP_DAMAGED:
     {
         // The player's ship, an ArchGroup whose collision group type has an engine bit and
-        // whose relative health is below 0.05, compared in double (equal and NaN stop).
+        // whose relative health is below 0.05 (equal and NaN stop).
         if (static_cast<IObjRW*>(this) != GetPlayerObjRW())
             break;
         ArchGroup* const group = static_cast<ArchGroup*>(param);
@@ -466,7 +466,7 @@ void CClientShipGameobj::Notify(Event code, void* param)
             break;
         if ((group->GetCollisionGroupType() & ENGINE_GROUP_TYPE_MASK) == 0)
             break;
-        if (!((double)group->GetRelativeHealth() < ENGINE_CRITICAL_HEALTH))
+        if (!(group->GetRelativeHealth() < ENGINE_CRITICAL_HEALTH))
             break;
         NNVoiceEnqueue(g_ShipVoiceEngineCriticalID, false);
         break;
@@ -740,15 +740,13 @@ void CClientShipGameobj::ApplyCollisionOption(CShip* ship)
     }
 }
 
-// The bay-close countdown: a NaN goes on; the unrounded difference is compared; the CShip is
-// narrowed again for each close.
+// The bay-close countdown. The CShip is narrowed again for each close.
 void CClientShipGameobj::UpdateBayClose(float dt)
 {
     if (m_BayCloseTimer == 0.0f)
         return;
-    double const remaining = (double)m_BayCloseTimer - (double)dt;
-    m_BayCloseTimer = (float)remaining;
-    if (remaining <= 0.0)
+    m_BayCloseTimer -= dt;
+    if (m_BayCloseTimer <= 0.0f)
     {
         while (m_BayCloseCount > 0)
         {
@@ -775,9 +773,7 @@ void CClientShipGameobj::UpdateJump(float dt)
     // In the tunnel, once, when no more than 1.5 s of JumpOutTunnelTime remain (greater
     // and NaN skip), the screen fades out to white.
     if (g_JumpTunnelFadeOutPending && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
-        (double)jumpFX->JumpOutTunnelTime -
-                (double)jumpFX->Clock <=
-            (double)g_JumpTunnelFadeOutTime)
+        (double)jumpFX->JumpOutTunnelTime - jumpFX->Clock <= g_JumpTunnelFadeOutTime)
     {
         g_JumpTunnelFadeOutPending = false;
         float const white[3] = {1.0f, 1.0f, 1.0f};
@@ -987,21 +983,15 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     SetAppearanceDirectionalLightEnabled(false);
 
     // With a star (the first of the star sphere list), the unit direction from the star to this ship
-    // is the appearance's directional light; the reciprocal length is stored as a float.
+    // is the appearance's directional light.
     std::list<CStarSphere*> const& stars = GetStarSphereList();
     if (!stars.empty())
     {
         Vector starPos;
         stars.front()->GetOwnerPosition(&starPos);
-        Vector const& pos = GetPosition();
-        double const dz = (double)pos.z - starPos.z;
-        double const dy = (double)pos.y - starPos.y;
-        double const dx = (double)pos.x - starPos.x;
+        Vector const direction = Normalize(GetPosition() - starPos);
         float const white[3] = {1.0f, 1.0f, 1.0f};
-        float const inv = (float)(1.0 / std::sqrt(dx * dx + dy * dy + dz * dz));
-        float const dir[3] = {(float)(dx * inv), (float)(dy * inv),
-                              (float)(dz * inv)};
-        SetAppearanceDirectionalLight(dir, white);
+        SetAppearanceDirectionalLight(&direction.x, white);
     }
 
     unsigned lod = 0;
@@ -1324,17 +1314,13 @@ void CClientEquippedObj::ShipLeadAimFire()
     }
     else
     {
-        dirX = static_cast<float>((double)dirX * (double)NO_LEAD_AIM_DISTANCE);
-        dirY = static_cast<float>((double)dirY * (double)NO_LEAD_AIM_DISTANCE);
-        dirZ = static_cast<float>((double)dirZ * (double)NO_LEAD_AIM_DISTANCE);
+        dirX *= NO_LEAD_AIM_DISTANCE;
+        dirY *= NO_LEAD_AIM_DISTANCE;
+        dirZ *= NO_LEAD_AIM_DISTANCE;
     }
 
     // Fire everything (FireWeapons, no hardpoints) at dir + position.
-    Vector const& pos = inspect->GetPosition();
-    Vector aim;
-    aim.z = static_cast<float>((double)dirZ + pos.z);
-    aim.y = static_cast<float>((double)dirY + pos.y);
-    aim.x = static_cast<float>((double)dirX + pos.x);
+    Vector aim = Vector{dirX, dirY, dirZ} + inspect->GetPosition();
     int const playerID = (int)GetPlayerConnectionID();
     FireWeapons(nullptr, 0, &aim, playerID);
 }

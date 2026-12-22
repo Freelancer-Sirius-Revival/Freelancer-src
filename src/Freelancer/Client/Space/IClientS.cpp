@@ -717,8 +717,7 @@ namespace
                                       info->Position.x);
         target.y = (float)((double)info->Velocity.y * I_CLIENT_FAR_SCALE +
                                       info->Position.y);
-        float const farZ = (float)((double)info->Velocity.z * I_CLIENT_FAR_SCALE);
-        target.z = farZ + info->Position.z;
+        target.z = info->Velocity.z * I_CLIENT_FAR_SCALE + info->Position.z;
         launcher->FireDirect(&target);
     }
 } // namespace
@@ -884,11 +883,9 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const
         return;
     }
     Matrix const orient = QuaternionToMatrix(info.Orientation);
-    float const farX = (float)(-(double)orient.e[0][2] * I_CLIENT_FAR_SCALE);
-    float const farY = (float)(-(double)orient.e[1][2] * I_CLIENT_FAR_SCALE);
     Vector target;
-    target.x = farX + info.Position.x;
-    target.y = farY + info.Position.y;
+    target.x = -orient.e[0][2] * I_CLIENT_FAR_SCALE + info.Position.x;
+    target.y = -orient.e[1][2] * I_CLIENT_FAR_SCALE + info.Position.y;
     target.z = (float)(-(double)orient.e[2][2] * I_CLIENT_FAR_SCALE +
                                   info.Position.z);
     launcher->FireDirect(&target);

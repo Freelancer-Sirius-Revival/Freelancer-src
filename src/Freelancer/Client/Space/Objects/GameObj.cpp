@@ -417,7 +417,7 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
     {
         float scale = 0.0f;
         Archetype::GetArchLODGlobals(&scale);
-        if (!((double)scale <= PLAYER_KEEP_MESH_LOD_SCALE))
+        if (!(scale <= PLAYER_KEEP_MESH_LOD_SCALE))
         {
             flags = 0;
         }
