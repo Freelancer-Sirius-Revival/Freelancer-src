@@ -632,6 +632,17 @@ size_t LogOpenPrompts(const char* when, int stepOrder) {
 // ---------------------------------------------------------------------------
 // Control lookup of mouse_click and wait_control
 // ---------------------------------------------------------------------------
+//
+// With control_lookup = fast a lookup goes on until one way finds the control:
+// - direct: the object in the registry. The mouse goes to its screen point and the game's hover is
+//   checked two frames later.
+// - spiral: points on square rings around the direct point, when another control covers it or its
+//   shape does not reach there.
+// - remembered: without the registry, the point of an earlier click with the same selector.
+// - scan: the step's region at four times the grid spacing, then at the spacing itself
+//   (scan_full). With the registry a scan runs only after kScanAfterSeconds, at every kScanEvery-th
+//   lookup, for the case that the registry and the hover disagree.
+// control_lookup = full scans every point of the step's grid.
 namespace {
 
 constexpr int kCoarseGridFactor = 4;

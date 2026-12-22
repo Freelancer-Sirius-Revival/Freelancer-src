@@ -12,6 +12,21 @@ namespace probe {
 // ---------------------------------------------------------------------------
 // IRenderPipeline, IRPDraw, and IRPVertexBuffer vtable hooks
 // ---------------------------------------------------------------------------
+//
+// InstallPipelineVtableHooks (overlay.cpp) puts these functions into the vtable of RP9's
+// pipeline. Each calls the original.
+// - CreateBuffers gives the game window and the picture size. The input hooks and the watchdog
+//   (max_seconds) start here.
+// - SetPerspective between BeginScene and EndScene marks the frame as a 3D scene frame
+//   (scene_frames, min_scene_frames); splash and loading screens draw without a perspective.
+// - BeginScene, ResetRenderStatesToDefaults and SetRenderState keep wireframe on while the
+//   scenario's fill mode is wireframe (fill_mode).
+// - SetLightEnable and DestroyLight keep the set of lights that are on; every draw call reads its
+//   size (light_count). The game turns on the lights that reach an object before it draws the
+//   object, so the size is the number of lights on that object.
+// - The clear, viewport, transform, texture, state and draw hooks record the frame that
+//   frame_dissect takes apart.
+// SwapBuffers (HookSwapBuffers, overlay.cpp) runs the step machine, the traces and the captures.
 
 namespace {
 
@@ -539,6 +554,8 @@ FnD3d9CreateTexture g_OrigD3d9CreateTexture = nullptr;
 
 FnD3d9CreateCubeTexture g_OrigD3d9CreateCubeTexture = nullptr;
 
+// A D3D9Ex device has no managed pool, which RP9 uses for textures: they become dynamic textures
+// in the default pool.
 HRESULT __stdcall HookD3d9CreateTexture(IDirect3DDevice9* self, UINT w, UINT h, UINT levels,
                                         DWORD usage, D3DFORMAT fmt, D3DPOOL pool,
                                         IDirect3DTexture9** outTex, HANDLE* shared) {
@@ -826,6 +843,10 @@ void SelectRenderDevice() {
 // ---------------------------------------------------------------------------
 // DACOM DirectX9 wrapper factory
 // ---------------------------------------------------------------------------
+//
+// The probe registers a DACOM factory of its own under the name DirectX9, with a higher priority
+// than the one of RP9.dll. When the game creates its pipeline, the wrapper calls RP9's factory and
+// hooks the vtable of the pipeline it gets.
 
 ProbeDirectX9Factory g_ProbeFactory;
 

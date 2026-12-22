@@ -7,6 +7,11 @@ namespace probe {
 // ---------------------------------------------------------------------------
 // Back-buffer BGRA conversion, WIC PNG capture, & Media Foundation MP4 capture
 // ---------------------------------------------------------------------------
+//
+// A capture locks the back buffer before the present, so it needs a lockable back buffer
+// (LOCKABLE_BACKBUFFER, set by the runner) and is not covered by other windows. The alpha of the
+// pictures is opaque. Video frames are scaled down bilinearly and taken at video_fps of real time,
+// or of game time with clock = frames; a slow game gives fewer frames, not a faster clip.
 
 namespace {
 

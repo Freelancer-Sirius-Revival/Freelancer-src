@@ -7,6 +7,14 @@ namespace probe {
 // ---------------------------------------------------------------------------
 // In-process virtual mouse, keyboard, focus, and DirectInput8 hooks
 // ---------------------------------------------------------------------------
+//
+// The game gets the scenario's input inside its own process; the desktop's cursor and keyboard
+// state do not change, and the window needs no focus.
+// - Mouse: DirectInput8Create returns an object whose mouse device has the buttons and movement
+//   of the scenario (buffered and immediate data).
+// - Cursor, held keys and focus: the USER32 functions the game modules import (GetCursorPos,
+//   GetKeyState, GetForegroundWindow, ...) answer from the probe's state.
+// - Keys, characters and mouse moves are window messages to the game window.
 
 namespace {
 

@@ -7,6 +7,12 @@ namespace probe {
 // ---------------------------------------------------------------------------
 // Single-frame draw-call dissection (frame_dissect)
 // ---------------------------------------------------------------------------
+//
+// Records one 3D frame from BeginScene to SwapBuffers: every draw call with its render states,
+// textures, transforms, call stack and the pixels it changed, and the clears and viewport changes
+// between the draws. The stacks leave out the functions of RP9 and the probe; the symbols are from
+// the PDBs of the staged build. At SwapBuffers the draws are grouped into stages and the bundle is
+// written.
 
 namespace {
 
