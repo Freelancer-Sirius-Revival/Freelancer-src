@@ -154,29 +154,20 @@ namespace
 } // namespace
 
 // Retail: 0x0051a210
-void CTurretCamera::Construct()
+CTurretCamera::CTurretCamera()
+    : m_Tether{0.0f, 5.0f, 25.0f}
+    , m_Yaw(0.0f)
+    , m_TargetYaw(0.0f)
+    , m_Pitch(0.0f)
+    , m_TargetPitch(0.0f)
+    , m_YawKeyRate(0.0f)
+    , m_PitchKeyRate(0.0f)
+    , m_KeyRotateRate(0.75f)
+    , m_YawRotateSpeed(2.0f)
+    , m_PitchRotateSpeed(1.5f)
+    , m_AccelSpeed(5.0f)
+    , m_MouseAimTime(0.0f)
 {
-    // Z of the tether goes in first, then X and Y.
-    CHUDCamera::Construct();
-
-    m_Tether.z = 25.0f;
-    m_Tether.x = 0.0f;
-    m_Tether.y = 5.0f;
-
-    m_Yaw = 0.0f;
-    m_TargetYaw = 0.0f;
-    m_Pitch = 0.0f;
-    m_TargetPitch = 0.0f;
-    m_YawKeyRate = 0.0f;
-    m_PitchKeyRate = 0.0f;
-
-    m_KeyRotateRate = 0.75f;       // nothing in the ini can move this
-    m_YawRotateSpeed = 2.0f;
-    m_PitchRotateSpeed = 1.5f;
-    m_AccelSpeed = 5.0f;
-
-    // m_MouseAimTime is not written here: the controller lives in zeroed static storage
-    // (g_SpaceApp).
 }
 
 // With wheel zoom enabled, save the original tether and intercept the wheel before the throttle.

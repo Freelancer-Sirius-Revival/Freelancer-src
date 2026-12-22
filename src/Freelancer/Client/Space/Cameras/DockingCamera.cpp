@@ -32,13 +32,11 @@ namespace
 } // namespace
 
 // Retail: 0x0051ea20
-void CDockingCamera::Construct()
+CDockingCamera::CDockingCamera()
+    : m_FadePending(false)
+    , m_TotalSeconds(0.0f)
+    , m_ElapsedSeconds(0.0f)
 {
-    CGameCamera::Construct();
-
-    m_FadePending = false;
-    m_TotalSeconds = 0.0f;
-    m_ElapsedSeconds = 0.0f;
 }
 
 // Cancel steering and strafing even when the watched object stays the same.

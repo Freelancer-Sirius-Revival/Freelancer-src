@@ -210,19 +210,13 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
 // ---------------------------------------------------------------- the CScriptCamera methods
 
 // Retail: 0x0051e100
-void CScriptCamera::Construct()
+CScriptCamera::CScriptCamera()
+    : m_Script(nullptr)
+    , m_CameraEntity(NO_SCRIPT_ENTITY)
+    , m_ObjectEntity(NO_SCRIPT_ENTITY)
 {
-    // ScriptCamera skips CHUDCamera entirely.
-    CGameCamera::Construct();
-
     m_Name[0] = '\0';
-
     SetIdentity(m_StartTransform.rotation, &m_StartTransform.translation);
-
-    m_Script = nullptr;
-
-    m_CameraEntity = NO_SCRIPT_ENTITY;
-    m_ObjectEntity = NO_SCRIPT_ENTITY;
 }
 
 // Retail: 0x0051dfc0

@@ -1365,7 +1365,6 @@ CHUDTargetBase::CHUDTargetBase()
     , m_ViewPanel(nullptr)
     , m_Expanded(false)
 {
-    m_ViewCamera.Construct();
     m_SubTargetID = SUBOBJ_ID_NONE;
 }
 

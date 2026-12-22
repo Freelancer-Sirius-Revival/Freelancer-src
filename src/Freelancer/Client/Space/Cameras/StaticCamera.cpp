@@ -11,13 +11,6 @@
 #include "Space/Letterbox.h"
 #include "Interface/EventHandler.h"
 
-void StaticCameraConstruct(CStaticCamera* cam)
-{
-    // The controller runs the CGameCamera constructor directly; there is no constructor of its
-    // own, so the class has no fields.
-    cam->Construct();
-}
-
 // Start the letterbox before requesting cinematic invincibility.
 // Retail: 0x0051e920
 bool CStaticCamera::Activate(int const* viewRect4)

@@ -70,8 +70,7 @@ public:
     // or the aspect ratio is off. Both cases emit an FDUMP warning.
     bool Load(const char* cockpitINIPath);
 
-    // CHUDCamera's constructor, then this class's defaults (see the .cpp).
-    void Construct();
+    CThirdPersonCamera();
 
     // The chase-camera solver into `outView`; false (`outView` untouched) when the watcher does not
     // hold a client ship. `reset` seeds the speed tracker, the level axis and the orientation

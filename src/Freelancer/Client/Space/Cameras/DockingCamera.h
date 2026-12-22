@@ -38,7 +38,7 @@ private:
     float         m_ElapsedSeconds;    // ctor writes 0
 
 public:
-    void Construct();
+    CDockingCamera();
 
     // A non-virtual method. Arms the countdown: the sequence is `seconds` long, and the elapsed
     // counter starts at 0.1 rather than zero.

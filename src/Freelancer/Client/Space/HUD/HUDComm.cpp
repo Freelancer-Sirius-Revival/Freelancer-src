@@ -1502,7 +1502,6 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));
-    m_Camera.Construct();
 
     CWin3D::Reparent(this, nullptr);
     Win3DRegister(this);

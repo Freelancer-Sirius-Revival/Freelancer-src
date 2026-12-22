@@ -81,8 +81,8 @@ struct CSpaceCamera : ICamera
     // The view jumped this frame: set on a hard cut, cleared after the scene draw.
     bool Cut;
 
-    // Explicit field initialization; the C++ object already owns its vptr.
-    void Construct();
+    // A camera at the origin with a horizontal half-angle of 35 degrees and an aspect of 4:3.
+    CSpaceCamera();
 
     // A NON-virtual method. Takes the HALF horizontal angle in degrees, stores it in
     // HalfFovXDeg, derives the vertical half-angle in FovYDeg through the live aspect and

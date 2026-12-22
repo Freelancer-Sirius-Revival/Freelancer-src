@@ -149,30 +149,17 @@ namespace
 } // namespace
 
 // Retail: 0x0051b2f0
-void CGameCamera::Construct()
+CGameCamera::CGameCamera()
+    : m_BaseHalfFovXDeg(GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG)
+    , m_Flags(0)
 {
-    CSpaceCamera::Construct();
-
-    m_Flags = (unsigned char)(m_Flags & ~(GAME_CAMERA_CLEAR_COLOUR | GAME_CAMERA_CLEAR_DEPTH));
-
-    // The resting half-FOV is cached BEFORE it is applied, through the base's non-virtual
-    // setter rather than the virtual one.
-    m_BaseHalfFovXDeg = GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG;
-    CSpaceCamera::SetHalfFovX(GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG);
+    SetHalfFovX(GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG);
 
     for (int i = 0; i < 3; ++i)
     {
         m_Velocity[i] = 0.0f;
         m_LastPosition[i] = 0.0f;
     }
-
-    // The m_ClearColor bytes are left as they are.
-}
-
-// Retail: 0x0051ca80
-void CHUDCamera::Construct()
-{
-    CGameCamera::Construct();
 }
 
 // Retail: 0x0051b3b0

@@ -350,7 +350,6 @@ CShipViewControl::CShipViewControl()
     // m_ObjectYpr, m_ScreenRect and m_Lights[3..7] are not written.
     m_ShipID.Clear();
     m_ShipHolder.Construct();
-    m_Camera.Construct();
     m_Ambient[3] = 0;
     m_Ambient[2] = 0;
     m_Ambient[1] = 0;

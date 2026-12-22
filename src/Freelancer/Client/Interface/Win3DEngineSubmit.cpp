@@ -38,16 +38,6 @@ namespace
     // A colour byte times BYTE_TO_UNIT gives the 0..1 channel of a material parameter.
     constexpr float BYTE_TO_UNIT = 1.0f / 255.0f;
 
-    // No exit-time destructor: nothing needs undoing for CSpaceCamera.
-    struct Win3DSceneCameraStaticInit
-    {
-        Win3DSceneCameraStaticInit()
-        {
-            g_Win3DSceneCamera.Construct();
-        }
-    };
-    Win3DSceneCameraStaticInit s_Win3DSceneCameraStaticInit;
-
     IRenderPipeline* GetPipe()
     {
         return DALib::g_Pipeline;

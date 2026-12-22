@@ -23,8 +23,7 @@ private:
     Vector m_ViewPosition;  // [RearViewCamera] view_position, default (0, 5, 20)
 
 public:
-    // Chains to the HUDCamera ctor and then plants the default view position (0, 5, 20).
-    void Construct();
+    CRearViewCamera();
 
     // Taking the cockpit ini path. Reads the single key
     // [RearViewCamera] view_position and warns about the obsolete [RearView] section. Returns false

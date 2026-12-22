@@ -38,8 +38,6 @@ CUIWinDeform::CUIWinDeform()
     , PoseZ(-5.0f)
     , PoseHeight(-1.0f)
 {
-    Camera.Construct();
-
     // The preview camera takes the Win3D scene camera's viewport, near / far and half
     // horizontal fov.
     CSpaceCamera* const scene = Win3DGetCamera();

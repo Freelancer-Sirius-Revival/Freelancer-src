@@ -47,9 +47,7 @@ private:
 
 public:
 
-    // Chains to the CHUDCamera constructor, then plants the defaults (m_KeyRotateRate gets
-    // 0.75f, which no ini key can change).
-    void Construct();
+    CTurretCamera();
 
     // The turret view -- the watched ship's orientation turned by the eased yaw (m_Yaw) and
     // pitch (m_Pitch), shaken, and the tether (m_Tether) through it onto the ship's position,

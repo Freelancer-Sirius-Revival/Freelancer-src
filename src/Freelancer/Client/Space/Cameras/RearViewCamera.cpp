@@ -25,13 +25,9 @@ namespace
 } // namespace
 
 // Retail: 0x0051ad30
-void CRearViewCamera::Construct()
+CRearViewCamera::CRearViewCamera()
+    : m_ViewPosition{0.0f, 5.0f, 20.0f}
 {
-    CHUDCamera::Construct();
-
-    m_ViewPosition = {0.0f, 5.0f, 20.0f};
-
-    // The input handler is CHUDCamera's.
 }
 
 // Retail: 0x0051ad70

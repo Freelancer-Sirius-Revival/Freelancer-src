@@ -47,9 +47,7 @@ private:
     bool m_JustAttached;              // ctor and attach set it, the update clears it
 
 public:
-    // Chains to the CHUDCamera constructor, builds the mesh holder, then plants three
-    // identity transforms.
-    void Construct();
+    CFirstPersonCamera();
 
     // Releases the cockpit mesh holder (destroys the engine instance, drops both material-cache
     // slots). Called by the space teardown.

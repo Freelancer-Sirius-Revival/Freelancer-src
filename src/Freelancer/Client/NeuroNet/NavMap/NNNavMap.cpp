@@ -444,8 +444,6 @@ NavMapItem::~NavMapItem()
 // Retail: 0x0048de20
 CNNNavMap::CNNNavMap()
 {
-    m_Camera.Construct();
-
     m_ShipMarkerSize = 5000.0f;
     m_WaypointMarkerSize = 4500.0f;
 

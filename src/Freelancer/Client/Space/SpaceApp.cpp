@@ -230,18 +230,6 @@ CSpaceApp g_SpaceApp;
 // Retail: 0x00549300
 CSpaceApp::CSpaceApp()
 {
-    // The CEventHandler base is constructed before this body.
-
-    // The eight cameras, in this order.
-    m_FirstPerson.Construct();
-    m_ThirdPerson.Construct();
-    m_Turret.Construct();
-    m_RearView.Construct();
-    m_Death.Construct();
-    m_Script.Construct();
-    StaticCameraConstruct(&m_Static);
-    m_Docking.Construct();
-
     m_CameraReady = false;
     m_ActiveCamera = nullptr;
     m_PlayerLostHandled = false;

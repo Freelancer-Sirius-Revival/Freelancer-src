@@ -117,11 +117,8 @@ namespace
 } // namespace
 
 // Retail: 0x00517180
-void CFirstPersonCamera::Construct()
+CFirstPersonCamera::CFirstPersonCamera()
 {
-    CHUDCamera::Construct();
-
-    // Constructs the cockpit mesh holder in place.
     m_Mesh.Construct();
 
     // Three transforms, each a zero position and an identity matrix.

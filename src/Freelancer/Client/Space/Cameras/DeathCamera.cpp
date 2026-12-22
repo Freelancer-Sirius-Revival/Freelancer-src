@@ -89,15 +89,12 @@ namespace
     }
 } // namespace
 
-void CDeathCamera::Construct()
+CDeathCamera::CDeathCamera()
+    : DriftSpeed(DEATH_DRIFT_SPEED)
+    , ShakeDuration(DEATH_SHAKE_DURATION)
+    , DriftDamping(DEATH_DRIFT_DAMPING)
+    , MaxDriftSpeed(DEATH_MAX_DRIFT_SPEED)
 {
-    CGameCamera::Construct();
-
-    // Four floats and nothing else; the header says what stays uninitialised.
-    DriftSpeed = DEATH_DRIFT_SPEED;
-    ShakeDuration = DEATH_SHAKE_DURATION;
-    DriftDamping = DEATH_DRIFT_DAMPING;
-    MaxDriftSpeed = DEATH_MAX_DRIFT_SPEED;
 }
 
 // Capture the starting velocity for drift. The death sequence supplies the shake timer.

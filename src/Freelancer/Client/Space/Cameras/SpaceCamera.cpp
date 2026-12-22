@@ -218,10 +218,9 @@ void CSpaceCamera::SetViewportEx(const int* viewRect4, int)
 }
 
 // Retail: 0x0040f150
-void CSpaceCamera::Construct()
+CSpaceCamera::CSpaceCamera()
 {
-    // No memset: exactly the fields below are written, and ScreenCenterX/Y, the viewport and the
-    // pad bytes are left as the storage held them -- SetViewport() fills those in.
+    // ScreenCenterX, ScreenCenterY and the viewport are set by SetViewport().
     TransformSetIdentity(WorldXform);
     TransformSetIdentity(ViewXform);
 

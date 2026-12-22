@@ -82,8 +82,7 @@ protected:
     unsigned char  m_ClearColor[3];    // R, G, B bytes, read by Clear()
 
 public:
-    // Field initialisation only; C++ construction owns the vptrs.
-    void Construct();
+    CGameCamera();
 
     // The space frame's per-camera preamble, called right before the camera's DrawScene().
     // Advances the letterbox with the capped frame time, runs Clear() when m_Flags has either
@@ -134,8 +133,6 @@ struct CHUDCamera : CGameCamera, CEventHandler
     bool OnEvent(unsigned msgID) override;
 
 public:
-    void Construct();
-
     // The Deactivate() of all four cockpit cameras: unregister the event handler from every
     // command, then CHUDCamera's own Deactivate(). Each cockpit camera overrides Deactivate with
     // this shared body.

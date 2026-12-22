@@ -236,10 +236,8 @@ const char* ThirdPersonCameraGetName()
 }
 
 // Retail: 0x00518600
-void CThirdPersonCamera::Construct()
+CThirdPersonCamera::CThirdPersonCamera()
 {
-    CHUDCamera::Construct();
-
     m_HardpointPos = {0.0f, 0.0f, 0.0f};
 
     // The look offset {0, 7, 60}.

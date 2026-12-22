@@ -117,8 +117,8 @@ private:
     Transform                  m_StartTransform;
 
 public:
-    // Runs the CGameCamera constructor, then sets the camera to no script.
-    void Construct();
+    // A camera without a script.
+    CScriptCamera();
 
     // Points the camera at an object, under a script name, from a starting transform.
     // Every argument is optional:

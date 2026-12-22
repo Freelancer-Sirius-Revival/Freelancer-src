@@ -114,7 +114,6 @@ CNNStaticControl::CNNStaticControl()
     , m_ForceRadius(0.0f)
     , m_RotationSpeed(0.0f)
 {
-    m_Camera.Construct();
     m_StartYpr = {0.0f, 0.0f, 0.0f};
     m_MeshColour = {0, 0, 0, 0};
     m_WireColour = {0, 0, 0, 0};
