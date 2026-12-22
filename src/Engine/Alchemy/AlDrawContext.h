@@ -11,21 +11,12 @@
 
 #include "AlchemyInternal.h"
 
+#include <vector>
+
 struct ICamera;
 
 namespace AlchemyImpl
 {
-    // Four {head, tail, count} records. The list is intrusive: EnqueueAppearanceToList links
-    // the appearance itself through CGenericFXObjectBase::m_BatchPrev / BatchNext, with no
-    // AddRef. The records are zeroed at load and by BeginDraw when the batcher is on, never
-    // by the flush.
-    struct BatchList
-    {
-        IGenericFx* Head;
-        IGenericFx* Tail;
-        unsigned long Count;
-    };
-
     struct AlchemyVertex;
 
     // The draw context of one billboard class (six globals, see g_BeamDrawContext and its
@@ -123,7 +114,9 @@ namespace AlchemyImpl
     extern bool g_UseDynamicVB;
     extern bool g_CopyToDynamicVB;
 
-    extern BatchList g_BatchLists[];
+    // The appearances whose particles EndDraw draws together, one list per class. The lists hold no
+    // references. With the batcher on, BeginDraw empties them.
+    extern std::vector<IGenericFx*> g_BatchLists[];
 
     // The six draw contexts and the VB handle AlDrawContext::Begin fetches for all of them.
     extern AlDrawContext g_BeamDrawContext;

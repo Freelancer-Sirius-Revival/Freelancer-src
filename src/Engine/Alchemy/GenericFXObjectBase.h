@@ -358,10 +358,6 @@ namespace AlchemyImpl
         // Read-only head of this instance's particle list.
         const PooledParticle* GetFirstInstanceParticle() const { return m_InstanceListHead; }
 
-        // The batch-list link the batch list writes and walks. See BatchList
-        // (AlDrawContext.h). The original also keeps a previous link that nothing reads.
-        IGenericFx* BatchNext = nullptr;
-
         // The node-base half of every class's archetype copy: m_Duration = the archetype's
         // Node_LifeSpan; the own property set is Released and the archetype's copied and
         // AddRef'd, so the clone shares the archetype's property set. The billboard set

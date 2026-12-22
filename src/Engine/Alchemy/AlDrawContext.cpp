@@ -63,7 +63,7 @@ namespace AlchemyImpl
     bool g_CopyToDynamicVB = true;
 
 
-    BatchList g_BatchLists[BATCH_LIST_COUNT] = {};
+    std::vector<IGenericFx*> g_BatchLists[BATCH_LIST_COUNT];
 
 
     // One draw context per billboard class, zero-initialised.
@@ -304,75 +304,44 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The four records zeroed, as at load and in BeginDraw. The list holds no references
-    // (EnqueueAppearanceToList does not AddRef), so there is nothing to release.
     void ClearBatchLists()
     {
-        for (BatchList& list : g_BatchLists)
-            list = BatchList();
+        for (std::vector<IGenericFx*>& list : g_BatchLists)
+            list.clear();
     }
 
-    // Helpers local to this file.
-    namespace
-    {
-        CGenericFXObjectBase* BatchLinksOf(IGenericFx* appearance)
-        {
-            return static_cast<CGenericFXObjectBase*>(appearance);
-        }
-    } // namespace
-
-    // Also the body of IAlchemy::EnqueueAppearance: append to list[listIndex] through the
-    // appearance's own links. No bounds check, no AddRef.
+    // Also the body of IAlchemy::EnqueueAppearance. listIndex must be below BATCH_LIST_COUNT.
     // Retail: 0x06201c70
     Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance)
     {
-        BatchList& list = g_BatchLists[listIndex];
-        IGenericFx* node = AsFXNode(appearance);
-        IGenericFx* oldTail = list.Tail;
-        list.Tail = node;
-        if (oldTail == nullptr)
-            list.Head = node;
-        else
-            BatchLinksOf(oldTail)->BatchNext = node;
-        BatchLinksOf(node)->BatchNext = nullptr;
-        list.Count += 1;
+        g_BatchLists[listIndex].push_back(AsFXNode(appearance));
         return GR_OK;
     }
 
-    // Called from EndDraw when the batcher is on. For each of the four lists with a head:
-    // sum the queued vertex and index counts over the list (the locals zeroed before each
-    // call), BeginBatchedDraw on the head (result ignored), FillBatchedGeometry on every
-    // member, head first, then EndBatchedDraw on the head. The lists are not cleared here;
-    // BeginDraw clears them.
+    // Draws each list with one draw call, which its first appearance begins and ends. EndDraw calls
+    // it when the batcher is on.
     // Retail: 0x06201cc0
     void FlushAppearanceBatches()
     {
-        for (const BatchList& list : g_BatchLists)
+        for (const std::vector<IGenericFx*>& list : g_BatchLists)
         {
-            IGenericFx* const head = list.Head;
-            if (head == nullptr)
+            if (list.empty())
                 continue;
             unsigned long totalVerts = 0;
             unsigned long totalIndices = 0;
-            IGenericFx* member = head;
-            while (member != nullptr)
+            for (IGenericFx* appearance : list)
             {
                 unsigned long verts = 0;
                 unsigned long indices = 0;
-                member->GetQueuedVertCount(&verts);
-                member->GetQueuedIndexCount(&indices);
+                appearance->GetQueuedVertCount(&verts);
+                appearance->GetQueuedIndexCount(&indices);
                 totalVerts += verts;
                 totalIndices += indices;
-                member = BatchLinksOf(member)->BatchNext;
             }
-            head->BeginBatchedDraw(totalVerts, totalIndices);
-            member = head;
-            while (member != nullptr)
-            {
-                member->FillBatchedGeometry();
-                member = BatchLinksOf(member)->BatchNext;
-            }
-            head->EndBatchedDraw();
+            list.front()->BeginBatchedDraw(totalVerts, totalIndices);
+            for (IGenericFx* appearance : list)
+                appearance->FillBatchedGeometry();
+            list.front()->EndBatchedDraw();
         }
     }
 } // namespace AlchemyImpl
