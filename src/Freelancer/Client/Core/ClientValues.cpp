@@ -88,7 +88,7 @@ int ClientValueGet(char const* name, char* buffer, unsigned int capacity)
     char text[64];
     if (value->Kind == VALUE_FLOAT)
     {
-        sprintf_s(text, sizeof(text), "%.7g", (double)*value->Number);
+        sprintf_s(text, sizeof(text), "%.7g", *value->Number);
     }
     else
     {

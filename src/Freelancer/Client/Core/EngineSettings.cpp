@@ -181,7 +181,7 @@ void UpdateAudioFocus(bool active)
 {
     float const volume = InactiveVolume();
     long const offset = active || volume <= 0.0f || volume >= 1.0f
-                            ? 0 : (long)std::round(2000.0 * std::log10((double)volume));
+                            ? 0 : (long)std::round(2000.0 * std::log10(volume));
     auto const effects = FindSetter<decltype(&SoundManagerSetFocusOffset)>(
         "SoundManager.dll", "SoundManagerSetFocusOffset");
     auto const music = FindSetter<decltype(&SoundStreamerSetFocusOffset)>(

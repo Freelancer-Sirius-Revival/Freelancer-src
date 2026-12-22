@@ -455,20 +455,17 @@ bool RenderMgrApplyGamma()
 // Retail: 0x004244e0
 void ApplyGammaRampOption(float value)
 {
-    // A value below 0 (or unordered) does nothing; the add is done in double.
-    if (!(value >= 0.0f))
+    // A value below 0 does nothing.
+    if (value < 0.0f)
         return;
-    g_RenderGamma = (float)((double)value + s_GammaMin);
+    g_RenderGamma = (float)(value + s_GammaMin);
     RenderMgrApplyGamma();
 }
 
 // Retail: 0x00424630
 void ApplyDitherControlOption(float value)
 {
-    // Below DITHER_OPTION_ON (or unordered) stores 0; the compare is in double.
-    g_RenderDither = true;
-    if (!((double)value >= DITHER_OPTION_ON))
-        g_RenderDither = false;
+    g_RenderDither = value >= DITHER_OPTION_ON;
 }
 
 // Retail: 0x004246d0

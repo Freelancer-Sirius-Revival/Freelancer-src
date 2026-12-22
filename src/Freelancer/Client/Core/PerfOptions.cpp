@@ -36,6 +36,7 @@
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -134,9 +135,8 @@ namespace
     // Retail: 0x005b4bd0
     void ApplySoundLevelOfDetail(float value)
     {
-        // floor(2 * (1 - v)) in double, as on the x87 stack.
         s_Slots[PERF_SLOT_SOUND_LEVEL_OF_DETAIL] = value;
-        SetClientSoundLOD((int)floor(2.0 * (1.0 - (double)value)));
+        SetClientSoundLOD((int)floor(2.0 * (1.0 - value)));
     }
 
     // Retail: 0x005b6240
@@ -160,8 +160,7 @@ namespace
     // Retail: 0x005b3870
     void ApplyMaxSubmittedSounds(float value)
     {
-        // The product and sum stay on the x87 stack, so they are not rounded to float.
-        s_MaxSubmittedSounds = (int)((double)value * 100.0 + 0.5);
+        s_MaxSubmittedSounds = (int)(value * 100.0 + 0.5);
     }
 
     // Retail: 0x005b37e0
@@ -186,29 +185,23 @@ namespace
 
     // Retail: 0x0054c3e0
     void ApplySpaceDustDetail(float value) { s_SpaceDustDetail = value; }
-    // Subtracted from the double 1.0.
     // Retail: 0x004f7090
     void ApplyGenericEffectPerf(float value)
     {
-        s_GenericEffectPerf = (float)(1.0 - (double)value);
+        s_GenericEffectPerf = 1.0f - value;
     }
-    // Update existing suns using the quality before rounding it to float.
     // Retail: 0x00510bf0
     void ApplySunEffect(float value)
     {
-        // 1.33333 is a double constant, not 4/3. The loop uses the unrounded q.
-        double q = (double)value * 1.33333;
-        if (q > 1.0)
-            q = 1.0;
-        g_SunEffectQuality = (float)q;
+        g_SunEffectQuality = std::min<float>(value * 1.33333f, 1.0f);
 
-        // Every star of GetStarSphereList: its sun body's LOD reduction becomes
-        // ftol(max LOD * (1.0f - q) + 0.5f).
-        double const keep = 1.0 - q;
+        // Every star of GetStarSphereList: its sun body drops the share of its LODs that the
+        // quality leaves out, rounded.
+        float const dropped = 1.0f - g_SunEffectQuality;
         for (CStarSphere* const star : GetStarSphereList())
         {
             SunEffectBody* const body = star->GetSunBody();
-            body->SetLODReduction((int)((double)body->GetMaxLOD() * keep + 0.5));
+            body->SetLODReduction((int)(body->GetMaxLOD() * dropped + 0.5f));
         }
     }
 
@@ -219,9 +212,7 @@ namespace
     {
         if (DALib::g_MaterialLib == nullptr)
             return;
-        unsigned long enabled = 1;
-        if (!((double)value > PERF_OPTION_ON))
-            enabled = 0;
+        unsigned long enabled = value > PERF_OPTION_ON ? 1 : 0;
         DALib::g_MaterialLib->SetGlobalRecordValue(recordIndex, &enabled);
         DALib::g_MaterialLib->ResolveTexturesGroup(ALL_MATERIAL_GROUPS, 0.0f);
     }
@@ -280,12 +271,10 @@ namespace
         if (pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &vidMem) >= 0)
             lowVidMem = ((vidMem & WHOLE_MEGABYTES_MASK) < LOW_VIDEO_MEMORY_BYTES) ? 1 : 0;
 
-        // Each flag is "v > double constant".
-        double const v = (double)value;
-        int const highDetail = (v > FULL_SIZE_TEXTURES_ON && lowVidMem == 0) ? 1 : 0;
-        int const allow32BitTextures = (v > TEXTURES_32_BIT_ON) ? 1 : 0;
-        unsigned long detailTextures = (v > DETAIL_TEXTURES_ON) ? 1 : 0;
-        unsigned long emissiveTextures = (v > EMISSIVE_TEXTURES_ON) ? 1 : 0;
+        int const highDetail = (value > FULL_SIZE_TEXTURES_ON && lowVidMem == 0) ? 1 : 0;
+        int const allow32BitTextures = (value > TEXTURES_32_BIT_ON) ? 1 : 0;
+        unsigned long detailTextures = (value > DETAIL_TEXTURES_ON) ? 1 : 0;
+        unsigned long emissiveTextures = (value > EMISSIVE_TEXTURES_ON) ? 1 : 0;
 
         if (DALib::g_MaterialLib != nullptr)
         {
@@ -329,17 +318,10 @@ namespace
     // Retail: 0x005b4560
     void ApplyLevelOfDetail(float value)
     {
-        // A NaN v is not low.
-        bool const low = (double)value < LOW_LEVEL_OF_DETAIL;
+        bool const low = value < LOW_LEVEL_OF_DETAIL;
         s_LevelOfDetailLow = low;
-
-        // All on the x87 stack in double constants, then rounded once to float.
-        double scale = 0.0;
-        if (low)
-            scale = (double)value * (4.0 / 3.0) * 0.5 + 0.5;
-        else
-            scale = ((double)value - LOW_LEVEL_OF_DETAIL) * 4.0 + 1.0;
-        s_LevelOfDetailScale = (float)scale;
+        s_LevelOfDetailScale = (float)(low ? value * (4.0 / 3.0) * 0.5 + 0.5
+                                           : (value - LOW_LEVEL_OF_DETAIL) * 4.0 + 1.0);
 
         Archetype::SetArchLODGlobals(low, s_LevelOfDetailScale);
 
@@ -639,7 +621,7 @@ void SavePerfOptions(char const* fileName)
     if (file == nullptr)
         return;
 
-    fprintf(file, "[PerfVersion]\nversion=%g\n", (double)PERF_OPTIONS_VERSION);
+    fprintf(file, "[PerfVersion]\nversion=%g\n", PERF_OPTIONS_VERSION);
     fprintf(file, "SkipMachineWarnings=%s\n\n", s_SkipMachineWarnings ? "TRUE" : "FALSE");
     fprintf(file, "[PerfCount]\ncount=%g\n\n", (double)OPTION_COUNT);
     fprintf(file, "[PerfOptions]\n");
@@ -647,7 +629,7 @@ void SavePerfOptions(char const* fileName)
     {
         // Only options applied at least once (not PERF_OPTION_NOT_APPLIED) are written.
         if (s_Options[index].Applied >= 0.f)
-            fprintf(file, "%s = %.2f\n", s_Options[index].Name, (double)s_Options[index].Applied);
+            fprintf(file, "%s = %.2f\n", s_Options[index].Name, s_Options[index].Applied);
     }
     // Always written, from the options object; the size is the resolution of the options, which
     // the borderless window keeps while it runs at its monitor's size.

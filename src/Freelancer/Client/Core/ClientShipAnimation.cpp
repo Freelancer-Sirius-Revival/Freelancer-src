@@ -29,7 +29,7 @@ namespace
     constexpr unsigned long PLAYBACK_FAILED = 0xffffffff;
 
     // A run ends this long after the script's length, so the last frame is evaluated.
-    constexpr double SCRIPT_END_MARGIN_SECONDS = 0.5;
+    constexpr float SCRIPT_END_MARGIN_SECONDS = 0.5f;
 } // namespace
 
 // Variables local to this file.
@@ -108,7 +108,7 @@ void ClientShipAnimationsUpdate(float deltaSeconds)
     {
         if (!playback.Running)
             continue;
-        playback.Remaining = (float)((double)playback.Remaining - deltaSeconds);
+        playback.Remaining -= deltaSeconds;
         if (playback.Remaining > 0.0f)
             continue;
         // The run is over; the pose stays.
@@ -153,7 +153,6 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
     if (!playback.Running)
         AnimDB::Add(playback.ID);
     playback.Running = true;
-    playback.Remaining =
-        (float)((double)DALib::g_Anim->GetScriptDuration(playback.ID) + SCRIPT_END_MARGIN_SECONDS);
+    playback.Remaining = DALib::g_Anim->GetScriptDuration(playback.ID) + SCRIPT_END_MARGIN_SECONDS;
     return forward ? SHIP_ANIMATION_FORWARD : SHIP_ANIMATION_BACKWARD;
 }

@@ -29,15 +29,14 @@ inline double WidescreenHorPlusScale(long long viewportWidth)
         return 1.0;
     if (surfaceWidth * 3 <= surfaceHeight * 4)
         return 1.0;
-    return ((double)surfaceWidth * 3.0) / ((double)surfaceHeight * 4.0);
+    return (surfaceWidth * 3.0) / (surfaceHeight * 4.0);
 }
 
 // The surface width a 4:3 screen of the same height would have: the full surface width divided
 // by its Hor+ factor. For code that relates a 4:3 angle to a pixel width.
 inline double WidescreenEquivalentSurfaceWidth()
 {
-    double const surfaceWidth = (double)g_RenderSurfaceWidth;
-    return surfaceWidth / WidescreenHorPlusScale((long long)g_RenderSurfaceWidth);
+    return g_RenderSurfaceWidth / WidescreenHorPlusScale((long long)g_RenderSurfaceWidth);
 }
 
 // The desktop mode as the registry holds it (not the mode the game may have switched to).

@@ -81,7 +81,7 @@ namespace
     // Retail: 0x0042d770
     void TickFrameTimer()
     {
-        const double minFrameSeconds = 1.0 / (double)s_FpsCap;
+        const double minFrameSeconds = 1.0 / s_FpsCap;
         double dt = 0.0;
         while (true)
         {
@@ -102,8 +102,7 @@ namespace
 
         s_FrameDtRaw = dt;
 
-        const double maxFrameSeconds = 1.0 / (double)MIN_FPS;
-        // x87 compare: keep dt only when dt < max; max otherwise, including a NaN dt.
+        const double maxFrameSeconds = 1.0 / MIN_FPS;
         s_FrameDtCapped = (dt < maxFrameSeconds) ? dt : maxFrameSeconds;
 
         s_ElapsedTime += s_FrameDtCapped;
@@ -113,7 +112,7 @@ namespace
         if (s_FpsWindow > FPS_WINDOW_SECONDS)
         {
             // Seconds per frame, not frames per second.
-            s_AvgFrameTime = s_FpsWindow / (double)s_FpsWindowFrames;
+            s_AvgFrameTime = s_FpsWindow / s_FpsWindowFrames;
             s_FpsWindowFrames = 0;
             s_FpsWindow = 0.0;
         }

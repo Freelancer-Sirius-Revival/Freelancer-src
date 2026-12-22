@@ -83,8 +83,7 @@ namespace
             desktopWidth * 3 < desktopHeight * 4)
             return modes;
 
-        double const desktopAspect =
-            (double)desktopWidth / (double)desktopHeight;
+        double const desktopAspect = (double)desktopWidth / desktopHeight;
         unsigned int count = 0;
         DALib::g_Pipeline->GetDisplayModeCount(&count);
         for (unsigned int index = 0; index < count; ++index)
@@ -94,8 +93,7 @@ namespace
                 continue;
             if (mode.Width < MIN_MODE_WIDTH || mode.Height < MIN_MODE_HEIGHT)
                 continue;
-            double const aspect =
-                (double)mode.Width / (double)mode.Height;
+            double const aspect = (double)mode.Width / mode.Height;
             if (fabs(aspect / desktopAspect - 1.0) > PREF_DESKTOP_ASPECT_TOLERANCE)
                 continue;
             if (windowed && !FitsWorkArea(mode.Width, mode.Height))
