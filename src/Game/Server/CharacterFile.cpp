@@ -270,10 +270,8 @@ void LoadEquipKey(INIReader& reader, PlayerData::SavedCharacter& record,
     if (Archetype::GetEquipment(item.ArchID) == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
-                "%s(%d) : *** ERROR: %s: [Player] %s = %s names no equipment; the item is left "
-                "out\n",
-                __FILE__, __LINE__, reader.GetFileName(), reader.GetNamePtr(),
-                reader.GetValueString(0));
+                "%s(%d) : *** ERROR: [Player] %s = %s names no equipment; the item is left out\n",
+                __FILE__, __LINE__, reader.GetNamePtr(), reader.GetValueString(0));
         return;
     }
     item.SetID(record.EquipIDGenerator.CreateEquipID());
