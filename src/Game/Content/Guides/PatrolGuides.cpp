@@ -84,10 +84,9 @@ namespace
     // Every member's id not yet in ids appended.
     void AddMemberIDs(std::vector<unsigned int>* ids, std::vector<CContentShipBase*> const& members)
     {
-        for (std::vector<CContentShipBase*>::const_iterator member = members.begin();
-             member != members.end(); ++member)
+        for (CContentShipBase* member : members)
         {
-            unsigned int const memberID = (*member)->SpaceObjID;
+            unsigned int const memberID = member->SpaceObjID;
             AppendUnique(ids, memberID);
         }
     }
@@ -483,16 +482,15 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID,
 // Retail: 0x06f0dbd0
 GuideRouteStatus CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
 {
-    for (std::list<CObjListDirective*>::iterator it = out->begin(); it != out->end(); ++it)
-        (*it)->Release();
+    for (CObjListDirective* directive : *out)
+        directive->Release();
     out->clear();
     if (out != &m_Directives.Items)
         *out = m_Directives.Items;
-    for (std::list<CObjListDirective*>::iterator it = out->begin(); it != out->end(); ++it)
-        (*it)->AddRef();
-    for (std::list<CObjListDirective*>::iterator it = m_Directives.Items.begin();
-         it != m_Directives.Items.end(); ++it)
-        (*it)->Release();
+    for (CObjListDirective* directive : *out)
+        directive->AddRef();
+    for (CObjListDirective* directive : m_Directives.Items)
+        directive->Release();
     m_Directives.Items.clear();
     return GetStatus();
 }
@@ -816,18 +814,17 @@ void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
     m_Cargo = nullptr;
     FactionScanLevel bestLevel = SCAN_LEVEL_LOW;
     float bestSpace = -1.0f;
-    for (std::vector<FactionScanCargo>::const_iterator wanted = props->ScanForCargo.begin();
-         wanted != props->ScanForCargo.end(); ++wanted)
+    for (FactionScanCargo const& wanted : props->ScanForCargo)
     {
-        EquipDesc* found = cargo->TraverseEquipmentType(wanted->Archetype, nullptr);
+        EquipDesc* found = cargo->TraverseEquipmentType(wanted.Archetype, nullptr);
         if (found == nullptr)
             continue;
         float const space = (float)found->GetCargoSpaceOccupied();
-        if (wanted->Level > bestLevel ||
-            (wanted->Level == bestLevel && space > bestSpace))
+        if (wanted.Level > bestLevel ||
+            (wanted.Level == bestLevel && space > bestSpace))
         {
             bestSpace = space;
-            bestLevel = wanted->Level;
+            bestLevel = wanted.Level;
             m_Cargo = found;
         }
     }

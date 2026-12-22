@@ -592,11 +592,11 @@ bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
 {
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, m_Ship->GetFormationID());
-    for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end(); ++it)
+    for (CContentShipBase* member : members)
     {
-        if ((*it)->SpaceObjID == m_Ship->SpaceObjID)
+        if (member->SpaceObjID == m_Ship->SpaceObjID)
             continue;
-        if (!(*it)->IsInTradeLane())
+        if (!member->IsInTradeLane())
             continue;
         // The seconds of one wait.
         constexpr float FORMATION_WAIT_SECONDS = 1.0f;
@@ -924,9 +924,9 @@ void CWanderGuide::Start()
         for (;;)
         {
             bool seen = false;
-            for (std::vector<int>::iterator it = used.begin(); it != used.end(); ++it)
+            for (int usedIndex : used)
             {
-                if (*it == (index & (WANDER_POINT_COUNT - 1)))
+                if (usedIndex == (index & (WANDER_POINT_COUNT - 1)))
                 {
                     seen = true;
                     break;

@@ -347,9 +347,9 @@ bool CGotoGuide::IsTargetOnPath(int kind, unsigned int objectID)
     std::vector<TradeLaneRing> rings;
     if (!system->GetTradeLaneRingsByRing(&objectID, &rings))
         return false;
-    for (std::vector<TradeLaneRing>::iterator ring = rings.begin(); ring != rings.end(); ++ring)
+    for (TradeLaneRing const& ring : rings)
     {
-        if (ring->ObjectID == leg.ObjectA || ring->ObjectID == leg.ObjectB)
+        if (ring.ObjectID == leg.ObjectA || ring.ObjectID == leg.ObjectB)
             return true;
     }
     return false;
