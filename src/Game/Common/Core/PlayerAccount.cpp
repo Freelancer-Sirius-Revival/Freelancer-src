@@ -1,11 +1,9 @@
-// CPlayerAccount: the MD5-hashed player account kept in the registry, and its text key.
-//
-// CMD5Hash is in DALib (src/Engine/DALib/MD5Hash.cpp), not duplicated here.
+// CPlayerAccount, the account of a player in the registry and its text key.
 //
 // Retail: Common.dll, class CPlayerAccount.
 
-#pragma comment(lib, "winmm.lib")  // For timeGetTime()
-#pragma comment(lib, "rpcrt4.lib") // For UuidCreate() in SeedMachineHash
+#pragma comment(lib, "winmm.lib")
+#pragma comment(lib, "rpcrt4.lib")
 
 #include "Common/PlayerAccount.h"
 #include "DALib/MD5Hash.h"
@@ -26,17 +24,12 @@ namespace
 {
     const char ACCOUNT_KEY_PATH[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
 
-    // A text key is the MD5 text "%08x-%08x-%08x-%08x", a '-', and four check characters: the
-    // last four of the MD5 text of the first part. The registry value is read with room for
-    // the terminator.
+    // A text key is an MD5 as text, a '-' and the last four characters of the MD5 of that text.
     const int MD5_TEXT_LENGTH = 0x23;
     const int TEXT_KEY_CHECK_OFFSET = MD5_TEXT_LENGTH + 1;
     const DWORD TEXT_KEY_READ_BYTES = TEXT_KEY_CHECK_OFFSET + 4 + 1;
-    // The bytes of an MD5 digest.
     const int MD5_DIGEST_BYTES = 0x10;
 
-    // The tail the text-key checksum uses: str + strlen(str) - 4, the last four characters
-    // of an MD5 text.
     const char* LastFourChars(const char* str)
     {
         return str + strlen(str) - 4;
@@ -52,9 +45,8 @@ namespace
         return true;
     }
 
-    // Seeds hash with the machine's DigitalProductId (Windows 9x key first,
-    // then the NT key; a UuidCreate fallback when neither has a usable one) and the user name
-    // (timeGetTime as text when GetUserNameA fails).
+    // The seed is the product id of Windows, or a new UUID without one, and the name of the user,
+    // or the time without one.
     // Retail: 0x06306720
     void SeedMachineHash(CMD5Hash& hash)
     {
@@ -65,8 +57,6 @@ namespace
         RegOpenKeyExA(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows NT\\CurrentVersion\\",
                       0, KEY_QUERY_VALUE, &keyNT);
 
-        // One size variable for both queries: it is set to 0x400 once and the NT query reuses
-        // whatever the 9x query left in it.
         bool gotProductID = false;
         unsigned char productID[0x400];
         DWORD productIDSize = sizeof(productID);
@@ -85,9 +75,8 @@ namespace
                 gotProductID = true;
             RegCloseKey(keyNT);
         }
-        // Wine sets DigitalProductId to zero bytes only. Such a value identifies no machine:
-        // every Wine installation with the same user name would get the same account and the
-        // same server signature. It counts as missing. The original uses it as it is.
+        // Wine gives a product id of zeros. It counts as missing, because all players with the same
+        // user name would get the same account.
         if (gotProductID && IsAllZero(productID, productIDSize))
             gotProductID = false;
         if (!gotProductID)
@@ -104,10 +93,6 @@ namespace
         hash.AddData(userName, (unsigned long)strlen(userName));
     }
 
-    // The widening tail shared by GetAccountName, GetAccountNameSig and GetServerSignature:
-    // strlen+1 wide characters are
-    // malloc'd, mbstowcs converts the whole string including its terminator, wcslen of the
-    // result is what gets assigned, and the buffer is freed.
     void AssignWidenedHash(std::wstring& out, const char* source)
     {
         const size_t count = strlen(source) + 1;
@@ -117,10 +102,6 @@ namespace
         free(wide);
     }
 } // namespace
-
-// ===========================================================================
-// CPlayerAccount
-// ===========================================================================
 
 CPlayerAccount::CPlayerAccount()
     : m_HashName(nullptr)
@@ -149,7 +130,6 @@ void CPlayerAccount::TossHashes()
     }
 }
 
-// AsString is called twice (length, then pointer).
 // Retail: 0x063065d0
 void CPlayerAccount::GenerateAccount(const char* name)
 {
@@ -167,7 +147,7 @@ void CPlayerAccount::GenerateAccount(const char* name)
     m_HashVerify->CalcValue();
 }
 
-// True once the key opened, whether or not the values were there.
+// True when the key exists, also without the values.
 // Retail: 0x063063a0
 bool CPlayerAccount::LoadAccount()
 {
@@ -194,7 +174,6 @@ bool CPlayerAccount::LoadAccount()
     return true;
 }
 
-// Replaces both hashes without checking whether the signature matches.
 // Retail: 0x063062c0
 bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* verifyHash)
 {
@@ -206,7 +185,7 @@ bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* ve
     return true;
 }
 
-// Checks the signature against the MD5 of the formatted account name.
+// The signature is the MD5 of the account name as text.
 // Retail: 0x06306870
 bool CPlayerAccount::VerifyAccount()
 {
@@ -220,8 +199,7 @@ bool CPlayerAccount::VerifyAccount()
     return m_HashVerify->Compare(tempHash);
 }
 
-// outKey = MD5(machine seed) text + "-" + the last four characters of the MD5 of that text.
-// Always returns true.
+// outKey needs room for 41 characters.
 // Retail: 0x06306df0
 bool CPlayerAccount::GenerateTextKey(char* outKey)
 {
@@ -229,7 +207,6 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
     CMD5Hash keyHash;
     SeedMachineHash(keyHash);
     keyHash.CalcValue();
-
 
     const char* rawKey = keyHash.AsString();
     OutputDebugStringA(FormatFdumpText(debugLine, "Raw key: %s\n", rawKey));
@@ -248,11 +225,8 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
     return true;
 }
 
-// key's first MD5_TEXT_LENGTH bytes are MD5-hashed; the last four characters of that text must
-// equal the string at key+TEXT_KEY_CHECK_OFFSET, or nothing is written. Then, under HKCU,
-// "InstallKey" = key,
-// "MPAccountName" = MD5(key) text and "MPAccountNameSig" = MD5 of that text -- the two values
-// LoadAccount reads back.
+// Checks the last four characters of the key and writes the key, the account name (its MD5) and the
+// signature to the registry.
 // Retail: 0x06307010
 bool CPlayerAccount::SetTextKey(char* key)
 {
@@ -291,9 +265,7 @@ bool CPlayerAccount::SetTextKey(char* key)
     return true;
 }
 
-// Reads "InstallKey" (up to TEXT_KEY_READ_BYTES) and, when the same checksum as SetTextKey
-// holds, copies it into outKey. RegCloseKey runs on every path, the failed open included (with
-// the handle still 0).
+// False when there is no key or its last four characters are wrong.
 // Retail: 0x06307310
 bool CPlayerAccount::GetTextKey(char* outKey)
 {
@@ -355,7 +327,7 @@ std::wstring CPlayerAccount::GetAccountNameSig()
     return result;
 }
 
-// Parses text as a digest and XORs its bytes with the verification digest in reverse order.
+// text XOR the bytes of the signature in reverse order.
 // Retail: 0x06306c40
 std::wstring CPlayerAccount::GetServerSignature(const char* text)
 {

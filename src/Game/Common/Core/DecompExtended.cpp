@@ -1,11 +1,8 @@
-// The loader of decomp_extended.ini and the registry of the key tables the modules declare
-// (Common/DecompExtended.h).
+// Reads decomp_extended.ini and sets the variables of the key tables (Common/DecompExtended.h).
 //
-// The files' lines are kept after reading, in reading order (the data folder's file, then the
-// one beside the EXE, which takes precedence), so a table registered later (Server.dll and
-// Content.dll load after DataConfig has read freelancer.ini) gets its values at registration.
-// Sections and keys are checked against the names of every module's tables
-// (DecompExtendedNames.inc), so a key of a module this process never loads is not unknown.
+// The lines of the files are kept in reading order, because Server.dll and Content.dll register
+// their tables after the files are read. DecompExtendedNames.inc has the keys of all modules, so
+// that a key of a module that is not loaded is not reported as unknown.
 //
 // Decomp-only: no retail counterpart.
 
@@ -38,10 +35,8 @@ namespace DecompExtended
     {
         const unsigned long PATH_CHARS = MAX_PATH;
         const int COLOUR_MAX = 0xff;
-        // A Colour value has three components (red, green, blue), or four with alpha.
         const size_t COLOUR_COMPONENTS = 3;
         const size_t COLOUR_COMPONENTS_WITH_ALPHA = 4;
-        // The alpha byte of a colour, and the bytes of the other layouts.
         const unsigned int COLOUR_ALPHA_MASK = 0xff000000u;
         const unsigned int COLOUR_RGBA_MASK = 0xffffffffu;
         const unsigned int COLOUR_RGB_MASK = 0x00ffffffu;
@@ -53,19 +48,18 @@ namespace DecompExtended
             char const* Name;
         };
 
-        // The section and name of every key the tables of all modules declare.
+        // The keys of all modules.
         const KeyName KEY_NAMES[] = {
 #include "DecompExtendedNames.inc"
         };
 
-        // One "name = value" line of the file.
         struct Entry
         {
             std::string File;
             std::string Section;
             std::string Name;
             std::string Value;
-            // A message about the line was logged.
+            // The line was logged.
             bool Reported;
         };
 
@@ -76,38 +70,32 @@ namespace DecompExtended
             void (*Changed)();
         };
 
-        // A message kept until the game's FDUMP handler is in place.
         struct PendingLine
         {
             int Severity;
             std::string Text;
         };
 
-        // The registered tables and the lines of the files read so far.
         struct Registry
         {
             std::mutex Lock;
             std::vector<Table> Tables;
             std::vector<Entry> Entries;
-            // Messages written before the game's FDUMP handler was in place (ReportCollected).
+            // Kept until ReportCollected.
             std::vector<PendingLine> Pending;
             bool HandlerReady = false;
-            // LoadAtStart has run.
             bool ConfigRead = false;
         };
 
-        // A module registers its tables from its static initialisers, possibly before this
-        // file's own statics are constructed.
+        // Built at the first use: static initialisers of other files register their tables.
         Registry& GetRegistry()
         {
             static Registry registry;
             return registry;
         }
 
-        // Writes a line of the given severity through FDUMP. Registration runs from static
-        // initialisers and LoadAtStart before the game installs its FDUMP handler (DACOM's
-        // default one shows a message box and may abort), so until ReportCollected the line is
-        // kept. The caller holds the registry's lock.
+        // Keeps the line until ReportCollected: before the game sets its FDUMP handler, DACOM's
+        // default handler shows a message box. The caller holds the lock.
         void WriteLine(int severity, char const* format, va_list args)
         {
             char line[0x400];
@@ -121,7 +109,6 @@ namespace DecompExtended
                 registry.Pending.push_back(PendingLine{severity, line});
         }
 
-        // Writes an error line (WriteLine).
         void Report(char const* format, ...)
         {
             va_list args;
@@ -130,7 +117,6 @@ namespace DecompExtended
             va_end(args);
         }
 
-        // Writes a notice line (WriteLine).
         void Notice(char const* format, ...)
         {
             va_list args;
@@ -139,10 +125,9 @@ namespace DecompExtended
             va_end(args);
         }
 
-        // The x87 precision control at 53 bits for the lifetime of the object, so a value the
-        // loader computes (a square, a value a changed function derives) is the double the
-        // compiler folds from the same constants. The client's main thread runs at 24 bits
-        // after Direct3D creates its device.
+        // Sets the FPU to double precision while it exists. Direct3D switches the main thread of
+        // the client to single precision, and a computed value would then differ from the default
+        // in the code.
         class DoublePrecision
         {
         public:
@@ -193,7 +178,7 @@ namespace DecompExtended
             return *text == '\0';
         }
 
-        // The text between begin and end without the blanks at both ends.
+        // Without blanks at both ends.
         std::string Trim(char const* begin, char const* end)
         {
             while (begin < end && (*begin == ' ' || *begin == '\t'))
@@ -208,8 +193,7 @@ namespace DecompExtended
             return Trim(text, text + strlen(text));
         }
 
-        // The items of a comma-separated list, each without its blanks; none for a blank text.
-        // False when an item is empty.
+        // A blank text is an empty list. False when an item is empty.
         bool SplitList(char const* text, std::vector<std::string>& items)
         {
             items.clear();
@@ -228,7 +212,6 @@ namespace DecompExtended
             }
         }
 
-        // A finite number and nothing after it.
         bool ParseNumber(char const* text, double& out)
         {
             char* end = nullptr;
@@ -239,7 +222,6 @@ namespace DecompExtended
             return true;
         }
 
-        // A decimal whole number in the range of int and nothing after it.
         bool ParseInt(char const* text, int& out)
         {
             char* end = nullptr;
@@ -266,8 +248,6 @@ namespace DecompExtended
             return false;
         }
 
-        // The whole numbers of an IntList value, each in the key's range, as many as the key
-        // takes.
         bool ParseIntList(Key const& key, char const* text, std::vector<int>& out)
         {
             std::vector<std::string> items;
@@ -297,7 +277,6 @@ namespace DecompExtended
             return nullptr;
         }
 
-        // The combined bits of the names of a Flags value.
         bool ParseFlags(Key const& key, char const* text, unsigned int& out)
         {
             std::vector<std::string> items;
@@ -325,8 +304,7 @@ namespace DecompExtended
             return nullptr;
         }
 
-        // The names of a Flags value, separated by ", ": each name whose value's bits are all
-        // set. Empty when no name's bits are set.
+        // The names whose bits are all set, separated by ", ".
         std::string FlagNames(Key const& key, unsigned int value)
         {
             std::string names;
@@ -342,8 +320,7 @@ namespace DecompExtended
             return names;
         }
 
-        // A colour as red, green, blue and alpha bytes from the low byte up; the default's
-        // alpha when the file gives three components.
+        // Red in the low byte. Without an alpha in the file the default's alpha is used.
         bool ParseColour(Key const& key, char const* text, unsigned int& out)
         {
             std::vector<std::string> items;
@@ -366,8 +343,7 @@ namespace DecompExtended
             return true;
         }
 
-        // The four bytes of a colour (red in the low byte) in the key's layout, and the mask of
-        // the bytes the key owns; the other bytes keep the variable's value.
+        // mask receives the bytes that the key owns. The others keep the value of the variable.
         unsigned int ColourInLayout(Key const& key, unsigned int rgba, unsigned int& mask)
         {
             unsigned int const red = rgba & 0xff;
@@ -393,7 +369,6 @@ namespace DecompExtended
             return bytes;
         }
 
-        // The variable's bytes with the key's bytes set to the colour.
         unsigned int MergeColour(Key const& key, unsigned int rgba)
         {
             unsigned int mask = 0;
@@ -413,7 +388,7 @@ namespace DecompExtended
             return text;
         }
 
-        // A name Windows takes for one file or folder.
+        // A valid name for a file or folder in Windows.
         bool IsFileName(std::string const& text)
         {
             if (text.empty() || text.back() == '.' || text.back() == ' ')
@@ -426,7 +401,6 @@ namespace DecompExtended
             return true;
         }
 
-        // The text a Text key stores for the file's text; false when the form refuses it.
         bool ParseText(Key const& key, char const* text, std::string& out)
         {
             if (key.Form == TEXT_LIST)
@@ -469,7 +443,7 @@ namespace DecompExtended
             return text;
         }
 
-        // The limits of a number key, for the message about a line it rejects; empty without.
+        // For the message about a refused value.
         std::string DescribeRange(Key const& key, double lowest, double highest, char const* each)
         {
             bool const hasMin = key.Min > lowest;
@@ -496,7 +470,7 @@ namespace DecompExtended
             return names;
         }
 
-        // What the key takes, for the message about a line it rejects.
+        // For the message about a refused value.
         std::string DescribeAllowed(Key const& key)
         {
             char text[0x100];
@@ -544,7 +518,6 @@ namespace DecompExtended
             return "";
         }
 
-        // The key's default as the file writes it.
         std::string DescribeDefault(Key const& key)
         {
             switch (key.Type)
@@ -571,7 +544,7 @@ namespace DecompExtended
             }
         }
 
-        // Reports a bad line only once, even when several tables use the same key.
+        // Reports a line only once, also when several tables have the key.
         void ReportEntry(Entry& entry, char const* problem)
         {
             if (entry.Reported)
@@ -581,8 +554,8 @@ namespace DecompExtended
                    entry.Section.c_str(), entry.Name.c_str(), entry.Value.c_str(), problem);
         }
 
-        // What the variable keeps when a line is rejected: the value of standing, an earlier
-        // file's line the variable holds, or with a null standing the default.
+        // standing is the line of an earlier file whose value the variable has, null for the
+        // default.
         std::string DescribeKept(Key const& key, Entry const* standing)
         {
             if (standing == nullptr)
@@ -597,9 +570,7 @@ namespace DecompExtended
             ReportEntry(entry, problem.c_str());
         }
 
-        // Writes the entry's text into a Text key's buffer; false (and a message) when the
-        // value is not one the key takes. standing: the line whose value the variable holds
-        // (null: the default).
+        // False when the value is refused. For standing see DescribeKept.
         bool ApplyText(Key const& key, Entry& entry, Entry const* standing)
         {
             std::string value;
@@ -624,9 +595,7 @@ namespace DecompExtended
             return true;
         }
 
-        // Writes the entry's value into the key's variable; false (and a message) when the
-        // value is not one the key takes. standing: the line whose value the variable holds
-        // (null: the default).
+        // False when the value is refused. For standing see DescribeKept.
         bool ApplyEntry(Key const& key, Entry& entry, Entry const* standing)
         {
             char const* const text = entry.Value.c_str();
@@ -731,17 +700,15 @@ namespace DecompExtended
             return true;
         }
 
-        // Writes the values of the files' lines into the table's variables. Within one file a
-        // key named on several lines takes the last; the files apply in the order they were
-        // read, so a later file's valid value replaces an earlier one's and a rejected one leaves
-        // it. True when a variable was written.
+        // The last line of a key counts within a file, and a later file wins over an earlier one. A
+        // refused value leaves the earlier one. True when a variable was set.
         bool ApplyEntries(Table const& table, std::vector<Entry>& entries)
         {
             bool written = false;
             for (unsigned int index = 0; index < table.Count; ++index)
             {
                 Key const& key = table.Keys[index];
-                // The last line of the key in each run of one file's lines, in reading order.
+                // The last line of each file.
                 std::vector<Entry*> lastOfFile;
                 for (Entry& entry : entries)
                 {
@@ -781,7 +748,6 @@ namespace DecompExtended
                              key.Section, key.Name, held.c_str(), expected.c_str());
         }
 
-        // Checks a declaration of the types that are not plain numbers; see CheckDeclaration.
         void CheckOtherDeclaration(Key const& key)
         {
             switch (key.Type)
@@ -843,8 +809,8 @@ namespace DecompExtended
             }
         }
 
-        // A declaration whose name is missing from DecompExtendedNames.inc, or whose variable does
-        // not hold its default, is a mistake in the code: reported, the key still works.
+        // Reports mistakes in the code: a key missing from DecompExtendedNames.inc, or a variable
+        // that does not have its default. The key works all the same.
         void CheckDeclaration(Key const& key)
         {
             if (!IsKnownKey(key.Section, key.Name))
@@ -894,7 +860,6 @@ namespace DecompExtended
                    _stricmp(left.Name, right.Name) == 0;
         }
 
-        // Tables in different modules may bind the same type and default to separate variables.
         bool SameDeclaration(Key const& left, Key const& right)
         {
             if (left.Type != right.Type || left.Default != right.Default)
@@ -904,8 +869,8 @@ namespace DecompExtended
             return strcmp(left.DefaultText, right.DefaultText) == 0;
         }
 
-        // A key twice in one table is a mistake. Another module may declare the same key for its
-        // own variable (each side's copy), but with the same type and default.
+        // Another table can have the same key for a variable of its own, with the same type and
+        // default.
         void CheckDuplicate(Registry const& registry, Key const* keys, unsigned int index)
         {
             Key const& key = keys[index];
@@ -930,12 +895,10 @@ namespace DecompExtended
             }
         }
 
-        // The file name looked for when freelancer.ini names none.
         const char DEFAULT_FILE_NAME[] = "decomp_extended.ini";
-        // The [Data] decomp_extended value that switches the file off (an empty value does too).
+        // An empty value does the same.
         const char OFF_VALUE[] = "none";
 
-        // The text without blanks or tabs at either end; null gives the empty text.
         std::string TrimBlanks(char const* text)
         {
             if (text == nullptr)
@@ -953,8 +916,8 @@ namespace DecompExtended
             return path[0] == '\\' || path[0] == '/' || (path[0] != '\0' && path[1] == ':');
         }
 
-        // The full path of name in folder; with dataFileSystem, in the data file system's folder.
-        // Empty when there is no such folder.
+        // Empty when the folder is not known. With dataFileSystem name is relative to the data
+        // folder.
         void FullPath(char* fullPath, char const* folder, char const* name, bool dataFileSystem)
         {
             char joined[PATH_CHARS];
@@ -972,7 +935,6 @@ namespace DecompExtended
                 strcpy_s(fullPath, PATH_CHARS, joined);
         }
 
-        // A file (not a folder) exists at path.
         bool FileExists(char const* path)
         {
             if (path[0] == '\0')
@@ -982,7 +944,6 @@ namespace DecompExtended
                    (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
         }
 
-        // The folder of the process's EXE, empty when it cannot be found.
         void GetExeFolder(char* folder)
         {
             folder[0] = '\0';
@@ -1000,7 +961,7 @@ namespace DecompExtended
         }
     } // namespace
 
-    // Applies previously read settings to the new table. The callback runs under the lock.
+    // changed runs while the lock is held.
     void Register(Key const* keys, unsigned int count, void (*changed)())
     {
         Registry& registry = GetRegistry();
@@ -1034,11 +995,9 @@ namespace DecompExtended
         }
     }
 
-    // Helpers of GetText and SetText.
     namespace
     {
-        // The first registered declaration of the key; null when none declares it. The caller
-        // holds the registry's lock.
+        // The caller holds the lock.
         Key const* FindRegistered(Registry const& registry, char const* section, char const* name)
         {
             for (Table const& table : registry.Tables)
@@ -1053,7 +1012,7 @@ namespace DecompExtended
             return nullptr;
         }
 
-        // The colour a variable holds, red in the low byte (the reverse of ColourInLayout).
+        // The reverse of ColourInLayout.
         unsigned int HeldColour(Key const& key)
         {
             unsigned int const bytes = ReadColourBytes(key);
@@ -1066,7 +1025,7 @@ namespace DecompExtended
             return (bytes & 0x00ffffffu) | alpha << 24;
         }
 
-        // The value a variable holds as the file writes it.
+        // As the file has it.
         std::string HeldValue(Key const& key)
         {
             switch (key.Type)
@@ -1145,7 +1104,6 @@ namespace DecompExtended
         return (int)value.size();
     }
 
-    // Every table that declares the key gets the value; the entry stays for later tables.
     bool SetText(char const* section, char const* name, char const* text, char const* origin,
                  bool mustMatchAllowed)
     {
@@ -1165,7 +1123,7 @@ namespace DecompExtended
             ReportEntry(entry, "client and server must agree on this key; it is set at start only");
             return false;
         }
-        // The text is checked on the first declaration; a refused text changes no variable.
+        // A refused value changes no variable.
         if (!ApplyEntry(*first, entry, nullptr))
             return false;
 
@@ -1184,7 +1142,7 @@ namespace DecompExtended
                 table.Changed();
         }
 
-        // The latest value of this origin replaces the earlier one of the same key.
+        // Tables registered later need the value.
         std::vector<Entry>& entries = registry.Entries;
         for (std::vector<Entry>::iterator it = entries.begin(); it != entries.end();)
         {
@@ -1196,7 +1154,6 @@ namespace DecompExtended
         return true;
     }
 
-    // Switches to live FDUMP output and flushes messages from early registration.
     void ReportCollected()
     {
         Registry& registry = GetRegistry();
@@ -1207,12 +1164,9 @@ namespace DecompExtended
         registry.Pending.clear();
     }
 
-    // Helpers of the loading functions below.
     namespace
     {
-        // Reads the file at fullPath and keeps its lines after those of the files read before.
-        // False (and a message) when the file cannot be opened. The caller holds the registry's
-        // lock.
+        // Adds the lines of the file to the kept ones. The caller holds the lock.
         bool ReadFile(Registry& registry, char const* fullPath)
         {
             INIReader reader;
@@ -1247,8 +1201,7 @@ namespace DecompExtended
             return true;
         }
 
-        // Writes the kept lines into every registered table's variables and calls the changed
-        // function of each table that got a value, once. The caller holds the registry's lock.
+        // The caller holds the lock.
         void ApplyAll(Registry& registry)
         {
             for (Table const& table : registry.Tables)
@@ -1259,7 +1212,6 @@ namespace DecompExtended
         }
     } // namespace
 
-    // The first call claims the load even when the file is absent or disabled.
     void LoadAtStart(char const* iniPath, char const* dataPath)
     {
         {
@@ -1275,10 +1227,9 @@ namespace DecompExtended
         LoadConfigured(iniPath, exeFolder, dataPath);
     }
 
-    // Reads the selected files in order, then applies the combined entries once.
     bool LoadConfigured(char const* iniPath, char const* exeFolder, char const* dataPath)
     {
-        // The last [Data] decomp_extended line of freelancer.ini, wherever it stands.
+        // The last decomp_extended line counts.
         bool named = false;
         std::string name;
         INIReader reader;
@@ -1310,8 +1261,7 @@ namespace DecompExtended
         if (!named)
             name = DEFAULT_FILE_NAME;
 
-        // An absolute path: that file alone. A relative name: the data folder's file, then the
-        // one beside the EXE, whose lines come later and so take precedence.
+        // The file in the folder of the EXE comes last and wins.
         char candidates[2][PATH_CHARS];
         unsigned int candidateCount = 0;
         if (IsAbsolutePath(name.c_str()))
@@ -1378,7 +1328,6 @@ namespace DecompExtended
         return read;
     }
 
-    // Appends one file and reapplies all saved entries to every registered table.
     bool Load(char const* relPath, char const* dataPath)
     {
         char fullPath[PATH_CHARS];

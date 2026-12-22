@@ -1,7 +1,4 @@
-// CheapSet<T, Pred>: a "set" kept as an unsorted vector, used for the object intruder sets.
-//
-// It appears in two interfaces only (CObject::GetIntruderSetR and
-// PhySys::CPhyCollisionStateManager::GetIntrudingCobjs); every member is inline.
+// CheapSet, a set for few elements, kept as an unsorted vector.
 //
 // Retail: Common.dll, struct CheapSet.
 
@@ -11,8 +8,7 @@
 #include <utility>
 #include <vector>
 
-// An unsorted vector used as a set. Find is a linear walk comparing with operator==; Pred is
-// never used and only takes part in the type name.
+// PredType is not used.
 template <class T, class PredType = std::less<T>>
 struct CheapSet
 {
@@ -41,8 +37,7 @@ struct CheapSet
         return Items.end();
     }
 
-    // Finds the value; when absent, appends it. The bool is true for a new element and false
-    // for one already present.
+    // The bool is false when the value was there before.
     std::pair<Iterator, bool> Insert(T const& value)
     {
         Iterator it = Find(value);
@@ -51,7 +46,6 @@ struct CheapSet
         return std::pair<Iterator, bool>(Items.insert(Items.end(), value), true);
     }
 
-    // The element count; 0 while the vector has no storage.
     int Num() const { return (int)Items.size(); }
 
     std::vector<T> Items;

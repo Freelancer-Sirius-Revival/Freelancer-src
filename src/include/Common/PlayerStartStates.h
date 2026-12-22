@@ -1,13 +1,8 @@
 // The states the player's ship controls start in, the [Player] keys of decomp_extended.ini.
 //
-// Common.dll starts the player's ship with them (ThrustManager::Init, the IBehaviorManager
-// constructor) and freelancer.exe starts its own toggles with them (the HUD flips its copy of
-// g_AutoLevel as the auto-level toggle, the third-person camera flips its copy of
-// g_LevelCamera as the level-camera toggle); both halves have to start alike or a toggle shows the opposite of what the
-// ship does. Every module that includes this header holds its own copy of the variables and
-// registers it once.
-//
-// Decomp-only: no retail counterpart.
+// The ship in Common.dll and the switches of the interface in freelancer.exe start with them. When
+// the two differ, a switch shows the opposite of what the ship does. Each module has its own copy
+// of the variables.
 
 #pragma once
 
@@ -15,9 +10,7 @@
 
 namespace PlayerStart
 {
-    // Whether the player's ship starts with auto-level on.
     inline bool g_AutoLevel = true;
-    // Whether the player's ship starts with the level camera on.
     inline bool g_LevelCamera = true;
 
     inline const DecompExtended::Key KEYS[] = {

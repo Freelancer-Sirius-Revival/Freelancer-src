@@ -1,7 +1,4 @@
-// ReadConstants and the global tuning constants it fills (the constants.ini values), with the
-// engine, shield and thruster equipment constants.
-//
-// Implemented in Core/Constants.cpp.
+// The values of constants.ini. Client and server read the same file and must have the same values.
 //
 // Retail: Common.dll.
 
@@ -14,9 +11,6 @@
 
 class INIReader;
 
-// ---------------------------------------------------------------------------
-// ReadConstants
-// ---------------------------------------------------------------------------
 COMMON_API bool __cdecl ReadConstants(char const* relPath);
 
 COMMON_API extern float g_CollisionDamageFactor;  // retail: COLLISION_DAMAGE_FACTOR
@@ -25,8 +19,6 @@ COMMON_API extern float g_LootUnseenLifeTime;  // retail: LOOT_UNSEEN_LIFE_TIME
 COMMON_API extern float g_LootUnseenRadius;  // retail: LOOT_UNSEEN_RADIUS
 COMMON_API extern float g_MusicCrossFadeDelay;  // retail: MUSIC_CROSS_FADE_DELAY
 COMMON_API extern float g_JettisonedCargoVelocity;  // retail: JETTISONED_CARGO_VELOCITY
-// g_SndCargoJettisoned and g_FireFailedSound are IDString objects, not unsigned; they are
-// declared with the rest of the IDString globals in CmnMisc.h.
 COMMON_API extern float g_MuzzleConeAngle;  // retail: MUZZLE_CONE_ANGLE
 COMMON_API extern float g_FireFailedDelay;  // retail: FIRE_FAILED_DELAY
 // retail: PLAYER_COLLISION_GROUP_HIT_PTS_SCALE
@@ -71,7 +63,6 @@ namespace ShieldEquipConsts
 
 namespace ThrusterEquipConsts
 {
-    // An IDString, not a bare id.
     COMMON_API extern IDString g_InteriorSoundName;  // retail: INTERIOR_SOUND_NAME
     COMMON_API extern IDString g_ExteriorSoundName;  // retail: EXTERIOR_SOUND_NAME
     COMMON_API extern float g_MaxVolumeForce;  // retail: MAX_VOLUME_FORCE

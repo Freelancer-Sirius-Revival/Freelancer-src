@@ -1,7 +1,4 @@
-// The base types of the pub::AI contract layer: the global enums (FormationRtype, GotoKind,
-// TerminalType, FormationExitMode) and the pub::AI op, result, scan and priority enums.
-//
-// Used by Personality.h, DirectiveOps.h and PubAI.h.
+// The enums of the AI commands and of the docking berths.
 //
 // Retail: Common.dll, namespace pub::AI.
 
@@ -9,18 +6,13 @@
 
 #include "Exports.h"
 
-// pub::AI namespace types and interfaces: the contract layer used across DLL boundaries
-// (Content/Server/RPC).
-
-#include "INIReader.h" // Vector
-#include "Csys.h" // Matrix (CDirectiveFaceOp)
+#include "INIReader.h"
+#include "Csys.h"
 #include <cstddef>
 #include <cstdint>
 
 typedef unsigned int Uint;
 
-// The values CShip::AddFormationFollower / RemoveFormationFollower and Content's
-// HandleFormationRequest return.
 enum FormationRtype  // retail: FORMATION_RTYPE
 {
     FORMATION_RTYPE_OK = 0,
@@ -33,28 +25,22 @@ enum FormationRtype  // retail: FORMATION_RTYPE
     FORMATION_RTYPE_DOCK_TARGET_LOCKED = -9
 };
 
-// CDirectiveGotoOp::GotoKind, mirrored into CGotoBehavior::m_GotoKind:
-// CGotoBehavior::OnApplyDirective switches on it; Content's [ObjList] Goto directives write
-// object / point / spline. The constructor leaves GOTO_KIND_NONE, which no directive carries.
+// What a goto flies to.
 enum GotoKind
 {
-    GOTO_KIND_OBJECT = 0,   // watch the object CDirectiveGotoOp::TargetID names
-    GOTO_KIND_POINT = 1,    // fly to CDirectiveGotoOp::Destination
-    GOTO_KIND_SPLINE = 2,   // follow the spline of CDirectiveGotoOp::SplineP0..SplineP3
-    GOTO_KIND_NONE = 3,     // the constructor value; OnApplyDirective rejects it
+    GOTO_KIND_OBJECT = 0,   // CDirectiveGotoOp::TargetID
+    GOTO_KIND_POINT = 1,    // CDirectiveGotoOp::Destination
+    GOTO_KIND_SPLINE = 2,   // CDirectiveGotoOp::SplineP0 to SplineP3
+    GOTO_KIND_NONE = 3,     // the start value, not valid in a directive
 };
 
-// The docking terminal types (the enumerators are the decomp's). GetDockHardpoints answers
-// Archetype::CEqObjArchetype::DockingSphere::Type, filled from the berth table (berth 1,
-// moor_small 3, moor_medium 4, moor_large 5, ring / pad 6, jump 7, airlock 8; no match 0);
-// pub::SpaceObj::GetTerminalInfo answers the same value. pub::AI::CDirectiveLaunchOp::
-// TerminalType takes Content's [ObjList] Launch keywords: NONE 0, BERTH 1, PAD 2, MOOR_* 3..5,
-// RING 6, JUMP_GATE 7.
+// The kinds of docking places. An archetype gives them with docking_sphere, and Content's Launch
+// directive with a keyword.
 enum TerminalType  // retail: TERMINAL_TYPE
 {
     TERM_NONE = 0,
     TERM_BERTH = 1,
-    TERM_PAD = 2,           // the Launch keyword "PAD"; the archetype table maps "pad" to 6
+    TERM_PAD = 2,           // Launch keyword PAD; docking_sphere "pad" is TERM_RING
     TERM_MOOR_SMALL = 3,
     TERM_MOOR_MEDIUM = 4,
     TERM_MOOR_LARGE = 5,
@@ -63,26 +49,18 @@ enum TerminalType  // retail: TERMINAL_TYPE
     TERM_AIRLOCK = 8,
 };
 
-// pub::AI::Personality::FormationUseStruct::FormationExitMode, the [FormationBlock]
-// formation_exit_mode keyword Content's pilot-personality loader maps (default 5);
-// CBaseFollowerBehavior::UpdateFormationExit switches on it.
+// The key formation_exit_mode of a pilot's [FormationBlock].
 enum FormationExitMode
 {
-    FORMATION_EXIT_BREAK_AWAY_FROM_CENTER = 0,             // BREAK_AWAY_FROM_CENTER
-    FORMATION_EXIT_BREAK_AWAY_FROM_CENTER_AFTERBURNER = 1,  // BREAK_AWAY_FROM_CENTER_AFTERBURNER
-    FORMATION_EXIT_BRAKE_REVERSE = 2,                    // BRAKE_REVERSE
-    FORMATION_EXIT_OUTRUN = 3,                          // OUTRUN
-    FORMATION_EXIT_NOTHING = 5,                         // NOTHING
+    FORMATION_EXIT_BREAK_AWAY_FROM_CENTER = 0,
+    FORMATION_EXIT_BREAK_AWAY_FROM_CENTER_AFTERBURNER = 1,
+    FORMATION_EXIT_BRAKE_REVERSE = 2,
+    FORMATION_EXIT_OUTRUN = 3,
+    FORMATION_EXIT_NOTHING = 5,                         // the default
 };
 
 namespace pub { namespace AI {
 
-// ============================================================================
-// Enums
-// ============================================================================
-
-// The value each CBaseOp-derived default constructor stores in OperationType (e.g.
-// CDirectiveGotoOp stores OP_TYPE_DIRECTIVE_GOTO_OP); 0-21, no gaps.
 enum OpType  // retail: OP_TYPE
 {
     OP_TYPE_SET_PERSONALITY_PARAMS          = 0,
@@ -109,18 +87,12 @@ enum OpType  // retail: OP_TYPE
     OP_TYPE_DIRECTIVE_CANCEL_OP              = 21,
 };
 
-// Enumerator names are the decomp's, from the return sites (the values are consumed only by
-// Content.dll):
-//   0  Server SubmitState: personality applied / user zone cleared (mode 2).
-//   1  Server SubmitDirective: directive accepted (forwarded to the player's client or set
-//      on the AI); Common IBehaviorManager::SetDirectivePriority: priority stored on the
-//      current directive. Not a failure.
-//   2  Server SubmitDirective: the AI already has a current directive.
-//   3  Common SetDirectivePriority: there is no current directive to change.
-//   4  bad id in both Server functions, and every SubmitState zone / flag / unknown-op
-//      exit -- mixed meaning, so unnamed.
-//   5  SubmitDirective: op failed Validate(), no object, not a CSimple, or no behavior
-//      for this op.
+// The answers of SubmitState and SubmitDirective. The value 4 has several meanings: a wrong id, or
+// a SubmitState that is not known.
+// - OP_R_TYPE_ACCEPTED: the directive or its priority was set
+// - OP_R_TYPE_DIRECTIVE_BUSY: the object already has a directive
+// - OP_R_TYPE_NO_DIRECTIVE: there is no directive to change
+// - OP_R_TYPE_INVALID: wrong values, or an object that cannot follow the directive
 enum OpRtype  // retail: OP_RTYPE
 {
     OP_R_TYPE_SUCCESS = 0,
@@ -146,13 +118,6 @@ enum DirectivePriority
     DIR_PRI_HIGH = 3,
     DIR_PRI_CRITICAL = 4,
 };
-
-// The eight CContentCallback enums (CSNType, FollowStatusType, ...) are nested in
-// pub::AI::CContentCallback.
-
-// ============================================================================
-// Forward declarations for nested Personality structs
-// ============================================================================
 
 class CBaseOp;
 struct CContentCallback;

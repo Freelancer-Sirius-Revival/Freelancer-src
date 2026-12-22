@@ -1,57 +1,46 @@
-// CWatchable, the head of a chain of watchers, BaseWatcher, one link of that chain, and
-// CCommReferrable, the holder of a message id prefix.
-//
-// Implemented in Core/Watchable.cpp.
+// Pointers that become null when their object is deleted (CWatchable, Watcher), and the holder of a
+// message id prefix.
 //
 // Retail: Common.dll, classes Watchable, BaseWatcher and CommReferrable.
 
 #pragma once
 
 #include "Exports.h"
-#include "Reputation.h" // FixedString<N> (used by CCommReferrable::GetMsgIDPrefix)
+#include "Reputation.h"
 
 #include <cstddef>
 
-class INIReader;       // INIReader.h
+class INIReader;
 
-// ---------------------------------------------------------------------------
-// CWatchable — the head of an intrusive chain of watchers
-// ---------------------------------------------------------------------------
+// An object that can be watched. Its watchers form a list.
 
-struct BaseWatcher; // defined below
+struct BaseWatcher;
 
 struct COMMON_API CWatchable  // retail: Watchable
 {
-    // First BaseWatcher of the chain watching this object (linked by BaseWatcher::m_Next).
     BaseWatcher* Head;
 
     CWatchable();
     CWatchable(const CWatchable& other);
     ~CWatchable();
     CWatchable& operator=(const CWatchable& other);
-    // Detaches every watcher and returns how many there were.
+    // Clears all watchers. Returns their number.
     unsigned int Unwatch();  // retail: unwatch
 };
 
-// ---------------------------------------------------------------------------
-// CCommReferrable - holder of a voice "msg_id_prefix" (a base of Archetype::Ship and of
-// CGoodInfo). The virtual functions are HasVoiceInfo, GetMsgIDPrefix and ReadCommINIData; there
-// is no virtual destructor, and no destructor is exported at all.
-// ---------------------------------------------------------------------------
+// The key msg_id_prefix of ships and goods, for the voice messages about them.
 
 struct COMMON_API CCommReferrable  // retail: CommReferrable
 {
     CCommReferrable();
 
-    // True when m_MsgIDPrefix is not empty.
     virtual bool HasVoiceInfo() const;
 
     virtual FixedString<64> const& GetMsgIDPrefix() const;  // retail: GetMsgIdPrefix
 
-    // "msg_id_prefix" -> m_MsgIDPrefix; false for any other key.
+    // False for any other key.
     virtual bool ReadCommINIData(INIReader& reader);  // retail: read_comm_ini_data
 
-    // Non-virtual reads of the member (GetMsgIDPrefix is the virtual one).
     FixedString<64> const& GetStoredMsgIDPrefix() const { return m_MsgIDPrefix; }
     void SetMsgIDPrefix(char const* prefix) { m_MsgIDPrefix = prefix; }
 
@@ -61,45 +50,34 @@ private:
 
 struct IObjRW;
 
-// ---------------------------------------------------------------------------
-// BaseWatcher — intrusive watcher node for CWatchable objects
-// ---------------------------------------------------------------------------
-// Exported at function level so the unexported overloads and inline accessors stay out of
-// Common.dll's export table.
+// A pointer to an object, cleared when the object is deleted. It does not keep the object alive.
 struct BaseWatcher
 {
     COMMON_API BaseWatcher();
     COMMON_API BaseWatcher(BaseWatcher const& other);
-    // Watches target's CWatchable at once. ScanList's BaseWatcher[256] array uses it with a
-    // null target.
     explicit BaseWatcher(IObjRW* target);
-    // Zeroes both fields, then watches *src when it names a live CWatchable (no adjustment).
     explicit BaseWatcher(CWatchable* const* src);
     COMMON_API ~BaseWatcher();
     COMMON_API BaseWatcher& operator=(BaseWatcher const& other);
 
     COMMON_API void Set(CWatchable const* target);  // retail: set
     CWatchable const* Target() const { return m_Watched; }
-    // 0 if nothing watched, else the watched IObjRW's unique id (GetID).
+    // 0 without an object.
     unsigned int GetWatchedID() const;
 
 protected:
     COMMON_API void SetPointer(CWatchable const* target);  // retail: set_pointer
 
 private:
-    // CWatchable::Unwatch walks the chain and clears both fields of every node.
     friend struct CWatchable;
 
     CWatchable const* m_Watched;
-    BaseWatcher* m_Next;          // next in watcher chain
+    BaseWatcher* m_Next;
 };
 
-struct CSimple;  // SimpleWatcher's owner
+struct CSimple;
 
-// Typed intrusive watcher for an owner T derived from CWatchable (IObjRW publicly, CSimple
-// protectedly via friendship). Adds no fields or vtable over BaseWatcher; its copy constructor
-// links independently through BaseWatcher(other), and assignment is deleted so mismatched
-// typed watchers cannot assign through BaseWatcher::operator=.
+// A BaseWatcher for one class.
 template <class T>
 struct Watcher : public BaseWatcher
 {
@@ -120,8 +98,6 @@ struct Watcher : public BaseWatcher
         return static_cast<T*>(const_cast<CWatchable*>(Target()));
     }
 
-    // Watches object's CWatchable (null for a null object); Set skips the relink when that is
-    // already the watched one.
     void Watch(T* object)
     {
         Set(WatchableOf(object));

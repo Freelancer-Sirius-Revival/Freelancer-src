@@ -1,20 +1,13 @@
-// State machines: CSMEventData and its events, CStateMachineMessage and CSMMChangeState,
-// CStateMachine, CMessageHandler, CStateMachineMessageHandler and CStateMachineGroup.
-//
-// The classes are declared in StateMachine.h.
+// The state machines and their messages. See StateMachine.h.
 //
 // Retail: Common.dll.
 
 #include "Common/StateMachine.h"
-#include "Common/CmnMisc.h" // SMM_CHANGE_STATE (CSMMChangeState's message-type id)
+#include "Common/CmnMisc.h"
 
 #include <cstdlib>
 #include <cstring>
 #include <new>
-
-// ===========================================================================
-// CSMEventData
-// ===========================================================================
 
 // Retail: 0x06333040
 CSMEventData::CSMEventData(StateMachineEventType type)
@@ -28,7 +21,6 @@ StateMachineEventType CSMEventData::GetEventType() const
     return m_EventType;
 }
 
-// Through the virtual GetEventType.
 // Retail: 0x06333060
 bool CSMEventData::IsSmEvent() const
 {
@@ -41,10 +33,6 @@ bool CSMEventData::IsUserEvent() const
     return GetEventType() >= SMET_CONTROLLER;
 }
 
-// ===========================================================================
-// CSMControllerEvent
-// ===========================================================================
-
 // Retail: 0x06333180
 CSMControllerEvent::CSMControllerEvent(int id, const void* data)
     : CSMEventData(SMET_CONTROLLER)
@@ -53,20 +41,12 @@ CSMControllerEvent::CSMControllerEvent(int id, const void* data)
 {
 }
 
-// ===========================================================================
-// CSMMessage
-// ===========================================================================
-
 // Retail: 0x06333160
 CSMMessage::CSMMessage(CStateMachineMessage* msg)
     : CSMEventData(SMET_MESSAGE)
     , Message(msg)
 {
 }
-
-// ===========================================================================
-// CStateMachineMessage
-// ===========================================================================
 
 unsigned int CStateMachineMessage::s_UniqueMessageTypeGenerator = 0;
 
@@ -92,7 +72,6 @@ CStateMachineMessage::CStateMachineMessage(unsigned int type)
 {
 }
 
-// Delivered is always 0 (there is no Delivered parameter).
 // Retail: 0x063332f0
 CStateMachineMessage::CStateMachineMessage(float time, unsigned int type, unsigned int sender,
                                          unsigned int receiver, int state)
@@ -116,7 +95,7 @@ CStateMachineMessage* CStateMachineMessage::Clone() const
     return new CStateMachineMessage(*this);
 }
 
-// Clears the delivered flag so the message can be sent again.
+// The message can then be sent again.
 // Retail: 0x06333370
 void CStateMachineMessage::SetDeliveryOptions(float time, unsigned int sender,
                                               unsigned int receiver, int state)
@@ -219,16 +198,11 @@ unsigned int CStateMachineMessage::GenerateUniqueMessageType()
     return s_UniqueMessageTypeGenerator;
 }
 
-// ===========================================================================
-// CSMMChangeState
-// ===========================================================================
-
 // Retail: 0x06332fa0
 CSMMChangeState::CSMMChangeState(int newStateVal)
     : CStateMachineMessage()
     , NewState(newStateVal)
 {
-    // SMM_CHANGE_STATE is a runtime-assigned id (see CmnMisc.cpp), not a literal.
     MessageType = SMM_CHANGE_STATE;
 }
 
@@ -237,10 +211,6 @@ CStateMachineMessage* CSMMChangeState::Clone() const
 {
     return new CSMMChangeState(*this);
 }
-
-// ===========================================================================
-// CStateMachine
-// ===========================================================================
 
 // Retail: 0x063331e0
 CStateMachine::CStateMachine()
@@ -264,12 +234,11 @@ int CStateMachine::GetState() const
 // Retail: 0x06333230
 void CStateMachine::Start()
 {
-    // A virtual Process() of a stack SMET_ENTER event.
     CSMEventData enterEvent(SMET_ENTER);
     Process(&enterEvent);
 }
 
-// Resets both state numbers to zero but leaves the pending change flag alone.
+// A change that was asked for stays.
 // Retail: 0x06333260
 void CStateMachine::Reset()
 {
@@ -277,7 +246,6 @@ void CStateMachine::Reset()
     m_PendingState = 0;
 }
 
-// Replaces the pending transition unless the requested state is already current.
 // Retail: 0x06333270
 void CStateMachine::SetState(int newState)
 {
@@ -288,7 +256,6 @@ void CStateMachine::SetState(int newState)
     }
 }
 
-// Offers unhandled events to the common handler before applying pending transitions.
 // Retail: 0x063339c0
 void CStateMachine::Process(const CSMEventData* event)
 {
@@ -297,7 +264,7 @@ void CStateMachine::Process(const CSMEventData* event)
     HandleStateChange();
 }
 
-// Exit can replace the pending state before it takes effect. Enter can queue another change.
+// An Exit handler can ask for another state, which is then entered instead.
 // Retail: 0x06333a00
 void CStateMachine::HandleStateChange()
 {
@@ -311,10 +278,6 @@ void CStateMachine::HandleStateChange()
         OnStateEvent(&event, m_CurrentState);
     }
 }
-
-// ===========================================================================
-// CMessageHandler
-// ===========================================================================
 
 // Retail: 0x063333a0
 CMessageHandler::CMessageHandler(IMessageRouter* router)
@@ -353,27 +316,20 @@ void CMessageHandler::SendDelayedMessageToMe(CStateMachineMessage* msg, float de
     m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, scope);
 }
 
-// ===========================================================================
-// CStateMachineMessageHandler
-// ===========================================================================
-
 // Retail: 0x06333080
 CStateMachineMessageHandler::CStateMachineMessageHandler(IMessageRouter* router)
     : CStateMachine()
     , CMessageHandler(router)
 {
-    // The CMessageHandler sub-object registers itself in its own ctor.
 }
 
 // Retail: 0x06333480
 void CStateMachineMessageHandler::ReceiveMessage(CStateMachineMessage* msg)
 {
-    // A stack CSMMessage through the virtual Process().
     CSMMessage event(msg);
     Process(&event);
 }
 
-// The receiver is always this handler. The scope selects the delivery state.
 // Retail: 0x063334b0
 void CStateMachineMessageHandler::SendDelayedMessageToMe(
     CStateMachineMessage* msg, float delay, SmMessageScope scope, int targetID)
@@ -381,7 +337,6 @@ void CStateMachineMessageHandler::SendDelayedMessageToMe(
     switch (scope)
     {
     case SMMS_SELF:
-        // The CStateMachine base's m_CurrentState.
         m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, m_CurrentState);
         break;
     case SMMS_BROADCAST:
@@ -394,19 +349,12 @@ void CStateMachineMessageHandler::SendDelayedMessageToMe(
     }
 }
 
-// ===========================================================================
-// CStateMachineGroup
-// ===========================================================================
-
-// The base, then two empty lists.
 // Retail: 0x06333530
 CStateMachineGroup::CStateMachineGroup(IMessageRouter* router)
     : CStateMachineMessageHandler(router)
 {
 }
 
-// Front to back, delete each machine (null-tested) and erase its node; then the members and
-// the CMessageHandler base (which unregisters).
 // Retail: 0x06333610
 CStateMachineGroup::~CStateMachineGroup()
 {
@@ -418,8 +366,7 @@ CStateMachineGroup::~CStateMachineGroup()
     }
 }
 
-// CStateMachine::Process written out, a dying-machine pass, then -- unless the event is an
-// SMET_MESSAGE -- every machine processes it and a second pass follows.
+// Messages are for the group alone, the members get only the other events.
 // Retail: 0x06333840
 void CStateMachineGroup::Process(const CSMEventData* event)
 {
@@ -438,7 +385,7 @@ void CStateMachineGroup::Process(const CSMEventData* event)
     RemoveDyingMachines();
 }
 
-// Takes ownership and sends the enter event immediately.
+// Takes ownership.
 // Retail: 0x06333730
 void CStateMachineGroup::AddStateMachine(CStateMachineMessageHandler* handler)
 {
@@ -447,8 +394,7 @@ void CStateMachineGroup::AddStateMachine(CStateMachineMessageHandler* handler)
     handler->Process(&enterEvent);
 }
 
-// Only marks the machine; RemoveDyingMachines deletes it, so a marked machine can still run in
-// this tick's pass.
+// The machine stays until RemoveDyingMachines, so that a loop over the members can go on.
 // Retail: 0x063337a0
 void CStateMachineGroup::RemoveStateMachine(const CStateMachineMessageHandler* handler)
 {
@@ -462,8 +408,6 @@ void CStateMachineGroup::RemoveStateMachine(const CStateMachineMessageHandler* h
     }
 }
 
-// The null-preserving down-cast from the CMessageHandler sub-object; the virtual call is made
-// even for null.
 // Retail: 0x06333800
 void CStateMachineGroup::RemoveStateMachine(unsigned int id)
 {
@@ -471,7 +415,6 @@ void CStateMachineGroup::RemoveStateMachine(unsigned int id)
     RemoveStateMachine(static_cast<const CStateMachineMessageHandler*>(registered));
 }
 
-// Deletes each marked machine before erasing its entry from the group.
 // Retail: 0x06333950
 void CStateMachineGroup::RemoveDyingMachines()
 {

@@ -1,14 +1,8 @@
-// The COMMON_API macro: dllexport while Common.dll is built, dllimport in every other module that
-// includes the Common headers, plus the variant for members that several modules export.
+// COMMON_API exports from Common.dll and imports in the other modules.
 //
-// Common.vcxproj defines COMMON_EXPORTS; do not define it in freelancer or other DLLs. The second
-// macro below covers members that Common.dll, Server.dll and freelancer.exe each export, each
-// with its own body.
-//
-// Decomp-only: build plumbing for the decomp's header-based exports.
+// Only Common.vcxproj defines COMMON_EXPORTS.
 
 #pragma once
-
 
 #ifdef COMMON_EXPORTS
 #define COMMON_API __declspec(dllexport)
@@ -16,23 +10,13 @@
 #define COMMON_API __declspec(dllimport)
 #endif
 
-// A member emitted into BOTH Common.dll and Server.dll, each with its own
-// body and its own ordinal -- what a shared header or a shared .cpp compiled into both
-// modules produces (e.g. CRemotePhysicsSimulation; see its class comment in
-// Pub.h). A single class-level macro cannot express "dllexport in both
-// modules", so these carry their own.
-//
-// freelancer.exe is the third such module: it exports its own
-// copies of the same inline members of CDeadReckonedVector and CRemotePhysicsSimulation, so
-// FREELANCER_EXPORTS (Freelancer.vcxproj) selects dllexport too. A member whose body is not
-// compiled into the exe (only header-inline and implicit members are) is merely declared
-// there, and the exe's calls to it resolve through Common.lib's import thunk.
+// For the members of CDeadReckonedVector and CRemotePhysicsSimulation: Common.dll, Server.dll and
+// freelancer.exe are each built with a copy of them.
 #if defined(COMMON_EXPORTS) || defined(SERVER_EXPORTS) || defined(FREELANCER_EXPORTS)
 #define SHARED_INLINE_API __declspec(dllexport)
 #else
 #define SHARED_INLINE_API __declspec(dllimport)
 #endif
 
-// Exported classes may contain std::vector / std::map; consumers do not need their dll-interface.
 #pragma warning(disable : 4251)
 #pragma warning(disable : 4275)

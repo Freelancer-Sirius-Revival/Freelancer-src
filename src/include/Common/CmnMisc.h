@@ -1,9 +1,5 @@
-// The miscellaneous exports of Common.dll: global utilities and the command-line option table.
-// File I/O, the Heap, DamageList / DamageEntry and the sphere and frustum culling helpers
-// (Geometry::Sphere and Frustum, public because Server.dll builds them on its stack) have their
-// own headers.
-//
-// The catch-all for the exports not covered by the other headers of the module.
+// The functions of Common.dll without a header of their own: strings, paths, random points, global
+// flags and the start and shutdown of the file system.
 //
 // Retail: Common.dll.
 
@@ -20,28 +16,22 @@
 #include "Csys.h"
 #include "Render/ICamera.h"
 
-// Forward declarations
 struct IFileSystem;
 struct FmtStr;
 namespace Universe { struct IZone; }
 struct CObject;
 
-// ============================================================================
-// CRT-heap string helpers (MallocStrcpy family; StringAlloc lives in StringCache.h)
-// ============================================================================
-
-// One entry of the option table SelectOptionFromString searches: a name and its value.
 struct COMMON_API OptionSpec  // retail: option_spec
 {
     char const* Name;
     unsigned long Value;
 };
 
-// Tokenises in place but compares from the start of the buffer. Returns 0xffffffff on a miss.
+// Cuts string at the first separator. Returns 0xffffffff when no option matches.
 // retail: select_option_from_string
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count);
 
-// Both copy functions replace *dest without freeing its previous allocation.
+// The copy is allocated with malloc. The old text of *dest is not freed.
 COMMON_API char const* __cdecl MallocStrcpy(char** dest, char const* src);  // retail: malloc_strcpy
 
 COMMON_API void __cdecl MallocStrfree(char** str);  // retail: malloc_strfree
@@ -51,12 +41,9 @@ COMMON_API wchar_t const* __cdecl MallocWstrcpy(wchar_t** dest, wchar_t const* s
 
 COMMON_API void __cdecl MallocWstrfree(wchar_t** str);  // retail: malloc_wstrfree
 
-// ============================================================================
-// Client/server run-permission handshake
-// Two named manual-reset events, both created already signalled. Only the client waits with
-// a 5 s budget; the server side gets 500 ms. A wait that times out signals its own event
-// again, so a dead peer degrades to "everyone runs" instead of deadlocking.
-// ============================================================================
+// Client and server in single player take turns with two events, which start signalled. A wait that
+// takes too long (5 s in the client, 500 ms in the server) sets its event again, so that the other
+// side cannot block the game.
 
 COMMON_API void __cdecl WaitForClientRunPermission();
 
@@ -66,134 +53,100 @@ COMMON_API void __cdecl GiveClientRunPermission();
 
 COMMON_API void __cdecl GiveServerRunPermission();
 
-// WaitForSingleObject that keeps pumping the message queue. Returns WAIT_TIMEOUT (0x102) when
-// WM_QUIT shows up.
+// Handles window messages while it waits. Returns WAIT_TIMEOUT when WM_QUIT arrives.
 COMMON_API unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeout);
 
-// ============================================================================
-// Hex <-> wide-string and GUID text parsing
-// ============================================================================
-
-// If every character of src is a hex digit the string is read back four characters at a time as
-// UTF-16 code units; otherwise it is converted with mbstowcs.
+// Text of hexadecimal digits only is read as UTF-16, four digits per character. Any other text is
+// converted from the ANSI code page.
 COMMON_API void __cdecl HexToWide(char const* src, wchar_t* dst);
 
-// The inverse of the hex path: "%04x" per code unit.
+// Four hexadecimal digits per character.
 COMMON_API void __cdecl WideToHex(wchar_t const* src, char* dst);
 
-// Short date, a space, the 24-hour time, in one shared static buffer that every call
-// overwrites.
+// Short date and time of day, in a buffer that the next call overwrites.
 struct _FILETIME;
 // retail: filetime_to_wstring
 COMMON_API wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time);
 
-// Parses "{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}" into out. Returns out, or NULL when the text
-// is the null GUID (out is still filled with zeros).
+// Reads "{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}". Returns null for the GUID of zeros.
 struct _GUID;
 COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 
-// ============================================================================
-// Math utilities
-// ============================================================================
-
-// The unexported fast inverse square root is FastInvSqrtX87 in AIRaycast.cpp.
-
-// ============================================================================
-// Math/utility globals
-// ============================================================================
-
 #ifdef COMMON_EXPORTS
-// True in single player, which is the start value. Not exported: other modules go through
-// SinglePlayer()/SetMultiPlayer(). Visible only inside Common.dll (MPCritSec::Lock/Unlock and
-// the SinglePlayer family read it directly).
+// True at start. Other modules use SinglePlayer() and SetMultiPlayer().
 extern bool g_SinglePlayer;
 #endif
 COMMON_API extern bool g_PlayerTrailAvailable; // retail: PlayerTrailAvailable
 
-// IDString constants. The real definition, not a local forward declaration: these four are
-// IDString objects, and a bare "struct IDString;" here would disagree with
-// FLIDMaker.h's dllimport-decorated one (C2371).
 COMMON_API extern IDString g_DeathCommFuse;  // retail: DEATH_COMM_FUSE
 COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND
 COMMON_API extern IDString g_SndCargoJettisoned;  // retail: SND_CARGO_JETTISONED
 COMMON_API extern IDString g_SpaceflightLocationID;  // retail: SpaceflightLocationID
 
-// Constants
-// Values: SUBOBJ_ID_NONE = 0, SUBOBJ_ID_ROOT = 1, SUBOBJ_ID_POWER = 2.
 COMMON_API extern unsigned short const SUBOBJ_ID_NONE;
 COMMON_API extern unsigned short const SUBOBJ_ID_ROOT;
 COMMON_API extern unsigned short const SUBOBJ_ID_POWER;
 
-// State-machine message-type ids, not tuning values. Both are filled by static initialisers
-// that call CStateMachineMessage::GenerateUniqueMessageType(); the initialisation order pins
-// them to 1 and 2. See the note in CmnMisc.cpp, where the definition order is load-bearing.
-COMMON_API extern unsigned const SMM_TIMEOUT;            // 2
-COMMON_API extern unsigned const SMM_CHANGE_STATE;       // 1
+// Message types of the state machines. They are drawn at static initialisation, SMM_CHANGE_STATE
+// first.
+COMMON_API extern unsigned const SMM_TIMEOUT;
+COMMON_API extern unsigned const SMM_CHANGE_STATE;
 
-// ============================================================================
-// Utility functions
-// ============================================================================
-
-// Random generation
 COMMON_API Vector __cdecl RandomVector(float radius);
 COMMON_API Vector __cdecl RandomOnUnitSphere();  // retail: random_on_unit_sphere
 COMMON_API Vector __cdecl RandomInsideSphere(float radius);  // retail: random_inside_sphere
-// The origin is a corner of the box. Each coordinate is a fraction of its extent.
+// The origin is a corner of the box.
 COMMON_API Vector __cdecl RandomInsideBox(float x, float y, float z);  // retail: random_inside_box
 // retail: random_inside_cylinder
-COMMON_API Vector __cdecl RandomInsideCylinder(float radius, float halfHeight);   // axis y
+COMMON_API Vector __cdecl RandomInsideCylinder(float radius, float halfHeight);   // around y
 // retail: random_inside_ellipsoid
 COMMON_API Vector __cdecl RandomInsideEllipsoid(float a, float b, float c);
 // retail: random_inside_ring
-COMMON_API Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight); // axis y
+COMMON_API Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight); // around y
 // retail: random_sphere_constrained
 COMMON_API Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle);
 // retail: random_sphere_constrained_2
 COMMON_API Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle);
 
-// Safe string ops. size is sizeof(dest) in BYTES for all three (SafeWcscpy divides by 2
-// internally to get a wchar_t count).
+// size is the size of dest in bytes, also for SafeWcscpy.
 COMMON_API char* __cdecl SafeStrcpy(char* dest, int size, char const* src);  // retail: safe_strcpy
 COMMON_API char* __cdecl SafeStrcat(char* dest, int size, char const* src);  // retail: safe_strcat
 // retail: safe_wcscpy
 COMMON_API wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, wchar_t const* src);
 
-// Case-sensitive comparison. Two null pointers compare equal.
+// Case-sensitive. Two null pointers are equal.
 COMMON_API bool __cdecl Strequal(char const* a, char const* b);  // retail: strequal
 
-// Creates missing parent directories as well as the directory named by path.
+// Creates the folders above it too.
 COMMON_API void __cdecl BuildDirectory(char const* path);
 
-// Debug output
 COMMON_API void __cdecl DebugPrint(char const* format, ...);
 
-// CmnMisc.cpp file-system paths, single-player and server flags and CleanUpDatabases, defined
-// in CmnMisc.cpp.
 struct IFileSystem;
 
-// Not part of Timing. g_SinglePlayer starts true.
+// True at start.
 COMMON_API bool __cdecl SinglePlayer();
 COMMON_API void __cdecl SetMultiPlayer(bool multiPlayer);
 COMMON_API bool __cdecl IsMPServer();
 COMMON_API void __cdecl SetIsMPServer(bool isMPServer);
-// Only frees the dynamic vibe map (Reputation::Vibe::FreeDynamic), not CObjDB or the class
-// lists. Connect calls this *before* spawn, so it must not run DataConfig::Shutdown.
+// Frees only the reputation changes of a session (Reputation::Vibe::FreeDynamic).
+// DataConfig::Shutdown frees the game data.
 COMMON_API void __cdecl CleanUpDatabases();
 
 COMMON_API void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* filesys);
 
-// Returns a static 0x104-byte buffer.
+// In a static buffer.
 COMMON_API char const* __cdecl GetFullFilename(char const* relOrAbs);
 
-// SHGetFolderPath + _mkdir. No GetUserPath export.
-//   GetUserLocalDataPath  CSIDL_LOCAL_APPDATA|CREATE + "Freelancer"
-//   GetUserDataPath       CSIDL_PERSONAL|CREATE + "My Games" + "Freelancer"
-//   GetScreenShotPath     CSIDL_MYPICTURES|CREATE + "FreelancerShots"
+// Creates the folder and writes its path to dest:
+// - GetUserLocalDataPath: Freelancer in the local application data
+// - GetUserDataPath: My Games\Freelancer in the documents
+// - GetScreenShotPath: FreelancerShots in the pictures
 COMMON_API bool __cdecl GetUserLocalDataPath(char* const dest);
 COMMON_API bool __cdecl GetUserDataPath(char* const dest);
 COMMON_API bool __cdecl GetScreenShotPath(char* const dest);
 
-// The mode of _access that tests only whether a path exists.
+// _access tests only whether the path exists.
 constexpr int ACCESS_EXISTS = 0;
 
 // retail: DAEngine_create_filesystem
@@ -202,10 +155,9 @@ COMMON_API void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem**
 // retail: DAEngine_release_filesystem
 COMMON_API void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys);
 
-// The intersection volume of two spheres whose centres are dist apart.
 COMMON_API float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB);
-// The near-plane test leaves the outputs untouched on failure. The viewport test runs
-// after writing the screen coordinates and radius in pixels and the depth in view space.
+// In front of the near plane the outputs are set, in pixels and with the depth in the camera's
+// space, also when the sphere is outside the viewport.
 // retail: get_projected_bounding_sphere
 COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius,
                                                   float& outScreenX, float& outScreenY,

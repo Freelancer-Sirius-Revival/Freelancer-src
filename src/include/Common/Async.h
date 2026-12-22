@@ -1,7 +1,4 @@
-// Async: Common.dll's work-item interface; the work runs synchronously on the calling thread.
-//
-// No worker pool exists. Async::CAction is the work item, AddWork runs it once and
-// deletes it when it asks to be. Defined in src/Game/Common/Core/Async.cpp.
+// Work items. They run at once on the calling thread.
 //
 // Retail: Common.dll, namespace Async.
 
@@ -14,9 +11,8 @@
 
 namespace Async
 {
-    // The work item, run synchronously on the calling thread. Run() is the work body, which
-    // AddWork runs once. m_DeleteWhenDone makes AddWork delete the action when it is done;
-    // otherwise AddWork signals the Win32 event m_Event, which the destructor closes.
+    // With deleteWhenDone AddWork deletes the item after Run. Else it signals the event, which the
+    // item owns.
     struct COMMON_API CAction  // retail: Action
     {
     public:
@@ -24,11 +20,9 @@ namespace Async
         CAction(CAction const&) = delete;
         CAction& operator=(CAction const&) = delete;
 
-        // The work body AddWork runs.
         virtual void Run() = 0;
         virtual ~CAction();
 
-        // Plain msvcrt malloc and free.
         static void* operator new(size_t size);
         static void operator delete(void* ptr);
 
@@ -42,8 +36,6 @@ namespace Async
         HANDLE m_Event;
     };
 
-    // Unless the action deletes itself when done, creates a fresh auto-reset, unsignaled event
-    // into work->m_Event without looking at the old handle. Runs the work body synchronously,
-    // then either deletes the action or signals the event. Always returns true.
+    // Runs the item. An item that is not deleted gets a new event each time. Always true.
     COMMON_API bool __cdecl AddWork(CAction* work);
 }

@@ -1,7 +1,4 @@
-// FixedString<N>: the fixed-size string of Common.dll, a length followed by N characters.
-//
-// On its own so that a header that needs only the string (Universe.h) does not have to include
-// Reputation.h.
+// FixedString<N>, a text of at most N - 1 characters with its length. Packets and saves contain it.
 //
 // Retail: Common.dll, template TString.
 
@@ -15,17 +12,14 @@ struct FixedString  // retail: TString
     unsigned Length;
     char Data[n];
 
-    // The empty string: length 0, then the terminator at data[0]; the rest of data is left as
-    // it is. A member function, so that FixedString stays an aggregate inside packet and save
-    // records.
+    // The rest of Data stays as it is.
     void Clear()
     {
         Length = 0;
         Data[0] = '\0';
     }
 
-    // Compares Data against a plain C string, one byte at a time. A null str matches only an
-    // empty string.
+    // Case-sensitive. A null str is the empty text.
     bool operator==(char const* str) const
     {
         if (str == nullptr)
@@ -40,9 +34,7 @@ struct FixedString  // retail: TString
         }
     }
 
-    // A null str empties the string; otherwise strlen clamped to N-1, copied, then
-    // Data[len] = 0. CCommReferrable and Server.dll's pub::Translate{Good,Ship}ToMsgIDPrefix
-    // use it, among others.
+    // A longer text is cut. Null gives the empty text.
     FixedString& operator=(char const* str)
     {
         if (str == nullptr)
@@ -60,8 +52,7 @@ struct FixedString  // retail: TString
         return *this;
     }
 
-    // Appends tail, clamped so the string keeps at most N-1 chars; a null tail appends nothing.
-    // Content's Gcs.cpp uses it.
+    // A text that does not fit is cut.
     void Append(char const* tail)
     {
         if (tail == nullptr)

@@ -1,5 +1,5 @@
-// The plugin loader and hook registry (Common/PluginHost.h) and the functions every host gives a
-// plugin (Decomp/Plugin.h).
+// Loads the plugins, keeps their hooks (Common/PluginHost.h) and has the functions that every host
+// gives a plugin (Decomp/Plugin.h).
 //
 // Decomp-only: no retail counterpart.
 
@@ -70,7 +70,7 @@ namespace PluginHost
             void* Context;
         };
 
-        // The original text of a key a plugin has changed while SinglePlayer() was true.
+        // The text of a key before a plugin changed it in single player.
         struct JournalEntry
         {
             std::string Section;
@@ -80,9 +80,9 @@ namespace PluginHost
 
         struct HostState
         {
-            // A list, so a plugin's handle (its address) stays valid while others are added.
+            // A list, because the address of an element is the handle of the plugin.
             std::list<LoadedPlugin> Plugins;
-            // Sorted by priority; equal priorities in registration order.
+            // Sorted by priority, then in the order of registration.
             std::vector<Hook> Hooks;
             std::vector<JournalEntry> Journal;
             HostTables Tables = {};
@@ -117,7 +117,7 @@ namespace PluginHost
             g_Fdump(FDUMP_WARNING, "Plugin: %s refused: %s\n", file, reason);
         }
 
-        // The folder of the process's EXE with a closing backslash, empty when it is not known.
+        // With a backslash at the end, empty when it is not known.
         std::string ExeFolder()
         {
             char path[MAX_PATH];
@@ -138,9 +138,8 @@ namespace PluginHost
                    (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
         }
 
-        // Reads the DecompPluginInfoData export of the DLL at path without running its code: the
-        // file is mapped as an image resource, so its sections lie at their RVAs, and the export
-        // table is walked by hand. Returns a reason when the export cannot be read, else null.
+        // Reads the export DecompPluginInfoData without running code of the DLL. Returns null, or
+        // the reason of the failure.
         char const* ReadInfo(std::string const& path, DecompPluginInfo& out)
         {
             HMODULE const mapping =
@@ -148,7 +147,7 @@ namespace PluginHost
             if (mapping == nullptr)
                 return "the file is not a DLL Windows can map";
 
-            // The handle of a resource mapping carries flags in its low bits.
+            // The low bits of the handle are flags.
             unsigned char const* const base =
                 reinterpret_cast<unsigned char const*>((ULONG_PTR)mapping & ~(ULONG_PTR)3);
             char const* reason = "no DecompPluginInfoData export (not a decomp plugin)";
@@ -210,7 +209,7 @@ namespace PluginHost
             return reason;
         }
 
-        // The shared host functions. The handle a plugin passes is its LoadedPlugin.
+        // plugin is the LoadedPlugin.
 
         void __cdecl PluginLog(void* plugin, int severity, char const* text)
         {
@@ -250,8 +249,8 @@ namespace PluginHost
             return DecompExtended::GetText(section, key, buffer, capacity);
         }
 
-        // SetSetting of one host: the game's host journals the first change of each key a
-        // plugin makes in single player, so RestoreSettings can undo it.
+        // The game keeps the first text of a key that a plugin changes in single player, for
+        // RestoreSettings.
         template <DecompHost HOST>
         int __cdecl PluginSetSetting(char const* section, char const* key, char const* value)
         {
@@ -304,7 +303,6 @@ namespace PluginHost
                 *size = 0;
             if (xml == nullptr || buffer == nullptr || size == nullptr)
                 return 0;
-            // The XML reader takes the text as the bytes of its UTF-16 characters.
             RenderDisplayList rdl;
             CXMLReader reader;
             if (!reader.ReadBuffer(rdl, reinterpret_cast<char const*>(xml),
@@ -320,7 +318,7 @@ namespace PluginHost
             return 1;
         }
 
-        // Checks and loads one file; returns true when the plugin is attached.
+        // True when the plugin was attached.
         bool AttachFile(HostState& state, DecompHost host, std::string const& folder,
                         std::string const& file)
         {
@@ -389,7 +387,7 @@ namespace PluginHost
 
             if (attach(&table) == 0)
             {
-                // The plugin declines this host: its hooks go, silently.
+                // The plugin does not want this host.
                 std::vector<Hook>& hooks = state.Hooks;
                 for (std::vector<Hook>::iterator it = hooks.begin(); it != hooks.end();)
                     it = it->Plugin == &loaded ? hooks.erase(it) : it + 1;
@@ -427,8 +425,8 @@ namespace PluginHost
                 AttachFile(*state, host, folder, file);
                 continue;
             }
-            // A plugin may have one part only. The game warns about a name with neither file;
-            // its single player server does not repeat it.
+            // A plugin can have only one of the two files. Only the game warns when both are
+            // missing.
             bool const otherPart = !dedicated && FileExists(folder + name + otherSuffix);
             if (dedicated)
                 g_Fdump(FDUMP_WARNING, "Plugin: %s: no %s beside the EXE\n", name, file.c_str());
@@ -446,7 +444,7 @@ namespace PluginHost
             return;
         while (!state->Plugins.empty())
         {
-            // The plugin's hooks go first: none of them runs during or after its Detach.
+            // No hook of the plugin runs during or after its Detach.
             LoadedPlugin& loaded = state->Plugins.back();
             std::vector<Hook>& hooks = state->Hooks;
             for (std::vector<Hook>::iterator it = hooks.begin(); it != hooks.end();)
@@ -478,7 +476,7 @@ namespace PluginHost
         HostState const* const state = GetHost(host);
         if (state == nullptr)
             return DECOMP_CONTINUE;
-        // By index: a hook may register another one.
+        // A hook can register another one.
         for (size_t index = 0; index < state->Hooks.size(); ++index)
         {
             Hook const hook = state->Hooks[index];

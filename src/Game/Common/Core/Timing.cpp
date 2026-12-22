@@ -1,9 +1,4 @@
-﻿// Timing: a performance-counter clock, the global game time, the Delta frame timer and the
-// measured CPU speed.
-//
-// Delta takes QueryPerformanceCounter readings and falls back to GetTickCount when the two
-// disagree by more than 50 ms. The declarations are in Timing.h.
-//
+﻿// The clock of the game. See Timing.h.
 // Retail: Common.dll, Common\CTiming.cpp.
 
 #include "Common/Timing.h"
@@ -17,12 +12,9 @@
 // Constants local to this file.
 namespace
 {
-    // Delta::GetDt takes the GetTickCount time when the QPC time disagrees by more than this
-    // many milliseconds.
     const int QPC_TICK_DISAGREEMENT_MS = 50;
 
-    // TestClockSpeed: the rounds it tries, the Sleep each sample spans, the deviation from the
-    // mean at which the samples agree, and the result after every round failed.
+    // For TestClockSpeed.
     const int CLOCK_TEST_ROUNDS = 25;
     const int CLOCK_SAMPLE_SLEEP_MS = 20;
     const double CLOCK_SAMPLE_TOLERANCE = 0.001;
@@ -36,7 +28,7 @@ namespace
     double s_TimingPeriod = 0.0;
     double s_TimingGlobal = 0.0;
 
-    // The cached GetMachineSpeed() result in whole MHz; negative = not measured.
+    // In MHz, negative before the measurement.
     int s_MachineSpeedMhz = -1;
 
     long long ReadPerformanceCounterOrZero()
@@ -69,7 +61,7 @@ void Timing::Delta::CaptureStop()
     m_Stopped = true;
 }
 
-// Returns zero for an incomplete interval. The tick count checks the performance counter.
+// Returns 0 without a start and a stop.
 double Timing::Delta::CalculateDeltaSeconds()
 {
     if (!m_Started || !m_Stopped)
@@ -81,9 +73,7 @@ double Timing::Delta::CalculateDeltaSeconds()
     const long long qpcDelta = m_StopTicks - m_StartTicks;
     m_Dt = (double)qpcDelta * s_TimingPeriod;
 
-    // _ftol keeps the low 32 bits; the difference and its abs wrap in 32 bits and the test
-    // is signed. More than QPC_TICK_DISAGREEMENT_MS of disagreement between QPC and
-    // GetTickCount falls back to the tick count (unsigned) * 0.001.
+    // The performance counter can be wrong. The tick count is used when the two differ too much.
     const unsigned long ftolNegMs = (unsigned long)(long long)(m_Dt * -1000.0);
     const unsigned long tickDelta = m_StopTickCount - m_StartTickCount;
     int absDiff = (int)(0UL - ftolNegMs - tickDelta);
@@ -98,11 +88,8 @@ double Timing::Delta::CalculateDeltaSeconds()
 // Helpers local to this file.
 namespace
 {
-    // Each round takes six RDTSC deltas across a CLOCK_SAMPLE_SLEEP_MS Sleep (a sample that
-    // goes backward is retaken), drops the smallest and largest, and converges when the rest
-    // deviate from their mean by under CLOCK_SAMPLE_TOLERANCE: Hz = mean * samples per second.
-    // After CLOCK_TEST_ROUNDS failed rounds it warns and returns FALLBACK_CLOCK_HZ. The RDTSC
-    // readings are compared signed.
+    // Hz. A round takes six samples and leaves out the smallest and the largest. It counts when the
+    // others differ little from their mean.
     // Retail: 0x06307ff0
     double TestClockSpeed()
     {
@@ -168,7 +155,7 @@ namespace
 
 namespace Timing
 {
-    // Caches seconds per tick. Failure still divides by zero and allows the next call to retry.
+    // A failure is tried again at the next call.
     void __cdecl Init()
     {
         if (s_TimingFrequency != 0.0)
@@ -184,7 +171,6 @@ namespace Timing
             return;
         }
 
-        // The signed 64-bit count.
         s_TimingFrequency = (double)freq.QuadPart;
         s_TimingPeriod = 1.0 / s_TimingFrequency;
     }
@@ -217,7 +203,6 @@ namespace Timing
         return s_TimingGlobal;
     }
 
-    // Whole MHz via tenths; both _ftol conversions keep the low 32 bits.
     // Retail: 0x06307f20
     int __cdecl GetMachineSpeed()
     {
@@ -255,7 +240,6 @@ namespace Timing
         CaptureStart();
     }
 
-    // Stopping a timer that never started takes both readings here.
     // Retail: 0x06308720
     void Delta::Stop()
     {
@@ -264,7 +248,6 @@ namespace Timing
         CaptureStop();
     }
 
-    // Uses the last stop as the start of the next interval.
     // Retail: 0x06308900
     void Delta::swap()
     {
@@ -282,7 +265,6 @@ namespace Timing
         return CalculateDeltaSeconds();
     }
 
-    // Start, Stop, CalcDt and swap in one call.
     // Retail: 0x063089d0
     double Delta::ReadDt()
     {

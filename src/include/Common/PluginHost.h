@@ -1,16 +1,10 @@
-// PluginHost: the loader of the plugin DLLs and the registry of their hooks, shared by the
-// three hosts of the plugin interface (Decomp/Plugin.h).
+// Loads the plugin DLLs and calls their hooks (Decomp/Plugin.h).
 //
-// freelancer.exe attaches the plugins of host GAME at start and detaches them at exit; Server.dll
-// attaches those of host LOCAL_SERVER or DEDICATED_SERVER in IServerImpl::Startup and detaches
-// them in Shutdown. The list comes from decomp_extended.ini: [Plugins] game for GAME and
-// LOCAL_SERVER, [Plugins] server for DEDICATED_SERVER. Each name N stands for the file
-// N<suffix>.dll beside the EXE (suffix "_client" for GAME, "_server" for the server hosts).
+// freelancer.exe is the host GAME, Server.dll the host LOCAL_SERVER or DEDICATED_SERVER. The
+// plugins are listed in decomp_extended.ini: [Plugins] game for the first two, [Plugins] server for
+// the last. A name N stands for the file N_client.dll (GAME) or N_server.dll beside the EXE.
 //
-// A host calls RunHooks at the sites of its hook ids, on the thread that runs the host; the
-// registry is not locked.
-//
-// Decomp-only: no retail counterpart.
+// Hooks run on the thread of the host. There is no lock.
 
 #pragma once
 
@@ -19,8 +13,7 @@
 
 namespace PluginHost
 {
-    // The host's functions beyond the shared ones, and the number of hook ids it knows (ids
-    // 1 to hookCount - 1).
+    // HookCount is the number of hook ids of the host; they start at 1.
     struct HostTables
     {
         const DecompClientApi* Client;
@@ -28,23 +21,20 @@ namespace PluginHost
         unsigned int HookCount;
     };
 
-    // Loads, checks and attaches the plugins listed for host, in list order. Every failure is one
-    // log line naming the file and the reason; the host goes on without that plugin.
+    // A plugin that fails is logged and left out.
     COMMON_API void Attach(DecompHost host, HostTables const& tables);
 
-    // Detaches and unloads the plugins of host in reverse order and drops their hooks.
+    // In reverse order.
     COMMON_API void Detach(DecompHost host);
 
-    // A plugin of host has a hook for hookID at step (to skip building a payload).
+    // Tells whether arguments for the hooks are needed.
     COMMON_API bool HasHooks(DecompHost host, unsigned int hookID, DecompHookStep step);
 
-    // Calls the hooks of host for hookID at step with args. Returns DECOMP_SKIP when a BEFORE hook
-    // of a refusable hook id returned it (the remaining hooks are not called), else
-    // DECOMP_CONTINUE.
+    // DECOMP_SKIP when a BEFORE hook refused the event, which only counts with refusable. The hooks
+    // after it are not called.
     COMMON_API int RunHooks(DecompHost host, unsigned int hookID, DecompHookStep step, void* args,
                             bool refusable);
 
-    // Writes back every decomp_extended.ini value a plugin of host has changed with SetSetting
-    // while SinglePlayer() was true, and forgets them. Returns the number of values written.
+    // Undoes the changes that plugins made with SetSetting in single player. Returns their number.
     COMMON_API unsigned int RestoreSettings(DecompHost host);
 } // namespace PluginHost

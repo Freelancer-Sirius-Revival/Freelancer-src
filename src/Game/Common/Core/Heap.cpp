@@ -1,6 +1,4 @@
-// Heap, a small pool allocator that hands out fixed-size blocks from a free list.
-//
-// The class is declared in Heap.h.
+// Heap, a store of freed memory blocks of one size.
 //
 // Retail: Common.dll, class Heap.
 
@@ -13,13 +11,8 @@
 // Constants local to this file.
 namespace
 {
-    // The byte a block on the free list is filled with.
     const int FREED_BLOCK_FILL = 0xCD;
 } // namespace
-
-// ============================================================================
-// Heap
-// ============================================================================
 
 // Retail: 0x062ad450
 Heap::Heap(unsigned int elementSize, int maxFreeCount)
@@ -40,7 +33,6 @@ void* Heap::Malloc()
     return malloc(m_ElementSize);
 }
 
-// Keeps blocks for reuse up to the free list limit. A negative limit is unlimited.
 // Retail: 0x0630e5a0
 void Heap::Free(void* ptr)
 {
@@ -52,14 +44,13 @@ void Heap::Free(void* ptr)
 
     memset(ptr, FREED_BLOCK_FILL, m_ElementSize);
 
-
     ++m_CurrentFreeCount;
     FreeBlock* const block = static_cast<FreeBlock*>(ptr);
     block->Next = m_FreeList;
     m_FreeList = block;
 }
 
-// Returns every pooled block to the CRT. Outstanding allocations stay valid.
+// Blocks in use stay valid.
 // Retail: 0x0630e600
 void Heap::Shrink()
 {

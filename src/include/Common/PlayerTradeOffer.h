@@ -1,8 +1,4 @@
-// CPlayerTradeOffer: one player's side of a trade in progress.
-//
-// Server.dll allocates two per trade in IServerImpl::InitiateTrade and keeps them in
-// PlayerData::TradeOffer. All access goes through named members on both sides of the DLL
-// boundary.
+// CPlayerTradeOffer, what one player offers in a trade.
 //
 // Retail: Common.dll, class CPlayerTradeOffer.
 
@@ -11,7 +7,6 @@
 #include "Exports.h"
 #include "EquipDesc.h"
 
-// CPlayerTradeOffer -- one per player while a trade is in progress.
 class COMMON_API CPlayerTradeOffer
 {
 public:
@@ -25,7 +20,6 @@ public:
 
     bool GetAccepted();
 
-    // IServerImpl::AcceptTrade reads the flag for its mutual-accept check.
     void SetAccepted(bool accepted);
 
     void SetSourcePlayerID(unsigned int id);
@@ -34,7 +28,6 @@ public:
 
     void SetTargetOffer(CPlayerTradeOffer* offer);
 
-    // The offered items.
     EquipDescList& GetList();
     unsigned int GetSourcePlayerID();
     CPlayerTradeOffer* GetTargetOffer();

@@ -1,7 +1,4 @@
-// ReadConstants and the constants it fills: the [Constants] tuning values and test entries,
-// the engine, shield and thruster equipment constants and the PhySys constants.
-//
-// ReadConstants parses the constants ini file and warns about unknown keys per block.
+// The constants of constants.ini with their defaults, and the reader of the file.
 //
 // Retail: Common.dll, Common\Constants.cpp.
 
@@ -15,10 +12,6 @@
 #include "DACOM/DACOM.h"
 
 #include <cstring>
-
-// Static-initialisation order: ThrusterEquipConsts::g_InteriorSoundName and
-// g_ExteriorSoundName are dynamically initialised; this TU follows EquipDesc.cpp and precedes
-// Loadout.cpp and GoodList.cpp.
 
 using CmnGoods::PATH_CHARS;
 
@@ -77,7 +70,7 @@ namespace
         return false;
     }
 
-    // Integer settings truncate the numeric value before any rounding to float.
+    // The value is truncated without a rounding to float.
     bool ApplyIntFtol(INIReader& reader, IntKey const* keys, unsigned count)
     {
         for (unsigned index = 0; index < count; ++index)
@@ -99,7 +92,6 @@ namespace
             if (reader.IsValue(keys[index].Name))
             {
                 if (keys[index].Dest != nullptr)
-                    // The unrounded value stored as a double.
                     *keys[index].Dest = reader.ValueNum(0);
                 return true;
             }
@@ -107,9 +99,6 @@ namespace
         return false;
     }
 
-    // ReadConstants' per-block "unknown key" warning: one FDUMP site per block, each with its
-    // own source line (Constants 0x86, EngineEquipConsts 0x9f, ShieldEquipConsts 0xa8,
-    // ThrusterEquipConsts 0xb8, PhySysConsts 0xe8, CommConsts 0xfa) and the raw line text.
     void DumpUnknownConstant(INIReader& reader, int line)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Constant definition: %s",
@@ -117,14 +106,6 @@ namespace
     }
 } // namespace
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-// [Constants] TestValue and TestString are accepted and ignored.
-
-// [Constants] tuning values (declared in Common/Constants.h), with their defaults.
-// g_FireFailedSound and g_SndCargoJettisoned are IDString globals defined in CmnMisc.cpp.
 float g_CollisionDamageFactor = 0.25f;
 float g_LootOwnerSafeTime = 1.0f;
 float g_LootUnseenLifeTime = 60.0f;
@@ -149,7 +130,6 @@ int g_MaxPlayerAmmo = 50;
 
 namespace EngineEquipConsts
 {
-    // Most start at zero. ReadConstants can override all of them.
     float g_CruisingSpeed = 300.0f;
     float g_CruiseAccelTime = 5.0f;
     float g_CruiseDrag = 3.0f;
@@ -172,7 +152,6 @@ namespace ShieldEquipConsts
 
 namespace ThrusterEquipConsts
 {
-    // Set by static initializers before ReadConstants applies any ini override.
     IDString g_InteriorSoundName = {CreateID("interior_thruster_sound")};
     IDString g_ExteriorSoundName = {CreateID("exterior_thruster_sound")};
     float g_MaxVolumeForce = 20000.0f;
@@ -195,22 +174,15 @@ namespace PhySys
     float g_RmgrLookAheadMaxRadiusWorld = 5.0f;
     float g_RmgrLookAheadMinDistanceWorld = 100.0f;
     float g_RmgrLookAheadMaxDistanceWorld = 1000.0f;
-    // A static initializer sets this to 2.1f / g_PhysicalSimRate; zero is not the runtime
-    // default.
     float g_RmgrLookAheadMinSecondsWorld = (float)((double)2.1f / g_PhysicalSimRate);
     float g_RmgrLookAheadTimeIntra = 0.5f;
     float g_RmgrLookAheadMaxRadiusIntra = 0.89999998f;
     float g_RmgrLookAheadMinDistanceIntra = 5.0f;
     float g_RmgrLookAheadMaxDistanceIntra = 50.0f;
-    // The same division, from its own static initializer.
     float g_RmgrLookAheadMinSecondsIntra = (float)((double)2.1f / g_PhysicalSimRate);
 }
 
-
-// The path goes through GetFileSysPath with DALib::g_DataFileSystem; an unopenable file returns
-// false with no message; otherwise every block is read and true is returned (the reader is never
-// closed explicitly, its destructor does it). A key table per block maps each name to its
-// destination; the order of IsValue tests has no side effect.
+// A key that the block does not know is logged. False when the file cannot be opened.
 // Retail: 0x06304990
 bool __cdecl ReadConstants(char const* relPath)
 {
@@ -269,7 +241,6 @@ bool __cdecl ReadConstants(char const* relPath)
         {"OUTSIDE_CONE_ANGLE", &ThrusterEquipConsts::g_OutsideConeAngle},
         {"OUTSIDE_CONE_ATTENUATION", &ThrusterEquipConsts::g_OutsideConeAttenuation},
     };
-    // The two thruster sound keys are IDString, so their id field is what the loader fills.
     UintKey thrusterIDs[] = {
         {"INTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_InteriorSoundName.ID},
         {"EXTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_ExteriorSoundName.ID},

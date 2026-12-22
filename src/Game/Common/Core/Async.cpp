@@ -1,9 +1,4 @@
-﻿// The Async work-item service: AddWork runs an Action on the calling thread at once, so the
-// "asynchronous" queue never holds anything.
-//
-// Without m_DeleteWhenDone the Action keeps an event that AddWork signals after the run, for a
-// caller that waits on it. The declarations are in Async.h.
-//
+﻿// Work items, which run at once on the calling thread.
 // Retail: Common.dll, namespace Async.
 
 #include "Common/Async.h"
@@ -39,7 +34,6 @@ namespace Async
         free(ptr);
     }
 
-    // Runs the action here, then deletes it or signals its completion event.
     // Retail: 0x062fd580
     bool __cdecl AddWork(CAction* work)
     {

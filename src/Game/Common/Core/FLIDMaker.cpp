@@ -1,7 +1,5 @@
-// Name ids: FLIDMaker, the CRC hash that turns a name into an id, CreateID, MakeID and
-// MakeLocationID, and the IDString and CharacterID types.
-//
-// The declarations are in FLIDMaker.h.
+// The hashes of names (CreateID, MakeID) and the ids of new objects. Saves and packets contain
+// them.
 //
 // Retail: Common.dll, Common\FLIDMaker.cpp.
 
@@ -19,8 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// The FLIDMaker CRC state: a reflected, table-driven CRC with a start value and final XOR of
-// 0.
+// A reflected CRC with a table. The start value and the final XOR are 0.
 struct FlidCRCState
 {
     unsigned int Table[256];
@@ -29,7 +26,6 @@ struct FlidCRCState
     unsigned int Polynomial;
     unsigned int RunningCRC;
 
-    // Feeds one byte into RunningCRC.
     void UpdateCRC(unsigned char byte);
 };
 
@@ -53,14 +49,12 @@ namespace
     char s_IDStringHexScratch[ID_STRING_HEX_SLOTS * ID_STRING_HEX_SLOT_BYTES];
     unsigned int s_IDStringHexSlot = 0;
 
-    // MakeID's CRC-16-CCITT: the polynomial, the top bit and mask of the 16-bit register, and
-    // the register's start value.
+    // CRC-16-CCITT.
     const unsigned int MAKE_ID_POLYNOMIAL = 0x1021;
     const unsigned int MAKE_ID_CRC_TOP_BIT = 0x8000;
     const unsigned int MAKE_ID_CRC_MASK = 0xFFFF;
     const unsigned short MAKE_ID_CRC_START = 0xFFFF;
 
-    // The rotating buffers of FormatLogID.
     const unsigned int LOG_ID_TEXT_SLOTS = 4;
 
     unsigned short s_MakeIDTable[256];
@@ -68,7 +62,6 @@ namespace
 
     void InitMakeIDTable()
     {
-        // MSB-first table.
         if (s_MakeIDTableReady)
             return;
 
@@ -95,7 +88,6 @@ namespace
 
     unsigned int ReflectBits(unsigned int value, int bitCount)
     {
-        // Overwrites the low bitCount bits with value's bits reversed.
         unsigned int result = value;
         unsigned int source = value;
         int bitIndex = 0;
@@ -126,7 +118,6 @@ namespace
 
     unsigned int FinalizeStaticID(FlidCRCState* state)
     {
-        // The tail of CreateStaticID; STATIC_ID_FLAG marks a static id.
         unsigned int width32 = state->RegisterWidth;
         unsigned int crcWidth = state->CRCWidth;
         unsigned int msb = 1u << (crcWidth - 1);
@@ -162,7 +153,6 @@ FLIDMaker::~FLIDMaker()
 // Retail: 0x0630cff0
 FLIDMaker* __cdecl FLIDMaker::GetInstance()
 {
-    // VC6 operator new returns null; nothrow here.
     if (s_TheMaker == nullptr)
         s_TheMaker = new (std::nothrow) FLIDMaker();
     return s_TheMaker;
@@ -178,7 +168,7 @@ void __cdecl FLIDMaker::Shutdown()
     }
 }
 
-// Builds the reflected 30-bit CRC table on first use.
+// The table of the 30-bit CRC.
 // Retail: 0x0630d070
 int FLIDMaker::Initialize()
 {
@@ -221,9 +211,7 @@ int FLIDMaker::Initialize()
     return 1;
 }
 
-// Initialize's result is not checked (a failed allocation faults on the next read).
-// Decomp-only: at most 0xff bytes of the name are copied into the 0x100-byte stack buffer and
-// hashed. The original's copy was unbounded.
+// Only the first 255 characters count, without case.
 // Retail: 0x0630d1f0
 unsigned int FLIDMaker::CreateStaticID(char const* name)
 {
@@ -256,7 +244,6 @@ unsigned int FLIDMaker::CreateStaticID(char const* name)
     return FinalizeStaticID(m_CRCState);
 }
 
-// Advances the full counter and returns just its value bits.
 // Retail: 0x062a3a70
 unsigned int FLIDMaker::AllocateObjectID()
 {
@@ -265,7 +252,6 @@ unsigned int FLIDMaker::AllocateObjectID()
     return id & ID_VALUE_MASK;
 }
 
-// Hashes a nickname with the shared ID maker. Returns zero if the maker is unavailable.
 unsigned int __cdecl CreateID(char const* name)
 {
     FLIDMaker* maker = FLIDMaker::GetInstance();
@@ -278,8 +264,8 @@ unsigned int __cdecl CreateID(char const* name)
     return maker->CreateStaticID(name);
 }
 
-// Index game data and built-in nicknames for logs. A genuine hash collision
-// leaves an empty entry so a warning never attributes that ID to the wrong record.
+// The names for the log. Two names with the same id leave an empty text, so that the log does not
+// show a wrong name.
 namespace
 {
     std::mutex s_NicknameLock;
@@ -301,8 +287,8 @@ unsigned int __cdecl CreateNicknameID(char const* name)
 
 char const* __cdecl FormatLogID(unsigned int id, bool hex)
 {
-    // One message can name several objects. Copy the text before unlocking so that
-    // loading more data on another thread cannot change a pending message.
+    // One message can name several objects. The copy is made under the lock, because another thread
+    // can add names.
     static thread_local char slots[LOG_ID_TEXT_SLOTS][128];
     static thread_local unsigned int next;
     char* const text = slots[next++ % LOG_ID_TEXT_SLOTS];
@@ -327,7 +313,6 @@ bool IDString::IsEmpty() const
     return ID == 0;
 }
 
-// The fourth subsequent call reuses the returned hex buffer.
 char const* IDString::GetString() const
 {
     unsigned int slotOffset = (s_IDStringHexSlot & (ID_STRING_HEX_SLOTS - 1)) * ID_STRING_HEX_SLOT_BYTES;
@@ -339,12 +324,6 @@ char const* IDString::GetString() const
     return slot;
 }
 
-// ---------------------------------------------------------------------------
-// CharacterID — the seven symbols Common.dll exports. All seven are COMMON_API in
-// IServerTypes.h, so all seven must have exactly one out-of-line definition, here.
-// ---------------------------------------------------------------------------
-
-// The whole buffer is zeroed (nothing reads past the terminator).
 // Retail: 0x06261030
 CharacterID::CharacterID()
 {
@@ -357,14 +336,12 @@ bool CharacterID::IsValid() const
     return Buffer[0] != '\0';
 }
 
-// One byte only.
 // Retail: 0x06261050
 void CharacterID::Invalidate()
 {
     Buffer[0] = '\0';
 }
 
-// A strcpy, not a full-buffer copy.
 // Retail: 0x0632e720
 CharacterID const& CharacterID::operator=(CharacterID const& other)
 {
@@ -372,7 +349,7 @@ CharacterID const& CharacterID::operator=(CharacterID const& other)
     return *this;
 }
 
-// The comparisons use DACOM.DLL stricmp.
+// Without case.
 // Retail: 0x0632e740
 bool operator<(CharacterID const& lhs, CharacterID const& rhs)
 {
@@ -391,8 +368,6 @@ bool operator!=(CharacterID const& lhs, CharacterID const& rhs)
     return CallDacomStricmp(lhs.Buffer, rhs.Buffer) != 0;
 }
 
-// A null name prints "(null)" in both CRTs. Decomp-only: the text is truncated at the 0x100
-// buffer, which the original's sprintf overran.
 // Retail: 0x062662d0
 unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
 {
@@ -402,9 +377,6 @@ unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
     return CreateID(local);
 }
 
-// Lower-cased, CRC from MAKE_ID_CRC_START through s_MakeIDTable. Decomp-only: at most 0x7f bytes are
-// copied into the 0x80-byte buffer, which the original's copy overran. The table is computed
-// on first use.
 // Retail: 0x0630e510
 unsigned short __cdecl MakeID(char const* name)
 {

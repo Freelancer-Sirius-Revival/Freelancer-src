@@ -1,8 +1,4 @@
-// WeightedVector<T>: Common.dll's vector of weighted choices with a weighted random Pick.
-//
-// On its own so that Universe.h can hold the zone population (IZone::m_Population) without
-// including the goods headers; EquipDesc.h includes it too. It is instantiated and exported
-// only for T = unsigned int.
+// WeightedVector, a list of values with weights for a random choice.
 //
 // Retail: Common.dll, template weighted_vector.
 
@@ -14,18 +10,14 @@
 #include <utility>
 #include <vector>
 
-// ---------------------------------------------------------------------------
-// WeightedVector<T> -- the explicit instantiation below exports these members: three
-// constructors, the destructor, both operator= (returning `const&`),
-// GetSumOfWeights and both Pick overloads.
+// The end stands for "nothing chosen".
 template <typename T>
 class WeightedVector  // retail: weighted_vector
 {
 public:
-    // Empty vector.
     WeightedVector() {}
 
-    // reserve(ids.size()), then every id appended in order with weight 1.0.
+    // Each value gets the weight 1.
     explicit WeightedVector(std::vector<T> const& ids)
     {
         Items.reserve(ids.size());
@@ -33,7 +25,7 @@ public:
             Items.push_back(std::pair<T, float>(id, 1.0f));
     }
 
-    // Erase everything, reserve(ids.size()), append every id with weight 1.0.
+    // Each value gets the weight 1.
     WeightedVector const& operator=(std::vector<T> const& ids)
     {
         Items.clear();
@@ -43,7 +35,6 @@ public:
         return *this;
     }
 
-    // The sum is never stored and is returned unrounded, hence double.
     double GetSumOfWeights() const
     {
         double sum = 0.0;
@@ -52,17 +43,9 @@ public:
         return sum;
     }
 
-    // Weighted random choice (the non-const overload forwards here):
-    //   - sum = 0.0 + every weight; empty or sum == 0.0 -> end();
-    //   - target = rand() * 2^-15 * total;
-    //   - walk again and return the first pair whose running total satisfies
-    //     target <= acc; none -> end().
-    // x87: both running sums stay in registers and only the total and target are stored as
-    // floats, so each addition is rounded by the thread's precision control -- 24-bit in the
-    // single-player client (Server and Content run on the main thread after Direct3D 8
-    // CreateDevice without FPU_PRESERVE), 53-bit in FLServer.exe. The decomp is x87
-    // (/arch:IA32), so a double running sum held in a register reproduces both; a float
-    // variable would force 24-bit everywhere. The zero test reads the unrounded sum.
+    // Calls rand once unless the weights add up to 0.
+    // The end when the weights add up to 0. The sums must stay double: rounded to float they can
+    // lead to another choice.
     std::pair<T, float> const* Pick() const
     {
         std::pair<T, float> const* end = Items.data() + Items.size();
@@ -94,8 +77,7 @@ public:
     std::vector<std::pair<T, float>> Items;
 };
 
-// Common.dll exports the unsigned int instantiation. The explicit instantiation
-// definition is in EquipDesc.cpp; importing modules take it from Common.dll.
+// Instantiated in EquipDesc.cpp.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API WeightedVector<unsigned int>;
 #endif

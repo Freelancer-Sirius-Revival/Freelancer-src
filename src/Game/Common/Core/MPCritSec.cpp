@@ -1,7 +1,4 @@
-// MPCritSec, a Win32 critical section created on first lock; lock and unlock do nothing in
-// single player.
-//
-// The class is declared in MarshalBuffer.h.
+// MPCritSec, a critical section that does nothing in single player.
 //
 // Retail: Common.dll, class MPCritSec.
 
@@ -12,11 +9,6 @@
 #include <windows.h>
 #include <cstring>
 
-// ===========================================================================
-// MPCritSec
-// ===========================================================================
-
-// The section bytes start zeroed.
 // Retail: 0x06304750
 MPCritSec::MPCritSec()
     : m_Initialized(false)
@@ -34,7 +26,6 @@ MPCritSec::~MPCritSec()
     }
 }
 
-// A no-op in single player.
 // Retail: 0x06304780
 void MPCritSec::Lock()
 {
@@ -48,7 +39,6 @@ void MPCritSec::Lock()
     EnterCriticalSection(&m_CriticalSection);
 }
 
-// No m_Initialized check.
 // Retail: 0x063047b0
 void MPCritSec::Unlock()
 {

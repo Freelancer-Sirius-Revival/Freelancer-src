@@ -1,8 +1,4 @@
-﻿// DataConfig: reads the [Data] section of the game's ini file at start-up, passes each entry to
-// its loader, and loads the AI state graphs; shutdown frees what was loaded.
-//
-// Start-up and shutdown are reference counted. The declarations are in DataConfig.h.
-//
+﻿// Reads the [Data] section of freelancer.ini and passes each value to the loader of its file.
 // Retail: Common.dll, Common\DataConfig.cpp.
 
 #include "Common/DataConfig.h"
@@ -30,7 +26,6 @@ namespace
 {
     const unsigned long PATH_CHARS = MAX_PATH;
 
-    // The startup refcount.
     int s_DataConfigRefCount = 0;
 
     const char FMT_EQUIPMENT_EMPTY[] =
@@ -51,14 +46,13 @@ namespace
         return progress->OnProgress(valueString);
     }
 
-    // Handles one [Data] entry in file order. Unknown keys are ignored.
     void DispatchDataValue(INIReader& reader, Archetype::ICliObjFactory* factory)
     {
         char fullPath[PATH_CHARS];
 
         if (reader.IsValue("universe"))
         {
-            // Relative path — Universe::Startup does GetFileSysPath internally.
+            // Startup makes the full path itself.
             Universe::Startup(reader.GetValueString());
         }
         else if (reader.IsValue("constants"))
@@ -102,7 +96,6 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Loadout::Load(fullPath, false) == 0)
             {
-                // Called through the FDUMP pointer with no test.
                 g_Fdump(FDUMP_WARNING, FMT_LOADOUTS_EMPTY, __FILE__, __LINE__, fullPath);
             }
         }
@@ -165,11 +158,10 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             RtcSlider::Load(fullPath);
         }
-        // decomp_extended: read before every other entry (DecompExtended::LoadAtStart).
+        // decomp_extended is read earlier, by DecompExtended::LoadAtStart.
     }
 
-    // Passes every value of the [Data] sections to DispatchDataValue. True when the progress
-    // callback aborted: its value is not dispatched and nothing more is read.
+    // True when the callback ended the loading.
     bool ReadDataSections(INIReader& reader, Archetype::ICliObjFactory* factory,
                           DataConfig::CProgressCB* progress)
     {
@@ -190,8 +182,7 @@ namespace
     }
 } // namespace
 
-// Only the first call loads data. A nonzero return means the progress callback
-// stopped loading, while a failed open still returns zero.
+// Only the first call loads. A file that cannot be opened gives 0.
 // Retail: 0x06308e60
 int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
                                 CProgressCB* progress)
@@ -202,12 +193,10 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
         return 0;
     }
 
-    // Incremented before the open (a failed open still counts).
     s_DataConfigRefCount = 1;
 
-    // Decomp-only: the game's FDUMP handler is in place by now, so the decomp_extended error lines
-    // kept so far go out. The decomp's own settings (docs/ini/decomp_extended.md) are read before
-    // every other [Data] entry, unless the host read them at process start.
+    // The host may have read the settings already. They must be set before the other files are
+    // read.
     DecompExtended::ReportCollected();
     DecompExtended::LoadAtStart(iniPath, nullptr);
 
@@ -217,7 +206,6 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
     {
         abort = ReadDataSections(reader, factory, progress);
 
-        // After a successful open (even on a progress-callback abort): the state_graph binary.
         char stateGraphPath[PATH_CHARS];
         GetFileSysPath(stateGraphPath, "AI\\state_graph.db", nullptr);
         pub::StateGraph::LoadFromFile(stateGraphPath);
@@ -226,7 +214,7 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
     return abort ? 1 : 0;
 }
 
-// Shutdown without Startup goes to -1 and skips the teardown.
+// Every Startup needs its Shutdown. The last one frees the data.
 // Retail: 0x06309850
 void __cdecl DataConfig::Shutdown()
 {

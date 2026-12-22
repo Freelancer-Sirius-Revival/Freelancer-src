@@ -1,7 +1,4 @@
-// MetaNode, CMetaList and COwnerList: the intrusive doubly linked list templates.
-//
-// Common.dll exports the GoodDesc instantiations; Common.dll, Server.dll and freelancer.exe each
-// export COwnerList<pub::SpaceObj::CargoDesc>. A node is {Next, Prev, Data}.
+// CMetaList and COwnerList, doubly linked lists of pointers.
 //
 // Retail: Common.dll, templates MetaList and OwnerList.
 
@@ -9,10 +6,7 @@
 
 #include "Exports.h"
 
-// ============================================================================
-// MetaNode<T> / CMetaList<T> -- an intrusive doubly linked list. With m_UseHeap set, freed
-// nodes are pushed on m_FreeList and reused by AllocNode; otherwise they are deleted.
-// ============================================================================
+// Does not own the elements. With m_UseHeap removed nodes are kept in m_FreeList and used again.
 
 template <typename T>
 class MetaNode
@@ -27,14 +21,11 @@ template <typename T>
 class CMetaList  // retail: MetaList
 {
 public:
-    // m_Head, m_Tail, m_FreeList = 0; m_UseHeap = the argument. The default argument makes
-    // the compiler emit an exported default constructor closure.
     CMetaList(bool useHeap = false)
         : m_Head(nullptr), m_Tail(nullptr), m_UseHeap(useHeap), m_FreeList(nullptr)
     {
     }
 
-    // Free, then FreeHeap.
     virtual ~CMetaList()
     {
         Free();
@@ -57,7 +48,7 @@ public:
         m_Head = node;
     }
 
-    // Splices other's chain after m_Tail, then empties other (its m_FreeList is left alone).
+    // Moves the nodes of other to the end of this list.
     void Append(CMetaList& other)
     {
         MetaNode<T>* otherHead = other.m_Head;
@@ -93,8 +84,7 @@ public:
         m_Tail = node;
     }
 
-    // A null after prepends, after == m_Tail appends, anything else links the new node
-    // between after and after->Next.
+    // Null inserts at the start.
     void InsertAfter(MetaNode<T>* after, T* item)
     {
         if (after == nullptr)
@@ -115,8 +105,7 @@ public:
         node->Next->Prev = node;
     }
 
-    // Unlinks the node, releases it with FreeNode, and leaves node pointing at the removed
-    // node's old Prev. A null node is a no-op.
+    // node becomes the node before it.
     void Remove(MetaNode<T>*& node)
     {
         if (node == nullptr)
@@ -147,8 +136,7 @@ public:
         node = oldPrev;
     }
 
-    // A null node starts at m_Head (forward) or m_Tail (backward); otherwise it steps to Next
-    // or Prev. True while node is non-null.
+    // Null starts at the first node, or at the last one going backward.
     bool Traverse(MetaNode<T>*& node, bool forward) const
     {
         if (node == nullptr)
@@ -158,8 +146,7 @@ public:
         return node != nullptr;
     }
 
-    // Every node goes to m_FreeList (m_UseHeap) or is deleted; the data pointers are not
-    // touched. Then m_Tail = m_Head = 0.
+    // The elements stay.
     void Free()
     {
         MetaNode<T>* current = m_Head;
@@ -181,7 +168,6 @@ public:
         m_Head = nullptr;
     }
 
-    // Deletes every node on m_FreeList, then m_FreeList = 0.
     void FreeHeap()
     {
         MetaNode<T>* current = m_FreeList;
@@ -207,20 +193,18 @@ public:
     MetaNode<T>* GetTail() const { return m_Tail; }
 
 protected:
-    // Nothing is copied or initialised.
+    // Copies nothing.
     CMetaList(CMetaList const& other)
     {
         (void)other;
     }
 
-    // Empty; returns void.
+    // Copies nothing.
     void operator=(CMetaList const& other)
     {
         (void)other;
     }
 
-    // Pops m_FreeList when m_UseHeap is set and the list is not empty, otherwise allocates a
-    // new node (not initialised).
     MetaNode<T>* AllocNode()
     {
         if (m_UseHeap && m_FreeList != nullptr)
@@ -232,7 +216,6 @@ protected:
         return new MetaNode<T>;
     }
 
-    // With m_UseHeap a non-null node is pushed on m_FreeList, otherwise it is deleted.
     void FreeNode(MetaNode<T>* node)
     {
         if (m_UseHeap)
@@ -253,22 +236,15 @@ protected:
     MetaNode<T>* m_FreeList;
 };
 
-// How COwnerList<T>::Free releases one element. Data has a trivial destructor, so deleting
-// it is only an operator delete call: the class one where T
-// declares it (COwnerList<GoodDesc>), the global one otherwise. The generic form calls the
-// global operator delete directly because COwnerList<pub::SpaceObj::CargoDesc> is
-// instantiated with CargoDesc incomplete; an element type with its own operator delete
-// specialises this next to its definition.
+// Frees one element of a COwnerList without calling its destructor. T can be incomplete here. A
+// class with its own operator delete specialises the function.
 template <typename T>
 inline void OwnerListDeleteData(T* data)
 {
     ::operator delete(data);
 }
 
-// ============================================================================
-// COwnerList<T> -- a CMetaList<T> that owns its elements. The bodies are the same in
-// Common.dll, Server.dll and freelancer.exe.
-// ============================================================================
+// Owns its elements.
 template <typename T>
 class COwnerList : public CMetaList<T>  // retail: OwnerList
 {
@@ -278,28 +254,25 @@ public:
     {
     }
 
-    // Copies nothing: CMetaList<T>'s protected copy constructor is empty.
+    // Copies nothing.
     COwnerList(COwnerList const& other)
         : CMetaList<T>(other)
     {
     }
 
-    // Free, then CMetaList<T>'s destructor (the base runs it).
     virtual ~COwnerList()
     {
         Free();
     }
 
-    // Copies nothing: CMetaList<T>::operator= is empty.
+    // Copies nothing.
     COwnerList& operator=(COwnerList const& other)
     {
         CMetaList<T>::operator=(other);
         return *this;
     }
 
-    // Phase 1: releases each node's Data (OwnerListDeleteData) and nulls the slot. Phase 2:
-    // every node goes to m_FreeList (m_UseHeap) or is deleted. Then m_Tail = m_Head = 0;
-    // m_FreeList is kept.
+    // Frees the elements and removes the nodes.
     void Free()
     {
         MetaNode<T>* current = nullptr;

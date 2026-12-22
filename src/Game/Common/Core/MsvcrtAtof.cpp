@@ -1,10 +1,5 @@
-// MsvcrtAtof: converts decimal text to a double exactly as the MSVCRT atof does, using integer
-// mantissa arithmetic.
-//
-// Common's ini parsing depends on the old CRT's rounding. This version needs neither an old CRT
-// nor the x87 precision settings. See MsvcrtAtof.h.
-//
-// Decomp-only: replaces a call into the old MSVCRT so that ini values parse identically.
+// MsvcrtAtof, a copy of the atof of MSVCRT in integer arithmetic. The values of ini files then
+// round as in Freelancer 1.1.
 
 #include "MsvcrtAtof.h"
 #include "Decomp/BitCast.h"
@@ -17,16 +12,11 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The 16-bit words of an extended significand.
     constexpr unsigned int MANTISSA_WORDS = 5;
-    // The top bit of a mantissa word (the explicit integer bit in the top word).
     constexpr unsigned int MANTISSA_TOP_BIT = 0x8000u;
-    // The extended exponent: its bias and the value that marks an overflow.
     constexpr int EXTENDED_EXPONENT_BIAS = 0x3fff;
     constexpr int EXTENDED_EXPONENT_OVERFLOW = 0x7fff;
 
-    // The double layout: sign bit, the bits of an infinity, the stored fraction, the exponent
-    // bias, and the first unbiased exponent above the largest finite one.
     constexpr uint64_t DOUBLE_SIGN_BIT = UINT64_C(0x8000000000000000);
     constexpr uint64_t DOUBLE_INFINITY_BITS = UINT64_C(0x7ff0000000000000);
     constexpr uint64_t DOUBLE_FRACTION_MASK = UINT64_C(0xfffffffffffff);
@@ -36,28 +26,25 @@ namespace
     constexpr int DOUBLE_EXPONENT_OVERFLOW = 1024;
     constexpr int DOUBLE_MIN_NORMAL_EXPONENT = -1022;
 
-    // The low bits of the 64-bit significand that a double does not keep, their mask and their
-    // halfway value.
+    // The bits of the 64-bit significand that a double does not have, and half of their range.
     constexpr int DROPPED_BITS = 11;
     constexpr uint64_t DROPPED_MASK = 0x7ff;
     constexpr uint64_t DROPPED_HALF = 0x400;
 
-    // A decimal power beyond which the value is infinite or zero without scaling.
+    // Beyond this power the value is infinite or zero.
     constexpr int DECIMAL_POWER_LIMIT = 5200;
-    // The explicit exponent stops growing once it reaches this.
     constexpr int EXPLICIT_EXPONENT_LIMIT = 10000;
-    // The power tables hold seven rows per octal digit of the power.
     constexpr unsigned int POWER_ROWS_PER_DIGIT = 7;
 
     struct ExtendedDecimal
     {
-        unsigned short Mantissa[MANTISSA_WORDS]; // Explicit 80-bit significand, least significant word first.
-        int Exponent;              // Bias EXTENDED_EXPONENT_BIAS; sign is applied after conversion.
+        unsigned short Mantissa[MANTISSA_WORDS]; // 80 bits, lowest word first
+        int Exponent;              // with bias EXTENDED_EXPONENT_BIAS
     };
 
-    // MSVCRT's 12-byte decimal power tables.
-    // Five words of mantissa followed by the biased exponent. The table is indexed
-    // in groups of seven: 10^(1..7), 10^(8,16..56), then powers of 64,512,4096.
+    // The powers of ten of MSVCRT: five words of mantissa and the exponent with its bias. Seven
+    // rows for each octal digit of the power: 1 to 7, then 8 to 56, then the multiples of 64, 512
+    // and 4096.
     static unsigned short const POSITIVE_POWERS[29][6] = {
         {0x0000, 0x0000, 0x0000, 0x0000, 0xa000, 0x4002},
         {0x0000, 0x0000, 0x0000, 0x0000, 0xc800, 0x4005},
@@ -122,19 +109,18 @@ namespace
         {0x2de4, 0x9fde, 0xd2ce, 0x04c8, 0xa6dd, 0x0ad8},
     };
 
-    // Shifts the whole mantissa one bit. The count is in 16-bit words.
     void ShiftLeft(unsigned short* words, unsigned int count)
     {
         unsigned int carry = 0;
         for (unsigned int index = 0; index < count; ++index)
         {
             unsigned int value = (words[index] << 1) | carry;
-            words[index] = (unsigned short)value; // keep the low 16 bits; bit 16 is the carry
+            words[index] = (unsigned short)value;
             carry = value >> 16;
         }
     }
 
-    // Replaces left with the normalized product rounded to an 80-bit significand.
+    // The product is rounded to 80 bits.
     void Multiply(ExtendedDecimal& left, ExtendedDecimal const& right)
     {
         int exponent = left.Exponent + right.Exponent - (EXTENDED_EXPONENT_BIAS - 1);
@@ -152,20 +138,17 @@ namespace
             return;
         }
 
-        // Preserve the legacy convolution: products below bit64 are not summed.
-        // Rounding and the 16-bit carry increment follow the captured CRT algorithm.
+        // As in MSVCRT the products below bit 64 are left out.
         unsigned short product[MANTISSA_WORDS + 1] = {};
         for (unsigned int column = 0; column < MANTISSA_WORDS; ++column)
         {
             for (unsigned int index = column; index < MANTISSA_WORDS; ++index)
             {
-                // 16x16 -> 32-bit unsigned product (as int it could overflow).
                 unsigned int term = (unsigned int)left.Mantissa[index] *
                                     right.Mantissa[column + MANTISSA_WORDS - 1 - index];
-                // Word pair as one dword; the high word is widened before the shift.
                 unsigned int previous = product[column] | ((unsigned int)product[column + 1] << 16);
                 unsigned int sum = previous + term;
-                product[column] = (unsigned short)sum; // low word
+                product[column] = (unsigned short)sum;
                 product[column + 1] = sum >> 16;
                 if (sum < previous)
                     ++product[column + 2];
@@ -178,7 +161,7 @@ namespace
         }
         if (exponent <= 0)
         {
-            // Such extended subnormals are already below the double range.
+            // Too small for a double.
             memset(left.Mantissa, 0, sizeof(left.Mantissa));
             left.Exponent = 0;
             return;
@@ -199,7 +182,6 @@ namespace
         left.Exponent = exponent;
     }
 
-    // Scales by ten to the given power, using one table group per octal digit.
     void MultiplyPower(ExtendedDecimal& value, int power)
     {
         bool const negative = power < 0;
@@ -218,11 +200,10 @@ namespace
                 factor.Exponent = row[MANTISSA_WORDS];
                 if (factor.Mantissa[0] >= MANTISSA_TOP_BIT)
                 {
-                    // Words 1..2 as one dword (high word widened before the shift), minus 1.
                     unsigned int low =
                         factor.Mantissa[1] | ((unsigned int)factor.Mantissa[2] << 16);
                     --low;
-                    factor.Mantissa[1] = (unsigned short)low; // low word
+                    factor.Mantissa[1] = (unsigned short)low;
                     factor.Mantissa[2] = low >> 16;
                 }
                 Multiply(value, factor);
@@ -231,11 +212,9 @@ namespace
         }
     }
 
-    // Packs the signed double with the CRT rounding rules for normal and subnormal values.
     double ToDouble(ExtendedDecimal const& value, bool negative)
     {
         uint64_t bits = negative ? DOUBLE_SIGN_BIT : 0;
-        // Words 1..4 as one qword; each word is widened to 64 bits before its shift.
         uint64_t high = value.Mantissa[1] |
             ((uint64_t)value.Mantissa[2] << 16) |
             ((uint64_t)value.Mantissa[3] << 32) |
@@ -249,8 +228,7 @@ namespace
         {
             uint64_t significand = high >> DROPPED_BITS;
             uint64_t const tail = high & DROPPED_MASK;
-            // _ld12tod rounds strictly greater than halfway; an exact midpoint
-            // is truncated even when its retained low bit is odd.
+            // Exactly half is rounded down, also for an odd number.
             if (tail > DROPPED_HALF || (tail == DROPPED_HALF && value.Mantissa[0] != 0))
                 ++significand;
             if (significand == (UINT64_C(1) << DOUBLE_SIGNIFICAND_BITS))
@@ -263,20 +241,18 @@ namespace
                 bits |= DOUBLE_INFINITY_BITS;
             }
             else if (exponent >= DOUBLE_MIN_NORMAL_EXPONENT)
-                bits |= ((uint64_t)(exponent + DOUBLE_EXPONENT_BIAS) << DOUBLE_FRACTION_BITS) | // widened before the shift
+                bits |= ((uint64_t)(exponent + DOUBLE_EXPONENT_BIAS) << DOUBLE_FRACTION_BITS) |
                     (significand & DOUBLE_FRACTION_MASK);
             else
             {
-                // The CRT restores the original mantissa, shifts relative to
-                // -1023, rounds to 53 bits, then packs with a 12-bit shift. The
-                // final extra bit is discarded rather than rounded again.
+                // As in MSVCRT the value is rounded to 53 bits first, and the last bit is then cut.
                 unsigned int shift =
                     -DOUBLE_EXPONENT_BIAS - (value.Exponent - EXTENDED_EXPONENT_BIAS);
                 uint64_t fraction = 0;
                 if (shift < 64)
                 {
                     uint64_t shifted = high >> shift;
-                    // The word shifted out below the 64 kept bits (only its low 16 bits).
+                    // The 16 bits below those of shifted.
                     unsigned short extra = shift == 0 ? value.Mantissa[0] :
                         (shift < 16 ? (unsigned short)((high << (16 - shift)) |
                             (value.Mantissa[0] >> shift)) :
@@ -294,11 +270,11 @@ namespace
     }
 } // namespace
 
-// Keeps 24 significant decimal digits and uses the next digit to round before scaling.
+// Uses 24 digits. The next one rounds.
 double MsvcrtAtof(char const* text)
 {
     char const* cursor = text;
-    while (isspace((unsigned char)*cursor)) // ctype takes the byte value, not a negative char
+    while (isspace((unsigned char)*cursor))
         ++cursor;
     bool const negative = *cursor == '-';
     if (*cursor == '+' || *cursor == '-')
@@ -369,11 +345,11 @@ double MsvcrtAtof(char const* text)
         for (unsigned int word = 0; word < MANTISSA_WORDS; ++word)
         {
             unsigned int product = value.Mantissa[word] * 10u + carry;
-            value.Mantissa[word] = (unsigned short)product; // low word; the rest carries on
+            value.Mantissa[word] = (unsigned short)product;
             carry = product >> 16;
         }
     }
-    // The digits form an 80-bit integer: the exponent of its top bit.
+    // The exponent of the top bit of an 80-bit integer.
     value.Exponent = EXTENDED_EXPONENT_BIAS + (int)MANTISSA_WORDS * 16 - 1;
     while ((value.Mantissa[MANTISSA_WORDS - 1] & MANTISSA_TOP_BIT) == 0)
     {
@@ -389,8 +365,7 @@ double MsvcrtAtof(char const* text)
     }
     else
         MultiplyPower(value, power);
-    // The default (non-12-byte) parser path rounds the temporary to 64 bits
-    // before _ld12tod. Exact halfway values are truncated at this stage too.
+    // Rounds to 64 bits. Exactly half is rounded down.
     if (value.Mantissa[0] > MANTISSA_TOP_BIT)
     {
         unsigned int word = 1;

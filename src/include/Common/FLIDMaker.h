@@ -1,8 +1,4 @@
-// FLIDMaker, CreateID and IDString: the hash-id maker of Common.dll that turns names into the
-// 32-bit ids the data files use.
-//
-// The decorated exports match the original Common.dll. Common.dll is linked into freelancer.exe
-// as well as being a project of its own.
+// The ids of the game: hashes of nicknames and the numbers of objects.
 //
 // Retail: Common.dll, Common\FLIDMaker.cpp.
 
@@ -12,17 +8,14 @@
 
 struct FlidCRCState;
 
-// The singleton that hashes names into static ids and hands out dynamic object ids.
 class COMMON_API FLIDMaker  // retail: CFLIDMaker
 {
 public:
-    // The value bits of an id (nickname, system, base, archetype, object, player and IDString
-    // ids). The top two bits tag the kind of id (CreateID sets the top one).
+    // The top two bits tell the kind of the id.
     enum IDBits : unsigned int
     {
         ID_VALUE_MASK = 0x3fffffff,
-        // The bit CreateStaticID sets in every id it makes, which tells a hashed nickname from a
-        // dynamic object id.
+        // Set in the hash of a nickname, not in the id of a new object.
         STATIC_ID_FLAG = 0x80000000u
     };
 
@@ -39,15 +32,12 @@ protected:
     FLIDMaker();
     ~FLIDMaker();
 
-    // Copy ctor / operator= stay implicit: the compiler-generated copy assignment is exported, and
-    // no copy ctor.
-
 private:
     FlidCRCState* m_CRCState;
     unsigned int m_NextDynamicID;
 };
 
-// Whether an id is set: any of its lower 30 bits is not zero.
+// False when only the bits of the kind are set.
 inline bool IsSetID(unsigned int id)
 {
     return (id & FLIDMaker::ID_VALUE_MASK) != 0;
@@ -55,14 +45,12 @@ inline bool IsSetID(unsigned int id)
 
 COMMON_API unsigned int __cdecl CreateID(char const* name);
 
-// Data loaders remember the spelling of nicknames for diagnostics. Ordinary CreateID
-// calls, including names supplied by a player, do not add entries.
+// As CreateID, and keeps the name for the log. Not for names that a player enters.
 COMMON_API unsigned int __cdecl CreateNicknameID(char const* name);
-// Decimal by default. Like GetString, valid for four calls on the calling thread.
+// Valid for four calls on the calling thread.
 COMMON_API char const* __cdecl FormatLogID(unsigned int id, bool hex = false);
 
-// 4-byte nickname-id holder. Not a string: GetString formats ID as "0x"+hex into a rotating scratch.
-// Only these three members are exported (no class-level export: no operator=).
+// The id of a nickname. It does not keep the name: GetString returns the id as hexadecimal number.
 struct IDString  // retail: ID_String
 {
 public:
@@ -76,7 +64,7 @@ public:
 
 static_assert(sizeof(IDString) == 4, "IDString is a single uint");
 
-// Hashes the hexadecimal base ID, an underscore and the location name together.
+// The hash of "<base id in hexadecimal>_<name>".
 COMMON_API unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name);
-// A separate 16-bit CRC over the first 127 bytes of the name, folded to lower case.
+// A 16-bit hash of the first 127 characters, without case.
 COMMON_API unsigned short __cdecl MakeID(char const* name);  // retail: MakeId

@@ -1,18 +1,10 @@
-// CWatchable, the head of a BaseWatcher chain, BaseWatcher, one link of that chain (the safe
-// reference by which the AI and other code hold an object that may be destroyed), and
-// CCommReferrable, the holder of a message id prefix.
-//
-// CWatchable's destructor and Unwatch detach every watcher still pointing at the object.
-// All three are declared in Watchable.h.
+// Pointers that become null when their object is deleted, and the holder of a message id prefix.
+// See Watchable.h.
 //
 // Retail: Common.dll, classes Watchable, BaseWatcher and CommReferrable.
 
 #include "Common/INIReader.h"
 #include "Common/IObjInspectImpl.h"
-
-// ===========================================================================
-// CWatchable
-// ===========================================================================
 
 CWatchable::CWatchable()
     : Head(nullptr)
@@ -27,17 +19,15 @@ CWatchable::CWatchable(const CWatchable&)
 // Retail: 0x06280b30
 CWatchable::~CWatchable()
 {
-    // The count is discarded.
     Unwatch();
 }
 
 CWatchable& CWatchable::operator=(const CWatchable&)
 {
-    // Each CWatchable keeps its own watcher chain.
+    // Watchers stay with their object.
     return *this;
 }
 
-// Detaches every node and returns how many there were.
 // Retail: 0x063415e0
 unsigned int CWatchable::Unwatch()
 {
@@ -55,10 +45,6 @@ unsigned int CWatchable::Unwatch()
     return count;
 }
 
-// ===========================================================================
-// CCommReferrable
-// ===========================================================================
-
 // Retail: 0x06261060
 CCommReferrable::CCommReferrable()
 {
@@ -66,7 +52,6 @@ CCommReferrable::CCommReferrable()
     m_MsgIDPrefix.Data[0] = '\0';
 }
 
-// Consumes only the message prefix and leaves other keys for the caller.
 // Retail: 0x0632e7b0
 bool CCommReferrable::ReadCommINIData(INIReader& reader)
 {
@@ -89,10 +74,6 @@ bool CCommReferrable::HasVoiceInfo() const
     return m_MsgIDPrefix.Length != 0;
 }
 
-// ---------------------------------------------------------------------------
-// BaseWatcher
-// ---------------------------------------------------------------------------
-
 BaseWatcher::BaseWatcher()
     : m_Watched(nullptr)
     , m_Next(nullptr)
@@ -113,13 +94,11 @@ BaseWatcher::BaseWatcher(IObjRW* target)
 {
     if (target != nullptr)
     {
-        CWatchable* watchedObj = target;   // IObjRW -> its CWatchable base
+        CWatchable* watchedObj = target;
         SetPointer(watchedObj);
     }
 }
 
-// Dereferences src once (no adjustment, unlike the IObjRW* overload above) and watches the
-// value only when it names an object (the null test on the downcast).
 // Retail: 0x062ed070
 BaseWatcher::BaseWatcher(CWatchable* const* src)
     : m_Watched(nullptr)
@@ -136,7 +115,6 @@ BaseWatcher::~BaseWatcher()
     Set(nullptr);
 }
 
-// Links into other's watched chain through Set so both chains stay valid.
 // Retail: 0x06280ee0
 BaseWatcher& BaseWatcher::operator=(BaseWatcher const& other)
 {
@@ -144,7 +122,6 @@ BaseWatcher& BaseWatcher::operator=(BaseWatcher const& other)
     return *this;
 }
 
-// Keeps the current place in the chain when the target is unchanged.
 // Retail: 0x06280b40
 void BaseWatcher::Set(CWatchable const* target)
 {
@@ -152,8 +129,6 @@ void BaseWatcher::Set(CWatchable const* target)
         SetPointer(target);
 }
 
-// Unlinks `this` from its current chain, which is rooted at m_Watched->Head (not
-// this->m_Next): walks the slot that holds `this` from &m_Watched->Head.
 // Retail: 0x06341610
 void BaseWatcher::SetPointer(CWatchable const* target)
 {
@@ -168,14 +143,12 @@ void BaseWatcher::SetPointer(CWatchable const* target)
 
     if (target != nullptr)
     {
-        // Link into target's watcher chain
         m_Next = target->Head;
         const_cast<CWatchable*>(target)->Head = this;
     }
     m_Watched = target;
 }
 
-// The CWatchable -> IObjRW downcast of m_Watched, then the owner's GetID().
 // Retail: 0x062c2ab0
 unsigned int BaseWatcher::GetWatchedID() const
 {

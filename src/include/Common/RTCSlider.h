@@ -1,7 +1,5 @@
-// RtcSlider, the table of slider-controlled settings of the real-time cutscene scripts, and the
-// RTCSliderSetting record.
-//
-// Implemented in Core/RTCSlider.cpp. See docs/re/common.md (RtcSlider).
+// The detail slider of the cutscenes. A setting is on or off depending on the slider. See
+// docs/re/common.md (RtcSlider).
 //
 // Retail: Common.dll, namespace RtcSlider.
 
@@ -9,11 +7,6 @@
 
 #include "Exports.h"
 
-// ---------------------------------------------------------------------------
-// RtcSlider — the slider value and a map of named settings.
-// set → CompareMode SLIDER_COMPARE_AT_LEAST (enabled if Threshold <= slider).
-// set_less → CompareMode SLIDER_COMPARE_BELOW (enabled if slider < Threshold).
-// ---------------------------------------------------------------------------
 struct RTCSliderSetting
 {
     unsigned NameID;
@@ -21,8 +14,7 @@ struct RTCSliderSetting
     int CompareMode;
 };
 
-// RTCSliderSetting::CompareMode: "set" enables the setting while the slider is at or above the
-// threshold, "set_less" while it is below.
+// "set" switches a setting on from the threshold upwards, "set_less" below it.
 enum SliderCompareMode
 {
     SLIDER_COMPARE_AT_LEAST = 0,
@@ -32,7 +24,7 @@ enum SliderCompareMode
 namespace RtcSlider
 {
     COMMON_API void __cdecl Load(char const* path);  // retail: load
-    // Unknown settings are enabled. A zero CRC skips the lookup and is also enabled.
+    // Also true for an unknown setting and for 0.
     COMMON_API bool __cdecl IsEnabled(char const* name);  // retail: is_enabled
     COMMON_API bool __cdecl IsEnabled(unsigned long nameCRC);  // retail: is_enabled
     COMMON_API void __cdecl SetSlider(float value);  // retail: set_slider

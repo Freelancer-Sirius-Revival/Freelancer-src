@@ -1,8 +1,5 @@
-// RtcSlider, the performance slider: loads named settings from an ini file and says which are
-// enabled at the current slider value, and gives the frame-rate cap.
-//
-// GetFpsCap checks fps_20_cap before fps_30_cap and falls back to [Graphics] max_fps.
-// The declarations are in RTCSlider.h.
+// RtcSlider, the settings that depend on the detail slider of the cutscenes, and the limit of the
+// frame rate.
 //
 // Retail: Common.dll, Common\RtcSlider.cpp.
 
@@ -24,7 +21,7 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    // The frame-rate cap with neither fps_20_cap nor fps_30_cap enabled.
+    // Used when neither fps_20_cap nor fps_30_cap is on.
     float s_DefaultFpsCap = 200.0f;
     const float FPS_CAP30 = 30.0f;
     const float FPS_CAP20 = 20.0f;
@@ -43,7 +40,6 @@ namespace
     float s_RTCSliderValue = 0.0f;
     std::map<unsigned, RTCSliderSetting> s_RTCSliderSettings;
 
-    // The setting test; NaN and any other mode are false.
     bool SettingIsEnabled(RTCSliderSetting const& setting)
     {
         if (setting.CompareMode == SLIDER_COMPARE_AT_LEAST)
@@ -53,7 +49,6 @@ namespace
         return false;
     }
 
-    // Looks nameID up in the settings map.
     // Retail: 0x06301640
     RTCSliderSetting const* FindSliderSetting(unsigned nameID)
     {
@@ -63,7 +58,6 @@ namespace
         return &it->second;
     }
 
-    // An id already present keeps its first record.
     // Retail: 0x0627a8a0
     void InsertSliderSetting(unsigned nameID, float threshold, int compareMode)
     {
@@ -78,7 +72,7 @@ namespace
     }
 } // namespace
 
-// Adds thresholds from [RtcSlider]. A setting loaded earlier keeps its first threshold.
+// The first value of a name counts.
 // Retail: 0x0627a5b0
 void __cdecl RtcSlider::Load(char const* path)
 {
@@ -129,7 +123,6 @@ void __cdecl RtcSlider::Load(char const* path)
             }
             else
             {
-                // The whole value string.
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Invalid value %s in rtc performance slider ini file %s\n",
                       __FILE__, __LINE__, reader.GetValueString(), path);
@@ -138,7 +131,6 @@ void __cdecl RtcSlider::Load(char const* path)
     }
 }
 
-// An absent name is reported and enabled.
 // Retail: 0x0627a5c0
 bool __cdecl RtcSlider::IsEnabled(char const* name)
 {
@@ -152,7 +144,6 @@ bool __cdecl RtcSlider::IsEnabled(char const* name)
     return SettingIsEnabled(*setting);
 }
 
-// crc 0 is enabled without a lookup; an absent crc is reported and enabled.
 // Retail: 0x0627a660
 bool __cdecl RtcSlider::IsEnabled(unsigned long nameCRC)
 {
@@ -180,7 +171,7 @@ float __cdecl RtcSlider::GetSlider()
     return s_RTCSliderValue;
 }
 
-// The two IsEnabled tests written out; an absent name is enabled, so it returns that cap.
+// fps_20_cap comes first. A name that rtcslider.ini does not have is on.
 // Retail: 0x0627a740
 float __cdecl RtcSlider::GetFpsCap()
 {

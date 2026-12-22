@@ -1,11 +1,7 @@
 // The resale fractions of ships and used equipment, the [Economy] keys of decomp_extended.ini.
 //
-// The client prices a sale with them and the server counts a player's worth with them; the
-// server's cheat test compares that worth with the money the player has earned, so client and
-// server have to hold the same values. Every module that includes this header holds its own copy
-// of the variables and registers it once.
-//
-// Decomp-only: no retail counterpart.
+// The client calculates prices with them and the server the worth of a player for its cheat test,
+// so both need the same values. Each module has its own copy of the variables.
 
 #pragma once
 
@@ -13,10 +9,9 @@
 
 namespace Resale
 {
-    // The part of a ship's price the ship dealer pays for it (before the condition scaling).
+    // Of the price of the ship, before its condition counts.
     inline float g_ShipFraction = 0.8f;
-    // The part of the market price a used item of equipment sells for (before the health
-    // scaling).
+    // Of the market price, before the condition counts.
     inline float g_UsedEquipmentFraction = 0.3f;
 
     inline const DecompExtended::Key KEYS[] = {

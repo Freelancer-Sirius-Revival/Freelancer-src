@@ -1,5 +1,5 @@
-// The inline x87 vector helpers of the INI and archetype code: Vec3Assign, VecCross3,
-// VecNormalize3, Distance3, OrientedBox, VecCosineProject3 and AngleToBasisZColumn3.
+// Vector functions for the AI and the archetypes. Their results reach the physics: the order of the
+// operations and the places where a value is rounded to float decide the last bit.
 //
 // Retail: Common.dll.
 
@@ -9,8 +9,6 @@
 
 constexpr float VECTOR_NORMALIZE_MIN_LENGTH = 0.01f;
 
-// The three-float Vector initialisation; not exported. A function because Vector stays an
-// aggregate (Math3D.h).
 inline void Vec3Assign(Vector* dst, float x, float y, float z)
 {
     dst->x = x;
@@ -18,10 +16,7 @@ inline void Vec3Assign(Vector* dst, float x, float y, float z)
     dst->z = z;
 }
 
-// out = a x b, returns out. Used by BuildOrientationBasis.
-// Precision: each product pair and its difference stay in double and all three components
-// are computed before the first store, so each component rounds to float once and out may
-// alias a or b.
+// a x b. out can be a or b.
 inline Vector* VecCross3(Vector* out, Vector const* a, Vector const* b)
 {
     double const x = (double)a->y * b->z - (double)a->z * b->y;
@@ -33,9 +28,7 @@ inline Vector* VecCross3(Vector* out, Vector const* a, Vector const* b)
     return out;
 }
 
-// out = src / |src|, or zero when |src| <= 0.01f or is NaN; returns out. Precision: src is
-// copied to three float locals; (z*z + y*y) + x*x, its square root and the reciprocal stay in
-// double, and each component is local * inv rounded to float.
+// A vector of 0.01 or shorter gives zero.
 inline Vector* VecNormalize3(Vector const* src, Vector* out)
 {
     float x = src->x;
@@ -61,9 +54,6 @@ inline Vector* VecNormalize3(Vector const* src, Vector* out)
     return out;
 }
 
-// Euclidean distance between two points. The three differences stay in double, the sum is
-// (dx*dx + dz*dz) + dy*dy, and the result is returned unrounded -- hence double. GuideBehavior
-// rounds it at once; the state graph code compares the unrounded value before storing it.
 inline double Distance3(Vector const* a, Vector const* b)
 {
     double const DX = (double)a->x - b->x;
@@ -72,9 +62,7 @@ inline double Distance3(Vector const* a, Vector const* b)
     return std::sqrt((DX * DX + DZ * DZ) + DY * DY);
 }
 
-// OrientedBox: the box (center, the three axes as columns of the owning rotation, halfExtent)
-// that RayOrientedBoxIntersect takes and OBBIntersect (file-local in
-// src/Game/Common/AI/AIRaycast.cpp) tests pairwise.
+// A box with its axes in world space. halfExtent is half its size.
 struct OrientedBox
 {
     Vector center;
@@ -84,13 +72,7 @@ struct OrientedBox
     Vector halfExtent;
 };
 
-// out = normalize(b) * (|a| * clamp(dot(normalize(a), normalize(b)), -1, 1)): a's length
-// projected onto b's direction, as a vector along b. Used by FollowBehavior.
-// Precision: a is normalised with a double inverse (lengths gated at > 0.01f, else zero); b's
-// inverse is rounded to float, b.z * inv is rounded to float while b.x * inv and b.y * inv
-// stay in double; the dot product stays in double and is clamped (NaN kept);
-// |a| = sqrt((x*x + y*y) + z*z) of the original a is rounded to float; scale =
-// float(|a| * dot); each output component is rounded to float once.
+// The length of a, times the cosine of the angle between a and b, in the direction of b.
 inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
 {
     Vector normA;
@@ -126,14 +108,7 @@ inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
     return out;
 }
 
-// The angle between basis's z column and normalize(a - b), as fabs(acos(clamp(dot, -1, 1)));
-// the clamp is two compare-and-store steps. Used by BuzzBehavior.
-//
-// Precision: the normalisation is its own, not VecNormalize3: d = a - b, each component
-// rounded to float; len = sqrt((d.z*d.z + d.x*d.x) + d.y*d.y) unrounded; above 0.01f,
-// inv = (float)(1.0 / len) and n = inv * d stays in double, else n = 0.
-// dot = (float)((n.z*basis[2].z + n.y*basis[1].z) + n.x*basis[0].z), clamped to [-1, 1]; the
-// result is a double the callers compare unrounded.
+// The angle in radians between the z axis of basis and the direction from b to a.
 inline double AngleToBasisZColumn3(Matrix const* basis, Vector const* a, Vector const* b)
 {
     float const dx = a->x - b->x;

@@ -1,7 +1,4 @@
-// MPCritSec, the lazily initialised critical section, and MarshalBuffer, the binary
-// serialisation buffer of the network messages.
-//
-// Implemented in Core/MPCritSec.cpp and Core/MarshalBuffer.cpp.
+// MarshalBuffer, the reader and writer of network messages, and the critical section MPCritSec.
 //
 // Retail: Common.dll, classes MPCritSec and MarshalBuffer.
 
@@ -16,14 +13,12 @@
 #include <cstring>
 #include <windows.h>
 
-struct FmtStr;          // FmtStr.h
-class EquipDescList;    // EquipDesc.h
-struct CGoodDescList;    // GoodList.h
-class INIReader;       // INIReader.h
+struct FmtStr;
+class EquipDescList;
+struct CGoodDescList;
+class INIReader;
 
-// ---------------------------------------------------------------------------
-// MPCritSec — a CRITICAL_SECTION wrapper that creates the section on the first Lock().
-// ---------------------------------------------------------------------------
+// Created with the first Lock. Does nothing in single player.
 
 struct COMMON_API MPCritSec
 {
@@ -34,21 +29,17 @@ public:
     MPCritSec(MPCritSec const&) = delete;
     MPCritSec& operator=(MPCritSec const&) = delete;
 
-    // Both are no-ops while g_SinglePlayer is set.
     void Lock();  // retail: lock
     void Unlock();  // retail: unlock
 
 private:
-    CRITICAL_SECTION m_CriticalSection; // initialised on the first Lock()
+    CRITICAL_SECTION m_CriticalSection;
     bool m_Initialized;
 };
 
 static_assert(sizeof(CRITICAL_SECTION) == 0x18, "CRITICAL_SECTION is 0x18 bytes on x86");
 
-// ---------------------------------------------------------------------------
-// MarshalBuffer — the binary serialization buffer that network messages are read from and
-// written to.
-// ---------------------------------------------------------------------------
+// Numbers are little-endian and not aligned.
 
 class COMMON_API MarshalBuffer
 {
@@ -57,15 +48,15 @@ public:
 
     void Clear();  // retail: clear
 
-    // Starts writing at the beginning of a static buffer shared by all instances.
+    // Writes to a buffer that all objects share.
     void UseDefault();  // retail: use_default
-    // Both calls borrow the supplied storage. Size is in bytes.
+    // The storage belongs to the caller. size is in bytes.
     void UseReadBuffer(const unsigned char* data, int size);  // retail: use_read_buffer
     void UseWriteBuffer(unsigned char* data, int size);  // retail: use_write_buffer
 
-    // The caller must provide enough room for the entire write.
+    // The size of the buffer is not checked.
     void PutVoid(const void* src, int count);  // retail: put_void
-    // A short read leaves both the destination and cursor unchanged.
+    // When fewer than count bytes are left, dst and the position stay as they are.
     void GetVoid(void* dst, int count);  // retail: get_void
     void SkipOver(int count);  // retail: skip_over
 
@@ -87,16 +78,15 @@ public:
     void PutBool(bool value);  // retail: put_bool
     bool GetBool();  // retail: get_bool
 
-    // String serialization (length-prefixed; -1 = null)
+    // A 32-bit length, -1 for null, then the characters.
     void PutString(const char* str);  // retail: put_string
-    char* GetString();                              // malloc'd — caller frees; retail: get_string
+    char* GetString();                              // free with free; retail: get_string
     void GetStringToBuffer(char* buf, int maxLen);  // retail: get_string_to_buffer
 
-    // Wide strings, two bytes per character on the wire.
+    // Two bytes per character.
     void PutWstring(const wchar_t* str);  // retail: put_wstring
-    wchar_t* GetWstring();                          // malloc'd — caller frees; retail: get_wstring
+    wchar_t* GetWstring();                          // free with free; retail: get_wstring
 
-    // Image helpers (trivial wrappers around PutVoid/GetVoid)
     void PutImage(const unsigned char& v);  // retail: put_image
     void GetImage(unsigned char* v);  // retail: get_image
     void PutImage(const unsigned short& v);  // retail: put_image
@@ -108,11 +98,9 @@ public:
     void PutImage(const float& v);  // retail: put_image
     void GetImage(float* v);  // retail: get_image
 
-    // FL_ID (same as U32 but semantically distinct)
     void PutFLID(unsigned int id);  // retail: put_FL_ID
     unsigned int GetFLID();  // retail: get_FL_ID
 
-    // Complex types (MarshalBuffer.cpp)
     void PutFmtStr(const FmtStr& fmt);  // retail: put_FmtStr
     FmtStr GetFmtStr();  // retail: get_FmtStr
 
@@ -122,11 +110,9 @@ public:
     void PutGoodDescList(const CGoodDescList& list);  // retail: put_GoodDescList
     CGoodDescList GetGoodDescList();  // retail: get_GoodDescList
 
-    // Writes the four part IDs in CostumePartSlot order, then the count and active accessories.
     void PutCostume(const Costume& c);  // retail: put_Costume
     Costume GetCostume();  // retail: get_Costume
 
-    // Tests whether the cursor has reached the end of the buffer.
     bool IsEmpty() const;  // retail: is_empty
     int  GetNumWritten() const;  // retail: get_num_written
     // retail: get_buffer

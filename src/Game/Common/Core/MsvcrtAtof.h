@@ -1,7 +1,4 @@
-// MsvcrtAtof: decimal-text-to-double conversion with the MSVCRT atof semantics, for Common's ini
-// paths.
-//
-// Decomp-only: see MsvcrtAtof.cpp.
+// The atof of MSVCRT, for the values of ini files.
 
 #pragma once
 

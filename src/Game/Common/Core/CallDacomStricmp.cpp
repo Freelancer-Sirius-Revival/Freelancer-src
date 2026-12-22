@@ -1,8 +1,4 @@
-// Calls DACOM.DLL's stricmp from a file of its own, so that no other file sees the import next to
-// the CRT's declaration of the same POSIX name.
-//
-// Common.dll uses DACOM.DLL!stricmp for the StringCache intern tree and many other lookups. See
-// CallDacomStricmp.h.
+// A file of its own, because the import has the same name as a function of the CRT.
 //
 // Retail: Common.dll, import of DACOM.DLL!stricmp.
 

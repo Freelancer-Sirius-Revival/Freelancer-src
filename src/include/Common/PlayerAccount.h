@@ -1,6 +1,4 @@
-// CPlayerAccount, the player account record with its MD5 name and verification hashes.
-//
-// Implemented in Core/PlayerAccount.cpp.
+// CPlayerAccount, the id of a player account and its signature.
 //
 // Retail: Common.dll, class CPlayerAccount.
 
@@ -11,12 +9,7 @@
 
 #include <cstddef>
 
-// ---------------------------------------------------------------------------
-// CPlayerAccount — player authentication/account hash manager. m_HashName and m_HashVerify
-// point to heap-allocated CMD5Hash objects.
-// ---------------------------------------------------------------------------
-
-class CMD5Hash; // MD5Hash.h (DALib)
+class CMD5Hash;
 
 class COMMON_API CPlayerAccount
 {
@@ -32,12 +25,11 @@ public:
     bool LoadAccountFromStrings(const char* nameHash, const char* verifyHash);
     bool VerifyAccount();
 
-    // Text key management (static methods)
+    // The text key is the account in the registry of the player.
     static bool GenerateTextKey(char* outKey);
     static bool GetTextKey(char* outKey);
     static bool SetTextKey(char* key);
 
-    // Account name accessors
     const char* GetAccountNameChar();
     const char* GetAccountNameSigChar();
 
@@ -48,6 +40,6 @@ public:
 protected:
     void TossHashes();
 
-    CMD5Hash* m_HashName;      // heap-allocated
-    CMD5Hash* m_HashVerify;    // heap-allocated
+    CMD5Hash* m_HashName;      // owned
+    CMD5Hash* m_HashVerify;    // owned
 };
