@@ -21,7 +21,6 @@
 #include <cstdint>
 
 #include <cstdio>
-#include <cstring>
 #include <windows.h>
 
 // Constants local to this file.

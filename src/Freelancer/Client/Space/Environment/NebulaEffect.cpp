@@ -39,8 +39,6 @@
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 
-#include <list>
-#include <map>
 #include <math.h>
 #include <stdint.h>
 #include <stdarg.h>

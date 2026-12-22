@@ -67,7 +67,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <list>
 #include <vector>
 #include <windows.h>
 

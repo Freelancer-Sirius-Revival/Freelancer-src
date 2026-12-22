@@ -34,7 +34,6 @@
 #include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"
 
-#include <list>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>

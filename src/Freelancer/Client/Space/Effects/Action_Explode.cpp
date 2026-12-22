@@ -26,7 +26,6 @@
 
 #include <cmath>
 #include <cstdlib>
-#include <cstring>
 
 // Helpers local to this file.
 namespace

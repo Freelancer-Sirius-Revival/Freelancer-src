@@ -66,7 +66,6 @@
 #include "Common/Solar.h"
 #include "Common/FLIDMaker.h"
 
-#include <list>
 #include <stdint.h>
 #include <string.h>
 #include <vector>

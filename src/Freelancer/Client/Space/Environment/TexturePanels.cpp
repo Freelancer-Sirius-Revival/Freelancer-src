@@ -33,7 +33,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <cstring>
 
 // Types and helpers local to this file.
 namespace

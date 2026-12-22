@@ -42,8 +42,6 @@
 #include "Resources/StringIDs.h"
 #include "Common/DecompExtended.h"
 
-#include <list>
-#include <map>
 #include <math.h>
 #include <stdint.h>
 #include <stdarg.h>
