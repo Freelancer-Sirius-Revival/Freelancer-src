@@ -131,11 +131,9 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
 {
     // The string is a template; its escape codes are replaced by the values of fmt.
     wchar_t* const end = dest + destChars;
+    *dest = L'\0';
     if (fmt->GetMadLibID() == 0)
-    {
-        *dest = L'\0';
         return 0;
-    }
 
     wchar_t templateText[0x1000];
     GetIDsStringWWithRawFallback(fmt->GetMadLibID(), templateText,
@@ -1348,7 +1346,7 @@ void CNNStoryStar::RebuildHistoryText()
                         prefix = IDS_LOG_OBJECTIVE;
                 }
                 GetIDsStringWWithRawFallback(prefix, g_NNTextScratchA, g_NNTextScratchCapacity);
-                wcscat(g_NNTextScratchA, text);
+                wcsncat_s(g_NNTextScratchA, text, _TRUNCATE);
                 AppendTextMaybeXMLRdl(g_NNTextScratchA,
                                       (unsigned)wcslen(g_NNTextScratchA), rdl, false);
             }

@@ -951,11 +951,11 @@ void CNNNavMap::AskAbortMission()
         return;
 
     g_BestPaths.begin()->second.Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    wcscat(g_NNTextScratchB, L"\n");
+    wcsncat_s(g_NNTextScratchB, L"\n", _TRUNCATE);
     GetIDsStringWWithRawFallback(SinglePlayer() ? IDS_ABORT_MISSION_QUESTION
                                                  : IDS_ABORT_MISSION_LEAVE_QUESTION,
                                  g_NNTextScratchA, g_NNTextScratchCapacity);
-    wcscat(g_NNTextScratchB, g_NNTextScratchA);
+    wcsncat_s(g_NNTextScratchB, g_NNTextScratchA, _TRUNCATE);
     m_InfoText->Flags |= WIN3D_VISIBLE;
 
     RenderDisplayList text;

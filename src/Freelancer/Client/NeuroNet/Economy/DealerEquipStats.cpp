@@ -26,6 +26,8 @@ namespace
     // Including the terminator.
     constexpr int DEALER_STAT_TEXT_LENGTH = 0xff;
     constexpr int VALUE_BUFFER_LENGTH = 256;
+    // Leaves room for the number before the unit and the line break after it.
+    constexpr int UNIT_TEXT_LENGTH = VALUE_BUFFER_LENGTH - 16;
 } // namespace
 
 namespace
@@ -117,7 +119,7 @@ namespace
 
     void AppendUnitSuffix(wchar_t* dest, unsigned unitIDs)
     {
-        GetIDsStringWWithRawFallback(unitIDs, DEALER_STAT_UNIT, DEALER_STAT_TEXT_LENGTH);
+        GetIDsStringWWithRawFallback(unitIDs, DEALER_STAT_UNIT, UNIT_TEXT_LENGTH);
         wcscat(dest, DEALER_STAT_UNIT);
         wcscat(dest, L"\n");
     }

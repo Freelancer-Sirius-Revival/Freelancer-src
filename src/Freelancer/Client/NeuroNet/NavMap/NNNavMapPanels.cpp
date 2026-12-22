@@ -338,7 +338,7 @@ void CNNNavMap::RefreshObjectives()
             GetIDsStringWWithRawFallback(IDS_OBJECTIVE_UNNUMBERED, g_NNTextScratchB, g_NNTextScratchCapacity);
         }
         waypoint->Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
+        wcsncat_s(g_NNTextScratchB, g_NNTextScratchA, _TRUNCATE);
         m_ObjectiveText[row]->SetText(g_NNTextScratchB);
         m_ObjectiveText[row]->Show();
         m_MissionObjective[row]->Show();

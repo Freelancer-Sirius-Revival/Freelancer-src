@@ -247,8 +247,8 @@ bool CNNError::RunModalMessage(char const* message)
         dialog->PlaceAtOffset(zero);
         if (dialog->GetTitle() != nullptr)
             dialog->GetTitle()->ShowAndActivate();
-        wchar_t wide[0x400];
-        mbstowcs(wide, message, sizeof(wide) / sizeof(wide[0]));
+        wchar_t wide[0x400] = {};
+        mbstowcs(wide, message, sizeof(wide) / sizeof(wide[0]) - 1);
         if (dialog->GetText() != nullptr)
             dialog->GetText()->SetText(wide);
         dialog->CaptureMouse();
