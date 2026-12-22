@@ -18,7 +18,6 @@
 #include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
 #include "NeuroNet/Dialogs/NNError.h"
-#include "Core/RegKeyStack.h"
 #include "Network/ServerConnect.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/UIPage/UIFastTable.h"
@@ -34,6 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
+#include <algorithm>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -255,17 +255,7 @@ CPageCharacterSelect::~CPageCharacterSelect()
 // Retail: 0x00567350
 bool CPageCharacterSelect::SaveEdges()
 {
-    // Every key left on the stack is closed at the end, HKCU included.
-    bool saved = false;
-    RegKeyStack keys;
-    if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
-        return false;
-    if (keys.Create(CHARACTER_TABLE_KEY, KEY_READ | KEY_WRITE) == nullptr)
-        return false;
-    if (m_Edges.SaveToRegistry(&keys))
-        saved = true;
-    keys.PopClose();
-    return saved;
+    return m_Edges.SaveToKey(CHARACTER_TABLE_KEY);
 }
 
 // Save the current edges and release the sort images while the table still exists.
@@ -420,27 +410,12 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
 void CPageCharacterSelect::RestoreTableEdges()
 {
-    // The saved edges from HKCU\...\CharacterTable (KEY_READ).
-    bool loaded = false;
-    {
-        RegKeyStack keys;
-        if (keys.Open(g_FreelancerRegKey, KEY_READ) != nullptr &&
-            keys.Open(CHARACTER_TABLE_KEY, KEY_READ) != nullptr)
-        {
-            if (m_Edges.LoadFromRegistry(&keys))
-                loaded = true;
-            keys.PopClose();
-        }
-        keys.PopClose();
-    }
-    // Nothing saved: the table's own edges with the default column edges written over the first
-    // five (no size check).
-    if (!loaded)
+    // Nothing saved: the table's own edges with the default column edges.
+    if (!m_Edges.LoadFromKey(CHARACTER_TABLE_KEY))
     {
         m_CharacterTable->GetEdges(&m_Edges);
-        float* const cols = m_Edges.Cols.data();
-        for (int index = 0; index < CHARACTER_COLUMN_COUNT; ++index)
-            cols[index] = DEFAULT_COLUMN_EDGES[index];
+        size_t const count = std::min<size_t>(m_Edges.Cols.size(), CHARACTER_COLUMN_COUNT);
+        std::copy_n(DEFAULT_COLUMN_EDGES, count, m_Edges.Cols.begin());
     }
     m_CharacterTable->SetEdges(&m_Edges);
 }

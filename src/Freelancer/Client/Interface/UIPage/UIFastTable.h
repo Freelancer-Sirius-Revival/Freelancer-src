@@ -135,6 +135,10 @@ struct UIFastTableEdges
     // resized to size / 4 and filled; size -1 leaves that vector unchanged (the original resizes
     // it to 0x3fffffff floats). Always true.
     bool LoadFromRegistry(RegKeyStack* stack);
+    // Both under the key keyName of the game's registry key (HKEY_CURRENT_USER); false when it
+    // cannot be created or opened.
+    bool SaveToKey(char const* keyName) const;
+    bool LoadFromKey(char const* keyName);
 
     std::vector<float> Rows;
     std::vector<float> Cols;

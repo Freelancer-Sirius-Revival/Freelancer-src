@@ -20,7 +20,6 @@
 #include "NeuroNet/Dialogs/NNPrompt.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Core/RegKeyStack.h"
 #include "Interface/ServerFilterDialog.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/UIPage/UIFastTable.h"
@@ -37,6 +36,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <wchar.h>
+#include <algorithm>
 #include <functional>
 #include <sstream>
 #include <string>
@@ -360,17 +360,7 @@ CPageServerSelect::~CPageServerSelect()
 // Retail: 0x0056daa0
 bool CPageServerSelect::SaveEdges()
 {
-    // Every key left on the stack is closed at the end, HKCU included.
-    bool saved = false;
-    RegKeyStack keys;
-    if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
-        return false;
-    if (keys.Create(SERVER_TABLE_KEY, KEY_READ | KEY_WRITE) == nullptr)
-        return false;
-    if (m_Edges.SaveToRegistry(&keys))
-        saved = true;
-    keys.PopClose();
-    return saved;
+    return m_Edges.SaveToKey(SERVER_TABLE_KEY);
 }
 
 // Save the table layout and release the images through the controls that created them.
@@ -619,27 +609,12 @@ void CPageServerSelect::CreateVersionText()
 
 void CPageServerSelect::RestoreTableEdges()
 {
-    // The saved edges from HKCU\...\ServerTable (KEY_READ).
-    bool loaded = false;
-    {
-        RegKeyStack keys;
-        if (keys.Open(g_FreelancerRegKey, KEY_READ) != nullptr &&
-            keys.Open(SERVER_TABLE_KEY, KEY_READ) != nullptr)
-        {
-            if (m_Edges.LoadFromRegistry(&keys))
-                loaded = true;
-            keys.PopClose();
-        }
-        keys.PopClose();
-    }
-    // Nothing saved: the table's own edges with the default column edges written over the first
-    // eight (no size check).
-    if (!loaded)
+    // Nothing saved: the table's own edges with the default column edges.
+    if (!m_Edges.LoadFromKey(SERVER_TABLE_KEY))
     {
         m_ServerTable->GetEdges(&m_Edges);
-        float* const cols = m_Edges.Cols.data();
-        for (int index = 0; index < SERVER_COLUMN_COUNT; ++index)
-            cols[index] = DEFAULT_COLUMN_EDGES[index];
+        size_t const count = std::min<size_t>(m_Edges.Cols.size(), SERVER_COLUMN_COUNT);
+        std::copy_n(DEFAULT_COLUMN_EDGES, count, m_Edges.Cols.begin());
     }
     m_ServerTable->SetEdges(&m_Edges);
 }

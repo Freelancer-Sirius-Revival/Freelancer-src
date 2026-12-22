@@ -428,6 +428,26 @@ bool UIFastTableEdges::LoadFromRegistry(RegKeyStack* stack)
     return true;
 }
 
+bool UIFastTableEdges::SaveToKey(char const* keyName) const
+{
+    RegKeyStack keys;
+    if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
+        return false;
+    if (keys.Create(keyName, KEY_READ | KEY_WRITE) == nullptr)
+        return false;
+    return SaveToRegistry(&keys);
+}
+
+bool UIFastTableEdges::LoadFromKey(char const* keyName)
+{
+    RegKeyStack keys;
+    if (keys.Open(g_FreelancerRegKey, KEY_READ) == nullptr)
+        return false;
+    if (keys.Open(keyName, KEY_READ) == nullptr)
+        return false;
+    return LoadFromRegistry(&keys);
+}
+
 // Retail: 0x0058d0b0
 UIFastTableRow* CUIFastTable::GetRow(unsigned row)
 {
