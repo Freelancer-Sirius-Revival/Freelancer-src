@@ -1442,7 +1442,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     // accessory ids.
     ComCostume.CopyFrom(&record.ComCostume);
 
-    VoiceLength = CopyBoundedString(Voice, sizeof(Voice), record.Voice.Data);
+    CopyBoundedString(Voice, sizeof(Voice), record.Voice.Data);
 
     // The base costume, same shape.
     BaseCostume.CopyFrom(&record.BaseCostume);

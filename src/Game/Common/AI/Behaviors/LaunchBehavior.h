@@ -38,9 +38,8 @@ public:
     // m_LaunchTimeout to 15 seconds for a player ship, 60 for an NPC.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // CBehavior::OnEngage; records m_SystemID and the launch target's m_TargetType, drops the
-    // shield, m_LaunchState = LAUNCH_STATE_DWELL, clears m_StraightLaunch and both elapsed
-    // times, avoidance off.
+    // CBehavior::OnEngage; records m_SystemID, drops the shield, m_LaunchState =
+    // LAUNCH_STATE_DWELL, clears m_StraightLaunch and both elapsed times, avoidance off.
     void Engage();
 
     // m_Move.Commit(), m_Face.Commit(), CBehavior::OnDisengage, shield back on, avoidance on,
@@ -105,8 +104,6 @@ private:
     BaseWatcher m_TargetWatcher;
     // Engage(): the current system's id; Update() finishes when it changes.
     unsigned m_SystemID;
-    // Engage(): GetObjectTypeOrZero of the launch target.
-    unsigned m_TargetType;
     // Copied from the CDirectiveLaunchOp's DockPortIndex.
     int m_DockPortIndex;
     bool m_StraightLaunch;      // Cleared by Engage().

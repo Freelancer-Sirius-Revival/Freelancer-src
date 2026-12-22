@@ -43,10 +43,6 @@ namespace
     HMODULE s_ClientDll = nullptr;
 } // namespace
 
-    // IServerImpl holds no player storage: besides its two interfaces it has one dword
-    // (Field_0x8, IServerImpl.h), which the copy constructor and operator= copy. The player
-    // table is the exported global g_Players.
-
 // The module handle is stored even when LoadLibraryA fails. Startup ignores the return value.
 // Retail: 0x06d43340
 IClient* Server_LoadClientDll(const char* modulePath)

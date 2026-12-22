@@ -7,8 +7,6 @@
 
 #pragma once
 
-class CAccount;
-
 class CCreateAccountDlg : public CDialog
 {
 public:
@@ -25,7 +23,6 @@ public:
 private:
 	CRichEditCtrl m_NameEdit;       // CONTROL_NAME
 	CRichEditCtrl m_PasswordEdit;   // CONTROL_PASSWORD
-	CAccount* m_CreatedAccount;     // the new account after a successful OnOK
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

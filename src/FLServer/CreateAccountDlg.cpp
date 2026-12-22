@@ -15,7 +15,6 @@
 // Retail: 0x00406fb0
 CCreateAccountDlg::CCreateAccountDlg(CWnd* parent)
 	: CDialog(IDD, parent)
-	, m_CreatedAccount(nullptr)
 {
 }
 
@@ -55,7 +54,6 @@ void CCreateAccountDlg::OnOK()
 	const bool created = g_Players.CreateAccount(accountName);
 	if (created)
 	{
-		m_CreatedAccount = g_Players.FindAccountFromName(accountName);
 		g_Players.SetAccountPassword(accountName, password);
 		CDialog::OnOK();
 	}

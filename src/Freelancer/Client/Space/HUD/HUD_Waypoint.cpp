@@ -548,7 +548,6 @@ void CEqObj::CreateParms::SetDefaults()
     Pos = {0.0f, 0.0f, 0.0f};
     Velocity = {0.0f, 0.0f, 0.0f};
     AngularVelocity = {0.0f, 0.0f, 0.0f};
-    MarkedByPlayerID = 0;
     Win3DIdentityRotation3X3(&Orient);
     DockingBaseID = 0;
     VibeID = 0xffffffff;

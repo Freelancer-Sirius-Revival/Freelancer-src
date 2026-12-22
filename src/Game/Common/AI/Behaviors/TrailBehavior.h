@@ -73,18 +73,11 @@ private:
     float m_AxisTime;              // 3.0 at first; TrailParams.TrailMinNoLockTime
     float m_BreakRollThrottle;                 // 0 at first; TrailParams.TrailBreakRollThrottle
     bool m_BreakAfterburner;  // false at first; TrailParams.TrailBreakAfterburner
-    // 1.0 at first; TrailParams.TrailMaxTurnThrottle (also m_Face's turn throttle).
-    float m_MaxTurnThrottle;
     bool m_AxisArmed;    // false at first
     float m_SightTimer;            // OnEngage clears
     float m_SightTime;             // 4.0
-    float m_TrailExtent;           // OnUpdate writes it
     // The original has a float here that the constructor sets to about 0.0386; nothing reads it.
     // The original has a float here that the constructor sets to 400.0f; nothing reads it.
-    bool m_DirectionSet; // SetDirection sets, the constructor / OnEngage clear
-    float m_DirectionX;            // SetDirection: -dir.y rescaled, clamped [-1,1]
-    float m_DirectionY;            // SetDirection: -dir.x rescaled, clamped [-1,1]
-    float m_DirectionZ;            // SetDirection: 0
     bool m_MatchThrottleDriving; // OnUpdate: m_MatchThrottle is driving
     // The original has a float here that the constructor sets to 20.0f; nothing reads it.
     float m_CatchUpRange;          // 1500 at first; handed to m_MatchThrottle

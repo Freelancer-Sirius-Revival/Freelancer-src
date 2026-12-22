@@ -52,9 +52,7 @@ typedef std::basic_string<char, CaseInsensitiveCharTraits> CaseInsensitiveString
 // CAccount
 // ============================================================================
 // One account directory: its name, directory, character names and the locked, banned and
-// admin flags. Server.dll exports exactly these CAccount members: the four special
-// members, the vtable, AppendCharacterNames, DeleteCharacterFromID, ForceLogout and
-// InitFromFolder. The data is public and PlayerDB.cpp reads it directly.
+// admin flags. The data is public and PlayerDB.cpp reads it directly.
 class SERVER_API CAccount
 {
 public:
@@ -63,8 +61,6 @@ public:
     virtual ~CAccount();
     CAccount& operator=(const CAccount& other);
 
-    // The body is empty.
-    void AppendCharacterNames(std::list<CaseInsensitiveWString>& names);
     void DeleteCharacterFromID(CaseInsensitiveString& charID);
     // Request a disconnect if this account has a client.
     void ForceLogout();
@@ -80,9 +76,8 @@ public:
     // PlayerData::LoginAccount and read back by PlayerDB::Logout for its FDUMP line.
     std::string DirectoryPath;
     // The character list. It holds the character NAMES, wide and case-insensitive, not
-    // the ".fl" file names -- the element type of AppendCharacterNames' list -- and
-    // CAccount::DeleteCharacterFromID hashes EVERY entry back into a "<hash>.fl" through
-    // Server_AccountDirName before comparing it with the id it was given.
+    // the ".fl" file names: CAccount::DeleteCharacterFromID hashes EVERY entry back into a
+    // "<hash>.fl" through Server_AccountDirName before comparing it with the id it was given.
     std::list<CaseInsensitiveWString> Characters;
     // Set by PlayerDB::LockAccountAccess, cleared by UnlockAccountAccess;
     // PlayerData::LoginAccount refuses a login with LOGIN_ACCOUNT_LOCKED while it is set.
@@ -154,9 +149,6 @@ public:
     bool BanAccount(CaseInsensitiveWString& accountName, bool ban);
     bool GetAccountBanned(CaseInsensitiveWString& accountName);
     bool SetAccountPassword(CaseInsensitiveWString& accountName, CaseInsensitiveWString& password);
-    // Returns true and leaves outCharacters untouched.
-    bool GetCharactersForAccount(CaseInsensitiveWString& accountName,
-                                 std::list<CaseInsensitiveWString>& outCharacters);
 
     CAccount* FindAccountFromName(CaseInsensitiveWString& name);
     CAccount* FindAccountFromCharacterName(CaseInsensitiveWString& charName);

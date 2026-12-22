@@ -429,12 +429,10 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         if (!reader->IsHeader("critical_loot"))
             continue;
 
-        // push_back of a fresh record (WhyDesired and ArchetypeID zero), then fill the new
+        // push_back of a fresh record (ArchetypeID zero), then fill the new
         // back() element. The temporary dies right after the insert.
         {
             RmCriticalLoot fresh;
-            fresh.WhyDesired[0] = 0;
-            fresh.WhyDesired[1] = 0;
             fresh.Name = 0;
             fresh.ArchetypeID = 0;
             fresh.AnyFaction = false;
@@ -468,11 +466,6 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
             else if (reader->IsValue("name"))
             {
                 record->Name = reader->GetValueInt(0);
-            }
-            else if (reader->IsValue("why_desired"))
-            {
-                record->WhyDesired[0] = reader->GetValueInt(0);
-                record->WhyDesired[1] = reader->GetValueInt(1);
             }
             else if (reader->IsValue("type"))
             {

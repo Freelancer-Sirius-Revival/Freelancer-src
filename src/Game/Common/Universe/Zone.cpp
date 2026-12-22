@@ -36,8 +36,6 @@ namespace
     constexpr float NO_LIMIT_RADIUS = 1.0e10f;
     // ClassifyPoint: a surface radius at most this classifies the point as 0.
     constexpr float MIN_CLASSIFY_RADIUS = 1.0e-4f;
-    // The lower of the two ZONE_PROP_EXCLUSION_ZONE bits.
-    constexpr unsigned EXCLUSION_ZONE_LOW_BIT = 0x10000;
 } // namespace
 
 // Helpers local to this file.
@@ -569,13 +567,6 @@ unsigned CZone::GetShape() const
 unsigned long CZone::GetProperties() const
 {
     return m_PropertyFlags;
-}
-
-// Test the nebula bit and the low bit of the exclusion zone mask.
-// Retail: 0x063390b0
-bool CZone::Slot20() const
-{
-    return (m_PropertyFlags & (Universe::ZONE_PROP_NEBULA | EXCLUSION_ZONE_LOW_BIT)) != 0;
 }
 
 // Retail: 0x063390c0

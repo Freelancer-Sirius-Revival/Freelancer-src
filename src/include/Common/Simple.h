@@ -30,9 +30,6 @@ public:
                        0.0f, 0.0f, 1.0f}; // -> m_Transform.rotation
         Vector Velocity{0.0f, 0.0f, 0.0f};        // InitPhysics
         Vector AngularVelocity{0.0f, 0.0f, 0.0f}; // InitPhysics
-        // The client's CREATESHIP stores its own connection id here when the record is marked
-        // by it; every other creator leaves the constructor's 0. No Init reads it.
-        unsigned MarkedByPlayerID = 0;
     };
 
     explicit CSimple(Class objectClass = CLASS_SIMPLE);

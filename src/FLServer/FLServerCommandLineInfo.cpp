@@ -129,7 +129,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 		// rate is left unset when sscanf matches nothing.
 		float rate;
 		sscanf(param + 1, "%f", &rate);
-		if (!control.SetUpdateRate(rate))
+		if (!ServerControl::IsValidUpdateRate(rate))
 		{
 			LogCommandLineError(IDS_BAD_UPDATE_RATE, (double)rate);
 		}

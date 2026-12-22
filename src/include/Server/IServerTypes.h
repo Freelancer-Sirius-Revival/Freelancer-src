@@ -222,7 +222,7 @@ struct SPObjUpdateInfo // retail: SSPObjUpdateInfo
 struct SPMunitionCollisionInfo // retail: SSPMunitionCollisionInfo
 {
     unsigned int ProjectileArchID; // munition archetype id (Archetype::GetEquipment)
-    unsigned int AttackerID;       // shooter object id (MunitionImpact::ShooterID, DamageList inflictor)
+    unsigned int AttackerID;       // shooter object id (the DamageList inflictor)
     unsigned int ObjectID;         // Server.dll looks the object up by this member
     unsigned short SubObjID;       // sub-object hit (MunitionImpact::SubObjID)
     Vector HitPos;                 // MunitionImpact::HitPos

@@ -671,7 +671,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
         CShip::CreateParms parms;
-        parms.Field_0xe8 = 0;
 
         parms.HitPts = (float)copy.HitPts;
         parms.OwnerPlayer = copy.OwnerPlayer;
@@ -1025,7 +1024,6 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
         return;
     MunitionImpact impact;
     impact.Munition = static_cast<Archetype::CMunitionArchetype const*>(munitionArch);
-    impact.ShooterID = info.AttackerID;
     impact.SubObjID = info.SubObjID;
     BitCopy(impact.HitPos, info.HitPos);
 

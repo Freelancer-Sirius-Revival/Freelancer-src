@@ -516,7 +516,6 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
 
         DockAnimInfo entry;
         entry.AnimChannel = animChannel;
-        entry.ArchPoint = &sphere;
         m_DockingPoints.push_back(entry);
     }
 }
@@ -572,7 +571,6 @@ CEqObj::DockAnimInfo::DockAnimInfo()
     OpenRequested = false;
     AnimChannel = NO_ANIM_SCRIPT;
     PreviousPlaybackTime = 0.0f;
-    ArchPoint = nullptr;
 }
 
 // Only a complete cloak overrides the targetable flag.

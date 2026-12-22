@@ -199,8 +199,6 @@ public:
     // subclass overrides it.
     virtual void CancelNotify();
     virtual IObjRW const* GetTarget() { return nullptr; }
-    // Returns false in the base. Its purpose is not known.
-    virtual bool Slot25(void* param1) { (void)param1; return false; }
     // Returns null in the base, like GetTarget.
     virtual IObjRW* GetDockTarget() { return nullptr; }
 
@@ -211,8 +209,7 @@ public:
     CBehavior& operator=(CBehavior const&) = delete;
 
     // Called by the SetContext overrides: owner and sys are required, else false; then
-    // m_OwnerContext = owner, m_OwnerID = owner->GetID(), m_SysMgr = sys,
-    // m_BehaviorMgr = manager, true.
+    // m_OwnerContext = owner, m_SysMgr = sys, m_BehaviorMgr = manager, true.
     bool BindContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
     // Forwards both arguments to the manager's PathfindManager::SetAvoidanceAllowed: value
@@ -225,8 +222,6 @@ public:
     void SetDeltaTime(float value) { m_DeltaTime = value; }
 
 private:
-    // The original has the behavior type id here, passed in by the constructor; nothing reads it.
-    unsigned m_OwnerID;               // BindContext's owner->GetID()
 protected:
     // The original has OnEvaluateReadiness's last result here, set by every override; nothing
     // reads it.

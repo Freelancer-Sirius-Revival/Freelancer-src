@@ -388,10 +388,6 @@ public:
     uint8_t StartFollowing;       // 1     the escort starts out following (Content's SetGuide)
     float   SampleInterval;        // 10.0  seconds between progress samples
     float   CourseAngleThreshold;  // pi/8  escort heading error for "on course"
-    // 3. Content's Guide parsers write value 14 / 12 of the [ObjList] line
-    // (MissionObjList.cpp); CGuideBehavior::OnApplyDirective stores it in a member nothing
-    // reads.
-    int32_t Field_0xac;
     float   ProgressHighThreshold; // 10.0  distance closed per sample that counts as catching up
     float   ProgressLowThreshold;  // -10.0 below this the escort counts as falling behind
     float   GuideRange;            // 400.0 OnEvaluateReadiness's range to the escort

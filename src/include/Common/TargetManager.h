@@ -1,7 +1,6 @@
 // CTargetManager, the AI target arbiter embedded in SystemManager as SystemManager::Targeting.
 //
-// Implemented in AI/TargetManager.cpp. It derives from IObjInspect::CSubtargetEnumerator,
-// so SystemManager.h can only be read after this header.
+// Implemented in AI/TargetManager.cpp.
 //
 // Retail: Common.dll, class TargetManager.
 
@@ -22,17 +21,9 @@ struct AITarget; // Common/SystemManager.h -- CTargetManager::MatchesAttackOrder
 struct AITargetVector; // Common/SystemManager.h -- the AI target list UpdateAttackTargetOverride scans
 class PathfindManager; // Common/PathfindManager.h -- the user-zone probes of the candidate scan
 
-class CTargetManager : public IObjInspect::CSubtargetEnumerator  // retail: TargetManager
+class CTargetManager  // retail: TargetManager
 {
 public:
-    // Sets m_SubtargetID = SUBOBJ_ID_NONE, nothing else. m_Owner and the forced-target count stay unset until Attach.
-    CTargetManager();
-
-    // Keeps the closest-facing subtarget; see the definition. Always returns false.
-    bool EnumerateEquip(unsigned short id, unsigned type) override;
-    // Returns false.
-    bool EnumerateSubpart(unsigned short id, unsigned collisionGroup) override;
-
     // Called from SystemManager's setup with the SystemManager. Refuses (returns false,
     // writes nothing) unless newOwner is non-null and its Watcher targets something; otherwise
     // m_Owner = newOwner, m_AttackState = ATTACK_STATE_COMBAT_OVER, m_NumForcedTargets = 0,
@@ -163,8 +154,6 @@ private:
     SystemManager* m_Owner;                  // set by Attach
     int m_AttackState;                       // an AttackState; UpdateBehaviorTick tests it
     float m_AggressionRatio;                 // the hostile power ratio of the last tick; Attach sets 0.5f
-    float m_SubtargetDistanceSq;             // EnumerateEquip keeps the smallest value it has seen
-    unsigned short m_SubtargetID;            // EnumerateEquip stores the matching id; constructor SUBOBJ_ID_NONE
     int m_NumForcedTargets;
     unsigned int m_ForcedTargets[MAX_FORCED_TARGETS];
     Vector m_AnchorPosition;                 // SetAttackState caches the own position here on ATTACK_STATE_ENGAGED

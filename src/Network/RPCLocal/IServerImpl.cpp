@@ -57,7 +57,7 @@ namespace
     // writes the payload and pushes it through the virtual PushToServer.
     //
     // Nothing is sent back: every serializing export returns void; only the non-RPC exports
-    // Startup, Update, SwapConnections, GetServerID and GetServerSig return a value.
+    // Startup, Update, GetServerID and GetServerSig return a value.
     //
     // The session id is never on the wire, with one exception: StopTradeRequest puts
     // its single argument in the target-id field of its siblings (reproduced by the receiver,
@@ -273,14 +273,6 @@ void IServerImpl::Update()
 void IServerImpl::ElapseTime(float dt)
 {
     s_ServerInterface->ElapseTime(dt);
-}
-
-// === Connection swap ===
-// Always true, never forwarded.
-// Retail: 0x06d8f3f0
-bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
-{
-    return true;
 }
 
 // === Connections ===

@@ -35,7 +35,6 @@ struct CZone : Universe::IZone  // retail: ZONE
     Matrix const& GetOrientation() const override;
     unsigned GetShape() const override;
     unsigned long GetProperties() const override;
-    bool Slot20() const override;
     Vector const& GetFogColor() const override;
     Vector GetSize() const override;
     long GetMeshHandle() const override;

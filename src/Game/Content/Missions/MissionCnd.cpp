@@ -209,7 +209,6 @@ namespace
 
 CCnd::CCnd(CMissionScript* mission)
     : m_Mission(mission)
-    , m_TriggerID(0)
 {
 }
 
@@ -236,12 +235,6 @@ void CCnd::Save(FILE* /*file*/)
 // Retail: 0x06ebf6f0
 void CCnd::Load(INIReader* /*reader*/)
 {
-}
-
-// Retail: 0x06ebf700
-void CCnd::SetTriggerID(unsigned int id)
-{
-    m_TriggerID = id;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1628,7 +1621,6 @@ CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* mission)
     , m_AnySystem(false)
     , m_DelayRunning(false)
     , m_DelayStart(0.0f)
-    , m_DelayElapsed(0.0f)
     , m_Delay(0.0f)
 {
 }
@@ -1722,7 +1714,6 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
             return true;
         m_DelayRunning = true;
         m_DelayStart = m_Mission->GetElapsedTime();
-        m_DelayElapsed = 0.0f;
         m_Delay = NPC_SYSTEM_ENTER_JUMP_DELAY;
         return false;
     }
@@ -1747,7 +1738,6 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         {
             m_DelayRunning = true;
             m_DelayStart = m_Mission->GetElapsedTime();
-            m_DelayElapsed = 0.0f;
             m_Delay = NPC_SYSTEM_ENTER_CREATED_DELAY;
             return false;
         }
@@ -1758,7 +1748,6 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         m_Awaited.clear();
         m_DelayRunning = true;
         m_DelayStart = m_Mission->GetElapsedTime();
-        m_DelayElapsed = 0.0f;
         m_Delay = NPC_SYSTEM_ENTER_CREATED_DELAY;
         return false;
     }
@@ -1768,7 +1757,6 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
     // The unrounded difference is compared, not the stored float.
     double const elapsed =
         (double)m_Mission->GetElapsedTime() - (double)m_DelayStart;
-    m_DelayElapsed = (float)elapsed;
     return !(elapsed < m_Delay);
 }
 

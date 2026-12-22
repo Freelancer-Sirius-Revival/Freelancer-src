@@ -52,16 +52,6 @@ namespace
     {
         return sys->SelfTarget.Iface->IsPlayer();
     }
-
-    // The [-1, 1] clamp SetDirection applies to both axes; NaN becomes -1.
-    float ClampUnit(float value)
-    {
-        if (!(value > -1.0f))
-            return -1.0f;
-        if (!(value < 1.0f))
-            return 1.0f;
-        return value;
-    }
 } // namespace
 
 // Retail: 0x062ca350
@@ -85,15 +75,9 @@ CTrailBehavior::CTrailBehavior()
     , m_AxisTime(3.0f)
     , m_BreakRollThrottle(0.0f)
     , m_BreakAfterburner(false)
-    , m_MaxTurnThrottle(1.0f)
     , m_AxisArmed(false)
     , m_SightTimer(0.0f)
     , m_SightTime(4.0f)
-    , m_TrailExtent(0.0f)
-    , m_DirectionSet(false)
-    , m_DirectionX(0.0f)
-    , m_DirectionY(0.0f)
-    , m_DirectionZ(0.0f)
     , m_MatchThrottleDriving(false)
     , m_CatchUpRange(1500.0f)
 {
@@ -150,10 +134,6 @@ void CTrailBehavior::OnEngage()
         m_MatchThrottle.SetMatchCruise(cruise);
     }
 
-    m_DirectionSet = false;
-    m_DirectionX = 0.0f;
-    m_DirectionY = 0.0f;
-    m_DirectionZ = 0.0f;
     m_SightTimer = 0.0f;
 
     if (leader != nullptr)
@@ -175,7 +155,6 @@ void CTrailBehavior::OnEngage()
     m_AxisTime = p.TrailMinNoLockTime;
     m_BreakRollThrottle = p.TrailBreakRollThrottle;
     m_BreakAfterburner = p.TrailBreakAfterburner;
-    m_MaxTurnThrottle = p.TrailMaxTurnThrottle;
     m_Face.SetTurnThrottle(p.TrailMaxTurnThrottle);
     m_AxisArmed = false;
     m_MatchThrottleDriving = false;
@@ -451,8 +430,6 @@ int CTrailBehavior::OnUpdate()
         m_TrailDistance = TrailParamsOf(sys).TrailDistance;
     m_TrailOffset = static_cast<float>(
         (double)Behavior_GetObjectExtent(leader) + m_TrailDistance);
-    m_TrailExtent = static_cast<float>(
-        (double)Behavior_GetObjectExtent(leader) + m_TrailOffset);
 
     Matrix const leaderRotation = leader->GetTransform().rotation; // the 3x3 only
     Vector leaderCenter;
@@ -528,28 +505,10 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return false;
 }
 
-// Positive input on the third axis also changes the following distance.
+// The first two axes are ignored; a positive third one sets the following distance.
 // Retail: 0x062cb170
 void CTrailBehavior::SetDirection(Vector const& dir)
 {
-    m_DirectionSet = true;
-    m_DirectionX = -dir.y;
-    m_DirectionZ = 0.0f;
-    m_DirectionY = -dir.x;
-
-    // Only a strictly positive turn sensitivity factor rescales, by 1/factor kept unrounded
-    // (x87).
-    float const factor = m_BehaviorMgr->GetTurnSensitivityFactor();
-    if (factor > 0.0f)
-    {
-        double const rescale = 1.0 / (double)factor;
-        m_DirectionX = (float)(rescale * m_DirectionX);
-        m_DirectionY = (float)(rescale * m_DirectionY);
-    }
-    m_DirectionX = ClampUnit(m_DirectionX);
-    m_DirectionY = ClampUnit(m_DirectionY);
-
-    // A positive z also sets the trail distance.
     if (dir.z > 0.0f)
         m_TrailDistance = dir.z;
 }

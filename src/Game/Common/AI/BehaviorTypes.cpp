@@ -68,7 +68,7 @@ class CBehaviorTypeDesc
 {
 public:
     explicit CBehaviorTypeDesc(int typeID, char const* name)
-        : m_TypeID(typeID), m_NameLength(0)
+        : m_TypeID(typeID)
     {
         int length = (int)strlen(name);
         int const MAX_NAME_LENGTH = (int)sizeof(m_Name) - 1;
@@ -76,7 +76,6 @@ public:
             length = MAX_NAME_LENGTH;
         memcpy(m_Name, name, (size_t)length);
         m_Name[length] = '\0';
-        m_NameLength = length;
         s_BehaviorRegistry[m_TypeID] = this;
         ++s_BehaviorCount;
     }
@@ -91,7 +90,6 @@ protected:
     int m_TypeID;
 
 private:
-    int m_NameLength;
     char m_Name[32];
 };
 

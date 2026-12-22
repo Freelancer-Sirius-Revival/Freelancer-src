@@ -820,16 +820,6 @@ namespace
     }
 } // namespace
 
-// Returns true without filling the list.
-// Retail: 0x06d519e0
-bool PlayerDB::GetCharactersForAccount(CaseInsensitiveWString& accountName,
-                                       std::list<CaseInsensitiveWString>& outCharacters)
-{
-    (void)accountName;
-    (void)outCharacters;
-    return true;
-}
-
 // Retail: 0x06d519f0
 bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
                                   CaseInsensitiveWString& password)

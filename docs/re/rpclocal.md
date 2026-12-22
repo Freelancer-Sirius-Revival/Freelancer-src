@@ -19,7 +19,7 @@ See [server startup](server.md) for the connection sequence and [multiplayer pac
 - Server.dll obtains `CLocalClientProxy` through `GetClientInterface`. It queues notifications with `PushToClient` (slot 9, `+0x24`).
 - `IServerImpl::Update` drains the client queue. `HandlePacket` calls `RPCHandleIncomingPacket` to deliver each notification to the executable's `IClient` or, for channel 1 opcode 5, `IChatClient`.
 - After `WaitForClientRunPermission`, `RPCClientPump` drains the server queue. `RPCDispatchToServer` (`0x06d86a70` in the original) calls the corresponding method in Server.dll.
-- Some functions are stubs in the original itself: `GetServerID` (always 0), `GetServerSig` (empty string), `OnConnect` (does nothing), and `SwapConnections` (always `true`).
+- Some functions are stubs in the original itself: `GetServerID` (always 0), `GetServerSig` (empty string), and `OnConnect` (does nothing).
 - `rpclocal.dll` exports `GetClientInterface`, `GetChatClientInterface` (the second base class of the same object, one slot), `GetServerInterface` and `GetChatServerInterface`.
 
 ## Packet header and routing

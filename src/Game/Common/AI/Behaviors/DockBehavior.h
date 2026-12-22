@@ -99,8 +99,6 @@ private:
     BaseWatcher m_TargetWatcher;  // watches the actual dock, even if a planet was selected
     unsigned m_TargetType;
     bool m_HasAssignedPort;  // directive supplied a port, bypassing the request
-    float m_StandOffRadius;
-    float m_BrakingDistance;
     float m_DockWaitSeconds;
     bool m_StraightApproach;  // aligned hardpoints allow skipping the middle one
     ICRSplineSegment m_Spline;

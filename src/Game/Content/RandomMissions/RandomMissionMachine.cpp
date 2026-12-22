@@ -1297,7 +1297,6 @@ void CRmRuntimeMachine::RefreshObjectives()
         if ((*it)->GetSystemID() == machineSystem)
             UpdatePlayerObjectives((*it)->GetPlayerID());
     }
-    m_ObjectivesChanged = false;
 }
 
 // Over a copy of the mission's players.
@@ -2005,7 +2004,6 @@ void CRmRuntimeMachine::AddObjective(int key, CRmObjective* objective)
     built->BuildDescription();
     m_ActiveObjectives.push_back(objective);
     m_Objectives.PushBack(built);
-    m_ObjectivesChanged = true;
     RefreshObjectives();
 }
 
@@ -2045,7 +2043,6 @@ void CRmRuntimeMachine::InsertObjective(int key, CRmObjective* objective,
     built->BuildDescription();
     m_ActiveObjectives.insert(where, objective);
     m_Objectives.GetMutableObjectives().insert(node, built);
-    m_ObjectivesChanged = true;
     RefreshObjectives();
 }
 
@@ -2079,7 +2076,6 @@ bool CRmRuntimeMachine::RemoveObjective(int key)
     std::list<CMissionObjective*>::iterator next = node;
     ++next;
     m_Objectives.EraseRange(node, next);
-    m_ObjectivesChanged = true;
     RefreshObjectives();
     return true;
 }

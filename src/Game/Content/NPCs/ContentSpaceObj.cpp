@@ -52,7 +52,6 @@ CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
         SpaceObjAttacker& slot = Attackers[index];
         slot.VictimID = 0;
         slot.Hostility = 0.0f;
-        slot.FirstTime = 0.0f;
         slot.LastTime = 0.0f;
         slot.HostilityTime = 0.0f;
         slot.Warned = false;
@@ -173,7 +172,6 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
     *out = slot;
     slot->VictimID = 0;
     slot->Hostility = 0.0f;
-    slot->FirstTime = 0.0f;
     slot->LastTime = 0.0f;
     slot->HostilityTime = 0.0f;
     slot->Warned = false;

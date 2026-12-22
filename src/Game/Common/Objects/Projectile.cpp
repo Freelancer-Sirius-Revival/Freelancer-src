@@ -340,7 +340,7 @@ float CBeam::GetMass() const
     return 0.0f;
 }
 
-// Capture the origin on the first step and keep the previous position for each live step.
+// Keep the previous position for each live step.
 // Retail: 0x062ad090
 void CBeam::Move(float dt)
 {
@@ -349,7 +349,6 @@ void CBeam::Move(float dt)
         return;
     if (m_Moved == 0)
     {
-        m_OriginPos = m_Transform.translation;
         m_LastPos = m_Transform.translation;
         m_Moved = 1;
     }

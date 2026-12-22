@@ -19,7 +19,6 @@
 // Retail: 0x062cfe20
 CLargeShipBehavior::CLargeShipBehavior()
     : CBehavior()
-    , m_AverageGunRange(1500.0f)
     , m_Move()
     , m_Face()
     , m_AvoidanceScanCooldown(0.0f)
@@ -59,12 +58,6 @@ void CLargeShipBehavior::OnEngage()
     m_Move.SetMaxThrustBearing(PI_FLOAT);
 
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
-
-    // Keeps the average gun range, not the maximum.
-    float outAverage = 0.0f;
-    float outMax = 0.0f;
-    if (m_SysMgr->GunGroups.ComputeGunRangeStats(&outAverage, &outMax))
-        m_AverageGunRange = outAverage;
 }
 
 // Face commits before Move.

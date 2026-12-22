@@ -282,7 +282,6 @@ void Trigger::Load(INIReader* reader)
             newCondition->Parse(*reader);
             for (int eventIndex = 0; eventIndex < entry.EventCount; ++eventIndex)
                 EventIDs.push_back(entry.EventIDs[eventIndex]);
-            this->Condition->SetTriggerID(ID);
             matched = true;
             break;
         }

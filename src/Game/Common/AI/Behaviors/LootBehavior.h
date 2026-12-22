@@ -20,16 +20,8 @@ struct IObjRW;
 class CLootBehavior : public CBehavior  // retail: LootBehavior
 {
 public:
-    // The loot-target record AcquireLootTarget fills: the loot object being collected and a
-    // flag that OnApplyDirective sets and the search / release paths clear.
-    struct FLootTarget
-    {
-        BaseWatcher Watcher;
-        bool Directed;
-    };
-
     CLootBehavior();
-    // The members' own destructors clear m_Target's, m_Face's and m_Move's watchers;
+    // The members' own destructors clear m_TargetWatcher's, m_Face's and m_Move's watchers;
     // ~CBehavior runs after.
     ~CLootBehavior() override;
 
@@ -49,8 +41,8 @@ public:
     // True unless the loot object is a nearly-empty container already claimed by another
     // ship's CLootBehavior.
     bool IsLootUnclaimed(IObjRW* loot);
-    // Picks the nearest collectable loot into slot.
-    bool AcquireLootTarget(FLootTarget* slot);
+    // Points m_TargetWatcher at the nearest collectable loot.
+    bool AcquireLootTarget();
 
 private:
     // ---- CLootBehavior's own fields ----
@@ -61,5 +53,5 @@ private:
     // The original has a byte here, 1 at first, that a refused OnApplyDirective sets from the
     // op; nothing reads it.
     // The original has a float here that the constructor sets to 13; nothing reads it.
-    FLootTarget m_Target;
+    BaseWatcher m_TargetWatcher;   // the loot being collected
 };

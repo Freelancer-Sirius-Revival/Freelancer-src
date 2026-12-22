@@ -233,7 +233,6 @@ CBehavior::CBehavior()
     : m_BehaviorMgr(nullptr)
     , m_StateFlags(0)
 {
-    m_OwnerID = 0;
     m_OwnerContext = nullptr;
     m_SysMgr = nullptr;
     m_ObjectDB = nullptr;
@@ -279,9 +278,7 @@ bool CBehavior::BindContext(IObjRW* owner, IBehaviorManager* manager, SystemMana
     if (owner == nullptr || sys == nullptr)
         return false;
     m_OwnerContext = owner;
-    unsigned int const id = m_OwnerContext->GetID();
     m_SysMgr = sys;
-    m_OwnerID = id;
     m_BehaviorMgr = manager;
     return true;
 }

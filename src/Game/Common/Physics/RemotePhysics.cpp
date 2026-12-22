@@ -34,7 +34,6 @@ CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* body,
     RemoteUpdate(position, orientation, 0.0);
 
     m_Velocity = velocity;
-    m_RealObject = body;
     m_SampleCount = 0;
 }
 

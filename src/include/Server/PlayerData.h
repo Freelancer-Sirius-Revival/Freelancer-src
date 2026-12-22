@@ -460,10 +460,6 @@ public:
     // to the "%s = %s\n" fprintf).
     char Voice[0x20];
 
-    // The Length half of the FixedString<32> whose Data is `voice`; CharacterSelect's
-    // record copy stores it.
-    unsigned int VoiceLength;
-
     // Rank & difficulty
     unsigned int RankLevel;           // player rank level
     int MoneyNeededToNextRank;     // cash needed for next rank

@@ -108,13 +108,6 @@ void IServerImpl::ElapseTime(float dt)
 {
 }
 
-// The exported base answers true without reading either connection.
-// Retail: 0x06bd9df0
-bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
-{
-    return true;
-}
-
 void IServerImpl::Connect(const char* serverName, const wchar_t* password)
 {
 }

@@ -93,7 +93,6 @@ CLaunchBehavior::CLaunchBehavior()
     , m_LaunchState(LAUNCH_STATE_NONE)
     , m_TargetWatcher()
     , m_SystemID(0)
-    , m_TargetType(0)
     , m_DockPortIndex(0)
     , m_StraightLaunch(false)
     , m_LaunchDwellDuration(3.5f)
@@ -148,8 +147,6 @@ void CLaunchBehavior::Engage()
 
     // The current system's id through the manager's object database.
     m_SystemID = FetchSystemID();
-
-    m_TargetType = GetObjectTypeOrZero(WatchedObject(m_TargetWatcher));
 
     m_SysMgr->GunGroups.SetShieldActive(0);
 

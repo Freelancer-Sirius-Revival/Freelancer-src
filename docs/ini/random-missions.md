@@ -93,7 +93,7 @@ Loot items that the player is asked to destroy, tractor or return.
 | `faction` (in `[critical_loot]`) | 0...: faction nicknames, or `all` | str | none | Offering factions. | [RandomMissionLoot.cpp:453](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L453) |
 | `archetype` | 0 | str | 0 | Loot item (`pub::GetEquipmentID`). | [L470](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L470) |
 | `name` | 0: string id | int | 0 | Display name. | [L474](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L474) |
-| `why_desired` | 0, 1: string ids | int | 0, 0 | Two texts explaining why the loot is wanted. | [L478](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L478) |
+| `why_desired` | 0, 1: string ids | int | 0, 0 | Two texts explaining why the loot is wanted. Not used. | [L478](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L478) |
 | `type` | 0...: `destroy`, `tractor`, `return` | str | none | Mission kinds the item may be used for (1, 2, 3); other words are ignored. | [L483](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L483) |
 
 No validation is performed; incomplete records are kept as they are.

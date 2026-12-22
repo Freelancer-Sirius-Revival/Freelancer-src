@@ -138,7 +138,6 @@ public:
         float   BuzzBreakDirectionWeightRight;
         float   BuzzBreakDirectionWeightUp;
         float   BuzzBreakDirectionWeightDown;
-        float   BuzzBreakDirectionConeAngle;       // the INI value as is (no GDegToRad)
         float   BuzzBreakTurnThrottle;
         float   BuzzPassByRollThrottle;
 
@@ -233,7 +232,6 @@ public:
     // The [MineBlock] settings.
     struct COMMON_API MineUseStruct
     {
-        float MineLaunchInterval;
         float MineLaunchConeAngle;   // default pi/8
         float MineLaunchRange;
 
@@ -245,8 +243,6 @@ public:
     struct COMMON_API MissileUseStruct
     {
         float   MissileLaunchRange;
-        uint8_t MissileLaunchAllowOutOfRange;
-        // Three bytes of alignment padding follow.
         float   MissileLaunchIntervalTime;
         float   MissileLaunchIntervalVariancePercent;
         float   MissileLaunchConeAngle;                 // default pi/8
@@ -423,7 +419,6 @@ public:
         // proximity limit. No [JobBlock] key writes it.
         int32_t  RangeThreshold;
         int32_t  SceneToughnessThreshold;
-        int32_t  TargetToughnessPreference;
         // CTargetManager fires CombatDriftEvent once the owner is this far from its
         // attack anchor. Content recognises "combat_drift_distance" in [JobBlock] but never
         // stores it, so the ctor default always applies.

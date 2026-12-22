@@ -264,7 +264,6 @@ void PlayerData::Teardown()
     Equipment.Clear();
     CollisionGroups.clear();
     std::memset(&ComCostume, CLEARED_SLOT_BYTE, sizeof(ComCostume));
-    VoiceLength = 0;
     Voice[0] = '\0';
     std::memset(&BaseCostume, CLEARED_SLOT_BYTE, sizeof(BaseCostume));
     InitialPos = {0.0f, 0.0f, 0.0f};
@@ -313,7 +312,7 @@ void PlayerData::Teardown()
 PlayerData::PlayerData()
     : CurrentLocation(0), CurrentBase(0), Cash(0), SystemID(0), ShipArchetype(0),
       EnteredBaseID(0), Equipment(), CollisionGroups(), EquipSnapshotArch(0),
-      EquipSnapshot(), VoiceLength(0), RankLevel(0), MoneyNeededToNextRank(0),
+      EquipSnapshot(), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
       GroupMissionID(0), GroupMissionSetBy(0), TotalEarned(0), ClientID(0),

@@ -134,13 +134,6 @@ void CAccount::ForceLogout()
     g_ClientInterface->DisconnectClient(ClientID);
 }
 
-// Does nothing.
-// Retail: 0x06ce1050
-void CAccount::AppendCharacterNames(std::list<CaseInsensitiveWString>& names)
-{
-    (void)names;
-}
-
 // The first list entry whose "<hash>.fl" matches charID (case-insensitive compare) has its
 // save file unlinked and is erased.
 // Retail: 0x06d56bd0

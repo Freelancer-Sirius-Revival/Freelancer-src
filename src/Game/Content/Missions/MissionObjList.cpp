@@ -164,8 +164,7 @@ namespace
         op->GotoParams.TetherFarRange = (float)reader->GetValueInt(first + 4);
         if (!reader->IsValueEmpty(first + 5))
             op->StartFollowing = reader->GetValueBool(first + 5) ? 1 : 0;
-        if (!reader->IsValueEmpty(first + 6))
-            op->Field_0xac = reader->GetValueInt(first + 6);
+        // Value first + 6 is not used.
         if (!reader->IsValueEmpty(first + 7))
             op->SampleInterval = reader->GetValueFloat(first + 7);
         if (!reader->IsValueEmpty(first + 8))

@@ -16,9 +16,8 @@
 #include "Equip.h"
 // SystemManager.h includes this header back, so when this header is read first, SystemManager.h
 // and the headers it includes see only what stands above its include line. It is included
-// further down, after IObjInspect.h and Ship.h: SystemManager embeds a TargetManager
-// (TargetManager.h), and TargetManager derives from IObjInspect::CSubtargetEnumerator.
-// Everything above that point needs SystemManager only by pointer.
+// further down, below WatchedObject, which SystemManager::OwnerObject uses. Everything above
+// that point needs SystemManager only by pointer.
 
 #include <cstddef>
 
@@ -46,8 +45,7 @@ inline IObjRW* WatchedObject(BaseWatcher const& watcher)
     return ObjRwFromWatchable(watcher.Target());
 }
 
-// Needs IObjInspect complete (the TargetManager inside SystemManager); see the note at the
-// top of this file.
+// See the note at the top of this file.
 #include "SystemManager.h"
 
 // Every `IObjRW` starts with its `IObjInspect` sub-object (its first base), so the Behavior

@@ -156,7 +156,7 @@ CLootBehavior::CLootBehavior()
     , m_Face()
     , m_HasTractor(false)
     , m_TractorReach(0.0f)
-    , m_Target{}
+    , m_TargetWatcher()
 {
 }
 
@@ -177,8 +177,7 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     }
 
     // The rest runs whether or not the binder accepted the context.
-    m_Target.Watcher.Set(nullptr);
-    m_Target.Directed = false;
+    m_TargetWatcher.Set(nullptr);
     m_HasTractor = false;
     m_TractorReach = 0.0f;
 
@@ -212,8 +211,7 @@ void CLootBehavior::OnEngage()
 // Retail: 0x062ce660
 void CLootBehavior::OnDisengage()
 {
-    m_Target.Watcher.Set(nullptr);
-    m_Target.Directed = false;
+    m_TargetWatcher.Set(nullptr);
     m_Move.Commit();
     m_Face.Commit();
     (void)TractorRelease(m_SysMgr);
@@ -228,9 +226,9 @@ int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
     // Only with a tractor and the target manager in ATTACK_STATE_COMBAT_OVER.
     if (m_HasTractor && m_SysMgr->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER)
     {
-        if (WatchedObject(m_Target.Watcher) == nullptr)
-            (void)AcquireLootTarget(&m_Target);
-        if (WatchedObject(m_Target.Watcher) != nullptr)
+        if (WatchedObject(m_TargetWatcher) == nullptr)
+            (void)AcquireLootTarget();
+        if (WatchedObject(m_TargetWatcher) != nullptr)
         {
             return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
         }
@@ -276,7 +274,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
         // Its CLootBehavior (the dispatch table's BEHAVIOR_LOOT entry) chases this loot.
         CLootBehavior const* const otherLoot =
             static_cast<CLootBehavior const*>(manager->GetBehaviorDispatchTable()[BEHAVIOR_LOOT]);
-        if (WatchedObject(otherLoot->m_Target.Watcher) == loot)
+        if (WatchedObject(otherLoot->m_TargetWatcher) == loot)
             return false;
     }
     return true;
@@ -286,7 +284,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 // Pick the nearest unclaimed loot the personality wants.
 // ----------------------------------------------------------------------------
 // Retail: 0x062ce870
-bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
+bool CLootBehavior::AcquireLootTarget()
 {
     SystemManager* const sys = m_SysMgr;
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
@@ -336,9 +334,8 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
         }
     }
 
-    // The slot watches the winner (or nothing), undirected.
-    slot->Watcher.Set(best);
-    slot->Directed = false;
+    // Nothing found drops the old target.
+    m_TargetWatcher.Set(best);
     return best != nullptr;
 }
 
@@ -351,7 +348,7 @@ int CLootBehavior::OnUpdate()
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
-    IObjRW* const loot = WatchedObject(m_Target.Watcher);
+    IObjRW* const loot = WatchedObject(m_TargetWatcher);
     if (loot == nullptr)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
@@ -361,8 +358,7 @@ int CLootBehavior::OnUpdate()
     SystemManager* const sys = m_SysMgr;
     if (!OwnHoldHasRoom(sys))
     {
-        m_Target.Watcher.Set(nullptr);
-        m_Target.Directed = false;
+        m_TargetWatcher.Set(nullptr);
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
@@ -383,8 +379,7 @@ int CLootBehavior::OnUpdate()
                 return BEHAVIOR_UPDATE_RUNNING;
             }
         }
-        m_Target.Watcher.Set(nullptr);
-        m_Target.Directed = false;
+        m_TargetWatcher.Set(nullptr);
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
@@ -413,10 +408,9 @@ bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
     IObjRW* const found = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
-    m_Target.Watcher.Set(found);
-    if (WatchedObject(m_Target.Watcher) != nullptr)
+    m_TargetWatcher.Set(found);
+    if (WatchedObject(m_TargetWatcher) != nullptr)
     {
-        m_Target.Directed = true;
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         return true;
     }

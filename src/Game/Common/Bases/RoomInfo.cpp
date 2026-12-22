@@ -430,7 +430,6 @@ RoomButtonInfo::RoomButtonInfo()
     , VirtualRoom(nullptr)
     , SetVirtualRoom(nullptr)
     , Behavior(-1)
-    , StateSend(0)
     , StateRead(0)
     , StateTransition{nullptr, nullptr, nullptr, nullptr}
 {
@@ -449,7 +448,6 @@ void RoomButtonInfo::Clear()
     VirtualRoom = nullptr;
     SetVirtualRoom = nullptr;
     Behavior = -1;
-    StateSend = 0;
     StateRead = 0;
     StateTransition[0] = nullptr;
     StateTransition[1] = nullptr;

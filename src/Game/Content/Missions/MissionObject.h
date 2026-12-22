@@ -391,11 +391,9 @@ public:
     // The first record of Players in key order, or null.
     virtual CMissionPlayer* GetFirstPlayer();
 
-    // Each of these four returns 0.
-    virtual int Slot07();
+    // Both return 0.
     virtual int GetTargetSystemID();
     virtual int GetJumpPreference();
-    virtual int Slot10();
     // Replace the NNOBJ_PATH run of list (the first NNOBJ_PATH node and the NNOBJ_PATH nodes
     // after it) by two objectives per NN_PATH_LEG_TRADE_LANE leg / one per NN_PATH_LEG_FLIGHT
     // leg of legs, inserted before *where (list's begin when null). Empty legs just drop the
@@ -406,20 +404,17 @@ public:
                                      int targetIDs, unsigned int targetObjectID, int firstType,
                                      int legType, int targetType,
                                      std::list<CMissionObjective*>::iterator const* where);
-    // FailOnPlayerDeath, FailOnSoloPlayerDeath and Slot17 return true, the others false.
+    // FailOnPlayerDeath and FailOnSoloPlayerDeath return true, the others false.
     virtual bool FailOnPlayerDeath();
     virtual bool FailOnGroupMemberDeath(unsigned int memberID);
     virtual bool FailOnSoloPlayerDeath();
     virtual bool FailOnPlayerLeave();
     virtual bool FailOnGroupMemberLeave(unsigned int memberID);
-    virtual bool Slot17();
     // PlayerID = playerID, PlayerState = its FindContentPlayerState.
     virtual void SetPlayer(unsigned int playerID);
     // The objective resend timer (BASE_EXIT / HEARTBEAT / SPACE_ENTER; the CMissionScript
     // override calls it).
     virtual void UpdateObjectiveTimer(pub::Controller::Message messageID, void const* messageParms);
-    // No-op.
-    virtual void Slot20(unsigned int param1, unsigned int param2);
     // The message body (CMissionScript overrides it and calls this one directly).
     virtual void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms);
     // Remove every player, clear the mission tables, PendingDestroy = 1.

@@ -429,7 +429,6 @@ namespace ConsoleServer
                 return;
             }
             strcpy_s(slot.Voice, sizeof(slot.Voice), name);
-            slot.VoiceLength = (unsigned int)strlen(name);
             Print(COLOUR_TEXT, L"Save game and reload to apply changes.");
             if (!trent)
             {

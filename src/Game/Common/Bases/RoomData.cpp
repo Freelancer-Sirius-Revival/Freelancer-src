@@ -258,17 +258,6 @@ void RoomData::ReadSetScript(char const* relPath)
             if (CallDacomStricmp(name, "LtShadowSource") == 0)
             {
                 ShadowLight = true;
-                if (lightType == D3DLIGHT_DIRECTIONAL)
-                {
-                    TurnLightDirection(frame, blobDirection, ShadowLightDirection);
-                    ShadowLightWorldSpaceDir = true;
-                }
-                else
-                {
-                    ShadowLightPosition = frame.Pos;
-                    ShadowLightWorldSpaceDir = false;
-                }
-                ShadowLightColor = blobColor;
             }
             else if (CallDacomStricmp(name, "LtGlareSource") == 0)
             {
@@ -545,21 +534,14 @@ void RoomData::Clear()
     AnimationCount = 0;
     GoodscartScript = nullptr;
     GoodscartPriorityID = 0;
-    CutoffShadowZFlag = false;
-    CutoffShadowZ = 0.0f;
-    ExtraShadowHeightOffset = 0.0f;
     Music.Clear();
     MusicLoop = true;
     Ambient.Clear();
     AmbientColor = {1.0f, 1.0f, 1.0f};
-    ShadowLightPosition = {0.0f, 0.0f, 0.0f};
-    ShadowLightDirection = {0.0f, 1.0f, 0.0f};
-    ShadowLightColor = {0.0f, 0.0f, 0.0f};
     GlareLightPosition = {0.0f, 0.0f, 0.0f};
     GlareLightDirection = {0.0f, 1.0f, 0.0f};
     AmbientLoop = true;
     ShadowLight = false;
-    ShadowLightWorldSpaceDir = true;
     GlareLight = false;
     GlareLightWorldSpaceDir = true;
     GlareLightColor = {0.0f, 0.0f, 0.0f};
@@ -748,15 +730,6 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
                   "%s(%d) : *** WARNING: goodscart_script_freighter is obsolete in %s, use "
                   "goodscart_script\n",
                   __FILE__, __LINE__, reader->GetFileName());
-        }
-        else if (reader->IsValue("cutoff_shadow_z"))
-        {
-            CutoffShadowZFlag = true;
-            CutoffShadowZ = reader->GetValueFloat(0);
-        }
-        else if (reader->IsValue("extra_shadow_height_offset"))
-        {
-            ExtraShadowHeightOffset = reader->GetValueFloat(0);
         }
         else if (reader->IsValue("news_material"))
         {
@@ -1052,8 +1025,6 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         else if (reader->IsValue("set_virtual_room"))
             button.SetVirtualRoom = MallocCopy(reader->GetValueString());
         // _ftol (64-bit truncation, low dword kept) on the unrounded x87 value, OR'ed in.
-        else if (reader->IsValue("state_send"))
-            button.StateSend |= (unsigned int)(__int64)reader->ValueNum(0);
         else if (reader->IsValue("state_read"))
             button.StateRead |= (unsigned int)(__int64)reader->ValueNum(0);
         else if (reader->IsValue("state_transition"))

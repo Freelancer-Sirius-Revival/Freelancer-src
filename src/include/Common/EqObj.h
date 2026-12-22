@@ -73,11 +73,10 @@ struct COMMON_API CEqObj : public CSimple
         // whose std containers already start empty.
         void SetDefaults();
 
-        // The Server defaults for the marking player, docking base, voice, vibe and costume.
+        // The Server defaults for the docking base, voice, vibe and costume.
         // Leaves the accessory ids and the other creation parameters alone.
         void SetEqObjDefaults()
         {
-            MarkedByPlayerID = 0;
             DockingBaseID = 0;
             VibeID = (unsigned)NO_VIBE_ID;
             SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
@@ -312,8 +311,8 @@ protected:
     unsigned m_DockingBaseID;
 
 public:
-    // The state of one docking point: whether it is active, its animation channel, the last
-    // stored duration of that animation and the archetype docking sphere it belongs to.
+    // The state of one docking point: whether it is active, its animation channel and the last
+    // stored duration of that animation.
     struct COMMON_API DockAnimInfo
     {
         DockAnimInfo();
@@ -322,8 +321,6 @@ public:
         bool OpenRequested;
         int AnimChannel;                                   // NO_ANIM_SCRIPT if none/failed
         float PreviousPlaybackTime;  // compare with the current time to detect direction
-
-        Archetype::CEqObjArchetype::DockingSphere const* ArchPoint;  // pointer into the archetype
     };
 
 protected:

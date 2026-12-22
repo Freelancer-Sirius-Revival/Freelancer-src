@@ -359,8 +359,7 @@ public:
     virtual bool OnWaitStart(CSMEventData const* event, int const& state);
     // RM_STATE_STARTED and an enter event -> RM_STATE_START.
     virtual bool OnStarted(CSMEventData const* event, int const& state);
-    // UpdatePlayerObjectives for every mission player in this machine's system; then
-    // m_ObjectivesChanged = false.
+    // UpdatePlayerObjectives for every mission player in this machine's system.
     virtual void RefreshObjectives();
     // CMissionPlayer::SendPlaceholderObjective for every mission player.
     virtual void SendPlaceholderObjectives();
@@ -419,7 +418,6 @@ protected:
     // The mission objectives built from m_ActiveObjectives (CreateMissionObjective), in the
     // same order after an optional run of path objectives at the front.
     MissionObjectiveList m_Objectives;
-    bool m_ObjectivesChanged = false;
     std::vector<CRmObjective*> m_ActiveObjectives;
     // The mission (CRmOffer::Mission, written by CDestroyMission::CreateRuntimeMachines before
     // the factory).

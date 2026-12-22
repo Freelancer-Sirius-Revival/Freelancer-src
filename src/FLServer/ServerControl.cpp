@@ -32,7 +32,7 @@ namespace
     constexpr unsigned int MAX_CONSOLE_LINES = 100000;
     // [ListServer] port before freelancer.ini is read.
     constexpr int DEFAULT_LIST_SERVER_PORT = 0x9988;
-    // The server update rates SetUpdateRate takes, in hertz.
+    // The server update rates IsValidUpdateRate takes, in hertz.
     constexpr double MIN_UPDATE_RATE = 1.0;
     constexpr double MAX_UPDATE_RATE = 60.0;
 } // namespace
@@ -75,7 +75,6 @@ ServerControl::ServerControl()
 	strcpy(INIFileName, "freelancer.ini");
 	strcpy(INIPath, "freelancer.ini");
 
-	UpdatePeriod = 0.05f;
 	memset(Title, 0, sizeof(Title));
 
 	ListServerHost.assign("localhost");
@@ -250,7 +249,7 @@ bool ServerControl::SetConsoleTrimLines(unsigned int value)
 
 // x87 compares: a NaN rate passes both range tests.
 // Retail: 0x00401f70
-bool ServerControl::SetUpdateRate(float rate)
+bool ServerControl::IsValidUpdateRate(float rate)
 {
 	if ((double)rate > MAX_UPDATE_RATE)
 	{
@@ -260,7 +259,6 @@ bool ServerControl::SetUpdateRate(float rate)
 	{
 		return false;
 	}
-	UpdatePeriod = (float)(1.0 / (double)rate);
 	return true;
 }
 

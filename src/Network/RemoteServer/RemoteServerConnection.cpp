@@ -101,7 +101,6 @@ struct CRemoteServerImpl final : IServerImpl
     void PushToServer(CDAPacket* packet) override;
     void Connect(const char* serverName, const wchar_t* password) override;
     void DisConnect(unsigned int sessionID, FLConnection type) override;
-    bool SwapConnections(FLConnection connA, FLConnection connB) override;
     // Called by the connection's OnReceive: decodes a received block packet by packet and
     // hands each to HandlePacket.
     void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
@@ -277,13 +276,6 @@ void CRemoteServerConnection::OnConnect(long result)
     typedef void (__cdecl* HandleConnectErrorFn)(long);
     HandleConnectErrorFn handler = reinterpret_cast<HandleConnectErrorFn>(GetProcAddress(GetModuleHandleA(nullptr), "HandleConnectError"));
     handler(result);
-}
-
-// The remote server's own slot always answers false.
-// Retail: 0x06bd9b30
-bool CRemoteServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
-{
-    return false;
 }
 
 // Notifies the client facade without closing the DirectPlay connection.

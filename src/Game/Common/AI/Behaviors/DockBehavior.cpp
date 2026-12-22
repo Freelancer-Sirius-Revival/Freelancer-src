@@ -40,9 +40,6 @@ namespace
     // m_DockPointRadius before the dock hardpoints are read.
     constexpr float NO_DOCK_POINT_RADIUS = -1.0f;
 
-    // The pilot's braking estimate is this many times the full-speed coast distance.
-    constexpr float DOCK_BRAKING_DISTANCE_SCALE = 1.4f;
-
     // The speed caps that limit nothing: m_MaxApproachSpeed outside the slow legs, and the
     // turn rate cap without a formation envelope.
     constexpr float UNCAPPED_APPROACH_SPEED = 1000.0f;
@@ -393,15 +390,6 @@ void CDockBehavior::RecomputeApproach()
     m_DockPortIndex = pub::AI::NO_DOCK_PORT;
     m_StraightApproach = false;
 
-    // Keep the pilot's braking estimate at DOCK_BRAKING_DISTANCE_SCALE times the full-speed
-    // coast distance.
-    {
-        float const speed = Behavior_GetSpeed(m_OwnerContext, 1.0f,
-                                                         IObject::THRUST_EQUIP_ENGINE);
-        m_BrakingDistance = (float)(
-            (double)Behavior_GetCoastDistance(m_OwnerContext, speed) * DOCK_BRAKING_DISTANCE_SCALE);
-    }
-
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
     if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
@@ -749,14 +737,6 @@ void CDockBehavior::ComputeDirectionalIntercept()
     m_InterceptPoint.x = (float)(baseX + jitterX);
     m_InterceptPoint.y = (float)(baseY + jitterY);
     m_InterceptPoint.z = (float)((double)baseZ + jitterZ);
-
-    // m_StandOffRadius from the watched object's size: times 0.5f for OBJ_TRADELANE_RING,
-    // times 1/3 for OBJ_JUMP_GATE only, otherwise unchanged.
-    unsigned int const typeBits = m_TargetType;
-    if ((typeBits & OBJ_TRADELANE_RING) != 0)
-        m_StandOffRadius = (float)((double)Behavior_GetObjectExtent(watched) * 0.5);
-    else if ((typeBits & OBJ_JUMP_GATE) != 0)
-        m_StandOffRadius = (float)((double)Behavior_GetObjectExtent(watched) * oneThird);
 }
 
 // Moving out of Goto releases its target before the close-range pilot takes over.

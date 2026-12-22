@@ -115,7 +115,7 @@ Source: [L318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 | `buzz_distance_to_pass_by` | float | 100 | Gap in metres to the target at which the head-toward run ends and the pass-by starts. |
 | `buzz_pass_by_time` | float | 3.0 | Seconds of the pass-by. Then the buzz ends and its next run starts with the head-away stage. |
 | `buzz_break_direction_weight` | weight key | all 0 | `BREAK_AWAY`: relative weights of `RIGHT`, `LEFT`, `UP`, `DOWN`. The break heading is the ship's heading turned 120 degrees to the drawn side. |
-| `buzz_break_direction_cone_angle` | float | 0 | Stored as written, **no degree conversion**. No code uses it. |
+| `buzz_break_direction_cone_angle` | float | 0 | Not used. |
 | `buzz_break_turn_throttle` | float | 1.0 | `BREAK_AWAY`: scale 0..1 of the turn command towards the break heading. |
 | `buzz_pass_by_roll_throttle` | float | 0 | `STRAIGHT_BY`: roll throttle (axis throttle about the ship's z axis). |
 | `buzz_drop_bomb_on_pass_by` | trueFalse | false | When true, every mine dropper of the ship drops one mine when the pass-by starts (`SystemManagerGunGroupManager::DropAllMines`). |
@@ -166,11 +166,11 @@ Source: [L318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 | | `auto_turret_burst_interval_time` | float | 1.0 | Seconds a burst of an auto-turret gun lasts. |
 | | `auto_turret_no_burst_interval_time` | float | 0 | Seconds of the pause between two bursts of an auto-turret gun. |
 | | `fire_style` | string | `MULTIPLE` | `MULTIPLE` stores 0; **any other text stores 1** (`SINGLE` is the documented word). `MULTIPLE` fires every ready forward gun; `SINGLE` stops after the first ready gun in range (`UpdateGunFireState`). |
-| `[MineBlock]` ([L521](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L521), [defaults](../../src/Game/Common/AI/Personality.cpp#L214)) | `mine_launch_interval` | float | 0 | Read and stored. No code uses it. Mine droppers use `missile_launch_interval_time`. |
+| `[MineBlock]` ([L521](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L521), [defaults](../../src/Game/Common/AI/Personality.cpp#L214)) | `mine_launch_interval` | float | 0 | Not used. Mine droppers use `missile_launch_interval_time`. |
 | | `mine_launch_cone_angle` | float deg | 22.5 | Half-angle of the cone behind the ship: a hostile ship inside it, within `mine_launch_range`, faster than 10 m/s and on a heading within 18 degrees of this ship's, makes the ship drop mines while it flies faster than 20 m/s (`HasHostileInMineCone`). |
 | | `mine_launch_range` | float | 400 | Metres: the length of that cone. |
 | `[MissileBlock]` ([L540](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L540), [defaults](../../src/Game/Common/AI/Personality.cpp#L224)) | `missile_launch_range` | float | -1 | Metres from the launcher to the target within which missiles, torpedoes and cruise disruptors fire. The default -1 never fires. |
-| | `missile_launch_allow_out_of_range` | trueFalse | false | Read and stored. No code uses it. |
+| | `missile_launch_allow_out_of_range` | trueFalse | false | Not used. |
 | | `missile_launch_interval_time` | float | 5.0 | Seconds between two launches of one launcher, drawn per launcher: missiles times 1 +- `missile_launch_interval_variance_percent`, torpedoes and mine droppers times 0.8 to 1.2 (`RandomizeSlotTiming`). |
 | | `missile_launch_interval_variance_percent` | float | 0.4 | Fraction: spread of the missile launch interval (factor 1 - value to 1 + value). |
 | | `missile_launch_cone_angle` | float deg | 22.5 | Guided missiles and cruise disruptors fire while the launcher points at the target within this angle. Unguided missiles and torpedoes use 5.625 degrees instead. |
@@ -258,7 +258,7 @@ Where a toughness word sets a threshold, `EASIEST` to `HARDEST` select 0.15, 0.3
 | `flee_when_leader_flees_style` | trueFalse | true | When true, the ship flees while its formation or follow leader flees. |
 | `flee_no_weapons_style` | trueFalse | true | When true, the ship flees when it has no gun, missile or torpedo launcher that is neither destroyed nor disabled. |
 | `scene_toughness_threshold` | toughness word | EQUAL (2) | While the hostile share is above the threshold, the ship picks no target (`CTargetManager::IsAggressionAboveThreshold`). |
-| `target_toughness_preference` | toughness word | EQUAL (2) | Read and stored. No code uses it. |
+| `target_toughness_preference` | toughness word | EQUAL (2) | Not used. |
 | `wait_for_leader_target` | trueFalse | false | When true, a follower picks no target while its leader has none. |
 | `maximum_leader_target_distance` | float | 5000 | Metres: a follower skips targets farther than this from its leader. |
 | `combat_drift_distance` | - | - | Recognised, value discarded. |

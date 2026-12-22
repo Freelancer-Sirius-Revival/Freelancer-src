@@ -203,7 +203,6 @@ struct COMMON_API RoomButtonInfo
     char const* VirtualRoom;        // "virtual_room="
     char const* SetVirtualRoom;     // "set_virtual_room="
     int Behavior;                   // "behavior=", HotspotBehavior, -1 if unset
-    unsigned int StateSend;         // "state_send=" bitmask
     unsigned int StateRead;         // "state_read=" bitmask
     char const* StateTransition[4]; // "state_transition=", up to 4 entries
 };
@@ -221,9 +220,9 @@ struct COMMON_API RoomLightInfo
 
     Csys Frame;
     // RoomData::AddSetScriptLight copies this from ThornLightProperties::Direction.
-    // It is a direction: for the "LtShadowSource" / "LtGlareSource" lights ReadSetScript turns
-    // the same value by the entity's orientation and normalizes it into RoomData's
-    // ShadowLightDirection / GlareLightDirection. The constructor and Clear() set (0, 0, -1.0f).
+    // It is a direction: for the "LtGlareSource" light ReadSetScript turns the same value by the
+    // entity's orientation and normalizes it into RoomData's GlareLightDirection. The
+    // constructor and Clear() set (0, 0, -1.0f).
     Vector Direction;
     // The Thorn light's D3DLIGHT8 (ThornLightProperties::D3d), which the client
     // hands to its light wrapper. Left uninitialized by the ctor and Clear().
@@ -473,8 +472,8 @@ private:
 
 public:
 
-    // Init writes the ids, names and Loaded; ReadRoomInfoBlock the animation, goods cart and
-    // shadow fields; ReadSoundBlock music and ambient sound; ReadSetScript the ambient colour,
+    // Init writes the ids, names and Loaded; ReadRoomInfoBlock the animation and goods cart
+    // fields; ReadSoundBlock music and ambient sound; ReadSetScript the ambient colour,
     // the shadow and glare lights and the record vectors; ReadCameraBlock CameraName;
     // SetupCamera Camera.
     unsigned BaseID;
@@ -493,25 +492,17 @@ public:
     int AnimationCount;
     char* GoodscartScript;              // "goodscart_script" value 0
     unsigned GoodscartPriorityID;       // CreateID(value 1), 0 without one; RtcSlider gate
-    bool CutoffShadowZFlag;
-    float CutoffShadowZ;
-    float ExtraShadowHeightOffset;
     IDString Music;                    // [Sound] music = id [, oneshot]
     IDString Ambient;                  // [Sound] ambient = id [, oneshot]
     bool MusicLoop;                    // true unless "oneshot"
     bool AmbientLoop;                  // true unless "oneshot"
     // The set script's THORN_ENTITY_SCENE entity: three ints / 255.0. Clear() sets (1, 1, 1).
     Vector AmbientColor;
-    // The set script light named "LtShadowSource", then the one named "LtGlareSource". The
-    // WorldSpaceDir flag is true when the light is directional (D3DLIGHT_DIRECTIONAL in the
-    // light blob): then the direction is the blob's direction turned by the entity's
-    // orientation and normalized; for any other light type only the position (the entity's
-    // own) is written.
-    bool ShadowLight;
-    bool ShadowLightWorldSpaceDir;     // Clear(): true
-    Vector ShadowLightPosition;
-    Vector ShadowLightDirection;        // Clear(): (0, 1, 0)
-    Vector ShadowLightColor;            // the blob's diffuse colour
+    bool ShadowLight;                  // the set script has a light named "LtShadowSource"
+    // The set script light named "LtGlareSource". GlareLightWorldSpaceDir is true when the light
+    // is directional (D3DLIGHT_DIRECTIONAL in the light blob): then the direction is the blob's
+    // direction turned by the entity's orientation and normalized; for any other light type
+    // only the position (the entity's own) is written. The colour is the blob's diffuse colour.
     bool GlareLight;
     bool GlareLightWorldSpaceDir;      // Clear(): true
     Vector GlareLightPosition;

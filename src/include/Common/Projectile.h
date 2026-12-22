@@ -145,7 +145,6 @@ public:
 private:
     char m_CollisionGroup[8];  // _itoa of the owner id, radix 24
     Vector m_Velocity;
-    Vector m_OriginPos;        // snapshot at the first move
     Vector m_LastPos;          // GetLastPos once m_Moved is set
     unsigned char m_Moved;
 };

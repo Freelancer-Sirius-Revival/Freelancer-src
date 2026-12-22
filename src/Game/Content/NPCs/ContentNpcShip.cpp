@@ -162,7 +162,6 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     : CContentShipBase(params)
     , m_CreationKind(params->CreationType)
     , Longevity(params->Longevity)
-    , m_Loadout(params->Loadout)
     , LifeTime(params->InitialLifeTime)
     , m_ExcludeFromShipCount(params->ExcludeFromShipCount)
 {

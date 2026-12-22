@@ -25,8 +25,7 @@
 class INIReader;
 struct CMissionScript;
 
-// Base condition: the condition of one trigger. m_Mission is the owning mission, m_TriggerID
-// the owning trigger's id (set by Trigger::Load).
+// Base condition: the condition of one trigger. m_Mission is the owning mission.
 class CCnd
 {
 public:
@@ -47,13 +46,8 @@ public:
     // Reads it back from the current section.
     virtual void Load(INIReader* reader);
 
-    void SetTriggerID(unsigned int id);
-
 protected:
     CMissionScript* m_Mission;
-
-private:
-    unsigned int m_TriggerID;
 };
 
 // Cnd_BaseEnter (message BASE_ENTER) and Cnd_BaseExit (BASE_EXIT) share Parse and Matches.
@@ -498,7 +492,6 @@ private:
     bool m_AnySystem;                        // s0 == "ANY"
     bool m_DelayRunning;                     // set by Matches on NPC_SYSTEM_ENTER / NPC_SHIP_CREATED
     float m_DelayStart;                       // mission time at start
-    float m_DelayElapsed;                     // mission time - start (HEARTBEAT)
     float m_Delay;                            // NPC_SYSTEM_ENTER_*_DELAY (MissionCnd.cpp)
     // The original also stores whether every saved system ID matches. Nothing reads it.
 };

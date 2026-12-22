@@ -121,7 +121,6 @@ Personality::BuzzPassByUseStruct::BuzzPassByUseStruct()
     , BuzzBreakDirectionWeightRight(0.0f)
     , BuzzBreakDirectionWeightUp(0.0f)
     , BuzzBreakDirectionWeightDown(0.0f)
-    , BuzzBreakDirectionConeAngle(0.0f)
     , BuzzBreakTurnThrottle(1.0f)
     , BuzzPassByRollThrottle(0.0f)
 {
@@ -204,8 +203,7 @@ Personality::GunUseStruct& Personality::GunUseStruct::operator=(GunUseStruct con
 
 // Retail: 0x062da830
 Personality::MineUseStruct::MineUseStruct()
-    : MineLaunchInterval(0.0f)
-    , MineLaunchConeAngle(PI_FLOAT / 8.0f)
+    : MineLaunchConeAngle(PI_FLOAT / 8.0f)
     , MineLaunchRange(400.0f)
 {
 }
@@ -215,7 +213,6 @@ Personality::MineUseStruct& Personality::MineUseStruct::operator=(MineUseStruct 
 // Retail: 0x062da850
 Personality::MissileUseStruct::MissileUseStruct()
     : MissileLaunchRange(-1.0f)
-    , MissileLaunchAllowOutOfRange(0)
     , MissileLaunchIntervalTime(5.0f)
     , MissileLaunchIntervalVariancePercent(0.4f)
     , MissileLaunchConeAngle(PI_FLOAT / 8.0f)
@@ -311,7 +308,6 @@ Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(Form
 Personality::JobStruct::JobStruct()
     : RangeThreshold(0)
     , SceneToughnessThreshold(TOUGHNESS_EQUAL)
-    , TargetToughnessPreference(TOUGHNESS_EQUAL)
     , CombatDriftDistance(10000.0f)
     , AttackPreferences()
     , AttackSubtargetOrder()

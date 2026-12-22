@@ -1134,12 +1134,6 @@ CRmPathFilter::CRmPathFilter()
 {
 }
 
-// Retail: 0x06ea1450
-int CRmPathFilter::Slot00() const
-{
-    return 0;
-}
-
 // random_mission does not count.
 // Retail: 0x06f9a170
 bool CRmPathFilter::HasMissionType() const
@@ -1315,12 +1309,6 @@ bool CRmDestroySolarsFilter::SupportsTextParam(int param) const
     }
 }
 
-// Retail: 0x06ee9e10
-int CRmDestroySolarsFilter::Slot06() const
-{
-    return 1;
-}
-
 // Retail: 0x06ea1480
 bool CRmCavalryFilter::HasMissionType() const
 {
@@ -1375,12 +1363,6 @@ CRmAssassinateFilter::CRmAssassinateFilter()
 {
     for (int index = 0; index < RM_ASN_NODE_COUNT; ++index)
         m_Flags[index] = false;
-}
-
-// Retail: 0x06f9a400
-int CRmAssassinateFilter::Slot00() const
-{
-    return m_Flags[RM_ASN_ASSASSINATE_SHIP] ? 2 : 3;
 }
 
 // Retail: 0x06ea1480

@@ -54,9 +54,6 @@ struct COMMON_API CShip : public CEqObj, public PhySys::CController
     // Extends CEqObj::CreateParms with the ship's own fields.
     struct CreateParms : CEqObj::CreateParms
     {
-        // The original has one more field before Field_0xe8 that neither the Server's CreateShip
-        // writes nor CShip::Init reads.
-        unsigned Field_0xe8;     // zeroed by the Server's CreateShip; nothing known reads it
         unsigned GroupNameID;    // -> m_GroupNameID
         unsigned Rank;           // Vibe::SetRank
         unsigned char UsingTradelane; // -> m_UsingTradelane

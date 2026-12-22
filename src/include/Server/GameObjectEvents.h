@@ -48,7 +48,6 @@ struct SubObjDamage
 // archetype's hull damage.
 struct MunitionImpact
 {
-    unsigned int ShooterID;
     Archetype::CMunitionArchetype const* Munition;
     unsigned short SubObjID;
     Vector HitPos;

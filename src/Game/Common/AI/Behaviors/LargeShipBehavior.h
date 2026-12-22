@@ -39,9 +39,6 @@ private:
                              Vector const& hostileCentre);
     bool CheckAvoidancePath(SystemManager* sys, AITargetVector* list, Vector const& selfPos);
 
-    // 1500 until OnEngage refreshes it from GunGroups.ComputeGunRangeStats's average when that
-    // succeeds. Nothing reads it.
-    float m_AverageGunRange;
     CMoveIdea m_Move;
     CFaceIdea m_Face;
 

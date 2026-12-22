@@ -97,7 +97,6 @@ enum RmCriticalLootMode
 
 struct RmCriticalLoot
 {
-    int WhyDesired[2];              // "why_desired" (two ints)
     int Name;                       // "name" (int)
     unsigned int ArchetypeID;       // pub::GetEquipmentID("archetype")
     std::vector<RmCriticalLootMode> Types;

@@ -62,7 +62,8 @@ public:
 	bool SetLogLevel(ServerLogLevel level);
 	bool SetMaxConsoleLines(unsigned int value);
 	bool SetConsoleTrimLines(unsigned int value);
-	bool SetUpdateRate(float rate);
+	// The -h option: a rate in 1..60 is accepted, nothing uses it.
+	static bool IsValidUpdateRate(float rate);
 	bool SetTitle(const char* prefix);
 	bool SetListServerHost(const char* hostName);
 	bool SetListServerPort(int port);
@@ -96,7 +97,6 @@ public:
 	unsigned int MaxConsoleLines;
 	// 200; SetConsoleTrimLines accepts 1..MaxConsoleLines-1; the lines TrimLines deletes.
 	unsigned int ConsoleTrimLines;
-	float UpdatePeriod;                // 0.05f; SetUpdateRate stores 1/rate (rate in 1..60)
 	char Title[0x100];                 // "<prefix> <version>" formatted by SetTitle
 	std::string ListServerHost;        // "localhost"; [ListServer] hostname
 	int ListServerPort;                // DEFAULT_LIST_SERVER_PORT; [ListServer] port

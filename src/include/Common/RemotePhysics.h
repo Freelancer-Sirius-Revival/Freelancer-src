@@ -201,7 +201,7 @@ class CRemotePhysicsController : public IVP_Controller_Golem, public CRemotePhys
 {
 public:
     // Both bases, RemoteUpdate(position, orientation, 0.0) through this class's override
-    // (called directly), then the velocity, the body and the sample count back to zero.
+    // (called directly), then the velocity and the sample count back to zero.
     CRemotePhysicsController(IVP_Real_Object* body, FLControllerGolemParms const& parms,
                              Vector const& position, Quaternion const& orientation,
                              Vector const& velocity);
@@ -215,8 +215,4 @@ public:
 
     virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
                               double timestamp) override;
-
-private:
-    // The object's body; stored but never read.
-    IVP_Real_Object* m_RealObject;
 };

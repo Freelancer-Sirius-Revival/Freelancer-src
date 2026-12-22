@@ -60,9 +60,6 @@ struct IServer
     // Step physics and subsystems by dt seconds, then run heartbeats and timers.
     virtual void ElapseTime(float dt) = 0;
 
-    // rpclocal's body returns true.
-    virtual bool SwapConnections(FLConnection connA, FLConnection connB) = 0;
-
     // password: the wide-string session password, null when none.
     virtual void Connect(const char* serverName, const wchar_t* password) = 0;
 

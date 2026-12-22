@@ -47,7 +47,6 @@ public:
     void Shutdown() override;
     void Update() override;
     void ElapseTime(float dt) override;
-    bool SwapConnections(FLConnection connA, FLConnection connB) override;
     void Connect(const char* serverName, const wchar_t* password) override;
     void DisConnect(unsigned int sessionID, FLConnection type) override;
     void OnConnect(unsigned int sessionID) override;
@@ -136,23 +135,6 @@ public:
 
     // Copy the server counters and count the active slots at the time of the call.
     void GetServerStats(ServerStats& outStats);
-
-    // The copy members are user-declared so the compiler does not also generate and export
-    // move members.
-    IServerImpl() : Field_0x8(0) {}
-    IServerImpl(const IServerImpl& other)
-        : IServer(other), IChatServer(other), Field_0x8(other.Field_0x8) {}
-    IServerImpl& operator=(const IServerImpl& other)
-    {
-        Field_0x8 = other.Field_0x8;
-        return *this;
-    }
-
-private:
-    // The sole data member: default/global construction writes zero; the copy
-    // constructor and assignment preserve its DWORD without interpreting it. No other
-    // function in server.dll is known to read or write it.
-    unsigned int Field_0x8;
 };
 
 #pragma warning(pop)

@@ -210,7 +210,6 @@ public:
 private:
     // The original has a float here that the constructor copies from the parameters'
     // unused float; nothing reads it.
-    unsigned int m_Loadout;                          // params Loadout
 public:
     // params InitialLifeTime: the remaining life; run down by UpdateNpcShipLives at
     // GetNpcShipLifeRate, the ship is destroyed when it drops below 0.

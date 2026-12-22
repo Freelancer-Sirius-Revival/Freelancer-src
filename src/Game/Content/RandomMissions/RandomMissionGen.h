@@ -338,8 +338,6 @@ private:
 
 public:
     CRmPathFilter();
-    // Returns 0. Nothing calls it; its purpose is not known.
-    virtual int Slot00() const;
     virtual bool HasMissionType() const;
     virtual bool ApplyNode(CRmVignetteNode const* node, bool bit);
     virtual CRmPathFilter* Specialize() const;
@@ -374,8 +372,6 @@ public:
     CRmPathFilter* Specialize() const override;
     bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
     bool SupportsTextParam(int param) const override;
-    // Returns 1. Nothing calls it on a filter; its purpose is not known.
-    virtual int Slot06() const;
 
     // The solars of the offer -- position, activation, the solar formation and a
     // KillableSolars entry per solar type; false when either is missing.
@@ -442,7 +438,6 @@ private:
 
 public:
     CRmAssassinateFilter();
-    int Slot00() const override;                // assassinate_ship ? 2 : 3
     bool HasMissionType() const override;
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
     CRmPathFilter* Specialize() const override; // Null

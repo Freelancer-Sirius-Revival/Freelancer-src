@@ -132,10 +132,8 @@ void CMissionObject::HandleMessage(pub::Controller::Message messageID, void cons
 }
 
 // Retail: 0x06ea1450
-int CMissionObject::Slot07() { return 0; }
 int CMissionObject::GetTargetSystemID() { return 0; }
 int CMissionObject::GetJumpPreference() { return 0; }
-int CMissionObject::Slot10() { return 0; }
 
 // Helpers local to this file.
 namespace
@@ -278,7 +276,6 @@ bool CMissionObject::FailOnSoloPlayerDeath() { return true; }
 // Retail: 0x06ea1480
 bool CMissionObject::FailOnPlayerLeave() { return false; }
 bool CMissionObject::FailOnGroupMemberLeave(unsigned int memberID) { (void)memberID; return false; }
-bool CMissionObject::Slot17() { return true; }
 
 // ---------------------------------------------------------------------------------------
 // CMissionObject player slots
@@ -523,13 +520,6 @@ void CMissionObject::RenumberObjectives(unsigned int playerID)
         ++nextIndex;
     }
     player->SendObjectives();
-}
-
-// Retail: 0x06ea1490
-void CMissionObject::Slot20(unsigned int param1, unsigned int param2)
-{
-    (void)param1;
-    (void)param2;
 }
 
 // Every case ends at the common tail, which forwards the message to UpdateObjectiveTimer

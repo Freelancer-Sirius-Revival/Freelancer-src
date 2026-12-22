@@ -246,7 +246,6 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (slot->VictimID != event.ObjID)
     {
         slot->VictimID = event.ObjID;
-        slot->FirstTime = (float)now;
         slot->HostilityTime = (float)now;
         elapsed = 0.0;
     }

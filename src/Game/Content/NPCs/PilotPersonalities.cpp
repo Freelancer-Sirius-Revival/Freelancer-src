@@ -306,7 +306,7 @@ namespace
         }
     }
 
-    // [BuzzPassByBlock] keeps buzz_break_direction_cone_angle in the supplied units.
+    // [BuzzPassByBlock] values.
     // Retail: 0x06f3ad40
     void LoadBuzzPassByBlock(INIReader* reader, Personality::BuzzPassByUseStruct* out, IDString* outNickname)
     {
@@ -337,8 +337,6 @@ namespace
                                     out->BuzzBreakDirectionWeightUp,
                                     out->BuzzBreakDirectionWeightDown);
             }
-            else if (reader->IsValue("buzz_break_direction_cone_angle"))
-                out->BuzzBreakDirectionConeAngle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_break_turn_throttle"))
                 out->BuzzBreakTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_pass_by_roll_throttle"))
@@ -477,16 +475,11 @@ namespace
                 out->AutoTurretNoBurstIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_style"))
             {
-                // "SINGLE" is compared and the result discarded: anything but MULTIPLE
-                // stores 1.
-                char const* style = reader->GetValueString();
-                if (_stricmp(style, "MULTIPLE") == 0)
+                // Anything but MULTIPLE is SINGLE.
+                if (_stricmp(reader->GetValueString(), "MULTIPLE") == 0)
                     out->GunFireStyle = Personality::GunUseStruct::FIRE_STYLE_MULTIPLE;
                 else
-                {
-                    _stricmp(style, "SINGLE");
                     out->GunFireStyle = Personality::GunUseStruct::FIRE_STYLE_SINGLE;
-                }
             }
         }
     }
@@ -499,8 +492,6 @@ namespace
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
-            else if (reader->IsValue("mine_launch_interval"))
-                out->MineLaunchInterval = reader->GetValueFloat(0);
             else if (reader->IsValue("mine_launch_cone_angle"))
                 out->MineLaunchConeAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("mine_launch_range"))
@@ -518,8 +509,6 @@ namespace
                 outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("missile_launch_range"))
                 out->MissileLaunchRange = reader->GetValueFloat(0);
-            else if (reader->IsValue("missile_launch_allow_out_of_range"))
-                out->MissileLaunchAllowOutOfRange = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("missile_launch_interval_time"))
                 out->MissileLaunchIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("missile_launch_interval_variance_percent"))
@@ -786,8 +775,6 @@ namespace
                 out->FleeNoWeaponsStyle = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("scene_toughness_threshold"))
                 out->SceneToughnessThreshold = ParseToughness(reader->GetValueString());
-            else if (reader->IsValue("target_toughness_preference"))
-                out->TargetToughnessPreference = ParseToughness(reader->GetValueString());
             else if (reader->IsValue("wait_for_leader_target"))
                 out->WaitForLeaderTarget = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("maximum_leader_target_distance"))

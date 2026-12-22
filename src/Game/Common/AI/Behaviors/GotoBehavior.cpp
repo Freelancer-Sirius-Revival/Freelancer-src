@@ -67,7 +67,6 @@ CGotoBehavior::CGotoBehavior()
     , m_DestinationWatcher()
     , m_Spline()
     , m_ArrivalRange(200.0f)
-    , m_MaxSpeed(-1.0f)
     , m_MaxThrottle(1.0f)
     , m_FarEnoughToCruise(false)    // Update writes it before any read
     , m_CruiseRangePending(true)
@@ -655,7 +654,6 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
     m_ArrivalRange = op.ArrivalRange;
     m_Move.SetArrivalRange(m_ArrivalRange);
-    m_MaxSpeed = op.MaxSpeed;
     // Above NO_SPEED_LIMIT or unordered takes the projected throttle.
     if (!((double)op.MaxSpeed <= NO_SPEED_LIMIT))
         m_MaxThrottle = Behavior_GetProjectedThrottle(m_OwnerContext, op.MaxSpeed,

@@ -48,7 +48,6 @@ struct SpaceObjAttacker
     // +relativeDamage * 50 per hit, +10 when more than a second passed since
     // HostilityTime.
     float Hostility;
-    float FirstTime;           // time the attacker was first recorded
     float LastTime;            // time of the latest hit; the lowest is recycled
     float HostilityTime;       // time of the last +10 step
     bool Warned;            // Hostility > 25 reported

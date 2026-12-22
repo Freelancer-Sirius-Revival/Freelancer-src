@@ -559,13 +559,8 @@ namespace
         parms.Equipment = equipment;
         parms.ArchGroupDescs = info->CollisionGroups;
 
-        // A marked record puts this connection's id into MarkedByPlayerID.
         parms.GroupNameID = info->GroupNameID;
         parms.DockingBaseID = info->DockingBaseID;
-        if (info->MarkedBy)
-        {
-            parms.MarkedByPlayerID = GetPlayerConnectionID();
-        }
         parms.UsingTradelane = info->UsingTradelane;
 
         ship->Init(parms);
@@ -800,7 +795,6 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
                                                desc->Orientation);
             parms.Velocity = desc->Velocity;
             parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
-            parms.MarkedByPlayerID = 0;
             parms.OwnerID = info.OwnerID;
             parms.NameID = (int)desc->NameOverride;
             parms.ContentsArch = contents;
