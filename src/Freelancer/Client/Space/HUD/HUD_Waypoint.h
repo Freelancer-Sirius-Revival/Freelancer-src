@@ -65,15 +65,15 @@ private:
     void OnWaypointReached();
     void SpinWaypoint(float deltaSeconds);
 
-    BaseWatcher m_Waypoint;
-    int m_SpawnCounter;              // number in the nickname of the next object
-    float m_SpinAngle;               // degrees
-    bool m_User;                    // false for a point of the best path
-    int m_Index;                     // in its list
-    float m_Scale;                   // 1, or less within 100 m
-    bool m_Reached;                 // the arrival was reported
-    int m_ID;                        // AutoID of a waypoint of the player
-    bool m_Active;                  // the waypoint is the player's target
+    BaseWatcher m_Waypoint;          // the waypoint Solar
+    int m_SpawnCounter;              // -1; "waypoint_target%d" uses it, then ++
+    float m_SpinAngle;               // degrees, below 360
+    bool m_User;                    // true: a player waypoint, false: a best-path point
+    int m_Index;                     // the entry's index in its list
+    float m_Scale;                   // 1.0; 0 inside 15 m, distance / 100 inside 100 m
+    bool m_Reached;                 // the "objective_reached" latch
+    int m_ID;                        // -1; the player waypoint's AutoID
+    bool m_Active;                  // the waypoint is targeted
 
 private:
     CHUD_Waypoint(CHUD_Waypoint const&) = delete;

@@ -305,7 +305,7 @@ void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
 {
     if (WatchedObject(m_Waypoint) == nullptr)
         return;
-    m_SpinAngle += deltaSeconds * SPIN_DEG_PER_SECOND;
+    m_SpinAngle = fmodf(m_SpinAngle + deltaSeconds * SPIN_DEG_PER_SECOND, 360.0f);
 
     IObjRW* const obj = WatchedObject(m_Waypoint);
     if (obj == nullptr)
