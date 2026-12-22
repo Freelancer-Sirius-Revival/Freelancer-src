@@ -272,7 +272,7 @@ namespace
     // The kernels are used when the three rows together save at least this many operations.
     constexpr int FAST_DOT_MIN_SAVED_OPS = 4;
 
-    int ClassifyLane(float x)
+    LaneClass ClassifyLane(float x)
     {
         if (x == 0.0f)
             return LANE_ZERO;

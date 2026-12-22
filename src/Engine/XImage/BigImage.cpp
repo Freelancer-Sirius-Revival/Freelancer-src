@@ -85,14 +85,14 @@ namespace
 
     // 0 for an empty rect; otherwise swap inverted edges and return 1.
     // Retail: 0x06f822d0
-    int NormalizeRect(RECT* rect)
+    bool NormalizeRect(RECT* rect)
     {
         const long width = rect->right - rect->left;
         if (width == 0)
-            return 0;
+            return false;
         const long height = rect->bottom - rect->top;
         if (height == 0)
-            return 0;
+            return false;
         if (width < 0)
         {
             const long left = rect->left;
@@ -105,7 +105,7 @@ namespace
             rect->top = rect->bottom;
             rect->bottom = top;
         }
-        return 1;
+        return true;
     }
 
     // Smart-pointer reset (Release + null) of an interface slot.
@@ -239,7 +239,7 @@ namespace
             if (src != nullptr)
             {
                 rect = *src;
-                if (NormalizeRect(&rect) == 0)
+                if (!NormalizeRect(&rect))
                 {
                     rect.right = (long)m_Width;
                     rect.bottom = (long)m_Height;

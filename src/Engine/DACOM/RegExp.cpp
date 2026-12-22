@@ -70,7 +70,7 @@ namespace
         const char* StartP[REG_SUB_EXPRESSIONS];
         const char* EndP[REG_SUB_EXPRESSIONS];
         char RegStart;
-        char RegAnch;
+        bool RegAnch;
         char* RegMust;
         int RegMLen;
         char Program[1];
@@ -535,7 +535,7 @@ namespace
             return nullptr;
 
         program->RegStart = '\0';
-        program->RegAnch = 0;
+        program->RegAnch = false;
         program->RegMust = nullptr;
         program->RegMLen = 0;
         char* scan = program->Program + 1;
@@ -546,7 +546,7 @@ namespace
         if (scan[0] == REG_OP_EXACTLY)
             program->RegStart = *RegOperand(scan);
         else if (scan[0] == REG_OP_BOL)
-            ++program->RegAnch;
+            program->RegAnch = true;
 
         if ((flags & REG_SP_START) == 0)
             return program;
@@ -566,7 +566,7 @@ namespace
         return program;
     }
 
-    int RegMatch(char* program);
+    bool RegMatch(char* program);
 
     // How many times the simple node
     // at node matches from s_RegInput; s_RegInput is left after the run.
@@ -616,7 +616,7 @@ namespace
     // Try alternatives in order and shorten greedy repetitions on failure.
     // Record capture boundaries only when the rest of the pattern matches.
     // Retail: 0x065b55f0
-    int RegMatch(char* program)
+    bool RegMatch(char* program)
     {
         char* scan = program;
         while (scan != nullptr)
@@ -626,51 +626,51 @@ namespace
             if (op == REG_OP_BOL)
             {
                 if (s_RegInput != s_RegBol)
-                    return 0;
+                    return false;
             }
             else if (op == REG_OP_EOL)
             {
                 if (*s_RegInput != '\0')
-                    return 0;
+                    return false;
             }
             else if (op == REG_OP_WORD_START)
             {
                 if (!RegIsWordChar(*s_RegInput))
-                    return 0;
+                    return false;
                 if (s_RegInput > s_RegBol && RegIsWordChar(s_RegInput[-1]))
-                    return 0;
+                    return false;
             }
             else if (op == REG_OP_WORD_END)
             {
                 if (RegIsWordChar(*s_RegInput))
-                    return 0;
+                    return false;
             }
             else if (op == REG_OP_ANY)
             {
                 if (*s_RegInput == '\0')
-                    return 0;
+                    return false;
                 ++s_RegInput;
             }
             else if (op == REG_OP_EXACTLY)
             {
                 char* operand = RegOperand(scan);
                 if (*operand != *s_RegInput)
-                    return 0;
+                    return false;
                 const int length = (int)(std::strlen(operand));
                 if (length > 1 && std::strncmp(operand, s_RegInput, length) != 0)
-                    return 0;
+                    return false;
                 s_RegInput += length;
             }
             else if (op == REG_OP_ANY_OF)
             {
                 if (*s_RegInput == '\0' || std::strchr(RegOperand(scan), *s_RegInput) == nullptr)
-                    return 0;
+                    return false;
                 ++s_RegInput;
             }
             else if (op == REG_OP_ANY_BUT)
             {
                 if (*s_RegInput == '\0' || std::strchr(RegOperand(scan), *s_RegInput) != nullptr)
-                    return 0;
+                    return false;
                 ++s_RegInput;
             }
             else if (op == REG_OP_NOTHING || op == REG_OP_BACK)
@@ -680,21 +680,21 @@ namespace
             {
                 const int number = op - REG_OP_OPEN;
                 const char* save = s_RegInput;
-                if (RegMatch(next) == 0)
-                    return 0;
+                if (!RegMatch(next))
+                    return false;
                 if (s_RegStartP[number] == nullptr)
                     s_RegStartP[number] = save;
-                return 1;
+                return true;
             }
             else if (op > REG_OP_CLOSE && op < REG_OP_CLOSE + REG_SUB_EXPRESSIONS)
             {
                 const int number = op - REG_OP_CLOSE;
                 const char* save = s_RegInput;
-                if (RegMatch(next) == 0)
-                    return 0;
+                if (!RegMatch(next))
+                    return false;
                 if (s_RegEndP[number] == nullptr)
                     s_RegEndP[number] = save;
-                return 1;
+                return true;
             }
             else if (op == REG_OP_BRANCH)
             {
@@ -707,12 +707,12 @@ namespace
                     do
                     {
                         const char* save = s_RegInput;
-                        if (RegMatch(RegOperand(scan)) != 0)
-                            return 1;
+                        if (RegMatch(RegOperand(scan)))
+                            return true;
                         s_RegInput = save;
                         scan = RegNext(scan);
                     } while (scan != nullptr && scan[0] == REG_OP_BRANCH);
-                    return 0;
+                    return false;
                 }
             }
             else if (op == REG_OP_STAR || op == REG_OP_PLUS)
@@ -727,30 +727,30 @@ namespace
                 {
                     if (nextCh == '\0' || *s_RegInput == nextCh)
                     {
-                        if (RegMatch(next) != 0)
-                            return 1;
+                        if (RegMatch(next))
+                            return true;
                     }
                     --number;
                     s_RegInput = save + number;
                 }
-                return 0;
+                return false;
             }
             else if (op == REG_OP_END)
             {
-                return 1;
+                return true;
             }
             else
             {
-                return 0; // OPEN+0, CLOSE+0 and unknown opcodes
+                return false; // OPEN+0, CLOSE+0 and unknown opcodes
             }
             scan = next;
         }
-        return 0;
+        return false;
     }
 
     // One attempt at start.
     // Retail: 0x065b5580
-    int RegTry(RegexpProgram* program, const char* start)
+    bool RegTry(RegexpProgram* program, const char* start)
     {
         s_RegInput = start;
         s_RegStartP = program->StartP;
@@ -760,13 +760,13 @@ namespace
             program->StartP[index] = nullptr;
             program->EndP[index] = nullptr;
         }
-        if (RegMatch(program->Program + 1) != 0)
+        if (RegMatch(program->Program + 1))
         {
             program->StartP[0] = start;
             program->EndP[0] = s_RegInput;
-            return 1;
+            return true;
         }
-        return 0;
+        return false;
     }
 
     // A missing required substring rules out the whole input. Only the anchor and the first
@@ -794,8 +794,8 @@ namespace
         }
 
         s_RegBol = string;
-        if (program->RegAnch != 0)
-            return RegTry(program, string);
+        if (program->RegAnch)
+            return RegTry(program, string) ? 1 : 0;
 
         const char* scan = string;
         if (program->RegStart != '\0')
@@ -803,7 +803,7 @@ namespace
             scan = std::strchr(scan, program->RegStart);
             while (scan != nullptr)
             {
-                if (RegTry(program, scan) != 0)
+                if (RegTry(program, scan))
                     return 1;
                 ++scan;
                 scan = std::strchr(scan, program->RegStart);
@@ -812,7 +812,7 @@ namespace
         }
         for (;;)
         {
-            if (RegTry(program, scan) != 0)
+            if (RegTry(program, scan))
                 return 1;
             if (*scan++ == '\0')
                 return 0;
