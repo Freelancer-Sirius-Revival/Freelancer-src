@@ -234,6 +234,52 @@ namespace
         return false;
     }
 
+    // The value of TRA's color attribute as a COLORREF: "#RRGGBB", a name of RDLX_NAMED_COLORS or
+    // a number, which is one above the colour. Anything else is a warning and white.
+    unsigned int ParseRdlxColor(wchar_t const* value, int len)
+    {
+        if (value[0] == L'#')
+        {
+            if (len != RDLX_HEX_COLOR_LENGTH)
+            {
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                      __FILE__, __LINE__,
+                      "Invalid color name in RDLX file. Assuming white.\n");
+                return RDLX_DEFAULT_COLOR;
+            }
+
+            // Each channel's two hex digits are swapped (second digit in the high nibble)
+            // before packing as a 0x00BBGGRR COLORREF.
+            unsigned int r2 = RdlxHexNibble(value[2]);
+            unsigned int r1 = RdlxHexNibble(value[1]);
+            unsigned int g2 = RdlxHexNibble(value[4]);
+            unsigned int g1 = RdlxHexNibble(value[3]);
+            unsigned int b2 = RdlxHexNibble(value[6]);
+            unsigned int b1 = RdlxHexNibble(value[5]);
+            unsigned int swappedR = r2 * 0x10 + r1;
+            unsigned int swappedG = g2 * 0x10 + g1;
+            unsigned int swappedB = b2 * 0x10 + b1;
+            return swappedR | (swappedG << 8) | (swappedB << 16);
+        }
+
+        if (iswdigit(value[0]))
+        {
+            return ParseRdlxNumber(value, len) - 1;
+        }
+
+        for (int index = 0; index < RDLX_NAMED_COLOR_COUNT; ++index)
+        {
+            if (wcsncmp(value, RDLX_NAMED_COLORS[index].Name, len) == 0)
+            {
+                return RDLX_NAMED_COLORS[index].Value;
+            }
+        }
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+              __FILE__, __LINE__,
+              "Invalid color name in RDLX file. Assuming white.\n");
+        return RDLX_DEFAULT_COLOR;
+    }
+
     // The attribute walk of every RDLX tag that reads attributes: getLength, then per index
     // getLocalName and getValue, in that order; visit gets the name and the value with their
     // lengths.
@@ -273,6 +319,17 @@ namespace
         {
             bool explicitValue = (wcsncmp(value, L"default", valueLen) != 0);
 
+            auto applyStyleBit = [&](unsigned int bit)
+            {
+                if (!explicitValue)
+                {
+                    applyDefaultBit(bit);
+                    return;
+                }
+                attrsIn = ParseRdlxBool(value, valueLen) ? (attrsIn | bit) : (attrsIn & ~bit);
+                mask |= bit;
+            };
+
             if (wcsncmp(name, L"mask", nameLen) == 0)
             {
                 mask = ParseRdlxNumber(value, valueLen);
@@ -287,68 +344,15 @@ namespace
             }
             else if (wcsncmp(name, L"color", nameLen) == 0)
             {
-                unsigned int colorValue = RDLX_DEFAULT_COLOR;
-                bool apply = true;
-                if (value[0] == L'#')
+                if (explicitValue || value[0] == L'#')
                 {
-                    if (valueLen == RDLX_HEX_COLOR_LENGTH)
-                    {
-                        // #RRGGBB. Each channel's two hex digits are swapped (second digit in
-                        // the high nibble) before packing as a 0x00BBGGRR COLORREF.
-                        unsigned int r2 = RdlxHexNibble(value[2]);
-                        unsigned int r1 = RdlxHexNibble(value[1]);
-                        unsigned int g2 = RdlxHexNibble(value[4]);
-                        unsigned int g1 = RdlxHexNibble(value[3]);
-                        unsigned int b2 = RdlxHexNibble(value[6]);
-                        unsigned int b1 = RdlxHexNibble(value[5]);
-                        unsigned int swappedR = r2 * 0x10 + r1;
-                        unsigned int swappedG = g2 * 0x10 + g1;
-                        unsigned int swappedB = b2 * 0x10 + b1;
-
-                        colorValue = swappedR | (swappedG << 8) | (swappedB << 16);
-                    }
-                    else
-                    {
-                        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              __FILE__, __LINE__,
-                              "Invalid color name in RDLX file. Assuming white.\n");
-                        colorValue = RDLX_DEFAULT_COLOR;
-                    }
-                }
-                else if (!explicitValue)
-                {
-                    applyDefaultBit(TEXT_ATTR_COLOR_MASK);
-                    apply = false;
-                }
-                else if (!iswdigit(value[0]))
-                {
-                    bool found = false;
-                    for (int c = 0; c < RDLX_NAMED_COLOR_COUNT; ++c)
-                    {
-                        if (wcsncmp(value, RDLX_NAMED_COLORS[c].Name, valueLen) == 0)
-                        {
-                            colorValue = RDLX_NAMED_COLORS[c].Value;
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (!found)
-                    {
-                        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              __FILE__, __LINE__,
-                              "Invalid color name in RDLX file. Assuming white.\n");
-                        colorValue = RDLX_DEFAULT_COLOR;
-                    }
+                    unsigned int const colorValue = ParseRdlxColor(value, valueLen);
+                    attrsIn = (attrsIn & TEXT_ATTR_FONT_BYTE) | (colorValue << TEXT_ATTR_COLOR_SHIFT);
+                    mask |= TEXT_ATTR_COLOR_MASK;
                 }
                 else
                 {
-                    colorValue = ParseRdlxNumber(value, valueLen) - 1;
-                }
-
-                if (apply)
-                {
-                    attrsIn = (attrsIn & TEXT_ATTR_FONT_BYTE) | (colorValue << TEXT_ATTR_COLOR_SHIFT);
-                    mask |= TEXT_ATTR_COLOR_MASK;
+                    applyDefaultBit(TEXT_ATTR_COLOR_MASK);
                 }
             }
             else if (wcsncmp(name, L"font", nameLen) == 0)
@@ -374,48 +378,15 @@ namespace
             }
             else if (wcsncmp(name, L"bold", nameLen) == 0)
             {
-                if (explicitValue)
-                {
-                    bool set = ParseRdlxBool(value, valueLen);
-                    unsigned int byte0 = attrsIn & TEXT_ATTR_FONT_BYTE;
-                    byte0 = set ? (byte0 | TEXT_ATTR_BOLD) : (byte0 & ~TEXT_ATTR_BOLD);
-                    attrsIn = (attrsIn & ~TEXT_ATTR_FONT_BYTE) | byte0;
-                    mask |= TEXT_ATTR_BOLD;
-                }
-                else
-                {
-                    applyDefaultBit(TEXT_ATTR_BOLD);
-                }
+                applyStyleBit(TEXT_ATTR_BOLD);
             }
             else if (wcsncmp(name, L"italic", nameLen) == 0)
             {
-                if (explicitValue)
-                {
-                    bool set = ParseRdlxBool(value, valueLen);
-                    unsigned int byte0 = attrsIn & TEXT_ATTR_FONT_BYTE;
-                    byte0 = set ? (byte0 | TEXT_ATTR_ITALIC) : (byte0 & ~TEXT_ATTR_ITALIC);
-                    attrsIn = (attrsIn & ~TEXT_ATTR_FONT_BYTE) | byte0;
-                    mask |= TEXT_ATTR_ITALIC;
-                }
-                else
-                {
-                    applyDefaultBit(TEXT_ATTR_ITALIC);
-                }
+                applyStyleBit(TEXT_ATTR_ITALIC);
             }
             else if (wcsncmp(name, L"underline", nameLen) == 0)
             {
-                if (explicitValue)
-                {
-                    bool set = ParseRdlxBool(value, valueLen);
-                    unsigned int byte0 = attrsIn & TEXT_ATTR_FONT_BYTE;
-                    byte0 = set ? (byte0 | TEXT_ATTR_UNDERLINE) : (byte0 & ~TEXT_ATTR_UNDERLINE);
-                    attrsIn = (attrsIn & ~TEXT_ATTR_FONT_BYTE) | byte0;
-                    mask |= TEXT_ATTR_UNDERLINE;
-                }
-                else
-                {
-                    applyDefaultBit(TEXT_ATTR_UNDERLINE);
-                }
+                applyStyleBit(TEXT_ATTR_UNDERLINE);
             }
         });
 

@@ -31,23 +31,6 @@ namespace
     const float DIMENSIONS_START_MINIMUM = 100000.0f;
 } // namespace
 
-// LayoutRichText. Lays rdl out into outRdl as lines no wider than maxWidth: every committed
-// node is cloned into outRdl behind a CPositionNode that places it. originH / originV are the
-// H/V origin, singleLine is single-line mode (truncate with a "." marker), outHeight receives
-// the laid-out height, wordWrap allows word wrap. The result is true when anything was split,
-// deferred or dropped.
-//
-// The "." is measured in the font of its CTRANode (ELLIPSIS_FONT_STYLE, mask
-// TEXT_ATTR_FONT_BYTE); in single-line mode
-// a dot narrower than maxWidth reserves its width. CRDLRefNode and CStyleNode push a frame over
-// their list and are not laid out themselves. A node that does not fit tries, in order: a word
-// split (SPLIT_AT_WORD, only with wordWrap and not singleLine), a deferral to the next line
-// (wordWrap and the line not empty), a hard split (SPLIT_AT_CHARACTER); a node that cannot be
-// split is committed
-
-// whole (dropped in single-line mode). TEXT_JUSTIFY_CENTER centres, TEXT_JUSTIFY_RIGHT
-// right-aligns, anything else is left. Each node is cloned into a temporary before the outRdl
-// insert (InsertRdlCloneBefore) and the temporary is deleted after.
 // Types and helpers local to this file.
 namespace
 {
@@ -66,6 +49,137 @@ namespace
         CRDLNode* Content;
         bool ParagraphEnd;
     };
+
+    // Pushes a frame that starts at the first node of list.
+    void PushLayoutFrame(std::deque<LayoutFrame>& frames, RenderDisplayList const& list)
+    {
+        RdlListNode* const sentinel = list.GetNodeList();
+        LayoutFrame frame = { sentinel->Next, sentinel };
+        frames.push_back(frame);
+    }
+
+    // Takes the next node to lay out from the frames; null when every list is at its end. A
+    // CRDLRefNode or CStyleNode is not returned: the nodes of its list follow in its place.
+    CRDLNode* TakeNextLayoutNode(std::deque<LayoutFrame>& frames)
+    {
+        while (frames.size() != 0)
+        {
+            LayoutFrame& top = frames.back();
+            if (top.Cur == top.End)
+            {
+                frames.pop_back();
+                continue;
+            }
+            CRDLNode* const node = top.Cur->Node;
+            top.Cur = top.Cur->Next;
+
+            CRDLRefNode* const ref = node->operator CRDLRefNode*();
+            if (ref != nullptr)
+            {
+                PushLayoutFrame(frames, ref->GetList());
+                continue;
+            }
+            CStyleNode* const style = node->operator CStyleNode*();
+            if (style != nullptr)
+            {
+                PushLayoutFrame(frames, StyleCollection::GetStyle(style->GetStyleID()));
+                continue;
+            }
+            return node;
+        }
+        return nullptr;
+    }
+
+    // The size of textNode in the attributes of attrNode. The state of ctx is restored.
+    VisualSize MeasureTextNode(CTextRenderContext& ctx, CTRANode& attrNode, CTextNode const& textNode)
+    {
+        ctx.PushState();
+        attrNode.Execute(ctx, false);
+        VisualSize size;
+        const std::wstring& text = textNode.GetText();
+        ctx.GetTextVisualSize(text.c_str(), size, (int)text.size());
+        ctx.PopState();
+        return size;
+    }
+
+    // The summed width of the line, its greatest ascent and descent, and their sum as height.
+    VisualSize MeasureLine(std::list<LayoutLineEntry> const& line)
+    {
+        VisualSize total = { 0, 0, 0, 0 };
+        for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
+        {
+            const int descent = it->Size.Height - it->Size.Ascent;
+            if (descent > total.Descent)
+            {
+                total.Descent = descent;
+            }
+            if (it->Size.Ascent > total.Ascent)
+            {
+                total.Ascent = it->Size.Ascent;
+            }
+            total.Width += it->Size.Width;
+        }
+        total.Height = total.Descent + total.Ascent;
+        return total;
+    }
+
+    // Appends clones of the line's nodes to outRdl, each node with a width behind a
+    // CPositionNode. hCursor is the left edge of the line, baseline its vertical position.
+    void CommitLine(RenderDisplayList& outRdl, std::list<LayoutLineEntry> const& line, int hCursor,
+                    int baseline)
+    {
+        RdlListNode* const outSentinel = outRdl.GetNodeList();
+        for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
+        {
+            if (!it->ParagraphEnd)
+            {
+                if (it->Size.Width > 0)
+                {
+                    CPositionNode pos;
+                    pos.SetPos((float)hCursor, (float)(baseline - it->Size.Ascent));
+                    CRDLNode* const posClone = pos.Clone();
+                    InsertRdlCloneBefore(outRdl, outSentinel, posClone);
+                    delete posClone;
+                }
+                CRDLNode* const contentClone = it->Content->Clone();
+                InsertRdlCloneBefore(outRdl, outSentinel, contentClone);
+                delete contentClone;
+            }
+            hCursor += it->Size.Width;
+        }
+    }
+
+    // The text of a CTextNode or CTextPtrNode. An empty CTextNode and any other node leave
+    // outText as it is.
+    void ReadTextRun(CRDLNode* node, wchar_t const*& outText, int& outLength)
+    {
+        CTextNode* const asText = node->operator CTextNode*();
+        CTextPtrNode* const asPtr = node->operator CTextPtrNode*();
+        if (asText != nullptr)
+        {
+            outLength = (int)asText->GetText().size();
+            if (outLength != 0)
+            {
+                outText = asText->GetText().c_str();
+            }
+        }
+        else if (asPtr != nullptr)
+        {
+            outLength = asPtr->GetTextLength();
+            outText = asPtr->GetText();
+        }
+    }
+
+    // The difference of two characters as unsigned 16-bit code units, through towlower unless
+    // caseSensitive is set.
+    int CompareCharacters(wchar_t a, wchar_t b, bool caseSensitive)
+    {
+        if (caseSensitive)
+        {
+            return (int)(unsigned short)a - (int)(unsigned short)b;
+        }
+        return (int)(unsigned short)towlower(a) - (int)(unsigned short)towlower(b);
+    }
 } // namespace
 
 namespace CmnText
@@ -90,17 +204,31 @@ namespace CmnText
     }
 }
 
-// Expand referenced lists in place. Keep a whole line until its maximum ascent and descent are
-// known so mixed fonts share a baseline.
+// Lays rdl out into outRdl as lines no wider than maxWidth: every committed
+// node is cloned into outRdl behind a CPositionNode that places it. originH / originV are the
+// H/V origin, singleLine is single-line mode (truncate with a "." marker), outHeight receives
+// the laid-out height, wordWrap allows word wrap. The result is true when anything was split,
+// deferred or dropped.
+//
+// The "." is measured in the font of its CTRANode (ELLIPSIS_FONT_STYLE, mask
+// TEXT_ATTR_FONT_BYTE); in single-line mode
+// a dot narrower than maxWidth reserves its width. CRDLRefNode and CStyleNode push a frame over
+// their list and are not laid out themselves. A node that does not fit tries, in order: a word
+// split (SPLIT_AT_WORD, only with wordWrap and not singleLine), a deferral to the next line
+// (wordWrap and the line not empty), a hard split (SPLIT_AT_CHARACTER); a node that cannot be
+// split is committed whole (dropped in single-line mode). TEXT_JUSTIFY_CENTER centres,
+// TEXT_JUSTIFY_RIGHT right-aligns, anything else is left. Each node is cloned into a temporary
+// before the outRdl insert (InsertRdlCloneBefore) and the temporary is deleted after.
+//
+// A whole line is kept until its maximum ascent and descent are known so mixed fonts share a
+// baseline.
 // Retail: 0x06326600
 bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap)
 {
     bool result = false;
     std::list<CRDLNode*> fragments;        // split fragments, deleted at the end
 
-    CTextRenderContext::State savedState;
-    ctx.GetState(savedState);
-    ctx.m_StateStack.push_front(savedState);
+    ctx.PushState();
     const int fullWidth = maxWidth;
 
     CTextNode ellipsis;
@@ -111,24 +239,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     ellipsisAttrNode.SetAttributes(ellipsisAttrs, TEXT_ATTR_FONT_MASK | TEXT_ATTR_STYLE_MASK);
     ellipsisAttrNode.SetDefaultMask(0);
 
-    ctx.GetState(savedState);
-    ctx.m_StateStack.push_front(savedState);
-    {
-        // CTRANode::Execute inlined.
-        const unsigned long current = ctx.m_CurrentAttrs.Packed;
-        const unsigned long defaultValue = ctx.GetDefaultAttributes().Packed;
-        const unsigned long defMask = ellipsisAttrNode.GetDefaultMask();
-        const unsigned long mask = ellipsisAttrNode.GetMask();
-        const unsigned long attrs = ellipsisAttrNode.GetAttributes().Packed;
-        ctx.m_CurrentAttrs.Packed = ((((~defMask) & attrs) | (defMask & defaultValue)) & mask) | ((~mask) & current);
-    }
-    VisualSize ellipsisSize;
-    {
-        const std::wstring& dot = ellipsis.GetText();
-        ctx.GetTextVisualSize(dot.c_str(), ellipsisSize, (int)dot.size());
-    }
-    ctx.SetState(ctx.m_StateStack.front());
-    ctx.m_StateStack.pop_front();
+    const VisualSize ellipsisSize = MeasureTextNode(ctx, ellipsisAttrNode, ellipsis);
 
     if (singleLine && ellipsisSize.Width < maxWidth)
     {
@@ -140,62 +251,23 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     int vCursor = originV;
     int remaining = maxWidth;               // width left on the line
     std::deque<LayoutFrame> frames;
-    {
-        RdlListNode* const sentinel = rdl.GetNodeList();
-        LayoutFrame root = { sentinel->Next, sentinel };
-        frames.push_back(root);
-    }
+    PushLayoutFrame(frames, rdl);
     CRDLNode* node = nullptr;              // the pending node
 
     for (;;)
     {
-        if (frames.size() == 0 && node == nullptr && line.size() == 0)
+        if (node == nullptr)
+        {
+            node = TakeNextLayoutNode(frames);
+        }
+        if (node == nullptr && line.size() == 0)
         {
             break;
         }
+
+        // Without a node the last line is flushed.
         bool broken = false;
-        bool flush = false;
-
-        if (node == nullptr)
-        {
-            if (frames.size() == 0)
-            {
-                flush = true;
-            }
-            else
-            {
-                LayoutFrame& top = frames.back();
-                if (top.Cur == top.End)
-                {
-                    frames.pop_back();
-                    continue;
-                }
-                node = top.Cur->Node;
-                top.Cur = top.Cur->Next;
-
-                CRDLRefNode* const ref = node->operator CRDLRefNode*();
-                if (ref != nullptr)
-                {
-                    RdlListNode* const sentinel = ref->GetList().GetNodeList();
-                    LayoutFrame frame = { sentinel->Next, sentinel };
-                    frames.push_back(frame);
-                    node = nullptr;
-                    continue;
-                }
-                CStyleNode* const style = node->operator CStyleNode*();
-                if (style != nullptr)
-                {
-                    RenderDisplayList& styleList = StyleCollection::GetStyle(style->GetStyleID());
-                    RdlListNode* const sentinel = styleList.GetNodeList();
-                    LayoutFrame frame = { sentinel->Next, sentinel };
-                    frames.push_back(frame);
-                    node = nullptr;
-                    continue;
-                }
-            }
-        }
-
-        if (!flush)
+        if (node != nullptr)
         {
             CParagraphNode* const paragraph = node->operator CParagraphNode*();
             CJustifyNode* const justify = node->operator CJustifyNode*();
@@ -223,60 +295,43 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 if (size.Width <= remaining)
                 {
                     node->Execute(ctx, false);
-                    LayoutLineEntry entry = { size, node, 0 };
+                    LayoutLineEntry entry = { size, node, false };
                     line.push_back(entry);
                     remaining -= size.Width;
                     node = nullptr;
                     continue;
                 }
 
+                broken = true;
+                result = true;
+                const bool canWrap = wordWrap && !singleLine;
                 CRDLNode* left = nullptr;
                 CRDLNode* right = nullptr;
-                bool done = false;
-                if (!singleLine)
+                bool split = canWrap && node->SplitAtSize(ctx, remaining, SPLIT_AT_WORD, left, right);
+                const bool deferred = !split && canWrap && remaining != maxWidth;
+                if (!split && !deferred)
                 {
-                    if (wordWrap && node->SplitAtSize(ctx, remaining, SPLIT_AT_WORD, left, right))
-                    {
-                        fragments.push_back(left);
-                        fragments.push_back(right);
-                        left->GetVisualSize(ctx, size);
-                        LayoutLineEntry entry = { size, left, 0 };
-                        line.push_back(entry);
-                        node = right;
-                        broken = true;
-                        result = true;
-                        done = true;
-                    }
-                    else if (remaining != maxWidth && wordWrap)
-                    {
-                        broken = true;   // the node waits for the next line
-                        result = true;
-                        done = true;
-                    }
+                    split = node->SplitAtSize(ctx, remaining, SPLIT_AT_CHARACTER, left, right);
                 }
-                if (!done)
+
+                if (split)
                 {
-                    if (node->SplitAtSize(ctx, remaining, SPLIT_AT_CHARACTER, left, right))
-                    {
-                        fragments.push_back(left);
-                        fragments.push_back(right);
-                        left->GetVisualSize(ctx, size);
-                        LayoutLineEntry entry = { size, left, 0 };
-                        line.push_back(entry);
-                        node = right;
-                    }
-                    else if (singleLine) // dropped
-                    {
-                        node = nullptr;
-                    }
-                    else // committed whole, overflowing
-                    {
-                        LayoutLineEntry entry = { size, node, 0 };
-                        line.push_back(entry);
-                        node = nullptr;
-                    }
-                    broken = true;
-                    result = true;
+                    fragments.push_back(left);
+                    fragments.push_back(right);
+                    left->GetVisualSize(ctx, size);
+                    LayoutLineEntry entry = { size, left, false };
+                    line.push_back(entry);
+                    node = right;
+                }
+                else if (singleLine) // dropped
+                {
+                    node = nullptr;
+                }
+                else if (!deferred) // committed whole, overflowing
+                {
+                    LayoutLineEntry entry = { size, node, false };
+                    line.push_back(entry);
+                    node = nullptr;
                 }
             }
         }
@@ -289,62 +344,26 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
             {
                 line.clear();
             }
-            LayoutLineEntry spacer = { { 0, 0, 0, 0 }, &ellipsisAttrNode, 0 };
+            LayoutLineEntry spacer = { { 0, 0, 0, 0 }, &ellipsisAttrNode, false };
             line.push_back(spacer);
-            LayoutLineEntry dot = { ellipsisSize, &ellipsis, 0 };
+            LayoutLineEntry dot = { ellipsisSize, &ellipsis, false };
             line.push_back(dot);
         }
 
-        int lineWidth = 0;
-        int maxBelow = 0;
-        int maxAscent = 0;
-        for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
-        {
-            const int below = it->Size.Height - it->Size.Ascent;
-            if (below > maxBelow)
-            {
-                maxBelow = below;
-            }
-            if (it->Size.Ascent > maxAscent)
-            {
-                maxAscent = it->Size.Ascent;
-            }
-            lineWidth += it->Size.Width;
-        }
-        const int lineHeight = maxBelow + maxAscent;
-
+        const VisualSize lineSize = MeasureLine(line);
         int hCursor = originH;
         if (justifyMode == TEXT_JUSTIFY_CENTER)
         {
-            hCursor = (fullWidth - lineWidth) / 2 + originH;
+            hCursor = (fullWidth - lineSize.Width) / 2 + originH;
         }
         else if (justifyMode == TEXT_JUSTIFY_RIGHT)
         {
-            hCursor = fullWidth - lineWidth + originH;
+            hCursor = fullWidth - lineSize.Width + originH;
         }
 
-        RdlListNode* const outSentinel = outRdl.GetNodeList();
-        for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
-        {
-            if (!it->ParagraphEnd)
-            {
-                if (it->Size.Width > 0)
-                {
-                    CPositionNode pos;
-                    pos.SetPos((float)hCursor,
-                                (float)(maxAscent - it->Size.Ascent + vCursor));
-                    CRDLNode* const posClone = pos.Clone();
-                    InsertRdlCloneBefore(outRdl, outSentinel, posClone);
-                    delete posClone;
-                }
-                CRDLNode* const contentClone = it->Content->Clone();
-                InsertRdlCloneBefore(outRdl, outSentinel, contentClone);
-                delete contentClone;
-            }
-            hCursor += it->Size.Width;
-        }
+        CommitLine(outRdl, line, hCursor, vCursor + lineSize.Ascent);
 
-        vCursor += lineHeight;
+        vCursor += lineSize.Height;
         line.clear();
         remaining = maxWidth;
         if (singleLine)
@@ -358,13 +377,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         delete *it;
     }
 
-    {
-        const CTextRenderContext::State& first = ctx.m_StateStack.front();
-        ctx.m_CurrentAttrs.Packed = first.Attributes;
-        ctx.SetPos(first.PosH, first.PosV);
-        ctx.SetClipRect(first.ClipRect);
-        ctx.m_StateStack.pop_front();
-    }
+    ctx.PopState();
 
     if (outHeight != nullptr)
     {
@@ -395,113 +408,62 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
 
     for (;;)
     {
-        bText = nullptr;
-        bLen = 0;
-        for (;;)
+        while (aText == nullptr && aCur != aSentinel)
         {
-            while (aText == nullptr && aCur != aSentinel)
-            {
-                CRDLNode* const node = aCur->Node;
-                CTextNode* const asText = node->operator CTextNode*();
-                CTextPtrNode* const asPtr = node->operator CTextPtrNode*();
-                if (asText != nullptr)
-                {
-                    aLen = (int)asText->GetText().size();
-                    if (aLen != 0)
-                    {
-                        aText = asText->GetText().c_str();
-                    }
-                }
-                else if (asPtr != nullptr)
-                {
-                    aLen = asPtr->GetTextLength();
-                    aText = asPtr->GetText();
-                }
-                aCur = aCur->Next;
-            }
+            ReadTextRun(aCur->Node, aText, aLen);
+            aCur = aCur->Next;
+        }
 
-            if (bText == nullptr)
+        // b's cursor stays on the node of its run.
+        while (bText == nullptr)
+        {
+            if (bCur == aSentinel || bCur == bSentinel)
             {
-                for (;;)
-                {
-                    if (bCur == aSentinel || bCur == bSentinel)
-                    {
-                        return aText != nullptr ? 1 : 0;
-                    }
-                    CRDLNode* const node = bCur->Node;
-                    CTextNode* const asText = node->operator CTextNode*();
-                    CTextPtrNode* const asPtr = node->operator CTextPtrNode*();
-                    if (asText != nullptr)
-                    {
-                        bLen = (int)asText->GetText().size();
-                        if (bLen != 0)
-                        {
-                            bText = asText->GetText().c_str();
-                            break; // cursor stays on this node
-                        }
-                    }
-                    else if (asPtr != nullptr)
-                    {
-                        bText = asPtr->GetText();
-                        bLen = asPtr->GetTextLength();
-                        if (bText == nullptr)
-                        {
-                            return aText != nullptr ? 1 : 0;
-                        }
-                        break; // cursor stays on this node
-                    }
-                    bCur = bCur->Next;
-                }
+                return aText != nullptr ? 1 : 0;
             }
+            CRDLNode* const node = bCur->Node;
+            ReadTextRun(node, bText, bLen);
+            if (bText != nullptr)
+            {
+                break;
+            }
+            // A CTextPtrNode without a text ends b.
+            if (node->operator CTextPtrNode*() != nullptr)
+            {
+                return aText != nullptr ? 1 : 0;
+            }
+            bCur = bCur->Next;
+        }
 
-            if (aText == nullptr)
-            {
-                return -1;
-            }
+        if (aText == nullptr)
+        {
+            return -1;
+        }
 
-            bool aExhausted = true;
-            while (aLen > 0)
+        while (aLen > 0 && bLen > 0)
+        {
+            const int diff = CompareCharacters(*aText, *bText, caseSensitive);
+            if (diff != 0)
             {
-                if (bLen <= 0)
-                {
-                    aExhausted = false; // A still has characters
-                    break;
-                }
-                unsigned int charA = 0;
-                unsigned int charB = 0;
-                if (caseSensitive)
-                {
-                    charA = (unsigned short)*aText;
-                    charB = (unsigned short)*bText;
-                }
-                else
-                {
-                    charA = (unsigned short)towlower(*aText);
-                    charB = (unsigned short)towlower(*bText);
-                }
-                const int diff = (int)charA - (int)charB;
-                if (diff != 0)
-                {
-                    return diff;
-                }
-                ++aText;
-                ++bText;
-                --aLen;
-                --bLen;
+                return diff;
             }
-            if (aExhausted)
-            {
-                aText = nullptr;
-                aLen = 0;
-            }
+            ++aText;
+            ++bText;
+            --aLen;
+            --bLen;
+        }
 
-            if (bLen > 0)
-            {
-                continue; // B keeps its run
-            }
+        if (aLen <= 0)
+        {
+            aText = nullptr;
+            aLen = 0;
+        }
+        if (bLen <= 0)
+        {
             // The cursor steps past the consumed run.
             bCur = bCur->Next;
-            break; // B's run is dropped
+            bText = nullptr;
+            bLen = 0;
         }
     }
 }
