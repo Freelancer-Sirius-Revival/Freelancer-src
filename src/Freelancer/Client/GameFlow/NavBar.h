@@ -160,7 +160,7 @@ private:
 public:
     std::list<NavBarButton> Buttons;
 private:
-    std::map<std::string, char*> m_INIValues; // values: buffers of at least 0x80 bytes
+    std::map<std::string, std::string> m_INIValues;
     char const* m_DefaultMesh;                // set by Create, not by the ctor
     std::list<std::string> m_RoomControlNames;
     std::list<std::string> m_ButtonControlNames;

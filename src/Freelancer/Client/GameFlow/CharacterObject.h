@@ -14,6 +14,8 @@
 #include "Hotspot.h"
 #include "RoomControl.h"
 
+#include <string>
+
 class DetailSwitchTable;
 struct DeformPartDesc;
 struct GFScriptSequence;
@@ -156,12 +158,9 @@ struct CCharacterObject : CRoomObject
     // One cached part lookup (five of them in m_Parts).
     struct PartCacheEntry
     {
-        PartCacheEntry();
-        ~PartCacheEntry();
-
-        char* Name;          // _strdup'd, freed with free()
-        long Part;           // -1 = not resolved
-        bool Used;
+        std::string Name;
+        long Part = -1;      // -1 = not resolved
+        bool Used = false;
     };
 
     static const int PART_CACHE_ENTRIES = 5;

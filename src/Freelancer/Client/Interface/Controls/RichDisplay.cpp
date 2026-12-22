@@ -372,7 +372,7 @@ void CBaseRichTextWin::RedrawSurface()
 
     // Read the 16-bit DIB back out of the bitmap: deselect it, GetDIBits, reselect it.
     unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
-    unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
+    std::vector<unsigned char> buffer(bufferBytes);
     struct DibInfo
     {
         BITMAPINFOHEADER Header;
@@ -388,14 +388,14 @@ void CBaseRichTextWin::RedrawSurface()
     info.Header.biSizeImage = bufferBytes;
     SelectObject(m_Surface.Dc, m_Surface.PreviousObject);
     int const lines = GetDIBits(m_Surface.Dc, m_Surface.Bitmap, 0,
-                                (UINT)m_Surface.Height, buffer,
+                                (UINT)m_Surface.Height, buffer.data(),
                                 reinterpret_cast<BITMAPINFO*>(&info), 0);
     SelectObject(m_Surface.Dc, m_Surface.Bitmap);
 
     // Every drawn (non-black) pixel gets the A1 bit.
     if (lines != 0)
     {
-        unsigned char* row = buffer;
+        unsigned char* row = buffer.data();
         for (int y = 0; y < m_Surface.Height; ++y)
         {
             unsigned short* const pixels = reinterpret_cast<unsigned short*>(row);
@@ -414,7 +414,7 @@ void CBaseRichTextWin::RedrawSurface()
         unsigned long format = (unsigned long)PixelFormatFromD3D(0);
         PixelFormatFind(&format, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
         Genresult const result = m_Image->SetFromBuffer(
-            buffer, &format, (unsigned long)m_Surface.Width,
+            buffer.data(), &format, (unsigned long)m_Surface.Width,
             (unsigned long)m_Surface.Height, (unsigned long)m_Pitch);
         if (result == 0)
             m_SurfaceDirty = false;
@@ -422,7 +422,6 @@ void CBaseRichTextWin::RedrawSurface()
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                   "Failed to set BigImage from a buffer.\n");
     }
-    operator delete(buffer);
 }
 
 void CBaseRichTextWin::DrawFrameLines()
@@ -858,8 +857,7 @@ void CBaseRichTextWin::RebuildSurface(int width, int height)
         m_Pitch = m_Pitch - (m_Pitch & (DIB_ROW_ALIGNMENT - 1)) + DIB_ROW_ALIGNMENT;
 
     unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
-    unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
-    memset(buffer, 0, bufferBytes);
+    std::vector<unsigned char> buffer(bufferBytes);
 
     // Both A1R5G5B5; results not tested.
     unsigned long dstFormat = (unsigned long)PixelFormatFromD3D(0);
@@ -873,7 +871,7 @@ void CBaseRichTextWin::RebuildSurface(int width, int height)
     desc.ImageSource = nullptr;
     desc.SrcFormat = &srcFormat;
     desc.DstFormat = &dstFormat;
-    desc.Pixels = buffer;
+    desc.Pixels = buffer.data();
     desc.Width = (unsigned long)m_Surface.Width;
     desc.Height = (unsigned long)m_Surface.Height;
     desc.Pitch = (unsigned long)m_Pitch;
@@ -898,7 +896,6 @@ void CBaseRichTextWin::RebuildSurface(int width, int height)
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
               "Failed to create BigImage instance.\n");
     }
-    operator delete(buffer);
     if (instance != nullptr)
     {
         instance->Release();

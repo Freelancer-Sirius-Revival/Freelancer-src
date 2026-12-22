@@ -973,28 +973,23 @@ bool CLoginMgr::AddDirectServer(char const* hostPort)
 {
     if (hostPort == nullptr)
         return false;
-    char* const copy = _strdup(hostPort);
-    if (copy == nullptr)
-        return false;
 
     // No ':' still returns true.
-    char* const colon = strrchr(copy, ':');
+    char const* const colon = strrchr(hostPort, ':');
     if (colon != nullptr)
     {
-        *colon = '\0';
+        std::string const address(hostPort, colon);
         char const* const portText = colon + 1;
         wchar_t host[0x400];
-        mbstowcs(host, copy, _countof(host));
+        mbstowcs(host, address.c_str(), _countof(host));
 
         ServerInfo entry;
         entry.Address.assign(host, wcslen(host));
-        entry.IpAddress = (int)ntohl(inet_addr(copy));
+        entry.IpAddress = (int)ntohl(inet_addr(address.c_str()));
         unsigned const port = (unsigned)MsvcrtAtoi(portText);
         entry.Ports.push_back(port);
         m_DirectServers.push_back(entry);
     }
-
-    free(copy);
     return true;
 }
 

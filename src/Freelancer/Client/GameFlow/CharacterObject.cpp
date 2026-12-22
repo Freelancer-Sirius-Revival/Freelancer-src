@@ -376,22 +376,6 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
 // CCharacterObject
 // ============================================================================================
 
-// Retail: 0x00444060
-CCharacterObject::PartCacheEntry::PartCacheEntry()
-    : Name(nullptr)
-    , Part(-1)
-    , Used(false)
-{
-}
-
-// Retail: 0x00444080
-CCharacterObject::PartCacheEntry::~PartCacheEntry()
-{
-    // The name is freed, not cleared.
-    if (Name != nullptr)
-        free(Name);
-}
-
 // Retail: 0x00443ed0
 CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& desc)
     : CRoomObject(owner)
@@ -1069,15 +1053,13 @@ void CCharacterObject::ResetScriptState(bool release)
 // Retail: 0x00445620
 long CCharacterObject::FindPart(char const* partName)
 {
-    // With no unused entry the hit goes to entry 0. The name is replaced with CRT free /
-    // _strdup, not the MallocStrcpy / MallocStrfree pair.
+    // With no unused entry the hit goes to entry 0.
     int unused = -1;
     int index = 0;
     for (; index < PART_CACHE_ENTRIES; ++index)
     {
         PartCacheEntry const& entry = m_Parts[index];
-        if (entry.Used && entry.Name != nullptr && _stricmp(entry.Name, partName) == 0 &&
-            entry.Part != -1)
+        if (entry.Used && _stricmp(entry.Name.c_str(), partName) == 0 && entry.Part != -1)
             return entry.Part;
         if (unused < 0 && !entry.Used)
             unused = index;
@@ -1091,12 +1073,7 @@ long CCharacterObject::FindPart(char const* partName)
     {
         PartCacheEntry& entry = m_Parts[unused];
         entry.Part = part;
-        if (entry.Name != nullptr)
-        {
-            std::free(entry.Name);
-            entry.Name = nullptr;
-        }
-        entry.Name = _strdup(partName);
+        entry.Name = partName;
         entry.Used = true;
     }
     return part;

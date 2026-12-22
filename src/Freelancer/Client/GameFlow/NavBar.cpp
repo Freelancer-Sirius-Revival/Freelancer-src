@@ -91,8 +91,6 @@ namespace
     // the last one, and the drop of each service tab below the room buttons.
     constexpr float TAB_END_SHIFT = 0.01f;
     constexpr float TAB_DROP = 0.065f;
-    // SetINIValue: the smallest buffer a value gets.
-    constexpr size_t MIN_INI_VALUE_BUFFER = 0x80;
 
     const DecompExtended::Key NAV_BAR_KEYS[] = {
         DecompExtended::Float("Interface", "base_bar_animation_time", &s_AnimSeconds, 0.3f,
@@ -359,10 +357,6 @@ CNavBar::CNavBar()
 CNavBar::~CNavBar()
 {
     DeleteScaledBackground();
-    std::map<std::string, char*>::iterator it;
-    for (it = m_INIValues.begin(); it != m_INIValues.end(); ++it)
-        delete[] it->second;
-    m_INIValues.clear();
 }
 
 // Retail: 0x0043dc40
@@ -877,33 +871,15 @@ intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*param3*/)
 void CNavBar::SaveINI(FILE* file)
 {
     fprintf(file, "[NavBar]\n");
-    std::map<std::string, char*>::iterator it;
-    for (it = m_INIValues.begin(); it != m_INIValues.end(); ++it)
-        fprintf(file, "%s = %s\n", it->first.c_str(), it->second);
+    for (std::pair<std::string const, std::string> const& entry : m_INIValues)
+        fprintf(file, "%s = %s\n", entry.first.c_str(), entry.second.c_str());
     fprintf(file, "\n");
 }
 
 // Retail: 0x0043f060
 bool CNavBar::SetINIValue(char const* name, char const* value)
 {
-    // A missing key gets a new buffer of MIN_INI_VALUE_BUFFER bytes, or of the value's size when
-    // it is longer. A held buffer is replaced when a longer value may not fit it: its size is at
-    // least MIN_INI_VALUE_BUFFER and at least the length of the value it holds.
-    std::string const key(name);
-    size_t const needed = strlen(value) + 1;
-    std::map<std::string, char*>::iterator found = m_INIValues.find(key);
-    if (found == m_INIValues.end())
-    {
-        size_t const size = needed > MIN_INI_VALUE_BUFFER ? needed : MIN_INI_VALUE_BUFFER;
-        char* const buffer = new char[size];
-        found = m_INIValues.insert(std::map<std::string, char*>::value_type(key, buffer)).first;
-    }
-    else if (needed > MIN_INI_VALUE_BUFFER && strlen(found->second) + 1 < needed)
-    {
-        delete[] found->second;
-        found->second = new char[needed];
-    }
-    strcpy(found->second, value);
+    m_INIValues[name] = value;
     return true;
 }
 
@@ -1090,10 +1066,10 @@ NavBarButton* CNavBar::AddButton(unsigned type, bool /*param2*/, bool roomSwitch
 
     // Its mesh from m_INIValues; without an entry the default mesh, and
     // the path the control reports recorded under the hotspot name.
-    std::map<std::string, char*>::iterator found = m_INIValues.find(button->Name);
+    std::map<std::string, std::string>::iterator const found = m_INIValues.find(button->Name);
     if (found != m_INIValues.end())
     {
-        button->Control->SetMesh(found->second, nullptr);
+        button->Control->SetMesh(found->second.c_str(), nullptr);
     }
     else
     {

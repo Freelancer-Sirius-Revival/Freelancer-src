@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <vector>
 #include <wchar.h>
 
@@ -30,10 +31,19 @@ int const ATLAS_SIDE = 256;
 
 // The alpha bit of a 16-bit 5/5/5/1 pixel.
 unsigned const PIXEL_1555_ALPHA = 0x8000u;
+
+// A packed DIB: the header, then its 16-bit pixels.
+struct FontAtlasScratch
+{
+    BITMAPINFOHEADER Header;
+    unsigned short Bits[ATLAS_SIDE * ATLAS_SIDE];
+
+    BITMAPINFO* Info() { return reinterpret_cast<BITMAPINFO*>(&Header); }
+};
+
 HBITMAP s_AtlasBitmap = nullptr;
 HGDIOBJ s_AtlasPrevObj = nullptr;
-unsigned short* s_AtlasBits = nullptr;
-BITMAPINFO* s_AtlasBmi = nullptr;
+std::unique_ptr<FontAtlasScratch> s_AtlasScratch;
 HDC s_AtlasDc = nullptr;
 // Zero until FontAtlasEnsureScratch, their only writer, sets both to 256.
 unsigned s_AtlasMaxW = 0;
@@ -132,17 +142,6 @@ struct AtlasFontSelection
     AtlasFontSelection& operator=(AtlasFontSelection const&) = delete;
 };
 
-// The 0x20028-byte block FontAtlasEnsureScratch mallocs: a packed DIB, the header s_AtlasBmi points at,
-// then the 256 x 256 16-bit pixels (biSizeImage 0x20000) s_AtlasBits points at.
-struct FontAtlasScratch
-{
-    BITMAPINFOHEADER Header;        // +0x00
-    unsigned short Bits[ATLAS_SIDE * ATLAS_SIDE]; // +0x28
-};
-
-static_assert(offsetof(FontAtlasScratch, Bits) == 0x28, "atlas pixels +0x28");
-static_assert(sizeof(FontAtlasScratch) == 0x20028, "atlas scratch 0x20028");
-
 // Whether the widths of the first row and the heights of the first column reach the extents.
 bool GridCovers(FontAtlasPage const* head, unsigned width, unsigned height)
 {
@@ -222,10 +221,10 @@ bool UploadAtlasPage(FontAtlasPage const* page)
 {
     // GetDIBits over the full scratch height.
     SelectObject(s_AtlasDc, s_AtlasPrevObj);
-    GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, s_AtlasMaxH, s_AtlasBits, s_AtlasBmi,
+    GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, s_AtlasMaxH, s_AtlasScratch->Bits, s_AtlasScratch->Info(),
               DIB_RGB_COLORS);
     SelectObject(s_AtlasDc, s_AtlasBitmap);
-    unsigned short const* source = s_AtlasBits;
+    unsigned short const* source = s_AtlasScratch->Bits;
 
     // Only the format is seeded, with PixelFormatFromD3D(D3DFMT_UNKNOWN).
     RpLockedSurface lockOut;
@@ -264,29 +263,24 @@ bool UploadAtlasPage(FontAtlasPage const* page)
 // Retail: 0x00412670
 void FontAtlasEnsureScratch()
 {
-    // The previous objects must already be deleted: there is no lazy latch. Only the header is
-    // zeroed; the pixel area is left as malloc returns it.
+    // The previous GDI objects must already be deleted (FontAtlasReleaseScratch).
     s_AtlasMaxW = ATLAS_SIDE;
     s_AtlasMaxH = ATLAS_SIDE;
 
-    FontAtlasScratch* block = static_cast<FontAtlasScratch*>(std::malloc(sizeof(FontAtlasScratch)));
-    memset(&block->Header, 0, sizeof(block->Header));
-    s_AtlasBmi = reinterpret_cast<BITMAPINFO*>(block);
-    s_AtlasBits = block->Bits;
-
-    BITMAPINFOHEADER& hdr = s_AtlasBmi->bmiHeader;
+    s_AtlasScratch.reset(new FontAtlasScratch());
+    BITMAPINFOHEADER& hdr = s_AtlasScratch->Header;
     hdr.biSize = sizeof(BITMAPINFOHEADER);
     hdr.biWidth = (LONG)s_AtlasMaxW;
     hdr.biHeight = -(LONG)s_AtlasMaxH;
     hdr.biPlanes = 1;
     hdr.biBitCount = 16;
     hdr.biCompression = BI_RGB;
-    hdr.biSizeImage = sizeof(block->Bits);
+    hdr.biSizeImage = sizeof(s_AtlasScratch->Bits);
 
     HDC screen = GetDC(nullptr);
     s_AtlasDc = CreateCompatibleDC(screen);
     s_AtlasBitmap = CreateCompatibleBitmap(screen, (int)s_AtlasMaxW, (int)s_AtlasMaxH);
-    GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, 1, nullptr, s_AtlasBmi, DIB_RGB_COLORS);
+    GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, 1, nullptr, s_AtlasScratch->Info(), DIB_RGB_COLORS);
     ReleaseDC(nullptr, screen);
 
     s_AtlasPrevObj = SelectObject(s_AtlasDc, s_AtlasBitmap);
@@ -313,8 +307,7 @@ void FontDeviceReset()
 
 void FontAtlasReleaseScratch()
 {
-    std::free(s_AtlasBmi);
-    s_AtlasBmi = nullptr;
+    s_AtlasScratch.reset();
     SelectObject(s_AtlasDc, s_AtlasPrevObj);
     DeleteObject(s_AtlasBitmap);
     DeleteDC(s_AtlasDc);
