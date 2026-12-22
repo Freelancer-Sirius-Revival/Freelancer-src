@@ -79,8 +79,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // XYZ distance retains its unrounded squared length; the peeled
-    // tail merge re-evaluates the head's age. Tail is captured after the first callback.
+    // The sphere around the particles: the first, then the last, then those between them.
     // Retail: 0x06232cc0
     Genresult DACOM_API CFXPerpAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -99,7 +98,7 @@ namespace AlchemyImpl
         const PooledParticle* tail = m_InstanceListTail;
         if (head != tail)
         {
-            const float tailInnerTime = (float)((double)head->InvDuration * head->Age);
+            const float tailInnerTime = (float)((double)tail->InvDuration * tail->Age);
             const double tailRadius = ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale;
             BoundingSphere tailSphere;

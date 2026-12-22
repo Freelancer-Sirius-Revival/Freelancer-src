@@ -211,7 +211,7 @@ namespace AlchemyImpl
     } // namespace
 
     // The billboard bounds walk (see CFXBasicAppearance::GetBoundingSphere) over the
-    // particle list with the beam radius, and the peeled tail pass at the first particle's t.
+    // particle list with the beam radius.
     #pragma float_control(except, on, push)
     // Retail: 0x062050c0
     Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(BoundingSphere* outSphere)
@@ -229,9 +229,8 @@ namespace AlchemyImpl
         const PooledParticle* const tail = m_InstanceListTail;
         if (head != tail)
         {
-            // The peeled tail deliberately uses the head's current time again.
-            const double tailAge = LoadAppearanceScalar(head->Age);
-            const float tailTime = static_cast<float>(tailAge * head->InvDuration);
+            const double tailAge = LoadAppearanceScalar(tail->Age);
+            const float tailTime = static_cast<float>(tailAge * tail->InvDuration);
             const float tailPrimary = static_cast<float>(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailTime));
             const double tailFrame = ForwardAppearanceSingleEval(
