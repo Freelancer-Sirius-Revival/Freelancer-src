@@ -53,6 +53,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\common\ConsoleCommands.cpp" />
+    <ClCompile Include="..\common\ConsoleOutput.cpp" />
     <ClCompile Include="ResourceText.cpp" />
     <ClCompile Include="ServerCommands.cpp" />
     <ClCompile Include="MoveCommands.cpp" />
@@ -60,6 +61,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\common\ConsoleCommands.h" />
+    <ClInclude Include="..\common\ConsoleOutput.h" />
     <ClInclude Include="ConsoleServer.h" />
   </ItemGroup>
   <ItemGroup>

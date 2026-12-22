@@ -16,7 +16,6 @@
 
 #include <windows.h>
 
-#include <cstdarg>
 #include <cstdio>
 #include <cwchar>
 
@@ -45,44 +44,6 @@ namespace ConsoleServer
     unsigned int Player()
     {
         return s_Player;
-    }
-
-    void Print(unsigned int colour, wchar_t const* text)
-    {
-        wchar_t logged[0x400];
-        _snwprintf_s(logged, sizeof(logged) / sizeof(logged[0]), _TRUNCATE, L"> %s", text);
-        Log(logged);
-
-        wchar_t const CLOSE[] = L"</TEXT><POP/></RDL>";
-        size_t const capacity = 0x800;
-        wchar_t xml[capacity];
-        swprintf(xml, capacity, L"<RDL><PUSH/><TRA data=\"0x%08x\" mask=\"0xffffff00\"/><TEXT>",
-                 colour);
-        Console::AppendXmlEscaped(xml, capacity - sizeof(CLOSE) / sizeof(CLOSE[0]), text);
-        wcscat(xml, CLOSE);
-        unsigned char rdl[0x1000];
-        unsigned int size = 0;
-        if (s_Host->RdlFromXml(xml, rdl, sizeof(rdl), &size) != 0)
-            s_Host->Server->SendChat(s_Player, 0, rdl, size);
-    }
-
-    void Printf(unsigned int colour, wchar_t const* format, ...)
-    {
-        wchar_t text[0x400];
-        va_list args;
-        va_start(args, format);
-        _vsnwprintf_s(text, sizeof(text) / sizeof(text[0]), _TRUNCATE, format, args);
-        va_end(args);
-        Print(colour, text);
-    }
-
-    void Log(wchar_t const* text)
-    {
-        char line[0x400];
-        if (WideCharToMultiByte(CP_UTF8, 0, text, -1, line, sizeof(line), nullptr, nullptr) == 0)
-            line[0] = '\0';
-        line[sizeof(line) - 1] = '\0';
-        s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, line);
     }
 
     unsigned int NicknameID(wchar_t const* text)
@@ -118,6 +79,12 @@ namespace ConsoleServer
 namespace
 {
     using namespace ConsoleServer;
+
+    // Shows a display list in the chat window of the player whose command runs.
+    void PostToPlayer(void const* rdl, unsigned int size)
+    {
+        s_Host->Server->SendChat(s_Player, 0, rdl, size);
+    }
 
     int __cdecl OnSubmitChat(void* /*context*/, void* args)
     {
@@ -188,6 +155,7 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
         return 0;
     }
     s_Host = host;
+    Console::SetOutput(host, PostToPlayer);
     host->RegisterHook(host->Plugin, DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, 0,
                        OnSubmitChat, nullptr);
     host->RegisterHook(host->Plugin, DECOMP_SERVER_CONNECT, DECOMP_HOOK_AFTER, 0, OnConnect,
@@ -202,6 +170,7 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 void __cdecl DecompPluginDetach(void)
 {
     FreeResourceText();
+    Console::SetOutput(nullptr, nullptr);
     s_Host = nullptr;
     s_Player = 0;
 }

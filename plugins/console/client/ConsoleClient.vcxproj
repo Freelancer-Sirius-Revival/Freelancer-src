@@ -50,11 +50,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\common\ConsoleCommands.cpp" />
+    <ClCompile Include="..\common\ConsoleOutput.cpp" />
     <ClCompile Include="ClientCommands.cpp" />
     <ClCompile Include="ConsoleClient.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\common\ConsoleCommands.h" />
+    <ClInclude Include="..\common\ConsoleOutput.h" />
     <ClInclude Include="ConsoleClient.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -11,9 +11,6 @@
 #include "ConsoleClient.h"
 #include "ConsoleCommands.h"
 
-#include <windows.h>
-
-#include <cstdarg>
 #include <cstdio>
 #include <cwchar>
 
@@ -39,62 +36,11 @@ namespace ConsoleClient
         return *s_Host->Client;
     }
 
-    // Helpers local to this file.
-    namespace
-    {
-        // One line in the chat window: the opening tags, the text, the closing tags.
-        void PostLine(wchar_t const* open, wchar_t const* text)
-        {
-            // The log gets every line, so a run without a screen shows the output.
-            wchar_t logged[0x400];
-            swprintf(logged, sizeof(logged) / sizeof(logged[0]), L"> %s", text);
-            Log(logged);
-
-            wchar_t const CLOSE[] = L"</TEXT><POP/></RDL>";
-            size_t const capacity = 0x800;
-            wchar_t xml[capacity];
-            swprintf(xml, capacity, L"<RDL><PUSH/>%s<TEXT>", open);
-            Console::AppendXmlEscaped(xml, capacity - sizeof(CLOSE) / sizeof(CLOSE[0]), text);
-            wcscat(xml, CLOSE);
-            unsigned char rdl[0x1000];
-            unsigned int size = 0;
-            if (s_Host->RdlFromXml(xml, rdl, sizeof(rdl), &size) != 0)
-                s_Host->Client->PostChat(rdl, size);
-        }
-    } // namespace
-
-    void Print(unsigned int colour, wchar_t const* text)
-    {
-        wchar_t open[64];
-        swprintf(open, sizeof(open) / sizeof(open[0]),
-                 L"<TRA data=\"0x%08x\" mask=\"0xffffff00\"/>", colour);
-        PostLine(open, text);
-    }
-
     void PrintStyled(unsigned short style, wchar_t const* text)
     {
-        wchar_t open[32];
-        swprintf(open, sizeof(open) / sizeof(open[0]), L"<STYLE id=\"%u\"/>", (unsigned int)style);
-        PostLine(open, text);
-    }
-
-    void Printf(unsigned int colour, wchar_t const* format, ...)
-    {
-        wchar_t text[0x400];
-        va_list args;
-        va_start(args, format);
-        _vsnwprintf_s(text, sizeof(text) / sizeof(text[0]), _TRUNCATE, format, args);
-        va_end(args);
-        Print(colour, text);
-    }
-
-    void Log(wchar_t const* text)
-    {
-        char line[0x400];
-        if (WideCharToMultiByte(CP_UTF8, 0, text, -1, line, sizeof(line), nullptr, nullptr) == 0)
-            line[0] = '\0';
-        line[sizeof(line) - 1] = '\0';
-        s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, line);
+        wchar_t tags[32];
+        swprintf(tags, sizeof(tags) / sizeof(tags[0]), L"<STYLE id=\"%u\"/>", (unsigned int)style);
+        Console::PrintTagged(tags, text);
     }
 } // namespace ConsoleClient
 
@@ -191,6 +137,7 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
         return 0;
     }
     s_Host = host;
+    Console::SetOutput(host, host->Client->PostChat);
     host->RegisterHook(host->Plugin, DECOMP_CLIENT_CHAT_SUBMIT, DECOMP_HOOK_BEFORE, 0,
                        OnChatSubmit, nullptr);
     host->RegisterHook(host->Plugin, DECOMP_CLIENT_SESSION_START, DECOMP_HOOK_AFTER, 0,
@@ -206,6 +153,7 @@ void __cdecl DecompPluginDetach(void)
 {
     if (s_Host != nullptr)
         s_Host->Client->SetChatInSinglePlayer(0);
+    Console::SetOutput(nullptr, nullptr);
     s_Host = nullptr;
     s_SinglePlayer = false;
 }

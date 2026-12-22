@@ -5,14 +5,17 @@
 
 #pragma once
 
+#include "ConsoleOutput.h"
 #include "Decomp/PluginClient.h"
 
 namespace ConsoleClient
 {
-    // Text colours of the output, as the display list's TRA data (blue, green, red, flags).
-    const unsigned int COLOUR_INFO = 0x80ffff00;
-    const unsigned int COLOUR_TEXT = 0xffffff00;
-    const unsigned int COLOUR_ERROR = 0x4040ff00;
+    using Console::COLOUR_ERROR;
+    using Console::COLOUR_INFO;
+    using Console::COLOUR_TEXT;
+    using Console::Log;
+    using Console::Print;
+    using Console::Printf;
 
     // The host's tables; valid while the plugin is attached.
     DecompPluginHost const& Host();
@@ -21,12 +24,8 @@ namespace ConsoleClient
     // The chat text style of the universe channel.
     const unsigned short STYLE_CHAT_UNIVERSE = 0xd681;
 
-    // One line in the chat window, in a colour or a registered text style.
-    void Print(unsigned int colour, wchar_t const* text);
+    // One line in the chat window, in a registered text style.
     void PrintStyled(unsigned short style, wchar_t const* text);
-    void Printf(unsigned int colour, wchar_t const* format, ...);
-    // One line in the game's log after "Plugin console: ".
-    void Log(wchar_t const* text);
 
     // A client command: args is the text after the command word (blanks skipped).
     typedef void (*CommandFn)(wchar_t const* args);

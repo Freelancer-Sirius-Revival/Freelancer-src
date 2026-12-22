@@ -5,17 +5,20 @@
 
 #pragma once
 
+#include "ConsoleOutput.h"
 #include "Decomp/PluginServer.h"
 
 #include <cstddef>
 
 namespace ConsoleServer
 {
-    // Text colours of the output, as the display list's TRA data (blue, green, red, flags); the
-    // client part's colours.
-    const unsigned int COLOUR_INFO = 0x80ffff00;
-    const unsigned int COLOUR_TEXT = 0xffffff00;
-    const unsigned int COLOUR_ERROR = 0x4040ff00;
+    using Console::COLOUR_ERROR;
+    using Console::COLOUR_INFO;
+    using Console::COLOUR_TEXT;
+    using Console::Log;
+    using Console::Print;
+    using Console::Printf;
+
     // Reputation colours: friendly, neutral, hostile.
     const unsigned int COLOUR_FRIENDLY = 0x40ff4000;
     const unsigned int COLOUR_NEUTRAL = 0xffffff00;
@@ -27,12 +30,6 @@ namespace ConsoleServer
 
     // The client id of the player whose command runs.
     unsigned int Player();
-
-    // One line in the player's chat window, in a colour; and in the game's log.
-    void Print(unsigned int colour, wchar_t const* text);
-    void Printf(unsigned int colour, wchar_t const* format, ...);
-    // One line in the game's log after "Plugin console: ".
-    void Log(wchar_t const* text);
 
     // A server command: args is the text after the command word (blanks skipped).
     typedef void (*CommandFn)(wchar_t const* args);
