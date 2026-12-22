@@ -397,16 +397,14 @@ namespace AlchemyImpl
         // m_PropertySet changes.
         virtual void OnPropertySetChanged();
 
-        // The particle list is m_InstanceListHead / m_InstanceListTail / the leaf's pool /
-        // m_LiveInstanceCount. These helpers are the list operations the four billboard
-        // appearances (basic, rect, perp, oriented) share.
-        //
-        // SpawnListParticle returns the new particle (the list tail) so perp can seed its
-        // axis.
-        PooledParticle* SpawnListParticle(AppearancePool* pool, const ParticleSpawn* spawn, const float& age,
-                                           const float& duration);
+        // A new particle that is in no list yet; null when the pool has no place for it.
+        PooledParticle* CreateListParticle(AppearancePool* pool, const ParticleSpawn* spawn, float age,
+                                           float duration);
+        // The same, appended to the node's list.
+        PooledParticle* SpawnListParticle(AppearancePool* pool, const ParticleSpawn* spawn, float age,
+                                          float duration);
+        // Returns the next particle.
         PooledParticle* EraseListParticle(AppearancePool* pool, PooledParticle* particle);
-        void EvictOldestListParticle(AppearancePool* pool);
 
         void ReleaseAssociatedFields();
         void DestroyListAppearance(AppearancePool* pool);

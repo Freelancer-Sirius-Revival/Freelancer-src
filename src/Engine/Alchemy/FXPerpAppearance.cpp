@@ -71,20 +71,19 @@ namespace AlchemyImpl
         });
     }
 
-    // CGenericFXObjectBase::SpawnListParticle, then seed the new tail's Axis. A velocity
-    // within about 1.0e-6 (per squared component) of +X gets axis (0, 0, 1); any other
-    // gets (1, 0, 0).
+    // The quad's axis starts as the x axis, or as the z axis for a particle with a velocity of
+    // about (1, 0, 0).
     // Retail: 0x06235db0
     Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        // No particle is spawned from a pool of size 0; the tail is then not the new one.
-        if (SpawnListParticle(&g_PoolPerp, spawn, age, duration) == nullptr)
+        PooledParticle* const particle = SpawnListParticle(&g_PoolPerp, spawn, age, duration);
+        if (particle == nullptr)
             return GR_OK;
         const Vector offset = spawn->Vel - Vector{1.0f, 0.0f, 0.0f};
         const bool alongX = offset.x * offset.x <= PERP_AXIS_PARALLEL_EPSILON &&
                             offset.y * offset.y <= PERP_AXIS_PARALLEL_EPSILON &&
                             offset.z * offset.z <= PERP_AXIS_PARALLEL_EPSILON;
-        static_cast<PooledPerpParticle*>(m_InstanceListTail)->Axis =
+        static_cast<PooledPerpParticle*>(particle)->Axis =
             alongX ? Vector{0.0f, 0.0f, 1.0f} : Vector{1.0f, 0.0f, 0.0f};
         return GR_OK;
     }

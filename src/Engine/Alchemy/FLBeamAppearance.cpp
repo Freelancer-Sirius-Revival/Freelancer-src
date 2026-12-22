@@ -59,31 +59,13 @@ namespace AlchemyImpl
         return new (std::nothrow) CFLBeamAppearance(m_PrimaryIID, m_FactoryName);
     }
 
-    // A full pool evicts its oldest item; the new item is then prepended (unlike the
-    // billboards) and m_RibbonParity toggles. The prepend runs even when the allocation
-    // failed.
+    // The new particle goes to the front of the list.
     // Retail: 0x0620e430
     Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        // A pool of size 0 (FLBeamAppearance.poolSize = 0 in the Alchemy INI) has no particle
-        // to evict or allocate; the spawn is dropped.
-        if (g_PoolBeam.Capacity == 0)
+        PooledParticle* const particle = CreateListParticle(&g_PoolBeam, spawn, age, duration);
+        if (particle == nullptr)
             return GR_OK;
-        if (g_PoolBeam.FreeCount == 0)
-            EvictOldestListParticle(&g_PoolBeam);
-
-        PooledParticle* const particle =
-            static_cast<PooledParticle*>(g_PoolBeam.AllocItem());
-        if (particle != nullptr)
-        {
-            particle->Pos = spawn->Pos;
-            particle->Vel = spawn->Vel;
-            particle->Appearance = this;
-            particle->Age = age;
-            particle->Duration = duration;
-            particle->InvDuration = 1.0f / duration;
-            ++m_LiveInstanceCount;
-        }
         PrependParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         m_RibbonParity = !m_RibbonParity;
         return GR_OK;

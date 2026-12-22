@@ -58,32 +58,13 @@ namespace AlchemyImpl
         });
     }
 
-    // A full pool first evicts the oldest particle; then the spawn, and the tail's
-    // LastViewPos gets the spawn point in camera space (m_ViewXform).
+    // The particle's first streak starts where the last draw's camera sees the spawn point.
     // Retail: 0x06212700
     Genresult DACOM_API CFLDustAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        // A pool of size 0 (FLDustAppearance.poolSize = 0 in the Alchemy INI) has no particle
-        // to evict or allocate; the spawn is dropped.
-        if (g_PoolDust.Capacity == 0)
-            return GR_OK;
-        if (g_PoolDust.FreeCount == 0)
-            EvictOldestListParticle(&g_PoolDust);
-
-        PooledParticle* particle = static_cast<PooledParticle*>(g_PoolDust.AllocItem());
-        if (particle == nullptr)
-            return GR_OK;
-        particle->Pos = spawn->Pos;
-        particle->Vel = spawn->Vel;
-        particle->Appearance = this;
-        particle->Age = age;
-        particle->Duration = duration;
-        particle->InvDuration = 1.0f / duration;
-        ++m_LiveInstanceCount;
-        AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
-
-        Vector* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->LastViewPos;
-        *lastViewPos = TransformPoint(m_ViewXform, spawn->Pos);
+        PooledParticle* const particle = SpawnListParticle(&g_PoolDust, spawn, age, duration);
+        if (particle != nullptr)
+            static_cast<PooledDustParticle*>(particle)->LastViewPos = TransformPoint(m_ViewXform, spawn->Pos);
         return GR_OK;
     }
 

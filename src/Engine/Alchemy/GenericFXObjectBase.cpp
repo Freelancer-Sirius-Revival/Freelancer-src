@@ -545,52 +545,36 @@ namespace AlchemyImpl
         return next;
     }
 
-    // The pool's oldest used link identifies an item whose owner performs the list erase; the caller tests FreeCount.
-    void CGenericFXObjectBase::EvictOldestListParticle(AppearancePool* pool)
+    // A full pool gives up its oldest particle, whichever node it belongs to.
+    PooledParticle* CGenericFXObjectBase::CreateListParticle(AppearancePool* pool, const ParticleSpawn* spawn,
+                                                             float age, float duration)
     {
-        const unsigned long index =
-            (unsigned long)(pool->UsedHead - pool->FreeNodes);
-        PooledParticle* const particle = reinterpret_cast<PooledParticle*>(
-            static_cast<unsigned char*>(pool->Items) + index * pool->Stride);
-        CGenericFXObjectBase* const owner =
-            particle->Appearance;
-        owner->EraseListParticle(pool, particle);
-    }
-
-    // Shared body of the four billboard spawns (basic, rect, perp and oriented), the same
-    // code against each one's own pool. A full pool evicts its oldest used item from that
-    // item's owner's list. 1.0 / duration has no zero check. Returns the new particle, or
-    // nullptr when none is spawned.
-    // Retail: 0x06215f40
-    PooledParticle* CGenericFXObjectBase::SpawnListParticle(AppearancePool* pool,
-                                                             const ParticleSpawn* spawn, const float& age,
-                                                             const float& duration)
-    {
-        // A pool of size 0 (a poolSize of 0 in the Alchemy INI) has no particle to evict or
-        // allocate; the spawn is dropped.
+        // A pool of size 0 (a poolSize of 0 in the Alchemy INI) has no particle to give up or
+        // to allocate.
         if (pool->Capacity == 0)
             return nullptr;
         if (pool->FreeCount == 0)
         {
-            const unsigned long oldestIndex =
-                (unsigned long)(pool->UsedHead - pool->FreeNodes);
-            PooledParticle* oldest = reinterpret_cast<PooledParticle*>(
+            const unsigned long oldestIndex = (unsigned long)(pool->UsedHead - pool->FreeNodes);
+            PooledParticle* const oldest = reinterpret_cast<PooledParticle*>(
                 static_cast<unsigned char*>(pool->Items) + oldestIndex * pool->Stride);
-            CGenericFXObjectBase* oldestOwner =
-                oldest->Appearance;
-            UnlinkParticleNode(&oldestOwner->m_InstanceListHead, &oldestOwner->m_InstanceListTail,
-                               oldest);
-            if (oldestOwner != nullptr)
-                --oldestOwner->m_LiveInstanceCount;
-            ReleaseAppearancePoolItem(pool, oldest);
+            oldest->Appearance->EraseListParticle(pool, oldest);
         }
 
-        PooledParticle* particle = static_cast<PooledParticle*>(pool->AllocItem());
+        PooledParticle* const particle = static_cast<PooledParticle*>(pool->AllocItem());
         if (particle == nullptr)
             return nullptr;
         InitializeListParticle(*particle, this, spawn, age, duration);
         ++m_LiveInstanceCount;
-        AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+        return particle;
+    }
+
+    PooledParticle* CGenericFXObjectBase::SpawnListParticle(AppearancePool* pool, const ParticleSpawn* spawn,
+                                                            float age, float duration)
+    {
+        PooledParticle* const particle = CreateListParticle(pool, spawn, age, duration);
+        if (particle != nullptr)
+            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         return particle;
     }
 
