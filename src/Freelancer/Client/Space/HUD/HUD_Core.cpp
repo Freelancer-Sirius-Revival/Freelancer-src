@@ -314,19 +314,19 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     m_HealthBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                       "HealthBar", "Interface\\hud\\HUD_hullgauge.3db", &healthPos,
                                       nullptr, &barHalf, &zero);
-    m_HealthBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_PLAYER_SHIP_HULL_HEALTH, 0);
+    m_HealthBar->SetToolTipIDs(IDS_TIP_PLAYER_SHIP_HULL_HEALTH);
 
     Vector const shieldPos = {0.005f, -0.366f, -1.0f};
     m_ShieldBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                       "ShieldBar", "Interface\\hud\\HUD_shieldgauge.3db",
                                       &shieldPos, nullptr, &barHalf, &zero);
-    m_ShieldBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_PLAYER_SHIELD_STATUS, 0);
+    m_ShieldBar->SetToolTipIDs(IDS_TIP_PLAYER_SHIELD_STATUS);
 
     Vector const powerPos = {0.005f, -0.355f, -1.0f};
     m_PowerBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                      "PowerBar", "Interface\\hud\\HUD_energygauge.3db", &powerPos,
                                      nullptr, &barHalf, &zero);
-    m_PowerBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_AVAILABLE_POWER, 0);
+    m_PowerBar->SetToolTipIDs(IDS_TIP_AVAILABLE_POWER);
 
     Vector const velocityPos = {0.108f, 0.008f, 0.0f};
     m_VelocityText = CreateTextControl("VelocityText", "Normal", &velocityPos, nullptr, 0.056f,
@@ -560,7 +560,7 @@ void CHUD_Core::Draw()
         m_LastVelocity = speed;
         if (speed > s_SpeedTextMax)
         {
-            m_VelocityText->SetProperty(TEXT_PROP_SET_IDS, IDS_VELOCITY_DASHES, 0);
+            m_VelocityText->SetTextIDs(IDS_VELOCITY_DASHES);
         }
         else
         {
@@ -582,11 +582,11 @@ void CHUD_Core::Draw()
         m_LastThrust = thrust;
         if (thrust < LOW_THRUST_PERCENT)
         {
-            m_ThrustText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
+            m_ThrustText->SetColourOverride(g_NNPaletteRed, true);
         }
         else
         {
-            m_ThrustText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteCyan), 1);
+            m_ThrustText->SetColourOverride(g_NNPaletteCyan, true);
         }
         sprintf(text, "%d%%%%", thrust);
         // "NN%%" prints as "NN%" through the NumberString's own printf.

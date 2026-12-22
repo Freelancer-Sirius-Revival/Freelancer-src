@@ -202,7 +202,7 @@ public:
     char const* GetName() const { return Name; }
     bool HasFlag(Win3DFlags flag) const { return (Flags & flag) != 0; }
     // The active and visible bits set or cleared together in one write of the flags byte.
-    // CWinControl::Show / Hide go through SetProperty(WIN_PROP_HIDE) instead.
+    // CWinControl::Show / Hide go through SetProperty instead.
     void ShowAndActivate() { Flags = (unsigned char)(Flags | WIN3D_ACTIVE | WIN3D_VISIBLE); }
     void HideAndDeactivate() { Flags = (unsigned char)(Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE)); }
     // Sets flag when on, clears it otherwise.

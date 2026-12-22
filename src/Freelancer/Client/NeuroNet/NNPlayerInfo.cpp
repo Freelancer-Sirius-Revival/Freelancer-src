@@ -112,7 +112,7 @@ namespace
 
     void SetScratchText(CWinControl* control)
     {
-        control->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        control->SetText(g_NNTextScratchB);
     }
 
     void SetIntText(CWinControl* control, int value)
@@ -250,12 +250,10 @@ void CNNPlayerInfo::CreateFactionRow(int row)
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             UNFRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
     }
-    // The HUD chrome colour with a third of its alpha, as both of STATIC_PROP_COLOURS's
-    // arguments.
+    // The HUD chrome colour with a third of its alpha.
     ColorRGBA8 colour = g_HUDChromeColorRGBA;
     colour.a = (unsigned char)(colour.a / 3);
-    m_UnfriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&colour),
-                                     reinterpret_cast<uintptr_t>(&colour));
+    m_UnfriendlyBars[row]->SetMeshColours(colour, colour);
 
     sprintf(controlName, "PlayerInfofriendlyBar%d", row);
     {
@@ -264,8 +262,7 @@ void CNNPlayerInfo::CreateFactionRow(int row)
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             FRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
     }
-    m_FriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&colour),
-                                   reinterpret_cast<uintptr_t>(&colour));
+    m_FriendlyBars[row]->SetMeshColours(colour, colour);
 }
 
 void CNNPlayerInfo::CreateStatRows()
@@ -384,7 +381,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 
     CreateStatRows();
 
-    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(-1));
+    m_Scroll->SetScrollRange(0, -1);
     m_FactionCount = 0;
     SetOffset(0.0f, 0.0f, 0.0f);
     SetPosition(&Placement.translation);
@@ -426,7 +423,7 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t param3
                 m_StatHeadings[stat]->ShowAndActivate();
             }
         }
-        m_PlayerStatsTitle->SetProperty(TEXT_PROP_SET_IDS, IDS_STATS, 0);
+        m_PlayerStatsTitle->SetTextIDs(IDS_STATS);
         return 1;
     }
 
@@ -472,7 +469,7 @@ void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
 
     NNPlayerInfoFaction const& faction = m_Factions.data()[index];
 
-    m_FactionNames[row]->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(faction.GroupID), 0);
+    m_FactionNames[row]->SetTextIDs(Reputation::GetName(faction.GroupID));
 
     // The colour by attitude, pulsed for the player's own group.
     ColorRGBA8 colour = {0, 0, 0, 0};
@@ -483,7 +480,7 @@ void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
         NNUIPulseBlendFrom(&pulsed, colour);
         colour = pulsed;
     }
-    m_FactionNames[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+    m_FactionNames[row]->SetColourOverride(colour, true);
 
     HUDReputationBandValue const band = HUDReputationBand(faction.Attitude);
     unsigned captionIDs = IDS_PLAYER_INFO_NEUTRAL;
@@ -491,7 +488,7 @@ void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
         captionIDs = IDS_PLAYER_INFO_FRIENDLY;
     else if (band == REPUTATION_BAND_HOSTILE)
         captionIDs = IDS_PLAYER_INFO_HOSTILE;
-    m_FactionFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, captionIDs, 0);
+    m_FactionFrames[row]->SetToolTipIDs(captionIDs);
 }
 
 // Only HUD draws advance the timer for requesting fresh statistics.
@@ -674,7 +671,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
     }
 
     SortFactions();
-    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_FactionCount - 1));
+    m_Scroll->SetScrollRange(0, m_FactionCount - 1);
 }
 
 // Retail: 0x004a8e80
@@ -688,7 +685,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     if (infoCard == 0)
         return;
 
-    m_PlayerStatsTitle->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(groupID), 0);
+    m_PlayerStatsTitle->SetTextIDs(Reputation::GetName(groupID));
 
     for (int stat = 0; stat < PLAYER_STAT_COUNT; ++stat)
     {

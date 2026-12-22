@@ -438,7 +438,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 
     // The title is not null-tested.
     CharUpperW(g_NNTextScratchB);
-    title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    title->SetText(g_NNTextScratchB);
 
     {
         Vector const position = {0.401f, 0.237f, 0.0f};
@@ -456,7 +456,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
                                          nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT, CBB_FONT_SCALE,
                                          IDS_PRICES, FONT_ALIGN_START, NO_TOOL_TIP,
                                          TEXT_ANCHOR_TOP_LEFT);
-        m_PriceTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_PriceTitle->SetClickable(true);
     }
     {
         Vector const position = {CBB_BASE_X, CBB_TITLE_Y, 0.0f};
@@ -464,7 +464,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
                                         CBB_BASE_WIDTH, CBB_TEXT_HEIGHT, CBB_FONT_SCALE,
                                         IDS_BASE_NAMES, FONT_ALIGN_START, NO_TOOL_TIP,
                                         TEXT_ANCHOR_TOP_LEFT);
-        m_BaseTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_BaseTitle->SetClickable(true);
     }
     {
         Vector const position = {CBB_SYSTEM_X, CBB_TITLE_Y, 0.0f};
@@ -472,7 +472,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
                                           nullptr, CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT,
                                           CBB_FONT_SCALE, IDS_SYSTEM_NAMES, FONT_ALIGN_START,
                                           NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_SystemTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_SystemTitle->SetClickable(true);
     }
     {
         Vector const position = {CBB_BUY_SELL_X, CBB_TITLE_Y, 0.0f};
@@ -480,7 +480,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
                                            nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
                                            CBB_FONT_SCALE, IDS_BASE_SELLS, FONT_ALIGN_START,
                                            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_BuySellTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_BuySellTitle->SetClickable(true);
     }
 
     // 13 lines.
@@ -499,28 +499,28 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         controls.Price = CreateTextControl(
             name, "ItemName", &pricePosition, nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
             CBB_FONT_SCALE, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        controls.Price->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        controls.Price->SetClickable(true);
 
         sprintf(name, "CommodityByBuySellPrice%d", line);
         Vector const buySellPosition = {CBB_BUY_SELL_X, y, 0.0f};
         controls.BuySell = CreateTextControl(
             name, "ItemName", &buySellPosition, nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
             CBB_FONT_SCALE, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        controls.BuySell->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        controls.BuySell->SetClickable(true);
 
         sprintf(name, "CommodityByBaseBase%d", line);
         Vector const basePosition = {CBB_BASE_X, y, 0.0f};
         controls.Base = CreateTextControl(name, "ItemName", &basePosition, nullptr, CBB_BASE_WIDTH,
                                           CBB_TEXT_HEIGHT, CBB_FONT_SCALE, NO_TEXT,
                                           FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        controls.Base->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        controls.Base->SetClickable(true);
 
         sprintf(name, "CommodityByBaseSystem%d", line);
         Vector const systemPosition = {CBB_SYSTEM_X, y, 0.0f};
         controls.System = CreateTextControl(
             name, "ItemName", &systemPosition, nullptr, CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT,
             CBB_FONT_SCALE, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        controls.System->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        controls.System->SetClickable(true);
     }
 
     {
@@ -573,22 +573,14 @@ void CNNCommodityByBase::RefreshRows()
         CommodityByBaseRow const& data = g_CommodityByBaseRows[row];
 
         FormatGroupedNumber(g_NNTextScratchB, data.Price, -1);
-        controls.Price->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        controls.Price->SetText(g_NNTextScratchB);
 
         unsigned const sellsIDs = data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO;
-        controls.BuySell->SetProperty(TEXT_PROP_SET_IDS, sellsIDs, 0);
+        controls.BuySell->SetTextIDs(sellsIDs);
 
-        controls.Base->SetProperty(
-            TEXT_PROP_SET_TEXT,
-            reinterpret_cast<uintptr_t>(
-                CommodityByBaseName(g_CommodityByBaseBaseNames, data.SpaceObjectID)),
-            0);
+        controls.Base->SetText(CommodityByBaseName(g_CommodityByBaseBaseNames, data.SpaceObjectID));
 
-        controls.System->SetProperty(
-            TEXT_PROP_SET_TEXT,
-            reinterpret_cast<uintptr_t>(
-                CommodityByBaseName(g_CommodityByBaseSystemNames, data.SpaceObjectID)),
-            0);
+        controls.System->SetText(CommodityByBaseName(g_CommodityByBaseSystemNames, data.SpaceObjectID));
     }
 
     // The scroll bar is hidden while the rows fit.
@@ -601,7 +593,7 @@ void CNNCommodityByBase::RefreshRows()
     }
     m_Scroll->Enable();
     m_Scroll->Flags |= WIN3D_VISIBLE;
-    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(extra + 2));
+    m_Scroll->SetScrollRange(0, extra + 2);
 }
 
 // A row click opens the base on the nav map. The close button returns to inventory instead.
@@ -703,7 +695,7 @@ void CNNCommodityByBase::Update()
             NNUIPulseBlend(&pulse);
             color = pulse;
         }
-        title->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        title->SetColourOverride(color, true);
     }
 
     // A visible line (tested on its base name) pulses when the mouse is over any of its four
@@ -721,10 +713,10 @@ void CNNCommodityByBase::Update()
             NNUIPulseBlend(&pulse);
             color = pulse;
         }
-        controls.Base->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-        controls.BuySell->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-        controls.Price->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-        controls.System->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        controls.Base->SetColourOverride(color, true);
+        controls.BuySell->SetColourOverride(color, true);
+        controls.Price->SetColourOverride(color, true);
+        controls.System->SetColourOverride(color, true);
     }
 }
 

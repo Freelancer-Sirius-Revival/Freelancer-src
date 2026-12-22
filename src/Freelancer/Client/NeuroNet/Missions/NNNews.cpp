@@ -397,7 +397,7 @@ void CNNNews::LoadNews()
 
     m_ScrollOffset = 0;
     m_Selected = 0;
-    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_NewsCount - 1));
+    m_Scroll->SetScrollRange(0, m_NewsCount - 1);
     ::operator delete(static_cast<void*>(taken));
 }
 
@@ -420,11 +420,11 @@ void CNNNews::RefreshRows()
         char const* path = nullptr;
         int ids = 0;
         NewsIconFor(item.Icon, &path, &ids);
-        m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
-        m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
+        m_HeadlineIcons[row]->SetMesh(path, nullptr);
+        m_IconFrames[row]->SetToolTipIDs(ids);
 
         item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
-        m_Headlines[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+        m_Headlines[row]->SetText(buffer);
 
         // A headline of fewer than two lines (unsigned) moves 0.016 down. For each of Create's
         // five m_HeadlinePositions the double difference rounds to the same float as the extended
@@ -435,11 +435,11 @@ void CNNNews::RefreshRows()
             (m_Headlines[row]->GetFontString())->ChildCount());
         if (lines < 2)
             moved.y = (float)((double)stored->y - SINGLE_LINE_HEADLINE_DROP);
-        m_Headlines[row]->SetProperty(WIN_PROP_OFFSET, PointerArg(&moved), 0);
+        m_Headlines[row]->SetOwnOffset(moved);
 
         bool const selected = index == m_Selected;
-        m_IconFrames[row]->SetProperty(WIN_PROP_LIT, selected, 0);
-        m_HeadlineBoxes[row]->SetProperty(WIN_PROP_LIT, selected, 0);
+        m_IconFrames[row]->SetLit(selected);
+        m_HeadlineBoxes[row]->SetLit(selected);
 
         ++row;
         if (row >= NEWS_ROWS)
@@ -455,9 +455,9 @@ void CNNNews::RefreshRows()
             controls[slot]->Disable();
         for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Hide();
-        m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(m_IconPaths[0]), 0);
-        m_HeadlineBoxes[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        m_Headlines[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        m_HeadlineIcons[row]->SetMesh(m_IconPaths[0], nullptr);
+        m_HeadlineBoxes[row]->SetTextIDs(NO_TEXT);
+        m_Headlines[row]->SetTextIDs(NO_TEXT);
     }
 }
 
@@ -472,7 +472,7 @@ void CNNNews::ShowSelected()
     wchar_t buffer[0x1000];
     NewsBroadcastProperties const& item = m_News[m_Selected];
     item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
-    m_StoryHeadline->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+    m_StoryHeadline->SetText(buffer);
 
     // The item's text as the story.
     item.Text.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
@@ -505,8 +505,8 @@ void CNNNews::ShowSelected()
         char const* path = nullptr;
         int ids = 0;
         NewsIconFor(item.Icon, &path, &ids);
-        m_StoryIcon->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
-        m_StoryIcon->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
+        m_StoryIcon->SetMesh(path, nullptr);
+        m_StoryIcon->SetToolTipIDs(ids);
     }
 }
 
@@ -629,7 +629,6 @@ void CNNNews::TickerShow(int start, float offset)
         } while (count < m_TickerLength);
     }
 
-    // TEXT_PROP_TRIM takes the left trim (offset) and right trim (overhang) as float bits.
     m_TickerView[count] = L'\0';
     float const overhang = (float)(x - limit);
     m_Ticker->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(m_TickerView), 0);
@@ -750,7 +749,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
         // The row's other wire button gets the same message.
         if (param2 != PointerArg(m_IconFrames[row]))
-            m_IconFrames[row]->SetProperty(msg, 0, 0);
+            m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         if (param2 != PointerArg(m_HeadlineBoxes[row]))
             m_HeadlineBoxes[row]->SetProperty(msg, 0, 0);
         return 0;

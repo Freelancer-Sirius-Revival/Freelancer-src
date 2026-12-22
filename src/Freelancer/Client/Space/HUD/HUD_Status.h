@@ -80,7 +80,7 @@ public:
     void SetTarget(IObjRW* newTarget) override;
     // Open (mover, then scaler) or close (scaler, then mover).
     void ToggleExpanded() override;
-    // WIN_PROP_HIDE on the weapon rows and the scroll bar (while m_ShowWeaponList), then on
+    // SetVisible(!hide) on the weapon rows and the scroll bar (while m_ShowWeaponList), then on
     // m_ViewPanel and m_CloseButton.
     void HideExpandedControls(bool hide) override;
 

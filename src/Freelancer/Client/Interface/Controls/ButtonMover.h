@@ -43,7 +43,7 @@ public:
     // Called by Update / Finish when the move completes.
     virtual void OnMoveFinished();
     // Per-control hook with the interpolated position; false lets Update apply it through the
-    // control's SetProperty(WIN_PROP_OFFSET, position, 0).
+    // control's SetOwnOffset(position).
     virtual bool OnMoveStep(CWinControl* control, Vector const* position);
 
     // Append {Start, End, Control}.

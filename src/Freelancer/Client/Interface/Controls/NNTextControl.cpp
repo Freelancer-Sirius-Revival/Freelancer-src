@@ -202,7 +202,7 @@ void CNNTextControl::Init(char const* styleName, Vector const* position, char co
 
     m_Height = height;
     m_Width = width;
-    SetIDs(ids);
+    StoreTextIDs(ids);
     m_Justification = justification;
     m_TextToolTipIDs = textToolTipIDs;
 }
@@ -265,7 +265,7 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
             }
             else if (ini->IsValue("stringID"))
             {
-                SetIDs((unsigned)(long)ini->GetValueFloat(0));
+                StoreTextIDs((unsigned)(long)ini->GetValueFloat(0));
             }
             else if (ini->IsValue("justification"))
             {
@@ -481,7 +481,7 @@ void CNNTextControl::EndTyping()
     --s_TextControlTypingCount;
     if (s_TextControlTypingCount <= 0)
         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-    SetText(m_PendingText);
+    StoreText(m_PendingText);
 }
 
 // The sum of the times is stored as a float but compared (with TEXT_BLINK_SECONDS) at full
@@ -515,7 +515,7 @@ void CNNTextControl::UpdateBlink()
 }
 
 // Retail: 0x0058a5f0
-void CNNTextControl::SetIDs(unsigned ids)
+void CNNTextControl::StoreTextIDs(unsigned ids)
 {
     if (ids != 0)
     {
@@ -527,16 +527,14 @@ void CNNTextControl::SetIDs(unsigned ids)
             temp.assign(L"IDS?");
         else
             temp.assign(buffer, count);
-        m_FontString->SetScale(m_Width, TextDepth(this));
-        m_FontString->SetText(temp.c_str());
+        StoreText(temp.c_str());
         return;
     }
-    m_FontString->SetScale(m_Width, TextDepth(this));
-    m_FontString->SetText(L"");
+    StoreText(L"");
 }
 
 // Retail: 0x0058a530
-void CNNTextControl::SetText(wchar_t const* text)
+void CNNTextControl::StoreText(wchar_t const* text)
 {
     m_FontString->SetScale(m_Width, TextDepth(this));
     m_FontString->SetText(text);
@@ -795,11 +793,10 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         m_Highlighted = param2 != 0;
         return 0;
     case TEXT_PROP_SET_TEXT:
-        m_FontString->SetScale(m_Width, TextDepth(this));
-        m_FontString->SetText(reinterpret_cast<wchar_t const*>(param2));
+        StoreText(reinterpret_cast<wchar_t const*>(param2));
         break;
     case TEXT_PROP_SET_IDS:
-        SetIDs((unsigned)param2);
+        StoreTextIDs((unsigned)param2);
         break;
     case TEXT_PROP_GET_TEXT:
         return reinterpret_cast<intptr_t>(m_FontString->GetText());
@@ -901,7 +898,7 @@ void CNNEditControl::RemoveCursor()
         {
             if (copy.Capacity > (unsigned)(len - 1))
                 copy.Text[len - 1] = L'\0';
-            SetText(copy.Text);
+            StoreText(copy.Text);
         }
     }
     m_CursorShown = false;
@@ -936,7 +933,7 @@ void CNNEditControl::Update()
                 copy.Reserve(len + 2);
                 wcsncpy(&copy.Text[len], EDIT_CURSOR, 1);
                 copy.Text[len + 1] = L'\0';
-                SetText(copy.Text);
+                StoreText(copy.Text);
                 m_CursorShown = true;
                 copy.Free();
             }
@@ -1045,7 +1042,7 @@ void CNNEditControl::EraseLastCharacter()
         {
             if (copy.Capacity > (unsigned)(len - 1))
                 copy.Text[len - 1] = L'\0';
-            SetText(copy.Text);
+            StoreText(copy.Text);
         }
     }
     CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;

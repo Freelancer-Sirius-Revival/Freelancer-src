@@ -221,7 +221,7 @@ private:
     void AddLeadMarker(IObjRW* object, IObjRW* player);
     // The range read-out at point: distance less radius
     // (when radius > 0, not below 0) as "%d M" up to 2000, else "%d.%d K"; m_ReticleRangeText
-    // placed (WIN_PROP_POSITION) and drawn.
+    // placed (SetPosition) and drawn.
     void DrawRangeLabel(float radius, int distance, Vector const* point);
     // The edge arrow of an off-screen contact; isTarget for
     // the player's target.

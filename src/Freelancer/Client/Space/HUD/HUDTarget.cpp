@@ -176,7 +176,7 @@ namespace
     constexpr double FLASH_MIDDLE_BRACKET_SCALE = 1.2;
     constexpr double FLASH_MIDDLE_BRACKET_DIM = 0.5;
 
-    // The milliseconds per character of the name labels' typewriter (TEXT_PROP_TYPEWRITER's
+    // The milliseconds per character of the name labels' typewriter (SetTypewriter's
     // third argument).
     constexpr int NAME_TYPEWRITER_MS = 0x14;
 
@@ -223,7 +223,7 @@ namespace
     void SetPos(CWinControl* control, float x, float y, float z)
     {
         Vector const pos = {x, y, z};
-        control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+        control->SetOwnOffset(pos);
     }
 
     void ClearTargetOf(IObjRW* rw)
@@ -642,20 +642,20 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         BUTTON_FLAG_ACTION, "HudTargetOpen", "interface\\hud\\hud_ShipTarget.3db", nullptr,
         "ui_window_open", nullptr, &m_HomePosition, nullptr, &toggleHalf, IDS_TIP_TARGET_STATUS,
         NO_TOOL_TIP, NO_COMMAND);
-    m_ToggleButton->SetProperty(BUTTON_PROP_SPIN, 1, 0);
+    m_ToggleButton->SetSpin(true);
 
     Vector const shipNamePos = {-0.488f, -0.2f, 0.0f};
     m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
                                    0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_TOP_LEFT);
-    m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+    m_ShipName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
     m_ShipName->SetHomeOffset(shipNamePos);
 
     Vector const subNamePos = {-0.488f, -0.218f, 0.0f};
     m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
                                         0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_TOP_LEFT);
-    m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+    m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
     m_SubtargetName->SetHomeOffset(subNamePos);
 
     Vector const smallHalf = {0.014f, 0.014f, 0.0f};
@@ -740,8 +740,8 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     m_PreviousButton->Hide();
     m_NextButton->Hide();
     m_TradeButton->Hide();
-    m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
-    m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
+    m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
+    m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
 
     {
         CStyleNode style(TEXT_STYLE_NOTICE);
@@ -792,8 +792,8 @@ void CHUDTarget::ToggleExpanded()
         }
 
         m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
-        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+        m_ShipName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
+        m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
         return;
     }
 
@@ -806,16 +806,15 @@ void CHUDTarget::ToggleExpanded()
 }
 
 // Retail: 0x004e1930
-void CHUDTarget::HideExpandedControls(bool hideFlag)
+void CHUDTarget::HideExpandedControls(bool hide)
 {
-    uintptr_t const hide = hideFlag ? 1 : 0;
-    m_ViewPanel->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_SubtargetName->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_CloseButton->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_RankText->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_PreviousButton->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_NextButton->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_ViewPanel->SetVisible(!hide);
+    m_ShipName->SetVisible(!hide);
+    m_SubtargetName->SetVisible(!hide);
+    m_CloseButton->SetVisible(!hide);
+    m_RankText->SetVisible(!hide);
+    m_PreviousButton->SetVisible(!hide);
+    m_NextButton->SetVisible(!hide);
     // The trade button is left to UpdateTradeButton, which shows it only for a player's ship in
     // range, so it does not flash up for one frame when the panel is maximized.
 }
@@ -923,8 +922,8 @@ void CHUDTarget::UpdateLabels()
     }
     m_ShipName->Hide();
     m_SubtargetName->Hide();
-    m_ShipName->SetProperty(TEXT_PROP_SET_IDS, IDS_BLANK, 0);
-    m_SubtargetName->SetProperty(TEXT_PROP_SET_IDS, IDS_BLANK, 0);
+    m_ShipName->SetTextIDs(IDS_BLANK);
+    m_SubtargetName->SetTextIDs(IDS_BLANK);
 
     CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
@@ -933,10 +932,8 @@ void CHUDTarget::UpdateLabels()
     }
     CSimple* const simple = static_cast<CSimple*>(object);
 
-    // WIN_PROP_HIDE takes "hide", so every show below passes !show.
     bool const show =
         m_Expanded && !CButtonMover::IsActive() && !CButtonScaler::IsActive();
-    uintptr_t const hide = show ? 0 : 1;
 
     wchar_t idsText[0x80];
     wchar_t subName[0x100];
@@ -950,8 +947,8 @@ void CHUDTarget::UpdateLabels()
             idsText[0] = 0;
         }
         wcscpy(subName, idsText);
-        m_ShipName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(subName), 0);
-        m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_ShipName->SetText(subName);
+        m_ShipName->SetVisible(show);
         m_SubtargetName->Hide();
         return;
     }
@@ -973,15 +970,15 @@ void CHUDTarget::UpdateLabels()
         {
             label->Offset.y = (float)((double)label->Offset.y - g_PlayerNameDrop);
         }
-        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&label->Offset), 0);
+        label->SetOwnOffset(label->Offset);
     }
 
     // The name line (CAPTION_NAME) with the faction short name.
     HUDWideText caption = {nullptr, 0};
     if (HUDBuildObjectCaption(simple, &caption, CAPTION_NAME, true))
     {
-        m_ShipName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(caption.Text), 0);
-        m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_ShipName->SetText(caption.Text);
+        m_ShipName->SetVisible(show);
         // The flashing sub-target's name, when it has one.
         bool subDone = false;
         if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
@@ -989,8 +986,8 @@ void CHUDTarget::UpdateLabels()
             GetSubTargetName(subName);
             if (subName[0] != 0)
             {
-                m_SubtargetName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(subName), 0);
-                m_SubtargetName->SetProperty(WIN_PROP_HIDE, hide, 0);
+                m_SubtargetName->SetText(subName);
+                m_SubtargetName->SetVisible(show);
                 subDone = true;
             }
         }
@@ -1000,14 +997,14 @@ void CHUDTarget::UpdateLabels()
             // fails, and is shown either way.
             if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, true))
             {
-                m_SubtargetName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(caption.Text), 0);
+                m_SubtargetName->SetText(caption.Text);
             }
-            m_SubtargetName->SetProperty(WIN_PROP_HIDE, hide, 0);
+            m_SubtargetName->SetVisible(show);
         }
     }
     else
     {
-        ShowFallbackLabels(simple, ship, hide);
+        ShowFallbackLabels(simple, ship, show);
     }
 
     if (caption.Text != nullptr)
@@ -1018,7 +1015,7 @@ void CHUDTarget::UpdateLabels()
 
 // The labels of a target without a caption: the pilot's name or else the object's name, and the
 // name of the flashing sub-target or else of the ship's group. ship is simple as a ship, or null.
-void CHUDTarget::ShowFallbackLabels(CSimple* simple, CShip const* ship, uintptr_t hide)
+void CHUDTarget::ShowFallbackLabels(CSimple* simple, CShip const* ship, bool show)
 {
     wchar_t nameText[0x100];
     wchar_t subText[0x100];
@@ -1080,10 +1077,10 @@ void CHUDTarget::ShowFallbackLabels(CSimple* simple, CShip const* ship, uintptr_
             free(pilot.Text);
         }
     }
-    m_ShipName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(nameText), 0);
-    m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_SubtargetName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(subText), 0);
-    m_SubtargetName->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_ShipName->SetText(nameText);
+    m_ShipName->SetVisible(show);
+    m_SubtargetName->SetText(subText);
+    m_SubtargetName->SetVisible(show);
 }
 
 // Refresh the open info and scanner windows for the new target and withdraw any trade.
@@ -1114,11 +1111,11 @@ void CHUDTarget::OnViewObjectChanged()
         {
             ColorRGBA8 colour = {0, 0, 0, 0};
             HUDReputationColor(&colour, WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
-            m_ShipName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-            m_SubtargetName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+            m_ShipName->SetColourOverride(colour, true);
+            m_SubtargetName->SetColourOverride(colour, true);
         }
-        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+        m_ShipName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
+        m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
 
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
 
@@ -1197,7 +1194,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
                     SelectPreviousSubTarget();
                 }
                 UpdateLabels();
-                m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+                m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
                 return 1;
             }
             if (control == reinterpret_cast<uintptr_t>(m_RequestGroupButton))
@@ -1301,8 +1298,7 @@ void CHUDTarget::Update()
     if (CButtonMover::IsActive() || CButtonScaler::IsActive())
     {
         // The toggle is hidden while the close (scaler) runs.
-        uintptr_t const hide = (m_Expanded && !CButtonMover::IsActive()) ? 1 : 0;
-        m_ToggleButton->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_ToggleButton->SetVisible(!m_Expanded || CButtonMover::IsActive());
         CButtonScaler::Update();
         UpdateTradeButton();
         CHUDTargetBase::Update();
@@ -1333,9 +1329,9 @@ void CHUDTarget::Update()
 
     if (m_Mode != m_ShownMode || g_TargetPanelAlwaysWireframe)
     {
-        m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
-        m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
-        m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
+        m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
+        m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
+        m_FormationButton->SetLit(m_Mode == TARGET_PANEL_FORMATION);
     }
 
     // The target was lost while flagged hostile -- post USER_CLOSEST_ENEMY and play
@@ -1363,7 +1359,7 @@ void CHUDTarget::Update()
             m_ContactListButton->ShowAndActivate();
             m_NextEnemyButton->ShowAndActivate();
             m_TargetButton->ShowAndActivate();
-            m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable ? 0 : 1, 0);
+            m_FormationButton->SetVisible(m_FormationAvailable);
             m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         }
         m_ShownMode = m_Mode;
@@ -1405,7 +1401,7 @@ void CHUDTarget::Update()
         if (m_Expanded && changed)
         {
             UpdateLabels();
-            m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+            m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
         }
         UpdateButtons(true);
         return;
@@ -1478,7 +1474,7 @@ void CHUDTarget::UpdateFormationButton()
             formation = formation || IsInLiveGroup(ship);
         }
     }
-    m_FormationButton->SetProperty(WIN_PROP_HIDE, formation ? 0 : 1, 0);
+    m_FormationButton->SetVisible(formation);
     if (!formation && m_Mode == TARGET_PANEL_FORMATION)
     {
         m_Mode = TARGET_PANEL_CONTACT_LIST;
@@ -1538,9 +1534,9 @@ void CHUDTarget::OnMoveFinished()
     // The collapse ended.
     m_Expanded = false;
     SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, false);
-    m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
-    m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
-    m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
+    m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
+    m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
+    m_FormationButton->SetLit(m_Mode == TARGET_PANEL_FORMATION);
     HalfExtents = {0.109f, 0.02f, 0.0f};
     m_HitOffset = {-0.402f, -0.371f, 0.0f};
     m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
@@ -1598,10 +1594,10 @@ void CHUDTarget::OnScaleFinished()
             m_TargetButton->HideAndDeactivate();
         else
             m_TargetButton->ShowAndActivate();
-        m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable ? 0 : 1, 0);
-        m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
-        m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
-        m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
+        m_FormationButton->SetVisible(m_FormationAvailable);
+        m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
+        m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
+        m_FormationButton->SetLit(m_Mode == TARGET_PANEL_FORMATION);
         HalfExtents = {0.131f, 0.117f, 0.0f};
         m_HitOffset = {-0.379f, -0.266f, 0.0f};
         return;
@@ -1742,7 +1738,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
             return true;
         SelectNextSubTarget();
         UpdateLabels();
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+        m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
         return true;
 
     case USER_PREV_SUBTARGET:
@@ -1750,7 +1746,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
             return true;
         SelectPreviousSubTarget();
         UpdateLabels();
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+        m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
         return true;
 
     case USER_CONTACT_LIST:
@@ -1966,8 +1962,8 @@ void CHUDTarget::UpdateButtons(bool full)
         {
             ColorRGBA8 colour = {0, 0, 0, 0};
             HUDReputationColor(&colour, WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
-            m_ShipName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-            m_SubtargetName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+            m_ShipName->SetColourOverride(colour, true);
+            m_SubtargetName->SetColourOverride(colour, true);
         }
         UpdateLabels();
     }
@@ -1979,14 +1975,14 @@ void CHUDTarget::UpdateButtons(bool full)
     {
         // The sub-target arrows: shown for any view with live sub-targets.
         bool const subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
-        uintptr_t const arrowHide = (subTargets && m_Expanded) ? 0 : 1;
+        bool const showArrows = subTargets && m_Expanded;
         if (m_PreviousButton != nullptr)
         {
-            m_PreviousButton->SetProperty(WIN_PROP_HIDE, arrowHide, 0);
+            m_PreviousButton->SetVisible(showArrows);
         }
         if (m_NextButton != nullptr)
         {
-            m_NextButton->SetProperty(WIN_PROP_HIDE, arrowHide, 0);
+            m_NextButton->SetVisible(showArrows);
         }
         UpdateRankLine(viewShip);
     }
@@ -1998,27 +1994,15 @@ void CHUDTarget::UpdateButtons(bool full)
 
     if (m_TractorButton != nullptr)
     {
-        m_TractorButton->SetProperty(WIN_PROP_HIDE, loot ? 0 : 1, 0);
+        m_TractorButton->SetVisible(loot);
     }
 
     if (m_CommButton != nullptr)
     {
         // A player ship: request group, else hail; no ship: neither.
-        bool playerShip = false;
-        uintptr_t commHide = 1;
-        if (viewShip != nullptr)
-        {
-            if (viewShip->IsPlayer())
-            {
-                playerShip = true;
-            }
-            else
-            {
-                commHide = 0;
-            }
-        }
-        m_CommButton->SetProperty(WIN_PROP_HIDE, commHide, 0);
-        m_RequestGroupButton->SetProperty(WIN_PROP_HIDE, playerShip ? 0 : 1, 0);
+        bool const playerShip = viewShip != nullptr && viewShip->IsPlayer();
+        m_CommButton->SetVisible(viewShip != nullptr && !playerShip);
+        m_RequestGroupButton->SetVisible(playerShip);
     }
     UpdateTradeButton();
 }
@@ -2048,7 +2032,7 @@ void CHUDTarget::UpdateRankLine(CShip const* viewShip)
         GetIDsStringWWithRawFallback(IDS_TARGET_LEVEL, RANK_LINE, g_NNTextScratchCapacity);
         swprintf(RANK_SUFFIX, NN_TEXT_SCRATCH_CAPACITY, L" %d", (int)m_Rank);
         wcscat(RANK_LINE, RANK_SUFFIX);
-        m_RankText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(RANK_LINE), 0);
+        m_RankText->SetText(RANK_LINE);
     }
 }
 
@@ -2056,12 +2040,12 @@ void CHUDTarget::UpdateRankLine(CShip const* viewShip)
 // scanner window is open, and close that window when the button goes.
 void CHUDTarget::UpdateScanButton(CShip const* viewShip)
 {
-    bool const hideScan = viewShip == nullptr || !IsInCargoScanRange(WatchedObject(m_ViewObject));
-    m_ScanButton->SetProperty(WIN_PROP_HIDE, hideScan ? 1 : 0, 0);
+    bool const canScan = viewShip != nullptr && IsInCargoScanRange(WatchedObject(m_ViewObject));
+    m_ScanButton->SetVisible(canScan);
     CWin3D* const scannerWindow = Win3DFindByName("NN_Scanner");
     m_ScannerOpen = scannerWindow != nullptr;
-    m_ScanButton->SetProperty(WIN_PROP_LIT, m_ScannerOpen ? 1 : 0, 0);
-    if (scannerWindow != nullptr && hideScan)
+    m_ScanButton->SetLit(m_ScannerOpen);
+    if (scannerWindow != nullptr && !canScan)
     {
         scannerWindow->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
@@ -2098,7 +2082,7 @@ void CHUDTarget::UpdateTradeButton()
     {
         enable = true;
     }
-    m_TradeButton->SetProperty(WIN_PROP_HIDE, enable ? 0 : 1, 0);
+    m_TradeButton->SetVisible(enable);
 }
 
 // Retail: 0x004e3bd0

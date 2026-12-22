@@ -856,7 +856,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
         m_RangeTexts[index] = CreateTextControl(controlName, "HudSmall", &rangePos, nullptr, 0.043f,
                                                 0.015f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        m_RangeTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_RangeTexts[index]->SetClickable(true);
 
         _snprintf(controlName, sizeof(controlName), "ContactListNameText%d", index);
         Vector const namePos = {-0.107f,
@@ -866,7 +866,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                                LABEL_SCALE, ROW_STEP, 0.9f, NO_TEXT,
                                                FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_NameTexts[index]->SetHomeOffset(namePos);
-        m_NameTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_NameTexts[index]->SetClickable(true);
         m_NameTexts[index]->SetMaxLines(1);
     }
 
@@ -914,7 +914,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                       IDS_TIP_ALL, NO_TOOL_TIP, NO_COMMAND);
 
     // The "all" button is hidden in single player.
-    m_AllButton->SetProperty(WIN_PROP_HIDE, SinglePlayer() ? 1u : 0u, 0);
+    m_AllButton->SetVisible(!SinglePlayer());
 
     // The scroll bar (range 0..5, page 8, vertical).
     Vector const scrollPos3 = {-0.267f, -0.234f, -1.0f};
@@ -1935,11 +1935,11 @@ void CHUD_ContactList::Draw()
     }
 
     // The selected filter button is highlighted.
-    m_ImportantButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_IMPORTANT ? 1 : 0, 0);
-    m_ShipsButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_SHIPS ? 1 : 0, 0);
-    m_SolarButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_SOLARS ? 1 : 0, 0);
-    m_AllButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_ALL ? 1 : 0, 0);
-    m_LootButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_LOOT ? 1 : 0, 0);
+    m_ImportantButton->SetLit(m_FilterMode == CONTACT_FILTER_IMPORTANT);
+    m_ShipsButton->SetLit(m_FilterMode == CONTACT_FILTER_SHIPS);
+    m_SolarButton->SetLit(m_FilterMode == CONTACT_FILTER_SOLARS);
+    m_AllButton->SetLit(m_FilterMode == CONTACT_FILTER_ALL);
+    m_LootButton->SetLit(m_FilterMode == CONTACT_FILTER_LOOT);
 
     bool const rebuilt = RebuildWhenDue();
 
@@ -2026,7 +2026,7 @@ void CHUD_ContactList::Draw()
         m_Icons[hidden]->HideAndDeactivate();
     }
 
-    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Contacts.size() - 1));
+    m_Scroll->SetScrollRange(0, (int)m_Contacts.size() - 1);
 
     SwapRowLabels();
     CWinControl::Draw();
@@ -2175,10 +2175,10 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
         }
         nameText->RestoreHomeOffset();
     }
-    nameText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&nameText->Offset), 0);
+    nameText->SetOwnOffset(nameText->Offset);
     if (m_RowLabels[row] == nullptr)
     {
-        m_NameTexts[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(name), 0);
+        m_NameTexts[row]->SetText(name);
     }
 
     bool const target = IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
@@ -2207,7 +2207,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
         PulseRowUnderCursor(row, ray, colour);
     }
     SetRowColour(row, colour);
-    m_Icons[row]->SetProperty(WIN_PROP_TOOL_TIP, CONTACT_TOOLTIP_IDS[entry.Kind], 0);
+    m_Icons[row]->SetToolTipIDs(CONTACT_TOOLTIP_IDS[entry.Kind]);
     return true;
 }
 
@@ -2221,11 +2221,9 @@ void CHUD_ContactList::SetRowIcon(int row, ContactKind kind, IObjRW* obj)
         tile = m_ChatTile;
         path = CONTACT_CHAT_ICON_PATH;
     }
-    char meshPath[0x100];
-    m_Icons[row]->SetProperty(WIN_PROP_GET_MESH_PATH, reinterpret_cast<uintptr_t>(meshPath), sizeof(meshPath));
-    if (strcmp(meshPath, path) != 0)
+    if (strcmp(m_Icons[row]->GetMeshPath(), path) != 0)
     {
-        m_Icons[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(path), 0);
+        m_Icons[row]->SetMesh(path, nullptr);
         m_Icons[row]->MontageTile = tile;
     }
 }
@@ -2246,9 +2244,9 @@ void CHUD_ContactList::PulseRowUnderCursor(int row, Vector const& ray, ColorRGBA
 // Colour the icon, the range and the name of a row.
 void CHUD_ContactList::SetRowColour(int row, ColorRGBA8 const& colour)
 {
-    m_Icons[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-    m_RangeTexts[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-    m_NameTexts[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+    m_Icons[row]->SetColourOverride(colour, true);
+    m_RangeTexts[row]->SetColourOverride(colour, true);
+    m_NameTexts[row]->SetColourOverride(colour, true);
 }
 
 // Truncate to whole metres before choosing units and decimal precision.
@@ -2277,7 +2275,7 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
     }
     else
     {
-        m_RangeTexts[row]->SetProperty(TEXT_PROP_SET_IDS, IDS_RANGE_FAR, 0);
+        m_RangeTexts[row]->SetTextIDs(IDS_RANGE_FAR);
     }
 }
 

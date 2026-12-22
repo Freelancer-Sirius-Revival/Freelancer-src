@@ -86,7 +86,7 @@ namespace
 
     void SetButtonOffset(CUITextMsgButton* button, Vector const* offset)
     {
-        button->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(offset), 0);
+        button->SetOwnOffset(*offset);
     }
 } // namespace
 

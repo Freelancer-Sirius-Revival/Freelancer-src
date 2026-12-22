@@ -181,8 +181,8 @@ void CPageAccountSelect::Update()
             Vector backOffset = {t, 0.0f, 0.0f};
             Vector serverOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
             Vector const lift = {0.0f, t, 0.0f};
-            m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&backOffset), 0);
-            m_SelectServer->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&serverOffset), 0);
+            m_Back->SetOwnOffset(backOffset);
+            m_SelectServer->SetOwnOffset(serverOffset);
             Vector boxPosition;
             Win3DVec3Add(&boxPosition, &m_BoxHome, &lift);
             m_AccountBox->SetPosition(&boxPosition);
@@ -190,8 +190,8 @@ void CPageAccountSelect::Update()
         else
         {
             Vector zeroOffset = {0.0f, 0.0f, 0.0f};
-            m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_SelectServer->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
+            m_Back->SetOwnOffset(zeroOffset);
+            m_SelectServer->SetOwnOffset(zeroOffset);
             m_AccountBox->SetPosition(&m_BoxHome);
             m_Explain->ShowAndActivate();
             m_AccountID->ShowAndActivate();
@@ -214,8 +214,8 @@ void CPageAccountSelect::Update()
         float const t = (float)m_SlideT;
         Vector backOffset = {t, 0.0f, 0.0f};
         Vector serverOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
-        m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&backOffset), 0);
-        m_SelectServer->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&serverOffset), 0);
+        m_Back->SetOwnOffset(backOffset);
+        m_SelectServer->SetOwnOffset(serverOffset);
         Vector boxPosition = {m_BoxHome.x, t + m_BoxHome.y, m_BoxHome.z};
         m_AccountBox->SetPosition(&boxPosition);
 

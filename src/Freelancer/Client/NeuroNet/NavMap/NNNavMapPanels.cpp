@@ -237,7 +237,7 @@ void CNNNavMap::RefreshMissionInfo()
         m_AbortMissionButton->Hide();
         m_AbortMissionText->Hide();
         wcscpy(g_NNTextScratchB, L" ");
-        m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_InfoTitle->SetText(g_NNTextScratchB);
         m_InfoText->Flags &= ~WIN3D_VISIBLE;
 
         RenderDisplayList text;
@@ -255,7 +255,7 @@ void CNNNavMap::RefreshMissionInfo()
 
     // The route's title and text.
     path->Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    m_InfoTitle->SetText(g_NNTextScratchB);
     path->Text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoText->Flags |= WIN3D_VISIBLE;
 
@@ -273,13 +273,11 @@ void CNNNavMap::RefreshMissionInfo()
     }
 
     // The abort button is hidden for routes of kind 7 and 8.
-    bool hideAbort = true;
     BestPath const* const first = BestPathGetFirst();
-    if (first != nullptr && first->MissionType != RM_MISSION_TYPE_SCRIPTED &&
-        first->MissionType != RM_MISSION_TYPE_UNKNOWN_8)
-        hideAbort = false;
-    m_AbortMissionButton->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
-    m_AbortMissionText->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
+    bool const canAbort = first != nullptr && first->MissionType != RM_MISSION_TYPE_SCRIPTED &&
+                          first->MissionType != RM_MISSION_TYPE_UNKNOWN_8;
+    m_AbortMissionButton->SetVisible(canAbort);
+    m_AbortMissionText->SetVisible(canAbort);
 }
 
 // Retail: 0x0049f0e0
@@ -302,7 +300,7 @@ void CNNNavMap::UpdateObjectiveScroll(int count)
     int firstScroll = count - OBJECTIVE_ROWS;
     if (firstScroll < 0)
         firstScroll = 0;
-    m_ObjectiveScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(count - 1));
+    m_ObjectiveScroll->SetScrollRange(0, count - 1);
     if (firstScroll == 0)
         m_ObjectiveScroll->Disable();
     else
@@ -341,11 +339,8 @@ void CNNNavMap::RefreshObjectives()
                 FormatPlayerWaypoint(record);
 
             // The row's text in the idle colour, both shown.
-            m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB),
-                                            0);
-            m_ObjectiveText[row]->SetProperty(WIN_PROP_COLOUR,
-                                            reinterpret_cast<uintptr_t>(&g_NNPaletteCyan),
-                                            1);
+            m_ObjectiveText[row]->SetText(g_NNTextScratchB);
+            m_ObjectiveText[row]->SetColourOverride(g_NNPaletteCyan, true);
             m_ObjectiveText[row]->Show();
             m_MissionObjective[row]->Show();
             ++row;
@@ -391,7 +386,7 @@ void CNNNavMap::RefreshObjectives()
         }
         waypoint->Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_ObjectiveText[row]->SetText(g_NNTextScratchB);
         m_ObjectiveText[row]->Show();
         m_MissionObjective[row]->Show();
         ++row;
@@ -410,11 +405,11 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
     bool const baseList = mode == NAV_MAP_FILTER_BASE_LIST;
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
-        m_BaseTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, baseList, 0);
-        m_BaseSystemTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, baseList, 0);
+        m_BaseTexts[index]->SetClickable(baseList);
+        m_BaseSystemTexts[index]->SetClickable(baseList);
     }
-    m_BaseTitleText->SetProperty(TEXT_PROP_CLICKABLE, baseList, 0);
-    m_SystemTitleText->SetProperty(TEXT_PROP_CLICKABLE, baseList, 0);
+    m_BaseTitleText->SetClickable(baseList);
+    m_SystemTitleText->SetClickable(baseList);
 
     // Leaving the info-card or base-list mode closes the card and brings back
     // what it covered.
@@ -444,13 +439,13 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
 
     // The new mode and the toggles' pressed state.
     g_NavMapFilterMode = mode;
-    m_PhysicalFilter->SetProperty(WIN_PROP_LIT, g_NavMapFilterMode == NAV_MAP_FILTER_PHYSICAL ? 1 : 0, 0);
-    m_PoliticalFilter->SetProperty(WIN_PROP_LIT, g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL ? 1 : 0, 0);
-    m_PatrolFilter->SetProperty(WIN_PROP_LIT, g_NavMapFilterMode == NAV_MAP_FILTER_PATROL ? 1 : 0, 0);
-    m_MissionFilter->SetProperty(WIN_PROP_LIT, g_NavMapFilterMode == NAV_MAP_FILTER_MISSION ? 1 : 0, 0);
-    m_LegendFilter->SetProperty(WIN_PROP_LIT, g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND ? 1 : 0, 0);
-    m_BaseListFilter->SetProperty(WIN_PROP_LIT, g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST ? 1 : 0, 0);
-    m_MineableFilter->SetProperty(WIN_PROP_LIT, g_NavMapFilterMode == NAV_MAP_FILTER_MINEABLE ? 1 : 0, 0);
+    m_PhysicalFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_PHYSICAL);
+    m_PoliticalFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL);
+    m_PatrolFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_PATROL);
+    m_MissionFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_MISSION);
+    m_LegendFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND);
+    m_BaseListFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST);
+    m_MineableFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_MINEABLE);
 
     // The zone filters only in the political / patrol modes.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
@@ -480,7 +475,7 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
     }
 
     // The title (the mode indexes s_NavMapFilterTitleIds unchecked).
-    m_FilterTitle->SetProperty(TEXT_PROP_SET_IDS, (unsigned)s_NavMapFilterTitleIds[g_NavMapFilterMode], 0);
+    m_FilterTitle->SetTextIDs(s_NavMapFilterTitleIds[g_NavMapFilterMode]);
 }
 
 // Collect zone IDs from the best path and fall back to the physical map if none remain.
@@ -508,8 +503,8 @@ void CNNNavMap::RefreshMissionZones()
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || m_Transition)
         return;
 
-    bool const noZones = m_MissionZoneIDs.empty();
-    m_MissionFilter->SetProperty(WIN_PROP_HIDE, noZones, 0);
-    if (noZones && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
+    bool const hasZones = !m_MissionZoneIDs.empty();
+    m_MissionFilter->SetVisible(hasZones);
+    if (!hasZones && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
         SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
 }

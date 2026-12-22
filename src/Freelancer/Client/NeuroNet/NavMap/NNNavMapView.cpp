@@ -195,7 +195,7 @@ void CNNNavMap::PlaceGridLabels()
         }
         label->Show();
         Vector const pos = {x, g_NavMapGridLetterY, 0.0f};
-        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+        label->SetOwnOffset(pos);
     }
 
     // The numbers 1..8 down the left side.
@@ -214,7 +214,7 @@ void CNNNavMap::PlaceGridLabels()
         }
         label->Show();
         Vector const pos = {g_NavMapGridNumberX, y, 0.0f};
-        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+        label->SetOwnOffset(pos);
     }
 }
 
@@ -292,38 +292,37 @@ void CNNNavMap::EnterSystemView()
     m_UniverseButton->Show();
 
     // The row hides with no system or one of the four hidden ones.
-    bool hidden = true;
+    bool showRow = false;
     if (m_CurrentSystem != nullptr)
     {
         unsigned const id = m_CurrentSystem->GetID();
-        hidden = false;
+        showRow = true;
         for (int index = 0; index < SKIPPED_SYSTEMS; ++index)
         {
             if (m_SkipSystemIDs[index] == id)
             {
-                hidden = true;
+                showRow = false;
                 break;
             }
         }
     }
 
-    m_LabelButton->SetProperty(WIN_PROP_HIDE, hidden, 0);
-    m_PhysicalFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
-    m_PoliticalFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
-    m_PatrolFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
-    m_MineableFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    m_LabelButton->SetVisible(showRow);
+    m_PhysicalFilter->SetVisible(showRow);
+    m_PoliticalFilter->SetVisible(showRow);
+    m_PatrolFilter->SetVisible(showRow);
+    m_MineableFilter->SetVisible(showRow);
 
     // The mission filter needs mission zones (a null vector counts as
     // none).
-    bool const noMission = m_MissionZoneIDs.empty() || hidden;
-    m_MissionFilter->SetProperty(WIN_PROP_HIDE, noMission, 0);
+    m_MissionFilter->SetVisible(showRow && !m_MissionZoneIDs.empty());
 
     // The political sub-filters only in the political and patrol modes.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
     {
-        m_NeutralFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
-        m_HostileFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
-        m_FriendlyFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+        m_NeutralFilter->SetVisible(showRow);
+        m_HostileFilter->SetVisible(showRow);
+        m_FriendlyFilter->SetVisible(showRow);
     }
     else
     {
@@ -332,9 +331,9 @@ void CNNNavMap::EnterSystemView()
         m_FriendlyFilter->Hide();
     }
 
-    m_FilterTitle->SetProperty(WIN_PROP_HIDE, hidden, 0);
-    m_LegendFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
-    m_BaseListFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    m_FilterTitle->SetVisible(showRow);
+    m_LegendFilter->SetVisible(showRow);
+    m_BaseListFilter->SetVisible(showRow);
     for (int index = 0; index < FACTION_LABELS; ++index)
         m_FactionLabels[index]->Hide();
 
@@ -424,7 +423,7 @@ void CNNNavMap::EnterUniverseView()
         m_GridLetters[index]->Hide();
     for (int index = 0; index < GRID_LABELS; ++index)
         m_GridNumbers[index]->Hide();
-    m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, IDS_SIRIUS_SECTOR, 0);
+    m_SystemNameText->SetTextIDs(IDS_SIRIUS_SECTOR);
 }
 
 // ----------------------------------------------------------------------------------------

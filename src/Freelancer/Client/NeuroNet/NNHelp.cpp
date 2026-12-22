@@ -838,7 +838,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         IDsIntoOrEmpty(HUDObjectTypeIDs(simple), name, (int)(sizeof(name) / sizeof(name[0])));
         wcscat(g_NNTextScratchB, name);
         CharUpperW(g_NNTextScratchB);
-        m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_Title->SetText(g_NNTextScratchB);
         GetIDsStringWWithRawFallback(IDS_UNKNOWN_NO_FURTHER_DATA_AVAILABLE, g_NNTextScratchB, g_NNTextScratchCapacity);
         AppendScratchB(card);
     }
@@ -849,7 +849,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                        (int)(sizeof(name) / sizeof(name[0])));
         wcscat(g_NNTextScratchB, name);
         CharUpperW(g_NNTextScratchB);
-        m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_Title->SetText(g_NNTextScratchB);
         g_NNTextScratchB[0] = L'\0';
 
         // The pilot (IDS_PILOT).
@@ -881,7 +881,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         // is the contents' good's, or else the contents archetype's ids_info.
         if ((typeBits & OBJ_LOOT) != 0)
         {
-            m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+            m_Title->SetText(g_NNTextScratchB);
             CObject const* const loot = object->Cobject();
             if (loot != nullptr && IsObjectClass(loot, CObject::CLASS_LOOT))
             {

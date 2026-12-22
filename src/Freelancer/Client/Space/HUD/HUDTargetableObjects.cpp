@@ -348,10 +348,9 @@ namespace
         CWinControl* const alert = parent->CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, meshPath, position,
             nullptr, &halfExtents, &zero);
-        uintptr_t const red = reinterpret_cast<uintptr_t>(&g_NNPaletteRed);
-        alert->SetProperty(STATIC_PROP_COLOURS, red, red);
+        alert->SetMeshColours(g_NNPaletteRed, g_NNPaletteRed);
         if (ids != 0)
-            alert->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
+            alert->SetToolTipIDs(ids);
         alert->Hide();
         return alert;
     }
@@ -440,8 +439,8 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
                                            LABEL_WIDTH, 0.03f, 1.0f, IDS_TARGET_RANGE,
                                            FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_ReticleRangeText->Hide();
-    unsigned char const white[4] = {0xff, 0xff, 0xff, 0xff};
-    m_ReticleRangeText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);
+    ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
+    m_ReticleRangeText->SetColourOverride(white, true);
 
     // The four alert icons.
     Vector const missilePos = {0.126f, 0.213f, -0.6f};
@@ -1207,9 +1206,7 @@ void CHUDTargetableObjects::UpdateRadiationAlert()
     {
         m_RadiationBlinkTimer = (float)(radiationTimer - (double)RADIATION_BLINK_SECONDS);
         m_RadiationBlinkOn = !m_RadiationBlinkOn;
-        uintptr_t const hide =
-            (IsHUDRadiationZoneWarningOn() && !m_RadiationBlinkOn) ? 0u : 1u;
-        m_RadiationAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_RadiationAlert->SetVisible(IsHUDRadiationZoneWarningOn() && !m_RadiationBlinkOn);
     }
 }
 
@@ -1702,7 +1699,7 @@ namespace
         CNNTextControl* const text = static_cast<CNNTextControl*>(textControl);
         FontString* const saved = text->GetFontString();
         text->SetFontString(label);
-        text->SetProperty(WIN_PROP_POSITION, reinterpret_cast<uintptr_t>(&point), 0);
+        text->SetPosition(&point);
         text->Draw();
         text->SetFontString(saved);
     }
@@ -2138,7 +2135,7 @@ void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector co
     // SetNumberText: the text goes through a number string as a printf format.
     m_ReticleRangeText->SetNumberText(text);
 
-    m_ReticleRangeText->SetProperty(WIN_PROP_POSITION, reinterpret_cast<uintptr_t>(point), 0);
+    m_ReticleRangeText->SetPosition(point);
     m_ReticleRangeText->Draw();
 }
 

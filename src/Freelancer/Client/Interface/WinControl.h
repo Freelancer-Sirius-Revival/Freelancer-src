@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Common/Graphics/MeshHolder.h"
+#include "Common/ColorRGBA8.h"
 #include "Common/Fonts/IFont.h"
 #include "Win3D.h"
 
@@ -29,21 +30,17 @@ class CShipViewControl;
 class CWireButtonControl;
 class CWireStaticControl;
 
-// The property ids CWinControl's own SetProperty handles. Subclasses add their own ids above 11
-// and pass these down.
+// The property ids CWinControl's own SetProperty handles. Subclasses add their own ids and pass
+// these down. Callers use the typed functions of CWinControl (SetVisible, SetText, ...).
 enum WinControlProperty
 {
     WIN_PROP_HIDE = 1,            // param2 == 1 clears Flags bits 0..1, anything else sets them
     WIN_PROP_DISABLE = 2,         // Flags bit 0 = (param2 == 0)
     WIN_PROP_TOOL_TIP = 3,         // m_ToolTipIDs = param2
-    WIN_PROP_MESH = 4,            // SetMesh(param2, param3)
-    WIN_PROP_POSITION = 5,        // SetPosition(param2)
     WIN_PROP_OFFSET = 6,          // Offset = *param2, the instance re-placed
-    WIN_PROP_GET_OFFSET = 7,       // *param2 = Offset
     WIN_PROP_ORIENTATION = 8,     // the instance's rotation from param2 (9 floats)
     WIN_PROP_FLAG2D2 = 9,         // param2 != 0: the original keeps it in a byte nothing reads
     WIN_PROP_GET_INSTANCE = 10,    // returns the mesh instance
-    WIN_PROP_GET_MESH_PATH = 11,    // strncpy(param2, m_MeshPath, param3)
 };
 
 // The text property ids only CNNTextControl's SetProperty (NNTextControl.cpp) and
@@ -336,13 +333,103 @@ public:
     // depending on msg.
     virtual intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3);
 
-    // WIN_PROP_HIDE / WIN_PROP_DISABLE with param2 = 1 or 0 and param3 = 0, through SetProperty;
-    // the result is not used. A caller that passes a variable for param2 keeps SetProperty:
-    // CWinControl's own case shows the control for any param2 other than 1, not only for 0.
-    void Hide() { SetProperty(WIN_PROP_HIDE, 1, 0); }
-    void Show() { SetProperty(WIN_PROP_HIDE, 0, 0); }
-    void Disable() { SetProperty(WIN_PROP_DISABLE, 1, 0); }
-    void Enable() { SetProperty(WIN_PROP_DISABLE, 0, 0); }
+    // --- Properties ---
+    // Each function sets or reads one property through SetProperty. A control without that
+    // property ignores the call.
+    //
+    // All controls:
+    void SetVisible(bool visible) { SetProperty(WIN_PROP_HIDE, visible ? 0 : 1, 0); }
+    void Show() { SetVisible(true); }
+    void Hide() { SetVisible(false); }
+    void SetEnabled(bool enabled) { SetProperty(WIN_PROP_DISABLE, enabled ? 0 : 1, 0); }
+    void Enable() { SetEnabled(true); }
+    void Disable() { SetEnabled(false); }
+    void SetToolTipIDs(int ids) { SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0); }
+    // Moves this control alone; SetOffset moves the children too.
+    void SetOwnOffset(Vector const& offset)
+    {
+        SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    }
+
+    // Buttons, wire boxes and texts. The colour replaces the control's own while on is set.
+    void SetLit(bool lit) { SetProperty(WIN_PROP_LIT, lit, 0); }
+    void SetBlink(bool blink) { SetProperty(WIN_PROP_BLINK, blink, 0); }
+    void SetColourOverride(ColorRGBA8 const& colour, bool on)
+    {
+        SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), on);
+    }
+
+    // Buttons and wire boxes. Highlighted is the look under the cursor.
+    void SetHighlighted(bool highlighted)
+    {
+        SetProperty(highlighted ? WIN_NOTIFY_HIGHLIGHT : WIN_NOTIFY_UNHIGHLIGHT, 0, 0);
+    }
+    void SetDrawInactive(bool draw) { SetProperty(WIN_PROP_DRAW_INACTIVE, draw, 0); }
+
+    // Buttons.
+    void SetGlow(bool glow) { SetProperty(BUTTON_PROP_GLOW, glow, 0); }
+    void SetSpin(bool spin) { SetProperty(BUTTON_PROP_SPIN, spin, 0); }
+
+    // Toggle buttons. The second state shows the second mesh.
+    void SetSecondState(bool second) { SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, second ? 0 : 1, 0); }
+    bool IsInSecondState()
+    {
+        bool second = false;
+        SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&second), 0);
+        return second;
+    }
+
+    // Texts and edit controls.
+    void SetText(wchar_t const* text)
+    {
+        SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+    }
+    void SetTextIDs(unsigned ids) { SetProperty(TEXT_PROP_SET_IDS, ids, 0); }
+    void SetClickable(bool clickable) { SetProperty(TEXT_PROP_CLICKABLE, clickable, 0); }
+
+    // Edit controls. A maxLength of 0 keeps the previous limit.
+    void AllowEditing(int maxLength) { SetProperty(EDIT_PROP_EDITABLE, 1, (uintptr_t)maxLength); }
+    void StopEditing() { SetProperty(EDIT_PROP_EDITABLE, 0, 0); }
+    void SetDigitsOnly(bool digitsOnly) { SetProperty(EDIT_PROP_DIGITS_ONLY, digitsOnly, 0); }
+
+    // Scroll bars.
+    void SetScrollRange(int minimum, int maximum)
+    {
+        SetProperty(SCROLL_PROP_SET_RANGE, (uintptr_t)minimum, (uintptr_t)maximum);
+    }
+    void SetScrollValue(int value) { SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)value, 0); }
+
+    // Static controls: the flags NO_MESH_RENDER, NO_WIRE_RENDER, NO_Z_ENABLE and NO_COLORING.
+    // Cargo bars: NO_WIRE_RENDER leaves out the border. The other flags are ignored.
+    void SetRenderFlags(StaticControlFlags flags)
+    {
+        SetProperty(WIN_PROP_RENDER_FLAGS,
+                    ((flags & STATIC_FLAG_NO_MESH_RENDER) != 0 ? RENDER_ARG_NO_MESH_RENDER : 0) |
+                        ((flags & STATIC_FLAG_NO_WIRE_RENDER) != 0 ? RENDER_ARG_NO_WIRE_RENDER : 0),
+                    ((flags & STATIC_FLAG_NO_Z_ENABLE) != 0 ? RENDER_ARG_NO_Z_ENABLE : 0) |
+                        ((flags & STATIC_FLAG_NO_COLORING) != 0 ? RENDER_ARG_NO_COLORING : 0));
+    }
+    // Static controls: the colours of the mesh and of its wires.
+    void SetMeshColours(ColorRGBA8 const& mesh, ColorRGBA8 const& wire)
+    {
+        SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&mesh),
+                    reinterpret_cast<uintptr_t>(&wire));
+    }
+    // Static controls: releases the mesh instance and shows none.
+    void ClearMesh() { SetProperty(STATIC_PROP_SET_INSTANCE, (uintptr_t)INVALID_INSTANCE_INDEX, 0); }
+
+    // Cargo bars.
+    void SetBarFill(int capacity, int used)
+    {
+        SetProperty(BAR_PROP_FILL, (uintptr_t)capacity, (uintptr_t)used);
+    }
+    void SetBarColour(ColorRGBA8 const& colour) { SetProperty(BAR_PROP_COLOUR, PackRGBA(colour), 0); }
+
+    // The NeuroNet panels that CNavBar closes.
+    void CloseFromOutside() { SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE, 0, 0); }
+
+    // SetOffset, then the control and its children placed again at its present position.
+    void PlaceAtOffset(Vector const& offset);
 
     virtual void AddAttachOffset(Vector const* delta);
     virtual bool NameEquals(char const* otherName);
@@ -352,8 +439,7 @@ public:
     // two HUD draws call it directly.
     void DrawStaticMesh();
 
-    // Every child that answers AsWinControl gets SetProperty(WIN_PROP_HIDE, hide, 0); then this
-    // control's own Flags: hide clears bits 0..1, otherwise sets them.
+    // SetVisible(!hide) on every child that is a CWinControl, then this control's own two flags.
     void SetHiddenWithChildren(bool hide);
 
     // --- Child construction (WinControlChildren.cpp) ---
@@ -531,6 +617,7 @@ public:
         char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
         char const* thumbMesh, Vector const* thumbOffset0, Vector const* thumbOffset1,
         char const* thumbHP0, char const* thumbHP1, Vector const* thumbMouse,
+    char const* GetMeshPath() const { return m_MeshPath; }
         bool thumbNoMeshRender, int minRange, int maxRange, int pageSize,
         bool sliderBehavior, bool noZEnableArg);
 
@@ -542,7 +629,6 @@ public:
     void HalfExtentsFromMesh() { WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); }
     Vector const& GetHitOffset() const { return m_HitOffset; }
     int GetToolTipIDs() const { return m_ToolTipIDs; }
-    void SetToolTipIDs(int value) { m_ToolTipIDs = value; }
     // Copies path into the mesh path without loading it.
     void SetMeshPath(char const* path) { strcpy(m_MeshPath, path); }
     bool IsCaptured() const { return m_Captured; }

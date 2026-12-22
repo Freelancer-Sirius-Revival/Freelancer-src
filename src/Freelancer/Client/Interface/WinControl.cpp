@@ -140,7 +140,7 @@ bool CWinControl::HitTest(Vector const* ray)
         }
     }
 
-    if (m_ToolTipIDs != 0 && HasFlag(WIN3D_ACTIVE) && HasFlag(WIN3D_VISIBLE))
+    if (HasFlag(WIN3D_ACTIVE) && HasFlag(WIN3D_VISIBLE))
         ShowToolTip();
     return hit;
 }
@@ -232,7 +232,7 @@ void CWinControl::SetHiddenWithChildren(bool hide)
         CWinControl* const asControl = child->AsWinControl();
         if (asControl != nullptr)
         {
-            asControl->SetProperty(WIN_PROP_HIDE, hide ? 1u : 0u, 0);
+            asControl->SetVisible(!hide);
         }
     }
     if (hide)
@@ -540,9 +540,9 @@ void CWinControl::GetAttachPosition(Vector* outPosition)
 
 // WIN_PROP_OFFSET moves the mesh without applying SetOffset's delta to the children.
 // Retail: 0x005a13c0
-intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t /*param3*/)
 {
-    // The WinControlProperty ids 1..11; any other id answers 0.
+    // The WinControlProperty ids; any other id answers 0.
     switch (msg)
     {
     case WIN_PROP_HIDE:
@@ -556,12 +556,6 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 1;
     case WIN_PROP_TOOL_TIP:
         m_ToolTipIDs = (int)param2;
-        return 1;
-    case WIN_PROP_MESH:
-        SetMesh(reinterpret_cast<char const*>(param2), reinterpret_cast<char const*>(param3));
-        return 1;
-    case WIN_PROP_POSITION:
-        SetPosition(reinterpret_cast<Vector const*>(param2));
         return 1;
     case WIN_PROP_OFFSET:
     {
@@ -583,11 +577,6 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
         return 0;
     }
-    case WIN_PROP_GET_OFFSET:
-    {
-        *reinterpret_cast<Vector*>(param2) = Offset;
-        return 0;
-    }
     case WIN_PROP_ORIENTATION:
         if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
         {
@@ -604,9 +593,6 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 1;
     case WIN_PROP_GET_INSTANCE:
         return (intptr_t)m_MeshHolder.EngineInstance;
-    case WIN_PROP_GET_MESH_PATH:
-        strncpy(reinterpret_cast<char*>(param2), m_MeshPath, (size_t)param3);
-        return 0;
     default:
         return 0;
     }

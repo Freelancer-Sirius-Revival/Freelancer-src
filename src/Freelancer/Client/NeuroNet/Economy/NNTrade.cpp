@@ -113,11 +113,6 @@ namespace
     // What an unlimited (Archetype::CARGO_LIMIT_UNLIMITED) nanobot / battery limit becomes.
     int const UNLIMITED_CONSUMABLES = 50000000;
 
-    uintptr_t PointerArg(void const* pointer)
-    {
-        return reinterpret_cast<uintptr_t>(pointer);
-    }
-
     // The trade window passes the result to SetTextColour.
     // Retail: 0x004a1ad0
     ColorRGBA8 TradeColour(unsigned char red, unsigned char green, unsigned char blue,
@@ -139,7 +134,7 @@ namespace
         int range = (int)list->Items.Count() - list->VisibleRows;
         if (range < 0)
             range = 0;
-        list->ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
+        list->ScrollBar->SetScrollRange(0, range);
         list->Refresh();
     }
 
@@ -436,8 +431,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_TargetName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_target_name",
                                      0.415f, 0.039f, 2.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
-    m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterName()), 0);
-    m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(TARGET_NAME_PLACEHOLDER), 0);
+    m_PlayerName->SetText(GetPlayerCharacterName());
+    m_TargetName->SetText(TARGET_NAME_PLACEHOLDER);
 
     // The two "accepted" texts start as red "not accepted".
     FormatTradeWidgetName("PlayerAcceptedText");
@@ -448,9 +443,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_TargetAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
                                              "hp_target_accepted", 0.415f, 0.029f, 1.5f, NO_TEXT,
                                              FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_NOT_ACCEPTED, 0);
+    m_PlayerAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
     m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
-    m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_NOT_ACCEPTED, 0);
+    m_TargetAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
     m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
 
     // The player's full cargo bar, its half extents from the mesh.
@@ -788,7 +783,7 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
     m_QuantityTyped = true;
     if (handled)
     {
-        m_QuantityBar->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_Quantity, 0);
+        m_QuantityBar->SetScrollValue(m_Quantity);
         SetQuantity(m_Quantity);
     }
     return handled;
@@ -836,7 +831,7 @@ void CNNTrade::SetQuantity(int newQuantity)
         group = 0;
     }
 
-    m_QuantityText->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(out), 0);
+    m_QuantityText->SetText(out);
     m_Quantity = newQuantity;
 }
 
@@ -1019,10 +1014,10 @@ void CNNTrade::SetMode(NNTradePanel newMode)
     }
 
     // Start at the most; the title says which way it goes.
-    m_QuantityBar->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)most, 0);
+    m_QuantityBar->SetScrollValue(most);
     SetQuantity(most);
     unsigned const title = fromPlayer ? IDS_ADD_TO_OFFER : IDS_ADJUST_OFFER;
-    m_QuantityTitle->SetProperty(TEXT_PROP_SET_IDS, title, 0);
+    m_QuantityTitle->SetTextIDs(title);
 
     // Nothing fits: the voice line and back to browsing.
     if (most >= 1)
@@ -1140,7 +1135,7 @@ void CNNTrade::SetTarget(unsigned objectID)
     Archetype::CShipArchetype const* const shipArch = ship->Shiparch();
     m_TargetHoldSize = shipArch->HoldSize;
     m_TargetCargoUsed = m_TargetHoldSize - ship->GetCargoHoldRemaining();
-    m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(ship->GetPilotName()), 0);
+    m_TargetName->SetText(ship->GetPilotName());
     m_TargetNanobotLimit = shipArch->NanobotLimit;
     if (m_TargetNanobotLimit == Archetype::CARGO_LIMIT_UNLIMITED)
         m_TargetNanobotLimit = UNLIMITED_CONSUMABLES;
@@ -1157,12 +1152,12 @@ void CNNTrade::SetTargetAccepted(bool accepted)
     // Green for accepted, red otherwise. Both use alpha 0xc0.
     if (accepted)
     {
-        m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_ACCEPTED, 0);
+        m_TargetAcceptedText->SetTextIDs(IDS_TRADE_ACCEPTED);
         m_TargetAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
     }
     else
     {
-        m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_NOT_ACCEPTED, 0);
+        m_TargetAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
         m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
     }
 }
@@ -1173,12 +1168,12 @@ void CNNTrade::SetPlayerAccepted(bool accepted)
     // SetTargetAccepted's body on m_PlayerAcceptedText.
     if (accepted)
     {
-        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_ACCEPTED, 0);
+        m_PlayerAcceptedText->SetTextIDs(IDS_TRADE_ACCEPTED);
         m_PlayerAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
     }
     else
     {
-        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_NOT_ACCEPTED, 0);
+        m_PlayerAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
         m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
     }
 }
@@ -1208,17 +1203,16 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
     {
         list->SelectMode = show;
         list->Refresh();
-        bool const hide = !show;
-        m_PlayerCardFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
-        m_PlayerCardClose->SetProperty(WIN_PROP_HIDE, hide, 0);
-        m_PlayerCardModel->SetProperty(WIN_PROP_HIDE, hide, 0);
-        m_PlayerCardTitle->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_PlayerCardFrame->SetVisible(show);
+        m_PlayerCardClose->SetVisible(show);
+        m_PlayerCardModel->SetVisible(show);
+        m_PlayerCardTitle->SetVisible(show);
         if (show)
         {
             if (mesh.Value != nullptr)
                 m_PlayerCardModel->LoadMesh(mesh.Value, material.Value, false,
                                           false);
-            m_PlayerCardTitle->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
+            m_PlayerCardTitle->SetTextIDs(idsName);
             RenderDisplayList card;
             {
                 CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
@@ -1242,15 +1236,14 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
         // testing the mesh.
         list->SelectMode = show;
         list->Refresh();
-        bool const hide = !show;
-        m_TargetCardFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
-        m_TargetCardClose->SetProperty(WIN_PROP_HIDE, hide, 0);
-        m_TargetCardModel->SetProperty(WIN_PROP_HIDE, hide, 0);
-        m_TargetCardTitle->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_TargetCardFrame->SetVisible(show);
+        m_TargetCardClose->SetVisible(show);
+        m_TargetCardModel->SetVisible(show);
+        m_TargetCardTitle->SetVisible(show);
         if (show)
         {
             m_TargetCardModel->LoadMesh(mesh.Value, material.Value, false, false);
-            m_TargetCardTitle->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
+            m_TargetCardTitle->SetTextIDs(idsName);
             RenderDisplayList card;
             {
                 CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);

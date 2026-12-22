@@ -107,11 +107,6 @@ namespace
 
     DecompExtended::Registration s_ShipDealerKeysRegistration(SHIP_DEALER_KEYS);
 
-    uintptr_t PointerArg(void const* pointer)
-    {
-        return reinterpret_cast<uintptr_t>(pointer);
-    }
-
     // Applied to m_WelcomeText / m_WelcomeHelp / m_ErrorHelp after they are created: the label's
     // font string goes multi-line and drops its layout, unless it already is.
     void MakeMultiLine(CWinControl* control)
@@ -274,7 +269,7 @@ void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned 
                                               NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         wchar_t priceText[0x100];
         FormatGroupedNumber(priceText, price, -1);
-        m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
+        m_ShipPrices[row]->SetText(priceText);
     }
 
     m_RowPrices[row] = price;
@@ -360,7 +355,7 @@ void CNNShipTrader::CreateCurrentShipControls()
         IDS_BLANK, FONT_ALIGN_END, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     wchar_t valueText[0x100];
     FormatGroupedNumber(valueText, shipValue, -1);
-    priceControl->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(valueText), 0);
+    priceControl->SetText(valueText);
 }
 
 // Price the first three packages, including addons. The player can trade in both hull and loadout.
@@ -464,7 +459,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                                          TEXT_ANCHOR_CENTER);
         wchar_t cashText[0x100];
         FormatGroupedNumber(cashText, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR);
-        m_PlayerCash->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(cashText), 0);
+        m_PlayerCash->SetText(cashText);
     }
 
     // The title (not kept).
@@ -524,7 +519,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, (int)_countof(format) - 1);
         swprintf(title, _countof(title), format, baseName, dealer);
         CharUpperW(title);
-        m_WelcomeText->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(title), 0);
+        m_WelcomeText->SetText(title);
     }
 
     {
@@ -534,8 +529,8 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_ErrorHelp->Hide();
         MakeMultiLine(m_ErrorHelp);
-        unsigned char const white[4] = {0xff, 0xff, 0xff, 0xff};
-        m_ErrorHelp->SetProperty(WIN_PROP_COLOUR, PointerArg(white), 1);
+        ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
+        m_ErrorHelp->SetColourOverride(white, true);
     }
 
     // What the player is worth: cash, loadout and ship at this market.
@@ -629,25 +624,24 @@ void CNNShipTrader::RefreshRows()
         }
     }
 
-    // A locked row is drawn dimmed (WIN_PROP_COLOUR's b).
+    // A locked row is drawn dimmed.
     wchar_t priceText[0x100];
     for (int row = 0; row < m_RowCount; ++row)
     {
-        m_ShipMeshes[row]->SetProperty(WIN_PROP_MESH, PointerArg(m_RowMeshPaths[row]), 0);
-        m_ShipNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)m_RowNameIDs[row], 0);
-        m_RowClassTexts[row]->SetProperty(
-            TEXT_PROP_SET_IDS, (uintptr_t)s_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
+        m_ShipMeshes[row]->SetMesh(m_RowMeshPaths[row], nullptr);
+        m_ShipNames[row]->SetTextIDs(m_RowNameIDs[row]);
+        m_RowClassTexts[row]->SetTextIDs(s_ShipTraderClassIDs[m_RowShipClasses[row]]);
         FormatGroupedNumber(priceText, m_RowPrices[row], -1);
-        m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
+        m_ShipPrices[row]->SetText(priceText);
 
         bool const locked = m_RowStatus[row] != SHIP_ROW_BUYABLE;
-        unsigned char const frameColor[4] = {0x80, 0x80, 0x80, 0xff};
-        m_NameFrames[row]->SetProperty(WIN_PROP_COLOUR, PointerArg(frameColor), locked);
-        m_NameIconFrames[row]->SetProperty(WIN_PROP_COLOUR, PointerArg(frameColor), locked);
-        unsigned char const textColor[4] = {0xc0, 0xc0, 0xc0, 0xff};
-        m_ShipNames[row]->SetProperty(WIN_PROP_COLOUR, PointerArg(textColor), locked);
-        m_RowClassTexts[row]->SetProperty(WIN_PROP_COLOUR, PointerArg(textColor), locked);
-        m_ShipPrices[row]->SetProperty(WIN_PROP_COLOUR, PointerArg(textColor), locked);
+        ColorRGBA8 const frameColor = {0x80, 0x80, 0x80, 0xff};
+        m_NameFrames[row]->SetColourOverride(frameColor, locked);
+        m_NameIconFrames[row]->SetColourOverride(frameColor, locked);
+        ColorRGBA8 const textColor = {0xc0, 0xc0, 0xc0, 0xff};
+        m_ShipNames[row]->SetColourOverride(textColor, locked);
+        m_RowClassTexts[row]->SetColourOverride(textColor, locked);
+        m_ShipPrices[row]->SetColourOverride(textColor, locked);
     }
 }
 
@@ -791,25 +785,25 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     {
         // Hover in / out. The row's other frame (or the current ship's other frame) gets the
         // same message; a row updates m_Hovered (row / NO_ROW).
-        int const property = msg;
+        bool const highlighted = msg == WIN_NOTIFY_HIGHLIGHT;
         if (sender == m_CurrentShipButton)
         {
-            m_CurrentShipFrame->SetProperty(property, 0, 0);
+            m_CurrentShipFrame->SetHighlighted(highlighted);
             return 0;
         }
         if (sender == m_CurrentShipFrame)
         {
-            m_CurrentShipButton->SetProperty(property, 0, 0);
+            m_CurrentShipButton->SetHighlighted(highlighted);
             return 0;
         }
         int const row = FindRow(sender);
         if (row == NO_ROW)
             return 0;
         if (sender != m_NameFrames[row])
-            m_NameFrames[row]->SetProperty(property, 0, 0);
+            m_NameFrames[row]->SetHighlighted(highlighted);
         if (sender != m_NameIconFrames[row])
-            m_NameIconFrames[row]->SetProperty(property, 0, 0);
-        m_Hovered = msg == WIN_NOTIFY_HIGHLIGHT ? row : NO_ROW;
+            m_NameIconFrames[row]->SetHighlighted(highlighted);
+        m_Hovered = highlighted ? row : NO_ROW;
         return 0;
     }
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
@@ -877,7 +871,7 @@ void CNNShipTrader::UpdateBuyControls()
         // IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the required rank level.
         GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity);
         swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, m_RowRequiredLevels[m_Selected]);
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_NNTextScratchB), 0);
+        m_ErrorHelp->SetText(g_NNTextScratchB);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();
@@ -892,7 +886,7 @@ void CNNShipTrader::UpdateBuyControls()
                                          ClientMarketGetMinRep(market, m_RowGoodIDs[m_Selected]));
         }
         else
-            m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, (unsigned)g_ReputationTooLowIDs, 0);
+            m_ErrorHelp->SetTextIDs(g_ReputationTooLowIDs);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();
@@ -900,7 +894,7 @@ void CNNShipTrader::UpdateBuyControls()
     else if (m_RowPrices[m_Selected] > m_PlayerWorth)
     {
         // Too expensive.
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, IDS_ERR_TRADE_IN_VALUE_TOO_LOW, 0);
+        m_ErrorHelp->SetTextIDs(IDS_ERR_TRADE_IN_VALUE_TOO_LOW);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();
@@ -920,24 +914,24 @@ void CNNShipTrader::SelectRow(int row)
 {
     m_Selected = row;
 
-    // Only row's frames are lit (WIN_PROP_LIT).
+    // Only row's frames are lit.
     for (int index = 0; index < m_RowCount; ++index)
     {
         bool const checked = index == row;
-        m_NameFrames[index]->SetProperty(WIN_PROP_LIT, checked, 0);
-        m_NameIconFrames[index]->SetProperty(WIN_PROP_LIT, checked, 0);
+        m_NameFrames[index]->SetLit(checked);
+        m_NameIconFrames[index]->SetLit(checked);
     }
 
     // The current ship row assumes both frames exist.
     if (m_Selected == CURRENT_SHIP_ROW)
     {
-        m_CurrentShipButton->SetProperty(WIN_PROP_LIT, 1, 0);
-        m_CurrentShipFrame->SetProperty(WIN_PROP_LIT, 1, 0);
+        m_CurrentShipButton->SetLit(true);
+        m_CurrentShipFrame->SetLit(true);
     }
     else if (m_CurrentShipButton != nullptr)
     {
-        m_CurrentShipButton->SetProperty(WIN_PROP_LIT, 0, 0);
-        m_CurrentShipFrame->SetProperty(WIN_PROP_LIT, 0, 0);
+        m_CurrentShipButton->SetLit(false);
+        m_CurrentShipFrame->SetLit(false);
     }
 
     m_ShipView->Show();
@@ -966,9 +960,8 @@ void CNNShipTrader::SelectRow(int row)
             EquipDescList addons;
             addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
             m_ShipView->LoadEquipment(&addons);
-            m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
-            m_ViewClass->SetProperty(
-                TEXT_PROP_SET_IDS, (uintptr_t)s_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
+            m_ViewName->SetTextIDs(ship->IDsName);
+            m_ViewClass->SetTextIDs(s_ShipTraderClassIDs[m_RowShipClasses[row]]);
             factsIDs = ship->IDsInfo1;
             statsIDs = ship->IDsInfo2;
             valuesIDs = ship->IDsInfo3;
@@ -979,9 +972,8 @@ void CNNShipTrader::SelectRow(int row)
         Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
         m_ShipView->LoadShip(&ship->Nickname, true, false);
         m_ShipView->LoadEquipment(&GetPlayerEquipDescList());
-        m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
-        m_ViewClass->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)s_ShipTraderClassIDs[m_CurrentShipClass],
-                               0);
+        m_ViewName->SetTextIDs(ship->IDsName);
+        m_ViewClass->SetTextIDs(s_ShipTraderClassIDs[m_CurrentShipClass]);
         factsIDs = ship->IDsInfo1;
         statsIDs = ship->IDsInfo2;
         valuesIDs = ship->IDsInfo3;

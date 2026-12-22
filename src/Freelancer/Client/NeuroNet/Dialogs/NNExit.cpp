@@ -102,9 +102,9 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    m_ExitText->SetProperty(TEXT_PROP_SET_IDS, IDS_EXIT_GAME_QUESTION, 0);
-    m_ButtonText[EXIT_BUTTON_YES]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_YES, 0);
-    m_ButtonText[EXIT_BUTTON_NO]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_NO, 0);
+    m_ExitText->SetTextIDs(IDS_EXIT_GAME_QUESTION);
+    m_ButtonText[EXIT_BUTTON_YES]->SetTextIDs(IDS_SERVER_SELECT_YES);
+    m_ButtonText[EXIT_BUTTON_NO]->SetTextIDs(IDS_SERVER_SELECT_NO);
 
     DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;

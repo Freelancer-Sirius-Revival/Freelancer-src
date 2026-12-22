@@ -58,11 +58,6 @@ namespace
         return (unsigned char)(((bits ^ old) & mask) ^ old);
     }
 
-    uintptr_t PointerArg(void const* pointer)
-    {
-        return reinterpret_cast<uintptr_t>(pointer);
-    }
-
     int PointerField(void const* pointer)
     {
         return (int)reinterpret_cast<intptr_t>(pointer);
@@ -267,7 +262,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     HealthBar->SetCapacity((float)FULL_HEALTH_PERCENT);
     HealthBar->SetUsed((float)FULL_HEALTH_PERCENT);
     HealthBar->SetColor(0x00, 0xc8, 0x00, 0xff);
-    HealthBar->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
+    HealthBar->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
 }
 
 // Retail: 0x004bed40
@@ -323,8 +318,8 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     if (newItem->ArchID == CREDITS_ARCH_ID)
     {
         // Credits.
-        IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(CREDITS_ICON_MESH), 0);
-        ItemName->SetProperty(TEXT_PROP_SET_IDS, IDS_CREDITS_DOLLAR, 0);
+        IconMesh->SetMesh(CREDITS_ICON_MESH, nullptr);
+        ItemName->SetTextIDs(IDS_CREDITS_DOLLAR);
         if (InfoCard != nullptr)
             InfoCard->Hide();
         HealthBar->SetUsed(0.0f);
@@ -339,8 +334,8 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
         int idsInfo;
         GetTradeItemVisuals(newItem, &mesh, &material, &idsName, &idsInfo, false);
         if (mesh.Value != nullptr)
-            IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(mesh.Value), PointerArg(material.Value));
-        ItemName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
+            IconMesh->SetMesh(mesh.Value, material.Value);
+        ItemName->SetTextIDs(idsName);
         // Truncated to an int percentage.
         HealthBar->SetUsed((float)(
             (int)((double)newItem->Health * 100.0)));
@@ -348,7 +343,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 
     wchar_t countText[58];
     swprintf(countText, _countof(countText), COUNT_FORMAT, newItem->Count);
-    ItemCount->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(countText), 0);
+    ItemCount->SetText(countText);
 
     // A marked entry sets BUTTON_SELECTED of both frames' button bits and lifts the row to the
     // selected row's layer, else a hovered item frame (BUTTON_HOVERED) to the hovered row's. The
@@ -526,7 +521,7 @@ void CTradeEquipList::Rebuild()
     int range = (int)Items.Count() - VisibleRows;
     if (range < 0)
         range = 0;
-    ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
+    ScrollBar->SetScrollRange(0, range);
 }
 
 // Updates the whole page. An open card leaves only icons, frames and health bars.
@@ -572,9 +567,9 @@ void CTradeEquipList::Refresh()
     for (; row < Lines.size(); ++row)
     {
         CTradeEquipListLine* const line = Lines[row];
-        line->IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(ITEM_VIEW_MESH), 0);
-        line->ItemName->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        line->ItemCount->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        line->IconMesh->SetMesh(ITEM_VIEW_MESH, nullptr);
+        line->ItemName->SetTextIDs(NO_TEXT);
+        line->ItemCount->SetTextIDs(NO_TEXT);
         line->InUse = false;
         line->Hide();
     }

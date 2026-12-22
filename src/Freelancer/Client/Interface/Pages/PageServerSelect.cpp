@@ -613,7 +613,7 @@ void CPageServerSelect::CreateVersionText()
     unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
     wchar_t text[0x100];
     swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-    versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+    versionText->SetText(text);
     m_Version->HideAndDeactivate();
 }
 
@@ -1250,10 +1250,10 @@ void CPageServerSelect::SlideIn()
     {
         // Everything in place, shown and live; m_SlideT parked at SLIDE_SETTLED.
         Vector zeroOffset = {0.0f, 0.0f, 0.0f};
-        m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-        m_SetFilter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-        m_Connect->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-        m_Refresh->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
+        m_MainMenu->SetOwnOffset(zeroOffset);
+        m_SetFilter->SetOwnOffset(zeroOffset);
+        m_Connect->SetOwnOffset(zeroOffset);
+        m_Refresh->SetOwnOffset(zeroOffset);
         m_ServerInfoBox->SetPosition(&m_InfoBoxHome);
         m_ServerSelectBox->SetPosition(&m_SelectBoxHome);
         m_ServerTable->ShowAndActivate();
@@ -1307,10 +1307,10 @@ void CPageServerSelect::PlaceSlidingControls()
 {
     Vector right = {(float)m_SlideT, 0.0f, 0.0f};
     Vector left = {(float)(-m_SlideT), 0.0f, 0.0f};
-    m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
-    m_SetFilter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
-    m_Connect->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&left), 0);
-    m_Refresh->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&left), 0);
+    m_MainMenu->SetOwnOffset(right);
+    m_SetFilter->SetOwnOffset(right);
+    m_Connect->SetOwnOffset(left);
+    m_Refresh->SetOwnOffset(left);
     Vector boxPosition;
     Win3DVec3Add(&boxPosition, &m_InfoBoxHome, &left);
     m_ServerInfoBox->SetPosition(&boxPosition);

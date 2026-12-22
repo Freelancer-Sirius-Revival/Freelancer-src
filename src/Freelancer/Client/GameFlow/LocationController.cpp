@@ -813,16 +813,14 @@ ICamera* GetClientRoomCamera()
 // Helpers local to this file.
 namespace
 {
-    // NN_Inventory handles the property as the ship-dealer reselect block.
+    // NN_Inventory answers with the ship-dealer reselect block.
     // Retail: 0x00439220
     void NotifyInventoryLocationLeft()
     {
         CWin3D* const inventory = Win3DFindByName("NN_Inventory");
         if (inventory == nullptr)
             return;
-        if (inventory->AsWinControl() == nullptr)
-            return;
-        inventory->AsWinControl()->SetProperty(INV_PROP_LOCATION_LEFT, 0, 0);
+        static_cast<CNNInventory*>(inventory)->LocationLeft();
     }
 
     // Leave the current location while the base changes. location is s_LocationCurrentRoom.

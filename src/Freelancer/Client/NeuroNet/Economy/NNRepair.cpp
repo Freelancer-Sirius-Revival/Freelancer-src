@@ -165,14 +165,14 @@ void CNNRepair::ShowTotalCost()
 {
     wchar_t buffer[0x100];
     swprintf(buffer, _countof(buffer), COUNT_FORMAT, SelectedTotal());
-    m_TotalCost->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+    m_TotalCost->SetText(buffer);
 }
 
 void CNNRepair::ShowPlayerCash()
 {
     wchar_t buffer[0x100];
     FormatGroupedNumber(buffer, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR);
-    m_PlayerCash->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+    m_PlayerCash->SetText(buffer);
 }
 
 // Retail: 0x004b2c90
@@ -277,7 +277,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
             m_ItemDamages[index] = CreateCargoBarControl(name, "", &position, nullptr, &half,
                                                          WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH,
                                                          g_NNPaletteGreen, g_NNPaletteGreen);
-            m_ItemDamages[index]->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
+            m_ItemDamages[index]->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
         }
     }
 
@@ -354,13 +354,13 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             m_Hovered = NO_ROW;
         // The row's other controls get the same message.
         if (param2 != PointerArg(m_CheckBoxFrames[row]))
-            m_CheckBoxFrames[row]->SetProperty(msg, 0, 0);
+            m_CheckBoxFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         if (param2 != PointerArg(m_CheckBoxes[row]))
-            m_CheckBoxes[row]->SetProperty(msg, 0, 0);
+            m_CheckBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         if (param2 != PointerArg(m_IconFrames[row]))
-            m_IconFrames[row]->SetProperty(msg, 0, 0);
+            m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         if (param2 != PointerArg(m_TextAreas[row]))
-            m_TextAreas[row]->SetProperty(msg, 0, 0);
+            m_TextAreas[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
@@ -404,15 +404,13 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_NOTIFY_CLICK:
     {
-        // An icon frame or a text area toggles its row's check box: BUTTON_TOGGLE_PROP_SET_STATE
-        // flips on its argument, so writing the state read back is the toggle.
+        // An icon frame or a text area toggles its row's check box.
         for (int row = 0; row < REPAIR_ROWS; ++row)
         {
             if (param2 != PointerArg(m_IconFrames[row]) && param2 != PointerArg(m_TextAreas[row]))
                 continue;
-            bool secondState = false;
-            m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, PointerArg(&secondState), 0);
-            m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, secondState, 0);
+            bool const secondState = m_CheckBoxes[row]->IsInSecondState();
+            m_CheckBoxes[row]->SetSecondState(!secondState);
             SetProperty(WIN_NOTIFY_TOGGLED, PointerArg(m_CheckBoxes[row]), !secondState);
             return 0;
         }
@@ -589,7 +587,7 @@ void CNNRepair::PopulateList()
     AddEquipmentItems();
 
     // -1 for an empty list.
-    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Items.size() - 1));
+    m_Scroll->SetScrollRange(0, (int)m_Items.size() - 1);
 }
 
 // Retail: 0x004b3dd0
@@ -610,19 +608,19 @@ void CNNRepair::RefreshRows()
         m_TextAreas[row]->Enable();
         m_ItemDamages[row]->Show();
 
-        m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)item.NameIDs, 0);
+        m_ItemNames[row]->SetTextIDs(item.NameIDs);
         swprintf(buffer, _countof(buffer), COUNT_FORMAT, item.Cost);
-        m_ItemPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-        m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, item.Selected, 0);
+        m_ItemPrices[row]->SetText(buffer);
+        m_CheckBoxes[row]->SetSecondState(!item.Selected);
 
         if (item.IconMesh == nullptr)
-            m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(BLACK_BOX_MESH), 0);
+            m_SmallIcons[row]->SetMesh(BLACK_BOX_MESH, nullptr);
         else
-            m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(item.IconMesh), PointerArg(item.IconMaterial));
+            m_SmallIcons[row]->SetMesh(item.IconMesh, item.IconMaterial);
 
         int const percent = item.HealthPercent;
-        m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, FULL_HEALTH_PERCENT, (uintptr_t)percent);
-        m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, PackRGBA(CCargoBarControl::HealthColour(percent)), 0);
+        m_ItemDamages[row]->SetBarFill(FULL_HEALTH_PERCENT, percent);
+        m_ItemDamages[row]->SetBarColour(CCargoBarControl::HealthColour(percent));
 
         ++row;
         if (row >= REPAIR_ROWS)
@@ -632,16 +630,16 @@ void CNNRepair::RefreshRows()
     // The rows past the list.
     for (; row < REPAIR_ROWS; ++row)
     {
-        m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        m_ItemNames[row]->SetTextIDs(NO_TEXT);
         m_ItemNames[row]->Disable();
-        m_ItemPrices[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        m_ItemPrices[row]->SetTextIDs(NO_TEXT);
         m_ItemPrices[row]->Disable();
         m_CheckBoxes[row]->Disable();
         m_CheckBoxFrames[row]->Disable();
         m_IconFrames[row]->Disable();
         m_TextAreas[row]->Disable();
         m_ItemDamages[row]->Hide();
-        m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, 0, 0);
+        m_CheckBoxes[row]->SetSecondState(true);
         m_SmallIcons[row]->Hide();
     }
 }
@@ -724,9 +722,9 @@ void CNNRepair::Draw()
     else
     {
         bool const over = total > (int)GetPlayerCredits();
-        m_NotEnoughCash->SetProperty(WIN_PROP_HIDE, over ? 0u : 1u, 0);
-        m_OkButton->SetProperty(WIN_PROP_HIDE, over ? 1u : 0u, 0);
-        m_RepairText->SetProperty(WIN_PROP_HIDE, over ? 1u : 0u, 0);
+        m_NotEnoughCash->SetVisible(over);
+        m_OkButton->SetVisible(!over);
+        m_RepairText->SetVisible(!over);
     }
 
     // Draw the hovered frames above the other rows.

@@ -275,13 +275,13 @@ void CNNNavMap::RefreshSystemName()
 {
     if (m_CurrentSystem == nullptr || IsSkippedSystem(m_CurrentSystem))
     {
-        m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, IDS_NAV_MAP_NOT_AVAILABLE, 0);
+        m_SystemNameText->SetTextIDs(IDS_NAV_MAP_NOT_AVAILABLE);
         return;
     }
     GetIDsStringWWithRawFallback((unsigned)m_CurrentSystem->GetStridName(), g_NNTextScratchB,
                                  g_NNTextScratchCapacity);
     CharUpperW(g_NNTextScratchB);
-    m_SystemNameText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    m_SystemNameText->SetText(g_NNTextScratchB);
 }
 
 // Both halves of a view switch use the same duration. Only the fade out plays a sound.
@@ -1283,24 +1283,21 @@ namespace
 } // namespace
 
 // Update's text colour writes: g_NNPaletteCyan with
-// the given alpha, WIN_PROP_COLOUR with flag, on the system name and the four faction
+// the given alpha, switched on or off with on, on the system name and the four faction
 // labels, then -- from a second copy of the same colour -- on the sixteen grid labels.
-void CNNNavMap::TintTexts(unsigned char alpha, uintptr_t flag)
+void CNNNavMap::TintTexts(unsigned char alpha, bool on)
 {
     ColorRGBA8 colour = g_NNPaletteCyan;
     colour.a = alpha;
-    m_SystemNameText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), flag);
+    m_SystemNameText->SetColourOverride(colour, on);
     for (int index = 0; index < FACTION_LABELS; ++index)
-        m_FactionLabels[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour),
-                                               flag);
+        m_FactionLabels[index]->SetColourOverride(colour, on);
     ColorRGBA8 gridColour = g_NNPaletteCyan;
     gridColour.a = alpha;
     for (int index = 0; index < GRID_LABELS; ++index)
-        m_GridLetters[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
-                                             flag);
+        m_GridLetters[index]->SetColourOverride(gridColour, on);
     for (int index = 0; index < GRID_LABELS; ++index)
-        m_GridNumbers[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
-                                             flag);
+        m_GridNumbers[index]->SetColourOverride(gridColour, on);
 }
 
 void CNNNavMap::CloseDistantObjectTools()
@@ -1440,7 +1437,7 @@ void CNNNavMap::Update()
     SyncSidePanels();
 
     // The ship button shows unless the player's own system is open (not
-    // the universe) or a transition runs; WIN_PROP_HIDE only on a change of the visible
+    // the universe) or a transition runs; SetVisible only on a change of the visible
     // bit.
     unsigned const shownSystem = m_CurrentSystem->GetID();
     bool shipButton = true;
@@ -1449,7 +1446,7 @@ void CNNNavMap::Update()
     if (m_Transition)
         shipButton = false;
     if (shipButton != m_ShipButton->HasFlag(WIN3D_VISIBLE))
-        m_ShipButton->SetProperty(WIN_PROP_HIDE, !shipButton, 0);
+        m_ShipButton->SetVisible(shipButton);
     RefreshTeleportButton();
 
     CloseDistantObjectTools();
@@ -1669,7 +1666,7 @@ bool CNNNavMap::FinishTransition()
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         {
             // Back on the universe -- the texts opaque again.
-            TintTexts(NavMapPaletteAlpha(), 0);
+            TintTexts(NavMapPaletteAlpha(), false);
             RefreshMissionInfo();
             return false;
         }
@@ -1684,7 +1681,7 @@ bool CNNNavMap::FinishTransition()
         m_ViewSwitch = false;
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
         {
-            TintTexts(NavMapPaletteAlpha(), 0);
+            TintTexts(NavMapPaletteAlpha(), false);
             RefreshMissionInfo();
             return false;
         }
@@ -1731,7 +1728,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, bool* rebuild)
         // the target view -- back in); nothing moves.
         if (m_TransitionView == m_ViewMode)
             m_TransitionEase = (float)(1.0 - (double)ease);
-        TintTexts(NavMapFadeAlpha(m_TransitionEase), 1);
+        TintTexts(NavMapFadeAlpha(m_TransitionEase), true);
     }
     else
     {

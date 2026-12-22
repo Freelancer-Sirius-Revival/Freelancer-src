@@ -173,12 +173,12 @@ void CHUD_CruiseProgress::Draw()
         // The countdown before the charge starts.
         m_Charging = false;
         text->SetCachedDraw(false, false);
-        text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
+        text->SetColourOverride(g_NNPaletteRed, true);
         int const seconds = (int)ceil(-(double)elapsed);
         // No trailing '%': the current CRT rejects an unterminated conversion through the
         // invalid-parameter handler. The original's L"%s - %d%" printed nothing for it.
         swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d", m_CountdownCaption, seconds);
-        text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(line), 0);
+        text->SetText(line);
         text->Draw();
         return;
     }
@@ -190,11 +190,11 @@ void CHUD_CruiseProgress::Draw()
     // The charge percentage.
     text->SetCachedDraw(true, !m_Charging);
     m_Charging = true;
-    text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteCyan), 1);
+    text->SetColourOverride(g_NNPaletteCyan, true);
     // Rounded to the nearest percent: x100, +0.5, truncated.
     int const percent = (int)((double)ratio * 100.0 + 0.5);
     swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d%%", m_ChargingCaption, percent);
-    text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(line), 0);
+    text->SetText(line);
     text->Draw();
 }
 

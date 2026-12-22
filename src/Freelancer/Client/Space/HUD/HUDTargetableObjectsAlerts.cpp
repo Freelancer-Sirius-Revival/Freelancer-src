@@ -470,8 +470,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // none, the period drops back to 0.1; with one, a flip rings UI_SOUND_INCOMING_MISSILE
     // ("ui_incoming_missile") and the period becomes sqrt(nearestSq) * 0.001, at least 0.1; the
     // unrounded double is compared.
-    uintptr_t const hide = (any && !m_MissileBlinkOn) ? 0u : 1u;
-    m_MissileAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_MissileAlert->SetVisible(any && !m_MissileBlinkOn);
     m_MissileWarned = any;
     if (!any)
     {
@@ -506,7 +505,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
 
     // Shown while the player's ship has a behaviour manager whose
     // closest trailing ship is nearer than 500 (ordered <) and the phase is off.
-    uintptr_t hide = 1;
+    bool show = false;
     CEqObj* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
     if (playerShip != nullptr)
     {
@@ -514,10 +513,10 @@ void CHUDTargetableObjects::UpdateTrailAlert()
         if (behavior != nullptr && behavior->GetClosestTrailingShip() < TRAIL_ALERT_RANGE &&
             !m_TrailBlinkOn)
         {
-            hide = 0;
+            show = true;
         }
     }
-    m_TrailAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_TrailAlert->SetVisible(show);
 }
 
 // Sample multiplayer lag once a second. Severe lag alternates between red and hidden.
@@ -539,15 +538,12 @@ void CHUDTargetableObjects::UpdateLagAlert()
     if (CDPClient::GetPingDelay() > LAG_ALERT_SEVERE_PING_MS)
     {
         m_LagBlinkOn = !m_LagBlinkOn;
-        uintptr_t const red = reinterpret_cast<uintptr_t>(&g_NNPaletteRed);
-        m_LagAlert->SetProperty(STATIC_PROP_COLOURS, red, red);
+        m_LagAlert->SetMeshColours(g_NNPaletteRed, g_NNPaletteRed);
     }
     else
     {
-        uintptr_t const amber = reinterpret_cast<uintptr_t>(&g_NNPaletteAmber);
         m_LagBlinkOn = false;
-        m_LagAlert->SetProperty(STATIC_PROP_COLOURS, amber, amber);
+        m_LagAlert->SetMeshColours(g_NNPaletteAmber, g_NNPaletteAmber);
     }
-    uintptr_t const hide = (slow && !m_LagBlinkOn) ? 0u : 1u;
-    m_LagAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_LagAlert->SetVisible(slow && !m_LagBlinkOn);
 }

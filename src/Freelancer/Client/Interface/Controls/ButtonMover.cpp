@@ -97,8 +97,8 @@ void CButtonMover::Update()
         position.z = dz * t + entry.Start.z;
         if (!OnMoveStep(entry.Control, &position))
         {
-            // WIN_PROP_OFFSET sets the control's position.
-            entry.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
+            // SetOwnOffset sets the control's position.
+            entry.Control->SetOwnOffset(position);
         }
     }
 
@@ -125,7 +125,7 @@ void CButtonMover::Finish()
         Vector position = entry.End;
         if (!OnMoveStep(entry.Control, &position))
         {
-            entry.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
+            entry.Control->SetOwnOffset(position);
         }
     }
 

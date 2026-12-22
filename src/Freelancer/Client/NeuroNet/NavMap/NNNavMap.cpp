@@ -831,7 +831,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                         0.06f, 2.2f, IDS_TELEPORT_TO, FONT_ALIGN_CENTER,
                                         NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
-    m_DebugText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteAmber), 1);
+    m_DebugText->SetColourOverride(g_NNPaletteAmber, true);
 
     // The teleport button in the bottom right corner of the map, hidden until
     // RefreshTeleportButton shows it.
@@ -851,9 +851,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
             2.0f * NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH, 0.03f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
-    m_TeleportText->SetProperty(
-        TEXT_PROP_SET_TEXT,
-        reinterpret_cast<uintptr_t>(DecompStrings::Get(DecompStrings::NAV_MAP_TELEPORT)), 0);
+    m_TeleportText->SetText(DecompStrings::Get(DecompStrings::NAV_MAP_TELEPORT));
     m_TeleportButton->Hide();
     m_TeleportText->Hide();
     {
@@ -862,7 +860,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                              0.64f, 0.06f, 2.2f, IDS_NO_BEST_PATH,
                                              FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
-    m_NoBestPathText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteAmber), 1);
+    m_NoBestPathText->SetColourOverride(g_NNPaletteAmber, true);
 
     // The filter toggles along the top edge, the zone filters hidden below them.
     m_LegendFilter =
@@ -880,7 +878,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_physical.3db",
                            {-0.092f, 0.295f, 0.0f},
                            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PHYSICAL]);
-    m_PhysicalFilter->SetProperty(WIN_PROP_LIT, 1, 0);
+    m_PhysicalFilter->SetLit(true);
     m_PoliticalFilter =
         CreateFilterButton(this, "NavMapPoliticalFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_political.3db",
@@ -1107,7 +1105,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
             LEGEND_NAMES[index], "Normal", &position, nullptr, 0.53f, 0.03f, 2.2f,
             LEGEND_IDS[index], FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_LegendLabels[index]->Hide();
-        m_LegendLabels[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&legendColor), 1);
+        m_LegendLabels[index]->SetColourOverride(legendColor, true);
     }
 
     // The info card's close button and caption, hidden.
@@ -1172,7 +1170,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     else if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
         g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
 
-    m_LabelButton->SetProperty(WIN_PROP_LIT, g_NavMapShowLabels, 0);
+    m_LabelButton->SetLit(g_NavMapShowLabels);
     SetFilterMode(g_NavMapFilterMode);
     RefreshZoneFilters();
 
@@ -1216,9 +1214,9 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
                 m_BaseListFilter->Show();
                 m_MineableFilter->Show();
 
-                bool const noZones = m_MissionZoneIDs.empty();
-                m_MissionFilter->SetProperty(WIN_PROP_HIDE, noZones, 0);
-                if (noZones && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
+                bool const hasZones = !m_MissionZoneIDs.empty();
+                m_MissionFilter->SetVisible(hasZones);
+                if (!hasZones && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
                     SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
 
                 if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)

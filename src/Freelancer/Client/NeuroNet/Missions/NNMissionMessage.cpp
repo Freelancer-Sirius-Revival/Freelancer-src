@@ -207,7 +207,7 @@ void CNNMissionMessage::ShowScannerName()
     if (pilot.Name.Text != nullptr && pilot.Name.Text[0] != 0)
     {
         wcscpy(g_NNTextScratchB, pilot.Name.Text);
-        m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_Title->SetText(g_NNTextScratchB);
     }
 }
 
@@ -266,7 +266,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
         // The server's title, upper-cased.
         s_NNMissionMessageTitle.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
         CharUpperW(g_NNTextScratchB);
-        m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_Title->SetText(g_NNTextScratchB);
 
         if ((s_NNMissionMessageButtons & POP_UP_BUTTON_YES) != 0)
         {

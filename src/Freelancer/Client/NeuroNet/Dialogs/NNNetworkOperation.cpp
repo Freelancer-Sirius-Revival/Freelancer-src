@@ -99,7 +99,7 @@ bool CNNNetworkOperation::KeyEvent(unsigned key, unsigned char* modifiers)
 }
 
 // Retail: 0x00472390
-intptr_t CNNNetworkOperation::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNNetworkOperation::SetProperty(int /*msg*/, uintptr_t /*param2*/, uintptr_t /*param3*/)
 {
     // WIN_PROP_PLACE_AT_OFFSET recentres; every message returns 0 without reaching
     // WinControl's switch.
@@ -140,7 +140,7 @@ void NNNetworkOperationOpen(unsigned ids)
     Vector const zero = {0.0f, 0.0f, 0.0f};
     dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
     if (dialog->GetWaitText() != nullptr)
-        dialog->GetWaitText()->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
+        dialog->GetWaitText()->SetTextIDs(ids);
     dialog->CaptureMouse();
 }
 

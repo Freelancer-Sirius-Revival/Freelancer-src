@@ -93,14 +93,14 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     char name[0x2000];
     Vector const* const dialogOffset = &dialog->Offset;
 
-    // The row's tool tip twice, then BUTTON_PROP_GLOW = 1.
+    // The row's tool tip twice.
     Vector const checkOffset = {desc.x, desc.y, desc.z};
     Vector const checkHalfExtents = {0.0120000001f, 0.0120000001f, 0.0f};
     _snprintf(name, sizeof(name), "FilterCheck%d", s_ServerFilterRowCounter);
     Check = dialog->CreateToggleButtonControl(BUTTON_FLAGS_NONE, name, CHECK_MESH, CHECK_ALT_MESH,
                                               CHECK_SOUND, nullptr, &checkOffset, nullptr,
                                               &checkHalfExtents, desc.ToolTipIDs, desc.ToolTipIDs);
-    Check->SetProperty(BUTTON_PROP_GLOW, 1, 0);
+    Check->SetGlow(true);
 
     _snprintf(name, sizeof(name), "FilterLabel%d", s_ServerFilterRowCounter);
     Label = static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", dialog, nullptr));
@@ -173,27 +173,16 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
 // Retail: 0x00562fd0
 void CServerFilterDialog::ReadControls()
 {
-    // Toggle state 0 is "on" (BUTTON_TOGGLE_PROP_GET_STATE reads it). The five rows write
+    // A toggle in its first state is "on". The five rows write
     // FilterPing, FilterKnown, FilterVersion, FilterPassword and FilterLan;
     // FilterAllowNewPlayers is never edited by the dialog (nor shown by WriteControls).
     if (m_Target == nullptr)
         return;
-    bool secondState = false;
-    m_Rows[SERVER_FILTER_PING].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
-    m_Target->FilterPing = !secondState;
-    m_Rows[SERVER_FILTER_KNOWN].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
-    m_Target->FilterKnown = !secondState;
-    m_Rows[SERVER_FILTER_VERSION].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
-    m_Target->FilterVersion = !secondState;
-    m_Rows[SERVER_FILTER_PASSWORD].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
-    m_Target->FilterPassword = !secondState;
-    m_Rows[SERVER_FILTER_LAN].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
-    m_Target->FilterLan = !secondState;
+    m_Target->FilterPing = !m_Rows[SERVER_FILTER_PING].Check->IsInSecondState();
+    m_Target->FilterKnown = !m_Rows[SERVER_FILTER_KNOWN].Check->IsInSecondState();
+    m_Target->FilterVersion = !m_Rows[SERVER_FILTER_VERSION].Check->IsInSecondState();
+    m_Target->FilterPassword = !m_Rows[SERVER_FILTER_PASSWORD].Check->IsInSecondState();
+    m_Target->FilterLan = !m_Rows[SERVER_FILTER_LAN].Check->IsInSecondState();
 
     // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t text[0x10];
@@ -205,14 +194,13 @@ void CServerFilterDialog::ReadControls()
 // Retail: 0x005630f0
 void CServerFilterDialog::WriteControls()
 {
-    // BUTTON_TOGGLE_PROP_SET_STATE with the enable flag (the toggle turns a zero into state 1).
     if (m_Target == nullptr)
         return;
-    m_Rows[SERVER_FILTER_PING].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPing ? 1 : 0, 0);
-    m_Rows[SERVER_FILTER_KNOWN].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterKnown ? 1 : 0, 0);
-    m_Rows[SERVER_FILTER_VERSION].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterVersion ? 1 : 0, 0);
-    m_Rows[SERVER_FILTER_PASSWORD].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPassword ? 1 : 0, 0);
-    m_Rows[SERVER_FILTER_LAN].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterLan ? 1 : 0, 0);
+    m_Rows[SERVER_FILTER_PING].Check->SetSecondState(!m_Target->FilterPing);
+    m_Rows[SERVER_FILTER_KNOWN].Check->SetSecondState(!m_Target->FilterKnown);
+    m_Rows[SERVER_FILTER_VERSION].Check->SetSecondState(!m_Target->FilterVersion);
+    m_Rows[SERVER_FILTER_PASSWORD].Check->SetSecondState(!m_Target->FilterPassword);
+    m_Rows[SERVER_FILTER_LAN].Check->SetSecondState(!m_Target->FilterLan);
 
     wchar_t text[0x10];
     _ultow(m_Target->PingMax, text, 10);

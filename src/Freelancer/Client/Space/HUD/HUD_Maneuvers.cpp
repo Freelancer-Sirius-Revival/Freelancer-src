@@ -798,9 +798,9 @@ void CHUD_Maneuvers::UpdateButtons()
         {
             ++shown;
             button->Show();
-            button->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteGrey), 0);
+            button->SetColourOverride(g_NNPaletteGrey, false);
             bool const currentFlag = maneuver->BehaviorID == current;
-            button->SetProperty(WIN_PROP_LIT, currentFlag ? 1u : 0u, 0);
+            button->SetLit(currentFlag);
 
             bool gray = currentFlag;
             if (!gray && !HUDIsMousePickBlocked())
@@ -811,12 +811,12 @@ void CHUD_Maneuvers::UpdateButtons()
             // The montage tile goes straight into the button's MontageTile.
             if (gray && maneuver->GrayMesh.Length != 0)
             {
-                button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->GrayMesh.Data), 0);
+                button->SetMesh(maneuver->GrayMesh.Data, nullptr);
                 static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->GrayMontageTile;
             }
             else
             {
-                button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->Mesh.Data), 0);
+                button->SetMesh(maneuver->Mesh.Data, nullptr);
                 static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->MontageTile;
             }
         }
@@ -824,9 +824,9 @@ void CHUD_Maneuvers::UpdateButtons()
         {
             // Shown too, gray, and tinted with param3 = 1.
             button->Show();
-            button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->GrayMesh.Data), 0);
+            button->SetMesh(maneuver->GrayMesh.Data, nullptr);
             static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->GrayMontageTile;
-            button->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteGrey), 1);
+            button->SetColourOverride(g_NNPaletteGrey, true);
             ++shown;
         }
     }
@@ -845,7 +845,7 @@ void CHUD_Maneuvers::UpdateButtons()
         if (!button->HasFlag(WIN3D_VISIBLE))
             continue;
         Vector const pos = {x, 0.1777f, 0.5f};
-        button->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+        button->SetOwnOffset(pos);
         x = x + MANEUVER_BUTTON_SPACING;
     }
 
@@ -866,26 +866,25 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     m_Tab->Show();
 
     // The offset of the button the tab sits under (Goto: button 1, Dock: button 2, anything
-    // else: button 0), read through WIN_PROP_GET_OFFSET.
-    Vector offset = {0.0f, 0.0f, 0.0f};
+    // else: button 0).
     CWinControl* anchor = m_Buttons[0];
     if (behaviorID == BEHAVIOR_GOTO)
         anchor = m_Buttons[1];
     else if (behaviorID == BEHAVIOR_DOCK)
         anchor = m_Buttons[2];
-    anchor->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    Vector offset = anchor->Offset;
 
     if (!m_TabMeshReset)
     {
         m_TabMeshReset = true;
-        m_Tab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(TAB_MESH), 0);
+        m_Tab->SetMesh(TAB_MESH, nullptr);
         WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
     }
 
     offset.x = offset.x + offset.x;
     offset.y = 0.294f;
     offset.z = -1.0f;
-    m_Tab->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    m_Tab->SetOwnOffset(offset);
 
     // The cruise button is shown either way; away from Goto, FreeFlight and Dock it moves left
     // by 0.032.
@@ -895,8 +894,8 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
 
     offset.y = 0.297f;
     offset.z = 0.0f;
-    m_CruiseButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-    m_CruiseButton->SetProperty(WIN_PROP_LIT, GetPlayerEngineCruiseActive() ? 1u : 0u, 0);
+    m_CruiseButton->SetOwnOffset(offset);
+    m_CruiseButton->SetLit(GetPlayerEngineCruiseActive());
 }
 
 // Apply the local directive and report the maneuver if a target remains.
@@ -1150,7 +1149,7 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
     m_FrameButtonCount = count;
     if (count > MAX_FRAME_BUTTON_COUNT)
         m_FrameButtonCount = MAX_FRAME_BUTTON_COUNT;
-    m_Frame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(FRAME_MESHES[m_FrameButtonCount]), 0);
+    m_Frame->SetMesh(FRAME_MESHES[m_FrameButtonCount], nullptr);
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
     // The frame box grows (x1.1, y2.5); this window's own box and hit offset are fixed.

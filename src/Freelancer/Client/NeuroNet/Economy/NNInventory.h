@@ -87,6 +87,20 @@ public:
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
+    // --- Properties ---
+    // The mode of the partner dealer.
+    void SetTradeMode(NNTradeMode mode) { SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)mode, 0); }
+    // Show the window. resultFn is called once with resultArg when it closes.
+    void OpenWindow(void* resultArg, NNInventoryResultFn resultFn)
+    {
+        SetProperty(INV_PROP_OPEN, reinterpret_cast<uintptr_t>(resultArg),
+                    reinterpret_cast<uintptr_t>(resultFn));
+    }
+    // The partner dealer shows the ship package goodID.
+    void OfferShipPackage(unsigned goodID) { SetProperty(INV_PROP_SHOW_SHIP_PACKAGE, goodID, 0); }
+    // The player left the location.
+    void LocationLeft() { SetProperty(INV_PROP_LOCATION_LEFT, 0, 0); }
+
     // --- CNNInventory's own virtuals ---
     // Build the controls; CNNDealer overrides it.
     virtual void CreateControls();
@@ -146,7 +160,7 @@ public:
     // single one, otherwise open the quantity controls.
     void JettisonSelected();
     // An equip toggle clicked on item. state is the toggle's state
-    // (BUTTON_TOGGLE_PROP_GET_STATE): for items on hardpoints (weapons / equipment) true
+    // (IsInSecondState): for items on hardpoints (weapons / equipment) true
     // moves the item into the cargo bay, false mounts it on a free hardpoint; for the rest
     // true unequips it and false equips it, unequipping every other item of its class.
     void ToggleEquip(EquipDesc* item, bool state);
@@ -390,9 +404,8 @@ bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID);
 
 // Open the dealer: nothing while an "NN_Dealer" window exists; else the "NN_Inventory" window
 // (made under the USER_INVENTORY panel button when missing or WIN3D_UNREGISTERED) and an
-// "NN_Dealer" beside it, then the inventory's SetProperty with INV_PROP_SET_TRADE_MODE
-// (tradeMode), INV_PROP_OPEN (resultArg, resultFn) and INV_PROP_SHOW_SHIP_PACKAGE
-// (shipPackage).
+// "NN_Dealer" beside it, then the inventory's SetTradeMode, OpenWindow and
+// OfferShipPackage.
 void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void* resultArg,
                            unsigned shipPackage);
 

@@ -366,7 +366,7 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
                                   TEXT_ANCHOR_TOP_LEFT);
 
     // The colour override.
-    m_Caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPalettePaleGreen), 1);
+    m_Caption->SetColourOverride(g_NNPalettePaleGreen, true);
     m_Caption->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -445,7 +445,7 @@ void CNNArrivalText::Update()
 
     // A caption that became visible this frame starts typing (60 ms per character).
     if (s_ArrivalTypewriter && !wasVisible && m_Caption->HasFlag(WIN3D_VISIBLE))
-        m_Caption->SetProperty(TEXT_PROP_TYPEWRITER, 1, ARRIVAL_TYPE_MS_PER_CHAR);
+        m_Caption->SetTypewriter(true, ARRIVAL_TYPE_MS_PER_CHAR);
 }
 
 // Reserve time for typing and holding the caption before the arrival sequence ends.
@@ -471,7 +471,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
     CharUpperW(g_NNTextScratchB);
 
-    m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    m_Caption->SetText(g_NNTextScratchB);
     int const length = (int)wcslen(g_NNTextScratchB);
 
     // Only a positive arrivalTime (NaN not) sets the delay so typing plus the hold ends with it;
@@ -515,7 +515,7 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
     if (FormatTerritoryCaption((unsigned)(systemIDs + s_ArrivalSystemNameOffset),
                                g_NNTextScratchB))
     {
-        m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_Caption->SetText(g_NNTextScratchB);
         if (resetDelay)
             Delay = ARRIVAL_SHOW_DELAY_SECONDS;
         return;
@@ -532,7 +532,7 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
         GetIDsStringWWithRawFallback(regionIDs, secondHalf, half);
         _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
         CharUpperW(g_NNTextScratchB);
-        m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_Caption->SetText(g_NNTextScratchB);
     }
     else
     {
@@ -541,7 +541,7 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
                                      g_NNTextScratchA, g_NNTextScratchCapacity / 2);
         _swprintf(g_NNTextScratchB, format, g_NNTextScratchA);
         CharUpperW(g_NNTextScratchB);
-        m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_Caption->SetText(g_NNTextScratchB);
         Delay = ARRIVAL_SHOW_DELAY_SECONDS;
     }
 
@@ -566,7 +566,7 @@ void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
     GetIDsStringWWithRawFallback((unsigned)systemIDs, secondHalf, half);
     _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
     CharUpperW(g_NNTextScratchB);
-    m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    m_Caption->SetText(g_NNTextScratchB);
     Delay = ARRIVAL_SHOW_DELAY_SECONDS;
 }
 
@@ -639,7 +639,7 @@ void NNArrivalTextShowRaw(float delay, uintptr_t stringID)
         return;
     self->Delay = delay;
     self->SetWaitForLetterbox(false);
-    self->GetCaption()->SetProperty(TEXT_PROP_SET_IDS, stringID, 0);
+    self->GetCaption()->SetTextIDs(stringID);
 }
 
 void NNArrivalTextShowText(wchar_t const* text)
@@ -649,7 +649,7 @@ void NNArrivalTextShowText(wchar_t const* text)
         return;
     self->Delay = ARRIVAL_SHOW_DELAY_SECONDS;
     self->SetWaitForLetterbox(false);
-    self->GetCaption()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+    self->GetCaption()->SetText(text);
 }
 
 // Space initialization requests a two-second delay even when the window already exists.

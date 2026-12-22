@@ -63,7 +63,7 @@ bool CNNScanner::Create(CWin3D* newParent, void* data)
         BindControls();
 
         if (m_PlayerTitle != nullptr)
-            m_PlayerTitle->SetProperty(TEXT_PROP_SET_IDS, IDS_SCAN_CARGO, 0);
+            m_PlayerTitle->SetTextIDs(IDS_SCAN_CARGO);
 
         // Hide the controls a scan does not use; the full cargo bar pointer is dropped.
         if (m_JettisonButton != nullptr)
@@ -135,7 +135,7 @@ void CNNScanner::Update()
     {
         m_SelectedIndex = NO_ROW;
         if (m_InventoryScroll != nullptr)
-            m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(rowCount - 1));
+            m_InventoryScroll->SetScrollRange(0, rowCount - 1);
 
         // Pull the first row back so the page ends at the list's end (unsigned compares).
         if (m_FirstRow != 0
@@ -146,7 +146,7 @@ void CNNScanner::Update()
             else
                 m_FirstRow = 0;
             if (m_InventoryScroll != nullptr)
-                m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)(m_FirstRow * 10), 0);
+                m_InventoryScroll->SetScrollValue(m_FirstRow * 10);
         }
 
         m_LastRowCount = rowCount;
@@ -233,15 +233,13 @@ void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
     CWin3D* const created = WinFactoryCreate("NN_Scanner", "NN_Scanner", nullptr, nullptr);
     if (created == nullptr)
         return;
-    CWinControl* const window = created->AsWinControl();
-    if (window == nullptr)
-        return;
+    CNNScanner* const window = static_cast<CNNScanner*>(created);
 
     Vector const position = {0.0f, 0.076f, -1.288f};
     window->SetPosition(&position);
 
-    window->SetProperty(INV_SCANNER_PROP_SET_CARGO, reinterpret_cast<uintptr_t>(cargo), shipArchID);
-    window->SetProperty(INV_SCANNER_PROP_SHOW, 0, 0);
+    window->SetCargo(cargo, shipArchID);
+    window->ShowScanner();
 
     PlayOrRewindUISoundSlot(UI_SOUND_BEGIN_SCAN);
 }

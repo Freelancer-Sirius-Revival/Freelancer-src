@@ -859,7 +859,7 @@ private:
     // The named-info zone at the last click, its info card; false when there is none.
     bool ShowZoneInfoCard();
     // The system name, faction and grid labels tinted with the palette colour at alpha.
-    void TintTexts(unsigned char alpha, uintptr_t flag);
+    void TintTexts(unsigned char alpha, bool on);
 
     CNNNavMap(CNNNavMap const&) = delete;
     CNNNavMap& operator=(CNNNavMap const&) = delete;

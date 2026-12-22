@@ -1021,7 +1021,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     FontString* const font = m_CommText->GetFontString();
     font->EnableMultiLine();
-    m_CommText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_HUDChromeColorRGBA), 1);
+    m_CommText->SetColourOverride(g_HUDChromeColorRGBA, true);
 
     if (BuildCaption())
     {

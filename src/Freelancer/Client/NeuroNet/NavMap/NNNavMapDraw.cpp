@@ -257,7 +257,7 @@ namespace
             NNUIPulseBlend(&pulsed);
             colour = pulsed;
         }
-        title->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+        title->SetColourOverride(colour, true);
         title->Draw();
     }
 } // namespace
@@ -496,8 +496,8 @@ void CNNNavMap::DrawBaseList()
             NNUIPulseBlend(&pulsed);
             colour = pulsed;
         }
-        baseText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-        systemText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+        baseText->SetColourOverride(colour, true);
+        systemText->SetColourOverride(colour, true);
         baseText->Draw();
         systemText->Draw();
     }

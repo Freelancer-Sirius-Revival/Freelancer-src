@@ -200,7 +200,7 @@ void SetReputationRequirementText(CWinControl* text, float feelingRequired)
     swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY,
              DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
              (int)(feelingRequired * 100.0f));
-    text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    text->SetText(g_NNTextScratchB);
 }
 
 // Retail: 0x0047fbe0
@@ -381,7 +381,7 @@ void CNNDealer::ShowWelcomeText(wchar_t const* title)
         CharUpperW(welcome);
         welcomeString = welcome;
     }
-    m_WelcomeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(welcomeString), 0);
+    m_WelcomeText->SetText(welcomeString);
 }
 
 // The partner inventory's transfer panel, kept on this window: an item row with button,
@@ -426,13 +426,13 @@ void CNNDealer::CreateTransferPanel(float priceColumn, Vector const& zeroVector)
     }
     {
         // A horizontal cargo bar with an empty mesh path and the green palette colour for both
-        // states, then WIN_PROP_RENDER_FLAGS with RENDER_ARG_NO_WIRE_RENDER.
+        // states, without a border.
         Vector const damagePosition = {0.502f, -0.19800001f, 0.001f}; // one ulp below -0.198f
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
         m_TransferItemDamage = CreateCargoBarControl(
             "TransferItemDamage", "", &damagePosition, nullptr, &damageHalfExtents, WIN_HORIZONTAL,
             IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen, g_NNPaletteGreen);
-        m_TransferItemDamage->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
+        m_TransferItemDamage->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
     }
     {
         // x = the price column + 0.728.
@@ -677,7 +677,7 @@ void CNNDealer::CreateControls()
                                                 FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    // "ErrorHelp", multi-line, then WIN_PROP_COLOUR with opaque white.
+    // "ErrorHelp", multi-line, in opaque white.
     ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
     {
         Vector const errorPosition = {0.645f, -0.072f, 0.0f};
@@ -685,7 +685,7 @@ void CNNDealer::CreateControls()
                                         0.06f, 1.4f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                         TEXT_ANCHOR_CENTER);
         NNDealerMakeMultiLine(m_ErrorHelp);
-        m_ErrorHelp->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&white), 1);
+        m_ErrorHelp->SetColourOverride(white, true);
     }
 
     {
@@ -695,13 +695,13 @@ void CNNDealer::CreateControls()
                                         TEXT_ANCHOR_CENTER);
     }
 
-    // "QuantityEdit", then EDIT_PROP_EDITABLE and EDIT_PROP_DIGITS_ONLY.
+    // "QuantityEdit", which takes digits only.
     {
         Vector const editPosition = {0.864f, textY, 0.0f};
         m_QuantityEdit = CreateEditControl("QuantityEdit", "Normal", &editPosition, nullptr, 0.384f,
                                            0.06f, 1.6f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP);
-        m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, QUANTITY_EDIT_MAX_LENGTH);
-        m_QuantityEdit->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
+        m_QuantityEdit->AllowEditing(QUANTITY_EDIT_MAX_LENGTH);
+        m_QuantityEdit->SetDigitsOnly(true);
     }
 
     m_ContinueButton = nullptr;
@@ -747,14 +747,14 @@ void CNNDealer::CreateControls()
             IDS_SHIP_PRICE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    // "ShipBuyProblem", multi-line, WIN_PROP_COLOUR with the same white.
+    // "ShipBuyProblem", multi-line, in the same white.
     {
         Vector const problemPosition = {0.474f, -0.431f, 0.0f};
         m_ShipBuyProblem = CreateTextControl("ShipBuyProblem", "SubHeader", &problemPosition,
                                              nullptr, 0.36f, 0.06f, 1.6f, NO_TEXT, FONT_ALIGN_START,
                                              NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         NNDealerMakeMultiLine(m_ShipBuyProblem);
-        m_ShipBuyProblem->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&white), 1);
+        m_ShipBuyProblem->SetColourOverride(white, true);
     }
 }
 
@@ -862,7 +862,7 @@ void CNNDealer::UpdateShipDealerPrice()
         shipPrice = 0;
     FormatGroupedNumber(m_TextScratch, shipPrice, IDS_SHIP_PRICE);
     if (m_ShipDealerShipPrice != nullptr)
-        m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+        m_ShipDealerShipPrice->SetText(m_TextScratch);
 
     int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
     if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits())
@@ -872,27 +872,27 @@ void CNNDealer::UpdateShipDealerPrice()
         FormatGroupedNumber(m_TextScratch, cost - (int)GetPlayerCredits(), -1);
         GetIDsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, g_NNTextScratchA, g_NNTextScratchCapacity);
         swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, m_TextScratch);
-        m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_ShipBuyProblem->SetText(g_NNTextScratchB);
     }
     else
     {
         m_ContinueButton->Show();
         m_ContinueText->Show();
         if (m_ShipBuyProblem != nullptr)
-            m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+            m_ShipBuyProblem->SetTextIDs(NO_TEXT);
     }
 }
 
 void CNNDealer::ShowQuantityText()
 {
     swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
-    m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+    m_QuantityEdit->SetText(m_TextScratch);
 }
 
 void CNNDealer::SetQuantity(int count)
 {
     Quantity = count;
-    m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)Quantity, 0);
+    m_QuantitySlider->SetScrollValue(Quantity);
     ShowQuantityText();
 }
 
@@ -900,28 +900,23 @@ void CNNDealer::SetQuantity(int count)
 // for them. anySelection is false while the ship purchase step shows, also with a row selected.
 void CNNDealer::ShowSelectionControls(bool ownSelection, bool partnerSelection, bool anySelection)
 {
-    // WIN_PROP_HIDE on the welcome block with a selection, on the buy
-    // side without one here, on the sell side without one on the partner, on the transfer panel
-    // without any.
-    bool const hideWelcome = anySelection;
-    bool const hideBuy = !ownSelection;
-    bool const hideSell = !partnerSelection;
-    bool const hideTransfer = !anySelection;
-    m_WelcomeText->SetProperty(WIN_PROP_HIDE, hideWelcome, 0);
-    m_WelcomeLine->SetProperty(WIN_PROP_HIDE, hideWelcome, 0);
-    m_WelcomeHelp->SetProperty(WIN_PROP_HIDE, hideWelcome, 0);
-    m_BuyText->SetProperty(WIN_PROP_HIDE, hideBuy, 0);
-    m_BuyArrow->SetProperty(WIN_PROP_HIDE, hideBuy, 0);
-    m_SellText->SetProperty(WIN_PROP_HIDE, hideSell, 0);
-    m_SellArrow->SetProperty(WIN_PROP_HIDE, hideSell, 0);
-    m_BuySellTradeButton->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferItemButton->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferItemView->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferItemMesh->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferItemName->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferItemQuantity->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferItemDamage->SetProperty(WIN_PROP_HIDE, hideSell, 0);
-    m_TransferItemPrice->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
+    // The buy side is up with a selection here, the sell side with one on the partner, the transfer
+    // panel with any; the welcome block without one.
+    m_WelcomeText->SetVisible(!anySelection);
+    m_WelcomeLine->SetVisible(!anySelection);
+    m_WelcomeHelp->SetVisible(!anySelection);
+    m_BuyText->SetVisible(ownSelection);
+    m_BuyArrow->SetVisible(ownSelection);
+    m_SellText->SetVisible(partnerSelection);
+    m_SellArrow->SetVisible(partnerSelection);
+    m_BuySellTradeButton->SetVisible(anySelection);
+    m_TransferItemButton->SetVisible(anySelection);
+    m_TransferItemView->SetVisible(anySelection);
+    m_TransferItemMesh->SetVisible(anySelection);
+    m_TransferItemName->SetVisible(anySelection);
+    m_TransferItemQuantity->SetVisible(anySelection);
+    m_TransferItemDamage->SetVisible(partnerSelection);
+    m_TransferItemPrice->SetVisible(anySelection);
 
     // The good-deal marker only for the commodity dealer, whose trade button
     // plays UI_SOUND_BUY_COMMODITY on a buy.
@@ -931,27 +926,26 @@ void CNNDealer::ShowSelectionControls(bool ownSelection, bool partnerSelection, 
     }
     else
     {
-        m_TransferItemGoodDeal->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
+        m_TransferItemGoodDeal->SetVisible(anySelection);
         m_BuySellTradeButton->SetSoundSlot(ownSelection ? UI_SOUND_BUY_COMMODITY : 0);
     }
 
-    m_QuantityPrompt->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_QuantitySlider->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_QuantityText->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_QuantityPrice->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_QuantityTotal->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferPriceText->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_QuantityTotalText->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_QuantityEdit->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_PlusMinus->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
+    m_QuantityPrompt->SetVisible(anySelection);
+    m_QuantitySlider->SetVisible(anySelection);
+    m_QuantityText->SetVisible(anySelection);
+    m_QuantityPrice->SetVisible(anySelection);
+    m_QuantityTotal->SetVisible(anySelection);
+    m_TransferPriceText->SetVisible(anySelection);
+    m_QuantityTotalText->SetVisible(anySelection);
+    m_QuantityEdit->SetVisible(anySelection);
+    m_PlusMinus->SetVisible(anySelection);
 
     // The button's caption and the plus / minus sign.
     if (TradeMode == TRADE_MODE_SHIP)
-        m_BuySellTradeButton->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_TRANSFER_ITEM, 0);
+        m_BuySellTradeButton->SetToolTipIDs(IDS_TIP_TRANSFER_ITEM);
     else
-        m_BuySellTradeButton->SetProperty(
-            WIN_PROP_TOOL_TIP, ownSelection ? IDS_TIP_PURCHASE_ITEM : IDS_TIP_SELL_ITEM, 0);
-    m_PlusMinus->SetProperty(TEXT_PROP_SET_IDS, ownSelection ? IDS_MINUS_SIGN : IDS_PLUS_SIGN, 0);
+        m_BuySellTradeButton->SetToolTipIDs(ownSelection ? IDS_TIP_PURCHASE_ITEM : IDS_TIP_SELL_ITEM);
+    m_PlusMinus->SetTextIDs(ownSelection ? IDS_MINUS_SIGN : IDS_PLUS_SIGN);
 }
 
 // Why the market of the current base or the partner's ship refuses goodID: the player's rank, the
@@ -1029,7 +1023,7 @@ int CNNDealer::UpdateBuyPanel()
     if (maxCount != 0)
     {
         // The slider's range, and the quantity capped by it.
-        m_QuantitySlider->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)maxCount);
+        m_QuantitySlider->SetScrollRange(1, maxCount);
         if (Quantity > maxCount)
             SetQuantity(maxCount);
     }
@@ -1041,15 +1035,15 @@ int CNNDealer::UpdateBuyPanel()
     // The maximum, the edit box's limit, the prompt, and an engine
     // cannot be traded in at the ship dealer.
     swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", maxCount);
-    m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+    m_TransferItemQuantity->SetText(m_TextScratch);
     if (maxCount > 1)
     {
-        m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, QUANTITY_EDIT_MAX_LENGTH);
+        m_QuantityEdit->AllowEditing(QUANTITY_EDIT_MAX_LENGTH);
         m_QuantityPrompt->Show();
     }
     else
     {
-        m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 0, 0);
+        m_QuantityEdit->StopEditing();
         m_QuantityPrompt->Hide();
     }
     Archetype::CEquipmentArchetype* const shown = Archetype::GetEquipment(m_TransferItemArchID);
@@ -1063,7 +1057,7 @@ int CNNDealer::UpdateBuyPanel()
 // The transfer panel for the partner's selected item, which is sold up to its whole stack.
 void CNNDealer::UpdateSellPanel()
 {
-    m_QuantitySlider->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)m_TransferItemMaxCount);
+    m_QuantitySlider->SetScrollRange(1, m_TransferItemMaxCount);
     if ((TradeMode == TRADE_MODE_COMMODITY || TradeMode == TRADE_MODE_EQUIPMENT) && Inventory != nullptr)
     {
         EquipDesc* const partnerItem = Inventory->GetSelectedItem();
@@ -1081,11 +1075,11 @@ void CNNDealer::UpdateSellPanel()
                                  : IDS_CANNOT_SELL_ENGINE,
                       0);
     swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_TransferItemMaxCount);
-    m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+    m_TransferItemQuantity->SetText(m_TextScratch);
     if (m_TransferItemMaxCount > 1)
-        m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, QUANTITY_EDIT_MAX_LENGTH);
+        m_QuantityEdit->AllowEditing(QUANTITY_EDIT_MAX_LENGTH);
     else
-        m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 0, 0);
+        m_QuantityEdit->StopEditing();
 }
 
 // Both selections drive the shared transfer panel. Recheck purchase limits while it is open.
@@ -1165,7 +1159,7 @@ void CNNDealer::Update()
     {
         // The unit price, and a quantity of at least 1.
         FormatGroupedNumber(m_TextScratch, m_TransferItemUnitPrice, -1);
-        m_TransferPriceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+        m_TransferPriceText->SetText(m_TextScratch);
         if (Quantity == 0)
         {
             Quantity = 1;
@@ -1178,7 +1172,7 @@ void CNNDealer::Update()
             UpdateSellPanel();
 
         FormatGroupedNumber(m_TextScratch, Quantity * m_TransferItemUnitPrice, -1);
-        m_QuantityTotalText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+        m_QuantityTotalText->SetText(m_TextScratch);
     }
 
     // The ship dealer's help, price and "not enough credits" line.
@@ -1196,7 +1190,7 @@ void CNNDealer::Update()
     }
 
     if (Inventory->GetCheckStockAfterBuy() || Inventory->GetCheckHardpointAfterBuy())
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        m_ErrorHelp->SetTextIDs(NO_TEXT);
 
     // The partner's pending good no longer fits -- drop the selection when
     // it is the one selected here and nothing can be bought.
@@ -1209,7 +1203,7 @@ void CNNDealer::Update()
     if (maxCount != 0 || selectedGood != Inventory->GetPendingBuyGoodID())
         return;
     ClearSelection();
-    m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+    m_ErrorHelp->SetTextIDs(NO_TEXT);
 }
 
 // An item dropped on hardpoint name of the ship view: the partner's selected item is mounted on
@@ -1328,7 +1322,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         wchar_t const* const text = reinterpret_cast<wchar_t const*>(param2);
         if (text == nullptr)
         {
-            m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
+            m_QuantitySlider->SetScrollValue(1);
             return 0;
         }
         int value = 1; // Keep one if the edit text has no number.
@@ -1341,8 +1335,8 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             Quantity = value;
         swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
         if (_wcsicmp(text, m_TextScratch) != 0)
-            m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
-        m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)Quantity, 0);
+            m_QuantityEdit->SetText(m_TextScratch);
+        m_QuantitySlider->SetScrollValue(Quantity);
         return 0;
     }
 
@@ -1450,14 +1444,14 @@ void CNNDealer::ShowErrorText(unsigned ids, int formatValue)
     // No argument -- the ids goes to the control as is.
     if (formatValue == 0)
     {
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
+        m_ErrorHelp->SetTextIDs(ids);
         return;
     }
 
     // The ids' string (into g_NNTextScratchA) is the format of swprintf into g_NNTextScratchB.
     GetIDsStringWWithRawFallback(ids, g_NNTextScratchA, g_NNTextScratchCapacity);
     swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, formatValue);
-    m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    m_ErrorHelp->SetText(g_NNTextScratchB);
 }
 
 // Reset the quantity and record where the partner could mount the selected good.
@@ -1627,7 +1621,7 @@ void CNNDealer::RefreshMarketList()
     if (counter != m_LastRowCount)
     {
         if (m_InventoryScroll != nullptr)
-            m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(counter - 1));
+            m_InventoryScroll->SetScrollRange(0, counter - 1);
         CloseScrollGap(counter);
         m_LastRowCount = counter;
         RefreshMarketList();
@@ -2043,10 +2037,10 @@ void CNNDealer::RestorePlayerShipView()
     if (Inventory == nullptr)
         return;
 
-    m_ContinueText->SetProperty(TEXT_PROP_SET_IDS, IDS_BUY_SHIP, 0);
-    m_ContinueButton->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_BUY_SHIP, 0);
-    m_BuyText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRANSFER, 0);
-    m_SellText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRANSFER, 0);
+    m_ContinueText->SetTextIDs(IDS_BUY_SHIP);
+    m_ContinueButton->SetToolTipIDs(IDS_TIP_BUY_SHIP);
+    m_BuyText->SetTextIDs(IDS_TRANSFER);
+    m_SellText->SetTextIDs(IDS_TRANSFER);
 
     // The value of the partner's ship, with its condition, at this base.
     m_PlayerShipTradeInValue = NNShipResaleValue(Inventory->GetShip().ShipArchID, true);

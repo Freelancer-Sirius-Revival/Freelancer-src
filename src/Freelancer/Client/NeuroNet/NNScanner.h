@@ -30,6 +30,12 @@ public:
     // param3 = the scanned ship's archetype), INV_SCANNER_PROP_SHOW; then CNNInventory's
     // SetProperty.
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    // Show the cargo of the ship whose archetype is shipArchID.
+    void SetCargo(EquipDescList const* cargo, unsigned shipArchID)
+    {
+        SetProperty(INV_SCANNER_PROP_SET_CARGO, reinterpret_cast<uintptr_t>(cargo), shipArchID);
+    }
+    void ShowScanner() { SetProperty(INV_SCANNER_PROP_SHOW, 0, 0); }
     // True; CNNInventory reads it to tell the scan window apart.
     bool IsScanner() override;
 

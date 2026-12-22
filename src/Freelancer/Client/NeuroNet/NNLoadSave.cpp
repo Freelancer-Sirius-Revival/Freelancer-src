@@ -170,7 +170,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr, 0.27f,
                                 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                 TEXT_ANCHOR_CENTER);
-    m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVE_TITLE, 0);
+    m_Title->SetTextIDs(IDS_LOAD_SAVE_TITLE);
 
     // Save and Load share the first row. The mode determines which one is visible.
     float const buttonY = 0.27f;
@@ -201,7 +201,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     // The five consecutive caption IDs follow ButtonSlot order.
     for (int index = 0; index < BUTTON_COUNT; ++index)
-        m_ButtonTexts[index]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)(IDS_SAVE_GAME + index), 0);
+        m_ButtonTexts[index]->SetTextIDs(IDS_SAVE_GAME + index);
 
     // The disabled buttons still pulse between the HUD colour and amber.
     for (int index = 0; index < BUTTON_COUNT; ++index)
@@ -228,12 +228,12 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_InfoTitles[INFO_SHIP] = CreateInfoText(this, "LoadSave_InfoShipTitle", infoY - 0.1275f);
     m_InfoValues[INFO_SHIP] = CreateInfoText(this, "LoadSave_InfoShipData", infoY - 0.14750001f);
 
-    m_InfoTitles[INFO_LOCATION]->SetProperty(TEXT_PROP_SET_IDS, IDS_LOCATION, 0);
-    m_InfoTitles[INFO_CREDITS]->SetProperty(TEXT_PROP_SET_IDS, IDS_CREDITS_COLON, 0);
-    m_InfoTitles[INFO_RANK]->SetProperty(TEXT_PROP_SET_IDS, IDS_CHARACTER_LEVEL, 0);
-    m_InfoTitles[INFO_SHIP]->SetProperty(TEXT_PROP_SET_IDS, IDS_SHIP_COLON, 0);
+    m_InfoTitles[INFO_LOCATION]->SetTextIDs(IDS_LOCATION);
+    m_InfoTitles[INFO_CREDITS]->SetTextIDs(IDS_CREDITS_COLON);
+    m_InfoTitles[INFO_RANK]->SetTextIDs(IDS_CHARACTER_LEVEL);
+    m_InfoTitles[INFO_SHIP]->SetTextIDs(IDS_SHIP_COLON);
     for (int index = 0; index < INFO_COUNT; ++index)
-        m_InfoValues[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
+        m_InfoValues[index]->SetText(EMPTY_TEXT);
 
     // Height and text scale are computed in double and stored as float.
     m_VisibleRows =
@@ -286,13 +286,13 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
             nullptr, nullptr, &descripPosition, nullptr, &descripHalf,
             IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, NO_TOOL_TIP, NO_COMMAND);
         m_DescripButton->SetMontageMode(true);
-        m_DescripButton->SetProperty(BUTTON_PROP_NO_MESH_RENDER, 1, 0);
+        m_DescripButton->SetNoMeshRender(true);
 
         Vector const descripTextPosition = {-0.009f, 0.204f, CONTROL_DEPTH};
         m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &descripTextPosition,
                                           nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_START,
                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        m_DescripText->SetProperty(TEXT_PROP_SET_IDS, IDS_SAVE_GAME_DESCRIPTION, 0);
+        m_DescripText->SetTextIDs(IDS_SAVE_GAME_DESCRIPTION);
     }
     else
     {
@@ -333,7 +333,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     if (m_Mode == NN_LOAD_SAVE_MODE_LOAD)
     {
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVED_GAME, 0);
+        m_Title->SetTextIDs(IDS_LOAD_SAVED_GAME);
         m_Buttons[BUTTON_SAVE]->HideAndDeactivate();
         m_Buttons[BUTTON_LOAD]->ShowAndActivate();
         m_ButtonTexts[BUTTON_SAVE]->HideAndDeactivate();
@@ -341,7 +341,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     }
     else if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
     {
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_SAVE_GAME, 0);
+        m_Title->SetTextIDs(IDS_SAVE_GAME);
         m_Buttons[BUTTON_SAVE]->ShowAndActivate();
         m_Buttons[BUTTON_LOAD]->HideAndDeactivate();
         m_ButtonTexts[BUTTON_SAVE]->ShowAndActivate();
@@ -349,7 +349,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     }
     else if (m_Mode == NN_LOAD_SAVE_MODE_STORY_STAR)
     {
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVED_GAME, 0);
+        m_Title->SetTextIDs(IDS_LOAD_SAVED_GAME);
         m_Buttons[BUTTON_SAVE]->HideAndDeactivate();
         m_Buttons[BUTTON_LOAD]->ShowAndActivate();
         m_ButtonTexts[BUTTON_SAVE]->HideAndDeactivate();
@@ -650,7 +650,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         CWinControl* const caption = ButtonTextFor(param2);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
-        caption->SetProperty(WIN_PROP_BLINK, 1, 0);
+        caption->SetBlink(true);
         return 0;
     }
     case WIN_NOTIFY_UNHIGHLIGHT:
@@ -659,8 +659,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         CWinControl* const caption = ButtonTextFor(param2);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
-        caption->SetProperty(WIN_PROP_BLINK, 0, 0);
-        caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_HUDChromeColorRGBA), 0);
+        caption->SetBlink(false);
+        caption->SetColourOverride(g_HUDChromeColorRGBA, false);
         return 0;
     }
     case WIN_NOTIFY_SCROLL_VALUE:
@@ -889,7 +889,7 @@ void CNNLoadSave::SelectSave(int index)
     if (index == -1)
     {
         for (int value = 0; value < INFO_COUNT; ++value)
-            m_InfoValues[value]->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVE_EMPTY, 0);
+            m_InfoValues[value]->SetTextIDs(IDS_LOAD_SAVE_EMPTY);
         if (m_DescripEdit != nullptr)
             m_DescripEdit->ClearText();
         m_ButtonTexts[BUTTON_SAVE]->Enable();
@@ -917,26 +917,26 @@ void CNNLoadSave::SelectSave(int index)
 
     Universe::ISystem const* const system = Universe::GetSystem(info->SystemID);
     if (system != nullptr)
-        m_InfoValues[INFO_LOCATION]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)system->GetStridName(), 0);
+        m_InfoValues[INFO_LOCATION]->SetTextIDs(system->GetStridName());
     else
-        m_InfoValues[INFO_LOCATION]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
+        m_InfoValues[INFO_LOCATION]->SetText(EMPTY_TEXT);
 
     wchar_t number[0x400];
     swprintf(number, sizeof(number) / sizeof(number[0]), L"%d", info->Money);
-    m_InfoValues[INFO_CREDITS]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
+    m_InfoValues[INFO_CREDITS]->SetText(number);
     swprintf(number, sizeof(number) / sizeof(number[0]), L"%d", info->Rank);
-    m_InfoValues[INFO_RANK]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
+    m_InfoValues[INFO_RANK]->SetText(number);
 
     // A ship the data does not know (a save of a modded game) shows an empty line.
     Archetype::CShipArchetype const* const ship =
         info->ShipArchetype != 0 ? Archetype::GetShip(info->ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
-        m_InfoValues[INFO_SHIP]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
+        m_InfoValues[INFO_SHIP]->SetTextIDs(ship->IDsName);
     }
     else
     {
-        m_InfoValues[INFO_SHIP]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
+        m_InfoValues[INFO_SHIP]->SetText(EMPTY_TEXT);
     }
 
     // NNLoadSaveEntryText's body.

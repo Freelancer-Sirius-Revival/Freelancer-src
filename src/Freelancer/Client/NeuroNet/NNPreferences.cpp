@@ -192,14 +192,6 @@ namespace
 
     DecompExtended::Registration s_PreferencesKeysRegistration(PREFERENCES_KEYS);
 
-    // The ids text (0x40 chars) into the control.
-    void SetTextIDs(CWinControl* text, unsigned ids)
-    {
-        wchar_t buffer[0x40];
-        GetIDsStringWWithRawFallback(ids, buffer, (int)_countof(buffer));
-        text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(buffer), 0);
-    }
-
     void SetPosition3(CWin3D* control, float x, float y, float z)
     {
         Vector position = {x, y, z};
@@ -470,7 +462,7 @@ void CNNPreferences::Update()
     }
     wchar_t buffer[0x40];
     swprintf(buffer, _countof(buffer), L"%1.0f", dt);
-    m_DialogText[2]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(buffer), 0);
+    m_DialogText[2]->SetText(buffer);
 }
 
 // Retail: 0x004abdf0
@@ -484,8 +476,8 @@ void CNNPreferences::SetRowsHidden(bool hide)
             {
                 m_KeyBtnRows[index]->HideAndDeactivate();
                 m_KeyAltBtnRows[index]->HideAndDeactivate();
-                m_KeyRows[index]->SetProperty(TEXT_PROP_CLICKABLE, 0, 0);
-                m_KeyAltRows[index]->SetProperty(TEXT_PROP_CLICKABLE, 0, 0);
+                m_KeyRows[index]->SetClickable(false);
+                m_KeyAltRows[index]->SetClickable(false);
                 m_CommandRows[index]->HideAndDeactivate();
                 m_KeyRows[index]->HideAndDeactivate();
                 m_KeyAltRows[index]->HideAndDeactivate();
@@ -499,8 +491,8 @@ void CNNPreferences::SetRowsHidden(bool hide)
                 m_KeyRows[index]->ShowAndActivate();
                 m_KeyAltRows[index]->ShowAndActivate();
                 m_StaticRows[index]->ShowAndActivate();
-                m_KeyRows[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-                m_KeyAltRows[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+                m_KeyRows[index]->SetClickable(true);
+                m_KeyAltRows[index]->SetClickable(true);
             }
         }
         if (!hide)
@@ -522,11 +514,11 @@ void CNNPreferences::SetRowsHidden(bool hide)
                 m_OptScroll[index]->HideAndDeactivate();
                 m_SmallButton[index]->HideAndDeactivate();
                 m_SmallButtonText[index]->HideAndDeactivate();
-                m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 0, 0);
+                m_OptText[index]->SetClickable(false);
             }
             else
             {
-                m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+                m_OptText[index]->SetClickable(true);
             }
         }
         if (!hide)
@@ -543,8 +535,8 @@ void CNNPreferences::SetRowsHidden(bool hide)
 // Retail: 0x004abfb0
 void CNNPreferences::ShowKeyDialog()
 {
-    SetTextIDs(m_DialogButtonText[0], IDS_CONTINUE);
-    SetTextIDs(m_DialogButtonText[1], IDS_DIALOG_CANCEL);
+    m_DialogButtonText[0]->SetTextIDs(IDS_CONTINUE);
+    m_DialogButtonText[1]->SetTextIDs(IDS_DIALOG_CANCEL);
     m_SetKeyFrame->ShowAndActivate();
     SetRowsHidden(true);
     m_OverwriteButton->ShowAndActivate();
@@ -566,7 +558,7 @@ void CNNPreferences::MarkKeyMapDirtyAndReload()
     m_CancelButton->SetUseColour(false);
     m_CancelButton->SetButtonState(WIRE_BUTTON_ENABLED);
     LoadKeyList(KEY_LIST_PATH);
-    FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
+    FillKeyRows((int)m_KeyScroll->GetValue());
 }
 
 void CNNPreferences::HideDialogControls()
@@ -798,8 +790,8 @@ void CNNPreferences::SelectDefaultResolution()
     int const row = ResolutionRow();
     if (row >= 0)
     {
-        m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_ModeCount - 1));
-        m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)cycleValue, 0);
+        m_VideoModeCycle->SetScrollRange(0, m_ModeCount - 1);
+        m_VideoModeCycle->SetScrollValue(cycleValue);
         SetSliderOption(IDS_RESOLUTION, cycleValue, row);
     }
 }
@@ -848,16 +840,16 @@ void CNNPreferences::HandleKeyMapClick(CWin3D* source)
             LoadUserKeyMapINI(defaultPath);
         ClearDirty();
         LoadKeyList(KEY_LIST_PATH);
-        FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
+        FillKeyRows((int)m_KeyScroll->GetValue());
     }
     else
     {
         for (int index = 0; index < PREF_KEY_ROWS; ++index)
         {
             if (source == m_KeyBtnRows[index])
-                BeginKeyCapture((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0) + index, false);
+                BeginKeyCapture((int)m_KeyScroll->GetValue() + index, false);
             else if (source == m_KeyAltBtnRows[index])
-                BeginKeyCapture((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0) + index, true);
+                BeginKeyCapture((int)m_KeyScroll->GetValue() + index, true);
         }
     }
 }
@@ -886,8 +878,7 @@ void CNNPreferences::HandleOptionClick(CWin3D* source, std::vector<PrefOption> c
         {
             if (source == m_OptToggle[index])
             {
-                bool on = false;
-                m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&on), 0);
+                bool const on = m_OptToggle[index]->IsInSecondState();
                 SetToggleOption(options[index].ID, on, index);
             }
             else if (m_CurPage == PREF_PAGE_INTERFACE && source == m_SmallButton[index])
@@ -1056,9 +1047,9 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
     KeyBindingLookup const& key = m_ConflictAlt ? row.Alt : row.Primary;
     KeyMapFormatBindingName(&key, name, _countof(name));
     m_DialogText[0]->SetText(name);
-    SetTextIDs(m_DialogText[1], IDS_IS_ALREADY_MAPPED_TO);
-    SetTextIDs(m_DialogText[2], (unsigned)row.NameIDs);
-    SetTextIDs(m_DialogButtonText[0], IDS_CONTINUE);
+    m_DialogText[1]->SetTextIDs(IDS_IS_ALREADY_MAPPED_TO);
+    m_DialogText[2]->SetTextIDs((unsigned)row.NameIDs);
+    m_DialogButtonText[0]->SetTextIDs(IDS_CONTINUE);
     ShowKeyDialog();
     return true;
 }
@@ -1165,9 +1156,9 @@ std::vector<KeyRow> CNNPreferences::GetCurGroupRows() const
 void CNNPreferences::SelectGroup(int group)
 {
     m_CurGroup = group;
-    m_KeyScroll->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
+    m_KeyScroll->SetScrollValue(0);
     int count = (int)GetCurGroupRows().size();
-    m_KeyScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(count - 1));
+    m_KeyScroll->SetScrollRange(0, count - 1);
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
         count = (int)GetCurGroupRows().size();
@@ -1240,7 +1231,7 @@ void CNNPreferences::EnterKeyMapPage()
     m_DefaultsButton->ShowAndActivate();
     m_DefaultsText->ShowAndActivate();
     m_Title->ShowAndActivate();
-    SetTextIDs(m_Title, IDS_CONTROL_OPTIONS);
+    m_Title->SetTextIDs(IDS_CONTROL_OPTIONS);
     SetRowsHidden(false);
     m_CreditsText->HideAndDeactivate();
 }
@@ -1269,7 +1260,7 @@ void CNNPreferences::EnterOptionPage(PrefPage page, unsigned titleIDs)
     m_Title->ShowAndActivate();
     if (page == PREF_PAGE_VIDEO)
         m_StaticBar->ShowAndActivate();
-    SetTextIDs(m_Title, titleIDs);
+    m_Title->SetTextIDs(titleIDs);
     SetRowsHidden(false);
 }
 
@@ -1305,13 +1296,13 @@ void CNNPreferences::EnterCreditsPage()
         m_PageTexts[PREF_PAGE_CREDITS]->SetTextColour(g_NNPaletteAmber);
         return;
     }
-    SetTextIDs(m_DefaultsText, IDS_REPLAY);
+    m_DefaultsText->SetTextIDs(IDS_REPLAY);
     m_CreditsScroll = 0.0;
     m_CreditsText->ShowAndActivate();
     m_DefaultsButton->ShowAndActivate();
     m_DefaultsText->ShowAndActivate();
     m_Title->ShowAndActivate();
-    SetTextIDs(m_Title, IDS_CREDITS);
+    m_Title->SetTextIDs(IDS_CREDITS);
     SetRowsHidden(false);
 }
 
@@ -1430,7 +1421,7 @@ void CNNPreferences::LeaveCreditsPage()
 {
     m_CreditsText->HideAndDeactivate();
     m_PageTexts[PREF_PAGE_CREDITS]->SetTextColour(g_NNPaletteCyan);
-    SetTextIDs(m_DefaultsText, IDS_DEFAULT);
+    m_DefaultsText->SetTextIDs(IDS_DEFAULT);
     m_DefaultsButton->HideAndDeactivate();
     m_DefaultsText->HideAndDeactivate();
     m_Title->HideAndDeactivate();
@@ -1531,7 +1522,7 @@ void CNNPreferences::HideVideoConfirmDialog()
     m_SetKeyFrame->HideAndDeactivate();
     SetRowsHidden(false);
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
-        m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_OptText[index]->SetClickable(true);
 }
 
 // A zero dimension accepts any size on that axis. A nonpositive depth uses out->ColorBpp.
@@ -1752,9 +1743,9 @@ void CNNPreferences::FillKeyRows(int first)
             altText->SetText(L"");
         }
         if (row.NameIDs > 0)
-            SetTextIDs(m_CommandRows[index], (unsigned)row.NameIDs);
+            m_CommandRows[index]->SetTextIDs((unsigned)row.NameIDs);
         else
-            m_CommandRows[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0);
+            m_CommandRows[index]->SetText(L"");
     }
 }
 
@@ -1769,10 +1760,10 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
     m_KeyCapture = true;
     CWin3D::PushCapture(this);
     m_CaptureRow = entry;
-    SetTextIDs(m_DialogText[0], IDS_PRESS_NEW_KEY_FOR);
-    SetTextIDs(m_DialogText[1], (unsigned)entry.NameIDs);
-    SetTextIDs(m_DialogButtonText[0], IDS_CLEAR);
-    SetTextIDs(m_DialogButtonText[1], IDS_DIALOG_CANCEL);
+    m_DialogText[0]->SetTextIDs(IDS_PRESS_NEW_KEY_FOR);
+    m_DialogText[1]->SetTextIDs((unsigned)entry.NameIDs);
+    m_DialogButtonText[0]->SetTextIDs(IDS_CLEAR);
+    m_DialogButtonText[1]->SetTextIDs(IDS_DIALOG_CANCEL);
     SetRowsHidden(true);
     m_SetKeyFrame->ShowAndActivate();
     m_DialogText[0]->ShowAndActivate();
@@ -1926,13 +1917,12 @@ void CNNPreferences::TakeSnapshot()
         {
             CUIScroll* const scroll =
                 row.ID == IDS_RESOLUTION ? m_VideoModeCycle : m_OptScroll[index];
-            unsigned const value = (unsigned)scroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
+            unsigned const value = (unsigned)(int)scroll->GetValue();
             m_Snapshot[index] = (float)(long long)value;
         }
         else
         {
-            bool on = false;
-            m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&on), 0);
+            bool const on = m_OptToggle[index]->IsInSecondState();
             m_Snapshot[index] = (float)on;
         }
     }
@@ -1982,8 +1972,8 @@ void CNNPreferences::ShowConfirmDialog(bool show)
     GetIDsStringWWithRawFallback(IDS_CONFIRM_KEEP_SETTINGS, question, (int)_countof(question));
     m_DialogText[0]->SetText(question);
     ShowKeyDialog();
-    SetTextIDs(m_DialogButtonText[0], IDS_YES);
-    SetTextIDs(m_DialogButtonText[1], IDS_NO);
+    m_DialogButtonText[0]->SetTextIDs(IDS_YES);
+    m_DialogButtonText[1]->SetTextIDs(IDS_NO);
 }
 
 // Restore the key map or page settings before continuing the requested page change.
@@ -1997,7 +1987,7 @@ void CNNPreferences::CancelChanges()
         if (!LoadUserKeyMapINI(userPath))
             LoadUserKeyMapINI(defaultPath);
         LoadKeyList(KEY_LIST_PATH);
-        FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
+        FillKeyRows((int)m_KeyScroll->GetValue());
     }
     else
     {
@@ -2164,7 +2154,7 @@ void CNNPreferences::SelectVideoMode(int value, int row)
     }
     if (row >= 0)
     {
-        m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+        m_VideoModeText->SetText(text);
         RefreshRows(IDS_APPLY_RESOLUTION_CHANGE);
     }
 }
@@ -2214,7 +2204,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             // max_submitted_sounds shows its count.
             swprintf(text, _countof(text), L"%d", value);
             if (row >= 0)
-                m_SmallText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+                m_SmallText[row]->SetText(text);
         }
         else if (id == IDS_DETAIL)
         {
@@ -2240,7 +2230,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             // Gamma.
             swprintf(text, _countof(text), L"%3.2f", (double)value * (double)0.01f);
             if (row >= 0)
-                m_SmallText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+                m_SmallText[row]->SetText(text);
             break;
         }
         case IDS_RESOLUTION:
@@ -2284,7 +2274,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             text[0] = 0;
             if ((unsigned)value <= MAX_DIFFICULTY_LEVEL)
                 GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)value, text, (int)_countof(text));
-            m_SmallText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+            m_SmallText[row]->SetText(text);
             break;
         }
         default:
@@ -2351,7 +2341,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
         {
             wchar_t text[0x40];
             GetIDsStringWWithRawFallback(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED, text, (int)_countof(text));
-            ToggleTextSlot(row)->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+            ToggleTextSlot(row)->SetText(text);
         }
     }
 
@@ -2368,7 +2358,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
             m_DialogText[1]->SetText(text);
             ShowKeyDialog();
             for (int index = 0; index < PREF_OPTION_ROWS; ++index)
-                m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 0, 0);
+                m_OptText[index]->SetClickable(false);
         }
         else
         {
@@ -2406,7 +2396,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
             if (row.ID == IDS_RESOLUTION)
                 continue;
             // The scroll value is widened as an unsigned qword before ftol.
-            unsigned const scrollValue = (unsigned)m_OptScroll[index]->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
+            unsigned const scrollValue = (unsigned)(int)m_OptScroll[index]->GetValue();
             if ((int)m_Snapshot[index] != (int)(long long)scrollValue)
                 found = true;
             continue;
@@ -2421,8 +2411,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
                 found = true;
             continue;
         }
-        bool on = false;
-        m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&on), 0);
+        bool const on = m_OptToggle[index]->IsInSecondState();
         if ((float)on != m_Snapshot[index])
             found = true;
     }
@@ -2453,7 +2442,7 @@ void CNNPreferences::ShowRowTip(int row)
     // The row's info ids in the rollover.
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
-        int const first = (int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
+        int const first = (int)m_KeyScroll->GetValue();
         // A group outside 0..2 gives 0. SelectGroup only ever stores 0..2.
         int infoIDs = 0;
         switch (m_CurGroup)
@@ -2540,7 +2529,7 @@ void CNNPreferences::RevertVideoMode(int row)
         if (m_CurColor32 != (m_Modes[mode].Bpp == 32))
             continue;
         if (row >= 0)
-            m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
+            m_VideoModeCycle->SetScrollValue(m_CycleIndex[mode]);
         SetSliderOption(IDS_RESOLUTION, m_CycleIndex[mode], row);
     }
 }
@@ -2572,12 +2561,12 @@ void CNNPreferences::Revert(bool apply)
                 continue;
             }
             // The scroll value is widened as a qword; equal skips.
-            unsigned const scrollValue = (unsigned)m_OptScroll[index]->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
+            unsigned const scrollValue = (unsigned)(int)m_OptScroll[index]->GetValue();
             if ((double)(long long)scrollValue == (double)m_Snapshot[index])
                 continue;
             int const restored = (int)m_Snapshot[index];
             if (apply)
-                m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)restored, 0);
+                m_OptScroll[index]->SetScrollValue(restored);
             SetSliderOption(row.ID, restored, apply ? index : NO_ROW);
             continue;
         }
@@ -2587,7 +2576,7 @@ void CNNPreferences::Revert(bool apply)
         // "Less than 0.999" (and unordered) is off; the button and the option get the opposite.
         bool const on = (double)m_Snapshot[index] >= TOGGLE_ON_THRESHOLD;
         int const state = on ? 0 : 1;
-        m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, (uintptr_t)state, 0);
+        m_OptToggle[index]->SetSecondState(!state);
         SetToggleOption(row.ID, state, apply ? index : NO_ROW);
     }
     StopUISoundSlot(UI_SOUND_VOICE_TEST);
@@ -2643,7 +2632,7 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     SetPosition3(m_VideoTextFrame, 0.0f, y2, 0.0f);
     SetPosition3(m_VideoCycleFrame, 0.0f, y2, 0.0f);
     SetPosition3(m_VideoModeText, 0.0f, y, 0.0f);
-    m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_ModeCount - 1));
+    m_VideoModeCycle->SetScrollRange(0, m_ModeCount - 1);
 
     // The current display mode's entry by width, height and colour depth (the last match wins).
     wchar_t modeText[0x40];
@@ -2661,7 +2650,7 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
         m_SelHeight = m_Modes[mode].Height;
         m_SelColor32 = m_Modes[mode].Bpp == 32;
         swprintf(modeText, _countof(modeText), L"%d x %d", m_Modes[mode].Width, m_Modes[mode].Height);
-        m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
+        m_VideoModeCycle->SetScrollValue(m_CycleIndex[mode]);
         found = true;
     }
     if (!found)
@@ -2673,11 +2662,11 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
         m_SelHeight = g_Display.Height;
         m_SelColor32 = g_Display.ColorBpp == 32;
         swprintf(modeText, _countof(modeText), L"%d x %d", g_Display.Width, g_Display.Height);
-        m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
+        m_VideoModeCycle->SetScrollValue(0);
     }
     if (m_BigVram)
         AppendColourDepth(modeText, m_SelColor32);
-    m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(modeText), 0);
+    m_VideoModeText->SetText(modeText);
     m_VideoModeCycle->ShowAndActivate();
     m_VideoTextFrame->ShowAndActivate();
     m_VideoCycleFrame->ShowAndActivate();
@@ -2691,7 +2680,7 @@ void CNNPreferences::ShowApplyResolutionButton(int index)
     m_SmallButton[index]->ShowAndActivate();
     m_SmallButtonText[index]->ShowAndActivate();
     GetIDsStringWWithRawFallback(IDS_APPLY, text, (int)_countof(text));
-    m_SmallButtonText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+    m_SmallButtonText[index]->SetText(text);
     if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_SelColor32 == m_CurColor32)
     {
         m_SmallButtonText[index]->SetTextColour(g_NNPaletteGrey);
@@ -2711,16 +2700,16 @@ void CNNPreferences::ShowApplyResolutionButton(int index)
 void CNNPreferences::ShowDifficultyRow(int index, PerfOption const* option)
 {
     float const applied = option->Applied;
-    m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, MAX_DIFFICULTY_LEVEL);
+    m_OptScroll[index]->SetScrollRange(0, MAX_DIFFICULTY_LEVEL);
     int const level = (int)((double)applied + (double)applied);
-    m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)level, 0);
+    m_OptScroll[index]->SetScrollValue(level);
     m_OptScroll[index]->ShowAndActivate();
     // The four names from IDS_DIFFICULTY_GOD_MODE. Any other level blanks the buffer.
     wchar_t levelText[0x40];
     levelText[0] = 0;
     if ((unsigned)level <= MAX_DIFFICULTY_LEVEL)
         GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)level, levelText, (int)_countof(levelText));
-    m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(levelText), 0);
+    m_SmallText[index]->SetText(levelText);
     m_SmallText[index]->ShowAndActivate();
 }
 
@@ -2728,14 +2717,13 @@ void CNNPreferences::ShowDifficultyRow(int index, PerfOption const* option)
 // sound_elements_max.
 void CNNPreferences::ShowSoundElementsRow(int index)
 {
-    m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, (uintptr_t)s_SoundElementsMin,
-                                    (uintptr_t)s_SoundElementsMax);
+    m_OptScroll[index]->SetScrollRange(s_SoundElementsMin, s_SoundElementsMax);
     float const count = (float)GetMaxSubmittedSounds();
-    m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)(int)count, 0);
+    m_OptScroll[index]->SetScrollValue((int)count);
     m_OptScroll[index]->ShowAndActivate();
     wchar_t countText[0x40];
     swprintf(countText, _countof(countText), L"%1.0f", (double)count);
-    m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(countText), 0);
+    m_SmallText[index]->SetText(countText);
     m_SmallText[index]->ShowAndActivate();
 }
 
@@ -2747,8 +2735,7 @@ void CNNPreferences::ShowDetailPresetRow(int index)
     if (!m_ApplyingPreset)
     {
         PerfOption* const general = FindPerfOption("general_graphics");
-        m_OptScroll[index]->SetProperty(
-            SCROLL_PROP_SET_VALUE, (uintptr_t)(int)((double)general->Applied * PERCENT_PER_UNIT), 0);
+        m_OptScroll[index]->SetScrollValue((int)((double)general->Applied * PERCENT_PER_UNIT));
     }
     m_OptScroll[index]->ShowAndActivate();
     m_OptText[index]->SetWidth(0.185f);
@@ -2795,7 +2782,7 @@ void CNNPreferences::RefreshRows(int id)
         if (id != REFRESH_ALL_ROWS && id != rowID)
             continue;
 
-        m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, SLIDER_PERCENT_MAX);
+        m_OptScroll[index]->SetScrollRange(0, SLIDER_PERCENT_MAX);
         m_OptToggle[index]->HideAndDeactivate();
         m_OptTitleText[index]->HideAndDeactivate();
         m_OptScroll[index]->HideAndDeactivate();
@@ -2817,7 +2804,7 @@ void CNNPreferences::RefreshRows(int id)
             // A header row is its title only.
             m_OptText[index]->HideAndDeactivate();
             GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
-            m_OptTitleText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+            m_OptTitleText[index]->SetText(text);
             m_OptTitleText[index]->ShowAndActivate();
             continue;
         }
@@ -2828,25 +2815,24 @@ void CNNPreferences::RefreshRows(int id)
         SetOptionRowGreyed(index, row.DisabledInGame && m_InGame);
         m_OptText[index]->ShowAndActivate();
         GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
-        m_OptText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+        m_OptText[index]->SetText(text);
 
         PerfOption* const option = FindPerfOptionByIDs(rowID);
         if (option != nullptr)
         {
             if (row.Slider)
             {
-                m_OptScroll[index]->SetProperty(
-                    SCROLL_PROP_SET_VALUE, (uintptr_t)(int)((double)option->Applied * PERCENT_PER_UNIT), 0);
+                m_OptScroll[index]->SetScrollValue((int)((double)option->Applied * PERCENT_PER_UNIT));
                 m_OptScroll[index]->ShowAndActivate();
             }
             else
             {
                 // Only "greater than 0.999" is on.
                 bool const on = (double)option->Applied > TOGGLE_ON_THRESHOLD;
-                m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, on, 0);
+                m_OptToggle[index]->SetSecondState(!on);
                 m_OptToggle[index]->ShowAndActivate();
                 GetIDsStringWWithRawFallback(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED, text, (int)_countof(text));
-                m_OptToggleText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+                m_OptToggleText[index]->SetText(text);
                 m_OptToggleText[index]->ShowAndActivate();
             }
         }
@@ -2860,7 +2846,7 @@ void CNNPreferences::RefreshRows(int id)
                 break;
             wchar_t value[0x40];
             swprintf(value, _countof(value), L"%3.2f", (double)option->Applied);
-            m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(value), 0);
+            m_SmallText[index]->SetText(value);
             m_SmallText[index]->ShowAndActivate();
             break;
         }
@@ -2888,7 +2874,7 @@ void CNNPreferences::RefreshRows(int id)
                 break;
             m_OptText[index]->HideAndDeactivate();
             GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
-            m_OptText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+            m_OptText[index]->SetText(text);
             m_OptText[index]->ShowAndActivate();
             break;
         }
@@ -2953,7 +2939,7 @@ void CNNPreferences::CreatePageColumn()
         m_PageTexts[entry.Page] = CreateTextControl(
             entry.Caption, "ButtonText", &position, nullptr, 0.258f, 0.03f, 1.25f, entry.IDs,
             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_PageTexts[entry.Page]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_PageTexts[entry.Page]->SetClickable(true);
     }
     m_PageTexts[PREF_PAGE_CLOSE]->SetTextColour(g_NNPaletteCyan);
 }
@@ -2983,7 +2969,7 @@ void CNNPreferences::CreateOptionRows()
         m_OptText[index] = CreateTextControl(name, "SubHeader", &textRow, nullptr, 0.215f, 0.03f,
                                              1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                              TEXT_ANCHOR_CENTER);
-        m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_OptText[index]->SetClickable(true);
         m_OptText[index]->SetHoverPulse(false);
 
         sprintf(name, "opt_toggle %d", index);
@@ -2993,7 +2979,7 @@ void CNNPreferences::CreateOptionRows()
             BUTTON_FLAGS_NONE, name, "Interface\\NeuroNet\\Inventory\\check.3db",
             "Interface\\NeuroNet\\Inventory\\repairblackbox.3db", "ui_shipview_select", nullptr,
             &togglePosition, nullptr, &toggleExtents, IDS_TIP_ENABLED, IDS_TIP_DISABLED);
-        m_OptToggle[index]->SetProperty(BUTTON_PROP_GLOW, 1, 0);
+        m_OptToggle[index]->SetGlow(true);
         m_OptToggle[index]->SetColour(g_NNPaletteGrey);
 
         sprintf(name, "opt_toggleText %d", index);
@@ -3010,7 +2996,7 @@ void CNNPreferences::CreateOptionRows()
             -1.0f};
         m_OptScroll[index] = CreateUIScroll(name, &scrollPosition, 0.24f, 0.014f, 0, SLIDER_PERCENT_MAX, 1,
                                             WIN_HORIZONTAL);
-        m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, SLIDER_PERCENT_MAX);
+        m_OptScroll[index]->SetScrollRange(0, SLIDER_PERCENT_MAX);
         m_OptScroll[index]->SetStepMode(true);
         m_OptScroll[index]->SetPageField(1.0f);
 
@@ -3098,7 +3084,7 @@ void CNNPreferences::CreateResolutionControl()
                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_VideoModeCycle->SetStepMode(true);
     m_VideoModeCycle->SetPageField(1.0f);
-    m_VideoModeText->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+    m_VideoModeText->SetClickable(true);
 }
 
 void CNNPreferences::CreateKeyMapControls()
@@ -3139,7 +3125,7 @@ void CNNPreferences::CreateKeyMapControls()
             "IGroup_Txt_Row3", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
             tabTextScale, IDS_MULTIPLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         for (int group = 0; group < KEY_GROUP_COUNT; ++group)
-            m_GroupTexts[group]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+            m_GroupTexts[group]->SetClickable(true);
     }
 
     for (int row = 0; row < PREF_KEY_ROWS; ++row)
@@ -3171,7 +3157,7 @@ void CNNPreferences::CreateKeyMapControls()
         m_CommandRows[row] = CreateTextControl(name, "ItemName", &commandPosition, nullptr, 0.196f,
                                                0.03f, 1.1f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                TEXT_ANCHOR_CENTER);
-        m_CommandRows[row]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_CommandRows[row]->SetClickable(true);
         m_CommandRows[row]->SetHoverPulse(false);
 
         float const keyY = (float)((double)0.133f - captionOffset);
@@ -3185,8 +3171,8 @@ void CNNPreferences::CreateKeyMapControls()
         m_KeyAltRows[row] = CreateTextControl(name, "ItemName", &keyAltPosition, nullptr, 0.145f,
                                               0.017f, 1.1f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                               TEXT_ANCHOR_CENTER);
-        m_KeyRows[row]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-        m_KeyAltRows[row]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_KeyRows[row]->SetClickable(true);
+        m_KeyAltRows[row]->SetClickable(true);
     }
 
     {

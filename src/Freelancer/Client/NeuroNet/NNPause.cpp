@@ -229,9 +229,9 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     }
 
     if (SinglePlayer())
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_GAME_PAUSED, 0);
+        m_Title->SetTextIDs(IDS_GAME_PAUSED);
     else
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_GAME_MENU, 0);
+        m_Title->SetTextIDs(IDS_GAME_MENU);
 
     // Each row's caption and tooltip by its action.
     for (int index = 0; index < count; ++index)
@@ -240,8 +240,8 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         unsigned toolTipIDs = 0;
         if (!FindActionTexts(m_ButtonAction[index], captionIDs, toolTipIDs))
             continue;
-        m_ButtonText[index]->SetProperty(TEXT_PROP_SET_IDS, captionIDs, 0);
-        m_ButtonBox[index]->SetProperty(WIN_PROP_TOOL_TIP, toolTipIDs, 0);
+        m_ButtonText[index]->SetTextIDs(captionIDs);
+        m_ButtonBox[index]->SetToolTipIDs(toolTipIDs);
     }
 
     DrawLayer = NN_LAYER_PANEL;

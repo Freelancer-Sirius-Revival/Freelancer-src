@@ -1000,7 +1000,7 @@ void CMissionObjectiveWindow::Update()
 
     colour.a = newAlpha;
     m_Alpha = newAlpha;
-    m_Text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+    m_Text->SetColourOverride(colour, true);
 }
 
 // Retail: 0x004bb680
@@ -1043,7 +1043,7 @@ void CMissionObjectiveWindow::ShowFrontObjective()
     }
     *out = L'\0';
 
-    m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    m_Text->SetText(g_NNTextScratchB);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1268,13 +1268,13 @@ void CNNStoryStar::SetMissionMode(bool mission)
     m_MissionMode = mission;
     m_PendingScrollY = mission ? m_MissionScrollY : m_LogScrollY;
 
-    // With both toggles, the chosen one highlighted (WIN_PROP_LIT).
+    // With both toggles, the chosen one lit.
     if (m_MissionButton != nullptr && m_LogButton != nullptr)
     {
-        m_MissionButton->SetProperty(WIN_PROP_LIT, mission, 0);
-        m_MissionText->SetProperty(WIN_PROP_LIT, mission, 0);
-        m_LogButton->SetProperty(WIN_PROP_LIT, !mission, 0);
-        m_LogText->SetProperty(WIN_PROP_LIT, !mission, 0);
+        m_MissionButton->SetLit(mission);
+        m_MissionText->SetLit(mission);
+        m_LogButton->SetLit(!mission);
+        m_LogText->SetLit(!mission);
     }
 
     RebuildHistoryText();

@@ -1080,11 +1080,11 @@ void CPageCharacterSelect::FinishLeave()
 
 void CPageCharacterSelect::SetButtonOffset(Vector const& offset)
 {
-    m_LoadCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-    m_NewCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-    m_DeleteCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-    m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-    m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    m_LoadCharacter->SetOwnOffset(offset);
+    m_NewCharacter->SetOwnOffset(offset);
+    m_DeleteCharacter->SetOwnOffset(offset);
+    m_Back->SetOwnOffset(offset);
+    m_MainMenu->SetOwnOffset(offset);
 }
 
 // Retail: 0x0056abb0

@@ -80,7 +80,7 @@ public:
     void PageStep();
     // The value under the cursor projected on the thumb's track.
     void DragThumb(unsigned screenX, unsigned screenY);
-    // m_Parent->SetProperty(WIN_NOTIFY_SCROLL_VALUE, this, m_Value).
+    // Tells the parent WIN_NOTIFY_SCROLL_VALUE with m_Value.
     void NotifyValue();
 
     // The back, next and prev parts' and the thumb's mouse boxes taken from their meshes

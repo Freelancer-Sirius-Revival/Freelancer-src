@@ -69,7 +69,7 @@ public:
     // The repair tab enabled only while the ship needs repair and force (force disabled) is
     // clear.
     void RefreshRepairTab(bool force);
-    // SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE) on NN_Repair, NN_ShipTrader, NN_News,
+    // CloseFromOutside() on NN_Repair, NN_ShipTrader, NN_News,
     // NN_MissionVendor.
     static void NotifyServiceWindows();
     // m_INIValues[name] = value (a buffer of at least 0x80 bytes, larger for a longer value).

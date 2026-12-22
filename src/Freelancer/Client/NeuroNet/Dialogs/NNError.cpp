@@ -89,7 +89,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     FontString* const titleFont = m_Title->GetFontString();
     titleFont->EnableMultiLine();
 
-    m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L"Freelancer Encountered an Error"), 0);
+    m_Title->SetText(L"Freelancer Encountered an Error");
 
     DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
@@ -264,7 +264,7 @@ bool CNNError::RunModalMessage(char const* message)
         wchar_t wide[0x400];
         mbstowcs(wide, message, sizeof(wide) / sizeof(wide[0]));
         if (dialog->GetText() != nullptr)
-            dialog->GetText()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(wide), 0);
+            dialog->GetText()->SetText(wide);
         dialog->CaptureMouse();
     }
 

@@ -119,8 +119,8 @@ namespace
 void CNNNavMap::SetTeleportArmed(bool armed)
 {
     m_TeleportArmed = armed;
-    m_TeleportButton->SetProperty(WIN_PROP_LIT, armed ? 1 : 0, 0);
-    m_DebugText->SetProperty(WIN_PROP_HIDE, armed ? 0 : 1, 0);
+    m_TeleportButton->SetLit(armed);
+    m_DebugText->SetVisible(armed);
 }
 
 void CNNNavMap::RefreshTeleportButton()
@@ -140,8 +140,8 @@ void CNNNavMap::RefreshTeleportButton()
         SetTeleportArmed(false);
     if (show == m_TeleportButton->HasFlag(WIN3D_VISIBLE))
         return;
-    m_TeleportButton->SetProperty(WIN_PROP_HIDE, show ? 0 : 1, 0);
-    m_TeleportText->SetProperty(WIN_PROP_HIDE, show ? 0 : 1, 0);
+    m_TeleportButton->SetVisible(show);
+    m_TeleportText->SetVisible(show);
 }
 
 void CNNNavMap::TeleportPlayerTo(Vector const& pos)
@@ -189,9 +189,9 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
 
 void CNNNavMap::RefreshWaypointButtons()
 {
-    bool const hide = GetPlayerWaypointCount() == 0 || m_BestPathObjectives;
-    m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_ClearAllWaypointsText->SetProperty(WIN_PROP_HIDE, hide, 0);
+    bool const canClear = GetPlayerWaypointCount() != 0 && !m_BestPathObjectives;
+    m_ClearAllWaypointsButton->SetVisible(canClear);
+    m_ClearAllWaypointsText->SetVisible(canClear);
     RefreshObjectives();
     BuildJumpLinks();
 }
@@ -408,9 +408,9 @@ void CNNNavMap::OpenBaseListRow(int row)
 
 void CNNNavMap::RefreshZoneFilters()
 {
-    m_NeutralFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL, 0);
-    m_HostileFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE, 0);
-    m_FriendlyFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY, 0);
+    m_NeutralFilter->SetLit(g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL);
+    m_HostileFilter->SetLit(g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE);
+    m_FriendlyFilter->SetLit(g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY);
 }
 
 bool CNNNavMap::HandleFilterClick(CWinControl const* source)
@@ -526,7 +526,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     if (source == m_LabelButton)
     {
         g_NavMapShowLabels = !g_NavMapShowLabels;
-        m_LabelButton->SetProperty(WIN_PROP_LIT, g_NavMapShowLabels, 0);
+        m_LabelButton->SetLit(g_NavMapShowLabels);
         return 0;
     }
     if (source == m_InfoButton)
@@ -730,23 +730,23 @@ void CNNNavMap::PlaceObjectTools(Vector const& rayPos)
     pos.x = (float)((double)rayPos.x - (double)NAV_MAP_TOOL_SPACING);
     pos.y = rayPos.y;
     pos.z = rayPos.z;
-    m_InZoomButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    m_OutZoomButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    m_JumpGateButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    m_InZoomButton->SetOwnOffset(pos);
+    m_OutZoomButton->SetOwnOffset(pos);
+    m_JumpGateButton->SetOwnOffset(pos);
     pos.x = (float)((double)rayPos.x + (double)NAV_MAP_TOOL_SPACING);
     pos.y = rayPos.y;
     pos.z = rayPos.z;
-    m_SetWaypointButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    m_SelectObjectButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    m_SetWaypointButton->SetOwnOffset(pos);
+    m_SelectObjectButton->SetOwnOffset(pos);
     pos.x = rayPos.x;
     pos.y = (float)((double)rayPos.y + (double)NAV_MAP_TOOL_SPACING);
     pos.z = rayPos.z;
-    m_InfoButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    m_InfoButton->SetOwnOffset(pos);
     pos.x = rayPos.x;
     pos.y = (float)((double)rayPos.y - (double)NAV_MAP_TOOL_SPACING);
     pos.z = rayPos.z;
-    m_ClearWaypointButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    m_BestPathButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    m_ClearWaypointButton->SetOwnOffset(pos);
+    m_BestPathButton->SetOwnOffset(pos);
 }
 
 // Remember the click and offer actions for the object, waypoint or zone under the cursor.
@@ -847,11 +847,11 @@ void CNNNavMap::ShowObjectTools()
                                    (double)m_OptionBridge->GetStoredAttachPosition().y);
     rayPos.z = (float)((double)rayPos.z +
                                    (double)m_OptionBridge->GetStoredAttachPosition().z);
-    m_OptionBridge->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&rayPos), 0);
+    m_OptionBridge->SetOwnOffset(rayPos);
 
     // The zoom button of the view, hidden when the jump applies.
     CWinControl* const zoomButton = m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED ? m_OutZoomButton : m_InZoomButton;
-    zoomButton->SetProperty(WIN_PROP_HIDE, jump, 0);
+    zoomButton->SetVisible(!jump);
 
     // No more waypoints past autoID 99.
     bool const waypointsFull = GetPlayerWaypointMaxID() >= WAYPOINT_SLOTS;
@@ -860,7 +860,7 @@ void CNNNavMap::ShowObjectTools()
     // system view only markers of scaled size >= 700; a route end only when it is waypoint 1)
     // and clear (a route end in a system view).
     bool select = false;
-    bool hideClear = true;
+    bool clear = false;
     if (info || waypointEnd)
     {
         select = true;
@@ -873,7 +873,7 @@ void CNNNavMap::ShowObjectTools()
             if (item->Variant != 1)
                 select = false;
             if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
-                hideClear = false;
+                clear = true;
         }
         else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM && item != nullptr)
         {
@@ -883,8 +883,8 @@ void CNNNavMap::ShowObjectTools()
                 select = false;
         }
     }
-    m_ClearWaypointButton->SetProperty(WIN_PROP_HIDE, hideClear, 0);
-    m_InfoButton->SetProperty(WIN_PROP_HIDE, !info, 0);
+    m_ClearWaypointButton->SetVisible(clear);
+    m_InfoButton->SetVisible(info);
 
     // A best path with text blocks a new one; a zone is neither
     // selectable nor a waypoint target.
@@ -898,22 +898,12 @@ void CNNNavMap::ShowObjectTools()
     }
 
     // Set waypoint / best path, jump, select, then the sound.
-    bool hideSetWaypoint = false;
-    bool hideBestPath = false;
-    if (waypointsFull || waypointEnd || m_ViewMode == NAV_MAP_VIEW_UNIVERSE || waypointMarker ||
-        bestPathLocked)
-    {
-        hideSetWaypoint = true;
-        hideBestPath = true;
-    }
-    else if (info)
-    {
-        hideSetWaypoint = true;
-    }
-    m_SetWaypointButton->SetProperty(WIN_PROP_HIDE, hideSetWaypoint, 0);
-    m_BestPathButton->SetProperty(WIN_PROP_HIDE, hideBestPath, 0);
-    m_JumpGateButton->SetProperty(WIN_PROP_HIDE, !jump, 0);
-    m_SelectObjectButton->SetProperty(WIN_PROP_HIDE, !select, 0);
+    bool const bestPath = !waypointsFull && !waypointEnd && m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
+                          !waypointMarker && !bestPathLocked;
+    m_SetWaypointButton->SetVisible(bestPath && !info);
+    m_BestPathButton->SetVisible(bestPath);
+    m_JumpGateButton->SetVisible(jump);
+    m_SelectObjectButton->SetVisible(select);
     PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_SUBMENU);
 }
 
@@ -1070,7 +1060,7 @@ void CNNNavMap::ConfirmAbortMission()
     m_InfoText->SetScrollOrigin(0, 0);
     m_InfoText->Flags &= ~WIN3D_VISIBLE;
     for (int row = 0; row < OBJECTIVE_ROWS; ++row)
-        m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        m_ObjectiveText[row]->SetText(g_NNTextScratchB);
     m_ObjectiveScroll->Disable();
 
     // Abort the first route's mission (not kinds 7 / 8), then leave
@@ -1222,10 +1212,8 @@ void CNNNavMap::RefreshBaseList()
         baseText->ShowAndActivate();
         systemText->ShowAndActivate();
         NavMapBaseEntry const* const entry = m_BaseEntries.data() + index;
-        baseText->SetProperty(TEXT_PROP_SET_TEXT,
-                              reinterpret_cast<uintptr_t>(m_BaseNames[entry->BaseIndex].c_str()), 0);
-        systemText->SetProperty(
-            TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_SystemNames[entry->SystemIndex].c_str()), 0);
+        baseText->SetText(m_BaseNames[entry->BaseIndex].c_str());
+        systemText->SetText(m_SystemNames[entry->SystemIndex].c_str());
     }
 
     // The scroll bar only past fifteen rows (range + 2).
@@ -1239,5 +1227,5 @@ void CNNNavMap::RefreshBaseList()
     }
     scroll->Enable();
     scroll->Flags |= WIN3D_VISIBLE;
-    scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(extra + 2));
+    scroll->SetScrollRange(0, extra + 2);
 }

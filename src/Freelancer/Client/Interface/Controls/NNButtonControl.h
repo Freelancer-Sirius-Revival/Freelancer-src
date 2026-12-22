@@ -80,7 +80,7 @@ public:
     void SetButtonBits(unsigned char value) { m_ButtonBits = value; }
     unsigned char GetButtonOptionBits() const { return m_ButtonOptionBits; }
     void SetButtonOptionBits(unsigned char value) { m_ButtonOptionBits = value; }
-    void SetGlow(bool value) { m_Glow = value; }
+    void SetNoMeshRender(bool value) { SetProperty(BUTTON_PROP_NO_MESH_RENDER, value, 0); }
     void SetUseColour(bool value) { m_UseColour = value; }
     void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
 

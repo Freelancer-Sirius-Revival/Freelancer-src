@@ -188,7 +188,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     unsigned const titleIDs[5] = {
         IDS_OFFER_TITLE_MISSION, IDS_OFFER_TITLE_BRIBE, IDS_OFFER_TITLE_RUMOR, IDS_OFFER_TITLE_INFO,
         IDS_OFFER_TITLE_INFO};
-    m_Title->SetProperty(TEXT_PROP_SET_IDS, titleIDs[type], 0);
+    m_Title->SetTextIDs(titleIDs[type]);
 
     // Any other type leaves the buttons alone.
     if (type == OFFER_DIALOG_MISSION || type == OFFER_DIALOG_INFO_OFFER || type == OFFER_DIALOG_BRIBE)
@@ -210,8 +210,8 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
         m_CloseText->ShowAndActivate();
     }
 
-    // A single button: Accept moves to {0, -0.21, 0} (WIN_PROP_GET_OFFSET reads the old offset,
-    // WIN_PROP_OFFSET sets the new) and its text by the same amount. Each difference and sum is stored as a float.
+    // A single button: Accept moves to {0, -0.21, 0} and its text by the same amount. Each
+    // difference and sum is stored as a float.
     if (!singleButton)
         return;
 
@@ -220,16 +220,14 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     m_CornerCloseButton->HideAndDeactivate();
     m_SingleButton = true;
 
-    Vector acceptOld;
-    m_AcceptButton->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&acceptOld), 0);
+    Vector const acceptOld = m_AcceptButton->Offset;
     Vector const acceptNew = {0.0f, -0.21f, 0.0f};
-    m_AcceptButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&acceptNew), 0);
+    m_AcceptButton->SetOwnOffset(acceptNew);
     float const deltaZ = acceptNew.z - acceptOld.z;
     float const deltaY = acceptNew.y - acceptOld.y;
     float const deltaX = acceptNew.x - acceptOld.x;
 
-    Vector textOld;
-    m_AcceptText->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&textOld), 0);
+    Vector const textOld = m_AcceptText->Offset;
     Vector const textNew = {deltaX + textOld.x, textOld.y + deltaY, textOld.z + deltaZ};
-    m_AcceptText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&textNew), 0);
+    m_AcceptText->SetOwnOffset(textNew);
 }

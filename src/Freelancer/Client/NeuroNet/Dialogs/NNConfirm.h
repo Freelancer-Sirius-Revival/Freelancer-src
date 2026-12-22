@@ -16,7 +16,7 @@ class CNNTextControl;
 // and the text style (never null by the time Create reads it).
 struct NNConfirmPayload
 {
-    wchar_t const* Text; // handed to the text as TEXT_PROP_SET_TEXT
+    wchar_t const* Text; // handed to the text with SetText
     char const* Style;   // the text control's style
 };
 

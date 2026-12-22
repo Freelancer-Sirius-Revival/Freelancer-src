@@ -253,7 +253,7 @@ namespace
         USER_REMAPPABLE_DOWN, USER_COLLECT_LOOT,
     };
 
-    // The wide placeholder both count texts start with. TEXT_PROP_SET_TEXT reads a wchar_t*.
+    // The wide placeholder both count texts start with.
     wchar_t const STATUS_COUNT_PLACEHOLDER[] = L"123";
 } // namespace
 
@@ -314,21 +314,20 @@ CHUD_Status::~CHUD_Status()
 }
 
 // Retail: 0x004db120
-void CHUD_Status::HideExpandedControls(bool hideFlag)
+void CHUD_Status::HideExpandedControls(bool hide)
 {
-    uintptr_t const hide = (uintptr_t)(hideFlag ? 1u : 0u);
     if (m_ShowWeaponList)
     {
         for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
         {
-            m_WeaponText[index]->SetProperty(WIN_PROP_HIDE, hide, 0);
-            m_WeaponNumberText[index]->SetProperty(WIN_PROP_HIDE, hide, 0);
-            m_AmmoText[index]->SetProperty(WIN_PROP_HIDE, hide, 0);
+            m_WeaponText[index]->SetVisible(!hide);
+            m_WeaponNumberText[index]->SetVisible(!hide);
+            m_AmmoText[index]->SetVisible(!hide);
         }
-        m_WeaponListScroll->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_WeaponListScroll->SetVisible(!hide);
     }
-    m_ViewPanel->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_CloseButton->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_ViewPanel->SetVisible(!hide);
+    m_CloseButton->SetVisible(!hide);
 }
 
 // Retail: 0x004da930
@@ -356,7 +355,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         BUTTON_FLAG_ACTION, "HudStatusOpen", "interface\\hud\\hud_ShipInfo_button.3db", nullptr,
         "ui_window_open", nullptr, &m_HomePosition, nullptr, &openHalf, IDS_TIP_HUD_PLAYER_STATUS,
         NO_TOOL_TIP, NO_COMMAND);
-    m_ToggleButton->SetProperty(BUTTON_PROP_SPIN, 1, 0);
+    m_ToggleButton->SetSpin(true);
 
     if (s_ShowWeaponGroups)
     {
@@ -384,7 +383,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         m_WeaponNumberText[index] = CreateTextControl(
             controlName, "HudSmall", &numberPos, nullptr, 0.02f, 0.016999999f, 1.0f,
             (unsigned)(IDS_SECTOR_ROW_1 + index), FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_WeaponNumberText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_WeaponNumberText[index]->SetClickable(true);
 
         sprintf(controlName, "WeaponText%d", index);
         float const rowY = (float)(-0.199 - (double)step);
@@ -392,14 +391,14 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         m_WeaponText[index] = CreateTextControl(controlName, "HudSmall", &textPos, nullptr, 0.165f,
                                                 0.016999999f, 1.0f, NO_TEXT, FONT_ALIGN_START,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_WeaponText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_WeaponText[index]->SetClickable(true);
 
         sprintf(controlName, "AmmoText%d", index);
         Vector const ammoPos = {0.458f, rowY, 0.0f};
         m_AmmoText[index] = CreateTextControl(controlName, "HudSmall", &ammoPos, nullptr, 0.04f,
                                               0.017f, 1.0f, IDS_ZERO, FONT_ALIGN_START, NO_TOOL_TIP,
                                               TEXT_ANCHOR_TOP_LEFT);
-        m_AmmoText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        m_AmmoText[index]->SetClickable(true);
 
         m_WeaponNumberText[index]->Hide();
         m_WeaponText[index]->Hide();
@@ -429,8 +428,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     m_RepairCountText = CreateTextControl(
         "RepairCountText", "HudSmall", &repairCountPos, nullptr, s_ShowNanobotCount ? 0.034f : 0.0f,
         0.03f, 0.8f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
-    m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_COUNT_PLACEHOLDER),
-                                 0x10);
+    m_RepairCountText->SetText(STATUS_COUNT_PLACEHOLDER);
 
     Vector const batteryPos = {0.397f, -0.371f, 0.0f};
     m_UseBatteryButton = CreateButtonControl(
@@ -443,8 +441,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         "BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
         s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, 0.8f, NO_TEXT, FONT_ALIGN_CENTER,
         IDS_TIP_SHIELD_BATTERIES_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
-    m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_COUNT_PLACEHOLDER),
-                                  0x10);
+    m_BatteryCountText->SetText(STATUS_COUNT_PLACEHOLDER);
 
     // The scroll bar, then the expanded controls hidden.
     Vector const scrollPos = {0.49f, -0.234f, -1.0f};
@@ -708,9 +705,9 @@ void CHUD_Status::RefreshWeaponRows()
                 color = pulsed;
             }
         }
-        m_WeaponNumberText[slot]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-        m_WeaponText[slot]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-        m_AmmoText[slot]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        m_WeaponNumberText[slot]->SetColourOverride(color, true);
+        m_WeaponText[slot]->SetColourOverride(color, true);
+        m_AmmoText[slot]->SetColourOverride(color, true);
 
         ++slot;
         if (slot >= HUD_WEAPON_ROWS)
@@ -922,13 +919,13 @@ void CHUD_Status::OnScaleFinished()
         SetGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED, true);
         HideExpandedControls(false);
         Vector const repairPos = {0.3f, -0.171f, 0.0f};
-        m_RepairButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&repairPos), 0);
+        m_RepairButton->SetOwnOffset(repairPos);
         Vector const repairCountPos = {0.306f, -0.16f, 0.0f};
-        m_RepairCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&repairCountPos), 0);
+        m_RepairCountText->SetOwnOffset(repairCountPos);
         Vector const batteryPos = {0.357f, -0.171f, 0.0f};
-        m_UseBatteryButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryPos), 0);
+        m_UseBatteryButton->SetOwnOffset(batteryPos);
         Vector const batteryCountPos = {0.365f, -0.16f, 0.0f};
-        m_BatteryCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryCountPos), 0);
+        m_BatteryCountText->SetOwnOffset(batteryCountPos);
         if (m_ShowWeaponList)
         {
             for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
@@ -953,13 +950,13 @@ void CHUD_Status::OnScaleFinished()
     Vector const toggleStart = {0.371f, -0.27f, 0.0f};
     CButtonMover::AddButton(m_ToggleButton, &toggleStart, &m_HomePosition);
     Vector const repairLow = {0.341f, -0.4f, 0.0f};
-    m_RepairButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&repairLow), 0);
+    m_RepairButton->SetOwnOffset(repairLow);
     Vector const repairCountLow = {0.347f, -0.4f, 0.0f};
-    m_RepairCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&repairCountLow), 0);
+    m_RepairCountText->SetOwnOffset(repairCountLow);
     Vector const batteryLow = {0.397f, -0.4f, 0.0f};
-    m_UseBatteryButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryLow), 0);
+    m_UseBatteryButton->SetOwnOffset(batteryLow);
     Vector const batteryCountLow = {0.404f, -0.4f, 0.0f};
-    m_BatteryCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryCountLow), 0);
+    m_BatteryCountText->SetOwnOffset(batteryCountLow);
     Vector const repairHome = {0.341f, -0.371f, 0.0f};
     CButtonMover::AddButton(m_RepairButton, &repairLow, &repairHome);
     Vector const repairCountHome = {0.347f, -0.359f, 0.0f};
@@ -1144,8 +1141,7 @@ void CHUD_Status::Update()
 
     // Also reached while an animation runs: the toggle button is hidden while the panel is open
     // and the mover is idle.
-    uintptr_t const hideToggle = (m_Expanded && !CButtonMover::IsActive()) ? 1u : 0u;
-    m_ToggleButton->SetProperty(WIN_PROP_HIDE, hideToggle, 0);
+    m_ToggleButton->SetVisible(!m_Expanded || CButtonMover::IsActive());
 }
 
 // The "docking" caption while the ship docks and the route caption in a trade lane; the flight mode
@@ -1166,7 +1162,7 @@ void CHUD_Status::UpdateDockingCaption()
     if (!behavior->GetAllowUserSteering() && !ship->IsUsingTradelane() &&
         behavior->GetDockingPortStatus() != 0)
     {
-        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_DOCKING, 0);
+        m_SpecialModeText->SetTextIDs(IDS_DOCKING);
         m_SpecialModeText->ShowAndActivate();
         m_SpecialModeTextCancel->HideAndDeactivate();
         m_DockingOrTradeLaneCaption = true;
@@ -1180,8 +1176,7 @@ void CHUD_Status::UpdateDockingCaption()
         if (simple != nullptr && (simple->GetType() & OBJ_TRADELANE_RING) != 0 &&
             HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))
         {
-            m_SpecialModeTextCancel->SetProperty(
-                TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
+            m_SpecialModeTextCancel->SetText(m_Caption.Text);
             m_SpecialModeTextCancel->ShowAndActivate();
         }
         return;
@@ -1189,7 +1184,7 @@ void CHUD_Status::UpdateDockingCaption()
 
     if (ship->IsUsingTradelane())
     {
-        m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
+        m_SpecialModeTextCancel->SetText(m_Caption.Text);
         m_SpecialModeTextCancel->ShowAndActivate();
         m_DockingOrTradeLaneCaption = true;
     }
@@ -1341,8 +1336,8 @@ void CHUD_Status::UpdateSpecialModeCaptions()
         hideText = false;
     }
 
-    m_SpecialModeText->SetProperty(WIN_PROP_HIDE, hideText ? 1u : 0u, 0);
-    m_SpecialModeTextCancel->SetProperty(WIN_PROP_HIDE, hideCancel ? 1u : 0u, 0);
+    m_SpecialModeText->SetVisible(!hideText);
+    m_SpecialModeTextCancel->SetVisible(!hideCancel);
     if (hideText)
     {
         return;
@@ -1350,7 +1345,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
 
     if (TurretView)
     {
-        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IsMouseFlightUnlocked() ? IDS_TURRET_VIEW : IDS_TURRET_VIEW_MOUSE_FLIGHT, 0);
+        m_SpecialModeText->SetTextIDs(IsMouseFlightUnlocked() ? IDS_TURRET_VIEW : IDS_TURRET_VIEW_MOUSE_FLIGHT);
         if (tradelane)
         {
             return;
@@ -1358,7 +1353,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     }
     else if (RearView)
     {
-        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_REAR_VIEW, 0);
+        m_SpecialModeText->SetTextIDs(IDS_REAR_VIEW);
         if (tradelane)
         {
             return;
@@ -1371,7 +1366,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     }
     else
     {
-        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_MOUSE_FLIGHT, 0);
+        m_SpecialModeText->SetTextIDs(IDS_MOUSE_FLIGHT);
     }
 
     UpdateCancelCaption();
@@ -1401,7 +1396,7 @@ void CHUD_Status::UpdateCancelCaption()
         KeyMapFormatBindingName(&binding, keyName, _countof(keyName));
     }
     swprintf(STATUS_SCRATCH_LINE, NN_TEXT_SCRATCH_CAPACITY, STATUS_SCRATCH_FORMAT, keyName);
-    m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_SCRATCH_LINE), 0);
+    m_SpecialModeTextCancel->SetText(STATUS_SCRATCH_LINE);
 }
 
 // Retail: 0x004de2f0
@@ -1421,7 +1416,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
         }
     }
     swprintf(text, _countof(text), L"%d", repairCount);
-    m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0x10);
+    m_RepairCountText->SetText(text);
 
     EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
     int batteryCount = 0;
@@ -1434,7 +1429,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
         }
     }
     swprintf(text, _countof(text), L"%d", batteryCount);
-    m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0x10);
+    m_BatteryCountText->SetText(text);
 }
 
 // Offer tractor-all only if the player can steer and at least one nearby item fits.
@@ -1537,7 +1532,7 @@ void CHUD_Status::ShowWeaponRows()
                                          g_NNTextScratchCapacity);
             m_WeaponText[row]->Show();
             m_WeaponNumberText[row]->Show();
-            m_WeaponText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_SCRATCH_LINE), 0);
+            m_WeaponText[row]->SetText(STATUS_SCRATCH_LINE);
 
             ++index;
             char numberText[0x20];
@@ -1574,7 +1569,7 @@ void CHUD_Status::ShowWeaponRows()
         }
     }
 
-    m_WeaponListScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(count - 1));
+    m_WeaponListScroll->SetScrollRange(0, count - 1);
 
     // The rows left over are hidden.
     for (; row < HUD_WEAPON_ROWS; ++row)

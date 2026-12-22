@@ -204,7 +204,7 @@ namespace
         CWinControl* const control = found->AsWinControl();
         if (control == nullptr)
             return;
-        control->SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE, 0, 0);
+        control->CloseFromOutside();
     }
 
     // A CWin3D shown and parented. False for null.
@@ -276,7 +276,7 @@ namespace
     bool UpdateRepairButton(NavBarButton& button, bool forceDisabled)
     {
         bool const disabled = !CNNRepair::PlayerNeedsRepair() || forceDisabled;
-        button.Control->SetProperty(WIN_PROP_DISABLE, disabled ? 1 : 0, 0);
+        button.Control->SetEnabled(!disabled);
         bool const changed = button.Disabled != disabled;
         button.Disabled = disabled;
         return changed;
@@ -461,7 +461,7 @@ void CNavBar::Refresh()
                 char const* const target = button.Hotspot->RoomSwitch;
                 here = target != nullptr && strcmp(m_VirtualRoom.c_str(), target) == 0;
             }
-            button.Control->SetProperty(WIN_PROP_LIT, here ? 1 : 0, 0);
+            button.Control->SetLit(here);
         }
         else if (button.Type == HOTSPOT_FRONT_DESK)
         {
@@ -508,8 +508,7 @@ void CNavBar::LayoutTabs(bool animate)
     if (selected == lastRoom)
         shift = TAB_END_SHIFT;
 
-    Vector base = {0.0f, 0.0f, 0.0f};
-    selected->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&base), 0);
+    Vector base = selected->Control->Offset;
 
     int const count = CountEnabledTabs();
     if (count <= 0 || count > SERVICE_TAB_LAYOUT_LIMIT)
@@ -519,9 +518,9 @@ void CNavBar::LayoutTabs(bool animate)
         base.x += shift;
 
     // The tab mesh and its offset (x, 0.295, -1.0).
-    m_ManeuverTab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(TAB_MESHES[tabIndex]), 0);
+    m_ManeuverTab->SetMesh(TAB_MESHES[tabIndex], nullptr);
     Vector const tabPosition = {base.x, 0.295f, -1.0f};
-    m_ManeuverTab->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&tabPosition), 0);
+    m_ManeuverTab->SetOwnOffset(tabPosition);
 
     float const* offset = TAB_OFFSETS[tabIndex];
     CButtonMover::Start(s_AnimSeconds);
@@ -536,13 +535,13 @@ void CNavBar::LayoutTabs(bool animate)
         if (!button.Disabled)
         {
             if (animate)
-                button.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&base), 0);
+                button.Control->SetOwnOffset(base);
             Vector end = {*offset + base.x, base.y - TAB_DROP, base.z};
             ++offset;
             if (animate)
                 CButtonMover::AddButton(button.Control, &base, &end);
             else
-                button.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&end), 0);
+                button.Control->SetOwnOffset(end);
             button.Position = end;
         }
         if (button.Type == HOTSPOT_FRONT_DESK)
@@ -554,7 +553,7 @@ void CNavBar::LayoutTabs(bool animate)
 
     // While sliding, the desk tab starts where the dealer tab sits.
     if (animate && deskTab != nullptr && dealerTab != nullptr)
-        deskTab->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&dealerTab->Position), 0);
+        deskTab->Control->SetOwnOffset(dealerTab->Position);
 }
 
 // The layout stops growing at five buttons, but every room button gets an offset.
@@ -579,13 +578,13 @@ void CNavBar::LayoutRoomButtons()
         if (!it->RoomSwitch)
             continue;
         Vector const position = {*offset, 0.007f, 0.0f};
-        it->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
+        it->Control->SetOwnOffset(position);
         ++offset;
     }
 
     // The frame mesh BOX_MESHES[count - 1]; with no room button the frame has no mesh.
     char const* const mesh = count > 0 ? BOX_MESHES[count - 1] : "";
-    m_ManeuverFrame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(mesh), 0);
+    m_ManeuverFrame->SetMesh(mesh, nullptr);
 }
 
 // Retail: 0x0043e570
@@ -681,13 +680,13 @@ bool CNavBar::CanUseBar() const
 // opens between Update and Draw. Hidden tabs must also stop receiving mouse events.
 void CNavBar::UpdateButtonVisibility(bool barUp)
 {
-    m_ManeuverFrame->SetProperty(WIN_PROP_HIDE, 0, 0);
+    m_ManeuverFrame->Show();
     SetPickableWithChildren(m_ManeuverFrame, barUp);
-    m_ManeuverTab->SetProperty(WIN_PROP_HIDE, CountEnabledTabs() != 0 ? 0 : 1, 0);
+    m_ManeuverTab->SetVisible(CountEnabledTabs() != 0);
     SetPickableWithChildren(m_ManeuverTab, barUp);
     for (NavBarButton& button : Buttons)
     {
-        button.Control->SetProperty(WIN_PROP_HIDE, 0, 0);
+        button.Control->Show();
         SetPickableWithChildren(button.Control, barUp);
         if (button.Disabled)
             button.Control->Disable();
@@ -954,8 +953,8 @@ void CNavBar::HideUnusedControls(std::list<std::string>& names)
         CWinControl* const control = FindChild(name->c_str());
         if (control == nullptr)
             continue;
-        control->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(m_DefaultMesh), 0);
-        control->SetProperty(WIN_PROP_TOOL_TIP, 0, 0);
+        control->SetMesh(m_DefaultMesh, nullptr);
+        control->SetToolTipIDs(NO_TOOL_TIP);
         control->Hide();
         control->Disable();
     }
@@ -1089,27 +1088,24 @@ NavBarButton* CNavBar::AddButton(unsigned type, bool /*param2*/, bool roomSwitch
     // Shown, the tooltip (a ship dealer hotspot on an equipment dealer tab says
     // "equipment dealer"), the ids kept as the control's user data, tabs set spinning.
     button->Control->Show();
-    button->Control->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
+    button->Control->SetToolTipIDs(ids);
     if (ids == IDS_HOTSPOT_SHIPDEALER && type == HOTSPOT_START_EQUIP_DEALER)
-        button->Control->SetProperty(WIN_PROP_TOOL_TIP, IDS_HOTSPOT_EQUIPMENTDEALER, 0);
+        button->Control->SetToolTipIDs(IDS_HOTSPOT_EQUIPMENTDEALER);
     button->Control->SetUserData(ids);
     if (!roomSwitch)
-        button->Control->SetProperty(BUTTON_PROP_SPIN, 1, 0);
+        button->Control->SetSpin(true);
 
     // Its mesh from m_INIValues; without an entry the default mesh, and
     // the path the control reports recorded under the hotspot name.
     std::map<std::string, char*>::iterator found = m_INIValues.find(button->Name);
     if (found != m_INIValues.end())
     {
-        button->Control->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(found->second), 0);
+        button->Control->SetMesh(found->second, nullptr);
     }
     else
     {
-        button->Control->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(m_DefaultMesh), 0);
-        char meshPath[0x100];
-        button->Control->SetProperty(WIN_PROP_GET_MESH_PATH,
-                                     reinterpret_cast<uintptr_t>(meshPath), sizeof(meshPath));
-        SetINIValue(button->Name.c_str(), meshPath);
+        button->Control->SetMesh(m_DefaultMesh, nullptr);
+        SetINIValue(button->Name.c_str(), button->Control->GetMeshPath());
     }
     return button;
 }
@@ -1216,7 +1212,7 @@ void CNavBar::OpenService(NavBarButton* button)
     if (target == nullptr)
         return;
     button->Open = true;
-    button->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&button->Position), 0);
+    button->Position = button->Control->Offset;
     CButtonMover::Start(s_AnimSeconds);
     CButtonMover::AddButton(button->Control, &button->Position, target);
 }
@@ -1687,7 +1683,6 @@ void CNavBar::ToggleDealerTabs(bool showDesk)
     if (deskTab == nullptr || dealerTab == nullptr)
         return;
 
-    Vector offset = {0.0f, 0.0f, 0.0f};
     if (showDesk)
     {
         // An open dealer tab put back; the desk tab enabled and moved
@@ -1695,12 +1690,11 @@ void CNavBar::ToggleDealerTabs(bool showDesk)
         if (dealerTab->Open)
         {
             dealerTab->Open = false;
-            dealerTab->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&dealerTab->Position), 0);
+            dealerTab->Control->SetOwnOffset(dealerTab->Position);
         }
         deskTab->Disabled = false;
         deskTab->Control->Enable();
-        dealerTab->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-        deskTab->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+        deskTab->Control->SetOwnOffset(dealerTab->Control->Offset);
         dealerTab->Disabled = true;
         dealerTab->Control->Disable();
         return;
@@ -1708,8 +1702,7 @@ void CNavBar::ToggleDealerTabs(bool showDesk)
     // The mirror image.
     dealerTab->Disabled = false;
     dealerTab->Control->Enable();
-    deskTab->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
-    dealerTab->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    dealerTab->Control->SetOwnOffset(deskTab->Control->Offset);
     deskTab->Disabled = true;
     deskTab->Control->Disable();
 }

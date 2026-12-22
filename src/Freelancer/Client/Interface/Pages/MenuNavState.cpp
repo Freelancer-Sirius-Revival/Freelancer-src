@@ -553,7 +553,7 @@ void MenuNavState::EnterMainMenu()
     column.SetVersion(versionWin);
     if (versionWin != nullptr)
     {
-        // The text comes from TEXT_PROP_SET_TEXT below.
+        // The text comes from SetText below.
         CNNTextControl* const versionText = static_cast<CNNTextControl*>(versionWin);
         Vector const versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
         versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, boxHeight, 1.0f,
@@ -570,7 +570,7 @@ void MenuNavState::EnterMainMenu()
         swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
                  DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
                  DecompVersion::MINOR);
-        versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+        versionText->SetText(text);
     }
 
     column.RegisterEvent(USER_CANCEL);

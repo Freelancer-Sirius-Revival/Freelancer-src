@@ -421,7 +421,7 @@ void CNNMissionVendor::LoadOffers()
 
     m_ScrollOffset = 0;
     m_Selected = 0;
-    m_SummaryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_OfferCount - 1));
+    m_SummaryScroll->SetScrollRange(0, m_OfferCount - 1);
 }
 
 // Retail: 0x0048c8a0
@@ -448,22 +448,22 @@ void CNNMissionVendor::RefreshRows()
             path = m_IconPaths[offer.MissionClass];
             ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
         }
-        m_SummaryIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
-        m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
-        m_SummaryBoxes[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
+        m_SummaryIcons[row]->SetMesh(path, nullptr);
+        m_IconFrames[row]->SetToolTipIDs(ids);
+        m_SummaryBoxes[row]->SetToolTipIDs(ids);
 
         // The offer's title and description.
         offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
-        m_SummaryDests[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+        m_SummaryDests[row]->SetText(buffer);
         offer.Description.Sprintf(buffer, TEXT_BUFFER_CHARS);
-        m_SummaryTitles[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+        m_SummaryTitles[row]->SetText(buffer);
 
         FormatReward(offer, buffer);
-        m_SummaryRewards[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+        m_SummaryRewards[row]->SetText(buffer);
 
         bool const selected = index == m_Selected;
-        m_IconFrames[row]->SetProperty(WIN_PROP_LIT, selected, 0);
-        m_SummaryBoxes[row]->SetProperty(WIN_PROP_LIT, selected, 0);
+        m_IconFrames[row]->SetLit(selected);
+        m_SummaryBoxes[row]->SetLit(selected);
 
         ++row;
         if (row >= MISSION_VENDOR_ROWS)
@@ -479,11 +479,11 @@ void CNNMissionVendor::RefreshRows()
             controls[slot]->Disable();
         for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Hide();
-        m_SummaryIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(m_IconPaths[0]), 0);
-        m_SummaryBoxes[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        m_SummaryDests[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        m_SummaryTitles[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        m_SummaryRewards[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        m_SummaryIcons[row]->SetMesh(m_IconPaths[0], nullptr);
+        m_SummaryBoxes[row]->SetTextIDs(NO_TEXT);
+        m_SummaryDests[row]->SetTextIDs(NO_TEXT);
+        m_SummaryTitles[row]->SetTextIDs(NO_TEXT);
+        m_SummaryRewards[row]->SetTextIDs(NO_TEXT);
     }
 }
 
@@ -495,10 +495,10 @@ void CNNMissionVendor::ShowSelected()
     if (m_Selected == -1)
     {
         // The video is left as it is.
-        m_MissionReject->SetProperty(TEXT_PROP_SET_IDS, IDS_MISSION_REJECTED, 0);
-        m_MissionDest->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        m_MissionTitle->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        m_MissionReward->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        m_MissionReject->SetTextIDs(IDS_MISSION_REJECTED);
+        m_MissionDest->SetTextIDs(NO_TEXT);
+        m_MissionTitle->SetTextIDs(NO_TEXT);
+        m_MissionReward->SetTextIDs(NO_TEXT);
         m_StatusText.Sprintf(buffer, TEXT_BUFFER_CHARS);
         SetFullText(m_FullText, buffer);
         return;
@@ -507,12 +507,12 @@ void CNNMissionVendor::ShowSelected()
     // m_Selected is not range-checked (a click below the last offer selects past the array).
     MissionVendorProperties const& offer = m_Offers[m_Selected];
     offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
-    m_MissionDest->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+    m_MissionDest->SetText(buffer);
     offer.Description.Sprintf(buffer, TEXT_BUFFER_CHARS);
-    m_MissionTitle->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+    m_MissionTitle->SetText(buffer);
     FormatReward(offer, buffer);
-    m_MissionReward->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-    m_MissionReject->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+    m_MissionReward->SetText(buffer);
+    m_MissionReject->SetTextIDs(NO_TEXT);
     offer.Briefing.Sprintf(buffer, TEXT_BUFFER_CHARS);
     SetFullText(m_FullText, buffer);
     UpdateVideo();
@@ -543,8 +543,8 @@ void CNNMissionVendor::UpdateVideo()
         path = m_IconPaths[offer.MissionClass];
         ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
     }
-    m_MissionIcon->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
-    m_MissionIcon->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
+    m_MissionIcon->SetMesh(path, nullptr);
+    m_MissionIcon->SetToolTipIDs(ids);
     m_MissionIcon->Show();
 }
 
@@ -638,9 +638,9 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
         if (row == MISSION_VENDOR_ROWS)
             return 0;
         if (param2 != PointerArg(m_IconFrames[row]))
-            m_IconFrames[row]->SetProperty(msg, 0, 0);
+            m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         if (param2 != PointerArg(m_SummaryBoxes[row]))
-            m_SummaryBoxes[row]->SetProperty(msg, 0, 0);
+            m_SummaryBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
     case WIN_NOTIFY_CLICK:

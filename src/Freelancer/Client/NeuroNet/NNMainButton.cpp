@@ -146,7 +146,7 @@ namespace
                                      "ui_select_item", nullptr, &position, nullptr, &halfExtents,
                                      toolTipIDs, NO_TOOL_TIP, commandID);
         *outRoot = root;
-        root->SetProperty(BUTTON_PROP_SPIN, 1, 0);
+        root->SetSpin(true);
     }
 
     void NNSetVector(Vector* out, float x, float y, float z)
@@ -794,8 +794,8 @@ bool CNNMainButton::HasActivePanel() const
 // Retail: 0x0045da10
 void CNNMainButton::SetGroupButtonAlert(bool alert)
 {
-    m_GroupButton->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), alert);
-    m_GroupRoot->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), alert);
+    m_GroupButton->SetColourOverride(g_NNPaletteRed, alert);
+    m_GroupRoot->SetColourOverride(g_NNPaletteRed, alert);
 }
 
 // Swap both icons, restoring the saved transform after each mesh loads.
@@ -882,6 +882,6 @@ void CNNMainButton::UpdateRootHighlights()
             continue;
         }
         bool const lit = m_Buttons[index] == m_OpenButton || m_Buttons[index] == m_ClosingButton;
-        root->SetProperty(WIN_PROP_LIT, lit ? 1u : 0u, 0);
+        root->SetLit(lit);
     }
 }

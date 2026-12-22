@@ -72,7 +72,7 @@ public:
     // --- HUDItem face ---
     // Start the open (mover) or the close (scaler) animation.
     void ToggleExpanded() override;
-    // WIN_PROP_HIDE on the expanded-view controls.
+    // SetVisible(!hide) on the expanded-view controls.
     void HideExpandedControls(bool hide) override;
     // The wireframe target view (drawn right after m_ViewPanel).
     void DrawViewObject() override;
@@ -106,7 +106,7 @@ public:
     void HailFromRadioKey();
 
 private:
-    void ShowFallbackLabels(CSimple* simple, CShip const* ship, uintptr_t hide);
+    void ShowFallbackLabels(CSimple* simple, CShip const* ship, bool show);
     void DropInvalidTarget();
     void UpdateFormationButton();
     void HideTargetDetails();

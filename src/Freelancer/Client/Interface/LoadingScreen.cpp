@@ -81,7 +81,7 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 
     GetIDsStringWWithRawFallback(IDS_LOADING, Caption, (int)_countof(Caption));
     if (Text != nullptr)
-        Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(Caption), 0);
+        Text->SetText(Caption);
 
     return CWin3D::Create(newParent, data);
 }
@@ -234,9 +234,9 @@ void CLoadingScreen::Update(float deltaSeconds)
         }
         if (bar->Text != nullptr)
         {
-            // WIN_PROP_COLOUR takes a copy of the idle colour.
+            // The override takes a copy of the idle colour.
             ColorRGBA8 color = NNUIPulseIdleColor();
-            bar->Text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+            bar->Text->SetColourOverride(color, true);
             bar->Text->Draw();
         }
         Win3DEndDraw();

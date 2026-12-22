@@ -11,6 +11,7 @@
 #include "Common/ColorRGBA8.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/WinControl.h"
+#include "Decomp/BitCast.h"
 
 #include <stddef.h>
 
@@ -24,13 +25,6 @@ public:
     void Init(char const* styleName, Vector const* position, char const* hardpoint,
               float width, float height, float fontScale, unsigned ids, int justification,
               int textToolTipIDs, bool topLeftAnchor);
-
-    // The ids' string ("IDS?" when it is missing; an empty string for ids 0) into the
-    // FontString, after setting its scale.
-    void SetIDs(unsigned ids);
-
-    // Sets the FontString's scale (m_Width, Offset.z + Placement.translation.z) and its text.
-    void SetText(wchar_t const* text);
 
     // The same scale, then format (a printf format, narrow) goes to the FontString's
     // NumberString child.
@@ -90,6 +84,17 @@ public:
     // WIN_PROP_OFFSET up to WIN_PROP_BLINK; every other id goes to CWinControl's.
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
+    // The characters appear one after the other, msPerCharacter milliseconds apart.
+    void SetTypewriter(bool on, int msPerCharacter)
+    {
+        SetProperty(TEXT_PROP_TYPEWRITER, on, (uintptr_t)msPerCharacter);
+    }
+    // The widths cut off the text's left and right ends.
+    void SetTrim(float left, float right)
+    {
+        SetProperty(TEXT_PROP_TRIM, BitCast<uintptr_t>(left), BitCast<uintptr_t>(right));
+    }
+
     FontString* GetFontString() const { return m_FontString; }
     void SetFontString(FontString* value) { m_FontString = value; }
     void SetTextColour(ColorRGBA8 const& colour) { m_TextColour = colour; }
@@ -103,7 +108,15 @@ public:
     // constructor; the wrap caps it at 0x400).
     void SetMaxLines(int value) { m_FontString->SetMaxLines(value); }
 
+protected:
+    // The text into the FontString, after setting its scale (m_Width, Offset.z +
+    // Placement.translation.z). Unlike SetText, the typewriter's pending text and an edit
+    // control's cursor flag stay.
+    void StoreText(wchar_t const* text);
+
 private:
+    // StoreText with the ids' string ("IDS?" when it is missing; an empty string for ids 0).
+    void StoreTextIDs(unsigned ids);
     // One frame of the typewriter: m_TypedCount grows with the time, up to the pending text's
     // length.
     void AdvanceTypewriter();
@@ -196,7 +209,7 @@ public:
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // With the cursor shown: the text without its last character back into the FontString
-    // (through SetText), the flag cleared. KeyEvent and Update use the same removal.
+    // (through StoreText), the flag cleared. KeyEvent and Update use the same removal.
     void RemoveCursor();
 
 private:
