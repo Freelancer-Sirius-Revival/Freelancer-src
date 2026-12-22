@@ -227,7 +227,7 @@ namespace
     // A null packet factory returns REGISTER_NULL_FACTORY; otherwise every RegisterType result
     // is ignored and REGISTER_OK returned.
     template<unsigned int COUNT>
-    int RegisterPackets(CPacketFactory* packetFactory, const PacketRegistration (&packets)[COUNT])
+    RPCRegisterResult RegisterPackets(CPacketFactory* packetFactory, const PacketRegistration (&packets)[COUNT])
     {
         if (packetFactory == nullptr)
         {
@@ -242,19 +242,19 @@ namespace
 } // namespace
 
 // Retail: 0x06d9ace0
-int RPCRegisterCommonPackets(CPacketFactory* packetFactory)
+RPCRegisterResult RPCRegisterCommonPackets(CPacketFactory* packetFactory)
 {
     return RegisterPackets(packetFactory, COMMON_PACKETS);
 }
 
 // Retail: 0x06d9bc80
-int RPCRegisterServerPackets(CPacketFactory* packetFactory)
+RPCRegisterResult RPCRegisterServerPackets(CPacketFactory* packetFactory)
 {
     return RegisterPackets(packetFactory, SERVER_PACKETS);
 }
 
 // Retail: 0x06d9f100
-int RPCRegisterClientPackets(CPacketFactory* packetFactory)
+RPCRegisterResult RPCRegisterClientPackets(CPacketFactory* packetFactory)
 {
     return RegisterPackets(packetFactory, CLIENT_PACKETS);
 }

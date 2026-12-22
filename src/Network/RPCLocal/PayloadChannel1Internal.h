@@ -32,7 +32,7 @@ inline void Fill(CLocalBufferPacket<ID>& packet, BufferBorrowed, const unsigned 
 {
     packet.Wire.Buffer = const_cast<unsigned char*>(data);
     packet.Wire.Size = size;
-    packet.Wire.OwnsBuffer = 0;
+    packet.Wire.OwnsBuffer = false;
 }
 
 template<FLPacket ID>
@@ -41,7 +41,7 @@ inline void Fill(CLocalBufferPacket<ID>& packet, BufferTakenOver, unsigned char*
 {
     packet.Wire.Buffer = data;
     packet.Wire.Size = size;
-    packet.Wire.OwnsBuffer = 1;
+    packet.Wire.OwnsBuffer = true;
 }
 
 template<FLPacket ID>
@@ -50,7 +50,7 @@ inline void Fill(CLocalBufferPacket<ID>& packet, BufferCopied, const unsigned ch
 {
     packet.Wire.Buffer = RPCCopyBlock(data, size);
     packet.Wire.Size = size;
-    packet.Wire.OwnsBuffer = 1;
+    packet.Wire.OwnsBuffer = true;
 }
 
 // PLAYER_TRADE carries eight messages, told apart by its SubType; each Fill overload takes its

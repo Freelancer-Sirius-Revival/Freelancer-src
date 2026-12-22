@@ -86,7 +86,7 @@ public:
     CLocalBufferPacket() : CDAPacket(ID) {}
     ~CLocalBufferPacket() override
     {
-        if (Wire.OwnsBuffer != 0 && Wire.Buffer != nullptr)
+        if (Wire.OwnsBuffer && Wire.Buffer != nullptr)
         {
             ::operator delete(Wire.Buffer);
         }

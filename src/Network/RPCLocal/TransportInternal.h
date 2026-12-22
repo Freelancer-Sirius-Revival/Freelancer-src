@@ -43,12 +43,15 @@ class IChatServer;
 CPacketFactory* RPCGetPacketFactory();
 
 // Registration succeeds when a factory is supplied, even for an already registered type.
-constexpr int REGISTER_OK = 0;
-constexpr int REGISTER_NULL_FACTORY = 4;
+enum RPCRegisterResult
+{
+    REGISTER_OK = 0,
+    REGISTER_NULL_FACTORY = 4,
+};
 
-int RPCRegisterCommonPackets(CPacketFactory* packetFactory);
-int RPCRegisterServerPackets(CPacketFactory* packetFactory);
-int RPCRegisterClientPackets(CPacketFactory* packetFactory);
+RPCRegisterResult RPCRegisterCommonPackets(CPacketFactory* packetFactory);
+RPCRegisterResult RPCRegisterServerPackets(CPacketFactory* packetFactory);
+RPCRegisterResult RPCRegisterClientPackets(CPacketFactory* packetFactory);
 
 // ===========================================================================
 // RPCConnection -- the connection and its two packet queues.

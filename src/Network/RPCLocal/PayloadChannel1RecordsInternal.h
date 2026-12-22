@@ -88,7 +88,7 @@ struct PayloadCommonBuffer
 {
     void* Buffer;              // sender's 2nd argument
     unsigned int Size;         // sender's 3rd argument
-    unsigned char OwnsBuffer; // the destructor frees buffer when set
+    bool OwnsBuffer; // the destructor frees buffer when set
 };
 
 // ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE.
