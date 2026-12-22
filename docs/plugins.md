@@ -1,7 +1,8 @@
 # Plugin interface
 
-The plugin interface exists only to run HD Edition's single player console and its FLHook fork
-as plugins; it is not a general modding API (see [features beyond the original](MISSION.md#features-beyond-the-original)).
+The plugin interface runs HD Edition's single player console as a plugin. It is also meant for HD
+Edition's FLHook fork, which is not ported. It is not a general modding API (see
+[features beyond the original](MISSION.md#features-beyond-the-original)).
 
 The headers are `src/include/Decomp/Plugin.h` (loading, the host table),
 `src/include/Decomp/PluginClient.h` (the game) and `src/include/Decomp/PluginServer.h` (the
