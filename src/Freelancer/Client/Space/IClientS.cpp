@@ -1440,22 +1440,13 @@ void IClientImpl::SendServerLoadHint(const unsigned int& /*clientID*/, CBaseHint
     }
 }
 
-// ch2 SETGROUPFEELINGS: the relations copied, the name into a FixedString<16>
-// (clamped to 15), Reputation::Set.
+// ch2 SETGROUPFEELINGS: the name into a FixedString<16> (clamped to 15), Reputation::Set.
 // Retail: 0x0053da90
 void IClientImpl::SendServerSetGroupFeelings(unsigned int /*clientID*/, const ServerSetGroupFeelingsInfo& info)
 {
-    // A zero count still allocates.
-    Reputation::Relation* const copy = static_cast<Reputation::Relation*>(
-        ::operator new((unsigned int)info.RelationCount * sizeof(Reputation::Relation)));
-    for (unsigned int index = 0; index < (unsigned int)info.RelationCount; ++index)
-    {
-        copy[index] = info.Relations[index];
-    }
     FixedString<16> name;
     name = info.Name;
-    Reputation::Set(name, copy, info.RelationCount);
-    ::operator delete(copy);
+    Reputation::Set(name, info.Relations, info.RelationCount);
 }
 
 // ch2 REQUEST_RETURNED: the ship's pending-request answer (RequestReturned). The ship comes from

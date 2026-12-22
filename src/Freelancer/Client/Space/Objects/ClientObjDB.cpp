@@ -1053,9 +1053,8 @@ void ClientObjDB_RebuildSpatial()
             return;
     }
 
-    SpatialEntry* const entries =
-        static_cast<SpatialEntry*>(operator new(solarCount * sizeof(SpatialEntry)));
-    unsigned added = 0;
+    std::vector<SpatialEntry> entries;
+    entries.reserve(solarCount);
     CClientGameobj* cursor = nullptr;
     while (s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].AdvanceCursor(&cursor) != nullptr)
     {
@@ -1064,13 +1063,13 @@ void ClientObjDB_RebuildSpatial()
             continue;
         if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             continue;
-        entries[added].Object = static_cast<IObjRW*>(cursor);
-        entries[added].Position = cursor->Cobject()->GetPosition();
-        entries[added].Radius = cursor->Cobject()->GetRadius();
-        ++added;
+        SpatialEntry entry;
+        entry.Object = static_cast<IObjRW*>(cursor);
+        entry.Position = cursor->Cobject()->GetPosition();
+        entry.Radius = cursor->Cobject()->GetRadius();
+        entries.push_back(entry);
     }
-    s_ClientObjDB.Spatial->AddArray(entries, added);
-    operator delete(entries);
+    s_ClientObjDB.Spatial->AddArray(entries.data(), (unsigned)entries.size());
 }
 
 // ===========================================================================
