@@ -158,8 +158,12 @@ public:
 
     void BindMesh(CTriMeshArch* mesh)
     {
+        if (mesh == m_MeshLive)
+            return;
         m_MeshLive = mesh;
+        CreateUVTrack();
     }
+
     void AdvanceUVAnimation(float dt) { m_AnimFacet.AdvanceUVAnimation(dt); }
 
 private:
@@ -187,11 +191,7 @@ public:
     {
         m_MeshLive = mesh;
         m_InstID = instID;
-        if (mesh->GetUVAnim().LookupCount > 0)
-        {
-            m_UVTrack = new RpVertexStream;
-            TriMeshStreamCopy(&mesh->Vertices.Tex[0], m_UVTrack, mesh->Vertices.SrcCount);
-        }
+        CreateUVTrack();
     }
 
     // Retail: 0x06c29360
@@ -199,13 +199,29 @@ public:
     {
         m_MeshLive = nullptr;
         m_InstID = INVALID_INSTANCE_INDEX;
+        DeleteUVTrack();
+        return 0;
+    }
+
+    // A copy of the texture coordinates of the mesh, when it has an animation.
+    void CreateUVTrack()
+    {
+        DeleteUVTrack();
+        if (m_MeshLive->GetUVAnim().LookupCount > 0)
+        {
+            m_UVTrack = new RpVertexStream;
+            TriMeshStreamCopy(&m_MeshLive->Vertices.Tex[0], m_UVTrack, m_MeshLive->Vertices.SrcCount);
+        }
+    }
+
+    void DeleteUVTrack()
+    {
         if (m_UVTrack != nullptr)
         {
             TriMeshStreamFree(m_UVTrack);
             delete m_UVTrack;
             m_UVTrack = nullptr;
         }
-        return 0;
     }
 
     // Animated texture coordinates replace those of the archetype during the call, so the batcher
