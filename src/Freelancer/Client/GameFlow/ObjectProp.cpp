@@ -67,7 +67,6 @@ CObjectProp::CObjectProp(CRoomRuntime* owner, PropData const& data)
     , RoomMain(false)
     , m_Hardpoints(nullptr)
 {
-    m_Scripts.Init();
     Load(data);
 }
 
@@ -82,7 +81,6 @@ CObjectProp::~CObjectProp()
             DALib::g_Engine->DestroyInstance(*it);
         DALib::g_Engine->DestroyInstance(m_Instance);
     }
-    m_Scripts.Destroy();
     delete m_Hardpoints;
 }
 

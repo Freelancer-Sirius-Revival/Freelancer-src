@@ -344,8 +344,6 @@ void CRoomRuntime::DeleteButtons()
 CRoomRuntime::CRoomRuntime()
     : CRoomObject(nullptr)
 {
-    // The CRoomObject base with a null owner; the script table and the ship-pad table set up.
-    m_Scripts.Init();
     m_ShipPads.Init();
 
     m_BaseID = 0;
@@ -461,9 +459,6 @@ CRoomRuntime::~CRoomRuntime()
     m_Room->Unfixup();
 
     SetFadeImmediate(FADE_LEVEL_COVERED);
-
-    // Then the member destructors: m_ShipPads first, m_Placements, m_Scripts (a second pass
-    // over the emptied table); then ~CEventHandler and ~CRoomObject.
 }
 
 // One CObjectProp per RoomData prop record whose priority the RtcSlider enables, its
