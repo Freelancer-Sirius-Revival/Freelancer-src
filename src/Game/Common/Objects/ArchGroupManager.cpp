@@ -754,23 +754,9 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Dead DUMP: Inst:%d\t ID:%d",
                       __FILE__, __LINE__, entryRoot, entryID);
 
-                // The iterator steps back, the entry is deleted and erased, and the loop's
-                // increment resumes after the erased node. Erasing the first node skips
-                // everything up to the rightmost node: there the step back yields the tree
-                // head, and the walk resumes at the rightmost node. deadGroup's own node keeps
-                // the map non-empty.
-                bool const wasFirst = (it == m_Groups.begin());
-                std::map<unsigned short, ArchGroup*>::iterator const erased = it;
-                if (!wasFirst)
-                    --it;
                 delete entry;
-                m_Groups.erase(erased);
-                if (wasFirst)
-                {
-                    it = m_Groups.end();
-                    --it;
-                    continue;
-                }
+                it = m_Groups.erase(it);
+                continue;
             }
         }
         ++it;
