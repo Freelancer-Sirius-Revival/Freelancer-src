@@ -38,7 +38,7 @@ The decomp server differs from the original in these points. All are server-side
 | For a purchase at a base without `price_variance`, the server charges its own price times the count. It holds sale payments until the item is removed and caps the balance after a ship purchase. | [[AntiCheat::CashChange]] | [Purchases](#/guide/netcode-authority?section=purchases-sales-and-player-trades) |
 | The original cheat detector writes a second log line with the excess value and the items added since base entry. | [[PlayerData::CheckForCheats]] | [Cheat detector](#/guide/netcode-authority?section=original-cheat-detector) |
 
-[Network input hardening](../network_hardening.md#multiplayer-report-validation) gives the original behaviour and the exact conditions of every check. [Server security](../security.md) gives the finding categories, the limits and their settings, the cash amounts and the log lines.
+[Network input hardening](../network_hardening.md#multiplayer-report-validation) lists every packet that the server or the client refuses. [Server security](../security.md) gives the finding categories, the reasons for a rejection, the limits and their settings, the cash amounts and the log lines.
 
 ## Authority by event
 
@@ -233,7 +233,7 @@ The server calculates radiation and nebula cloud damage from its copy of the shi
 
 [[ClientObjDB_UpdateRemotePhysics]] sends the player ship's position, orientation, throttle and timestamp at the intervals described in [ship updates](#/guide/netcode-ship-updates). [[Server::IServerImpl::SPObjUpdate]] passes the report through [[AntiCheat::AcceptObjUpdate]] and `PlayerData::CheckPositionBound`, which destroys a ship farther than `[Server] max_distance_from_origin` (750,000 m) from the system centre. [[CStarSystem::SPObjUpdate]] moves the server's copy and sends the update to the other players in the system that have the ship created. The owner keeps flying locally. For NPCs, loot and missiles, the server runs the simulation and clients predict motion between updates. The server runs AI, solar guns, fuses and timers only for objects within `[Server] object_update_radius` (10,000 m) of a player ship ([reference](../ini/decomp_extended.md#server)).
 
-[[AntiCheat::AcceptObjUpdate]] rejects a report for an object that is not the sender's ship or with invalid values, and logs the average speed and the step between two reports as measured. The [SPOBJUPDATE row](../network_hardening.md#multiplayer-report-validation) gives the conditions and [Settings](../security.md#settings) the limits.
+[[AntiCheat::AcceptObjUpdate]] rejects a report for an object that is not the sender's ship or with invalid values, and logs the average speed and the step between two reports as measured. [Player reports](../security.md#player-reports) and the [SPOBJUPDATE row](../network_hardening.md#multiplayer-report-validation) give the conditions and [Settings](../security.md#settings) the limits.
 
 [[CObserver::Update]] stops sending updates to a client while its link saturation is 0.9 or more, which is an average of 1,800 queued bytes over three one-second samples ([bandwidth limit](#/guide/netcode-ship-updates?section=bandwidth-limit-per-client)).
 
