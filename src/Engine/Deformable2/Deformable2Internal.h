@@ -287,6 +287,8 @@ struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngin
     int DACOM_API Notify(float deltaSeconds) override;
 };
 
+// One bone of a skeleton: Archetype holds the bone's engine archetype handle, BoneToRoot its
+// bone-to-root transform.
 struct BoneSlot
 {
     int Archetype;

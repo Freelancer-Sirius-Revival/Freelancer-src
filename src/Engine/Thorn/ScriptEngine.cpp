@@ -108,8 +108,8 @@ namespace
             return nullptr;
         }
 
-        // The previous scene is cleared first. The new scene counts as loaded even when the parser
-        // fails.
+        // Clear the previous scene first. A successful Load marks the new scene loaded
+        // even if the parser's Build fails.
         // Retail: 0x06f38250
         Genresult DACOM_API Load(IFileSystem* fileSystem) override
         {

@@ -229,8 +229,8 @@ void CFLuaObject::CloseLuaVm()
         lua_setstate(previous);
 }
 
-// A missing function leaves this object's virtual machine current. An error in the function itself
-// is not reported. A number is returned as a string.
+// A failed lookup leaves this VM current. Once the call starts, its status is ignored.
+// Lua accepts numbers as strings, so numeric results also take the string path.
 // Retail: 0x06801690
 Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue* outValue,
                                            int argc, FLuaTaggedValue* const* argv)

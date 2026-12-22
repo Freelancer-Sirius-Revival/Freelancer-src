@@ -22,8 +22,8 @@ CDosFileSystem* g_DosFactory = nullptr;
 CRITICAL_SECTION* g_DosRootLock = nullptr;
 ICOManager* g_Dacom = nullptr;
 
-// Among equal priorities the newest factory is asked first, so a FileSystem request goes to MEM,
-// then UTF, then DOS.
+// DACOM tries higher priorities first, newest first on ties. Registering UTF before
+// MEM gives FileSystem requests the order MEM, UTF, DOS.
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)

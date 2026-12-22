@@ -635,7 +635,7 @@ namespace
             return nullptr;
         }
 
-        // Flag 1 always fails.
+        // Load an INI file. Flag 1 is refused.
         // Retail: 0x065b4430
         Genresult DACOM_API LoadFile(const char* path, unsigned int flags) override
         {

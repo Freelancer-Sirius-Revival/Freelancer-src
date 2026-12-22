@@ -34,7 +34,7 @@ namespace
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
-// Logs each archetype that was not destroyed.
+// Reports each archetype still in the map, in ascending key order.
 // Retail: 0x06625d00
 CHardpointObject::~CHardpointObject()
 {
@@ -445,6 +445,7 @@ IDAComponent* CHardpointObject::FindInterface(const char* iid)
     return nullptr;
 }
 
+// CRC and Data copied, the name duplicated and lowercased only when the source has one.
 // Retail: 0x06627f70
 HardpointRecord::HardpointRecord(HardpointRecord const& other)
     : CRC(other.CRC)

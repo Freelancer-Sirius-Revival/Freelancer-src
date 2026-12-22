@@ -12,7 +12,7 @@ static const char INNER_ILUA[] = "ILua";
 static const char INNER_PROFILE_PARSER[] = "IProfileParser";
 static const char INNER_AGGREGATE[] = "IAggregateComponent";
 
-// What lua_ref returns for nil.
+// No Lua reference; lua_ref gives this value for nil.
 static const int NO_LUA_REF = -1;
 
 struct SectionHandle

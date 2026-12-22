@@ -89,7 +89,7 @@ Genresult CMaterialLibrary::ClearRuntime()
     return GR_GENERIC;
 }
 
-// A new rule comes before the older ones.
+// Insert at the front so later rules take precedence.
 // Retail: 0x06ecd1d0
 Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, const char* typeName)
 {

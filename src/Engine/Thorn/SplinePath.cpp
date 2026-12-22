@@ -161,6 +161,8 @@ namespace
             return nullptr;
         }
 
+        // Rejects a missing inner spline or an index at or beyond m_LastLive, then forwards to
+        // SetPointInternal.
         // Retail: 0x06f34950
         Genresult DACOM_API SetPoint(unsigned int index, const Vector* point) override
         {

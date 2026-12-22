@@ -155,8 +155,8 @@ CSystemContainer::~CSystemContainer()
     UnloadSystemComponents();
 }
 
-// A component that fails is removed. An aggregated container reports the error at once; a
-// standalone one starts again and initializes the earlier components once more.
+// Remove a failed child before reporting the error to the outer aggregate. A standalone container
+// starts over, so earlier children can be initialized again.
 Genresult DACOM_API CSystemContainer::Initialize()
 {
     Genresult result = GR_OK;
