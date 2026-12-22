@@ -33,11 +33,11 @@ pipeline_test: false
 
 ## Scope
 
-This guide documents the modules of `freelancer.exe` and `FLServer.exe`, the order in which both programs load them and initialise, and the two transports between the game and `Server.dll`. It covers the DACOM component manager, [[WinMain]], [[CFLServerApp::InitInstance]], [[Server::IServerImpl]], the single-player transport `rpclocal.dll`, the network transports `remoteserver.dll` and `RemoteClient.dll`, the controllers in `Content.dll` and the startup keys of `freelancer.ini`, `DACOM.INI` and `dacomsrv.ini`. It is for contributors who change startup, shutdown or a module boundary, and for modders who change these INI files or add controller DLLs.
+This guide documents the modules of `freelancer.exe` and `FLServer.exe`, the order in which both programs load them and initialise, and the two transports between the game and `Server.dll`. It covers the DACOM component manager, [[WinMain]], [[CFLServerApp::InitInstance]], [[Server::IServerImpl]], the single-player transport `rpclocal.dll`, the network transports `remoteserver.dll` and `RemoteClient.dll`, the controllers in `Content.dll` and the startup keys of `freelancer.ini`, `DACOM.INI` and `dacomsrv.ini`.
 
 The game calls [[IServer]] and the server calls [[IClient]] in both modes. In single player the game loads `rpclocal.dll`, which loads `Server.dll` into the game process and passes calls through in-process queues. In multiplayer the game loads `remoteserver.dll` and `FLServer.exe` uses `RemoteClient.dll`, which send the calls over DirectPlay.
 
-The decomp differences are listed in [Differences from the original](#/guide/startup-and-module-wiring?section=differences-from-the-original): the RP9 render pipeline, `decomp_extended.ini`, the omitted `DebugLib.dll` and the rebuilt `gundll.dll`.
+[Differences from the original](#/guide/startup-and-module-wiring?section=differences-from-the-original) lists what the decomp changes.
 
 ## Executables and DLLs
 

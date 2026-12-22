@@ -32,8 +32,6 @@ This guide documents how a mission script starts a Thorn cutscene in space and h
 
 The triggers in `m01a.ini` set when a shot starts and when the next `Act_CallThorn` replaces it. The `.thn` file sets where the camera travels and where it looks.
 
-The guide is for modders who edit camera scripts or the mission triggers that start them, and for contributors who change the script camera or the Thorn event code.
-
 Decomp differences:
 
 - `[Missions] play_space_scripts` in [`decomp_extended.ini`](../ini/decomp_extended.md#missions) (default `true`) turns the script request to the client off.

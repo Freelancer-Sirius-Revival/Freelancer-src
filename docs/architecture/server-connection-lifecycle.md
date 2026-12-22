@@ -28,7 +28,7 @@ pipeline_test: false
 
 ## Scope
 
-This guide documents one multiplayer connection on `FLServer.exe`, from the DirectPlay connect to the release of its client ID: the connect, the login and character selection exchange, entering the game, the disconnect and the reuse of the client ID. It names the module that handles each step, the state each module keeps per connection, and the limits, timeouts and settings that apply. It is for contributors who change the connection or login code and for server operators who set the limits.
+This guide documents one multiplayer connection on `FLServer.exe`, from the DirectPlay connect to the release of its client ID: the connect, the login and character selection exchange, entering the game, the disconnect and the reuse of the client ID. It names the module that handles each step, the state each module keeps per connection, and the limits, timeouts and settings that apply.
 
 | Part | Code | Decomp difference |
 |---|---|---|

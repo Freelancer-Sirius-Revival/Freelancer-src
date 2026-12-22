@@ -27,7 +27,7 @@ pipeline_test: false
 
 ## Scope
 
-This guide documents what happens when a ship, a collision group or a solar is destroyed: the server's decision, the fuses that run before the end, the explosion archetype on server and client, the debris pieces and their lifetime, the loot that drops and the packets the server sends. It is for modders who change an explosion, a fuse or a debris record and for contributors who change the death path. The Liberty Defender (`li_elite`) and the Liberty cruiser (`li_cruiser`) are the examples.
+This guide documents what happens when a ship, a collision group or a solar is destroyed: the server's decision, the fuses that run before the end, the explosion archetype on server and client, the debris pieces and their lifetime, the loot that drops and the packets the server sends. The Liberty Defender (`li_elite`) and the Liberty cruiser (`li_cruiser`) are the examples.
 
 | Part | Code | Data | Section |
 |---|---|---|---|

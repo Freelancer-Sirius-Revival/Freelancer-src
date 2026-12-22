@@ -28,7 +28,7 @@ pipeline_test: false
 
 ## Scope
 
-This guide documents what happens between the Launch button of a base and the ship in free flight: the base screen's launch request, the server's choice of the launch point, the movement out of a docking ring, a station berth or a mooring, the return of control to the pilot and the end of the launch on the server. It also covers NPC launches from stations, docking rings and capital ships. It is for contributors who change the launch code and for modders who change docking spheres, dock hardpoints or the `[Launch]` settings.
+This guide documents what happens between the Launch button of a base and the ship in free flight: the base screen's launch request, the server's choice of the launch point, the movement out of a docking ring, a station berth or a mooring, the return of control to the pilot and the end of the launch on the server. It also covers NPC launches from stations, docking rings and capital ships.
 
 | Part | Code | Section |
 |---|---|---|

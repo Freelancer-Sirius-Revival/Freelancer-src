@@ -33,7 +33,7 @@ This guide documents how the ship code builds a [[CShip]] from four sources of d
 | Collision hull `li_elite.sur` | [[PhyArch::LoadSurfaces]], [[PhySys::BuildIVPReal]] | [Collision hull](#/guide/ship-anatomy?section=collision-hull) |
 | `[CollisionGroup]` in `shiparch.ini` | [[ArchGroup]], [[CSrvEqObj::DamageGroup]] | [Collision groups](#/guide/ship-anatomy?section=detachable-collision-groups) |
 
-The guide is for modders who add or change a ship and for contributors who change ship creation, collision, damage or physics. It shows which key controls each property, which side reads it, and which entries must agree: `hp_type` and the `.sur` hardpoint list, `[CollisionGroup] obj` and the model parts, and the physics values on server and clients.
+The guide shows which key controls each property, which side reads it, and which entries must agree: `hp_type` and the `.sur` hardpoint list, `[CollisionGroup] obj` and the model parts, and the physics values on server and clients.
 
 The values are those of the Navy loadout `li_n_li_elite_loadout01` unless a sentence names the dealer package `le_package`. Both use the `li_elite` hull and leave `HpWeapon05` empty.
 

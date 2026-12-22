@@ -32,7 +32,7 @@ This guide documents the single-player mission code in `Content.dll` and the mis
 | Loading, activating and firing `[Trigger]` sections | [[CMissionScript::LoadTriggerSection]], [[CMissionScript::ActivateTrigger]], [[CMissionScript::DispatchTriggerEvent]], [[Trigger::Fire]] | [Trigger lifecycle](#/guide/mission-scripting?section=trigger-loading-activation-and-firing) |
 | Trigger state in a save | [[CMissionScript::SaveMissionState]], [[CMissionScript::LoadMissionState]] | [Saved trigger state](#/guide/mission-scripting?section=trigger-state-in-a-save) |
 
-The guide is for modders who write mission scripts or load a custom script through `GenericMission`, and for contributors who change [[CMissionScript]] or [[CStory]]. The examples are `checkpoint.ini`, a four-trigger mission in `tools/harnesses/fl_probe/scenarios/mission/`, and triggers of the stock script `DATA/MISSIONS/M01A/m01a.ini`. The [mission trigger execution trail](#/trail/a-mission-trigger-fires) follows the server messages through the controller, and the [condition](#/tree/mission-conditions) and [action](#/tree/mission-actions) trees link to the parser of each `Cnd_` and `Act_` key.
+The examples are `checkpoint.ini`, a four-trigger mission in `tools/harnesses/fl_probe/scenarios/mission/`, and triggers of the stock script `DATA/MISSIONS/M01A/m01a.ini`. The [mission trigger execution trail](#/trail/a-mission-trigger-fires) follows the server messages through the controller, and the [condition](#/tree/mission-conditions) and [action](#/tree/mission-actions) trees link to the parser of each `Cnd_` and `Act_` key.
 
 Differences from the original:
 

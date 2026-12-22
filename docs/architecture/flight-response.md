@@ -28,8 +28,6 @@ This guide documents two calculations of ship flight, with the Liberty Defender 
 
 `[Cruise]` and `[Camera]` are sections of `decomp_extended.ini` ([reference](../ini/decomp_extended.md)). The camera turn limits differ from the original: the decomp scales them by the frame time ([CB-174](../retail_bugs_fixed.md#cb-174), always active).
 
-The guide is for modders who change ship, engine or camera data, and for contributors who change ship physics or the chase camera.
-
 ## Top speed from thrust and linear drag
 
 [[CShip::Update]] sets the linear damping of the physics body to linear drag divided by mass. The linear drag is the hull `linear_drag`, plus the engine `linear_drag` while the engine is active (in cruise plus `CRUISE_DRAG`), multiplied by the `drag_modifier` of the ship's current zone. With forward force F the ship settles at F / drag; mass changes only the acceleration.

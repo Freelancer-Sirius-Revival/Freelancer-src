@@ -34,7 +34,7 @@ This guide documents two parts of the random mission code in `Content.dll` and o
 
 Both fixes are server-side only. They are always active and change no packet or save file.
 
-The guide is for contributors who change random missions or population spawning, and for modders who add mission zones or asteroid field exclusion zones to a system INI. The [random missions and population](#/atlas/random-missions-and-population) page lists the remaining code of both subsystems.
+The [random missions and population](#/atlas/random-missions-and-population) page lists the remaining code of both subsystems.
 
 ### Terms
 

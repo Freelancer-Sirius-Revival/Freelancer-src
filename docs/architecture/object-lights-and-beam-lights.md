@@ -27,7 +27,7 @@ This guide documents the client code that creates effect lights and selects the 
 | Effect light lifetime | [[CCliEffectFactory::CreateEffectOneShotOn]], [[CGameLight::Tick]], [[CGameLight::DetachInstance]] | A light with an animation keeps the engine instance of its object after the object is destroyed, so [[CGameLight::Tick]] reads a freed transform: the client crashes or the light follows another object. | The light ends with the object ([CB-055](../retail_bugs_fixed.md#cb-055)). Always active. |
 | Lights per object | [[StarSysApplyObjectLighting]], [[CollectNearbyLights]] | 4 lights per object. | Up to 10, set by `[Lighting] object_light_count` and lowered to the graphics device's limit, usually 8 ([deviation](../deviations.md#per-object-light-limit)). |
 
-Both are client-side only. The guide is for modders who add `lgt_effect` to a weapon effect or add lights to a system, and for contributors who change the light or effect code.
+Both are client-side only.
 
 ## CB-055: effect lights outlive their projectile
 

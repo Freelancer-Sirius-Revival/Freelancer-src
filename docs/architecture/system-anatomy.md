@@ -35,13 +35,9 @@ This guide documents the system INI file (`DATA/UNIVERSE/SYSTEMS/<system>/<syste
 
 [NPC population spawning and lifetimes](#/guide/npc-population) documents how `Content.dll` spawns and removes NPC ships according to the population keys of the zones.
 
-One bug of the original game in this code is fixed in the decomp; the fix is server-side only and always active. [Random missions, population exclusion spheres and objective zones](#/guide/random-mission-spawn-fixes) documents it.
-
-- **GA-055**: the original parses the asteroid clearings whose nicknames contain `vignette` as mission zones ([Mission zones](#/guide/system-anatomy?section=mission-zones-and-ga-055)).
+The decomp fixes [GA-055](#/guide/system-anatomy?section=mission-zones-and-ga-055) in this code (server-side only, always active): the original parses the asteroid clearings whose nicknames contain `vignette` as mission zones.
 
 `[SpaceDust]`, `[PatrolPath]`, `[TradeLane]`, `[JumpGate]` and `[Sun]` are sections of [decomp_extended.ini](../ini/decomp_extended.md).
-
-The guide is for modders who edit system files and for contributors who change zone or system loading code or the client environment.
 
 ## System INI readers
 

@@ -27,7 +27,7 @@ pipeline_test: false
 
 ## Scope
 
-This guide documents the multiplayer position updates of ships: when the owner's client sends `UPDATEOBJECT`, what the server checks and forwards, when the server sends NPC positions to each client, and how a receiver predicts motion between two packets. It is for contributors who change the client update code, the server observer or the dead reckoning, and for modders who change the view distances.
+This guide documents the multiplayer position updates of ships: when the owner's client sends `UPDATEOBJECT`, what the server checks and forwards, when the server sends NPC positions to each client, and how a receiver predicts motion between two packets.
 
 | Part | Code | Decomp difference |
 |---|---|---|

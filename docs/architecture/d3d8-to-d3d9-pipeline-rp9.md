@@ -28,11 +28,11 @@ This guide documents how `RP9.dll` executes the Direct3D 8 render pipeline inter
 | Direct3D 8 interfaces, draw functions, deferred render states, removed render states, samplers and texture formats | [[CDirectX9]], [[Rp9RenderStateCache]], [[Rp9SendRenderState]] | [Direct3D 8 interfaces](#/guide/d3d8-to-d3d9-pipeline-rp9?section=direct3d-8-interfaces-on-direct3d-9) |
 | Device creation, adapter rules, display modes and presentation | [[CDirectX9::Startup]], [[CDirectX9::CreateBuffers]], [[CDirectX9::SwapBuffers]] | [Device creation](#/guide/d3d8-to-d3d9-pipeline-rp9?section=device-creation-and-display-settings) |
 
-The guide is for contributors who change `RP9.dll`, and for modders who change `[RenderPipeline]` keys in `bin/DACOM.INI` or the adapter rules of the MGSDB database. The draw counts and draw numbers refer to the three frames captured in [Frame draw order](#/guide/frame-draw-order), which documents the order in which the client issues these draws.
+The draw counts and draw numbers refer to the three frames captured in [Frame draw order](#/guide/frame-draw-order), which documents the order in which the client issues these draws.
 
 Differences from the original:
 
-- The original render pipeline `rp8.dll` uses Direct3D 8. The decomp builds `RP9.dll`, which keeps the Direct3D 8 interface [[IRenderPipeline]] for all callers and executes it on Direct3D 9.
+- `RP9.dll` replaces `rp8.dll`, the render pipeline of the original on Direct3D 8.
 - [[src/Engine/RP9/Image.cpp]] replaces the D3DX 8.1 image helpers of the original.
 - In a window, RP9 applies the gamma ramp before `Present` (`WindowGamma.cpp`).
 - `[Graphics] multisample_count` in `decomp_extended.ini` requests multisampling.

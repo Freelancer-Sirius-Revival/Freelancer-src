@@ -37,7 +37,7 @@ pipeline_test: false
 
 ## Scope
 
-This guide documents the order of work in one client frame of `freelancer.exe` and one tick of `Server.dll`, and how each mode splits elapsed time into system steps and physics steps. It is for contributors who change timing, input, simulation or drawing order, and for modders whose mission timers and heartbeats depend on the tick length.
+This guide documents the order of work in one client frame of `freelancer.exe` and one tick of `Server.dll`, and how each mode splits elapsed time into system steps and physics steps.
 
 | Part | Code | Section |
 |---|---|---|

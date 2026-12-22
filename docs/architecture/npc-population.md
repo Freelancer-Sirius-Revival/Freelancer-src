@@ -31,13 +31,9 @@ This guide documents how `Content.dll` spawns NPC ships around players from the 
 | Population exclusion spheres | [[SpacePopSpheresOfSystem]] | [Population exclusion spheres](#/guide/npc-population?section=population-exclusion-spheres) |
 | NPC lifetimes and removal | [[CSystemInfo::UpdateNpcShipLives]] | [NPC lifetimes](#/guide/npc-population?section=npc-lifetimes-and-despawning) |
 
-One bug of the original game in this code is fixed in the decomp; the fix is server-side only and always active. [Random missions, population exclusion spheres and objective zones](#/guide/random-mission-spawn-fixes) documents it.
-
-- **GA-054**: a population exclusion sphere has no system ID, so it blocks population spawns at its coordinates in every system ([Population exclusion spheres](#/guide/npc-population?section=population-exclusion-spheres)).
+The decomp fixes [GA-054](#/guide/random-mission-spawn-fixes) in this code (server-side only, always active): in the original, a population exclusion sphere blocks spawns at its coordinates in every system.
 
 Where the original can crash on missing encounter data, the decomp logs an error and continues ([Missing encounter data](#/guide/npc-population?section=missing-encounter-data)). The `[SpacePop]`, `[NpcSpawn]`, `[NpcLife]`, `[TradeLaneAttack]`, `[RandomMission]`, `[Visibility]` and `[Server]` keys in this guide are settings of [decomp_extended.ini](../ini/decomp_extended.md).
-
-The guide is for modders who change population settings or encounter data and for contributors who change population spawning or NPC lifetime code.
 
 ## NPC spawning
 

@@ -34,8 +34,6 @@ This guide documents how the client draws asteroid fields and nebulae and which 
 | Nebula seen from outside | [[CNebulaEffect::DrawFillSheets]], [[CNebulaEffect::Rebuild]], [[CNebulaEffect::DrawExteriorBits]] | `[Exterior]` | Omicron Theta (`Ew04`) |
 | Nebula seen from inside | [[CNebulaEffect::Update]], [[NebulaClouds::DrawClouds]] | `[Fog]`, `[Clouds]`, `[Exclusion Zones]` | Malvinas cloud in Tau-37 (`Ew01`) |
 
-The guide is for modders who edit asteroid field and nebula files and for contributors who change the client code in the table.
-
 Differences from the original:
 
 - `[Asteroids] distance_scale` in [decomp_extended.ini](../ini/decomp_extended.md) multiplies `fill_dist` of every field (default 1). With 3, static cells are drawn and billboards start three times as far from the camera.

@@ -135,7 +135,7 @@ stage: s03
 
 A guide states at the start what it documents and why. It gives the rule or mechanism first, then the stock data, then an example or capture as evidence.
 
-- Start with a `## Scope` section: what the guide documents, which code and data it covers, and who needs it. Name the bug IDs and the decomp differences there.
+- Start with a `## Scope` section: what the guide documents and which code and data it covers. The `audience` of the front matter says who it is for. Name the bug IDs and the decomp differences there.
 - Do not open with a scene or a test result. Do not hold back the cause for a later sentence ("that explains why ...") or the subject for the last section.
 - Use headings that state the content of the section, such as **GA-054: population exclusion spheres have no system ID** or **Listing conditions in NNItemFilterMode**. Use level-two and level-three headings for sections that belong in the Explorer outline. The outline follows the active heading and stays available above the article on narrow screens.
 - A bug section has this order: original behaviour, effect, fix, test capture.

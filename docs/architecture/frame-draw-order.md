@@ -35,7 +35,7 @@ This guide documents the order in which the client draws a space frame and a bas
 | Draw order of a base room frame, captured in the Manhattan bar | [[CRoomRuntime::Draw]] | [Bar and job board](#/guide/frame-draw-order?section=bar-and-job-board-frame-dissection) |
 | Level of detail, face groups and material batching | [[CRenderManager::RenderInstance]], [[CFVMeshPart::Draw]], [[CMaterialBatcher]] | [Mesh submission](#/guide/frame-draw-order?section=mesh-submission-and-material-selection) |
 
-The guide is for contributors who change rendering code, and for modders who change draw ranges or the `[MaterialMap]` and `[BatchedMaterials]` sections of `bin/DACOM.INI`. `RP9.dll` executes each draw on a Direct3D 9 device; the [RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9) documents its render states, streams and draw functions.
+`RP9.dll` executes each draw on a Direct3D 9 device; the [RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9) documents its render states, streams and draw functions.
 
 Difference from the original: `[Space] default_draw_range` is 40 km (original 20 km) and `[Space] object_query_range` is 150 km (original 10 km). [Deviations](../deviations.md) lists both.
 

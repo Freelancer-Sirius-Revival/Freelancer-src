@@ -28,7 +28,7 @@ This guide documents four parts of the equipment data and the client inventory c
 | Buying and mounting internal equipment | [[CNNInventory::BuyFromDealer]], [[CNNInventory::ToggleEquip]], [[PlayerData::ModifyEquipment]] | [Buy and mount](#/guide/engine-and-light-upgrades?section=buy-and-mount-requests) |
 | Sale and transfer restrictions for engines | `[Dealer]` and `[ShipDealer]` in `decomp_extended.ini` | [Sale and ship purchase](#/guide/engine-and-light-upgrades?section=engine-sale-and-ship-purchase) |
 
-The stock game sells no engine, power plant, scanner or tractor beam: every ship receives them from its ship good, and `equipment\engine_good.ini` is empty. The dealer code handles these items when the data lists them. The guide is for modders who add such items to a market and for contributors who change the dealer or the inventory.
+The stock game sells no engine, power plant, scanner or tractor beam: every ship receives them from its ship good, and `equipment\engine_good.ini` is empty. The dealer code handles these items when the data lists them.
 
 Internal equipment has no hardpoint. [[CNNInventory::ToggleEquip]] equips one internal item per equipment class and unequips every other item of that class without comparing hardpoints. This replaces an engine, but it unequips all lights of a ship. The [light section](#/guide/engine-and-light-upgrades?section=lights-one-equipment-item-per-hardpoint) documents this and the data edits that change a single light.
 

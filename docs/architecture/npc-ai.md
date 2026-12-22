@@ -32,7 +32,7 @@ This guide documents how the AI chooses the flight behaviour of an NPC ship and 
 | Formation role | `MakeNewFormation` in a mission `[ObjList]`, `DATA/MISSIONS/formations.ini` | [[CObjListMakeNewFormation::Execute]], [[ResetFormationState]] |
 | Buzz manoeuvre | `[BuzzHeadTowardBlock]`, `[BuzzPassByBlock]` and `[Pilot]` in `pilots_population.ini` and `pilots_story.ini` | [[CBuzzBehavior::RecomputeApproach]], [[GetPilotPersonality]] |
 
-The behaviour code is in `Common.dll`; the order, formation and pilot code is in `Content.dll`. The guide is for modders who edit these files and for contributors who change behaviour selection.
+The behaviour code is in `Common.dll`; the order, formation and pilot code is in `Content.dll`.
 
 Differences from the original:
 

@@ -34,7 +34,7 @@ This guide documents the client data and code that turn an effect nickname into 
 
 The decomp fixes two bugs of the original Alchemy ramp code that apply to throttle-dependent effects: [EN-022](../retail_bugs_fixed.md#en-022), which moves the engine smoke of the large Rheinland ships, and [EN-021](../retail_bugs_fixed.md#en-021), whose effect is visible only close to a Kusari battleship's engines at low throttle. Both fixes are client-side and always active. `[Effects] max_time_after_stop` in `decomp_extended.ini` sets how long the particles of a stopped effect remain (default 1 s).
 
-The guide is for modders who replace effects in the INI files or edit `.ale` files, and for contributors who change Alchemy or the client effect code. The examples are the wing trails of the Liberty Defender and the explosion of the Liberty Rogue fighter `fc_lr_pi_fighter_d1`. All `.ale` values are from the stock files.
+The examples are the wing trails of the Liberty Defender and the explosion of the Liberty Rogue fighter `fc_lr_pi_fighter_d1`. All `.ale` values are from the stock files.
 
 ## Effect lookup from INI nickname to Alchemy effect
 

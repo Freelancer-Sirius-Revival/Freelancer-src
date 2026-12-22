@@ -26,7 +26,7 @@ pipeline_test: false
 
 ## Scope
 
-In multiplayer, the player's client decides the movement of its own ship, the hits of its own gun rounds, collisions and direct missile hits on its own objects, mined asteroid drops and the amounts of base transactions, and reports them to `Server.dll`. The server simulates NPCs, server rounds, missiles, explosions, zone damage, docking, loot, trades, missions and chat, and applies all damage. This guide lists for each event which side decides it, which function reports or simulates it and which function checks it on the server; it is for contributors who change a client report or a server handler, and for modders who run a server and need to know which client data it accepts.
+In multiplayer, the player's client decides the movement of its own ship, the hits of its own gun rounds, collisions and direct missile hits on its own objects, mined asteroid drops and the amounts of base transactions, and reports them to `Server.dll`. The server simulates NPCs, server rounds, missiles, explosions, zone damage, docking, loot, trades, missions and chat, and applies all damage. This guide lists for each event which side decides it, which function reports or simulates it and which function checks it on the server.
 
 The decomp server differs from the original in these points. All are server-side only and active only in multiplayer.
 
@@ -312,12 +312,7 @@ Position reports arrive after the ship has moved, so the position used for a hit
 - NPC rounds: the server tests against its predicted player position. The client's copy of the round only draws effects, so a near miss on the client can be a hit on the server.
 - Zone damage and tractor beams: both use the server's position, so zone damage can continue after the ship has left the zone on the client.
 
-Distance between the client's position and the server's copy after 5 s of the same steering inputs ([test capture](#/guide/netcode-ship-updates?section=test-capture-one-position-report-per-second)):
-
-| Report timing | Distance |
-|---|---|
-| Normal timing | 1.8 m |
-| At most one report per second (test setting) | 58.3 m |
+After 5 s of steering, the server's copy of a ship was 1.8 m from the client's position in a [test](#/guide/netcode-ship-updates?section=test-capture-one-position-report-per-second), and 58.3 m with at most one report per second.
 
 ## Single player
 
