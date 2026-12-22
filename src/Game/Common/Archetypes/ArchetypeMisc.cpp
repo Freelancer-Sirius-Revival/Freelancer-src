@@ -110,14 +110,10 @@ namespace Archetype
     // Retail: 0x062f7ba0
     void MotorData::Redefine(MotorData const& other)
     {
-        // Copies each value that differs (a NaN counts as different); the nickname is not
-        // touched.
-        if (other.Accel != Accel)
-            Accel = other.Accel;
-        if (other.Lifetime != Lifetime)
-            Lifetime = other.Lifetime;
-        if (other.Delay != Delay)
-            Delay = other.Delay;
+        // The nickname is not touched.
+        Accel = other.Accel;
+        Lifetime = other.Lifetime;
+        Delay = other.Delay;
     }
 
     // Retail: 0x062f7b00

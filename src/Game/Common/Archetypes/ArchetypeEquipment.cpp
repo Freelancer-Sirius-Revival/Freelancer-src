@@ -392,14 +392,10 @@ namespace Archetype
     {
         CRootArchetype::Redefine(other);
         CEquipmentArchetype const* donor = static_cast<CEquipmentArchetype const*>(&other);
-        if (donor->UseCount != UseCount)
-            UseCount = donor->UseCount;
-        if (donor->UnitsPerContainer != UnitsPerContainer)
-            UnitsPerContainer = donor->UnitsPerContainer;
-        if (donor->Volume != Volume)
-            Volume = donor->Volume;
-        if (donor->Lootable != Lootable)
-            Lootable = donor->Lootable;
+        UseCount = donor->UseCount;
+        UnitsPerContainer = donor->UnitsPerContainer;
+        Volume = donor->Volume;
+        Lootable = donor->Lootable;
     }
 
     AClassType CEquipmentArchetype::GetClassType() const
@@ -534,16 +530,11 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CAttachedEquipmentArchetype const* donor = static_cast<CAttachedEquipmentArchetype const*>(&other);
-        if (donor->SeparationExplosion.ID != SeparationExplosion.ID)
-            SeparationExplosion.ID = donor->SeparationExplosion.ID;
-        if (donor->DebrisType.ID != DebrisType.ID)
-            DebrisType.ID = donor->DebrisType.ID;
-        if (donor->ChildImpulse != ChildImpulse)
-            ChildImpulse = donor->ChildImpulse;
-        if (donor->ParentImpulse != ParentImpulse)
-            ParentImpulse = donor->ParentImpulse;
-        if (donor->HPChild.Value != HPChild.Value)
-            HPChild.Value = donor->HPChild.Value;
+        SeparationExplosion.ID = donor->SeparationExplosion.ID;
+        DebrisType.ID = donor->DebrisType.ID;
+        ChildImpulse = donor->ChildImpulse;
+        ParentImpulse = donor->ParentImpulse;
+        HPChild.Value = donor->HPChild.Value;
     }
 
     AClassType CAttachedEquipmentArchetype::GetClassType() const
@@ -617,14 +608,10 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CPowerArchetype const* donor = static_cast<CPowerArchetype const*>(&other);
-        if (donor->Capacity != Capacity)
-            Capacity = donor->Capacity;
-        if (donor->ChargeRate != ChargeRate)
-            ChargeRate = donor->ChargeRate;
-        if (donor->ThrustCapacity != ThrustCapacity)
-            ThrustCapacity = donor->ThrustCapacity;
-        if (donor->ThrustChargeRate != ThrustChargeRate)
-            ThrustChargeRate = donor->ThrustChargeRate;
+        Capacity = donor->Capacity;
+        ChargeRate = donor->ChargeRate;
+        ThrustCapacity = donor->ThrustCapacity;
+        ThrustChargeRate = donor->ThrustChargeRate;
     }
 
     // Retail: 0x0626d450
@@ -706,18 +693,12 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CEngineArchetype const* donor = static_cast<CEngineArchetype const*>(&other);
-        if (donor->PowerDrawFactor != PowerDrawFactor)
-            PowerDrawFactor = donor->PowerDrawFactor;
-        if (donor->CruisePowerUsage != CruisePowerUsage)
-            CruisePowerUsage = donor->CruisePowerUsage;
-        if (donor->CruiseChargeTime != CruiseChargeTime)
-            CruiseChargeTime = donor->CruiseChargeTime;
-        if (donor->ThrustMultiplier != ThrustMultiplier)
-            ThrustMultiplier = donor->ThrustMultiplier;
-        if (donor->LinearDrag != LinearDrag)
-            LinearDrag = donor->LinearDrag;
-        if (donor->ReverseFraction != ReverseFraction)
-            ReverseFraction = donor->ReverseFraction;
+        PowerDrawFactor = donor->PowerDrawFactor;
+        CruisePowerUsage = donor->CruisePowerUsage;
+        CruiseChargeTime = donor->CruiseChargeTime;
+        ThrustMultiplier = donor->ThrustMultiplier;
+        LinearDrag = donor->LinearDrag;
+        ReverseFraction = donor->ReverseFraction;
     }
 
     // Retail: 0x0626db50
@@ -755,8 +736,7 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CArmorArchetype const* donor = static_cast<CArmorArchetype const*>(&other);
-        if (donor->HitPtsScale != HitPtsScale)
-            HitPtsScale = donor->HitPtsScale;
+        HitPtsScale = donor->HitPtsScale;
     }
 
     AClassType CArmorArchetype::GetClassType() const
@@ -976,18 +956,12 @@ namespace Archetype
     {
         CAttachedEquipmentArchetype::Redefine(other);
         CShieldGeneratorArchetype const* donor = static_cast<CShieldGeneratorArchetype const*>(&other);
-        if (donor->ShieldType.ID != ShieldType.ID)
-            ShieldType.ID = donor->ShieldType.ID;
-        if (donor->RegenerationRate != RegenerationRate)
-            RegenerationRate = donor->RegenerationRate;
-        if (donor->ConstantPowerDraw != ConstantPowerDraw)
-            ConstantPowerDraw = donor->ConstantPowerDraw;
-        if (donor->RebuildPowerDraw != RebuildPowerDraw)
-            RebuildPowerDraw = donor->RebuildPowerDraw;
-        if (donor->OfflineRebuildTime != OfflineRebuildTime)
-            OfflineRebuildTime = donor->OfflineRebuildTime;
-        if (donor->OfflineThreshold != OfflineThreshold)
-            OfflineThreshold = donor->OfflineThreshold;
+        ShieldType.ID = donor->ShieldType.ID;
+        RegenerationRate = donor->RegenerationRate;
+        ConstantPowerDraw = donor->ConstantPowerDraw;
+        RebuildPowerDraw = donor->RebuildPowerDraw;
+        OfflineRebuildTime = donor->OfflineRebuildTime;
+        OfflineThreshold = donor->OfflineThreshold;
     }
 
     // Retail: 0x0626ded0
@@ -1048,10 +1022,8 @@ namespace Archetype
     {
         CAttachedEquipmentArchetype::Redefine(other);
         CThrusterArchetype const* donor = static_cast<CThrusterArchetype const*>(&other);
-        if (donor->PowerUsage != PowerUsage)
-            PowerUsage = donor->PowerUsage;
-        if (donor->MaxThrust != MaxThrust)
-            MaxThrust = donor->MaxThrust;
+        PowerUsage = donor->PowerUsage;
+        MaxThrust = donor->MaxThrust;
     }
 
     // Retail: 0x062f48e0
@@ -1093,12 +1065,9 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CScannerArchetype const* donor = static_cast<CScannerArchetype const*>(&other);
-        if (donor->PowerThreshold != PowerThreshold)
-            PowerThreshold = donor->PowerThreshold;
-        if (donor->RadarRange != RadarRange)
-            RadarRange = donor->RadarRange;
-        if (donor->CargoScanRange != CargoScanRange)
-            CargoScanRange = donor->CargoScanRange;
+        PowerThreshold = donor->PowerThreshold;
+        RadarRange = donor->RadarRange;
+        CargoScanRange = donor->CargoScanRange;
     }
 
     AClassType CScannerArchetype::GetClassType() const
@@ -1175,10 +1144,8 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CTractorArchetype const* donor = static_cast<CTractorArchetype const*>(&other);
-        if (donor->MaxLength != MaxLength)
-            MaxLength = donor->MaxLength;
-        if (donor->ReachSpeed != ReachSpeed)
-            ReachSpeed = donor->ReachSpeed;
+        MaxLength = donor->MaxLength;
+        ReachSpeed = donor->ReachSpeed;
     }
 
     AClassType CTractorArchetype::GetClassType() const
@@ -1256,8 +1223,7 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CInternalFXEquipArchetype const* donor = static_cast<CInternalFXEquipArchetype const*>(&other);
-        if (donor->UseAnimation.Value != UseAnimation.Value)
-            UseAnimation.Value = donor->UseAnimation.Value;
+        UseAnimation.Value = donor->UseAnimation.Value;
     }
 
     AClassType CInternalFXEquipArchetype::GetClassType() const
@@ -1289,8 +1255,7 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CRepairDroidArchetype const* donor = static_cast<CRepairDroidArchetype const*>(&other);
-        if (donor->RepairRate != RepairRate)
-            RepairRate = donor->RepairRate;
+        RepairRate = donor->RepairRate;
     }
 
     AClassType CRepairDroidArchetype::GetClassType() const
@@ -1356,8 +1321,7 @@ namespace Archetype
     {
         CAttachedEquipmentArchetype::Redefine(other);
         CCloakingDeviceArchetype const* donor = static_cast<CCloakingDeviceArchetype const*>(&other);
-        if (donor->PowerUsage != PowerUsage)
-            PowerUsage = donor->PowerUsage;
+        PowerUsage = donor->PowerUsage;
     }
 
     AClassType CCloakingDeviceArchetype::GetClassType() const
@@ -1422,8 +1386,7 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CCommodityArchetype const* donor = static_cast<CCommodityArchetype const*>(&other);
-        if (donor->DecayPerSecond != DecayPerSecond)
-            DecayPerSecond = donor->DecayPerSecond;
+        DecayPerSecond = donor->DecayPerSecond;
     }
 
     AClassType CCommodityArchetype::GetClassType() const

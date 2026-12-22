@@ -122,14 +122,10 @@ namespace Archetype
     {
         CAttachedEquipmentArchetype::Redefine(other);
         CLauncherArchetype const* donor = static_cast<CLauncherArchetype const*>(&other);
-        if (donor->PowerUsage != PowerUsage)
-            PowerUsage = donor->PowerUsage;
-        if (donor->MuzzleVelocity != MuzzleVelocity)
-            MuzzleVelocity = donor->MuzzleVelocity;
-        if (donor->ProjectileArchetype.ID != ProjectileArchetype.ID)
-            ProjectileArchetype.ID = donor->ProjectileArchetype.ID;
-        if (donor->RefireDelay != RefireDelay)
-            RefireDelay = donor->RefireDelay;
+        PowerUsage = donor->PowerUsage;
+        MuzzleVelocity = donor->MuzzleVelocity;
+        ProjectileArchetype.ID = donor->ProjectileArchetype.ID;
+        RefireDelay = donor->RefireDelay;
     }
 
     AClassType CLauncherArchetype::GetClassType() const
@@ -336,10 +332,8 @@ namespace Archetype
     {
         CLauncherArchetype::Redefine(other);
         CGunArchetype const* donor = static_cast<CGunArchetype const*>(&other);
-        if (donor->DispersionAngle != DispersionAngle)
-            DispersionAngle = donor->DispersionAngle;
-        if (donor->TurnRate != TurnRate)
-            TurnRate = donor->TurnRate;
+        DispersionAngle = donor->DispersionAngle;
+        TurnRate = donor->TurnRate;
     }
 
     // Turrets report HP_TYPE_TURRET. Other guns read the munition's HPType field directly.
@@ -447,8 +441,7 @@ namespace Archetype
     {
         CLauncherArchetype::Redefine(other);
         CCounterMeasureDropperArchetype const* donor = static_cast<CCounterMeasureDropperArchetype const*>(&other);
-        if (donor->AIRangeSq != AIRangeSq)
-            AIRangeSq = donor->AIRangeSq;
+        AIRangeSq = donor->AIRangeSq;
     }
 
     AClassType CCounterMeasureDropperArchetype::GetClassType() const
@@ -509,14 +502,10 @@ namespace Archetype
     {
         CEquipmentArchetype::Redefine(other);
         CProjectileArchetype const* donor = static_cast<CProjectileArchetype const*>(&other);
-        if (donor->Lifetime != Lifetime)
-            Lifetime = donor->Lifetime;
-        if (donor->OwnerSafeTime != OwnerSafeTime)
-            OwnerSafeTime = donor->OwnerSafeTime;
-        if (donor->RequiresAmmo != RequiresAmmo)
-            RequiresAmmo = donor->RequiresAmmo;
-        if (donor->ForceGunOri != ForceGunOri)
-            ForceGunOri = donor->ForceGunOri;
+        Lifetime = donor->Lifetime;
+        OwnerSafeTime = donor->OwnerSafeTime;
+        RequiresAmmo = donor->RequiresAmmo;
+        ForceGunOri = donor->ForceGunOri;
     }
 
     AClassType CProjectileArchetype::GetClassType() const
@@ -715,22 +704,14 @@ namespace Archetype
     {
         CProjectileArchetype::Redefine(other);
         CMunitionArchetype const* donor = static_cast<CMunitionArchetype const*>(&other);
-        if (donor->HullDamage != HullDamage)
-            HullDamage = donor->HullDamage;
-        if (donor->EnergyDamage != EnergyDamage)
-            EnergyDamage = donor->EnergyDamage;
-        if (donor->WeaponType.ID != WeaponType.ID)
-            WeaponType.ID = donor->WeaponType.ID;
-        if (donor->Motor.ID != Motor.ID)
-            Motor.ID = donor->Motor.ID;
-        if (donor->TimeToLock != TimeToLock)
-            TimeToLock = donor->TimeToLock;
-        if (donor->SeekerRange != SeekerRange)
-            SeekerRange = donor->SeekerRange;
-        if (donor->SeekerFovCos != SeekerFovCos)
-            SeekerFovCos = donor->SeekerFovCos;
-        if (donor->MaxAngularVelocity != MaxAngularVelocity)
-            MaxAngularVelocity = donor->MaxAngularVelocity;
+        HullDamage = donor->HullDamage;
+        EnergyDamage = donor->EnergyDamage;
+        WeaponType.ID = donor->WeaponType.ID;
+        Motor.ID = donor->Motor.ID;
+        TimeToLock = donor->TimeToLock;
+        SeekerRange = donor->SeekerRange;
+        SeekerFovCos = donor->SeekerFovCos;
+        MaxAngularVelocity = donor->MaxAngularVelocity;
     }
 
     AClassType CMunitionArchetype::GetClassType() const
@@ -820,16 +801,11 @@ namespace Archetype
     {
         CProjectileArchetype::Redefine(other);
         CMineArchetype const* donor = static_cast<CMineArchetype const*>(&other);
-        if (donor->LinearDrag != LinearDrag)
-            LinearDrag = donor->LinearDrag;
-        if (donor->DetonationDist != DetonationDist)
-            DetonationDist = donor->DetonationDist;
-        if (donor->SeekDist != SeekDist)
-            SeekDist = donor->SeekDist;
-        if (donor->TopSpeed != TopSpeed)
-            TopSpeed = donor->TopSpeed;
-        if (donor->Acceleration != Acceleration)
-            Acceleration = donor->Acceleration;
+        LinearDrag = donor->LinearDrag;
+        DetonationDist = donor->DetonationDist;
+        SeekDist = donor->SeekDist;
+        TopSpeed = donor->TopSpeed;
+        Acceleration = donor->Acceleration;
     }
 
     AClassType CMineArchetype::GetClassType() const
@@ -896,12 +872,9 @@ namespace Archetype
     {
         CProjectileArchetype::Redefine(other);
         CCounterMeasureArchetype const* donor = static_cast<CCounterMeasureArchetype const*>(&other);
-        if (donor->LinearDrag != LinearDrag)
-            LinearDrag = donor->LinearDrag;
-        if (donor->Range != Range)
-            Range = donor->Range;
-        if (donor->DiversionPctg != DiversionPctg)
-            DiversionPctg = donor->DiversionPctg;
+        LinearDrag = donor->LinearDrag;
+        Range = donor->Range;
+        DiversionPctg = donor->DiversionPctg;
     }
 
     AClassType CCounterMeasureArchetype::GetClassType() const

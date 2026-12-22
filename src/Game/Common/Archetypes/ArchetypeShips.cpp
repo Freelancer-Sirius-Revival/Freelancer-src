@@ -841,8 +841,7 @@ namespace Archetype
     {
         CRootArchetype::Redefine(other);
         CSolarArchetype const* donor = static_cast<CSolarArchetype const*>(&other);
-        if (donor->Toughness != Toughness)
-            Toughness = donor->Toughness;
+        Toughness = donor->Toughness;
     }
 
     // Retail: 0x062d1740
@@ -1070,36 +1069,20 @@ namespace Archetype
     {
         CRootArchetype::Redefine(other);
         CShipArchetype const* donor = static_cast<CShipArchetype const*>(&other);
-        if (donor->HPBaySurface.Value != HPBaySurface.Value)
-            HPBaySurface.Value = donor->HPBaySurface.Value;
-        if (donor->HPBayExternal.Value != HPBayExternal.Value)
-            HPBayExternal.Value = donor->HPBayExternal.Value;
-        if (donor->HPTractorSource.Value != HPTractorSource.Value)
-            HPTractorSource.Value = donor->HPTractorSource.Value;
-        if (donor->HoldSize != HoldSize)
-            HoldSize = donor->HoldSize;
-        if (donor->LinearDrag != LinearDrag)
-            LinearDrag = donor->LinearDrag;
-        if (donor->AngularDragX != AngularDragX || donor->AngularDragY != AngularDragY
-            || donor->AngularDragZ != AngularDragZ)
-        {
-            AngularDragX = donor->AngularDragX;
-            AngularDragY = donor->AngularDragY;
-            AngularDragZ = donor->AngularDragZ;
-        }
-        if (donor->SteeringTorqueX != SteeringTorqueX || donor->SteeringTorqueY != SteeringTorqueY
-            || donor->SteeringTorqueZ != SteeringTorqueZ)
-        {
-            SteeringTorqueX = donor->SteeringTorqueX;
-            SteeringTorqueY = donor->SteeringTorqueY;
-            SteeringTorqueZ = donor->SteeringTorqueZ;
-        }
-        if (donor->NudgeForce != NudgeForce)
-            NudgeForce = donor->NudgeForce;
-        if (donor->StrafeForce != StrafeForce)
-            StrafeForce = donor->StrafeForce;
-        if (donor->MaxBankAngle != MaxBankAngle)
-            MaxBankAngle = donor->MaxBankAngle;
+        HPBaySurface.Value = donor->HPBaySurface.Value;
+        HPBayExternal.Value = donor->HPBayExternal.Value;
+        HPTractorSource.Value = donor->HPTractorSource.Value;
+        HoldSize = donor->HoldSize;
+        LinearDrag = donor->LinearDrag;
+        AngularDragX = donor->AngularDragX;
+        AngularDragY = donor->AngularDragY;
+        AngularDragZ = donor->AngularDragZ;
+        SteeringTorqueX = donor->SteeringTorqueX;
+        SteeringTorqueY = donor->SteeringTorqueY;
+        SteeringTorqueZ = donor->SteeringTorqueZ;
+        NudgeForce = donor->NudgeForce;
+        StrafeForce = donor->StrafeForce;
+        MaxBankAngle = donor->MaxBankAngle;
     }
 
     // Retail: 0x0626c9a0

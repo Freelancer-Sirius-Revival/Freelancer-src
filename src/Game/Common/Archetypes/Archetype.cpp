@@ -534,26 +534,15 @@ namespace Archetype
     {
         CliObjRedefineCompanion(Companion, other.Companion);
 
-        if (other.IDsName != IDsName)
-            IDsName = other.IDsName;
-        if (other.IDsInfo != IDsInfo)
-            IDsInfo = other.IDsInfo;
-        if (other.HitPts != HitPts)
-            HitPts = other.HitPts;
-        if (other.ExplosionArch.ID != ExplosionArch.ID)
-            ExplosionArch.ID = other.ExplosionArch.ID;
-        if (other.ExplosionResistance != ExplosionResistance)
-            ExplosionResistance = other.ExplosionResistance;
-        if (other.Mass != Mass)
-            Mass = other.Mass;
-        if (other.RotationInertiaX != RotationInertiaX
-            || other.RotationInertiaY != RotationInertiaY
-            || other.RotationInertiaZ != RotationInertiaZ)
-        {
-            RotationInertiaX = other.RotationInertiaX;
-            RotationInertiaY = other.RotationInertiaY;
-            RotationInertiaZ = other.RotationInertiaZ;
-        }
+        IDsName = other.IDsName;
+        IDsInfo = other.IDsInfo;
+        HitPts = other.HitPts;
+        ExplosionArch.ID = other.ExplosionArch.ID;
+        ExplosionResistance = other.ExplosionResistance;
+        Mass = other.Mass;
+        RotationInertiaX = other.RotationInertiaX;
+        RotationInertiaY = other.RotationInertiaY;
+        RotationInertiaZ = other.RotationInertiaZ;
     }
 
     // No self-assignment guard. Companion is released, assigned and AddRef'd. PhyParts is a map
