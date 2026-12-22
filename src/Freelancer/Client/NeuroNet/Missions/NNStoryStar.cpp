@@ -210,7 +210,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             found = FmtStrFindValue(fmt, index, FmtStr::TAG_INT);
             if (found != nullptr)
             {
-                wchar_t number[0x20];
+                wchar_t number[GROUPED_NUMBER_SIZE];
                 FormatGroupedNumber(number, (int)found->Value, 0x1f);
                 size_t const length = wcslen(number);
                 if (cursor + length < end)

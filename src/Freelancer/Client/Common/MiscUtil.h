@@ -23,9 +23,12 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end);
 // terminator.
 void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids);
 
+// The size of a buffer for FormatGroupedNumber, with the terminator.
+constexpr int GROUPED_NUMBER_SIZE = 0xff;
+
 // "1,234,567" after an optional prefix: prefixIDs is a string id, 0 for none, or below 0 for the
-// dollar sign. Only values below 1,000,000,000 have correct groups. out must have room for a prefix
-// of 255 characters.
+// dollar sign. Only values below 1,000,000,000 have correct groups. out has GROUPED_NUMBER_SIZE
+// characters; a prefix that does not fit is cut.
 void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs);
 
 // The caller frees the copy. *out also gets it.

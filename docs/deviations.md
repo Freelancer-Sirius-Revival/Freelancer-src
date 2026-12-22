@@ -569,7 +569,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, new multiplayer character | A new character file without a faction, or whose first faction has no base, package or pilot, crashes the client at the button for a new character. | The first complete faction is used. Without one the button does nothing and the log has an error. |
 | freelancer.exe, ships in a base | A ship package whose hull or ship is missing, or a `dmg_obj` that does not exist, crashes the client in the room that shows the ship. | The package or the damage object is not shown, with an error. |
 | freelancer.exe, `SetPlayerBaseID`, `LoadLocationBase` | A base that is not in the `universe.ini` of the client, or whose `system` is not, crashes the client without a message. | An unknown base ends the game with a message that names it. For an unknown system the infocard of the base stays without its dealers, with an error. |
-| freelancer.exe, `FmtStr::Sprintf` | A currency sign (string 31) of more than about 18 characters overruns the buffer for numbers. | The buffer holds the longest string. |
+| freelancer.exe, `FmtStr::Sprintf` | A currency sign (string 31) of more than about 18 characters overruns the buffer for numbers. | The buffer has 255 characters, and a longer currency sign is cut. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
