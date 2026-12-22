@@ -16,7 +16,8 @@ public:
 
     virtual char const* GetID() const override { return "Launch"; }
 
-    void Start();
+    // baseObj is the object of the constructor.
+    void Start(CEqObj& baseObj);
 
     virtual bool Update(float dt) override;
 
@@ -28,7 +29,7 @@ public:
 
 private:
     BaseWatcher m_ShipWatcher;
-    CEqObj* m_BaseObj;
+    unsigned int m_BaseObjID;    // the launch can last longer than the object
     unsigned int m_BaseType;
     int m_DockPortIndex;
     float m_LaunchElapsed;       // seconds of physics time

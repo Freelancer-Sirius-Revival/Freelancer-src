@@ -89,7 +89,7 @@ namespace
 // A docking ring always launches from its second port.
 // Retail: 0x062afda0
 CLaunchAction::CLaunchAction(IObjRW* ship, CEqObj* baseObj, int dockPortIndex)
-    : m_BaseObj(baseObj)
+    : m_BaseObjID(baseObj->GetID())
     , m_DockPortIndex(dockPortIndex)
     , m_LaunchElapsed(0.0f)
     , m_NoDockingCamera(false)
@@ -103,7 +103,7 @@ CLaunchAction::CLaunchAction(IObjRW* ship, CEqObj* baseObj, int dockPortIndex)
     m_ExitPos = {0.0f, 0.0f, 0.0f};
     m_LaunchBackAxis = {0.0f, 0.0f, 0.0f};
 
-    m_BaseType = m_BaseObj->GetType();
+    m_BaseType = baseObj->GetType();
     if ((m_BaseType & OBJ_DOCKING_RING) != 0)
     {
         m_DockPortIndex = Archetype::DOCKING_RING_LAUNCH_PORT;
@@ -144,14 +144,14 @@ void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResu
 
     EqObjOrNull(shipObject)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
 
-    ObjAffectOf(ship)->LaunchComplete(m_BaseObj->GetID());
+    ObjAffectOf(ship)->LaunchComplete(m_BaseObjID);
 
     m_UpdateComplete = true;
 }
 
 // A physics controller moves the ship out of a ring, a launch directive out of a bay.
 // Retail: 0x062aff80
-void CLaunchAction::Start()
+void CLaunchAction::Start(CEqObj& baseObj)
 {
     IObjRW* ship = WatchedObject(m_ShipWatcher);
 
@@ -163,7 +163,7 @@ void CLaunchAction::Start()
             return;
 
         pub::AI::CDirectiveLaunchOp op;
-        op.LaunchObjectID = m_BaseObj->GetID();
+        op.LaunchObjectID = m_BaseObjID;
         op.DockPortIndex = m_DockPortIndex;
         op.TerminalType = TERM_BERTH;
 
@@ -197,7 +197,7 @@ void CLaunchAction::Start()
 
     ObjAffectOf(ship)->SetThrottle(0.0f);
 
-    m_BaseObj->LaunchPos(m_ExitPos, m_LaunchOrient, m_DockPortIndex);
+    baseObj.LaunchPos(m_ExitPos, m_LaunchOrient, m_DockPortIndex);
 
     // The hpmount of the ship goes to the exit, not its origin.
     Vector forward{-m_LaunchOrient.e[0][2], -m_LaunchOrient.e[1][2], -m_LaunchOrient.e[2][2]};
@@ -218,7 +218,7 @@ void CLaunchAction::Start()
 
     PhySys::CController::Register(this, shipObject);
 
-    Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(m_BaseObj->GetArchetype());
+    Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(baseObj.GetArchetype());
     m_NoDockingCamera = !arch->DockingCamera;
 }
 
@@ -301,7 +301,7 @@ bool CLaunchAction::Update(float /*dt*/)
 
     EqObjOrNull(shipObject)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
 
-    ObjAffectOf(ship)->LaunchComplete(m_BaseObj->GetID());
+    ObjAffectOf(ship)->LaunchComplete(m_BaseObjID);
 
     // Again, because LaunchComplete gives control back.
     ObjAffectOf(ship)->SetThrottle(s_RingExitThrottle);

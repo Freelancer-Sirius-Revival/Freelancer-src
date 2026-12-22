@@ -1745,7 +1745,7 @@ void CShip::Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex)
 {
     CLaunchAction* action = new CLaunchAction(dockObj, baseObj, dockPortIndex);
     m_Actions.Add(action);
-    action->Start();
+    action->Start(*baseObj);
 }
 
 // Also switches the engine on, even for 0.
