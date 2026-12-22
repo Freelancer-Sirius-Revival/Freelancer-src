@@ -177,7 +177,6 @@ namespace
         if (strchr(text, 'x') != nullptr || strchr(text, 'X') != nullptr)
             return strtoul(text, nullptr, 16);
 
-        strspn(text, "0123456789+-");
         return (unsigned long)(MsvcrtAtoi(text));
     }
 

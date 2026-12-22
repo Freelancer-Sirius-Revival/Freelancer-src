@@ -353,27 +353,29 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* file, int lodFilter)
         {
             if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || findData.cFileName[0] == '.')
                 continue;
-            FileSystemDesc desc;
-            desc.Init(findData.cFileName, "FileSystem");
-            IFileSystem* child = nullptr;
-            desc.FindHandle = (unsigned long)find;
             if (lodFilter >= 0)
             {
                 const char* lod = std::strstr(findData.cFileName, ".lod");
-                if (lod != nullptr && !((lod[4] - '0') >= lodFilter))
-                    goto NextEntry;
+                if (lod != nullptr && lod[4] - '0' < lodFilter)
+                    continue;
             }
-            if (file->CreateInstance(&desc, (void**)(&child)) < 0)
-                goto NextEntry;
+            FileSystemDesc desc;
+            desc.Init(findData.cFileName, "FileSystem");
+            desc.FindHandle = (unsigned long)find;
+            IFileSystem* child = nullptr;
+            VmeshData* data = nullptr;
+            if (file->CreateInstance(&desc, (void**)(&child)) >= 0)
             {
-                VmeshData* data = VMeshDataLoad(child, findData.cFileName);
+                data = VMeshDataLoad(child, findData.cFileName);
                 if (data == nullptr)
                 {
                     char message[0x2000];
                     std::sprintf(message, "couldnt load %s", findData.cFileName);
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
-                    goto NextEntry;
                 }
+            }
+            if (data != nullptr)
+            {
                 if (list == nullptr)
                     list = new VmeshDataList();
                 data->AddRef();
@@ -385,7 +387,6 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* file, int lodFilter)
                 }
                 data->Release();
             }
-        NextEntry:
             if (child != nullptr)
                 child->Release();
         } while (file->FindNext((unsigned long)find, &findData) != 0);
