@@ -316,7 +316,7 @@ void DACOM_API CUTFFileSystem::GetFileSysPath(char* out, unsigned long maxChars)
 
 int DACOM_API CUTFFileSystem::ResolvePath(char* dest, const char* src, unsigned long destChars)
 {
-    return JoinRoot(m_CurrentPath, src, dest, (long)destChars);
+    return JoinRoot(m_CurrentPath, src, dest, (long)destChars) ? 1 : 0;
 }
 
 // Replace the current handle and path only after the new node opens.
@@ -719,11 +719,11 @@ int DACOM_API CUTFFileSystem::FindNext(unsigned long handle, WIN32_FIND_DATAA* f
         m_LastError = ERROR_FILE_NOT_FOUND;
         return 0;
     }
-    const int result =
+    const bool result =
         activeW->FindNext(handle, findData);
-    if (result == 0)
+    if (!result)
         m_LastError = activeW->GetLastError();
-    return result;
+    return result ? 1 : 0;
 }
 
 int DACOM_API CUTFFileSystem::FindClose(unsigned long handle)
@@ -734,8 +734,8 @@ int DACOM_API CUTFFileSystem::FindClose(unsigned long handle)
         m_LastError = ERROR_FILE_NOT_FOUND;
         return 0;
     }
-    const int result = activeW->FindClose(handle);
-    if (result == 0)
+    const bool result = activeW->FindClose(handle);
+    if (!result)
         m_LastError = activeW->GetLastError();
-    return result;
+    return result ? 1 : 0;
 }

@@ -51,17 +51,17 @@ bool IsJoinSeparator(char value)
 
 // Copy absolute paths directly. For relative paths, process leading dot components
 // against the root before copying the remaining text, which may be truncated.
-int JoinRoot(const char* root, const char* rel, char* out, long outChars)
+bool JoinRoot(const char* root, const char* rel, char* out, long outChars)
 {
     if (outChars <= 2)
-        return 0;
+        return false;
 
     // Absolute (leading separator or drive colon) -> strncpy.
     if (rel[0] != '\0' && (IsJoinSeparator(rel[0]) || rel[1] == ':'))
     {
         std::strncpy(out, rel, (size_t)outChars);
         out[outChars - 1] = '\0';
-        return 1;
+        return true;
     }
 
     // Copy Root, failing once OutChars - 1 characters are used.
@@ -70,7 +70,7 @@ int JoinRoot(const char* root, const char* rel, char* out, long outChars)
     while (value != '\0')
     {
         if (length >= outChars - 1)
-            return 0;
+            return false;
         out[length] = value;
         value = root[length + 1];
         ++length;
@@ -92,12 +92,12 @@ int JoinRoot(const char* root, const char* rel, char* out, long outChars)
         while (rel[0] == '.' && rel[1] == '.')
         {
             if (cursor - out <= 2)
-                return 0;
+                return false;
             cursor = cursor - 2;
             while (!IsJoinSeparator(*cursor))
             {
                 if (cursor == out)
-                    return 0;
+                    return false;
                 cursor = cursor - 1;
             }
             rel = rel + 2 + (IsJoinSeparator(rel[2]) ? 1 : 0);
@@ -117,10 +117,10 @@ int JoinRoot(const char* root, const char* rel, char* out, long outChars)
     {
         std::strncpy(cursor, rel, (size_t)remaining);
         out[outChars - 1] = '\0';
-        return 1;
+        return true;
     }
     *cursor = '\0';
-    return 1;
+    return true;
 }
 
 CFileSystemBase::CFileSystemBase() : m_RefCount(1), m_NestedChild(nullptr), m_PathPrefix(0)
@@ -484,7 +484,7 @@ int DACOM_API CFileSystemBase::OpenNode(const char* name)
         return 0;
     }
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, name, resolved, MAX_PATH) == 0)
+    if (!JoinRoot(m_RootPath, name, resolved, MAX_PATH))
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
@@ -515,7 +515,7 @@ int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
         return 0;
     }
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, name, resolved, MAX_PATH) == 0)
+    if (!JoinRoot(m_RootPath, name, resolved, MAX_PATH))
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
@@ -538,7 +538,7 @@ int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc* desc)
     }
 
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, desc->Path, resolved, MAX_PATH) == 0)
+    if (!JoinRoot(m_RootPath, desc->Path, resolved, MAX_PATH))
     {
         m_LastError = ERROR_FILE_NOT_FOUND;
         return -1;
@@ -614,7 +614,7 @@ int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long firstArgument,
 
 int DACOM_API CFileSystemBase::ResolvePath(char* dest, const char* src, unsigned long destChars)
 {
-    return JoinRoot(m_RootPath + m_PathPrefix, src, dest, (long)destChars);
+    return JoinRoot(m_RootPath + m_PathPrefix, src, dest, (long)destChars) ? 1 : 0;
 }
 
 // A nested instance closes its file through the parent and releases the parent twice.

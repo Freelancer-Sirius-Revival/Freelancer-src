@@ -31,7 +31,7 @@ int InvokeDosRootLockedCall(unsigned long firstArgument, unsigned long callback,
 void CopyPath(char* dest, unsigned long destChars, const char* source);
 int CopyClampedPathSuffix(char* out, unsigned long maxChars, const char* source);
 bool IsJoinSeparator(char value);
-int JoinRoot(const char* root, const char* rel, char* out, long outChars);
+bool JoinRoot(const char* root, const char* rel, char* out, long outChars);
 
 // The UTF archive header, the first UTF_HEADER_SIZE bytes of the file. ReadFile reads only
 // Magic, Version, TreeOffset, NodeSize, StringOffset and DataOffset.
@@ -222,10 +222,10 @@ public:
     // Null base: the root.
     int FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHandle* base);
 
-    int FindNext(unsigned long id, WIN32_FIND_DATAA* out);
+    bool FindNext(unsigned long id, WIN32_FIND_DATAA* out);
 
     // No slot or a free one -> ERROR_INVALID_HANDLE, 0; else free it, 1.
-    int FindClose(unsigned long id);
+    bool FindClose(unsigned long id);
 
     bool GetFileTimes(const UTFHandle* handle, FILETIME* creation, FILETIME* access,
                       FILETIME* write) const;

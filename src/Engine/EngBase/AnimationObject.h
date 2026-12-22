@@ -161,12 +161,12 @@ struct CMixerNode
     // Sample displacement into Out and return its address.
     virtual Vector* SampleDisplacement(Vector* out, float dt) = 0;
 
-    bool IsRemove() const { return Remove != 0; }
+    bool IsRemove() const { return Remove; }
 
     NodeType Type;
     CMixerNode* Prev = nullptr;
     CMixerNode* Next = nullptr;
-    unsigned char Remove = 0;  // MixerWalkPlayback's third pass unlinks and frees these
+    bool Remove = false;  // MixerWalkPlayback's third pass unlinks and frees these
 };
 
 // A typed channel in a mixer list, built by MixerBlendAttach.

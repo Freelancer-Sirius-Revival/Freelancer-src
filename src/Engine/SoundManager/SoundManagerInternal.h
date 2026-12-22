@@ -123,7 +123,7 @@ private:
     unsigned long m_DurationMs;
     unsigned long m_Flags;
     IDirectSoundBuffer* m_Buffer;
-    unsigned char m_SamplesReady;
+    bool m_SamplesReady;
     unsigned long m_RefCount;
 };
 
@@ -174,7 +174,7 @@ struct SoundInstanceNode
     float MinDistSq;
     Vector Position;
     Vector Direction;               // listener -> source
-    unsigned char Is3DCache;
+    bool Is3DCache;
     unsigned long LastStartTick;
     long ForegroundVolume; // before the window focus adjustment
 };
@@ -307,20 +307,20 @@ public:
     SoundInstanceNode* CreateInstanceFromKey(ISoundSource* playKey);
     AttachedNode* FindAttached(ISoundSource* playKey);
     void UnlinkInstance(SoundInstanceNode* node);
-    unsigned char MixerApplyInstance(SoundInstanceNode* node);
+    bool MixerApplyInstance(SoundInstanceNode* node);
     void MixerApplyEax(SoundInstanceNode* node);
     void RefreshInstancePose(SoundInstanceNode* node);
     bool MixerAllowCreate(ISoundSource* playKey);
-    unsigned char MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long attachedIndex);
+    bool MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long attachedIndex);
     void LinkPendingInstance(SoundInstanceNode* node);
     void SplicePendingInstances();
     unsigned char MixerSetStartOffset(SoundInstanceNode* node);
     void ApplyListenerFromSource(ISoundListenerPose* pose);
     bool OneShotAlreadyExpired(ISoundSource* playKey);
-    unsigned char SetupInstanceNotify(SoundInstanceNode* node);
+    bool SetupInstanceNotify(SoundInstanceNode* node);
 
 private:
-    unsigned char m_ParserBound;
+    bool m_ParserBound;
     char m_DeviceIDString[0x28];
     GUID m_DeviceGUID;
     float m_MasterGain;
@@ -372,7 +372,7 @@ private:
     IDirectSound* m_DirectSound;
     IDirectSoundBuffer* m_Primary;
     IProfileParser* m_Parser;
-    unsigned char m_CoInitialized;
+    bool m_CoInitialized;
     IDAComponent* m_Controlling;
     CSoundInner m_Inner;
 };

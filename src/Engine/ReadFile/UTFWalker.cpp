@@ -349,7 +349,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHa
     std::strncpy(slot->Pattern, mask, MAX_PATH);
     slot->Remaining = remaining;
     const unsigned long id = index + 1;
-    if (FindNext(id, out) == 0)
+    if (!FindNext(id, out))
     {
         FindClose(id);
         return -1;
@@ -358,18 +358,18 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHa
 }
 
 // Save the match for Open before advancing the cursor. The root marks the end of the list.
-int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
+bool UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
 {
     UTFFindSlot* slot = SlotFromID(id);
     if (slot == nullptr || slot->Next == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
-        return 0;
+        return false;
     }
     if (slot->Next == m_RootHandle->Node)
     {
         m_LastError = ERROR_NO_MORE_FILES;
-        return 0;
+        return false;
     }
     const char* mask = slot->Pattern;
     const bool all = mask[0] == '*' &&
@@ -383,7 +383,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
             if (slot->Next == m_RootHandle->Node)
             {
                 m_LastError = ERROR_NO_MORE_FILES;
-                return 0;
+                return false;
             }
             if (MatchUTFWildcard(RecordName(slot->Next), mask) != 0)
                 break;
@@ -429,19 +429,19 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     out->cAlternateFileName[0] = '\0';
     slot->Last = record;
     AdvanceSlot(slot);
-    return 1;
+    return true;
 }
 
-int UTFWalker::FindClose(unsigned long id)
+bool UTFWalker::FindClose(unsigned long id)
 {
     UTFFindSlot* slot = SlotFromID(id);
     if (slot == nullptr || slot->Next == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
-        return 0;
+        return false;
     }
     slot->Next = nullptr;
-    return 1;
+    return true;
 }
 
 // Small records share the archive times. Large records carry their own packed DOS times.

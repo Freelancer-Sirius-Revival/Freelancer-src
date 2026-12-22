@@ -463,7 +463,7 @@ public:
 };
 
 // The list holds both animation handles and aim events.
-enum IkNodeKind
+enum IkNodeKind : unsigned char
 {
     IK_NODE_ANIMATION = 0,
     IK_NODE_AIM = 1,
@@ -471,7 +471,7 @@ enum IkNodeKind
 
 struct IkListNode
 {
-    unsigned char Kind; // IkNodeKind
+    IkNodeKind Kind;
     union
     {
         unsigned long PlaybackID; // IK_NODE_ANIMATION

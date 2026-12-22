@@ -469,7 +469,7 @@ void MixerList::UnlinkParentBlend(CMixerNode* node, bool outerFlag)
 {
     CMixerNode* inner = node->Prev;
     DropOutgoing(inner->Prev);
-    if (outerFlag != 0)
+    if (outerFlag)
     {
         MixerMarkDropped(inner);
         Remove(inner);
@@ -571,7 +571,7 @@ namespace
         if (before == nullptr)
         {
             leaf->Typed->ApplyFromArchetype();
-            leaf->Remove = 1;
+            leaf->Remove = true;
             return;
         }
         // A blend back from this leaf to what precedes it.

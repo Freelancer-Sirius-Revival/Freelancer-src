@@ -98,7 +98,7 @@ namespace
     // and is freed afterwards. Trim (encoder delay) and fact (sample count) are honoured only
     // when positive.
     // Retail: 0x06ee86c0
-    unsigned char WavLibAcmDecode(const WAVEFORMATEX* src, const unsigned char* data, unsigned long dataSize,
+    bool WavLibAcmDecode(const WAVEFORMATEX* src, const unsigned char* data, unsigned long dataSize,
                                   unsigned long trimSamples, unsigned long factSamples, CWavSink* sink)
     {
         if (s_WavLibDriver == nullptr)
@@ -107,14 +107,14 @@ namespace
         memset(&header, 0, sizeof(header));
         WAVEFORMATEX dst;                    // only the tag is set before the suggest
         dst.wFormatTag = WAVE_FORMAT_PCM;
-        unsigned char ok = 0;
+        bool ok = false;
         HACMSTREAM acm = nullptr;
         if (acmFormatSuggest(s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, sizeof(dst),
                              ACM_FORMATSUGGESTF_WFORMATTAG) != 0)
-            return 0;
+            return false;
         if (acmStreamOpen(&acm, s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, nullptr, 0, 0,
                           ACM_STREAMOPENF_NONREALTIME) != 0)
-            return 0;
+            return false;
         header.cbStruct = sizeof(header);
         header.cbSrcLength = dataSize;
         if (dataSize < src->nBlockAlign) // unsigned
@@ -264,7 +264,7 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
         trimSamples = trimChunk->Value;
     const unsigned char* samples = reinterpret_cast<const unsigned char*>(dataChunk + 1);
     if (tag != WAVE_FORMAT_PCM)
-        return WavLibAcmDecode(format, samples, dataChunk->cb, trimSamples, factSamples, sink);
+        return WavLibAcmDecode(format, samples, dataChunk->cb, trimSamples, factSamples, sink) ? 1 : 0;
     unsigned short fmt8[FMT8_WORDS];
     fmt8[FMT8_CHANNELS] = format->nChannels;
     fmt8[FMT8_BYTES_PER_SAMPLE] = (unsigned short)(format->wBitsPerSample >> 3);

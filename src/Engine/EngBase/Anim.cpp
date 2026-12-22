@@ -412,33 +412,33 @@ namespace
     // Match joints by child name and parent CRC. Object tracks fall back to the root.
     // Set already when a registered handle prevents binding.
     // Retail: 0x06612320
-    unsigned char BindTrackTarget(ChannelBinding* out, EngineInstance* root, AnimTrack* track,
-                                 void* sink, void* sinkContext, unsigned char* already)
+    bool BindTrackTarget(ChannelBinding* out, EngineInstance* root, AnimTrack* track,
+                                 void* sink, void* sinkContext, bool* outAlready)
     {
-        *already = 0;
+        *outAlready = false;
         if (root == INVALID_INSTANCE && sink == nullptr)
-            return 0;
+            return false;
         out->SinkContext = sinkContext;
         if (track->ChildCRC != 0)
         {
             const char* childName = TextOrEmpty(track->ChildName);
             EngineInstance* inst = AnimEngineFindInstanceByName(root, childName);
             if (inst == INVALID_INSTANCE)
-                return 0;
+                return false;
             const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
-            *already = mapped ? 1 : 0;
+            *outAlready = mapped;
             if (mapped)
-                return 0;
+                return false;
             EngineInstance* parent = InstanceFromIndex(g_AnimEngine->GetInstanceParent(ToIndex(inst)));
             if (parent == nullptr)
-                return 0;
+                return false;
             ArchetypeName nameOut;
             if (track->ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, ToIndex(parent))->CRC)
-                return 0;
+                return false;
             out->Kind = BIND_KIND_JOINT;
             out->Instance = ToIndex(inst);
             out->Sink = static_cast<IChannelSink*>(sink);
-            return 1;
+            return true;
         }
         if (track->ParentCRC != 0)
         {
@@ -447,18 +447,18 @@ namespace
             if (inst == INVALID_INSTANCE)
                 inst = root;
             const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
-            *already = mapped ? 1 : 0;
+            *outAlready = mapped;
             if (mapped)
-                return 0;
+                return false;
             out->Instance = ToIndex(inst);
             out->Kind = BIND_KIND_OBJECT;
             out->Sink = static_cast<IChannelSink*>(sink);
-            return 1;
+            return true;
         }
         out->Instance = ToIndex(root);
         out->Kind = BIND_KIND_ROOT;
         out->Sink = static_cast<IChannelSink*>(sink);
-        return sink != nullptr ? 1 : 0;
+        return sink != nullptr;
     }
 } // namespace
 
@@ -478,17 +478,17 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     while (cursor != this->Typed.end())
     {
         ChannelBinding bind;
-        unsigned char already;
-        unsigned char bound = BindTrackTarget(&bind, root, track, sink, sinkContext, &already);
-        if (bound != 0)
+        bool already;
+        bool bound = BindTrackTarget(&bind, root, track, sink, sinkContext, &already);
+        if (bound)
         {
             CTypedChannel* typed = *cursor;
             if (typed != nullptr)
-                bound = (unsigned char)typed->BindMap(&bind, ToIndex(root));
+                bound = typed->BindMap(&bind, ToIndex(root));
             else
-                bound = 0;
+                bound = false;
         }
-        if (bound != 0)
+        if (bound)
         {
             float duration = 0.0f;
             track->Channel->GetDuration(&duration);
@@ -501,7 +501,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
         }
         else
         {
-            if (already == 0)
+            if (!already)
             {
                 if (track->ChildCRC != 0)
                 {

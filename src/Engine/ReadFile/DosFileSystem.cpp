@@ -121,7 +121,7 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
 Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
 {
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, fsDesc->Path, resolved, MAX_PATH) == 0)
+    if (!JoinRoot(m_RootPath, fsDesc->Path, resolved, MAX_PATH))
         return GR_GENERIC;
 
     const DWORD attributes = GetFileAttributesA(resolved);
@@ -176,7 +176,7 @@ int DACOM_API CDosFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
     char resolved[0x105] = {};
     // Searches when the join succeeds and treats INVALID_HANDLE_VALUE as the failure. The
     // original inverts the join test, so a pattern that joins fails with 0xA1.
-    if (JoinRoot(m_RootPath, pattern, resolved, MAX_PATH) == 0)
+    if (!JoinRoot(m_RootPath, pattern, resolved, MAX_PATH))
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return -1;
