@@ -1,15 +1,11 @@
-// The costume database: bodypart, accessory and costume records read from the character INIs.
-//
-// CostumeDescriptions loads the body parts (with their animations and detail switch tables), the
-// accessories and the costumes, and finds them by nickname id or name; DetailSwitchTable maps a
-// distance to a level of detail.
+// The costume database: the body parts, accessories and costumes of the character INI files.
 //
 // Retail: Common.dll, Common\CharDescrip.cpp.
 
 #include "Common/Reputation.h"
 #include "Common/Costume.h"
 #include "ReputationInternal.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, UCRT saturates
+#include "Decomp/MsvcrtCompat.h"
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -28,13 +24,10 @@
 // Constants local to this file.
 namespace
 {
-    // BodypartTypeFromName's answer for a name that is no body part type.
     constexpr int NO_BODYPART_TYPE = -1;
 
-    // The switch distance of a table without rows or of a NaN input.
     constexpr double DEFAULT_SWITCH_DISTANCE = 1.0;
 
-    // The rows a [DetailSwitchTable] reserves before it is read.
     constexpr std::size_t SWITCH_TABLE_RESERVE = 0x10;
 } // namespace
 
@@ -50,7 +43,7 @@ namespace
 
     CostumeDescriptions* s_CostumeDescriptions = nullptr;
 
-    // atol(name), CreateID(name) when that is 0.
+    // The number in name, or CreateID(name) if there is none.
     // Retail: 0x062feba0
     unsigned NicknameToCreateID(char const* name)
     {
@@ -60,7 +53,7 @@ namespace
         return (unsigned)parsed;
     }
 
-    // Appends name unless the list has it already, compared without case.
+    // Appends name unless the list has it. Case does not matter.
     void AddUniqueName(std::list<std::string>& list, char const* name)
     {
         for (std::string const& listed : list)
@@ -71,8 +64,6 @@ namespace
         list.push_back(std::string(name));
     }
 
-    // Scans the bodypart type names with DACOM stricmp(entry, name). NO_BODYPART_TYPE means
-    // "no entry matched".
     int BodypartTypeFromName(char const* name)
     {
         unsigned index = 0;
@@ -93,7 +84,7 @@ namespace
 
     void FillCostume(CostumeEntry const* desc, Costume& out)
     {
-        // Costume order is head/body/left/right; the record order is body/head/left/right.
+        // A Costume has the head first, a CostumeEntry the body.
         const unsigned typeIDs[COSTUME_PART_COUNT] = {
             BODYPART_HEAD, BODYPART_BODY, BODYPART_LEFT_HAND, BODYPART_RIGHT_HAND,
         };
@@ -105,12 +96,12 @@ namespace
         }
 
         out.AccessoryCount = desc != nullptr ? desc->AccessoryCount : 0;
-        // The unused accessory slots are left untouched, also for a missing costume.
+        // The unused accessory slots are not set.
         for (index = 0; index < out.AccessoryCount; ++index)
             out.AccessoryIDs[index] = desc->Accessories[index]->ID;
     }
 
-    // The one scratch buffer Bodypart::GetName and Accessory::GetName format the id into.
+    // Shared by Bodypart::GetName and Accessory::GetName: a result is valid until the next call.
     char s_CostumeNameBuffer[0x100];
 } // namespace
 
@@ -142,7 +133,6 @@ unsigned long Bodypart::GetNameCRC() const
     return ID;
 }
 
-// Format the decimal ID in a buffer shared with Accessory::GetName.
 // Retail: 0x062ff140
 char const* Bodypart::GetName() const
 {
@@ -200,7 +190,6 @@ unsigned long Accessory::GetNameCRC() const
     return ID;
 }
 
-// Format the decimal ID in the same buffer as Bodypart::GetName.
 // Retail: 0x062ff140
 char const* Accessory::GetName() const
 {
@@ -239,7 +228,6 @@ CostumeDescriptions::CostumeDescriptions()
 // Retail: 0x062ff600
 CostumeDescriptions::~CostumeDescriptions()
 {
-    // Only the member destructors run (the costume, accessory and bodypart maps and the lists).
 }
 
 // Retail: 0x062fed90
@@ -248,26 +236,21 @@ void DetailSwitchTable::AddTableEntry(float key, float value)
     m_Table.emplace_back(key, value);
 }
 
-// Vector<pair<float,float>>::reserve (unexported; a friend, not a member).
 // Retail: 0x063011b0
 void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count)
 {
     target.m_Table.reserve(count);
 }
 
-// Keys run in descending order (data() avoids debug-iterator checks). Returns double: the
-// result is left unrounded.
 // Retail: 0x062fecb0
 double DetailSwitchTable::GetSwitchDistance(float x) const
 {
     std::pair<float, float> const* const rows = m_Table.data();
     int const count = (int)m_Table.size();
 
-    // A table without rows (a block with no entries in the data) gives the default.
     if (count == 0)
         return DEFAULT_SWITCH_DISTANCE;
 
-    // All compares are ordered: NaN falls through to the default.
     if (x >= rows[0].first)
         return rows[0].second;
 
@@ -291,12 +274,10 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
     return DEFAULT_SWITCH_DISTANCE;
 }
 
-// Scale the distance by the ratio of the camera and table half-angle tangents.
 // Retail: 0x062fed60
 float DetailSwitchTable::AdjustDistance(float distance, float angleDeg,
                                         float /*surfaceWidth*/) const
 {
-    // All on the x87 stack.
     double const degToRad = (double)0.017453277f;
     double const tanAngle = X87Tan((double)angleDeg * degToRad);
     double const tanFov = X87Tan((double)m_FovXHalf * degToRad);
@@ -321,7 +302,6 @@ void DetailSwitchTable::ReadFromINI(INIReader* reader)
     }
 }
 
-// Associate the part with the current switch table and most recent petal animations.
 // Retail: 0x062ffc50
 void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* detailSwitchTable,
                                         INIReader* reader)
@@ -355,13 +335,12 @@ void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* d
     if (!m_PetalAnimations.empty())
         petalAnims = &m_PetalAnimations.back();
 
-    // map::insert keeps an existing entry with the same id.
+    // The first part with an id stays.
     Bodypart part;
     part.Init(nickname.c_str(), mesh.c_str(), sex, petalAnims, detailSwitchTable);
     m_Bodyparts[typeID].insert(std::map<unsigned, Bodypart>::value_type(id, part));
 }
 
-// Collect all material libraries for this accessory. The first entry for an ID wins.
 // Retail: 0x062fff60
 void CostumeDescriptions::LoadAccessory(INIReader* reader)
 {
@@ -382,15 +361,12 @@ void CostumeDescriptions::LoadAccessory(INIReader* reader)
         else if (reader->IsValue("body_hardpoint"))
             bodyHardpoint = reader->GetValueString();
         else if (reader->IsValue("material_library"))
-            // Repeated lines accumulate.
             materialLibrary.push_back(std::string(reader->GetValueString()));
     }
 
-    // There is no nickname test; such an accessory goes in under CreateID("").
     unsigned id = NicknameToCreateID(nickname.c_str());
 
-    // Filled field by field rather than through Accessory::Init; map::insert keeps an existing
-    // entry with that id.
+    // The first accessory with an id stays.
     Accessory acc;
     acc.ID = id;
     acc.Mesh = mesh;
@@ -400,7 +376,6 @@ void CostumeDescriptions::LoadAccessory(INIReader* reader)
     m_Accessories.insert(std::map<unsigned, Accessory>::value_type(id, acc));
 }
 
-// Skeleton and detail settings carry forward to the part sections that follow them.
 // Retail: 0x06300570
 void CostumeDescriptions::LoadBodyparts(char const* path)
 {
@@ -412,8 +387,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
         return;
     }
 
-    // The [DetailSwitchTable] pointer is sticky across sections; the sex is too, except that
-    // every [Skeleton] header resets it to GENDER_NONE first.
+    // Both apply to the sections that follow. A [Skeleton] without a "sex" key resets the sex.
     int currentSex = GENDER_NONE;
     DetailSwitchTable* currentSwitch = nullptr;
 
@@ -443,7 +417,6 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
         }
         else if (reader.IsHeader("Animations"))
         {
-            // Two persistent, de-duplicated name lists.
             while (reader.ReadValue())
             {
                 if (reader.IsValue("anim"))
@@ -458,8 +431,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
         }
         else if (reader.IsHeader("PetalAnimations"))
         {
-            // One de-duplicated list per section, appended to m_PetalAnimations. Only "anim" is
-            // recognised here, not "preload".
+            // "preload" has no effect here.
             std::list<std::string> names;
             while (reader.ReadValue())
             {
@@ -472,8 +444,6 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
         }
         else if (reader.IsHeader("DetailSwitchTable"))
         {
-            // Appended to m_DetailSwitchTables; the sticky pointer is the list element's
-            // address, not the stack temporary's.
             DetailSwitchTable table;
             DetailSwitchTableReserve(table, SWITCH_TABLE_RESERVE);
             table.ReadFromINI(&reader);
@@ -502,7 +472,6 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
     reader.Close();
 }
 
-// Resolve each costume against previously loaded body parts and accessories.
 // Retail: 0x06300bf0
 void CostumeDescriptions::LoadCostumes(char const* path)
 {
@@ -514,7 +483,6 @@ void CostumeDescriptions::LoadCostumes(char const* path)
         return;
     }
 
-    // The costume's name as the warnings print it.
     char nicknameText[0x400];
 
     while (reader.ReadHeader())
@@ -526,12 +494,9 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             continue;
         }
 
-        // The whole record starts at zero (only the first AccessoryCount entries of
-        // Accessories[] are read).
         CostumeEntry scratch;
         std::memset(&scratch, 0, sizeof(scratch));
 
-        // Cleared once per section; the nickname line fills it for the warnings below.
         memset(nicknameText, 0, sizeof(nicknameText));
 
         while (reader.ReadValue())
@@ -539,7 +504,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             if (reader.IsValue("nickname"))
             {
                 char const* value = reader.GetValueString();
-                // Only the warning text is shortened. The ID uses the full nickname.
+                // Only the text is cut. The id is from the whole nickname.
                 strncpy_s(nicknameText, sizeof(nicknameText), value, _TRUNCATE);
                 scratch.ID = NicknameToCreateID(value);
             }
@@ -549,8 +514,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 Accessory const* acc = FindAccessory((unsigned long)NicknameToCreateID(accName));
                 if (acc != nullptr)
                 {
-                    // Accessories past 8 are dropped. In the original a ninth line overwrote
-                    // AccessoryCount.
+                    // More than 8 accessories are ignored.
                     if (scratch.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
                     {
                         scratch.Accessories[scratch.AccessoryCount] = acc;
@@ -576,7 +540,6 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                     continue;
                 }
 
-                // The first non-zero part sex becomes the gender.
                 char const* partName = reader.GetValueString();
                 Bodypart const* part =
                     FindBodypart(typeID, (unsigned long)NicknameToCreateID(partName));
@@ -595,8 +558,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             }
         }
 
-        // Inserted into m_Costumes whether or not a nickname line was seen; an existing id
-        // keeps its record.
+        // The first costume with an id stays.
         m_Costumes.insert(std::map<unsigned, CostumeEntry>::value_type(scratch.ID, scratch));
     }
 
@@ -666,7 +628,6 @@ unsigned long CostumeDescriptions::FindPartID(int typeID, char const* name) cons
     return part->ID;
 }
 
-// Return the decimal ID in the shared name buffer.
 // Retail: 0x062b6cc0
 char const* CostumeDescriptions::GetPartName(int typeID, unsigned long nicknameID) const
 {
@@ -712,11 +673,10 @@ void CostumeDescriptions::GetCostume(int nicknameID, Costume& out) const
     FillCostume(desc, out);
 }
 
-// A part id that names no body part counts as a part with no gender.
 // Retail: 0x062ffb90
 int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
 {
-    // Costume is head/body/left/right; the maps are body/head/left/right.
+    // A Costume has the head first, the maps the body.
     const unsigned partIDs[BODYPART_TYPE_COUNT] = {
         cost.PartIDs[COSTUME_BODY], cost.PartIDs[COSTUME_HEAD],
         cost.PartIDs[COSTUME_LEFT_HAND], cost.PartIDs[COSTUME_RIGHT_HAND],
@@ -770,15 +730,12 @@ int CostumeDescriptions::GetCostumeGender(unsigned long nicknameID) const
 // Retail: 0x06301090
 void __cdecl LoadBodypartDescriptions(char const* path)
 {
-    // The CostumeDescriptions instance is created on first use.
     EnsureCostumeDescriptions()->LoadBodyparts(path);
 }
 
 // Retail: 0x06301030
 bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b)
 {
-    // A part mismatch does not return early, and only the first AccessoryCount entries are
-    // compared.
     bool equal = true;
     unsigned part = 0;
     for (; part < COSTUME_PART_COUNT; ++part)
@@ -793,7 +750,7 @@ bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b)
     if (a.AccessoryCount != b.AccessoryCount)
         return false;
 
-    // A signed count with no upper bound; the costume loader keeps it in range.
+    // At most COSTUME_ACCESSORY_CAPACITY.
     int const used = (int)a.AccessoryCount;
     int slot = 0;
     for (; slot < used; ++slot)
@@ -821,7 +778,6 @@ CostumeDescriptions const* __cdecl GetCostumeDescriptions()
     return s_CostumeDescriptions;
 }
 
-// Accept an unspecified gender on either side. Fail only when two specified genders differ.
 // Retail: 0x062febc0
 bool __cdecl CostumeGenderAdjust(int* gender, int adjustment)
 {

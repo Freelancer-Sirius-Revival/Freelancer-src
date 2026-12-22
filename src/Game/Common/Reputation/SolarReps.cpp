@@ -1,9 +1,7 @@
 // Loading of the solar object vibes (reputation entries) from the system INI files.
 //
-// SolarReps::LoadObjectVibesFromSystemINI runs over each system file before the Zone and Object
-// sections are parsed and seeds a Reputation::Vibe for every [Object] nickname, so that the
-// Vibe::Verify gate in CSolar::ReadObj can pass; FindSolarRep looks one up. The object database
-// itself (IObjDB) is declared in IObjDB.h.
+// This runs before the zones and objects of a system are read, because CSolar::ReadObj needs the
+// vibes.
 //
 // Retail: Common.dll.
 
@@ -20,8 +18,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Returns the vibe handle, which is the nickname id; Vibe::Alloc does
-    // not write it back.
+    // Returns the vibe id, which is the id of the nickname.
     // Retail: 0x062b8ab0
     int AllocObjectVibe(IDString const* nick, unsigned idsName, FixedString<16> const* group,
                         unsigned infocard, Archetype::CSolarArchetype const* arch)
@@ -29,7 +26,6 @@ namespace
         int handle = (int)nick->ID;
         Reputation::Vibe::Alloc(handle);
 
-        // The affiliation is set without a change notice.
         Reputation::Vibe::SetAffiliation(handle, Reputation::GetID(*group), false);
 
         FmtStr name;
@@ -45,7 +41,7 @@ namespace
         return handle;
     }
 
-    // Register one solar by nickname. A section without a nickname yields no handle.
+    // NO_VIBE_ID for a section without a nickname.
     // Retail: 0x062b8c20
     int LoadOneObjectSection(INIReader& reader)
     {
@@ -59,8 +55,8 @@ namespace
 
         while (reader.ReadValue())
         {
-            // The whole section is read. The original stopped once ids_name, nickname and group
-            // were known, which skipped later infocard and archetype keys.
+            // In Freelancer 1.1 an infocard or archetype key had no effect after the ids_name,
+            // nickname and group keys.
             if (reader.IsValue("nickname"))
             {
                 nick.ID = CreateID(reader.GetValueString());
@@ -99,7 +95,6 @@ int __cdecl SolarReps::FindSolarRep(IDString const& id)
     return NO_VIBE_ID;
 }
 
-// Seed the system's solar reputation records before CSolar reads the objects.
 // Retail: 0x062b8de0
 void __cdecl Reputation::SolarReps::LoadObjectVibesFromSystemINI(INIReader& reader)
 {

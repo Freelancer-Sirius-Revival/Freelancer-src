@@ -1,4 +1,4 @@
-// The costume descriptions: DetailSwitchTable, body parts, accessories and costumes.
+// The costume descriptions: body parts, accessories and costumes.
 //
 // Retail: Common.dll, class CostumeDescriptions.
 
@@ -15,57 +15,44 @@
 
 class INIReader;
 
-// Per-bodypart level-of-detail switch-distance curve, read from a "[DetailSwitchTable]" INI
-// section in bodyparts.ini. A vector<pair<Key,Value>> of "switch=" entries in file order plus
-// the camera constant "fovx" (halved) used by AdjustDistance; "sizex" is ignored. GetSwitchDistance's
-// bracket search assumes the INI lists Key descending.
-// CostumeDescriptions::LoadBodyparts builds one per section, keeps it in its own std::list and
-// passes the element's address to each following LoadBodypart, which stores it in
-// Bodypart::SwitchTable.
+// A [DetailSwitchTable] of bodyparts.ini: the switch distances of the levels of detail, for the
+// body parts that follow it. The "switch" lines must be in descending order of their first value.
 class COMMON_API DetailSwitchTable
 {
 public:
-    // Zeroed vector, room for 16 pairs, then 20.0f.
     DetailSwitchTable() : m_FovXHalf(20.0f) { m_Table.reserve(0x10); }
 
-    // The vector reserve that LoadBodyparts calls with a count of 16. A friend free function
-    // (CostumeDescriptions.cpp), so that this exported class exports no extra member.
     friend void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count);
     ~DetailSwitchTable() = default;
 
-    // Interpolate between descending keys. An empty table or a missing bracket
-    // between the end keys gives 1.0. The client compares the unrounded result.
+    // Interpolates between the rows. 1.0 without rows.
     double GetSwitchDistance(float x) const;  // retail: get_switch_distance
-    // tan(angleDeg in degrees) / tan(m_FovXHalf) * distance, computed in double (x87) and
-    // rounded to float once on return. The third parameter is never read.
+    // Scales distance by the ratio of the tangents of angleDeg and m_FovXHalf. surfaceWidth is not
+    // used.
     // retail: adjust_distance
     float AdjustDistance(float distance, float angleDeg, float surfaceWidth) const;
-    // Parses "switch"/"fovx" values until the next header.
     void ReadFromINI(INIReader* reader);  // retail: read_from_ini
 
 private:
-    // Always appends; relies on the INI order (see the class note).
     void AddTableEntry(float key, float value);  // retail: add_table_entry
 
     std::vector<std::pair<float, float>> m_Table;
     float m_FovXHalf; // half of "fovx", in degrees
 };
 
-// FixedString<N> (the length-prefixed fixed string) lives in FixedString.h.
 #include "FixedString.h"
 
-// The values of Bodypart::Sex and of the gender GetCostumeGender answers: the client picks the
-// voice profile prefix "gcs_ml_" / "gcs_fm_" by it, Content the male / female name lists.
+// Selects the voice and the list of names.
 enum CostumeGender : int
 {
     GENDER_MALE = 1,
     GENDER_FEMALE = 2,
-    // A part of no gender ("sex = none" or no key), and a costume none of whose parts has one.
+    // "sex = none" or no key.
     GENDER_NONE = 0,
 };
 
-// One [Head]/[Body]/[LeftHand]/[RightHand] entry of bodyparts.ini. ID is atol(nickname), else
-// CreateID(nickname); the nickname text is not stored: GetName formats ID into a static buffer.
+// A body part of bodyparts.ini. ID is the number in the nickname, or CreateID of the nickname if
+// there is none.
 struct COMMON_API Bodypart  // retail: bodypart
 {
     Bodypart();
@@ -86,16 +73,14 @@ struct COMMON_API Bodypart  // retail: bodypart
     unsigned long ID;
     std::string Mesh;
     int Sex;
-    // Borrowed, non-owning pointer into CostumeDescriptions::m_DetailSwitchTables (node-stable
-    // std::list). Null when no "[DetailSwitchTable]" preceded this bodypart.
+    // Owned by CostumeDescriptions. Null without a [DetailSwitchTable] before the part.
     DetailSwitchTable* SwitchTable;
-    // Borrowed, non-owning pointer into CostumeDescriptions::m_PetalAnimations (the most
-    // recently parsed "[PetalAnimations]" block).
+    // Owned by CostumeDescriptions. The last [PetalAnimations] before the part.
     std::list<std::string>* PetalAnimations;
 };
 
-// One [Accessory] entry of bodyparts.ini. INI keys: "mesh", "hardpoint" (AccessoryHardpoint),
-// "body_hardpoint" (CharacterHardpoint), "material_library" (one Materials entry per line).
+// An [Accessory] of bodyparts.ini: mesh, hardpoint (AccessoryHardpoint), body_hardpoint
+// (CharacterHardpoint) and material_library (one on each line).
 struct COMMON_API Accessory  // retail: accessory
 {
     Accessory();
@@ -122,7 +107,7 @@ struct COMMON_API Accessory  // retail: accessory
     std::list<std::string> Materials;
 };
 
-// CostumeEntry follows the body-part type table, with body before head.
+// The order in CostumeEntry: the body first.
 enum BodypartType : int
 {
     BODYPART_BODY,
@@ -132,7 +117,7 @@ enum BodypartType : int
     BODYPART_TYPE_COUNT,
 };
 
-// Costume stores the head first, then the body.
+// The order in Costume: the head first.
 enum CostumePartSlot : int
 {
     COSTUME_HEAD,
@@ -144,8 +129,7 @@ enum CostumePartSlot : int
 
 unsigned int const COSTUME_ACCESSORY_CAPACITY = 8;
 
-// The value of the costume map, as CostumeDescriptions::LoadCostumes builds it and GetCostume /
-// GetCostumeGender(id) read it. No nickname is stored.
+// A [Costume] of costumes.ini. CostumeDescriptions owns the parts and accessories.
 struct CostumeEntry  // retail: costume
 {
     unsigned ID;
@@ -155,14 +139,13 @@ struct CostumeEntry  // retail: costume
     unsigned AccessoryCount;
 };
 
-// Shared runtime costume.
+// A costume as packets carry it.
 struct Costume
 {
     unsigned PartIDs[COSTUME_PART_COUNT];
     unsigned AccessoryIDs[COSTUME_ACCESSORY_CAPACITY];
     unsigned AccessoryCount;
 
-    // No zero test: an id of 0 is appended too. An accessory past the slots is skipped.
     void AddAccessory(unsigned accessoryID)
     {
         if (AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
@@ -171,7 +154,6 @@ struct Costume
         ++AccessoryCount;
     }
 
-    // Compares the four parts, the accessory count, then that many accessories.
     bool operator==(Costume const& other) const
     {
         if (PartIDs[COSTUME_HEAD] != other.PartIDs[COSTUME_HEAD] ||
@@ -181,7 +163,7 @@ struct Costume
             return false;
         if (AccessoryCount != other.AccessoryCount)
             return false;
-        // The count is signed; a count above the slots compares the slots only.
+        // The count can come from a packet.
         int const count = (int)AccessoryCount;
         for (int index = 0; index < count && index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
         {
@@ -191,10 +173,8 @@ struct Costume
         return true;
     }
 
-    // Copies the four parts, the count, and only the first AccessoryCount accessory ids; the
-    // rest keeps what it had. A count above the slots (modded data, a damaged record or
-    // packet) is cut to COSTUME_ACCESSORY_CAPACITY; a negative (high-bit) count gives no
-    // accessories. A named member, so that a plain assignment still copies the whole record.
+    // Copies only the used accessory ids. The count can come from a packet, so it is limited to the
+    // slots.
     void CopyFrom(Costume const* from)
     {
         PartIDs[COSTUME_HEAD] = from->PartIDs[COSTUME_HEAD];
@@ -220,7 +200,7 @@ public:
     ~CostumeDescriptions();
 
     void LoadBodyparts(char const* path);  // retail: load_bodyparts
-    // Resolves references against the body parts and accessories already loaded.
+    // Call it after LoadBodyparts.
     void LoadCostumes(char const* path);  // retail: load_costumes
 
     // retail: find_bodypart
@@ -239,40 +219,32 @@ public:
     void GetCostume(char const* name, Costume& out) const;  // retail: get_costume
     void GetCostume(int nicknameID, Costume& out) const;  // retail: get_costume
     int GetCostumeGender(Costume const& cost) const;  // retail: get_costume_gender
-    // Reads the stored Gender off the costume record by id instead of re-deriving it from the
-    // bodypart maps.
     int GetCostumeGender(unsigned long nicknameID) const;  // retail: get_costume_gender
 
 private:
-    // detailSwitchTable is the sticky "[DetailSwitchTable]" pointer from LoadBodyparts.
+    // sex and detailSwitchTable come from the last [Skeleton] and [DetailSwitchTable] section.
     // retail: load_bodypart
     void LoadBodypart(int typeID, int sex, DetailSwitchTable* detailSwitchTable, INIReader* reader);
     void LoadAccessory(INIReader* reader);  // retail: load_accessory
 
 public:
-    // The client's CharacterInfo code reads the two name lists in place and there is no
-    // accessor, so they are public. m_DetailSwitchTables and m_PetalAnimations are lists
-    // because they hand out interior pointers that must survive later insertions.
-    // "[Animations]" / "anim="
+    // [Animations] "anim". The client reads both lists directly.
     std::list<std::string> AnimationNames;
-    // "[Animations]" / "preload="
+    // [Animations] "preload".
     std::list<std::string> PreloadNames;
 
 private:
-    // One entry per "[PetalAnimations]" section.
+    // One for each [PetalAnimations] section. The body parts point to the elements of this list and
+    // the next.
     std::list<std::list<std::string>> m_PetalAnimations;
-    // One entry per "[DetailSwitchTable]" section.
+    // One for each [DetailSwitchTable] section.
     std::list<DetailSwitchTable> m_DetailSwitchTables;
-    // The four bodypart maps (indexed by type), the accessories and the costumes. Every map
-    // holds its record by value (the finds return the mapped value's address); the destructor
-    // only runs the member destructors.
     std::map<unsigned, Bodypart> m_Bodyparts[BODYPART_TYPE_COUNT];
     std::map<unsigned, Accessory> m_Accessories;
     std::map<unsigned, CostumeEntry> m_Costumes;
 };
 
 COMMON_API void __cdecl LoadBodypartDescriptions(char const* path);
-// Compares the four body part ids, the accessory count, and only the accessories the count claims are in use.
 // retail: Costume_is_equal
 COMMON_API bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b);
 
@@ -280,5 +252,5 @@ COMMON_API void __cdecl LoadCostumeDescriptions(char const* path);
 COMMON_API void __cdecl FreeCostumeDescriptions();
 COMMON_API CostumeDescriptions const* __cdecl GetCostumeDescriptions();
 
-// Fills in an unspecified gender. Fails only when two specified genders disagree.
+// Sets an unset *gender to adjustment. False if the two are different genders.
 COMMON_API bool __cdecl CostumeGenderAdjust(int* gender, int adjustment);

@@ -1,9 +1,4 @@
-// The reputation system: the faction group registry, the feelings between groups and their save
-// and load.
-//
-// Startup / Shutdown load and free the groups; GetID, GetNickname and GetName look a group up;
-// LoadFeelings, Save and the feelings setters keep the group-to-group attitudes. The per-object
-// vibe store is in Vibe.cpp, the costume database in CostumeDescriptions.cpp.
+// The factions, their feelings towards each other and the save and load of these.
 //
 // Retail: Common.dll, Common\Reputation.cpp.
 
@@ -115,11 +110,9 @@ namespace
         return &it->second;
     }
 
-
-    // One `rep` value of LoadFeelings.
     void ReadRepValue(Group& group, INIReader& reader)
     {
-        // A unique insert: a group already in the map keeps its first value.
+        // The first value of a faction stays.
         FixedString<16> otherName;
         CopyGroupNickname(otherName, reader.GetValueString(1));
         unsigned otherID = (unsigned)MakeID(otherName.Data);
@@ -127,7 +120,8 @@ namespace
         group.Feelings.insert(std::pair<unsigned const, float>(otherID, feeling));
     }
 
-    // Read the first four values in order. Even an absent optional key consumes its slot.
+    // The keys must be in the order nickname, ids_name, ids_info, ids_short_name. Without ids_info
+    // the ids_short_name key is not read.
     void ReadGroupBlock(INIReader& reader)
     {
         FixedString<16> name;
@@ -136,8 +130,7 @@ namespace
         CopyGroupNickname(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
 
-        // Unique insert of an empty record; an existing group keeps its feelings. The three ids
-        // are overwritten below on every path.
+        // A faction that already exists keeps its feelings.
         Group& group = s_Groups[id];
         group.Nickname = name;
 
@@ -159,7 +152,6 @@ namespace
     }
 } // namespace
 
-// Load group names and resource IDs. LoadFeelings reads the relations separately.
 // Retail: 0x0631e9a0
 bool __cdecl Reputation::Startup(char const* path)
 {
@@ -178,11 +170,9 @@ bool __cdecl Reputation::Startup(char const* path)
 // Retail: 0x0631e8e0
 void __cdecl Reputation::Shutdown()
 {
-    // The group registry only; the story-faction id list is left as it is.
     s_Groups.clear();
 }
 
-// Save each group's outgoing relations in group ID order.
 // Retail: 0x0631eef0
 void __cdecl Reputation::Save(ISave* writer)
 {
@@ -193,8 +183,7 @@ void __cdecl Reputation::Save(ISave* writer)
 
         for (auto const& [otherID, feeling] : group.Feelings)
         {
-            // For a stale relation (the id no longer names a group) the nickname is an empty
-            // string and the line is still written.
+            // A relation with a faction that does not exist any more is written with an empty name.
             Group const* other = FindGroupConst(otherID);
             char const* otherNick = (other != nullptr) ? other->Nickname.Data : "";
             char buffer[260];
@@ -205,7 +194,6 @@ void __cdecl Reputation::Save(ISave* writer)
     }
 }
 
-// Merge relations into registered groups. Existing entries win over values in the file.
 // Retail: 0x0631efe0
 void __cdecl Reputation::LoadFeelings(INIReader& reader)
 {
@@ -219,7 +207,6 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         reader.ReadValue();
         CopyGroupNickname(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
-        // An unknown group's `rep` lines are skipped.
         Group* group = FindGroup(id);
         if (group == nullptr)
         {
@@ -241,8 +228,6 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         if (repCount != 0)
             continue;
 
-        // The name printed is the found record's nickname, which differs from name when two
-        // nicknames share a 16-bit MakeID. name.Data only stands in for the unknown group above.
         char const* groupNick = (group != nullptr) ? group->Nickname.Data : name.Data;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: FACTION: save game has corrupted reputation data for group "
@@ -275,7 +260,6 @@ int __cdecl Reputation::GetNickname(FixedString<16>& out, unsigned const& groupI
     Group const* group = FindGroupConst(groupID);
     if (group == nullptr)
         return -1;
-    // out's bytes past the terminator are left as they were.
     out = group->Nickname.Data;
     return 0;
 }
@@ -312,7 +296,7 @@ unsigned __cdecl Reputation::GroupCount()
     return (unsigned)s_Groups.size();
 }
 
-// Visit groups in ID order until the callback returns zero.
+// Stops when the callback returns 0.
 // Retail: 0x0631f600
 void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
 {
@@ -323,8 +307,7 @@ void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
     }
 }
 
-// Unaffiliated groups are neutral. A registered group always likes itself.
-// Return -1 for an unknown source or -2 for an unknown target and leave out unchanged.
+// A faction feels MAX_FEELING towards itself. out is not set after a failure.
 // Retail: 0x0631f670
 int __cdecl Reputation::GetFeelingsTowards(unsigned fromID, unsigned toID, float& out)
 {
@@ -355,7 +338,6 @@ int __cdecl Reputation::GetFeelingsTowards(unsigned fromID, unsigned toID, float
     return 0;
 }
 
-// Adjust only the outgoing relation, clamping the result to [-1, 1].
 // Retail: 0x0631f7a0
 int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& toID, float delta)
 {
@@ -363,13 +345,11 @@ int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& t
     if (from == nullptr)
         return -1;
 
-    // An existing Feelings entry is looked up first and toID is validated only when there is
-    // none: a relation to a group that has since disappeared is still updated in place, not
-    // rejected with -2.
+    // An existing relation changes even if the faction toID does not exist any more.
     std::map<unsigned, float>::iterator it = from->Feelings.find(toID);
     if (it != from->Feelings.end())
     {
-        // The sum is clamped unrounded (x87); a NaN becomes MAX_FEELING.
+        // The sum is rounded to float after the limits. The save game stores the result.
         double value = (double)delta + (double)it->second;
         if (!(value < MAX_FEELING))
             value = MAX_FEELING;
@@ -382,7 +362,6 @@ int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& t
     if (FindGroupConst(toID) == nullptr)
         return -2;
 
-    // The same clamp (NaN -> MAX_FEELING), then a unique insert.
     float value = delta;
     if (!(value < MAX_FEELING))
         value = MAX_FEELING;
@@ -405,7 +384,6 @@ bool __cdecl Reputation::IsStoryFaction(unsigned groupID)
     return false;
 }
 
-// Replace the named group's outgoing relations, creating a record if necessary.
 // Retail: 0x0631f260
 void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, unsigned count)
 {
@@ -417,16 +395,13 @@ void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, 
     }
     else
     {
-        // The new group has an empty nickname, not name. IDsName, IDsInfo and IDsShortName start
-        // at 0.
+        // The new faction has no nickname.
         Group record = Group();
         record.Nickname.Clear();
         it = s_Groups.insert(std::pair<unsigned const, Group>(id, record)).first;
     }
 
-    // Unique inserts: for a repeated GroupID in rels the first value wins.
-    // The loop stops after count entries. The original read on past rels until the read
-    // faulted.
+    // The first value of a faction in rels wins.
     if (count == 0)
         return;
     std::map<unsigned, float>& feelings = it->second.Feelings;

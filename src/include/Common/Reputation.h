@@ -1,7 +1,5 @@
-// Reputation and costumes of Common.dll: the Reputation vibe tables (affiliations, relations) and
-// CostumeDescriptions (body parts, accessories, costumes).
-//
-// See docs/re/common.md (reputation, costumes).
+// The factions with their feelings (Reputation) and the reputation of each object
+// (Reputation::Vibe). See docs/re/common.md (reputation, costumes).
 //
 // Retail: Common.dll.
 
@@ -10,9 +8,6 @@
 #include "Common/INIReader.h"
 
 #include "Exports.h"
-
-// Common.dll Reputation + CostumeDescriptions (bodyparts / costumes).
-// See docs/re/common.md (reputation, costumes).
 
 #include "Common/FixedString.h"
 #include "FmtStr.h"
@@ -25,28 +20,21 @@
 #include <utility>
 #include <vector>
 
-// A reputation group id that names no group: the Affiliation of a vibe that has none
-// (VibeValue::Affiliation's default, and what Reputation::Vibe::GetAffiliation answers for it),
-// what Reputation::GetID answers for an unknown nickname, and a faction or group field that is
-// not set.
+// No faction: the affiliation of a vibe without one, and the id of an unknown nickname.
 static const unsigned int NO_AFFILIATION = 0xffffffff;
 
-// The vibe id (object nickname id) of no vibe: Vibe::Alloc and Vibe::Set refuse it, SolarReps
-// answers it for an object without a vibe, and it is the vibe of a CEqObj that has none.
+// No vibe. The vibe id of an object is the id of its nickname.
 constexpr int NO_VIBE_ID = -1;
 
-// Status returned by Reputation::Vibe. The public server wrappers map these separately.
 enum VibeResult : int
 {
     VIBE_RESULT_OK = 0,
-    VIBE_RESULT_INVALID_ID = -1,       // Alloc and Set reject NO_VIBE_ID.
-    VIBE_RESULT_NOT_FOUND = -2,        // No entry for the first vibe.
-    VIBE_RESULT_TARGET_NOT_FOUND = -3  // Second vibe, group or group relation missing.
+    VIBE_RESULT_INVALID_ID = -1,       // the vibe is NO_VIBE_ID
+    VIBE_RESULT_NOT_FOUND = -2,        // the first vibe does not exist
+    VIBE_RESULT_TARGET_NOT_FOUND = -3  // no second vibe, faction or relation
 };
 
 class INIReader;
-// The save writer Reputation::Save writes through. Declared once, in ISave.h
-// (Server implements it); the exports spell it `struct ISave` at global scope.
 struct ISave;
 
 namespace CmnReputation
@@ -56,8 +44,7 @@ namespace CmnReputation
 
 namespace Reputation
 {
-    // {group, feeling}: Vibe::Get / Set's relation arrays, the per-group feeling overrides of a
-    // vibe (VibeValue::GroupFeelings), the group block of the player stats.
+    // The feeling towards a faction, -1 to 1.
     struct Relation
     {
         unsigned GroupID;
@@ -72,7 +59,7 @@ namespace Reputation
     COMMON_API bool __cdecl Startup(char const* path);
     COMMON_API void __cdecl Shutdown();
     COMMON_API void __cdecl Save(ISave* writer);
-    // Merges saved relations into registered groups. Existing entries take precedence.
+    // Adds the saved relations to the registered factions. A relation that already exists stays.
     COMMON_API void __cdecl LoadFeelings(INIReader& reader);
     COMMON_API void __cdecl FreeFeelings();
 
@@ -84,45 +71,30 @@ namespace Reputation
     COMMON_API unsigned __cdecl GetInfoCard(unsigned groupID);  // retail: get_info_card
     COMMON_API unsigned __cdecl GroupCount();  // retail: group_count
     COMMON_API void __cdecl Enumerate(CRepGroupCB* callback);  // retail: enumerate
-    // An unaffiliated party gives a neutral result. Unknown source and target return -1 and -2.
+    // The feeling is 0 if one of the two is NO_AFFILIATION. Returns -1 for an unknown source and -2
+    // for an unknown target.
     // retail: get_feelings_towards
     COMMON_API int __cdecl GetFeelingsTowards(unsigned fromID, unsigned toID, float& out);
-    // Adjusts only the outgoing relation and clamps the result to [-1, 1].
+    // Changes only the relation from fromID to toID and keeps it in the range -1 to 1.
     // retail: affect_relation
     COMMON_API int __cdecl AffectRelation(unsigned const& fromID, unsigned const& toID, float delta);
     COMMON_API bool __cdecl IsStoryFaction(unsigned groupID);
-    // Relation* const: the top-level const is part of the exported signature.
+    // Replaces the relations of the faction.
     // retail: set
     COMMON_API void __cdecl Set(FixedString<16> const& name, Relation* const rels, unsigned count);
 
-    // The changed-affiliation map: client id -> that client's
-    // previous affiliation, filled by Vibe::SetAffiliation (MP, Notify) and by the
-    // auto-affiliation pass after Vibe::Set / Vibe::SetGroupFeelingsTowards (MP). Null while
-    // empty. Common never clears it: the consumers do (Server's per-system update, the
-    // client's reputation notice).
+    // The previous affiliation by client id, for the changes in multiplayer that nobody has handled
+    // yet. Null if there are none. The caller empties the map.
     COMMON_API std::map<unsigned int, unsigned int>* __cdecl GetChangedAffiliationClientMap();
 
-    // ============================================================================
-    // Reputation::Vibe -- per-group-id *dynamic/runtime* reputation record: a name override,
-    // custom infocard, rank, per-player attitude, and per-other-group feeling overrides, layered
-    // on top of the static Relation matrix above (GetGroupFeelingsTowards/AttitudeTowards fall
-    // back to Reputation::GetFeelingsTowards when a group has no override of its own).
+    // The reputation of single objects: name, infocard, rank, attitude, and feelings that differ
+    // from those of the object's faction.
     //
-    // The records live in two stores (Vibe.cpp):
-    //  - the static store, a std::vector of {int key; VibeValue} slots, filled while the
-    //    universe loads (BeginStaticLoad .. EndStaticLoad: Alloc appends, lookups scan
-    //    linearly), then sorted and binary-searched with a one-slot cache; FreeDynamic keeps
-    //    it, FreeStatic empties it;
-    //  - the dynamic store, a std::map<int, VibeValue> with a last-node cache; Alloc inserts
-    //    here outside the universe load, FreeDynamic empties it.
-    // Every accessor looks in the dynamic store first and then in the static one, except
-    // SetClientID / GetClientID, which only see the dynamic store; Free only frees from the
-    // dynamic store.
+    // Vibes that are made while the universe loads are in the static store, later ones in the
+    // dynamic store. A lookup tries the dynamic store first.
     namespace Vibe
     {
-        // Node of the singly-linked attitude-delta list VibeValue::Deltas. AdjustAttitude
-        // allocates one per distinct target group id and prepends it;
-        // VibeValue::CopyFieldsFrom deep-copies the chain.
+        // A change of the attitude towards one other vibe. GroupID is the id of that vibe.
         struct AttitudeDelta
         {
             AttitudeDelta* Next;
@@ -130,122 +102,88 @@ namespace Reputation
             float Delta;
         };
 
-        // Per-group-id dynamic reputation record. Not exported, so not COMMON_API.
         struct VibeValue
         {
-            unsigned Affiliation;              // NO_AFFILIATION by default
+            unsigned Affiliation;
             float AttitudeTowardsPlayer;
-            unsigned ClientID;                   // non-zero for a player-owned entry
-            // Cached faction record. A null record gives a base attitude of zero
-            // even when Affiliation still names a faction.
+            unsigned ClientID;                   // 0 if no player owns the object
+            // The record of Affiliation. While it is null, the attitude starts from 0 even with an
+            // affiliation.
             CmnReputation::Group const* AffiliationGroup;
-            // Name: the object's caption name (Content: the solar's name, or the NPC's group and
-            // designation); PilotName: the NPC's pilot name, empty for solars.
+            // Name is the caption of the object. PilotName is empty for a solar.
             FmtStr Name;
             FmtStr PilotName;
             unsigned Infocard;
-            wchar_t DisplayName[0x18];                // wcsncpy-filled, NUL-terminated
+            wchar_t DisplayName[0x18];
             unsigned Rank;
-            AttitudeDelta* Deltas;                         // head of the attitude-delta list
-            // Per-other-group feeling overrides, read by GetGroupFeelingsTowards and grown by
-            // SetGroupFeelingsTowards.
+            AttitudeDelta* Deltas;                         // owned
+            // Added to the feelings of the factions.
             std::vector<Relation> GroupFeelings;
 
             VibeValue();
             VibeValue(VibeValue const& other);
-            VibeValue& operator=(VibeValue const& other) = delete; // copying goes through CopyFieldsFrom
+            VibeValue& operator=(VibeValue const& other) = delete; // use CopyFieldsFrom
             ~VibeValue();
 
-            // The shared copy/assign tail (this = destination). Public
-            // because Reputation::Vibe::Alloc applies it to an existing entry directly.
+            // The deltas of other are added to those of this record.
             void CopyFieldsFrom(VibeValue const& other);
 
-            // The player-only auto-affiliation pass that ends Vibe::Set and
-            // Vibe::SetGroupFeelingsTowards (Vibe.cpp).
+            // Chooses the affiliation of a player from the feelings.
             void UpdatePlayerAffiliation();
-            // GroupFeelings' feeling for sourceAffiliation, 0 when absent or
-            // when sourceAffiliation is NO_AFFILIATION.
+            // 0 without an entry.
             float FindGroupFeelingOverride(unsigned sourceAffiliation) const;
         };
 
         COMMON_API unsigned __cdecl Count();
         COMMON_API bool __cdecl Verify(int groupID);
-        // Returns -1 for groupID -1; otherwise makes sure groupID has an entry
-        // and RESETS it to the default record through CopyFieldsFrom (so an existing entry
-        // loses its affiliation, names, rank, feelings and client id -- but keeps its
-        // attitude-delta list, which CopyFieldsFrom only prepends to), and returns 0. During
-        // the universe load the entry lives in the static store, otherwise in the dynamic one.
+        // Makes the vibe, or sets an existing one to the default values. An existing one keeps its
+        // attitude deltas.
         COMMON_API VibeResult __cdecl Alloc(int const& groupID);
-        // Calls Alloc only when groupID has no entry yet. Always returns 0.
+        // Always returns VIBE_RESULT_OK.
         COMMON_API VibeResult __cdecl EnsureExists(int const& groupID);
-        // Frees groupID's DYNAMIC entry (-2 when it has none) and drops every
-        // other entry's attitude deltas towards it.
+        // Only for a vibe of the dynamic store. Also removes the attitude deltas of other vibes
+        // towards it.
         COMMON_API VibeResult __cdecl Free(int const& groupID);
         COMMON_API void __cdecl FreeDynamic();
 
-        // Common.dll-internal, called by the universe load:
-        // static-store loading mode on, capacity at least 0x1000 slots;
+        // New vibes go to the static store between these two calls.
         void __cdecl BeginStaticLoad();
-        // loading mode off, the static store sorted by key;
         void __cdecl EndStaticLoad();
-        // the static store emptied.
+        // Empties the static store.
         void __cdecl FreeStatic();
 
-        // With excludeIfPlayerOwned and a player-owned entry (ClientID != 0), out
-        // is 0xffffffff instead of the Affiliation. Returns -2 if groupID has no entry (out
-        // preset to 0xffffffff either way).
+        // With excludeIfPlayerOwned a player's vibe gives NO_AFFILIATION.
         COMMON_API VibeResult __cdecl GetAffiliation(int const& groupID, unsigned& out, bool excludeIfPlayerOwned);
-        // -2 if groupID has no entry, -3 if affiliation is not a registered
-        // group, 0 otherwise. On a real change outside SinglePlayer() with notify set, the
-        // client's previous affiliation is recorded in the changed-affiliation map (see
-        // GetChangedAffiliationClientMap) keyed by the entry's ClientID.
+        // With notify a change in multiplayer goes to GetChangedAffiliationClientMap.
         COMMON_API VibeResult __cdecl SetAffiliation(int const& groupID, unsigned affiliation, bool notify);
-        // The DYNAMIC store only -- an entry that lives in the static store is not found
-        // (-2 / 0). Returns 0/current ClientID, or -2/0.
+        // Only for vibes of the dynamic store.
         COMMON_API VibeResult __cdecl SetClientID(int groupID, unsigned clientID);
         COMMON_API unsigned __cdecl GetClientID(int groupID);
         COMMON_API VibeResult __cdecl GetInfocard(int const& groupID, unsigned& out);
         COMMON_API VibeResult __cdecl SetInfocard(int const& groupID, unsigned infocard);
         COMMON_API VibeResult __cdecl GetRank(int const& groupID, unsigned& out);
         COMMON_API VibeResult __cdecl SetRank(int const& groupID, unsigned rank);
-        // displayNameOut receives a pointer into the entry's internal buffer.
+        // displayNameOut points into the vibe.
         COMMON_API VibeResult __cdecl GetName(int const& groupID, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
-        // displayName may be null (clears the stored display name); otherwise copied via
-        // wcsncpy(..., 0x17) with a forced NUL at DisplayName[0x17].
+        // displayName is cut to 23 characters. Null clears it.
         COMMON_API VibeResult __cdecl SetName(int const& groupID, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
-        // -2 if groupID has no entry, -3 if GetFeelingsTowards(otherGroupID,
-        // Affiliation) fails, else 0 with out = clamp(override + base).
+        // How the faction otherGroupID feels about the vibe, -1 to 1.
         COMMON_API VibeResult __cdecl GetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float& out);
-        // Stores a difference from the faction baseline. Player records use a zero baseline.
+        // Stores the difference from the feeling towards the vibe's faction; for a player the whole
+        // feeling.
         COMMON_API VibeResult __cdecl SetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float feeling);
-        // Direct field write, no blending.
         COMMON_API VibeResult __cdecl SetAttitudeTowardsPlayer(int groupID, float attitude);
 
-        // Bulk getter: Affiliation, Rank, GroupFeelings (as a Relation[] snapshot), Name,
-        // PilotName and DisplayName. Returns -2 if groupID has no entry. countOut is a byte
-        // counter, so more than 255 entries wrap and overwrite from the start. relations must hold
-        // 0xff entries.
-        // displayNameOut aliases the entry's buffer, as in GetName.
+        // relations needs room for 255 entries. After 255 the count starts again at 0.
+        // displayNameOut points into the vibe.
         COMMON_API VibeResult __cdecl Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
-        // Bulk setter: replaces Affiliation, Rank, GroupFeelings (from relations[0..count)),
-        // Name, PilotName and DisplayName. Returns -1 if groupID == -1, -2 if no entry exists
-        // (does not create one).
-        //  - an NPC entry (ClientID == 0) caches its new affiliation's group record in
-        //    AffiliationGroup (null when the group is not registered);
-        //  - only relations entries whose GroupID is a registered group are kept;
-        //  - unlike SetName, displayName must not be null;
-        //  - ends with the auto-affiliation pass UpdatePlayerAffiliation, which reads the
-        //    story-faction id list shared with IsStoryFaction (fc_*_grp MakeID values truncated
-        //    to 16 bits).
+        // Replaces these fields of an existing vibe. Relations with unknown factions are left out.
+        // displayName must not be null. A player's affiliation is then chosen again from the
+        // feelings.
         COMMON_API VibeResult __cdecl Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
 
-        // AttitudeTowards and AttitudeTowardsSymmetrical both run AttitudeTowardsCore
-        // (Vibe.cpp): -2 if fromGroupID has no entry, -3 if toGroupID has none (outAttitude = 0
-        // first; outReverseAttitude untouched on failure), otherwise the attitude blend per
-        // direction, clamped to [-1, 1] and rounded to hundredths.
-        // AdjustAttitude: -2 / -3 the same way; stores in the from entry's delta list for
-        // toGroupID the value `delta - clamp(override + base)` (or `delta - base` when the base
-        // relation cannot be computed), so delta acts as a target attitude, not an increment.
+        // An attitude is between -1 and 1 in steps of 0.01. outReverseAttitude stays as it is after
+        // a failure. delta of AdjustAttitude is the attitude to reach, not a change.
         COMMON_API VibeResult __cdecl AttitudeTowards(int const& fromGroupID, int const& toGroupID, float& out);
         COMMON_API VibeResult __cdecl AttitudeTowardsSymmetrical(int const& fromGroupID,
                                                                  int const& toGroupID, float& outAttitude,
