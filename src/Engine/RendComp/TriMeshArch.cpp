@@ -951,7 +951,109 @@ namespace
             stream->IndexArray = indices;
         }
     }
+
+    template <typename InterfaceType>
+    void ReplaceReference(InterfaceType*& member, InterfaceType* value)
+    {
+        if (member == value)
+            return;
+        if (member != nullptr)
+        {
+            member->Release();
+            member = nullptr;
+        }
+        member = value;
+        if (value != nullptr)
+            value->AddRef();
+    }
 } // namespace
+
+// Reads the vertex streams and the UV animation of the open Geometry node.
+void CTriMeshArch::LoadGeometry(IFileSystem* file)
+{
+    // Each pool, then its corner indices, in table order. The position stream is always
+    // described; another stream only when its pool has elements.
+    for (int index = 0; index < STREAM_COUNT; ++index)
+    {
+        const VertexStreamKind kind = (VertexStreamKind)index;
+        const VertexStreamInfo& info = VERTEX_STREAMS[kind];
+        RpVertexStream& stream = StreamOf(Vertices, kind);
+        unsigned char* pool = nullptr;
+        unsigned long count = 0;
+        if (TriMeshReadLeaf(file, info.PoolLeaf, info.ElementBytes, &pool, &count))
+            stream.Count = count;
+        if (kind != STREAM_POSITION && stream.Count == 0)
+        {
+            delete[] pool;
+            continue;
+        }
+        stream.Base = pool;
+        stream.Stride = info.ElementBytes;
+        stream.ByteSize = info.ElementBytes;
+        Vertices.SrcFvf = (Vertices.SrcFvf & ~info.FvfClear) | info.FvfSet;
+        TriMeshReadCornerIndices(file, info.IndexLeaf, &Vertices, &stream);
+    }
+
+    TriMeshReadArray(file, "UV0_anim_lookup", &m_UVAnim.LookupCount, &m_UVAnim.Lookup);
+    if (m_UVAnim.LookupCount != 0)
+    {
+        TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.FrameCount);
+        unsigned long frameEntries = 0;
+        TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
+        TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.Fps);
+        TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.Interpolate);
+        // FrameCount - 1 is converted as an unsigned 32-bit value.
+        m_UVAnim.Period = (float)(
+            (double)((unsigned long)(m_UVAnim.FrameCount - 1)) /
+            (double)m_UVAnim.Fps);
+    }
+}
+
+// Reads the groups of the open Face_groups node. Triangle strips become lists when tristrips is 0.
+void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
+{
+    unsigned long groupCount = 0;
+    if (TriMeshReadInt(file, "Count", &groupCount) < 0)
+        return;
+
+    for (unsigned long index = 0; index < groupCount; ++index)
+    {
+        char groupName[0x2000];
+        _snprintf(groupName, sizeof(groupName), "Group%d", (int)index);
+        if (file->OpenNode(groupName) == 0)
+            continue;
+        TriMeshGroup* group = TriMeshGroupNew();
+        char materialName[0x40];
+        if (TriMeshReadString(file, "Material_name", sizeof(materialName), materialName) < 0)
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "No Material_name found");
+        else
+        {
+            _strlwr(materialName);
+            group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
+        }
+        TriMeshReadArray(file, "Tristrip_indices", &group->IndexCount, &group->Indices);
+        if (group->Indices != nullptr)
+        {
+            group->Type = D3DPT_TRIANGLESTRIP;
+            if (tristrips == 0)
+                group->ConvertStripToList();
+        }
+        else
+        {
+            group->Type = D3DPT_TRIANGLELIST;
+            TriMeshReadArray(file, "Face_indices", &group->IndexCount, &group->Indices);
+        }
+        TriMeshReadArray(file, "Edge_indices", &group->EdgeCount, &group->EdgeIndices);
+        unsigned long angleCount = 0;
+        TriMeshReadArray(file, "Edge_angles", &angleCount, &group->EdgeAngles);
+        group->Rebase();
+        group->Vertices = &Vertices;
+        group->SharedVertices = group->Vertices;
+        m_Groups.insert(m_Groups.end(), group);
+        m_Cursor = m_Groups.size();
+        file->OpenNode("..");
+    }
+}
 
 // Read the shared geometry before the face groups. Material resolution can fail without
 // preventing the mesh from loading.
@@ -969,121 +1071,16 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
 
     if (file->OpenNode("Geometry") != 0)
     {
-        // Each pool, then its corner indices, in table order. The position stream is always
-        // described; another stream only when its pool has elements.
-        for (int index = 0; index < STREAM_COUNT; ++index)
-        {
-            const VertexStreamKind kind = (VertexStreamKind)index;
-            const VertexStreamInfo& info = VERTEX_STREAMS[kind];
-            RpVertexStream& stream = StreamOf(Vertices, kind);
-            unsigned char* pool = nullptr;
-            unsigned long count = 0;
-            if (TriMeshReadLeaf(file, info.PoolLeaf, info.ElementBytes, &pool, &count))
-                stream.Count = count;
-            if (kind != STREAM_POSITION && stream.Count == 0)
-            {
-                delete[] pool;
-                continue;
-            }
-            stream.Base = pool;
-            stream.Stride = info.ElementBytes;
-            stream.ByteSize = info.ElementBytes;
-            Vertices.SrcFvf = (Vertices.SrcFvf & ~info.FvfClear) | info.FvfSet;
-            TriMeshReadCornerIndices(file, info.IndexLeaf, &Vertices, &stream);
-        }
-
-        TriMeshReadArray(file, "UV0_anim_lookup", &m_UVAnim.LookupCount, &m_UVAnim.Lookup);
-        if (m_UVAnim.LookupCount != 0)
-        {
-            TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.FrameCount);
-            unsigned long frameEntries = 0;
-            TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
-            TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.Fps);
-            TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.Interpolate);
-            // FrameCount - 1 is converted as an unsigned 32-bit value.
-            m_UVAnim.Period = (float)(
-                (double)((unsigned long)(m_UVAnim.FrameCount - 1)) /
-                (double)m_UVAnim.Fps);
-        }
+        LoadGeometry(file);
         file->OpenNode("..");
     }
 
     if (file->OpenNode("Face_groups") != 0)
     {
-        unsigned long groupCount = 0;
-        if (TriMeshReadInt(file, "Count", &groupCount) >= 0)
-        {
-            for (unsigned long index = 0; index < groupCount; ++index)
-            {
-                char groupName[0x2000];
-                _snprintf(groupName, sizeof(groupName), "Group%d", (int)index);
-                if (file->OpenNode(groupName) == 0)
-                    continue;
-                TriMeshGroup* group = TriMeshGroupNew();
-                char materialName[0x40];
-                if (TriMeshReadString(file, "Material_name", sizeof(materialName), materialName) < 0)
-                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "No Material_name found");
-                else
-                {
-                    _strlwr(materialName);
-                    group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
-                }
-                TriMeshReadArray(file, "Tristrip_indices", &group->IndexCount, &group->Indices);
-                if (group->Indices != nullptr)
-                {
-                    group->Type = D3DPT_TRIANGLESTRIP;
-                    if (tristrips == 0)
-                        group->ConvertStripToList();
-                }
-                else
-                {
-                    group->Type = D3DPT_TRIANGLELIST;
-                    TriMeshReadArray(file, "Face_indices", &group->IndexCount, &group->Indices);
-                }
-                TriMeshReadArray(file, "Edge_indices", &group->EdgeCount, &group->EdgeIndices);
-                unsigned long angleCount = 0;
-                TriMeshReadArray(file, "Edge_angles", &angleCount, &group->EdgeAngles);
-                group->Rebase();
-                group->Vertices = &Vertices;
-                group->SharedVertices = group->Vertices;
-                m_Groups.insert(m_Groups.end(), group);
-                m_Cursor = m_Groups.size();
-                file->OpenNode("..");
-            }
-        }
-        if (m_MaterialLibrary != library)
-        {
-            if (m_MaterialLibrary != nullptr)
-            {
-                m_MaterialLibrary->Release();
-                m_MaterialLibrary = nullptr;
-            }
-            m_MaterialLibrary = library;
-            if (library != nullptr)
-                library->AddRef();
-        }
-        if (m_Pipeline != pipeline)
-        {
-            if (m_Pipeline != nullptr)
-            {
-                m_Pipeline->Release();
-                m_Pipeline = nullptr;
-            }
-            m_Pipeline = pipeline;
-            if (pipeline != nullptr)
-                pipeline->AddRef();
-        }
-        if (m_VBManager != vbManager)
-        {
-            if (m_VBManager != nullptr)
-            {
-                m_VBManager->Release();
-                m_VBManager = nullptr;
-            }
-            m_VBManager = vbManager;
-            if (vbManager != nullptr)
-                vbManager->AddRef();
-        }
+        LoadFaceGroups(file, tristrips);
+        ReplaceReference(m_MaterialLibrary, library);
+        ReplaceReference(m_Pipeline, pipeline);
+        ReplaceReference(m_VBManager, vbManager);
         m_HookFacet.HookUpMaterials();
         file->OpenNode("..");
     }

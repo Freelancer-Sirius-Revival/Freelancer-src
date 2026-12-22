@@ -224,6 +224,8 @@ private:
     IVertexBufferManager* m_VBManager;
 
     int SelectFaceGroup(int index, bool editing);
+    void LoadGeometry(IFileSystem* file);
+    void LoadFaceGroups(IFileSystem* file, int tristrips);
 
 public:
     CTriMeshArch();

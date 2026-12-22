@@ -155,6 +155,35 @@ int VmeshGroup::EnsureVB()
     return g_Services.VertexBuffer->SelectVB(m_VertexBuffer);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Copies the indices of one mesh, facegroup-relative ones as mesh indices. Returns the end of the
+    // copy.
+    unsigned short* CopyMeshIndices(unsigned short* dest, const VmeshDataHeader* header)
+    {
+        const VmeshFacegroup* facegroups = header->Facegroups();
+        const unsigned short* source = header->IndexArray();
+        if ((header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) == 0)
+        {
+            std::memcpy(dest, source, (size_t)header->Indices * sizeof(*source));
+            return dest + header->Indices;
+        }
+        for (int groupIndex = 0; groupIndex < (int)header->FaceGroups;
+             ++groupIndex)
+        {
+            const VmeshFacegroup* facegroup = &facegroups[groupIndex];
+            for (int index = 0; index < (int)facegroup->IndexCount; ++index)
+            {
+                *dest = (unsigned short)(facegroup->VertexBegin + *source);
+                dest += 1;
+                source += 1;
+            }
+        }
+        return dest;
+    }
+} // namespace
+
 // Rebuild the shared index buffer on selection failure. Convert facegroup-relative indices to
 // mesh indices and leave the base vertex for SelectIB.
 // Retail: 0x06c2d5a0
@@ -184,27 +213,7 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
             if (data == nullptr)
                 break;
             const VmeshDataHeader* header = data->Header;
-            const VmeshFacegroup* facegroups = header->Facegroups();
-            const unsigned short* source = header->IndexArray();
-            if ((header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) != 0)
-            {
-                for (int groupIndex = 0; groupIndex < (int)header->FaceGroups;
-                     ++groupIndex)
-                {
-                    const VmeshFacegroup* facegroup = &facegroups[groupIndex];
-                    for (int index = 0; index < (int)facegroup->IndexCount; ++index)
-                    {
-                        *dest = (unsigned short)(facegroup->VertexBegin + *source);
-                        dest += 1;
-                        source += 1;
-                    }
-                }
-            }
-            else
-            {
-                std::memcpy(dest, source, (size_t)header->Indices * sizeof(*source));
-                dest += header->Indices;
-            }
+            dest = CopyMeshIndices(dest, header);
             data->IndexBuffer = m_IndexBuffer;
             data->StartIndex = start;
             start += header->Indices;
