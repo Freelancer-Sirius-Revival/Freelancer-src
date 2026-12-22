@@ -267,9 +267,18 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
             g_BestPaths.insert(std::make_pair(info->MissionID, BestPath()));
         BestPath& path = inserted.first->second;
 
-        path.Waypoints.reserve(info->Count);
+        unsigned count = info->Count;
+        if (count > MAX_BEST_PATH_WAYPOINTS)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: mission %u has %u objectives; only the first %u are "
+                    "shown\n",
+                    __FILE__, __LINE__, info->MissionID, count, MAX_BEST_PATH_WAYPOINTS);
+            count = MAX_BEST_PATH_WAYPOINTS;
+        }
+        path.Waypoints.reserve(count);
 
-        for (unsigned index = 0; index < info->Count; ++index)
+        for (unsigned index = 0; index < count; ++index)
         {
             BestPathWaypoint record;
             record.Marker = info->Entries[index].Text;

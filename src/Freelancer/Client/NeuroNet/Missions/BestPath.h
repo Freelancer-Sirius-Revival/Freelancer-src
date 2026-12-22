@@ -31,8 +31,12 @@ struct BestPathWaypoint
     bool ResolvePosition(Vector* outPos, unsigned* outSystem) const;
 };
 
+// The nav map has a marker for each waypoint, with a number of at most two digits.
+unsigned constexpr MAX_BEST_PATH_WAYPOINTS = 99;
+
 struct BestPath
 {
+    // At most MAX_BEST_PATH_WAYPOINTS.
     std::vector<BestPathWaypoint> Waypoints;
     // Shown in the info panel of the nav map.
     FmtStr Title;

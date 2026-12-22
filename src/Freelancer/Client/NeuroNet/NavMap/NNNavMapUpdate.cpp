@@ -742,6 +742,7 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
 {
     outPathChanged = false;
     bool moved = false;
+    static_assert(WAYPOINT_SLOTS >= MAX_BEST_PATH_WAYPOINTS);
     int const pathCount = BestPathGetWaypointCount();
     int nextNumber = 1;
     for (int index = 0; index < pathCount; ++index)
