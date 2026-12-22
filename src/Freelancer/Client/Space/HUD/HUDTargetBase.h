@@ -1,8 +1,6 @@
-// CHUDTargetBase: the common base of the target panel (CHUDTarget) and the player-status panel
-// (CHUD_Status). It owns a private 3D view of one object (a CGameCamera looking at a
-// wireframe part cache of the object), a slide-out animation (CButtonMover) and the
-// sub-target pick / tool tip under the mouse. The class is abstract; CHUDTarget and
-// CHUD_Status complete it.
+// The base class of the target panel and the status panel: a view of one object as a wireframe,
+// the picking of its parts with the mouse, and the move of the panel when it opens. Also helpers
+// for the HUD.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Target_Base.cpp.
 
@@ -34,45 +32,29 @@ struct CObject;
 struct CShip;
 struct CSimple;
 
-// -------------------------------------------------------------------------------------------
-// HUDInstanceBounds -- the object-space AABB of an engine instance hierarchy, each part taken
-// as the sphere IEngine::GetInstanceExtent reports, moved into the frame of xform.
-// CShipViewControl::SetInstance uses it too.
-// -------------------------------------------------------------------------------------------
+// The box around an object and its parts. Each part counts as a sphere.
 struct HUDInstanceBounds
 {
     Vector Max;
     Vector Min;
 
-    // Start with the subtree sphere in xform's local coordinates, then expand
-    // the box to include the child parts.
+    // The box is in the space of xform.
     HUDInstanceBounds(InstanceIndex instance, Transform const* xform, bool includeShieldParts);
 
-    // An empty box, for code that fills Max / Min itself and then calls ExpandChildren.
     HUDInstanceBounds() = default;
 
-    // *out = (Max + Min) * 0.5; returns out.
     Vector* GetCenter(Vector* out) const;
 
-    // For each child of instance: unless includeShieldParts,
-    // skip a shield part (CObject::IsShieldPart of the instance's user-data object); otherwise
-    // grow Min / Max by the child's sphere and recurse into it.
+    // Without includeShieldParts a shield is left out with its children.
     void ExpandChildren(InstanceIndex instance, Transform const* xform, bool includeShieldParts);
 
-    // The part's extent radius; outCenter = its extent centre moved to world
-    // space through the instance transform.
+    // outCenter is in world space.
     float GetPartSphere(InstanceIndex instance, Vector* outCenter) const;
 
-    // Whether the part is a shield part of the CObject in the instance's user data
-    // (CObject::IsShieldPart of CObject::InstToPart).
     bool IsShieldPart(InstanceIndex instance) const;
 };
 
-// -------------------------------------------------------------------------------------------
-// HUDSpherePick -- a ray against the part spheres of an instance hierarchy, keeping the nearest
-// part (the largest cosine to the ray) whose closest point lies within a slack distance of its
-// sphere.
-// -------------------------------------------------------------------------------------------
+// Finds the part that lies closest to a ray.
 struct HUDSpherePick
 {
     Vector Origin;
@@ -82,242 +64,164 @@ struct HUDSpherePick
 
     HUDSpherePick();
 
-    // Origin = from, Dir = normalize(to - from), the rest reset.
+    // Starts a new search.
     void Setup(Vector const* from, Vector const* to);
 
-    // Test children before their parent, using each part's own sphere. Among hits
-    // within slack and with cosine above 0.5, prefer the closest alignment.
+    // Tests instance and all of its children. slack is the allowed distance between the ray and
+    // the sphere of a part in meters. True for a better hit than before.
     bool Test(InstanceIndex instance, float slack);
 };
 
-// W = TransformPoint(xform, center). t = (W - origin) . dir. t < 0:
-// outRay = origin, cosine 1; else outRay = origin + t * dir, cosine = t / |W - origin|. Q =
-// outRay - W; outSurface = W + Q * (radius / |Q|); when |Q| < radius, outRay = outSurface.
-// Returns the cosine.
+// center is in the space of xform. outRay gets the point of the ray that is closest to the
+// sphere, outSurface the point of the sphere that is closest to the ray. Both are equal when the
+// ray hits. Returns the cosine of the angle to the centre.
 float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const* center,
                           float radius, Vector* outRay, Vector* outSurface,
                           Transform const* xform);
 
-// True while the HUD must not pick under the mouse: a NeuroNet screen is up, the software
-// cursor is hidden, the server tick is held or the location controller is in a transition.
-// Past those, false while the player is docked; in space, true only when there is no player
-// object.
+// The mouse belongs to a screen, is hidden, or the player is on the way into or out of space.
 bool HUDIsMousePickBlocked();
 
-// The ids_name of a collision-group type from a table of 0x15 pairs (0 and 1 -> 0x708
-// "Component", then GROUP_TYPE_ bit n (n = 1..19) -> 0x708 + n); 0 for any other value.
+// 0 for an unknown type.
 unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType);
 
-// The attitude band edges of HUDReputationColor, HUDReputationBand and the off-screen arrows:
-// at or below REP_HOSTILE_THRESHOLD hostile, at or above REP_FRIEND_THRESHOLD friendly.
+// Attitudes at which the color of the HUD changes. At or beyond the outer ones a ship is hostile
+// or friendly.
 constexpr float REP_HOSTILE_THRESHOLD = -0.6f;
 constexpr float REP_LEANING_HOSTILE_THRESHOLD = -0.2f;
 constexpr float REP_LEANING_FRIEND_THRESHOLD = 0.2f;
 constexpr float REP_FRIEND_THRESHOLD = 0.6f;
 
-// HUDReputationBand's result.
 enum HUDReputationBandValue : int
 {
-    REPUTATION_BAND_HOSTILE = 0,          // <= REP_HOSTILE_THRESHOLD
-    REPUTATION_BAND_LEANING_HOSTILE = 1,  // <= REP_LEANING_HOSTILE_THRESHOLD
+    REPUTATION_BAND_HOSTILE = 0,
+    REPUTATION_BAND_LEANING_HOSTILE = 1,
     REPUTATION_BAND_NEUTRAL = 2,
-    REPUTATION_BAND_LEANING_FRIEND = 3,   // > REP_LEANING_FRIEND_THRESHOLD
-    REPUTATION_BAND_FRIEND = 4,           // >= REP_FRIEND_THRESHOLD
+    REPUTATION_BAND_LEANING_FRIEND = 3,
+    REPUTATION_BAND_FRIEND = 4,
 };
 
-// The cloak percentage of a fully cloaked ship (CEqObj::GetCloakPercentage).
 constexpr float FULLY_CLOAKED_PERCENTAGE = 1.0f;
 
-// The degree-to-radian factor rounded to six digits that the HUD's angle code uses
-// (DEGREES_TO_RADIANS_FLOAT is a different float).
+// Another float than DEGREES_TO_RADIANS_FLOAT.
 constexpr float HUD_DEGREES_TO_RADIANS = 0.0174533f;
 
-// The damage colour of a part into *outColour, damage = 1 - relative health: < 0.25 the HUD
-// chrome (g_HUDChromeColorRGBA); < 0.5 {ff, 80, 40, ff}; <= 0.75 {ff, 40, 40, ff};
-// above that a red that follows the UI pulse: t = NNUIPulsePhaseNorm(), flipped to 1 - t while
-// NNUIPulseDirection() is set, {R, G, G, ff} with R = ftol(255 * t) and
-// G = ftol(R * t). Returns outColour.
+// damage is the lost part of the health, 0 to 1. Returns outColour.
 ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage);
 
-// The screen rectangle of two points through the Win3D camera's Project: a gives left / top,
-// b right / bottom, each truncated with ftol. A failed projection gives its corner 0, 0 (see
-// .cpp). Returns outRect4.
+// Left and top from a, right and bottom from b, in pixels. A point that cannot be projected gives
+// 0. Returns outRect4.
 int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b);
 
-// Return null if the handle is empty or refers to something other than a ship.
 CShip* HUDShipOfObjRw(IObjRW* objRw);
 
-// The reputation colour of other as the player sees it, into *outColour: white
-// (g_NNPaletteWhite) without both objects; purple (g_NNPalettePurple) while other's ship has a
-// pending trade request (SHIP_FLAG_TRADE_REQUEST); pink (g_NNPalettePink) for a player ship in
-// the player's group (CShip::GroupID); else by other's attitude towards player: <= -0.6 red,
-// >= 0.6 green, otherwise -- or when the query fails -- white.
+// White, purple for a player who asks for a trade, pink for a member of the player's group, red
+// for a hostile and green for a friendly object.
 void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other);
 
-// The band of a reputation attitude: REPUTATION_BAND_HOSTILE at or
-// below -0.6, REPUTATION_BAND_LEANING_HOSTILE at or below -0.2, REPUTATION_BAND_FRIEND at or
-// above 0.6, REPUTATION_BAND_LEANING_FRIEND above 0.2, otherwise REPUTATION_BAND_NEUTRAL.
 HUDReputationBandValue HUDReputationBand(float attitude);
 
-// True for a solar the player has not visited. False when the object's client gameobj is
-// watch-listed with a solar, ship or loot type, or when the object is not a solar; otherwise
-// true unless bit 0 is set in CSolar::GetVisitValue | the visit-map flags
-// (GetPlayerVisitFlags).
+// Also false for a solar that a mission has marked.
 bool HUDIsUnvisitedSolar(CSimple const* object);
 
-// HUDIsUnvisitedSolar for the target view's name: a waypoint is never unvisited, so it shows
-// its name instead of "Unknown Object".
+// As HUDIsUnvisitedSolar, but a waypoint always has a name.
 bool HUDIsUnknownTarget(CSimple const* object);
 
-// The name of the active waypoint is "Mission Waypoint" when it is not one of the player's own;
-// every other object keeps name.
+// A waypoint of a mission has a name of its own. Any other object keeps name.
 unsigned HUDWaypointNameIDs(CObject const* object, unsigned name);
 
-// The visit byte of an object: 1 for null or a non-solar; for a solar,
-// CSolar::GetVisitValue | the visit-map flags of its id (0 without an entry).
+// The visit flags. 1 for an object that is not a solar.
 unsigned char HUDObjectVisitFlags(CObject const* object);
 
-// The type caption ids of a CSimple for the first matching OBJ_ bit of its GetType(),
-// IDS_UNKNOWN_OBJECT for none.
+// The name of the type for an object that is not known yet.
 unsigned HUDObjectTypeIDs(CSimple const* object);
 
-// HUDWideText (the two-word heap wide string) is declared in FontString.h.
-
-// The ids_name of an object: 0 for null; a ship reads its archetype's IDsName; anything else
-// returns CSimple::GetName.
+// 0 without a name.
 unsigned GetObjectIDsName(CObject const* object);
 
-// out = "", then for a ship the pilot name (CShip::GetPilotName) when there is one, or out
-// cleared when there is none. Returns wcslen(out->Text), 0 without a buffer.
+// At most 23 characters. Empty when object is not a ship with a pilot. Returns the length.
 unsigned GetShipPilotName(CObject const* object, HUDWideText* out);
 
-// GetShipPilotName without its cut at 23 characters: the pilot name of a ship as the
-// caption's location line (HUDBuildObjectCaption, CAPTION_LOCATION) gives it, both NeuroNet
-// text scratch buffers emptied afterwards. GetShipPilotName for anything but a ship with a pilot
-// name and when the caption gives no text.
+// The whole name of the pilot. Uses both shared text buffers and leaves them empty.
 unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out);
 
-// The nav-map sector of pos into out: the system's nav-map scale (1.0 without a system) scales
-// pos; row = bands of 33333 from -99999 over z * scale + 2700, column = the same over
-// x * scale (0..8 each); IDS_SECTOR_ROW_1 + row and IDS_SECTOR_COLUMN_A + column (0x10 chars)
-// formatted into IDS_SECTOR_FORMAT (0x40 chars). out has no bound.
+// The sector on the nav map, for example "D-5". out needs room for 0x60 characters.
 void NavMapSectorName(Vector const* pos, wchar_t* out);
 
-// The object-kind caption ids for the first matching OBJ_ bit of typeBits, 0 for none.
 unsigned HUDObjectKindIDs(unsigned typeBits);
 
-// "A->B" for a trade-lane ring: walk the previous and next rings (GetPrevTradeRing /
-// GetNextTradeRing) through ClientObjDB_FindObject to the two ends of the lane and take their
-// CSolar::GetTradelaneSpaceName; the order follows the player's side of the ring's plane
-// (its -z axis through RotateVector, normalised: player . n - ring . n > 0 swaps them).
-// False (out untouched or half written) for a non-solar, no player, a broken chain, a missing
-// name or text that would not fit in capacity.
+// "A->B" with the ends of the trade lane, in the direction in which the player looks at the ring.
+// False when a ring of the lane is not in space or the text does not fit.
 bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity);
 
-// HUDBuildObjectCaption's mode.
 enum HUDCaptionMode : int
 {
     CAPTION_NAME = 0,
     CAPTION_LOCATION = 1,
-    CAPTION_NAME_AND_LOCATION = 2,  // the two lines, separated by a newline
+    CAPTION_NAME_AND_LOCATION = 2,
 };
 
-// The caption of an object into out. CAPTION_NAME: the name line; CAPTION_LOCATION: the
-// location line; CAPTION_NAME_AND_LOCATION: both, separated by "\n". The name comes from the
-// faction (Reputation::Vibe::GetAffiliation / GetName: the two FmtStr names, a player's display
-// name, the faction short name + " - " when factionShortName), a docking ring's base owner
-// (cached), the object-kind ids or the ids_name, plus " (%d)" for a loot stack; the location is
-// the trade-lane "A->B", the ids_name for a jump gate, trade-lane ring or jump hole, or the
-// system name, IDS_SYSTEM_COMMA and the nav-map sector. Built in g_NNTextScratchB with
-// g_NNTextScratchA as scratch.
+// The caption for the target panel, the contact list and the labels in space, built in the shared
+// text buffers. False when the object has no such line. factionShortName puts the faction before
+// the name of a ship.
 bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMode mode,
                            bool factionShortName);
 
-// -------------------------------------------------------------------------------------------
-// CHUDTargetBase
-// -------------------------------------------------------------------------------------------
 class CHUDTargetBase : public CHUDItem, public CWinControl, public CButtonMover, public CEventHandler
 {
 public:
-    // m_ViewRadius / m_ViewCenter, m_HitCenter .. m_ToggleButton and m_HomePosition are left
-    // to the derived constructors.
+    // The derived class sets the view radius and centre, the hit box, the toggle button and the
+    // home position.
     CHUDTargetBase();
     ~CHUDTargetBase() override;
 
-    // --- CHUDItem face, new virtuals ---
-    // Point the 3D view at target's client object and rebuild the wireframe part cache (see
-    // .cpp).
     virtual void SetViewObject(IObjRW* target);
-    // Empty here. SetProperty(WIN_NOTIFY_CLICK, m_ToggleButton) calls it; CHUDTarget starts
-    // the slide-out there.
+    // Called for a click on m_ToggleButton.
     virtual void ToggleExpanded();
-    // Empty here. OnMoveFinished passes false; CHUDTarget hands the value to SetProperty(1,
-    // hide, 0) of its panel controls -- CWinControl property 1 hides on param2 == 1
-    // (WinControl.cpp), so the value is "hide".
+    // true hides the controls of the open panel, false shows them.
     virtual void HideExpandedControls(bool hide);
-    // Empty here. Draw calls it right after drawing m_ViewPanel.
     virtual void DrawViewObject();
     virtual void UpdateLabels();
-    // Empty here. SetViewObject calls it after re-pointing the view.
     virtual void OnViewObjectChanged();
 
-    // --- CWinControl face ---
     bool HitTest(Vector const* ray) override;
     void Update() override;
     void Draw() override;
     intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
-    // --- CButtonMover face ---
     void OnMoveFinished() override;
 
-    // The equipment subID of the CHUDItem target when subID is not SUBOBJ_ID_NONE and the
-    // target's CObject is a ship, via EquipManager::FindByID. Otherwise null.
+    // A part of the player's ship. Null when there is none.
     CEquip* FindTargetEquip(unsigned short subID);
 
 protected:
-    // Hide every collision group root in the part cache (MarkHidden, no
-    // recursion), then every attached equipment root (with recursion).
     void HideGroupAndEquipParts();
 
-    // Point m_ViewCamera at the viewed object for the
-    // target view: the viewport is the hit box (m_HitCenter +- the half extents) projected through
-    // the Win3D camera, shifted screenShift screen widths and inset by an eighth; half fov x 35;
-    // the camera stands m_ViewRadius * 1.1 / tan(35) from the object's centre, either along the
-    // player-ship -> object direction (GetDirectionMatrix; four times as far for loot) or, with
-    // fixedOrbit, along the object's own z axis turned -90 degrees about x. Then
-    // Win3DSetViewport, the perspective, and m_SubTargetPickEnabled = true.
+    // Looks at the object through the hit box of the panel. screenShift moves the view to the
+    // side, in widths of the screen.
     void SetupViewCamera(bool fixedOrbit, float screenShift);
 
-    // Recolour the part cache for the damage view: clear the active flag of the hidden
-    // non-root parts, then the collision groups and the equipment.
+    // Sets the colors of the parts from their damage and hides the parts that are gone.
     void ColourViewParts();
 
-    // For a CEqObj view: every collision group root re-activated (no recursion)
-    // in the chrome colour, or the damage colour (HUDDamageColor) while damaged, dimmed to
-    // 70 % per byte, pulsed when it is the sub-target and the mouse may pick.
+    // The colors of the hull.
     void ColourGroupParts();
 
-    // For a CEqObj view: every attached equipment with a root, re-activated with recursion, in
-    // g_NNPaletteBlue or the damage colour; a gun without auto_turret instead amber
-    // (g_NNPaletteAmber) while active, else the chrome colour; pulsed when it is the sub-target
-    // and the mouse may pick. Not dimmed.
+    // The colors of the equipment.
     void ColourEquipParts();
 
-    // Mouse-over sub-target of the viewed object -> m_SubTargetID and the ToolTip.
     void UpdateSubTargetToolTip();
 
-    // ids_name of the part under screen point (x, y); *outSubID / *outCount
-    // describe it (see .cpp).
+    // Returns the name of the part at the pixel x, y, or 0.
     unsigned PickSubTarget(int x, int y, unsigned short* outSubID, int* outCount);
 
-    // The CObject m_ViewObject watches (null anywhere along the chain -> null).
     CObject* GetViewCObject() const;
 
 public:
     bool GetExpanded() const { return m_Expanded; }
 
 protected:
-    // Picking and cycling skip the shield. The wireframe includes it.
+    // The shield is drawn but cannot be picked.
     static constexpr int ATTACHED_NO_SHIELD_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER |
         EQUIP_TYPE_GUN | EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
         EQUIP_TYPE_CLOAK;
@@ -330,13 +234,13 @@ protected:
     unsigned short m_SubTargetID;
     CGameCamera m_ViewCamera;
     bool m_SubTargetPickEnabled;
-    Vector m_HitCenter;                 // derived ctors (CHUDTarget {-0.387, -0.29, -1})
-    float m_HitHalfWidth;                // CHUDTarget 0.11
-    float m_HitHalfHeight;               // CHUDTarget 0.11
-    CWinControl* m_ToggleButton;          // SetProperty(WIN_NOTIFY_CLICK, this) -> ToggleExpanded
-    CWinControl* m_ViewPanel;             // Draw -> DrawViewObject after drawing it
-    bool m_Expanded;                    // toggled by OnMoveFinished
-    Vector m_HomePosition;              // derived ctors
+    Vector m_HitCenter;
+    float m_HitHalfWidth;
+    float m_HitHalfHeight;
+    CWinControl* m_ToggleButton;
+    CWinControl* m_ViewPanel;
+    bool m_Expanded;
+    Vector m_HomePosition;
 
 private:
     void SetViewportToHitBox(float screenShift);

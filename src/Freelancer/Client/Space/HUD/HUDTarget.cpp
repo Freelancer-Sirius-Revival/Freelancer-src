@@ -1,7 +1,5 @@
-// The target panel (CHUDTarget, the [Target] section of hud.ini) and the sub-target flash
-// bracket it draws on its 3D view.
-//
-// Declarations are in HUDTarget.h; CHUDTargetBase is in HUDTargetBase.cpp.
+// The target panel, section [Target] of hud.ini, and the brackets around the subtarget on its
+// view.
 //
 // Retail: freelancer.exe, Client\space\HUD_Target.cpp.
 
@@ -71,31 +69,27 @@ bool g_TargetPanelAlwaysWireframe = false;
 // Helpers local to this file.
 namespace
 {
-    // The voice line of a cargo scan; only OpenScanner reads it.
     unsigned const SCANNING_CARGO_VOICE_ID = CreateID("scanning_cargo");
 
-    // The distance to the target within which the trade button is enabled and beyond which an
-    // open trade is withdrawn ([Trade] max_distance of decomp_extended.ini).
+    // Meters. Beyond it the trade button is hidden, and an open trade ends.
     float s_TradeRange = 1500.0f;
 
-    // Whether the ship name and sub-target name are typed out ([TargetPanel] name_typewriter).
+    // The names of the target are typed out letter by letter.
     bool s_NameTypewriter = false;
 
-    // The length of the panel's minimize / maximize move and scale ([TargetPanel]
-    // animation_time).
+    // Seconds.
     float s_PanelAnimationSeconds = 0.3f;
 
-    // The length of the sub-target flash ([TargetPanel] subtarget_flash_duration).
+    // Seconds.
     float s_SubTargetFlashSeconds = 0.6f;
 
-    // The squared distance beyond which the target is dropped ([Targeting] max_target_distance).
+    // Beyond it the target is dropped.
     float s_MaxTargetDistanceSquared = 10000.0f * 10000.0f;
 
-    // Whether the RADIO key hails the target ([Controls] radio_key_hails).
+    // The key for the radio also hails the target.
     bool s_RadioKeyHails = true;
 
-    // Whether the switch-to-target key flips the target view between the chase view and the
-    // top-down view ([TargetPanel] switch_to_target_toggles_top_down).
+    // The key changes between the view from behind and the view from above.
     bool s_SwitchToTargetTogglesTopDown = true;
 
     const DecompExtended::Key TARGET_PANEL_KEYS[] = {
@@ -146,15 +140,12 @@ namespace
 
     DecompExtended::Registration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
 
-    // The shared scratch buffers (TextScratch.h): the rank line (capacity
-    // g_NNTextScratchCapacity) and its " %d" suffix.
     wchar_t* const RANK_LINE = g_NNTextScratchB;
     wchar_t* const RANK_SUFFIX = g_NNTextScratchA;
 
-    // UpdateButtons refreshes the labels and buttons once per this many seconds; setting
-    // m_LabelRefreshTimer to it makes the next update refresh.
+    // Seconds between two updates of the labels and buttons. A timer with this value makes the
+    // next update refresh them.
     float const LABEL_REFRESH_SECONDS = 1.0f;
-    // The view panel's scale while open and at the start / end of the open / close animation.
     float const PANEL_FULL_SCALE = 1.0f;
     float const PANEL_COLLAPSED_SCALE = 0.1f;
     float const SCAN_DEFAULT_DISTANCE = 999999.0f;
@@ -164,35 +155,26 @@ namespace
     float const SWEEP_ROUND = 0.49999f;
     float const FLASH_EXPONENT = 7.0f;
 
-    // The two wide brackets of the sub-target flash: their size and colour factors.
     constexpr float FLASH_OUTER_BRACKET_SCALE = 1.4f;
     constexpr float FLASH_OUTER_BRACKET_DIM = 0.25f;
     constexpr float FLASH_MIDDLE_BRACKET_SCALE = 1.2f;
     constexpr float FLASH_MIDDLE_BRACKET_DIM = 0.5f;
 
-    // The milliseconds per character of the name labels' typewriter (SetTypewriter's
-    // third argument).
+    // Milliseconds for each letter.
     constexpr int NAME_TYPEWRITER_MS = 0x14;
 
-    // The view camera's shift, in screen widths, for the target view (SetupViewCamera).
+    // Moves the target to the side, in widths of the screen.
     constexpr float VIEW_SCREEN_SHIFT = -0.0125f;
 
-    // A moon, planet or sun is drawn as a wire sphere of this many columns and rows, seen with
-    // this vertical field of view.
     constexpr int WIRE_SPHERE_SEGMENTS = 0x10;
     constexpr float WIRE_SPHERE_FOV_Y = 45.0f;
 
-    // The scan sweep's alpha: the crosshair's, and the start of the trail's fade.
     constexpr int SWEEP_ALPHA = 0x80;
 
-    // The slide targets: the toggle button's expanded spot and the y every bottom-row button
-    // drops to while the panel animates.
     Vector const TOGGLE_OPEN = {-0.375f, -0.27f, 0.0f};
     float const ROW_Y = -0.37f;
     float const ROW_LOWERED_Y = -0.4f;
 
-    // The IObjRW's CObject through its IObjInspectImpl CBase; null anywhere along the chain
-    // gives null.
     CObject* CObjectOfObjRw(IObjRW* rw)
     {
         if (rw == nullptr)
@@ -208,7 +190,6 @@ namespace
         return base->Cobject();
     }
 
-    // IsGameobjDead: GAMEOBJ_FLAG_DEAD of the client gameobj's flags.
     bool IsGameobjDead(CClientGameobj const* gameobj)
     {
         return (gameobj->GetFlags() & GAMEOBJ_FLAG_DEAD) != 0;
@@ -226,7 +207,7 @@ namespace
                                                  (int)GetPlayerConnectionID());
     }
 
-    // Withdraws the trade request and ends any open trade.
+    // The other player is told in both cases.
     void WithdrawTrade()
     {
         g_Server->StopTradeRequest(GetPlayerConnectionID());
@@ -234,7 +215,6 @@ namespace
         g_TradeRequested = false;
     }
 
-    // |a - b|, the squares summed z, y, x.
     float PositionDistance(Vector const& a, Vector const& b)
     {
         float const dx = a.x - b.x;
@@ -243,38 +223,34 @@ namespace
         return sqrtf(dz * dz + dy * dy + dx * dx);
     }
 
-    // The IHardpoint::EnumerateHardpoints callback of OnViewObjectChanged.
     // Retail: 0x004e45b0
     void __cdecl CollectHardpointName(char const* name, void* context)
     {
         static_cast<CHUDTarget*>(context)->AddHardpointName(name);
     }
 
-    // The control is active and visible.
     bool IsControlShown(CWin3D const* control)
     {
         unsigned char const shown = WIN3D_ACTIVE | WIN3D_VISIBLE;
         return control != nullptr && (control->Flags & shown) == shown;
     }
 
-    // The factory that builds the panel for the "Target" section.
     CHudfactory<CHUDTarget> s_HUDTargetFactory("Target");
 
-    // One colour byte at 80 %.
     unsigned char DimChromeByte80(unsigned char byte)
     {
         return (unsigned char)(byte * 0.8f);
     }
 
-    // The red, green and blue bytes of a colour, dimmed, as the current colour.
+    // Sets the color for the next lines.
     void SetDimmedColor(unsigned char const* colour, float factor)
     {
         Win3DColor3Ub((unsigned char)(colour[0] * factor), (unsigned char)(colour[1] * factor),
                       (unsigned char)(colour[2] * factor));
     }
 
-    // Whether the player's ship is in a group of at least two live members. Without a formation
-    // leader the player must be the group's first member.
+    // True for a group of at least two ships that still exist. Without a leader the player must
+    // be its first member.
     bool IsInLiveGroup(CShip const* ship)
     {
         int const members = (int)GetFormationMemberCount();
@@ -301,8 +277,7 @@ namespace
         return live > 1 && foundPlayer;
     }
 
-    // Whether target is within range of the player ship's cargo scanner. False without a scanner
-    // and for a NaN distance.
+    // False without a cargo scanner.
     bool IsInCargoScanRange(IObjRW* target)
     {
         IObjRW* const player = GetPlayerObjRW();
@@ -319,10 +294,6 @@ namespace
                    scanner->ScannerArch()->CargoScanRange;
     }
 } // namespace
-
-// =============================================================================================
-// HUDSubTargetFlash
-// =============================================================================================
 
 // Retail: 0x004dfbd0
 HUDSubTargetFlash::HUDSubTargetFlash()
@@ -365,8 +336,7 @@ void HUDSubTargetFlash::Update(float deltaSeconds, unsigned short newSubID)
 // Retail: 0x004dfca0
 void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) const
 {
-    // One GL_LINES batch of 56 vertices at z = 0 -- four corner squares of side a, four inward
-    // ticks (a vee of half-width b and depth c) at the edge midpoints.
+    // Four squares at the corners and four ticks at the sides that point inwards.
     float const s = halfSize;
     float const a = (s * m_CornerFrac) + (s * m_CornerFrac);
     float const b = s * m_TickFrac;
@@ -376,7 +346,6 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
 
     Win3DBegin(WIN3D_LINES);
 
-    // Top-left corner.
     Win3DVertex3f(px - s, py - s, 0.0f);
     Win3DVertex3f((px - s) + a, py - s, 0.0f);
     Win3DVertex3f((px - s) + a, py - s, 0.0f);
@@ -386,7 +355,6 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
     Win3DVertex3f(px - s, (py - s) + a, 0.0f);
     Win3DVertex3f(px - s, py - s, 0.0f);
 
-    // Top tick.
     Win3DVertex3f(px, (py - s) + c, 0.0f);
     Win3DVertex3f(px - b, py - s, 0.0f);
     Win3DVertex3f(px - b, py - s, 0.0f);
@@ -394,7 +362,6 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
     Win3DVertex3f(b + px, py - s, 0.0f);
     Win3DVertex3f(px, (py - s) + c, 0.0f);
 
-    // Top-right corner.
     Win3DVertex3f(s + px, py - s, 0.0f);
     Win3DVertex3f((px - a) + s, py - s, 0.0f);
     Win3DVertex3f((px - a) + s, py - s, 0.0f);
@@ -404,7 +371,6 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
     Win3DVertex3f(s + px, (py - s) + a, 0.0f);
     Win3DVertex3f(s + px, py - s, 0.0f);
 
-    // Right tick.
     Win3DVertex3f((s + px) - c, py, 0.0f);
     Win3DVertex3f(((s + px) - c) + c, py - b, 0.0f);
     Win3DVertex3f(((s + px) - c) + c, py - b, 0.0f);
@@ -412,7 +378,6 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
     Win3DVertex3f(((s + px) - c) + c, b + py, 0.0f);
     Win3DVertex3f((s + px) - c, py, 0.0f);
 
-    // Bottom-right corner.
     Win3DVertex3f(s + px, s + py, 0.0f);
     Win3DVertex3f((px - a) + s, s + py, 0.0f);
     Win3DVertex3f((px - a) + s, s + py, 0.0f);
@@ -422,7 +387,6 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
     Win3DVertex3f(s + px, (py - a) + s, 0.0f);
     Win3DVertex3f(s + px, s + py, 0.0f);
 
-    // Bottom tick.
     Win3DVertex3f(px, (s + py) - c, 0.0f);
     Win3DVertex3f(px + b, ((s + py) - c) + c, 0.0f);
     Win3DVertex3f(px + b, ((s + py) - c) + c, 0.0f);
@@ -430,7 +394,6 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
     Win3DVertex3f(px - b, ((s + py) - c) + c, 0.0f);
     Win3DVertex3f(px, (s + py) - c, 0.0f);
 
-    // Bottom-left corner.
     Win3DVertex3f(px - s, s + py, 0.0f);
     Win3DVertex3f((px - s) + a, s + py, 0.0f);
     Win3DVertex3f((px - s) + a, s + py, 0.0f);
@@ -440,7 +403,6 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
     Win3DVertex3f(px - s, (py - a) + s, 0.0f);
     Win3DVertex3f(px - s, s + py, 0.0f);
 
-    // Left tick.
     Win3DVertex3f((px - s) + c, py, 0.0f);
     Win3DVertex3f(px - s, py + b, 0.0f);
     Win3DVertex3f(px - s, py + b, 0.0f);
@@ -451,24 +413,21 @@ void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) cons
     Win3DEnd();
 }
 
-// Round the projected position in place before drawing the shrinking sub-target brackets.
 // Retail: 0x004e04f0
 void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
 {
-    // 2D state for the camera's viewport.
-    Win3DDisable(WIN3D_TEXTURE2D); // GL_TEXTURE_2D
-    Win3DDisable(WIN3D_DEPTH_TEST); // GL_DEPTH_TEST
+    Win3DDisable(WIN3D_TEXTURE2D);
+    Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DSetOrtho2DForCamera(camera);
-    Win3DEnable(WIN3D_BLEND);  // GL_BLEND
+    Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, D3DBLEND_INVSRCCOLOR);
 
     screenPos[0] = (float)(int)(screenPos[0] + 0.5);
     screenPos[1] = (float)(int)(screenPos[1] + 0.5);
 
-    // size = 2 ^ ((7 / m_Duration) * m_Timer) * m_BaseSize.
+    // The brackets shrink to m_BaseSize while the timer runs down.
     float const size = powf(2.0f, FLASH_EXPONENT / m_Duration * m_Timer) * m_BaseSize;
 
-    // The two wide brackets only while flashing.
     if (m_Timer > 0.0f)
     {
         SetDimmedColor(m_Color, FLASH_OUTER_BRACKET_DIM);
@@ -478,16 +437,11 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
         DrawBracket(screenPos, size * FLASH_MIDDLE_BRACKET_SCALE);
     }
 
-    // The full colour (three bytes, alpha 0xff).
     Win3DColor3Ub(m_Color[0], m_Color[1], m_Color[2]);
     DrawBracket(screenPos, size);
 
     Win3DApplyCamera(AsCamera(camera));
 }
-
-// =============================================================================================
-// CHUDTarget -- construction
-// =============================================================================================
 
 // Retail: 0x004e08b0
 CHUDTarget::CHUDTarget(INIReader& /*reader*/)
@@ -531,9 +485,7 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     g_HUDTargetPanel = this;
 
     m_HomePosition = {-0.296f, -0.367f, 0.0f};
-    // m_CloseButton is left alone (Create below sets it).
 
-    // Create(0, 0) runs before the Win3D name is set.
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Target");
 
@@ -542,7 +494,6 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     m_HitHalfWidth = 0.11f;
     m_HitHalfHeight = 0.11f;
 
-    // Clears the watched view object (see CHUDTargetBase::~CHUDTargetBase).
     m_ViewObject.Set(nullptr);
 
     m_HadViewObject = false;
@@ -557,7 +508,6 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     m_SmallFont = FindMenuFontImp("HudSmall");
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
-    // RegisterEvent for each id, on the handler face.
     unsigned const EVENTS[] = {USER_TARGET, USER_NEXT_SUBTARGET, USER_PREV_SUBTARGET, USER_TARGET_CHANGED,
                                     USER_CONTACT_LIST, USER_SWITCH_TO_TARGET, USER_FORMATION_LIST,
                                     USER_TRACTOR_BEAM, USER_NEXT_ENEMY, USER_PREV_ENEMY,
@@ -573,11 +523,10 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
 // Retail: 0x004e0cd0
 CHUDTarget::~CHUDTarget()
 {
-    // Clears g_HUDTargetPanel; the rest is member and base destructors.
     g_HUDTargetPanel = nullptr;
 }
 
-// Build both panel layouts and prepare the chat prefix for outgoing trade requests.
+// Creates the controls for the open and the closed panel.
 // Retail: 0x004e0ee0
 bool CHUDTarget::Create(CWin3D* newParent, void* data)
 {
@@ -593,7 +542,6 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "TargetMinimizedFrame",
         "Interface\\hud\\HUD_target_min.cmp", &minimizedPos, nullptr, &zero, &zero);
 
-    // The collapsed hit box.
     HalfExtents = {0.109f, 0.02f, 0.0f};
     m_HitOffset = {-0.402f, -0.371f, 0.0f};
 
@@ -717,15 +665,10 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// =============================================================================================
-// HUDItem face
-// =============================================================================================
-
-// Opening slides the buttons before scaling the panel. Closing reverses that order.
+// To open, the buttons move first and then the view grows. To close, the view shrinks first.
 // Retail: 0x004e2fe0
 void CHUDTarget::ToggleExpanded()
 {
-    // Nothing while either animation runs.
     if (CButtonMover::IsActive() || CButtonScaler::IsActive())
     {
         return;
@@ -733,8 +676,6 @@ void CHUDTarget::ToggleExpanded()
 
     if (!m_Expanded)
     {
-        // Opening: slide the toggle from its rest spot to the panel corner and drop the bottom
-        // row from y -0.37 to -0.4.
         CButtonMover::Start(s_PanelAnimationSeconds);
         CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &TOGGLE_OPEN);
 
@@ -757,8 +698,6 @@ void CHUDTarget::ToggleExpanded()
         return;
     }
 
-    // Closing: hide the panel controls, shrink the view panel 1.0 -> 0.1, hide the formation
-    // button's flags.
     HideExpandedControls(true);
     CButtonScaler::Start(s_PanelAnimationSeconds);
     CButtonScaler::AddButton(m_ViewPanel, PANEL_FULL_SCALE, PANEL_COLLAPSED_SCALE);
@@ -775,16 +714,13 @@ void CHUDTarget::HideExpandedControls(bool hide)
     m_RankText->SetVisible(!hide);
     m_PreviousButton->SetVisible(!hide);
     m_NextButton->SetVisible(!hide);
-    // The trade button is left to UpdateTradeButton, which shows it only for a player's ship in
-    // range, so it does not flash up for one frame when the panel is maximized.
+    // UpdateTradeButton shows the trade button. Here it would show for one frame without need.
 }
 
-// Draw the target and scan sweep in the panel viewport, then restore the HUD viewport
-// for the sub-target bracket.
+// Draws the target, the sweep of the cargo scan and the brackets of the subtarget.
 // Retail: 0x004e3c90
 void CHUDTarget::DrawViewObject()
 {
-    // The target view, drawn by CHUDTargetBase::Draw right after m_ViewPanel.
     IObjRW* const view = WatchedObject(m_ViewObject);
     if (view == nullptr)
     {
@@ -803,13 +739,11 @@ void CHUDTarget::DrawViewObject()
         return;
     }
 
-    // The GL viewport saved, the view camera pointed at the object.
     int savedViewport[4];
     Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
     SetupViewCamera(GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK) != 0, VIEW_SCREEN_SHIFT);
 
-    // A CSimple is drawn -- as a wire sphere for a moon, planet or sun, else as its coloured
-    // part cache -- and the scan sweep over it; anything else draws nothing.
+    // A moon, planet or sun is drawn as a wire sphere.
     CSimple* simple = nullptr;
     CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
@@ -817,8 +751,6 @@ void CHUDTarget::DrawViewObject()
         simple = static_cast<CSimple*>(object);
         if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
         {
-            // The chrome colour at 80 % per byte as the current colour, and a 16 x 16 sphere of
-            // the object's radius in the object's transform.
             Win3DDisable(WIN3D_DEPTH_TEST);
             m_ViewCamera.SetFovY(WIRE_SPHERE_FOV_Y);
             Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
@@ -834,7 +766,6 @@ void CHUDTarget::DrawViewObject()
         }
         else
         {
-            // The part cache in the object's transform.
             ColourViewParts();
             IObjRW* const viewed = WatchedObject(m_ViewObject);
             m_PartCache.Draw(AsCamera(&m_ViewCamera),
@@ -843,13 +774,11 @@ void CHUDTarget::DrawViewObject()
         DrawScanSweep();
     }
 
-    // The Win3D camera back and the saved viewport.
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3],
                          __FILE__, __LINE__);
 
-    // A flashing sub-target of a CEqObj -- its centre of mass, else the object's position --
-    // projected through the view camera gets the bracket.
+    // The brackets lie at the centre of mass of the equipment, or at the position of the target.
     if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE)
     {
         return;
@@ -872,7 +801,7 @@ void CHUDTarget::DrawViewObject()
     m_SubTargetFlash.Draw(Win3DGetCamera(), &screen.x);
 }
 
-// Use the second caption line for a named sub-target in preference to the location.
+// The second line names the subtarget, or else the place. An unvisited solar only shows its type.
 // Retail: 0x004e3f80
 void CHUDTarget::UpdateLabels()
 {
@@ -898,7 +827,6 @@ void CHUDTarget::UpdateLabels()
     wchar_t idsText[0x80];
     wchar_t subName[0x100];
 
-    // An unvisited solar shows only its type caption.
     if (HUDIsUnknownTarget(simple))
     {
         subName[0] = 0;
@@ -913,12 +841,10 @@ void CHUDTarget::UpdateLabels()
         return;
     }
 
-    // A player's ship.
     CShip* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
     bool const playerShip = ship != nullptr && ship->IsPlayer();
 
-    // The font and the rest position: the home offset copied to the offset, a player ship's y
-    // lowered by g_PlayerNameDrop (0.004).
+    // The name of a player has a font of its own and lies lower.
     CNNTextControl* const labels[2] = {m_ShipName,
                                       m_SubtargetName};
     for (int index = 0; index < 2; ++index)
@@ -933,13 +859,11 @@ void CHUDTarget::UpdateLabels()
         label->SetOwnOffset(label->Offset);
     }
 
-    // The name line (CAPTION_NAME) with the faction short name.
     HUDWideText caption = {nullptr, 0};
     if (HUDBuildObjectCaption(simple, &caption, CAPTION_NAME, true))
     {
         m_ShipName->SetText(caption.Text);
         m_ShipName->SetVisible(show);
-        // The flashing sub-target's name, when it has one.
         bool subDone = false;
         if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
         {
@@ -953,8 +877,7 @@ void CHUDTarget::UpdateLabels()
         }
         if (!subDone)
         {
-            // Otherwise the location line (CAPTION_LOCATION) -- the label keeps its old text when that
-            // fails, and is shown either way.
+            // Without a place the label keeps its old text.
             if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, true))
             {
                 m_SubtargetName->SetText(caption.Text);
@@ -973,8 +896,8 @@ void CHUDTarget::UpdateLabels()
     }
 }
 
-// The labels of a target without a caption: the pilot's name or else the object's name, and the
-// name of the flashing sub-target or else of the ship's group. ship is simple as a ship, or null.
+// For a target without a caption: name of the pilot or of the object, then the subtarget or the
+// group.
 void CHUDTarget::ShowFallbackLabels(CSimple* simple, CShip const* ship, bool show)
 {
     wchar_t nameText[0x100];
@@ -993,8 +916,6 @@ void CHUDTarget::ShowFallbackLabels(CSimple* simple, CShip const* ship, bool sho
     }
     else
     {
-        // The pilot name, the sub-target or ship group name, and the ids_name when there is
-        // no pilot name.
         bool havePilot = false;
         HUDWideText pilot = {nullptr, 0};
         GetShipPilotName(simple, &pilot);
@@ -1043,12 +964,11 @@ void CHUDTarget::ShowFallbackLabels(CSimple* simple, CShip const* ship, bool sho
     m_SubtargetName->SetVisible(show);
 }
 
-// Refresh the open info and scanner windows for the new target and withdraw any trade.
+// Shows the new target in the open info and scanner windows. A trade ends.
 // Retail: 0x004e4690
 void CHUDTarget::OnViewObjectChanged()
 {
     m_SubTargetFlash.SubID = SUBOBJ_ID_NONE;
-    // NN_Scanner is a Win3D window (NNScanner.h).
     CWin3D* const scanner = Win3DFindByName("NN_Scanner");
     if (scanner != nullptr)
     {
@@ -1061,11 +981,10 @@ void CHUDTarget::OnViewObjectChanged()
         CWin3D* const help = Win3DFindByName("NN_Help");
         if (help != nullptr)
         {
-            // The view object into the open info window.
             static_cast<CNNHelp*>(help)->ShowObjectInfo(view);
         }
 
-        // Both label colours from the reputation colour.
+        // The names have the color of the reputation.
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
@@ -1079,8 +998,7 @@ void CHUDTarget::OnViewObjectChanged()
 
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
 
-        // The root instance's hardpoints and every related instance's. Each archetype handle is
-        // released before it is enumerated.
+        // Collects the hardpoints of all parts for the sweep of the cargo scan.
         m_HardpointNames.clear();
         const ArchetypeIndex rootArch =
             DALib::g_Engine->GetInstanceArchetype(view->GetIndex());
@@ -1106,7 +1024,6 @@ void CHUDTarget::OnViewObjectChanged()
         IObjRW* const player = GetPlayerObjRW();
         if (WatchedObject(m_ViewObject) != nullptr && player != nullptr)
         {
-            // The view's attitude towards the player.
             if (GetAttitudeClass(player, WatchedObject(m_ViewObject)) == ATTITUDE_HOSTILE)
             {
                 m_ClearPlayerTarget = true;
@@ -1124,11 +1041,7 @@ void CHUDTarget::OnViewObjectChanged()
     }
 }
 
-// =============================================================================================
-// WinControl face
-// =============================================================================================
-
-// Handle action button clicks here and leave the panel toggle to the base class.
+// The clicks on the buttons.
 // Retail: 0x004e19e0
 intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
@@ -1166,7 +1079,6 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
                 if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
                     static_cast<CSimple*>(object)->GetOwnerPlayer() != 0)
                 {
-                    // Only the low byte of the result is returned.
                     return HUDPostCommand(USER_GROUP_INVITE, false);
                 }
                 return 1;
@@ -1177,7 +1089,6 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
                 if (player == nullptr)
                     return 1;
 
-                // The system id is read first.
                 unsigned const systemID = GetPlayerStarSystemID();
                 unsigned const viewID = view->GetID();
                 unsigned const playerID = player->GetID();
@@ -1203,7 +1114,6 @@ void CHUDTarget::HailFromRadioKey()
     if (view == nullptr || player == nullptr)
         return;
 
-    // The comm button is offered for ships that are not a player's.
     CObject* const viewObject = CObjectOfObjRw(view);
     if (viewObject == nullptr || !IsObjectClass(viewObject, CObject::CLASS_SHIP) ||
         static_cast<CShip*>(viewObject)->IsPlayer())
@@ -1226,8 +1136,8 @@ void CHUDTarget::Draw()
     {
         return;
     }
-    // While the panel scales only the view panel is drawn, and the trade button on it. At any
-    // other time the panel's own draw draws the button; a second draw made it blink.
+    // While the panel grows or shrinks only the view and the trade button are drawn. A second
+    // draw of the button makes it blink.
     if (CButtonScaler::IsActive())
     {
         m_ViewPanel->Draw();
@@ -1238,8 +1148,7 @@ void CHUDTarget::Draw()
     CHUDTargetBase::Draw();
 }
 
-// Validate the ship's target even during panel animations. Losing a hostile target
-// triggers a search for the closest enemy.
+// When a hostile target is lost, the closest enemy becomes the target.
 // Retail: 0x004e1c20
 void CHUDTarget::Update()
 {
@@ -1257,7 +1166,7 @@ void CHUDTarget::Update()
 
     if (CButtonMover::IsActive() || CButtonScaler::IsActive())
     {
-        // The toggle is hidden while the close (scaler) runs.
+        // The toggle button is hidden while the view shrinks.
         m_ToggleButton->SetVisible(!m_Expanded || CButtonMover::IsActive());
         CButtonScaler::Update();
         UpdateTradeButton();
@@ -1270,7 +1179,6 @@ void CHUDTarget::Update()
         UpdateFormationButton();
     }
 
-    // The player ship's current target becomes the view object.
     CShip* playerShip = nullptr;
     {
         CObject* const targetObject = CObjectOfObjRw(WatchedObject(CHUDItem::m_Target));
@@ -1294,8 +1202,6 @@ void CHUDTarget::Update()
         m_FormationButton->SetLit(m_Mode == TARGET_PANEL_FORMATION);
     }
 
-    // The target was lost while flagged hostile -- post USER_CLOSEST_ENEMY and play
-    // UI_SOUND_TARGET_CHANGE when that found one.
     if (WatchedObject(m_ViewObject) == nullptr && m_ClearPlayerTarget)
     {
         m_ClearPlayerTarget = false;
@@ -1310,8 +1216,7 @@ void CHUDTarget::Update()
     {
         if (m_ShownMode == TARGET_PANEL_TARGET)
         {
-            // Leaving the target view: hide every child, then show this panel, the view panel,
-            // the close button and the three switches again.
+            // Only these controls stay in the list modes.
             SetHiddenWithChildren(true);
             ShowAndActivate();
             m_ViewPanel->ShowAndActivate();
@@ -1349,9 +1254,6 @@ void CHUDTarget::Update()
         unsigned short const sub = playerShip->GetSubTarget();
         bool const changed = sub != m_SubTargetFlash.SubID;
         m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), sub);
-        // With [TargetPanel] always_show_wireframe a list mode draws the list over the view.
-        // The target's name lines, rank line and sub-target arrows lie in the list's rows and
-        // scroll bar, so they stay hidden there and the buttons update as in a list mode.
         if (g_TargetPanelAlwaysWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
         {
             HideTargetDetails();
@@ -1372,9 +1274,7 @@ void CHUDTarget::Update()
     UpdateButtons(true);
 }
 
-// Keep the player's target valid, then drop a target that is cloaked (a ship with a cloak
-// percentage of at least 1.0) or, unless the gameobj is watch-listed, farther than
-// [Targeting] max_target_distance.
+// Drops a target that is cloaked or too far away. A marked target has no maximum distance.
 void CHUDTarget::DropInvalidTarget()
 {
     IObjRW* const synced = SyncPlayerTarget();
@@ -1390,7 +1290,6 @@ void CHUDTarget::DropInvalidTarget()
 
     CObject const* const object = gameobj->Cobject();
     bool clear = false;
-    // A NaN cloak counts as cloaked.
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
         !(static_cast<CEqObj const*>(object)->GetCloakPercentage() < FULLY_CLOAKED_PERCENTAGE))
     {
@@ -1411,8 +1310,7 @@ void CHUDTarget::DropInvalidTarget()
     }
 }
 
-// Offer the formation list in formation (BEHAVIOR_FORMATION), with followers (single player) or
-// in a live group (multiplayer). Without it the panel leaves that list.
+// The formation list is offered in a formation, with wingmen, and in a group in multiplayer.
 void CHUDTarget::UpdateFormationButton()
 {
     bool formation = false;
@@ -1442,7 +1340,6 @@ void CHUDTarget::UpdateFormationButton()
     m_FormationAvailable = formation;
 }
 
-// Hide the lines and arrows that belong to the target view.
 void CHUDTarget::HideTargetDetails()
 {
     m_ShipName->Hide();
@@ -1455,8 +1352,6 @@ void CHUDTarget::HideTargetDetails()
 // Retail: 0x004e4af0
 bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
 {
-    // A left-button event hides the tool tip; a press with a picked sub-target plays
-    // UI_SOUND_HUD_SUBTARGET and sends the set-target {view id, m_SubTargetID}.
     if (event->Button != WIN3D_MOUSE_LEFT)
         return true;
 
@@ -1470,18 +1365,12 @@ bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
-// =============================================================================================
-// Animation faces
-// =============================================================================================
-
-// Start growing the opening panel or save the collapsed state after the return slide.
+// After the move the panel opens or is closed.
 // Retail: 0x004e3320
 void CHUDTarget::OnMoveFinished()
 {
     if (!m_Expanded)
     {
-        // The slide ended: show the panel controls, hide the toggle and the minimized frame,
-        // grow the view panel 0.1 -> 1.0.
         HideExpandedControls(false);
         m_ToggleButton->HideAndDeactivate();
         m_MinimizedFrame->HideAndDeactivate();
@@ -1491,7 +1380,6 @@ void CHUDTarget::OnMoveFinished()
         return;
     }
 
-    // The collapse ended.
     m_Expanded = false;
     SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, false);
     m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
@@ -1502,13 +1390,12 @@ void CHUDTarget::OnMoveFinished()
     m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
 }
 
-// Finish opening the panel or start sliding the collapsed controls home.
+// After the change of size the panel is open, or the buttons move back.
 // Retail: 0x004e3480
 void CHUDTarget::OnScaleFinished()
 {
     if (!m_Expanded)
     {
-        // The view panel reached full size: the panel is open.
         m_Expanded = true;
         SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, true);
         float const topY = -0.171f;
@@ -1549,7 +1436,7 @@ void CHUDTarget::OnScaleFinished()
         m_ContactListButton->ShowAndActivate();
         m_TargetButton->ShowAndActivate();
         m_NextEnemyButton->ShowAndActivate();
-        // Shown twice. Hidden again while the panel always shows the wireframe.
+        // While the panel always shows the wireframe, there is no button for the target view.
         if (g_TargetPanelAlwaysWireframe)
             m_TargetButton->HideAndDeactivate();
         else
@@ -1563,8 +1450,6 @@ void CHUDTarget::OnScaleFinished()
         return;
     }
 
-    // The view panel shrank away: slide the toggle home and raise the bottom row back from
-    // -0.4 to -0.37 (the buttons are put at -0.4 first, the minimized frame shown there).
     CButtonMover::Start(s_PanelAnimationSeconds);
     CButtonMover::AddButton(m_ToggleButton, &TOGGLE_OPEN, &m_HomePosition);
 
@@ -1592,15 +1477,10 @@ void CHUDTarget::OnScaleFinished()
     }
 }
 
-// =============================================================================================
-// Event::Handler face
-// =============================================================================================
-
-// Handle targeting and panel commands. Target changes and clears also reach other handlers.
+// Commands for targets and the panel. Other handlers also get the changes of the target.
 // Retail: 0x004e2970
 bool CHUDTarget::OnEvent(unsigned msgID)
 {
-    // Only with a player ship in space.
     if (HUDIsMousePickBlocked())
     {
         return false;
@@ -1622,7 +1502,6 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return false;
     }
     CShip* const playerShipObject = static_cast<CShip*>(playerObject);
-    // The player's gameobj as a ship gameobj.
     CClientShipGameobj* const playerShip = static_cast<CClientShipGameobj*>(playerGameobj);
 
     switch (msgID)
@@ -1657,7 +1536,6 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_TRACTOR_BEAM:
     {
-        // The result is not read. A panel that watches no object or not a ship does nothing.
         CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
         if (ship == nullptr)
             return true;
@@ -1692,8 +1570,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return false;
 
     case USER_NEXT_SUBTARGET:
-        // Only while the panel shows the button: otherwise the names would be written into the
-        // contact list.
+        // Without the button the names would be drawn over the contact list.
         if (!IsControlShown(m_NextButton))
             return true;
         SelectNextSubTarget();
@@ -1719,8 +1596,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_FORMATION_LIST:
     {
-        // Only in formation: otherwise the panel would show an empty formation list in place
-        // of the target.
+        // Outside of a formation the list would be empty.
         IBehaviorManager const* const behavior = playerShipObject->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
             return true;
@@ -1734,7 +1610,6 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_MINIMIZE_HUD:
     case USER_TARGET:
-        // Both only toggle the panel.
         ToggleExpanded();
         return true;
 
@@ -1774,10 +1649,9 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     }
 }
 
-// Invite the player whose ship the panel's ship targets. Nothing without such a target.
+// Invites the player who owns the target.
 void CHUDTarget::InviteTargetToGroup()
 {
-    // A missing ship sends no invite.
     CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
     if (ship == nullptr)
         return;
@@ -1789,15 +1663,13 @@ void CHUDTarget::InviteTargetToGroup()
     if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
         static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != 0)
     {
-        // The group invite to the target's owner, by the player id in its low 16 bits.
         unsigned const owner =
             (unsigned)static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
         NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatID(owner & 0xffff));
     }
 }
 
-// Ask the player who owns the viewed object for a trade and say so in the chat. Nothing while a
-// request is open or without such an owner.
+// Also writes a line into the chat. Nothing happens while a request is open.
 void CHUDTarget::RequestTrade()
 {
     if (g_TradeRequested)
@@ -1816,24 +1688,18 @@ void CHUDTarget::RequestTrade()
     }
     g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
     g_TradeRequested = true;
-    // The target owner's name RDL in the chat table.
     RenderDisplayList* const ownerName =
         ChatFindPlayerName(simple->GetOwnerPlayer() & 0xffff);
     if (ownerName == nullptr)
     {
         return;
     }
-    // A chat entry (the store's next free one, or the scratch entry) gets m_StyleList then
-    // the name, and is committed.
+    // The text of m_StyleList and the name of the player.
     ChatMessageEntry* const entry = ChatAcquireEntry();
     RdlAppendCopy(entry->Body, m_StyleList);
     RdlAppendCopy(entry->Body, *ownerName);
     ChatCommitEntries();
 }
-
-// =============================================================================================
-// Public helpers
-// =============================================================================================
 
 // Retail: 0x004e5460
 void CHUDTarget::SetMode(TargetPanelMode newMode)
@@ -1855,11 +1721,10 @@ TargetPanelMode CHUDTarget::GetMode(bool raw)
     return TARGET_PANEL_NOT_SHOWN;
 }
 
-// Announce the cargo scan before checking whether it succeeds.
+// The voice announces the scan also when it fails.
 // Retail: 0x004e54c0
 void CHUDTarget::OpenScanner()
 {
-    // Scan the player's target when it is a ship-like object (OBJ_SHIP_MASK).
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
@@ -1893,17 +1758,11 @@ void CHUDTarget::OpenScanner()
     {
         archID = targetObject->GetArchetype()->Nickname.ID;
     }
-    // The list dies right after the call.
     EquipDescList const cargoList(cargo);
     OpenNNScanner(&cargoList, archID);
 }
 
-// =============================================================================================
-// Private helpers
-// =============================================================================================
-
-// Refresh available actions once per second of capped frame time. List views skip
-// the target labels, arrows and rank.
+// Once per second. The list modes have no labels, arrows and rank.
 // Retail: 0x004e22b0
 void CHUDTarget::UpdateButtons(bool full)
 {
@@ -1932,7 +1791,6 @@ void CHUDTarget::UpdateButtons(bool full)
     bool const loot = viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_LOOT);
     if (full)
     {
-        // The sub-target arrows: shown for any view with live sub-targets.
         bool const subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
         bool const showArrows = subTargets && m_Expanded;
         if (m_PreviousButton != nullptr)
@@ -1958,7 +1816,6 @@ void CHUDTarget::UpdateButtons(bool full)
 
     if (m_CommButton != nullptr)
     {
-        // A player ship: request group, else hail; no ship: neither.
         bool const playerShip = viewShip != nullptr && viewShip->IsPlayer();
         m_CommButton->SetVisible(viewShip != nullptr && !playerShip);
         m_RequestGroupButton->SetVisible(playerShip);
@@ -1966,7 +1823,7 @@ void CHUDTarget::UpdateButtons(bool full)
     UpdateTradeButton();
 }
 
-// The rank line of a ship view; it changes only while the panel is open and not sliding.
+// Shown for ships while the panel is open.
 void CHUDTarget::UpdateRankLine(CShip const* viewShip)
 {
     if (viewShip == nullptr)
@@ -1980,7 +1837,6 @@ void CHUDTarget::UpdateRankLine(CShip const* viewShip)
     }
     m_RankText->ShowAndActivate();
     m_Rank = (float)WatchedObject(m_ViewObject)->GetToughness();
-    // Out of range keeps the rank shown.
     if (m_Rank < 0.0f || m_Rank > RANK_MAX)
     {
         m_Rank = m_ShownRank;
@@ -1995,8 +1851,7 @@ void CHUDTarget::UpdateRankLine(CShip const* viewShip)
     }
 }
 
-// Offer the scan button for a ship within range of the player's cargo scanner, light it while the
-// scanner window is open, and close that window when the button goes.
+// Lit while the scanner window is open. Out of range the window closes.
 void CHUDTarget::UpdateScanButton(CShip const* viewShip)
 {
     bool const canScan = viewShip != nullptr && IsInCargoScanRange(WatchedObject(m_ViewObject));
@@ -2010,7 +1865,7 @@ void CHUDTarget::UpdateScanButton(CShip const* viewShip)
     }
 }
 
-// Withdraw a request or open trade when the ship disappears or leaves trading range.
+// A request or trade ends when the other ship is gone or out of range.
 // Retail: 0x004e27e0
 void CHUDTarget::UpdateTradeButton()
 {
@@ -2023,7 +1878,6 @@ void CHUDTarget::UpdateTradeButton()
     {
         distance = PositionDistance(WatchedObject(m_ViewObject)->GetPosition(),
                                     player->GetPosition());
-        // Within range (or NaN) keeps the request.
         withdraw = distance > s_TradeRange;
     }
     if (withdraw && (g_TradeRequested || NNTradeIsOpen()))
@@ -2034,7 +1888,6 @@ void CHUDTarget::UpdateTradeButton()
     if (m_TradeButton == nullptr)
         return;
 
-    // NNTradeIsOpen tests for an open NN_Trade window.
     bool enable = false;
     if (!NNTradeIsOpen() && distance <= s_TradeRange && viewShip != nullptr &&
         viewShip->GetOwnerPlayer() != 0 && viewShip->GetOwnerPlayer() != GetPlayerConnectionID())
@@ -2052,7 +1905,6 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     {
         return nullptr;
     }
-    // A watched object that is not a ship answers "no target", as for none.
     CShip* const ship = HUDShipOfObjRw(playerRw);
     if (ship == nullptr)
         return nullptr;
@@ -2060,7 +1912,6 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     IObjRW* const view = WatchedObject(m_ViewObject);
     if (view != nullptr)
     {
-        // The view's client object gone or dead: clear the player's target.
         CClientGameobj* const gameobj = ClientObjDB_FindObject(view->GetID(), ANY_GAMEOBJ_KIND);
         if (gameobj == nullptr || IsGameobjDead(gameobj))
         {
@@ -2070,7 +1921,7 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     return ship->GetTarget();
 }
 
-// Advance in sub-target ID order. A change in count resets the cursor before the step.
+// In the order of the subtarget ids. When their number has changed, it goes on after the first.
 // Retail: 0x004e4ba0
 void CHUDTarget::SelectNextSubTarget()
 {
@@ -2108,7 +1959,7 @@ void CHUDTarget::SelectNextSubTarget()
     SpaceSendSetTarget(WatchedObject(m_ViewObject)->GetID(), key);
 }
 
-// Step back in sub-target ID order, wrapping to the last entry after a count change.
+// In the order of the subtarget ids. When their number has changed, it starts with the last.
 // Retail: 0x004e4cc0
 void CHUDTarget::SelectPreviousSubTarget()
 {
@@ -2146,7 +1997,7 @@ void CHUDTarget::SelectPreviousSubTarget()
     SpaceSendSetTarget(WatchedObject(m_ViewObject)->GetID(), key);
 }
 
-// Index groups and connected, named equipment by sub-target ID.
+// Collision groups and equipment with a name, by subtarget id.
 // Retail: 0x004e4dd0
 int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
 {
@@ -2218,11 +2069,10 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     wcscpy(out, name);
 }
 
-// Advance the hardpoint cursor even if lookup fails and leaves the output untouched.
+// Returns the next hardpoint in pixels of the view, also when its position is not found.
 // Retail: 0x004e4f70
 void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
 {
-    // The cursor wraps before and after the step.
     if (m_HardpointCursor >= m_HardpointCount)
     {
         m_HardpointCursor = 0;
@@ -2254,7 +2104,6 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     Vector const worldPoint = {world.x, world.y, world.z};
     if (!camera->ProjectVec(outScreen, &worldPoint))
     {
-        // Off screen: the camera's screen centre.
         outScreen->x = m_ViewCamera.ScreenCenterX;
         outScreen->y = m_ViewCamera.ScreenCenterY;
         return;
@@ -2267,8 +2116,8 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
 // Retail: 0x004e50d0
 void CHUDTarget::DrawScanSweep()
 {
-    // While NN_Scanner is up, a red crosshair sweeps from hardpoint to hardpoint
-    // (0.3 s each) and leaves a fading trail of its last ten positions.
+    // A red cross moves from hardpoint to hardpoint while the scanner window is open, and leaves
+    // a trail.
     if (!m_ScannerOpen || m_HardpointCount == 0)
     {
         m_SweepRestart = true;
@@ -2284,8 +2133,6 @@ void CHUDTarget::DrawScanSweep()
     }
 
     m_SweepTime = (float)(GetClientFrameTimeCapped() + m_SweepTime);
-    // The loop runs while m_SweepTime >= 0.3, so a NaN time ends it. The original's
-    // !(m_SweepTime < 0.3) never ends for a NaN time.
     while (m_SweepTime >= SWEEP_STEP)
     {
         m_SweepTime = m_SweepTime - SWEEP_STEP;
@@ -2317,7 +2164,7 @@ void CHUDTarget::DrawScanSweep()
     Win3DVertex3f(0.0f, y, 0.0f);
     Win3DVertex3f(width, y, 0.0f);
 
-    // The trail, newest first, alpha 128 - step, 128 - 2 step, ... (step = 128 / (count + 1)).
+    // The newest line of the trail is the brightest.
     int const step = SWEEP_ALPHA / (m_SweepTrailCount + 1);
     float const stepF = (float)step;
     float alpha = (float)SWEEP_ALPHA;
@@ -2336,8 +2183,6 @@ void CHUDTarget::DrawScanSweep()
     }
     Win3DEnd();
 
-    // Remember this frame's point: appended, or the oldest dropped when ten are held. The third
-    // float is zero, and nothing reads it back.
     if (m_SweepTrailCount < SWEEP_TRAIL_CAPACITY)
     {
         m_SweepTrail[m_SweepTrailCount].x = x;
