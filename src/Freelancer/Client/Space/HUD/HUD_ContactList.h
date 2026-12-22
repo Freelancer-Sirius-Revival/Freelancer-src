@@ -158,15 +158,27 @@ private:
 private:
     // RebuildContacts()' phases.
     void AddFormationContacts(CShip const* playerShip);
+    void AddLeaderAndFollowers(CShip const* playerShip);
+    void AddGroupMembers(CShip const* playerShip);
+    void AddShipByID(unsigned shipID);
     void AddShipContacts(IObjRW* player, Vector const& playerPos, float rangeSq, unsigned excludeID);
     void AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
     void AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddLargeSolars(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddNearbySolars(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddSolarByType(CSimple const* simple, CClientGameobj* gameobj, double distSq, bool depotsShown);
     void AddWaypointContacts();
     void AddWatchListContacts(unsigned excludeID);
+    void AddUnlistedTarget(CShip const* playerShip);
+    // Draw()'s timed rebuild.
+    bool RebuildWhenDue();
     // Draw()'s rows.
     bool RefreshRow(int row, HUDContactEntry& entry, IObjRW* player, unsigned playerTargetID);
     bool LayOutRow(int row, HUDContactEntry& entry, IObjRW* player, unsigned playerTargetID,
                    bool refreshNames);
+    void SetRowIcon(int row, ContactKind kind, IObjRW* obj);
+    void PulseRowUnderCursor(int row, Vector const& ray, ColorRGBA8& colour);
+    void SetRowColour(int row, ColorRGBA8 const& colour);
     void SetRowRange(int row, HUDContactEntry const& entry);
     bool SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW* player, bool refreshNames,
                     wchar_t* name);
