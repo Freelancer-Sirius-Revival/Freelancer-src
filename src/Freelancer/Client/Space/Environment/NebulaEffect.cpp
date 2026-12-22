@@ -1388,6 +1388,24 @@ namespace
         bit->Offset.z = surface.z - zonePos.z;
     }
 
+    // The bits of one latitude ring: endCount at the first and last slice, rising in even steps
+    // to midCount at the middle one.
+    int SliceBitCount(int slice, int slices, int midCount, int endCount)
+    {
+        int count = midCount;
+        if (slices > 1)
+        {
+            float const mid = (float)((double)(slices - 1) * 0.5);
+            float const t = (float)slice;
+            double w;
+            if (t > mid)
+                w = 1.0f - ((double)t - mid) / mid;
+            else
+                w = (double)t / mid;
+            count = (int)floor((1.0 - w) * endCount + (double)midCount * w + 0.5);
+        }
+        return count > 0 ? count : 0;
+    }
 } // namespace
 
 // Rebuild's pull-in step: the factor on the FPU, no zero test. len is the sqrt Rebuild
@@ -1477,31 +1495,9 @@ void CNebulaEffect::Rebuild()
 
     NormalizeWeights(m_ExteriorShapeWeights, m_ExteriorShapeCount);
 
-    // Total bit count: W rises to the middle slice and falls after it. This pass multiplies by
-    // a float 1.0f / Mid; the ring pass below divides by Mid.
-    float const mid = (float)((double)(planeSlices - 1) * 0.5);
     int bitTotal = 0;
-    if (planeSlices == 1)
-    {
-        bitTotal = midCount;
-    }
-    else
-    {
-        float const invMid = (float)(1.0f / (double)mid);
-        double const endCountD = endCount;
-        float const midCountF = (float)midCount;
-        for (int i = 0; i < planeSlices; ++i)
-        {
-            double const t = i;
-            double w;
-            if (t > mid)
-                w = 1.0f - (t - mid) * invMid;
-            else
-                w = t * invMid;
-            bitTotal += (int)floor((1.0 - w) * endCountD + midCountF * w + 0.5);
-        }
-    }
-
+    for (int slice = 0; slice < planeSlices; ++slice)
+        bitTotal += SliceBitCount(slice, planeSlices, midCount, endCount);
     m_ExteriorBits.resize((size_t)(bitTotal + EXTERIOR_POLE_BIT_COUNT));
     for (NebulaExteriorBit& newBit : m_ExteriorBits)
         RandomizeBit(&newBit, scale);
@@ -1509,37 +1505,20 @@ void CNebulaEffect::Rebuild()
     // The latitude rings. The phase carries over between slices.
     NebulaExteriorBit* bit = m_ExteriorBits.data();
     float phase = 0.0f;
-    for (int slice = 0; slice < this->m_PlaneSlices; ++slice)
+    for (int slice = 0; slice < planeSlices; ++slice)
     {
-        int const slices = this->m_PlaneSlices;
-        int sliceBits;
-        if (slices == 1)
-        {
-            sliceBits = midCount;
-        }
-        else
-        {
-            // Past the middle the phase becomes pi / sliceBits, no zero test.
-            float const t = (float)slice;
-            double w;
-            if (t > mid)
-                w = 1.0f - ((double)t - mid) / mid;
-            else
-                w = (double)t / mid;
-            sliceBits = (int)(
-                floor((1.0 - w) * endCount + (double)midCount * w + 0.5));
-            if (t > mid)
-                phase = (float)(PI_FLOAT / (double)sliceBits);
-        }
+        int const sliceBits = SliceBitCount(slice, planeSlices, midCount, endCount);
+        if (sliceBits == 0)
+            continue;
+        // The rings past the middle are turned by half a step.
+        if (slice * 2 > planeSlices - 1)
+            phase = (float)(PI_FLOAT / (double)sliceBits);
 
         double const lat =
-            acos(((((double)slice + 1.0f) / ((double)slices + 1.0f)) *
+            acos(((((double)slice + 1.0f) / ((double)planeSlices + 1.0f)) *
                       2.0 -
                   1.0f) *
                  m_EquatorBias);
-
-        if (sliceBits <= 0)
-            continue;
 
         // cos(Lat) is stored as float, sin(Lat) stays double.
         double const bitsD = sliceBits;
