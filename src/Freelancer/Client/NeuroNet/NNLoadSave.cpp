@@ -76,11 +76,11 @@ namespace
 // Retail: 0x00485960
 CNNLoadSave::CNNLoadSave()
     : m_CursorDrawFlag(false)
-    , m_Mode(0)
+    , m_Mode(NN_LOAD_SAVE_MODE_NONE)
     , m_ConfirmMode(LOAD_SAVE_CONFIRM_NONE)
-    , m_ExitToMainMenu(0)
-    , m_SaveAllowed(1)
-    , m_ListRefreshed(1)
+    , m_ExitToMainMenu(false)
+    , m_SaveAllowed(true)
+    , m_ListRefreshed(true)
     , m_SaveNamePrefixLength(0)
     , m_NextSaveNumber(0)
     , m_Title(nullptr)
@@ -96,7 +96,7 @@ CNNLoadSave::CNNLoadSave()
     {
         m_Buttons[index] = nullptr;
         m_ButtonTexts[index] = nullptr;
-        m_ButtonEnabled[index] = 0;
+        m_ButtonEnabled[index] = false;
     }
     for (int index = 0; index < 3; ++index)
     {
@@ -120,7 +120,7 @@ CNNLoadSave::~CNNLoadSave()
 // Retail: 0x00485be0
 bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 {
-    m_Mode = *static_cast<int const*>(data);
+    m_Mode = *static_cast<NNLoadSaveMode const*>(data);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
     float const zFar = -1.05f;
@@ -457,8 +457,8 @@ void CNNLoadSave::Draw()
         SetClientMouseCursorDrawFlag(1);
     Win3DFlushBeforeOverlayDraw();
     CWinControl::Draw();
-    if (m_ListRefreshed != 0)
-        m_SaveAllowed = 1;
+    if (m_ListRefreshed)
+        m_SaveAllowed = true;
 }
 
 // Retail: 0x00486c50
@@ -527,7 +527,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             OnEvent(USER_CANCEL);
             return 0;
         case WIN_MSG_ENTER:
-            if (m_SaveAllowed != 0 && m_Mode == NN_LOAD_SAVE_MODE_SAVE)
+            if (m_SaveAllowed && m_Mode == NN_LOAD_SAVE_MODE_SAVE)
                 SaveGame();
             return 0;
         default:
@@ -558,7 +558,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         case LOAD_SAVE_CONFIRM_MAIN_MENU:
             // Back to the main menu at the next Update.
             if (param2 == CNNConfirm::CONFIRM_ANSWER_YES)
-                m_ExitToMainMenu = 1;
+                m_ExitToMainMenu = true;
             break;
         case LOAD_SAVE_CONFIRM_SAVE_FAILED:
             break;
@@ -569,8 +569,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                 CharacterID const id = m_OverwriteID;
                 m_Entries.clear();
                 ClearListsAndSelection();
-                m_SaveAllowed = 0;
-                m_ListRefreshed = 0;
+                m_SaveAllowed = false;
+                m_ListRefreshed = false;
                 if (g_Server != nullptr)
                 {
                     g_Server->SaveGame(id, m_SaveName, GetPlayerConnectionID());
@@ -581,7 +581,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                           "No server, cannot save\n");
                 }
                 RefreshSaveList();
-                m_ListRefreshed = 1;
+                m_ListRefreshed = true;
             }
             break;
         default:
@@ -619,13 +619,13 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         // A button was pressed (param2 is the sender).
         if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_SAVE]))
         {
-            if (m_ButtonEnabled[BUTTON_SAVE] != 0)
+            if (m_ButtonEnabled[BUTTON_SAVE])
                 SaveGame();
             return 0;
         }
         if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_LOAD]))
         {
-            if (m_ButtonEnabled[BUTTON_LOAD] == 0 || m_NameList.SelectedIndex == -1)
+            if (!m_ButtonEnabled[BUTTON_LOAD] || m_NameList.SelectedIndex == -1)
                 return 0;
             LoadSave(m_NameList.SelectedIndex);
             return 0;
@@ -633,7 +633,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_DELETE]))
         {
             // "Delete <name>?"
-            if (m_ButtonEnabled[BUTTON_DELETE] == 0 || m_NameList.SelectedIndex == -1)
+            if (!m_ButtonEnabled[BUTTON_DELETE] || m_NameList.SelectedIndex == -1)
                 return 0;
             wchar_t const* const name = m_Entries[m_NameList.SelectedIndex].Name.c_str();
             m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
@@ -649,7 +649,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_MAIN_MENU]))
         {
             // "Quit to the main menu?"; both lists stop taking clicks while it is up.
-            if (m_ButtonEnabled[BUTTON_MAIN_MENU] == 0)
+            if (!m_ButtonEnabled[BUTTON_MAIN_MENU])
                 return 0;
             GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text,
                                          (int)(sizeof(text) / sizeof(text[0])));
@@ -664,7 +664,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_RESUME]))
         {
             // Resume: ResumeAndDelete's steps.
-            if (m_ButtonEnabled[BUTTON_RESUME] == 0)
+            if (!m_ButtonEnabled[BUTTON_RESUME])
                 return 0;
             NNModalResumeGame(m_CursorDrawFlag);
             m_NameList.Destroy();
@@ -760,8 +760,8 @@ void CNNLoadSave::SaveGame()
     CharacterID const id = m_OverwriteID;
     m_Entries.clear();
     ClearListsAndSelection();
-    m_SaveAllowed = 0;
-    m_ListRefreshed = 0;
+    m_SaveAllowed = false;
+    m_ListRefreshed = false;
     if (g_Server != nullptr)
     {
         g_Server->SaveGame(id, m_SaveName, GetPlayerConnectionID());
@@ -772,7 +772,7 @@ void CNNLoadSave::SaveGame()
               "No server, cannot save\n");
     }
     RefreshSaveList();
-    m_ListRefreshed = 1;
+    m_ListRefreshed = true;
 }
 
 // Both load screens and the save dialog use two adjacent lists with a shared
@@ -932,15 +932,15 @@ void CNNLoadSave::SelectSave(int index)
         if (m_DescripEdit != nullptr)
             m_DescripEdit->ClearText();
         m_ButtonTexts[BUTTON_SAVE]->Enable();
-        m_ButtonEnabled[BUTTON_SAVE] = 1;
+        m_ButtonEnabled[BUTTON_SAVE] = true;
         m_ButtonTexts[BUTTON_LOAD]->Disable();
-        m_ButtonEnabled[BUTTON_LOAD] = 0;
+        m_ButtonEnabled[BUTTON_LOAD] = false;
         m_ButtonTexts[BUTTON_DELETE]->Disable();
-        m_ButtonEnabled[BUTTON_DELETE] = 0;
+        m_ButtonEnabled[BUTTON_DELETE] = false;
         m_ButtonTexts[BUTTON_MAIN_MENU]->Enable();
-        m_ButtonEnabled[BUTTON_MAIN_MENU] = 1;
+        m_ButtonEnabled[BUTTON_MAIN_MENU] = true;
         m_ButtonTexts[BUTTON_RESUME]->Enable();
-        m_ButtonEnabled[BUTTON_RESUME] = 1;
+        m_ButtonEnabled[BUTTON_RESUME] = true;
         return;
     }
 
@@ -1007,20 +1007,20 @@ void CNNLoadSave::SelectSave(int index)
         for (int button = 0; button < BUTTON_COUNT; ++button)
         {
             m_ButtonTexts[button]->Enable();
-            m_ButtonEnabled[button] = 1;
+            m_ButtonEnabled[button] = true;
         }
         return;
     }
     m_ButtonTexts[BUTTON_SAVE]->Disable();
-    m_ButtonEnabled[BUTTON_SAVE] = 0;
+    m_ButtonEnabled[BUTTON_SAVE] = false;
     m_ButtonTexts[BUTTON_LOAD]->Enable();
-    m_ButtonEnabled[BUTTON_LOAD] = 1;
+    m_ButtonEnabled[BUTTON_LOAD] = true;
     m_ButtonTexts[BUTTON_DELETE]->Disable();
-    m_ButtonEnabled[BUTTON_DELETE] = 0;
+    m_ButtonEnabled[BUTTON_DELETE] = false;
     m_ButtonTexts[BUTTON_MAIN_MENU]->Enable();
-    m_ButtonEnabled[BUTTON_MAIN_MENU] = 1;
+    m_ButtonEnabled[BUTTON_MAIN_MENU] = true;
     m_ButtonTexts[BUTTON_RESUME]->Enable();
-    m_ButtonEnabled[BUTTON_RESUME] = 1;
+    m_ButtonEnabled[BUTTON_RESUME] = true;
 }
 
 // Queue the character before closing the window that holds the row.
@@ -1065,15 +1065,15 @@ void CNNLoadSave::Update()
     }
 
     // Main menu confirmed: USER_EXIT_GAME, then close.
-    if (m_ExitToMainMenu == 0)
+    if (!m_ExitToMainMenu)
         return;
-    m_ExitToMainMenu = 0;
+    m_ExitToMainMenu = false;
     HUDPostCommand(USER_EXIT_GAME, 0);
     ResumeAndDelete();
 }
 
 // Retail: 0x00488970
-void OpenNNLoadSave(int mode)
+void OpenNNLoadSave(NNLoadSaveMode mode)
 {
     if (Win3DFindByClassName("NN_LoadSave") != nullptr)
         return;

@@ -31,11 +31,12 @@ struct NNLoadSaveEntry
     std::wstring Name;                  // NNLoadSaveEntryText(Info)
 };
 
-// The window's mode, the int the factory payload points at. NN_LOAD_SAVE_MODE_STORY_STAR is a
+// The window's mode, the value the factory payload points at. NN_LOAD_SAVE_MODE_STORY_STAR is a
 // load with no way back (from the story star): Delete, Resume and the close box are hidden and
 // USER_CANCEL is ignored.
-enum
+enum NNLoadSaveMode : int
 {
+    NN_LOAD_SAVE_MODE_NONE = 0, // before Create
     NN_LOAD_SAVE_MODE_LOAD = 1,
     NN_LOAD_SAVE_MODE_SAVE = 2,
     NN_LOAD_SAVE_MODE_STORY_STAR = 3,
@@ -43,7 +44,7 @@ enum
 
 // CNNLoadSave::m_ConfirmMode: which question the confirm dialog is asking (the answer comes back
 // through WIN_MSG_CONFIRM_ANSWER).
-enum LoadSaveConfirm
+enum LoadSaveConfirm : int
 {
     LOAD_SAVE_CONFIRM_NONE = 0,
     LOAD_SAVE_CONFIRM_DELETE = 1,      // "Delete <name>?"
@@ -100,15 +101,15 @@ private:
 
     // The software-cursor draw flag saved when the window opened.
     bool m_CursorDrawFlag;
-    int m_Mode;
-    // The question the open confirm dialog asks (LoadSaveConfirm).
-    int m_ConfirmMode;
+    NNLoadSaveMode m_Mode;
+    // The question the open confirm dialog asks.
+    LoadSaveConfirm m_ConfirmMode;
     // Main menu confirmed: Update posts USER_EXIT_GAME and closes the window.
-    unsigned char m_ExitToMainMenu;
+    bool m_ExitToMainMenu;
     // USER_ENTER saves only when set; Draw sets it once m_ListRefreshed is.
-    unsigned char m_SaveAllowed;
+    bool m_SaveAllowed;
     // The list has been refilled since the last save.
-    unsigned char m_ListRefreshed;
+    bool m_ListRefreshed;
     std::vector<NNLoadSaveEntry> m_Entries;
     // IDS_SAVE_LOWERCASE, the prefix of generated save names.
     std::wstring m_SaveNamePrefix;
@@ -122,7 +123,7 @@ private:
     CWinControl* m_Title;
     CNNButtonControl* m_Buttons[BUTTON_COUNT];
     CNNTextControl* m_ButtonTexts[BUTTON_COUNT];
-    unsigned char m_ButtonEnabled[BUTTON_COUNT];
+    bool m_ButtonEnabled[BUTTON_COUNT];
     CUIListBoxBase m_NameList;
     float m_NameListOffset[3];
     CUIListBoxBase m_TimeList;
@@ -149,7 +150,7 @@ private:
 
 // Unless an NN_LoadSave exists, builds one with mode as its payload, places it at {0, 0, 0}
 // (WIN_PROP_PLACE_AT_OFFSET) and captures the mouse.
-void OpenNNLoadSave(int mode);
+void OpenNNLoadSave(NNLoadSaveMode mode);
 
 // Fit both columns after filling the list, before the first draw.
 void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float depth);

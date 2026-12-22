@@ -31,7 +31,7 @@ struct PerfOption;
 
 // CNNPreferences::m_CurPage / m_ReqPage. PREF_PAGE_CLOSE (the close button or main menu
 // button) and PREF_PAGE_ESCAPE only ever occur as the requested page.
-enum PrefPage
+enum PrefPage : int
 {
     PREF_PAGE_KEY_MAP = 0,
     PREF_PAGE_INTERFACE = 1,  // m_InterfaceOptions
@@ -47,7 +47,7 @@ constexpr int PREF_KEY_ROWS = 13;
 constexpr int PREF_KEY_SEPARATORS = PREF_KEY_ROWS + 1;
 constexpr int PREF_OPTION_ROWS = 14;
 
-// One optlist.ini row; LoadOptList initialises every int to -1 and every byte to 0.
+// One optlist.ini row; LoadOptList initialises every int to -1 and every flag to false.
 struct PrefOption
 {
     int ID;                 // ids of the caption, also the option's key
@@ -55,16 +55,16 @@ struct PrefOption
     int DefaultValue;            // -1: none
     int Minimum;
     int Maximum;
-    unsigned char Slider;  // slider (else toggle)
-    unsigned char DisabledInGame;
-    unsigned char Header;  // caption only
+    bool Slider;           // slider (else toggle)
+    bool DisabledInGame;
+    bool Header;           // caption only
 
     // One optlist.ini "option" line into the row; seed also seeds the matching perf option.
     void ParseLine(INIReader& reader, bool seed);
 };
 
 // KeyRow::BindingKind.
-enum KeyBindingKind
+enum KeyBindingKind : int
 {
     KEY_BINDING_NONE = 0,           // no command
     KEY_BINDING_PRIMARY_ONLY = 1,
@@ -80,8 +80,8 @@ struct KeyRow
     int NameIDs;
     int InfoIDs;
     unsigned CommandID;
-    int BindingKind;      // KeyBindingKind
-    unsigned char Editable;
+    KeyBindingKind BindingKind;
+    bool Editable;
 };
 
 // One entry of m_Modes: the resolutions at 16 bpp, then at 32.
@@ -116,18 +116,18 @@ public:
     // The machine-score seeding of the graphics defaults.
     static bool SeedGraphicsDefaults();
 
-    bool IsClosed() const { return m_Closed != 0; }
+    bool IsClosed() const { return m_Closed; }
 
 private:
     // The key list's command groups (keylist.ini group_num 0 to 2), one tab each.
     static constexpr int KEY_GROUP_COUNT = 3;
 
     // The unused members of the original are left out, as noted below.
-    unsigned char m_Closed;
-    unsigned char m_InGame;
-    unsigned char m_SeedMode;
+    bool m_Closed;
+    bool m_InGame;
+    bool m_SeedMode;
     int m_SelWidth;
-    unsigned char m_SelColor32;      // the chosen mode is 32-bit colour
+    bool m_SelColor32;               // the chosen mode is 32-bit colour
     CWinControl* m_BigBox;             // "big box" (main menu only)
     // The original has two pointers here that nothing writes or reads.
     CNNTextControl* m_Title;           // "Screen Title"
@@ -178,41 +178,41 @@ private:
     CNNTextControl* m_DefaultsText;
     float m_Snapshot[PREF_OPTION_ROWS];
     CRichTextWin* m_CreditsText;
-    int m_CurPage;
-    int m_ReqPage;
+    PrefPage m_CurPage;
+    PrefPage m_ReqPage;
     std::vector<KeyRow> m_KeyGroups[KEY_GROUP_COUNT];
     int m_GroupNameIDs[KEY_GROUP_COUNT];
     int m_CurGroup;
     double m_Anim;                    // -2.0 from Create
-    unsigned char m_Dirty;
-    unsigned char m_Creating;
-    unsigned char m_ConfirmMode;     // the "apply changes?" dialog
+    bool m_Dirty;
+    bool m_Creating;
+    bool m_ConfirmMode;              // the "apply changes?" dialog
     bool m_CursorDrawFlag;            // restored on closing the in-game window
-    unsigned char m_KeyCapture;
-    unsigned char m_VideoConfirm;
+    bool m_KeyCapture;
+    bool m_VideoConfirm;
     KeyRow m_CaptureRow;
-    unsigned char m_CaptureAlt;
-    unsigned char m_ConflictAlt;
-    unsigned char m_Conflict;
+    bool m_CaptureAlt;
+    bool m_ConflictAlt;
+    bool m_Conflict;
     int m_ConflictRow;
     int m_ConflictCategory;
     unsigned m_ConflictCommand;
     double m_FlipAngle;
     double m_FlipSpeed;
-    unsigned char m_Flipping;
-    unsigned char m_FlipHalf;
-    unsigned char m_ClosingAnim;
+    bool m_Flipping;
+    bool m_FlipHalf;
+    bool m_ClosingAnim;
     double m_CreditsScroll;
     double m_CreditsSpeed;
     int m_CurWidth;
-    unsigned char m_CurColor32;      // the current mode is 32-bit colour
+    bool m_CurColor32;               // the current mode is 32-bit colour
     double m_ConfirmCountdown;
-    unsigned char m_ApplyingPreset;
+    bool m_ApplyingPreset;
     PrefVideoMode m_Modes[PREF_VIDEO_MODE_COUNT];
-    unsigned char m_ModeAvail[PREF_VIDEO_MODE_COUNT];
+    bool m_ModeAvail[PREF_VIDEO_MODE_COUNT];
     int m_ModeCount;
     int m_CycleIndex[PREF_VIDEO_MODE_COUNT];
-    unsigned char m_BigVram;
+    bool m_BigVram;
     // The heights belonging to m_SelWidth and m_CurWidth. The list can hold two heights of one
     // width (1280x720 and 1280x960), so the page identifies a mode by its width, its height and
     // the 32-bit flag.
@@ -234,7 +234,7 @@ private:
     void HandleSliderChange(CWin3D* source, int value);
     void HandleKeyMapClick(CWin3D* source);
     void HandleOptionClick(CWin3D* source, std::vector<PrefOption> const& options);
-    void RequestPage(int page);
+    void RequestPage(PrefPage page);
 
     void EnterOptionPage(PrefPage page, unsigned titleIDs);
 
@@ -297,7 +297,7 @@ private:
     void ShowDetailPresetRow(int index);
     void RefreshRows(int id);
     void SetSliderOption(int id, int value, int row);
-    bool TryApplyVideoMode(int width, int height, unsigned char color32);
+    bool TryApplyVideoMode(int width, int height, bool color32);
     void SetToggleOption(int id, int value, int row);
     void UpdateDirty(int id, float value);
     void ShowRowTip(int row);
