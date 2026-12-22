@@ -1,6 +1,4 @@
-// The maneuver bar: the four maneuver buttons, the cruise button, and the handler of the
-// maneuver key commands.
-//
+// The maneuver bar and the key commands for flying.
 // The class is declared in HUD_Maneuvers.h.
 //
 // Retail: freelancer.exe, class HUD_Maneuvers.
@@ -53,31 +51,26 @@
 namespace
 {
     // Constants local to this file.
-    // m_TrailDistance: its value after a trail starts, the step of
-    // USER_MANEUVER_TRAIL_CLOSER / USER_MANEUVER_TRAIL_FARTHER and the range they keep it in.
+    // Meters.
     float const DEFAULT_TRAIL_DISTANCE = 100.0f;
     float const TRAIL_DISTANCE_STEP = 20.0f;
     float const MIN_TRAIL_DISTANCE = 20.0f;
     float const MAX_TRAIL_DISTANCE = 2000.0f;
-    // The throttle change of one mouse-wheel notch.
+    // Per notch of the mouse wheel.
     float const THROTTLE_WHEEL_STEP = 0.2f;
-    // The goto maneuver's arrival range on a target, in target radii: fighters and
-    // freighters, gunboats and transports, moons, planets, suns and black holes.
+    // Goto stops this many radii of the target before it.
     float const SMALL_SHIP_ARRIVAL_RADII = 5.0f;
     float const MEDIUM_SHIP_ARRIVAL_RADII = 2.0f;
     float const PLANET_ARRIVAL_RADII = 0.5f;
-    // The goto maneuver's least arrival range on a target, its range on a waypoint and on a
-    // trade lane ring, and its range and distance ahead without a target.
+    // Meters. The last two are for a goto without a target.
     float const MIN_TARGET_ARRIVAL_RANGE = 100.0f;
     float const WAYPOINT_ARRIVAL_RANGE = 100.0f;
     float const TRADE_LANE_ARRIVAL_RANGE = 750.0f;
     float const POINT_ARRIVAL_RANGE = 500.0f;
     float const GOTO_POINT_DISTANCE = 100000.0f;
-    // The distance ahead of the point the face maneuver turns to without a target.
+    // Meters, for a turn without a target.
     float const FACE_POINT_DISTANCE = 10000.0f;
-    // The largest button count a frame mesh exists for.
     int const MAX_FRAME_BUTTON_COUNT = 9;
-    // The distance between two maneuver buttons.
     float const MANEUVER_BUTTON_SPACING = 0.04f;
 
     CHUD_Maneuvers* s_HUDManeuvers = nullptr;
@@ -85,7 +78,6 @@ namespace
     unsigned const MANEUVER_VOICE_CANCELLED = CreateID("cancelled");
     unsigned const MANEUVER_VOICE_TRADE_LANE_DISRUPTED = CreateID("nnvoice_trade_lane_disrupted");
 
-    // The behaviour name -> button command table (four entries).
     HUDNamedValue const MANEUVER_COMMANDS[] = {
         {"Dock", USER_MANEUVER_DOCK},
         {"Goto", USER_MANEUVER_GOTO},
@@ -93,7 +85,6 @@ namespace
         {"FreeFlight", USER_MANEUVER_FREE_FLIGHT},
     };
 
-    // The four buttons' rest offsets.
     float const BUTTON_HOME_OFFSETS[MANEUVER_BUTTON_COUNT][3] = {
         {0.0f, 0.231f, 0.3f},
         {-0.12f, 0.231f, 0.015f},
@@ -101,9 +92,6 @@ namespace
         {-0.03f, 0.231f, 0.015f},
     };
 
-    // The frame mesh indexed by the button count (clamped to 9). Index 0 is never loaded:
-    // UpdateButtons() counts every one of the four buttons, and the constructor leaves
-    // m_FrameButtonCount at 0, which the equality test skips.
     char const* const FRAME_MESHES[MAX_FRAME_BUTTON_COUNT + 1] = {
         nullptr,
         "Interface\\HUD\\HUD_maneuverbox2.cmp",
@@ -117,19 +105,15 @@ namespace
         "Interface\\HUD\\HUD_maneuverbox9.cmp",
     };
 
-    // The tab mesh UpdateTabAndCruise() puts back.
     char const* const TAB_MESH = "Interface\\Baseside\\CITY_maneuvertab1.cmp";
 
-    // The second id of the formation request.
     unsigned const FORMATION_REQUEST_SECOND_ID = 0;
 
-    // The NN voice queue (NNMessaging.cpp).
     void QueueManeuverVoice(unsigned voiceID)
     {
         NNVoiceEnqueue(voiceID, false);
     }
 
-    // The IDirectiveInfo {kind, DIR_PRI_NONE, behaviorID} RequestManeuver() builds.
     IDirectiveInfo MakeDirectiveInfo(DirectiveInfoKind kind, int behaviorID)
     {
         IDirectiveInfo info;
@@ -139,7 +123,6 @@ namespace
         return info;
     }
 
-    // The ship's orientation's third column scaled by scale, plus its position.
     void PointAlongShipZ(CShip const* ship, float scale, Vector* out)
     {
         float const cx = ship->GetOrientation().e[0][2];
@@ -151,10 +134,7 @@ namespace
         out->z = (float)((double)cz * scale + ship->GetPosition().z);
     }
 
-    // The box transform the three hover tests share: identity with a zero position; a bound
-    // instance supplies its whole transform, otherwise the position is Placement.translation +
-    // Offset; then the hit offset is added. Unlike CWinControl::HitTest() there is no
-    // orientation reset.
+    // Where the hit box of a control is, for a control with a mesh with the rotation of the mesh.
     void ControlBoxTransform(CWinControl* control, Transform* outXform)
     {
         TransformSetIdentity(*outXform);
@@ -175,14 +155,12 @@ namespace
         outXform->translation.z = outXform->translation.z + control->GetHitOffset().z;
     }
 
-    // The player IObjRW's ship, or null.
     CShip* PlayerShip(IObjRW* player)
     {
         return HUDShipOfObjRw(player);
     }
 
-    // Whether a strafe key of the side axis and one of the up axis held together strafe
-    // diagonally ([Controls] diagonal_strafe).
+    // Two strafe keys of different axes together strafe diagonally.
     bool s_DiagonalStrafe = true;
 
     const DecompExtended::Key MANEUVER_KEYS[] = {
@@ -196,8 +174,7 @@ namespace
 
     DecompExtended::Registration s_ManeuverKeysRegistration(MANEUVER_KEYS);
 
-    // The strafe direction of one axis: the key just pressed when it belongs to the axis, else
-    // the first of the axis' two keys still held (a key just released does not count).
+    // The direction on the axis with these two keys. STRAFE_NONE when neither is held.
     StrafeDir HeldStrafeOnAxis(unsigned msgID, bool keyDown, unsigned firstKey, unsigned secondKey)
     {
         if (msgID == firstKey || msgID == secondKey)
@@ -216,7 +193,6 @@ namespace
         return STRAFE_NONE;
     }
 
-    // The strafe direction of the held strafe keys of both axes, diagonal when both have one.
     StrafeDir HeldDiagonalStrafe(unsigned msgID, bool keyDown)
     {
         StrafeDir const side = HeldStrafeOnAxis(msgID, keyDown, USER_MANEUVER_SLIDE_EVADE_LEFT,
@@ -232,7 +208,6 @@ namespace
         return (side == STRAFE_LEFT) ? STRAFE_LEFT_DOWN : STRAFE_RIGHT_DOWN;
     }
 
-    // The direction of the first strafe key still held.
     StrafeDir FirstHeldStrafe()
     {
         if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_LEFT))
@@ -246,13 +221,12 @@ namespace
         return STRAFE_NONE;
     }
 
-    // The distance at which the goto maneuver has arrived at target.
+    // Meters.
     float TargetArrivalRange(IObjRW* target)
     {
         float radius = 0.0f;
         Vector center;
         target->GetPhysicalRadius(radius, center);
-        // GetType()'s result is not tested; the type word starts at 0 and is read either way.
         unsigned type = 0;
         target->GetType(type);
         if (type == OBJ_WAYPOINT)
@@ -273,7 +247,8 @@ namespace
     }
 } // namespace
 
-// Search this entry and the following entries. A miss leaves the output unchanged.
+// Looks through count entries, upper and lower case are equal. outValue keeps its value when
+// nothing is found.
 // Retail: 0x004d9ca0
 bool HUDNamedValue::Lookup(char const* key, int* outValue, unsigned count) const
 {
@@ -303,21 +278,17 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         if (!reader.IsValue("maneuver"))
             continue;
 
-        // The panel (Create(), OnEvent(), the click handler, UpdateButtons(),
-        // UpdateTabAndCruise()) addresses exactly four buttons and four maneuvers, so the first
-        // four lines are stored and further ones ignored. The original stores every line, and
-        // UpdateButtons() reads m_Buttons[4] past the array for a fifth.
+        // The bar has four buttons. More lines are ignored.
         if (m_Maneuvers.size() >= MANEUVER_BUTTON_COUNT)
             continue;
 
-        // A zeroed local is appended; the rest is written on the new element.
         HUDManeuver const local = {};
         m_Maneuvers.push_back(local);
         HUDManeuver& maneuver = m_Maneuvers.back();
 
         maneuver.Name = reader.GetValueString(0);
         maneuver.ToolTipIDs = (int)reader.GetValueFloat(1);
-        // Value 2 (an ids) is read and not kept: a missing value is still reported.
+        // The third value (an ids) is not used.
         reader.GetValueFloat(2);
         maneuver.Mesh = reader.GetValueString(3);
 
@@ -329,13 +300,11 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         maneuver.BehaviorID = BehaviorTypes::GetBehaviorID(maneuver.Name.Data);
         maneuver.GrayMesh = reader.GetValueString(4);
 
-        // The first lookup loads the button montage.
         maneuver.MontageTile = FindButtonMontageTile(std::string(maneuver.Mesh.Data));
         maneuver.GrayMontageTile = FindButtonMontageTile(std::string(maneuver.GrayMesh.Data));
     }
 
-    // Fewer than four lines: the missing buttons get an empty maneuver of no behaviour, which the
-    // panel shows as unavailable.
+    // Missing lines give buttons that cannot be used.
     if (m_Maneuvers.size() < MANEUVER_BUTTON_COUNT)
     {
         g_Fdump(FDUMP_WARNING,
@@ -354,7 +323,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     CWin3D::SetName("HUD_Maneuvers");
     ClassName = "HUD_Maneuvers";
     m_FormationState = FORMATION_STATE_IDLE;
-    m_FrameButtonCount = 0;                      // Create left 9 here
+    m_FrameButtonCount = 0;                      // no frame mesh is chosen yet
     m_ThrottleRate = 0.0f;
     m_TrailDistance = DEFAULT_TRAIL_DISTANCE;
     m_TabMeshReset = true;
@@ -363,7 +332,6 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
 // Retail: 0x004d7a70
 CHUD_Maneuvers::~CHUD_Maneuvers()
 {
-    // Then the member and base destructors.
     s_HUDManeuvers = nullptr;
 }
 
@@ -379,7 +347,6 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     m_FrameButtonCount = MAX_FRAME_BUTTON_COUNT;
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
-    // The first four elements (the constructor fills the vector to four).
     Vector const buttonHalf = {0.014f, 0.014f, 0.0f};
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
@@ -410,7 +377,6 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
                                          &buttonHalf, IDS_TIP_CRUISE, NO_TOOL_TIP, USER_CRUISE);
     m_CruiseButton->Hide();
 
-    // Registered in this order.
     unsigned const commands[] = {
         USER_MANEUVER_TRAIL, USER_MANEUVER_EVADE, USER_MANEUVER_DOCK, USER_MANEUVER_GOTO,
         USER_MANEUVER_FACE, USER_MANEUVER_ENGINEKILL, USER_MANEUVER_BRAKE_REVERSE,
@@ -429,18 +395,16 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Process brake and strafe releases even while the UI blocks other flight commands.
+// Released brake and strafe keys also count while the interface has the mouse.
 // Retail: 0x004d7f60
 bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 {
-    // Brake key up.
     if (msgID == USER_MANEUVER_BRAKE_REVERSE && !HUDCommandRecord()->KeyDown)
     {
         SetPlayerBrakeReverse(false);
         return true;
     }
 
-    // With the pick blocked or the letterbox up only the strafe key-ups get through.
     if (HUDIsMousePickBlocked() || IsLetterboxVisible())
     {
         if (msgID != USER_MANEUVER_SLIDE_EVADE_LEFT && msgID != USER_MANEUVER_SLIDE_EVADE_RIGHT &&
@@ -463,7 +427,6 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     switch (msgID)
     {
     case USER_MANEUVER_TRAIL_CLOSER:
-        // Trail closer.
         if (current == BEHAVIOR_TRAIL)
         {
             m_TrailDistance = std::max<float>(m_TrailDistance - TRAIL_DISTANCE_STEP, MIN_TRAIL_DISTANCE);
@@ -472,7 +435,6 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         return true;
 
     case USER_MANEUVER_TRAIL_FARTHER:
-        // Trail farther; clamped only when above MAX_TRAIL_DISTANCE.
         if (current == BEHAVIOR_TRAIL)
         {
             m_TrailDistance = std::min<float>(m_TrailDistance + TRAIL_DISTANCE_STEP, MAX_TRAIL_DISTANCE);
@@ -488,14 +450,12 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     case USER_MANEUVER_SLIDE_EVADE_RIGHT:
     case USER_MANEUVER_SLIDE_EVADE_UP:
     case USER_MANEUVER_SLIDE_EVADE_DOWN:
-        // With diagonal_strafe the held keys of both axes combine.
         if (s_DiagonalStrafe)
         {
             SetPlayerStrafeBurst(HeldDiagonalStrafe(msgID, HUDCommandRecord()->KeyDown));
             return true;
         }
-        // Key down -- the direction of the key; key up -- the first strafe key still held,
-        // else none.
+        // After a release another strafe key can still be held.
         if (HUDCommandRecord()->KeyDown)
         {
             SetPlayerStrafeBurst((StrafeDir)(msgID - USER_MANEUVER_SLIDE_EVADE));
@@ -516,7 +476,6 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         return true;
 
     case USER_MANEUVER_BRAKE_REVERSE:
-        // Key up was handled above; the record is read again here.
         if (!HUDCommandRecord()->KeyDown)
         {
             SetPlayerBrakeReverse(false);
@@ -537,7 +496,6 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 
     case USER_WHEEL:
     {
-        // The mouse wheel steps the throttle by 0.2.
         int const wheel = GetClientMouseWheel();
         if (wheel < 0)
         {
@@ -560,7 +518,6 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     case USER_MANEUVER_STRAFE:
     case USER_MANEUVER_FREE_FLIGHT:
     {
-        // The first of the first four maneuvers whose command this is.
         HUDManeuver* const first = m_Maneuvers.data();
         for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
         {
@@ -574,13 +531,13 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     }
 
     default:
-        // Includes USER_MANEUVER_SLIDE_EVADE: registered by Create() but not handled.
+        // USER_MANEUVER_SLIDE_EVADE has no effect.
         return false;
     }
 }
 
-// The cancel key: leave the turret view, or else put the ship back to free flight and end cruise.
-// False when the key is not for this panel or the free-flight directive is refused.
+// Leaves the turret view, or else stops the maneuver and the cruise. False when a panel is open
+// or the ship cannot fly freely.
 bool CHUD_Maneuvers::CancelManeuver()
 {
     if (NNMainButtonHasActivePanel())
@@ -613,8 +570,8 @@ bool CHUD_Maneuvers::CancelManeuver()
     return true;
 }
 
-// Apply an accepted formation request without sending another request. Returning false
-// lets the ship clear the pending callback.
+// The answer to the request for a formation. False in every case, so that the ship forgets this
+// callback.
 // Retail: 0x004d9410
 bool CHUD_Maneuvers::OnResult(RequestEventType requestType, int response, int)
 {
@@ -643,18 +600,16 @@ void CHUD_Maneuvers::UpdateInactive()
         !IsLetterboxVisible())
     {
         SetHiddenWithChildren(false);
-        // The buttons are set up before the panel is first drawn; otherwise it shows a few
-        // frames unset after an undock.
+        // Otherwise the first frames after an undock show wrong buttons.
         UpdateButtons();
     }
     CWin3D::UpdateInactive();
 }
 
-// Apply held throttle input before deciding whether the bar is visible.
+// A held throttle key also works while the bar is hidden.
 // Retail: 0x004d85c0
 void CHUD_Maneuvers::Update()
 {
-    // Skipped only when the rate compares equal to 0 (NaN goes on).
     if (!(m_ThrottleRate == 0.0f))
     {
         float const throttle =
@@ -679,14 +634,13 @@ void CHUD_Maneuvers::Draw()
     if (CSpaceApp::IsInitInProgress())
         return;
 
-    // Without the auto-hide option (Applied <= 0.999, or NaN) the bar is drawn as it is.
+    // Without autohide_maneuver_bar the bar is always drawn, otherwise only under the mouse.
     if (!(FindPerfOption("autohide_maneuver_bar")->Applied > 0.999))
     {
         CWinControl::Draw();
         return;
     }
 
-    // Otherwise only while the mouse ray is over the frame or the tab.
     Transform xform;
     Vector ray;
     ControlBoxTransform(m_Frame, &xform);
@@ -713,7 +667,6 @@ bool CHUD_Maneuvers::HitTest(Vector const* ray)
 // Retail: 0x004d8da0
 intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t)
 {
-    // Only WIN_NOTIFY_CLICK is handled; nothing is forwarded to CWinControl.
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
     IObjRW* const player = GetPlayerObjRW();
@@ -731,8 +684,7 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t)
     return 0;
 }
 
-// Evaluate the buttons in a fixed order, then lay them out in INI order.
-// Unavailable buttons still take up space.
+// Chooses mesh and color of the buttons and places the visible ones next to each other.
 // Retail: 0x004d88f0
 void CHUD_Maneuvers::UpdateButtons()
 {
@@ -751,8 +703,8 @@ void CHUD_Maneuvers::UpdateButtons()
         HUDManeuver* const maneuver = &m_Maneuvers.data()[index];
         int const id = maneuver->BehaviorID;
 
-        // Keep the active maneuver visible. A disrupted lane also keeps its
-        // Dock button so the player can get the disruption warning.
+        // The active maneuver stays available. Dock also stays available at a disrupted trade
+        // lane, so that a click gives the warning.
         bool available = true;
         if ((id == BEHAVIOR_NONE || id == BEHAVIOR_DRASTIC_EVADE) && current != id)
         {
@@ -782,7 +734,6 @@ void CHUD_Maneuvers::UpdateButtons()
                 Vector ray;
                 gray = button->HitTest(Win3DGetMouseRay(&ray));
             }
-            // The montage tile goes straight into the button's MontageTile.
             if (gray && maneuver->GrayMesh.Length != 0)
             {
                 button->SetMesh(maneuver->GrayMesh.Data, nullptr);
@@ -796,7 +747,6 @@ void CHUD_Maneuvers::UpdateButtons()
         }
         else
         {
-            // Shown too, gray, and tinted with param3 = 1.
             button->Show();
             button->SetMesh(maneuver->GrayMesh.Data, nullptr);
             static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->GrayMontageTile;
@@ -806,14 +756,11 @@ void CHUD_Maneuvers::UpdateButtons()
     }
     SetFrameButtonCount(shown);
 
-    // The visible buttons laid out left to right, 0.04 apart, centred (an even count starts
-    // half a step to the right).
+    // Centered.
     float const start = (shown & 1) != 0 ? 0.0f : MANEUVER_BUTTON_SPACING / 2.0f;
     float x = start - (shown / 2) * MANEUVER_BUTTON_SPACING;
     for (int i = 0; i < maneuverCount; ++i)
     {
-        // m_Buttons[] is walked as far as the vector's size (the constructor keeps at most
-        // four lines).
         CWinControl* const button = m_Buttons[i];
         if (!button->HasFlag(WIN3D_VISIBLE))
             continue;
@@ -838,8 +785,7 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
 
     m_Tab->Show();
 
-    // The offset of the button the tab sits under (Goto: button 1, Dock: button 2, anything
-    // else: button 0).
+    // The tab sits at the button of the maneuver.
     CWinControl* anchor = m_Buttons[0];
     if (behaviorID == BEHAVIOR_GOTO)
         anchor = m_Buttons[1];
@@ -859,8 +805,6 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     offset.z = -1.0f;
     m_Tab->SetOwnOffset(offset);
 
-    // The cruise button is shown either way; away from Goto, FreeFlight and Dock it moves left
-    // by 0.032.
     m_CruiseButton->Show();
     if (behaviorID != BEHAVIOR_GOTO && behaviorID != BEHAVIOR_FREE_FLIGHT && behaviorID != BEHAVIOR_DOCK)
         offset.x = offset.x - 0.032f;
@@ -871,8 +815,8 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     m_CruiseButton->SetLit(GetPlayerEngineCruiseActive());
 }
 
-// Apply the local directive and report the maneuver if a target remains.
-// Joining formation first waits for a reply through OnResult.
+// Sends the directive to the ship and the maneuver to the server. A formation is first requested,
+// and starts when OnResult gets the answer.
 // Retail: 0x004d8e20
 bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 {
@@ -889,7 +833,6 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     case BEHAVIOR_NONE:
     case BEHAVIOR_FREE_FLIGHT:
     {
-        // Free flight with no op, then the steering reset.
         IDirectiveInfo const freeFlight = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_FREE_FLIGHT);
         result = behavior->SetCurrentDirective(freeFlight, nullptr);
         ResetPlayerBehaviorDirection();
@@ -898,7 +841,6 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 
     case BEHAVIOR_TRAIL:
     {
-        // Trail the ship's target.
         pub::AI::CDirectiveTrailOp op;
         IObjRW* const target = ship->GetTarget();
         if (target == nullptr)
@@ -911,7 +853,6 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 
     case BEHAVIOR_STRAFE:
     {
-        // Strafe past the target.
         pub::AI::CDirectiveStrafeOp op;
         IObjRW* const target = ship->GetTarget();
         if (target == nullptr)
@@ -923,7 +864,6 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 
     case BEHAVIOR_FACE:
     {
-        // Face the target (FACE_KIND_OBJECT), or a point 10000 ahead (FACE_KIND_POINT).
         pub::AI::CDirectiveFaceOp op;
         IObjRW* const target = ship->GetTarget();
         if (target != nullptr)
@@ -947,7 +887,6 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 
     case BEHAVIOR_GOTO:
     {
-        // Go to the target, or to a point 100000 ahead.
         pub::AI::CDirectiveGotoOp op;
         op.FlyThrough = 0;
         IObjRW* const target = ship->GetTarget();
@@ -973,10 +912,8 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 
     case BEHAVIOR_FORMATION:
     {
-        // Formation.
         if (formationAccepted)
         {
-            // The accepted request -- the op is set, the result is not kept.
             pub::AI::CDirectiveFormationOp op;
             behavior->SetCurrentDirective(info, &op);
             break;
@@ -984,14 +921,12 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
         if (m_FormationState == FORMATION_STATE_REQUESTED)
             break;
 
-        // The answer comes through OnResult().
         RequestFormation(ship, behavior);
         return true;
     }
 
     case BEHAVIOR_DOCK:
     {
-        // Dock with the target.
         pub::AI::CDirectiveDockOp op;
         IObjRW* const target = ship->GetTarget();
         if (target == nullptr)
@@ -1003,18 +938,14 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 
     case BEHAVIOR_CRUISE:
     case BEHAVIOR_LOOT:
-        // The directive with no op.
         result = behavior->SetCurrentDirective(info, nullptr);
         break;
 
     default:
-        // Any other id (BEHAVIOR_EVADE among them, from the corkscrew evade key): no directive,
-        // only the server call.
+        // The others have no directive, only the message to the server.
         break;
     }
 
-    // With a target, IServer::SetManeuver() on the player's connection with
-    // {this panel's object id, the target's id, behaviorID}.
     IObjRW* const target = ship->GetTarget();
     if (target == nullptr)
         return result;
@@ -1027,8 +958,8 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     return result;
 }
 
-// Watch the target (or its formation leader) and ask the player's ship for a formation request
-// (IObjAffect::RequestEvent()). A dock maneuver is cancelled first. Nothing without a target.
+// Asks the formation leader of the target, or the target itself. Nothing happens without a
+// target.
 void CHUD_Maneuvers::RequestFormation(CShip* ship, IBehaviorManager* behavior)
 {
     IObjRW* const target = ship->GetTarget();
@@ -1051,7 +982,7 @@ void CHUD_Maneuvers::RequestFormation(CShip* ship, IBehaviorManager* behavior)
                                             static_cast<IObjAffect::CRequestCB*>(this));
 }
 
-// Buttons and keys share this path. Repeating an active maneuver skips its voice prompt.
+// From a button or a key. The voice is silent when the maneuver is active already.
 // Retail: 0x004d9470
 void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
 {
@@ -1073,7 +1004,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
     int const id = maneuver->BehaviorID;
     if (current == id)
     {
-        // The running maneuver again -- re-sent unless it is none / free flight.
+        // Again with the present target.
         if (current == BEHAVIOR_NONE || current == BEHAVIOR_FREE_FLIGHT)
             return;
         RequestManeuver(id, false);
@@ -1091,18 +1022,16 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         return;
     }
 
-    // Refused -- a dock at a trade-lane ring with its shield down says why.
     if (maneuver->BehaviorID == BEHAVIOR_DOCK && IsTargetTradeLaneDisrupted())
         QueueManeuverVoice(MANEUVER_VOICE_TRADE_LANE_DISRUPTED);
 }
 
-// Choose the frame mesh and resize its hit box. A count of -1 asks for available maneuvers.
+// count is the number of buttons, -1 counts the available maneuvers.
 // Retail: 0x004d95b0
 void CHUD_Maneuvers::SetFrameButtonCount(int count)
 {
     if (count == -1)
     {
-        // Count the maneuvers the manager does not refuse.
         count = 0;
         CShip* const ship = PlayerShip(GetPlayerObjRW());
         if (ship == nullptr)
@@ -1125,7 +1054,7 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
     m_Frame->SetMesh(FRAME_MESHES[m_FrameButtonCount], nullptr);
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
-    // The frame box grows (x1.1, y2.5); this window's own box and hit offset are fixed.
+    // Larger than the mesh, so that the mouse finds the bar more easily.
     m_FrameHalfExtents.y = m_FrameHalfExtents.y * 2.5f;
     HalfExtents.x = 0.174f;
     m_FrameHalfExtents.x = m_FrameHalfExtents.x * 1.1f;
@@ -1149,7 +1078,6 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
     unsigned type = 0;
     if (target->GetType(type) != 0)
         return false;
-    // A trade-lane ring.
     if ((type & OBJ_TRADELANE_RING) == 0)
         return false;
     CObject const* const object = target->Cobject();
@@ -1159,7 +1087,6 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
     float curShield = 0.0f;
     HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(object)), &maxShield,
                              &curShield, nullptr);
-    // True when the shield is at or below zero (or NaN).
     return !(curShield > 0.0f);
 }
 

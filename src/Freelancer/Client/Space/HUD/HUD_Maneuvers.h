@@ -1,15 +1,9 @@
-// CHUD_Maneuvers / [Maneuvers]: the maneuver bar at the top of the screen: four maneuver buttons
-// from hud.ini (FreeFlight, Goto, Dock, Formation), the frame behind them, the tab under the
-// selected one and the cruise button. Also the handler of the maneuver key commands (strafe,
-// brake, cruise, engine kill, throttle, trail distance, cancel).
+// [Maneuvers]: the maneuver bar with four buttons from hud.ini, a tab at the active one and the
+// cruise button. It also handles the key commands for flying.
 //
 // Retail: freelancer.exe, class HUD_Maneuvers.
 
 #pragma once
-
-// The one instance is set by the constructor and cleared by the destructor. Outside this file
-// NNGroupControl.cpp reads it (RequestManeuver(BEHAVIOR_FREE_FLIGHT, false) when the player's
-// behaviour is BEHAVIOR_FORMATION), and one more site passes it to a no-op.
 
 #include "Interface/EventHandler.h"
 #include "HUD.h"
@@ -21,11 +15,9 @@
 #include <vector>
 
 class INIReader;
-struct ButtonMontageTile; // ButtonMontage.h
+struct ButtonMontageTile;
 
-// Lookup() finds the first entry of a {name, value} table whose name is non-null and
-// stricmp-equal to name: *outValue = its value, true; none of the first count entries: false,
-// *outValue untouched.
+// An entry of a table of names.
 struct HUDNamedValue
 {
     char const* Name;
@@ -36,73 +28,59 @@ struct HUDNamedValue
 
 static int const MANEUVER_BUTTON_COUNT = 4;
 
-// One [Maneuvers] "maneuver" line (an element of CHUD_Maneuvers::m_Maneuvers):
-//   maneuver = <behaviour name>, <tooltip ids>, <ids>, <mesh>, <gray mesh>
+// A line of [Maneuvers]: maneuver = <behavior name>, <tooltip ids>, <ids, not used>, <mesh>,
+// <gray mesh>
 struct HUDManeuver
 {
-    FixedString<32> Name;              // value 0
-    FixedString<128> Mesh;             // value 3
-    FixedString<128> GrayMesh;         // value 4 (hovered / selected / unavailable)
-    int ToolTipIDs;                // value 1 -- the button's tooltip
-    // Key command of the button: USER_MANEUVER_DOCK, USER_MANEUVER_GOTO,
-    // USER_MANEUVER_FORMATION or USER_MANEUVER_FREE_FLIGHT; else 0.
+    FixedString<32> Name;
+    FixedString<128> Mesh;
+    FixedString<128> GrayMesh;         // under the mouse, active or not available
+    int ToolTipIDs;
+    // Command of the key for this maneuver, 0 for none.
     int CommandID;
-    int BehaviorID;                // BehaviorTypes::GetBehaviorID(Name)
-    ButtonMontageTile* MontageTile;     // FindButtonMontageTile(Mesh)
-    ButtonMontageTile* GrayMontageTile; // FindButtonMontageTile(GrayMesh)
+    int BehaviorID;
+    ButtonMontageTile* MontageTile;
+    ButtonMontageTile* GrayMontageTile;
 };
 
-// CHUD_Maneuvers::m_FormationState: the player ship's formation request.
+// The request to fly in formation.
 enum FormationRequestState : int
 {
     FORMATION_STATE_IDLE = 0,
-    FORMATION_STATE_REQUESTED = 1,  // sent, no result yet
-    FORMATION_STATE_ANSWERED = 2,   // the result 0 (formation asked again) or -1
-    FORMATION_STATE_REFUSED = 3,    // any other result: the maneuver is dropped
+    FORMATION_STATE_REQUESTED = 1,  // no answer yet
+    FORMATION_STATE_ANSWERED = 2,
+    FORMATION_STATE_REFUSED = 3,    // the maneuver does not start
 };
 
-// retail: HUD_Maneuvers
 class CHUD_Maneuvers : public CHUDItem,
                       public CWinControl,
                       public CEventHandler,
                       public IObjAffect::CRequestCB
 {
 public:
-    // The "maneuver" lines of the reader's section.
     explicit CHUD_Maneuvers(INIReader& reader);
     ~CHUD_Maneuvers() override;
 
-    // CWinControl's hit test, else the tab's box.
     bool HitTest(Vector const* ray) override;
-    // Frame, four buttons, tab, cruise button, the 24 key commands.
     bool Create(CWin3D* newParent, void* data) override;
-    // The throttle ramp, then UpdateButtons() or hide.
     void Update() override;
-    // The show half, then the inactive child walk.
     void UpdateInactive() override;
-    // With "autohide_maneuver_bar" only under the mouse.
     void Draw() override;
-    // WIN_NOTIFY_CLICK (a child button clicked).
     intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     bool OnEvent(unsigned msgID) override;
 
-    // The formation request's answer.
     bool OnResult(RequestEventType requestType, int response, int extra) override;
 
-    // Put the player ship on behaviour behaviorID (a
-    // directive through IBehaviorManager::SetCurrentDirective()) and tell the server
-    // (IServer::SetManeuver()).
+    // Starts a maneuver and tells the server. formationAccepted is true when the leader has
+    // agreed to the formation. False when the ship cannot do it.
     bool RequestManeuver(int behaviorID, bool formationAccepted);
-    // A maneuver button or its key.
     void ActivateManeuver(HUDManeuver* maneuver);
-    // Mesh, colour, selection and position of the four buttons.
     void UpdateButtons();
-    // The tab and the cruise button for behaviorID.
     void UpdateTabAndCruise(int behaviorID);
-    // The frame mesh for count buttons (-1: count them).
+    // -1 counts the available maneuvers.
     void SetFrameButtonCount(int count);
-    // The ship's target is a trade-lane ring whose shield is down. `this` is not read.
+    // The target is a trade lane ring without shield.
     bool IsTargetTradeLaneDisrupted();
 
 private:
@@ -113,21 +91,21 @@ private:
     std::vector<HUDManeuver> m_Maneuvers;
     FormationRequestState m_FormationState;
     BaseWatcher m_FormationTarget;
-    // 100; USER_MANEUVER_TRAIL_CLOSER / USER_MANEUVER_TRAIL_FARTHER keep it in [20, 2000].
+    // Meters.
     float m_TrailDistance;
-    int m_FrameButtonCount;                // SetFrameButtonCount()'s last count
-    CWinControl* m_Frame;                   // "ManeuverFrame"
-    CWinControl* m_Tab;                     // "ManeuverTab"
-    bool m_TabMeshReset;                  // true once the tab carries CITY_maneuvertab1
-    CWinControl* m_CruiseButton;            // "ManeuverCruiseButton"
+    int m_FrameButtonCount;
+    CWinControl* m_Frame;
+    CWinControl* m_Tab;
+    bool m_TabMeshReset;                  // false when the tab needs its mesh again
+    CWinControl* m_CruiseButton;
     Vector m_FrameHalfExtents;
     Vector m_TabHalfExtents;
-    float m_ThrottleRate;                  // USER_INC_THROTTLE / USER_DEC_THROTTLE: +1 / -1 / 0
+    float m_ThrottleRate;                  // change per second: 1, -1 or 0
 
 private:
     CHUD_Maneuvers(CHUD_Maneuvers const&) = delete;
     CHUD_Maneuvers& operator=(CHUD_Maneuvers const&) = delete;
 };
 
-// The live CHUD_Maneuvers, or null.
+// Null when there is none.
 CHUD_Maneuvers* GetHUDManeuvers();

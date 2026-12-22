@@ -1,12 +1,8 @@
-// CHUD_DamageIndicator / [DamageIndicator]: four copies of interface\hud\HUD_damagebottom.3db,
-// turned 180 / 0 / -90 / 90 degrees about Z, that flash on the side of the screen a hit came
-// from and fade over 0.7 s.
+// [DamageIndicator]: four arrows that flash at the side of the screen that a hit comes from.
 //
 // Retail: freelancer.exe, Client\Space\HUD_DamageIndicator.cpp.
 
 #pragma once
-
-// The one instance is set by the constructor and cleared by the destructor.
 
 #include "Common/Graphics/MeshHolder.h"
 #include "HUD.h"
@@ -15,49 +11,39 @@
 class INIReader;
 class Vector;
 
-// One arrow: the HUD mesh holder and its flash timer.
+// One arrow.
 struct HUDDamageIndicatorPart
 {
-    // The holder, the mesh (FDUMP when no instance came of it), then the instance's matrix: a
-    // rotation of degrees about Z at (0, 0, -1).
+    // Turns the mesh by degrees around the view axis.
     HUDDamageIndicatorPart(char const* path, float degrees);
     ~HUDDamageIndicatorPart();
 
     CClientMeshHolder Holder;
-    float Flash;               // 0..1; +0.7 (or +0.35) per hit, -dt per frame
+    float Flash;               // 0 to 1, counts down in seconds.
 
 private:
     HUDDamageIndicatorPart(HUDDamageIndicatorPart const&) = delete;
     HUDDamageIndicatorPart& operator=(HUDDamageIndicatorPart const&) = delete;
 };
 
-class CHUD_DamageIndicator : public CHUDItem, public CWinControl  // retail: HUD_DamageIndicator
+class CHUD_DamageIndicator : public CHUDItem, public CWinControl
 {
 public:
-    // The reader is not read.
     explicit CHUD_DamageIndicator(INIReader& reader);
     ~CHUD_DamageIndicator() override;
 
-    // SetOffset(0, 0, -1), SetPosition(), CWin3D::Create().
     bool Create(CWin3D* newParent, void* data) override;
-    // Show while the cursor is drawn and there is a player, fade the four timers by the frame
-    // time, CWin3D's child walk.
     void Update() override;
-    // The show half, the fade, the inactive child walk.
     void UpdateInactive() override;
-    // Draw each arrow whose timer is above zero.
     void Draw() override;
 
-    // A hit whose source is worldPos: into the player ship's
-    // frame, turned by pi/8 about Z, and +0.7 on the quadrant's arrow.
+    // worldPos is the source of the hit.
     void FlashFromPosition(Vector const* worldPos);
-    // FlashTowards(origin + direction * -1000).
+    // A hit with this direction.
     void FlashAlongRay(Vector const* origin, Vector const* direction);
-    // FlashTowards(point); the second argument is not read.
+    // radius is not used.
     void FlashTowardsPoint(Vector const* point, float radius);
-    // point in the frame of the ship's physical centre pushed
-    // back by its radius: a hit from straight ahead (|z| above |x| and |y|, z >= 0) adds 0.35 to
-    // all four arrows first; then +0.7 on the quadrant's arrow as in FlashFromPosition().
+    // point is the source of the hit. A hit from the front flashes all four arrows.
     void FlashTowards(Vector const* point);
 
 private:
@@ -71,5 +57,5 @@ private:
     CHUD_DamageIndicator& operator=(CHUD_DamageIndicator const&) = delete;
 };
 
-// The live CHUD_DamageIndicator, or null.
+// Null when there is none.
 CHUD_DamageIndicator* GetHUDDamageIndicator();

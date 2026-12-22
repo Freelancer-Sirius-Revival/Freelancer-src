@@ -1,5 +1,4 @@
-// Declarations of the gauge window (CHUD_Core) and the shield hit point helper it shares with
-// other HUD elements.
+// [Core]: the gauges under the crosshair.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Core.cpp.
 
@@ -16,55 +15,37 @@ class INIReader;
 
 class CNNTextControl;
 
-// -------------------------------------------------------------------------------------------
-// The shield hit points of a CEqObj.
-//
-// *outMax = *outCur = 0. The object whose id is CreateID("Ku07_02") has no shield read at all.
-// Otherwise, for every CEShield of the equipment manager:
-//   cap = GetMaxHitPoints(); floor = GetOfflineThreshold() * cap truncated to an integer;
-//   *outMax += max(cap - floor, 0)                 (a NaN difference is added as it is)
-//   IsActive() and outAnyActive -> *outAnyActive = true
-//   IsFunctioning() -> *outCur += max(GetHitPoints() - floor, 0)
-// outAnyActive may be null (CHUD_Core passes null); the other two may not.
-// -------------------------------------------------------------------------------------------
+// Shield hit points above the point where the shield goes offline, and their maximum, for all
+// shields of object. outAnyActive may be null. It is only set to true, never to false.
 void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive);
 
-// The one CHUDTarget (the target panel). Its constructor and destructor in HUDTarget.cpp set
-// and clear it.
+// Set by the constructor of CHUDTarget. Null when there is no panel.
 extern CHUDTarget* g_HUDTargetPanel;
 
-// -------------------------------------------------------------------------------------------
-// CHUD_Core / [Core]: the gauge window under the crosshair: the power / shield / hull chip bars
-// and the speed and thrust read-outs. CHUDItem::Render() is not overridden: the window draws
-// from the Win3D pass.
-// -------------------------------------------------------------------------------------------
-
-class CHUD_Core : public CHUDItem, public CWinControl, public CEventHandler  // retail: HUD_Core
+class CHUD_Core : public CHUDItem, public CWinControl, public CEventHandler
 {
 public:
-    // The reader is not read.
     explicit CHUD_Core(INIReader& reader);
     ~CHUD_Core() override;
 
-    // Build the gauge window's controls.
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
 
-    // USER_MINIMIZE_HUD toggles the status and target panels (see .cpp).
+    // USER_MINIMIZE_HUD opens or closes the status panel and the target panel.
     bool OnEvent(unsigned msgID) override;
 
-    // One row of up to 16 chips at design height designY, filled to ratio. `this` is not read.
+    // Up to 16 chips. designY is a line of a 768-line display.
     void DrawBars(float designY, unsigned long color, float ratio);
 
 private:
-    CWinControl* m_HealthBar;     // "HealthBar"
-    CWinControl* m_ShieldBar;     // "ShieldBar"
-    CWinControl* m_PowerBar;      // "PowerBar"
-    CNNTextControl* m_VelocityText; // "VelocityText"
-    CNNTextControl* m_ThrustText; // "ThrustText"
-    int m_LastVelocity;          // the speed last shown
-    int m_LastThrust;            // the thrust percentage last shown
-    CWinControl* m_NumberBoxes;   // "Background2"
+    CWinControl* m_HealthBar;
+    CWinControl* m_ShieldBar;
+    CWinControl* m_PowerBar;
+    CNNTextControl* m_VelocityText;
+    CNNTextControl* m_ThrustText;
+    int m_LastVelocity;          // -999: none shown yet
+    int m_LastThrust;            // in percent, -1: none shown yet
+    CWinControl* m_NumberBoxes;
 
 private:
     CHUD_Core(CHUD_Core const&) = delete;

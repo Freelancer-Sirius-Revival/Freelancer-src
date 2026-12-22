@@ -1,6 +1,4 @@
-// The cruise progress element: the cruise-engine charge caption under the crosshair.
-//
-// The class is declared in HUD_CruiseProgress.h.
+// The text under the crosshair while the cruise engine charges.
 //
 // Retail: freelancer.exe, class HUD_CruiseProgress.
 
@@ -24,7 +22,6 @@
 #include <stdint.h>
 #include <wchar.h>
 
-// The key of this file.
 namespace
 {
     bool s_ShowChargeText = true;
@@ -44,7 +41,6 @@ CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*reader*/)
     : m_CruiseProgressText(nullptr)
     , m_Charging(false)
 {
-    // Create(nullptr, nullptr) is a direct (non-virtual) call.
     m_ChargingCaption[0] = 0;
     m_CountdownCaption[0] = 0;
     Create(nullptr, nullptr);
@@ -56,7 +52,6 @@ CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*reader*/)
 // Retail: 0x004d5d40
 CHUD_CruiseProgress::~CHUD_CruiseProgress()
 {
-    // Only the base destructors.
 }
 
 // Retail: 0x004d5db0
@@ -67,8 +62,6 @@ bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
                                              0.485f, 0.04f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
                                              NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    // The label's FontString goes multi-line (and its layout is dropped) unless it already
-    // is.
     FontString* const text = m_CruiseProgressText->GetFontString();
     text->EnableMultiLine();
 
@@ -105,8 +98,7 @@ void CHUD_CruiseProgress::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
-// Show disrupted cruise as seconds remaining, then switch to percent charged.
-// The first charging frame invalidates the cached text.
+// Shows the seconds until the charging starts after a disruption, then the percentage.
 // Retail: 0x004d5eb0
 void CHUD_CruiseProgress::Draw()
 {
@@ -147,14 +139,12 @@ void CHUD_CruiseProgress::Draw()
         return;
     }
 
-    // No cruise (or no charge text) -- the latch drops, nothing is drawn.
     if (!s_ShowChargeText || !engine->IsCruiseEngaged())
     {
         m_Charging = false;
         return;
     }
 
-    // Leaves only on an exactly-zero charge time (a NaN one goes on).
     float const chargeTime = engine->EngineArch()->CruiseChargeTime;
     if (chargeTime == 0.0f)
     {
@@ -168,28 +158,23 @@ void CHUD_CruiseProgress::Draw()
 
     if (ratio < 0.0f)
     {
-        // The countdown before the charge starts.
         m_Charging = false;
         text->SetCachedDraw(false, false);
         text->SetColourOverride(g_NNPaletteRed, true);
         int const seconds = (int)ceilf(-elapsed);
-        // No trailing '%': the current CRT rejects an unterminated conversion through the
-        // invalid-parameter handler. The original's L"%s - %d%" printed nothing for it.
+        // No '%' at the end: the CRT rejects an incomplete conversion.
         swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d", m_CountdownCaption, seconds);
         text->SetText(line);
         text->Draw();
         return;
     }
 
-    // 1.0 or more (or NaN) draws nothing.
     if (!(ratio < 1.0f))
         return;
 
-    // The charge percentage.
     text->SetCachedDraw(true, !m_Charging);
     m_Charging = true;
     text->SetColourOverride(g_NNPaletteCyan, true);
-    // Rounded to the nearest percent: x100, +0.5, truncated.
     int const percent = (int)(ratio * 100.0 + 0.5);
     swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d%%", m_ChargingCaption, percent);
     text->SetText(line);

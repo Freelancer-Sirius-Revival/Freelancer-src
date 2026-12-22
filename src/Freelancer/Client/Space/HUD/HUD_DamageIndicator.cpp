@@ -1,6 +1,4 @@
-// The damage indicator element: four edge sprites that flash on the side of the screen a hit
-// came from.
-//
+// Four arrows that flash at the side of the screen that a hit comes from.
 // The class is declared in HUD_DamageIndicator.h.
 //
 // Retail: freelancer.exe, Client\Space\HUD_DamageIndicator.cpp.
@@ -32,13 +30,10 @@
 // Helpers local to this file.
 namespace
 {
-    // The live indicator.
     CHUD_DamageIndicator* s_HUDDamageIndicator = nullptr;
 
     char const DAMAGE_BOTTOM_MESH[] = "interface\\hud\\HUD_damagebottom.3db";
 
-    // The keys of [DamageIndicator]. s_FlashSeconds is both the flash a hit adds and Draw()'s
-    // divisor.
     float s_FlashSeconds = 0.7f;
     float s_MaxAlpha = 0.8f;
 
@@ -56,7 +51,7 @@ namespace
 
     DecompExtended::Registration s_DamageIndicatorKeysRegistration(DAMAGE_INDICATOR_KEYS);
 
-    float const FLASH_AHEAD = 0.35f;    // FlashTowards()' straight-ahead bonus
+    float const FLASH_AHEAD = 0.35f;
     float const FLASH_MAX = 1.0f;
     float const QUADRANT_TURN = PI_FLOAT / 8.0f;
 
@@ -65,8 +60,6 @@ namespace
         flash = std::min<float>(flash + amount, FLASH_MAX);
     }
 
-    // The fade step of Update() / UpdateInactive(): above zero it loses the frame time,
-    // otherwise it is set to 0.
     void FadeFlash(float& flash, double frameTime)
     {
         if (flash > 0.0f)
@@ -79,8 +72,7 @@ namespace
         }
     }
 
-    // Draw's alpha for one arrow: Flash / s_FlashSeconds (0.7) when above zero, capped at
-    // s_MaxAlpha (0.8). False when the arrow is not drawn (zero or negative).
+    // False when the arrow is not visible.
     bool FlashAlpha(float flash, float* outAlpha)
     {
         if (!(flash > 0.0f))
@@ -91,8 +83,6 @@ namespace
         return true;
     }
 
-    // The tint and draw tail shared by all four arrows: the colour into the holder, then the
-    // instance drawn with the Win3D camera.
     void DrawPart(HUDDamageIndicatorPart& part, ColorRGBA8 const& colour)
     {
         part.Holder.SetColor(colour);
@@ -100,7 +90,6 @@ namespace
                                nullptr);
     }
 
-    // g_NNPaletteRed's red, green and blue with the alpha.
     ColorRGBA8 ArrowColour(float alpha)
     {
         ColorRGBA8 colour = g_NNPaletteRed;
@@ -113,10 +102,6 @@ CHUD_DamageIndicator* GetHUDDamageIndicator()
 {
     return s_HUDDamageIndicator;
 }
-
-// ============================================================================================
-// HUDDamageIndicatorPart
-// ============================================================================================
 
 // Retail: 0x004d72a0
 HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
@@ -132,7 +117,6 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     Transform xform;
     xform.rotation = RotationZ(degrees * DEGREES_TO_RADIANS_FLOAT);
     xform.translation = {0.0f, 0.0f, -1.0f};
-    // The instance is used as it is, -1 included.
     DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &xform);
     DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, 0.0f);
 }
@@ -140,17 +124,11 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
 // Retail: 0x004d7400
 HUDDamageIndicatorPart::~HUDDamageIndicatorPart()
 {
-    // Release with an instance bound; the holder's own destructor then runs the same release
-    // again and finds nothing.
     if (Holder.HasInstance())
     {
         Holder.ReleaseWithAnim();
     }
 }
-
-// ============================================================================================
-// CHUD_DamageIndicator
-// ============================================================================================
 
 // Retail: 0x004d62d0
 CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*reader*/)
@@ -159,8 +137,6 @@ CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*reader*/)
     , m_PartDegMinus90(DAMAGE_BOTTOM_MESH, -90.0f)
     , m_PartDeg90(DAMAGE_BOTTOM_MESH, 90.0f)
 {
-    // Create()'s body is repeated here (CWin3D::Create() called directly). Flags are not
-    // touched.
     s_HUDDamageIndicator = this;
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
@@ -172,7 +148,6 @@ CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*reader*/)
 // Retail: 0x004d64c0
 CHUD_DamageIndicator::~CHUD_DamageIndicator()
 {
-    // Then the member and base destructors.
     s_HUDDamageIndicator = nullptr;
 }
 
@@ -204,7 +179,6 @@ void CHUD_DamageIndicator::Update()
     CWin3D::Update();
 }
 
-// Continue fading the arrows while the indicator is inactive.
 // Retail: 0x004d6be0
 void CHUD_DamageIndicator::UpdateInactive()
 {
@@ -247,7 +221,7 @@ void CHUD_DamageIndicator::Draw()
     }
 }
 
-// Choose a single quadrant relative to the ship origin, regardless of depth.
+// Flashes one arrow for the direction from the ship to worldPos.
 // Retail: 0x004d6d40
 void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
 {
@@ -260,7 +234,6 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     Vector const source = InverseTransformPoint(shipXform, *worldPos);
     Vector const turned = InverseRotateVector(RotationZ(QUADRANT_TURN), source);
 
-    // y, then x: <= 0 and NaN go the "no" way.
     if (turned.y > 0.0f)
     {
         if (turned.x > 0.0f)
@@ -285,7 +258,7 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     }
 }
 
-// Trace back along the incoming direction to estimate the hit source.
+// The source of the hit lies somewhere back along the direction.
 // Retail: 0x004d6cd0
 void CHUD_DamageIndicator::FlashAlongRay(Vector const* origin, Vector const* direction)
 {
@@ -300,8 +273,8 @@ void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*radius
     FlashTowards(point);
 }
 
-// Measure from the shifted physical centre. A dominant positive Z flashes all four
-// arrows before the quadrant flash. A dominant negative Z gives no flash.
+// A hit from the front flashes all four arrows a little and one more strongly. A hit from behind
+// flashes none.
 // Retail: 0x004d6f10
 void CHUD_DamageIndicator::FlashTowards(Vector const* point)
 {
@@ -315,15 +288,13 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     player->GetPhysicalRadius(radius, center);
     Transform const& shipXform = player->GetTransform();
 
-    // The ship's rotation at its physical centre, pushed back by (0, 0, -Radius).
+    // The view point is one radius behind the center of the ship.
     Transform frame;
     frame.rotation = shipXform.rotation;
     frame.translation = center + RotateVector(shipXform.rotation, {0.0f, 0.0f, -radius});
 
     Vector const local = InverseTransformPoint(frame, *point);
 
-    // A hit from straight ahead -- |z| above |x| and above |y| (NaN fails both) and z not below
-    // zero -- adds 0.35 to all four arrows; z below zero leaves without touching anything.
     float const absX = fabsf(local.x);
     float const absY = fabsf(local.y);
     float const absZ = fabsf(local.z);
@@ -339,7 +310,6 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
         AddFlash(m_PartDeg90.Flash, FLASH_AHEAD);
     }
 
-    // The same quadrant pick as FlashFromPosition().
     Vector const turned = InverseRotateVector(RotationZ(QUADRANT_TURN), local);
     if (turned.y > 0.0f)
     {

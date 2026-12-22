@@ -1,6 +1,4 @@
-// The gauge window (HUD_Core): the power / shield / hull chip bars and the speed and thrust
-// read-outs under the crosshair, and the shield hit point helper other HUD elements share.
-//
+// The gauges under the crosshair: power, shield, hull, speed and thrust.
 // The class is declared in HUD_Core.h; the player-status panel (HUD_Status) is in HUD_Status.cpp.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Core.cpp.
@@ -24,7 +22,7 @@
 #include "DALib/DALib.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
-#include "Core/Widescreen.h"   // decomp-only (widescreen)
+#include "Core/Widescreen.h"   // decomp-only
 #include "Interface/EventHandler.h"
 #include "HUDTargetableObjects.h"
 #include "WeaponGroups.h"
@@ -64,35 +62,25 @@
 #include "HUD_Status.h"
 
 
-// ---------------------------------------------------------------------------------------------
-// Shield sampler
-// ---------------------------------------------------------------------------------------------
-
 // Constants local to this file.
 namespace
 {
-    // HUDSampleShieldHitPoints() is its only reader.
+    // The shield of this ship is not shown.
     unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
 
-    // The chips of one gauge.
     int const GAUGE_CHIP_COUNT = 16;
-    // The gauges' rows, in lines of a 768-line display.
     float const POWER_GAUGE_DESIGN_Y = 735.0f;
     float const SHIELD_GAUGE_DESIGN_Y = 745.0f;
     float const HULL_GAUGE_DESIGN_Y = 755.0f;
-    // A forward speed above MIN_ROUNDED_SPEED and below 1 is shown as 1; a reverse speed below
-    // -MIN_ROUNDED_REVERSE_SPEED and above -1 as -1.
+    // So that a ship that still moves does not show 0.
     float const MIN_ROUNDED_SPEED = 1.0e-5f;
     double const MIN_ROUNDED_REVERSE_SPEED = 1.0e-5;
-    // Thrust percentages below this are shown red.
     int const LOW_THRUST_PERCENT = 25;
-    // m_LastVelocity / m_LastThrust before the first reading is shown.
+    // Nothing shown yet.
     int const NO_SHOWN_SPEED = -999;
     int const NO_SHOWN_THRUST = -1;
 } // namespace
 
-// Sum shield capacity and remaining hit points above the offline threshold.
-// The optional active flag is only set, never cleared, so it must start false.
 // Retail: 0x004d4b50
 void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive)
 {
@@ -110,8 +98,6 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
         CEShield* const shield = CEShield::Cast(item);
         if (shield != nullptr)
         {
-            // The floor is truncated to an integer and stored back as a float. The product of
-            // two floats is exact in a double.
             float const cap = shield->GetMaxHitPoints();
             float const floor = (float)(int)((double)shield->GetOfflineThreshold() * cap);
             *outMax += std::max<float>(cap - floor, 0.0f);
@@ -130,27 +116,17 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Panel singletons
-// ---------------------------------------------------------------------------------------------
-
 CHUDTarget* g_HUDTargetPanel = nullptr;
-
-// ---------------------------------------------------------------------------------------------
-// CHUD_Core
-// ---------------------------------------------------------------------------------------------
 
 // Helpers local to this file.
 namespace
 {
-    // The keys of [Gauges]. s_ChipStep is the product of 0.08544921875 and 0.125 (the second a
-    // power of two, so the product is exact).
+    // The first two are fractions of the screen, s_ChipFill is the part of a step that is filled.
     double s_ChipHalfHeight = 0.005208333333333333;
     double s_ChipStep = 0.01068115234375;
     double s_ChipFill = 0.8;
     int s_SpeedTextMax = 99999;
     float s_CruiseSpeedTextCap = 99999.0f;
-    // The bar colours DrawBars gets (D3DCOLOR 0xAARRGGBB).
     unsigned long s_PowerBarColour = 0xffa7a15e;
     unsigned long s_ShieldBarColour = 0xff3e3db5;
     unsigned long s_HullBarColour = 0xff782a33;
@@ -192,15 +168,12 @@ namespace
 
     DecompExtended::Registration s_GaugeKeysRegistration(GAUGE_KEYS);
 
-    // DrawBars() constants.
     double const DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;
 
-    // The screen-quad list key DrawBars() flushes; nothing changes it. -1 is ScreenQuadFlush()'s
-    // "current list" key, so the flush takes the container of the current material key, the
-    // one the chips were just queued on.
+    // -1: the list of the current material key.
     unsigned long s_HUDCoreListKey = 0xffffffff;
 
-    // The shield's hit points over its maximum, at most 1; 0 without a shield.
+    // At most 1. 0 without a shield.
     float ShieldRatio(CBase* base)
     {
         float shieldMax = 0.0f;
@@ -218,9 +191,8 @@ namespace
         return std::min<float>(shieldCur / shieldMax, 1.0f);
     }
 
-    // The speed to display: along the ship's forward axis (orientation column 2), capped at
-    // s_CruiseSpeedTextCap in cruise, or the tradelane speed in a lane. A small speed is moved
-    // away from 0 to +-1.
+    // Speed along the forward axis of the ship, or in the trade lane. A speed between 0 and 1 is
+    // shown as 1.
     int DisplayedSpeed(CShip* ship)
     {
         float speed = 0.0f;
@@ -263,7 +235,6 @@ CHUD_Core::CHUD_Core(INIReader& /*reader*/)
     , m_LastThrust(NO_SHOWN_THRUST)
     , m_NumberBoxes(nullptr)
 {
-    // Create(nullptr, nullptr) is a direct (non-virtual) call.
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Core");
     ClassName = "HUD_Core";
@@ -272,7 +243,6 @@ CHUD_Core::CHUD_Core(INIReader& /*reader*/)
 // Retail: 0x004d4f20
 CHUD_Core::~CHUD_Core()
 {
-    // Only the base destructors.
 }
 
 // Retail: 0x004d4fa0
@@ -327,7 +297,7 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Open both panels when both are closed. Otherwise close only the open panels.
+// Opens the status panel and the target panel, or closes those that are open.
 // Retail: 0x004d5370
 bool CHUD_Core::OnEvent(unsigned msgID)
 {
@@ -345,15 +315,12 @@ bool CHUD_Core::OnEvent(unsigned msgID)
     bool const statusOpen = status->GetExpanded();
     if (!statusOpen && !target->GetExpanded())
     {
-        // Both closed -- both open, the target panel read again from g_HUDTargetPanel.
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
         static_cast<CEventHandler*>(g_HUDTargetPanel)->OnEvent(USER_MINIMIZE_HUD);
         NNMainButtonOnModalOpen();
         return true;
     }
 
-    // Close whichever is open (the target flag read after the status panel has handled the
-    // command, from g_HUDTargetPanel again when the status panel was open).
     if (statusOpen)
     {
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
@@ -367,23 +334,20 @@ bool CHUD_Core::OnEvent(unsigned msgID)
     return true;
 }
 
-// Draw up to sixteen chips at a Y coordinate measured on a 768-line display.
-// An exact fill boundary still submits the next chip with zero width.
+// Draws a row of chips that is filled up to ratio. designY is a line of a 768-line display.
 // Retail: 0x004d5410
 void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 {
-    // The surface size is read as signed.
     int const surfaceWidth = (int)g_RenderSurfaceWidth;
     int const surfaceHeight = (int)g_RenderSurfaceHeight;
 
     float const thickness = (float)(surfaceHeight * s_ChipHalfHeight * 2.0);
-    // Decomp-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
-    // full surface below (the original takes the segment width from the surface width itself).
+    // Decomp-only: the bars keep the size of a 4:3 screen in the middle of a wide screen.
+    // Freelancer 1.1 uses the full width.
     int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * s_ChipStep);
     float const chipWidth = (float)(segmentWidth * s_ChipFill);
     float const span = (float)(segmentWidth * GAUGE_CHIP_COUNT);
 
-    // SCREEN_QUAD_DEFAULT_FRAME is the constant {no texture, UV 0,0,1,1} descriptor.
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("core_bars"));
     ScreenQuadBeginBatchFrame(&SCREEN_QUAD_DEFAULT_FRAME, SCREEN_QUAD_BLEND_OPAQUE, false);
 
@@ -392,8 +356,6 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
     float const y1 = y0 + thickness;
     float const fillEnd = left + span * ratio;
 
-    // One record per chip, with no test of its extents: {old left, y0, right, y1, 1.0f, 1.0f,
-    // 0, 0, 1, 1, the colour}.
     for (int chip = 0; chip < GAUGE_CHIP_COUNT; ++chip)
     {
         ScreenQuadRecord record;
@@ -409,7 +371,6 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
         record.v1 = SCREEN_QUAD_DEFAULT_FRAME.V1;
         record.ColorBits = color;
         ScreenQuadAppendRecord(record);
-        // Only a strictly greater next left edge ends the row.
         left += segmentWidth;
         if (left > fillEnd)
         {
@@ -417,8 +378,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
         }
     }
 
-    // ZFUNC saved, forced to D3DCMP_ALWAYS around the flush and put back, whatever
-    // GetRenderState() returned. The saved value starts at 0 for a failed call.
+    // Always visible, also behind other parts of the interface.
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int saved = 0;
     pipe->GetRenderState(D3DRS_ZFUNC, &saved);
@@ -427,7 +387,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
     pipe->SetRenderState(D3DRS_ZFUNC, saved);
 }
 
-// Draw the gauges each frame and rebuild the speed and thrust text only on integer changes.
+// The texts are set only when the shown number changes.
 // Retail: 0x004d56d0
 void CHUD_Core::Draw()
 {
@@ -475,7 +435,6 @@ void CHUD_Core::Draw()
     }
     CShip* const ship = static_cast<CShip*>(object);
 
-    // Power; divides when GetMaxPower() is above 0 or NaN.
     float powerRatio = 0.0f;
     if (!(ship->GetMaxPower() <= 0.0f))
     {
@@ -483,11 +442,9 @@ void CHUD_Core::Draw()
     }
     DrawBars(POWER_GAUGE_DESIGN_Y, s_PowerBarColour, powerRatio);
 
-    // Shield, through the IObjInspectImpl's CBase object.
     CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
     DrawBars(SHIELD_GAUGE_DESIGN_Y, s_ShieldBarColour, ShieldRatio(base));
 
-    // Hull.
     if (base == nullptr)
     {
         return;
@@ -504,7 +461,6 @@ void CHUD_Core::Draw()
     float const hull = static_cast<CSimple*>(hullObject)->GetRelativeHealth();
     DrawBars(HULL_GAUGE_DESIGN_Y, s_HullBarColour, hull);
 
-    // Speed.
     int const speed = DisplayedSpeed(ship);
     char text[32];
     if (m_LastVelocity != speed)
@@ -517,12 +473,11 @@ void CHUD_Core::Draw()
         else
         {
             sprintf(text, "%d", speed);
-            // text is used as a printf format by the NumberString child.
+            // The control uses this text as a printf format.
             m_VelocityText->SetNumberText(text);
         }
     }
 
-    // Thrust percentage.
     double thrustRatio = 0.0;
     if (!(ship->GetMaxThrustPower() <= 0.0f))
     {
@@ -541,7 +496,7 @@ void CHUD_Core::Draw()
             m_ThrustText->SetColourOverride(g_NNPaletteCyan, true);
         }
         sprintf(text, "%d%%%%", thrust);
-        // "NN%%" prints as "NN%" through the NumberString's own printf.
+        // The control uses this text as a printf format, so "%%" becomes "%".
         m_ThrustText->SetNumberText(text);
     }
 
@@ -549,10 +504,6 @@ void CHUD_Core::Draw()
     m_ThrustText->Draw();
     PostDraw();
 }
-
-// ---------------------------------------------------------------------------------------------
-// Factories
-// ---------------------------------------------------------------------------------------------
 
 // Variables local to this file.
 namespace
