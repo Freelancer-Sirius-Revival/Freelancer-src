@@ -116,22 +116,6 @@ float SystemZone::GetTradelaneAttack() const
     return Population.TradelaneAttack;
 }
 
-// VignetteType is not copied.
-// Retail: 0x06fa7e40
-SystemZone& SystemZone::operator=(SystemZone const& other)
-{
-    ZoneID = other.ZoneID;
-    Nickname = other.Nickname;
-    System = other.System;
-    Path = other.Path;
-    Tradelane = other.Tradelane;
-    Unpopulated = other.Unpopulated;
-    Lawful = other.Lawful;
-    Unlawful = other.Unlawful;
-    Population = other.Population;
-    return *this;
-}
-
 // Retail: 0x06fa77c0
 void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader)
 {
@@ -145,9 +129,9 @@ void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader
 
     if (zone.Parse(reader, &pathLabel, LoadEncounters))
     {
-        Zones->insert(Zones->end(), 1, zone);
+        Zones->push_back(zone);
         if (PathLabels != nullptr && pathLabel.ZoneID != 0)
-            PathLabels->insert(PathLabels->end(), 1, pathLabel);
+            PathLabels->push_back(pathLabel);
     }
 }
 

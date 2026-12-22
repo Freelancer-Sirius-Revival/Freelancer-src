@@ -42,12 +42,6 @@ struct SystemZone
     VignetteZoneType VignetteType = VIGNETTE_ZONE_OPEN;
     ZonePopulation Population;
 
-    SystemZone() = default;
-    // Every member, VignetteType included -- the implicit copy.
-    SystemZone(SystemZone const& other) = default;
-    // Member-wise, EXCEPT VignetteType, which keeps the destination's value.
-    SystemZone& operator=(SystemZone const& other);
-
     // The zone's centre moved by +/- half its y size along its own y axis.
     // Always true.
     bool GetPathEnds(Vector* outFirst, Vector* outSecond);
