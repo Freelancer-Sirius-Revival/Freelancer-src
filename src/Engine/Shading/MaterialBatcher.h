@@ -96,6 +96,9 @@ private:
     void* m_RecordTagContext;                 // borrowed
     unsigned long m_ScratchOffset;
     unsigned long m_ScratchResetOffset;
+    // What does not fit in m_ScratchBuffer until the next flush.
+    std::vector<std::unique_ptr<unsigned char[]>> m_ExtraScratch;
+    bool m_ExtraScratchReported;
 
 public:
     Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
@@ -103,6 +106,7 @@ public:
     void ResetScratch();
     void InitializeScratch(unsigned long size);
     void* AllocateScratch(unsigned long size);
+    void* AllocateExtraScratch(unsigned long size);
     unsigned short* CloneIndices(const unsigned short* source, unsigned long count);
     void CloneVertexStream(const RpVertexStream& source, RpVertexStream& dest, unsigned long indexCount);
     void CopyVertexSource(const RpVertexSrcDesc& source, RpVertexSrcDesc& dest);

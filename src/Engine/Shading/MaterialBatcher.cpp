@@ -27,6 +27,7 @@ void CMaterialBatcher::ResetScratch()
 {
     delete[] m_ScratchBuffer;
     m_ScratchBuffer = nullptr;
+    m_ExtraScratch.clear();
     m_BufferSize = 0;
     m_ScratchOffset = 0;
     m_ScratchResetOffset = 0;
@@ -48,10 +49,23 @@ void CMaterialBatcher::InitializeScratch(unsigned long size)
 // Retail: 0x06eca620
 void* CMaterialBatcher::AllocateScratch(unsigned long size)
 {
-    // The size of the buffer is not checked.
-    const uintptr_t address = (uintptr_t)m_ScratchBuffer + m_ScratchOffset;
+    if (size > m_BufferSize - m_ScratchOffset)
+        return AllocateExtraScratch(size);
+    void* const memory = m_ScratchBuffer + m_ScratchOffset;
     m_ScratchOffset += size;
-    return (void*)address;
+    return memory;
+}
+
+void* CMaterialBatcher::AllocateExtraScratch(unsigned long size)
+{
+    if (!m_ExtraScratchReported)
+    {
+        m_ExtraScratchReported = true;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
+                "MaterialBatcher: BufferSize in [MaterialBatcher] is too small for this scene\n");
+    }
+    m_ExtraScratch.emplace_back(new unsigned char[size]);
+    return m_ExtraScratch.back().get();
 }
 
 // Retail: 0x06eca3d0
@@ -248,7 +262,8 @@ CMaterialBatcher::CMaterialBatcher()
       m_RecordTag(nullptr),
       m_RecordTagContext(nullptr),
       m_ScratchOffset(0),
-      m_ScratchResetOffset(0)
+      m_ScratchResetOffset(0),
+      m_ExtraScratchReported(false)
 {
     m_Library.SetOwnerBatcher(this);
     m_BinOrder[0] = NO_BATCH_BIN;
@@ -654,7 +669,10 @@ Genresult DACOM_API CMaterialBatcher::FlushAll(bool clear)
             ClearBin(bin);
     }
     if (clear != 0)
+    {
         m_ScratchOffset = m_ScratchResetOffset;
+        m_ExtraScratch.clear();
+    }
     return GR_OK;
 }
 
@@ -736,6 +754,7 @@ Genresult DACOM_API CMaterialBatcher::ClearBins()
     for (unsigned long index = 0; index < BATCH_BIN_COUNT; ++index)
         ClearBin(m_Bins[index].get());
     m_ScratchOffset = m_ScratchResetOffset;
+    m_ExtraScratch.clear();
     return GR_OK;
 }
 
