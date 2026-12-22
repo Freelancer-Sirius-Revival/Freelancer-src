@@ -923,6 +923,14 @@ namespace
                 break;
             case THORN_ENTITY_SOUND:
                 descriptor = LoadAudioEntityDesc(table, templateName);
+                if (templateName == nullptr)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: THORN: sound entity %s has neither template_name nor "
+                            "audioprops.archetype; it stays silent\n",
+                            __FILE__, __LINE__, name != nullptr ? name : "");
+                    templateName = const_cast<char*>("");
+                }
                 break;
             case THORN_ENTITY_MARKER:
             case THORN_ENTITY_HARDPOINT:

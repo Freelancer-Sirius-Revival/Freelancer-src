@@ -358,7 +358,9 @@ void CTypedChannel::ApplyFromArchetype()
     const unsigned char* left = nullptr;
     const unsigned char* right = nullptr;
     float alpha = 0.0f;
-    Archetype->Sample(time, &left, &right, &alpha);
+    // Without a frame for this time the channel keeps its value.
+    if (Archetype->Sample(time, &left, &right, &alpha) != GR_OK)
+        return;
     Apply((const float*)left,
                                      (const float*)right, alpha);
 }
@@ -513,6 +515,9 @@ void CTypedChannel::WrapLoop(float dt, float duration, float frac, unsigned long
 void CTypedChannel::WrapPingPong(float duration, float frac, unsigned long wraps,
                                  unsigned long loop)
 {
+    // A channel with one frame stays on it.
+    if (duration == 0.0f)
+        frac = 0.0f;
     float newRate = Rate;
     if ((wraps & 1) == 0)
         newRate = -newRate;
@@ -592,7 +597,9 @@ unsigned long CTypedChannel::Tick(float dt)
     const unsigned char* left = nullptr;
     const unsigned char* right = nullptr;
     float alpha = 0.0f;
-    Archetype->Sample(Time, &left, &right, &alpha);
+    // Without a frame for this time the channel keeps its value.
+    if (Archetype->Sample(Time, &left, &right, &alpha) != GR_OK)
+        return result;
     Apply((const float*)left,
                                      (const float*)right,
                                      (double)alpha);

@@ -483,7 +483,8 @@ Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned c
         return GR_INVALID_PARMS;
     const unsigned long hi = FrameIndexAt(time);
     const double timeHi = FrameTime(hi);
-    if (!(timeHi > (double)time))
+    // The first frame can have a later time than 0. It counts from the start on.
+    if (hi == 0 || !(timeHi > (double)time))
     {
         const unsigned char* payload = FramePayload(hi);
         *outB = payload;

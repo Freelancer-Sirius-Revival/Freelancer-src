@@ -978,6 +978,11 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         TextureDDSWarning(__LINE__, "load_dds_mips: %s: couldnt load dds info!", name);
         return GR_GENERIC;
     }
+    if (info.Width == 0 || info.Height == 0)
+    {
+        TextureDDSWarning(__LINE__, "load_dds_mips: %s: the texture has no width or no height!", name);
+        return GR_GENERIC;
+    }
     unsigned long sourceFormat = (unsigned long)PixelFormatFromD3D(info.Format);
     const DDSFileHeader* header = (const DDSFileHeader*)map.View;
     const bool pitchFlag = (header->Flags & SHADING_DDSD_PITCH) != 0;
