@@ -17,6 +17,8 @@
 #include <list>
 #include <map>
 #include <new>
+#include <string>
+#include <vector>
 
 // Types and helpers local to this file.
 namespace
@@ -77,8 +79,7 @@ namespace
             Keys.push_back(pair);
         }
 
-        // lineNumber starts at 1. "key = value" is copied without regard to bufferSize; a line
-        // without '=' is cut.
+        // lineNumber starts at 1. A line that does not fit is cut.
         // Retail: 0x065b1230
         bool GetLine(int lineNumber, unsigned int bufferSize, char* buffer) const
         {
@@ -88,7 +89,8 @@ namespace
             const INIKeyValue* pair = *it;
             if (pair->Value != nullptr)
             {
-                sprintf(buffer, "%s = %s", pair->Key, pair->Value);
+                _snprintf(buffer, bufferSize, "%s = %s", pair->Key, pair->Value);
+                buffer[bufferSize - 1] = '\0';
                 return true;
             }
             strncpy(buffer, pair->Key, bufferSize);
@@ -257,7 +259,6 @@ namespace
         int GetLength() const { return m_Length; }
 
     private:
-        // Not checked: a longer word writes past the end.
         char m_Text[0x400];
         int m_Length;
 
@@ -326,14 +327,22 @@ namespace
                 }
 
                 // A word ends at a delimiter, at a NUL byte (strchr finds the terminator) or at
-                // the end.
+                // the end. A word that does not fit is skipped.
+                bool fits = true;
                 do
                 {
-                    m_Text[m_Length] = (char)m_Current;
-                    ++m_Length;
+                    if (m_Length < (int)sizeof(m_Text) - 1)
+                    {
+                        m_Text[m_Length] = (char)m_Current;
+                        ++m_Length;
+                    }
+                    else
+                        fits = false;
                     Advance();
                 } while (std::strchr(" \r\n\t[];=", m_Current) == nullptr && m_Current != -1);
                 TerminateText();
+                if (!fits)
+                    return INI_TOKEN_OVERFLOW;
                 return _stricmp(m_Text, "@include") == 0 ? INI_TOKEN_INCLUDE : INI_TOKEN_WORD;
             }
         }
@@ -469,13 +478,28 @@ namespace
             }
         }
 
+        // A file that is being parsed is not parsed again, so that an "@include" of itself ends.
         // Retail: 0x065b16f0
         bool ParseFile(const char* path)
         {
+            char fullPath[MAX_PATH];
+            if (_fullpath(fullPath, path, sizeof(fullPath)) == nullptr)
+                return false;
+            for (const std::string& openFile : m_OpenFiles)
+            {
+                if (_stricmp(openFile.c_str(), fullPath) == 0)
+                {
+                    WarnSyntax(path, "the file includes itself; the @include is skipped");
+                    return false;
+                }
+            }
             INILexer lexer;
             if (!lexer.LoadFile(path))
                 return false;
-            return Parse(lexer, path);
+            m_OpenFiles.push_back(fullPath);
+            const bool parsed = Parse(lexer, path);
+            m_OpenFiles.pop_back();
+            return parsed;
         }
 
         // Retail: 0x065b1760
@@ -607,6 +631,7 @@ namespace
         }
 
         INISection* m_CurrentSection;
+        std::vector<std::string> m_OpenFiles; // full paths, the file with the "@include" first
     };
 
     // ---------------------------------------------------------------------------------------
