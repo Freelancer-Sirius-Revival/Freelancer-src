@@ -171,6 +171,8 @@ void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned 
     CGoodInfo const* const package = GoodList::FindByID(goodID);
     m_RowPackages[row] = package;
     m_RowShipClasses[row] = 0;
+    // Without a ship good the row has a mesh control without a mesh.
+    m_RowMeshPaths[row] = "";
     // A package whose hull good or ship archetype is missing gives a row without a ship, as
     // an unknown package does.
     CGoodInfo const* hull = nullptr;
@@ -202,22 +204,23 @@ void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned 
         CGoodInfo const* shipGood = nullptr;
         if (goods != nullptr)
             shipGood = goods->FindByShipArch(hull->ShipArchID);
-        if (shipGood != nullptr)
-        {
-            sprintf(name, "ShipTraderShipMesh%d", row);
-            Vector const position = {
-                0.277f,
-                (float)(0.13f - (double)row * 0.068f),
-                -1.288f};
-            Vector const half = {0.036f, 0.041f, 0.0f};
-            Vector const zero = {0.0f, 0.0f, 0.0f};
-            m_ShipMeshes[row] = CreateStaticControl(
-                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
-                STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
-                name, shipGood->ItemIcon.Value, &position, nullptr, &half, &zero, 0x50);
-            m_ShipMeshes[row]->Flags &= ~WIN3D_PICKABLE;
+        if (shipGood != nullptr && shipGood->ItemIcon.Value != nullptr)
             m_RowMeshPaths[row] = shipGood->ItemIcon.Value;
-        }
+    }
+
+    {
+        sprintf(name, "ShipTraderShipMesh%d", row);
+        Vector const position = {
+            0.277f,
+            (float)(0.13f - (double)row * 0.068f),
+            -1.288f};
+        Vector const half = {0.036f, 0.041f, 0.0f};
+        Vector const zero = {0.0f, 0.0f, 0.0f};
+        m_ShipMeshes[row] = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
+            STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
+            name, m_RowMeshPaths[row], &position, nullptr, &half, &zero, 0x50);
+        m_ShipMeshes[row]->Flags &= ~WIN3D_PICKABLE;
     }
 
     // The row offset is stored as a float first.

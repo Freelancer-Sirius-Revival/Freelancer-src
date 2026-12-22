@@ -62,7 +62,7 @@ private:
     CWinControl* m_CancelButton;        // "ShipTraderCancelButton"
     CWinControl* m_NameFrames[MAX_SHIP_ROWS];     // "ShipTraderShipNameFrame%d"
     CWinControl* m_NameIconFrames[MAX_SHIP_ROWS]; // "ShipTraderShipNameIconFrame%d"
-    CWinControl* m_ShipMeshes[MAX_SHIP_ROWS];     // "ShipTraderShipMesh%d" (only with a ship good)
+    CWinControl* m_ShipMeshes[MAX_SHIP_ROWS];     // "ShipTraderShipMesh%d"
     CWinControl* m_ShipNames[MAX_SHIP_ROWS];      // "ShipTraderShipName%d"
     CWinControl* m_ShipPrices[MAX_SHIP_ROWS];     // "ShipTraderShipPrice%d"
     CShipViewControl* m_ShipView;       // "ShipTrader3DShip"
@@ -96,7 +96,7 @@ private:
     int m_RowRequiredLevels[MAX_SHIP_ROWS];       // the market's minimum level, as int
     int m_RowIndices[MAX_SHIP_ROWS];              // index before the latest sort
     int m_RankLevel;                    // the rank level RefreshRows used
-    char const* m_RowMeshPaths[MAX_SHIP_ROWS];    // the ship good's ItemIcon
+    char const* m_RowMeshPaths[MAX_SHIP_ROWS];    // the ship good's ItemIcon, "" without one
     int m_RowNameIDs[MAX_SHIP_ROWS];              // Archetype::CShipArchetype::IDsName
     CWinControl* m_RowClassTexts[MAX_SHIP_ROWS];  // "ShipTraderShipClass%d"
 
