@@ -45,7 +45,7 @@ namespace
 int const REFERENCE_SURFACE_WIDTH = 800;
 
 // The offset that puts texel centres on pixel centres (Direct3D 9).
-double const HALF_PIXEL_OFFSET = 0.5;
+float const HALF_PIXEL_OFFSET = 0.5f;
 
 // SetScale treats a nearer view depth as 1.
 float const MIN_VIEW_DEPTH = 0.001f;
@@ -78,8 +78,7 @@ struct WrapChunk
 };
 
 // A NUL is uncounted; CR/LF and space/tab are counted and break; any other character is counted
-// while the width so far + its advance (unrounded x87 sum) is not greater than the width left,
-// else overflow.
+// while the width so far + its advance is not greater than the width left, else overflow.
 WrapChunk MeasureWrapChunk(IFont* font, wchar_t const* text, float widthLeft)
 {
     WrapChunk chunk = {0, 0.0f, WRAP_BREAK_NONE};
@@ -100,13 +99,13 @@ WrapChunk MeasureWrapChunk(IFont* font, wchar_t const* text, float widthLeft)
         {
             chunk.Break = WRAP_BREAK_SPACE;
         }
-        else if (!((double)chunk.Width + (double)adv <= (double)widthLeft))
+        else if (chunk.Width + adv > widthLeft)
         {
             chunk.Break = WRAP_BREAK_OVERFLOW;
             return chunk;
         }
         ++chunk.Length;
-        chunk.Width = (float)((double)adv + (double)chunk.Width);
+        chunk.Width += adv;
     }
     return chunk;
 }
@@ -144,7 +143,7 @@ std::vector<std::wstring> FontStringWordWrap(IFont* font, std::wstring const& te
                 }
                 cursor += chunk.Length;
                 remain -= chunk.Length;
-                widthLeft = (float)((double)widthLeft - (double)chunk.Width);
+                widthLeft -= chunk.Width;
             }
             lineDone = chunk.Break != WRAP_BREAK_SPACE;
             firstChunk = false;
@@ -340,23 +339,20 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
         return;
 
     // The shadow offset -- 2 above an 800-wide surface (signed), else 1.
-    float const scale =
-        (float)((int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2 : 1);
-    float originX = (float)std::floor((double)org->x);
-    float const originY = (float)std::floor((double)org->y);
+    float const scale = (int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2.0f : 1.0f;
+    float originX = std::floor(org->x);
+    float const originY = std::floor(org->y);
     int size[2];
     GetSize(size);
 
     int clipLeft = 0;
     int clipRight = (int)g_RenderSurfaceWidth - 1;
-    int const trimLeftInt = (int)std::floor((double)trimLeft);
-    int const trimRightInt = (int)std::floor((double)trimRight);
+    int const trimLeftInt = (int)std::floor(trimLeft);
+    int const trimRightInt = (int)std::floor(trimRight);
     if (trimRightInt > 0 || trimLeftInt > 0)
     {
-        // The width is read unsigned.
-        double const shifted = (double)originX - (double)trimLeftInt;
-        clipRight = (int)((double)(unsigned)size[0] +
-                                     shifted - (double)trimRightInt);
+        float const shifted = originX - trimLeftInt;
+        clipRight = (int)(shifted + size[0] - trimRightInt);
         if (clipRight < 0)
             clipRight = 0;
         if (clipRight > (int)g_RenderSurfaceWidth - 1)
@@ -366,7 +362,7 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
         if (trimLeftInt > 0)
         {
             clipLeft = (int)originX;
-            originX = (float)shifted;
+            originX = shifted;
             if (clipLeft < 0)
                 clipLeft = 0;
         }
@@ -383,18 +379,12 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
     {
         for (FontAtlasPage* col = row; col != nullptr; col = col->NextX)
         {
-            // The offsets are read unsigned.
-            float const x0 = (float)(
-                (double)(unsigned)col->SrcX + originX - HALF_PIXEL_OFFSET);
-            float const y0 = (float)(
-                (double)(unsigned)col->SrcY + originY - HALF_PIXEL_OFFSET);
-            // Divided by the signed page size.
+            float const x0 = col->SrcX + originX - HALF_PIXEL_OFFSET;
+            float const y0 = col->SrcY + originY - HALF_PIXEL_OFFSET;
             float u0 = 0.0f;
             float v0 = 0.0f;
-            float u1 = (float)((double)col->UsedW /
-                                          (double)(int)col->PageW);
-            float v1 = (float)((double)col->UsedH /
-                                          (double)(int)col->PageH);
+            float u1 = (float)col->UsedW / col->PageW;
+            float v1 = (float)col->UsedH / col->PageH;
             // A batch frame for every page, before any clipping. Only the texture is set: the
             // records carry their own UVs, so the frame's rectangle is zero.
             TextureFrame const frame = {col->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
@@ -402,20 +392,20 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
             // The shadow quad is offset from the unclipped corners.
             float clipX0 = x0;
             float clipY0 = y0;
-            float x1 = (float)((double)col->UsedW + x0);
-            float y1 = (float)((double)col->UsedH + y0);
-            float shadowX0 = (float)((double)x0 + scale);
-            float shadowY0 = (float)((double)y0 + scale);
-            float shadowX1 = (float)((double)x1 + scale);
-            float shadowY1 = (float)((double)y1 + scale);
+            float x1 = x0 + col->UsedW;
+            float y1 = y0 + col->UsedH;
+            float shadowX0 = x0 + scale;
+            float shadowY0 = y0 + scale;
+            float shadowX1 = x1 + scale;
+            float shadowY1 = y1 + scale;
             // A page clipped away on x goes on to the next one.
             if (ScreenQuadClip1D(&clipX0, &x1, &u0, &u1, clipLeftF, clipRightF,
-                                 (float)((double)x1 - x0 + 1.0)) == SCREEN_QUAD_CLIP_REJECTED)
+                                 x1 - x0 + 1.0f) == SCREEN_QUAD_CLIP_REJECTED)
                 continue;
             // A page clipped away on y ends the whole paint.
             if (ScreenQuadClip1D(&clipY0, &y1, &v0, &v1, 0.0f,
                                  (float)((int)g_RenderSurfaceHeight - 1),
-                                 (float)((double)y1 - clipY0 + 1.0)) == SCREEN_QUAD_CLIP_REJECTED)
+                                 y1 - clipY0 + 1.0f) == SCREEN_QUAD_CLIP_REJECTED)
                 return;
 
             // The shadow quad first, with its own UVs; colour = the tint's alpha over this
@@ -424,20 +414,13 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
             {
                 float shadowU0 = 0.0f;
                 float shadowV0 = 0.0f;
-                float shadowU1 = (float)(
-                    (double)col->UsedW /
-                    (double)(int)col->PageW);
-                float shadowV1 = (float)(
-                    (double)col->UsedH /
-                    (double)(int)col->PageH);
+                float shadowU1 = (float)col->UsedW / col->PageW;
+                float shadowV1 = (float)col->UsedH / col->PageH;
                 if (ScreenQuadClip1D(&shadowX0, &shadowX1, &shadowU0, &shadowU1, clipLeftF,
-                                     clipRightF,
-                                     (float)((double)shadowX1 - shadowX0 + 1.0)) !=
-                        SCREEN_QUAD_CLIP_REJECTED &&
+                                     clipRightF, shadowX1 - shadowX0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED &&
                     ScreenQuadClip1D(&shadowY0, &shadowY1, &shadowV0, &shadowV1, 0.0f,
                                      (float)((int)g_RenderSurfaceHeight - 1),
-                                     (float)((double)shadowY1 - shadowY0 + 1.0)) !=
-                        SCREEN_QUAD_CLIP_REJECTED)
+                                     shadowY1 - shadowY0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED)
                 {
                     unsigned const color = NumberPackColor(
                         (unsigned char)(FontAtlasDrawColor() >> 24), m_Color);
@@ -536,12 +519,8 @@ void FontString::SetScale(float worldSize, float viewDepth)
     {
         depth = 1.0f;
     }
-    double const term =
-        ((double)cam->XScale / (double)cam->ZNear) *
-        ((double)cam->ZNear / (double)depth) *
-        (double)worldSize +
-        0.5;
-    int const key = (int)std::floor(term);
+    int const key = (int)std::floor(
+        (cam->XScale / cam->ZNear) * (cam->ZNear / depth) * worldSize + 0.5);
     if (key != m_ScaleKey)
     {
         m_ScaleKey = key;
@@ -577,7 +556,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, FontChildKind kind)
 size_t FontString::CreateWrappedChildren()
 {
     // The line limit and the wrap width are both read unsigned.
-    float const wrapWidth = (float)(double)(unsigned)m_ScaleKey;
+    float const wrapWidth = (float)(unsigned)m_ScaleKey;
     std::vector<std::wstring> lines =
         FontStringWordWrap(FontIface, m_Text, wrapWidth, (unsigned)m_MaxLines);
     for (unsigned index = 0; index < lines.size(); ++index)
@@ -672,41 +651,18 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float tri
     child->GetSize(size);
 
     FontStringDrawOrigin local;
-    // Centring reads the width unsigned, right alignment signed.
-    unsigned const horizontalMode = HorizontalAlign;
-    if (horizontalMode == FONT_ALIGN_CENTER)
-    {
-        double const span =
-            (double)Scale - (double)(unsigned)size[0];
-        local.x = (float)(span * 0.5 + (double)x);
-    }
-    else if (horizontalMode == FONT_ALIGN_END)
-    {
-        local.x = (float)((double)Scale +
-                                     (double)x -
-                                     (double)size[0]);
-    }
+    if (HorizontalAlign == FONT_ALIGN_CENTER)
+        local.x = (Scale - size[0]) * 0.5f + x;
+    else if (HorizontalAlign == FONT_ALIGN_END)
+        local.x = Scale + x - size[0];
     else
-    {
         local.x = x;
-    }
-    unsigned const verticalMode = VerticalAlign;
-    if (verticalMode == FONT_ALIGN_CENTER)
-    {
-        double const span =
-            (double)Height - (double)(unsigned)size[1];
-        local.y = (float)(span * 0.5 + (double)y);
-    }
-    else if (verticalMode == FONT_ALIGN_END)
-    {
-        local.y = (float)((double)Height +
-                                     (double)y -
-                                     (double)size[1]);
-    }
+    if (VerticalAlign == FONT_ALIGN_CENTER)
+        local.y = (Height - size[1]) * 0.5f + y;
+    else if (VerticalAlign == FONT_ALIGN_END)
+        local.y = Height + y - size[1];
     else
-    {
         local.y = y;
-    }
     // The local origin's Scale / Height take the bits of the integer {w, h} pair unconverted;
     // the child paints read only x and y.
     BitCopy(local.Scale, size[0]);
@@ -749,7 +705,7 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float trimLeft, float 
         child->GetSize(size);
         unsigned const lineOffset = (unsigned)size[1] * i;
         x = savedX;
-        y = (float)((double)lineOffset + (double)savedY);
+        y = lineOffset + savedY;
         DrawChildAligned(child, trimLeft, trimRight);
     }
 }
@@ -825,21 +781,17 @@ void NumberFaceBuildTable(NumberFace* face, FontAtlasPage* page)
 {
     face->FontKey->GetCharWidths(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_COUNT, face->Advance);
 
-    // UsedH read unsigned, PageH signed; kept in double for the loop.
-    double const vRatio = (double)page->UsedH /
-                          (double)(int)page->PageH;
+    float const vRatio = (float)page->UsedH / page->PageH;
     float previous = 0.0f;
     float sum = 0.0f;
     for (unsigned index = 0; index < NUMBER_GLYPH_COUNT; ++index)
     {
-        sum = (float)((double)face->Advance[index] +
-                                 (double)sum);
+        sum += face->Advance[index];
         face->UV[index].v0 = 0.0f;
-        float const u1 =
-            (float)((double)sum / (double)page->PageW);
+        float const u1 = sum / page->PageW;
         face->UV[index].u0 = previous;
         face->UV[index].u1 = u1;
-        face->UV[index].v1 = (float)vRatio;
+        face->UV[index].v1 = vRatio;
         previous = u1;
     }
 }
@@ -1045,7 +997,7 @@ void CNumberStringChild::FormatFloat(float value, int decimals, char suffix)
 {
     char format[0xc];
     _snprintf(format, 10, "%%.%df%c", decimals, (int)suffix);
-    Printf(format, (double)value);
+    Printf(format, value);
 }
 
 // Retail: 0x00414f50
@@ -1113,12 +1065,10 @@ void CNumberStringChild::Paint(void* origin, float, float)
 
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
     // The shadow offset / pixel scale -- 2 above an 800-wide surface (signed), else 1.
-    int const scaleInt = (int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2 : 1;
-    float const scale = (float)scaleInt;
-    // The half-pixel offset is a double.
+    float const scale = (int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2.0f : 1.0f;
     FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
-    float const x0 = (float)(std::floor((double)org->x) - HALF_PIXEL_OFFSET);
-    float const y0 = (float)(std::floor((double)org->y) - HALF_PIXEL_OFFSET);
+    float const x0 = std::floor(org->x) - HALF_PIXEL_OFFSET;
+    float const y0 = std::floor(org->y) - HALF_PIXEL_OFFSET;
     // The records below carry their own UVs, so the frame's rectangle is zero.
     TextureFrame const frame = {page->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
     ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
@@ -1129,11 +1079,9 @@ void CNumberStringChild::Paint(void* origin, float, float)
     int size[2] = {0, 0};
     GetSize(size);
 
-    // The string box, w and h read unsigned, with the UV rect {0, glyph 0's V0, 1, glyph 0's V1}.
-    float const x1 = (float)(
-        (double)(unsigned)size[0] + x0 + scale);
-    float const y1 = (float)(
-        (double)(unsigned)size[1] + y0 + scale);
+    // The string box with the UV rect {0, glyph 0's V0, 1, glyph 0's V1}.
+    float const x1 = x0 + size[0] + scale;
+    float const y1 = y0 + size[1] + scale;
     float clipX0 = x0;
     float clipY0 = y0;
     float clipX1 = x1;
@@ -1147,13 +1095,13 @@ void CNumberStringChild::Paint(void* origin, float, float)
     // y first.
     if (ScreenQuadClip1D(&clipY0, &clipY1, &clipV0, &clipV1, 0.0f,
                          (float)(screenH - 1),
-                         (float)((double)y1 - y0 + 1.0)) == SCREEN_QUAD_CLIP_REJECTED)
+                         y1 - y0 + 1.0f) == SCREEN_QUAD_CLIP_REJECTED)
     {
         return;
     }
     if (ScreenQuadClip1D(&clipX0, &clipX1, &clipU0, &clipU1, 0.0f,
                          (float)(screenW - 1),
-                         (float)((double)x1 - x0 + 1.0)) == SCREEN_QUAD_CLIP_REJECTED)
+                         x1 - x0 + 1.0f) == SCREEN_QUAD_CLIP_REJECTED)
     {
         return;
     }
@@ -1173,15 +1121,15 @@ void CNumberStringChild::Paint(void* origin, float, float)
             face->Rebuild();
         }
         float const glyphX0 = penX;
-        penX = (float)((double)advance + penX);
+        penX += advance;
         NumberGlyphUV const& uv = face->UV[index];
 
-        // A glyph starting left of the clipped box is skipped (ordered less only).
+        // A glyph starting left of the clipped box is skipped.
         if (glyphX0 < clipX0)
         {
             continue;
         }
-        // One ending at or past the clipped right edge ends the string; unordered keeps drawing.
+        // One ending at or past the clipped right edge ends the string.
         if (penX >= clipX1)
         {
             return;
@@ -1191,15 +1139,13 @@ void CNumberStringChild::Paint(void* origin, float, float)
         // clipped on x again; colour = the tint's alpha over this string's colour.
         if (m_Shadow)
         {
-            float shadowX0 = (float)((double)glyphX0 + scale);
-            float const shadowY0 = (float)((double)clipY0 + scale);
-            float shadowX1 = (float)((double)penX + scale);
+            float shadowX0 = glyphX0 + scale;
+            float const shadowY0 = clipY0 + scale;
+            float shadowX1 = penX + scale;
             float shadowU0 = uv.u0;
             float shadowU1 = uv.u1;
             if (ScreenQuadClip1D(&shadowX0, &shadowX1, &shadowU0, &shadowU1, 0.0f,
-                                 (float)(screenW - 1),
-                                 (float)((double)shadowX1 - shadowX0 + 1.0)) !=
-                SCREEN_QUAD_CLIP_REJECTED)
+                                 (float)(screenW - 1), shadowX1 - shadowX0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED)
             {
                 unsigned const tint = FontAtlasDrawColor();
                 unsigned const color =
@@ -1220,10 +1166,9 @@ void CNumberStringChild::Paint(void* origin, float, float)
             }
         }
 
-        // The glyph quad down to the clipped bottom - scale, skipped when that is above the top
-        // (unordered too).
-        float const glyphY1 = (float)((double)clipY1 - scale);
-        if (!(glyphY1 >= clipY0))
+        // The glyph quad down to the clipped bottom - scale, skipped when that is above the top.
+        float const glyphY1 = clipY1 - scale;
+        if (glyphY1 < clipY0)
         {
             continue;
         }

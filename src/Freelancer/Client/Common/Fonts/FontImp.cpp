@@ -142,11 +142,10 @@ bool CFontImp::Realize(int height)
 // Retail: 0x00415e40
 double CFontImp::MeasurePangramRatio(int height, int width)
 {
-    // The measured width is read unsigned.
     Realize(height);
     int extent[2];
     MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
-    return (double)(unsigned)extent[0] / (double)width;
+    return (double)extent[0] / width;
 }
 
 // Fit the calibration text one pixel at a time. Keep a shrinking step that crosses
@@ -154,23 +153,14 @@ double CFontImp::MeasurePangramRatio(int height, int width)
 // Retail: 0x00416f50
 int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float target)
 {
-    int const startHeight = (int)(
-        std::floor((double)screenH * (double)fixed + 0.5));
+    int const startHeight = (int)std::floor(screenH * fixed + 0.5);
     int delta = 0;
     Realize(startHeight);
     int extent[2];
     MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
-    // The width becomes a float once, every ratio divides by it.
-    float const widthF = (float)screenW;
-    double ratio = (double)(unsigned)extent[0] / widthF;
-    // NaN takes 1.
-    int step = -1;
-    if (!(ratio > target))
-    {
-        step = 1;
-    }
-    // The tolerance is a double.
-    if (!(std::fabs(ratio - target) > PANGRAM_RATIO_TOLERANCE))
+    double ratio = (double)extent[0] / screenW;
+    int const step = ratio > target ? -1 : 1;
+    if (std::fabs(ratio - target) <= PANGRAM_RATIO_TOLERANCE)
         return delta;
 
     for (;;)
@@ -182,7 +172,7 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
         }
         Realize(startHeight + step + delta);
         MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
-        ratio = (double)(unsigned)extent[0] / widthF;
+        ratio = (double)extent[0] / screenW;
         if (step > 0)
         {
             // Growing -- stop before taking a step that overshoots.
@@ -206,7 +196,7 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
                 break;
             }
         }
-        if (!(std::fabs(ratio - target) > PANGRAM_RATIO_TOLERANCE))
+        if (std::fabs(ratio - target) <= PANGRAM_RATIO_TOLERANCE)
         {
             break;
         }
@@ -272,11 +262,10 @@ int CFontImp::ComputeScaleDelta()
     }
     bool const hadFont = m_Font != nullptr;
     int const oldHeight = m_RealizedHeight;
-    Realize((int)std::floor((double)m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5));
+    Realize((int)std::floor(m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5));
     int extent[2];
     MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
-    float const target = (float)((double)(unsigned)extent[0] *
-                                            (double)PANGRAM_WIDTH_SCALE);
+    float const target = extent[0] * PANGRAM_WIDTH_SCALE;
     int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
                                        (int)g_RenderSurfaceHeight, target);
     m_ScaleDeltaByWidth[surfaceWidth] = delta;
@@ -303,7 +292,7 @@ int CFontImp::ComputeScaleDeltaByRatio()
     bool const hadFont = m_Font != nullptr;
     int const oldHeight = m_RealizedHeight;
     float const target = (float)MeasurePangramRatio(
-        (int)std::floor((double)m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5),
+        (int)std::floor(m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5),
         REFERENCE_SURFACE_WIDTH);
     int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
                                        (int)g_RenderSurfaceHeight, target);
@@ -323,11 +312,9 @@ void CFontImp::RefreshScale(bool ratioTarget)
         return;
     }
     m_LayoutGeneration = g_FontLayoutGeneration;
-    float const base = (float)((double)GetFixedHeight() *
-                                          (double)(int)g_RenderSurfaceHeight);
+    float const base = GetFixedHeight() * (int)g_RenderSurfaceHeight;
     int const delta = ratioTarget ? ComputeScaleDeltaByRatio() : ComputeScaleDelta();
-    Realize((int)(
-        std::floor((double)delta + (double)base + 0.5)));
+    Realize((int)std::floor(delta + base + 0.5));
 }
 
 // Retail: 0x00415a80

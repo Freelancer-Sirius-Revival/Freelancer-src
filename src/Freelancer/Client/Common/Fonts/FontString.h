@@ -195,7 +195,7 @@ public:
     void SetShadow(bool value) override;
     // Per-glyph quads into the screen-quad batcher.
     void Paint(void* origin, float trimLeft, float trimRight) override;
-    // _snprintf("%%.%df%c") then Printf with (double)value.
+    // _snprintf("%%.%df%c") then Printf with value.
     virtual void FormatFloat(float value, int decimals, char suffix);
     // Printf with "%d%c".
     virtual void FormatInt(int value, char suffix);
