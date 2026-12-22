@@ -9,6 +9,7 @@
 #include "NPCs/NpcArchetypes.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
+#include "Common/ScriptBehavior.h"
 #include "Server/Pub.h"
 
 #include <cstring>
@@ -176,6 +177,15 @@ bool CharacterEncounter::Load(char const* path)
                 {
                     role.Fidget = reader.GetValueString();
                 }
+            }
+            if (Roles.size() >= BEHAVIOR_ID_SLOTS)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: a scene takes %d [Char] sections at most; %s is "
+                        "left out\n",
+                        __FILE__, __LINE__, reader.GetFileName(), BEHAVIOR_ID_SLOTS,
+                        role.Role.Data);
+                continue;
             }
             Roles.push_back(role);
         }

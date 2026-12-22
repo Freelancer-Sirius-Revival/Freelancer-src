@@ -524,10 +524,27 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
         scene.Placements.push_back(spot);
     }
 
-    int const roleCount = (int)script->Roles.size();
-    for (int index = roleCount - 1; index >= 0; --index)
+    // A role without its own character must already be in the room.
+    std::vector<RTCScriptRole const*> roles;
+    roles.reserve(script->Roles.size());
+    for (RTCScriptRole const& role : script->Roles)
     {
-        RTCScriptRole const* role = &script->Roles[index];
+        BarCharacterList::iterator present;
+        if (role.Character == nullptr &&
+            (role.Role.Length == 0 || !roomState->FindCharacter(&role.Role, playerID, &present)))
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [Char] %s of a scene in room 0x%08x is not in "
+                    "specific_npc.ini and not in the room; the character is left out\n",
+                    __FILE__, __LINE__, role.Role.Data, script->LocationID);
+            continue;
+        }
+        roles.push_back(&role);
+    }
+
+    for (int index = (int)roles.size() - 1; index >= 0; --index)
+    {
+        RTCScriptRole const* role = roles[index];
         BarCharacterList::iterator character;
         bool found = false;
         if (role->Role.Length != 0)
