@@ -42,7 +42,8 @@ DATA_DIR = REPO_ROOT / "DATA"
 # The only stock TriMesh with live geometry: the trade lane tube (one list group). The ship
 # shield .3db files keep their old mesh nodes only as freed UTF entries.
 MESHES = ("FX/MISC/tlrtube.3db",)
-BINARIES = ("dacom.dll", "ReadFile.dll", "RendComp.dll", "dacom.pdb", "ReadFile.pdb", "RendComp.pdb")
+BINARIES = ("dacom.dll", "x86math.dll", "ReadFile.dll", "RendComp.dll", "dacom.pdb", "x86math.pdb",
+            "ReadFile.pdb", "RendComp.pdb")
 RUN_TIMEOUT_S = 300
 EDITOR_TIMEOUT_S = 30
 # Source locations in log messages move with every edit of the module.
@@ -97,7 +98,7 @@ def stage(bin_dir: Path, editor: bool = False) -> Path:
     """Copies the DLLs (and symbol files) into .out/bins/rc-<hash of RendComp.dll>-<hash
     of the others>/ with their hashes in stage.json."""
     bin_dir = bin_dir.resolve()
-    required = BINARIES[:3] + (("EngBase.dll",) if editor else ())
+    required = BINARIES[:4] + (("EngBase.dll",) if editor else ())
     binaries = BINARIES + (("EngBase.dll", "EngBase.pdb") if editor else ())
     for name in required:
         if not (bin_dir / name).is_file():
