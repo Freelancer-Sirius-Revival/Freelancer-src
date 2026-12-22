@@ -234,7 +234,6 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     return (1.0 - weight) * hiKey.Value + weight * loKey.Value;
 }
 
-// Between two keys the colour runs backwards: right after a key it is that of the next key.
 // Retail: 0x00419500
 unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 {
@@ -259,15 +258,7 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     GraphPoint const& hiKey = m_Keys[hi];
 
     float const span = hiKey.x - loKey.x;
-    double weight;
-    if (span > 0.0f)
-    {
-        weight = (x - loKey.x) / span;
-    }
-    else
-    {
-        weight = 1.0;
-    }
+    double const weight = span > 0.0f ? (hiKey.x - x) / span : 1.0;
     double const hiWeight = 1.0 - weight;
 
     unsigned const hiBits = hiKey.Bits;
