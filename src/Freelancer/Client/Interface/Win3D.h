@@ -148,7 +148,8 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // In the order of DrawLayer, then z.
     void DrawChildren();
 
-    // object gets the mouse before the others until RemoveCapture.
+    // object gets the mouse before the others until RemoveCapture. One RemoveCapture is enough,
+    // also after several calls of PushCapture.
     static void PushCapture(CWin3D* object);
     static void RemoveCapture(CWin3D* object);
     // Takes object out of the tree and of the lists of the manager. Returns false when it is not

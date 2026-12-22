@@ -444,40 +444,9 @@ void Win3DSetKeyFocus(CWin3D* focus)
 // Retail: 0x0059d8d0
 void CWin3D::PushCapture(CWin3D* object)
 {
-    // A window that is already in the list moves to its start. The last window is not recognized,
-    // because its CaptureNext is null: pushing it again makes the list a ring, and a walk over the
-    // ring ends only at a window in it.
-    CWin3D* const oldNext = object->CaptureNext;
-    if (oldNext == nullptr)
-    {
-        object->CaptureNext = s_CaptureHead;
-        s_CaptureHead = object;
-        return;
-    }
-
-    CWin3D* const head = s_CaptureHead;
-    CWin3D* walk = head;
-    CWin3D* prev = nullptr;
-    while (walk != nullptr)
-    {
-        if (walk == object)
-        {
-            if (prev != nullptr)
-            {
-                prev->CaptureNext = oldNext;
-                object->CaptureNext = s_CaptureHead;
-                s_CaptureHead = object;
-                return;
-            }
-            s_CaptureHead = oldNext;
-            object->CaptureNext = s_CaptureHead;
-            s_CaptureHead = object;
-            return;
-        }
-        prev = walk;
-        walk = walk->CaptureNext;
-    }
-    object->CaptureNext = head;
+    // A window that is already in the list moves to its start.
+    RemoveCapture(object);
+    object->CaptureNext = s_CaptureHead;
     s_CaptureHead = object;
 }
 
