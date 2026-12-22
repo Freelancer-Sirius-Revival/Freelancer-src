@@ -60,44 +60,9 @@ namespace
     };
 } // namespace
 
-// The factory of the built-in parser, registered as "ProfileParser" and as "ProfileParser2";
-// both behave the same.
-class CProfileParserFactory final : public IComponentFactory
-{
-public:
-    explicit CProfileParserFactory(const char* nameIn) : m_RefCount(1), m_Name(nameIn) {}
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-    {
-        *out = nullptr;
-        if (std::strcmp(iid, IID_IComponentFactory) != 0)
-            return GR_INTERFACE_UNSUPPORTED;
-        *out = static_cast<IComponentFactory*>(this);
-        AddRef();
-        return GR_OK;
-    }
-
-    unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-
-    unsigned long DACOM_API Release() override
-    {
-        if (m_RefCount > 0)
-            --m_RefCount;
-        if (m_RefCount != 0)
-            return m_RefCount;
-        m_RefCount = 1;
-        delete this;
-        return 0;
-    }
-
-    // The descriptor is an AggregatedComponentDesc: the factory name, the controlling outer
-    // unknown and the inner-unknown output.
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
-
-private:
-    unsigned long m_RefCount;
-    const char* m_Name;
-};
+// A new factory of the built-in profile parser (INIParser.cpp), or null when memory is exhausted. The component
+// manager registers one as "ProfileParser" and one as "ProfileParser2"; both create the same component.
+IComponentFactory* CreateProfileParserFactory(const char* name);
 
 // Called from DllMain: registers the RegExp factory (RegExp.cpp).
 void RegisterRegExpComponent();

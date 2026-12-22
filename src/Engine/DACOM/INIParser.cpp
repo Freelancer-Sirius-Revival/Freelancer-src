@@ -7,6 +7,8 @@
 // Retail: dacom.dll, the profile parser code.
 
 #include "DACOMInternal.h"
+#include "DACOM/AggregatedComponent.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "LuaProfile/LuaProfile.h"
 #include "Decomp/MsvcrtCompat.h"
 
@@ -632,30 +634,12 @@ namespace
     // ---------------------------------------------------------------------------------------
     // Built-in profile parser
 
-    class CProfileParserObject;
-
-    // The parser's inner (non-delegating) unknown.
-    class CProfileParserInner final : public IDAComponent
+    // The parser object: the IProfileParser and IProfileParser2 faces over one INI database.
+    class CProfileParserObject final
+        : public CAggregatedComponent<CProfileParserObject, IProfileParser, IProfileParser2>
     {
     public:
-        explicit CProfileParserInner(CProfileParserObject* ownerIn) : m_RefCount(1), m_Owner(ownerIn) {}
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        // Retail: 0x065b4740
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
-
-    private:
-        unsigned long m_RefCount;
-        CProfileParserObject* m_Owner;
-    };
-
-    // The parser object: the IProfileParser and IProfileParser2 faces over one INI database,
-    // aggregatable through its inner unknown.
-    class CProfileParserObject final : public IProfileParser, public IProfileParser2
-    {
-    public:
-        CProfileParserObject() : m_Outer(nullptr), m_Inner(this) {}
+        CProfileParserObject() = default;
 
         // The database destructor frees the sections.
         // Retail: 0x065b4400
@@ -664,18 +648,15 @@ namespace
         CProfileParserObject(const CProfileParserObject&) = delete;
         CProfileParserObject& operator=(const CProfileParserObject&) = delete;
 
-        // Both faces forward their IDAComponent methods to the outer unknown.
-        // Retail: 0x065b4960
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
+        // Retail: 0x065b4860
+        IDAComponent* FindInterface(const char* iid)
         {
-            return m_Outer->QueryInterface(iid, out);
+            if (std::strcmp(iid, IID_IProfileParser) == 0)
+                return static_cast<IProfileParser*>(this);
+            if (std::strcmp(iid, IID_IProfileParser2) == 0)
+                return static_cast<IProfileParser2*>(this);
+            return nullptr;
         }
-
-        // Retail: 0x065b4970
-        unsigned long DACOM_API AddRef() override { return m_Outer->AddRef(); }
-
-        // Retail: 0x065b4980
-        unsigned long DACOM_API Release() override { return m_Outer->Release(); }
 
         // Load an INI file. Flag 1 is refused.
         // Retail: 0x065b4430
@@ -781,98 +762,12 @@ namespace
             return 1;
         }
 
-        // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
-        // outer receives the inner unknown.
-        void AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
-        {
-            m_Outer = outer;
-            if (outer == nullptr)
-                m_Outer = &m_Inner;
-            else
-                *innerOut = static_cast<IDAComponent*>(&m_Inner);
-        }
-
     private:
         INIDatabase m_Database;
-        IDAComponent* m_Outer;
-        CProfileParserInner m_Inner;
     };
-
-    // The inner unknown's interface table: each interface id with the face that answers it. The
-    // face is named, since the object layout is the compiler's.
-    enum class ParserFace
-    {
-        PROFILE_PARSER,
-        PROFILE_PARSER2,
-    };
-
-    struct ParserQueryRecord
-    {
-        const char* InterfaceID;
-        ParserFace Face;
-    };
-
-    const ParserQueryRecord PARSER_QUERY_TABLE[] = {
-        {IID_IProfileParser, ParserFace::PROFILE_PARSER},
-        {IID_IProfileParser2, ParserFace::PROFILE_PARSER2},
-        {nullptr, ParserFace::PROFILE_PARSER},
-    };
-
-    // Table walk with strcmp; the face is AddRef'd (which reaches the
-    // outer) and returned. A miss writes null and returns GR_INTERFACE_UNSUPPORTED.
-    // Retail: 0x065b4860
-    Genresult DACOM_API CProfileParserInner::QueryInterface(const char* iid, void** out)
-    {
-        for (int index = 0; PARSER_QUERY_TABLE[index].InterfaceID != nullptr; ++index)
-        {
-            if (std::strcmp(PARSER_QUERY_TABLE[index].InterfaceID, iid) != 0)
-                continue;
-            IDAComponent* face = nullptr;
-            if (PARSER_QUERY_TABLE[index].Face == ParserFace::PROFILE_PARSER)
-                face = static_cast<IProfileParser*>(m_Owner);
-            else
-                face = static_cast<IProfileParser2*>(m_Owner);
-            face->AddRef();
-            *out = face;
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // At zero the count is reset to 1 and the owner object deleted.
-    // Retail: 0x065b4920
-    unsigned long DACOM_API CProfileParserInner::Release()
-    {
-        if (m_RefCount > 0)
-            --m_RefCount;
-        if (m_RefCount != 0)
-            return m_RefCount;
-        m_RefCount = 1;
-        CProfileParserObject* object = m_Owner;
-        delete object;
-        return 0;
-    }
 } // namespace
 
-// The descriptor is an AggregatedComponentDesc: the factory name, the controlling outer unknown
-// and the inner-unknown output.
-// Retail: 0x065b4750
-Genresult DACOM_API CProfileParserFactory::CreateInstance(ComponentDesc* desc, void** instance)
+IComponentFactory* CreateProfileParserFactory(const char* name)
 {
-    AggregatedComponentDesc* aggregate = static_cast<AggregatedComponentDesc*>(desc);
-    if (aggregate->Size != sizeof(AggregatedComponentDesc) || std::strcmp(aggregate->InterfaceName, m_Name) != 0)
-    {
-        *instance = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    CProfileParserObject* object = new (std::nothrow) CProfileParserObject();
-    if (object == nullptr)
-    {
-        *instance = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    object->AttachOuter(aggregate->Outer, aggregate->InnerOut);
-    *instance = static_cast<IProfileParser*>(object);
-    return GR_OK;
+    return new (std::nothrow) CComponentFactoryOf<CProfileParserObject, IProfileParser>(name);
 }

@@ -287,11 +287,11 @@ namespace
     {
         m_CurrentLibrary[0] = '\0';
 
-        IComponentFactory* factory = new (std::nothrow) CProfileParserFactory("ProfileParser");
+        IComponentFactory* factory = CreateProfileParserFactory("ProfileParser");
         RegisterComponent(factory, "ProfileParser", DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
 
-        factory = new (std::nothrow) CProfileParserFactory("ProfileParser2");
+        factory = CreateProfileParserFactory("ProfileParser2");
         RegisterComponent(factory, "ProfileParser2", DACOM_REGISTER_PRIORITY_HIGHER);
 
         // The parser is aggregated into the manager: its IProfileParser goes to m_Parser and its

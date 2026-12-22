@@ -41,7 +41,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\include\DACOM\AggregatedComponent.h" />
+    <ClInclude Include="..\..\include\DACOM\CountedComponent.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\..\include\DACOM\DacomInnerUnknown.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="DACOM.cpp" />

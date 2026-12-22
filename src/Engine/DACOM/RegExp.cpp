@@ -6,6 +6,8 @@
 // Retail: dacom.dll, the RegExp component.
 
 #include "DACOMInternal.h"
+#include "DACOM/CountedComponent.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "LuaProfile/LuaProfile.h"
 #include "Decomp/MsvcrtCompat.h"
 
@@ -837,11 +839,11 @@ namespace
 
     // The RegExp object: the compiled program, the last subject and match result, and a
     // scratch buffer for CopyCapture.
-    class CRegExp final : public IRegExp
+    class CRegExp final : public CCountedComponent<CRegExp, IRegExp>
     {
     public:
         // Retail: 0x065b5a30
-        CRegExp() : m_CaptureBuffer(nullptr), m_Program(nullptr), m_Subject(nullptr), m_RefCount(1) {}
+        CRegExp() : m_CaptureBuffer(nullptr), m_Program(nullptr), m_Subject(nullptr) {}
 
         // Retail: 0x065b5a50
         ~CRegExp()
@@ -853,35 +855,13 @@ namespace
         CRegExp(const CRegExp&) = delete;
         CRegExp& operator=(const CRegExp&) = delete;
 
-        // "1.11_IRegExp" and "1.11_IDAComponent" both answer with the same face; *out is
-        // cleared only on a miss.
+        // IRegExp, also as IDAComponent.
         // Retail: 0x065b5d60
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
+        IDAComponent* FindInterface(const char* iid)
         {
-            if (std::strcmp(IID_IRegExp, iid) == 0 || std::strcmp(IID_IDAComponent, iid) == 0)
-            {
-                IDAComponent* face = static_cast<IRegExp*>(this);
-                face->AddRef();
-                *out = face;
-                return GR_OK;
-            }
-            *out = nullptr;
-            return GR_INTERFACE_UNSUPPORTED;
-        }
-
-        // Retail: 0x065b5e10
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-
-        // Retail: 0x065b5e20
-        unsigned long DACOM_API Release() override
-        {
-            if (m_RefCount > 0)
-                --m_RefCount;
-            if (m_RefCount != 0)
-                return m_RefCount;
-            m_RefCount = 1;
-            delete this;
-            return 0;
+            if (std::strcmp(iid, IID_IRegExp) == 0 || std::strcmp(iid, IID_IDAComponent) == 0)
+                return this;
+            return nullptr;
         }
 
         // Retail: 0x065b5ac0
@@ -973,64 +953,6 @@ namespace
         RegexpProgram* m_Program;
         int m_MatchResult;         // left unset by the constructor
         const char* m_Subject;
-        unsigned long m_RefCount;
-    };
-
-    // The "RegExp" factory. QueryInterface, AddRef and Release are the same code as the parser
-    // factories'.
-    class CRegExpFactory final : public IComponentFactory
-    {
-    public:
-        explicit CRegExpFactory(const char* nameIn) : m_RefCount(1), m_Name(nameIn) {}
-
-        // Retail: 0x065b4700
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-        {
-            *out = nullptr;
-            if (std::strcmp(iid, IID_IComponentFactory) != 0)
-                return GR_INTERFACE_UNSUPPORTED;
-            *out = static_cast<IComponentFactory*>(this);
-            AddRef();
-            return GR_OK;
-        }
-
-        // Retail: 0x065b4740
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-
-        // Retail: 0x065b5c90
-        unsigned long DACOM_API Release() override
-        {
-            if (m_RefCount > 0)
-                --m_RefCount;
-            if (m_RefCount != 0)
-                return m_RefCount;
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-
-        // Plain 8-byte ComponentDesc whose name matches (strcmp).
-        // Retail: 0x065b5cc0
-        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
-        {
-            if (desc->Size != sizeof(ComponentDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
-            {
-                *instance = nullptr;
-                return GR_INTERFACE_UNSUPPORTED;
-            }
-            CRegExp* object = new (std::nothrow) CRegExp();
-            if (object == nullptr)
-            {
-                *instance = nullptr;
-                return GR_OUT_OF_MEMORY;
-            }
-            *instance = static_cast<IRegExp*>(object);
-            return GR_OK;
-        }
-
-    private:
-        unsigned long m_RefCount;
-        const char* m_Name;
     };
 } // namespace
 
@@ -1038,10 +960,6 @@ namespace
 // Retail: 0x065b5c40
 void RegisterRegExpComponent()
 {
-    CRegExpFactory* factory = new (std::nothrow) CRegExpFactory("RegExp");
-    if (factory == nullptr)
-        return;
-    DACOM_Acquire()->RegisterComponent(factory, "RegExp",
-                                       DACOM_REGISTER_PRIORITY_LOWER);
-    factory->Release();
+    RegisterComponentFactory<CComponentFactoryOf<CRegExp, IRegExp, ComponentDesc>>("RegExp",
+                                                                                   DACOM_REGISTER_PRIORITY_LOWER);
 }
