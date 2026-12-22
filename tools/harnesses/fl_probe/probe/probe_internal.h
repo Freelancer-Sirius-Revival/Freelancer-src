@@ -37,6 +37,7 @@
 #include <deque>
 #include <fstream>
 #include <functional>
+#include <list>
 #include <map>
 #include <regex>
 #include <set>
@@ -1032,7 +1033,7 @@ struct Win3DAccess {
     long nnTextWidthOffset = -1;
     long nnTextHeightOffset = -1;
     // The texts of controls (FindOpenPrompts): CNNTextControl::m_FontString (a FontString*,
-    // whose first member is its wchar_t* text), CRichTextWin::m_Content (a RenderDisplayList:
+    // whose first member is its text, a std::wstring), CRichTextWin::m_Content (a RenderDisplayList:
     // +4 the list's head sentinel, cells Next, Prev, Node), CTextNode::m_Text (std::wstring) and
     // CTextPtrNode::m_TextPtr / m_TextLen.
     long nnTextFontStringOffset = -1;

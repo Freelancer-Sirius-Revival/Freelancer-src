@@ -177,9 +177,9 @@ void ResolveWin3DAccess() {
 // Direct lookup through the Win3D registry
 // ---------------------------------------------------------------------------
 //
-// Win3D keeps every interface object in a registry list (s_Registry in Win3D.cpp: a count and a
-// chain of nodes {prev +0, next +4, payload +8}, the payload being the CWin3D), which Win3DPick
-// walks. The probe reads that list (data only; the addresses and member offsets come from
+// Win3D keeps every interface object in a registry list (s_Registry in Win3D.cpp: a reference to a
+// std::list<CWin3D*>, whose nodes are {next +0, previous +4, element +8} in a ring through the
+// list's head node), which Win3DPick walks. The probe reads that list (data only; the addresses and member offsets come from
 // freelancer.pdb), takes the objects that are active and visible with every ancestor visible
 // (and pickable for a click), and projects each one's position (Placement.translation) to the
 // screen with the interface camera g_Win3DSceneCamera. The cursor ray is the camera rotation
@@ -198,14 +198,20 @@ constexpr long kTransformTranslation = 0x24;  // Transform: rotation (3 x 3 floa
 
 constexpr int kRegistryMaxObjects = 4096;
 
+// The probe is built with the game's _ITERATOR_DEBUG_LEVEL, so its own std::list has the same
+// layout: a container proxy pointer when the level is above 0, then the head node and the size.
+constexpr int kListProxyWords = static_cast<int>((sizeof(std::list<void*>) - 8) / sizeof(void*));
+
 // The registry's objects in list order; false when the list cannot be read.
 bool ReadRegistryObjects(void** out, int& count) {
     count = 0;
     __try {
-        const auto* node = *reinterpret_cast<const uint8_t* const*>(g_Win3D.registry + 4);
-        while (node != nullptr && count < kRegistryMaxObjects) {
+        const auto* list = *reinterpret_cast<const uint8_t* const* const*>(g_Win3D.registry);
+        const uint8_t* const head = list[kListProxyWords];
+        const uint8_t* node = *reinterpret_cast<const uint8_t* const*>(head);
+        while (node != head && count < kRegistryMaxObjects) {
             out[count++] = *reinterpret_cast<void* const*>(node + 8);
-            node = *reinterpret_cast<const uint8_t* const*>(node + 4);
+            node = *reinterpret_cast<const uint8_t* const*>(node);
         }
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -502,8 +508,8 @@ std::string ReadStdWstring(const uint8_t* str) {
 std::string ControlText(const void* object) {
     const auto* base = static_cast<const uint8_t*>(object);
     if (g_Win3D.nnTextFontStringOffset >= 0 && RttiHasBase(object, ".?AVCNNTextControl@@")) {
+        // The text is the first member of a FontString.
         unsigned int fontString = 0;
-        unsigned int text = 0;
         // A contact row's name text shows the list's row label (CHUD_ContactList::m_RowLabels).
         const std::string name = Win3DNameOf(object);
         const void* list = Win3DParentOf(object);
@@ -513,17 +519,12 @@ std::string ControlText(const void* object) {
             unsigned int label = 0;
             if (row >= 0 && row < 8 &&
                 ReadDwordsGuarded(static_cast<const uint8_t*>(list) + g_Win3D.contactRowLabelsOffset + row * 4, &label, 1) &&
-                IsCommittedReadable(label, 4) &&
-                ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(label)), &text, 1) &&
-                IsCommittedReadable(text, 2)) {
-                return ReadWideTextGuarded(reinterpret_cast<const wchar_t*>(static_cast<uintptr_t>(text)),
-                                           kPromptTextMaxChars);
+                IsCommittedReadable(label, sizeof(std::wstring))) {
+                return ReadStdWstring(reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(label)));
             }
         }
-        if (ReadDwordsGuarded(base + g_Win3D.nnTextFontStringOffset, &fontString, 1) && fontString != 0 &&
-            ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(fontString)), &text, 1)) {
-            return ReadWideTextGuarded(reinterpret_cast<const wchar_t*>(static_cast<uintptr_t>(text)),
-                                       kPromptTextMaxChars);
+        if (ReadDwordsGuarded(base + g_Win3D.nnTextFontStringOffset, &fontString, 1)) {
+            return ReadStdWstring(reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(fontString)));
         }
         return std::string();
     }
