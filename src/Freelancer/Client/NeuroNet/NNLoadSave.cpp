@@ -815,9 +815,9 @@ void CNNLoadSave::RefreshSaveList()
     // The next generated number: the largest N among rows named <prefix>N (N <= 1000000000),
     // plus 1.
     int largest = 0;
-    for (size_t index = 0; index < m_Entries.size(); ++index)
+    for (NNLoadSaveEntry const& entry : m_Entries)
     {
-        wchar_t const* const name = m_Entries[index].Name.c_str();
+        wchar_t const* const name = entry.Name.c_str();
         if (wcsncmp(name, m_SaveNamePrefix.c_str(), (size_t)m_SaveNamePrefixLength) != 0)
             continue;
         wchar_t* end = nullptr;

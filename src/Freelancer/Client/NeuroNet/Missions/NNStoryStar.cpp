@@ -634,13 +634,12 @@ void StoryStarAddHistory(FmtStr const* text)
     FmtStr const* newest = nullptr;
     if (g_StoryStarHistory.size() != 0)
     {
-        for (std::list<FmtStr>::iterator it = g_StoryStarHistory.begin();
-             it != g_StoryStarHistory.end(); ++it)
+        for (FmtStr& entry : g_StoryStarHistory)
         {
-            FormatFmtStrMadLib(&*it, g_NNTextScratchA, g_NNTextScratchCapacity, true);
+            FormatFmtStrMadLib(&entry, g_NNTextScratchA, g_NNTextScratchCapacity, true);
             if (g_NNTextScratchA[0] != LOG_LINE_MARKER)
             {
-                newest = &*it;
+                newest = &entry;
                 break;
             }
         }
@@ -1421,12 +1420,10 @@ void CNNStoryStar::RebuildHistoryText()
     {
         bool anyShown = false;
         bool currentFound = false;
-        for (std::list<FmtStr>::iterator it = g_StoryStarHistory.begin();
-             it != g_StoryStarHistory.end(); ++it)
+        for (FmtStr& entry : g_StoryStarHistory)
         {
             // The entry formatted with 'M' values.
-            FmtStr* const entry = &*it;
-            FormatFmtStrMadLib(entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
+            FormatFmtStrMadLib(&entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
             wchar_t const* text = g_NNTextScratchB;
 
             if (m_MissionMode)
@@ -1436,7 +1433,7 @@ void CNNStoryStar::RebuildHistoryText()
                 // (TEXT_STYLE_BODY).
                 if (g_NNTextScratchB[0] == LOG_LINE_MARKER)
                     continue;
-                bool const match = !currentFound && MatchesCurrentWaypoint(entry);
+                bool const match = !currentFound && MatchesCurrentWaypoint(&entry);
                 if (match)
                 {
                     currentFound = true;
@@ -1466,7 +1463,7 @@ void CNNStoryStar::RebuildHistoryText()
 
             // IDS_LOG_HEADING entries are highlighted and not prefixed.
             bool heading = false;
-            if (entry->GetMadLibID() == IDS_LOG_HEADING)
+            if (entry.GetMadLibID() == IDS_LOG_HEADING)
             {
                 heading = true;
                 CStyleNode style(TEXT_STYLE_BODY_HIGHLIGHT);

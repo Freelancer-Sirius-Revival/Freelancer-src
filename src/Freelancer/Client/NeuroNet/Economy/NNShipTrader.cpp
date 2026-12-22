@@ -130,16 +130,15 @@ namespace
     int PackagePrice(ClientMarket const* market, CGoodInfo const& hull, CGoodInfo const& package)
     {
         int price = (int)ClientMarketGetPrice(market, hull.ID);
-        for (std::vector<EquipDesc>::const_iterator it = package.AddonLow.begin();
-             it != package.AddonLow.end(); ++it)
+        for (EquipDesc const& addon : package.AddonLow)
         {
-            unsigned const addonGood = Arch2Good(it->ArchID);
+            unsigned const addonGood = Arch2Good(addon.ArchID);
             if (!IsSetID(addonGood))
                 continue;
             int const unit = (int)(
                 (double)ClientMarketGetPrice(market, addonGood) *
-                (double)it->Health);
-            price += it->Count * unit;
+                (double)addon.Health);
+            price += addon.Count * unit;
         }
         return price;
     }

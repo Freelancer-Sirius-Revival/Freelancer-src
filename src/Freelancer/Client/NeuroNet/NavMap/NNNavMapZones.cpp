@@ -684,10 +684,9 @@ bool CNNNavMap::IsZoneShadingCurrent()
     int const missionZoneCount = (int)m_MissionZoneIDs.size();
     std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
     int count = 0;
-    for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end();
-         ++it)
+    for (Universe::SystemZone const& systemZone : *zones)
     {
-        Universe::IZone const* const zone = it->Zone;
+        Universe::IZone const* const zone = systemZone.Zone;
         int const population = zone->GetPopulationCount();
         if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
                                 missionZoneCount))
@@ -745,9 +744,9 @@ bool CNNNavMap::BuildZoneShading()
     NavMapFrame const frame = MakeZoneFrame(this);
     int const playerVibe = GetPlayerRepVibe();
 
-    for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end(); ++it)
+    for (Universe::SystemZone const& systemZone : *zones)
     {
-        Universe::IZone const* const zone = it->Zone;
+        Universe::IZone const* const zone = systemZone.Zone;
         int const population = zone->GetPopulationCount();
         if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
                                 missionZoneCount))
@@ -1311,9 +1310,9 @@ void CNNNavMap::DrawZoneOutlines()
 
     std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
     int batchPoints = 0;
-    for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end(); ++it)
+    for (Universe::SystemZone const& systemZone : *zones)
     {
-        Universe::IZone const* const zone = it->Zone;
+        Universe::IZone const* const zone = systemZone.Zone;
 
         Vector points[ZONE_RING_POINTS];
         int const pointCount = ZoneOutlinePoints(zone, m_SystemScale, points);

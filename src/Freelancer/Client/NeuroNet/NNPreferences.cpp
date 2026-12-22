@@ -2029,9 +2029,8 @@ CWinControl* CNNPreferences::ToggleTextSlot(int row)
 // The Defaults button skips headers. First-run seeding visits every row with a default.
 void CNNPreferences::ApplyDefaults(std::vector<PrefOption> const& options, bool skipHeaders)
 {
-    for (unsigned index = 0; index < options.size(); ++index)
+    for (PrefOption const entry : options)
     {
-        PrefOption const entry = options[index];
         if ((skipHeaders && entry.Header) || entry.DefaultValue == OPTION_FIELD_UNSET)
             continue;
         if (entry.Slider)
@@ -2089,9 +2088,8 @@ bool CNNPreferences::SeedGraphicsDefaults()
 
 void CNNPreferences::ApplyDetailPreset(int value)
 {
-    for (unsigned index = 0; index < m_VideoOptions.size(); ++index)
+    for (PrefOption const entry : m_VideoOptions)
     {
-        PrefOption const entry = m_VideoOptions[index];
         if (entry.Minimum == OPTION_FIELD_UNSET || entry.ID == IDS_DETAIL)
             continue;
         if (!entry.Slider)

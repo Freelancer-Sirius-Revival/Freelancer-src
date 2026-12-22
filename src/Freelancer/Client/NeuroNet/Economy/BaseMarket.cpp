@@ -72,10 +72,8 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
     float const range = (float)(
         ((double)priceVariance + 1.0) - (double)low);
 
-    for (std::list<CGoodInfo*>::const_iterator it = list->begin(); it != list->end(); ++it)
+    for (CGoodInfo const* const good : *list)
     {
-        CGoodInfo const* const good = *it;
-
         ClientMarketGood entry;
         entry.Stock = 0;
         entry.PriceScale = 0.0f;
@@ -119,9 +117,8 @@ int ClientMarketCollectCategory(ClientMarket const* market,
 {
     // The map in key order.
     int count = 0;
-    for (ClientMarket::const_iterator it = market->begin(); it != market->end(); ++it)
+    for (auto const& [goodID, entry] : *market)
     {
-        ClientMarketGood const& entry = it->second;
         if (entry.Stock <= 0)                        // signed
             continue;
         CGoodInfo const* const good = GoodList::FindByID(entry.Info.GoodID);

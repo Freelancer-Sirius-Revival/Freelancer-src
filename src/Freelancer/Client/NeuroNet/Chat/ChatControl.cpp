@@ -497,10 +497,8 @@ void CChatControl::RefreshCounts()
     unsigned channels = 0;
     if (m_Table != nullptr)
     {
-        for (ChatChannelTable::NameMap::const_iterator it = m_Table->Names.begin();
-             it != m_Table->Names.end(); ++it)
+        for (auto const& [key, name] : m_Table->Names)
         {
-            unsigned const key = it->first;
             if (key == CHAT_ID_NONE.ID)
                 continue;
             if (ChatKeyIsChannel(key))
@@ -575,15 +573,13 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     // The channel entries.
     std::vector<ChatControlEntry> entries(m_Table->Names.size());
     int count = 0;
-    for (ChatChannelTable::NameMap::const_iterator it = m_Table->Names.begin();
-         it != m_Table->Names.end(); ++it)
+    for (auto const& [key, name] : m_Table->Names)
     {
-        unsigned const key = it->first;
         if (!ChatKeyIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
         ChatControlEntry& entry = entries[(size_t)count];
         entry.Key = key;
-        entry.Name = it->second;
+        entry.Name = name;
         entry.Info = ChatControlInfoFor(m_Table, key);
         ++count;
     }
@@ -761,10 +757,8 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     int ownCount = 0;
     int groupCount = 0;
     int otherCount = 0;
-    for (ChatChannelTable::NameMap::const_iterator it = m_Table->Names.begin();
-         it != m_Table->Names.end(); ++it)
+    for (auto const& [key, name] : m_Table->Names)
     {
-        unsigned const key = it->first;
         if (ChatKeyIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
         ChatControlEntry* entry = nullptr;
@@ -784,7 +778,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
             ++otherCount;
         }
         entry->Key = key;
-        entry->Name = it->second;
+        entry->Name = name;
         entry->Info = ChatControlInfoFor(m_Table, key);
     }
     int const total = ownCount + groupCount + otherCount;

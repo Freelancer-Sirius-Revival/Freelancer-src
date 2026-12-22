@@ -80,9 +80,8 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, bool newDPConnect
 
     SortFrom(source);
 
-    for (std::list<EquipDesc>::iterator it = Loadout.begin(); it != Loadout.end(); ++it)
+    for (EquipDesc& item : Loadout)
     {
-        EquipDesc& item = *it;
         if (GoodList::FindByArchetype(item.ArchID) != nullptr)
             item.SetOwner((int)reinterpret_cast<intptr_t>(this));
     }
@@ -483,10 +482,8 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
 
     int total = 0;
     unsigned const ownerTag = (unsigned)reinterpret_cast<uintptr_t>(owner);
-    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end();
-         ++it)
+    for (EquipDesc const& item : *list)
     {
-        EquipDesc const& item = *it;
         CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID);
         if (good == nullptr)
             continue;
@@ -540,10 +537,9 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     double mean = 0.0;
     int count = 0;
-    for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end();
-         ++it)
+    for (CollisionGroupDesc const& group : groups)
     {
-        mean += (double)it->Health;
+        mean += (double)group.Health;
         ++count;
     }
     if (count > 0)

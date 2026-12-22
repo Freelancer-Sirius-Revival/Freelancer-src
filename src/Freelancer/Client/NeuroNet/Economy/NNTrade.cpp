@@ -834,8 +834,8 @@ void CNNTrade::SetQuantity(int newQuantity)
 
 void CNNTrade::HideOfferList()
 {
-    for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
-        m_CenterList->Lines[index]->Hide();
+    for (CTradeEquipListLine* const line : m_CenterList->Lines)
+        line->Hide();
     m_CenterList->ScrollBar->Hide();
     m_AcceptTradeFrame->Hide();
     m_AcceptTradeText->Hide();
@@ -963,8 +963,8 @@ void CNNTrade::SetMode(NNTradePanel newMode)
         m_TitleArrow->Show();
         m_TitleText->Show();
         HideQuantityPanel();
-        for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
-            m_CenterList->Lines[index]->Show();
+        for (CTradeEquipListLine* const line : m_CenterList->Lines)
+            line->Show();
         m_CenterList->ScrollBar->Show();
         m_CenterList->Refresh();
         m_AcceptTradeFrame->Show();

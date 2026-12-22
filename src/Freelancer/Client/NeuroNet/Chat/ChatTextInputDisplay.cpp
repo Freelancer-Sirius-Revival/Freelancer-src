@@ -437,10 +437,8 @@ void CChatTextInputDisplay::NextTarget()
         // From the first entry, the first player that is not us; the system channel when there
         // is none.
         result = CHAT_ID_SYSTEM;
-        for (ChatChannelTable::NameMap::iterator it = m_Table->Names.begin();
-             it != m_Table->Names.end(); ++it)
+        for (auto& [key, name] : m_Table->Names)
         {
-            unsigned const key = it->first;
             if (((key >> 16) & 0xff) != 0)
                 continue;
             if (key == own.ID)

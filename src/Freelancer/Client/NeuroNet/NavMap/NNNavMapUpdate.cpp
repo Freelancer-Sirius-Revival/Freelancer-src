@@ -797,9 +797,8 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
 // Retail: 0x00496d40
 NavMapItem* CNNNavMap::ItemAt(Vector const* mapPos, bool skipWaypoints)
 {
-    for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    for (NavMapItem* const item : m_Items)
     {
-        NavMapItem* const item = *it;
         if (skipWaypoints && (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH))
             continue;
         if (!item->Shown)
@@ -1151,9 +1150,8 @@ void CNNNavMap::PlaceItems()
     float const frameY = (float)((double)m_MapSize.y * zoom);
 
     IEngine* const engine = DALib::g_Engine;
-    for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    for (NavMapItem* const item : m_Items)
     {
-        NavMapItem* const item = *it;
         NavMapItemKind const kind = item->Kind;
         int const type = item->Type;
         // Stars and objects only with a type the mask lets through.
@@ -1379,9 +1377,8 @@ void CNNNavMap::OpenPendingSystem()
     {
         // The universe view zooms into its star first (UI_SOUND_NAV_MAP_FADE); no
         // star, no switch.
-        for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+        for (NavMapItem* const item : m_Items)
         {
-            NavMapItem* const item = *it;
             if (item->System != pending)
                 continue;
             m_CurrentSystem = item->System;

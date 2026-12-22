@@ -405,9 +405,8 @@ void CNNNavMap::DrawRouteMarker(NavMapItem* item)
 
 void CNNNavMap::DrawMapItems(unsigned targetID)
 {
-    for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    for (NavMapItem* const item : m_Items)
     {
-        NavMapItem* const item = *it;
         if (!item->Shown || IsItemOutOfView(item))
             continue;
 
@@ -863,8 +862,8 @@ void CNNNavMap::DrawLabels()
     // uncrowded.
     if ((m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) || (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED))
     {
-        for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
-            (*it)->LabelCrowded = false;
+        for (NavMapItem* const item : m_Items)
+            item->LabelCrowded = false;
     }
 
     // Three passes over the named, shown objects (NAV_MAP_ITEM_SOLAR) by type --
@@ -873,9 +872,8 @@ void CNNNavMap::DrawLabels()
                                    OBJ_MOON | OBJ_STATION | OBJ_CAPITAL};
     for (int pass = 0; pass < 3; ++pass)
     {
-        for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+        for (NavMapItem* const item : m_Items)
         {
-            NavMapItem* const item = *it;
             if (item->StridName == 0 || !item->Shown || item->Kind != NAV_MAP_ITEM_SOLAR ||
                 ((unsigned)item->Type & passMasks[pass]) == 0)
                 continue;
@@ -1256,9 +1254,8 @@ void CNNNavMap::DrawGroupMarkers()
     // Each member in the current system -- the marker at its point,
     // unrotated, scaled, at the zone depth.
     IEngine* const engine = DALib::g_Engine;
-    for (size_t index = 0; index < g_NavMapGroupPositions.size(); ++index)
+    for (NavMapGroupMember const& member : g_NavMapGroupPositions)
     {
-        NavMapGroupMember const& member = g_NavMapGroupPositions[index];
         if (member.SystemID != m_CurrentSystem->GetID())
             continue;
         double const scale = (double)m_SystemScale;

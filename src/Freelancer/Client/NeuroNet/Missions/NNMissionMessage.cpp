@@ -107,11 +107,11 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
 
     // A copy of the player's equipment list is searched and kept to the end of the function.
     std::list<EquipDesc> const cargo(GetPlayerEquipDescList().GetItems());
-    for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != cargo.end(); ++it)
+    for (EquipDesc const& item : cargo)
     {
-        if (Arch2Good(it->ArchID) == goodID)
+        if (Arch2Good(item.ArchID) == goodID)
         {
-            count = it->Count;
+            count = item.Count;
             break;
         }
     }

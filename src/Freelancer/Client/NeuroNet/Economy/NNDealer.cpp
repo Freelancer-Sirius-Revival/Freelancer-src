@@ -1516,8 +1516,8 @@ void CNNDealer::BuyShip()
     std::list<CollisionGroupDesc> groups;
     std::list<CollisionGroupDesc> const& playerGroups = GetPlayerCollisionGroupList();
     groups.insert(groups.begin(), playerGroups.begin(), playerGroups.end());
-    for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
-        it->Health = 1.0f;
+    for (CollisionGroupDesc& group : groups)
+        group.Health = 1.0f;
     ReqPlayerCollisionGroups(&groups);
 
     m_Ship.Clear();
@@ -1584,9 +1584,8 @@ void CNNDealer::RefreshMarketList()
     // is then always taken).
     int counter = 0;
     ClientMarketGood const* selected = nullptr;
-    for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end(); ++it)
+    for (ClientMarketGood const* const entry : goods)
     {
-        ClientMarketGood const* const entry = *it;
         if (entry->Stock <= 0)
             continue;
         int const stock = entry->Stock;
@@ -2111,9 +2110,8 @@ unsigned CNNDealer::GetSelectedMarketGood()
     // NNItemFilterMode(Good2Arch(good)) is this window's m_Mode -- and return the good
     // id of the m_SelectedIndex-th; 0 when the list runs out.
     int row = 0;
-    for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end(); ++it)
+    for (ClientMarketGood const* const entry : goods)
     {
-        ClientMarketGood const* const entry = *it;
         if (entry->Stock <= 0)
             continue;
         if (TradeMode == TRADE_MODE_EQUIPMENT && NNItemFilterMode(Good2Arch(entry->Info.GoodID)) != m_Mode)

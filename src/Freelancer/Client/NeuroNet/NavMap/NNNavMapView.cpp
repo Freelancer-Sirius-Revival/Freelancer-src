@@ -371,9 +371,8 @@ void CNNNavMap::EnterUniverseView()
 
     // The player marker onto the player's system's star.
     unsigned const playerSystem = GetPlayerStarSystemID();
-    for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    for (NavMapItem* const item : m_Items)
     {
-        NavMapItem* const item = *it;
         if (item->Kind != NAV_MAP_ITEM_SOLAR)
             continue;
         if (item->System->GetID() != playerSystem)

@@ -111,10 +111,9 @@ void KnowledgeMap::MarkKnown(unsigned key)
         return;
     }
     KnowledgeMarkLine(entry->ID, entry->Flags);
-    for (std::forward_list<KnowledgeMapLink>::const_iterator it = entry->More.begin();
-         it != entry->More.end(); ++it)
+    for (KnowledgeMapLink const& link : entry->More)
     {
-        KnowledgeMarkLine(it->ID, it->Flags);
+        KnowledgeMarkLine(link.ID, link.Flags);
     }
 }
 

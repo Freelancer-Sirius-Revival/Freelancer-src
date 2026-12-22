@@ -520,10 +520,8 @@ void CNNNews::BuildTicker()
 
         // Every commodity the base trades (TRANSACTION_SALE_ONLY or TRANSACTION_BUY_AND_SELL)
         // with a positive price and a name: "NAME price --- ", when it still fits.
-        for (std::list<ClientMarketGood const*>::const_iterator it = goods.begin();
-             it != goods.end(); ++it)
+        for (ClientMarketGood const* const entry : goods)
         {
-            ClientMarketGood const* const entry = *it;
             int const type = (int)entry->Info.Type;
             if (type != TRANSACTION_SALE_ONLY && type != TRANSACTION_BUY_AND_SELL)
                 continue;

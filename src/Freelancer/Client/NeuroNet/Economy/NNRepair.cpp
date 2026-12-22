@@ -150,10 +150,10 @@ CNNRepair::~CNNRepair()
 int CNNRepair::SelectedTotal() const
 {
     int total = 0;
-    for (size_t index = 0; index < m_Items.size(); ++index)
+    for (RepairItem const& item : m_Items)
     {
-        if (m_Items[index].Selected)
-            total += m_Items[index].Cost;
+        if (item.Selected)
+            total += item.Cost;
     }
     return total;
 }
@@ -420,8 +420,8 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (param2 != PointerArg(m_ToggleChecks))
             return 0;
 
-        for (size_t index = 0; index < m_Items.size(); ++index)
-            m_Items[index].Selected = !m_Items[index].Selected;
+        for (RepairItem& item : m_Items)
+            item.Selected = !item.Selected;
         RefreshRows();
         ShowTotalCost();
         return 0;
@@ -461,9 +461,8 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
     // Every collision group whose health is not exactly 1.0, cost at least 1. A group the ship
     // archetype does not have is left out.
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
-    for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
+    for (CollisionGroupDesc const& desc : groups)
     {
-        CollisionGroupDesc const& desc = *it;
         // The bits of the health are compared with those of 1.0f, not the value.
         if (BitCast<uint32_t>(desc.Health) == FULL_HEALTH_BITS)
             continue;
@@ -496,11 +495,8 @@ void CNNRepair::AddEquipmentItems()
     // A copy of the player's equipment, priced at the market of the base the player is in.
     EquipDescList const equipment(GetPlayerEquipDescList());
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != equipment.end();
-         ++it)
+    for (EquipDesc const& desc : equipment)
     {
-        EquipDesc const& desc = *it;
-
         // Items without a hp type (HP_TYPE_COMMODITY) are never repaired.
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
@@ -650,9 +646,8 @@ void CNNRepair::DoRepair()
     // 1.0 in the copies (no break).
     bool groupsChanged = false;
     bool equipmentChanged = false;
-    for (size_t index = 0; index < m_Items.size(); ++index)
+    for (RepairItem const& item : m_Items)
     {
-        RepairItem const& item = m_Items[index];
         if (!item.Selected)
             continue;
         switch (item.Kind)
@@ -661,22 +656,21 @@ void CNNRepair::DoRepair()
             ReqPlayerHullStatus(1.0f);
             break;
         case REPAIR_ITEM_COLLISION_GROUP:
-            for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
+            for (CollisionGroupDesc& group : groups)
             {
-                if (it->ID == item.ID)
+                if (group.ID == item.ID)
                 {
-                    it->Health = 1.0f;
+                    group.Health = 1.0f;
                     groupsChanged = true;
                 }
             }
             break;
         case REPAIR_ITEM_EQUIPMENT:
-            for (std::list<EquipDesc>::iterator it = equipment.begin();
-                 it != equipment.end(); ++it)
+            for (EquipDesc& equip : equipment)
             {
-                if (it->ID == item.ID)
+                if (equip.ID == item.ID)
                 {
-                    it->SetStatus(1.0f);
+                    equip.SetStatus(1.0f);
                     equipmentChanged = true;
                 }
             }
@@ -742,23 +736,22 @@ bool CNNRepair::PlayerNeedsRepair()
         return true;
 
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
-    for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
+    for (CollisionGroupDesc const& group : groups)
     {
         // The bits of the health are compared with those of 1.0f, not the value.
-        if (BitCast<uint32_t>(it->Health) != FULL_HEALTH_BITS)
+        if (BitCast<uint32_t>(group.Health) != FULL_HEALTH_BITS)
             return true;
     }
 
     // In a copy of the equipment, a damaged item with a hp type (not HP_TYPE_COMMODITY).
     EquipDescList const equipment(GetPlayerEquipDescList());
-    for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != equipment.end();
-         ++it)
+    for (EquipDesc const& equip : equipment)
     {
-        if (it->Health == 1.0f)
+        if (equip.Health == 1.0f)
             continue;
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
-        if (ShipViewEquipmentHPClass(it->ArchID, &weapon, &shield) != HP_TYPE_COMMODITY)
+        if (ShipViewEquipmentHPClass(equip.ArchID, &weapon, &shield) != HP_TYPE_COMMODITY)
             return true;
     }
     return false;

@@ -1488,10 +1488,9 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
              system = Universe::GetNextSystem())
         {
             std::list<Universe::SystemZone> const* const zones = system->GetZones();
-            for (std::list<Universe::SystemZone>::const_iterator it = zones->begin();
-                 it != zones->end(); ++it)
+            for (Universe::SystemZone const& systemZone : *zones)
             {
-                Universe::IZone const* const zone = it->Zone;
+                Universe::IZone const* const zone = systemZone.Zone;
                 if (zone->GetID() != id)
                     continue;
                 Vector const& pos = zone->GetPos();

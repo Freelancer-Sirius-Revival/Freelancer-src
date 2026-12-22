@@ -261,9 +261,9 @@ NNItemFilter CNNInventory::GetItemFilterMode(EquipDesc const* desc)
 // Retail: 0x00482d80
 bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
 {
-    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
+    for (EquipDesc const& item : *list)
     {
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(it->ArchID);
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item.ArchID);
         if (arch == nullptr)
             continue;
         Archetype::AClassType const aClassType = arch->GetClassType();
@@ -2225,18 +2225,16 @@ void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
     if (arch != nullptr)
     {
         Archetype::AClassType const aClassType = arch->GetClassType();
-        for (std::list<EquipDesc>::iterator it = m_Ship.Loadout.begin();
-             it != m_Ship.Loadout.end(); ++it)
+        for (EquipDesc& other : m_Ship.Loadout)
         {
-            EquipDesc* const other = &*it;
-            if (other == item)
+            if (&other == item)
                 continue;
-            Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other->ArchID);
+            Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other.ArchID);
             if (otherArch == nullptr)
                 continue;
             if (otherArch->GetClassType() != aClassType)
                 continue;
-            SetItemEquipped(other, false);
+            SetItemEquipped(&other, false);
         }
     }
     SetItemEquipped(item, true);
@@ -3410,18 +3408,17 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
 void CNNInventory::AddLoadoutRows(ItemListState& rows)
 {
     EquipDescList const* const list = &m_Ship.Loadout;
-    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
+    for (EquipDesc const& item : *list)
     {
-        EquipDesc const* const item = &*it;
-        CGoodInfo const* const good = GoodList::FindByArchetype(item->ArchID);
-        NNItemFilter filter = NNItemFilterMode(item->ArchID);
-        int const price = ItemSalePrice(rows, *item, good, filter);
-        int const health = (int)((double)item->Health * 100.0);
+        CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID);
+        NNItemFilter filter = NNItemFilterMode(item.ArchID);
+        int const price = ItemSalePrice(rows, item, good, filter);
+        int const health = (int)((double)item.Health * 100.0);
         bool showToggle = false;
         bool equipped = false;
         if (good != nullptr && filter != NN_FILTER_AMMO && filter != NN_FILTER_COMMODITY)
         {
-            equipped = item->Equipped;
+            equipped = item.Equipped;
             showToggle = true;
         }
 
@@ -3432,7 +3429,7 @@ void CNNInventory::AddLoadoutRows(ItemListState& rows)
         if ((filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT) && equipped)
             continue;
 
-        if (m_FocusEquipID != SUBOBJ_ID_NONE && item->ID == m_FocusEquipID)
+        if (m_FocusEquipID != SUBOBJ_ID_NONE && item.ID == m_FocusEquipID)
             rows.FocusIndex = rows.Count;
 
         bool usable = true;
@@ -3443,17 +3440,17 @@ void CNNInventory::AddLoadoutRows(ItemListState& rows)
         }
         else if (m_Mode == NN_FILTER_AMMO)
         {
-            usable = NNListHasLauncherFor(list, item->ArchID);
+            usable = NNListHasLauncherFor(list, item.ArchID);
         }
 
         if ((filter == m_Mode || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
-            rows.Hovered = item;
+            rows.Hovered = &item;
 
-        bool const selected = FillItemRow(&rows.Count, item->ArchID, filter, item->Count, price, health,
-                                          showToggle, equipped, item->Mission, usable, 0, false);
+        bool const selected = FillItemRow(&rows.Count, item.ArchID, filter, item.Count, price, health,
+                                          showToggle, equipped, item.Mission, usable, 0, false);
         if (rows.Selected == nullptr && selected)
         {
-            rows.Selected = item;
+            rows.Selected = &item;
             rows.SelectedGood = good;
         }
     }
@@ -3463,12 +3460,10 @@ void CNNInventory::AddLoadoutRows(ItemListState& rows)
 void CNNInventory::AddMissingAmmoRows(ItemListState& rows)
 {
     EquipDescList const* const list = &m_Ship.Loadout;
-    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
+    for (EquipDesc const& item : *list)
     {
-        EquipDesc const* const item = &*it;
-
         unsigned ammoID = 0;
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item.ArchID);
         if (arch != nullptr)
         {
             int const classValue = (int)arch->GetClassType();
@@ -3490,7 +3485,7 @@ void CNNInventory::AddMissingAmmoRows(ItemListState& rows)
             continue;
         // An empty ammo row uses the launcher for the hover volume.
         if ((m_Mode == NN_FILTER_AMMO || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
-            rows.Hovered = item;
+            rows.Hovered = &item;
 
         bool const selected = FillItemRow(&rows.Count, ammoID, NN_FILTER_AMMO, 0, 0, FULL_HEALTH_PERCENT, false, false,
                                            false, false, 0, true);
@@ -3666,10 +3661,8 @@ bool CNNInventory::HasEquippedOfClass(unsigned archID) const
     if (arch == nullptr)
         return false;
     Archetype::AClassType const aClassType = arch->GetClassType();
-    for (std::list<EquipDesc>::const_iterator it = m_Ship.Loadout.begin();
-         it != m_Ship.Loadout.end(); ++it)
+    for (EquipDesc const& item : m_Ship.Loadout)
     {
-        EquipDesc const& item = *it;
         Archetype::CEquipmentArchetype* const itemArch = Archetype::GetEquipment(item.ArchID);
         if (itemArch == nullptr)
             continue;
@@ -3728,21 +3721,19 @@ EquipDesc* CNNInventory::GetSelectedItem()
     // Then the loadout's items of the mode; a mounted item counts only outside NN_FILTER_WEAPONS
     // and NN_FILTER_EQUIPMENT,
     // whose mounted rows came from the hardpoint list above.
-    for (std::list<EquipDesc>::iterator it = m_Ship.Loadout.begin();
-         it != m_Ship.Loadout.end(); ++it)
+    for (EquipDesc& item : m_Ship.Loadout)
     {
-        EquipDesc* const item = &*it;
-        NNItemFilter const filter = NNItemFilterMode(item->ArchID);
+        NNItemFilter const filter = NNItemFilterMode(item.ArchID);
         if (filter == NN_FILTER_NONE)
             continue;
         if (!allModes && filter != m_Mode)
             continue;
-        if (item->Equipped && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
+        if (item.Equipped && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
             continue;
         if (counter == m_SelectedIndex)
         {
-            m_SelectedItem = item;
-            return item;
+            m_SelectedItem = &item;
+            return &item;
         }
         ++counter;
     }
@@ -3813,12 +3804,11 @@ void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* re
         return;
     ClientMarketGood const* good = goods.front();
     int position = 0;
-    for (std::list<ClientMarketGood const*>::const_iterator it = goods.begin();
-         it != goods.end(); ++it)
+    for (ClientMarketGood const* const entry : goods)
     {
         if (position == index)
         {
-            good = *it;
+            good = entry;
             break;
         }
         ++position;

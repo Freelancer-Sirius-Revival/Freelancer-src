@@ -250,10 +250,9 @@ void CNNNavMap::BuildMapZones()
     {
         passStart[pass] = (int)m_MapZones.size();
         std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
-        for (std::list<Universe::SystemZone>::const_iterator it = zones->begin();
-             it != zones->end(); ++it)
+        for (Universe::SystemZone const& systemZone : *zones)
         {
-            Universe::IZone const* const zone = it->Zone;
+            Universe::IZone const* const zone = systemZone.Zone;
             unsigned long const props = zone->GetProperties();
             bool add = false;
             if (pass == PASS_NEBULAE)

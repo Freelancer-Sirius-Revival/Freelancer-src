@@ -105,13 +105,12 @@ void CMsgWin::Update()
         Reputation::GetChangedAffiliationClientMap();
     if (changed != nullptr)
     {
-        for (std::map<unsigned int, unsigned int>::iterator it = changed->begin();
-             it != changed->end(); ++it)
+        for (auto& [connection, affiliation] : *changed)
         {
-            if (it->first != GetPlayerConnectionID())
+            if (connection != GetPlayerConnectionID())
                 continue;
             // The map holds the affiliation the client had; Vibe::GetAffiliation the one it has.
-            unsigned const lost = it->second;
+            unsigned const lost = affiliation;
             unsigned current = NO_AFFILIATION;
             int const playerVibe = GetPlayerRepVibe();
             Reputation::Vibe::GetAffiliation(playerVibe, current, false);

@@ -174,8 +174,8 @@ namespace
     std::string LowerCase(char const* text)
     {
         std::string result(text);
-        for (size_t index = 0; index < result.size(); ++index)
-            result[index] = (char)tolower((unsigned char)result[index]);
+        for (char& letter : result)
+            letter = (char)tolower((unsigned char)letter);
         return result;
     }
 
@@ -298,11 +298,10 @@ namespace
 
             if (!houses || current.Format.empty())
                 continue;
-            for (std::map<std::string, unsigned>::const_iterator it = houseSystems.begin();
-                 it != houseSystems.end(); ++it)
+            for (auto const& [system, houseIDs] : houseSystems)
             {
-                TerritoryCaption const house = {current.Format, it->second};
-                AddTerritorySystems(it->first.c_str(), house);
+                TerritoryCaption const house = {current.Format, houseIDs};
+                AddTerritorySystems(system.c_str(), house);
             }
         }
     }

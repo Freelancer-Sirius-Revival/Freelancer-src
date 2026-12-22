@@ -447,11 +447,8 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
 // Retail: 0x004bf540
 CTradeEquipList::~CTradeEquipList()
 {
-    for (size_t index = 0; index < Lines.size(); ++index)
-    {
-        if (Lines[index] != nullptr)
-            delete Lines[index];
-    }
+    for (CTradeEquipListLine* const line : Lines)
+        delete line;
     Lines.clear();
 }
 
@@ -507,10 +504,8 @@ void CTradeEquipList::Rebuild()
     }
 
     // Cargo only -- nothing mounted, nothing from a mission.
-    for (std::list<EquipDesc>::const_iterator it = playerList.begin();
-         it != playerList.end(); ++it)
+    for (EquipDesc const& desc : playerList)
     {
-        EquipDesc const& desc = *it;
         if (desc.Equipped || desc.Mission)
             continue;
         Items.Add(desc);

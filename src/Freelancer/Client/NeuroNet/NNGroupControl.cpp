@@ -562,9 +562,9 @@ void CNNGroupControl::RefreshRequestDisplay()
 void CNNGroupControl::AddTradeRequest(unsigned shipID)
 {
     // Nothing when a pending request from this ship already exists.
-    for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end(); ++it)
+    for (NNGroupRequest& request : m_Requests)
     {
-        if (it->ShipID != 0 && it->ShipID == shipID)
+        if (request.ShipID != 0 && request.ShipID == shipID)
             return;
     }
 
@@ -657,10 +657,9 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     case BaseGroupMessage::INVITE_RECEIVED:
     {
         // An identical pending invitation -> nothing.
-        for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end();
-             ++it)
+        for (NNGroupRequest& request : m_Requests)
         {
-            if (it->From.ID == key.ID && it->ShipID == 0)
+            if (request.From.ID == key.ID && request.ShipID == 0)
             {
                 DiscardEntry(entry);
                 return;

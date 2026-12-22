@@ -247,13 +247,12 @@ namespace
         std::list<ClientMarketGood const*> goods;
         ClientMarketCollectCategory(&market, &goods, GOOD_CATEGORY_SHIP);
         int listed = 0;
-        for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end();
-             ++it)
+        for (ClientMarketGood const* const entry : goods)
         {
             // The package good's hull good, its ship archetype and its ids_name. The market holds
             // known goods only, so the package is found; a missing hull good or ship archetype
             // leaves the entry out.
-            CGoodInfo const* const package = GoodList::FindByID((*it)->Info.GoodID);
+            CGoodInfo const* const package = GoodList::FindByID(entry->Info.GoodID);
             CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
             Archetype::CShipArchetype const* const ship =
                 hull != nullptr ? Archetype::GetShip(hull->ShipArchID) : nullptr;
@@ -262,7 +261,7 @@ namespace
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: ship package %u has no hull good or ship archetype; "
                       "it is left out of the base's ship list\n",
-                      __FILE__, __LINE__, (*it)->Info.GoodID);
+                      __FILE__, __LINE__, entry->Info.GoodID);
                 continue;
             }
             LoadIDsIntoRdl((unsigned)ship->IDsName, card);
@@ -282,10 +281,8 @@ namespace
         ClientMarketCollectCategory(&market, &commodities, GOOD_CATEGORY_COMMODITY);
         NNHelpSortGoodsByName(&commodities);
         int listed = 0;
-        for (std::list<ClientMarketGood const*>::iterator it = commodities.begin();
-             it != commodities.end(); ++it)
+        for (ClientMarketGood const* const entry : commodities)
         {
-            ClientMarketGood const* const entry = *it;
             if (entry->Stock <= 0)
                 continue;
             unsigned const arch = Good2Arch(entry->Info.GoodID);
@@ -310,9 +307,8 @@ namespace
         std::list<CGoodInfo*> const* const allGoods = GoodListGet()->GetList();
         std::list<CGoodInfo*> candidates(allGoods->begin(), allGoods->end());
         int listed = 0;
-        for (std::list<CGoodInfo*>::iterator it = candidates.begin(); it != candidates.end(); ++it)
+        for (CGoodInfo const* const good : candidates)
         {
-            CGoodInfo const* const good = *it;
             if (good->ArchID == 0)
                 continue;
             Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->ArchID);
@@ -337,10 +333,8 @@ namespace
         ClientMarketCollectCategory(&market, &goods, GOOD_CATEGORY_EQUIPMENT);
         NNHelpSortGoodsByName(&goods);
         int listed = 0;
-        for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end();
-             ++it)
+        for (ClientMarketGood const* const entry : goods)
         {
-            ClientMarketGood const* const entry = *it;
             if (entry->Stock <= 0)
                 continue;
             Archetype::CEquipmentArchetype const* const equip =

@@ -99,9 +99,8 @@ void CNNNavMap::BuildJumpLinks()
 
     m_JumpLinks.clear();
 
-    for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    for (NavMapItem* const from : m_Items)
     {
-        NavMapItem* const from = *it;
         if (!from->Shown || (from->Type & OBJ_SUN) == 0)
             continue;
 
@@ -118,10 +117,8 @@ void CNNNavMap::BuildJumpLinks()
                 continue;
 
             // Every shown system item the connection leads to.
-            for (std::list<NavMapItem*>::iterator toIt = m_Items.begin(); toIt != m_Items.end();
-                 ++toIt)
+            for (NavMapItem* const to : m_Items)
             {
-                NavMapItem* const to = *toIt;
                 if (!to->Shown || (to->Type & OBJ_SUN) == 0)
                     continue;
                 if (to->System->GetID() == connection.GotoSystemID)

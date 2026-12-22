@@ -266,11 +266,10 @@ namespace
     {
         if (cache == nullptr)
             return;
-        for (std::map<unsigned, RenderDisplayList*>::iterator it = cache->begin();
-             it != cache->end(); ++it)
+        for (auto& [key, line] : *cache)
         {
-            delete it->second;
-            it->second = nullptr;
+            delete line;
+            line = nullptr;
         }
         delete cache;
         cache = nullptr;
@@ -362,9 +361,9 @@ ChatChannelTable::ChatChannelTable()
 // Retail: 0x00469e60
 ChatChannelTable::~ChatChannelTable()
 {
-    for (NameMap::iterator it = Names.begin(); it != Names.end(); ++it)
+    for (auto& [key, name] : Names)
     {
-        delete it->second;
+        delete name;
     }
 }
 
@@ -449,17 +448,16 @@ ChatMessageStore::ChatMessageStore(int capacity, int maxCount, int maxAgeMs)
 // Retail: 0x004688b0
 ChatMessageStore::~ChatMessageStore()
 {
-    for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
+    for (ChatMessageEntry* const entry : Active)
     {
-        ChatMessageEntry* const entry = *it;
         RdlClear(entry->Body);
         Free.push_back(entry);
     }
     Active.clear();
     RebuildAll();
     RebuildRecent();
-    for (std::list<ChatMessageEntry*>::iterator it = Free.begin(); it != Free.end(); ++it)
-        delete *it;
+    for (ChatMessageEntry* const entry : Free)
+        delete entry;
     Free.clear();
 }
 
@@ -527,8 +525,8 @@ void ChatMessageStore::RebuildRecent()
 void ChatMessageStore::RebuildAll()
 {
     RdlClear(All.Display);
-    for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
-        AppendMessageLine(All.Display, (*it)->Body);
+    for (ChatMessageEntry* const entry : Active)
+        AppendMessageLine(All.Display, entry->Body);
     ++All.Generation;
 }
 
@@ -549,9 +547,8 @@ bool ChatMessageStore::Discard(ChatMessageEntry* entry)
 
 void ChatMessageStore::DiscardAll()
 {
-    for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
+    for (ChatMessageEntry* const entry : Active)
     {
-        ChatMessageEntry* const entry = *it;
         RdlClear(entry->Body);
         entry->TimestampMs = 0;
         Free.push_back(entry);

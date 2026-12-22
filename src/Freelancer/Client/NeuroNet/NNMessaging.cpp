@@ -112,10 +112,9 @@ namespace
                   "NN Message inbox overflow!");
             return;
         }
-        for (std::list<NNVoiceMessage>::iterator it = s_NNVoiceQueue.begin();
-             it != s_NNVoiceQueue.end(); ++it)
+        for (NNVoiceMessage& message : s_NNVoiceQueue)
         {
-            if (it->MsgID == msgID)
+            if (message.MsgID == msgID)
             {
                 return;
             }

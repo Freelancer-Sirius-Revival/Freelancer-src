@@ -111,10 +111,8 @@ void CNNScanner::Update()
     // One FillItemRow per scanned item; the first that answers true is the selection.
     int rowCount = 0;
     EquipDesc const* selected = nullptr;
-    for (std::list<EquipDesc>::const_iterator it = m_ScannedCargo.begin();
-         it != m_ScannedCargo.end(); ++it)
+    for (EquipDesc const& desc : m_ScannedCargo)
     {
-        EquipDesc const& desc = *it;
         bool const isSelected = FillItemRow(&rowCount, desc.ArchID, GetItemFilterMode(&desc),
                                              desc.Count, 0, 0, false, false, false, true, 0, false);
         if (selected == nullptr && isSelected)

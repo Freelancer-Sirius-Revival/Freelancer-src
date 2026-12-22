@@ -600,9 +600,8 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 
         // The entry with the same ID and ServerSig, appended when there is none.
         ServerInfo* match = nullptr;
-        for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
+        for (ServerInfo& server : m_Servers)
         {
-            ServerInfo& server = m_Servers[serverIndex];
             if (server.ID == info.ID && server.ServerSig == info.ServerSig)
             {
                 match = &server;
@@ -662,9 +661,8 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     RemovePendingDirect(info);
     RemoveRetryDirect(info);
 
-    for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
+    for (ServerInfo& server : m_Servers)
     {
-        ServerInfo& server = m_Servers[serverIndex];
         if (server.ServerSig != info.ServerSig || server.ID != info.ID)
             continue;
 
@@ -961,10 +959,10 @@ void CLoginMgr::ResetServerLists()
     m_InFlightDirectEnums = 0;
 
     // EnumInFlight is cleared on the source entry before it is copied.
-    for (size_t index = 0; index < m_DirectServers.size(); ++index)
+    for (ServerInfo& server : m_DirectServers)
     {
-        m_DirectServers[index].EnumInFlight = false;
-        m_PendingDirectServers.push_back(m_DirectServers[index]);
+        server.EnumInFlight = false;
+        m_PendingDirectServers.push_back(server);
     }
 }
 
@@ -1016,11 +1014,11 @@ void CLoginMgr::DestroyGun()
 // Retail: 0x005abdb0
 ServerInfo* CLoginMgr::FindServer(unsigned int id)
 {
-    for (size_t index = 0; index < m_Servers.size(); ++index)
+    for (ServerInfo& server : m_Servers)
     {
-        if (m_Servers[index].ID == id)
+        if (server.ID == id)
         {
-            return &m_Servers[index];
+            return &server;
         }
     }
     return nullptr;
@@ -1072,10 +1070,10 @@ namespace
     // empty.
     ServerInfo* FindServerByKey(std::vector<ServerInfo>& servers, ServerInfo const& entry)
     {
-        for (size_t index = 0; index < servers.size(); ++index)
+        for (ServerInfo& server : servers)
         {
-            if (servers[index].ServerSig == entry.ServerSig && servers[index].ID == entry.ID)
-                return &servers[index];
+            if (server.ServerSig == entry.ServerSig && server.ID == entry.ID)
+                return &server;
         }
         return nullptr;
     }
@@ -1159,9 +1157,8 @@ void CLoginMgr::ExpireDirectEnums(unsigned long now)
 // Move every retry back into m_PendingDirectServers, its ping shown as "????".
 void CLoginMgr::RequeueRetryDirects()
 {
-    for (size_t retry = 0; retry < m_RetryDirectServers.size(); ++retry)
+    for (ServerInfo& entry : m_RetryDirectServers)
     {
-        ServerInfo& entry = m_RetryDirectServers[retry];
         entry.EnumInFlight = false;
         m_PendingDirectServers.push_back(entry);
         SetListServerPing(entry, SERVER_PING_PENDING);
@@ -1179,9 +1176,9 @@ void CLoginMgr::StartDirectEnums()
         if (entry.EnumInFlight)
             continue;
         bool started = false;
-        for (size_t portIndex = 0; portIndex < entry.Ports.size(); ++portIndex)
+        for (unsigned int const port : entry.Ports)
         {
-            if (EnumerateHost(entry.Address.c_str(), entry.Ports[portIndex],
+            if (EnumerateHost(entry.Address.c_str(), port,
                               DIRECT_ENUM_PACKET_COUNT, DIRECT_ENUM_DEFAULT_RETRY_INTERVAL,
                               DIRECT_ENUM_DEFAULT_TIMEOUT))
                 started = true;
