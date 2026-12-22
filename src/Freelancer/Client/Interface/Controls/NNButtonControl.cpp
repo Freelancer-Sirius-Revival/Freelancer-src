@@ -90,20 +90,6 @@ namespace
                INVALID_INSTANCE_INDEX;
     }
 
-    // The parent notification: when the parent is a WinControl, its SetProperty with
-    // (msg, this as a WinControl, 0).
-    intptr_t TellParent(CWinControl* self, int msg)
-    {
-        CWin3D* const parent = self->GetParent();
-        if (parent == nullptr)
-            return 0;
-        CWinControl* const parentControl = parent->AsWinControl();
-        if (parentControl == nullptr)
-            return 0;
-        return parentControl->SetProperty(msg, reinterpret_cast<uintptr_t>(self->AsWinControl()),
-                                          0);
-    }
-
     // The tile search of Init and Create: loads ButtonMontage on first use, then the first tile
     // whose name stricmp-equals path, else null.
     ButtonMontageTile* FindMontageTileForPath(char const* path)
@@ -444,19 +430,19 @@ void CNNButtonControl::Update()
             if ((m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) == 0)
             {
                 m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_LIT_WHILE_PRESSED);
-                TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
+                TellParent(WIN_NOTIFY_CAPTURED_ENTER);
                 if (m_Parent != nullptr)
                 {
                     NNUIPulseReset();
-                    TellParent(this, WIN_NOTIFY_HIGHLIGHT);
+                    TellParent(WIN_NOTIFY_HIGHLIGHT);
                 }
             }
         }
         else if ((m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) != 0)
         {
             m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_LIT_WHILE_PRESSED);
-            TellParent(this, WIN_NOTIFY_CAPTURED_LEAVE);
-            TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
+            TellParent(WIN_NOTIFY_CAPTURED_LEAVE);
+            TellParent(WIN_NOTIFY_UNHIGHLIGHT);
         }
     }
 
@@ -626,7 +612,7 @@ void CNNButtonControl::MouseEnter(Vector const* /*ray*/)
     if (m_Parent != nullptr)
     {
         NNUIPulseReset();
-        TellParent(this, WIN_NOTIFY_HIGHLIGHT);
+        TellParent(WIN_NOTIFY_HIGHLIGHT);
     }
     m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_HOVERED);
     if ((m_ButtonOptionBits & BUTTON_ENABLED) != 0)
@@ -638,7 +624,7 @@ void CNNButtonControl::MouseLeave(Vector const* /*ray*/)
 {
     if (m_ToolTipIDs != 0)
         NNToolTipHideGlobal();
-    TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
+    TellParent(WIN_NOTIFY_UNHIGHLIGHT);
     m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_HOVERED);
 }
 
@@ -673,7 +659,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         if (!HitTest(&ray))
         {
             // Released off the button.
-            TellParent(this, WIN_NOTIFY_RELEASE);
+            TellParent(WIN_NOTIFY_RELEASE);
             m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_HOVERED);
             return true;
         }
@@ -696,7 +682,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         {
             // A double click only tells the parent WIN_NOTIFY_DOUBLE_CLICK (its answer is
             // ignored).
-            TellParent(this, WIN_NOTIFY_DOUBLE_CLICK);
+            TellParent(WIN_NOTIFY_DOUBLE_CLICK);
             return true;
         }
         Activate();
@@ -712,12 +698,12 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_DOUBLE_CLICK);
     else
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_DOUBLE_CLICK);
-    TellParent(this, WIN_NOTIFY_PRESS);
+    TellParent(WIN_NOTIFY_PRESS);
     m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED);
     if (m_Parent != nullptr)
     {
         NNUIPulseReset();
-        TellParent(this, WIN_NOTIFY_HIGHLIGHT);
+        TellParent(WIN_NOTIFY_HIGHLIGHT);
     }
     CWin3D::PushCapture(this);
     return true;
@@ -809,7 +795,7 @@ void CNNButtonControl::Activate()
         HUDPostCommand((unsigned)m_CommandID, false);
         return;
     }
-    TellParent(this, WIN_NOTIFY_CLICK);
+    TellParent(WIN_NOTIFY_CLICK);
 }
 
 // Set up a button directly. The explicit command and tooltip IDs overwrite any found by name.
@@ -896,19 +882,6 @@ namespace
     {
         return control->GetToggleMesh().EngineInstance !=
                INVALID_INSTANCE_INDEX;
-    }
-
-    // The parent notification with a b argument (Activate's WIN_NOTIFY_TOGGLED carries the
-    // state).
-    void TellParentWithValue(CWinControl* self, int msg, uintptr_t value)
-    {
-        CWin3D* const parent = self->GetParent();
-        if (parent == nullptr)
-            return;
-        CWinControl* const parentControl = parent->AsWinControl();
-        if (parentControl == nullptr)
-            return;
-        parentControl->SetProperty(msg, reinterpret_cast<uintptr_t>(self->AsWinControl()), value);
     }
 
     // The hover record CNNToggleButtonControl::Update feeds: the ids twice, no aux value
@@ -1113,18 +1086,18 @@ void CNNToggleButtonControl::Update()
         {
             if ((bits & BUTTON_HOVERED) == 0)
             {
-                TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
+                TellParent(WIN_NOTIFY_CAPTURED_ENTER);
                 if (m_Parent != nullptr)
                 {
                     NNUIPulseReset();
-                    TellParent(this, WIN_NOTIFY_HIGHLIGHT);
+                    TellParent(WIN_NOTIFY_HIGHLIGHT);
                 }
             }
         }
         else if ((bits & BUTTON_LIT_WHILE_PRESSED) != 0)
         {
-            TellParent(this, WIN_NOTIFY_CAPTURED_LEAVE);
-            TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
+            TellParent(WIN_NOTIFY_CAPTURED_LEAVE);
+            TellParent(WIN_NOTIFY_UNHIGHLIGHT);
         }
     }
 
@@ -1276,6 +1249,6 @@ void CNNToggleButtonControl::Activate()
 {
     CNNButtonControl::Activate();
     m_SecondState = !m_SecondState;
-    TellParentWithValue(this, WIN_NOTIFY_TOGGLED, m_SecondState);
+    TellParent(WIN_NOTIFY_TOGGLED, m_SecondState);
 }
 

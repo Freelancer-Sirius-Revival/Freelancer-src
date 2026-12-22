@@ -569,11 +569,7 @@ void CUIScroll::NotifyParent()
     if (m_Parent == nullptr)
         return;
     m_Parent->ProcessMessage(WIN_MSG_SCROLL, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
-    CWinControl* const owner = m_Parent->AsWinControl();
-    if (owner == nullptr)
-        return;
-    owner->SetProperty(WIN_NOTIFY_SCROLL_VALUE, reinterpret_cast<uintptr_t>(this),
-                       (uintptr_t)(int)m_Value);
+    TellParent(WIN_NOTIFY_SCROLL_VALUE, (uintptr_t)(int)m_Value);
 }
 
 // A hit also sends a hover notification to the parent control.
@@ -583,12 +579,7 @@ bool CUIScroll::HitTest(Vector const* ray)
     Vector const local = RayToLocal(ray);
     if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
         return false;
-    if (m_Parent != nullptr)
-    {
-        CWinControl* const owner = m_Parent->AsWinControl();
-        if (owner != nullptr)
-            owner->SetProperty(WIN_NOTIFY_HOVER, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
-    }
+    TellParent(WIN_NOTIFY_HOVER);
     return true;
 }
 
@@ -905,12 +896,8 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     m_DragPart = SCROLL_PART_NONE;
     Win3DMouseAction const kind = event->Action;
     bool const press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
-    if (!press && m_Parent != nullptr)
-    {
-        CWinControl* const owner = m_Parent->AsWinControl();
-        if (owner != nullptr)
-            owner->SetProperty(WIN_NOTIFY_RELEASE, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
-    }
+    if (!press)
+        TellParent(WIN_NOTIFY_RELEASE);
 
     if (ScrollInsideBox(local.x, local.y, m_Width, m_Height))
     {

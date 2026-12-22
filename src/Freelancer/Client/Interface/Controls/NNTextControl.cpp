@@ -323,13 +323,7 @@ bool CNNTextControl::HitTest(Vector const* ray)
         NNToolTipFeedHover(&info);
     }
 
-    CWin3D* const parentWin = GetParent();
-    if (parentWin != nullptr)
-    {
-        CWinControl* const parentControl = parentWin->AsWinControl();
-        if (parentControl != nullptr)
-            parentControl->SetProperty(WIN_NOTIFY_TEXT_HOVER, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
-    }
+    TellParent(WIN_NOTIFY_TEXT_HOVER);
     return true;
 }
 
@@ -341,13 +335,8 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
     if (!m_Clickable)
         return false;
 
-    if (event->Button == WIN3D_MOUSE_LEFT && event->Action == WIN3D_MOUSE_DOUBLE_CLICK &&
-        m_Parent != nullptr)
-    {
-        CWinControl* const parentControl = m_Parent->AsWinControl();
-        if (parentControl != nullptr)
-            parentControl->SetProperty(WIN_NOTIFY_DOUBLE_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
-    }
+    if (event->Button == WIN3D_MOUSE_LEFT && event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
+        TellParent(WIN_NOTIFY_DOUBLE_CLICK);
 
     if (m_InCaptureList)
     {
@@ -357,14 +346,7 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
             return false;
         if (event->Action == WIN3D_MOUSE_RELEASE)
         {
-            // True with or without a parent.
-            if (m_Parent == nullptr)
-                return true;
-
-            CWinControl* const parentControl = m_Parent->AsWinControl();
-            if (parentControl != nullptr)
-                parentControl->SetProperty(WIN_NOTIFY_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()),
-                                           0);
+            TellParent(WIN_NOTIFY_CLICK);
             return true;
         }
     }
@@ -960,9 +942,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
             return true;
         RemoveCursor();
         m_CursorTimer = 0.0f;
-        CWinControl* const owner = m_Parent->AsWinControl();
-        if (owner != nullptr)
-            owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 1);
+        ReportText(m_FontString->GetText(), true);
         return true;
     }
 
@@ -1013,17 +993,12 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     wcsncpy(&copy.Text[len], wide, 1);
     copy.Text[len + 1] = L'\0';
 
-    // A missing parent is handled as in EraseLastCharacter.
-    SetText(copy.Text);
-    CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
-    if (owner != nullptr)
-        owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 0);
+    StoreText(copy.Text);
+    ReportText(m_FontString->GetText(), false);
     copy.Free();
     return true;
 }
 
-// A missing parent counts as a parent that is no WinControl: the text is edited and nobody is
-// notified.
 void CNNEditControl::EraseLastCharacter()
 {
     RemoveCursor();
@@ -1042,17 +1017,15 @@ void CNNEditControl::EraseLastCharacter()
             StoreText(copy.Text);
         }
     }
-    CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
-    if (len - 1 > 0)
-    {
-        if (owner != nullptr)
-            owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 0);
-    }
-    else if (owner != nullptr)
-    {
-        owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, 0, 0);
-    }
+    ReportText(len > 1 ? m_FontString->GetText() : nullptr, false);
     copy.Free();
+}
+
+void CNNEditControl::ReportText(wchar_t const* text, bool enter)
+{
+    CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
+    if (owner != nullptr)
+        owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(text), enter);
 }
 
 // Remove the cursor when editing stops. A zero length argument preserves the previous limit.

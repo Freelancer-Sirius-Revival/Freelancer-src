@@ -142,9 +142,6 @@ enum WinSharedProperty
     // outside (CNavBar), so without their close callback.
     WIN_PROP_CLOSE_FROM_OUTSIDE = 0x4e,
     WIN_PROP_BLINK = 0x51,         // param2 != 0 blinks
-    // The NeuroNet dialogs (CNNConfirm, CNNError, CNNExit, CNNLoadSave, CNNPause, CNNPrompt,
-    // CNNNews, CNNRepair, ...): SetOffset(*param2) and SetPosition at their current position.
-    WIN_PROP_PLACE_AT_OFFSET = 0x42,
 };
 
 // The ids a control sends to its parent's SetProperty about itself (param2 = the sending control).
@@ -319,8 +316,8 @@ public:
     virtual void PostDraw();
     virtual void GetAttachOrientation(Matrix* outOrientation);
     virtual void GetAttachPosition(Vector* outPosition);
-    // Property switch 1..11 (see WinControl.cpp). param2 and param3 are an int, a flag or a pointer
-    // depending on msg.
+    // The handler behind the property functions below and the notifications of the children
+    // (TellParent). param2 and param3 are an int, a flag or a pointer depending on msg.
     virtual intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3);
 
     // --- Properties ---
@@ -607,7 +604,6 @@ public:
         char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
         char const* thumbMesh, Vector const* thumbOffset0, Vector const* thumbOffset1,
         char const* thumbHP0, char const* thumbHP1, Vector const* thumbMouse,
-    char const* GetMeshPath() const { return m_MeshPath; }
         bool thumbNoMeshRender, int minRange, int maxRange, int pageSize,
         bool sliderBehavior, bool noZEnableArg);
 
@@ -621,6 +617,7 @@ public:
     int GetToolTipIDs() const { return m_ToolTipIDs; }
     // Copies path into the mesh path without loading it.
     void SetMeshPath(char const* path) { strcpy(m_MeshPath, path); }
+    char const* GetMeshPath() const { return m_MeshPath; }
     bool IsCaptured() const { return m_Captured; }
     Vector const& GetHomeOffset() const { return m_HomeOffset; }
     void SetHomeOffset(Vector const& value) { m_HomeOffset = value; }
@@ -633,7 +630,10 @@ public:
     Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
-    // The decomp leaves out the unused members noted below.
+    // Sends notification to the parent's SetProperty with this control and value. The parent's
+    // answer; 0 without a parent that is a CWinControl.
+    intptr_t TellParent(int notification, uintptr_t value = 0);
+
     CClientMeshHolder m_MeshHolder;
 public:
     Vector Offset;

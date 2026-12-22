@@ -371,8 +371,6 @@ bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
     if (created == nullptr)
         return true;
     CServerFilterDialog* const dialog = static_cast<CServerFilterDialog*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
     dialog->CaptureMouse();
 
     int exitCode = 0;

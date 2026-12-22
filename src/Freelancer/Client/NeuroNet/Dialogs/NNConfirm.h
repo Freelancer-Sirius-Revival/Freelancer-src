@@ -57,7 +57,7 @@ private:
 };
 
 // Unless an NN_Confirm is up, build one under parent with text and style (null style ->
-// "ConfirmText"), centre it (SetProperty WIN_PROP_PLACE_AT_OFFSET with {0,0,0}) and capture the
+// "ConfirmText"), centre it (PlaceAtOffset with {0,0,0}) and capture the
 // mouse; returns it, or null when none was made.
 CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style);
 

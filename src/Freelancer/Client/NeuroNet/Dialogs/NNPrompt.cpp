@@ -242,13 +242,6 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Every path returns 0 and none reaches WinControl's switch.
     (void)param3;
-    if (msg == WIN_PROP_PLACE_AT_OFFSET)
-    {
-        Vector const& offset = *reinterpret_cast<Vector const*>(param2);
-        SetOffset(offset.x, offset.y, offset.z);
-        SetPosition(&Placement.translation);
-        return 0;
-    }
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
@@ -359,7 +352,7 @@ namespace
     void CentrePrompt(CNNPrompt* dialog)
     {
         Vector const zero = {0.0f, 0.0f, 0.0f};
-        dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+        dialog->PlaceAtOffset(zero);
     }
 
     // The modal pump the three entry points share.

@@ -218,6 +218,9 @@ private:
 private:
     // Backspace: the text without its last character, and the parent told.
     void EraseLastCharacter();
+    // Tells the parent WIN_NOTIFY_EDIT_CHANGED with text (null: empty) and whether Enter ended
+    // the input.
+    void ReportText(wchar_t const* text, bool enter);
 
     CNNEditControl(CNNEditControl const&) = delete;
     CNNEditControl& operator=(CNNEditControl const&) = delete;

@@ -427,12 +427,7 @@ void CCargoBarControl::MouseEnter(Vector const* ray)
     // The parent WinControl hears WIN_NOTIFY_HIGHLIGHT with this.
     (void)ray;
     m_Hovered = true;
-    if (m_Parent == nullptr)
-        return;
-    CWinControl* const parentControl = m_Parent->AsWinControl();
-    if (parentControl == nullptr)
-        return;
-    parentControl->SetProperty(WIN_NOTIFY_HIGHLIGHT, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+    TellParent(WIN_NOTIFY_HIGHLIGHT);
 }
 
 // Retail: 0x0055fa40
@@ -440,12 +435,7 @@ void CCargoBarControl::MouseLeave(Vector const* ray)
 {
     (void)ray;
     m_Hovered = false;
-    if (m_Parent == nullptr)
-        return;
-    CWinControl* const parentControl = m_Parent->AsWinControl();
-    if (parentControl == nullptr)
-        return;
-    parentControl->SetProperty(WIN_NOTIFY_UNHIGHLIGHT, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+    TellParent(WIN_NOTIFY_UNHIGHLIGHT);
 }
 
 // Retail: 0x0055fa80

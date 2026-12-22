@@ -154,13 +154,6 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
               "Invalid button in confirmation dialog\n");
         return 0;
     }
-    if (msg == WIN_PROP_PLACE_AT_OFFSET)
-    {
-        Vector const& offset = *reinterpret_cast<Vector const*>(param2);
-        SetOffset(offset.x, offset.y, offset.z);
-        SetPosition(&Placement.translation);
-        return 0;
-    }
     if (msg == WIN_MSG_ESCAPE)
     {
         // Escape answers "no".
@@ -202,7 +195,7 @@ namespace
             return nullptr;
         CNNConfirm* const dialog = static_cast<CNNConfirm*>(created);
         Vector const zero = {0.0f, 0.0f, 0.0f};
-        dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+        dialog->PlaceAtOffset(zero);
         dialog->CaptureMouse();
         return created;
     }

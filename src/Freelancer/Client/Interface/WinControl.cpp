@@ -126,19 +126,9 @@ bool CWinControl::HitTest(Vector const* ray)
 
     // The parent hears WIN_NOTIFY_HOVER, then WIN_NOTIFY_TOOL_TIP when a tooltip id is set; a
     // non-zero answer to WIN_NOTIFY_TOOL_TIP suppresses this control's own tooltip.
-    if (m_Parent != nullptr)
-    {
-        CWinControl* const parentControl = m_Parent->AsWinControl();
-        if (parentControl != nullptr)
-        {
-            parentControl->SetProperty(WIN_NOTIFY_HOVER, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
-            if (m_ToolTipIDs == 0)
-                return hit;
-            if (parentControl->SetProperty(WIN_NOTIFY_TOOL_TIP, reinterpret_cast<uintptr_t>(AsWinControl()),
-                                           0) != 0)
-                return hit;
-        }
-    }
+    TellParent(WIN_NOTIFY_HOVER);
+    if (m_ToolTipIDs == 0 || TellParent(WIN_NOTIFY_TOOL_TIP) != 0)
+        return hit;
 
     if (HasFlag(WIN3D_ACTIVE) && HasFlag(WIN3D_VISIBLE))
         ShowToolTip();
@@ -594,6 +584,20 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t /*param3*
     default:
         return 0;
     }
+}
+
+intptr_t CWinControl::TellParent(int notification, uintptr_t value)
+{
+    CWinControl* const parentControl = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
+    if (parentControl == nullptr)
+        return 0;
+    return parentControl->SetProperty(notification, reinterpret_cast<uintptr_t>(this), value);
+}
+
+void CWinControl::PlaceAtOffset(Vector const& offset)
+{
+    SetOffset(offset.x, offset.y, offset.z);
+    SetPosition(&Placement.translation);
 }
 
 // Retail: 0x005a1380

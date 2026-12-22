@@ -142,12 +142,6 @@ intptr_t CNNError::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             Dismiss();
         return 0;
     }
-    if (msg == WIN_PROP_PLACE_AT_OFFSET)
-    {
-        Vector const& offset = *reinterpret_cast<Vector const*>(param2);
-        SetOffset(offset.x, offset.y, offset.z);
-        SetPosition(&Placement.translation);
-    }
     return 0;
 }
 
@@ -165,8 +159,8 @@ bool CNNError::OnEvent(unsigned msgID)
 namespace
 {
     // The head Open, RunModal and RunModalText share: an NN_Error without a title whose text
-    // is set through textProperty (TEXT_PROP_SET_IDS or TEXT_PROP_SET_TEXT), unless one is up.
-    void RaiseErrorDialog(int textProperty, uintptr_t textValue, CWin3D* parent)
+    // is text, or the string of ids when text is null, unless one is up.
+    void RaiseErrorDialog(wchar_t const* text, unsigned ids, CWin3D* parent)
     {
         if (Win3DFindByClassName("NN_Error") != nullptr)
             return;
@@ -175,17 +169,22 @@ namespace
             return;
         CNNError* const dialog = static_cast<CNNError*>(created);
         Vector const zero = {0.0f, 0.0f, 0.0f};
-        dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+        dialog->PlaceAtOffset(zero);
         if (dialog->GetTitle() != nullptr)
             dialog->GetTitle()->HideAndDeactivate();
         if (dialog->GetText() != nullptr)
-            dialog->GetText()->SetProperty(textProperty, textValue, 0);
+        {
+            if (text != nullptr)
+                dialog->GetText()->SetText(text);
+            else
+                dialog->GetText()->SetTextIDs(ids);
+        }
         dialog->CaptureMouse();
     }
 
     void RaiseWithIDs(unsigned ids, CWin3D* parent)
     {
-        RaiseErrorDialog(TEXT_PROP_SET_IDS, ids, parent);
+        RaiseErrorDialog(nullptr, ids, parent);
     }
 
     // The frame pump of RunModal: until the dialog is gone or the queue sees WM_QUIT.
@@ -242,7 +241,7 @@ void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
 
 void CNNError::RunModalText(wchar_t const* text, bool updateServer, CWin3D* parent)
 {
-    RaiseErrorDialog(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), parent);
+    RaiseErrorDialog(text, 0, parent);
     PumpUntilErrorDismissed(updateServer);
 }
 
@@ -258,7 +257,7 @@ bool CNNError::RunModalMessage(char const* message)
     {
         CNNError* const dialog = static_cast<CNNError*>(created);
         Vector const zero = {0.0f, 0.0f, 0.0f};
-        dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+        dialog->PlaceAtOffset(zero);
         if (dialog->GetTitle() != nullptr)
             dialog->GetTitle()->ShowAndActivate();
         wchar_t wide[0x400];

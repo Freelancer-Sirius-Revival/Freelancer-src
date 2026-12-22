@@ -303,13 +303,6 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         DoAction(m_ButtonAction[index]);
         return 0;
     }
-    if (msg == WIN_PROP_PLACE_AT_OFFSET)
-    {
-        Vector const& offset = *reinterpret_cast<Vector const*>(param2);
-        SetOffset(offset.x, offset.y, offset.z);
-        SetPosition(&Placement.translation);
-        return 0;
-    }
     if (msg != WIN_MSG_CONFIRM_ANSWER || param2 != CNNConfirm::CONFIRM_ANSWER_YES)
         return 0;
 
@@ -422,6 +415,6 @@ void NNPauseOpen()
         return;
     CNNPause* const pause = static_cast<CNNPause*>(created);
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    pause->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+    pause->PlaceAtOffset(zero);
     pause->CaptureMouse();
 }

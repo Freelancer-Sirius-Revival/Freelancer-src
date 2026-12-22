@@ -172,12 +172,6 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         Close();
         return 0;
     }
-    if (msg != WIN_PROP_PLACE_AT_OFFSET)
-        return 0;
-
-    Vector const& offset = *reinterpret_cast<Vector const*>(param2);
-    SetOffset(offset.x, offset.y, offset.z);
-    SetPosition(&Placement.translation);
     return 0;
 }
 
@@ -220,7 +214,7 @@ void NNExitOpen(bool immediate)
         return;
     CNNExit* const exit = static_cast<CNNExit*>(created);
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    exit->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+    exit->PlaceAtOffset(zero);
     exit->SetImmediate(immediate);
     exit->CaptureMouse();
 }

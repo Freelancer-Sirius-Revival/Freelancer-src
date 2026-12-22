@@ -630,14 +630,7 @@ bool CScrollControl::ScrollByWheel(int lines)
 // Retail: 0x00581560
 void CScrollControl::NotifyValue()
 {
-    if (m_Parent == nullptr)
-        return;
-    CWinControl* const owner = m_Parent->AsWinControl();
-    if (owner == nullptr)
-        return;
-    int const current = m_Value;
-    owner->SetProperty(WIN_NOTIFY_SCROLL_VALUE, reinterpret_cast<uintptr_t>(AsWinControl()),
-                       (uintptr_t)current);
+    TellParent(WIN_NOTIFY_SCROLL_VALUE, (uintptr_t)m_Value);
 }
 
 // Read the scrollbar in INI order. Each offset key immediately repositions the parts.

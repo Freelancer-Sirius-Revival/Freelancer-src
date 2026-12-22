@@ -39,9 +39,8 @@ public:
     void Close();
 };
 
-// Unless one is registered, build an NN_NetworkOperation, centre it (SetProperty
-// WIN_PROP_PLACE_AT_OFFSET with {0,0,0}), set its text to ids (TEXT_PROP_SET_IDS) and capture
-// the mouse.
+// Unless one is registered, build an NN_NetworkOperation, centre it
+// (PlaceAtOffset with {0,0,0}), set its text to ids and capture the mouse.
 void NNNetworkOperationOpen(unsigned ids);
 // Close the registered NN_NetworkOperation, if any: the same sequence as
 // its own cancel path.

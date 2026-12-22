@@ -1331,9 +1331,9 @@ void CNavBar::OnScaleFinished()
         CWin3D* const repair = WinFactoryCreate("NN_Repair", "NN_Repair", nullptr, nullptr);
         if (repair == nullptr)
             return;
-        float const position[3] = {0.0f, 0.0f, -1.1f};
-        static_cast<CWinControl*>(repair)->SetProperty(
-            WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(position), 0);
+        Vector const position = {0.0f, 0.0f, -1.1f};
+        static_cast<CNNRepair*>(repair)->PlaceAtOffset(position);
+        PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN);
         return;
     }
     case HOTSPOT_START_SHIP_DEALER:

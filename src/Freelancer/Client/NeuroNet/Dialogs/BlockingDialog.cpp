@@ -61,8 +61,6 @@ void BlockingDialogOpen()
     if (created == nullptr)
         return;
     CBlockingDialog* const dialog = static_cast<CBlockingDialog*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
     dialog->CaptureMouse();
 }
 

@@ -27,8 +27,7 @@ public:
     bool CursorDrawFlag;
 };
 
-// Unless one is registered, build a BlockingDialog, send it SetProperty
-// WIN_PROP_PLACE_AT_OFFSET with {0,0,0} (WinControl's switch ignores it) and capture the mouse.
+// Unless one is registered, build a BlockingDialog and capture the mouse.
 void BlockingDialogOpen();
 // Close the registered BlockingDialog, if any. While the letterbox is visible the saved cursor
 // flag is dropped to 0 first.

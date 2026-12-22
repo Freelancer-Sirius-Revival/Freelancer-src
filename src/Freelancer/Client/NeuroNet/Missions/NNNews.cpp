@@ -750,14 +750,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (param2 != PointerArg(m_IconFrames[row]))
             m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         if (param2 != PointerArg(m_HeadlineBoxes[row]))
-            m_HeadlineBoxes[row]->SetProperty(msg, 0, 0);
-        return 0;
-    }
-    case WIN_PROP_PLACE_AT_OFFSET:
-    {
-        Vector const& target = *reinterpret_cast<Vector const*>(param2);
-        SetOffset(target.x, target.y, target.z);
-        SetPosition(&Placement.translation);
+            m_HeadlineBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
     case WIN_NOTIFY_CLICK:

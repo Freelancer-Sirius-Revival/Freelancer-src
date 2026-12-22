@@ -394,14 +394,6 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         RefreshRows();
         return 0;
     }
-    case WIN_PROP_PLACE_AT_OFFSET:
-    {
-        Vector const& target = *reinterpret_cast<Vector const*>(param2);
-        SetOffset(target.x, target.y, target.z);
-        SetPosition(&Placement.translation);
-        PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN);
-        return 0;
-    }
     case WIN_NOTIFY_CLICK:
     {
         // An icon frame or a text area toggles its row's check box.

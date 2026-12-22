@@ -78,6 +78,8 @@ public:
     void SelectSave(int index);
     // Load row index: queue the character, close, fade in.
     void LoadSave(int index);
+    // PlaceAtOffset, then the name and the time list, which are no children, with the window.
+    void PlaceWithLists(Vector const& offset);
 
 private:
     enum ButtonSlot
@@ -156,7 +158,7 @@ private:
 };
 
 // Unless an NN_LoadSave exists, builds one with mode as its payload, places it at {0, 0, 0}
-// (WIN_PROP_PLACE_AT_OFFSET) and captures the mouse.
+// and captures the mouse.
 void OpenNNLoadSave(NNLoadSaveMode mode);
 
 // Fit both columns after filling the list, before the first draw.

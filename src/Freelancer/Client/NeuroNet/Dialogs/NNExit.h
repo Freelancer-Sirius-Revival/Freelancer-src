@@ -50,6 +50,6 @@ private:
 // FmtStr is the bare ids 0x723.
 void NNExitPostShipLostMessage();
 
-// Unless an NN_Exit is registered, build one through the factory, centre it (SetProperty
-// WIN_PROP_PLACE_AT_OFFSET with {0,0,0}), store immediate and capture the mouse.
+// Unless an NN_Exit is registered, build one through the factory, centre it
+// (PlaceAtOffset with {0,0,0}), store immediate and capture the mouse.
 void NNExitOpen(bool immediate);

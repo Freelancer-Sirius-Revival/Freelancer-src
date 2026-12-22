@@ -90,20 +90,6 @@ namespace
         MatrixSetIdentity(*out);
     }
 
-    // The parent notification every CWireButtonControl handler inlines. Returns the parent's
-    // answer, or 0 when there is no CWinControl parent.
-    intptr_t TellParent(CWinControl* self, int msg)
-    {
-        CWin3D* const parent = self->GetParent();
-        if (parent == nullptr)
-            return 0;
-        CWinControl* const parentControl = parent->AsWinControl();
-        if (parentControl == nullptr)
-            return 0;
-        return parentControl->SetProperty(msg, reinterpret_cast<uintptr_t>(self->AsWinControl()),
-                                          0);
-    }
-
     // The tool tip record both ShowToolTip overrides build.
     void FeedWireToolTip(CWireStaticControl* self, int aux)
     {
@@ -438,18 +424,18 @@ void CWireButtonControl::Update()
         if ((m_WireState & WIRE_PRESSED) != 0)
             return;
         m_WireState = (unsigned char)(m_WireState | WIRE_PRESSED);
-        TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
+        TellParent(WIN_NOTIFY_CAPTURED_ENTER);
         if (m_Parent == nullptr)
             return;
         NNUIPulseReset();
-        TellParent(this, WIN_NOTIFY_HIGHLIGHT);
+        TellParent(WIN_NOTIFY_HIGHLIGHT);
         return;
     }
     if ((m_WireState & WIRE_PRESSED) == 0)
         return;
     m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
-    TellParent(this, WIN_NOTIFY_CAPTURED_LEAVE);
-    TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
+    TellParent(WIN_NOTIFY_CAPTURED_LEAVE);
+    TellParent(WIN_NOTIFY_UNHIGHLIGHT);
 }
 
 // Retail: 0x005a42d0
@@ -458,7 +444,7 @@ void CWireButtonControl::MouseEnter(Vector const* /*ray*/)
     if (m_Parent != nullptr)
     {
         NNUIPulseReset();
-        TellParent(this, WIN_NOTIFY_HIGHLIGHT);
+        TellParent(WIN_NOTIFY_HIGHLIGHT);
     }
     m_WireState = (unsigned char)(m_WireState | WIRE_HOVERED);
     if ((m_ButtonState & WIRE_BUTTON_ENABLED) != 0)
@@ -470,7 +456,7 @@ void CWireButtonControl::MouseLeave(Vector const* /*ray*/)
 {
     if (m_ToolTipIDs != 0)
         NNToolTipHideGlobal();
-    TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
+    TellParent(WIN_NOTIFY_UNHIGHLIGHT);
     m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
 }
 
@@ -506,7 +492,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         if (!HitTest(&ray))
         {
             // Released off the button.
-            TellParent(this, WIN_NOTIFY_RELEASE);
+            TellParent(WIN_NOTIFY_RELEASE);
             m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
             return true;
         }
@@ -528,15 +514,8 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         {
             // A double click asks the parent WIN_NOTIFY_DOUBLE_CLICK first; a zero answer
             // becomes WIN_NOTIFY_CLICK.
-            if (m_Parent == nullptr)
-                return true;
-            CWinControl* const parentControl = m_Parent->AsWinControl();
-            if (parentControl == nullptr)
-                return true;
-            if (parentControl->SetProperty(WIN_NOTIFY_DOUBLE_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()),
-                                           0) != 0)
-                return true;
-            parentControl->SetProperty(WIN_NOTIFY_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+            if (TellParent(WIN_NOTIFY_DOUBLE_CLICK) == 0)
+                TellParent(WIN_NOTIFY_CLICK);
             return true;
         }
         Activate();
@@ -552,13 +531,13 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_DOUBLE_CLICK);
     else
         m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_DOUBLE_CLICK);
-    TellParent(this, WIN_NOTIFY_PRESS);
+    TellParent(WIN_NOTIFY_PRESS);
     m_WireState = (unsigned char)(m_WireState | WIRE_PRESSED);
     m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_CAPTURED);
     if (m_Parent != nullptr)
     {
         NNUIPulseReset();
-        TellParent(this, WIN_NOTIFY_HIGHLIGHT);
+        TellParent(WIN_NOTIFY_HIGHLIGHT);
     }
     CWin3D::PushCapture(this);
     return true;
@@ -590,7 +569,7 @@ void CWireButtonControl::Activate()
         HUDPostCommand((unsigned)m_CommandID, false);
         return;
     }
-    TellParent(this, WIN_NOTIFY_CLICK);
+    TellParent(WIN_NOTIFY_CLICK);
 }
 
 // Retail: 0x005a3ee0

@@ -552,14 +552,8 @@ bool CNNStaticControl::MouseEvent(Win3DMouseEvent const* event)
     // a double click, or a click for any other event (release included).
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
-    if (m_Parent == nullptr)
-        return true;
-    CWinControl* const parentControl = m_Parent->AsWinControl();
-    if (parentControl == nullptr)
-        return true;
-    int const msg = (event->Action == WIN3D_MOUSE_DOUBLE_CLICK) ? WIN_NOTIFY_STATIC_DOUBLE_CLICK
-                                                                : WIN_NOTIFY_STATIC_CLICK;
-    parentControl->SetProperty(msg, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+    TellParent(event->Action == WIN3D_MOUSE_DOUBLE_CLICK ? WIN_NOTIFY_STATIC_DOUBLE_CLICK
+                                                         : WIN_NOTIFY_STATIC_CLICK);
     return true;
 }
 

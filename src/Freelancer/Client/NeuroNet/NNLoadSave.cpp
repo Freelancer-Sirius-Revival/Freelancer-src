@@ -625,22 +625,6 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     switch (msg)
     {
-    case WIN_PROP_PLACE_AT_OFFSET:
-    {
-        // Each list goes to the window position plus its offset (float adds).
-        Vector const& offset = *reinterpret_cast<Vector const*>(param2);
-        SetOffset(offset.x, offset.y, offset.z);
-        SetPosition(&Placement.translation);
-        Vector const namePosition = {Placement.translation.x + m_NameListOffset[0],
-                                     Placement.translation.y + m_NameListOffset[1],
-                                     Placement.translation.z + m_NameListOffset[2]};
-        m_NameList.SetPosition(&namePosition);
-        Vector const timePosition = {Placement.translation.x + m_TimeListOffset[0],
-                                     Placement.translation.y + m_TimeListOffset[1],
-                                     Placement.translation.z + m_TimeListOffset[2]};
-        m_TimeList.SetPosition(&timePosition);
-        return 0;
-    }
     case WIN_NOTIFY_CLICK:
         HandleButtonClick(param2);
         return 0;
@@ -1033,6 +1017,20 @@ void CNNLoadSave::Update()
     ResumeAndDelete();
 }
 
+// Each list goes to the window position plus its offset (float adds).
+void CNNLoadSave::PlaceWithLists(Vector const& offset)
+{
+    PlaceAtOffset(offset);
+    Vector const namePosition = {Placement.translation.x + m_NameListOffset[0],
+                                 Placement.translation.y + m_NameListOffset[1],
+                                 Placement.translation.z + m_NameListOffset[2]};
+    m_NameList.SetPosition(&namePosition);
+    Vector const timePosition = {Placement.translation.x + m_TimeListOffset[0],
+                                 Placement.translation.y + m_TimeListOffset[1],
+                                 Placement.translation.z + m_TimeListOffset[2]};
+    m_TimeList.SetPosition(&timePosition);
+}
+
 // Retail: 0x00488970
 void OpenNNLoadSave(NNLoadSaveMode mode)
 {
@@ -1043,7 +1041,7 @@ void OpenNNLoadSave(NNLoadSaveMode mode)
         return;
     CNNLoadSave* const loadSave = static_cast<CNNLoadSave*>(created);
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    loadSave->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+    loadSave->PlaceWithLists(zero);
     loadSave->CaptureMouse();
 }
 
