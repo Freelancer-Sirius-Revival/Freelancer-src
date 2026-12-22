@@ -117,74 +117,16 @@ void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     CSrvEqObj::DamageSubObj(hit, damage);
 }
 
-// A destructible solar, or a hit on a sub-object, takes CSrvEqObj's body. A
-// root hit on an indestructible solar only reports: an ObjectDamagedMessage
-// with no damage and full relative health (system id read first) as
-// OBJECT_DAMAGED to the controller, the same values as an EVENT_DAMAGE_TAKEN
-// behavior event (through the unguarded Csolar()), then DamagePower with the
-// munition's EnergyDamage.
-// Retail: 0x06d02d90
-void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+// Tells the controller and the behavior of the solar about a hit that does no damage: an
+// ObjectDamagedMessage with full relative health as OBJECT_DAMAGED, then the same values as an
+// EVENT_DAMAGE_TAKEN behavior event.
+void CSrvSolar::ReportHitWithoutDamage(DamageList const& damage)
 {
-    if (Csolar()->IsDestructible())
-    {
-        CSrvEqObj::MunitionHit(hit, damage);
-        return;
-    }
-    if (hit.SubObjID != SUBOBJ_ID_ROOT)
-    {
-        CSrvEqObj::MunitionHit(hit, damage);
-        return;
-    }
-
     ObjectDamagedMessage event = {};
     event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     event.InflictorID = damage.InflictorID;
     event.ObjID = GetID();
     event.Cause = damage.Cause;
-    event.RelativeHealth = 1.0f;
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &event);
-
-    IBehaviorManager* const behavior = Csolar()->GetBehaviorInterface();
-    if (behavior != nullptr)
-    {
-        // The OBJECT_DAMAGED record reordered into a BehaviorDamageEvent.
-        BehaviorDamageEvent payload;
-        payload.SystemID = event.SystemID;
-        payload.InflictorID = event.InflictorID;
-        payload.ObjID = event.ObjID;
-        payload.Cause = (int)event.Cause;
-        payload.Damage = event.Damage;
-        payload.RelativeDamage = event.RelativeDamage;
-        payload.RelativeHealth = event.RelativeHealth;
-        payload.DamagedEquipType = EQUIP_TYPE_NONE;
-        payload.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-        BehaviorManagerEvent damageEvent;
-        damageEvent.EventType = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
-        damageEvent.Data = &payload;
-        behavior->OnEvent(&damageEvent);
-    }
-
-    DamagePower(hit.Munition->EnergyDamage, damage);
-}
-
-// A destructible solar takes CSrvEqObj's hull pass. An indestructible one only
-// reports the blast, as MunitionHit does -- no damage at all; blast is not read
-// on that path.
-// Retail: 0x06d02f20
-void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
-{
-    if (Csolar()->IsDestructible())
-    {
-        CSrvEqObj::ExplosionHitHull(blast, out);
-        return;
-    }
-
-    ObjectDamagedMessage event = {};
-    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-    event.InflictorID = out.InflictorID;
-    event.ObjID = GetID();
-    event.Cause = out.Cause;
     event.RelativeHealth = 1.0f;
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &event);
 
@@ -206,6 +148,34 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     damageEvent.EventType = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
     damageEvent.Data = &payload;
     behavior->OnEvent(&damageEvent);
+}
+
+// A root hit on an indestructible solar does no hull damage: it is reported, and the munition's
+// EnergyDamage goes to the power plant.
+// Retail: 0x06d02d90
+void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+{
+    if (Csolar()->IsDestructible() || hit.SubObjID != SUBOBJ_ID_ROOT)
+    {
+        CSrvEqObj::MunitionHit(hit, damage);
+        return;
+    }
+
+    ReportHitWithoutDamage(damage);
+    DamagePower(hit.Munition->EnergyDamage, damage);
+}
+
+// An indestructible solar only reports the blast.
+// Retail: 0x06d02f20
+void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
+{
+    if (Csolar()->IsDestructible())
+    {
+        CSrvEqObj::ExplosionHitHull(blast, out);
+        return;
+    }
+
+    ReportHitWithoutDamage(out);
 }
 
 // The type bits pick the branch:

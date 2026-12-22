@@ -79,29 +79,40 @@ void Server_SaveSinglePlayerState(ISave* writer)
     Server_ControllerDispatch(0, pub::Controller::Message::SAVE_GAME, writer->GetFile());
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Reads the server clock ([Time] seconds, 0 without it) and the feelings, then lets the
+    // controllers read their part.
+    void Server_LoadState(INIReader& reader)
+    {
+        INIReader::State saved;
+        reader.GetState(saved);
+        double time = 0.0;
+        while (reader.ReadHeader())
+        {
+            if (!reader.IsHeader("Time"))
+                continue;
+            reader.ReadValue();
+            time = reader.GetValueFloat(0);
+            break;
+        }
+        reader.SetState(saved);
+        g_ServerTimeBase = time;
+        s_TimingDelta.Start();
+        ::Reputation::FreeFeelings();
+        ::Reputation::LoadFeelings(reader);
+        Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
+    }
+} // namespace
+
 // Server_LoadSinglePlayerState -- called only by the CharacterSelect worker
 // (PlayerData::LoadSelectedCharacter) in single player, on the reader it opened over the
 // selected character file. The ReadValue result is ignored.
 // Retail: 0x06d44810
 void Server_LoadSinglePlayerState(INIReader& reader)
 {
-    INIReader::State saved;
-    reader.GetState(saved);
-    double time = 0.0;
-    while (reader.ReadHeader())
-    {
-        if (!reader.IsHeader("Time"))
-            continue;
-        reader.ReadValue();
-        time = reader.GetValueFloat(0);
-        break;
-    }
-    reader.SetState(saved);
-    g_ServerTimeBase = time;
-    s_TimingDelta.Start();
-    ::Reputation::FreeFeelings();
-    ::Reputation::LoadFeelings(reader);
-    Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
+    Server_LoadState(reader);
 }
 
 // The counter block GetServerStats copies out. Startup zero-fills it; Login bumps
@@ -836,23 +847,7 @@ namespace
         INIReader reader;
         reader.Open(worldPath, false);
 
-        INIReader::State saved;
-        reader.GetState(saved);
-        double time = 0.0;
-        while (reader.ReadHeader())
-        {
-            if (!reader.IsHeader("Time"))
-                continue;
-            reader.ReadValue();
-            time = reader.GetValueFloat(0);
-            break;
-        }
-        reader.SetState(saved);
-        g_ServerTimeBase = time;
-        s_TimingDelta.Start();
-        ::Reputation::FreeFeelings();
-        ::Reputation::LoadFeelings(reader);
-        Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
+        Server_LoadState(reader);
     }
 } // namespace
 

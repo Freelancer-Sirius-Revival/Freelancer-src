@@ -853,6 +853,9 @@ public:
     virtual void ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient);
 
     CSolar* Csolar() const;
+
+private:
+    void ReportHitWithoutDamage(DamageList const& damage);
 };
 
 // ---------------------------------------------------------------------------

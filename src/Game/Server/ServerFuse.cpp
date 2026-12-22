@@ -47,6 +47,15 @@ float RandomBetween(int roll, float low, float high)
     return (float)(scaled * ((double)high - (double)low) +
                               (double)low);
 }
+
+// The damage_type of a group or attachment damage action: "absolute" damage cannot kill. The case
+// of the word counts here, unlike in CDamageRootAction.
+bool ReadCanKill(INIReader& reader)
+{
+    FixedString<32> damageType;
+    damageType = reader.GetValueString();
+    return !(damageType == "absolute");
+}
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -463,13 +472,7 @@ bool CDamageGroupAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("damage_type"))
         {
-            // A byte-exact compare, unlike CDamageRootAction's stricmp.
-            FixedString<32> damageType;
-            damageType = reader.GetValueString();
-            if (damageType == "absolute")
-                m_CanKill = false;
-            else
-                m_CanKill = true;
+            m_CanKill = ReadCanKill(reader);
         }
         else if (reader.IsValue("hitpoints"))
         {
@@ -648,13 +651,7 @@ bool CDamageHardpointAttachmentAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("damage_type"))
         {
-            // Byte-exact compare.
-            FixedString<32> damageType;
-            damageType = reader.GetValueString();
-            if (damageType == "absolute")
-                m_CanKill = false;
-            else
-                m_CanKill = true;
+            m_CanKill = ReadCanKill(reader);
         }
         else if (reader.IsValue("hitpoints"))
         {
