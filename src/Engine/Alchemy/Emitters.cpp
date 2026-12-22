@@ -18,6 +18,9 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
+        // The sphere emitter places its particles this much closer to the centre. A dust field ends
+        // every particle outside its radius, and the dust effects give both the same radius.
+        const float SPHERE_RADIUS_SCALE = 0.999f;
 
         // Emitter property hashes (see the property tables below).
         const unsigned long EMITTER_INITIAL_PARTICLES_HASH = 0x0F9A9D52;  // int
@@ -662,7 +665,8 @@ namespace AlchemyImpl
         direction.z = (float)((AlchemyRand01() - 0.5) * 2.0);
         direction = Normalize(direction);
         const float radius = (float)(AlchemyRand01() * m_RadiusRange + m_MinRadius);
-        SubmitParticle(direction * radius, direction * m_Pressure, ageOffset, posOffset, inheritedVelocity);
+        SubmitParticle(direction * (radius * SPHERE_RADIUS_SCALE), direction * m_Pressure, ageOffset, posOffset,
+                       inheritedVelocity);
     }
 
 } // namespace AlchemyImpl
