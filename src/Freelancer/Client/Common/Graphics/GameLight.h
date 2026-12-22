@@ -1,8 +1,5 @@
-// CGameLight, the game light: a CEngineLight with a reference count, a place in the gamelit
-// enable list, a script-driven animation (the Light::CAnimationArch records of
-// fx\lightanim.ini) and an engine instance it can follow.
-//
-// The code is in GameLight.cpp; the base class is in EngineLight.h.
+// CGameLight, a light in space: a CEngineLight with a reference count that can follow an engine
+// instance and play an animation of fx\lightanim.ini.
 //
 // Retail: freelancer.exe, Client\space\gamelit.cpp.
 
@@ -13,88 +10,68 @@
 
 #include <stddef.h>
 
-// The gamelit enable list (CGameLight::Enable links, CGameLight::Disable unlinks), chained
-// through CGameLight::m_ListNext. LightGridRebuild walks head → next. Only game lights (a
-// CGameLight, or the equipment light built on one) are ever on it.
+// The list of the lights that are on. All of them are CGameLight objects.
 CEngineLight* EngineLightGameListHead();
 CEngineLight* EngineLightGameListNext(CEngineLight* light);
 
-// ---------------------------------------------------------------------------
-// CGameLight (gamelit.cpp) — extends CEngineLight.
-// ---------------------------------------------------------------------------
-
-// fx\lightanim.ini -- [LightAnim] sections, loaded by LightAnimationLoad into the global
-// COwnerList<Light::CAnimationArch>.
+// The animations of fx\lightanim.ini ([LightAnim]).
 namespace Light
 {
-    // One "frame = time, r, g, b, intensity" line.
+    // "frame = time, r, g, b, intensity"
     struct AnimFrame
     {
-        float Time;              // GetValueFloat(0); scaled by the bind's time scale
-        unsigned char Color[3];    // GetValueFloat(1..3), truncated
-        float Intensity;         // GetValueFloat(4); <= 0 becomes 0.01; scaled at bind
-        int EndMarker;           // END_MARKER_NONE; END_MARKER_ONE_SHOT on the last frame
+        float Time;              // seconds
+        unsigned char Color[3];
+        float Intensity;         // factor on the light's range; always positive
+        int EndMarker;           // END_MARKER_ONE_SHOT on the last frame
 
-        // EndMarker values: a frame inside a section, and the last frame of a section, which
-        // detaches the light when the animation passes it.
+        // After the last frame the light drops the animation.
         static const int END_MARKER_NONE = 0;
         static const int END_MARKER_ONE_SHOT = -1;
     };
 
-    // One [LightAnim] section: its name, its frames and the spare key buffers bound lights
-    // have handed back.
+    // One [LightAnim].
     struct CAnimationArch : public COwnerList<AnimFrame>  // retail: AnimationArch
     {
-        // Inlined in LightAnimationLoad: COwnerList<AnimFrame>(), empty name,
-        // KeyBuffers(true).
         CAnimationArch();
-        // free() every spare key buffer, then ~CMetaList<void>, then
-        // ~COwnerList<AnimFrame>.
         virtual ~CAnimationArch();
 
-        char Name[0x20];           // "name"; GameLightFindAnimByName stricmps it
-        // malloc'd copies of the frame list that bound lights have handed back
-        // (BindAnimKeys, CGameLight::AnimDetach and the CGameLight destructor append,
-        // BindAnimKeys reuses the head).
+        char Name[0x20];
+        // Copies of the frames that lights have given back, for reuse. Allocated with malloc.
         CMetaList<void> KeyBuffers;
     };
 }
 
-// COwnerList<Light::CAnimationArch>::Free and its destructor release each element through its
-// virtual deleting destructor, not a bare operator delete.
+// The elements have a virtual destructor.
 template <>
 inline void OwnerListDeleteData<Light::CAnimationArch>(Light::CAnimationArch* data)
 {
     delete data;
 }
 
-// Called at space startup with GetFileSysPath("fx\lightanim.ini").
-// Appends one CAnimationArch per [LightAnim] section.
+// Adds the animations of the file.
 void LightAnimationLoad(char const* path);
-// COwnerList::Free on the global list; the space teardown calls it.
 void LightAnimationFreeAll();
 
 struct CGameLight;
 
 struct GameLightAnimSlot
 {
-    Light::AnimFrame* Keys;      // private copy of Def's frames
+    Light::AnimFrame* Keys;      // the light's own copy of the frames
     int KeyCount;
     Light::CAnimationArch* Def;
-    int CurrentIndex;            // ANIM_PAST_END = past the last key
+    int CurrentIndex;            // ANIM_PAST_END after the last frame
     float Elapsed;
-    float RangeScale;            // light Range at bind
+    float RangeScale;            // the light's range at the start of the animation
 
-    // CurrentIndex past the last key.
     static const int ANIM_PAST_END = -1;
 
-    // Hands any previous key copy back to its CAnimationArch, then takes anim's first spare
-    // KeyBuffers entry (or mallocs count * 0x10), copies the frames in with Time *= timeScale
-    // and Intensity *= intensityScale, and seeds CurrentIndex from startTime.
+    // Start an animation. The times and the intensities of the light's copy are scaled by the
+    // factors. startTime is in seconds.
     void BindAnimKeys(Light::CAnimationArch* anim, float rangeScale, float intensityScale,
                       float timeScale, float startTime);
 
-    // Advance the slot by dt and push colour/radius onto light.
+    // Can delete light.
     void TickAnim(float dt, CGameLight* light);
 };
 
@@ -111,101 +88,82 @@ struct CGameLight : CEngineLight
 
     static CGameLight* CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
 
-    // Every game light on the gamelit list gets ++m_RefCount, its animation detached
-    // (AnimDetach's body), Disable and --m_RefCount with a delete at <= 0; the ones still
-    // referenced are chained on a local list and, in a second pass, unlinked from it and
-    // re-enabled through Enable.
+    // End all animations. Lights that only their animation or the list kept are deleted; the others
+    // stay on.
     static void LeaveSystem();
 
-    // --m_RefCount on every game light of the gamelit list (next read first), deleted at <= 0.
-    // The list itself is left as is.
+    // Release the list's reference of every light. The list itself is not changed, so call it only
+    // at the end.
     static void ReleaseAll();
 
-    // To be called before the object's engine instances are released. Every game light attached
-    // to instance or one of its parts stops following it: its animation ends and it is
-    // disabled.
+    // Call this before an object's engine instances are released: lights that follow one of them
+    // stop following it, and are switched off.
     static void DetachInstance(long instance);
 
     CGameLight* GetListNext() const { return m_ListNext; }
     GameLightAnimSlot const& GetAnim() const { return m_Anim; }
-    // m_EngineIndex when the light follows no engine instance.
     static const unsigned NO_ENGINE_INSTANCE = 0xffffffff;
 
     unsigned GetEngineIndex() const { return m_EngineIndex; }
     void SetLocalXform(Transform const& value) { m_LocalXform = value; }
 
 private:
-    CGameLight* m_ListNext;       // the gamelit enable list
+    CGameLight* m_ListNext;       // the list of the lights that are on
     CGameLight* m_ListPrev;
     int m_RefCount;
     GameLightAnimSlot m_Anim;
-    unsigned m_EngineIndex;       // NO_ENGINE_INSTANCE: none
+    unsigned m_EngineIndex;       // the instance that the light follows
     Transform m_LocalXform;
-    // Free-motion velocity: SetFreeMotionOffset sets it, Tick adds dt * it while
-    // m_EngineIndex is NO_ENGINE_INSTANCE.
+    // In units per second; used while the light follows no instance.
     float m_VelocityX;
     float m_VelocityY;
     float m_VelocityZ;
 
 public:
-    // m_Anim.BindAnimKeys(anim, m_D3d.Range, intensityScale, timeScale, startTime), then
-    // ++m_RefCount and true when the slot holds keys.
+    // Start an animation, which holds a reference on the light.
     bool AttachAnim(Light::CAnimationArch* anim, float intensityScale, float timeScale,
                     float startTime);
 
-    // ++m_RefCount.
     void AddRef();
 
-    // Drop one ref; destroy at 0.
+    // Deletes the light at 0. Returns the remaining count.
     int Release();
 
-    // Feed every value of the current section to CEngineLight::ReadValue, then Enable.
+    // Read the present [LightSource] section and switch the light on.
     void Load(INIReader* reader);
 
-    // If m_Anim.Keys is set: hand the keys back to Def->KeyBuffers (when Def is set),
-    // then Disable, --m_RefCount, and delete at <= 0.
+    // End the animation, switch the light off and release a reference. Can delete the light.
     void AnimDetach();
 
-    // Copy the free-motion velocity float[3] in.
+    // The velocity in units per second.
     void SetFreeMotionOffset(float const* offset);
 
-    // Bind to engineIndex with localXform as the local frame, place the light
-    // at the instance's world transform times it, zero the free-motion velocity.
+    // Let the light follow an instance, at this place relative to it.
     void AttachLocalXform(int engineIndex, Transform const* localXform);
 };
 
-// A virtual Disable call.
 inline void GameLightVirtualDisable(CGameLight* light)
 {
     light->Disable();
 }
 
-// Construct a CGameLight in place (the CEngineLight part with LIGHT_NONE, then the CGameLight
-// fields).
 CGameLight* GameLightConstruct(CGameLight* light);
 
 
-// The first CAnimationArch whose Name stricmps equal, else null.
+// Null when there is no such animation.
 Light::CAnimationArch* GameLightFindAnimByName(char const* name);
 
 
-// Walks the gamelit list calling CGameLight::Tick(dt). Called from the space frame update
-// immediately before LightGridRebuild, gated by GetGameOption(GAME_OPT_LIGHTING).
+// Move and animate all lights that are on.
 void GameLightTickAll(float dt);
 
-// CGameLight's operator new: sizeof(CGameLight) → Heap::Malloc on the game light pool; any other
-// size → malloc. Every CGameLight goes back through CGameLight::operator delete's Heap::Free,
-// whichever way it was allocated.
+// Memory for a CGameLight.
 void* GameLightHeapAlloc(size_t size);
 
-// Heap::Shrink on the game light pool. The space teardown calls it, right before
-// LightAnimationFreeAll.
 void GameLightHeapShrink();
 
-// ---- The light grid (gamelit.cpp; read by SpaceCollectNearbyLights in SceneObjDraw.cpp) ----
-
-// An XZ quadtree of the enabled game lights: each node covers a square cell, each payload
-// holds one light and its reach.
+// The light grid, a quadtree over X and Z with the lights that are on. A light is in every cell
+// that it reaches.
 struct LightGridPayload
 {
     LightGridPayload* Next;
@@ -215,7 +173,6 @@ struct LightGridPayload
     int Range;
 };
 
-// The child slots of a light grid node: the quadrant of the node's cell each covers.
 enum LightGridQuadrant
 {
     LIGHT_GRID_PLUS_X_MINUS_Z = 0,
@@ -236,11 +193,9 @@ struct LightGridNode
 
 extern LightGridNode g_LightGridRoot;
 
-// The static initializer: extent 0x8ca0, halfSize 0x4650, pools threaded.
 bool LightGridStaticInit();
 
-// Rebuild the light XZ quadtree from the gamelit list.
+// Call this after the lights have moved.
 void LightGridRebuild();
-// The grid root emptied with halfSize = the grid extent / 2 (the extent is left as is) and
-// both node pools rethreaded as free lists.
+// Remove all lights.
 void LightGridReset();

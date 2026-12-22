@@ -1,9 +1,5 @@
-// The client ICliObj companions and their factory: the member functions of the typed Cli* classes
-// that give each solar, ship, asteroid, equipment item, projectile and munition its client-side
-// state. The material cache they load their meshes and materials through is in
-// Graphics/MaterialLib.cpp, their LOD ranges in Graphics/ArchLod.cpp.
-//
-// The classes and the type-to-class table are declared in CliArch.h.
+// The client's part of the archetypes. The material cache is in Graphics/MaterialLib.cpp, the
+// choice of the detail level in Graphics/ArchLod.cpp.
 //
 // Retail: freelancer.exe, Client\cmn\CliArch.cpp.
 
@@ -32,22 +28,17 @@
 #include <vector>
 #include <windows.h>
 
-// The turn-angle clamp of the camera block of a ship archetype's ini loader
-// (CCliShipArchetype::Read below; the third-person camera reads the block back). The three turn
-// angles are clamped to [0, 90] degrees and then converted to radians.
-// Helpers local to this file.
+// The range of the camera's turn angles.
 namespace
 {
     const float MIN_TURN_ANGLE_DEGREES = 0.0f;
     const float MAX_TURN_ANGLE_DEGREES = 90.0f;
 
-    // The LOD pick and render distance of a companion without LOD ranges.
+    // Stands for no detail levels.
     const float NO_LOD_DISTANCE = -1.0f;
 
     float ShipCameraClampTurnAngle(float degrees)
     {
-        // Only a strictly negative value clamps to 0 and only a greater one to 90; a NaN passes
-        // both tests, so a NaN turn angle in the ini stays NaN all the way into the camera.
         if (degrees < MIN_TURN_ANGLE_DEGREES)
             return MIN_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS_FLOAT;
         if (degrees > MAX_TURN_ANGLE_DEGREES)
@@ -61,8 +52,7 @@ namespace Archetype
     // Types and helpers local to this file.
     namespace
     {
-        // m_StateFlags bits, kept by BuildMaterialCache, RealizeMaterials, ReleaseResources,
-        // LoadHitEffects, ReleaseHitEffects and Load.
+        // The bits of m_StateFlags.
         enum CliObjStateFlags : unsigned char
         {
             CLI_OBJ_FLAG_CACHE_BUILT = 0x01,
@@ -82,9 +72,8 @@ namespace Archetype
             return static_cast<CCliSolarArchetype*>(companion);
         }
 
-        // The per-mesh body HookUpEngineMaterials runs on the archetype or on each child: for
-        // every LOD level from the last down, select it and hook up its materials through
-        // IMatHookUp.
+        // Selects every detail level in turn, from the last to the first, because the engine hooks
+        // up the materials of the selected level only.
         void HookUpMeshMaterials(ArchetypeIndex handle)
         {
             int lodCount = 0;
@@ -106,8 +95,7 @@ namespace Archetype
             }
         }
 
-        // A compound archetype runs the per-mesh body on each child; any other archetype on
-        // itself.
+        // A compound archetype has its meshes in its children.
         // Retail: 0x00425330
         void HookUpEngineMaterials(long engineIndex)
         {
@@ -126,7 +114,7 @@ namespace Archetype
             HookUpMeshMaterials(handle);
         }
 
-        // One of the effects at random; null when there is none.
+        // Null when there is none.
         EffectArch* PickRandomEffect(std::vector<EffectArch*> const& effects)
         {
             int const count = (int)effects.size();
@@ -135,7 +123,6 @@ namespace Archetype
             return effects[rand() * count / (RAND_MAX + 1)];
         }
 
-        // Releases every effect and empties the list.
         void ReleaseEffects(std::vector<EffectArch*>& effects)
         {
             for (EffectArch* const effect : effects)
@@ -143,8 +130,7 @@ namespace Archetype
             effects.clear();
         }
 
-        // Replaces the effects by those found for effectIDs, with a reference on each. An id
-        // without an effect is skipped.
+        // An id without an effect is skipped.
         void ResolveEffects(std::vector<unsigned> const& effectIDs, unsigned param1,
                             std::vector<EffectArch*>& effects)
         {
@@ -160,8 +146,7 @@ namespace Archetype
             }
         }
 
-        // The value of a surface_hit_effects or shield_hit_effects line: a distance, then the
-        // names of its effects.
+        // A distance, then the names of the effects.
         void ReadHitEffects(INIReader* reader, std::vector<CliDistanceRecord>& records)
         {
             CliDistanceRecord record;
@@ -206,7 +191,6 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // A copy of the LOD list from head on, node by node; null for an empty list.
         LODNode* CloneLODList(LODNode const* head)
         {
             LODNode* first = nullptr;
@@ -236,7 +220,6 @@ namespace Archetype
     // Retail: 0x00406b60
     void CCliObjArchetype::Release()
     {
-        // At zero references, ReleaseResources and then the companion is deleted.
         m_RefCount -= 1;
         if (m_RefCount == 0)
         {
@@ -245,7 +228,7 @@ namespace Archetype
         }
     }
 
-    // Read one shared client key. Leave unrecognized keys for the specific companion.
+    // False for a key that the base class does not know.
     // Retail: 0x00406dc0
     bool CCliObjArchetype::Read(INIReader* reader)
     {
@@ -284,11 +267,9 @@ namespace Archetype
     // Retail: 0x00407030
     void CCliObjArchetype::ReadLODSection(INIReader* reader)
     {
-        // A straight forward to ApplyLODSection.
         ApplyLODSection(&m_LODHead, reader);
     }
 
-    // CopyLODChain clears the LOD list, so the pick resets even for an unloaded root.
     // Retail: 0x00407050
     void CCliObjArchetype::Redefine(ICliObj* donor)
     {
@@ -303,8 +284,7 @@ namespace Archetype
             return;
         }
 
-        // Keeps a stale m_LODPick while m_BoundRoot is not loaded (m_BoundRoot is not
-        // null-tested).
+        // Keeps the old m_LODPick while the archetype is not loaded.
         if (!m_BoundRoot->IsLoaded())
             return;
 
@@ -327,8 +307,7 @@ namespace Archetype
     // Retail: 0x004086c0
     void CCliObjArchetype::AssignRootMembers(CCliObjArchetype const* src)
     {
-        // Each companion owns its LOD list, which its destructor frees: the donor's list is
-        // copied node by node and the own list it replaces is freed.
+        // Each companion frees its own LOD list.
         if (m_LODHead != src->m_LODHead)
         {
             FreeLODList(m_LODHead);
@@ -348,15 +327,13 @@ namespace Archetype
         m_StateFlags = src->m_StateFlags;
     }
 
-    // Inherit for CCliObjArchetype and CCliEQShieldArchetype.
     // Retail: 0x00406970
     void CCliObjArchetype::Inherit(ICliObj* donor)
     {
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
         int savedRef = m_RefCount;
 
-        // AssignRootMembers copies the donor's LOD list; CopyLODChain then frees the copy and
-        // leaves the list empty.
+        // CopyLODChain leaves the list empty.
         AssignRootMembers(src);
 
         m_RefCount = savedRef;
@@ -364,7 +341,6 @@ namespace Archetype
         CopyLODChain(&m_LODHead, src->m_LODHead);
     }
 
-    // Recompute cached m_LODPick; stale value kept when archetype not loaded.
     // Retail: 0x00406c50
     void CCliObjArchetype::RecomputeLODPick(float const* blendSource)
     {
@@ -382,7 +358,6 @@ namespace Archetype
         m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, blendSource, solarOrShip);
     }
 
-    // Explicit-parameter overload (no IsLoaded gate).
     // Retail: 0x00406cd0
     void CCliObjArchetype::RecomputeLODPickExplicit(long engineIndex, float const* blendSource,
                                            bool solarOrShip)
@@ -396,12 +371,10 @@ namespace Archetype
         m_LODPick = ComputeLODPick(engineIndex, m_LODHead, blendSource, solarOrShip);
     }
 
-    // Resolve libraries in INI order, then the root mesh. Only the first call uses applyNow.
+    // In the order of the ini file, then the archetype's own mesh. A second call does nothing.
     // Retail: 0x00407100
     bool CCliObjArchetype::BuildMaterialCache(bool applyNow)
     {
-        // applyNow true applies each entry as it resolves and latches
-        // CLI_OBJ_FLAG_MATERIALS_REALIZED.
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
             return true;
 
@@ -429,7 +402,7 @@ namespace Archetype
         return true;
     }
 
-    // Realize deferred entries once. The engine hookup counts as done even for an unloaded root.
+    // Works only once. The materials of an archetype that is not loaded are never hooked up.
     // Retail: 0x00407320
     void CCliObjArchetype::RealizeMaterials()
     {
@@ -448,7 +421,7 @@ namespace Archetype
         }
     }
 
-    // Drop the material and hit effect references but retain the paths and IDs for reloading.
+    // Keeps the paths and ids, so that Load can bring everything back.
     // Retail: 0x00406d20
     void CCliObjArchetype::ReleaseResources()
     {
@@ -486,9 +459,7 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // A random live effect of the record before the first one with a threshold above
-        // distance, or of the last record when there is no such threshold; null when distance is
-        // below the first threshold or there is no record.
+        // Uses the last record whose threshold is not above distance. Null when there is none.
         EffectArch* PickRecordByDistance(std::vector<CliDistanceRecord>& records, float distance)
         {
             CliDistanceRecord* band = nullptr;
@@ -514,12 +485,9 @@ namespace Archetype
         return PickRecordByDistance(m_ShieldHitEffects, distance);
     }
 
-    // Load missing materials and hit effects. Mark the LOD pick done even if the root is unloaded.
     // Retail: 0x00407380
     unsigned long CCliObjArchetype::Load(int)
     {
-        // The base does not read loadMode (CCliMunitionArchetype's override does).
-
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) == 0)
         {
             if (BuildMaterialCache(true))
@@ -571,8 +539,6 @@ namespace Archetype
         CamTurnLookAhead = 0.5f;
     }
 
-    // The three turn angles go through ShipCameraClampTurnAngle (above): below 0.0 -> 0.0,
-    // above 90.0 -> 90.0, NaN kept, then converted to radians.
     // Retail: 0x00407560
     bool CCliShipArchetype::Read(INIReader* reader)
     {
@@ -649,7 +615,7 @@ namespace Archetype
         return false;
     }
 
-    // Update the camera and door sounds while keeping the cockpit and pilot mesh.
+    // Keeps the cockpit and the pilot.
     // Retail: 0x00407830
     void CCliShipArchetype::Redefine(ICliObj* donor)
     {
@@ -671,8 +637,6 @@ namespace Archetype
         }
     }
 
-    // The root members are assigned (the LOD list as a copy of the donor's); then
-    // BayDoorsOpenSnd..CamTurnLookAhead are copied, with m_RefCount kept.
     // Retail: 0x00407990
     void CCliShipArchetype::Inherit(ICliObj* donor)
     {
@@ -715,7 +679,7 @@ namespace Archetype
         m_ShapeNameText[len] = '\0';
     }
 
-    // An explicit empty shape_name clears the default nav map texture name.
+    // An empty shape_name replaces the default.
     // Retail: 0x00407bd0
     bool CCliSolarArchetype::Read(INIReader* reader)
     {
@@ -766,8 +730,6 @@ namespace Archetype
         return false;
     }
 
-    // The root members are assigned (the LOD list as a copy of the donor's); then the solar
-    // fields, with m_RefCount kept.
     // Retail: 0x00407d20
     void CCliSolarArchetype::Inherit(ICliObj* donor)
     {
@@ -843,8 +805,7 @@ namespace Archetype
         return false;
     }
 
-    // The base redefine, then m_ConstEffectDelay and m_ConstEffect are copied when they differ
-    // (a NaN compares unequal, so it copies). m_OneShotSound is not touched.
+    // Keeps the one-shot sound.
     // Retail: 0x00407f00
     void CCliProjArchetype::Redefine(ICliObj* donor)
     {
@@ -855,8 +816,6 @@ namespace Archetype
         m_ConstEffect.ID = src->m_ConstEffect.ID;
     }
 
-    // The root members (the LOD list as a copy of the donor's) and the three projectile fields
-    // are copied, with m_RefCount kept.
     // Retail: 0x00407fc0
     void CCliProjArchetype::Inherit(ICliObj* donor)
     {
@@ -898,7 +857,6 @@ namespace Archetype
         return false;
     }
 
-    // The base redefine, then m_Particles and m_UseThrottle copied when they differ.
     // Retail: 0x0040b740
     void CCliEQAttachedFXArchetype::Redefine(ICliObj* donor)
     {
@@ -909,7 +867,6 @@ namespace Archetype
         m_UseThrottle = src->m_UseThrottle;
     }
 
-    // The root members, m_Particles and m_UseThrottle are copied, with m_RefCount kept.
     // Retail: 0x0040b7f0
     void CCliEQAttachedFXArchetype::Inherit(ICliObj* donor)
     {
@@ -923,7 +880,6 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // The root members are copied, with m_RefCount kept. Nothing else.
     // Retail: 0x00408ae0
     void CCliAsteroidArchetype::Inherit(ICliObj* donor)
     {
@@ -933,7 +889,6 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // m_ParticleEffect is cleared and then set to CreateID(null).
     CCliDynamicAsteroidArchetype::CCliDynamicAsteroidArchetype()
     {
         m_ParticleEffect.ID = CreateID(nullptr);
@@ -956,8 +911,6 @@ namespace Archetype
         return false;
     }
 
-    // The root members, m_ParticleEffect and m_HasParticleEffect are copied, with m_RefCount
-    // kept.
     // Retail: 0x00408d20
     void CCliDynamicAsteroidArchetype::Inherit(ICliObj* donor)
     {
@@ -969,7 +922,6 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // The byte after m_Color is left as allocated.
     CCliTractorArchetype::CCliTractorArchetype()
     {
         m_OperatingEffect.Clear();
@@ -985,7 +937,6 @@ namespace Archetype
         if (CCliObjArchetype::Read(reader))
             return true;
 
-        // Truncated to int, the low byte stored.
         if (reader->IsValue("color"))
         {
             m_Color[0] = (unsigned char)(int)reader->GetValueFloat(0);
@@ -1009,8 +960,7 @@ namespace Archetype
         return false;
     }
 
-    // The base redefine, then when any of the three color bytes differs, all three are
-    // copied. m_OperatingEffect and m_CompleteSound are not touched.
+    // Keeps the effect and the sound.
     // Retail: 0x0040b3f0
     void CCliTractorArchetype::Redefine(ICliObj* donor)
     {
@@ -1025,8 +975,6 @@ namespace Archetype
         }
     }
 
-    // The root members, the three color bytes, m_OperatingEffect and m_CompleteSound are
-    // copied, with m_RefCount kept.
     // Retail: 0x0040b4c0
     void CCliTractorArchetype::Inherit(ICliObj* donor)
     {
@@ -1068,8 +1016,6 @@ namespace Archetype
         return false;
     }
 
-    // The base redefine, then m_Particles and m_HPParticles copied when they differ. The
-    // hp_particles pointer is copied; the string is shared.
     // Retail: 0x0040a0e0
     void CCliEQThrusterArchetype::Redefine(ICliObj* donor)
     {
@@ -1080,7 +1026,7 @@ namespace Archetype
         m_HPParticles.Value = src->m_HPParticles.Value;
     }
 
-    // open_sound and close_sound follow the donor; the shape name and infocard do not.
+    // Keeps the shape name and the infocard.
     // Retail: 0x0040a0e0
     void CCliSolarArchetype::Redefine(ICliObj* donor)
     {
@@ -1091,7 +1037,6 @@ namespace Archetype
         m_CloseSound.ID = src->m_CloseSound.ID;
     }
 
-    // The root members, m_Particles and m_HPParticles are copied, with m_RefCount kept.
     // Retail: 0x0040a190
     void CCliEQThrusterArchetype::Inherit(ICliObj* donor)
     {
@@ -1125,7 +1070,6 @@ namespace Archetype
         LightsourceCone = 180.0f;
     }
 
-    // CCliEQLightArchetype keys (read by FlashLight.cpp).
     // Retail: 0x0040ab30
     bool CCliEQLightArchetype::Read(INIReader* reader)
     {
@@ -1135,8 +1079,7 @@ namespace Archetype
         if (reader->IsValue("color"))
         {
             Color = ReadColor255(*reader);
-            // The copy into glow_color happens only while all three glow components are
-            // still exactly 0.0 (unordered skips too), so a `color=` line seeds an unset glow.
+            // glow_color takes this colour unless it was given before.
             if (GlowColor.r == 0.0f && GlowColor.g == 0.0f && GlowColor.b == 0.0f)
                 GlowColor = Color;
             return true;
@@ -1186,8 +1129,7 @@ namespace Archetype
 
         if (reader->IsValue("flare_cone"))
         {
-            // Value 0 read first; note the swap: cos(v1) -> FlareConeCos[0], cos(v0) ->
-            // FlareConeCos[1].
+            // The values are stored in reverse order.
             float v0 = reader->GetValueFloat(0);
             float v1 = reader->GetValueFloat(1);
             FlareConeCos[0] = cosf(v1 * DEGREES_TO_RADIANS_FLOAT);
@@ -1204,9 +1146,6 @@ namespace Archetype
         return false;
     }
 
-    // The base redefine, then each color triplet is copied whole when any component differs
-    // (NaN counts as different); the scalars each unless equal; the flare-cone pair together
-    // when either differs.
     // Retail: 0x0040ae70
     void CCliEQLightArchetype::Redefine(ICliObj* donor)
     {
@@ -1254,7 +1193,6 @@ namespace Archetype
             LightsourceCone = src->LightsourceCone;
     }
 
-    // The root members and every light field are copied, with m_RefCount kept.
     // Retail: 0x0040b0a0
     void CCliEQLightArchetype::Inherit(ICliObj* donor)
     {
@@ -1322,7 +1260,6 @@ namespace Archetype
         return false;
     }
 
-    // The base redefine, then each field copied unless equal (a NaN float copies).
     // Retail: 0x0040bab0
     void CCliInternalFXArchetype::Redefine(ICliObj* donor)
     {
@@ -1338,7 +1275,6 @@ namespace Archetype
             m_OutsideConeAttenuation = src->m_OutsideConeAttenuation;
     }
 
-    // The root members and the four internal-FX fields are copied, with m_RefCount kept.
     // Retail: 0x0040bb90
     void CCliInternalFXArchetype::Inherit(ICliObj* donor)
     {
@@ -1394,7 +1330,6 @@ namespace Archetype
         return PickRandomEffect(m_LiveEffects);
     }
 
-    // Release and erase the live list, then the base ReleaseResources.
     // Retail: 0x004089a0
     void CCliMunitionArchetype::ReleaseResources()
     {
@@ -1402,8 +1337,7 @@ namespace Archetype
         CCliObjArchetype::ReleaseResources();
     }
 
-    // "skip" = cache built and hit effects loaded, sampled before anything runs; then the base
-    // Load.
+    // The hit effects are found again unless everything was loaded before.
     // Retail: 0x004081c0
     unsigned long CCliMunitionArchetype::Load(int loadMode)
     {
@@ -1419,9 +1353,7 @@ namespace Archetype
         return result;
     }
 
-    // CopyLODChain on the LOD list, m_DistanceRender copied when unequal, RecomputeLODPick(null)
-    // -- together the base redefine's effect -- then m_ConstEffectDelay, m_ConstEffect and the
-    // m_HPTrailParent string pointer copied when unequal. m_OneShotSound is not touched.
+    // Keeps the one-shot sound.
     // Retail: 0x004084b0
     void CCliMunitionArchetype::Redefine(ICliObj* donor)
     {
@@ -1436,9 +1368,7 @@ namespace Archetype
         m_HPTrailParent.Value = src->m_HPTrailParent.Value;
     }
 
-    // AssignRootMembers, the four projectile and munition fields copied, m_HitEffectIDs
-    // assigned, m_LiveEffects assigned (a plain pointer copy, no AddRef and no release of what
-    // was there), with m_RefCount kept.
+    // The live effects are copied without references of their own.
     // Retail: 0x00408520
     void CCliMunitionArchetype::Inherit(ICliObj* donor)
     {
@@ -1458,7 +1388,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // Shields skip both material realization and engine hookup.
+    // The materials of a shield are never applied.
     // Retail: 0x00401e90
     void CCliEQShieldArchetype::RealizeMaterials()
     {
@@ -1484,7 +1414,6 @@ namespace Archetype
         return false;
     }
 
-    // The base redefine, then m_ActiveEffect copied when it differs.
     // Retail: 0x00409bd0
     void CCliRepairDroidArchetype::Redefine(ICliObj* donor)
     {
@@ -1494,7 +1423,6 @@ namespace Archetype
         m_ActiveEffect.ID = src->m_ActiveEffect.ID;
     }
 
-    // The root members and m_ActiveEffect are copied, with m_RefCount kept.
     // Retail: 0x0040c860
     void CCliRepairDroidArchetype::Inherit(ICliObj* donor)
     {
@@ -1512,7 +1440,6 @@ namespace Archetype
         m_RebuiltSound.Clear();
     }
 
-    // Each shield_hit_effects line adds a distance band separate from surface hits.
     // Retail: 0x004098b0
     bool CCliShieldGeneratorArchetype::Read(INIReader* reader)
     {
@@ -1544,7 +1471,7 @@ namespace Archetype
         return true;
     }
 
-    // The base redefine, then m_CollapseParticle copied when it differs.
+    // Keeps the sounds and the hit effects.
     // Retail: 0x00409bd0
     void CCliShieldGeneratorArchetype::Redefine(ICliObj* donor)
     {
@@ -1554,8 +1481,6 @@ namespace Archetype
         m_CollapseParticle.ID = src->m_CollapseParticle.ID;
     }
 
-    // The root members; m_CollapseParticle, m_CollapseSound and m_RebuiltSound raw; the
-    // m_ShieldHitEffects records; m_RefCount kept.
     // Retail: 0x00409c80
     void CCliShieldGeneratorArchetype::Inherit(ICliObj* donor)
     {
@@ -1569,8 +1494,6 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // CLI_OBJ_FLAG_HIT_EFFECTS_LOADED raised, Apply(param1) on every m_DistanceRecords record,
-    // then on every m_ShieldHitEffects record.
     // Retail: 0x00409fb0
     void CCliShieldGeneratorArchetype::LoadHitEffects(unsigned param1)
     {
@@ -1579,9 +1502,6 @@ namespace Archetype
             record.Apply(param1);
     }
 
-    // The m_DistanceRecords records released and CLI_OBJ_FLAG_HIT_EFFECTS_LOADED dropped only
-    // when it was set (the base ReleaseHitEffects); the m_ShieldHitEffects records are released
-    // unconditionally.
     // Retail: 0x0040a010
     void CCliShieldGeneratorArchetype::ReleaseHitEffects()
     {
@@ -1649,9 +1569,7 @@ namespace Archetype
         return false;
     }
 
-    // Also CCliGunArchetype's Redefine: the base redefine, then FlashRadius unless equal, the
-    // light_anim string when strcmp says it differs, FlashParticle when it differs.
-    // DryFireSound (and the gun's m_TurretSound) are not touched.
+    // Keeps the sounds, also for a gun.
     // Retail: 0x0040a5e0
     void CCliLauncherArchetype::Redefine(ICliObj* donor)
     {
@@ -1665,8 +1583,6 @@ namespace Archetype
         FlashParticle.ID = src->FlashParticle.ID;
     }
 
-    // The root members, FlashParticle, FlashRadius, the light_anim string assigned from the
-    // donor's, and DryFireSound, with m_RefCount kept.
     // Retail: 0x0040a720
     void CCliLauncherArchetype::Inherit(ICliObj* donor)
     {
@@ -1680,10 +1596,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // Whether this object was already fully loaded (cache built and hit effects loaded) is
-    // taken on entry; then the base Load; then, unless it was already loaded, the launcher's
-    // projectile_archetype companion is loaded with the same argument (the companion is not
-    // null-tested).
+    // Also loads the projectile, unless this launcher was loaded before.
     // Retail: 0x0040a3b0
     unsigned long CCliLauncherArchetype::Load(int loadMode)
     {
@@ -1710,7 +1623,6 @@ namespace Archetype
         m_TurretSound.Clear();
     }
 
-    // CCliLauncherArchetype::Read first, then "turret_sound" -> CreateID -> m_TurretSound.
     // Retail: 0x0040a850
     bool CCliGunArchetype::Read(INIReader* reader)
     {
@@ -1726,7 +1638,6 @@ namespace Archetype
         return false;
     }
 
-    // The same body as CCliLauncherArchetype::Inherit plus m_TurretSound.
     // Retail: 0x0040a8a0
     void CCliGunArchetype::Inherit(ICliObj* donor)
     {
@@ -1741,17 +1652,16 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // Companion sound cue CreateIDs (CCliEngineArchetype::Read).
     IDString CCliEngineArchetype::* const CCliEngineArchetype::SOUND_CUES[] = {
-        &CCliEngineArchetype::m_RumbleSound,         // rumble_sound
-        &CCliEngineArchetype::m_CharacterStartSound, // character_start_sound
-        &CCliEngineArchetype::m_CharacterLoopSound,  // character_loop_sound
-        &CCliEngineArchetype::m_EngineKillSound,     // engine_kill_sound
-        &CCliEngineArchetype::m_CruiseStartSound,    // cruise_start_sound
-        &CCliEngineArchetype::m_CruiseLoopSound,     // cruise_loop_sound
-        &CCliEngineArchetype::m_CruiseStopSound,     // cruise_stop_sound
-        &CCliEngineArchetype::m_CruiseDisruptSound,  // cruise_disrupt_sound
-        &CCliEngineArchetype::m_CruiseBackfireSound, // cruise_backfire_sound
+        &CCliEngineArchetype::m_RumbleSound,
+        &CCliEngineArchetype::m_CharacterStartSound,
+        &CCliEngineArchetype::m_CharacterLoopSound,
+        &CCliEngineArchetype::m_EngineKillSound,
+        &CCliEngineArchetype::m_CruiseStartSound,
+        &CCliEngineArchetype::m_CruiseLoopSound,
+        &CCliEngineArchetype::m_CruiseStopSound,
+        &CCliEngineArchetype::m_CruiseDisruptSound,
+        &CCliEngineArchetype::m_CruiseBackfireSound,
     };
 
     // Retail: 0x00408f20
@@ -1784,8 +1694,7 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // The three "*_range" keys: when the first is greater (signed), the second is forced to
-        // the first.
+        // The second value is at least the first.
         void ReadEngineRange(INIReader* reader, int* range)
         {
             range[0] = reader->GetValueInt(0);
@@ -1795,8 +1704,6 @@ namespace Archetype
         }
     } // namespace
 
-    // Read engine effects and sound cues. Reversed pitch or attenuation ranges collapse
-    // at their first value.
     // Retail: 0x00408ff0
     bool CCliEngineArchetype::Read(INIReader* reader)
     {
@@ -1920,8 +1827,7 @@ namespace Archetype
         return false;
     }
 
-    // The base redefine, then each of the three int pairs copied whole when either half
-    // differs. Nothing else follows the donor.
+    // Only the three ranges follow the donor.
     // Retail: 0x004093e0
     void CCliEngineArchetype::Redefine(ICliObj* donor)
     {
@@ -1948,7 +1854,6 @@ namespace Archetype
         }
     }
 
-    // The root members and every engine field are copied, with m_RefCount kept.
     // Retail: 0x004094e0
     void CCliEngineArchetype::Inherit(ICliObj* donor)
     {
@@ -1980,7 +1885,6 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // The five effect pointers start null; AddEffectRef writes them before anything reads them.
     // Retail: 0x0040bd90
     CCliTradeLaneArchetype::CCliTradeLaneArchetype()
     {
@@ -2016,7 +1920,6 @@ namespace Archetype
         }
     }
 
-    // Keep player and ship IDs separate until AddEffectRef chooses each effect.
     // Retail: 0x0040be90
     bool CCliTradeLaneArchetype::Read(INIReader* reader)
     {
@@ -2085,9 +1988,7 @@ namespace Archetype
         return false;
     }
 
-    // Unlike every other Redefine it tests the donor for null. Then the base redefine, then
-    // five floats, each -- when it differs (NaN differs) -- warned about with (this value,
-    // donor value) and then copied.
+    // Logs every value that changes.
     // Retail: 0x0040c290
     void CCliTradeLaneArchetype::Redefine(ICliObj* donor)
     {
@@ -2127,8 +2028,7 @@ namespace Archetype
         SecsBeforeExit = src->SecsBeforeExit;
     }
 
-    // The root members, every field through EffectRefCount and the five effect pointers
-    // copied raw (no AddRef), with m_RefCount kept.
+    // The effects are copied without references of their own.
     // Retail: 0x0040c4d0
     void CCliTradeLaneArchetype::Inherit(ICliObj* donor)
     {
@@ -2164,9 +2064,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // The first reference resolves the five effects -- the player variant through
-    // FindEffectArch, else the ship variant -- and takes an AddRef(0) reference on each one
-    // found; every call bumps EffectRefCount.
+    // A lane without an effect for the player uses the one for ships.
     // Retail: 0x0040c690
     void CCliTradeLaneArchetype::AddEffectRef()
     {
@@ -2200,8 +2098,6 @@ namespace Archetype
         EffectRefCount += 1;
     }
 
-    // --EffectRefCount; at zero each non-null effect is released and its slot cleared. Returns
-    // the remaining count.
     // Retail: 0x0040c7d0
     int CCliTradeLaneArchetype::ReleaseEffectRef()
     {
@@ -2222,8 +2118,7 @@ namespace Archetype
         return EffectRefCount;
     }
 
-    // typeID is the record's AClassType, which the Load* functions of Common.dll pass. Every
-    // case stores the new object through out and AddRefs it.
+    // typeID is an AClassType. The new companion has one reference.
     // Retail: 0x0040ca50
     void CCliObjFactoryArchetype::Create(int typeID, ICliObj** out)
     {
@@ -2343,11 +2238,7 @@ namespace Archetype
 
         default:
         {
-            // A bare CCliObjArchetype: A_CLASS_EQUIPMENT, A_CLASS_ATTACHED_EQUIPMENT,
-            // A_CLASS_LOOT_CRATE, A_CLASS_CARGO_POD, A_CLASS_COMMODITY, A_CLASS_POWER,
-            // A_CLASS_LAUNCHER, A_CLASS_SCANNER, A_CLASS_REPAIR_KIT, A_CLASS_SHIELD_BATTERY,
-            // A_CLASS_CLOAKING_DEVICE, A_CLASS_PROJECTILE; plus A_CLASS_ROOT, A_CLASS_EQ_OBJ and
-            // A_CLASS_ARMOR and above.
+            // The archetypes without keys of their own.
             CCliObjArchetype* simple = new CCliObjArchetype();
             AdoptCompanion(out, simple);
             return;
@@ -2360,65 +2251,48 @@ namespace Archetype
     // Retail: 0x00407310
     bool CliObjPreloadMaterials(ICliObj* companion, bool deferApply)
     {
-        // Called directly (not through the vtable) on the archetype's companion, which
-        // CCliObjFactoryArchetype::Create always fills with a CCliObjArchetype or a subclass of
-        // it. A false deferApply means apply now and latch CLI_OBJ_FLAG_MATERIALS_REALIZED, so
-        // RealizeMaterials then skips its walk.
         return static_cast<CCliObjArchetype*>(companion)->PreloadMaterials(!deferApply);
     }
 
     void CliTradeLaneAddEffectRef(ICliObj* companion)
     {
-        // companion is the equipment archetype's companion; the equipment is a trade lane, whose
-        // companion the factory built as CCliTradeLaneArchetype.
         static_cast<CCliTradeLaneArchetype*>(companion)->AddEffectRef();
     }
 
     int CliTradeLaneReleaseEffectRef(ICliObj* companion)
     {
-        // Called the same way.
         return static_cast<CCliTradeLaneArchetype*>(companion)->ReleaseEffectRef();
     }
 
     EffectArch* CliObjPickDistanceRecord(ICliObj* companion, float distance)
     {
-        // On the archetype's companion. A null companion reaches the callee.
         return static_cast<CCliObjArchetype*>(companion)->PickDistanceRecord(distance);
     }
 
     EffectArch* CliShieldGeneratorPickHitEffect(ICliObj* companion, float distance)
     {
-        // On a shield generator's companion (the factory builds CCliShieldGeneratorArchetype for
-        // that equipment type).
         return static_cast<CCliShieldGeneratorArchetype*>(companion)
             ->PickShieldHitEffect(distance);
     }
 
     EffectArch* CliMunitionPickLiveEffect(ICliObj* companion)
     {
-        // On a munition archetype's companion (CCliMunitionArchetype by the factory table).
         return static_cast<CCliMunitionArchetype*>(companion)->PickLiveEffect();
     }
 
     IDString const* CliShipBayDoorSound(ICliObj* companion, bool open)
     {
-        // On a ship archetype's companion (a CCliShipArchetype by the factory table):
-        // bay_doors_open_snd or bay_doors_close_snd.
         CCliShipArchetype* const ship = static_cast<CCliShipArchetype*>(companion);
         return open ? &ship->BayDoorsOpenSnd : &ship->BayDoorsCloseSnd;
     }
 
     IDString const* CliSolarDoorSound(ICliObj* companion, bool open)
     {
-        // On a solar archetype's companion (a CCliSolarArchetype by the factory table):
-        // open_sound or close_sound.
         return static_cast<CCliSolarArchetype*>(companion)->DoorSound(open);
     }
 
     IDString const* CliEngineFlameEffect(ICliObj* companion)
     {
-        // The ship object reads this on the companion of an archetype whose class is
-        // A_CLASS_ENGINE.
         return &static_cast<CCliEngineArchetype*>(companion)->GetFlameEffect();
     }
 
@@ -2432,8 +2306,6 @@ namespace Archetype
         return &static_cast<CCliEngineArchetype*>(companion)->GetCharacterLoopSound();
     }
 
-    // The reads Gf::ObjectProp makes on the archetype's companion. The same
-    // CCliObjArchetype-or-subclass guarantee as above holds.
     char const* CliObjEnvmapMaterial(ICliObj* companion)
     {
         return static_cast<CCliObjArchetype*>(companion)->GetEnvmapMaterial().Value;
@@ -2446,7 +2318,6 @@ namespace Archetype
 
     char const* CliSolarShapeName(ICliObj* companion)
     {
-        // Read by the nav map, among others.
         return static_cast<CCliSolarArchetype*>(companion)->ShapeName();
     }
 
@@ -2467,7 +2338,6 @@ namespace Archetype
 
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource)
     {
-        // Called by the level_of_detail enumerator.
         static_cast<CCliObjArchetype*>(companion)->RecomputeLODPick(blendSource);
     }
 
@@ -2483,8 +2353,6 @@ namespace Archetype
 
     char const* CliMunitionHPTrailParent(ICliObj* companion)
     {
-        // The read the guided munition makes: the CacheString's text pointer, tested by its
-        // first byte.
         return static_cast<CCliMunitionArchetype*>(companion)->GetHPTrailParent().Value;
     }
 
@@ -2519,9 +2387,8 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // The per-instance body of HookUpInstanceTreeMaterials (the instance, then each related
-        // instance): for every LOD index from the last down, select it and hook up the
-        // instance's materials through IMatHookUp.
+        // Selects every detail level in turn, from the last to the first, because the engine hooks
+        // up the materials of the selected level only.
         void HookUpInstanceMaterials(InstanceIndex instance)
         {
             int count = 0;
@@ -2540,7 +2407,6 @@ namespace Archetype
         }
     } // namespace
 
-    // Hook up every LOD of the instance first, then of its immediate children.
     // Retail: 0x00425480
     void HookUpInstanceTreeMaterials(long engineIndex)
     {

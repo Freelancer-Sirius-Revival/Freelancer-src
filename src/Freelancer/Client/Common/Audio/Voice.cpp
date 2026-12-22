@@ -1,7 +1,4 @@
-// Loader for the voice archetypes (the voices= files of freelancer.ini [Data]), the registry of
-// profiles by nickname, and the lookup of the voice lines a character speaks.
-//
-// The classes are declared in Voice.h.
+// Voice profiles from the voices= files of freelancer.ini [Data].
 //
 // Retail: freelancer.exe, Client\cmn\Voice.cpp.
 
@@ -25,14 +22,13 @@
 #include <io.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The profiles by nickname id.
+    // By nickname id.
     std::map<unsigned int, CVoiceProfile> s_VoiceProfiles;
 
-    // CVoiceProfile::GetSoundFile formats the message id into this buffer with "0x%X" and
-    // returns it; the caller must copy before the next call.
+    // The result of CVoiceProfile::GetSoundFile for a profile with a .utf, valid until the next
+    // call.
     char s_VoiceFileScratch[32];
 
     void ReleaseFileSystem(IFileSystem* component)
@@ -53,17 +49,15 @@ CVoiceMsg::CVoiceMsg()
 // Retail: 0x00431200
 char const* CVoiceMsg::GetFileName()
 {
-    // Every message is built by the [Sound] reader with m_Owner already set.
     return m_Owner->GetSoundFile(m_ID.ID);
 }
 
-// Count the use even if the manager cannot create the wav.
+// A use counts even if the wav cannot be loaded.
 // Retail: 0x00431220
 bool CVoiceMsg::Acquire()
 {
     if (m_SmArchID == NO_SM_ARCH_ID)
     {
-        // The wav is read out of the profile .utf when there is one.
         IFileSystem* scriptFs = m_Owner->OpenScriptFileSystem();
         m_SmArchID = CreateSoundArchWav(this, scriptFs);
         if (scriptFs != nullptr)
@@ -76,7 +70,6 @@ bool CVoiceMsg::Acquire()
 // Retail: 0x00431260
 int CVoiceMsg::Release()
 {
-    // Signed word compare.
     if (m_RefCount != 0)
         --m_RefCount;
     if (m_RefCount < 1 && m_SmArchID != NO_SM_ARCH_ID)
@@ -95,14 +88,11 @@ CVoiceProfile::CVoiceProfile() : m_Name(nullptr)
 // Retail: 0x00431410
 void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
 {
-    // A resolved .utf wins over per-message `file =`.
     if (!m_UTFPath.empty())
         return;
-    // Assigned straight from the INI pointer.
     m_SoundFiles[msgID] = file;
 }
 
-// UTF names share a scratch buffer. Copy the name before the next lookup.
 // Retail: 0x004314e0
 char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
 {
@@ -111,7 +101,6 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
         CVoiceMsg const* msg = FindMessage(msgID);
         if (msg == nullptr)
             return "";
-        // Unbounded (at most "0xFFFFFFFF" -- 11 bytes of the 32).
         sprintf(s_VoiceFileScratch, "0x%X", msg->m_ID.ID);
         return s_VoiceFileScratch;
     }
@@ -122,11 +111,9 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
     return it->second.c_str();
 }
 
-// The caller releases the UTF file system after opening the message.
 // Retail: 0x00431590
 IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 {
-    // The same creation descriptor as DALib::OpenData, backend "UTF".
     if (m_UTFPath.empty())
         return nullptr;
 
@@ -153,7 +140,6 @@ CVoiceMsg* CVoiceProfile::FindMessage(unsigned int msgID)
 // Retail: 0x004312e0
 void CVoiceProfile::ResolveScriptFile()
 {
-    // DATA\AUDIO\<nickname>.utf.
     char audioDir[MAX_PATH];
     audioDir[0] = '\0';
     GetFileSysPath(audioDir, "audio", static_cast<IFileSystem*>(DALib::g_DataFileSystem));
@@ -166,8 +152,8 @@ void CVoiceProfile::ResolveScriptFile()
     m_UTFPath = fullPath;
 }
 
-// One [Voice] section. Returns the profile it adds, or the existing one its "extend" line names;
-// null when the nickname is taken or the extended profile is unknown.
+// Returns the new profile or the one that "extend" names; null when the nickname is taken or the
+// extended profile is unknown.
 CVoiceProfile* CVoiceProfile::ReadVoiceSection(INIReader& reader)
 {
     CVoiceProfile local;
@@ -228,7 +214,6 @@ CVoiceProfile* CVoiceProfile::ReadVoiceSection(INIReader& reader)
     return added;
 }
 
-// One [Sound] section: a message of this profile.
 void CVoiceProfile::ReadSoundSection(INIReader& reader)
 {
     CVoiceMsg msg;
@@ -238,7 +223,7 @@ void CVoiceProfile::ReadSoundSection(INIReader& reader)
     {
         if (reader.IsValue("file"))
         {
-            // The file uses the ID already read, so the order of msg and file matters.
+            // The file belongs to the msg read before it, so "msg" must come first.
             SetSoundFile(msg.m_ID.ID, reader.GetValueString());
         }
         else if (reader.IsValue("priority"))
@@ -251,7 +236,7 @@ void CVoiceProfile::ReadSoundSection(INIReader& reader)
         }
         else if (reader.IsValue("duration"))
         {
-            // The INI files carry it; nothing stores it.
+            // The game does not use it.
         }
         else if (reader.IsValue("msg"))
         {
@@ -275,13 +260,12 @@ void CVoiceProfile::ReadSoundSection(INIReader& reader)
     }
     else if (m_Messages.find(msg.m_ID.ID) == m_Messages.end())
     {
-        // First entry wins; duplicates are dropped.
+        // The first message with an id wins.
         m_Messages.insert(std::map<unsigned int, CVoiceMsg>::value_type(msg.m_ID.ID, msg));
     }
 }
 
-// Each [Voice] selects the profile for subsequent messages. An extend entry
-// adds messages to an existing profile without increasing the profile count.
+// A [Sound] section belongs to the last [Voice] before it.
 // Retail: 0x00430b00
 int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 {
@@ -331,9 +315,5 @@ CVoiceProfile* LookupClientVoice(unsigned int voiceID)
 // Retail: 0x00431850
 void ClearClientVoices()
 {
-    // WinMain teardown.
     s_VoiceProfiles.clear();
 }
-
-// The "$BGCS_*" context tokens are resolved by CCharacterObject::ResolveBgcsContextToken
-// (CharacterObject.cpp), a method of the speaking character.

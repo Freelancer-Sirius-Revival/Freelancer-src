@@ -1,7 +1,5 @@
-// The font string GPU atlas: a shared 256x256 GDI scratch bitmap that a string is drawn into
-// (ExtTextOutW, GetDIBits) and uploaded through the render pipeline as A1R5G5B5 texture pages.
-//
-// FontAtlasPage is one such page; CFontStringChild (FontString.h) keeps the pages it draws from.
+// The textures of text: a string is drawn with GDI into a shared bitmap and copied into 16-bit
+// texture pages.
 //
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
@@ -12,50 +10,42 @@
 class IFont;
 struct RpTextureHandle;
 
-// One texture page of a string's glyph grid; the pages of a row link through NextX, the rows
-// through NextY.
+// One texture with a part of a string. NextX links the pages of a row, NextY the first pages of the
+// rows.
 struct FontAtlasPage
 {
-    RpTextureHandle* Texture; // Pipeline texture handle
-    unsigned PageW;         // power-of-two
-    unsigned PageH;         // power-of-two
-    unsigned ContentH;      // measured string height (cache key)
-    int SrcX;               // offset into string bitmap
+    RpTextureHandle* Texture;
+    unsigned PageW;         // a power of two
+    unsigned PageH;         // a power of two
+    unsigned ContentH;      // height of the whole string, set after it was drawn
+    int SrcX;               // position of this part in the string
     int SrcY;
-    unsigned UsedW;         // tile used width
-    unsigned UsedH;         // tile used height
-    FontAtlasPage* NextX;  // horizontal sibling
-    FontAtlasPage* NextY;  // next row
+    unsigned UsedW;         // size of this part
+    unsigned UsedH;
+    FontAtlasPage* NextX;
+    FontAtlasPage* NextY;
 };
 
-// (Re)build the shared HDC / 256×256 DIB scratch.
+// Create the shared 256 x 256 bitmap. An old one must be released first.
 void FontAtlasEnsureScratch();
 
-// Font device reset from the render-manager init: bump g_FontLayoutGeneration, drop the
-// number-face glyphs, delete and rebuild the GDI scratch (FontAtlasEnsureScratch).
+// Discard the layouts, the number glyphs and the shared bitmap after a change of the display.
 void FontDeviceReset();
 
-// The GDI scratch teardown of FontDeviceReset and FontShutdown.
 void FontAtlasReleaseScratch();
 
-// Part of FontShutdown: destroy every page of the free-page pool (textures only when
-// DALib::g_Pipeline is set).
+// Destroy the free pages and their textures.
 void FontAtlasReleasePagePool();
 
-// Release glyph-grid pages back to the free-page pool (keep GPU textures).
+// Give a string's pages back for reuse. The textures stay. Sets head to null.
 void FontAtlasFreePages(FontAtlasPage*& head);
 
-// CFontStringChild::Rasterize (FontAtlas.cpp) sizes the string through its GetSize, builds or
-// reuses its page grid (m_GlyphHead), draws each tile with ExtTextOutW into the GDI scratch and
-// uploads it as A1R5G5B5. skipSizeCheck == 0 runs the power-of-two / scratch-size check (a
-// failure returns 0) and builds the grid from the rounded extents; non-zero skips both.
-// Returns 1 when the grid is current or every tile was drawn, 0 otherwise.
 class CFontStringChild;
 
-// Material key for ScreenQuadSetMaterialKey during a font string paint.
+// For ScreenQuadSetMaterialKey.
 unsigned FontAtlasMaterialKey();
 void FontAtlasSetMaterialKey(unsigned key);
 
-// Tint set before a font string draws: 0xAABBGGRR, red in the low byte (PackRGBA).
+// The colour of the text that is drawn next: 0xAABBGGRR (PackRGBA).
 unsigned FontAtlasDrawColor();
 void FontAtlasSetDrawColor(unsigned packedRGBA);

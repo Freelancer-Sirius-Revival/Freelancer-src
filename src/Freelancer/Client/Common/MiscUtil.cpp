@@ -1,14 +1,11 @@
-// Client utilities: the FmtStr formatter that expands a mad-lib template against universe, good
-// and reputation data, grouped-number text, texture and material library loading, the engine
-// instance loader, and a sphere-in-view test.
-//
-// The formatter is described in MiscUtil.h.
+// Text with placeholders (FmtStr::Sprintf), numbers with separators and the loading of libraries
+// and models.
 //
 // Retail: freelancer.exe, Client\cmn\MiscUtil.cpp.
 
 #include "MiscUtil.h"
 #include "Common/DecompExtended.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h"
 
 #include "GameFlow/AnimScriptSet.h"
 
@@ -37,42 +34,37 @@ namespace
 {
     char const* const FAILED_TO_LOAD_IDS = "%s(%d) : *** WARNING: Failed to load ids: %u";
 
-    // The string ids FmtStr::Sprintf writes for its escapes. A variant table holds one copy of
-    // the names per variant digit (the `vN` suffix), STRIDE ids apart.
+    // The string ids of the placeholders. Some names exist in several variants (the suffix
+    // `v<digit>`), STRIDE ids apart.
 
-    // resources.dll's second single-space string: a %s that names it writes nothing.
+    // A space; %s writes nothing for it.
     const unsigned SKIPPED_SPACE_IDS = 2;
 
-    // %F: the faction names ("Liberty Navy" first) and their variant table.
+    // %F: the names of the factions.
     const unsigned FACTION_NAME_IDS_FIRST = 0x300ee;
     const unsigned FACTION_NAME_COUNT = 100;
     const unsigned FACTION_VARIANT_IDS_FIRST = 0x503e8;
     const int FACTION_VARIANT_STRIDE = 100;
 
-    // %Z: the zone names ("Badlands" first) and their variant table, which starts with its own
-    // "Sector" and has the zone names right after it.
+    // %Z: the names of the zones. The table of the variants starts with "Sector".
     const unsigned ZONE_NAME_IDS_FIRST = 0x3fc58;
     const unsigned ZONE_NAME_COUNT = 0xc7;
     const unsigned ZONE_VARIANT_IDS_SECTOR = 0x50fa0;
     const unsigned ZONE_VARIANT_IDS_FIRST = 0x50fa1;
     const int ZONE_VARIANT_STRIDE = 200;
 
-    // %Z without a zone: a grid cell id up to GRID_CELL_MAX is written as a digit "0".."7"
-    // (IDS_ZERO on) from its low three bits and a letter "A".."H" (IDS_SECTOR_COLUMN_A on) from
-    // the next three.
+    // %Z for a sector instead of a zone: the low three bits of the id are the row, the next three
+    // the column.
     const unsigned GRID_CELL_MAX = 0x3f;
     const unsigned GRID_CELL_AXIS_BITS = 3;
     const unsigned GRID_CELL_AXIS_MASK = 7;
 
-    // FormatGroupedNumber loads its prefix with this character limit.
     const int GROUPED_NUMBER_PREFIX_LIMIT = 0xff;
 
-    // The group id a library load leaves when it cannot load the file.
     const int TEXTURE_GROUP_NONE = -1;
     const unsigned long MATERIAL_GROUP_NONE = 0xffffffff;
 
-    // %I and %L: the installation ("Weapons Platform" first) and loot ("Escape Pod" first)
-    // names, 100 per variant.
+    // %I and %L: the names of installations and of loot.
     const unsigned INSTALLATION_NAME_IDS_FIRST = 0x507d0;
     const unsigned LOOT_NAME_IDS_FIRST = 0x50bb8;
     const unsigned TYPE_NAME_COUNT = 100;
@@ -86,7 +78,6 @@ namespace
 
     DecompExtended::Registration s_SectorKeysRegistration(SECTOR_KEYS);
 
-    // Appends a grid cell's row digit and column letter, in the order sector_letter_first sets.
     void AppendSectorCell(wchar_t** cursor, wchar_t* end, unsigned zoneID)
     {
         unsigned const digitIDs = (zoneID & GRID_CELL_AXIS_MASK) + IDS_ZERO;
@@ -96,8 +87,7 @@ namespace
         MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
     }
 
-    // Append a zone's name, or the sector name of a grid cell id without a zone. A variant below
-    // 0 selects the plain name.
+    // A variant below 0 stands for the plain name.
     void AppendZoneName(wchar_t** cursor, wchar_t* end, unsigned zoneID, int variant)
     {
         Universe::IZone const* zone = Universe::GetZone(zoneID);
@@ -127,8 +117,6 @@ namespace
         AppendSectorCell(cursor, end, zoneID);
     }
 
-    // Read the index digits of a placeholder and step source past them. The 63rd digit is stored
-    // but not stepped past.
     unsigned char ReadPlaceholderIndex(wchar_t const*& source)
     {
         wchar_t digits[64];
@@ -147,12 +135,11 @@ namespace
         return (unsigned char)MsvcrtWtoi(digits);
     }
 
-    // Read the optional "v<digit>" of a placeholder and step source past it; -1 without one.
+    // -1 without a variant.
     int ReadPlaceholderVariant(wchar_t const*& source)
     {
         if (*source != L'v')
             return -1;
-        // The low byte of the next character, compared signed.
         signed char const variantChar = (signed char)source[1];
         if (variantChar < '0' || variantChar > '9')
             return -1;
@@ -163,7 +150,6 @@ namespace
 
 bool g_SectorLetterFirst = true;
 
-// Match the escape letter and its numeric index. The first matching value wins.
 // Retail: 0x0041c940
 FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const
 {
@@ -175,7 +161,6 @@ FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) con
     return nullptr;
 }
 
-// Return a heap copy of the resource text, including an empty string on a miss.
 // Retail: 0x0041c770
 wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
 {
@@ -190,9 +175,7 @@ wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
 // Retail: 0x0041c7e0
 int MiscUtilLoadTextureLibrary(char const* file)
 {
-    // The file system is not checked for null. A missing or damaged file leaves no file
-    // system, and LoadTextureGroup then does not write the group: it stays -1, the group id
-    // LoadTextureGroup itself gives a library it cannot open.
+    // For a file that cannot be loaded, group stays -1.
     IFileSystem* fileSystem = nullptr;
     DAEngineCreateFilesystem(file, &fileSystem, "UTF");
     int group = TEXTURE_GROUP_NONE;
@@ -204,21 +187,16 @@ int MiscUtilLoadTextureLibrary(char const* file)
 // Retail: 0x0041c830
 void MiscUtilReleaseTextureLibrary(int group)
 {
-    // The result is dropped.
     DALib::g_TextureLib->GarbageCollect(group);
 }
 
-// Verify the group and resolve its textures before releasing the file system, even on failure.
 // Retail: 0x0041c850
 int MiscUtilLoadMaterialLibrary(char const* file)
 {
-    // group is -1 before the load. A null implementation lets Common pick the file system. None
-    // of the results is checked.
     IFileSystem* fileSystem = nullptr;
     unsigned long group = MATERIAL_GROUP_NONE;
     DAEngineCreateFilesystem(file, &fileSystem, nullptr);
     DALib::g_MaterialLib->LoadFromFileSystem(fileSystem, &group);
-    // The third argument carries 1.0f as its bit pattern.
     DALib::g_MaterialLib->ApplyVerifyGroup((int)group, nullptr, 1.0f);
     DALib::g_MaterialLib->ResolveTexturesGroup((int)group, 0.0f);
     DAEngineReleaseFilesystem(&fileSystem);
@@ -241,7 +219,7 @@ void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids)
     }
 }
 
-// Start grouping at millions. A negative value leaves only the optional prefix.
+// value must not be negative. The first group can have more than three digits.
 // Retail: 0x004779a0
 void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 {
@@ -266,7 +244,6 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
         {
             int const group = value / divisor;
             wchar_t text[64];
-            // "%03d" once a group has been written, "%d" before.
             swprintf(text, _countof(text), started ? L"%03d" : L"%d", group);
             wcscat(out, text);
             if (divisor > 1)
@@ -278,8 +255,7 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
     } while (divisor > 0);
 }
 
-// Cache an absent display name by expanding the pilot name. A name that does not fit before end
-// is cut and leaves the cursor at end, as MiscUtilAppendIDs does.
+// Cuts a name that does not fit.
 // Retail: 0x0041d440
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
 {
@@ -289,7 +265,6 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
     FmtStr name;
     FmtStr pilotName;
     wchar_t rebuilt[0x18];
-    // It starts null, so a miss in GetName goes into the rebuild branch.
     wchar_t const* displayName = nullptr;
 
     Reputation::Vibe::GetName(repID, name, pilotName, displayName);
@@ -308,15 +283,12 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
         *cursor += length;
         return;
     }
-    // The name is cut to room - 1 characters and terminated; Sprintf then reports the text as
-    // too long.
     wmemcpy(*cursor, displayName, room - 1);
     (*cursor)[room - 1] = L'\0';
     *cursor = end;
 }
 
-// Resolve placeholders by type and index. Missing values consume the placeholder without adding
-// text, and nested strings share the remaining output space.
+// A placeholder whose value is missing writes nothing.
 // Retail: 0x0041c970
 int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 {
@@ -330,7 +302,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
     bool percent = false;
     wchar_t number[32];
     wchar_t templateText[0x1000];
-    GetIDsStringWWithRawFallback(m_MadLibID, templateText, (int)_countof(templateText)); // result unused
+    GetIDsStringWWithRawFallback(m_MadLibID, templateText, (int)_countof(templateText));
 
     wchar_t* cursor = dest;
     wchar_t const* source = templateText;
@@ -365,7 +337,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             continue;
         }
 
-        // "%<code><index digits>[v<digit>]".
+        // "%<code><index>[v<digit>]"
         percent = false;
         unsigned char const index = ReadPlaceholderIndex(source);
         int const variant = ReadPlaceholderVariant(source);
@@ -421,7 +393,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                 Universe::GetBase(val->Value);
             if (base == nullptr)
                 break;
-            // Universe::IBase is a plain record, so StridName is read directly.
             MiscUtilAppendIDs(&cursor, end, (unsigned)base->StridName);
             break;
         }
@@ -450,7 +421,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                 MiscUtilAppendIDs(&cursor, end, name);
                 break;
             }
-            // The faction's variant name table.
             unsigned const offset = name - FACTION_NAME_IDS_FIRST;
             if (offset >= FACTION_NAME_COUNT)
                 break;
@@ -519,7 +489,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             break;
         }
 
-        default: // the escape is consumed, nothing is written
+        default: // writes nothing
             break;
         }
     }
@@ -530,8 +500,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
     return (int)(cursor - dest);
 }
 
-// Reuse a loaded archetype without touching the material list. For a new mesh,
-// transfer material references to entries on success or release them if entries is null.
 // Retail: 0x0041c540
 InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* scripts,
                                          std::vector<Archetype::CliMaterialPathPair> const* materialPaths,
@@ -546,7 +514,6 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
 
     if (found != INVALID_ARCHETYPE_INDEX)
     {
-        // Already loaded.
         if (outHandle != nullptr)
             *outHandle = reinterpret_cast<long>(found);
         const InstanceIndex created = DALib::g_Engine->CreateInstance(found, nullptr);
@@ -554,7 +521,6 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
         if (scripts == nullptr)
             return created;
 
-        // The scripts through a fresh file system.
         IFileSystem* filesys = nullptr;
         DAEngineCreateFilesystem(file, &filesys, nullptr);
         scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));
@@ -571,15 +537,13 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
         return instance;
     }
 
-    // The file's own material entry, then at most 5 listed extra files.
     Archetype::CliMaterialEntry* fileEntry =
         Archetype::ResolveMaterialEntryFromFs(filesys, file, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     Archetype::CliMaterialEntry* extraEntries[5];
     int const extraCount = Archetype::ResolveMaterialEntryList(
         materialPaths, extraEntries, (int)_countof(extraEntries));
 
-    // A failed archetype load leaves the file system and the entries as
-    // they are.
+    // The file system and the materials are not freed here.
     long handle = 0;
     if (!Archetype::LoadMesh(filesys, &handle, nullptr))
     {
@@ -596,7 +560,6 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
         scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));
     DAEngineReleaseFilesystem(&filesys);
 
-    // The entries are appended to entries, the file's own first, or each released.
     if (entries != nullptr)
     {
         entries->push_back(fileEntry);
@@ -610,7 +573,6 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
     return instance;
 }
 
-// Classify in camera space. A sphere crossing the edge of the view counts as visible.
 // Retail: 0x0041c8d0
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
 {

@@ -1,9 +1,5 @@
-// The client mesh holder and the .3db load: CMeshHolder (the engine-instance holder) and
-// CClientMeshHolder, which derives from it.
-//
-// HUD panels (steer, targetable, alerts, WinControl icons) embed a CClientMeshHolder and load a
-// mesh by path with an optional material path. Its instance colour is the context of the
-// compound-instance analysis callback, which stores user data on the engine instance.
+// Holders of an engine instance of a .3db mesh with the material-cache entries it uses, and the
+// cache of preloaded models.
 //
 // Retail: freelancer.exe, class ObjectHandle and its load functions.
 
@@ -15,9 +11,7 @@
 #include "Common/CliArch.h"
 #include "Common/ColorRGBA8.h"
 
-// An engine instance (-1 for none) and two material-cache slots. The destructor does NOT
-// release the instance, so owners release explicitly (the star sphere, the ship). The
-// first-person camera embeds one bare; CClientMeshHolder below derives from it.
+// The destructor does not release the instance; the owner calls Release.
 struct CMeshHolder
 {
     CMeshHolder() = default;
@@ -30,63 +24,46 @@ protected:
     Archetype::CliMaterialEntry* m_AuxMaterialEntry = nullptr;
 
 public:
-    // Reset the slots without releasing their previous contents.
+    // Empties the holder without releasing what it held.
     void Construct();
 
-    // Instance bound?
     bool HasInstance() const;
 
-    // Destroy the instance and release both material-cache slots.
     void Release();
 
-    // Open path as a DALib::g_DataFileSystem FileSystem, resolve the material-cache entries for
-    // path/auxPath into m_MaterialEntry/m_AuxMaterialEntry, Archetype::LoadMesh the FileSystem
-    // and, on success, replace the bound instance with CreateInstance(handle, 0). Returns
-    // Archetype::LoadMesh's result.
+    // Loads a .3db with the materials of path and auxPath and replaces the instance. Returns the
+    // result of Archetype::LoadMesh.
     bool Load(char const* path, char const* auxPath);
 
-    // A non-null path resolves its material-cache entry into m_MaterialEntry
-    // (ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT)), a non-null auxPath into
-    // m_AuxMaterialEntry. What was there before is not released.
+    // Null paths are skipped. The previous entries are not released.
     void SetMaterials(char const* path, char const* auxPath);
 
-    // A bound instance is destroyed and BOTH material-cache slots released; then
-    // CreateInstance(archHandle, 0). True when that is not -1.
+    // Releases the current instance and both material entries, then creates an instance of
+    // archHandle.
     bool BindInstance(ArchetypeIndex archHandle);
 
-    // IEngine::GetInstanceTransform.
     const Transform* GetTransform() const;
 
-    // The instance's bounding sphere in world space (the centre through the instance
-    // transform). Returns the radius.
+    // In world space. Returns the radius.
     float GetBoundingSphere(Vector* outCenter) const;
 
-    // IEngine::SetInstanceMatrix.
     void SetMatrix(const Transform* xform);
 
-    // IRenderer2::RenderInstance at lod 1.0.
     void Render(void* camera, unsigned long flags);
 
-    // IEngine::SetInstancePosition.
     void SetPosition(Vector const* position);
 
-    // IEngine::GetInstancePosition.
     const Vector* GetPosition() const;
 
-    // IEngine::GetInstanceOrientation: nine floats, row-major.
     const Matrix* GetOrientation() const;
 
-    // IEngine::SetInstanceOrientation.
     void SetOrientation(Matrix const* orientation);
 
-    // IEngine::UpdateInstance(instance, 0, 0).
     void Update();
 };
 
-// A mesh holder with an animation script and an instance colour (the original's Object3D). The
-// constructor is always inlined; the destructor closes the animation script and releases a
-// bound instance, then runs ~CMeshHolder. Copying is deleted: two holders would release one
-// instance twice.
+// A mesh holder with an animation script and an instance colour. The destructor releases both the
+// script and the instance.
 struct ClientMeshAABB;
 
 struct CClientMeshHolder : CMeshHolder
@@ -96,7 +73,6 @@ struct CClientMeshHolder : CMeshHolder
     CClientMeshHolder(CClientMeshHolder const&) = delete;
     CClientMeshHolder& operator=(CClientMeshHolder const&) = delete;
 
-    // The animation-script index when no script is open.
     static const int NO_ANIM_SCRIPT = -1;
 
     void SetAnimOrArchIndex(int value) { m_AnimOrArchIndex = value; }
@@ -110,42 +86,36 @@ private:
     MaterialInstanceColor m_InstanceColor = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
 
 public:
-    // CMeshHolder::Construct plus the derived part: construct an empty holder.
+    // Empties the holder without releasing what it held.
     void Construct();
 
-    // Close the animation script, then release a bound mesh holder.
     void ReleaseWithAnim();
 
-    // Scale RGB and diffuse alpha by 1/255. Ambient alpha stays unchanged.
+    // Ambient alpha stays unchanged.
     void SetColor(ColorRGBA8 const& colour);
 
-    // Bind relPath's archetype to the holder. FindArchetype hit: BindInstance +
-    // CompoundInstanceAnalyze, then the handle is released. Miss: relPath is opened as a
-    // DALib::g_DataFileSystem FileSystem, SetMaterials(relPath, materialPath) resolves both
-    // material-cache entries (materialPath may be null), then Archetype::LoadMesh; with
-    // registerCache the handle is kept in the Win3D model cache instead of being released.
-    // Returns HasInstance().
+    // Uses the loaded archetype of relPath when there is one, otherwise loads the file;
+    // materialPath may be null. With registerCache a newly loaded archetype stays in the model
+    // cache. Returns whether an instance is bound.
     bool LoadFromPath(char const* relPath, char const* materialPath, bool registerCache);
 
-    // False when the instance is -1, else IRenderer2::GetBounds into outAABB and true
-    // whatever it answered. outAABB is not cleared on the false path.
+    // False without an instance; outAABB is not set then.
     bool QueryAABB(ClientMeshAABB* outAABB);
 
-    // depthTested set: ZFUNC LESSEQUAL with z write off; else ZFUNC ALWAYS with z write
-    // on (not restored).
+    // Without depthTested the mesh is drawn over everything and written to the depth buffer. The
+    // depth states are not restored.
     void SubmitWin3DEngineInstance(void* archAnchor, bool depthTested, float scale,
                                    unsigned long flags);
 };
 
-// QueryAABB's output: 6 floats (AABB max/min XYZ).
+// Maximum x, y, z, then minimum x, y, z.
 struct ClientMeshAABB
 {
     float Values[6] = {};
 };
 
 
-// An entry of the Win3D model cache. It keeps an archetype handle -- and for a preloaded
-// model its two material-cache entries -- alive until the Win3D manager shuts down.
+// Keeps an archetype and the materials of a preloaded model until Win3DModelCacheClear.
 struct Win3DModelCacheEntry
 {
     ArchetypeIndex ArchHandle;
@@ -153,10 +123,7 @@ struct Win3DModelCacheEntry
     Archetype::CliMaterialEntry* AuxMaterialEntry;
 };
 
-// Preload path into the model cache.
 bool Win3DModelCachePreload(char const* path, char const* auxPath);
 
-// Release every cached handle and both material-cache slots of each entry, then empty the
-// vector.
 void Win3DModelCacheClear();
 

@@ -1,7 +1,4 @@
-// The curve library: parsing of the [IGraph] sections of the files named by igraph=, key lookup
-// and interpolation, and evaluation of scalar and colour curves.
-//
-// The classes are declared in GraphLibrary.h.
+// The curves of the [IGraph] sections.
 //
 // Retail: freelancer.exe, Client\cmn\GraphLibrary.cpp.
 
@@ -19,22 +16,19 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // How far below Max a clamped parameter stops.
     float const GRAPH_CLAMP_MARGIN = 0.001f;
 
-    // The most keys GraphLibraryLoad reads for one graph.
+    // Per curve.
     const unsigned GRAPH_MAX_POINTS = 0x400;
 
-    // Initialised to true and only ever read: true interpolates between the bracketing keys,
-    // false snaps to the nearer one.
+    // False would use the nearer key without interpolation.
     bool s_GraphInterpolate = true;
 
     std::list<CGraphData> s_GraphLibrary;
 
-    // The bracketing-key search shared by Evaluate and EvaluateColor.
+    // The keys before and after x; the same key twice outside the keys.
     void FindBracketingKeys(GraphPoint const* keys, unsigned count, double x, int& outLo,
                             int& outHi)
     {
@@ -62,7 +56,6 @@ namespace
 
         if (!s_GraphInterpolate)
         {
-            // Not farther from hi snaps both to hi.
             if (keys[hi].x - x <= x - keys[lo].x)
                 lo = hi;
             else
@@ -73,7 +66,7 @@ namespace
         outHi = hi;
     }
 
-    // The element type a "type" value names; false for an unknown name.
+    // False for an unknown name.
     bool ParseGraphElemType(char const* name, int& outType)
     {
         if (_stricmp(name, "FLOAT") == 0)
@@ -87,8 +80,8 @@ namespace
         return true;
     }
 
-    // Read the "point" lines up to the end of the section and return the number of keys. Points
-    // past the GRAPH_MAX_POINTS the key array holds (a modded graph file) are ignored.
+    // Read the "point" lines up to the end of the section; those after GRAPH_MAX_POINTS are
+    // ignored.
     unsigned ReadGraphPoints(INIReader& reader, int type, GraphPoint (&points)[GRAPH_MAX_POINTS])
     {
         unsigned pointCount = 0;
@@ -112,7 +105,7 @@ namespace
         return pointCount;
     }
 
-    // Add a curve to the library. False when the name is taken or refused.
+    // False when the name is in use.
     bool AddGraph(char const* name, GraphDesc const& desc)
     {
         for (CGraphData& graph : s_GraphLibrary)
@@ -133,7 +126,6 @@ namespace
     }
 } // namespace
 
-// Wrapping returns an offset from Min. Clamping stops just short of Max.
 // Retail: 0x00419460
 double GraphRange::Wrap(float t) const
 {
@@ -184,7 +176,7 @@ GraphRange* CGraphData::GetRange()
     return &m_Range;
 }
 
-// The descriptor borrows the graph's key buffer.
+// The keys still belong to the curve.
 // Retail: 0x004191f0
 GraphDesc* CGraphData::GetDesc(GraphDesc* out)
 {
@@ -194,18 +186,17 @@ GraphDesc* CGraphData::GetDesc(GraphDesc* out)
     return out;
 }
 
-// Replace the keys and recompute their X extent. Without keys the old extent stays.
+// Without keys the old X range stays.
 // Retail: 0x00419210
 void CGraphData::SetData(GraphDesc const* desc)
 {
     m_ElemType = desc->ElemType;
-    // A copy first: desc may lend this graph's own keys (GetDesc).
+    // desc can point to this curve's own keys (GetDesc).
     std::vector<GraphPoint> keys(desc->Data, desc->Data + desc->Count);
     m_Keys.swap(keys);
     if (m_Keys.empty())
         return;
 
-    // The X extent of the keys.
     m_Range.Max = m_Keys[0].x;
     m_Range.Min = m_Keys[0].x;
     for (GraphPoint const& key : m_Keys)
@@ -218,14 +209,12 @@ void CGraphData::SetData(GraphDesc const* desc)
 // Retail: 0x004192f0
 double CGraphData::Evaluate(float t, GraphRange const* caller)
 {
-    // A graph without keys evaluates to 0.
     if (m_Keys.empty())
         return 0.0;
 
     double x;
     if (caller != nullptr)
     {
-        // From the caller's range onto this curve's X extent.
         float const wrapped = (float)caller->Wrap(t);
         x = caller->Normalize(wrapped) * (m_Range.Max - m_Range.Min) + m_Range.Min;
     }
@@ -240,17 +229,15 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     GraphPoint const& loKey = m_Keys[lo];
     GraphPoint const& hiKey = m_Keys[hi];
 
-    // Without a span the low key has the weight 1.
     float const span = hiKey.x - loKey.x;
     double const weight = span > 0.0f ? (hiKey.x - x) / span : 1.0;
     return (1.0 - weight) * hiKey.Value + weight * loKey.Value;
 }
 
-// Colour curves run backwards between keys because the low key gains weight as x increases.
+// Between two keys the colour runs backwards: right after a key it is that of the next key.
 // Retail: 0x00419500
 unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 {
-    // A graph without keys evaluates to 0.
     if (m_Keys.empty())
         return 0;
 
@@ -275,9 +262,6 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     double weight;
     if (span > 0.0f)
     {
-        // The weight here is measured from the LOW key, the opposite of Evaluate's, while the
-        // blend below still puts (1 - weight) on the high key. Colour curves therefore run
-        // backwards between keys.
         weight = (x - loKey.x) / span;
     }
     else
@@ -288,7 +272,6 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 
     unsigned const hiBits = hiKey.Bits;
     unsigned const loBits = loKey.Bits;
-    // Each channel is read unsigned, weighted, summed, then truncated.
     int const red = (int)(((hiBits >> 0x10) & 0xff) * hiWeight +
                                      ((loBits >> 0x10) & 0xff) * weight);
     int const alpha = (int)((hiBits >> 0x18) * hiWeight + (loBits >> 0x18) * weight);
@@ -296,7 +279,6 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
                                        ((loBits >> 8) & 0xff) * weight);
     int const blue = (int)((hiBits & 0xff) * hiWeight + (loBits & 0xff) * weight);
 
-    // The alpha result is shifted in without the 0xFF mask the others get.
     unsigned packed = (unsigned)red & 0xff;
     packed = (packed | ((unsigned)alpha << 8)) << 8;
     packed = (packed | ((unsigned)green & 0xff)) << 8;
@@ -316,8 +298,7 @@ int CGraphData::Release()
     if (newCount != 0)
         return newCount;
 
-    // Walk the library for the node holding `this`; erase runs the destructor and frees the
-    // node.
+    // Deletes this curve.
     for (std::list<CGraphData>::iterator it = s_GraphLibrary.begin(); it != s_GraphLibrary.end();
          ++it)
     {
@@ -367,7 +348,6 @@ int GraphLibraryLoad(char const* path)
         return created;
     }
 
-    // The name buffer CopyBoundedString fills, and the 0x2000-byte key array.
     char name[0x80];
     name[0] = '\0';
     GraphPoint points[GRAPH_MAX_POINTS];
@@ -396,8 +376,7 @@ int GraphLibraryLoad(char const* path)
             if (!reader.IsValue("type"))
                 continue;
 
-            // "type" starts the key list: every value after it in the section is read as a
-            // key, so a nickname that follows it reports "unknown IGraph parameter".
+            // All lines after "type" are points, so "nickname" must come before it.
             int type = 0;
             if (!ParseGraphElemType(reader.GetValueString(), type))
             {
@@ -420,11 +399,10 @@ int GraphLibraryLoad(char const* path)
     return created;
 }
 
-// Drain every reference to the first graph before moving to the next.
+// Also releases the references of users.
 // Retail: 0x00419e50
 void GraphLibraryShutdown()
 {
-    // Release the head until it drops off the list (the library holds the last reference).
     while (!s_GraphLibrary.empty())
         s_GraphLibrary.front().Release();
 }

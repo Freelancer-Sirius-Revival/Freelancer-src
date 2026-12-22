@@ -1,11 +1,5 @@
-// The screen-quad batcher: collects 2D quads per material key and flushes them to the render
-// pipeline in batches.
-//
-// A std::map holds one batch container per material-list key, each with live batches, one of
-// them current, and free batches kept for reuse; a flush frees the live batches of the one
-// container it is asked for. The flush locks vertex memory through IVertexBufferManager (an FVF pool, never a
-// vertex buffer created mid-scene) and the index buffer as a scratch lock. The clip rectangle
-// and scales come from the camera.
+// Collects 2D quads and draws them in batches. The quads are kept in one list per material key, and
+// in the list in one batch per texture. ScreenQuadFlush draws one list.
 //
 // Retail: freelancer.exe, the screen-quad functions.
 
@@ -16,27 +10,24 @@
 struct IRenderPipeline;
 struct CSpaceCamera;
 
-// One axis-aligned screen quad: its corners, depth, UV rect and colour.
+// Positions in pixels.
 struct ScreenQuadRecord
 {
     float x0;
     float y0;
     float x1;
     float y1;
-    float z;   // 1 - scale * near; the HUD bars use 1.0
+    float z;
     float rhw;
     float u0;
     float v0;
     float u1;
     float v1;
-    // Packed ARGB, kept as a raw dword. Not a float: in an x87 build a float passed by value is
-    // loaded and stored through the FPU, which quiets a signalling NaN, and an opaque colour
-    // with R in 0x80..0xBF is one, so its R would gain 0x40.
+    // Packed ARGB. Not a float, because loading some of these bit patterns as a float changes them.
     unsigned ColorBits;
 };
 
-// Sets a pipeline render state for a scope: the constructor saves the old value and sets the
-// new one, the destructor writes the saved value back.
+// Sets a render state and restores the previous value at the end of the scope.
 struct ScreenQuadRenderStateSaver
 {
     IRenderPipeline* Pipe;
@@ -50,39 +41,34 @@ struct ScreenQuadRenderStateSaver
     ScreenQuadRenderStateSaver& operator=(ScreenQuadRenderStateSaver const&) = delete;
 };
 
-// ScreenQuadClip1D's answers.
+// Results of ScreenQuadClip1D.
 const int SCREEN_QUAD_CLIP_REJECTED = 0;
 const int SCREEN_QUAD_CLIP_UNCHANGED = 1;
 const int SCREEN_QUAD_CLIP_CLIPPED = -1;
 
-// Interpolate the paired attribute as each edge is clipped. Return SCREEN_QUAD_CLIP_REJECTED
-// for rejection, SCREEN_QUAD_CLIP_UNCHANGED for an unchanged interval or
-// SCREEN_QUAD_CLIP_CLIPPED for a clipped interval.
+// Clips the interval edge0..edge1 to lo..hi and moves the texture coordinates attr0 and attr1 with
+// it. span is the length before clipping.
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span);
 
-// Sets the material-list key. On a change only the active container pointer is nulled; the
-// previous key's container stays in the map with its queued batches.
+// Selects the list that new quads go to. The queued quads of the other lists stay.
 void ScreenQuadSetMaterialKey(unsigned long key);
 
-// Clear the whole container map, restore the default key and null the active container pointer.
+// Drops all queued quads.
 void ScreenQuadResetDrawBatchCache();
 
-// The default texture frame {no texture, u0 0, v0 0, u1 1.0f, v1 1.0f}, never written: a new
-// container's key and the frame the core bars and the IME background hand to
-// ScreenQuadBeginBatchFrame.
+// No texture and the UV rectangle 0, 0, 1, 1.
 extern TextureFrame const SCREEN_QUAD_DEFAULT_FRAME;
 
-// Return false if the flare fails the near-plane test or both horizontal radii fall below
-// one pixel. Otherwise try the bulb and glow in order, then return true. Each quad needs
-// a radius above one pixel and a converted RGB sum above one. Colours are RGB in 0..1.
+// Queues the bulb and the glow of a flare, each only when its radius is above one pixel and its
+// colour is not black. Returns false when the flare is behind the near plane or both radii are
+// below one pixel. Colours are RGB in 0..1.
 struct ICamera;
 struct ColorRGB;
 class Vector;
 bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                             ColorRGB const* glowColor, float bulbSize, float glowSize);
 
-// Screen-quad batch blend mode.
 enum ScreenQuadBlend : int
 {
     SCREEN_QUAD_BLEND_OPAQUE = 0,
@@ -90,52 +76,36 @@ enum ScreenQuadBlend : int
     SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA = 2,
 };
 
-// The texture frame (as ITextureLibrary2::GetTextureFrame fills it) copied into the
-// container's key; the current batch kept when its texture matches, otherwise with find the
-// first live batch that matches, otherwise an empty batch with the texture and blend mode at
-// the end of the live ones. The records go in through ScreenQuadAppendRecord.
+// Makes the batch of the frame's texture current for ScreenQuadAppendRecord. With find an earlier
+// batch of that texture is used again and keeps its blend mode.
 void ScreenQuadBeginBatchFrame(TextureFrame const* frame, ScreenQuadBlend blendMode, bool find);
 
-// Append a record to the batch ScreenQuadBeginBatchFrame made current.
 void ScreenQuadAppendRecord(ScreenQuadRecord const& record);
 
-// One icon square of size (world units) around position through cam
-// (ScreenQuadProjectObjectExtent), in the current batch with the container's UV rect: with
-// |angle| <= 1e-5 an axis-aligned record clipped to the viewport (ScreenQuadClip1D on both
-// axes), otherwise four rotated vertices, dropped whole when any falls outside the viewport.
-// argb is a D3DCOLOR.
+// size in world units, angle in radians, argb a D3DCOLOR. An icon without rotation is clipped to
+// the viewport; a rotated one is drawn only when it is completely inside.
 void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long argb, float size,
                            float angle);
 
-// position through the camera's view transform; culled (false) unless it lies in front of the near plane. outInvDepth = -1 / z; the
-// half extents are size * near * x-/y-scale-over-near * invDepth / 2 (the vertical one made
-// positive), culled again when the horizontal one is below 1; the centre is the viewport's
-// plus the scaled camera-space x / y.
+// The position and half size in pixels of a square of size world units that faces the camera.
+// outInvDepth is 1 / distance. Returns false when it is behind the near plane or its half width is
+// below one pixel.
 bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
                                    float* outScreenX, float* outScreenY,
                                    float* outHalfW, float* outHalfH,
                                    float* outInvDepth);
 
-// The "current list" key, -1. ScreenQuadFlush compares its key argument against it;
-// ScreenQuadDrawBigImageTile and draws whose own key is -1 end up on the list of the current
-// material key.
+// The key that stands for the current list in ScreenQuadFlush.
 extern unsigned long g_ScreenQuadCurrentListKey;
 
-// Render states forced for 2D screen quads (three saved-and-restored states, then fixed render
-// and texture stage states), then the batches of one container drawn and set free:
-// the current container (created on demand) when key is g_ScreenQuadCurrentListKey, otherwise
-// the map entry for key when there is one. Then the material key goes back to the default.
+// Draws and empties the list of key, then selects the default list. Other lists stay queued.
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key);
 
-// True, never written: ScreenQuadDrawBigImageTile forces point filtering when set.
+// Draws the tiles without filtering.
 extern bool g_BigImageTilePointFilter;
 
-// The BigImageDrawTileFn callback the exe hands to ximage's BigImage (BigImageDesc::DrawTile,
-// XImage.h): projection pushed and made 2D, the 2D screen-quad render states (five
-// saved-and-restored, stage 0 filters saved and forced to point while
-// g_BigImageTilePointFilter is set), the tile queued on the "image" material list
-// (SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA) with the frame {textureHandle, uvQuad[0], uvQuad[7],
-// uvQuad[6], uvQuad[1]}, clipped to the surface, and when anything is left flushed at once
-// through ScreenQuadFlush. Nothing is null-checked.
+// Draws one tile of a BigImage (BigImageDesc::DrawTile, XImage.h) at once, clipped to the surface.
+// destXy: left, top, right, bottom. uvQuad: u and v of four corners; the first is at
+// the left bottom, the last at the right top.
 void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned long packedColor,
                                         float* destXy, float* uvQuad);

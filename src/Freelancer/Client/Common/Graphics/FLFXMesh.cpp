@@ -1,7 +1,4 @@
-// The client's alchemy mesh factory and its mesh objects: creation of the factory and of one
-// CFLFXMesh per mesh particle, and the global factory pointer.
-//
-// The classes are described in FLFXMesh.h.
+// The meshes of effects.
 //
 // Retail: freelancer.exe, FLFxMeshFactory and FLFxMesh.
 
@@ -16,7 +13,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
-#include "RendComp/RendComp.h"           // DRAW_NO_CULL
+#include "RendComp/RendComp.h"
 #include "Common/DecompExtended.h"
 
 #include <cstdarg>
@@ -27,10 +24,9 @@
 
 IFxMeshFactory* g_FLFXMeshFactory = nullptr;
 
-// Types and helpers local to this file.
 namespace
 {
-    // The factory pointer is released at exit; this guard's destructor is that release.
+    // Releases the factory at the end of the program.
     struct FXMeshFactoryAtExit
     {
         ~FXMeshFactoryAtExit()
@@ -44,16 +40,14 @@ namespace
     };
     FXMeshFactoryAtExit s_FXMeshFactoryAtExit;
 
-    // The size of FXMeshPathFormat's destination.
     constexpr size_t FX_MESH_PATH_SIZE = 32;
 
     char const FX_MESH_PATH_FORMAT[] = "fx\\misc\\%s.3db";
 
-    // The longest mesh name whose path, with its terminator, fits the 32 characters of
-    // FXMeshPathFormat's buffer: 19.
+    // The longest mesh name whose path fits.
     const size_t FX_MESH_NAME_MAX = FX_MESH_PATH_SIZE - (sizeof(FX_MESH_PATH_FORMAT) - 2);
 
-    // vsprintf into a 0x20-byte local (unbounded).
+    // The caller limits the length of the name.
     // Retail: 0x004f6ac0
     void FXMeshPathFormat(char (&out)[FX_MESH_PATH_SIZE], char const* format, ...)
     {
@@ -69,8 +63,7 @@ namespace
         out[length] = '\0';
     }
 
-    // A render state saved on construction and restored on destruction; CFLFXMesh::Render
-    // keeps two.
+    // Restores a render state at the end of the scope.
     struct FXMeshRenderState
     {
         IRenderPipeline* Pipe;
@@ -89,7 +82,7 @@ namespace
         }
     };
 
-    struct CFLFXMesh : IFxMesh, CMeshHolder  // retail: FLFxMesh
+    struct CFLFXMesh : IFxMesh, CMeshHolder
     {
         ~CFLFXMesh() override;
 
@@ -116,14 +109,12 @@ namespace
     // Retail: 0x004f6b50
     CFLFXMesh::~CFLFXMesh()
     {
-        // Destroy, then the CMeshHolder destructor.
         Destroy();
     }
 
     // Retail: 0x004f6c20
     Genresult DACOM_API CFLFXMeshComponent::QueryInterface(const char* iid, void** out)
     {
-        // One interface: IFxMesh.
         if (strcmp(IID_IFxMesh, iid) == 0)
         {
             AddRef();
@@ -144,7 +135,6 @@ namespace
     // Retail: 0x004f6ce0
     unsigned long DACOM_API CFLFXMeshComponent::Release()
     {
-        // At zero the count is set back to 1 before the object is deleted.
         if (m_RefCount > 0)
             m_RefCount -= 1;
         if (m_RefCount != 0)
@@ -174,11 +164,10 @@ namespace
         return GR_OK;
     }
 
-    // Test the particle against the depth buffer without writing to it.
+    // Tested against the depth buffer, but not written to it.
     // Retail: 0x004f6970
     Genresult DACOM_API CFLFXMesh::Render(void* camera)
     {
-        // Depth writes off, depth test less-or-equal.
         FXMeshRenderState zWrite(D3DRS_ZWRITEENABLE);
         zWrite.Pipe->SetRenderState(zWrite.State, FALSE);
 
@@ -187,11 +176,9 @@ namespace
 
         CMeshHolder::Render(camera, DRAW_NO_CULL);
 
-        // The guards restore ZFUNC, then ZWRITEENABLE.
         return GR_OK;
     }
 
-    // Release the primary material and engine instance. The holder keeps the auxiliary material.
     // Retail: 0x004f6a70
     Genresult DACOM_API CFLFXMesh::Destroy()
     {
@@ -204,7 +191,7 @@ namespace
         return GR_OK;
     }
 
-    struct CFLFXMeshFactory : IFxMeshFactory  // retail: FLFxMeshFactory
+    struct CFLFXMeshFactory : IFxMeshFactory
     {
         // Retail: 0x004f6bf0
         virtual ~CFLFXMeshFactory() {}
@@ -229,7 +216,6 @@ namespace
     // Retail: 0x004f6d10
     Genresult DACOM_API CFLFXMeshFactoryComponent::QueryInterface(const char* iid, void** out)
     {
-        // One interface: IFxMeshFactory.
         if (strcmp(IID_IFxMeshFactory, iid) == 0)
         {
             AddRef();
@@ -250,7 +236,6 @@ namespace
     // Retail: 0x004f6dc0
     unsigned long DACOM_API CFLFXMeshFactoryComponent::Release()
     {
-        // As CFLFXMeshComponent::Release.
         if (m_RefCount > 0)
             m_RefCount -= 1;
         if (m_RefCount != 0)
@@ -260,32 +245,23 @@ namespace
         return 0;
     }
 
-    // Allocation and load failures return GR_OK and leave the caller's mesh pointer untouched.
+    // Returns GR_OK in every case; *out stays unchanged when the mesh cannot be loaded.
     // Retail: 0x004f6810
     Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*meshID*/, void* meshName,
                                                Vector const* position, IFxMesh** out)
     {
-        // meshID and meshName are the appearance's MeshApp_MeshId and the text of its
-        // MeshApp_MeshName. The original never passes meshName to the format call and fails on
-        // every load; the decomp loads the named mesh (CB-176).
-        // The mesh is missing when memory is exhausted; that returns as a failed load does.
+        // meshName is the text of the appearance's MeshApp_MeshName (CB-176).
         CFLFXMeshComponent* const mesh = new (std::nothrow) CFLFXMeshComponent;
         if (mesh == nullptr)
             return GR_OK;
 
         char path[FX_MESH_PATH_SIZE];
-        // "fx\misc\%s.3db" is formatted with the appearance's mesh name: "TLRtube" gives
-        // "fx\misc\TLRtube.3db". A null name, or one longer than FX_MESH_NAME_MAX
-        // characters, formats as a null pointer, "(null)", and its load fails.
+        // A missing or too long name gives a path that does not exist.
         char const* name = static_cast<char const*>(meshName);
         if (name != nullptr && strlen(name) > FX_MESH_NAME_MAX)
             name = nullptr;
         FXMeshPathFormat(path, FX_MESH_PATH_FORMAT, name);
 
-        // CMeshHolder::Load resolves the file's material library before it creates the mesh
-        // archetype: an old-format mesh (Mesh and Face_groups nodes, as in tlrtube.3db) looks
-        // up its face groups' materials once, while it loads. A file that does not open, or
-        // one that gives no instance, returns 0 with *out untouched; the new mesh is released.
         if (!mesh->Load(path, nullptr) || !mesh->HasInstance())
         {
             mesh->Release();
@@ -301,7 +277,6 @@ namespace
 // Retail: 0x004f67e0
 bool FLFXMeshFactoryCreate(IFxMeshFactory** out)
 {
-    // True even when the allocation fails.
     CFLFXMeshFactoryComponent* const factory = new (std::nothrow) CFLFXMeshFactoryComponent;
     *out = factory;
     return true;

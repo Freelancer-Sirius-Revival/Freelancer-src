@@ -1,8 +1,5 @@
-// The client's sound engine: the [Sound] archetype table, the heap of live sound sources, the
-// per-frame mixer with its ducking fades, and the engine-thruster sound.
-//
-// The declarations and their descriptions are in ClientSoundArch.h; the archetype interface is
-// in ISound.h and the audio settings it reads are in SoundConfig.h.
+// The client's sounds: the [Sound] archetypes, the playing sources, the mixer with its fades, and
+// the thruster sound.
 //
 // Retail: freelancer.exe, Client\cmn\SoundArch.cpp, Sound.cpp and Sound.h.
 
@@ -53,34 +50,30 @@
 #include <windows.h>
 #include <wrl/client.h>
 
-// Types and helpers local to this file.
 namespace
 {
     const float DEFAULT_RANGE_MIN = 50.f;
     const float DEFAULT_RANGE_MAX = 300.f;
     const unsigned DEFAULT_FLAGS = 0x10000000;
-    // A range key with one value: the far end is this many times the near end.
+    // "range" with one value: the far end is this many times the near end.
     const float RANGE_MAX_FACTOR = 30.f;
-    // The fade time of a source or ducking fade that is not running.
+    // No fade runs.
     const float NO_FADE_TIME = -1.f;
-    // The cone angle of a source without a cone, in degrees.
     const float FULL_CONE_DEGREES = 360.f;
 
-    // CClientSoundArch::Flags. The low word holds the attenuation byte (dB, signed) and the
-    // random pitch range byte; bits 16..19 the source type (SoundSourceType), 20 / 21 the
-    // "persistent" key (space / gameflow).
+    // CClientSoundArch::Flags. The comments give the INI keys.
     enum SoundArchFlag : unsigned
     {
-        SOUND_ARCH_ATTENUATION_MASK = 0xff,      // attenuation, dB (signed byte)
-        SOUND_ARCH_PITCH_RANGE_MASK = 0xff00,    // random pitch range (signed byte)
-        SOUND_ARCH_TYPE_MASK = 0xf0000,          // SoundSourceType
-        SOUND_ARCH_PERSIST_SPACE = 0x100000,     // persistent = space
-        SOUND_ARCH_PERSIST_GAMEFLOW = 0x200000,  // persistent = gameflow
-        SOUND_ARCH_PITCH_BENDABLE = 0x1000000,   // IsPitchBendable, ini key pitch_bendable
-        SOUND_ARCH_RANDOM_PITCH = 0x2000000,     // GetRandomPitch answers a pitch, set by crv_pitch
-        SOUND_ARCH_STREAMER = 0x4000000,        // IsStreamer, ini key streamer
-        SOUND_ARCH2D = 0x8000000,              // Is2d, ini key is_2d
-        SOUND_ARCH_LOD_RESOLVED = 0x20000000     // ResolveLOD has run
+        SOUND_ARCH_ATTENUATION_MASK = 0xff,      // dB, signed byte
+        SOUND_ARCH_PITCH_RANGE_MASK = 0xff00,    // percent, signed byte
+        SOUND_ARCH_TYPE_MASK = 0xf0000,
+        SOUND_ARCH_PERSIST_SPACE = 0x100000,     // "persistent = space"
+        SOUND_ARCH_PERSIST_GAMEFLOW = 0x200000,  // "persistent = gameflow"
+        SOUND_ARCH_PITCH_BENDABLE = 0x1000000,   // "pitch_bendable"
+        SOUND_ARCH_RANDOM_PITCH = 0x2000000,     // "crv_pitch"
+        SOUND_ARCH_STREAMER = 0x4000000,        // "streamer"
+        SOUND_ARCH2D = 0x8000000,              // "is_2d"
+        SOUND_ARCH_LOD_RESOLVED = 0x20000000     // m_Linked is valid
     };
     const unsigned SOUND_ARCH_PITCH_RANGE_SHIFT = 8;
     const unsigned SOUND_ARCH_PITCH_BENDABLE_SHIFT = 24;
@@ -88,12 +81,11 @@ namespace
     const unsigned SOUND_ARCH2D_SHIFT = 27;
     const unsigned SOUND_ARCH_TYPE_SHIFT = 16;
     const unsigned SOUND_ARCH_PERSIST_SHIFT = 20;
-    // The persistence field the category walks test, after the shift.
     const unsigned SOUND_ARCH_PERSIST_FIELD = 0xf;
 
-    // A [Sound] archetype. GetSmArchID, Acquire, Release, GetUseCount and GetRandomPitch ask
-    // GetLinked for the lod link and, when it is another archetype, hand the call on to that
-    // archetype.
+    // A [Sound] archetype. m_Linked is the archetype that plays at the current sound level of
+    // detail: this one, the one `lod1` or `lod2` names, or null for NONE. The use count, the wav
+    // and the random pitch are those of the linked archetype.
     struct CClientSoundArch : Archetype::ISound
     {
         CClientSoundArch();
@@ -122,18 +114,16 @@ namespace
         static CClientSoundArch* Register(CClientSoundArch* arch, bool force);
 
         char* GetFile() const { return m_File; }
-        // The stored range ends (the non-virtual reads of m_RangeMin / m_RangeMax).
         float GetStoredRangeMin() const { return m_RangeMin; }
         float GetStoredRangeMax() const { return m_RangeMax; }
 
-        // Both range ends SOUND_NO_RANGE, the far end first.
         void ResetRange()
         {
             m_RangeMax = SOUND_NO_RANGE;
             m_RangeMin = SOUND_NO_RANGE;
         }
 
-        // The nickname's id and the text kept beside it (truncated to 63 characters).
+        // The text is cut to 63 characters.
         void SetNickname(char const* nick)
         {
             m_NicknameID = CreateNicknameID(nick);
@@ -142,9 +132,9 @@ namespace
         }
 
     private:
-        // The field copy of both arms of Redefine.
+        // Takes the file name from src.
         void CopyFields(CClientSoundArch* src);
-        // The `type =` table walk of ParseValue.
+        // False when value is unknown.
         bool ParseType(char const* value);
 
         unsigned m_NicknameID;
@@ -157,30 +147,27 @@ namespace
     private:
         unsigned m_LOD[2];
         CClientSoundArch* m_Linked;
-        unsigned short m_UnlinkedUseCount; // uses counted while the lod link resolves to NONE
+        unsigned short m_UnlinkedUseCount; // uses while m_Linked is null
         unsigned short m_UseCount;
         unsigned m_RefCount;
         char m_Nickname[64];
     };
 
-    // CSoundSource::Flags.
     enum SoundSourceFlag : unsigned char
     {
         SOURCE_LOOP = 0x01,
-        SOURCE_COCKPIT = 0x02,       // belongs to the cockpit / interior mix
-        SOURCE_PLAYED = 0x04,        // played holds an archetype reference for DALib::g_Sound
+        SOURCE_COCKPIT = 0x02,       // belongs to the cockpit
+        SOURCE_PLAYED = 0x04,        // plays through ISoundManager and holds a use of the archetype
         SOURCE_STARTED = 0x08,
-        SOURCE_TICK_LATCHED = 0x10    // m_StartTick holds a tick count, not an offset
+        SOURCE_TICK_LATCHED = 0x10    // m_StartTick is a time, not an offset
     };
 
-    // A sound source: one playing instance of an archetype. CStreamedSource and CSpatialSource
-    // derive from it below. Its size matters: it picks the Heap pool the block comes from and
-    // goes back to (SoundSourceAlloc / SoundSourceFree).
+    // One playing sound. Its memory comes from the pool for its size (SoundSourceAlloc).
     struct CSoundSource : ISoundSource
     {
         explicit CSoundSource(bool useSoundManager);
 
-        // The ISoundSource interface, src/include/SoundManager/SoundManager.h.
+        // ISoundSource, src/include/SoundManager/SoundManager.h.
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
@@ -194,8 +181,7 @@ namespace
         Genresult DACOM_API GetAttenuation(float* out) override;
         Genresult DACOM_API GetPitch(float* out) override;
         Genresult DACOM_API GetPan(long* out) override;
-        // GetPosition and the cone and velocity getters are the 3D block: plain and streamed
-        // sources answer them as unsupported. CSpatialSource overrides all five below.
+        // Only a source with a position answers these; the others return GR_NO_VALUE.
         Genresult DACOM_API GetPosition(Vector* out) override;
         Genresult DACOM_API GetMinDistance(float* out) override;
         Genresult DACOM_API GetMaxDistance(float* out) override;
@@ -225,22 +211,18 @@ namespace
         {
             Flags = (unsigned char)((Flags & ~SOURCE_LOOP) | (looping ? SOURCE_LOOP : 0u));
         }
-        // SetPosition, SetVelocity and SetPose do nothing here; only CSpatialSource has
-        // bodies.
+        // Only a source with a position uses these.
         unsigned long __thiscall SetPosition(void* /*position*/) override { return 0; }
         void __thiscall SetVelocity(const Vector* /*Velocity*/) override {}
         void __thiscall SetPose(int /*AttachHandle*/, const Transform* /*Transform*/) override {}
         void __thiscall SetPitch(float newPitch) override;
-        // Not attached.
         // Retail: 0x00450870
         int __thiscall GetAttachHandle() override { return INVALID_INSTANCE_INDEX; }
 
         // Retail: 0x0044fd00
         bool __thiscall IsFadedOut() override { return false; }
-        // A source that still plays is stopped, then the live count drops by one.
         ~CSoundSource() override;
-        // ComputeMixerScore with the listener, then the negation of IsFinished. The time step
-        // is not read.
+        // False when the sound has finished.
         // Retail: 0x00429690
         bool __thiscall Update(const Vector* listener, float /*DeltaSeconds*/) override
         {
@@ -248,69 +230,57 @@ namespace
             return !IsFinished();
         }
 
-        // The stop path once the source is known to be playing, shared by Stop, the
-        // destructor and CStreamedSource::Stop.
+        // Stop a source that is known to play.
         void StopLinked();
 
-        // The block goes back to the pool of its class's size, any other size to free(),
-        // matching SoundSourceAlloc.
         static void operator delete(void* block, size_t size);
 
-        // m_Pitch without SetPitch's clamp.
+        // Without the limits of SetPitch.
         void StorePitch(float value) { m_Pitch = value; }
         Archetype::ISound* GetArch() const { return m_Arch; }
-        // The play key's attenuation copied as bits.
         void SetAttenuationDBBits(float const& bits) { BitCopy(m_AttenuationDB, bits); }
         float GetMixerScale() const { return m_MixerScale; }
 
-        SoundSourceType Type;         // the mixer's volume category
+        SoundSourceType Type;
 
     protected:
-        int m_PauseTick;                // 0 = running; Pause stores the tick, Resume clears it
+        int m_PauseTick;                // 0 while the sound runs
     public:
         unsigned char Flags;          // SoundSourceFlag bits
 
     private:
         float m_Pitch;
         int m_StartTick;
-        Archetype::ISound* m_Arch;      // a CClientSoundArch or CVoiceMsg, used only through Archetype::ISound
+        Archetype::ISound* m_Arch;
 
     protected:
-        float m_AttenuationDB;          // the per-source dB (the play key's, SetAttenuation)
+        float m_AttenuationDB;
         float m_Pan;
 
     private:
         int m_RefCount;
-        float m_MixerScale;             // the mixer score ComputeMixerScore writes
-        bool m_Playing;                 // s_PlayingSources holds this source and a reference on it
+        float m_MixerScale;             // the mixer's score, the highest first
+        bool m_Playing;                 // in s_PlayingSources, which holds a reference
     };
 
-    // The archetype registry, ordered by nickname id. Each archetype is on the heap. Entries are
-    // only ever removed at shutdown, so the addresses are stable, and the in-order walks see
-    // ascending-id order.
+    // By nickname id. The map owns the archetypes.
     std::map<unsigned, CClientSoundArch*> s_SoundArchs;
 
-    // --- Sound.cpp: the source family ---
-
-    // Every started source, in start order (Start pushes at the back). Declared before the
-    // three pools so it is built first.
+    // In the order of their start. Each entry holds a reference.
     std::list<CSoundSource*> s_PlayingSources;
 
-    // Live CSoundSource count (constructor up, destructor down; StopAllClientSounds warns if
-    // not 0).
+    // Counts every source that exists.
     int s_AliveSoundSourceCount = 0;
 
-    // The object the mixer reads the listener velocity from (GetVelocity).
+    // Its velocity is the listener's velocity.
     ICamera* s_SoundListenerObject = nullptr;
 
-    // A stream handle of IStreamer2::CreateStream counts only when it is neither 0 nor
-    // STREAM_HANDLE_NOT_FOUND.
     bool IsStreamHandle(void* handle)
     {
         return handle != nullptr && handle != reinterpret_cast<void*>(STREAM_HANDLE_NOT_FOUND);
     }
 
-    // A source that plays through IStreamer2 instead of a DALib::g_Sound buffer.
+    // A source that plays through IStreamer2.
     struct CStreamedSource : CSoundSource
     {
         CStreamedSource();
@@ -328,69 +298,63 @@ namespace
         bool __thiscall IsFadedOut() override;
         bool __thiscall Update(const Vector* listener, float deltaSeconds) override;
 
-        // The stream's volume from the dB terms.
         void ApplyVolume();
-        // Start arch on the open stream at offset.
+        // Start arch on the open stream, at offset in milliseconds.
         bool Restart(Archetype::ISound* arch, int offset);
 
         void SetFadeTargetDB(float value) { m_FadeTargetDB = value; }
         void SetFadeTime(float value) { m_FadeTime = value; }
-        // A fade to targetDB over time seconds.
+        // time in seconds.
         void SetFade(float targetDB, float time)
         {
             m_FadeTargetDB = targetDB;
             m_FadeTime = time;
         }
-        // The background slot lets go of the source: a fade to targetDB over time seconds,
-        // marked as fading out.
+        // Fade out; the source ends when the fade is complete.
         void BeginFadeOut(float targetDB, float time)
         {
             m_FadeTargetDB = targetDB;
             m_FadeTime = time;
             m_FadeOut = true;
         }
-        // The source has its stream (it has not stopped playing).
         bool HasStream() const { return IsStreamHandle(m_StreamHandle); }
 
     private:
-        void* m_StreamHandle;     // IStreamer2 handle (0 / -1 = none)
-        float m_FadeTargetDB;     // the dB the fade runs to
-        float m_FadeTime;         // seconds left of the fade, NO_FADE_TIME = no fade
-        bool m_FadeOut;           // set when the background slot let go of this source
+        void* m_StreamHandle;     // from IStreamer2; none when IsStreamHandle is false
+        float m_FadeTargetDB;
+        float m_FadeTime;         // seconds left, NO_FADE_TIME for no fade
+        bool m_FadeOut;           // ends after the fade
     };
 
-    // The background music and ambience. WriteBackgroundSource stores its play handle here.
     CStreamedSource* s_BackgroundMusic = nullptr;
     CStreamedSource* s_BackgroundAmbient = nullptr;
 
-    // A positioned source; it may be attached to an engine instance.
+    // A source with a position. It can be attached to an engine instance.
     struct CSpatialSource : CSoundSource
     {
         CSpatialSource();
 
         bool DACOM_API Is3d() override { return true; }
 
-        // The 3D getters CSoundSource answers as unsupported.
         Genresult DACOM_API GetPosition(Vector* out) override;
         Genresult DACOM_API GetConeAngles(unsigned long* inside,
                                           unsigned long* outside) override;
         Genresult DACOM_API GetConeOrientation(Vector* out) override;
         Genresult DACOM_API GetConeOutsideVolume(float* out) override;
         Genresult DACOM_API GetVelocity(Vector* out) override;
-        // The world position setter (see the body).
+        // In world space, also when attached.
         unsigned long __thiscall SetPosition(void* position) override;
         void __thiscall SetVelocity(const Vector* velocity) override;
         void __thiscall SetPose(int attachHandle, const Transform* pose) override;
         // Retail: 0x00428810
         int __thiscall GetAttachHandle() override { return m_Source3DID; }
 
-        // Advance the local position only for an attached source before scoring it.
+        // An attached source also moves by its own velocity.
         // Retail: 0x0042a020
         bool __thiscall Update(const Vector* listener, float deltaSeconds) override
         {
             if (m_Source3DID != INVALID_INSTANCE_INDEX)
             {
-                // Only the Z product is rounded to float before adding the old position.
                 const float zStep = deltaSeconds * m_Velocity.z;
                 const float x = deltaSeconds * m_Velocity.x + m_Position.x;
                 const float y = deltaSeconds * m_Velocity.y + m_Position.y;
@@ -403,7 +367,6 @@ namespace
             return IsFinished() == 0 ? 1u : 0u;
         }
 
-        // The cone gate the cone getters open with.
         bool HasCone() const;
 
         void SetConeAngles(float innerAngle, float outerAngle)
@@ -414,39 +377,32 @@ namespace
         void SetConeOutsideVolume(float volume) { m_ConeOutsideVolume = volume; }
 
     private:
-        Vector m_Position;       // local to the attached instance, otherwise world space
+        Vector m_Position;       // relative to the attached instance, otherwise in world space
         Vector m_ConeDirection;
         Vector m_Velocity;
         float m_ConeInnerAngle;
         float m_ConeOuterAngle;
         float m_ConeOutsideVolume;
-        int m_Source3DID;    // attached engine instance, INVALID_INSTANCE_INDEX = free
+        int m_Source3DID;    // the attached engine instance or INVALID_INSTANCE_INDEX
     };
 
-    // The three Heap pools of the sources, one per class size. SoundSourceAlloc /
-    // SoundSourceFree pick by size; StopAllClientSounds shrinks all three.
+    // The memory pools, one per class.
     Heap s_SourceHeap(sizeof(CSoundSource), -1);
     Heap s_Source3DHeap(sizeof(CSpatialSource), -1);
     Heap s_StreamedHeap(sizeof(CStreamedSource), -1);
 
-    // --- Sound.cpp globals ---
+    // The volume options per category, in dB.
+    float s_AudioVoiceDB = 0.f;
+    float s_AudioInterfaceDB = 0.f;
+    float s_AudioSfxDB = 0.f;
+    float s_AudioAmbientDB = 0.f;
+    float s_AudioMusicDB = 0.f;
 
-    // Master volume per source category, in dB. They start at 0 dB (unity), and only the
-    // audio_* user options write them.
-    float s_AudioVoiceDB = 0.f;     // audio_voice
-    float s_AudioInterfaceDB = 0.f; // audio_interface
-    float s_AudioSfxDB = 0.f;       // audio_sfx
-    float s_AudioAmbientDB = 0.f;   // audio_ambient
-    float s_AudioMusicDB = 0.f;     // audio_music
-
-    // The current sound level of detail, written by the `sound_level_of_detail` option
-    // (SetClientSoundLOD). 0 = "no lod", the start value.
+    // The sound_level_of_detail option; 0 uses every archetype itself.
     int s_SoundLOD = 0;
-    // CreateID("NONE"): a lod slot naming NONE resolves to no archetype. Set at load time; only
-    // ResolveLOD reads it.
+    // `lod1` or `lod2` with this name means silence.
     unsigned const SOUND_NONE_ID = CreateID("NONE");
 
-    // TickClientSoundMixer's state.
     float s_DuckTargetDB = 0.f;
     float s_DuckCurrentDB = 0.f;
     int s_DuckRefCount = 0;
@@ -456,32 +412,27 @@ namespace
     CSoundSource* s_MixerRanked[MIXER_MAX_ENTRIES] = {};
     unsigned s_MixerRankedCount = 0;
 
-    // The "no value" answer of the ISoundSource getters.
+    // The getter has no value.
     const Genresult GR_NO_VALUE = (Genresult)0xfffffff9;
-    // The mixer score of a source that is not ranked.
+    // The source is not heard.
     const float MIXER_NO_SCORE = FLT_MAX;
-    // The audio-mode term that mutes a source.
     const float AUDIO_MODE_MUTE_DB = -1e10f;
-    // The mixer score of a source without a position.
     const float FLAT_SOURCE_SCORE = 100.f;
-    // SetPitch's limits, in percent.
+    // In percent.
     const float PITCH_MAX = 100.f;
-    // exp(dB * DB_TO_LN_POWER) is the power ratio of a dB value: ln(10) / 10 as a float.
+    // exp(dB * DB_TO_LN_POWER) is the power ratio: ln(10) / 10.
     const float DB_TO_LN_POWER = 0.230258509516716f;
-    // 10^-9.6 as a float: the power ratio at SILENCE_DB.
+    // 10^-9.6.
     const float SILENCE_POWER_RATIO = 2.5118898627773945e-10f;
-    // IStreamer2::SetVolume takes hundredths of a dB: at or below the floor the stream is
-    // silent.
+    // Hundredths of a dB.
     const float STREAM_VOLUME_FLOOR = -9600.f;
     const long STREAM_VOLUME_SILENT = -9999;
-    // A ducking fade target or rate above this means the ducking config's value.
+    // Above this, a target or rate means the configured ducking value.
     const float DUCKING_CONFIG_THRESHOLD = 100000000.0f;
-    // The fewest voices max_submitted_sounds can ask for.
     const unsigned MIN_MIXER_VOICES = 8;
 
     void ReleaseComponent(void* component);
 
-    // The field defaults of a fresh archetype.
     // Retail: 0x0042b7b0
     CClientSoundArch::CClientSoundArch()
         : m_NicknameID(0), m_File(nullptr), m_SmArchID(NO_SM_ARCH_ID), m_RangeMin(DEFAULT_RANGE_MIN),
@@ -515,8 +466,6 @@ namespace
         return (SoundSourceType)((Flags & SOUND_ARCH_TYPE_MASK) >> SOUND_ARCH_TYPE_SHIFT);
     }
 
-    // The own count when GetLinked is this, the link's count when linked, else the signed
-    // m_UnlinkedUseCount.
     // Retail: 0x0042b910
     int CClientSoundArch::GetUseCount()
     {
@@ -527,7 +476,6 @@ namespace
         return (short)m_UnlinkedUseCount;
     }
 
-    // A signed byte.
     // Retail: 0x0042ade0
     int CClientSoundArch::GetAttenuation()
     {
@@ -558,13 +506,10 @@ namespace
         return (Flags & SOUND_ARCH2D) != 0;
     }
 
-    // A random pitch offset: with SOUND_ARCH_RANDOM_PITCH set and a positive pitch byte
-    // (Flags >> 8) of N, rand() % (2N+1) - N. Lod-linked archetypes delegate to the linked
-    // archetype.
+    // "crv_pitch" = N gives a random whole number from -N to N, in percent.
     // Retail: 0x0042bf10
     float CClientSoundArch::GetRandomPitch()
     {
-        // The pitch byte is signed, and so is the modulo.
         if (GetLinked() != this)
         {
             if (m_Linked == nullptr)
@@ -585,8 +530,8 @@ namespace
         return (Flags & SOUND_ARCH_PITCH_BENDABLE) != 0;
     }
 
-    // Extra attenuation from the current audio mode. SOURCE_COCKPIT marks a source of the
-    // cockpit/interior mix.
+    // The volume change for the audio mode: in space the cockpit's sounds are silent, in HUD mode
+    // the others are quieter.
     // Retail: 0x00429950
     float SourceModeDB(CSoundSource const* source, int mode)
     {
@@ -597,12 +542,8 @@ namespace
         return 0.f;
     }
 
-    // The category terms of a source's dB, shared by GetAttenuation, ApplyVolume and
-    // ComputeMixerScore. Type picks the audio_* master volume; sfx / music / ambient / ducked
-    // voice add the ducking offset s_DuckCurrentDB, interface and plain voice do not. The
-    // audio-mode term is 0, the cockpit attenuation or -1e10: HUD mode without SOURCE_COCKPIT /
-    // space mode with it for sfx and ambient; space mode alone for interface, where it also
-    // drops the master volume. Types past SOUND_SOURCE_VOICE_DUCKED contribute nothing.
+    // The options, the ducking and the audio mode. Interface sounds and SOUND_SOURCE_VOICE are not
+    // ducked; interface sounds are silent in space.
     float SourceCategoryDB(CSoundSource const* source)
     {
         int const mode = GetClientAudioMode();
@@ -646,7 +587,6 @@ namespace
         return base + modeDB;
     }
 
-    // A source answers no interface query and writes nothing to the out pointer.
     // Retail: 0x0044fce0
     Genresult DACOM_API CSoundSource::QueryInterface(const char* /*Iid*/, void** /*Out*/)
     {
@@ -659,9 +599,7 @@ namespace
         return (unsigned long)m_RefCount;
     }
 
-    // No floor; at exactly zero the source is deleted. The destructor of a still-playing source
-    // releases the list's reference once more and so takes the count below zero; there is no
-    // second destroy.
+    // The destructor of a source that still plays releases once more, so the count can go below 0.
     // Retail: 0x00429c70
     unsigned long DACOM_API CSoundSource::Release()
     {
@@ -672,8 +610,7 @@ namespace
         return (unsigned long)remaining;
     }
 
-    // MarkStarted, then the tick the sound started on (ISoundManager::OneShotAlreadyExpired
-    // reads it).
+    // Starts the source if it has not started.
     // Retail: 0x004298f0
     unsigned long DACOM_API CSoundSource::GetStartTick()
     {
@@ -682,14 +619,12 @@ namespace
         return (unsigned long)m_StartTick;
     }
 
-    // The source is in s_PlayingSources.
     // Retail: 0x00429910
     bool DACOM_API CSoundSource::IsActive()
     {
         return m_Playing;
     }
 
-    // Plain and streamed sources are not 3D; CSpatialSource overrides it.
     // Retail: 0x0053f330
     bool DACOM_API CSoundSource::Is3d()
     {
@@ -701,15 +636,13 @@ namespace
         return (Flags & SOURCE_LOOP) != 0;
     }
 
-    // The archetype's GetSmArchID.
     // Retail: 0x00429940
     int DACOM_API CSoundSource::GetArchID()
     {
         return m_Arch->GetSmArchID();
     }
 
-    // The volume DALib::g_Sound applies to the instance, in dB, clamped to -96.0 .. 0.0. No
-    // archetype: *out = 0 and GR_NO_VALUE.
+    // In dB, limited to SILENCE_DB..0.
     // Retail: 0x004299e0
     Genresult DACOM_API CSoundSource::GetAttenuation(float* out)
     {
@@ -724,8 +657,7 @@ namespace
         return GR_OK;
     }
 
-    // The random pitch latched at play time, but only for archetypes that declared themselves
-    // pitch-bendable. Only an exact 0.0 is rejected (a NaN pitch is handed out).
+    // Only for an archetype that allows it.
     // Retail: 0x00429b80
     Genresult DACOM_API CSoundSource::GetPitch(float* out)
     {
@@ -738,7 +670,6 @@ namespace
         return GR_NO_VALUE;
     }
 
-    // Clamped to -96.0 .. 0.0; NaN passes.
     // Retail: 0x00429330
     void __thiscall CSoundSource::SetAttenuation(float attenuation)
     {
@@ -751,7 +682,6 @@ namespace
 
     Genresult DACOM_API CSoundSource::GetPan(long* out)
     {
-        // ftol's low dword of the 64-bit truncation; an invalid conversion has a zero low dword.
         *out = m_Pan >= -0x1p63f && m_Pan < 0x1p63f
             ? (long)(long long)m_Pan : 0;
         return GR_OK;
@@ -767,8 +697,6 @@ namespace
             m_Pan = newPan;
     }
 
-    // Unsupported in plain and streamed sources, like the cone and velocity getters below. The
-    // mixer guards all five with Is3d(), so a flat source is never asked.
     // Retail: 0x00454190
     Genresult DACOM_API CSoundSource::GetPosition(Vector* /*Out*/)
     {
@@ -800,7 +728,6 @@ namespace
         return GR_NO_VALUE;
     }
 
-    // Only attached sources need a transform to world space.
     // Retail: 0x00429d30
     Genresult DACOM_API CSpatialSource::GetPosition(Vector* out)
     {
@@ -817,9 +744,6 @@ namespace
         return GR_OK;
     }
 
-    // Set the world position. Attached: the inverse of the instance transform turns the point
-    // into the instance's frame; unattached, the point is stored as it is. The other source
-    // classes do nothing here.
     // Retail: 0x00429ca0
     unsigned long __thiscall CSpatialSource::SetPosition(void* position)
     {
@@ -849,7 +773,7 @@ namespace
         return GR_OK;
     }
 
-    // The distance setting scales only the far end of the range.
+    // The option for the sound distance scales only the far end.
     Genresult DACOM_API CSoundSource::GetMaxDistance(float* out)
     {
         if (m_Arch == nullptr)
@@ -859,20 +783,17 @@ namespace
         return GR_OK;
     }
 
-    // ftol() truncates toward zero.
     int Ftol(float value)
     {
         return (int)value;
     }
 
-    // A cone is "set" when inner > 0 or outer < 360.0f, both ordered compares (a NaN fails its
-    // test).
+    // A full cone counts as no cone.
     bool CSpatialSource::HasCone() const
     {
         return m_ConeInnerAngle > 0.f || m_ConeOuterAngle < FULL_CONE_DEGREES;
     }
 
-    // Both angles truncated into ints.
     // Retail: 0x00429ec0
     Genresult DACOM_API CSpatialSource::GetConeAngles(unsigned long* inside,
                                                       unsigned long* outside)
@@ -884,7 +805,7 @@ namespace
         return GR_OK;
     }
 
-    // Attached sources rotate the cone direction into world space.
+    // In world space.
     // Retail: 0x00429f60
     Genresult DACOM_API CSpatialSource::GetConeOrientation(Vector* out)
     {
@@ -912,8 +833,7 @@ namespace
         return GR_OK;
     }
 
-    // Unattached: m_Velocity. Attached: CObject::GetVelocity of the instance's user data;
-    // null user data gives a zero vector.
+    // The velocity of the attached object, zero when the instance has none.
     // Retail: 0x00429de0
     Genresult DACOM_API CSpatialSource::GetVelocity(Vector* out)
     {
@@ -960,8 +880,7 @@ namespace
         m_Velocity.z = velocity->z;
     }
 
-    // Only the pose's position is kept; the orientation is fetched from the attached object
-    // when it is needed. m_Source3DID first, then the position.
+    // Only the position is used; the orientation comes from the instance.
     // Retail: 0x00429e70
     void __thiscall CSpatialSource::SetPose(int attachHandle, const Transform* pose)
     {
@@ -971,7 +890,7 @@ namespace
         m_Position.z = pose->translation.z;
     }
 
-    // The pitch percentage, clamped to [-100, 100].
+    // In percent.
     // Retail: 0x004299a0
     void __thiscall CSoundSource::SetPitch(float newPitch)
     {
@@ -983,15 +902,13 @@ namespace
             m_Pitch = newPitch;
     }
 
-    // Plain and 3D sources have no second way to start; only CStreamedSource has one.
     // Retail: 0x0053f330
     bool __thiscall CSoundSource::AltStart(void* /*ArchArg*/)
     {
         return false;
     }
 
-    // Until MarkStarted, m_StartTick holds the offset in milliseconds. Once started,
-    // backdate the start tick to give the same elapsed time.
+    // offset is in milliseconds. After the start, the start time is moved instead.
     void __thiscall CSoundSource::SetStartOffset(int offset)
     {
         if ((Flags & SOURCE_TICK_LATCHED) != 0)
@@ -1011,7 +928,7 @@ namespace
         DALib::g_Sound->StopInstanceBuffer(this);
     }
 
-    // Shift a latched start tick forward so the pause consumes no playback time.
+    // The start time moves by the length of the pause.
     void __thiscall CSoundSource::Resume()
     {
         if (DALib::g_Sound == nullptr)
@@ -1026,9 +943,7 @@ namespace
         m_PauseTick = 0;
     }
 
-    // Resolve this archetype's lod link. SOUND_ARCH_LOD_RESOLVED means "already resolved"; it
-    // is set first so that the Acquire / Release / GetUseCount calls below re-enter GetLinked
-    // harmlessly.
+    // The flag is set first, because Release, Acquire and GetUseCount below call GetLinked.
     // Retail: 0x0042bf90
     void CClientSoundArch::ResolveLOD(int lod)
     {
@@ -1037,12 +952,10 @@ namespace
             m_Linked = this;
 
         CClientSoundArch* target = this;
-        // A level above the last link (a negative sound_level_of_detail default in a modded
-        // optlist.ini) uses the last one.
+        // optlist.ini can give a level outside the range; it uses the last one.
         int const lastLevel = (int)(sizeof(m_LOD) / sizeof(m_LOD[0]));
         if (lod > lastLevel)
             lod = lastLevel;
-        // Any lod above 0 picks the id at m_LOD[lod - 1] (lod1, lod2).
         if (lod > 0)
         {
             unsigned const lodID = this->m_LOD[lod - 1];
@@ -1054,8 +967,6 @@ namespace
                 }
                 else
                 {
-                    // LookupClientSoundArch emits its own miss warning first. Every registered
-                    // archetype is a CClientSoundArch.
                     IDString lodName;
                     lodName.ID = lodID;
                     target = static_cast<CClientSoundArch*>(LookupClientSoundArch(&lodName));
@@ -1076,7 +987,7 @@ namespace
         if (target == m_Linked)
             return;
 
-        // Move the outstanding wav references from the old link to the new one.
+        // Move the uses from the old link to the new one.
         int const uses = GetUseCount();
         for (int index = 0; index < uses; ++index)
         {
@@ -1087,7 +998,6 @@ namespace
         m_Linked = target;
     }
 
-    // Resolve the lod once, then hand back the link.
     // Retail: 0x0042bf70
     Archetype::ISound* CClientSoundArch::GetLinked()
     {
@@ -1096,10 +1006,7 @@ namespace
         return m_Linked;
     }
 
-    // The length of the sound in ms. No archetype, DALib::g_Sound id -1 or no ISoundArchetype
-    // (QueryArchetype) -> 0. Otherwise the ISoundArchetype's duration, and when GetPitch hands
-    // out a pitch, that pitch clamped to [-100, 100] divides it by pow(2.0, pitch * 0.01f). The
-    // archetype reference is released on every path.
+    // In milliseconds, 0 without a wav. The pitch changes the length.
     // Retail: 0x00429730
     unsigned long __thiscall CSoundSource::GetDurationMs()
     {
@@ -1126,10 +1033,7 @@ namespace
         return (unsigned long)(result / pow(2.0, (double)pitch * 0.01f));
     }
 
-    // Looping -> not finished. No archetype, or no DALib::g_Sound for a SOURCE_PLAYED source ->
-    // finished. Not started or not SOURCE_PLAYED -> not finished. DALib::g_Sound id -1 ->
-    // finished. Otherwise finished once start tick + GetDurationMs is below the DALib::g_Sound
-    // clock (unsigned).
+    // A looping or not yet started sound is not finished; one without a wav is.
     // Retail: 0x00429840
     bool __thiscall CSoundSource::IsFinished()
     {
@@ -1151,9 +1055,7 @@ namespace
         return end < now;
     }
 
-    // Latch the start tick once, then mark the source started.
-    // Under SOURCE_PLAYED without SOURCE_TICK_LATCHED the tick becomes clock - tick (clock alone
-    // for a zero tick, the same value).
+    // The offset in m_StartTick becomes a start time.
     // Retail: 0x004298b0
     unsigned long DACOM_API CSoundSource::MarkStarted()
     {
@@ -1169,8 +1071,8 @@ namespace
         return 0;
     }
 
-    // Exclude silent and out-of-range sources. Flat sounds score 100, while 3D sounds
-    // rank by 10 * log10(minimum range / distance) using an approximate inverse distance.
+    // A source that is silent or out of range gets MIXER_NO_SCORE. With a position the score is the
+    // level at the listener relative to the near end of the range, without one FLAT_SOURCE_SCORE.
     void __thiscall CSoundSource::ComputeMixerScore(const Vector* listener)
     {
         if (m_Arch != nullptr)
@@ -1209,9 +1111,7 @@ namespace
         m_MixerScale = 10.0f * log10f(minRange * inverseDistance);
     }
 
-    // Push a streamed source's volume to its stream, in hundredths of a dB. Nothing while the
-    // handle is 0 (only 0 is tested here) or the archetype is null. The sum is GetAttenuation's,
-    // not clamped to [-96, 0].
+    // The sum of GetAttenuation, in hundredths of a dB.
     // Retail: 0x0042a420
     void CStreamedSource::ApplyVolume()
     {
@@ -1231,7 +1131,7 @@ namespace
         DALib::g_Streamer->SetVolume(m_StreamHandle, volume);
     }
 
-    // Score before fading.
+    // The fade changes the volume after the score is computed.
     // Retail: 0x0042a6b0
     bool __thiscall CStreamedSource::Update(const Vector* listener, float deltaSeconds)
     {
@@ -1245,8 +1145,7 @@ namespace
         return true;
     }
 
-    // The mixer's ranking predicate (the less of the sort): a goes before b when both are
-    // non-null and b's score is below a's (a NaN compares false).
+    // The highest score first.
     struct MixerRanksBefore
     {
         // Retail: 0x0042a970
@@ -1256,9 +1155,7 @@ namespace
         }
     };
 
-    // What every stop path does once the source is known to be playing: under SOURCE_PLAYED the
-    // archetype is released and, the flag re-tested, DALib::g_Sound detaches this play key;
-    // then the source leaves s_PlayingSources and the reference the list held is released.
+    // The list's reference is released last and can delete the source.
     void CSoundSource::StopLinked()
     {
         if ((Flags & SOURCE_PLAYED) != 0)
@@ -1272,10 +1169,7 @@ namespace
         Release();
     }
 
-    // Also run by the derived destructors: a source that still plays takes the stop body,
-    // then s_AliveSoundSourceCount drops by one. The stop body's Release is CSoundSource::Release
-    // for every class, and the count is already at zero on this path, so the call only takes it
-    // to -1. The stream handle of a streamed source is not touched.
+    // The count is already 0 here, so the Release in StopLinked does not delete a second time.
     // Retail: 0x00429140
     CSoundSource::~CSoundSource()
     {
@@ -1284,7 +1178,6 @@ namespace
         --s_AliveSoundSourceCount;
     }
 
-    // A Stop on an idle source is a no-op.
     // Retail: 0x004293e0
     void __thiscall CSoundSource::Stop()
     {
@@ -1293,21 +1186,18 @@ namespace
         StopLinked();
     }
 
-    // Queue the linked archetype for the mixer. The playing list holds a reference until Stop.
     // Retail: 0x004291c0
     bool __thiscall CSoundSource::Start(void* archArg, int extra)
     {
         Archetype::ISound* const arch = static_cast<Archetype::ISound*>(archArg);
         if (IsActive())
         {
-            // Same archetype already playing (compared by id, not by pointer): only move the
-            // start offset.
+            // The same sound continues at the new offset.
             if (arch->GetID() == this->m_Arch->GetID())
             {
                 SetStartOffset(extra);
                 return true;
             }
-            // Different archetype: stop, warn, then start the new one.
             Stop();
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: attempted to re-play active sound (%s)",
                   __FILE__, __LINE__, arch->GetFileName());
@@ -1321,8 +1211,6 @@ namespace
         Type = linked->GetSourceType();
         m_StartTick = extra;
         Flags = (unsigned char)(Flags & ~(SOURCE_STARTED | SOURCE_TICK_LATCHED));
-        // SOURCE_PLAYED first needs DALib::g_Sound and the archetype's Acquire; either failing
-        // answers false before anything is linked.
         if ((Flags & SOURCE_PLAYED) != 0)
         {
             if (DALib::g_Sound == nullptr)
@@ -1330,15 +1218,13 @@ namespace
             if (!this->m_Arch->Acquire())
                 return false;
         }
-        // The list holds a reference. Playing the source is the mixer's job
-        // (TickClientSoundMixer hands the ranked sources to DALib::g_Sound).
+        // The source is heard once TickClientSoundMixer gives it to ISoundManager.
         AddRef();
         s_PlayingSources.push_back(this);
         m_Playing = true;
         return true;
     }
 
-    // m_MixerScale = MIXER_NO_SCORE, then s_AliveSoundSourceCount counts it.
     // Retail: 0x00429040
     CSoundSource::CSoundSource(bool useSoundManager)
         : Type(SOUND_SOURCE_SFX), m_PauseTick(0),
@@ -1364,8 +1250,7 @@ namespace
     {
     }
 
-    // The sources' operator new: a CSoundSource, CStreamedSource or CSpatialSource comes from its
-    // Heap pool, any other size from malloc (the thruster sound and the engine emitter).
+    // Sizes without a pool use malloc.
     // Retail: 0x00428f80
     void* SoundSourceAlloc(unsigned size)
     {
@@ -1378,7 +1263,6 @@ namespace
         return malloc(size);
     }
 
-    // The matching operator delete: Heap::Free on the pool of that size, free() for any other.
     // Retail: 0x00428fc0
     void SoundSourceFree(void* ptr, unsigned size)
     {
@@ -1405,11 +1289,7 @@ namespace
         SoundSourceFree(block, (unsigned)size);
     }
 
-    // --- CStreamedSource ---
-
-    // With DALib::g_Streamer and a stream handle (neither 0 nor -1): CSoundSource::Start(arch,
-    // offset), called directly, not virtually; on success ApplyVolume, StartStream and
-    // QueryStatus (an invalid status warns). The answer is only whether the handle is set.
+    // Returns whether the source has a stream, also when the start failed.
     // Retail: 0x0042a2a0
     bool CStreamedSource::Restart(Archetype::ISound* arch, int offset)
     {
@@ -1430,7 +1310,6 @@ namespace
         return IsStreamHandle(m_StreamHandle);
     }
 
-    // AltStart (open the stream), then Restart.
     // Retail: 0x0042a1d0
     bool __thiscall CStreamedSource::Start(void* archArg, int extra)
     {
@@ -1440,7 +1319,7 @@ namespace
         return IsStreamHandle(m_StreamHandle);
     }
 
-    // Open the stream. No DALib::g_Streamer: true.
+    // Open the stream. Without a streamer the call succeeds.
     // Retail: 0x0042a210
     bool __thiscall CStreamedSource::AltStart(void* archArg)
     {
@@ -1458,7 +1337,6 @@ namespace
         return true;
     }
 
-    // Only a 0 handle is skipped (not -1).
     // Retail: 0x0042a0c0
     void __thiscall CStreamedSource::Stop()
     {
@@ -1475,7 +1353,6 @@ namespace
         StopLinked();
     }
 
-    // A streamed source cannot be moved.
     // Retail: 0x00428880
     void __thiscall CStreamedSource::SetStartOffset(int /*Offset*/)
     {
@@ -1483,7 +1360,7 @@ namespace
               "Tried to restart streaming sound");
     }
 
-    // The background music is never paused.
+    // The background music does not pause.
     // Retail: 0x0042a3a0
     void __thiscall CStreamedSource::Pause()
     {
@@ -1510,7 +1387,6 @@ namespace
         m_PauseTick = 0;
     }
 
-    // Falls through to CSoundSource::IsFinished.
     // Retail: 0x0042a350
     bool __thiscall CStreamedSource::IsFinished()
     {
@@ -1524,7 +1400,7 @@ namespace
         return CSoundSource::IsFinished();
     }
 
-    // Clamped to -96.0 .. 0.0, NaN passes; it also becomes the fade target with no fade time.
+    // Also ends a fade.
     // Retail: 0x0042a5d0
     void __thiscall CStreamedSource::SetAttenuation(float attenuation)
     {
@@ -1539,8 +1415,6 @@ namespace
         ApplyVolume();
     }
 
-    // The pan clamped to [-10000, 10000]; with a non-zero handle GetPan reads it back as an
-    // integer, clamped again, for IStreamer2::SetPan.
     // Retail: 0x0042a620
     void __thiscall CStreamedSource::SetPan(float newPan)
     {
@@ -1561,8 +1435,7 @@ namespace
         DALib::g_Streamer->SetPan(m_StreamHandle, panOut);
     }
 
-    // Nothing when IsLooping already answers looping (a byte compare). Switching a playing
-    // source to looping only warns; the bit is set either way.
+    // Looping must be set before the start; a later change only takes effect with the next stream.
     // Retail: 0x0042a170
     void __thiscall CStreamedSource::SetLooping(bool looping)
     {
@@ -1578,8 +1451,6 @@ namespace
         Flags = (unsigned char)((Flags & ~SOURCE_LOOP) | (looping ? SOURCE_LOOP : 0u));
     }
 
-    // Faded out: m_FadeOut set and m_AttenuationDB at or below m_FadeTargetDB (a NaN is
-    // false).
     // Retail: 0x0042a0a0
     bool __thiscall CStreamedSource::IsFadedOut()
     {
@@ -1592,9 +1463,7 @@ namespace
     {
         if (outFs != nullptr)
             *outFs = nullptr;
-        // Both candidates are IFileSystem, an IComponentFactory: plain CreateInstance, the same
-        // one DALib::OpenData goes through. Without parentFs, DALib::g_DataFileSystem must not
-        // be null.
+        // parentFs null means the DATA folder.
         IComponentFactory* const factory = parentFs != nullptr
             ? static_cast<IComponentFactory*>(parentFs)
             : static_cast<IComponentFactory*>(DALib::g_DataFileSystem);
@@ -1613,9 +1482,7 @@ namespace
         static_cast<IDAComponent*>(component)->Release();
     }
 
-    // CreateSoundArchWav, which creates the wav, is at file scope below.
-
-    // Count even a failed wav creation. A link to NONE counts as a successful silent use.
+    // A use counts even if the wav cannot be created; without a link the sound succeeds silently.
     // Retail: 0x0042b840
     bool CClientSoundArch::Acquire()
     {
@@ -1628,12 +1495,11 @@ namespace
         }
         if (m_Linked != nullptr)
             return m_Linked->Acquire();
-        // Lod resolved to NONE: the uses are counted in m_UnlinkedUseCount.
         ++m_UnlinkedUseCount;
         return true;
     }
 
-    // Returns the remaining count sign-extended from its word, not a flag.
+    // Returns the uses that remain.
     // Retail: 0x0042b8a0
     int CClientSoundArch::Release()
     {
@@ -1641,7 +1507,6 @@ namespace
         {
             if (m_UseCount != 0)
                 --m_UseCount;
-            // Signed compare.
             if ((short)m_UseCount <= 0 && m_SmArchID != NO_SM_ARCH_ID)
             {
                 DALib::g_Sound->DestroyArchetype(m_SmArchID);
@@ -1656,10 +1521,7 @@ namespace
         return (short)m_UnlinkedUseCount;
     }
 
-    // The field copy both arms of Redefine share: the id, file, archetype id and range ends, the
-    // flag word bit-field by bit-field except bits 30..31, which stay the target's, the two lod
-    // ids, the lod link and the two use counts. m_File is a malloc'd copy, so it moves from src
-    // instead of being shared. m_Nickname is a copy of the nickname text and follows the id.
+    // The file name moves from src, because it is allocated. Bits 30 and 31 of the flags stay.
     void CClientSoundArch::CopyFields(CClientSoundArch* src)
     {
         m_NicknameID = src->m_NicknameID;
@@ -1682,9 +1544,8 @@ namespace
         memcpy(m_Nickname, src->m_Nickname, sizeof(m_Nickname));
     }
 
-    // Redefine the registered archetype from src. The same file (case-sensitive compare) without
-    // force keeps the loaded wav. Otherwise the outstanding uses are released, everything is
-    // copied, and the same number of uses is taken again. Always true.
+    // With the same file and without force, the loaded wav stays. Otherwise the uses are released
+    // and taken again, which loads the new wav.
     // Retail: 0x0042bc70
     bool CClientSoundArch::Redefine(CClientSoundArch* src, bool force)
     {
@@ -1706,12 +1567,8 @@ namespace
         return true;
     }
 
-    // Register a parsed archetype; force is the loader's own argument. A non-empty id already
-    // present: the same nickname text (stricmp of the two IDString::GetString results) warns
-    // "Redefining" and redefines the registered one through Redefine; different texts under one
-    // id are a collision ERROR and nothing is registered (null). Otherwise (a new id, or an
-    // empty one) arch is copied in. Returns the registered archetype. The copy takes arch's
-    // malloc'd file over on success.
+    // Add arch to the registry, or redefine the archetype of the same nickname. Two nicknames with
+    // the same id are an error (null). The registered archetype takes over the file name.
     // Retail: 0x0042aef0
     CClientSoundArch* CClientSoundArch::Register(CClientSoundArch* arch, bool force)
     {
@@ -1736,7 +1593,6 @@ namespace
                 return existing;
             }
         }
-        // Insert (a present key keeps its entry).
         CClientSoundArch* const copy = new CClientSoundArch(*arch);
         std::pair<std::map<unsigned, CClientSoundArch*>::iterator, bool> inserted =
             s_SoundArchs.insert(std::pair<unsigned const, CClientSoundArch*>(id.ID, copy));
@@ -1752,8 +1608,6 @@ namespace
 
     bool CClientSoundArch::ParseType(char const* value)
     {
-        // The ids follow SoundSourceType: normal is SOUND_SOURCE_SFX, ambience
-        // SOUND_SOURCE_AMBIENT.
         static const char* const TYPES[] = {"normal", "interface", "voice", "music", "ambience"};
         static const SoundSourceType TYPE_IDS[] = {
             SOUND_SOURCE_SFX, SOUND_SOURCE_INTERFACE, SOUND_SOURCE_VOICE,
@@ -1771,7 +1625,7 @@ namespace
         return false;
     }
 
-    // Parse one [Sound] key other than nickname. Only an unknown key returns false.
+    // Any key but nickname. False for an unknown key.
     // Retail: 0x0042b940
     bool CClientSoundArch::ParseValue(INIReader& reader)
     {
@@ -1794,7 +1648,6 @@ namespace
         {
             m_RangeMin = reader.GetValueFloat(0);
             if (reader.IsValueEmpty(1))
-                // One value: the far end is a multiple of the near end.
                 m_RangeMax = m_RangeMin * RANGE_MAX_FACTOR;
             else
                 m_RangeMax = reader.GetValueFloat(1);
@@ -1845,15 +1698,13 @@ namespace
         if (reader.IsValue("crv_pitch"))
         {
             Flags = Flags | SOUND_ARCH_PITCH_BENDABLE | SOUND_ARCH_RANDOM_PITCH;
-            // The curve's random-pitch range goes into SOUND_ARCH_PITCH_RANGE_MASK (read by
-            // GetRandomPitch).
             float const pitch = reader.GetValueFloat(0);
             unsigned char const pitchByte = (unsigned char)(int)pitch;
             Flags = (Flags & ~SOUND_ARCH_PITCH_RANGE_MASK) |
                     ((unsigned)pitchByte << SOUND_ARCH_PITCH_RANGE_SHIFT);
             return true;
         }
-        // "lod1" fills both lod slots, "lod2" only the second.
+        // "lod1" sets both levels, "lod2" only the second.
         int lodIndex = 0;
         if (reader.IsValue("lod1"))
             lodIndex = 0;
@@ -1872,7 +1723,7 @@ namespace
         return true;
     }
 
-    // The caller owns the AddRef'd reference (the star system tick releases it).
+    // The caller owns the reference.
     bool BindSource(CStreamedSource* source, ISoundSource** outSource)
     {
         if (source == nullptr)
@@ -1882,10 +1733,8 @@ namespace
         return true;
     }
 
-    // The shared body of SetClientBackgroundMusic / SetClientBackgroundAmbient. The fade time
-    // is `music_fade_time` unless fade >= 0 (NaN keeps the default); the fade-out target is
-    // `cross_fade_silence`. The same archetype already in the slot keeps playing; otherwise the
-    // current source fades out and is released. Key bit 2 always yields a CStreamedSource.
+    // The sound that is already in the slot keeps playing; another one fades out while the new one
+    // fades in. A negative fade means music_fade_time.
     bool WriteBackgroundSource(CStreamedSource** slot, unsigned nicknameID,
                                unsigned flags, float fade, SoundSourceType sourceType)
     {
@@ -1928,11 +1777,9 @@ namespace
         return true;
     }
 
-    // The engine equipment's sound emitter: a CSpatialSource that holds a reference on its
-    // archetype. Of the virtual functions it replaces only the destructor.
+    // The sound of an engine; it holds a use of its archetype.
     struct CEquipSoundEmitter : CSpatialSource
     {
-        // Acquire's result is dropped.
         // Retail: 0x00527a70
         explicit CEquipSoundEmitter(Archetype::ISound* arch)
             : m_EmitterArch(arch)
@@ -1940,8 +1787,6 @@ namespace
             m_EmitterArch->Acquire();
         }
 
-        // CSoundSource::Stop called directly, the archetype released, then the CSoundSource
-        // destructor.
         // Retail: 0x00527b20
         ~CEquipSoundEmitter() override
         {
@@ -1955,9 +1800,8 @@ namespace
         Archetype::ISound* m_EmitterArch;
     };
 
-    // The ship's thrusters as one sound: exterior (3D, at the thrusters' mean position) or, for
-    // the player's own ship in the first-person camera, interior (flat). It replaces Is3d, the
-    // 3D getters and the destructor.
+    // The sound of all thrusters of a ship: outside at their mean position or, for the player's own
+    // ship in the first-person camera, inside without a position.
     struct CThrusterSoundSource : CSoundSource
     {
         // Retail: 0x0052f3d0
@@ -1975,7 +1819,6 @@ namespace
             *outside = (unsigned long)Ftol(ThrusterEquipConsts::g_OutsideConeAngle);
             return GR_OK;
         }
-        // The third column of the ship's rotation.
         // Retail: 0x0052f460
         Genresult DACOM_API GetConeOrientation(Vector* out) override
         {
@@ -1998,7 +1841,6 @@ namespace
             *out = velocity;
             return GR_OK;
         }
-        // Both archetypes released, then the CSoundSource destructor.
         // Retail: 0x0052f0a0
         ~CThrusterSoundSource() override
         {
@@ -2008,7 +1850,7 @@ namespace
                 m_InteriorArch->Release();
         }
 
-        // The field stores; the archetype lookups that follow are in Create.
+        // Create sets the archetypes.
         explicit CThrusterSoundSource(CClientEquippedObj* ship)
             : CSoundSource(true), m_Ship(ship), m_Exterior(true),
               m_InteriorArch(nullptr), m_ExteriorArch(nullptr)
@@ -2016,26 +1858,21 @@ namespace
             m_ThrusterPosition = {0.0f, 0.0f, 0.0f};
         }
 
-        // Exterior prefers the exterior archetype, interior the interior one; either falls back
-        // on the other.
+        // The other archetype when the wanted one is missing.
         Archetype::ISound* CurrentArch() const;
-        // To interior -- the interior archetype is looked up and acquired on first use, then the
-        // sound stopped so the next tick starts the other one.
+        // The next Tick starts the interior sound.
         void SwitchToInterior();
-        // The body of CreateClientThrusterSound.
         static ISoundSource* Create(CClientEquippedObj* ship);
-        // The body of TickClientThrusterSound.
         void Tick();
 
     private:
-        CClientEquippedObj* m_Ship;        // the ship (constructor argument)
-        Vector m_ThrusterPosition;       // written by Tick
-        bool m_Exterior;                 // true = exterior (3D), false = interior
-        Archetype::ISound* m_InteriorArch; // g_InteriorSoundName, player ship only
-        Archetype::ISound* m_ExteriorArch; // g_ExteriorSoundName
+        CClientEquippedObj* m_Ship;
+        Vector m_ThrusterPosition;
+        bool m_Exterior;                 // false: inside
+        Archetype::ISound* m_InteriorArch; // only for this client's own ship
+        Archetype::ISound* m_ExteriorArch;
     };
 
-    // LookupClientSoundArch on one of the ThrusterEquipConsts names.
     Archetype::ISound* ThrusterLookupArch(IDString const& name)
     {
         return LookupClientSoundArch(&name);
@@ -2055,8 +1892,7 @@ namespace
         if (interior == nullptr)
         {
             m_InteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_InteriorSoundName);
-            // The archetype is missing when no sound file defines the thrusters' interior sound;
-            // CurrentArch then keeps the exterior one.
+            // Without an interior sound, CurrentArch keeps the exterior one.
             if (m_InteriorArch != nullptr)
                 m_InteriorArch->Acquire();
         }
@@ -2077,8 +1913,7 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
     if (self->m_ExteriorArch != nullptr)
         self->m_ExteriorArch->Acquire();
 
-    // The interior one too when the ship is this client's: its owner player against this
-    // client's connection id (an object that is not a CSimple counts as this client's).
+    // An object that is not a CSimple counts as this client's.
     CObject* const obj = ship->GetObject();
     unsigned const owner =
         (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
@@ -2091,7 +1926,6 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
             self->m_InteriorArch->Acquire();
     }
 
-    // Looping.
     self->Flags = (unsigned char)(self->Flags | SOURCE_LOOP);
     return self;
 }
@@ -2101,16 +1935,13 @@ ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship)
     return CThrusterSoundSource::Create(ship);
 }
 
-// Sum thrust for the volume and average positions for the emitter. Switching views
-// stops the current sound so the next tick can start the other one.
+// A change of the view stops the sound; the next call starts the other one.
 // Retail: 0x0052f110
 void CThrusterSoundSource::Tick()
 {
     if (CurrentArch() == nullptr)
         return;
 
-    // Every functioning thruster that could thrust (the ship's equip-FX wrapper list, equipment
-    // type exactly EQUIP_TYPE_THRUSTER) adds its thrust and its connection position.
     Vector positionSum = {0.0f, 0.0f, 0.0f};
     float sumThrust = 0.0f;
     int count = 0;
@@ -2131,7 +1962,6 @@ void CThrusterSoundSource::Tick()
         sumThrust += thruster->GetThrust();
     }
 
-    // Nothing thrusting: stop when playing.
     if (count == 0 || sumThrust <= 0.0f)
     {
         if (IsActive() != 0)
@@ -2144,8 +1974,7 @@ void CThrusterSoundSource::Tick()
     if (IsActive() == 0)
         Start(CurrentArch(), 0);
 
-    // The level: a linear ramp between g_MinVolumeForce and g_MaxVolumeForce, then
-    // 10*log10(level*0.8 + 0.2) dB.
+    // The volume rises with the thrust between g_MinVolumeForce and g_MaxVolumeForce.
     float const rampLength = ThrusterEquipConsts::g_MaxVolumeForce - ThrusterEquipConsts::g_MinVolumeForce;
     float level;
     if (sumThrust < ThrusterEquipConsts::g_MinVolumeForce)
@@ -2156,7 +1985,6 @@ void CThrusterSoundSource::Tick()
         level = (sumThrust - ThrusterEquipConsts::g_MinVolumeForce) / rampLength;
     SetAttenuation(10.0f * log10f(level * 0.8f + 0.2f));
 
-    // The player's own character in the first-person camera hears the interior sound.
     if (m_Ship->GetID() == GetPlayerCharacterID() && IsFirstPersonCameraCurrent())
     {
         if (!m_Exterior)
@@ -2165,7 +1993,6 @@ void CThrusterSoundSource::Tick()
         return;
     }
 
-    // Back to exterior: an interior sound flips and stops.
     if (!m_Exterior)
     {
         m_Exterior = true;
@@ -2175,11 +2002,9 @@ void CThrusterSoundSource::Tick()
 
 void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
 {
-    // dt is not read.
     static_cast<CThrusterSoundSource*>(sound)->Tick();
 }
 
-// Returns how many archetypes the registry grew by.
 // Retail: 0x0042b030
 int LoadClientSoundArchINI(char const* fullPath, bool force)
 {
@@ -2193,14 +2018,12 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             if (!reader.IsHeader("Sound"))
                 continue;
 
-            // A default archetype with both range ends reset to -1.0.
             CClientSoundArch scratch;
             scratch.ResetRange();
             while (reader.ReadValue())
             {
                 if (reader.IsValue("nickname"))
                 {
-                    // The decomp also keeps the text.
                     char const* const nick = reader.GetValueString();
                     scratch.SetNickname(nick);
                 }
@@ -2222,7 +2045,6 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             }
             else
             {
-                // The attenuation (signed low byte of Flags) clamped to [-96, 0].
                 int const atten = (signed char)(scratch.Flags & SOUND_ARCH_ATTENUATION_MASK);
                 int const clamped = std::clamp(atten, (int)SILENCE_DB, 0);
                 if (clamped != atten)
@@ -2239,7 +2061,6 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                 {
                     scratch.ResetRange();
                 }
-                // No warning when the compare is unordered.
                 else if (!(scratch.GetStoredRangeMin() < scratch.GetStoredRangeMax()) &&
                          !_isnan(scratch.GetStoredRangeMin()) && !_isnan(scratch.GetStoredRangeMax()))
                 {
@@ -2248,7 +2069,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                 }
                 CClientSoundArch::Register(&scratch, force);
             }
-            // The scratch's own malloc'd file, when CClientSoundArch::Register did not take it over.
+            // Null when the registered archetype took it over.
             if (scratch.GetFile() != nullptr)
                 free(scratch.GetFile());
         }
@@ -2260,7 +2081,6 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
 // Retail: 0x0042ae40
 Archetype::ISound* LookupClientSoundArch(IDString const* id)
 {
-    // An empty id warns too.
     if (!id->IsEmpty())
     {
         std::map<unsigned, CClientSoundArch*>::iterator found = s_SoundArchs.find(id->ID);
@@ -2288,9 +2108,7 @@ void PreloadClientSoundArchesByCategory(unsigned mask)
 // Retail: 0x0042ad30
 void UnloadClientSoundArchesByCategory(unsigned mask)
 {
-    // Only archetypes whose DALib::g_Sound id is still NO_SM_ARCH_ID are released, the same test the
-    // preload makes before its Acquire. An archetype the preload did load has an
-    // id by now and keeps its reference.
+    // An archetype that the preload did load has a wav now and keeps its use.
     for (std::pair<unsigned const, CClientSoundArch*> const& entry : s_SoundArchs)
     {
         CClientSoundArch* const arch = entry.second;
@@ -2301,8 +2119,6 @@ void UnloadClientSoundArchesByCategory(unsigned mask)
     }
 }
 
-// Every archetype in id order is released until it answers 0, then the registry is
-// emptied. The decomp also frees each archetype's malloc'd file and heap entry.
 // Retail: 0x0042b4d0
 void ShutdownClientSoundArch()
 {
@@ -2323,7 +2139,6 @@ void ShutdownClientSoundArch()
 
 bool AcquireClientSoundArch(Archetype::ISound* arch)
 {
-    // A null arch answers false.
     if (arch == nullptr)
         return false;
     return arch->Acquire();
@@ -2331,7 +2146,6 @@ bool AcquireClientSoundArch(Archetype::ISound* arch)
 
 unsigned char ReleaseClientSoundArch(Archetype::ISound* arch)
 {
-    // A null arch answers 0.
     if (arch == nullptr)
         return 0;
     return (unsigned char)arch->Release();
@@ -2379,7 +2193,6 @@ ISoundSource* CreateClientSoundSource()
 
 ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch)
 {
-    // SoundSourceAlloc (malloc for this size) with its null test. arch must not be null.
     void* const block = SoundSourceAlloc(sizeof(CEquipSoundEmitter));
     if (block == nullptr)
         return nullptr;
@@ -2389,22 +2202,18 @@ ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch)
 
 Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter)
 {
-    // The archetype the emitter holds.
     return static_cast<CEquipSoundEmitter*>(emitter)->GetEmitterArch();
 }
 
-// Streaming takes precedence over positioning. On success a requested handle
-// carries a reference for the caller.
+// A streamed sound has no position.
 // Retail: 0x00428680
 bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
                          ISoundSource** outHandle, bool altStart)
 {
-    // arch is a CClientSoundArch or a CVoiceMsg (the comm HUD): Archetype::ISound calls only.
     Archetype::ISound* const soundArch = arch;
     if (soundArch == nullptr)
         return false;
 
-    // Each source comes from its Heap pool. If allocation fails, the sound does not play.
     CSoundSource* source = nullptr;
     if (soundArch->IsStreamer() || (playKey != nullptr && (playKey->Flags & SOUND_KEY_STREAMER) != 0))
     {
@@ -2428,8 +2237,7 @@ bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
         source = new (block) CSoundSource(true);
     }
 
-    // Only CSpatialSource uses the key's world position. SetPosition takes a non-const
-    // pointer and only reads it.
+    // SetPosition only reads the position.
     if (playKey != nullptr)
     {
         if ((playKey->Flags & SOUND_KEY_COCKPIT) != 0)
@@ -2448,7 +2256,7 @@ bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
     else
         ok = source->AltStart(soundArch);
 
-    // The creation reference is released either way.
+    // The list of playing sources holds its own reference.
     if (ok && outHandle != nullptr)
     {
         source->AddRef();
@@ -2460,7 +2268,6 @@ bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
 
 bool RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, int offset)
 {
-    // CStreamedSource::Restart on a source the Gf script started.
     return static_cast<CStreamedSource*>(handle)->Restart(arch, offset);
 }
 
@@ -2496,7 +2303,7 @@ void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* pl
 // Retail: 0x004285c0
 void StopClientSoundArch(Archetype::ISound* arch)
 {
-    // Stop takes the source out of the list, so the walk steps on before the call.
+    // Stop removes the source from the list.
     for (std::list<CSoundSource*>::iterator it = s_PlayingSources.begin(); it != s_PlayingSources.end();)
     {
         CSoundSource* const source = *it;
@@ -2565,12 +2372,9 @@ bool SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade)
     return WriteBackgroundSource(&s_BackgroundAmbient, nicknameID, flags, fade, SOUND_SOURCE_AMBIENT);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The shared body of FadeClientBackgroundMusic / FadeClientBackgroundAmbient. A target
-    // above 1e8 is replaced by the ducking down_by of the audio mode (GetClientDuckingConfig);
-    // a rate above 1e8 takes that mode's down_time as the fade time.
+    // Values above DUCKING_CONFIG_THRESHOLD mean the ducking level and time of the audio mode.
     void FadeBackgroundSource(CStreamedSource* source, float targetDB, float rate)
     {
         if (source == nullptr)
@@ -2608,9 +2412,7 @@ void FadeClientBackgroundAmbient(float targetDB, float rate)
 // Retail: 0x00428db0
 void PushClientSoundDucking()
 {
-    // The first push arms the spaceflight duck from `ducking_spaceflight_down_time` /
-    // `_down_by`, read directly, not through GetClientDuckingConfig, so the RTC pair is never
-    // used here whatever the audio mode.
+    // Always the values for space, whatever the audio mode.
     if (s_DuckRefCount == 0)
     {
         s_DuckTimer = GetClientSpaceflightDuckDownTime();
@@ -2622,7 +2424,6 @@ void PushClientSoundDucking()
 // Retail: 0x00428de0
 void PopClientSoundDucking()
 {
-    // Always `ducking_spaceflight_up_time`, even in RTC mode.
     --s_DuckRefCount;
     if (s_DuckRefCount == 0)
     {
@@ -2631,8 +2432,6 @@ void PopClientSoundDucking()
     }
 }
 
-// Always stop both background streams, then apply keepArch to the remaining list
-// and clear any ducking in progress.
 // Retail: 0x00428430
 void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch)
 {
@@ -2648,7 +2447,7 @@ void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch)
         s_BackgroundAmbient->Release();
         s_BackgroundAmbient = nullptr;
     }
-    // Stop takes the source out of the list, so the walk steps on before the call.
+    // Stop removes the source from the list.
     for (std::list<CSoundSource*>::iterator it = s_PlayingSources.begin(); it != s_PlayingSources.end();)
     {
         CSoundSource* const source = *it;
@@ -2690,7 +2489,6 @@ void SetClientSoundListenerObject(ICamera* cameraOrNull)
     s_SoundListenerObject = cameraOrNull;
 }
 
-// Helpers local to this file.
 namespace
 {
     void UpdateDuckingFade(float deltaSeconds)
@@ -2698,9 +2496,8 @@ namespace
         ClientSoundFadeDB(s_DuckCurrentDB, s_DuckTargetDB, deltaSeconds, &s_DuckTimer, &s_DuckCurrentDB);
     }
 
-    // The listener. s_MixerListener is zero until first written. The velocity comes from
-    // s_SoundListenerObject, not the camera. With no camera the manager's own listener position
-    // is read back.
+    // Without a camera the listener stays where it is. The velocity comes from
+    // s_SoundListenerObject.
     void UpdateMixerListener(ICamera* camera)
     {
         ISoundManager* const sound = DALib::g_Sound;
@@ -2728,8 +2525,7 @@ namespace
         }
     }
 
-    // The voice budget: MIXER_MAX_ENTRIES, or `max_submitted_sounds` when [AUDIO] is set --
-    // the upper bound compared unsigned, the lower signed.
+    // max_submitted_sounds, between MIN_MIXER_VOICES and MIXER_MAX_ENTRIES.
     unsigned MixerVoiceBudget()
     {
         unsigned maxVoices = MIXER_MAX_ENTRIES;
@@ -2746,9 +2542,7 @@ namespace
         return maxVoices;
     }
 
-    // The audible sources: s_PlayingSources walked from the last one back to the first. A
-    // score equal to MIXER_NO_SCORE (a NaN is ranked) or a full table takes the start latch
-    // instead of a place in s_MixerRanked.
+    // The newest sources first. A source that is not heard or finds the table full starts silently.
     void RankAudibleSources(float deltaSeconds)
     {
         for (std::list<CSoundSource*>::reverse_iterator it = s_PlayingSources.rbegin();
@@ -2774,8 +2568,7 @@ namespace
         }
     }
 
-    // With a sound manager, sort by score using VC6 order, cut to the voice budget and set the
-    // start latch for each remaining source before handing the table to ReplaceAttachedList.
+    // Give the sources with the highest scores to ISoundManager.
     void SubmitRankedSources(unsigned maxVoices)
     {
         if (DALib::g_Sound == nullptr)
@@ -2794,10 +2587,9 @@ namespace
         DALib::g_Sound->MixerTick(nullptr);
     }
 
-    // Stop finished sources unless paused.
     void StopFinishedSources()
     {
-        // Stop takes the source out of the list, so the walk steps on before the call.
+        // Stop removes the source from the list.
         for (std::list<CSoundSource*>::iterator it = s_PlayingSources.begin();
              it != s_PlayingSources.end();)
         {
@@ -2812,7 +2604,6 @@ namespace
 // Retail: 0x00428040
 void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
 {
-    // The ranked count is reset first.
     s_MixerRankedCount = 0;
 
     UpdateDuckingFade(deltaSeconds);
@@ -2826,36 +2617,30 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
 // Retail: 0x0042b5e0
 int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
 {
-    // One function for both archetype kinds: CClientSoundArch and CVoiceMsg differ only in what
-    // GetFileName / Is2d / IsPitchBendable return.
     if (DALib::g_Sound == nullptr || DALib::g_DataFileSystem == nullptr)
         return NO_SM_ARCH_ID;
 
     char const* const relPath = arch->GetFileName();
 
-    // The wav is opened as its own IFileSystem ("FileSystem", UTF inside parentFs or DOS
-    // through DALib::g_DataFileSystem) and that component, not a path, goes to
-    // ISoundManager::CreateArchetypeFromWav. This is what lets a CVoiceMsg read its wav out of
-    // the profile .utf.
+    // The wav is opened as a file system of its own, which can lie inside the .utf of a voice
+    // profile.
     void* childFs = nullptr;
     int smID = NO_SM_ARCH_ID;
     if (OpenWavFileSystem(relPath, parentFs, &childFs) != 0)
     {
-        // Falls through to the "failed to create" dump below too.
+        // The warning below follows as well.
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Sound filename \"%s\" not found.\n",
               __FILE__, __LINE__, relPath);
     }
     else
     {
-        // A USE_3D_SOUNDS value below 1.0f turns 3D sounds off.
+        // The option USE_3D_SOUNDS.
         bool const no3DSounds = GetPerfOptionSlot(PERF_SLOT_USE3D_SOUNDS) < 1.f;
-        // Is2d is called even when 3D sounds are off.
         bool const is2d = arch->Is2d();
         unsigned flags = (is2d || no3DSounds) ? (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH_PAN)
                                               : (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH3D);
         bool const pitchBendOn = GetGameOption(GAME_OPT_AUDIO_GROUP) != 0 &&
                                   GetGameOption(GAME_OPT_PITCH_BEND_SOUNDS) != 0;
-        // IsPitchBendable is always called.
         bool const bendable = arch->IsPitchBendable();
         if (bendable && pitchBendOn)
             flags |= SOUND_ARCH_FREQUENCY;
@@ -2875,19 +2660,14 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
 
 void DestroyClientSoundWav(int smArchID)
 {
-    // The tail of CVoiceMsg::Release, which has already tested m_SmArchID against
-    // NO_SM_ARCH_ID.
     DALib::g_Sound->DestroyArchetype(smArchID);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The slider value at SILENCE_DB, about 2^-9.6.
+    // About 2^-9.6; LinearToOptionDB gives SILENCE_DB there.
     const float SILENCE_LINEAR_RATIO = 0.0012886f;
 
-    // The shared body of the audio_* option callbacks: a 0..1 slider becomes 10*log2(x),
-    // floored at SILENCE_DB (the threshold approximates 2^-9.6).
     float LinearToOptionDB(float linear)
     {
         if (linear <= SILENCE_LINEAR_RATIO)
@@ -2928,7 +2708,6 @@ void SetClientAudioVoiceVolume(float linear)
 
 Archetype::ISound* GetClientSoundSourceArch(ISoundSource* source)
 {
-    // The archetype Start stored.
     return static_cast<CSoundSource*>(source)->GetArch();
 }
 
@@ -2947,8 +2726,6 @@ unsigned GetClientSoundArchID(Archetype::ISound* arch)
     return arch->GetID();
 }
 
-// The `sound_level_of_detail` option callback: store the new level, then re-resolve the lod
-// link of every registered archetype in id order.
 // Retail: 0x0042ac30
 void SetClientSoundLOD(int lod)
 {
@@ -2962,7 +2739,6 @@ void SetClientSoundLOD(int lod)
 // Retail: 0x00429ea0
 void SetClientSoundSourceCone(ISoundSource* sourcePtr, float innerAngle, float outerAngle)
 {
-    // Not virtual; called directly.
     CSpatialSource* const source =
         static_cast<CSpatialSource*>(sourcePtr);
     source->SetConeAngles(innerAngle, outerAngle);
@@ -2978,11 +2754,10 @@ void SetClientSoundSourceConeOutsideVolume(ISoundSource* sourcePtr, float volume
 
 void SetClientSoundSourceType(ISoundSource* sourcePtr, SoundSourceType type)
 {
-    // A plain store into the source's Type. sourcePtr must not be null.
     static_cast<CSoundSource*>(sourcePtr)->Type = type;
 }
 
-// Advance the fade in power ratios. A negative time leaves the output untouched.
+// The power changes linearly. A negative *remaining means no fade.
 // Retail: 0x00427940
 bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, float* outDB)
 {

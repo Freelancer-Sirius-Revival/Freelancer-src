@@ -1,10 +1,5 @@
-// IFont and CFontImp: the font interface of freelancer.exe and its only implementation.
-//
-// An exe-local plain C++ interface, not a DACOM component. FontString holds the IFont* in
-// FontIface. CFontImp is declared in src/Freelancer/Client/Common/Fonts/FontImp.h. Every slot
-// that touches the face first re-derives the pixel height when the layout generation moved (the
-// autoscale prelude, see CFontImp::RefreshScale); glyph metrics come from GDI on the font's own
-// memory DC.
+// IFont, the interface of the fonts. CFontImp (FontImp.h) is the only implementation. The functions
+// that measure text or give out the Windows font adjust its height to the resolution first.
 //
 // Retail: freelancer.exe, Client\cmn\Font.cpp (IFont, FontImp).
 
@@ -13,51 +8,38 @@
 struct tagLOGFONTA;
 struct HFONT__;
 
-// Alignment of a text in its box: FontStringDrawOrigin::HorizontalAlign / VerticalAlign,
-// CTextWin::m_HorizontalAlign and the justification of a text control. Any other value aligns
-// at the start.
+// Alignment of a text in its box. Other values mean the start.
 enum FontAlign : unsigned
 {
-    FONT_ALIGN_START = 0,  // left, or top
+    FONT_ALIGN_START = 0,  // left or top
     FONT_ALIGN_CENTER = 1,
-    FONT_ALIGN_END = 2,    // right, or bottom
+    FONT_ALIGN_END = 2,    // right or bottom
 };
 
-// The len of MeasureString, ProbeString and GetCharWidths that measures up to the terminator.
+// For the len parameters: up to the terminator.
 const int FONT_LENGTH_TO_NUL = -1;
 
 class IFont
 {
 public:
-    // The id string's text (CFontImp::m_ID, "%s,%d" written by CFontImp::Init).
     virtual char const* GetID() = 0;
-    // The nickname (FindMenuFontImp matches it).
+    // The nickname in fonts.ini.
     virtual char const* GetName() = 0;
-    // fixed_height.
+    // As a fraction of the screen height.
     virtual float GetFixedHeight() = 0;
-    // The autoscale prelude, then the realized HFONT. The glyph atlas rasterizer selects it
-    // into its scratch DC (CFontStringChild::Rasterize).
     virtual HFONT__* GetHFont() = 0;
-    // The autoscale prelude, then the LOGFONTA the face was built from. CFLIMEInputBox hands it
-    // to IMEInputBox's constructor.
     virtual tagLOGFONTA const* GetLogFont() = 0;
-    // The ratio-target autoscale prelude, then GetCharWidthW of one character as a float
-    // (FontStringWordWrap). Named GetGlyphAdvance: Windows.h maps GetCharWidth to
-    // GetCharWidthA/W.
+    // In pixels. The name GetCharWidth is a macro in Windows.h.
     virtual float GetGlyphAdvance(wchar_t ch) = 0;
-    // The autoscale prelude, then the realized TEXTMETRIC height or, with no HFONT,
-    // GetInitLineHeight. CUIListBoxBase::Update divides the cursor offset by it to find the
-    // hovered row.
+    // In pixels at the current resolution.
     virtual int GetLineHeight() = 0;
-    // The tmHeight CFontImp::Init snapshots.
+    // In pixels at the resolution of the start.
     virtual int GetInitLineHeight() = 0;
-    // Measure a string: outWH[0] = width, outWH[1] = height.
+    // Writes width and height in pixels.
     virtual void MeasureString(int* outWH, wchar_t const* text, int len) = 0;
-    // The ratio-target autoscale prelude, then the number of leading characters whose summed
-    // GetCharWidthW stays within maxWidth (len == FONT_LENGTH_TO_NUL: wcslen).
+    // The number of leading characters that fit into maxWidth pixels.
     virtual int ProbeString(int maxWidth, wchar_t const* text, int len) = 0;
-    // The ratio-target autoscale prelude, then GetCharWidthW for each of len characters
-    // (len == FONT_LENGTH_TO_NUL: wcslen) into outWidths[i]; returns the sum.
+    // Writes the width of each character and returns the sum, in pixels.
     virtual int GetCharWidths(wchar_t const* text, int len, int* outWidths) = 0;
 };
 

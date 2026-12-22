@@ -1,7 +1,4 @@
-// The 2D screen-quad batcher: records quads per material, flushes them through pooled vertex
-// buffers, and draws the big-image tiles and text quads of the interface.
-//
-// The batching scheme and its state are described in ScreenQuadState.h.
+// Collects 2D quads per material and texture and draws them.
 //
 // Retail: freelancer.exe, the screen-quad functions.
 
@@ -11,7 +8,7 @@
 #include "Common/Csys.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "Core/RenderMgr.h"        // g_RenderSurfaceWidth / g_RenderSurfaceHeight
+#include "Core/RenderMgr.h"
 #include "Render/IRenderPipeline.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "OpenGL.h"
@@ -28,43 +25,37 @@
 #include <vector>
 #include <windows.h>
 
-// The default texture frame {no texture, u0 0, v0 0, u1 1, v1 1}, never written; see the
-// header.
 TextureFrame const SCREEN_QUAD_DEFAULT_FRAME = {nullptr, 0.0f, 0.0f, 1.0f, 1.0f};
 
-// Types and helpers local to this file.
 namespace
 {
     const unsigned SCREEN_QUAD_FVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
 
-    // The index-buffer handle LockIB, UnlockIB and SelectIB take for the scratch buffer.
+    // The handle of the shared scratch index buffer.
     const intptr_t SCRATCH_INDEX_BUFFER = -1;
 
-    // The ambient colour the flushes set while they draw: white.
     const int AMBIENT_WHITE = -1;
 
-    // The scale from a [0, 1] colour channel to a byte.
     const float COLOUR_BYTE_SCALE = 255.0f;
 
-    // Alpha 0xff in a packed A8R8G8B8 colour.
     const unsigned OPAQUE_ALPHA = 0xff000000u;
 
-    // The smallest on-screen radius, in pixels, that a flare quad or an icon is drawn at.
+    // In pixels.
     const float MIN_PIXEL_RADIUS = 1.0f;
 
-    // A flare quad is drawn only when its three colour bytes sum above this.
+    // The smallest sum of the three colour bytes that is not drawn.
     const unsigned MIN_FLARE_COLOR_SUM = 1;
 
-    // The fraction of its depth a flare is pulled towards the camera.
+    // The share of its depth that a flare is moved towards the camera.
     const float FLARE_DEPTH_BIAS = 0.001f;
 
-    // The smallest icon angle, in radians, drawn rotated.
+    // In radians. An icon with this angle or a smaller one is drawn without rotation.
     const float ICON_MIN_ROTATION = 1.0e-5f;
 
-    // The offset an axis-aligned icon edge gets, in pixels.
+    // In pixels.
     const float ICON_PIXEL_OFFSET = 0.5f;
 
-    // One SCREEN_QUAD_FVF vertex, as ScreenQuadBatch::Flush writes it.
+    // Vertex of SCREEN_QUAD_FVF.
     struct ScreenQuadGPUVert
     {
         float x;
@@ -77,8 +68,7 @@ namespace
         float v;
     };
 
-    // The quads queued for one texture: the axis-aligned records and the rotated quads, four
-    // vertices each.
+    // The quads of one texture. A rotated quad has four vertices.
     struct ScreenQuadBatch
     {
         std::vector<ScreenQuadRecord> Records;
@@ -86,37 +76,31 @@ namespace
         RpTextureHandle* TextureHandle = nullptr;
         ScreenQuadBlend BlendMode = SCREEN_QUAD_BLEND_OPAQUE;
 
-        // Draw the records and the rotated vertices.
         void Flush(IRenderPipeline* pipe, IVertexBufferManager* vbm, IRPIndexBuffer* ib,
                    IRPDraw* draw);
     };
 
-    // The batches of one material-list key.
     struct ScreenQuadBatchContainer
     {
         std::list<ScreenQuadBatch> Live;    // in drawing order
-        std::list<ScreenQuadBatch> Free;    // drawn ones, kept with their buffers for reuse
-        ScreenQuadBatch* Current = nullptr; // the live batch new quads go to
+        std::list<ScreenQuadBatch> Free;    // drawn batches, kept to use their buffers again
+        ScreenQuadBatch* Current = nullptr; // the live batch that new quads go to
         TextureFrame MatKey = {};
 
-        // Take frame as the key and make a batch of its texture current (found among the live
-        // batches when find is set, else a new one).
         ScreenQuadBatch* BeginBatch(TextureFrame const* frame, ScreenQuadBlend blendMode, bool find);
     };
 
-    // The batch containers by material-list key.
+    // By material key.
     std::map<unsigned long, ScreenQuadBatchContainer> s_BatchMap;
 
-    // The container of the current material key inside s_BatchMap, or null.
+    // The entry of s_MaterialListKey in s_BatchMap; null until it is needed.
     ScreenQuadBatchContainer* s_ActiveContainer = nullptr;
 
-    // The material-list key ScreenQuadSetMaterialKey sets; a change nulls s_ActiveContainer.
     unsigned long s_MaterialListKey = 0;
-    // The default key ScreenQuadResetDrawBatchCache and the end of ScreenQuadFlush restore.
     unsigned long s_MaterialListKeyDefault = 0;
 
 
-    // Match by texture alone. A batch that is found keeps its blend mode.
+    // Compares the texture only; a batch that is found keeps its blend mode.
     // Retail: 0x004045d0
     ScreenQuadBatch* ScreenQuadBatchContainer::BeginBatch(TextureFrame const* frame,
                                                           ScreenQuadBlend blendMode, bool find)
@@ -141,7 +125,6 @@ namespace
         if (Current != nullptr)
             return Current;
 
-        // The oldest free batch, or a new one, at the end of the live ones.
         if (Free.empty())
             Live.emplace_back();
         else
@@ -154,8 +137,6 @@ namespace
         return Current;
     }
 
-    // s_ActiveContainer, found or inserted. A new container starts with a batch of the default
-    // frame.
     // Retail: 0x00402f40
     ScreenQuadBatchContainer* EnsureBatchContainer()
     {
@@ -170,8 +151,6 @@ namespace
         return s_ActiveContainer;
     }
 
-    // The container's UV rect. The container always exists when these are read
-    // (EnsureBatchContainer never returns null).
     float BatchU0(ScreenQuadBatchContainer* c)
     {
         return c->MatKey.U0;
@@ -189,8 +168,6 @@ namespace
         return c->MatKey.V1;
     }
 
-    // One SCREEN_QUAD_FVF vertex of an axis-aligned record, as Flush writes it: z and rhw from
-    // the record, the colour dword copied raw, specular 0.
     void WriteRecordVertex(ScreenQuadGPUVert* out, ScreenQuadRecord const& rec, float x, float y,
                            float u, float v)
     {
@@ -204,14 +181,13 @@ namespace
         out->v = v;
     }
 
-    // Draw the axis-aligned records first and the rotated vertices last.
+    // The rotated quads are drawn after the others.
     // Retail: 0x004042c0
     void ScreenQuadBatch::Flush(IRenderPipeline* pipe, IVertexBufferManager* vbm,
                                 IRPIndexBuffer* ib, IRPDraw* draw)
     {
         pipe->SetTextureStageTexture(0, TextureHandle);
 
-        // Any other blend mode leaves the blend factors alone.
         ScreenQuadBlend const mode = BlendMode;
         if (mode == SCREEN_QUAD_BLEND_ONE_ONE)
         {
@@ -243,12 +219,10 @@ namespace
                     dst += 4;
                 }
 
-                // The rotated vertices follow the records.
                 std::copy(RotatedVerts.begin(), RotatedVerts.end(), dst);
 
                 vbm->UnlockVertexMemory(&lock);
 
-                // Six indices per quad from the index buffer's scratch.
                 unsigned int const quadCount = vertexCount >> 2;
                 unsigned int const indexCount = quadCount * 6;
                 void* const scratchIB = reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER);
@@ -277,11 +251,9 @@ namespace
             }
         }
 
-        // ALPHABLENDENABLE off on every path.
         pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     }
 
-    // Draw every live batch with the DALib globals (not the caller's pipeline) and set it free.
     void FlushContainer(ScreenQuadBatchContainer* c)
     {
         for (ScreenQuadBatch& batch : c->Live)
@@ -309,13 +281,10 @@ ScreenQuadRenderStateSaver::~ScreenQuadRenderStateSaver()
     Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
 }
 
-// Return SCREEN_QUAD_CLIP_REJECTED for rejection, SCREEN_QUAD_CLIP_UNCHANGED for an unchanged
-// span and SCREEN_QUAD_CLIP_CLIPPED after clipping either edge.
 // Retail: 0x00404670
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span)
 {
-    // span is divided by as given, without a guard.
     if (*edge1 < lo || *edge0 >= hi)
         return SCREEN_QUAD_CLIP_REJECTED;
     int result = SCREEN_QUAD_CLIP_UNCHANGED;
@@ -338,8 +307,6 @@ int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, flo
 // Retail: 0x00402d30
 void ScreenQuadSetMaterialKey(unsigned long key)
 {
-    // The previous key's container keeps its queued batches in the map until a
-    // flush names that key.
     if (s_MaterialListKey != key)
     {
         s_MaterialListKey = key;
@@ -347,7 +314,7 @@ void ScreenQuadSetMaterialKey(unsigned long key)
     }
 }
 
-// The active container lived in the cleared map, so it is forgotten whatever the key.
+// The active container was in the map.
 // Retail: 0x00402d50
 void ScreenQuadResetDrawBatchCache()
 {
@@ -356,12 +323,9 @@ void ScreenQuadResetDrawBatchCache()
     s_ActiveContainer = nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // One of ScreenQuadEnqueueFlare's two quads (bulb, glow): nothing unless the horizontal radius is
-    // above 1 and the three colour bytes sum (unsigned) above 1. The colour is 0xFFrrggbb from the
-    // components' low bytes.
+    // Draws nothing for a radius of one pixel or less, or for black.
     void EnqueueFlareQuad(ScreenQuadBatchContainer* c, int const* rect, float const* color,
                           float radiusX, float radiusY, float screenX, float screenY,
                           float depthA, float invDepth)
@@ -406,7 +370,7 @@ namespace
         c->Current->Records.push_back(rec);
     }
 
-    // Whether every corner lies in [left, right) x [top, bottom) of the viewport.
+    // The right and bottom edges are outside.
     bool CornersInsideViewport(float const (&cornerX)[4], float const (&cornerY)[4],
                                int const* rect)
     {
@@ -419,7 +383,7 @@ namespace
         return true;
     }
 
-    // Append four vertices to the rotated quads of a batch and return the first.
+    // Returns the first of the four new vertices.
     ScreenQuadGPUVert* AppendRotatedQuad(ScreenQuadBatch* batch)
     {
         size_t const count = batch->RotatedVerts.size();
@@ -427,8 +391,7 @@ namespace
         return &batch->RotatedVerts[count];
     }
 
-    // The states every screen quad is drawn with: unlit vertex colour times the clamped texture
-    // of stage 0.
+    // Unlit vertex colour times the clamped texture of stage 0.
     void SetScreenQuadStates(IRenderPipeline* pipe)
     {
         pipe->SetRenderState(D3DRS_LIGHTING, 0);
@@ -437,14 +400,12 @@ namespace
         pipe->SetRenderState(D3DRS_COLORVERTEX, 1);
         pipe->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
         pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-        // The stage 0 table.
         pipe->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
         pipe->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
         pipe->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
         pipe->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
         pipe->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
         pipe->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-        // The stage 1 table.
         pipe->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
         pipe->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
         pipe->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
@@ -456,7 +417,6 @@ namespace
         pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     }
 
-    // The vertex colour source and the address modes back to their defaults.
     void ResetScreenQuadStates(IRenderPipeline* pipe)
     {
         pipe->SetRenderState(D3DRS_COLORVERTEX, 0);
@@ -465,12 +425,10 @@ namespace
     }
 } // namespace
 
-// Success means the flare passed both culls, even if neither quad reaches the batch.
 // Retail: 0x004038f0
 bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                             ColorRGB const* glowColor, float bulbSize, float glowSize)
 {
-    // Draw the axis-aligned records first and the rotated vertices last.
     Transform const* const view = cam->GetViewTransform();
     Vector const camSpace = TransformPoint(*view, *position);
 
@@ -479,8 +437,7 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
     if (depth >= cam->GetZNear())
         return false;
 
-    // The size in pixels of one unit at this depth. Horizontal radii keep their sign, vertical
-    // ones are made positive.
+    // The size in pixels of one unit at this depth.
     float const invDepth = -1.0f / depth;
     float const pixelsPerUnitX = (float)cam->GetXScaleOverNear() * cam->GetZNear() * invDepth;
     float const pixelsPerUnitY = (float)cam->GetYScaleOverNear() * cam->GetZNear() * invDepth;
@@ -496,7 +453,6 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
     float const screenY = (rect[1] + rect[3]) * 0.5f + camSpace.y * pixelsPerUnitY;
     float const depthA = 1.0f - cam->GetZNear() * invDepth;
 
-    // EnsureBatchContainer, once for both quads.
     ScreenQuadBatchContainer* const c = EnsureBatchContainer();
 
     EnqueueFlareQuad(c, rect, &bulbColor->r, bulbRadiusX, bulbRadiusY, screenX, screenY, depthA,
@@ -504,7 +460,6 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
     EnqueueFlareQuad(c, rect, &glowColor->r, glowRadiusX, glowRadiusY, screenX, screenY, depthA,
                      invDepth);
 
-    // True on every path past the near and size culls.
     return true;
 }
 
@@ -519,7 +474,6 @@ void ScreenQuadAppendRecord(ScreenQuadRecord const& record)
     EnsureBatchContainer()->Current->Records.push_back(record);
 }
 
-// Clip axis-aligned icons to the viewport. Rotated icons require all four corners inside.
 // Retail: 0x004034a0
 void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long argb, float size,
                            float angle)
@@ -574,7 +528,7 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
         return;
     }
 
-    // The two half axes of the turned icon, (cosHalfW, sinHalfW) and (-sinHalfH, cosHalfH).
+    // Half the width and half the height of the icon, rotated by angle.
     float const cosine = std::cos(angle);
     float const sine = std::sin(angle);
     float const cosHalfW = cosine * halfW;
@@ -608,14 +562,11 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
     }
 }
 
-// Starts at -1; never written again.
 unsigned long g_ScreenQuadCurrentListKey = 0xffffffff;
 
-// Drain one material list and switch back to the default key, leaving other lists queued.
 // Retail: 0x00403ea0
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
-    // Three savers on the caller's pipeline, restored in reverse order at the end.
     ScreenQuadRenderStateSaver const clipping(pipe, D3DRS_CLIPPING, FALSE);
     ScreenQuadRenderStateSaver const ambient(pipe, D3DRS_AMBIENT, AMBIENT_WHITE);
     ScreenQuadRenderStateSaver const culling(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
@@ -628,7 +579,6 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     }
     else
     {
-        // No entry -> nothing drawn.
         std::map<unsigned long, ScreenQuadBatchContainer>::iterator const found = s_BatchMap.find(key);
         if (found != s_BatchMap.end())
             FlushContainer(&found->second);
@@ -636,7 +586,6 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 
     ResetScreenQuadStates(pipe);
 
-    // s_ActiveContainer is nulled only on a change.
     if (s_MaterialListKey != s_MaterialListKeyDefault)
     {
         s_MaterialListKey = s_MaterialListKeyDefault;
@@ -644,11 +593,8 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     }
 }
 
-// Starts true, never written; sole reader ScreenQuadDrawBigImageTile. Set: the big-image tiles
-// are drawn with stage 0 MAGFILTER / MINFILTER forced to point.
 bool g_BigImageTilePointFilter = true;
 
-// Flush each visible tile immediately and restore the saved filters even after clipping.
 // Retail: 0x00404720
 void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned long packedColor,
                                         float* destXy, float* uvQuad)
@@ -678,7 +624,7 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
 
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
 
-    // The UV quad's corners 0, 7, 6, 1 give (u0, v0, u1, v1), copied bit for bit.
+    // The first corner is at the left bottom, the last at the right top.
     TextureFrame frame;
     frame.Handle = textureHandle;
     BitCopy(frame.U0, uvQuad[0]);
@@ -702,7 +648,6 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     BitCopy(u1, frame.U1);
     BitCopy(v1, frame.V1);
 
-    // Clipped to the surface.
     float const spanX = x1 - x0;
     float const hiX = (float)(int)(g_RenderSurfaceWidth - 1);
     if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, 0.0f, hiX, spanX) != SCREEN_QUAD_CLIP_REJECTED)
@@ -733,11 +678,9 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedMagFilter);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedMinFilter);
 
-    // The savers then restore in reverse order.
     Win3DPopProjection();
 }
 
-// A subpixel half-width rejects the icon after writing the extents but before its centre.
 // Retail: 0x00403350
 bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
                                    float* outScreenX, float* outScreenY,

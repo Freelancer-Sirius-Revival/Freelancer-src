@@ -1,78 +1,49 @@
-// The full-screen fade the client runs over every transition (fade to black and back).
-//
-// It is a plain global state machine, no object: a current level, a target, a speed and a
-// colour. The letterbox reads the level to decide whether a change can be applied instantly,
-// and the space HUD dims against it. The tick is in FadeToBlack.cpp.
+// The fade of the whole screen at transitions. The level is 0 for a clear and 1 for a covered
+// screen; the game starts covered and fades in.
 //
 // Retail: freelancer.exe, Client\cmn\FadeToBlack.cpp.
 
 #pragma once
 
-// The globals (in FadeToBlack.cpp):
-//
-//   s_FadeLevel          the live 0..1 opacity. It starts at 1.0, so the client starts fully
-//                        faded out and the first fade-in is what reveals it.
-//   s_FadeAnimating      whether the level is still moving toward the target; it starts true,
-//                        so the boot fade-in (1.0 -> target 0) runs without any setter call
-//   s_FadeTarget         where the level is heading
-//   s_FadeSpeed          level units per second: 1 / duration
-//   s_FadeDuration       the duration the speed was derived from; 1.0f at startup
-//   s_FadeSkipStep       set when starting an animated fade; makes the next tick advance by zero seconds
-//   s_FadeColour         the colour faded to, as three floats
-//   FADE_DEFAULT_COLOUR  the colour the setters reset to -- all zero, and nothing ever writes
-//                        it, so "fade to black" is literal
-
-// True once the fade is (near enough) fully opaque -- the threshold is 0.999, not 1.0, so a fade that has all but finished already counts as covering the
+// True from 0.999.
 // screen. This is what lets the letterbox snap instead of animating: nobody can see the change.
 bool IsFadeOpaque();
 
 float GetFadeLevel();
 float GetFadeTarget();
 
-// The duration the current speed was derived from. The docking camera compares
-// its remaining time against this to decide when to start fading out.
+// In seconds.
 float GetFadeDuration();
 
-// The fade levels of a covered and a clear screen.
 constexpr float FADE_LEVEL_COVERED = 1.0f;
 constexpr float FADE_LEVEL_CLEAR = 0.0f;
 
-// Aim at a new level at the given speed, leaving the colour alone.
+// speed is in levels per second. The colour stays.
 void SetFadeTarget(float target, float speed);
 
-// Put the level AND the target at level immediately, stop animating, and reset the
-// colour to the default. This is the hard cut every scene change uses -- and every one of its
-// nine call sites passes 1.0f, i.e. "cut to a covered screen".
+// Set the level at once; the colour becomes black.
 void SetFadeImmediate(float level);
 
-// Fade IN (target 0) over one second, resetting the colour. startOpaque forces
-// the level to 1.0 first, so the fade starts from a covered screen rather than wherever it was.
+// Fade in for one second, in black. With startOpaque from a covered screen, otherwise from the
+// present level.
 void FadeIn(bool startOpaque);
 
-// Fade OUT (target 1) over one second from a clear screen, resetting the colour.
+// Fade out for one second, in black, from a clear screen.
 void FadeOut();
 
-// A positive duration overrides the default of one second. FadeInColoured with
-// startOpaque false defaults to the previous duration instead.
+// duration is in seconds. Zero or less means one second, or for FadeInColoured without startOpaque
+// the duration of the fade before.
 void FadeInColoured(const float* colour3, float duration, bool startOpaque);
 void FadeOutColoured(const float* colour3, float duration);
 
-// Advances the level. Two quirks worth knowing, both reproduced:
-//   * the first tick of a newly requested fade advances by ZERO seconds (s_FadeSkipStep), so a fade
-//     never eats the frame it was started on;
-//   * every other tick is clamped to 0.1 seconds, so a long stall cannot jump the fade.
+// The first call after the start of a fade does not advance it, and no call advances it by more
+// than 0.1 s, so that a long load does not skip the fade.
 void UpdateFade(float deltaSeconds);
 
-// The colour currently being faded to, three floats. Read-only view of s_FadeColour.
+// R, G, B.
 const float* GetFadeColour();
 
-// Draws the fade: one screen-covering quad at the current colour and level, through the
-// Win3D immediate-mode layer. cam supplies the rectangle (GetViewport); a null cam covers the
-// whole surface.
-//
-// The quad is pushed out by HALF A PIXEL on every edge (the usual D3D texel-centre correction).
-// Blending is enabled only while the level is UNDER 0.999: a fully covered screen draws opaque.
-//
-// Draws nothing at all when the level is not strictly positive.
+// Draw the fade over the viewport of cam, or over the whole surface without a camera. Blending and
+// culling are not restored.
 struct ICamera;
 void DrawFade(ICamera* cam);

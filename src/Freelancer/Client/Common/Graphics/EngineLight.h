@@ -1,8 +1,5 @@
-// CEngineLight, the client light object: a D3DLIGHT8 wrapped with a position, an orientation,
-// and curves for attenuation and colour, handed to the render pipeline.
-//
-// Declares the light type, its setters and samplers, and the registered light list. The code
-// is in EngineLight.cpp; the game light (CGameLight) is in GameLight.h.
+// CEngineLight, a light of the client: a D3DLIGHT8 with a position, an orientation and optional
+// curves for its brightness and colour.
 //
 // Retail: freelancer.exe, Client\cmn\EngineLight.cpp.
 
@@ -12,9 +9,7 @@
 #include "Common/ColorRGB.h"
 #include "Render/D3DLight8.h"
 
-// The three curve fields below are GraphLibrary curves (GraphLibrary.h): [LightSource]'s
-// ambient_curve / atten_curve / color_curve name them, GraphLibraryFind AddRefs the one it
-// returns, and the light Releases the old one before overwriting.
+// The light holds a reference on each of its curves.
 #include "GraphLibrary.h"
 #include "Common/MetaList.h"
 
@@ -22,8 +17,7 @@ struct ICamera;
 struct ThornLightProps;
 class Csys;
 
-// The light types: 1..3 are the D3DLIGHTTYPE values (D3DLight8::Type as well); the names are
-// the [LightSource] type strings EngineLightParseType maps.
+// "type" of [LightSource]. The values 1 to 3 are those of D3DLIGHTTYPE.
 enum EngineLightType : int
 {
     LIGHT_AMBIENT = -2,      // "AMBIENT"
@@ -33,22 +27,21 @@ enum EngineLightType : int
     LIGHT_DIRECTIONAL = 3,   // "DIRECTIONAL"
 };
 
-// Flag bits of CEngineLight::m_Flags.
+// CEngineLight::m_Flags
 enum EngineLightFlags
 {
-    // CEngineLight::SetType's dynamic; the nearby-light collect skips it unless asked for
-    // dynamic lights.
+    // The search for nearby lights skips these unless it asks for them.
     LIGHT_FLAG_DYNAMIC = 0x01,
-    LIGHT_FLAG_HAS_CURVE = 0x02,   // an ambient / zone / colour curve is set
-    LIGHT_FLAG_REGISTERED = 0x04, // the D3DLIGHT8 is registered with the pipeline
-    LIGHT_FLAG_ENABLED = 0x08,    // lit
-    LIGHT_FLAG_LINKED = 0x10,     // linked into the global light list
-    LIGHT_FLAG_HAS_D3D = 0x20      // the D3DLIGHT8 is filled in
+    LIGHT_FLAG_HAS_CURVE = 0x02,   // has at least one curve
+    LIGHT_FLAG_REGISTERED = 0x04, // known to the pipeline
+    LIGHT_FLAG_ENABLED = 0x08,    // is on
+    LIGHT_FLAG_LINKED = 0x10,     // in the list of the lights that are applied now
+    LIGHT_FLAG_HAS_D3D = 0x20      // set by SetLight
 };
 
 struct CEngineLight
 {
-    // lightType 1/2/3 and -2 are kept, anything else is -1.
+    // Unknown types become LIGHT_NONE.
     explicit CEngineLight(int lightType = LIGHT_NONE);
     virtual ~CEngineLight();
     virtual bool Enable();
@@ -59,148 +52,106 @@ struct CEngineLight
     int GetType() const { return m_Type; }
     unsigned char GetFlags() const { return m_Flags; }
 
-    // Walks the registered list: SetLightEnable(m_D3d, 0) and LIGHT_FLAG_LINKED cleared on each
-    // light, then head and tail zeroed.
+    // Switch off all lights that are applied now.
     static void ClearRegisteredList();
 
 private:
-    // Links of the global registered light list. Linked (LIGHT_FLAG_LINKED) by ApplyNearby,
-    // unlinked by the destructor, Disable and ClearRegisteredList.
+    // The list of the lights that are applied now.
     CEngineLight* m_RegListNext;
     CEngineLight* m_RegListPrev;
     D3DLight8 m_D3d;
-    Matrix m_Orient;        // 3x3, identity from the ctor
+    Matrix m_Orient;
     Vector m_Position;
-    ColorRGB m_Color;       // mirror of m_D3d.Diffuse rgb, 1.0 from the ctor
-    int m_Type;             // 1/2/3 kept, -2 kept, anything else becomes -1
-    // EngineLightFlags. The nearby-light collect passes a LIGHT_FLAG_DYNAMIC light over unless
-    // asked for dynamic lights.
+    ColorRGB m_Color;       // 0..1, equal to m_D3d.Diffuse
+    int m_Type;             // EngineLightType
+    // EngineLightFlags
     unsigned char m_Flags;
-    // "ambient_curve"; an ambient light (LIGHT_AMBIENT) scales its colour by it over [0, Range].
+    // "ambient_curve": the brightness of an ambient light over the distance.
     IGraph* m_AmbientCurve;
-    IGraph* m_ZoneCurve;    // "atten_curve": scales the colour over [0, Range]
-    IGraph* m_ColorCurve;   // "color_curve": tints the colour over time
-    // SetColorCurve's period: the Max of the wrapping range m_ColorCurve is evaluated with
-    // (GetEffectiveColor).
+    IGraph* m_ZoneCurve;    // "atten_curve": the brightness over the distance
+    IGraph* m_ColorCurve;   // "color_curve": the colour over time
+    // The length of m_ColorCurve in seconds.
     float m_ColorCurvePeriod;
 
 public:
-    // Copies a D3DLIGHT8 in. Position and Direction are not copied; SetPosition and
-    // SetOrientation own those.
+    // Position and Direction are not copied.
     void SetLight(D3DLight8 const* source);
 
-    // World position. Also writes the D3DLIGHT8 Position with a negated Z for
-    // every type but directional.
+    // The D3DLIGHT8 gets the position with a negated Z.
     void SetPosition(Vector const* pos3);
 
-    // 3x3 orientation.
     void SetOrientation(Matrix const* orient);
 
-    // Combined "set orientation + position" from one {Orient[9], Pos[3]}
-    // block, in that order (position first, then orientation) with the pipeline pushed after
-    // each half, exactly like calling SetPosition then SetOrientation back to back.
     void SetTransform(Matrix const* orient, Vector const* pos3);
 
-    // The PushLightUpdate tail every setter below already runs inline, callable on its own
-    // (e.g. from ApplyNearby).
+    // Give a changed D3DLIGHT8 to the pipeline.
     void PushUpdate();
 
-    // Set LIGHT_FLAG_DYNAMIC to dynamic and the light type via the same switch as
-    // the constructor and SetLight (StoreType, always touching m_D3d.Type).
     void SetType(int lightType, bool dynamic);
 
-    // Raw m_D3d.Range write, no attenuation recompute and no pipeline push (unlike
-    // CEngineLight::SetRadius below).
+    // Changes only the range, neither the attenuation nor the pipeline's light.
     void SetRangeRaw(float range);
 
-    // "SetRadius": Range=Radius, attenuation0=1, attenuation1=0,
-    // attenuation2=16/Radius^2, then pushes the update.
+    // Also sets an attenuation that leaves 1/17 of the brightness at the radius.
     void SetRadius(float radius);
 
-    // Set the light from a direction vector instead of a full orientation matrix:
-    // derives m_D3d.Direction (non-point lights) and back-fills Orient's look column (Orient[2],
-    // Orient[5], Orient[8]) from it, then pushes the update.
+    // Changes only the third column of the orientation.
     void SetDirection(Vector const* dir3);
 
-    // Byte-triplet colour setter: m_Color and m_D3d.Diffuse rgb from RGB/255, Diffuse alpha 1,
-    // then push.
     void SetColorBytes(unsigned char const rgb[3]);
 
-    // "SetConeAngleDegrees": Falloff=1, Phi=degrees in radians, Theta=Phi/2. Does not push
-    // the update.
+    // The full angle in degrees; the inner cone has half of it. The pipeline's light is not
+    // updated.
     void SetConeAngle(float degreesFullAngle);
 
-    // "atten_curve": an ambient light (LIGHT_AMBIENT) takes the graph as m_AmbientCurve,
-    // any other light as m_ZoneCurve (FDUMP "Invalid dynamic light type" unless the type is
-    // LIGHT_POINT, LIGHT_SPOT or LIGHT_DIRECTIONAL). Releases the previous curve first;
-    // MessageBox "Error: unknown graph name" when the graph is missing.
+    // For an ambient light the same as "ambient_curve". A message box appears when the graph does
+    // not exist.
     void SetAttenCurve(char const* graphName);
 
-    // "color_curve": m_ColorCurve = the graph, m_ColorCurvePeriod = period.
+    // period is in seconds.
     void SetColorCurve(char const* graphName, float period);
 
-    // One [LightSource] key: pos, range, color, type, attenuation, direction,
-    // ambient_curve, atten_curve, color_curve. Returns false for any other key.
+    // Read one key of [LightSource]: pos, range, color, type, attenuation, direction,
+    // ambient_curve, atten_curve or color_curve. False for any other key.
     bool ReadValue(char const* name, char const* value);
 
-    // Light range/distance test ("does this light reach that point"). A
-    // directional light (LIGHT_DIRECTIONAL) without LIGHT_FLAG_HAS_CURVE always affects every
-    // point; everything else is a plain squared-distance check against m_D3d.Range padded by
-    // extraRadius. Requires LIGHT_FLAG_ENABLED; returns false otherwise.
+    // Whether the light is on and reaches a sphere of extraRadius at the point. A directional light
+    // without a curve reaches everything.
     bool AffectsPoint(float const* point3, float extraRadius) const;
 
-    // Effective RGB colour: starts from m_Color, then optionally modulates it through two
-    // GraphLibrary curves: m_ColorCurve (at the client elapsed time over the wrapping range
-    // [0, m_ColorCurvePeriod], packed 0x00RRGGBB) and m_ZoneCurve (at dist over the clamped
-    // range [0, m_D3d.Range], a scalar that dims all three channels). dist is the distance
-    // ComputeDirection wrote. Returns true if either modifier applied.
+    // The colour at a distance and at the present time, 0..1. Returns whether a curve changed it.
     bool GetEffectiveColor(float dist, float* outColor3);
 
-    // Unit direction toward point (a point light, or a spot or directional light with
-    // LIGHT_FLAG_HAS_CURVE), else minus m_Orient's column 2. outDist, when not null, receives
-    // |point - m_Position| when point is not null.
+    // The direction toward point for a light with a position, otherwise the light's own direction
+    // reversed. outDist gets the distance to point and can be null.
     Vector* ComputeDirection(Vector* outDir3, float const* point, float* outDist);
 
-    // Samples the light at point. False, with nothing written, when the light is not enabled
-    // (LIGHT_FLAG_ENABLED). Otherwise outDir3 = the ComputeDirection direction, outColor3 =
-    // the GetEffectiveColor colour at the distance ComputeDirection wrote, and for an ambient
-    // light (LIGHT_AMBIENT) outAmbient3 += scale * outColor3, scale being m_AmbientCurve at
-    // that distance over {clamp, 0, m_D3d.Range}, or 1.0 without a curve. Returns true.
+    // The light at a point: direction and colour. An ambient light is added to outAmbient3. False
+    // without writing anything when the light is off.
     bool Sample(float const* point, float* outDir3, float* outAmbient3, float* outColor3);
 
-    // Per-object dynamic light for the nearby-collect path. The camera is used when the
-    // pipeline has no hardware lights (soft path: SoftCameraRewriteLight moves the D3DLIGHT8
-    // into camera space and sets it); the hardware path skips that arm. Returns whether the
-    // light stayed lit.
+    // Apply the light to an object at pos3; an ambient light is added to outAmbient. camera is
+    // needed when the pipeline takes lights in view space. Returns whether the light has an effect.
     bool ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* outAmbient);
 
 private:
-    // The tail every setter shares: the D3DLIGHT8 pushed through the pipeline's UpdateLight
-    // when the pipeline owns hardware lights and this light is registered.
     void PushLightUpdate();
-    // The type switch of the ctor and SetLight: 1/2/3 also write the D3DLIGHT8 type when
-    // alsoD3DType, -2 is kept, the rest become -1.
     void StoreType(int lightType, bool alsoD3DType);
-    // ApplyNearby's soft arm: the D3DLIGHT8 position and direction in camera space.
+    // Set the D3DLIGHT8 in view space.
     void SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorld);
-    // ApplyNearby's list-insert arm: append at the tail of the registered list.
     void LinkIntoRegisteredList();
-    // Unlink from the registered list and disable the D3DLIGHT8 in the pipeline.
     void UnlinkFromList();
-    // The destructor body.
     void DestructLightBody();
 };
 
-// Truncate each of rgb3 (0..255 scale), clamp to [0, 0xFF], store in the same
-// order (out4[i] from rgb3[i]) and set out4[3] = 0xFF. Returns out4.
+// rgb3 is 0..255. The result has the alpha 255.
 unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rgb3);
-// rgbBytes[i] / 255 into outRGB3[i]. Returns outRGB3.
+// To 0..1.
 float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3);
-// Parse a [LightSource] type string. "AMBIENT"->-2, "POINT"->1, "CONE"->2,
-// "DIRECTIONAL"->3, anything else logs an FDUMP error and returns -1.
+// LIGHT_NONE with an error for an unknown name.
 EngineLightType EngineLightParseType(char const* text);
 
-// The text buffer Init fills from a C string (at most 0x7F characters).
+// Cut to 127 characters.
 struct LightCurveName
 {
     char Text[0x80];
@@ -208,33 +159,22 @@ struct LightCurveName
     LightCurveName* Init(char const* source);
 };
 
-// The light part of the Thorn light creation. frame12 is a position followed by a 3x3
-// orientation (a Csys: RoomLightInfo's, or the snap's Pos/Orient pair). Allocates the light,
-// constructs it with LIGHT_NONE, not the source type (SetLight sets the real one), copies the
-// source, forces theta/phi to pi for a point light, sets the position, then the orientation
-// LookMatrixYup(Orient * direction), then enables it.
+// Create a light for a Thorn script, switched on. direction is relative to frame12. Release it with
+// EngineLightDestroy.
 CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
                                 Vector const* direction);
 
-// The two parts of a Thorn light-props block EngineLightCreate takes: the D3DLIGHT8 and the
-// light's local direction (turned by the entity orientation).
 D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props);
 Vector const* ThornLightPropsTarget(ThornLightProps const* props);
-// Destroys and frees the light.
 void EngineLightDestroy(CEngineLight* light);
 
-// D3DRS_AMBIENT read back into outRGB: [0] = bits 16..23,
-// [1] = bits 8..15, [2] = bits 0..7. Nothing when outRGB is null.
+// The present ambient colour as R, G, B; a null pointer is skipped.
 void EngineLightGetAmbientRGBBytes(unsigned char* outRGB);
 
-// Applies a selected light set. GAME_OPT_LIGHTING off: disable and unlink every registered
-// light, D3DRS_LIGHTING = 0. On: read D3DRS_AMBIENT back as three floats, disable and unlink
-// every registered light, run ApplyNearby on each of the count lights (which re-links the lit
-// ones and adds ambient-type lights into the floats), then write the floats back to
-// D3DRS_AMBIENT as 0xFFRRGGBB. pos3 may be null.
+// Replace the applied lights by these. Ambient lights are added to the present ambient colour. With
+// the lighting option off, all lights are off.
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
                           float const* pos3);
 
-// Apply the ambient tint and set D3DRS_AMBIENT to the resulting 0xFFRRGGBB colour.
-// Memory order: R at [0], G at [1], B at [2].
+// Set the ambient colour (R, G, B), scaled by [Lighting] ambient_tint.
 void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3]);

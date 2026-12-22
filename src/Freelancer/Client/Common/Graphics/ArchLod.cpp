@@ -1,6 +1,4 @@
-// The level-of-detail ranges of the client archetypes: the [LOD] sections of an archetype's
-// ini (a list of LODNode, one per part), their copy, and their application to the renderer's
-// LOD levels with the two level_of_detail globals.
+// The levels of detail (LOD) of the archetypes.
 //
 // Retail: freelancer.exe, Client\cmn\ArchLod.cpp.
 
@@ -19,7 +17,6 @@
 
 namespace Archetype
 {
-    // Types and helpers local to this file.
     namespace
     {
         LODNode* MakeLODNode()
@@ -30,24 +27,21 @@ namespace Archetype
             return node;
         }
 
-        // The state ComputeLODPickThis hands to ApplyArchLODRanges for each mesh.
         struct ArchLODContext
         {
             LODNode* Head;
-            float MaxDistance;    // written by the apply; returned as m_LODPick
-            int SolarOrShip;      // 1 for a solar or ship; the root LOD selection of each level
-            int MinSpecCap;       // the head's MinSpecLOD when the mute global is set
+            float MaxDistance;    // the result
+            int SolarOrShip;
+            int MinSpecCap;       // the number of levels that are not used
             float DistanceScale;
         };
 
-        // The level_of_detail globals (mute flag and distance scale) and the latch of the
-        // too-many-levels error.
+        // The level_of_detail option.
         bool s_ArchLODMute = false;
         float s_ArchLODScale = 1.0f;
         bool s_ArchLODWarned = false;
 
-        // The factor ReadLODValue multiplies each LODranges value with ([Graphics]
-        // lod_range_scale of decomp_extended.ini).
+        // Multiplies the LODranges values ([Graphics] lod_range_scale of decomp_extended.ini).
         float s_LODRangeScale = 15.0f;
 
         const DecompExtended::Key ARCH_LOD_KEYS[] = {
@@ -71,10 +65,10 @@ namespace Archetype
         static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;
         static float const ARCH_LOD_RANGE_SCALE = 0.700208f;
 
-        // Fewer LODranges than this reset the node's MinSpecLOD.
+        // Models with fewer ranges use all levels.
         const unsigned MIN_RANGES_FOR_MIN_SPEC_LOD = 3;
 
-        // The first node whose part CRC is 0 or partCRC; null without one.
+        // Null when no node is for this part.
         LODNode const* FindLODNode(LODNode const* head, unsigned long partCRC)
         {
             LODNode const* node = head;
@@ -83,8 +77,7 @@ namespace Archetype
             return node;
         }
 
-        // Give the levels below the cap the ranges (0, 0) and return their count. A negative
-        // next range warns and stops there.
+        // Turn off the first levels, but not more than there are ranges. Returns how many.
         int DisableTopLevels(ArchetypeIndex meshHandle, float const* ranges, int cap)
         {
             for (int index = 0; index < cap; ++index)
@@ -101,16 +94,12 @@ namespace Archetype
             return cap > 0 ? cap : 0;
         }
 
-        // The LOD ranges of one mesh onto the renderer; returns 1 on every path.
-        // EnumerateArchetypeChildren calls it with (parent, child, 0, context), and
-        // ComputeLODPickThis directly with (INVALID_ARCHETYPE_INDEX, mesh, 0, context). Nothing is null-tested.
-        // The range walks stop at the LOD_RANGES_END after the last range, which lies within Ranges.
+        // Called for every part of the model; returns 1 to continue.
         int __cdecl ApplyArchLODRanges(ArchetypeIndex parentOrNeg1, ArchetypeIndex meshHandle, int /*Zero*/,
                                        void* contextRaw)
         {
             ArchLODContext* const ctx = static_cast<ArchLODContext*>(contextRaw);
 
-            // The call's result is not read.
             int lodCount = 0;
             DALib::g_Renderer->GetArchetypeLODCount(meshHandle, &lodCount);
             if (lodCount == 0)
@@ -120,7 +109,7 @@ namespace Archetype
             if (partName == nullptr)
                 partName = "Root";
 
-            // More than eight levels: always formatted, reported once (s_ArchLODWarned latch).
+            // Reported once.
             if (lodCount > MAX_LOD_RANGES)
             {
                 char message[0x2000];
@@ -141,14 +130,12 @@ namespace Archetype
                 return 1;
             float const* const raw = match->Ranges;
 
-            // The cap is clamped (signed) to the level count.
             float priorScaled = raw[0] * ctx->DistanceScale * ARCH_LOD_RANGE_SCALE;
             int cap = ctx->MinSpecCap;
             if (cap > lodCount)
                 cap = lodCount;
 
-            // A mesh with more than eight levels (a modded model) is tested on the last range
-            // slot, Ranges[8].
+            // A mod's model can have more than MAX_LOD_RANGES levels.
             int const farSlot = lodCount < MAX_LOD_RANGES ? lodCount : MAX_LOD_RANGES;
             bool const farClamp = raw[farSlot] < ARCH_LOD_FAR_CUTOFF &&
                                   raw[farSlot] * s_ArchLODScale > ARCH_LOD_FAR_CUTOFF;
@@ -161,9 +148,7 @@ namespace Archetype
             if (raw[applied] > ctx->MaxDistance)
                 ctx->MaxDistance = raw[applied];
 
-            // Every remaining level I takes the NEXT range, R = range[I + 1]; a negative one ends
-            // the walk. With the far clamp, R becomes I + 15000. The current range is the next
-            // "previous".
+            // Each level reaches from the end of the one before to the next range.
             int index = applied;
             do
             {
@@ -185,17 +170,12 @@ namespace Archetype
             return 1;
         }
 
-        // Blends the optional source into every node, then applies the ranges with
-        // ApplyArchLODRanges.
         // Retail: 0x004021b0
         float ComputeLODPickThis(LODNode* lodHead, long engineIndex, float const* blendSource,
                                  bool solarOrShip)
         {
             float const result = NO_LOD_PICK;
 
-            // A blend source that is neither null nor the list itself, with a list: every node
-            // takes the source's ranges up to the first negative one, at most eight, then
-            // LOD_RANGES_END in the slot after the last copied one.
             if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
             {
                 LODNode* node = lodHead;
@@ -217,7 +197,6 @@ namespace Archetype
             if (engineIndex == INVALID_ARCHETYPE_INDEX)
                 return result;
 
-            // With s_ArchLODMute set the cap is the head's MinSpecLOD.
             ArchLODContext ctx;
             ctx.Head = lodHead;
             ctx.MaxDistance = NO_LOD_PICK;
@@ -227,8 +206,6 @@ namespace Archetype
             if (s_ArchLODMute)
                 ctx.MinSpecCap = lodHead->MinSpecLOD;
 
-            // A compound archetype runs ApplyArchLODRanges over its children; otherwise on itself. The
-            // answer is the context's maximum.
             const ArchetypeIndex handle = engineIndex;
             if (DALib::g_Engine->IsCompoundArchetype(handle))
             {
@@ -251,7 +228,6 @@ namespace Archetype
         }
     }
 
-    // Only LODranges creates a node. Fewer than three ranges reset an earlier MinSpecLOD.
     // Retail: 0x00402310
     bool ReadLODValue(INIReader* reader, LODNode** nodeSlot)
     {
@@ -283,7 +259,6 @@ namespace Archetype
         return false;
     }
 
-    // The values of one [LOD] section into a new node at the front of *head.
     // Retail: 0x004023f0
     void ApplyLODSection(LODNode** head, INIReader* reader)
     {
@@ -331,7 +306,6 @@ namespace Archetype
         return s_ArchLODMute;
     }
 
-    // Forwards to ComputeLODPickThis.
     // Retail: 0x004022f0
     float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource,
                          bool solarOrShip)
@@ -339,13 +313,8 @@ namespace Archetype
         return ComputeLODPickThis(lodHead, engineIndex, blendSource, solarOrShip);
     }
 
-    // Frees the list in *destSlot and leaves the slot empty (m_LODPick NO_LOD_PICK). No copies are built:
-    // the original's copy loop used *destSlot as its cursor, leaked the copies and left the
-    // slot empty as well.
-    //
-    // The base Inherit calls this after AssignRootMembers has given the recipient its own copy
-    // of the source list, so the copy is freed and the slot left empty. A list that is also
-    // the source (a companion that inherits from itself) is not freed.
+    // Free the list and leave the slot empty. A list that is also the source is kept, because it
+    // belongs to the source.
     // Retail: 0x00402500
     void CopyLODChain(LODNode** destSlot, LODNode* source)
     {

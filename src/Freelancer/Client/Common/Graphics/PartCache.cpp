@@ -1,7 +1,4 @@
-// Builds the part cache from wire and mesh data: merged CPU vertex and index buffers for an
-// engine instance hierarchy, the hidden-part marking, and the drawing of the result.
-//
-// The structures are declared in PartCache.h.
+// Builds the wireframe of an object from its wire or mesh data and draws it.
 //
 // Retail: freelancer.exe, Client\cmn\cached_wire.cpp (the part cache).
 
@@ -13,34 +10,29 @@
 #include "DACOM/DACOM.h"
 #include "DACOM/IIDs.h"
 #include "EngBase/EngBase.h"
-#include "Render/IRenderPipeline.h"  // IVertexBufferManager
+#include "Render/IRenderPipeline.h"
 #include "Render/IMesh.h"
 #include "Render/FvfSize.h"
 #include "RendComp/RendComp.h"
-#include "Render/Slots.h"          // Render::PipelineState
+#include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdint>
 #include <cstring>
 #include <set>
 
-// Types and helpers local to this file.
 namespace
 {
-    // The most merged indices a cached wireframe may have; Build gives up above it.
+    // The most indices of a whole wireframe.
     const int MAX_WIRE_INDICES = 16000;
 
-    // The vertex colour of a part built without a tag: opaque white.
     const unsigned OPAQUE_WHITE = 0xFFFFFFFF;
 
-    // A remap-table entry for a mesh vertex not yet placed.
     const unsigned short REMAP_UNUSED = 0xFFFF;
 
-    // BuildFromMesh's cutoff: an edge whose angle is at or below it, and every edge after it
-    // in its group, is left out.
+    // The first edge with this angle or a smaller one ends the edges that are drawn of its group.
     const double WIRE_EDGE_MIN_ANGLE = 0.1;
 
-    // Release the held interface, if any, and clear the slot.
     // Retail: 0x00526a20
     void ReleaseCom(IDAComponent** pp)
     {
@@ -52,8 +44,7 @@ namespace
         }
     }
 
-    // The holder PartCache::Build keeps its QueryInstance results in; its destructor releases
-    // them on every path.
+    // Releases the interface at the end of the scope.
     struct PartComHolder
     {
         IDAComponent* Ptr = nullptr;
@@ -67,10 +58,10 @@ namespace
         }
     };
 
-    // The VMeshData CRCs LogBadWire has reported.
+    // The CRCs of the VMeshData that LogBadWire has reported.
     std::set<unsigned> s_ReportedBadWires;
 
-    // Logs a wire whose indices do not fit its mesh, once per VMeshData CRC.
+    // Reports each VMeshData once.
     void LogBadWire(unsigned meshCRC, unsigned meshVertex, unsigned meshVertices,
                     unsigned remapCount)
     {
@@ -102,15 +93,13 @@ void PartCache::Clear()
     m_MergedIndices.clear();
 }
 
-// Append one vertex, transformed by xform, with the entry's tag.
 void PartCacheEntry::AddVertex(Vector const& source, Transform const& xform)
 {
     Vector const transformed = TransformPoint(xform, source);
     m_Vertices.push_back({transformed.x, transformed.y, transformed.z, m_Tag});
 }
 
-// A wire with no mesh or wire data is left empty; one whose indices do not fit its mesh is
-// logged and left empty.
+// The entry stays empty without mesh or wire data, or when the wire does not fit the mesh.
 // Retail: 0x00405fb0
 void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 {
@@ -131,7 +120,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     m_Vertices.reserve(remapCount);
     m_Indices.reserve(partHeader->Count);
 
-    // The compacted vertex of each mesh vertex counted from IBBias.
+    // The new index of each mesh vertex, counted from IBBias.
     unsigned short const headerVerts = meshHeader->Vertices;
     std::vector<unsigned short> remap(headerVerts, REMAP_UNUSED);
 
@@ -140,8 +129,6 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     unsigned short const ibBias = partHeader->IBBias;
     for (unsigned index = 0; index < partHeader->Count; ++index)
     {
-        // A wire whose index lies past the mesh's vertices, or that uses more vertices than its
-        // remap count, is left out of the wireframe.
         unsigned short const rawIndex = partIndices[index];
         unsigned const meshVertex = (unsigned)ibBias + (unsigned)rawIndex;
         bool const fits = meshVertex < headerVerts &&
@@ -162,8 +149,8 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     }
 }
 
-// Count accepted edge indices on the first pass. On the second, weld their vertices
-// and write the remapped index pairs.
+// Called twice: the first call counts the indices, the second one stores them and each used vertex
+// once.
 // Retail: 0x00406230
 unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform, unsigned indexCount)
 {
@@ -189,11 +176,9 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform, 
 
     for (unsigned groupIndex = 0; groupIndex < groupCount; ++groupIndex)
     {
-        // A negative select result skips the group (no close).
         if (mesh->OpenFaceGroup((int)groupIndex) < 0)
             continue;
 
-        // GR_NOT_FOUND closes and returns 0 at once.
         if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) ==
             GR_NOT_FOUND)
         {
@@ -209,7 +194,6 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform, 
         mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, &angleIndices);
         mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, &rawIndices);
 
-        // Two indices a pair. The first edge at or below the cutoff ends the group.
         for (unsigned pair = 0; pair < (rawIndices.Count >> 1); ++pair)
         {
             float angle;
@@ -240,15 +224,13 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform, 
             }
         }
 
-        // Closed after the pairs, including the weight break.
         mesh->CloseFaceGroup();
     }
 
     return acceptedIndices;
 }
 
-// Copy the geometry while the engine interfaces are held. Prefer the authored wireframe
-// and use mesh edges only when the instance has no wire interface.
+// The mesh edges are used only when the instance has no wire data.
 void PartCacheEntry::Build(InstanceIndex instance, unsigned tag)
 {
     m_Tag = tag;
@@ -268,7 +250,6 @@ void PartCacheEntry::Build(InstanceIndex instance, unsigned tag)
         BuildFromMeshEdges(static_cast<IMeshRead*>(mesh.Ptr), &transform);
 }
 
-// Count the accepted indices first so the fill pass can allocate the index buffer.
 // Retail: 0x00406200
 void PartCacheEntry::BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform)
 {
@@ -318,7 +299,6 @@ void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
     }
 }
 
-// From the second record on, a hidden record loses its active flag.
 // Retail: 0x004059d0
 void PartCache::ClearHiddenActive()
 {
@@ -330,7 +310,6 @@ void PartCache::ClearHiddenActive()
     }
 }
 
-// Returns whether any record matched.
 // Retail: 0x00405a00
 bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag)
 {
@@ -361,7 +340,8 @@ bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsig
     return foundFlag;
 }
 
-// Cache the hierarchy in the root's identity pose, then restore its original transform.
+// The parts are stored relative to the root, so the root gets the identity transform while they are
+// read.
 // Retail: 0x00405b10
 bool PartCache::Build(InstanceIndex instance, unsigned tag)
 {
@@ -379,7 +359,6 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     engine->SetInstanceMatrix(instance, &identity);
     engine->UpdateInstance(instance, 0, 0.0f);
 
-    // The root, then all descendants.
     m_Entries.emplace_back();
     m_Entries.back().Build(instance, tag);
     InstanceIndex child =
@@ -413,17 +392,16 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // {render state, value} pairs ended by state 0.
+    // Pairs of render state and value, ended by a 0.
     unsigned long const PART_DRAW_STATES_OFF[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                                 D3DRS_ALPHABLENDENABLE, 0, 0};
     unsigned long const PART_DRAW_COLOUR_VERTEX_ON[] = {D3DRS_COLORVERTEX, 1,
                                                      D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
                                                      0};
     unsigned long const PART_DRAW_COLOUR_VERTEX_OFF[] = {D3DRS_COLORVERTEX, 0, 0};
-    // {texture stage state, value} pairs for stage 0, ended by type 0.
+    // Pairs of texture stage state and value, ended by a 0.
     unsigned long const PART_DRAW_STAGE0[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
                                              D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                              D3DTSS_COLORARG2, D3DTA_CURRENT,
@@ -431,7 +409,6 @@ namespace
                                              D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                              D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    // PartCache::Draw's table loop: every pair set until the zero state.
     void PartDrawApplyStates(IRenderPipeline* pipeline, unsigned long const* table)
     {
         unsigned long state = table[0];
@@ -445,7 +422,6 @@ namespace
     }
 } // namespace
 
-// Merge active parts into a single line list, rebasing each part's indices as it is copied.
 // Retail: 0x00406510
 void PartCache::Draw(ICamera* camera, Transform const* xform)
 {
@@ -457,8 +433,6 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
         return;
     }
 
-    // Only the source-block fields below are ever written (the normal and texcoord streams stay
-    // unset).
     RpVertexSrcDesc source;
     source.Flags = RP_VERTEX_SRC_INTERLEAVED;
     source.Position.ByteSize = 3 * sizeof(float);
@@ -469,12 +443,11 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     source.Diffuse.IndexArray = nullptr;
     source.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     unsigned indexTotal = 0;
-    VertexMemoryLock lockOut; // vertex buffer, FVF, base vertex, memory
+    VertexMemoryLock lockOut;
     DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, m_TotalVertices, &lockOut);
 
     int const stride = (int)FvfStride(lockOut.Listing.Fvf);
 
-    // Every active part's indices rebased by the vertices already placed (a 16-bit add).
     unsigned vertexTotal = 0;
     for (PartCacheEntry const& entry : m_Entries)
     {
@@ -510,8 +483,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
         stage += 2;
     }
 
-    // Render::PIPELINE_STATE_VIEWSPACE_LIGHTS (seeded 1 before the query) picks one combined
-    // modelview or a separate world and view.
+    // A pipeline that does not answer gets one modelview.
     int combined = 1;
     DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &combined);
     if (combined != 0)
@@ -527,14 +499,13 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
         DALib::g_Pipeline->SetView(camera->GetViewTransform());
     }
 
-    // D3DPT_LINELIST over everything placed above.
     DALib::g_Pipeline->DrawIndexedPrimitiveVB(D3DPT_LINELIST, lockOut.Listing.VertexBuffer,
                                             (unsigned)lockOut.Listing.BaseVertex, vertexTotal,
                                             m_MergedIndices.data(), indexTotal, 0);
     PartDrawApplyStates(DALib::g_Pipeline, PART_DRAW_COLOUR_VERTEX_OFF);
 }
 
-// Clamp the root to its last level. Children allow one level beyond their last.
+// A child may get one level more than it has.
 // Retail: 0x00402580
 int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved)
 {
@@ -577,7 +548,6 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
         int childMax = 0;
         if (childCount > 0)
             childMax = childCount - 1;
-        // The child clamp is max index + 1, not max index.
         int childLOD = preferredLOD;
         if (preferredLOD > childMax + 1)
             childLOD = childMax + 1;
@@ -590,7 +560,6 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
     return largestMax;
 }
 
-// Restore each saved LOD, clamping it to the last level currently available.
 // Retail: 0x00402720
 void RestoreRendererLods(RendererLODMap const& saved)
 {

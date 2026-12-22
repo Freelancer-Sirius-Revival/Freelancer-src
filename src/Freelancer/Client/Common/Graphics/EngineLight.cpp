@@ -1,8 +1,4 @@
-// The client light object (CEngineLight): the D3D light setup and the [LightSource] reader,
-// curve-driven attenuation and colour, per-point sampling and the registered light list. The
-// game lights and the light animations are in GameLight.cpp.
-//
-// The class is described in EngineLight.h.
+// CEngineLight: the lights of the client and [LightSource].
 //
 // Retail: freelancer.exe, Client\cmn\EngineLight.cpp.
 
@@ -34,12 +30,10 @@
 #include <windows.h>
 #include "Common/ColorRGB.h"
 
-// Helpers local to this file.
 namespace
 {
-    // The pipeline's PIPELINE_STATE_VIEWSPACE_LIGHTS state, latched once on the first light.
-    // LIGHT_STATE_NOT_QUERIED means "not asked yet"; it is pre-set to 1 so a failed query
-    // leaves the "no hardware lights" answer.
+    // Whether the pipeline wants lights in view space (1). Set to 1 before the query, so that this
+    // is the answer when the query fails.
     const int LIGHT_STATE_NOT_QUERIED = -1;
     int s_PipelineLightState = LIGHT_STATE_NOT_QUERIED;
 
@@ -53,9 +47,7 @@ namespace
 
 } // namespace
 
-// The tail every setter shares: when the pipeline owns hardware lights and this one is
-// already registered (LIGHT_FLAG_REGISTERED), push the D3DLIGHT8 through UpdateLight.
-// Nothing else is tested.
+// Not needed in view space: ApplyNearby sets the light there for every object.
 void CEngineLight::PushLightUpdate()
 {
     if (s_PipelineLightState != 0 || (m_Flags & LIGHT_FLAG_REGISTERED) == 0)
@@ -65,8 +57,6 @@ void CEngineLight::PushLightUpdate()
 
 void CEngineLight::StoreType(int lightType, bool alsoD3DType)
 {
-    // Point, spot and directional also write the D3DLIGHT8 type; LIGHT_AMBIENT keeps itself;
-    // the rest collapse to LIGHT_NONE.
     switch (lightType)
     {
     case LIGHT_POINT:
@@ -87,35 +77,27 @@ void CEngineLight::StoreType(int lightType, bool alsoD3DType)
 
 namespace
 {
-    // Global intrusive list of registered lights (head/tail), linked through
-    // CEngineLight::m_RegListNext (next) / m_RegListPrev (prev). Insert via
-    // CEngineLight::LinkIntoRegisteredList.
+    // The lights that are applied now.
     CEngineLight* s_LightListHead = nullptr;
     CEngineLight* s_LightListTail = nullptr;
 
-    // The constant attenuation SetLight gives a non-directional light whose three attenuation
-    // terms are all zero or negative.
+    // For a light whose attenuation terms are all zero or negative.
     const float FALLBACK_CONSTANT_ATTENUATION = 0.1f;
 
-    // SetRadius's quadratic attenuation is this over the radius squared, so the light keeps
-    // 1 / 17 of its strength at the radius.
+    // Divided by the radius squared, this leaves 1/17 of the brightness at the radius.
     const float RADIUS_QUADRATIC_ATTENUATION = 16.0f;
 
-    // ApplyNearby's distance before ComputeDirection writes it.
     const float DISTANCE_UNKNOWN = -1.0f;
 
-    // The smallest sum of the three colour channels that leaves a light lit: one 8-bit step.
+    // One step of 1/255: a darker light is off.
     const float MIN_LIT_COLOR_SUM = 1.0f / 255.0f;
 
-    // The scale from a colour byte to [0, 1].
     const float COLOUR_BYTE_TO_UNIT_FLOAT = 1.0f / 255.0f;
 } // namespace
 
 void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorld)
 {
-    // ApplyNearby's soft arm (s_PipelineLightState != 0). Nothing is tested but the type; each
-    // arm fetches the view transform.
-    // Not directional -> the D3D position is the light position in camera space, z negated.
+    // The pipeline's Z axis has the opposite sign.
     if (m_Type != LIGHT_DIRECTIONAL)
     {
         Transform const* const view =
@@ -126,8 +108,6 @@ void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorl
         m_D3d.Position.z = -camSpace.z;
     }
 
-    // Not a point light -> the D3D direction is the world direction rotated into camera
-    // space, z negated.
     if (m_Type != LIGHT_POINT)
     {
         Transform const* const view =
@@ -141,8 +121,6 @@ void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorl
     DALib::g_Pipeline->SetLight(&m_D3d, reinterpret_cast<D3DLIGHT8 const*>(&m_D3d));
 }
 
-// Shared by the destructor and CEngineLight::Disable: unlink from the global light list and
-// disable the D3DLIGHT8 in the pipeline.
 void CEngineLight::UnlinkFromList()
 {
     CEngineLight* const next = m_RegListNext;
@@ -153,15 +131,13 @@ void CEngineLight::UnlinkFromList()
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 0);
 }
 
-// Remove the pipeline light after unlinking it from the current selection.
 void CEngineLight::DestructLightBody()
 {
     if ((m_Flags & LIGHT_FLAG_REGISTERED) != 0)
     {
-        if ((m_Flags & LIGHT_FLAG_LINKED) != 0) // linked into the global list
+        if ((m_Flags & LIGHT_FLAG_LINKED) != 0)
             UnlinkFromList();
 
-        // RemoveLight with hardware lights, else DestroyLight, both with the D3DLIGHT8.
         if (s_PipelineLightState == 0)
             DALib::g_Pipeline->RemoveLight(&m_D3d);
         else
@@ -172,13 +148,12 @@ void CEngineLight::DestructLightBody()
 // Retail: 0x00410ca0
 CEngineLight::CEngineLight(int lightType)
 {
-    // Only the fields below are written: the list links are left as they are.
+    // m_RegListNext and m_RegListPrev are set when the light is applied.
     MatrixSetIdentity(m_Orient);
     m_Position.z = 0.f;
     m_Position.y = 0.f;
     m_Position.x = 0.f;
     m_Flags = 0;
-    // Only m_Type: the D3DLIGHT8 is zeroed below.
     StoreType(lightType, false);
 
     QueryPipelineLightState();
@@ -194,7 +169,7 @@ CEngineLight::CEngineLight(int lightType)
     m_ColorCurvePeriod = 0.f;
 }
 
-// Keep the current transform. Only an unregistered light takes the source type.
+// The position and the direction stay. A light that is registered keeps its type.
 // Retail: 0x00411120
 void CEngineLight::SetLight(D3DLight8 const* source)
 {
@@ -202,7 +177,6 @@ void CEngineLight::SetLight(D3DLight8 const* source)
     m_Flags = (unsigned char)(was | LIGHT_FLAG_HAS_D3D);
     if ((was & LIGHT_FLAG_REGISTERED) == 0)
     {
-        // Not registered yet: the incoming type still gets to set both fields.
         m_Flags = (unsigned char)((was & ~LIGHT_FLAG_DYNAMIC) | LIGHT_FLAG_HAS_D3D);
         StoreType(source->Type, true);
     }
@@ -210,7 +184,6 @@ void CEngineLight::SetLight(D3DLight8 const* source)
     memcpy(m_D3d.Diffuse, source->Diffuse, sizeof(m_D3d.Diffuse));
     memcpy(m_D3d.Specular, source->Specular, sizeof(m_D3d.Specular));
     memcpy(m_D3d.Ambient, source->Ambient, sizeof(m_D3d.Ambient));
-    // Position / Direction are skipped — SetPosition and SetOrientation own them.
     m_D3d.Range = source->Range;
     m_D3d.Falloff = source->Falloff;
     m_D3d.Attenuation[0] = source->Attenuation[0];
@@ -219,10 +192,9 @@ void CEngineLight::SetLight(D3DLight8 const* source)
     m_D3d.Theta = source->Theta;
     m_D3d.Phi = source->Phi;
 
-    // Some Thorn spotlights have no falloff interval. On modern Direct3D the
-    // full-strength beam washes out the hangar and leaves sharp bands on faces.
-    // The inner angle of every spotlight is divided by the ratio of the lighting fix of
-    // Freelancer: HD Edition, so light fades towards the outer edge.
+    // Decomp-only: some lights of the Thorn scenes have no space between the inner and the outer
+    // cone, which gives hard edges. The inner angle is divided by the factor of Freelancer: HD
+    // Edition.
     constexpr float SPOT_INNER_ANGLE_DIVISOR = 1.75f;
     if (source->Type == LIGHT_SPOT && source->Theta <= source->Phi)
     {
@@ -235,15 +207,12 @@ void CEngineLight::SetLight(D3DLight8 const* source)
 
     if (m_D3d.Type != LIGHT_DIRECTIONAL)
     {
-        // Unordered does not warn.
         if (m_D3d.Phi > PI_FLOAT)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                   "invalid light detected: phi > pi");
             m_D3d.Phi = PI_FLOAT;
         }
-        // The warning fires when all three are <= 0 (ordered), not only when all three are
-        // exactly zero.
         if (m_D3d.Attenuation[0] <= 0.f && m_D3d.Attenuation[1] <= 0.f &&
             m_D3d.Attenuation[2] <= 0.f)
         {
@@ -261,7 +230,7 @@ void CEngineLight::SetPosition(Vector const* pos3)
 {
     m_Position = *pos3;
 
-    // A directional light has no position; everything else gets it with Z negated.
+    // The pipeline's Z axis has the opposite sign.
     if (m_Type != LIGHT_DIRECTIONAL)
     {
         m_D3d.Position.x = m_Position.x;
@@ -275,7 +244,6 @@ void CEngineLight::SetPosition(Vector const* pos3)
 // Retail: 0x00410f60
 void CEngineLight::SetOrientation(Matrix const* orient)
 {
-    // Anything but a point light also gets the D3D direction from ComputeDirection, z negated.
     m_Orient = *orient;
 
     if (m_Type != LIGHT_POINT)
@@ -290,11 +258,9 @@ void CEngineLight::SetOrientation(Matrix const* orient)
     PushLightUpdate();
 }
 
-// Register once. ApplyNearby decides when to link the enabled light into the list.
 // Retail: 0x00410dd0
 bool CEngineLight::Enable()
 {
-    // LIGHT_FLAG_ENABLED is set and returned (always true).
     unsigned char const was = m_Flags;
     if ((was & LIGHT_FLAG_REGISTERED) == 0)
     {
@@ -309,10 +275,9 @@ bool CEngineLight::Enable()
 CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
                                 Vector const* direction)
 {
-    // SetLight sets the type.
     CEngineLight* const light = new CEngineLight(LIGHT_NONE);
 
-    // A local copy; a point light has theta and phi forced to pi before SetLight sees them.
+    // Direct3D limits a cone, which a point light does not have.
     D3DLight8 local = *source;
     if (local.Type == LIGHT_POINT)
     {
@@ -323,19 +288,14 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
     light->SetLight(&local);
     light->SetPosition(&frame12->Pos);
 
-    // Direction turned by the frame's orientation (the 3x3 after the position), then
-    // LookMatrixYup on that vector.
     Vector dir = RotateVector(frame12->Orient, *direction);
     const Matrix look = LookMatrixYup(dir);
     light->SetOrientation(&look);
 
-    // The plain CEngineLight::Enable. This is not a CGameLight: it is never on the game light
-    // list and has none of its extra fields.
     light->Enable();
     return light;
 }
 
-// The two address computations of the Thorn light creation.
 D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props)
 {
     return &props->D3d;
@@ -352,12 +312,12 @@ void EngineLightDestroy(CEngineLight* light)
     delete light;
 }
 
-// Unlink the light but keep its pipeline registration for the next Enable.
+// The light stays known to the pipeline.
 // Retail: 0x00410e20
 void CEngineLight::Disable()
 {
     unsigned char const was = m_Flags;
-    m_Flags = (unsigned char)(was & ~LIGHT_FLAG_ENABLED); // clear "enabled"
+    m_Flags = (unsigned char)(was & ~LIGHT_FLAG_ENABLED);
     if ((was & LIGHT_FLAG_LINKED) != 0)
     {
         m_Flags = (unsigned char)(m_Flags & ~LIGHT_FLAG_LINKED);
@@ -374,7 +334,6 @@ void CEngineLight::PushUpdate()
 // Retail: 0x00410fe0
 void CEngineLight::SetTransform(Matrix const* orient, Vector const* pos3)
 {
-    // SetPosition's body, then SetOrientation's. Same order, same two pushes.
     SetPosition(pos3);
     SetOrientation(orient);
 }
@@ -382,7 +341,6 @@ void CEngineLight::SetTransform(Matrix const* orient, Vector const* pos3)
 // Retail: 0x004110c0
 void CEngineLight::SetType(int lightType, bool dynamic)
 {
-    // dynamic into LIGHT_FLAG_DYNAMIC, then the type switch.
     m_Flags = (unsigned char)((m_Flags & ~LIGHT_FLAG_DYNAMIC) |
                                               (dynamic ? LIGHT_FLAG_DYNAMIC : 0u));
     StoreType(lightType, true);
@@ -391,7 +349,7 @@ void CEngineLight::SetType(int lightType, bool dynamic)
 // Retail: 0x004112f0
 void CEngineLight::SetRangeRaw(float range)
 {
-    m_D3d.Range = range; // No push.
+    m_D3d.Range = range;
 }
 
 // Retail: 0x00411300
@@ -436,7 +394,6 @@ void CEngineLight::SetColorBytes(unsigned char const rgb[3])
 // Retail: 0x00411670
 void CEngineLight::SetConeAngle(float degreesFullAngle)
 {
-    // No PushLightUpdate call. Theta = Phi * 0.5 is exact either way.
     m_D3d.Falloff = 1.f;
     m_D3d.Phi = degreesFullAngle * DEGREES_TO_RADIANS_FLOAT;
     m_D3d.Theta = m_D3d.Phi * 0.5f;
@@ -445,7 +402,7 @@ void CEngineLight::SetConeAngle(float degreesFullAngle)
 // Retail: 0x00411d60
 void ScaleVec3(float* out, float const* v, float scalar)
 {
-    // out may alias v.
+    // out can be v.
     out[0] = scalar * v[0];
     out[1] = scalar * v[1];
     out[2] = scalar * v[2];
@@ -454,7 +411,6 @@ void ScaleVec3(float* out, float const* v, float scalar)
 // Retail: 0x00411c50
 void PackNibbleByte(unsigned int* out, int hi, unsigned int lo)
 {
-    // (lo & 0xf) | (hi << 4).
     unsigned int const shifted = (unsigned int)hi << 4;
     *out = ((shifted ^ lo) & 0xf) ^ shifted;
 }
@@ -462,8 +418,6 @@ void PackNibbleByte(unsigned int* out, int hi, unsigned int lo)
 // Retail: 0x00411bc0
 unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rgb3)
 {
-    // Each channel is truncated and clamped to [0, 0xFF], blue first, then green, then red;
-    // out4[i] comes from rgb3[i]. Alpha is 0xFF.
     int blue = (int)rgb3->b;
     if (blue < 0)
         blue = 0;
@@ -526,13 +480,11 @@ LightCurveName* LightCurveName::Init(char const* source)
     return this;
 }
 
-// Ambient lights use the attenuation graph for their ambient contribution.
 // Retail: 0x00411d90
 void CEngineLight::SetAttenCurve(char const* graphName)
 {
     if (m_Type == LIGHT_AMBIENT)
     {
-        // An ambient light takes the graph as its ambient curve instead.
         if (m_AmbientCurve != nullptr)
         {
             m_AmbientCurve->Release();
@@ -587,11 +539,10 @@ void CEngineLight::SetColorCurve(char const* graphName, float period)
     m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
 }
 
-// A recognised [LightSource] key counts as handled even if its graph is missing.
+// A key is handled even when its graph is missing.
 // Retail: 0x00411690
 bool CEngineLight::ReadValue(char const* name, char const* value)
 {
-    // Every recognised key returns true; ValueNum fields are read highest index first.
     if (_stricmp(name, "pos") == 0)
     {
         Vector pos;
@@ -621,7 +572,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         rgb.b = (float)ValueNum(value, 2);
         rgb.g = (float)ValueNum(value, 1);
         rgb.r = (float)ValueNum(value, 0);
-        // Through a clamped byte quad and back, so the colour is quantised to 1/255 steps.
+        // Rounds the colour down to steps of 1/255.
         unsigned char packed[4];
         EngineLightPackColorBytes(packed, &rgb);
         float color[3];
@@ -693,7 +644,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
 
     if (_stricmp(name, "atten_curve") == 0)
     {
-        // "atten_curve = graph[, type]": an optional light type first, then the graph.
+        // "atten_curve = graph[, type]"
         char const* const typeName = StringIndex(value, 1);
         if (typeName != nullptr && typeName[0] != '\0')
             SetType(EngineLightParseType(typeName), false);
@@ -726,7 +677,7 @@ bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
     return Dot(toPoint, toPoint) < reach * reach;
 }
 
-// Apply the repeating colour curve before the distance attenuation.
+// The colour over time, then the brightness over the distance.
 // Retail: 0x00410850
 bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
 {
@@ -737,7 +688,6 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     bool modified = false;
     if (m_ColorCurve != nullptr)
     {
-        // Range {wrap, 0, m_ColorCurvePeriod}.
         GraphRange period;
         period.Clamp = GRAPH_RANGE_WRAP;
         period.Min = 0.0f;
@@ -764,7 +714,6 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     return true;
 }
 
-// Point lights and curved spot or directional lights aim at the sample point when supplied.
 // Retail: 0x00411370
 Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, float* outDist)
 {
@@ -786,14 +735,12 @@ Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, floa
         }
     }
 
-    // Default: negate Orient column 2.
     outDir3->x = -m_Orient.e[0][2];
     outDir3->y = -m_Orient.e[1][2];
     outDir3->z = -m_Orient.e[2][2];
     return outDir3;
 }
 
-// Sample without changing the pipeline. Ambient lights add to the caller's running total.
 // Retail: 0x00410960
 bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3,
                           float* outColor3)
@@ -808,7 +755,6 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3
     outDir3[1] = result->y;
     outDir3[2] = result->z;
 
-    // The return value is not read.
     GetEffectiveColor(dist, outColor3);
 
     if (m_Type != LIGHT_AMBIENT)
@@ -844,7 +790,6 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB)
 
 void CEngineLight::LinkIntoRegisteredList()
 {
-    // ApplyNearby's list-insert arm: append at tail.
     CEngineLight* const oldTail = s_LightListTail;
     if (oldTail != nullptr)
         oldTail->m_RegListNext = this;
@@ -857,11 +802,9 @@ void CEngineLight::LinkIntoRegisteredList()
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 1);
 }
 
-// Update the light for one object and keep it linked only while lit.
 // Retail: 0x004104e0
 bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* outAmbient)
 {
-    // No argument is tested.
     bool lit = false;
     Vector dir = {};
     if ((m_Flags & LIGHT_FLAG_ENABLED) != 0)
@@ -888,7 +831,6 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
                 PushUpdate();
             }
 
-            // GetEffectiveColor always writes the colour; a modified one becomes the diffuse.
             float color[3];
             bool const colorMod = GetEffectiveColor(dist, color);
             if (colorMod)
@@ -900,8 +842,6 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
                 PushLightUpdate();
             }
 
-            // An ambient light adds its colour, scaled by its ambient curve at dist when it has
-            // one, to the accumulator.
             if (m_Type == LIGHT_AMBIENT)
             {
                 float scale = 1.0f;
@@ -921,12 +861,10 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
             lit = color[0] + color[1] + color[2] >= MIN_LIT_COLOR_SUM;
         }
 
-        // s_PipelineLightState as it is (no query here) -- non-zero goes soft.
         if (s_PipelineLightState != 0)
             SoftCameraRewriteLight(camera, &dir);
     }
 
-    // LIGHT_FLAG_LINKED follows lit.
     unsigned char const oldFlags = m_Flags;
     bool const wasLinked = (oldFlags & LIGHT_FLAG_LINKED) != 0;
     if (wasLinked == lit)
@@ -958,13 +896,10 @@ void CEngineLight::ClearRegisteredList()
     s_LightListTail = nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // Alpha 0xff in a packed A8R8G8B8 colour.
     const unsigned OPAQUE_ALPHA = 0xff000000u;
 
-    // Clamp an int to [0, 0xff].
     // Retail: 0x004104c0
     int ClampColorByte(int value)
     {
@@ -975,8 +910,8 @@ namespace
         return value;
     }
 
-    // [Lighting] room_ambient_scale of decomp_extended.ini, and the byte scale
-    // EngineLightApplyList converts the ambient with: 255 times the factor.
+    // [Lighting] room_ambient_scale of decomp_extended.ini; s_AmbientByteScale is 255 times the
+    // factor.
     double s_RoomAmbientScale = 1.0;
     double s_AmbientByteScale = 255.0;
 
@@ -985,11 +920,9 @@ namespace
         s_AmbientByteScale = 255.0 * s_RoomAmbientScale;
     }
 
-    // [Lighting] ambient_tint: EngineLightSetAmbientRGBBytes scales each channel of the
-    // ambient it sets by the tint's channel / 255. Bytes R, G, B, A.
+    // [Lighting] ambient_tint: R, G, B, A. 255 leaves a channel as it is.
     unsigned char s_AmbientTint[4] = {0xff, 0xff, 0xff, 0xff};
 
-    // value * tint / 255, truncated; a tint of 255 keeps the value.
     unsigned TintChannel(unsigned char value, unsigned char tint)
     {
         return (unsigned)value * (unsigned)tint / 0xff;
@@ -1013,7 +946,6 @@ namespace
     DecompExtended::Registration s_LightingKeysRegistration(LIGHTING_KEYS, UpdateAmbientByteScale);
 } // namespace
 
-// Replace the previous selection and add ambient contributions to the current room light.
 // Retail: 0x004102c0
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
                           float const* pos3)
@@ -1037,7 +969,6 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
     for (unsigned index = 0; index < count; ++index)
         lights[index]->ApplyNearby(camera, pos3, &ambient);
 
-    // Each float * 255.0 (times [Lighting] room_ambient_scale) in double, truncated and clamped.
     int const r = ClampColorByte((int)(ambient.r * s_AmbientByteScale));
     int const g = ClampColorByte((int)(ambient.g * s_AmbientByteScale));
     int const b = ClampColorByte((int)(ambient.b * s_AmbientByteScale));

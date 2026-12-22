@@ -1,23 +1,21 @@
-// The texture-shape library: named sub-rectangles of a texture (the UV rect plus a centred
-// scale and offset) that the FX and UI code multiplies into its quads.
+// Texture shapes: named rectangles of a texture, read from ini files, that the interface and the
+// effects draw.
 //
 // Retail: freelancer.exe, Client\cmn\ShapeDB.cpp and Client\cmn\ShapeDB.h.
 
 #pragma once
 
-// Shapes are kept in ShapeDB objects -- a std::map<FixedString<24>, shape> compared with
-// _stricmp, plus a last-found cache -- and there are several of them, each filled by
-// ShapeDB::Load from its own INI:
+// There is one ShapeDB for each use, filled by ShapeDB::Load:
 //
 //   g_MouseShapeDB         mouse.ini
 //   g_HUDShapeDB           [HUD] shapes =
 //   g_EffectShapeDB        every [Data] effect_shapes =
 //   g_StarSphereShapeDB    solar\StarArch.ini
 //   g_UIShapeDB            Interface\UI\UITextures.ini
-//   (held elsewhere)       the system's [TexturePanels], Interface\ButtonTextures.ini
-//   per object             nebula, TexturePanels, asteroid field, nav map
+//   held by their users    [TexturePanels] of a system, Interface\ButtonTextures.ini, nebulae,
+//                          asteroid fields, the navigation map
 //
-// The INI understands two section types:
+// The sections of the ini file:
 //
 //   [Texture]                       [Shape]
 //   file        = fx\efx.txm        name       = <shape>
@@ -27,7 +25,7 @@
 //   tex_shape   = <texture+shape>
 //   dim         = x,y,w,h
 //
-// The corners upper_left, lower_right and the values of dim after the fourth have no effect.
+// The values upper_left and lower_right, and values of dim after the fourth, have no effect.
 
 #include "Common/FixedString.h"
 
@@ -38,51 +36,48 @@ class INIReader;
 struct IFileSystem;
 struct RpTextureHandle;
 
-// A texture reference: the ITextureLibrary2 record FindTextureByCRC hands out plus an
-// alpha-probe cache. The copy constructor takes a reference; there is no assignment.
+// A counted reference to a texture record of ITextureLibrary2.
 struct TextureRef
 {
-    // AlphaCache before the first alpha probe.
+    // AlphaCache before the texture was tested for alpha.
     static const int ALPHA_UNPROBED = -1;
 
-    void* Texture; // ITextureLibrary2 texture record (FindTextureByCRC's out value)
-    int AlphaCache;   // alpha-probe cache (ALPHA_UNPROBED; 0/1 = has-alpha)
+    void* Texture;
+    int AlphaCache;   // ALPHA_UNPROBED, 0 or 1 (has alpha)
 
     TextureRef();
     TextureRef(TextureRef const& other);
     ~TextureRef();
     TextureRef& operator=(TextureRef const& other) = delete;
 
-    // Release the current record, then look name up through FindTextureByCRC with its CRC32;
-    // FDUMP an error when it is not defined. Returns whether a record is now held.
+    // Releases the current texture and finds name. Logs an error and returns false when it does not
+    // exist.
     bool Load(char const* name);
 
-    // Swap the record a reference holds: release the old one, store the new one and
-    // take a reference on it (CreatePlaybackGroup).
+    // Takes a reference to texture and releases the current one.
     void SetTexture(void* texture);
 
-    // DALib::g_TextureLib->GetTextureFrame(Texture, frame, &out); returns out.Handle, the GPU
-    // handle, or null when no record is held.
+    // The texture of one animation frame; null without a texture.
     RpTextureHandle* GetGPUHandle(int frame = 0) const;
 };
 
-// The shape record: the texture reference, then what SetRect stores. Its copy is TextureRef's
-// copy plus a member-wise copy of the rest.
+// A rectangle of a texture.
 struct TexShape : TextureRef
 {
     float u0;
     float v0;
     float u1;
     float v1;
-    int PixelW;    // (int)w
-    int PixelH;    // (int)h
+    int PixelW;
+    int PixelH;
 
-    // Recompute the UV rect from a pixel (or normalised) rect.
+    // In pixels, or in 0..1 when both values of a pair are at most 1. A width or height of 0
+    // selects the whole texture size.
     void SetRect(float x, float y, float w, float h);
     void SetFullRect();
 };
 
-// The map comparator: _stricmp on the key text.
+// Ignores case.
 struct ShapeKeyLess
 {
     bool operator()(FixedString<24> const& a, FixedString<24> const& b) const;
@@ -97,48 +92,40 @@ public:
     ShapeDB(ShapeDB const& other) = delete;
     ShapeDB& operator=(ShapeDB const& other) = delete;
 
-    // Loads one shapes INI (resolved against baseDir when it is given) and returns the number
-    // of shapes the DB now holds.
+    // Reads a shapes ini file, relative to baseDir when it is given. Returns the number of shapes
+    // in the database.
     int Load(char const* path, IFileSystem* baseDir);
 
-    // Release every shape's record, empty the map, reset the last-found cache.
     void Clear();
 
-    // The shape under key, inserted with a null record when it is missing. Does not touch the
-    // last-found cache.
+    // A new shape has no texture.
     TexShape* FindOrCreate(FixedString<24> const& key);
 
-    // Cache the last match. Log a warning and return null for a missing shape.
+    // Returns null and logs a warning for an unknown name.
     TexShape* Find(char const* name);
 
-    // The number of shapes in the map.
     unsigned Count() const;
 
 private:
     struct LoadState;
 
-    // The two section readers of Load: the values of one [Texture] or [Shape] section, read up
-    // to the next header.
     void ReadTextureSection(INIReader& reader, LoadState& state);
     void ReadShapeSection(INIReader& reader, LoadState& state);
 
     ShapeMap m_Shapes;
-    // Null means "no cache".
+    // The last shape that Find returned, or null.
     ShapeMap::value_type* m_LastFound;
 };
 
-// The global ShapeDB instances (see the table at the top).
 extern ShapeDB g_MouseShapeDB;
 extern ShapeDB g_HUDShapeDB;
 extern ShapeDB g_EffectShapeDB;
 extern ShapeDB g_StarSphereShapeDB;
 extern ShapeDB g_UIShapeDB;
 
-// Queue a `[Data] effect_shapes =` path (Common StringAlloc'd) for the drain.
+// Remembers a [Data] effect_shapes = file for WarmUpEffectShapes.
 void AddEffectShapesFile(char const* path);
-// Empty that queue (WinMain teardown), strings not freed.
 void ClearEffectShapesFiles();
-// Load every queued file into g_EffectShapeDB, then create the FLFX mesh factory
-// (g_FLFXMeshFactory, FLFXMesh.h) and hand it to IFxRuntime::BindMeshFactory. Returns the last
-// Load result.
+// Loads the remembered files into g_EffectShapeDB and creates the mesh factory of the effect
+// runtime. Returns the result of the last ShapeDB::Load.
 int WarmUpEffectShapes();

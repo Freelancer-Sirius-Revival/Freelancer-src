@@ -1,5 +1,4 @@
-// Loader for the rich text fonts and styles (rich_fonts.ini). The plain fonts.ini loader is
-// LoadFonts in FontImp.h; the fonts it builds are found by nickname with FindMenuFontImp.
+// The fonts and styles of rich text (rich_fonts.ini). LoadFonts in FontImp.h reads the plain fonts.
 //
 // Retail: freelancer.exe, the rich_fonts.ini loader.
 
@@ -7,7 +6,6 @@
 
 struct IFileSystem;
 
-// Called at startup with DALib::g_DataFileSystem. [TrueType] "font" lines go to COMMON SetStandardFont,
-// each [Style] becomes a RenderDisplayList handed to StyleCollection::SetStyle under the CRC-16
-// of its "name".
+// "font" of [TrueType] sets a standard font; each [Style] is registered under the CRC-16 of its
+// "name".
 void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys);

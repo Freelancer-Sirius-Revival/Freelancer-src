@@ -1,7 +1,4 @@
-// Loader and registries of the effect archetypes: the VisEffect, beam and Effect sections of
-// the effects ini files, with lookup by nickname and by effect type.
-//
-// The structures are declared in VisEffectArch.h.
+// Reads the effect archetypes from the effects ini files and finds them by nickname.
 //
 // Retail: freelancer.exe, Client\cmn\VisEffectArch.cpp, EffectArch.cpp and ALELib.cpp.
 
@@ -25,35 +22,27 @@
 #include <stdio.h>
 #include <string.h>
 
-// Defined below; used by BeamArchFindOrInsert / LoadEffectSection.
 BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname);
 VisEffectArch* FindVisEffectByNickname(char const* nickname);
 EffectArch* FindEffectArch(unsigned const* nicknameID);
 
-// Types and helpers local to this file.
 namespace
 {
     const float BRIGHT_MIN = 0.01f;
     const float BRIGHT_MAX = 1.0f;
 
-    // The characters Match5 compares, the terminator of a four-letter word included.
+    // The four letters and the terminator.
     const int MATCH_LENGTH = 5;
 
-    // ALELibRelease's answer for no handle or an unknown one.
     const int ALE_RELEASE_UNKNOWN = -1;
 
-    // The handle the first .ale file gets.
     const int ALE_FIRST_HANDLE = 1;
 
-    // The EffectArch registry, keyed by the nickname's CreateID (unsigned compare), holding
-    // operator-new'd EffectArchs.
+    // By nickname id. The map owns the archetypes.
     std::map<unsigned, EffectArch*> s_EffectArchs;
 
-    // Set by VisEffectBindFXRuntime once the FX runtime is bound, cleared by
-    // VisEffectUnbindFXRuntime.
     bool s_FXRuntimeBound = false;
 
-    // The nickname id as IDString::GetString formats it.
     char const* EffectArchNickname(EffectArch const* arch)
     {
         IDString name;
@@ -61,7 +50,6 @@ namespace
         return name.GetString();
     }
 
-    // Client\cmn\ALELib.cpp. The map is ordered by stricmp; its value is { use count, handle }.
     struct ALENameLess
     {
         bool operator()(std::string const& a, std::string const& b) const
@@ -79,15 +67,12 @@ namespace
     std::map<std::string, ALELibEntry, ALENameLess> s_ALELib;
     int s_ALELibNextHandle = ALE_FIRST_HANDLE;
 
-    // The VisEffect map, keyed by the nickname text under stricmp: two keys are one entry exactly
-    // when their texts are stricmp-equal.
-    // Teardown order: s_ALELib (above in this file) and the material cache
-    // (MaterialLib.cpp, linked before this file -- see the note in Freelancer.vcxproj) are
-    // built first, so both outlive this map, whose ~VisEffectArch releases through them.
+    // By nickname, without regard to case. ~VisEffectArch uses s_ALELib and the material cache, so
+    // both must be constructed before this map: s_ALELib is defined above, and MaterialLib.cpp is
+    // linked before this file (see the note in Freelancer.vcxproj).
     std::map<std::string, VisEffectArch, ALENameLess> s_VisEffects;
 
-    // The BeamSpear / BeamBolt map, the same shape: keyed by the nickname text under stricmp, a
-    // new value starting from BeamEffectArch::InitDefaults.
+    // By nickname, without regard to case.
     std::map<std::string, BeamEffectArch, ALENameLess> s_BeamArches;
 
     void CopyZ(char* dest, int destChars, char const* src)
@@ -103,7 +88,7 @@ namespace
         dest[destChars - 1] = '\0';
     }
 
-    // A 5-char strncmp (counts down including NUL for short words).
+    // Compares at most five characters.
     bool Match5(char const* value, char const* literal)
     {
         if (value == nullptr || literal == nullptr)
@@ -127,8 +112,7 @@ namespace
     // Retail: 0x0042ed30
     BeamEffectArch* BeamArchFindOrInsert(char const* nickname)
     {
-        // The map's operator[] with InitDefaults defaults. An existing entry is returned
-        // untouched.
+        // An existing entry keeps its values.
         std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
             s_BeamArches.find(std::string(nickname));
         if (found != s_BeamArches.end())
@@ -141,8 +125,7 @@ namespace
         return &inserted.first->second;
     }
 
-    // One [BeamSpear] / [BeamBolt] section; both headers reach it from one call in
-    // EffectArchLoadINI. Returns whether an arch was selected.
+    // Returns false when the section has no nickname.
     // Retail: 0x0042e850
     bool LoadBeamSection(INIReader* reader)
     {
@@ -155,7 +138,6 @@ namespace
                 char* const nick = StringAlloc(reader->GetValueString(), false);
                 current = BeamArchFindOrInsert(nick);
                 current->Nickname = nick;
-                // Any other header leaves SegmentMode as it was.
                 if (reader->IsHeader("BeamSpear"))
                     current->SegmentMode = BeamEffectArch::SEGMENT_SPEAR;
                 else if (reader->IsHeader("BeamBolt"))
@@ -172,14 +154,12 @@ namespace
         return current != nullptr;
     }
 
-    // Formats a missing-reference message into a 0x2000-byte scratch buffer.
     void FormatEffectArchMiss(char const* format, char const* a, char const* b)
     {
         char buffer[0x2000];
         _snprintf(buffer, sizeof(buffer), format, a, b);
     }
 
-    // EffectArchLoadINI's [Effect] branch.
     void LoadEffectSection(INIReader* reader, bool reload)
     {
         EffectArch* const arch = new EffectArch;
@@ -206,8 +186,6 @@ namespace
         delete arch;
     }
 
-    // Once (s_FXRuntimeBound), with an FX runtime: BindUnknown and BindAlchemy get
-    // DALib::g_Alchemy, BindEffectLibrary gets DALib::g_FxEffectLibrary.
     // Retail: 0x0042e290
     void VisEffectBindFXRuntime()
     {
@@ -221,8 +199,6 @@ namespace
         DALib::g_FxRuntime->BindEffectLibrary(DALib::g_FxEffectLibrary);
     }
 
-    // DALib::g_Alchemy->ClearNodeLibrary and DALib::g_FxEffectLibrary->ClearEffects, each
-    // when present; the bind latch drops.
     // Retail: 0x0042e2f0
     void VisEffectUnbindFXRuntime()
     {
@@ -233,9 +209,7 @@ namespace
         s_FXRuntimeBound = false;
     }
 
-    // One [VisEffect] section: "nickname" selects the entry (find-or-insert in s_VisEffects);
-    // every other key goes to the selected entry, and keys before the first nickname are
-    // dropped. Returns whether an entry was selected.
+    // Values before the nickname are ignored. Returns false when the section has no nickname.
     // Retail: 0x0042dc40
     bool VisEffectLoadSection(INIReader* reader)
     {
@@ -246,14 +220,12 @@ namespace
         {
             if (reader->IsValue("nickname"))
             {
-                // Find or insert; the nickname is stored either way.
                 char const* const nick = StringAlloc(reader->GetValueString(), false);
                 entry = &s_VisEffects[std::string(nick)];
                 entry->Nickname = nick;
             }
             else if (entry != nullptr)
             {
-                // The first matching key wins.
                 if (reader->IsValue("effect_crc"))
                 {
                     entry->EffectCRC = (unsigned long)reader->GetValueInt(0);
@@ -264,8 +236,6 @@ namespace
                 }
                 else if (reader->IsValue("alchemy"))
                 {
-                    // At most MAX_PATH-1 characters are copied; a longer path cannot be opened
-                    // anyway.
                     CopyZ(entry->AlchemyPath, MAX_PATH, reader->GetValueString());
                 }
                 else if (reader->IsValue("textures"))
@@ -296,13 +266,11 @@ unsigned EffectArch::FlagsDword() const
            ((unsigned)FlagsHigh[2] << 24);
 }
 
-// Count only new [Effect] entries. Reloading an existing nickname leaves the count unchanged.
 // Retail: 0x0040eac0
 int EffectArchLoadINI(char const* path, bool reload)
 {
     VisEffectBindFXRuntime();
 
-    // The answer is the growth of s_EffectArchs.
     size_t const oldCount = s_EffectArchs.size();
 
     INIReader reader;
@@ -328,7 +296,6 @@ int EffectArchLoadINI(char const* path, bool reload)
             }
             else if (reader.IsHeader("BeamSpear") || reader.IsHeader("BeamBolt"))
             {
-                // LoadBeamSection reads the kind from the header itself.
                 LoadBeamSection(&reader);
             }
         } while (reader.ReadHeader());
@@ -380,8 +347,6 @@ EffectArch::~EffectArch()
     }
 }
 
-// One INI value into an open [Effect] arch; true for every key it knows (a failed lookup
-// included), false otherwise.
 // Retail: 0x0040e300
 bool EffectArch::ParseValue(INIReader* reader)
 {
@@ -392,7 +357,6 @@ bool EffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("effect_type"))
     {
-        // EffectTypeIndexFromName into EffectType; EFFECT_TYPE_COUNT (unknown) logs an error.
         int const typeIndex = EffectTypeIndexFromName(reader->GetValueString());
         EffectType = typeIndex;
         if (typeIndex == EFFECT_TYPE_COUNT)
@@ -401,7 +365,6 @@ bool EffectArch::ParseValue(INIReader* reader)
                   "unknown effect type");
             return true;
         }
-        // No info -> an error naming the index.
         EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
         if (info == nullptr)
         {
@@ -410,14 +373,12 @@ bool EffectArch::ParseValue(INIReader* reader)
                   __FILE__, __LINE__, EffectType);
             return true;
         }
-        // An unordered run_time clears the bit.
         if (info->RunTime < 0.0f)
             Flags = (unsigned char)(Flags | EFFECT_ARCH_FLAG_LOOPING);
         else
             Flags = (unsigned char)(Flags & ~EFFECT_ARCH_FLAG_LOOPING);
         return true;
     }
-    // A hit also copies the VisEffect's nickname into VisEffectName.
     if (reader->IsValue("vis_effect"))
     {
         char const* const name = StringAlloc(reader->GetValueString(), false);
@@ -431,7 +392,6 @@ bool EffectArch::ParseValue(INIReader* reader)
         }
         return true;
     }
-    // A miss reports the same [VisEffect] text.
     if (reader->IsValue("vis_generic"))
     {
         char const* const name = StringAlloc(reader->GetValueString(), false);
@@ -468,7 +428,6 @@ bool EffectArch::ParseValue(INIReader* reader)
         }
         return true;
     }
-    // At most 0x1f characters.
     if (reader->IsValue("lgt_effect"))
     {
         char const* const name = reader->GetValueString();
@@ -504,19 +463,16 @@ bool EffectArch::ParseValue(INIReader* reader)
     if (!reader->IsValue("lgt_color"))
         return false;
 
-    // Three floats truncated to integers; only the low bytes are kept.
     LgtColorR = (unsigned char)(long)reader->GetValueFloat(0);
     LgtColorG = (unsigned char)(long)reader->GetValueFloat(1);
     LgtColorB = (unsigned char)(long)reader->GetValueFloat(2);
     return true;
 }
 
-// Reload the primary visual, sound, light and flags. Keep the effect type, generic visual
-// and beam from the original definition.
+// The effect type, vis_generic and vis_beam keep the first definition.
 // Retail: 0x0040e6e0
 void EffectArch::Merge(EffectArch const* incoming)
 {
-    // The new VisEffect is named by its ale name, "NULL" without one.
     if (incoming->VisEffect != VisEffect)
     {
         char const* const newName =
@@ -527,7 +483,6 @@ void EffectArch::Merge(EffectArch const* incoming)
         VisEffectName = incoming->VisEffectName;
     }
 
-    // The pointer is copied; nothing is acquired.
     if (incoming->SndEffect != SndEffect)
     {
         char const* const newName =
@@ -539,7 +494,6 @@ void EffectArch::Merge(EffectArch const* incoming)
         SndEffect = incoming->SndEffect;
     }
 
-    // The old light name is printed where the other messages print the arch nickname.
     if (strcmp(LgtEffect, incoming->LgtEffect) != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'lgt_effect.name' changed to %s.",
@@ -552,7 +506,6 @@ void EffectArch::Merge(EffectArch const* incoming)
         LgtEffectLen = (unsigned)len;
     }
 
-    // An unordered pair counts as changed.
     if (incoming->LgtRangeScale != LgtRangeScale)
     {
         g_Fdump(FDUMP_WARNING,
@@ -606,14 +559,12 @@ void EffectArchShutdown()
         delete entry.second;
     s_EffectArchs.clear();
 
-    // Then the FX runtime is unbound.
     VisEffectUnbindFXRuntime();
 }
 
 // Retail: 0x0042dd20
 VisEffectArch* FindVisEffectByNickname(char const* nickname)
 {
-    // nickname must not be null (an empty text is a valid key).
     std::map<std::string, VisEffectArch, ALENameLess>::iterator found =
         s_VisEffects.find(std::string(nickname));
     if (found == s_VisEffects.end())
@@ -621,7 +572,6 @@ VisEffectArch* FindVisEffectByNickname(char const* nickname)
     return &found->second;
 }
 
-// Default TrailAppearance / BeamEffectArch (all 1.0f).
 // Retail: 0x0042e430
 void BeamEffectArch::InitDefaults()
 {
@@ -629,7 +579,7 @@ void BeamEffectArch::InitDefaults()
     SegmentMode = SEGMENT_SPEAR;
     UVModeV = HEAD_TEXTURE_STAR;
     UVModeU = TRAIL_TEXTURE_WIDE;
-    // Every float from ColorCore to the end.
+    // All values from ColorCore to the end are floats.
     int const floatCount =
         (int)((sizeof(BeamEffectArch) - offsetof(BeamEffectArch, ColorCore)) / sizeof(float));
     float* f = &ColorCore.r;
@@ -637,7 +587,7 @@ void BeamEffectArch::InitDefaults()
         f[index] = 1.0f;
 }
 
-// Clamp lengths vs core_width and brightness to [0.01, 1].
+// The lengths are at least the core width, the brightness is in 0.01..1.
 // Retail: 0x0042e920
 void BeamEffectArch::Clamp()
 {
@@ -676,7 +626,6 @@ void BeamEffectArch::Clamp()
     }
 }
 
-// One INI value into an open BeamSpear/Bolt arch.
 // Retail: 0x0042e4a0
 bool BeamEffectArch::ParseValue(INIReader* reader)
 {
@@ -757,7 +706,7 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("head_texture"))
     {
-        // ball, else star (5-char compare).
+        // Anything other than ball is star.
         char const* value = reader->GetValueString();
         if (!Match5(value, "star") && Match5(value, "ball"))
             UVModeV = HEAD_TEXTURE_BALL;
@@ -768,7 +717,7 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     if (!reader->IsValue("trail_texture"))
         return false;
 
-    // thin, else wide.
+    // Anything other than thin is wide.
     char const* value = reader->GetValueString();
     if (!Match5(value, "wide") && Match5(value, "thin"))
         UVModeU = TRAIL_TEXTURE_THIN;
@@ -780,7 +729,6 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
 // Retail: 0x0042e9e0
 BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname)
 {
-    // nickname must not be null.
     std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
         s_BeamArches.find(std::string(nickname));
     if (found == s_BeamArches.end())
@@ -791,7 +739,6 @@ BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname)
 // Retail: 0x0040f080
 EffectArch* FindEffectArch(unsigned const* nicknameID)
 {
-    // lower_bound, unsigned key compare.
     std::map<unsigned, EffectArch*>::iterator const found = s_EffectArchs.lower_bound(*nicknameID);
     if (found == s_EffectArchs.end() || *nicknameID < found->first)
         return nullptr;
@@ -801,7 +748,6 @@ EffectArch* FindEffectArch(unsigned const* nicknameID)
 // Retail: 0x0040e960
 void EffectArch::AddRef(unsigned /*param1*/)
 {
-    // The VisEffect AddRef's result is not read.
     if (VisEffect != nullptr)
         VisEffect->AddRef();
     if (SndEffect != nullptr)
@@ -819,10 +765,7 @@ void EffectArch::Release()
     --RefCount;
 }
 
-// Resolve one material-cache entry per texture name, in order.
-// A name that does not resolve is reported and erased from the name list (the iterator
-// stays put); a resolved one is appended to TextureSlots. Returns the last iteration's
-// outcome, false for an empty list.
+// A texture file that cannot be loaded is removed from the list.
 // Retail: 0x0042e1d0
 bool VisEffectArch::LoadTextures()
 {
@@ -841,7 +784,6 @@ bool VisEffectArch::LoadTextures()
         }
         else
         {
-            // The "%s" before the name is the literal "temp".
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: [VisEffect] %s: Failed to load texture library: %s.  "
                   "Removing from txm list.",
@@ -853,7 +795,6 @@ bool VisEffectArch::LoadTextures()
     return ok;
 }
 
-// Archetype::ReleaseMaterialEntrySlot on every slot.
 void VisEffectArch::ReleaseTextures()
 {
     for (Archetype::CliMaterialEntry*& slot : TextureSlots)
@@ -864,7 +805,6 @@ void VisEffectArch::ReleaseTextures()
 // Retail: 0x0042edb0
 VisEffectArch::~VisEffectArch()
 {
-    // Only a VisEffect still referenced gives anything back.
     if (RefCount > 0)
     {
         ReleaseTextures();
@@ -873,11 +813,9 @@ VisEffectArch::~VisEffectArch()
     }
 }
 
-// Every call adds a reference. Only a successful first load returns true.
 // Retail: 0x0042e080
 bool VisEffectArch::AddRef()
 {
-    // A live reference only counts up (and answers false).
     bool loaded = false;
     if (RefCount > 0)
     {
@@ -888,11 +826,10 @@ bool VisEffectArch::AddRef()
     if (TextureSlots.size() != Textures.size())
     {
         ReleaseTextures();
-        // Its answer is not read.
         LoadTextures();
     }
 
-    // An empty ale name is an error; the count still goes up.
+    // The use still counts.
     if (AlchemyPath[0] == '\0')
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
@@ -922,7 +859,7 @@ bool VisEffectArch::Release()
     return true;
 }
 
-// Reuse a known handle even at zero references. A new handle requires the file to open.
+// A file that was loaded before is not loaded again, even when nothing uses it now.
 // Retail: 0x00401160
 int ALELibLoad(char const* aleName)
 {
@@ -943,7 +880,6 @@ int ALELibLoad(char const* aleName)
     if (DALib::g_Alchemy == nullptr)
         return handle;
 
-    // The DALib::OpenData-shaped FileSystem desc.
     FileSystemDesc desc;
     desc.Init(aleName, "FileSystem");
 
@@ -952,7 +888,6 @@ int ALELibLoad(char const* aleName)
             ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
     {
         IFileSystem* const filesys = fsOut;
-        // Neither result is read.
         DALib::g_Alchemy->LoadNodeLibrary(filesys);
         DALib::g_FxEffectLibrary->LoadALE(filesys);
 
@@ -974,14 +909,12 @@ int ALELibLoad(char const* aleName)
     return handle;
 }
 
-// Keep the library registered at zero references so later loads can reuse it.
 // Retail: 0x00401300
 int ALELibRelease(int handle)
 {
     if (handle == ALE_NO_HANDLE)
         return ALE_RELEASE_UNKNOWN;
 
-    // Linear walk for the entry holding Handle.
     std::map<std::string, ALELibEntry, ALENameLess>::iterator it = s_ALELib.begin();
     while (it != s_ALELib.end())
     {
@@ -992,7 +925,6 @@ int ALELibRelease(int handle)
     if (it == s_ALELib.end())
         return ALE_RELEASE_UNKNOWN;
 
-    // Nothing is unloaded.
     it->second.RefCount -= 1;
     int const count = it->second.RefCount;
     if (count < 0)
@@ -1003,7 +935,7 @@ int ALELibRelease(int handle)
     return count;
 }
 
-// Report each library still in use and clear the registry without resetting the handle counter.
+// The handle counter goes on, so old handles stay unknown.
 // Retail: 0x00401380
 int ALELibShutdown()
 {
@@ -1019,7 +951,6 @@ int ALELibShutdown()
         ++dangling;
     }
 
-    // The handle counter s_ALELibNextHandle is left alone.
     s_ALELib.clear();
     return dangling;
 }

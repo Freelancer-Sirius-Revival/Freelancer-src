@@ -1,7 +1,4 @@
-// CFontImp, the TrueType font: realising the GDI face at the current resolution, measuring and
-// auto-scaling text, and the font list loaded from fonts.ini.
-//
-// The class is described in FontImp.h. The widescreen adjustments are decomp-only.
+// The TrueType fonts of fonts.ini: loading, scaling to the resolution and measuring text.
 //
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
@@ -25,38 +22,29 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-// Helpers local to this file.
 namespace
 {
-// The calibration pangram every autoscale search measures.
+// The width of this text decides the scale of a font.
 wchar_t const PANGRAM[] = L"In the beginning the Earth was without form and void.";
 
-// The reference width factor (1/800) of the ComputeScaleDelta target.
+// 1 / 800.
 float const PANGRAM_WIDTH_SCALE = 0.00125f;
 
-// The 800 x 600 reference surface the font heights are designed for.
+// The font heights are meant for this resolution.
 int const REFERENCE_SURFACE_WIDTH = 800;
 double const REFERENCE_SURFACE_HEIGHT = 600.0;
 
-// The autoscale searches stop once the pangram ratio is this close to the target.
 double const PANGRAM_RATIO_TOLERANCE = 0.001;
-// The shrinking search stops at this pixel height.
 int const MIN_SEARCH_HEIGHT = 4;
 
-// Windows NT 4.0's major version; later versions measure the whole string in one call.
 DWORD const NT4_MAJOR_VERSION = 4;
 
-// The font list. At exit every font left in it is destroyed.
 std::list<CFontImp> s_FontList;
 
-// "Measure the whole string in one call", initially set. The first MeasureString settles it from
-// the OS version: set when dwMajorVersion > 4, cleared when GetVersionExA fails.
+// Whether Windows can measure a whole string in one call (later than NT 4).
 bool s_FontWholeStringExtent = true;
-// Once-guard of that probe, set before GetVersionExA is called.
 bool s_FontOsVersionProbed = false;
 
-// FixedString<64> formatting into a 0x40-byte stack buffer, cut at 0x3f characters, then the
-// FixedString<64> assignment (strlen clamped to 0x3f, copy, terminator, length).
 // Retail: 0x004183c0
 void FontIDFormat(FixedString<64>* dst, char const* fmt, ...)
 {
@@ -89,8 +77,7 @@ CFontImp::CFontImp()
 // Retail: 0x00416490
 CFontImp::~CFontImp()
 {
-    // The DC is deleted first, so that the font is no longer selected into it when it is
-    // deleted.
+    // Delete the DC first: a font that is selected into a DC cannot be deleted.
     if (m_Dc != nullptr)
     {
         DeleteDC(m_Dc);
@@ -111,7 +98,6 @@ void CFontImp::SetName(char const* nickname)
     m_Name = nickname;
 }
 
-// Reuse the face for either its requested height or the height GDI actually reported.
 // Retail: 0x00415ea0
 bool CFontImp::Realize(int height)
 {
@@ -148,8 +134,8 @@ double CFontImp::MeasurePangramRatio(int height, int width)
     return (double)extent[0] / width;
 }
 
-// Fit the calibration text one pixel at a time. Keep a shrinking step that crosses
-// the target and discard a growing step that overshoots.
+// Change the height one pixel at a time. Growing stops before the target is passed, shrinking after
+// it.
 // Retail: 0x00416f50
 int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float target)
 {
@@ -165,7 +151,6 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
 
     for (;;)
     {
-        // Compared unsigned.
         if ((unsigned)GetLineHeight() > (unsigned)(startHeight + delta))
         {
             break;
@@ -175,7 +160,6 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
         ratio = (double)extent[0] / screenW;
         if (step > 0)
         {
-            // Growing -- stop before taking a step that overshoots.
             if (ratio > target)
             {
                 break;
@@ -184,8 +168,6 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
         }
         else
         {
-            // Shrinking -- take the step, then stop at or below the target or the minimum
-            // height.
             delta += step;
             if (ratio <= target)
             {
@@ -204,22 +186,17 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
     return delta;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The surface width both scale-delta searches read: the width a 4:3 surface of this height
-    // would have, so the pangram is fitted to the same share of the (Hor+, height-scaled)
-    // interface as on 4:3 -- the full width would grow every font by the Hor+ factor. It is
-    // also the cache key, which then tells 1280x720 from 1280x960.
+    // The width that a 4:3 screen of this height would have. With the full width of a wide screen
+    // the fonts would be too large for the interface.
     int FontSurfaceWidth()
     {
         return (int)std::floor(WidescreenEquivalentSurfaceWidth() + 0.5);
     }
 
-    // Makes the font files that the [FontFiles] section of the fonts file names available to
-    // this process only, so that the game needs no installed copy of them. Each value of the
-    // section is a font file, relative to the data folder (fonts\agencyb.ttf); one that does not
-    // load is logged. A file without the section adds nothing.
+    // Use the font files that [FontFiles] of fonts.ini names (relative to the DATA folder) without
+    // installing them.
     void AddPrivateFontFiles(char const* iniPath, IFileSystem* filesys)
     {
         INIReader reader;
@@ -244,8 +221,6 @@ namespace
     }
 } // namespace
 
-// Cache the height correction by effective surface width. Use the reference width
-// multiplier here and division in ComputeScaleDeltaByRatio.
 // Retail: 0x00416110
 int CFontImp::ComputeScaleDelta()
 {
@@ -253,7 +228,6 @@ int CFontImp::ComputeScaleDelta()
     {
         return 0;
     }
-    // Cached per surface width.
     int const surfaceWidth = FontSurfaceWidth();
     std::map<int, int>::iterator const hit = m_ScaleDeltaByWidth.find(surfaceWidth);
     if (hit != m_ScaleDeltaByWidth.end())
@@ -276,7 +250,6 @@ int CFontImp::ComputeScaleDelta()
     return delta;
 }
 
-// Glyph measurements divide by the reference width but share the same cache as whole strings.
 int CFontImp::ComputeScaleDeltaByRatio()
 {
     if (m_FixedHeight == 0.0f)
@@ -304,7 +277,7 @@ int CFontImp::ComputeScaleDeltaByRatio()
     return delta;
 }
 
-// Stamp the generation before measuring so the search can call MeasureString again.
+// Set the generation first, because measuring calls this function again.
 void CFontImp::RefreshScale(bool ratioTarget)
 {
     if (m_LayoutGeneration == g_FontLayoutGeneration)
@@ -320,30 +293,25 @@ void CFontImp::RefreshScale(bool ratioTarget)
 // Retail: 0x00415a80
 bool CFontImp::Init(FontDesc const& desc)
 {
-    // Delete the DC before the font selected into it.
+    // The DC first, see the destructor.
     if (m_Dc != nullptr)
         DeleteDC(m_Dc);
     if (m_Font != nullptr)
         DeleteObject(m_Font);
     m_Font = nullptr;
     m_LayoutGeneration = 0;
-    // The ID is the face name.
     FontIDFormat(&m_ID, "%s", desc.Face);
     m_Face = desc.Face;
-    // The fields not set here stay zero: width, escapement, orientation, clip precision,
-    // pitch and family, strike-out, and the face name's terminator.
     memset(&m_LogFont, 0, sizeof(m_LogFont));
     m_LogFont.lfWeight = desc.Bold ? FW_BOLD : FW_NORMAL;
     m_LogFont.lfCharSet = DEFAULT_CHARSET;
     m_LogFont.lfOutPrecision = OUT_TT_PRECIS;
-    m_LogFont.lfQuality = (BYTE)FontQuality::g_Quality; // [Fonts] quality
+    m_LogFont.lfQuality = (BYTE)FontQuality::g_Quality; // [Fonts] quality of decomp_extended.ini
     strncpy(m_LogFont.lfFaceName, m_Face.Data, sizeof(m_LogFont.lfFaceName) - 1);
     m_LogFont.lfItalic = desc.Italic ? 1 : 0;
     m_LogFont.lfUnderline = desc.Underline ? 1 : 0;
     m_Dc = CreateCompatibleDC(nullptr);
     m_FixedHeight = desc.FixedHeight;
-    // The autoscale prelude (the generation is 0 here and g_FontLayoutGeneration never is, so
-    // it always runs).
     RefreshScale(false);
     m_InitLineHeight = m_Metrics.tmHeight;
     return true;
@@ -385,7 +353,6 @@ LOGFONTA const* CFontImp::GetLogFont()
 float CFontImp::GetGlyphAdvance(wchar_t ch)
 {
     RefreshScale(true);
-    // GetCharWidthW result not checked.
     HDC const selectedDc = m_Dc;
     HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
     UINT const glyph = (unsigned short)ch;
@@ -413,16 +380,14 @@ int CFontImp::GetInitLineHeight()
     return m_InitLineHeight;
 }
 
-// Measure in pixels. A failed OS probe or a major version through 4 selects per-glyph widths.
+// In pixels, 0 x 0 when the text is empty or cannot be measured.
 // Retail: 0x00415f60
 void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
 {
-    // outWH is the SIZE the caller passes by pointer; both halves are written on every path.
     RefreshScale(false);
 
     int width = 0;
     int height = 0;
-    // A null string or a zero length measures as 0 x 0 without touching the DC.
     if (text != nullptr && len != 0)
     {
         HDC const selectedDc = m_Dc;
@@ -432,14 +397,13 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
             len = (int)wcslen(text);
         }
 
-        // The one-time OS probe.
         if (!s_FontOsVersionProbed)
         {
             s_FontOsVersionProbed = true;
             OSVERSIONINFOA version;
             version.dwOSVersionInfoSize = sizeof(version);
 #pragma warning(push)
-#pragma warning(disable : 4996) // GetVersionExA is deprecated; retail calls it here.
+#pragma warning(disable : 4996) // deprecated
             BOOL const versionFlag = GetVersionExA(&version);
 #pragma warning(pop)
             if (versionFlag)
@@ -460,8 +424,6 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
         }
         else
         {
-            // Per-glyph sum through GetCharWidthW. The count is compared
-            // unsigned, and the first failing glyph zeroes the result.
             extent.cx = 0;
             extent.cy = m_Metrics.tmHeight;
             unsigned const count = (unsigned)len;
@@ -478,7 +440,6 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
             }
         }
 
-        // Any failure (or an empty loop) reports 0 x 0.
         if (ok)
         {
             width = extent.cx;
@@ -490,7 +451,7 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
     outWH[1] = height;
 }
 
-// Return the number of leading characters that fit, adding whole glyph widths in pixels.
+// The number of characters that fit into maxWidth pixels.
 // Retail: 0x004172b0
 int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
 {
@@ -504,8 +465,6 @@ int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
     }
     HDC const selectedDc = m_Dc;
     HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
-    // Stop once the sum reaches maxWidth or the next character would pass it; both compares
-    // are unsigned.
     unsigned const limit = (unsigned)maxWidth;
     if ((unsigned)len > 0)
     {
@@ -543,7 +502,6 @@ int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
     {
         len = (int)wcslen(text);
     }
-    // Unsigned index loop; GetCharWidthW's result is not checked.
     int sum = 0;
     for (unsigned index = 0; index < (unsigned)len; ++index)
     {
@@ -557,7 +515,7 @@ int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
     return sum;
 }
 
-// Register private files first so even earlier [TrueType] sections can use their faces.
+// The font files first, so that the fonts below can use them.
 // Retail: 0x00417800
 int LoadFonts(char const* path, IFileSystem* filesys)
 {
@@ -615,7 +573,6 @@ int LoadFonts(char const* path, IFileSystem* filesys)
                 fixedHeight = reader.GetValueFloat(0);
             }
         }
-        // A default CFontImp copied onto the list's end.
         {
             CFontImp temp;
             s_FontList.insert(s_FontList.end(), temp);
@@ -644,7 +601,6 @@ int LoadFonts(char const* path, IFileSystem* filesys)
 // Retail: 0x004177b0
 IFont* FindMenuFontImp(char const* nickname)
 {
-    // First list entry whose GetName() matches, DACOM stricmp.
     for (CFontImp& font : s_FontList)
     {
         if (_stricmp(font.GetName(), nickname) == 0)

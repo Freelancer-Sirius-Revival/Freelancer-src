@@ -1,21 +1,9 @@
-// EngineCharacter: a character "body" is one skeletal deformable (DALib::g_Deform) built from a
-// Costume's four bodyparts, with up to four accessory meshes hung on its hardpoints.
-//
-// The talking head of the comm HUD (HUDComm.cpp) plays animations on it; UIWin uses the same
-// cache for the NeuroNet character windows.
+// Characters: a body made of the four parts of a Costume, with up to four accessories and its
+// animations. The comm window and the character windows use it.
 //
 // Retail: freelancer.exe, cmn\EngineCharacter.h (the FDUMP file name).
 
 #pragma once
-
-// Built bodies live in one global list. A node holds the Costume the body was built from, the
-// body and a reference count. FindOrCreate returns the body of a node whose Costume compares
-// equal (CostumeIsEqual) after bumping its count, else builds a new body and appends a node
-// with count 1 -- also when building failed, in which case the node holds a null body. Nothing
-// decrements the count: bodies live until CHUD_Receiver's destructor empties the list or the
-// static destructor runs.
-//
-// The list is a std::list<EngineCharacterCacheNode>.
 
 #include "Common/CliArch.h"
 #include "Common/Costume.h"
@@ -31,38 +19,27 @@
 
 struct IFileSystem;
 
-// ------------------------------------------------------------------------------------------
-// IDeformable::CreateAlias receives one DeformPartTable. Each part uses one DeformLODDesc
-// with a null Path, so Deformable2 opens Source.Name through Source.FileSystem. Flags 1
-// stops after LOD 0. Deformable2 fills in Source.Fraction.
-// ------------------------------------------------------------------------------------------
-
-// One part path and the LOD source that points at it.
+// The file of one part.
 struct EngineCharacterPartPath
 {
-    FixedString<0x80> Path;          // length, then chars (<= 0x7f)
-    DeformLODDesc Source;       // {DALib::g_DataFileSystem, Path's chars, Fraction}
-    int TypeID;                  // the bodypart kind (0..3)
+    FixedString<0x80> Path;
+    DeformLODDesc Source;       // Name points to Path
+    int TypeID;                  // BodypartType
 };
 
 struct EngineCharacterBodyDesc
 {
-    // Fill the table in BodypartType order. Skip zero ids and leave the path empty for
-    // any other id missing from the costume descriptions.
+    // Takes the parts of the costume; an id of 0 is skipped. An id without a description gets an
+    // empty path, whose load fails.
     explicit EngineCharacterBodyDesc(Costume const& source);
 
-    // The body goes before any parts already present. A full table stays unchanged.
+    // The body becomes the first part. With PART_CAPACITY parts nothing is added.
     void AddPart(int typeID, char const* path);
-    // Fill slot index: the path (<= 0x7f chars, a null path
-    // stores ""), DALib::g_DataFileSystem and the path pointer in the pair, entry {1, &pair, 0, 0, 1}, the
-    // type. Count is the caller's business.
+    // Does not change the number of parts.
     void SetPart(int index, int typeID, char const* path);
-    // Move slots 0..6 up by one (7 is lost), re-pointing each moved
-    // entry at its new pair and each moved pair at its new path.
+    // The last slot is lost.
     void ShiftPartsUp();
-    // Null without parts; else a material-library reference per part
-    // (Archetype::ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT)),
-    // IDeformable::CreateAlias with this desc, an FDUMP on failure, and the references released.
+    // Null when there are no parts or the load fails.
     void* CreateDeformable();
 
 private:
@@ -75,17 +52,13 @@ private:
     EngineCharacterBodyDesc& operator=(EngineCharacterBodyDesc const&) = delete;
 };
 
-// ------------------------------------------------------------------------------------------
-// What Connect needs to hang one accessory.
-// ------------------------------------------------------------------------------------------
+// An accessory and the hardpoints that hold it.
 struct EngineCharacterAccessoryLink
 {
     EngineCharacterAccessoryLink();
 
-    // MiscUtilLoadEngineInstance(Mesh, 0,
-    // &MaterialPaths, 0, 0), FindHardpoint(bone, CharacterHardpoint), then
-    // IHardpoint::ConnectHardpoints(hardpoint, {CharacterHardpoint, crc}, instance,
-    // {AccessoryHardpoint, crc}); either failure FDUMPs. Returns the instance whatever happened.
+    // Load the accessory and attach it to the bone. Returns the instance even when it could not be
+    // attached.
     InstanceIndex Connect(long bone);
 
     FixedString<0x80> Mesh;
@@ -98,82 +71,55 @@ private:
     EngineCharacterAccessoryLink& operator=(EngineCharacterAccessoryLink const&) = delete;
 };
 
-// ------------------------------------------------------------------------------------------
-// Character model with the deformable, its accessories and four animation playback slots.
-// ------------------------------------------------------------------------------------------
+// The loaded model with its accessories and up to four running animations.
 struct EngineCharacterBody
 {
-    // Inlined in FindOrCreate: four mesh holders, four
-    // empty animation names, the transform identity/zero, no deformable, four free animation
-    // slots (PLAYBACK_SLOT_FREE), animation rate 1.0.
     EngineCharacterBody();
-    // Reset(), then the holders' own destructors.
     ~EngineCharacterBody();
 
-    // StopAnimations(), release the four accessory holders, and IDeformable::Destroy the
-    // deformable.
+    // Release the model and the accessories.
     void Reset();
-    // With a deformable: IDeformable::DestroyAll (drop every playback), then every
-    // animation slot that is in use (id != PLAYBACK_SLOT_FREE) is emptied (name "" and id
-    // PLAYBACK_SLOT_FREE).
     void StopAnimations();
-    // IDeformable::GetFirstBone on the deformable into an int that starts at
-    // INVALID_INSTANCE_INDEX; INVALID_INSTANCE_INDEX without a deformable.
+    // INVALID_INSTANCE_INDEX without a model.
     long GetRootBone() const;
-    // *out = the transform IEngine::GetInstanceTransform answers for the root bone. Returns
-    // out.
     Transform* GetRootTransform(Transform* out) const;
-    // With a deformable: IAnimation2::MixerWalk(root bone, dt * m_AnimRate),
-    // IEngine::UpdateInstance(root bone, 0, dt * m_AnimRate), and when
-    // IDeformable::GetListCount reports no running playback every animation slot is emptied.
+    // Advance the animations. When the last one has ended, all slots become free.
     void Advance(float dt);
-    // CUIWinDeform's copy of FindOrCreate's inline
-    // build: Reset(), the deformable from key's bodyparts, the accessories hung on it. True when
-    // there is a deformable.
+    // Load the model of a costume in place of the present one. False when it cannot be loaded.
     bool Build(Costume const& key);
-    // CharCreate.cpp's copy of an EngineCharacter.h inline: IDeformable::GetListCount into a
-    // zeroed int; true when no playback runs. No deformable test.
+    // Needs a model.
     bool IsPlaybackIdle() const;
-    // CharCreate.cpp's copy of the EngineCharacter.h inline the comm HUD also inlines:
-    // m_RootTransform refreshed from the root bone, then with a non-empty name: the first free
-    // playback slot takes the name, gf\CharacterInfo.cpp's script for it and IDeformable::Play
-    // (instance, &m_AnimIDs[slot], script, name, time, blendDuration, speed, 1.0f, flags,
-    // -1.0f, 0); a failure FDUMPs a warning. True when Play returned 0. No free slot: nothing
-    // is played and false is returned.
+    // Start an animation of the character information. False for an empty name, when all four slots
+    // are in use, or when it cannot be started.
     bool PlayAnimation(char const* name, unsigned time, float blendDuration, float speed, int flags);
 
-    // The playback id of a free slot (IDeformable::Play's failure handle).
     static const int PLAYBACK_SLOT_FREE = -1;
 
     void* GetDeformable() const { return m_Deformable; }
     int GetAnimID(int index) const { return m_AnimIDs[index]; }
-    // IDeformable::Play writes the playback id through the slot's address.
     int& GetMutableAnimID(int index) { return m_AnimIDs[index]; }
     FixedString<0x80> const& GetAnimName(int index) const { return m_AnimNames[index]; }
     void SetAnimName(int index, char const* name) { m_AnimNames[index] = name; }
     void SetRootTransform(Transform const& rootTransform) { m_RootTransform = rootTransform; }
 
 private:
-    // The cache's FindOrCreate builds a new body inline (the deformable and the accessories).
     friend class EngineCharacterCache;
 
-    void* m_Deformable;                // IDeformable instance
+    void* m_Deformable;                // from IDeformable
     static const int ACCESSORY_HOLDER_COUNT = 4;
     static const int PLAYBACK_SLOT_COUNT = 4;
-    CMeshHolder m_Accessories[ACCESSORY_HOLDER_COUNT];        // one per accessory
-    FixedString<0x80> m_AnimNames[PLAYBACK_SLOT_COUNT];        // the script each playback slot runs
-    int m_AnimIDs[PLAYBACK_SLOT_COUNT];                    // playback ids, PLAYBACK_SLOT_FREE = free
+    CMeshHolder m_Accessories[ACCESSORY_HOLDER_COUNT];
+    FixedString<0x80> m_AnimNames[PLAYBACK_SLOT_COUNT];        // the animation in each slot
+    int m_AnimIDs[PLAYBACK_SLOT_COUNT];                    // PLAYBACK_SLOT_FREE for a free slot
     float m_AnimRate;
-    Transform m_RootTransform;          // last root-bone transform read
+    Transform m_RootTransform;          // the root bone at the start of the last animation
 
 private:
     EngineCharacterBody(EngineCharacterBody const&) = delete;
     EngineCharacterBody& operator=(EngineCharacterBody const&) = delete;
 };
 
-// ------------------------------------------------------------------------------------------
-// The cache.
-// ------------------------------------------------------------------------------------------
+// The bodies by costume. They stay loaded until DeleteAll.
 struct EngineCharacterCacheNode
 {
     Costume CostumeKey;
@@ -184,16 +130,12 @@ struct EngineCharacterCacheNode
 class EngineCharacterCache
 {
 public:
-    // The empty list.
     EngineCharacterCache();
-    // Per node: the body's animations stopped, its holders
-    // released, its deformable destroyed and the body freed; then the node.
     ~EngineCharacterCache();
 
     EngineCharacterBody* FindOrCreate(Costume const& key);
 
-    // Inlined in CHUD_Receiver's destructor: every body deleted and every node erased. The
-    // list itself stays usable.
+    // The list stays usable.
     void DeleteAll();
 
 private:

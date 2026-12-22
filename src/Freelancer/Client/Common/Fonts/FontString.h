@@ -1,10 +1,8 @@
-// FontString, the text holder of the font code, embedded in every CWinControl, and the
-// wide-string buffer the caption builders share.
+// FontString, a text laid out into lines for drawing, and HUDWideText, a growing buffer for wide
+// text.
 //
-// FontString lays its text out into child elements derived from the abstract
-// CFontStringElement: CFontStringChild for a line of text, CNumberStringChild for a formatted
-// number. The measure provider is the IFont* in FontIface (CFontImp). This is not the
-// RichTextPane RDL path.
+// The text consists of children: CFontStringChild for a line of text, CNumberStringChild for a
+// number.
 //
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
@@ -18,59 +16,49 @@
 #include <utility>
 #include <vector>
 
-// The len of HUDWideText::Assign that copies up to the terminator.
+// For HUDWideText::Assign: copy up to the terminator.
 const unsigned WIDE_LENGTH_TO_NUL = 0xffffffff;
 
-// The shadow colour of both child kinds (opaque, dark grey).
+// Dark grey, opaque.
 const unsigned FONT_SHADOW_COLOR = 0xff080808;
 
-// FontString::m_MaxLines without a line limit and m_ScaleKey before the first SetScale.
 const int FONT_NO_LINE_LIMIT = 0x7fff;
 const int FONT_NO_SCALE_KEY = 0x7fff;
 
-// The two-word heap wide string the caption builders fill: text and capacity in wide chars
-// (terminator included). The owner frees Text; the builders only grow it (Reserve or the same
-// code inline: realloc when there is a buffer, else malloc with a zero first char, then
-// Capacity = need).
+// A wide text on the heap. The owner calls Free. Capacity is in characters, with the terminator.
 struct HUDWideText
 {
     wchar_t* Text;
     unsigned Capacity;
 
-    // Grow to need wide chars when Capacity is smaller: realloc
-    // an existing buffer (Capacity = need), else malloc need * 2 bytes, Text[0] = 0, Capacity = need.
+    // Make room for need characters. The text stays.
     void Reserve(unsigned need);
 
-    // A non-null, non-empty Text gets Text[0] = 0.
     void Clear();
 
-    // A non-null Text is freed and both words zeroed.
     void Free();
 
-    // A null source clears a non-empty Text; otherwise len
-    // (WIDE_LENGTH_TO_NUL: wcslen) characters copied after growing the buffer to len + 1, and [len] = 0.
+    // Copy len characters of source; a null source clears the text.
     void Assign(wchar_t const* source, unsigned len);
 };
 
-// The abstract element both concrete strings derive from. It has no data and no virtual
-// destructor: the last Release deletes the object through its own class.
-class CFontStringElement  // retail: Font::String
+// A part of a FontString. The last Release deletes it. The destructor is not virtual, so do not
+// delete one through this interface.
+class CFontStringElement
 {
 public:
     virtual int AddRef() = 0;
     virtual int Release() = 0;
-    // The font.
     virtual void BindFont(IFont* font) = 0;
     virtual IFont* GetFont() const = 0;
     virtual wchar_t const* GetText() const = 0;
     virtual void SetText(wchar_t const* text) = 0;
-    // Returns outWH.
+    // Writes width and height in pixels, and returns outWH.
     virtual int* GetSize(int* outWH) = 0;
-    // The shadow colour, then SetShadow(true).
+    // The colour of the shadow; also turns the shadow on.
     virtual void SetColor(unsigned const* argb) = 0;
-    // The shadow flag.
     virtual void SetShadow(bool value) = 0;
-    // Trims are in pixels. Number strings ignore them.
+    // Cuts trimLeft and trimRight pixels from the sides. Numbers ignore the trims.
     virtual void Paint(void* origin, float trimLeft, float trimRight) = 0;
 
 protected:
@@ -84,12 +72,11 @@ enum FontChildKind : unsigned char
     FONT_CHILD_NUMBER = 1
 };
 
-// A child of a FontString and its kind. The slot holds a reference on the child, so a copied
-// FontString shares its children.
+// A child and its kind. The slot holds a reference, so copies of a FontString share their children.
 class FontStringChildSlot
 {
 public:
-    // Takes over the reference the child was created with.
+    // Takes over the reference of a new child.
     FontStringChildSlot(CFontStringElement* child, FontChildKind kind) : m_Child(child), m_Kind(kind) {}
     FontStringChildSlot(FontStringChildSlot const& other) : m_Child(other.m_Child), m_Kind(other.m_Kind)
     {
@@ -117,140 +104,119 @@ public:
     FontChildKind GetKind() const { return m_Kind; }
 
 private:
-    CFontStringElement* m_Child;    // null only in a slot that was moved from
+    CFontStringElement* m_Child;    // null only after a move
     FontChildKind m_Kind;
 };
 
-// One line of text, drawn from its own grid of atlas pages.
-class CFontStringChild final : public CFontStringElement  // retail: FontString
+// One line of text.
+class CFontStringChild final : public CFontStringElement
 {
 public:
     CFontStringChild();
-    // Reached only from Release.
     ~CFontStringChild();
 
     int AddRef() override;
     int Release() override;
-    // Binds the IFont* into m_Font.
     void BindFont(IFont* font) override;
     IFont* GetFont() const override;
     wchar_t const* GetText() const override;
     void SetText(wchar_t const* text) override;
-    // outWH[0] = width, outWH[1] = height (IFont::MeasureString); returns outWH.
     int* GetSize(int* outWH) override;
-    // m_Color = *argb, then SetShadow(true).
     void SetColor(unsigned const* argb) override;
     void SetShadow(bool value) override;
-    // The atlas pages as screen quads. The second and third arguments are the left / right
-    // trim of the string box.
     void Paint(void* origin, float trimLeft, float trimRight) override;
 
 private:
-    // Defined in FontString.cpp.
     void FreeGlyphList();
 
     std::wstring m_Text;
     IFont* m_Font;
     int m_RefCount;
-    FontAtlasPage* m_GlyphHead; // atlas page grid (Rasterize)
+    FontAtlasPage* m_GlyphHead;
     int m_CachedW;
     int m_CachedH;
-    int m_LayoutGen;     // vs g_FontLayoutGeneration
-    unsigned m_Color;    // shadow colour, FONT_SHADOW_COLOR
-    bool m_Shadow; // draw the shadow quad
+    int m_LayoutGen;     // compared with g_FontLayoutGeneration
+    unsigned m_Color;    // colour of the shadow
+    bool m_Shadow;
 
 public:
     bool Rasterize(bool skipSizeCheck);
 
-    // Defined in FontString.cpp.
+    // Null when the text cannot be drawn.
     FontAtlasPage* EnsurePages(bool skipSizeCheck);
 };
 
-// A formatted number (FormatFloat, FormatInt and Printf below), drawn one quad per glyph out of
-// a per-font face atlas (NumberFace).
+// A number, drawn from the shared glyphs of its font (NumberFace).
 struct NumberFace;
 
-class CNumberStringChild final : public CFontStringElement  // retail: FontNumberString
+class CNumberStringChild final : public CFontStringElement
 {
 public:
     CNumberStringChild();
-    // Reached only from Release.
     ~CNumberStringChild();
 
     int AddRef() override;
-    // --m_RefCount; below 1 the object is deleted.
     int Release() override;
-    // The face key; a change drops the face.
     void BindFont(IFont* font) override;
     IFont* GetFont() const override;
-    // The shared empty wide string.
+    // Always "".
     wchar_t const* GetText() const override;
-    // The text slot does nothing on a NumberString.
+    // Does nothing.
     void SetText(wchar_t const* text) override;
-    // {m_Width (sum of glyph advances), m_Height (face glyph height)}.
     int* GetSize(int* outWH) override;
-    // m_Color = *argb, then SetShadow(true).
     void SetColor(unsigned const* argb) override;
-    // The shadow starts on.
     void SetShadow(bool value) override;
-    // Per-glyph quads into the screen-quad batcher.
     void Paint(void* origin, float trimLeft, float trimRight) override;
-    // _snprintf("%%.%df%c") then Printf with value.
     virtual void FormatFloat(float value, int decimals, char suffix);
-    // Printf with "%d%c".
     virtual void FormatInt(int value, char suffix);
-    // _vsnprintf into 0x20 bytes, then the glyph vector rebuilt through the byte -> glyph map;
-    // m_LayoutGen = 0.
+    // Cut to 32 characters. Only "-.0123456789MK%/" can be shown.
     virtual void Printf(char const* format, ...);
 
 private:
-    // Defined in FontString.cpp.
     CFontStringChild* EnsureFaceGlyph();
 
     std::vector<unsigned char> m_Glyphs; // indices into "-.0123456789MK%/"
-    IFont* m_Font;                // the face key
+    IFont* m_Font;
     int m_RefCount;
-    unsigned m_Color;             // shadow colour, FONT_SHADOW_COLOR
-    bool m_Shadow;      // draw the shadow quad
-    int m_LayoutGen;              // vs g_FontLayoutGeneration (GetSize cache)
-    int m_Width;                  // sum of advances
-    int m_Height;                 // face glyph height
-    NumberFace* m_FaceCache;     // from NumberFaceGetOrCreate
+    unsigned m_Color;             // colour of the shadow
+    bool m_Shadow;
+    int m_LayoutGen;              // compared with g_FontLayoutGeneration
+    int m_Width;
+    int m_Height;
+    NumberFace* m_FaceCache;
 };
 
-// One glyph's texture rect in the face atlas (NumberFaceBuildTable).
+// The place of a glyph in the texture.
 struct NumberGlyphUV
 {
-    float u0; // previous glyph's U1 (0 for the first)
-    float v0; // always 0
-    float u1; // running advance sum / page width
-    float v1; // page used height / page height
+    float u0;
+    float v0;
+    float u1;
+    float v1;
 };
 
-// The number font includes a slot for the string terminator.
+// With one for the terminator.
 static unsigned const NUMBER_GLYPH_COUNT = 17;
 
-// A refcounted face keyed by the NumberString's font (NumberFaceGetOrCreate).
+// The number glyphs of a font, shared by all numbers in that font.
 struct NumberFace
 {
-    CFontStringChild* Glyph;   // CFontStringChild holding "-.0123456789MK%/" (NumberFaceCreateGlyph)
-    int LayoutGen;            // zeroed by NumberFaceGetOrCreate (new face) and NumberFaceResetAll
+    CFontStringChild* Glyph;   // the glyphs as one string
+    int LayoutGen;            // compared with g_FontLayoutGeneration
     int Advance[NUMBER_GLYPH_COUNT];
     NumberGlyphUV UV[NUMBER_GLYPH_COUNT];
     IFont* FontKey;
     int RefCount;
 
-    // Defined in FontString.cpp.
     void Rebuild();
 };
 
 NumberFace* NumberFaceGetOrCreate(IFont* fontKey);
 void NumberFaceRelease(NumberFace* face);
-// For every face in the face map: the glyph string released and LayoutGen zeroed. Faces and
-// nodes stay.
+// Discard the glyphs; they are made again when a number is drawn.
 void NumberFaceResetAll();
 
-// A text and the children it is laid out into. A copy has its own text and shares the children.
+// A text and the children it is laid out into. A copy shares the children.
 struct FontString
 {
     FontString();
@@ -271,10 +237,8 @@ private:
     int m_ScaleKey = FONT_NO_SCALE_KEY;
     bool m_MultiLine = false;
 
-    // The draw origin lays the children out and draws them (wrap key, layout rebuild, child walk).
     friend struct FontStringDrawOrigin;
 
-    // The steps of Rebuild.
     size_t CreateWrappedChildren();
     void MeasureChildren();
 
@@ -282,12 +246,11 @@ public:
     // Never null.
     wchar_t const* GetText() const { return m_Text.c_str(); }
     void SetMaxLines(int maxLines) { m_MaxLines = maxLines; }
-    // Whether there are children now (no layout rebuild).
+    // Does not update the layout.
     bool HasChildSlots() const { return !m_Children.empty(); }
-    // The layout is rebuilt before the next measure or draw.
+    // The layout is made again at the next measure or draw.
     void InvalidateLayout() { m_LayoutGen = 0; }
 
-    // Multi-line layout on; a change drops the layout.
     void EnableMultiLine()
     {
         if (!m_MultiLine)
@@ -297,7 +260,7 @@ public:
         }
     }
 
-    // Drops the text and the children. The extents stay.
+    // The extents stay.
     void ClearContents();
 
     void SetText(wchar_t const* text);
@@ -305,33 +268,29 @@ public:
     void SetFont(IFont* font);
     int* GetExtent(int* outWH);
 
-    // The child (line) count after a stale layout is rebuilt; 0 without children.
+    // The number of lines; updates the layout.
     int ChildCount();
 
-    // Find-or-create child at index.
     CFontStringElement* EnsureChild(unsigned index, FontChildKind kind);
 
     void Rebuild();
 
-    // A wide text is dropped with its children; then the NumberString child at 0 gets format
-    // through Printf (so it is a printf format) and the extents are measured.
+    // Replace the text by a number. format is a printf format without arguments.
     void SetNumberText(char const* format);
 };
 
-// The box a FontString is drawn into: position, size and alignment. DrawChildren belongs to the
-// origin, not to FontString.
+// The box a FontString is drawn into.
 struct FontStringDrawOrigin
 {
     float x;
     float y;
-    float Scale; // box width: truncated into m_ScaleKey; DrawChildAligned aligns x in it
-    float Height; // box height; DrawChildAligned aligns y in it
+    float Scale; // width of the box; also the wrap width
+    float Height; // height of the box
     unsigned HorizontalAlign; // FontAlign
     unsigned VerticalAlign; // FontAlign
 
     void DrawChildren(FontString* self, float trimLeft, float trimRight);
 
-    // Defined in FontString.cpp.
     void DrawChildAligned(CFontStringElement* child, float trimLeft, float trimRight) const;
 };
 

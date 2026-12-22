@@ -1,8 +1,5 @@
-// MiscUtil: the client-side FmtStr formatter ("FmtStr::sprintf()" in its own FDUMP text) and
-// the helpers around it.
-//
-// It expands the mad-lib template named by FmtStr::m_MadLibID against the FmtStr's Val list,
-// resolving each value through Universe / GoodList / Reputation into display text.
+// Text with placeholders (FmtStr::Sprintf), numbers with separators and the loading of libraries
+// and models.
 //
 // Retail: freelancer.exe, Client\cmn\MiscUtil.cpp.
 
@@ -15,51 +12,38 @@
 
 struct AnimScriptSet;
 
-// Whether a sector name puts the column letter before the row digit ("Sector C4"); false writes
-// "Sector 4C". decomp_extended.ini [Interface] sector_letter_first, defined in MiscUtil.cpp.
+// "Sector C4" instead of "Sector 4C": [Interface] sector_letter_first of decomp_extended.ini.
 extern bool g_SectorLetterFirst;
 
-// The %R expansion: the reputation instance's display name, rebuilt from its
-// pilot name FmtStr (and cached back through Reputation::Vibe::SetName) when it is empty.
-// end is taken but never read.
+// The display name of a reputation instance. An empty one is built from the pilot's name and
+// stored.
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end);
 
-// Append one ids string at *cursor, FDUMP on a miss, and re-terminate the last
-// character when the copy lands exactly on end.
+// Moves cursor behind the text. A text that fills the space exactly loses its last character to the
+// terminator.
 void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids);
 
-// A number with thousands separators ("1,234,567"), after an optional ids
-// prefix: prefixIDs < 0 loads IDS_DOLLAR_SIGN, prefixIDs > 0 loads that ids, 0 starts empty.
-// The prefix is loaded with a 0xff-character limit whatever out's real size is.
+// "1,234,567" after an optional prefix: prefixIDs is a string id, 0 for none, or below 0 for the
+// dollar sign. Only values below 1,000,000,000 have correct groups. out must have room for a prefix
+// of 255 characters.
 void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs);
 
-// Load ids into a 0x400-character buffer (FDUMP an error on a miss) and heap-copy it into
-// *out with Common's MallocWstrcpy; returns what MallocWstrcpy returns.
+// The caller frees the copy. *out also gets it.
 wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids);
 
-// Open file as a "UTF" file system, load every texture below its "Texture library" node
-// (DALib::g_TextureLib->LoadTextureGroup) and return the texture group id. Used for
-// fx\efx.txm.
+// Returns the texture group, or -1 when the file cannot be loaded.
 int MiscUtilLoadTextureLibrary(char const* file);
 
-// DALib::g_TextureLib->GarbageCollect on group: release a group
-// MiscUtilLoadTextureLibrary loaded.
 void MiscUtilReleaseTextureLibrary(int group);
 
-// Open file as a file system (null implementation), load its material library into a new
-// group (DALib::g_MaterialLib->LoadFromFileSystem), apply-verify it at 1.0 (ApplyVerifyGroup)
-// and resolve its textures (ResolveTexturesGroup); returns the group id (-1 when the load wrote
-// none). Released with DALib::g_MaterialLib->DeleteGroup. Used by the mission vendor.
+// Returns the material group, or -1 when the file cannot be loaded. Free it with
+// DALib::g_MaterialLib->DeleteGroup.
 int MiscUtilLoadMaterialLibrary(char const* file);
 
-// Create an engine instance of the .cmp/.3db file.
-// When the engine does not know the archetype yet: open the file's own file system (FDUMP a
-// warning and return -1 when it does not exist), take its material library entry
-// (ResolveMaterialEntryFromFs) and the at most 5 extra material files in materialPaths
-// (ResolveMaterialEntryList), load the archetype (FDUMP and return -1 on failure), instance it,
-// read the animation scripts into scripts, and hand the material entries to entries -- or
-// release them when entries is null. When it does: instance it, and read scripts from a fresh
-// file system. *outHandle receives the archetype handle when outHandle is not null.
+// Creates an instance of a .cmp or .3db file. Returns INVALID_INSTANCE_INDEX when the file is
+// missing or damaged. scripts, entries and outHandle can be null. entries gets a reference on the
+// materials of the file and of up to five files of materialPaths; for a model that is already
+// loaded it stays as it is.
 InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* scripts,
                                          std::vector<Archetype::CliMaterialPathPair> const* materialPaths,
                                          std::vector<Archetype::CliMaterialEntry*>* entries,
@@ -67,6 +51,5 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
 
 struct ICamera;
 
-// The sphere (center, radius) through the camera's view transform (GetViewTransform), then ICamera::ClassifySphere; true when
-// it answers SPHERE_STRADDLING or more (straddle or inside).
+// Also true for a sphere that is only partly in view.
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius);

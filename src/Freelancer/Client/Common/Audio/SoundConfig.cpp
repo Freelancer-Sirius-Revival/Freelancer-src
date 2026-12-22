@@ -1,7 +1,4 @@
-// Loader for audio\SoundCFG.ini and the state it sets: music fade time, the ducking values and
-// the dialogue pan range, plus the audio mode and the master audio fade.
-//
-// Keys the ini omits keep their default values. The declarations are in SoundConfig.h.
+// audio\SoundCFG.ini, the audio mode and the fade of the script sounds.
 //
 // Retail: freelancer.exe, Client\cmn\Sound.cpp.
 
@@ -16,10 +13,9 @@
 #include <string.h>
 #include <windows.h>
 
-// Types and helpers local to this file.
 namespace
 {
-    // The start values; keys missing from audio\SoundCFG.ini keep them.
+    // Used for keys that the file omits.
     float s_MusicFadeTime = 3.f;
     float s_CrossFadeSilence = SILENCE_DB;
     float s_DuckingRTCDownBy = -10.f;
@@ -36,7 +32,7 @@ namespace
     float s_CockpitAttenuation = 0.f;
     int s_AudioMode = 0;
 
-    // The Gf audio fade: current value, last reported value, target, rate per second, dirty.
+    // Dirty: report the next tick as a change.
     struct AudioFade
     {
         float Current;
@@ -53,7 +49,6 @@ namespace
 // Retail: 0x00427a70
 void LoadClientSoundCfgINI(char const* fullPath)
 {
-    // Only the "CFG" header is read; `[reverb]` blocks in the same file are not.
     INIReader reader;
     if (!reader.Open(fullPath, false) || !reader.ReadHeader())
     {
@@ -96,7 +91,6 @@ void LoadClientSoundCfgINI(char const* fullPath)
                 s_DialoguePanFactor = reader.GetValueFloat(0);
             else if (reader.IsValue("ear_doppler_factor"))
             {
-                // The null test comes before the value is read.
                 if (DALib::g_Sound != nullptr)
                     DALib::g_Sound->SetDopplerFactor(reader.GetValueFloat(0));
             }
@@ -120,7 +114,7 @@ int GetClientAudioMode()
     return s_AudioMode;
 }
 
-// Only RTC mode selects its own ducking values. HUD uses the spaceflight pair.
+// HUD mode uses the values for space.
 // Retail: 0x00428be0
 void GetClientDuckingConfig(float* outDownBy, float* outDownTime, float* outMusicFadeTime)
 {
@@ -192,7 +186,6 @@ float GetClientDialoguePanFactor()
 // Retail: 0x004569b0
 void SnapClientAudioFade(float value)
 {
-    // Last is deliberately left alone.
     s_AudioFade.Current = value;
     s_AudioFade.Target = value;
     s_AudioFade.Rate = 0.f;
@@ -202,12 +195,10 @@ void SnapClientAudioFade(float value)
 // Retail: 0x004569d0
 void SetClientAudioFade(float target, float seconds)
 {
-    // A negative seconds takes the ducking down_time.
     if (seconds < 0.f)
         GetClientDuckingConfig(nullptr, &seconds, nullptr);
 
     s_AudioFade.Target = target;
-    // At or below 0 the rate is INSTANT_FADE_RATE.
     if (seconds <= 0.f)
         s_AudioFade.Rate = INSTANT_FADE_RATE;
     else
@@ -220,7 +211,6 @@ void SetClientAudioFadeTargetRate(float target, float rate)
     s_AudioFade.Rate = rate;
 }
 
-// Report a snap once even if the value in dB stayed the same.
 // Retail: 0x00456a40
 bool TickClientAudioFade(float deltaSeconds)
 {

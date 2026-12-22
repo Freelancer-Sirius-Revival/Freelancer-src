@@ -1,13 +1,12 @@
-// The client's per-object part cache: merged CPU vertex (16 bytes, XYZ and a tag) and 16-bit
-// index buffers built per engine instance hierarchy, for the wireframe and damage-hide
-// consumers.
+// The wireframe of an object and its parts, kept in memory with one entry per part, so that single
+// parts can be hidden or coloured.
 //
 // Retail: freelancer.exe, Client\cmn\cached_wire.cpp (the part cache).
 
 #pragma once
 
-#include "Common/Fuse.h" // std::vector<unsigned short>, which Common.dll exports
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Fuse.h"
+#include "EngBase/IEngineInstance.h"
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
@@ -18,7 +17,6 @@ struct IVMeshWire;
 struct IMeshRead;
 struct ICamera;
 
-// Position and tag colour share one vertex stream.
 #pragma pack(push, 1)
 struct PartCacheVertex
 {
@@ -32,73 +30,66 @@ struct PartCacheVertex
 struct PartCacheEntry
 {
 private:
-    // The cache builds, searches, hides and draws its entries.
     friend struct PartCache;
 
     std::vector<PartCacheVertex> m_Vertices;
     std::vector<unsigned short> m_Indices;
-    InstanceIndex m_InstanceID;  // borrowed from the target hierarchy
-    unsigned m_Tag;              // packed colour copied to each vertex
+    InstanceIndex m_InstanceID;
+    unsigned m_Tag;              // packed colour of the vertices
     bool m_Hidden;
     bool m_Active;
 
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
     void BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform);
-    // The edge indices of mesh; with a non-zero indexCount they and their vertices are stored.
+    // With indexCount 0 only counts the edge indices; otherwise also stores the edges. Returns the
+    // count.
     unsigned BuildFromMesh(IMeshRead* mesh, Transform const* xform, unsigned indexCount);
     void AddVertex(Vector const& source, Transform const& xform);
 
 public:
     PartCacheEntry();
     void Build(InstanceIndex instance, unsigned tag);
-    // Retag the vertices only when the colour changes.
     void Activate(unsigned tag);
 };
 
 static_assert(sizeof(PartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
 
-// The cache of one object's part hierarchy, held by the HUD's target view.
 struct PartCache
 {
 private:
-    std::vector<PartCacheEntry> m_Entries; // root followed by its descendants in engine order
+    std::vector<PartCacheEntry> m_Entries; // the root, then all its descendants
     unsigned m_TotalIndices = 0;
     unsigned m_TotalVertices = 0;
     std::vector<unsigned short> m_MergedIndices;
 
 public:
-    // Drop all entries and the merged indices.
     void Clear();
 
-    // Rebuild whole hierarchy cache for Instance with Tag color.
-    // Returns true on success (m_TotalIndices <= 16000); false on invalid instance or overflow.
+    // Replaces the content by the parts of instance. False for an invalid instance or more than
+    // 16000 indices.
     bool Build(InstanceIndex instance, unsigned tag);
 
-    // Mark part (and optional children) hidden.
     void MarkHidden(InstanceIndex instance, bool recurseChildren);
 
-    // Clear m_Active on non-root parts that are hidden.
+    // Turns off every hidden part except the root.
     void ClearHiddenActive();
 
-    // Activate part, optionally retag vertices; recurse children if asked.
-    // Returns true if the instance or any requested descendant was found.
+    // Shows the part in the colour tag. Returns true when at least one part was found.
     bool ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag);
 
-    // Draw the active parts as one line list (XYZ + diffuse tag), untextured and unlit.
+    // Draws the active parts as unlit lines.
     void Draw(ICamera* camera, Transform const* xform);
 
 private:
     PartCacheEntry* FindRecord(InstanceIndex instance);
 };
 
-// The instance -> saved LOD map BindRendererLods fills and RestoreRendererLods replays.
+// The LOD of each instance before BindRendererLods.
 typedef std::map<long, int> RendererLODMap;
 
-// An invalid instance returns 0. Otherwise: when saved is given, record the current LOD of
-// instance, clamp preferredLOD to [.., lodCount-1] and set it; then every child the same,
-// except the child's clamp is lodCount (max index + 1). Returns the largest max LOD index seen
-// (0 when none is positive).
+// Sets the LOD of an instance and its children, limited to the levels they have, and stores the
+// previous ones in saved when it is given. Returns the highest level found.
 int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved);
 
-// Restore saved LODs, clamped to the levels each instance still has.
+// The saved LODs are limited to the levels that each instance still has.
 void RestoreRendererLods(RendererLODMap const& saved);

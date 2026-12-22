@@ -1,7 +1,4 @@
-// The font string atlas: renders a string with GDI into a shared scratch bitmap and uploads it
-// as 16-bit texture pages for the font string drawing code.
-//
-// The page record and the scratch setup are described in FontAtlas.h.
+// Draws strings with GDI and copies them into texture pages.
 //
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
@@ -23,16 +20,14 @@
 #include <vector>
 #include <wchar.h>
 
-// Types and helpers local to this file.
 namespace
 {
-// Shared GDI scratch for glyph upload.
 int const ATLAS_SIDE = 256;
 
-// The alpha bit of a 16-bit 5/5/5/1 pixel.
+// The alpha bit of a 16-bit pixel.
 unsigned const PIXEL_1555_ALPHA = 0x8000u;
 
-// A packed DIB: the header, then its 16-bit pixels.
+// The bitmap header and the pixels.
 struct FontAtlasScratch
 {
     BITMAPINFOHEADER Header;
@@ -45,20 +40,15 @@ HBITMAP s_AtlasBitmap = nullptr;
 HGDIOBJ s_AtlasPrevObj = nullptr;
 std::unique_ptr<FontAtlasScratch> s_AtlasScratch;
 HDC s_AtlasDc = nullptr;
-// Zero until FontAtlasEnsureScratch, their only writer, sets both to 256.
 unsigned s_AtlasMaxW = 0;
 unsigned s_AtlasMaxH = 0;
-// Set at static initialisation; FontAtlasSetMaterialKey replaces it.
 unsigned s_AtlasMaterialKey = DACOM_CRC::GetCRC32("font");
-// Zero at static initialisation; the only writer after that is FontAtlasSetDrawColor.
 unsigned s_AtlasDrawColor = 0;
 
-// The free pages, which CreateAtlasPage reuses and FontAtlasFreePages fills.
 std::vector<FontAtlasPage*> s_AtlasFreePages;
 
 unsigned RoundUpPow2(unsigned value)
 {
-    // 0 is kept as it is.
     if ((value & (value - 1)) == 0)
     {
         return value;
@@ -76,12 +66,10 @@ IRenderPipeline* Pipe()
     return DALib::g_Pipeline;
 }
 
-// Reuse the first page large enough. Only new textures need power-of-two dimensions.
+// Reuse the first free page that is large enough, or create one.
 // Retail: 0x00412cc0
 FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
 {
-    // A reused page keeps the offsets, used size and content height its last string left
-    // there.
     for (std::vector<FontAtlasPage*>::iterator it = s_AtlasFreePages.begin();
          it != s_AtlasFreePages.end(); ++it)
     {
@@ -95,7 +83,6 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
 
     FontAtlasPage* const page = new FontAtlasPage();
 
-    // 16-bit 5/5/5/1.
     unsigned long format = 0;
     PixelFormatFind(&format, 0x10, 5, 5, 5, 1);
 
@@ -119,8 +106,7 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
     return page;
 }
 
-// The font selection Rasterize holds over its draw loop. Its destructor restores the previous
-// object on every exit.
+// Selects a font and restores the previous one at the end of the scope.
 struct AtlasFontSelection
 {
     HDC Dc;
@@ -142,7 +128,7 @@ struct AtlasFontSelection
     AtlasFontSelection& operator=(AtlasFontSelection const&) = delete;
 };
 
-// Whether the widths of the first row and the heights of the first column reach the extents.
+// Whether the pages are large enough for the string.
 bool GridCovers(FontAtlasPage const* head, unsigned width, unsigned height)
 {
     unsigned sumW = 0;
@@ -162,9 +148,7 @@ bool GridCovers(FontAtlasPage const* head, unsigned width, unsigned height)
     return sumH >= height;
 }
 
-// A grid of linked pages over the extents, each page with its offset in the string. Null when
-// an extent is 0 or a page has no texture. Unsigned clamps, signed loop tests, both limits
-// re-read every step.
+// Pages for a string of this size. Null when it is empty or a texture cannot be created.
 FontAtlasPage* CreateAtlasGrid(unsigned width, unsigned height)
 {
     FontAtlasPage* head = nullptr;
@@ -215,18 +199,15 @@ FontAtlasPage* CreateAtlasGrid(unsigned width, unsigned height)
     return head;
 }
 
-// Copy the top left of the shared bitmap, as large as the used size of the page, into the
-// page's texture. False when the texture cannot be locked.
+// Copy the shared bitmap into the page's texture, as much as the page uses.
 bool UploadAtlasPage(FontAtlasPage const* page)
 {
-    // GetDIBits over the full scratch height.
     SelectObject(s_AtlasDc, s_AtlasPrevObj);
     GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, s_AtlasMaxH, s_AtlasScratch->Bits, s_AtlasScratch->Info(),
               DIB_RGB_COLORS);
     SelectObject(s_AtlasDc, s_AtlasBitmap);
     unsigned short const* source = s_AtlasScratch->Bits;
 
-    // Only the format is seeded, with PixelFormatFromD3D(D3DFMT_UNKNOWN).
     RpLockedSurface lockOut;
     lockOut.Format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
@@ -238,7 +219,7 @@ bool UploadAtlasPage(FontAtlasPage const* page)
         return false;
     }
 
-    // The alpha bit set on every non-zero pixel.
+    // Every pixel that is not black is opaque.
     unsigned long const pitch = (unsigned long)lockOut.Pitch;
     unsigned char* destRow = static_cast<unsigned char*>(lockOut.Bits);
     for (unsigned rowsLeft = page->UsedH; rowsLeft != 0; --rowsLeft)
@@ -253,7 +234,6 @@ bool UploadAtlasPage(FontAtlasPage const* page)
         source += s_AtlasMaxW;
         destRow += pitch;
     }
-    // DALib::g_Pipeline is re-read.
     DALib::g_Pipeline->UnlockTexture(page->Texture, 0);
     return true;
 }
@@ -263,7 +243,6 @@ bool UploadAtlasPage(FontAtlasPage const* page)
 // Retail: 0x00412670
 void FontAtlasEnsureScratch()
 {
-    // The previous GDI objects must already be deleted (FontAtlasReleaseScratch).
     s_AtlasMaxW = ATLAS_SIDE;
     s_AtlasMaxH = ATLAS_SIDE;
 
@@ -290,11 +269,10 @@ void FontAtlasEnsureScratch()
     SetTextColor(s_AtlasDc, RGB(255, 255, 255));
 }
 
-// Invalidate cached measurements and number glyphs before replacing the GDI scratch.
 // Retail: 0x004180c0
 void FontDeviceReset()
 {
-    // Called from the render-manager init. The layout generation skips 0 on wrap.
+    // 0 is never used: it marks a layout that has not been made.
     ++g_FontLayoutGeneration;
     if (g_FontLayoutGeneration == 0)
     {
@@ -315,7 +293,6 @@ void FontAtlasReleaseScratch()
 
 void FontAtlasReleasePagePool()
 {
-    // DALib::g_Pipeline is re-read for every page.
     while (!s_AtlasFreePages.empty())
     {
         FontAtlasPage* const page = s_AtlasFreePages.front();
@@ -329,7 +306,6 @@ void FontAtlasReleasePagePool()
     }
 }
 
-// Return the entire grid to the pool without destroying its textures.
 // Retail: 0x00413e80
 void FontAtlasFreePages(FontAtlasPage*& head)
 {
@@ -356,8 +332,6 @@ unsigned FontAtlasMaterialKey()
     return s_AtlasMaterialKey;
 }
 
-// The store half of the key swap in ClientIMEFocus.cpp (ClientIMESwapFontMaterialKey), the
-// only writer.
 void FontAtlasSetMaterialKey(unsigned key)
 {
     s_AtlasMaterialKey = key;
@@ -374,8 +348,8 @@ void FontAtlasSetDrawColor(unsigned packedRGBA)
     s_AtlasDrawColor = packedRGBA;
 }
 
-// Draw into the shared bitmap one tile at a time. Number faces require a single page.
-// After a failed draw or lock, continue drawing but skip further uploads.
+// Without skipSizeCheck the string must fit on a single page. After an error the remaining parts
+// are still drawn into the bitmap, but not copied.
 // Retail: 0x004127d0
 bool CFontStringChild::Rasterize(bool skipSizeCheck)
 {
@@ -384,8 +358,7 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
         return false;
     }
 
-    // GetSize may itself send a stale grid back to the pool before m_GlyphHead is read below.
-    // The grid is checked and built with the check extents, the text drawn with the raw ones.
+    // GetSize can discard the pages.
     int size[2];
     GetSize(size);
     int const rawW = size[0];
@@ -393,7 +366,6 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
     unsigned checkW = (unsigned)rawW;
     unsigned checkH = (unsigned)rawH;
 
-    // With a zero argument both extents go to a power of two and must fit the scratch.
     if (!skipSizeCheck)
     {
         checkW = RoundUpPow2(checkW);
@@ -404,9 +376,7 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
         }
     }
 
-    // An existing grid is kept when its first row's widths and first column's heights cover
-    // the checked extents; with the head's content height equal to the raw height it needs no
-    // redraw. A grid that does not cover goes back to the pool.
+    // Keep pages that are large enough. The same height means that they already show the text.
     if (m_GlyphHead != nullptr)
     {
         if (!GridCovers(m_GlyphHead, checkW, checkH))
@@ -428,13 +398,11 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
         }
     }
 
-    // The HFONT from GetHFont is selected without a test.
     bool ok = true;
     FontAtlasPage* row = m_GlyphHead;
     HFONT const font = m_Font->GetHFont();
     AtlasFontSelection const selection(s_AtlasDc, font);
 
-    // Row and column counts follow the raw extents alone.
     for (int leftH = rawH; leftH > 0; leftH -= (int)s_AtlasMaxH)
     {
         unsigned tileH = (unsigned)leftH;

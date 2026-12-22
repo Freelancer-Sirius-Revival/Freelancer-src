@@ -1,5 +1,4 @@
-// Loader for rich_fonts.ini: registers the standard fonts and turns each [Style] into a
-// RenderDisplayList stored under the CRC-16 of its name.
+// The fonts and styles of rich text (rich_fonts.ini).
 //
 // Retail: freelancer.exe, the rich_fonts.ini loader.
 
@@ -13,20 +12,14 @@
 #include <string.h>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
-    // The number of standard fonts SetStandardFont takes.
     const unsigned int STANDARD_FONT_COUNT = 0x20;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The style id is a CRC-16/CCITT of the "name" value, seeded 0xffff, byte-wise, with no
-    // final xor. It is kept in 32 bits and only the low word is replaced, so the upper half
-    // accumulates bits from the << 12 -- they never reach the low word, and
-    // StyleCollection::SetStyle takes an unsigned short.
+    // CRC-16/CCITT with the start value 0xffff. Only the low word is valid.
     unsigned int HashStyleName(char const* name)
     {
         unsigned int crc = 0xffff;
@@ -52,7 +45,6 @@ namespace
         RdlAppendNode(styleList, node.Clone());
     }
 
-    // Set or clear one style bit of the packed attributes from a yes/no value, and mark it given.
     void ReadStyleBit(INIReader& reader, TextAttr bit, unsigned int& packed, unsigned int& mask)
     {
         if (reader.GetValueBool(0))
@@ -62,10 +54,9 @@ namespace
         mask |= bit;
     }
 
-    // One [TrueType] section: each "font = index, face name, size" line sets a standard font.
+    // "font = index, face name, size"
     void ReadTrueTypeSection(INIReader& reader)
     {
-        // The face name as a 0x80-byte string.
         char faceName[0x80];
         faceName[0] = '\0';
         while (reader.ReadValue())
@@ -84,20 +75,18 @@ namespace
                 CopyBoundedString(faceName, sizeof(faceName), face);
             }
 
-            // The three style bytes are always 0.
             CTextRenderContext::FontDesc desc = {};
             desc.Name = faceName;
             desc.Size = (unsigned long)reader.GetValueInt(2);
-            // The index compare is unsigned.
             if (index < STANDARD_FONT_COUNT)
                 SetStandardFont((int)index, desc);
         }
     }
 
-    // One [Style] section. styleID keeps its value when the section has no "name" line.
+    // Without a "name" line, styleID stays as it is.
     void ReadStyleSection(INIReader& reader, unsigned int& styleID)
     {
-        // Attributes {flags 0, R/G/B 0xff}, the "given" mask 0.
+        // White, regular; mask marks the attributes that the section sets.
         unsigned int packed = TEXT_ATTR_COLOR_MASK;
         unsigned int mask = 0;
         RenderDisplayList styleList;
@@ -110,7 +99,6 @@ namespace
             }
             else if (reader.IsValue("font"))
             {
-                // The font index goes into bits 3..7 of the flag byte.
                 unsigned char const font = (unsigned char)reader.GetValueInt(0);
                 unsigned char const flags = (unsigned char)packed;
                 unsigned char const newFlags =
@@ -153,7 +141,7 @@ namespace
             }
         }
 
-        // The TRANode goes after any justify nodes.
+        // The attributes come after the justification.
         {
             TextRenderAttributes attrs;
             attrs.Packed = packed;
@@ -161,13 +149,10 @@ namespace
             RdlAppendNode(styleList, node.Clone());
         }
 
-        // The list is copied into the registry.
         StyleCollection::SetStyle((unsigned short)styleID, styleList);
     }
 } // namespace
 
-// Register each style under the last name read, appending its attributes after
-// all of its justification nodes.
 // Retail: 0x0057e310
 void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
 {
@@ -180,8 +165,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
     if (!reader.ReadHeader())
         return;
 
-    // The style id. Written only by a "name" line and never reset per section.
-    // A [Style] with no "name" registers under the previous section's id. It starts at 0.
+    // A [Style] without a "name" replaces the one before it.
     unsigned int styleID = 0;
 
     do

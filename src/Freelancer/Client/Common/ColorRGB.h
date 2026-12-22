@@ -1,8 +1,5 @@
-// ColorRGB: a colour as three floats, red, green and blue.
-//
-// Three consecutive floats (12 bytes), so that the code can say Color.r instead of Color[0].
-// Channels are 0..1 where the colour goes to the renderer; some intermediate values (ini input,
-// sums of lights) are not.
+// A colour as three floats, each 0 to 1 when it goes to the renderer. Values read from ini files
+// and sums of lights can be larger.
 
 #pragma once
 

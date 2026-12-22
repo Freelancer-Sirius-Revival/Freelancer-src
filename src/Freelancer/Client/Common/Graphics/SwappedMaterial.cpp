@@ -1,7 +1,4 @@
-// Implementation of the swapped material: finding the Dt_name parameter, loading the
-// replacement texture from a UTF file, and restoring the original.
-//
-// The structure is described in SwappedMaterial.h.
+// Replaces the texture of a material by one from a UTF file.
 //
 // Retail: freelancer.exe, Client\cmn\SwappedMaterial.cpp.
 
@@ -10,18 +7,16 @@
 #include "DALib/DALib.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "Shading/Shading.h" // IMaterialLibrary, ITextureLibrary2, ShadingPropertyRecord
+#include "Shading/Shading.h"
 
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     char const* const NO_DT_NAME = "%s(%d) : *** ERROR: Cannot find Dt_name parameter in material %s";
     char const* const NO_MATERIAL = "%s(%d) : *** ERROR: cannot find material name %s\n";
 
-    // FindTextureByCRC writes straight into the member, so a miss leaves the member as it was.
-    // It reads only the key's CRC. The key's name is null.
+    // out keeps its value when the texture is not found.
     void FindTextureRecord(char const* name, void** out)
     {
         NameKey query = {};
@@ -29,7 +24,6 @@ namespace
         DALib::g_TextureLib->FindTextureByCRC(&query, out);
     }
 
-    // The record destructor: the three payloads, in this order.
     void ReleasePropertyRecord(ShadingPropertyRecord& record)
     {
         record.Maximum.ReleaseOwnedPayload();
@@ -37,8 +31,7 @@ namespace
         record.Current.ReleaseOwnedPayload();
     }
 
-    // The material search: a prefix match (_strnicmp over name's length) in DALib::g_MaterialLib
-    // group 0.
+    // The first material of group 0 whose name starts with name. The caller releases it.
     IMaterial* FindMaterial(char const* name)
     {
         int count = 0;
@@ -56,7 +49,6 @@ namespace
         return nullptr;
     }
 
-    // 8 bytes against "Dt_name", the terminator included.
     bool IsDtName(char const* parameterName)
     {
         return memcmp(parameterName, "Dt_name", sizeof("Dt_name")) == 0;
@@ -73,7 +65,6 @@ SwappedMaterial::SwappedMaterial()
     Swapped = false;
 }
 
-// Clear the fields without releasing any resources.
 // Retail: 0x0042cc30
 void SwappedMaterial::Reset()
 {
@@ -87,7 +78,6 @@ void SwappedMaterial::Reset()
 // Retail: 0x0042cc50
 void SwappedMaterial::Release()
 {
-    // A swap is undone first.
     if (Swapped)
     {
         SetDtName(OriginalTexture);
@@ -118,7 +108,6 @@ void SwappedMaterial::Release()
     }
 }
 
-// A matching material counts as success even when it lacks a string Dt_name.
 // Retail: 0x0042cd00
 bool SwappedMaterial::CaptureOriginal()
 {
@@ -126,7 +115,6 @@ bool SwappedMaterial::CaptureOriginal()
     if (material == nullptr)
         return false;
 
-    // The string (MATERIAL_PARAM_TEXTURE_NAME) Dt_name is kept.
     unsigned long parameterCount = 0;
     material->GetParameterCount(&parameterCount);
     bool found = false;
@@ -165,8 +153,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
         return;
     }
 
-    // Every string Dt_name parameter becomes a ProcessHeap copy of textureName (none when
-    // textureName is null).
+    // The material parameter owns its text, which is allocated on the process heap.
     unsigned long parameterCount = 0;
     material->GetParameterCount(&parameterCount);
     bool found = false;
@@ -187,7 +174,6 @@ void SwappedMaterial::SetDtName(char const* textureName)
                 }
                 if (textureName != nullptr)
                 {
-                    // HeapAlloc not checked.
                     size_t const size = strlen(textureName) + 1;
                     char* const copy = static_cast<char*>(HeapAlloc(GetProcessHeap(), 0, size));
                     memcpy(copy, textureName, size);
@@ -217,11 +203,10 @@ bool SwappedMaterial::Init(char const* newMaterialName)
     return result;
 }
 
-// Restore the original first. The new name is applied even if the texture lookup fails.
+// The new name is applied even when the texture was not found.
 // Retail: 0x0042d4f0
 void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
 {
-    // Undo an earlier swap first.
     if (Swapped)
     {
         SetDtName(OriginalTexture);
@@ -238,8 +223,8 @@ void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
         Swapped = false;
     }
 
-    // When the named child does not load, the whole "Texture library" is loaded as a group,
-    // looked up, and the group garbage-collected.
+    // utfFile has no entry with that name: load the whole library, keep the texture and release the
+    // rest.
     IFileSystem* fileSystem = nullptr;
     DAEngineCreateFilesystem(utfFile, &fileSystem, "UTF");
     if (DALib::g_TextureLib->LoadTextureLibrary(fileSystem, textureName) != GR_OK)

@@ -1,107 +1,76 @@
-// Mouse input uses the DirectInput device, its event queue and the software cursor, with the named
-// cursors read from mouse.ini [Cursor].
-//
-// The per-frame poll fills the queue and the message pump drains it. While the mouse object is
-// active the cursor position follows DirectInput deltas, not GetCursorPos.
+// Mouse input: the DirectInput device, its event queue and the software cursor, whose shapes come
+// from mouse.ini [Cursor].
 //
 // Retail: freelancer.exe, Client\cmn\mouse.cpp.
 
 #pragma once
 
-// Three pieces of state:
-//
-//   * The mouse object, constructed once. It owns the DirectInput interface, the SysMouse
-//     device, a flags byte, the buffered-data array and a std::list of input events that the
-//     per-frame poll fills and the message pump drains. The device is created once.
-//   * The software cursor position (x, y, wheel accumulator) and the button bits. While the
-//     object is active (flags bit 0) the position is driven by DirectInput deltas scaled by the
-//     surface width, not by GetCursorPos; GetCursorPos is only read when the object
-//     (re)activates.
-//   * The named cursors: up to 20 records from mouse.ini [Cursor], the one in use, the
-//     "DEFAULT" alias and the cursor shapes in the ShapeDB g_MouseShapeDB. The cursor is drawn
-//     at the very end of Win3DDrawAll by MouseFrameUpdate.
-//
-// Flags byte:
-//   0x01 active (SetActive(true)) -- the device is polled and owns the cursor
-//   0x02 absolute axis mode (base captured at acquire); never set, branches kept
-//   0x04 acquired and the last read succeeded
-//   0x08 cooperative level set to DISCL_EXCLUSIVE | DISCL_FOREGROUND
-//   0x10 clamp the cursor to the surface instead of releasing the mouse when it leaves it
-//   0x20 the device needs Poll
-//   0x40 buffered mode (GetDeviceData into the buffer array)
+// While the mouse is active, the position of the software cursor follows the DirectInput movement,
+// scaled by the surface width. The Windows cursor's position is read only when the mouse becomes
+// active.
 
 #include "Common/ColorRGBA8.h"
 #include "Interface/EventHandler.h"
 
 #include <stddef.h>
 
-// One queued input event. Record is exactly what KeyMapRouteMouseEvent copies into the key-map
-// record.
+// One queued input event. Record is what KeyMapRouteMouseEvent takes.
 struct MouseEvent
 {
-    // Key (-1 - button, -9 wheel), KeyDown, Repeat (always 0) and DoubleClick.
+    // Key is -1 - button (-9 for the wheel).
     HUDCmdRecord Record;
-    bool Move;                 // a cursor-move event (QueueMoveEvent)
+    bool Move;
     unsigned ButtonIndex;       // 0..7 buttons, 8 wheel
 };
 
-// Shared by the software cursor and the borderless window's Windows cursor clip.
+// Whether the cursor may not leave the window (the setting or mouse flight).
 bool MouseConfinedInWindow();
 
-// WM_MOUSEMOVE: with input focus, make sure the device exists and re-activate the object: the
-// cursor jumps to the OS pointer.
+// WM_MOUSEMOVE: with input focus, activate the mouse; the cursor jumps to the Windows cursor.
 void ClientInputOnMouseMove();
-// WM_SETFOCUS: the same, unconditionally, then input focus is set.
+// WM_SETFOCUS: activate the mouse and take the input focus.
 void ClientInputOnFocusGained();
-// WM_KILLFOCUS: deactivate and clear input focus.
+// WM_KILLFOCUS: deactivate the mouse and give up the input focus.
 void ClientInputOnFocusLost();
 
-// Called when the device buffers are created and on WM_ACTIVATEAPP. enable needs fullscreen or
-// the window to hold the focus; fullscreen becomes flags bit 0x10 (clamp instead of release).
-// width and height are not read.
+// Enabling needs full screen or the window to have the focus. In full screen the cursor stops at
+// the edges of the surface instead of leaving it. width and height are ignored.
 void MouseSetEnabled(bool enable, int width, int height, bool fullscreen);
 
-// Drain the event queue: move events post USER_MOVE through HUDPostCommand, button / wheel
-// events go through KeyMapRouteMouseEvent, and an unclaimed left press reaches
-// NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN, 0, 0). Called first in every message-pump loop.
+// Empty the event queue: a move posts USER_MOVE, buttons and the wheel go to the key map, and a
+// left press that the key map does not use goes to NNMainButtonOnUnclaimedMouse.
 void MouseDispatchEvents();
 
-// The per-frame mouse update and cursor draw (nothing until the cursors are loaded): poll the
-// device, move the cursor, queue move / button / wheel events, then draw the current cursor.
-// The last call of Win3DDrawAll and of the NN_Error modal loop.
+// Read the device, move the cursor, queue the events and draw the cursor. Does nothing until the
+// cursors are loaded. Call it last in the frame, so that the cursor is on top.
 void MouseFrameUpdate();
 
-// Load the mouse.ini shapes and cursors, mark the cursors loaded and select "DEFAULT".
+// Load the shapes and cursors of mouse.ini and select "DEFAULT".
 void MouseInitCursors();
-// Release the device and the DirectInput interface, free the cursors, clear the shape DB and
-// the loaded mark.
+// Release the device and free the cursors and their shapes.
 void MouseShutdown();
 
-// Select the cursor called name ("DEFAULT" is the name stored by the last setDefault call).
-// With setDefault the name (or its absence) is stored first.
+// Select a cursor by its nickname. "DEFAULT" selects the name that the last call with setDefault
+// stored; a null or unknown name selects no cursor.
 void MouseSetCursor(char const* name, bool setDefault);
-// Whether the cursor in use is "Arrow".
 bool MouseIsArrowCursor();
 
-// The software cursor x, y and wheel accumulator; a null out pointer is skipped.
+// The position and the wheel total; null pointers are skipped.
 void GetClientSoftwareCursor(int* outX, int* outY, int* outZ);
-// The wheel delta in notches from the last acquired frame.
+// The wheel movement of the last frame, in notches.
 int GetClientMouseWheel();
-// A WM_MOUSEWHEEL of the game window, delta in 1/120 notches. With [Mouse] touchpad_scrolling
-// enabled, accept the message. MouseFrameUpdate uses it only if DirectInput reports no
-// wheel movement in this frame or the previous one.
+// The delta of a WM_MOUSEWHEEL, 120 per notch. Used only with [Mouse] touchpad_scrolling, and only
+// while DirectInput reports no wheel movement.
 bool MouseOnWindowWheel(int delta);
-// Button bits (bit n = button n held), kept by the buffered and immediate reads.
+// Bit n is set while button n is down.
 unsigned GetClientMouseButtons();
-// Perf option "mouse_speed": the axis multiplier = clamp(value, 0, 1) * 1.75 + 0.25.
+// The "mouse_speed" option, 0..1.
 void ApplyMouseSpeedOption(float value);
 
-// In full screen the software cursor moves to where the Windows cursor is, so that it does not
-// start in the top left corner; a window takes the Windows cursor's place whenever the mouse
-// becomes active.
+// In full screen, move the software cursor to the Windows cursor, so that it does not start in the
+// top left corner. A window does this whenever the mouse becomes active.
 void MouseCursorToSystemCursor();
 
-// The colour variants of the targeting cursors.
 enum TargetCursorVariant : int
 {
     TARGET_CURSOR_GROUP_MEMBER = 0,
@@ -109,11 +78,11 @@ enum TargetCursorVariant : int
     TARGET_CURSOR_VARIANT_COUNT = 2,
 };
 
-// When the cursor in use is one of the attitude cursors (friendly, neutral, hostile) or the fire
-// cursors (fire_friendly, fire_neutral, fire), it is replaced for this frame by a copy of
-// "neutral" or "fire_neutral" drawn in colour.
+// When the current cursor is one of the attitude cursors (friendly, neutral, hostile) or fire
+// cursors (fire_friendly, fire_neutral, fire), draw a coloured copy of "neutral" or "fire_neutral"
+// in its place for this frame.
 void MouseUseTargetCursorVariant(TargetCursorVariant variant, ColorRGBA8 const& colour);
 
-// The software-cursor draw latch.
+// Whether the software cursor is drawn.
 bool GetClientMouseCursorDrawFlag();
 void SetClientMouseCursorDrawFlag(bool value);

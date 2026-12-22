@@ -1,7 +1,4 @@
-// The character body cache: building a skeletal deformable from a Costume (four bodyparts and
-// up to four accessories), finding an already built body, and playing animations on it.
-//
-// The structures and their layout checks are in EngineCharacter.h.
+// Loads character models from costumes and plays their animations.
 //
 // Retail: freelancer.exe, cmn\EngineCharacter.h.
 
@@ -15,28 +12,25 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
-#include "ReadFile/ReadFile.h" // IFileSystem : IComponentFactory (DALib::g_DataFileSystem into DeformLODDesc)
+#include "ReadFile/ReadFile.h"
 #include "Decomp/BitCast.h"
 
 #include <stdint.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The text of a string; empty when it holds none.
     char const* CStrOrEmpty(std::string const& text)
     {
         return text.c_str();
     }
 
-    // DeformPartDesc::LODLimit that skins the bones of every LOD.
+    // The bones of every LOD.
     const unsigned long DEFORM_SKIN_ALL_LODS = 0xFFFFFFFF;
 
-    // DeformPartDesc::Flags bit 0: stop loading after LOD 0.
+    // DeformPartDesc::Flags: load only the first LOD.
     const unsigned long DEFORM_PART_STOP_AFTER_LOD0 = 1;
 
-    // PlayAnimation's slot search finding every slot in use.
     const int NO_FREE_SLOT = -1;
 
     void EmptyName(FixedString<0x80>& name)
@@ -46,11 +40,7 @@ namespace
     }
 } // namespace
 
-// ============================================================================================
-// EngineCharacterBodyDesc
-// ============================================================================================
-
-// The deformable takes the body first even though Costume stores the head first.
+// The body must be the first part.
 // Retail: 0x004c9f00
 EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
 {
@@ -156,7 +146,7 @@ void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
 void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
 {
     EngineCharacterPartPath& record = m_Part[index];
-    record.Path = path; // null -> "", else <= 0x7f chars
+    record.Path = path; // null becomes ""
     record.Source.FileSystem = DALib::g_DataFileSystem;
     record.Source.Name = record.Path.Data;
     DeformPartDesc& slot = m_Entry[index];
@@ -168,25 +158,23 @@ void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
     record.TypeID = typeID;
 }
 
-// Each copied entry must point into its new slot before the old slot is overwritten.
 // Retail: 0x004ca2f0
 void EngineCharacterBodyDesc::ShiftPartsUp()
 {
-    // From slot 7 down to slot 1, each takes slot - 1.
     for (int index = PART_CAPACITY - 1; index >= 1; --index)
     {
         EngineCharacterPartPath& to = m_Part[index];
         EngineCharacterPartPath const& from = m_Part[index - 1];
-        to.Path = from.Path.Data;                    // strlen, <= 0x7f
+        to.Path = from.Path.Data;
         to.TypeID = from.TypeID;
         to.Source = from.Source;
-        m_Entry[index] = m_Entry[index - 1];             // six dwords
+        m_Entry[index] = m_Entry[index - 1];
         m_Entry[index].LODs = &to.Source;
         to.Source.Name = to.Path.Data;
     }
 }
 
-// Keep each part's material library loaded for the duration of CreateAlias.
+// The material libraries stay loaded during CreateAlias.
 // Retail: 0x004ca3c0
 void* EngineCharacterBodyDesc::CreateDeformable()
 {
@@ -215,10 +203,6 @@ void* EngineCharacterBodyDesc::CreateDeformable()
     return instance;
 }
 
-// ============================================================================================
-// EngineCharacterAccessoryLink
-// ============================================================================================
-
 // Retail: 0x004c9de0
 EngineCharacterAccessoryLink::EngineCharacterAccessoryLink()
 {
@@ -230,7 +214,6 @@ EngineCharacterAccessoryLink::EngineCharacterAccessoryLink()
     CharacterHardpoint.Data[0] = '\0';
 }
 
-// Return the loaded instance even if the hardpoints fail to connect.
 // Retail: 0x004c9e20
 InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 {
@@ -261,15 +244,8 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
     return instance;
 }
 
-// ============================================================================================
-// EngineCharacterBody
-// ============================================================================================
-
 EngineCharacterBody::EngineCharacterBody()
 {
-    // The holders are built by their member initialisers (no instance, both material slots
-    // null).
-    // Identity rotation, zero position.
     TransformSetIdentity(m_RootTransform);
     m_Deformable = nullptr;
     for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
@@ -327,7 +303,6 @@ long EngineCharacterBody::GetRootBone() const
 // Retail: 0x004cba10
 Transform* EngineCharacterBody::GetRootTransform(Transform* out) const
 {
-    // GetRootBone's body, inlined.
     int bone = INVALID_INSTANCE_INDEX;
     if (m_Deformable != nullptr)
         DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
@@ -336,7 +311,6 @@ Transform* EngineCharacterBody::GetRootTransform(Transform* out) const
     return out;
 }
 
-// Advance the mixer and root instance together. Free the slots when the last playback ends.
 // Retail: 0x004cba60
 void EngineCharacterBody::Advance(float dt)
 {
@@ -348,13 +322,10 @@ void EngineCharacterBody::Advance(float dt)
     DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
     DALib::g_Anim->MixerWalk((unsigned long)bone, scaled);
 
-    // The bone read again, then UpdateInstance with the scaled
-    // time as its third argument.
     int root = INVALID_INSTANCE_INDEX;
     DALib::g_Deform->GetFirstBone(m_Deformable, &root);
     DALib::g_Engine->UpdateInstance(root, 0, scaled);
 
-    // No playback left -> every slot emptied (no id test here, unlike StopAnimations).
     int running = 0;
     DALib::g_Deform->GetListCount(m_Deformable, &running);
     if (running != 0)
@@ -367,21 +338,16 @@ void EngineCharacterBody::Advance(float dt)
     }
 }
 
-// UIWin.cpp's own copy of the body build FindOrCreate inlines.
 // Retail: 0x0059b220
 bool EngineCharacterBody::Build(Costume const& key)
 {
     Reset();
 
-    // The part description (per bodypart, in the EngineCharacterBodyDesc constructor's order)
-    // and the deformable (CreateDeformable's body).
     {
         EngineCharacterBodyDesc desc(key);
         m_Deformable = desc.CreateDeformable();
     }
 
-    // The accessories, as FindOrCreate's loop (the same bound; the holder pointer advanced for
-    // every index).
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     CMeshHolder* holder = &m_Accessories[0];
     for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
@@ -398,7 +364,7 @@ bool EngineCharacterBody::Build(Costume const& key)
         link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);
         holder->EngineInstance = link.Connect(GetRootBone());
 
-        // With a material library, the first one into the holder.
+        // Only the first material library is used.
         if (found->Materials.empty())
             continue;
 
@@ -423,13 +389,11 @@ bool EngineCharacterBody::IsPlaybackIdle() const
 bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float blendDuration, float speed,
                                          int flags)
 {
-    // GetRootTransform's body first.
     GetRootTransform(&m_RootTransform);
 
     if (name == nullptr || name[0] == '\0')
         return false;
 
-    // The first free slot.
     int slot = NO_FREE_SLOT;
     for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
@@ -440,17 +404,14 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
         }
     }
 
-    // With all four slots in use nothing is started and false is returned, as for an empty
-    // name; the four running playbacks are left alone. The original went on with slot -1 and
-    // wrote in front of m_AnimNames[0].
+    // All slots in use: the running animations continue.
     if (slot == NO_FREE_SLOT)
         return false;
     m_AnimNames[slot] = name;
 
     void* const script = GetCharacterInfoDB()->AcquireScriptByName(m_AnimNames[slot].Data);
 
-    // IDeformable::Play takes every trailing argument as a dword; a float goes through as its
-    // bit pattern.
+    // The floats go through as their bits.
     Genresult const result = DALib::g_Deform->Play(m_Deformable, &m_AnimIDs[slot], script,
                                                  const_cast<char*>(name), BitCast<void*>(time),
                                                  BitCast<void*>(blendDuration), BitCast<void*>(speed),
@@ -465,16 +426,11 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
     return result == GR_OK;
 }
 
-// ============================================================================================
-// EngineCharacterCache
-// ============================================================================================
-
 EngineCharacterCache g_EngineCharacterCache;
 
 // Retail: 0x004c98c0
 EngineCharacterCache::EngineCharacterCache()
 {
-    // The sentinel node, size 0.
 }
 
 // Retail: 0x004c9900
@@ -492,7 +448,7 @@ EngineCharacterCache::~EngineCharacterCache()
     }
 }
 
-// Cache failed builds too. A matching costume returns null until the cache is cleared.
+// A costume whose load failed is kept too and gives null from then on.
 // Retail: 0x004c9a80
 EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 {
@@ -505,7 +461,6 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         }
     }
 
-    // Only the first Count accessory ids are copied.
     EngineCharacterCacheNode node;
     node.CostumeKey.PartIDs[COSTUME_HEAD] = key.PartIDs[COSTUME_HEAD];
     node.CostumeKey.PartIDs[COSTUME_BODY] = key.PartIDs[COSTUME_BODY];
@@ -522,8 +477,8 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         body->m_Deformable = desc.CreateDeformable();
     }
 
-    // A costume with more accessories than the body has holders (five or more, from modded
-    // costume data or a packet's costume) gets the first four.
+    // More accessories than holders are possible with a mod's costume or in a packet; the rest is
+    // left out.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     CMeshHolder* holder = &body->m_Accessories[0];
     for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
@@ -540,8 +495,7 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);
         holder->EngineInstance = link.Connect(body->GetRootBone());
 
-        // With a material library, the first one (the local is never cleared again) into the
-        // holder's first material slot.
+        // Only the first material library is used.
         if (found->Materials.empty())
             continue;
 
@@ -557,7 +511,6 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         body = nullptr;
     }
 
-    // Appended with count 1, the null body included.
     node.Body = body;
     node.RefCount = 1;
     m_Nodes.push_back(node);
@@ -566,7 +519,6 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 
 void EngineCharacterCache::DeleteAll()
 {
-    // Inlined in CHUD_Receiver's destructor.
     std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin();
     while (it != m_Nodes.end())
     {

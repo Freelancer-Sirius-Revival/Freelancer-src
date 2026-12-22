@@ -1,7 +1,4 @@
-// Implementation of the texture-shape library: the texture reference, the shape record, the
-// ShapeDB parser for [Texture] and [Shape] sections, and the effect-shapes warm-up.
-//
-// The library, its ini format and the databases it serves are described in ShapeDB.h.
+// The texture shapes and the parser of their ini files.
 //
 // Retail: freelancer.exe, Client\cmn\ShapeDB.cpp.
 
@@ -9,7 +6,7 @@
 
 #include "FLFXMesh.h"
 
-#include "Alchemy/Alchemy.h"         // IFxRuntime::BindMeshFactory
+#include "Alchemy/Alchemy.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "Core/Globals.h"
@@ -27,26 +24,20 @@
 #include <vector>
 
 
-// Helpers local to this file.
 namespace
 {
-    // The empty string passed as the "%s" context argument of the loader's messages.
     char const EMPTY[] = "";
 
-    // TexShape::SetRect constants.
     float const ZERO = 0.0f;
     float const ONE = 1.0f;
     float const UV_INSET = 0.01f;
 
-    // A texture group before LoadTextureGroup sets it.
     int const NO_TEXTURE_GROUP = -1;
 
 
-    // The `[Data] effect_shapes =` queue of StringAlloc'd paths.
     std::vector<char const*> s_EffectShapeFiles;
 
-    // Find a texture by name; null with a warning when it is missing. The lookup's reference is
-    // dropped at once; shapes take their own.
+    // Null and a warning when the texture is missing. Returns no reference of its own.
     void* FindLibraryTexture(ITextureLibrary2* library, char const* name)
     {
         void* texture = nullptr;
@@ -72,14 +63,10 @@ ShapeDB g_EffectShapeDB;
 ShapeDB g_StarSphereShapeDB;
 ShapeDB g_UIShapeDB;
 
-// ---------------------------------------------------------------- texture reference
-
-// AlphaCache = ALPHA_UNPROBED, Texture = null.
 TextureRef::TextureRef() : Texture(nullptr), AlphaCache(ALPHA_UNPROBED)
 {
 }
 
-// The copy keeps its own reference to the shared texture record.
 // Retail: 0x00426f80
 TextureRef::TextureRef(TextureRef const& other)
 {
@@ -148,33 +135,29 @@ void TextureRef::SetTexture(void* value)
 }
 
 
-// Derive the inset UV rectangle.
 // Retail: 0x004256c0
 void TexShape::SetRect(float x, float y, float w, float h)
 {
-    // The out block starts at zero, so a failed call reads 0.
     TextureFrame frame = {};
     DALib::g_TextureLib->GetTextureFrame(Texture, 0, &frame);
 
-    // The result is not checked.
     unsigned int texW = 0;
     unsigned int texH = 0;
     int levels = 0;
     DALib::g_Pipeline
         ->GetTextureDim(frame.Handle, &texW, &texH, &levels);
 
-    // The sizes are read unsigned.
     float const textureWidth = (float)texW;
     float const textureHeight = (float)texH;
 
-    // A rect given in 0..1 is normalised, so scale it up to pixels (only when both are <= 1).
+    // A rectangle in 0..1 is a share of the texture size.
     if (x <= ONE && y <= ONE)
     {
         x = textureWidth * x;
         y = textureHeight * y;
     }
 
-    // A zero extent means "the whole texture"; a fractional one is normalised.
+    // A size of 0 is the whole texture.
     if (w == ZERO || h == ZERO)
     {
         w = textureWidth;
@@ -186,8 +169,8 @@ void TexShape::SetRect(float x, float y, float w, float h)
         h = textureHeight * h;
     }
 
-    // The UV rect, inset by 0.01 of a pixel on every edge so neighbouring shapes in an atlas
-    // never bleed into each other.
+    // Inset by 0.01 pixels on each edge, so that a neighbouring shape in the same texture does not
+    // show.
     float const right = x + w;
     float const bottom = y + h;
     u0 = (x + UV_INSET) / textureWidth;
@@ -198,14 +181,11 @@ void TexShape::SetRect(float x, float y, float w, float h)
     PixelH = (int)h;
 }
 
-// The rect over the whole texture; nothing without a texture.
 void TexShape::SetFullRect()
 {
     if (Texture != nullptr)
         SetRect(0.f, 0.f, 0.f, 0.f);
 }
-
-// ------------------------------------------------------------------------ ShapeDB
 
 bool ShapeKeyLess::operator()(FixedString<24> const& a, FixedString<24> const& b) const
 {
@@ -225,7 +205,6 @@ unsigned ShapeDB::Count() const
 // Retail: 0x00426e20
 TexShape* ShapeDB::FindOrCreate(FixedString<24> const& key)
 {
-    // The new value is TexShape(): AlphaCache ALPHA_UNPROBED, the rest zero.
     ShapeMap::value_type entry(key, TexShape());
     std::pair<ShapeMap::iterator, bool> const result = m_Shapes.insert(entry);
     return &result.first->second;
@@ -274,19 +253,18 @@ void ShapeDB::Clear()
 }
 
 
-// The locals of ShapeDB::Load that live across its header loop: what one section of a shapes INI
-// leaves for the sections after it.
+// The state that one section of a shapes ini file leaves for the next ones.
 struct ShapeDB::LoadState
 {
-    ITextureLibrary2* Library;      // DALib::g_TextureLib, read once by Load
-    std::vector<int>* LoadedGroups; // Load's static list of the texture groups this call loaded
-    FixedString<MAX_PATH> CurrentFile;   // the archive of the last `file` value
-    void* CurrentTexture;           // the texture of the last `name` / `texture_name` (or null)
-    // Set by `file`, `shape_name` and [Shape]; cleared by `name`/`texture_name`, which
-    // complain when it is already clear.
+    ITextureLibrary2* Library;
+    std::vector<int>* LoadedGroups; // texture groups loaded by this call
+    FixedString<MAX_PATH> CurrentFile;   // of the last `file` value
+    void* CurrentTexture;           // of the last `name` or `texture_name`, or null
+    // False after a texture name until a shape uses the texture. A second name in between is an
+    // error.
     bool ExpectTexture;
 
-    // Load the texture group of a `file` value. A file named twice in a row is loaded once.
+    // Does nothing when fileName is the current file.
     void LoadTextureFile(char const* fileName);
 };
 
@@ -302,14 +280,12 @@ void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
     CurrentFile.Length =
         CopyBoundedString(CurrentFile.Data, MAX_PATH, value.Data);
 
-    // A "FileSystem" for the archive, created under DALib::g_DataFileSystem.
     IFileSystem* archive = nullptr;
     FileSystemDesc desc;
     desc.Init(CurrentFile.Data, "FileSystem");
     if (DALib::g_DataFileSystem->CreateInstance(&desc,
                                     reinterpret_cast<void**>(&archive)) == GR_OK)
     {
-        // The group is queued whatever the result.
         int group = NO_TEXTURE_GROUP;
         Library->LoadTextureGroup(archive, &group);
         LoadedGroups->push_back(group);
@@ -323,17 +299,16 @@ void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
         archive->Release();
 }
 
-// Load at full resolution and release the temporary groups once shapes hold references.
+// The textures are loaded at full size. The groups are released at the end; the shapes keep the
+// textures they use.
 // Retail: 0x00425b30
 int ShapeDB::Load(char const* path, IFileSystem* baseDir)
 {
-    // A function-local static vector of the texture groups this call loaded.
     static std::vector<int> loadedGroups;
 
     INIReader reader;
     ITextureLibrary2* const library = DALib::g_TextureLib;
 
-    // TEXTURE_SLOT_LOD_SIZE_LIMIT is saved, cleared for the load and restored at the end.
     unsigned long savedSizeLimit = 0;
     library->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
     library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, 0);
@@ -373,7 +348,6 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
         }
     }
 
-    // The result is the map size.
     for (int const group : loadedGroups)
         library->GarbageCollect(group);
     loadedGroups.clear();
@@ -381,7 +355,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     return (int)Count();
 }
 
-// A dim value consumes the current shape. The texture can carry over to another section.
+// A dim value ends the current shape. The texture stays for the next section.
 void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
 {
     TexShape* currentShape = nullptr;
@@ -504,7 +478,6 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
         }
         else
         {
-            // The message says [Shape] even inside [Texture].
             char message[0x200];
             sprintf(message, "unknown [Shape] parameter %s", reader.GetNamePtr());
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__, message);
@@ -512,8 +485,6 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
     }
 }
 
-// Part of ShapeDB::Load: one [Shape] section, its values gathered, then the shape made from
-// the current texture.
 void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
 {
     state.ExpectTexture = true;
@@ -558,7 +529,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         }
         else if (reader.IsValue("upper_left") || reader.IsValue("lower_right"))
         {
-            // Known keys whose values nothing uses.
+            // Known values without effect.
         }
         else if (reader.IsValue("dim"))
         {
@@ -595,7 +566,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         }
         else
         {
-            // A full-texture rect first, then the section's own rect.
+            // Without any size value the shape is the whole texture.
             shape->Texture = state.CurrentTexture;
             state.Library->CreatePlaybackGroup(state.CurrentTexture, nullptr);
             shape->SetFullRect();
@@ -614,12 +585,10 @@ void AddEffectShapesFile(char const* path)
 // Retail: 0x004f73b0
 void ClearEffectShapesFiles()
 {
-    // The queued StringAlloc'd paths are not freed, and the capacity stays.
     s_EffectShapeFiles.clear();
 }
 
 
-// Load the queued shapes before binding the mesh factory. The queue stays intact.
 // Retail: 0x004f70d0
 int WarmUpEffectShapes()
 {
@@ -629,7 +598,6 @@ int WarmUpEffectShapes()
         result = g_EffectShapeDB.Load(file, nullptr);
     }
 
-    // The factory pointer is bound even when its allocation failed (null).
     if (DALib::g_FxRuntime != nullptr && g_FLFXMeshFactory == nullptr &&
         FLFXMeshFactoryCreate(&g_FLFXMeshFactory))
     {

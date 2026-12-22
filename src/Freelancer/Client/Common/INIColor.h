@@ -1,4 +1,4 @@
-// Reading a colour from the current line of an ini file: three values, red, green and blue.
+// Reads a colour from the current line of an ini file.
 //
 // Exists only in the decomp.
 
@@ -7,14 +7,14 @@
 #include "Common/ColorRGB.h"
 #include "Common/INIReader.h"
 
-// The values first, first + 1 and first + 2, unscaled.
+// Three values from first on, as they are in the file.
 inline ColorRGB ReadColor(INIReader& reader, unsigned int first = 0)
 {
     Vector const values = reader.GetVector(first);
     return {values.x, values.y, values.z};
 }
 
-// The values 0, 1 and 2, given as 0 to 255 and scaled to 0 to 1.
+// The file has 0 to 255, the result is 0 to 1.
 inline ColorRGB ReadColor255(INIReader& reader)
 {
     ColorRGB const color = ReadColor(reader);

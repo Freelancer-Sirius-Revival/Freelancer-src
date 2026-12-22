@@ -1,5 +1,5 @@
-// The client's material cache (one entry per material file, keyed by the CRC of its path) and
-// the material-batcher sink of a room's opaque pass.
+// The material files of the client, loaded once and counted, and the lighting of a room's objects
+// in the material batcher.
 //
 // Retail: freelancer.exe, Client\cmn\MaterialLib.cpp.
 
@@ -11,58 +11,48 @@ struct IFileSystem;
 struct CRoomObject;
 struct CRoomRuntime;
 
-// The texture size argument of ResolveMaterialEntry and its relatives that selects the default:
-// while the high-detail textures option is below 1.0, the textures load with the low-detail size
-// limit of the settings.
+// With high detail textures off, use the limit of the settings ([Graphics]
+// low_detail_texture_size).
 static const unsigned int DEFAULT_TEXTURE_SIZE_LIMIT = 0xffffffff;
 
 namespace Archetype
 {
-    // A cache entry; defined in MaterialLib.cpp.
     struct CliMaterialEntry;
 
-    // A material file path (a path, not a CreateID hash) and the texture size limit
-    // ResolveMaterialEntry takes with it (DEFAULT_TEXTURE_SIZE_LIMIT from the archetype loader).
     struct CliMaterialPathPair
     {
         char const* Path;
-        unsigned TextureSizeLimit;  // Texture size limit in pixels or DEFAULT_TEXTURE_SIZE_LIMIT.
+        unsigned TextureSizeLimit;  // in pixels, or DEFAULT_TEXTURE_SIZE_LIMIT
     };
 
-    // Find-or-load the cache entry for path, ++RefCount. textureSizeLimit applies at low detail
-    // (DEFAULT_TEXTURE_SIZE_LIMIT from the mesh holder loads).
+    // Load the file or take another reference. Null when it contains nothing usable.
+    // textureSizeLimit only applies with high detail textures off.
     CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned textureSizeLimit);
 
-    // The same cache lookup for a file system the caller already opened: find-or-insert path,
-    // and for a new entry load its textures, materials, material animations and meshes from
-    // filesys.
+    // The same with a file system that is already open; path is only the name.
     CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
                                                   bool forceApply, unsigned textureSizeLimit);
 
-    // Resolve at most maximum entries of paths through ResolveMaterialEntry (with forceApply)
-    // into out, FDUMP an error first when paths holds more than maximum. Returns the number
-    // written; 0 for a null paths.
+    // Load up to maximum files. Returns how many entries were written; an entry is null when its
+    // file could not be loaded.
     int ResolveMaterialEntryList(std::vector<CliMaterialPathPair> const* paths,
                                  CliMaterialEntry** out, int maximum);
 
-    // Apply and resolve the textures of the entry's material group again, under
-    // the cache lock (a CCliObjArchetype walk). Not a release. -1 for a null entry, else 0.
+    // Find the textures of the materials again. -1 for a null entry, otherwise 0.
     int ForceRealizeMaterialEntry(CliMaterialEntry* entry);
 
-    // DecRef a cache entry through its slot; frees libs + erases at 0.
+    // Release a reference and set the slot to null; the last reference unloads the file.
     int ReleaseMaterialEntrySlot(CliMaterialEntry** slot);
 
-    // WinMain teardown: give every cached entry's texture,
-    // material, material-animation and mesh handles back to their libraries regardless of the
-    // reference counts, empty the cache, return how many entries there were.
+    // Unload all files whatever their reference counts. Returns how many there were.
     int FlushMaterialCache();
 }
 
-// The sink becomes the batcher's observer (bin order 1, 1) for a room's opaque pass.
+// Call this before a room's opaque objects are drawn: the batcher then lights each object when it
+// draws it.
 void RoomBatcherBegin();
-// Every bin flushed (the sink relights each record's object), observer off.
+// Draw everything that is queued and end the lighting.
 void RoomBatcherEnd();
-// The records queued from here on carry object and room.
+// The object of everything that is queued from now on.
 void RoomBatcherTagObject(CRoomRuntime* room, CRoomObject* object);
-// The record tags cleared.
 void RoomBatcherUntagObject();

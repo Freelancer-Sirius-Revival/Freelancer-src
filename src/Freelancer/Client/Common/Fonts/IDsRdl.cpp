@@ -1,7 +1,4 @@
-// Builds a RenderDisplayList from an IDS resource or a plain UTF-16 run: the resource lookup,
-// the XML attempt and the split on CR, LF and VT into text and paragraph nodes.
-//
-// The two entry points and what they do are described in IDsRdl.h.
+// Turns a string resource (IDS) or a wide text into a RenderDisplayList.
 //
 // Retail: freelancer.exe, the IDS text-to-RDL helpers.
 
@@ -10,26 +7,21 @@
 
 #include <stdlib.h>
 
-// Constants local to this file.
 namespace
 {
-    // The single space substituted for an EMPTY run before a LF or a VT -- but never before a
-    // CR.
+    // Takes the place of an empty line before an LF or a VT, but not before a CR.
     const wchar_t EMPTY_LINE_TEXT[] = L" ";
 } // namespace
 
-// Transfer ownership of the supplied node to the list.
 void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
 {
-    // The list is circular through a sentinel whose Next is the head and Prev the tail. Insert
-    // before the sentinel; a null tail gives the self-link.
-    // Cells are malloc'd like every cell Common's RenderDisplayList makes and frees.
+    // The list is a ring through a sentinel; its first cell has a null Prev. Common frees the cells
+    // with free.
     RdlListNode* const sentinel = rdl.GetNodeList();
     RdlListNode* const tail = sentinel->Prev;
     RdlListNode* const cell = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
     if (cell == nullptr)
     {
-        // Out of memory: the node is dropped.
         delete node;
         return;
     }
@@ -41,7 +33,6 @@ void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
     rdl.IncrementCount();
 }
 
-// Keep the second clone and destroy the intermediate one after insertion.
 void RdlAppendClone(RenderDisplayList& rdl, CRDLNode const& node)
 {
     CRDLNode* const temp = node.Clone();
@@ -63,7 +54,6 @@ void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source)
 // Retail: 0x0046bb50
 void RdlClear(RenderDisplayList& rdl)
 {
-    // The sentinel stays; nothing else is tested.
     RdlListNode* const sentinel = rdl.GetNodeList();
     RdlListNode* cur = sentinel->Next;
     while (cur != sentinel)
@@ -83,12 +73,9 @@ void RdlClear(RenderDisplayList& rdl)
     }
 }
 
-// Delete the last paragraph break even if text follows it.
 // Retail: 0x0057eb40
 bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
 {
-    // Scans from the tail (operator CParagraphNode*), stops after the head. Returns whether a
-    // paragraph was found.
     RdlListNode* const sentinel = rdl.GetNodeList();
     RdlListNode* cur = sentinel->Prev;
 
@@ -116,7 +103,6 @@ bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     void EmitRun(RenderDisplayList& rdl, const wchar_t* start, const wchar_t* end,
@@ -126,7 +112,6 @@ namespace
         if (len <= 0)
             return;
 
-        // The node is built on the stack and a CLONE of it appended.
         if (useTextPtr)
         {
             CTextPtrNode node(start, len);
@@ -141,7 +126,6 @@ namespace
 
     void EmitEmptyLine(RenderDisplayList& rdl)
     {
-        // Always a CTextNode, never a CTextPtrNode, whatever the flag.
         CTextNode node(EMPTY_LINE_TEXT, -1);
         RdlAppendNode(rdl, node.Clone());
     }
@@ -153,25 +137,21 @@ namespace
     }
 } // namespace
 
-// Try XML in bytes first. The plain text fallback takes a count in wide characters.
 // Retail: 0x0057e2c0
 void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                            bool useTextPtr)
 {
-    // A failed XML read falls into AppendTextAsRdl.
     CXMLReader reader;
     if (reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * sizeof(wchar_t)))
         return;
     AppendTextAsRdl(text, count, rdl, useTextPtr);
 }
 
-// Split on CR, LF and VT. Paired CR/LF in either order produces one break.
-// Only LF and VT insert a space for an empty line.
+// Each CR, LF or VT is a line break; CR LF and LF CR count as one.
 // Retail: 0x0057db50
 void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                      bool useTextPtr)
 {
-    // A zero length does nothing at all, not even an empty paragraph.
     if (count == 0)
         return;
 
@@ -185,7 +165,6 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
 
         if (ch == L'\r')
         {
-            // A CR with nothing pending emits NO filler -- unlike LF and VT.
             EmitRun(rdl, runStart, cursor, useTextPtr);
             EmitParagraph(rdl);
 
@@ -202,7 +181,6 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
 
         if (ch == L'\n' || ch == L'\v')
         {
-            // An empty run becomes a single space, so a blank line still occupies a line.
             if (runStart == cursor)
                 EmitEmptyLine(rdl);
             else
@@ -213,7 +191,6 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
             ++cursor;
             ++index;
 
-            // After a LF a following CR is swallowed too. A VT does not.
             if (ch == L'\n' && index < count && *cursor == L'\r')
             {
                 ++cursor;
@@ -230,10 +207,9 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
     EmitRun(rdl, runStart, cursor, useTextPtr);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The UTF-16 byte-order mark a raw text resource may start with.
+    // Can stand at the start of a text resource.
     const unsigned short UTF16_BOM = 0xfeff;
 
     const wchar_t* LockRdlResource(HMODULE module, unsigned int lowID, unsigned int& outCount)
@@ -251,7 +227,6 @@ namespace
         if (cursor == nullptr)
             return nullptr;
 
-        // The count is in characters, and a leading BOM is not part of the text.
         outCount = bytes / sizeof(wchar_t);
         if (outCount != 0 && *reinterpret_cast<const unsigned short*>(cursor) == UTF16_BOM)
         {
@@ -264,7 +239,6 @@ namespace
     const wchar_t* LockStringTableEntry(HMODULE module, unsigned int lowID,
                                         unsigned int& outCount)
     {
-        // The same block/entry arithmetic GetIDsStringW uses.
         const unsigned int blockIndex = (lowID >> STRING_TABLE_BLOCK_SHIFT) + 1;
         const unsigned int entryIndex = lowID & STRING_TABLE_ENTRY_MASK;
 
@@ -287,7 +261,7 @@ namespace
     }
 } // namespace
 
-// Prefer the RT_HTML resource (type 23) to the string table. Plain text nodes borrow the resource.
+// Plain text nodes keep a pointer into the resource, which stays loaded.
 // Retail: 0x0057da40
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 {
@@ -304,15 +278,12 @@ bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
     if (text == nullptr)
         return false;
 
-    // Ordinary IDS strings are not XML and take the AppendTextAsRdl split path; RDLX / HTML
-    // infocard resources succeed on the XML branch.
     CXMLReader reader;
     if (!reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * sizeof(wchar_t)))
         AppendTextAsRdl(text, count, rdl, true);
     return true;
 }
 
-// Remove the last paragraph break on success or append a centered fallback on failure.
 bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t* debugText)
 {
     if (LoadIDsIntoRdl(ids, rdl))
@@ -321,7 +292,6 @@ bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t*
         return true;
     }
 
-    // No resource: a centred English stub instead.
     CJustifyNode justify(TEXT_JUSTIFY_CENTER);
     RdlAppendNode(rdl, justify.Clone());
 
@@ -357,7 +327,6 @@ void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids)
         RdlRemoveLastParagraph(rdl);
 }
 
-// Pack three style bits and the five-bit font index below the colour bytes.
 // Retail: 0x00571220
 TextRenderAttributes PackTextAttributes(unsigned char bold, unsigned char italic,
                                         unsigned char underline, unsigned char fontIndex,

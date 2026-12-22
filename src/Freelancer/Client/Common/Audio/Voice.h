@@ -1,8 +1,4 @@
-// Client voice archetypes: a voice profile (a named set of spoken lines) and CVoiceMsg, one
-// spoken line, which is itself a sound archetype.
-//
-// The profiles are loaded from the voices= files of freelancer.ini [Data] into a registry keyed
-// by CreateID of the nickname and are resolved by nickname. The registry is a std::map.
+// Voice profiles (named sets of spoken lines) from the voices= files of freelancer.ini [Data].
 //
 // Retail: freelancer.exe, Client\cmn\Voice.cpp.
 
@@ -18,35 +14,29 @@
 struct CVoiceProfile;
 class INIReader;
 
-// One spoken line of a voice profile. It is a sound archetype itself: the comm HUD hands it to
-// the sound heap (PlayClientSoundArch) directly.
+// One spoken line. It is a sound archetype, so PlayClientSoundArch takes it directly.
 struct CVoiceMsg : Archetype::IVoiceMsg
 {
 private:
-    IDString m_ID;            // CreateID(msg)
-    int m_SmArchID;            // ISoundManager archetype, NO_SM_ARCH_ID when not created
+    IDString m_ID;            // "msg"
+    int m_SmArchID;
     CVoiceProfile* m_Owner;
-    signed char m_Priority;    // `priority =`
-    signed char m_Attenuation; // `attenuation =`
+    signed char m_Priority;    // "priority"
+    signed char m_Attenuation; // "attenuation"
     short m_RefCount;
 
-    // The profile's loader fills its messages; the profile names a message by its id.
     friend struct CVoiceProfile;
 
 public:
     CVoiceMsg();
 
     int GetSmArchID() override { return m_SmArchID; }
-    // m_Owner->GetSoundFile(m_ID).
     char const* GetFileName() override;
     SoundSourceType GetSourceType() override { return SOUND_SOURCE_VOICE; }
-    // Create the wav archetype on first use, ++m_RefCount.
     bool Acquire() override;
-    // --m_RefCount, destroy the archetype at 0; returns the signed count.
     int Release() override;
     int GetUseCount() override { return m_RefCount; }
     int GetAttenuation() override { return m_Attenuation; }
-    // A voice line has no range.
     float GetRangeMin() override { return SOUND_NO_RANGE; }
     float GetRangeMax() override { return SOUND_NO_RANGE; }
     bool IsStreamer() override { return false; }
@@ -58,51 +48,43 @@ public:
     unsigned GetID() override { return m_ID.ID; }
 };
 
-// A voice profile: a named set of spoken lines, each a CVoiceMsg. Callers reach every method
-// through Archetype::IVoice (ISound.h), CVoiceMsg::GetFileName and CVoiceMsg::Acquire included.
 struct CVoiceProfile : Archetype::IVoice
 {
 private:
-    IDString m_ID;                                  // CreateID(nickname)
-    char* m_Name;                                    // StringAlloc(nickname)
+    IDString m_ID;                                  // "nickname"
+    char* m_Name;
     std::map<unsigned int, CVoiceMsg> m_Messages;
-    std::list<std::string> m_Scripts;                // `script =`
-    std::string m_UTFPath;                           // DATA\AUDIO\<nickname>.utf
-    std::map<unsigned int, std::string> m_SoundFiles; // `file =` per msg
+    std::list<std::string> m_Scripts;                // "script"
+    std::string m_UTFPath;                           // DATA\AUDIO\<nickname>.utf, empty when it does not exist
+    std::map<unsigned int, std::string> m_SoundFiles; // "file" per message
 
-    // The section readers of LoadClientVoicesINI, each up to the next header.
+    // Each reads one section, up to the next header.
     static CVoiceProfile* ReadVoiceSection(INIReader& reader);
     void ReadSoundSection(INIReader& reader);
 
 public:
     CVoiceProfile();
 
-    // Ignored while m_UTFPath is set.
+    // Ignored when the profile has a .utf.
     void SetSoundFile(unsigned int msgID, char const* file) override;
-    // "0x%X" of the msg id when the profile has a .utf.
+    // The name inside the .utf is "0x%X" of the message id.
     char const* GetSoundFile(unsigned int msgID) override;
-    // DALib::g_DataFileSystem CreateInstance("FileSystem"/"UTF", m_UTFPath).
+    // The caller releases it.
     IFileSystem* OpenScriptFileSystem() override;
     unsigned int GetID() const override { return m_ID.ID; }
-    // IDString::GetString, i.e. the hex id, not m_Name.
+    // The id as text, not m_Name.
     char const* GetName() const override { return m_ID.GetString(); }
     CVoiceMsg* FindMessage(unsigned int msgID) override;
     std::list<std::string>& GetScripts() override { return m_Scripts; }
-    // Always ""; the one argument is not read.
     char const* GetUnusedString(void* /*param1*/) const override { return ""; }
 
-    // Resolve DATA\AUDIO\<m_Name>.utf into m_UTFPath when it exists.
     void ResolveScriptFile();
 
-    // Parse one `voices =` file. Returns the number of profiles added.
+    // Returns the number of new profiles.
     static int LoadClientVoicesINI(char const* fullPath);
 };
 
-// Profile by CreateID(nickname), null when unknown.
+// Null when unknown.
 CVoiceProfile* LookupClientVoice(unsigned int voiceID);
 
-// Drop every profile (WinMain teardown).
 void ClearClientVoices();
-
-// The six `$BGCS_*` context tokens are resolved by CCharacterObject::ResolveBgcsContextToken
-// (CharacterObject.h), called on the speaking character.

@@ -1,43 +1,32 @@
-// GraphLibrary: named keyframe curves (IGraph) loaded from the [IGraph] sections of the files
-// that freelancer.ini names under igraph=, and evaluated by the light and effect code.
+// Named curves from the [IGraph] sections of the igraph= files of freelancer.ini, for lights and
+// effects.
 //
 // Retail: freelancer.exe, Client\cmn\GraphLibrary.cpp.
 
 #pragma once
 
-// The library is a std::list<CGraphData>, torn down twice: first by GraphLibraryShutdown from
-// WinMain's teardown, then by the static destructor. The files are loaded by
-// GraphLibraryLoad.
-//
-// [LightSource] names its ambient_curve / atten_curve / color_curve by nickname; the engine
-// light resolves them through GraphLibraryFind, which AddRefs the curve it returns.
-//
-// This is an ordinary C++ object, not a DACOM component. IGraph has no virtual destructor.
-
 #include <string>
 #include <vector>
 
-// The {flag, min, max} block every graph carries. Callers build one on the stack and pass it
-// to Evaluate / EvaluateColor to map their own parameter range onto the curve's X range.
-// GraphRange::Clamp values.
+// The range of a parameter. A caller passes one to Evaluate to map its own range onto the X range
+// of the curve.
 static unsigned char const GRAPH_RANGE_WRAP = 0;
 static unsigned char const GRAPH_RANGE_CLAMP = 1;
 
 struct GraphRange
 {
-    unsigned char Clamp; // GRAPH_RANGE_CLAMP: clamp to [Min, Max - 0.001]; GRAPH_RANGE_WRAP: wrap
+    unsigned char Clamp; // GRAPH_RANGE_CLAMP or GRAPH_RANGE_WRAP
     float Min;
     float Max;
 
-    // Clamp t into [Min, Max - 0.001] or wrap it into [0, Max - Min).
+    // Clamp gives Min..Max - 0.001. Wrap gives 0..Max - Min, that is without Min.
     double Wrap(float t) const;
 
-    // (t - Min) / (Max - Min).
+    // To 0..1.
     double Normalize(float t) const;
 };
 
-// One key: X, then either a float (GRAPH_ELEM_FLOAT) or a dword (GRAPH_ELEM_INTEGER, or
-// GRAPH_ELEM_COLOR packed 0xAARRGGBB).
+// Value for GRAPH_ELEM_FLOAT, Bits for the others (colours as 0xAARRGGBB).
 struct GraphPoint
 {
     float x;
@@ -48,7 +37,6 @@ struct GraphPoint
     };
 };
 
-// The {ElemType, Count, Data} triple GetDesc copies out and SetData takes in.
 struct GraphDesc
 {
     int ElemType;
@@ -56,7 +44,6 @@ struct GraphDesc
     GraphPoint* Data;
 };
 
-// GraphLibraryLoad "type" values.
 enum GraphElemType
 {
     GRAPH_ELEM_INTEGER = 1,
@@ -73,19 +60,17 @@ public:
     virtual GraphRange* GetRange() = 0;
     virtual GraphDesc* GetDesc(GraphDesc* out) = 0;
     virtual void SetData(GraphDesc const* desc) = 0;
-    // Returned unrounded: some callers multiply with it before rounding, so the double is
-    // kept.
+    // Without a range, t is an X value of the curve. A curve without keys gives 0.
     virtual double Evaluate(float t, GraphRange const* range) = 0;
     virtual unsigned EvaluateColor(float t, GraphRange const* range) = 0;
     virtual int AddRef() = 0;
     virtual int Release() = 0;
 };
 
-// One named curve. Lives by value inside the library's list node.
 class CGraphData : public IGraph
 {
 public:
-    // m_ElemType is left unset: SetData writes it before anything reads it.
+    // SetData sets m_ElemType.
     CGraphData();
     CGraphData(CGraphData const&) = delete;
     CGraphData& operator=(CGraphData const&) = delete;
@@ -101,22 +86,20 @@ public:
     int AddRef() override;
     int Release() override;
 
-    // Name a fresh graph and take the library's reference. Refused once the
-    // graph has references or keys.
+    // Set the name and take the library's reference. False when the curve has references or keys
+    // already.
     bool SetName(char const* newName);
 
 private:
     std::string m_Name;
     int m_ElemType;
     std::vector<GraphPoint> m_Keys;
-    GraphRange m_Range;    // clamp is always 0 here (wrap); Min/Max = key X extent
+    GraphRange m_Range;    // the X range of the keys, always GRAPH_RANGE_WRAP
     int m_RefCount;
 };
 
-// Find by nickname (case-insensitive), AddRef and return; null plus an FDUMP
-// warning when absent.
+// Returns a reference, or null with a warning. Upper and lower case are the same.
 IGraph* GraphLibraryFind(char const* name);
-// Load every [IGraph] section of path; returns the number of graphs created.
+// Returns the number of new curves.
 int GraphLibraryLoad(char const* path);
-// Release every graph until the library is empty.
 void GraphLibraryShutdown();

@@ -1,7 +1,4 @@
-// The full-screen fade: its setters and queries and the per-frame tick that moves the level
-// toward the target.
-//
-// The state and the meaning of each global are described in FadeToBlack.h.
+// The fade of the whole screen.
 //
 // Retail: freelancer.exe, Client\cmn\FadeToBlack.cpp.
 
@@ -13,38 +10,30 @@
 
 #include <algorithm>
 
-// Helpers local to this file.
 namespace
 {
-    // The duration of a fade that is given none, and its speed (1.0 / duration).
     const float DEFAULT_FADE_SECONDS = 1.0f;
     const float DEFAULT_FADE_SPEED = 1.0f;
 
-    // How far DrawFade pushes each corner of its quad outward, in pixels.
+    // In pixels, so that the edges are covered.
     const float FADE_QUAD_OUTSET = 0.5f;
 
-    // The client boots with the screen covered.
     float s_FadeLevel = FADE_LEVEL_COVERED;
 
-    // With the level covered and the target clear the client boots already animating, so the
-    // first ticks fade the covered screen in on their own.
+    // The first fade starts with the program.
     bool  s_FadeAnimating = true;
     float s_FadeTarget = FADE_LEVEL_CLEAR;
-    // 1.0 / duration.
+    // Levels per second.
     float s_FadeSpeed = DEFAULT_FADE_SPEED;
     float s_FadeDuration = DEFAULT_FADE_SECONDS;
     bool  s_FadeSkipStep = false;
 
-    // The live colour and the default. Nothing writes the default, so it stays black -- but
-    // the setters still copy it every time, which is what clears a colour a previous
-    // FadeInColoured left behind.
     ColorRGB s_FadeColour = {0.0f, 0.0f, 0.0f};
     const ColorRGB FADE_DEFAULT_COLOUR = {0.0f, 0.0f, 0.0f};
 
-    // The longest step of one tick.
     const float MAX_FADE_STEP_SECONDS = 0.1f;
 
-    // The level from which IsFadeOpaque answers true and DrawFade draws without blending.
+    // From here on the screen counts as covered.
     const float FADE_OPAQUE_THRESHOLD = 0.999f;
 
     void ResetColourToDefault()
@@ -93,8 +82,6 @@ const float* GetFadeColour()
 // Retail: 0x00412050
 void SetFadeTarget(float target, float speed)
 {
-    // Note it does NOT touch the level or the colour -- it only redirects a fade
-    // that is already in whatever state it is in.
     s_FadeTarget = target;
     s_FadeAnimating = true;
     s_FadeSpeed = speed;
@@ -104,8 +91,6 @@ void SetFadeTarget(float target, float speed)
 // Retail: 0x00412070
 void SetFadeImmediate(float level)
 {
-    // The hard cut: level and target both land on the argument and the animation
-    // is switched off, so the next tick has nothing to do.
     s_FadeTarget = level;
     s_FadeLevel = level;
     s_FadeDuration = DEFAULT_FADE_SECONDS;
@@ -117,7 +102,6 @@ void SetFadeImmediate(float level)
 // Retail: 0x004120d0
 void FadeIn(bool startOpaque)
 {
-    // The flag is the only conditional part; everything below it runs either way.
     if (startOpaque)
         s_FadeLevel = FADE_LEVEL_COVERED;
 
@@ -132,8 +116,6 @@ void FadeIn(bool startOpaque)
 // Retail: 0x00412170
 void FadeOut()
 {
-    // Unlike FadeIn this one always forces the starting level, because fading out
-    // from a partly covered screen would shorten the fade.
     s_FadeDuration = DEFAULT_FADE_SECONDS;
     ResetColourToDefault();
     s_FadeLevel = FADE_LEVEL_CLEAR;
@@ -143,8 +125,6 @@ void FadeOut()
     s_FadeSpeed = DEFAULT_FADE_SPEED;
 }
 
-// A fade from opaque defaults to one second. A continuing fade keeps its previous duration
-// unless the caller supplies a positive duration.
 // Retail: 0x004121d0
 void FadeInColoured(const float* colour3, float duration, bool startOpaque)
 {
@@ -165,7 +145,6 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
     s_FadeSpeed = 1.0f / s_FadeDuration;
 }
 
-// Start from a clear screen with a default duration of one second.
 // Retail: 0x004122a0
 void FadeOutColoured(const float* colour3, float duration)
 {
@@ -186,8 +165,6 @@ void FadeOutColoured(const float* colour3, float duration)
 // Retail: 0x00412360
 void UpdateFade(float deltaSeconds)
 {
-    // The frame a fade is started on advances it by nothing at all, which stops a long load
-    // frame from swallowing the whole fade.
     if (s_FadeSkipStep)
     {
         s_FadeSkipStep = false;
@@ -201,7 +178,6 @@ void UpdateFade(float deltaSeconds)
     if (!s_FadeAnimating)
         return;
 
-    // At the target the animation ends.
     if (s_FadeLevel < s_FadeTarget)
         s_FadeLevel = std::min<float>(s_FadeLevel + s_FadeSpeed * deltaSeconds, s_FadeTarget);
     else
@@ -210,7 +186,6 @@ void UpdateFade(float deltaSeconds)
         s_FadeAnimating = false;
 }
 
-// Cover the camera viewport or the whole surface. Leave blending and culling as drawn.
 // Retail: 0x00412430
 void DrawFade(ICamera* cam)
 {
@@ -221,7 +196,6 @@ void DrawFade(ICamera* cam)
     Win3DSetOrtho2D();
     Win3DSetViewport(nullptr, __FILE__, __LINE__);
 
-    // Blending goes on only while the fade is see-through.
     if (level < FADE_OPAQUE_THRESHOLD)
     {
         Win3DEnable(WIN3D_BLEND);
@@ -236,15 +210,12 @@ void DrawFade(ICamera* cam)
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(false);
 
-    // A null camera covers the surface RenderMgr last laid out (g_RenderSurfaceWidth /
-    // g_RenderSurfaceHeight) -- not the options object's requested mode.
     int left = 0;
     int top = 0;
     int right = (int)g_RenderSurfaceWidth;
     int bottom = (int)g_RenderSurfaceHeight;
     if (cam != nullptr)
     {
-        // The space camera from the space frame, the room camera from the room frame.
         const int* const rect = cam->GetViewport();
         left = rect[0];
         top = rect[1];
@@ -254,7 +225,6 @@ void DrawFade(ICamera* cam)
 
     Win3DColor4f(s_FadeColour.r, s_FadeColour.g, s_FadeColour.b, level);
 
-    // Each corner pushed half a pixel outward.
     Win3DBegin(WIN3D_QUADS);
     Win3DVertex3f((float)left - FADE_QUAD_OUTSET, (float)top - FADE_QUAD_OUTSET, 0.0f);
     Win3DVertex3f((float)right + FADE_QUAD_OUTSET, (float)top - FADE_QUAD_OUTSET, 0.0f);
@@ -262,7 +232,6 @@ void DrawFade(ICamera* cam)
     Win3DVertex3f((float)left - FADE_QUAD_OUTSET, (float)bottom + FADE_QUAD_OUTSET, 0.0f);
     Win3DEnd();
 
-    // Depth test and write go back on; culling and blending are NOT restored.
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(true);
 }

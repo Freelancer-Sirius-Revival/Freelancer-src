@@ -1,5 +1,5 @@
-// The level-of-detail ranges of the client archetypes: the LODNode list an archetype's [LOD]
-// sections build, its copy, the pick of the farthest range and the two level_of_detail globals.
+// The levels of detail (LOD) of the archetypes: the ranges of the [LOD] sections and the
+// level_of_detail option.
 //
 // Retail: freelancer.exe, Client\cmn\ArchLod.cpp.
 
@@ -11,43 +11,39 @@ namespace Archetype
 {
     static int const MAX_LOD_RANGES = 8;
 
-    // The value in the range slot after the last range.
+    // Marks the end of the ranges.
     static float const LOD_RANGES_END = -1.0f;
 
-    // ComputeLODPick's answer when there is no archetype: no farthest range.
+    // No range is known.
     static float const NO_LOD_PICK = -1.0f;
 
-    // The ranges of one [LOD] section for one part (ObjCRC 0 for any part), linked into the
-    // archetype's list.
+    // The ranges of one part of a model. ObjCRC is the CRC of the part's name, 0 for all parts.
     struct LODNode
     {
-        float Ranges[MAX_LOD_RANGES + 1];  // LOD_RANGES_END in the slot after the last range
+        float Ranges[MAX_LOD_RANGES + 1];  // ends with LOD_RANGES_END
         unsigned ObjCRC;
         int MinSpecLOD;
         LODNode* Next;
     };
 
-    // Frees every node of the list from head on.
     void FreeLODList(LODNode* head);
 
-    // LODranges creates a missing node. MinSpecLOD is accepted but ignored without a node.
+    // Reads LODranges and MinSpecLOD; false for another key. LODranges creates the node. MinSpecLOD
+    // before it is ignored.
     bool ReadLODValue(INIReader* reader, LODNode** nodeSlot);
 
-    // One [LOD] section into a new node at the front of *head.
+    // Read one [LOD] section into the list.
     void ApplyLODSection(LODNode** head, INIReader* reader);
 
-    // Stores the two level_of_detail globals: the mute flag and the LOD distance scale. The
-    // level_of_detail option calls it.
+    // The level_of_detail option: with mute, the first levels (MinSpecLOD) are not used; scale
+    // multiplies the ranges.
     void SetArchLODGlobals(bool mute, float scale);
-    // *outScale = the LOD distance scale when outScale is not null; returns the mute flag. The
-    // game object draw submit calls it.
+    // Returns mute. outScale can be null.
     bool GetArchLODGlobals(float* outScale);
 
-    // The LOD ranges of the list applied to the engine archetype (blended
-    // from blendSource first when it is not null); returns the farthest range, NO_LOD_PICK for
-    // no archetype.
+    // Give the ranges to the renderer. blendSource replaces the ranges of every node when it is not
+    // null. Returns the farthest range, or NO_LOD_PICK without a model.
     float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource, bool solarOrShip);
 
-    // Frees *destSlot's list and leaves the slot empty (see the definition).
     void CopyLODChain(LODNode** destSlot, LODNode* source);
 }
